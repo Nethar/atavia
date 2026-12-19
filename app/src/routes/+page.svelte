@@ -793,7 +793,7 @@
     {#if tree}
       <button class="find" onclick={() => (jumpOpen = true)} title={t().toolbar.findTitle}><Icon name="search" /> {t().toolbar.find} <kbd>{jumpKey}</kbd></button>
     {/if}
-    <button onclick={() => (settingsOpen = true)} title={t().toolbar.settings} aria-label={t().toolbar.settings} class="glyph"><Icon name="settings" /></button>
+    <button onclick={() => (settingsOpen = true)} title={t().toolbar.settings} class="settings-btn"><Icon name="settings" /> {t().toolbar.settings}</button>
     </div>
   </header>
   {#if historyOpen && tree}
@@ -1205,6 +1205,7 @@
   header :global(button) { border-color: transparent; background: transparent; padding: 0.3rem 0.55rem; }
   header :global(button:hover:not(:disabled)) { background: var(--hover); }
   header .glyph { padding: 0.35rem 0.45rem; }
+  header .settings-btn { display: inline-flex; align-items: center; gap: 0.35rem; }
   /* pravá skupina (aktualizace, nastavení) se při zalomení přesune celá */
   .header-end { display: flex; align-items: center; gap: 0.2rem; margin-left: auto; }
   .title { margin-left: 0.6rem; font-weight: 600; font-family: var(--font-name); max-width: 18rem; overflow: hidden; text-overflow: ellipsis; }
