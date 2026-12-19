@@ -293,7 +293,7 @@
   const otherNames = $derived(card.names.filter((n) => n !== primary));
   const titledName = $derived(
     primary
-      ? [primary.prefix_title, primary.given, primary.surname, primary.suffix_title]
+      ? [primary.prefix_title, primary.given, primary.surname || card.names.find((n) => n.kind === "Birth")?.surname, primary.suffix_title]
           .filter(Boolean)
           .join(" ")
       : "",

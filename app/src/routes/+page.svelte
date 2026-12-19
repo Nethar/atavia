@@ -24,6 +24,7 @@
   import { insertSnippet } from "$lib/snippets";
   import MenuBar from "$lib/menu/MenuBar.svelte";
   import { buildMenus } from "$lib/menu/layout";
+  import { nameMode, otherSurname, setBirthSurnameMode, shownSurname } from "$lib/nameDisplay.svelte";
   import { stepFont } from "$lib/features/theme/fontSize.svelte";
   import { treeRequest } from "$lib/tree/treeRequest.svelte";
   import QuickJump from "$lib/palette/QuickJump.svelte";
@@ -306,12 +307,12 @@
   }
 
   function fullName(p: PersonSummary): string {
-    return [p.surname || p.birth_surname, p.given].filter(Boolean).join(" ") || t().common.noName;
+    return [shownSurname(p), p.given].filter(Boolean).join(" ") || t().common.noName;
   }
 
 
   // Řazení a sloupce seznamu osob (jako v Ancestry 1), pamatují se.
-  type SortBy = "name" | "birthName" | "birth" | "id" | "filled";
+  type SortBy = "name" | "birth" | "id" | "filled";
   const listPrefs = (() => {
     try {
       return JSON.parse(localStorage.getItem("list") ?? "{}");
@@ -319,14 +320,18 @@
       return {};
     }
   })();
+  // dřívější samostatné řazení „podle rodného příjmení“ je teď volba Zobrazovat rodné příjmení
+  if ((listPrefs.sortBy as string) === "birthName") {
+    listPrefs.sortBy = "name";
+    setBirthSurnameMode(true);
+  }
   let sortBy = $state<SortBy>(listPrefs.sortBy ?? "name");
   let sortDesc = $state<boolean>(listPrefs.sortDesc ?? false);
   let showId = $state<boolean>(listPrefs.showId ?? false);
   let showFilled = $state<boolean>(listPrefs.showFilled ?? false);
-  let showBirthSurname = $state<boolean>(listPrefs.showBirthSurname ?? true);
   let listMenu = $state(false);
   $effect(() => {
-    localStorage.setItem("list", JSON.stringify({ sortBy, sortDesc, showId, showFilled, showBirthSurname }));
+    localStorage.setItem("list", JSON.stringify({ sortBy, sortDesc, showId, showFilled }));
   });
 
   // šířka seznamu osob (předěl mezi seznamem a kartou)
@@ -345,22 +350,14 @@
     if (sortBy === "id") {
       list.sort((a, b) => compareIdent(a.ident, b.ident));
     } else if (sortBy === "name") {
-      // podle abecedy jazyka programu (v češtině č za c, ch za h …)
+      // podle abecedy jazyka programu (v češtině č za c, ch za h …) a zobrazeného příjmení
       const coll = new Intl.Collator(locale(), { numeric: true });
       list.sort(
         (a, b) =>
-          coll.compare(a.surname || a.birth_surname, b.surname || b.birth_surname) ||
+          coll.compare(shownSurname(a), shownSurname(b)) ||
           coll.compare(a.given, b.given) ||
+          (a.birth_sort ?? Number.MAX_SAFE_INTEGER) - (b.birth_sort ?? Number.MAX_SAFE_INTEGER) ||
           a.id - b.id,
-      );
-    } else if (sortBy === "birthName") {
-      // podle rodného příjmení jako v Ancestry 1 („Zobrazovat rodné příjmení“)
-      const coll = new Intl.Collator(locale(), { numeric: true });
-      list.sort(
-        (a, b) =>
-          coll.compare(a.birth_surname || a.surname, b.birth_surname || b.surname) ||
-          coll.compare(a.given, b.given) ||
-          (a.birth_sort ?? Number.MAX_SAFE_INTEGER) - (b.birth_sort ?? Number.MAX_SAFE_INTEGER),
       );
     } else {
       const key = (p: PersonSummary): number =>
@@ -382,12 +379,10 @@
 
   // slova hledání; seznam podle příjmení má nadpisy skupin a pod nimi jen křestní jména
   const words = $derived(searchWords(query));
-  const grouped = $derived(sortBy === "name" || sortBy === "birthName");
+  const grouped = $derived(sortBy === "name");
   const rows = $derived(
     grouped
-      ? withGroups(filtered, (p) =>
-          sortBy === "birthName" ? p.birth_surname || p.surname : p.surname || p.birth_surname,
-        )
+      ? withGroups(filtered, (p) => shownSurname(p))
       : filtered.map((p) => ({ person: p, key: `p${p.id}` })),
   );
   // u velkého rodokmenu se vykreslí jen viditelné řádky seznamu
@@ -424,7 +419,6 @@
   const placeHit = (p: PersonSummary) => !!placeOf(p.id) && words.some((w) => fold(placeOf(p.id)).includes(w));
   const SORTS: { id: SortBy; label: () => string }[] = [
     { id: "name", label: () => t().list.sortName },
-    { id: "birthName", label: () => t().list.sortBirthName },
     { id: "birth", label: () => t().list.sortBirth },
     { id: "id", label: () => t().list.sortId },
     { id: "filled", label: () => t().list.sortFilled },
@@ -868,7 +862,7 @@
       }}
     >
       <span>{t().app.passwordProtected}</span>
-      <!-- svelte-ignore a11y_autofocus -->
+<!-- svelte-ignore a11y_autofocus -->
       <input type="password" bind:value={password} placeholder={t().app.password} autofocus />
       <button type="submit" disabled={busy}>{t().app.openButton}</button>
       <button type="button" onclick={() => (passwordFor = null)}>{t().common.cancel}</button>
@@ -944,13 +938,14 @@
               </button>
             {/each}
             <div class="menu-head">{t().list.columnsTitle}</div>
-            <label><input type="checkbox" bind:checked={showBirthSurname} /> {t().list.birthSurname}</label>
+            <label><input type="checkbox" checked={nameMode.birth} onchange={(e) => setBirthSurnameMode(e.currentTarget.checked)} /> {t().list.birthSurname}</label>
             <label><input type="checkbox" bind:checked={showId} /> {t().list.id}</label>
             <label><input type="checkbox" bind:checked={showFilled} /> {t().list.filled}</label>
             <KinSettings />
           </div>
         {/if}
         <ul class="people" bind:this={peopleList} use:virt.attach use:listKeys={{ select: (id) => { showInfo = false; go(id); }, items: virt.offsets ? listItems : undefined, selected: () => selected, reveal: (id) => virt.reveal(peopleList, `p${id}`) }}>
+          {#snippet other(p: PersonSummary)}{@const o = otherSurname(p)}{#if o}{" "}<span class="muted small">{o.kind === "born" ? t().list.born : t().list.married} {o.name}</span>{/if}{/snippet}
           {#snippet hl(text: string)}{#each highlight(text, words) as piece}{#if piece.hit}<mark>{piece.text}</mark>{:else}{piece.text}{/if}{/each}{/snippet}
           {#if virt.range.top}<li class="spacer" aria-hidden="true" style:height="{virt.range.top}px"></li>{/if}
           {#each virt.visible as row (row.key)}
@@ -964,15 +959,11 @@
                 <span class="name">
                   {#if grouped}
                     <!-- celé jméno v každém řádku, i když je příjmení v nadpisu skupiny (Martin: ať je vždy vidět, kdo to je) -->
-                    {@const surname = sortBy === "birthName" ? p.birth_surname || p.surname : p.surname || p.birth_surname}
+                    {@const surname = shownSurname(p)}
                     {#if surname}{@render hl(surname)}{" "}{/if}{@render hl(p.given || (surname ? "" : t().common.noName))}
-                    {#if sortBy === "birthName" && p.birth_surname && p.surname && p.birth_surname !== p.surname}
-                      {" "}<span class="muted small">({p.surname})</span>
-                    {:else if sortBy === "name" && showBirthSurname && p.birth_surname && p.surname && p.birth_surname !== p.surname}
-                      {" "}<span class="muted small">{t().list.born} {p.birth_surname}</span>
-                    {/if}
+                    {@render other(p)}
                   {:else}
-                    {@render hl(fullName(p))}{#if showBirthSurname && p.birth_surname && p.surname && p.birth_surname !== p.surname}{" "}<span class="muted small">{t().list.born} {p.birth_surname}</span>{/if}
+                    {@render hl(fullName(p))}{@render other(p)}
                   {/if}
                 </span>
                 {#if showId || showFilled}

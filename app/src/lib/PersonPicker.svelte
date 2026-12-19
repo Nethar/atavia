@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { shownSurname } from "$lib/nameDisplay.svelte";
   import { t } from "$lib/i18n";
   // Výběr existující osoby z rodokmenu s hledáním. Dvojklik osobu rovnou potvrdí (`onpick`).
   import { lifespan } from "./labels";
@@ -46,7 +47,7 @@
         }}
       >
         <span class="sex {p.sex}"></span>
-        {[p.surname || p.birth_surname, p.given].filter(Boolean).join(" ") || t().common.noName}
+        {[shownSurname(p), p.given].filter(Boolean).join(" ") || t().common.noName}
         <span class="muted">{lifespan(p)}</span>
       </button>
     </li>

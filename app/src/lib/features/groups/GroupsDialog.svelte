@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { shownSurname } from "$lib/nameDisplay.svelte";
   import { t } from "$lib/i18n";
   import { tx } from "./texts";
   import { tx as stx } from "../search/texts";
@@ -123,7 +124,7 @@
     await run("set_group_member", { id: current, person, member });
   }
 
-  const name = (p: PersonSummary) => [p.surname || p.birth_surname, p.given].filter(Boolean).join(" ") || t().common.noName;
+  const name = (p: PersonSummary) => [shownSurname(p), p.given].filter(Boolean).join(" ") || t().common.noName;
 
   const people = $derived.by(() => {
     const q = fold(query.trim());

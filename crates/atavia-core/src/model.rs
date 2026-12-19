@@ -65,7 +65,8 @@ pub struct Person {
 }
 
 impl Person {
-    /// Zobrazované jméno: hlavní jméno, případně první dostupné.
+    /// Zobrazované jméno: hlavní jméno, případně první dostupné. Osoba s prázdným
+    /// příjmením, ale s rodným, se ukáže s rodným.
     pub fn display_name(&self) -> String {
         let name = self
             .names
@@ -73,7 +74,17 @@ impl Person {
             .find(|n| n.kind == NameKind::Primary)
             .or_else(|| self.names.first());
         match name {
-            Some(n) => format!("{} {}", n.given, n.surname).trim().to_string(),
+            Some(n) => {
+                let surname = if n.surname.trim().is_empty() {
+                    self.names
+                        .iter()
+                        .find(|b| b.kind == NameKind::Birth && !b.surname.trim().is_empty())
+                        .map_or(n.surname.as_str(), |b| b.surname.as_str())
+                } else {
+                    n.surname.as_str()
+                };
+                format!("{} {}", n.given, surname).trim().to_string()
+            }
             None => String::new(),
         }
     }

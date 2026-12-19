@@ -3,6 +3,10 @@ import { localized } from "$lib/i18n";
 
 export const tx = localized({
   cs: {
+    namesTitle: "Jména žen",
+    namesMarried: "Příjmení po sňatku",
+    namesBirth: "Rodné příjmení",
+    namesHint: "Platí v seznamech a přehledech v celém programu; druhé příjmení je vždy vidět drobně u jména. Strom má vlastní šablonu boxů.",
     fontSize: "Velikost písma",
     fontNames: ["Normální", "Větší", "Největší"],
     fontHint: "Přiblíží celé okno programu. Jde to i zkratkou Ctrl + a Ctrl − (na Macu ⌘ + a ⌘ −), Ctrl 0 vrátí normální velikost.",
@@ -18,6 +22,10 @@ export const tx = localized({
     darkHint: "Světlá nebo tmavá podoba se řídí nastavením systému.",
   },
   sk: {
+    namesTitle: "Mená žien",
+    namesMarried: "Priezvisko po sobáši",
+    namesBirth: "Rodné priezvisko",
+    namesHint: "Platí v zoznamoch a prehľadoch v celom programe; druhé priezvisko je vždy vidieť drobným písmom pri mene. Strom má vlastnú šablónu boxov.",
     fontSize: "Veľkosť písma",
     fontNames: ["Normálna", "Väčšia", "Najväčšia"],
     fontHint: "Priblíži celé okno programu. Ide to aj skratkou Ctrl + a Ctrl − (na Macu ⌘ + a ⌘ −), Ctrl 0 vráti normálnu veľkosť.",
@@ -32,6 +40,10 @@ export const tx = localized({
     darkHint: "Svetlá alebo tmavá podoba sa riadi nastavením systému.",
   },
   en: {
+    namesTitle: "Women's names",
+    namesMarried: "Married surname",
+    namesBirth: "Birth surname",
+    namesHint: "Applies to lists and overviews throughout the program; the other surname always appears in small print beside the name. The tree has its own box template.",
     fontSize: "Text size",
     fontNames: ["Normal", "Larger", "Largest"],
     fontHint: "Zooms the whole program window. You can also use Ctrl + and Ctrl − (⌘ + and ⌘ − on a Mac); Ctrl 0 returns to normal.",
@@ -46,6 +58,10 @@ export const tx = localized({
     darkHint: "Light or dark mode follows your system setting.",
   },
   de: {
+    namesTitle: "Frauennamen",
+    namesMarried: "Name nach der Heirat",
+    namesBirth: "Geburtsname",
+    namesHint: "Gilt in Listen und Übersichten im ganzen Programm; der andere Name steht immer klein neben dem Namen. Der Baum hat seine eigene Kastenvorlage.",
     fontSize: "Schriftgröße",
     fontNames: ["Normal", "Größer", "Am größten"],
     fontHint: "Vergrößert das ganze Programmfenster. Auch mit Strg + und Strg − (am Mac ⌘ + und ⌘ −); Strg 0 stellt die normale Größe wieder her.",
@@ -60,6 +76,10 @@ export const tx = localized({
     darkHint: "Helle oder dunkle Darstellung richtet sich nach der Systemeinstellung.",
   },
   pl: {
+    namesTitle: "Nazwiska kobiet",
+    namesMarried: "Nazwisko po ślubie",
+    namesBirth: "Nazwisko rodowe",
+    namesHint: "Dotyczy list i zestawień w całym programie; drugie nazwisko jest zawsze widoczne małą czcionką przy imieniu. Drzewo ma własny szablon ramek.",
     fontSize: "Rozmiar tekstu",
     fontNames: ["Normalny", "Większy", "Największy"],
     fontHint: "Powiększa całe okno programu. Można też skrótami Ctrl + i Ctrl − (na Macu ⌘ + i ⌘ −); Ctrl 0 przywraca normalny rozmiar.",
@@ -74,6 +94,10 @@ export const tx = localized({
     darkHint: "Jasny lub ciemny wygląd zależy od ustawień systemu.",
   },
   fr: {
+    namesTitle: "Noms des femmes",
+    namesMarried: "Nom d'épouse",
+    namesBirth: "Nom de naissance",
+    namesHint: "S'applique aux listes et aperçus dans tout le programme ; l'autre nom reste toujours visible en petits caractères. L'arbre a son propre modèle de cadres.",
     fontSize: "Taille du texte",
     fontNames: ["Normale", "Plus grande", "La plus grande"],
     fontHint: "Agrandit toute la fenêtre du programme. Aussi avec Ctrl + et Ctrl − (⌘ + et ⌘ − sur Mac) ; Ctrl 0 rétablit la taille normale.",
@@ -88,6 +112,10 @@ export const tx = localized({
     darkHint: "Le mode clair ou sombre suit le réglage du système.",
   },
   pt: {
+    namesTitle: "Nomes das mulheres",
+    namesMarried: "Apelido de casada",
+    namesBirth: "Apelido de nascimento",
+    namesHint: "Aplica-se às listas e resumos em todo o programa; o outro apelido aparece sempre em letra pequena junto ao nome. A árvore tem o seu próprio modelo de caixas.",
     fontSize: "Tamanho do texto",
     fontNames: ["Normal", "Maior", "Muito maior"],
     fontHint: "Amplia toda a janela do programa. Também com Ctrl + e Ctrl − (⌘ + e ⌘ − no Mac); Ctrl 0 volta ao tamanho normal.",

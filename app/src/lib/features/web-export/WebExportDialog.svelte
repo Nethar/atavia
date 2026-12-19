@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { shownSurname } from "$lib/nameDisplay.svelte";
   import { t } from "$lib/i18n";
   import { tx } from "./texts";
   // Export rodokmenu jako webové stránky (náhrada programu Ancestry2HTML).
@@ -78,7 +79,7 @@
 
   const mainName = $derived.by(() => {
     const p = app.people.find((x) => x.id === options.main_person);
-    return p ? [p.given, p.surname || p.birth_surname].filter(Boolean).join(" ") || t().common.noName : "";
+    return p ? [p.given, shownSurname(p)].filter(Boolean).join(" ") || t().common.noName : "";
   });
 
   // souhrn se obnoví po každé změně nastavení

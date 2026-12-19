@@ -153,11 +153,10 @@ const messages: Translation = {
     count: (shown, total) => `${shown} z ${total} ${total === 1 ? "osoby" : "osób"}`,
     sortTitle: "Sortowanie listy",
     sortName: "według nazwiska",
-    sortBirthName: "według nazwiska rodowego",
     sortBirth: "według daty urodzenia",
     sortId: "według ID",
     sortFilled: "według kompletności",
-    sortShort: { name: "Nazwisko", birthName: "Nazwisko rodowe", birth: "Urodzenie", id: "ID", filled: "Kompletność" },
+    sortShort: { name: "Nazwisko", birth: "Urodzenie", id: "ID", filled: "Kompletność" },
     father: (name: string) => `ojciec ${name}`,
     descending: "Malejąco",
     ascending: "Rosnąco",
@@ -166,6 +165,8 @@ const messages: Translation = {
     id: "ID",
     filled: "% uzupełnionych danych",
     born: "z d.",
+    /** Za rodným příjmením, když se ukazuje rodné: „Nováková provd. Dvořáková“. */
+    married: "zam.",
     filledTitle: (p) => `Uzupełniono ${p} % ważnych danych`,
   },
   tabs: {

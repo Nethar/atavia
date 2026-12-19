@@ -5,6 +5,7 @@
   import { highlight, searchWords } from "$lib/peopleList";
   import type { TopMenu } from "$lib/menu/types";
   import type { PersonSummary } from "$lib/types";
+  import { shownSurname } from "$lib/nameDisplay.svelte";
   import { commands, findBoth, recentList, remember, type Command } from "./jump";
   import { tx } from "./texts";
 
@@ -90,7 +91,7 @@
     const d = y(p.death);
     return [b && `* ${b}`, d && `† ${d}`].filter(Boolean).join(" ");
   }
-  const name = (p: PersonSummary) => [p.given, p.surname].filter(Boolean).join(" ");
+  const name = (p: PersonSummary) => [p.given, shownSurname(p)].filter(Boolean).join(" ");
 </script>
 
 {#snippet hl(text: string)}
