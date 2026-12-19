@@ -35,6 +35,10 @@ fn person_round_trips_through_file() {
     assert_eq!(p.sex, Sex::Female);
     assert_eq!(p.display_name(), "Marie Nováková");
     assert_eq!(p.names[1].kind, NameKind::Birth);
+    // bez příjmení se ukáže rodné
+    let mut only_birth = p.clone();
+    only_birth.names[0].surname.clear();
+    assert_eq!(only_birth.display_name(), "Marie Dvořáková");
     assert_eq!(store.person_ids().unwrap(), vec![id]);
     std::fs::remove_dir_all(&dir).ok();
 }

@@ -183,12 +183,11 @@ export const cs = {
     count: (shown: number, total: number) => `${shown} z ${total} osob`,
     sortTitle: "Řazení seznamu",
     sortName: "podle příjmení",
-    sortBirthName: "podle rodného příjmení",
     sortBirth: "podle narození",
     sortId: "podle ID",
     sortFilled: "podle vyplnění",
     /** Krátký název řazení na tlačítku nad seznamem („Příjmení ↑“). */
-    sortShort: { name: "Příjmení", birthName: "Rodné příjmení", birth: "Narození", id: "ID", filled: "Vyplnění" },
+    sortShort: { name: "Příjmení", birth: "Narození", id: "ID", filled: "Vyplnění" },
     /** Pod stejnými jmény v seznamu osob: „otec Jaroslav“. */
     father: (name: string) => `otec ${name}`,
     descending: "Sestupně",
@@ -199,6 +198,8 @@ export const cs = {
     filled: "% vyplněných údajů",
     /** Za jménem vdané ženy, např. „Nováková roz. Dvořáková“. */
     born: "roz.",
+    /** Za rodným příjmením, když se ukazuje rodné: „Nováková provd. Dvořáková“. */
+    married: "provd.",
     filledTitle: (p: number) => `Vyplněno ${p} % důležitých údajů`,
     /** Popis táhla mezi seznamem a kartou (pro čtečky obrazovky). */
     widthLabel: "Šířka seznamu osob",

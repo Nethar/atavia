@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { shownSurname } from "$lib/nameDisplay.svelte";
   import { t } from "$lib/i18n";
   import { tx } from "./texts";
   // Průvodce spojením s jiným rodokmenem: výběr souboru, shodné osoby (automaticky
@@ -73,7 +74,7 @@
   const thisPerson = (id: number | null) => (id === null ? undefined : app.people.find((p) => p.id === id));
   const thisName = (id: number | null) => {
     const p = thisPerson(id);
-    return p ? [p.given, p.surname || p.birth_surname].filter(Boolean).join(" ") || t().common.noName : "";
+    return p ? [p.given, shownSurname(p)].filter(Boolean).join(" ") || t().common.noName : "";
   };
 
   async function pickFile() {

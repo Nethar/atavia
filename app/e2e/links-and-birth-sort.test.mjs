@@ -22,11 +22,11 @@ async function save() {
   await gone(By.css("[aria-modal]"));
 }
 
-/** Vybere řazení v nabídce nad seznamem (tlačítko „Příjmení ↑ ▾“). */
-const SORT_LABELS = { name: "podle příjmení", birthName: "podle rodného příjmení" };
-async function sortBy(value) {
+/** Zapne nebo vypne „rodné příjmení“ v nabídce nad seznamem (tlačítko „Příjmení ↑ ▾“). */
+async function birthSurnames(on) {
   await click(By.css("button.sort-button"));
-  await click(By.xpath(`//button[contains(@class,'sort-option')][starts-with(normalize-space(.), ${JSON.stringify(SORT_LABELS[value])})]`));
+  const box = await el(By.xpath("//label[contains(., 'rodné příjmení')]/input"));
+  if ((await box.isSelected()) !== on) await driver.executeScript("arguments[0].click()", box);
   await click(By.css("button.sort-button"));
 }
 
@@ -74,14 +74,14 @@ test("odkazy v poznámkách jsou klikací", async () => {
   assert.ok(text.startsWith("Matrika: https://example.org/matrika/12."), text);
 });
 
-test("řazení podle rodného příjmení", async () => {
+test("zobrazení rodného příjmení řadí a ukazuje podle zvoleného příjmení", async () => {
   assert.deepEqual(await listNames(), ["Bílá Eva", "Nováková Marie roz. Adamová"]);
-  await sortBy("birthName");
+  await birthSurnames(true);
   await driver.wait(async () => (await listNames())[0].startsWith("Adamová"), 5000);
-  assert.deepEqual(await listNames(), ["Adamová Marie (Nováková)", "Bílá Eva"]);
+  assert.deepEqual(await listNames(), ["Adamová Marie provd. Nováková", "Bílá Eva"]);
   // seznam podle příjmení má nadpisy skupin
   const groups = await driver.executeScript("return [...document.querySelectorAll('ul.people li.group span:first-child')].map((g) => g.textContent)");
   assert.deepEqual(groups, ["Adamová", "Bílá"]);
-  await sortBy("name");
+  await birthSurnames(false);
   await driver.wait(async () => (await listNames())[0].startsWith("Bílá"), 5000);
 });

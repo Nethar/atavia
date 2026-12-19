@@ -5,6 +5,7 @@
   import type { SettingsProps } from "../types";
   import { THEMES, applyTheme, savedTheme, saveTheme, type Theme } from "./theme";
   import { tx } from "./texts";
+  import { nameMode, setBirthSurnameMode } from "$lib/nameDisplay.svelte";
   import { FONT_LEVELS, applyFontLevel, font, saveFontLevel, savedFontLevel, type FontLevel } from "./fontSize.svelte";
 
   let { onsave }: SettingsProps = $props();
@@ -69,6 +70,13 @@
   {/each}
 </div>
 <p class="muted small">{tx().fontHint}</p>
+
+<h4 class="fs-title">{tx().namesTitle}</h4>
+<div class="sizes" role="radiogroup" aria-label={tx().namesTitle}>
+  <button type="button" role="radio" aria-checked={!nameMode.birth} class="size" class:on={!nameMode.birth} data-name-mode="married" onclick={() => setBirthSurnameMode(false)}>{tx().namesMarried}</button>
+  <button type="button" role="radio" aria-checked={nameMode.birth} class="size" class:on={nameMode.birth} data-name-mode="birth" onclick={() => setBirthSurnameMode(true)}>{tx().namesBirth}</button>
+</div>
+<p class="muted small">{tx().namesHint}</p>
 
 <style>
   .fs-title { margin: 0.9rem 0 0.3rem; }

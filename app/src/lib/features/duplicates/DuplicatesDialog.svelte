@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { shownSurname } from "$lib/nameDisplay.svelte";
   // Možné duplicity v rodokmenu a sloučení dvou osob: seznam nabízených dvojic,
   // porovnání vedle sebe, volba rozdílných údajů a sloučení jako jeden krok Zpět.
   // Z karty osoby (`pickFor`) se nejdřív vybírá druhá osoba.
@@ -61,7 +62,7 @@
   const name = (p: PersonRef) => p.name || t().common.noName;
   const pickName = $derived.by(() => {
     const p = app.people.find((x) => x.id === pickFor);
-    return p ? [p.given, p.surname || p.birth_surname].filter(Boolean).join(" ") || t().common.noName : "";
+    return p ? [p.given, shownSurname(p)].filter(Boolean).join(" ") || t().common.noName : "";
   });
 
   async function load() {

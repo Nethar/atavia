@@ -1,3 +1,4 @@
+import { shownSurname } from "$lib/nameDisplay.svelte";
 // Prameny otevřeného rodokmenu a osoby pro propojení kmotrů a svědků.
 // Sdílí je formulář osoby, karta osoby a správa pramenů; obnovuje je SourcesSync.
 import { invoke } from "@tauri-apps/api/core";
@@ -58,7 +59,7 @@ export function sourceLabel(s: SourceData | undefined): string {
 export function personName(id: number | null | undefined): string {
   const p = sourcesState.people.find((x) => x.id === id);
   if (!p) return "";
-  return [p.given, p.surname || p.birth_surname].filter(Boolean).join(" ");
+  return [p.given, shownSurname(p)].filter(Boolean).join(" ");
 }
 
 /** Bezpečný odkaz (jen http a https) pro otevření v prohlížeči. */

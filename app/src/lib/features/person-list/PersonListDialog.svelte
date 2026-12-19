@@ -1,4 +1,5 @@
 <script lang="ts" module>
+  import { shownSurname } from "$lib/nameDisplay.svelte";
   /** Hlavní osoba a posunutí seznamu při posledním přechodu na osobu (do zavření programu). */
   let remembered: { root: number | null; scroll: number } | null = null;
 </script>
@@ -151,7 +152,7 @@
     </select>
     {#if order === "generations"}
       <span>{tx().relativeTo}</span>
-      <button onclick={() => (picking = !picking)}>{rootName ? `${rootName.given} ${rootName.surname || rootName.birth_surname}` : tx().pick} ▾</button>
+      <button onclick={() => (picking = !picking)}>{rootName ? `${rootName.given} ${shownSurname(rootName)}` : tx().pick} ▾</button>
     {/if}
   </div>
   {#if picking}
