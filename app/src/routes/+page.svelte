@@ -25,6 +25,7 @@
   import MenuBar from "$lib/menu/MenuBar.svelte";
   import { buildMenus } from "$lib/menu/layout";
   import { nameMode, otherSurname, setBirthSurnameMode, shownSurname } from "$lib/nameDisplay.svelte";
+  import { tx as themeTx } from "$lib/features/theme/texts";
   import { stepFont } from "$lib/features/theme/fontSize.svelte";
   import { treeRequest } from "$lib/tree/treeRequest.svelte";
   import QuickJump from "$lib/palette/QuickJump.svelte";
@@ -937,8 +938,10 @@
                 {s.label()}{#if sortBy === s.id}<span class="dir" title={sortDesc ? t().list.descending : t().list.ascending}>{sortDesc ? "↓" : "↑"}</span>{/if}
               </button>
             {/each}
+            <div class="menu-head">{themeTx().namesTitle}</div>
+            <label><input type="radio" name="name-mode" checked={!nameMode.birth} onchange={() => setBirthSurnameMode(false)} /> {themeTx().namesMarried}</label>
+            <label><input type="radio" name="name-mode" checked={nameMode.birth} onchange={() => setBirthSurnameMode(true)} /> {themeTx().namesBirth}</label>
             <div class="menu-head">{t().list.columnsTitle}</div>
-            <label><input type="checkbox" checked={nameMode.birth} onchange={(e) => setBirthSurnameMode(e.currentTarget.checked)} /> {t().list.birthSurname}</label>
             <label><input type="checkbox" bind:checked={showId} /> {t().list.id}</label>
             <label><input type="checkbox" bind:checked={showFilled} /> {t().list.filled}</label>
             <KinSettings />
