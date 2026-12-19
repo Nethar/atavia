@@ -22,11 +22,11 @@ async function save() {
   await gone(By.css("[aria-modal]"));
 }
 
-/** Zapne nebo vypne „rodné příjmení“ v nabídce nad seznamem (tlačítko „Příjmení ↑ ▾“). */
+/** Přepne „Jména žen“ (po sňatku / rodné příjmení) v nabídce nad seznamem (tlačítko „Příjmení ↑ ▾“). */
 async function birthSurnames(on) {
   await click(By.css("button.sort-button"));
-  const box = await el(By.xpath("//label[contains(., 'rodné příjmení')]/input"));
-  if ((await box.isSelected()) !== on) await driver.executeScript("arguments[0].click()", box);
+  const box = await el(By.xpath(`//label[contains(., '${on ? "Rodné příjmení" : "Příjmení po sňatku"}')]/input`));
+  await driver.executeScript("arguments[0].click()", box);
   await click(By.css("button.sort-button"));
 }
 
