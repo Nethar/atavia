@@ -1,6 +1,6 @@
 // Počet generací ve stromu: pohled (přiblížení a poloha) zůstane, jak byl, přibudou jen osoby.
 import { test } from "node:test";
-import { By, byText, click, driver, el, gone, inModal, modal, newTreeWithPerson, useApp, assert } from "./helpers.mjs";
+import { By, byText, click, clickSvg, driver, el, gone, inModal, modal, newTreeWithPerson, useApp, assert } from "./helpers.mjs";
 
 useApp();
 
@@ -17,7 +17,7 @@ test("změna počtu generací nevrátí pohled na hlavní osobu", async () => {
   await click(byText("Příbuzenstvo", "button"));
   await driver.wait(async () => (await nodes()) === 1, 10000);
   // otec, aby bylo co přidávat
-  await click(By.css("svg g[data-add='parent'] rect, svg g[data-add='parent'] circle"));
+  await clickSvg(await el(By.css("svg g[data-add='parent'] rect, svg g[data-add='parent'] circle")));
   await modal();
   await (await inModal(By.css('input[placeholder="Jméno"]'))).sendKeys("Josef");
   await (await inModal(byText("Přidat", "button"))).click();
