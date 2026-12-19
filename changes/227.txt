@@ -1,1 +1,0 @@
-Vylepšení: V nabídce řazení seznamu osob je volba Příjmení po sňatku nebo Rodné příjmení hned pod volbami řazení.
