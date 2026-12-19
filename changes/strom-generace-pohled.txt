@@ -1,0 +1,1 @@
+Vylepšení: Když ve stromu přidáte nebo ubere generace, pohled zůstane, jak byl, a jen přibudou další osoby. Strom vás už nevrací na hlavní osobu.
