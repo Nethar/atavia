@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from "svelte";
   import { t } from "$lib/i18n";
   // Interaktivní strom: posun tažením nebo dvěma prsty, zoom kolečkem s Ctrl/⌘
   // nebo gestem, klik na osobu ji vybere, dvojklik otevře její kartu.
@@ -152,6 +153,7 @@
   type Extra = { id: number; dir: "up" | "down" };
   let extras: Extra[] = [];
   let lastKey = "";
+  let lastViewKey = "";
 
   /** Počet generací z pole: prázdné pole (null), desetinné číslo či záporné číslo jádro nepřijme. */
   const generations = (v: number) => Math.min(30, Math.max(0, Math.round(Number(v) || 0)));
@@ -206,7 +208,11 @@
     Promise.all([fetchGraph(args.root, args.up, args.down, args.siblings), ...ex.map(fetchExtra)]).then(([g, ...more]) => {
       if (key !== lastKey) return;
       graph = g ? more.reduce<TreeGraph>((acc, m) => (m ? mergeGraphs(acc, m) : acc), g) : null;
-      if (changed) fitPending = true;
+      // při změně počtu generací zůstane pohled, jak je (přibudou jen další osoby);
+      // na osobu se vrací jen při jiné osobě nebo jiném druhu stromu
+      const viewKey = JSON.stringify({ root: args.root, siblings: args.siblings, line: args.line, showUp, showDown });
+      if (changed && viewKey !== lastViewKey) fitPending = true;
+      lastViewKey = viewKey;
     });
   });
 
@@ -246,6 +252,25 @@
           })
       : null,
   );
+
+  // Po změně rozložení (další generace, úprava rodokmenu) zůstane hlavní osoba na obrazovce
+  // tam, kde byla, ostatní se jen posunou kolem ní.
+  let rootAnchor: { id: number; x: number; y: number } | null = null;
+  $effect(() => {
+    const r = layout?.nodes.find((n) => n.root);
+    if (!r) {
+      rootAnchor = null;
+      return;
+    }
+    const before = rootAnchor;
+    rootAnchor = { id: r.person.id, x: r.x, y: r.y };
+    if (before && before.id === r.person.id && !fitPending && (before.x !== r.x || before.y !== r.y)) {
+      untrack(() => {
+        tx += (before.x - r.x) * scale;
+        ty += (before.y - r.y) * scale;
+      });
+    }
+  });
 
   let detailsVersion = -1;
   $effect(() => {
