@@ -1,4 +1,0 @@
-Vylepšení: Rodné příjmení se dá zobrazovat v celém programu: v Nastavení (Vzhled) nebo v nabídce řazení seznamu osob zvolíte, zda se u žen ukazuje příjmení po sňatku, nebo rodné.
-Vylepšení: Druhé příjmení je v seznamu vždy vidět drobně za jménem (roz. Dvořáková, nebo provd. Nováková).
-Vylepšení: Osoba, která má jen rodné příjmení, se všude ukáže s ním.
-Vylepšení: Samostatné řazení podle rodného příjmení nahradila volba zobrazení rodného příjmení.
