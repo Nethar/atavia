@@ -27,6 +27,11 @@ usvg = { version = "0.47", default-features = false, features = ["text"] }
 qrcode = { version = "0.15", default-features = false, features = ["std", "svg"] }
 resvg = { version = "0.47", default-features = false, features = ["text", "raster-images"] }
 
+# SQLite (C) i v ladicím sestavení a testech optimalizovaný: dotazy rodokmenu jsou jinak
+# několikrát pomalejší a pomalé testy výkonu (tests/generated.rs) měří spíš ladicí sestavení.
+[profile.dev.package.libsqlite3-sys]
+opt-level = 3
+
 [profile.release]
 codegen-units = 1
 lto = true
