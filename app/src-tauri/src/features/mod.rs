@@ -11,6 +11,7 @@ pub mod date_input;
 pub mod faces;
 pub mod fan;
 pub mod gedcom;
+pub mod home;
 pub mod media;
 pub mod person;
 pub mod places;

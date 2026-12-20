@@ -169,6 +169,8 @@ pub(crate) struct TreeOverview {
     report: Option<ImportReport>,
     people: Vec<PersonSummary>,
     active_person: Option<i64>,
+    /// Domovská osoba (features/home.rs), pokud v rodokmenu ještě je.
+    home_person: Option<i64>,
     history: HistoryState,
     /// Názvy uživatelských polí custom1–custom5 (prázdné, pokud nejsou pojmenovaná).
     custom_labels: Vec<String>,
@@ -198,6 +200,7 @@ pub(crate) fn overview(
         report,
         people: store.person_summaries()?,
         active_person: store.meta("active_person")?.and_then(|s| s.parse().ok()),
+        home_person: store.meta("home_person")?.and_then(|s| s.parse().ok()),
         history: store.history_state(),
         custom_labels: store.custom_labels()?,
         places: store.place_names()?,
@@ -1191,6 +1194,8 @@ pub fn run() {
             features::system::set_check_limits,
             // ── Karta osoby a ovládání (features/person.rs) ──
             features::person::set_custom_label,
+            // ── Domovská osoba (features/home.rs) ──
+            features::home::set_home_person,
             // ── Životopis a kniha rodu (features/biography.rs) ──
             features::biography::biography,
             features::biography::family_book_count,

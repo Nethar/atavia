@@ -44,6 +44,8 @@ export interface TreeOverview {
   report: ImportReport | null;
   people: PersonSummary[];
   active_person: number | null;
+  /** Domovská osoba (🏠): rodokmen se otevře na ní. */
+  home_person: number | null;
   history: HistoryState;
   custom_labels: string[];
   places: string[];
