@@ -1,0 +1,4 @@
+Vylepšení: Nabídka příjmení nabízí mužům jen příjmení, která v rodokmenu nosí muži, a ženám jen ta, která nosí ženy (třeba Novotná jen ženám).
+Vylepšení: Rada pod ikonou ⓘ u jména a u pohlaví se ukáže, jakmile na ikonu najedete myší, a zmizí, když myš odjede.
+Oprava: Panel Vzhled nad stromem se při otevření okna Vzhled boxů zavře a okno už nepřekrývá.
+Oprava: Náhled v okně Vzhled boxů už nezakrývá bublina s údaji osoby.
