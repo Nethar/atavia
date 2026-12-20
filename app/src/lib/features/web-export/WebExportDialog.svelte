@@ -147,10 +147,24 @@
     });
   };
 
+  /** Karta okna (pamatuje se). */
+  let tab = $state<"content" | "privacy" | "look">((localStorage.getItem("webExportTab") as "content") ?? "content");
+  $effect(() => localStorage.setItem("webExportTab", tab));
+
+  /** Nabídka tlačítka Uložit…: do složky, ZIP, pro mobil. */
+  let saveMenu = $state(false);
+  const saveItems = () => [
+    { label: tx().saveFolder, action: toFolder },
+    { label: tx().saveZip, action: toZip },
+    { label: tx().saveMobile, action: toMobile, title: tx().mobileTitle },
+  ];
+
   const SECTIONS: (keyof SiteOptions["sections"])[] = [
     "hierarchy", "table", "tree", "places", "map", "statistics", "photos", "documents", "files",
   ];
 </script>
+
+<svelte:window onpointerdown={(e) => saveMenu && !(e.target as Element).closest?.(".save") && (saveMenu = false)} />
 
 <Modal title={tx().title} {onclose} wide>
   {#if done}
@@ -165,62 +179,53 @@
       {/if}
     </div>
   {:else}
-    <div class="layout">
-      <div class="col">
-        <label>{tx().heading} <input bind:value={options.title} /></label>
-        <label>{tx().intro} <textarea rows="3" bind:value={options.intro} placeholder={tx().introPlaceholder}></textarea></label>
-        <label>{tx().author} <input bind:value={options.author} placeholder={tx().optional} /></label>
-
-        <div class="row">
-          <label>{tx().theme}
-            <select bind:value={options.theme}>
-              {#each choices?.themes ?? [] as th (th.id)}<option value={th.id}>{th.label}</option>{/each}
-            </select>
-          </label>
-          <label>{tx().maps}
-            <select bind:value={options.maps}>
-              <option value="mapy_cz">{tx().mapsCz}</option>
-              <option value="google">{tx().mapsGoogle}</option>
-              <option value="open_street_map">{tx().mapsOsm}</option>
-              <option value="none">{tx().mapsNone}</option>
-            </select>
-          </label>
+    <div class="tabs" role="tablist">
+      <button role="tab" class:active={tab === "content"} onclick={() => (tab = "content")}>{tx().tabContent}</button>
+      <button role="tab" class:active={tab === "privacy"} onclick={() => (tab = "privacy")}>{tx().tabPrivacy}</button>
+      <button role="tab" class:active={tab === "look"} onclick={() => (tab = "look")}>{tx().tabLook}</button>
+    </div>
+    <!-- karty stojí v jedné buňce mřížky, aby okno při přepínání neměnilo velikost -->
+    <div class="panes">
+      <div class="pane" class:hidden={tab !== "content"}>
+        <div class="layout">
+          <div class="col">
+            <label>{tx().heading} <input bind:value={options.title} /></label>
+            <label>{tx().intro} <textarea rows="3" bind:value={options.intro} placeholder={tx().introPlaceholder}></textarea></label>
+            <label>{tx().author} <input bind:value={options.author} placeholder={tx().optional} /></label>
+            <div class="main-person">
+              <span class="lbl">{tx().mainPerson}</span>
+              <span>{mainName || tx().notChosen}</span>
+              <button class="link" onclick={() => (pickMain = !pickMain)}>{pickMain ? tx().done : tx().change}</button>
+              {#if options.main_person !== null}<button class="link" onclick={() => (options.main_person = null)}>{tx().clear}</button>{/if}
+            </div>
+            {#if pickMain}<PersonPicker people={app.people} bind:selected={options.main_person} />{/if}
+            <p class="hint">{tx().mainHint}</p>
+          </div>
+          <div class="col">
+            <fieldset>
+              <legend>{tx().parts}</legend>
+              {#each SECTIONS as key (key)}
+                <label class="check"><input type="checkbox" bind:checked={options.sections[key]} /> {tx().sections[key]}</label>
+              {/each}
+              <label class="check"><input type="checkbox" bind:checked={options.person_tree} /> {tx().personTree}</label>
+              <label class="check"><input type="checkbox" bind:checked={options.birth_surnames} /> {tx().birthSurnames}</label>
+            </fieldset>
+            <GroupFilter bind:selection={options.selection} />
+          </div>
         </div>
-        <div class="swatches" aria-hidden="true">
-          {#each choices?.themes ?? [] as th (th.id)}
-            <button class="swatch {th.id}" class:on={options.theme === th.id} title={th.label} onclick={() => (options.theme = th.id)}><span></span>{th.label}</button>
-          {/each}
-        </div>
-
-        <div class="main-person">
-          <span class="lbl">{tx().mainPerson}</span>
-          <span>{mainName || tx().notChosen}</span>
-          <button class="link" onclick={() => (pickMain = !pickMain)}>{pickMain ? tx().done : tx().change}</button>
-          {#if options.main_person !== null}<button class="link" onclick={() => (options.main_person = null)}>{tx().clear}</button>{/if}
-        </div>
-        {#if pickMain}<PersonPicker people={app.people} bind:selected={options.main_person} />{/if}
-        <p class="hint">{tx().mainHint}</p>
-
-        <fieldset>
-          <legend>{tx().parts}</legend>
-          {#each SECTIONS as key (key)}
-            <label class="check"><input type="checkbox" bind:checked={options.sections[key]} /> {tx().sections[key]}</label>
-          {/each}
-          <label class="check"><input type="checkbox" bind:checked={options.person_tree} /> {tx().personTree}</label>
-          <label class="check"><input type="checkbox" bind:checked={options.birth_surnames} /> {tx().birthSurnames}</label>
-        </fieldset>
-        <GroupFilter bind:selection={options.selection} />
       </div>
 
-      <div class="col">
-        <fieldset class="privacy">
-          <legend>{tx().privacy}</legend>
-          <label>{tx().profile}
-            <select value={profile ?? ""} onchange={(e) => setProfile(e.currentTarget.value)}>
-              {#each choices?.profiles ?? [] as p (p.id)}<option value={p.id}>{p.label}</option>{/each}
-              {#if profile === null}<option value="">{tx().custom}</option>{/if}
-            </select>
-          </label>
+      <div class="pane privacy" class:hidden={tab !== "privacy"}>
+        <label class="profile">{tx().profile}
+          <select value={profile ?? ""} onchange={(e) => setProfile(e.currentTarget.value)}>
+            {#each choices?.profiles ?? [] as p (p.id)}<option value={p.id}>{p.label}</option>{/each}
+            {#if profile === null}<option value="">{tx().custom}</option>{/if}
+          </select>
+        </label>
+        <label class="check"><input type="checkbox" bind:checked={options.privacy.omit_living} /> {tx().omitLiving}</label>
+        <label class="check"><input type="checkbox" bind:checked={options.assume_dead_after_100} /> {tx().deadAfter100}</label>
+        <details>
+          <summary>{tx().details}</summary>
           <table>
             <thead><tr><th>{tx().hideField}</th><th>{tx().hide.never}</th><th>{tx().hide.living}</th><th>{tx().hide.always}</th></tr></thead>
             <tbody>
@@ -234,9 +239,23 @@
               {/each}
             </tbody>
           </table>
-          <label class="check"><input type="checkbox" bind:checked={options.privacy.omit_living} /> {tx().omitLiving}</label>
-          <label class="check"><input type="checkbox" bind:checked={options.assume_dead_after_100} /> {tx().deadAfter100}</label>
-        </fieldset>
+        </details>
+      </div>
+
+      <div class="pane look" class:hidden={tab !== "look"}>
+        <div class="swatches" role="radiogroup" aria-label={tx().theme}>
+          {#each choices?.themes ?? [] as th (th.id)}
+            <button class="swatch {th.id}" class:on={options.theme === th.id} role="radio" aria-checked={options.theme === th.id} onclick={() => (options.theme = th.id)}><span></span>{th.label}</button>
+          {/each}
+        </div>
+        <label>{tx().maps}
+          <select bind:value={options.maps}>
+            <option value="mapy_cz">{tx().mapsCz}</option>
+            <option value="google">{tx().mapsGoogle}</option>
+            <option value="open_street_map">{tx().mapsOsm}</option>
+            <option value="none">{tx().mapsNone}</option>
+          </select>
+        </label>
       </div>
     </div>
   {/if}
@@ -252,22 +271,44 @@
       <button class="primary" onclick={onclose}>{tx().finish}</button>
     {:else}
       <button onclick={preview} disabled={!!busy}>{tx().preview}</button>
-      <button onclick={toMobile} disabled={!!busy} title={tx().mobileTitle}>{tx().saveMobile}</button>
-      <button onclick={toZip} disabled={!!busy}>{tx().saveZip}</button>
-      <button class="primary" onclick={toFolder} disabled={!!busy}>{busy || tx().saveFolder}</button>
+      <span class="save">
+        <button class="primary" onclick={() => (saveMenu = !saveMenu)} disabled={!!busy} title={tx().saveTitle} aria-haspopup="menu" aria-expanded={saveMenu}>{busy || tx().save}</button>
+        {#if saveMenu}
+          <div class="save-menu" role="menu">
+            {#each saveItems() as item (item.label)}
+              <button role="menuitem" title={item.title} onclick={() => { saveMenu = false; item.action(); }}>{item.label}</button>
+            {/each}
+          </div>
+        {/if}
+      </span>
     {/if}
   {/snippet}
 </Modal>
 
 <style>
+  .tabs { display: flex; gap: 0.25rem; margin-bottom: 0.75rem; border-bottom: 1px solid var(--border); }
+  .tabs button { border: none; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; }
+  .tabs button.active { border-bottom-color: var(--accent); font-weight: 600; }
+  .panes { display: grid; }
+  .save { position: relative; display: inline-flex; }
+  .save-menu {
+    position: absolute; right: 0; bottom: calc(100% + 0.3rem); z-index: 5; min-width: 15rem;
+    display: flex; flex-direction: column; padding: 0.25rem; border: 1px solid var(--border);
+    border-radius: 0.45rem; background: var(--panel, var(--bg)); box-shadow: 0 6px 20px rgb(0 0 0 / 0.18);
+  }
+  .save-menu button { border: none; background: transparent; text-align: left; padding: 0.4rem 0.7rem; border-radius: 0.3rem; }
+  .save-menu button:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+  .pane { grid-area: 1 / 1; display: flex; flex-direction: column; gap: 0.7rem; min-width: 0; }
+  .pane.hidden { visibility: hidden; pointer-events: none; }
+  .profile { max-width: 22rem; }
+  details summary { cursor: pointer; font-size: 0.9rem; }
+  .look label { max-width: 22rem; }
   .layout { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; }
   .col { display: flex; flex-direction: column; gap: 0.7rem; min-width: 0; }
   label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--muted); }
   label input:not([type]), textarea { font-size: 0.95rem; }
   textarea { resize: vertical; font: inherit; }
   label.check { flex-direction: row; align-items: center; gap: 0.45rem; color: inherit; font-size: 0.9rem; }
-  .row { display: flex; gap: 0.8rem; flex-wrap: wrap; }
-  .row label { flex: 1; }
   fieldset { border: 1px solid var(--border); border-radius: 0.5rem; padding: 0.4rem 0.75rem 0.6rem; display: flex; flex-direction: column; gap: 0.3rem; }
   legend { font-size: 0.85rem; color: var(--muted); padding: 0 0.3rem; }
   .privacy table { border-collapse: collapse; font-size: 0.85rem; margin: 0.3rem 0; }
@@ -279,10 +320,10 @@
   .main-person { display: flex; gap: 0.6rem; align-items: baseline; flex-wrap: wrap; font-size: 0.95rem; }
   .lbl { font-size: 0.85rem; color: var(--muted); }
   .hint, .note { margin: 0; font-size: 0.8rem; color: var(--muted); }
-  .swatches { display: flex; gap: 0.4rem; flex-wrap: wrap; }
-  .swatch { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.78rem; padding: 0.15rem 0.5rem 0.15rem 0.2rem; border-radius: 1rem; }
+  .swatches { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+  .swatch { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.9rem; padding: 0.3rem 0.8rem 0.3rem 0.3rem; border-radius: 1.2rem; }
   .swatch.on { outline: 2px solid var(--accent); }
-  .swatch span { width: 1rem; height: 1rem; border-radius: 50%; border: 1px solid rgb(0 0 0 / 0.15); }
+  .swatch span { width: 1.4rem; height: 1.4rem; border-radius: 50%; border: 1px solid rgb(0 0 0 / 0.15); }
   .swatch.classic span { background: linear-gradient(135deg, #1f3550 50%, #2f6fb3 50%); }
   .swatch.garden span { background: linear-gradient(135deg, #2f5a2b 50%, #3f7d3a 50%); }
   .swatch.chronicle span { background: linear-gradient(135deg, #4a3620 50%, #f4ecdc 50%); }
