@@ -1,6 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { Feature } from "../types";
-import AnniversariesDialog from "./AnniversariesDialog.svelte";
 import { loadSettings, today, type Anniversary } from "./calendar";
 import { reminder } from "./state";
 import { tx } from "./texts";
@@ -16,7 +15,7 @@ export const feature: Feature = {
   menu: "tools",
   panel: true,
   order: 10,
-  component: AnniversariesDialog,
+  load: () => import("./AnniversariesDialog.svelte"),
   // Po otevření rodokmenu připomene dnešní a nejbližší výročí (dá se vypnout).
   async onTreeOpened() {
     const s = loadSettings();

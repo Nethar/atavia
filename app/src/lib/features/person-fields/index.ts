@@ -1,5 +1,4 @@
 import type { Feature } from "../types";
-import CustomLabelsFeature from "./CustomLabelsFeature.svelte";
 import { tx } from "./texts";
 
 export const feature: Feature = {
@@ -12,5 +11,5 @@ export const feature: Feature = {
   },
   menu: "tools",
   order: 70,
-  component: CustomLabelsFeature,
+  load: () => import("./CustomLabelsFeature.svelte"),
 };

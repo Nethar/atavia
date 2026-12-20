@@ -1,5 +1,4 @@
 import type { Feature } from "../types";
-import UpdateCheck from "./UpdateCheck.svelte";
 import { tx } from "./texts";
 
 export const feature: Feature = {
@@ -13,5 +12,5 @@ export const feature: Feature = {
   menu: "tools",
   order: 990,
   needsTree: false,
-  component: UpdateCheck,
+  load: () => import("./UpdateCheck.svelte"),
 };

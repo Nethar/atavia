@@ -1,5 +1,4 @@
 import type { Feature } from "../types";
-import TimelineDialog from "./TimelineDialog.svelte";
 import { tx } from "./texts";
 
 export const feature: Feature = {
@@ -12,5 +11,5 @@ export const feature: Feature = {
   },
   menu: "tools",
   order: 27,
-  component: TimelineDialog,
+  load: () => import("./TimelineDialog.svelte"),
 };

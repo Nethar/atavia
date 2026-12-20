@@ -1,7 +1,5 @@
 // Možné duplicity v rodokmenu a sloučení dvou osob (Nástroje a tlačítko na kartě osoby).
 import type { Feature } from "../types";
-import DuplicatesDialog from "./DuplicatesDialog.svelte";
-import MergeWithDialog from "./MergeWithDialog.svelte";
 import { tx } from "./texts";
 
 export const feature: Feature = {
@@ -15,7 +13,7 @@ export const feature: Feature = {
   menu: "tools",
   panel: true,
   order: 35,
-  component: DuplicatesDialog,
+  load: () => import("./DuplicatesDialog.svelte"),
 };
 
 export const moreFeatures: Feature[] = [
@@ -29,6 +27,6 @@ export const moreFeatures: Feature[] = [
     },
     menu: "person",
     order: 80,
-    component: MergeWithDialog,
+    load: () => import("./MergeWithDialog.svelte"),
   },
 ];

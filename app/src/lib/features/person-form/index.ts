@@ -1,6 +1,5 @@
 // Tlačítko na kartě osoby: formulář vybrané osoby (stejné okno jako v nabídce Export).
 import type { Feature } from "../types";
-import PersonFormsDialog from "../person-forms/PersonFormsDialog.svelte";
 import { tx } from "../person-forms/texts";
 
 export const feature: Feature = {
@@ -13,5 +12,5 @@ export const feature: Feature = {
   },
   menu: "person",
   order: 60,
-  component: PersonFormsDialog,
+  load: () => import("../person-forms/PersonFormsDialog.svelte"),
 };

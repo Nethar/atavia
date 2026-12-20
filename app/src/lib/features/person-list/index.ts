@@ -1,5 +1,4 @@
 import type { Feature } from "../types";
-import PersonListDialog from "./PersonListDialog.svelte";
 import { tx } from "./texts";
 
 export const feature: Feature = {
@@ -12,5 +11,5 @@ export const feature: Feature = {
   },
   menu: "tools",
   order: 30,
-  component: PersonListDialog,
+  load: () => import("./PersonListDialog.svelte"),
 };

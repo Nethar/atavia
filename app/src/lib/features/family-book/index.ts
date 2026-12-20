@@ -1,6 +1,5 @@
 // Kniha rodu: životopisy osoby a jejích potomků v jednom PDF (nabídka Export).
 import type { Feature } from "../types";
-import FamilyBookDialog from "./FamilyBookDialog.svelte";
 import { tx } from "../biography/texts";
 
 export const feature: Feature = {
@@ -13,5 +12,5 @@ export const feature: Feature = {
   },
   menu: "export",
   order: 62,
-  component: FamilyBookDialog,
+  load: () => import("./FamilyBookDialog.svelte"),
 };

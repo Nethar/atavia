@@ -1,5 +1,4 @@
 import type { Feature } from "../types";
-import MergeDialog from "./MergeDialog.svelte";
 import { tx } from "./texts";
 
 export const feature: Feature = {
@@ -12,5 +11,5 @@ export const feature: Feature = {
   },
   menu: "file",
   order: 50,
-  component: MergeDialog,
+  load: () => import("./MergeDialog.svelte"),
 };

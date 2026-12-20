@@ -1,7 +1,5 @@
 import type { Feature } from "../types";
 import HelpBackground from "./HelpBackground.svelte";
-import HelpLink from "./HelpLink.svelte";
-import TipDialog from "./TipDialog.svelte";
 import { tx } from "./texts";
 
 export const feature: Feature = {
@@ -15,7 +13,7 @@ export const feature: Feature = {
   menu: "tools",
   order: 190,
   needsTree: false,
-  component: TipDialog,
+  load: () => import("./TipDialog.svelte"),
 };
 
 /** Druhá položka: nápověda na webu. */
@@ -30,7 +28,7 @@ const helpLink: Feature = {
   menu: "tools",
   order: 195,
   needsTree: false,
-  component: HelpLink,
+  load: () => import("./HelpLink.svelte"),
 };
 
 export const moreFeatures = [helpLink];
