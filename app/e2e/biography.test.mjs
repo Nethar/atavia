@@ -1,6 +1,7 @@
 // Životopis osoby (tlačítko na kartě) a kniha rodu (nabídka Export).
 import { test } from "node:test";
 import { By, byText, click, containing, el, gone, inModal, modal, newTreeWithPerson, useApp, menu } from "./helpers.mjs";
+import { familyTree } from "./search-data.mjs";
 
 useApp();
 
@@ -16,6 +17,24 @@ test("životopis z karty osoby a kniha rodu", async () => {
   await menu("Tisk a export", "Kniha rodu (PDF)…");
   await modal();
   await el(containing("Výchozí osoba: Jan Testovací"));
+  await el(containing("V knize bude 1 osoba."));
+  await (await inModal(byText("Zavřít", "button"))).click();
+  await gone(By.css("[aria-modal]"));
+});
+
+test("kniha předků s čísly podle Kekuleho", async () => {
+  await familyTree();
+  await click(containing("Testovací Jan", "button"));
+  await el(containing("Jan Testovací", "h1"));
+  await menu("Tisk a export", "Kniha rodu (PDF)…");
+  await modal();
+  // výchozí je kniha potomků
+  await el(containing("V knize bude 1 osoba."));
+  await (await inModal(By.xpath(".//label[contains(., 'Předci')]/input"))).click();
+  await el(containing("Čísla jsou podle Kekuleho"));
+  await el(containing("V knize budou 2 osoby."));
+  // volba se pamatuje; vrátit potomky, aby další okna začínala výchozím stavem
+  await (await inModal(By.xpath(".//label[contains(., 'Potomci')]/input"))).click();
   await el(containing("V knize bude 1 osoba."));
   await (await inModal(byText("Zavřít", "button"))).click();
   await gone(By.css("[aria-modal]"));

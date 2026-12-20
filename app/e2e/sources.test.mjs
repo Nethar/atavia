@@ -1,7 +1,7 @@
 // Prameny a citace: správa pramenů, pramen u události ve formuláři a na kartě,
 // kmotr propojený s osobou rodokmenu a jeho role na kartě.
 import { test } from "node:test";
-import { By, click, containing, el, gone, inModal, modal, useApp } from "./helpers.mjs";
+import { assert, By, click, containing, el, gone, inModal, modal, useApp } from "./helpers.mjs";
 import { closeModal, familyTree, openTool } from "./search-data.mjs";
 
 useApp();
@@ -15,6 +15,14 @@ test("nový pramen ve správě pramenů", async () => {
   await (await inModal(button("+ Nový pramen"))).click();
   await (await inModal(By.css('input[placeholder^="např. Matrika"]'))).sendKeys("Matrika N 1900 Třebíč");
   await (await inModal(By.css('input[placeholder^="např. SOA"]'))).sendKeys("MZA Brno");
+  // ↗ u odkazu je aktivní jen u platné adresy
+  const open = await inModal(By.css("button.open-link"));
+  assert.equal(await open.isEnabled(), false);
+  await (await inModal(By.css('input[placeholder="https://…"]'))).sendKeys("www.example.org");
+  assert.equal(await open.isEnabled(), false);
+  await (await inModal(By.css('input[placeholder="https://…"]'))).clear();
+  await (await inModal(By.css('input[placeholder="https://…"]'))).sendKeys("https://example.org/matrika");
+  assert.equal(await open.isEnabled(), true);
   await (await inModal(button("Přidat"))).click();
   await el(containing("necitováno"));
   await closeModal();
@@ -29,6 +37,10 @@ test("pramen u narození a kmotr propojený s osobou", async () => {
   // první „+ Pramen“ patří k narození
   await (await inModal(button("+ Pramen"))).click();
   await (await inModal(By.css('input[placeholder="Strana, folio, zápis"]'))).sendKeys("fol. 5");
+  const scan = await inModal(By.css(".citation button.open-link"));
+  assert.equal(await scan.isEnabled(), false);
+  await (await inModal(By.css('input[placeholder="Odkaz na snímek"]'))).sendKeys("https://example.org/sken/5");
+  assert.equal(await scan.isEnabled(), true);
   // křest s kmotrem
   await (await inModal(By.xpath(".//select[option[normalize-space(.)='+ Přidat událost…']]"))).sendKeys("Křest");
   await (await inModal(button("+ kmotr"))).click();
