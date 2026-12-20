@@ -4,6 +4,8 @@
 //! Chybějící data se odhadnou (narození z dětí, sňatku nebo úmrtí, úmrtí
 //! z narození), odhad se označí, aby ho okno mohlo vykreslit jinak.
 
+mod events;
+
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use serde::Serialize;

@@ -26,11 +26,17 @@
     style,
     title,
     note,
+    defaultStyle,
+    onmakedefault,
     onapply,
     onclose,
   }: {
     style: BoxStyle;
     title?: string;
+    /** Uložený strom: výchozí vzhled všech stromů, s náhledem a tlačítky pro přenos oběma směry. */
+    defaultStyle?: BoxStyle;
+    /** Uložit vzhled tohoto stromu jako výchozí pro všechny stromy. */
+    onmakedefault?: (s: BoxStyle) => void;
     /** Na co se změna vzhledu použije (všechny stromy, nebo jen jeden upravený). */
     note?: string;
     /** Nabídnout proměnnou šířku boxů (jen záložka Strom). */
@@ -48,6 +54,18 @@
     const next = result();
     if (JSON.stringify(next) === start) onclose();
     else onapply(next);
+  }
+  // výchozí vzhled (jen u uloženého stromu): po „Použít jako výchozí“ se náhled hned obnoví
+  // svelte-ignore state_referenced_locally
+  let defaults = $state<BoxStyle | null>(defaultStyle ? localizeStyle(normalizeStyle(structuredClone($state.snapshot(defaultStyle)))) : null);
+  const same = $derived(!!defaults && JSON.stringify(result()) === JSON.stringify(canonicalStyle(normalizeStyle($state.snapshot(defaults)))));
+  function makeDefault() {
+    const next = result();
+    onmakedefault?.(next);
+    defaults = localizeStyle(normalizeStyle(structuredClone(next)));
+  }
+  function takeDefault() {
+    if (defaults) draft = localizeStyle(normalizeStyle(structuredClone($state.snapshot(defaults))));
   }
   /** Pole, do kterého se vkládá údaj kliknutím (osoba: číslo řádku, svatba: "w0"/"w1"). */
   let focused = $state<number | string>(0);
@@ -117,7 +135,9 @@
     draft.auto = mode === "auto";
     draft.wide = mode === "wide";
   }
-  const preview = $derived.by(() => {
+  const preview = $derived(previewOf(draft));
+  const defaultPreview = $derived(defaults ? previewOf(defaults) : null);
+  function previewOf(draft: BoxStyle) {
     const person = { id: 0, name: "Jan Novák", sex: "Male" as const, living: false, birth: "12.3.1901", death: "5.11.1975", portrait: 0 };
     const size = boxSize(draft);
     if (draft.auto) {
@@ -139,9 +159,20 @@
     const wedding = draft.wedding
       .filter((l) => l.trim())
       .map((l) => fillLine(l, (tok) => (tok === tokenName("wedding") ? "1.5.1925" : tok === tokenName("wedding_place") ? "Olomouc" : "")));
-    return { node, ...size, wedding };
-  });
+    return { node, ...size, wedding, photo: draft.photo, top: portraitOnTop(draft) };
+  }
 </script>
+
+{#snippet box(p: ReturnType<typeof previewOf>, clipId: string)}
+  <svg width={p.boxW + 2} height={p.boxH + 2 + (p.wedding.length ? 44 : 0)} viewBox="0 0 {p.boxW + 2} {p.boxH + 2 + (p.wedding.length ? 44 : 0)}">
+    <g class="node Male" transform="translate(1 1)">
+      <TreeBox node={p.node} w={p.boxW} h={p.boxH} photo={p.photo} portraitTop={p.top} sample {clipId} />
+    </g>
+    {#each p.wedding as l, i}
+      <text class="wlabel" x={p.boxW / 2} y={p.boxH + 18 + i * 14}>{l}</text>
+    {/each}
+  </svg>
+{/snippet}
 
 <Modal title={title ?? t().boxStyle.title} onclose={close} wide>
   {#if note}<p class="scope">{note}</p>{/if}
@@ -222,15 +253,19 @@
     </div>
 
     <div class="preview">
-      <span class="muted small">{t().boxStyle.preview}</span>
-      <svg width={preview.boxW + 2} height={preview.boxH + 2 + (preview.wedding.length ? 44 : 0)} viewBox="0 0 {preview.boxW + 2} {preview.boxH + 2 + (preview.wedding.length ? 44 : 0)}">
-        <g class="node Male" transform="translate(1 1)">
-          <TreeBox node={preview.node} w={preview.boxW} h={preview.boxH} photo={draft.photo} portraitTop={portraitOnTop(draft)} sample clipId="preview-clip" />
-        </g>
-        {#each preview.wedding as l, i}
-          <text class="wlabel" x={preview.boxW / 2} y={preview.boxH + 18 + i * 14}>{l}</text>
-        {/each}
-      </svg>
+      {#if defaultPreview}
+        <!-- uložený strom: jeho vzhled a výchozí vzhled vedle sebe, tlačítka přenášejí jedním či druhým směrem -->
+        <span class="muted small">{t().boxStyle.thisTree}</span>
+        {@render box(preview, "preview-clip")}
+        <button class="small" onclick={makeDefault} disabled={same} title={t().boxStyle.makeDefaultTitle}>{t().boxStyle.makeDefault}</button>
+        <span class="muted small sep">{t().boxStyle.defaultLook}</span>
+        {@render box(defaultPreview, "preview-default-clip")}
+        <button class="small" onclick={takeDefault} disabled={same} title={t().boxStyle.takeDefaultTitle}>{t().boxStyle.takeDefault}</button>
+        {#if same}<span class="muted small">{t().boxStyle.sameAsDefault}</span>{/if}
+      {:else}
+        <span class="muted small">{t().boxStyle.preview}</span>
+        {@render box(preview, "preview-clip")}
+      {/if}
     </div>
   </div>
 
@@ -263,5 +298,7 @@
   .spacer { flex: 1; }
   .preview { display: flex; flex-direction: column; gap: 0.3rem; position: sticky; top: 0; }
   .preview svg { overflow: visible; max-width: 100%; height: auto; }
+  .preview .sep { margin-top: 0.8rem; padding-top: 0.6rem; border-top: 1px solid var(--border); }
+  .preview button { align-self: flex-start; }
   .wlabel { font-size: 10.5px; fill: var(--muted); text-anchor: middle; }
 </style>

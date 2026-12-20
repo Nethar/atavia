@@ -553,6 +553,10 @@ pub const TEXTS: &[(&str, &str)] = &[
         "history.edit_tree_info",
         "modification des informations sur l’arbre",
     ),
+    (
+        "history.timeline_events",
+        "modification des événements de la frise",
+    ),
     ("history.edit_view", "modification de la vue"),
     ("history.new_view", "nouvelle vue"),
     ("views.default_name", "Vue"),

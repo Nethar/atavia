@@ -551,6 +551,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("history.rename_view", "přejmenování zobrazení"),
     ("history.delete_view", "smazání zobrazení"),
     ("history.edit_tree_info", "úprava údajů o rodokmenu"),
+    ("history.timeline_events", "úprava událostí na časové ose"),
     ("history.edit_view", "úprava zobrazení"),
     ("history.new_view", "nové zobrazení"),
     // název zobrazení bez vyplněného názvu

@@ -1,5 +1,7 @@
 // Výchozí historické události pro časovou osu (české země) a vlastní události
 // uživatele. Názvy výchozích jsou v texts.ts (events.<id>).
+import { invoke } from "@tauri-apps/api/core";
+import type { Edited } from "$lib/types";
 import type { HistoryEvent } from "./types";
 
 /** Výchozí události: id, od, do (prázdné = jeden den), barva. */
@@ -62,13 +64,36 @@ export function loadStored(): Stored {
     const v = JSON.parse(localStorage.getItem(KEY) ?? "{}");
     return {
       off: Array.isArray(v.off) ? v.off.filter((x: unknown) => typeof x === "string") : [],
-      custom: Array.isArray(v.custom)
-        ? v.custom.filter((e: HistoryEvent) => e && typeof e.name === "string" && typeof e.from === "string")
-        : [],
+      custom: valid(v.custom),
     };
   } catch {
     return { off: [], custom: [] };
   }
+}
+
+/** Platná vlastní událost (ze souboru nebo z úložiště počítače). */
+function valid(list: unknown): HistoryEvent[] {
+  return Array.isArray(list)
+    ? list
+        .filter((e): e is HistoryEvent => !!e && typeof e.name === "string" && typeof e.from === "string")
+        .map((e) => ({ id: String(e.id ?? `c${Math.random()}`), from: e.from, to: typeof e.to === "string" ? e.to : "", name: e.name, color: typeof e.color === "string" ? e.color : "#0f766e" }))
+    : [];
+}
+
+/** Vlastní události „jen pro tento rodokmen“, uložené v souboru rodokmenu. */
+export async function loadTreeEvents(): Promise<HistoryEvent[]> {
+  try {
+    const json = await invoke<string>("timeline_events");
+    return json ? valid(JSON.parse(json)) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Uloží události rodokmenu jako krok historie (jde vrátit); vrátí výsledek úpravy pro hlavní okno. */
+export function saveTreeEvents(list: HistoryEvent[]): Promise<Edited<null>> {
+  const plain = list.map(({ id, from, to, name, color }) => ({ id, from, to, name, color }));
+  return invoke<Edited<null>>("set_timeline_events", { json: plain.length ? JSON.stringify(plain) : "" });
 }
 
 export function saveStored(s: Stored) {
