@@ -1,3 +1,0 @@
-Vylepšení: Znovu rozmístit v Moje stromy postaví každou osobu pod její vlastní rodiče a čáru svazku k partnerovi natáhne, jako u vývodu.
-Nová funkce: V okně Vzhled boxů upraveného stromu jsou náhledy vzhledu tohoto stromu a výchozího vzhledu a tlačítka Použít jako výchozí pro všechny stromy a Převzít výchozí vzhled.
-Nová funkce: Vlastní historickou událost na časové ose lze uložit jen pro tento rodokmen, do jeho souboru.
