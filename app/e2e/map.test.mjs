@@ -115,3 +115,36 @@ test("posuvník roku", async () => {
   await driver.wait(async () => (await driver.findElements(By.css(".map circle.place"))).length === 2, 5000);
   await closeModal();
 });
+
+test("přiblížení a oddálení mapy", async () => {
+  await openTool("Mapa…");
+  await el(containing("2 místa na mapě"));
+  // vzdálenost Olomouce a Zlína v pixelech: při přiblížení o stupeň se zdvojnásobí
+  const gap = () =>
+    driver.executeScript(`
+      const c = [...document.querySelectorAll(".map circle.place")];
+      return Math.hypot(c[0].cx.baseVal.value - c[1].cx.baseVal.value, c[0].cy.baseVal.value - c[1].cy.baseVal.value);
+    `);
+  const settle = () => new Promise((r) => setTimeout(r, 400));
+  const start = await gap();
+  assert.ok(start > 0);
+  await click(By.css('.map .zoom button[title="Přiblížit"]'));
+  await settle();
+  const zoomedIn = await gap();
+  assert.ok(Math.abs(zoomedIn / start - 2) < 0.05, `po + ${zoomedIn}, předtím ${start}`);
+  await click(By.css('.map .zoom button[title="Oddálit"]'));
+  await click(By.css('.map .zoom button[title="Oddálit"]'));
+  await settle();
+  const zoomedOut = await gap();
+  assert.ok(Math.abs(zoomedOut / start - 0.5) < 0.05, `po −− ${zoomedOut}, předtím ${start}`);
+  // kolečko myši nad mapou přibližuje
+  await driver.executeScript(`
+    const m = document.querySelector(".map");
+    const r = m.getBoundingClientRect();
+    m.dispatchEvent(new WheelEvent("wheel", { deltaY: -100, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, bubbles: true, cancelable: true }));
+  `);
+  await settle();
+  const wheeled = await gap();
+  assert.ok(Math.abs(wheeled / zoomedOut - 2) < 0.05, `po kolečku ${wheeled}, předtím ${zoomedOut}`);
+  await closeModal();
+});
