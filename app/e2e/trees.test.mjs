@@ -57,6 +57,22 @@ test("vzhled boxů: šablona řádků a popisek svatby", async () => {
   await modal();
   // panel Vzhled ▾ se s oknem zavře, aby ho nepřekrýval; náhled nemá bublinu s údaji
   assert.equal((await driver.findElements(By.css('[role="dialog"][aria-label="Vzhled"]'))).length, 0);
+  // okno má stálou velikost: šablona ani záložka ji nemění, náhled se vejde dovnitř a šablony jsou v jednom řádku
+  const size = () =>
+    driver.executeScript(
+      "const m = document.querySelector('[aria-modal]'); const r = m.getBoundingClientRect();" +
+        "const p = document.querySelector('[aria-modal] .preview svg').getBoundingClientRect();" +
+        "const tops = [...document.querySelectorAll('[aria-modal] .presets button')].map((b) => Math.round(b.getBoundingClientRect().top));" +
+        "return { w: Math.round(r.width), h: Math.round(r.height), inside: p.right <= r.right - 4, rows: new Set(tops).size };",
+    );
+  const base = await size();
+  assert.ok(base.inside, "náhled přesahuje okno");
+  assert.equal(base.rows, 1);
+  for (const step of [byText("S povoláním", "button"), byText("Jen jméno", "button"), By.id("box-tab-look"), By.id("box-tab-wedding"), By.id("box-tab-content")]) {
+    await (await inModal(step)).click();
+    const now = await size();
+    assert.deepEqual([now.w, now.h], [base.w, base.h]);
+  }
   assert.equal((await driver.findElements(By.css("[aria-modal] svg title"))).length, 0);
   await (await inModal(byText("Data a místa", "button"))).click();
   // první řádek nahradí vlastní text s údajem
