@@ -7,6 +7,7 @@
   import { invoke } from "@tauri-apps/api/core";
   import Modal from "../../Modal.svelte";
   import type { Edited, UiError } from "../../types";
+  import { errorText } from "$lib/util";
 
   let {
     labels,
@@ -37,7 +38,7 @@
       }
       onclose();
     } catch (e) {
-      error = (e as UiError).message ?? String(e);
+      error = errorText(e);
     } finally {
       closing = false;
     }

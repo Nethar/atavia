@@ -13,6 +13,7 @@
   import type { FeatureProps } from "../types";
   import { imageUrl } from "../media/api";
   import { tx } from "./texts";
+  import { errorText } from "$lib/util";
 
   let { app, onclose, pickFor = null }: FeatureProps & { pickFor?: number | null } = $props();
 
@@ -58,7 +59,7 @@
   let busy = $state(false);
   let error = $state("");
 
-  const msg = (e: unknown) => (e as { message?: string })?.message ?? String(e);
+  const msg = (e: unknown) => errorText(e);
   const name = (p: PersonRef) => p.name || t().common.noName;
   const pickName = $derived.by(() => {
     const p = app.people.find((x) => x.id === pickFor);

@@ -4,12 +4,9 @@
 import { boxGeometry, dupColor, LABEL_LINE } from "./boxStyle";
 import { YOUNG_PRINT } from "./features/marks/marks.svelte";
 import { BADGE_R, BOX_H as DEFAULT_H, BOX_W as DEFAULT_W, splitName, years, type Layout } from "./treeLayout";
+import { escapeXml } from "$lib/util";
 
 const PAD = 24;
-
-function esc(s: string): string {
-  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-}
 
 export interface TreeSvgOptions {
   /** Nadpis nad stromem (prázdný = bez nadpisu). */
@@ -32,11 +29,11 @@ export function treeSvg(layout: Layout, opt: TreeSvgOptions = {}): string {
   );
   out.push(`<rect width="${w}" height="${h}" fill="#ffffff"/>`);
   if (opt.title) {
-    out.push(`<text x="${PAD}" y="${PAD + 18}" font-size="22" font-weight="bold" fill="#222">${esc(opt.title)}</text>`);
+    out.push(`<text x="${PAD}" y="${PAD + 18}" font-size="22" font-weight="bold" fill="#222">${escapeXml(opt.title)}</text>`);
   }
   out.push(`<g transform="translate(${dx} ${dy})">`);
   for (const e of layout.edges) {
-    const stroke = e.line ? esc(e.color || "#33363b") : (e.tone ?? "#8a8f98");
+    const stroke = e.line ? escapeXml(e.color || "#33363b") : (e.tone ?? "#8a8f98");
     out.push(`<path d="${e.d}" fill="none" stroke="${stroke}" stroke-width="1.5"${e.union ? ' stroke-dasharray="4 3"' : ""}/>`);
   }
   for (const c of layout.comments ?? []) {
@@ -44,7 +41,7 @@ export function treeSvg(layout: Layout, opt: TreeSvgOptions = {}): string {
       `<rect x="${c.x}" y="${c.y}" width="${c.w}" height="${c.h}" rx="4" fill="${c.color || "#fffbd6"}" stroke="#d9c98a"/>`,
     );
     c.lines.forEach((line, i) => {
-      out.push(`<text x="${c.x + 10}" y="${c.y + 22 + i * 16}" font-size="12.5" fill="#33363b">${esc(line)}</text>`);
+      out.push(`<text x="${c.x + 10}" y="${c.y + 22 + i * 16}" font-size="12.5" fill="#33363b">${escapeXml(line)}</text>`);
     });
   }
   let clip = 0;
@@ -67,7 +64,7 @@ export function treeSvg(layout: Layout, opt: TreeSvgOptions = {}): string {
       const y = two ? (i === 0 ? my - 5 - bo : my + 13 + bo) : my + 4 + 2 * bo + (i - (lines.length - 1) / 2) * LABEL_LINE;
       const w = line.length * 5.6 + 8;
       out.push(`<rect x="${mx - w / 2}" y="${y - 10}" width="${w}" height="13" fill="#ffffff"/>`);
-      out.push(`<text x="${mx}" y="${y}" font-size="10.5" fill="#5f6670" text-anchor="middle">${esc(line)}</text>`);
+      out.push(`<text x="${mx}" y="${y}" font-size="10.5" fill="#5f6670" text-anchor="middle">${escapeXml(line)}</text>`);
     });
   }
   // čísla svazků u osob s více svazky
@@ -94,7 +91,7 @@ export function treeSvg(layout: Layout, opt: TreeSvgOptions = {}): string {
     const fill = n.color ?? (n.root ? "#fffbe6" : (mark?.fill ?? "#ffffff"));
     const stroke = n.border ?? (n.root ? "#c9a227" : (mark?.stroke ?? "#b9bec6"));
     out.push(
-      `<rect width="${n.w ?? BOX_W}" height="${BOX_H}" rx="8" fill="${esc(fill)}" stroke="${esc(stroke)}" stroke-width="${n.root || n.border || mark ? 2 : 1}"${n.repeat ? ' stroke-dasharray="5 3"' : ""}/>`,
+      `<rect width="${n.w ?? BOX_W}" height="${BOX_H}" rx="8" fill="${escapeXml(fill)}" stroke="${escapeXml(stroke)}" stroke-width="${n.root || n.border || mark ? 2 : 1}"${n.repeat ? ' stroke-dasharray="5 3"' : ""}/>`,
     );
     out.push(`<rect x="0" y="8" width="4" height="${BOX_H - 16}" fill="${bar}"/>`);
     if (geo.image) {
@@ -106,10 +103,10 @@ export function treeSvg(layout: Layout, opt: TreeSvgOptions = {}): string {
         : `<rect x="${im.x}" y="${im.y}" width="${im.w}" height="${im.h}" rx="6"/>`;
       out.push(`<clipPath id="${id}">${shape}</clipPath>`);
       out.push(
-        `<image href="${esc(href)}" xlink:href="${esc(href)}" x="${im.x}" y="${im.y}" width="${im.w}" height="${im.h}" clip-path="url(#${id})" preserveAspectRatio="xMidYMid slice"${photo === "gray" ? ' filter="url(#gray)"' : ""}/>`,
+        `<image href="${escapeXml(href)}" xlink:href="${escapeXml(href)}" x="${im.x}" y="${im.y}" width="${im.w}" height="${im.h}" clip-path="url(#${id})" preserveAspectRatio="xMidYMid slice"${photo === "gray" ? ' filter="url(#gray)"' : ""}/>`,
       );
     }
-    const ink = n.ink ? ` fill="${esc(n.ink)}"` : "";
+    const ink = n.ink ? ` fill="${escapeXml(n.ink)}"` : "";
     const small = !!n.young;
     const style = `${n.bold ? ' font-weight="bold"' : ""}${n.italic ? ' font-style="italic"' : ""}`;
     lines.forEach((l, i) => {
@@ -117,8 +114,8 @@ export function treeSvg(layout: Layout, opt: TreeSvgOptions = {}): string {
       const y = top + i * 16;
       out.push(
         l.bold
-          ? `<text x="${tx}" y="${y}"${anchor} font-size="${small ? 12 : 14}" font-weight="bold"${n.italic ? ' font-style="italic"' : ""}${ink || ' fill="#1d2025"'}>${esc(l.text)}</text>`
-          : `<text x="${tx}" y="${y}"${anchor} font-size="${small ? 10.5 : 12}"${style}${ink || ' fill="#5f6670"'}>${esc(l.text)}</text>`,
+          ? `<text x="${tx}" y="${y}"${anchor} font-size="${small ? 12 : 14}" font-weight="bold"${n.italic ? ' font-style="italic"' : ""}${ink || ' fill="#1d2025"'}>${escapeXml(l.text)}</text>`
+          : `<text x="${tx}" y="${y}"${anchor} font-size="${small ? 10.5 : 12}"${style}${ink || ' fill="#5f6670"'}>${escapeXml(l.text)}</text>`,
       );
     });
     if (n.dup) {

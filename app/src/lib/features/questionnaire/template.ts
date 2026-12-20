@@ -2,6 +2,7 @@
 // který funguje v libovolném prohlížeči i bez internetu.
 import script from "./page.js?raw";
 import { tx } from "./texts";
+import { escapeXml } from "$lib/util";
 
 /** Údaje dotazníku z jádra (`questionnaire_data`). */
 export interface Questionnaire {
@@ -19,10 +20,6 @@ export interface Sender {
 /** JSON bezpečný uvnitř <script> (nemůže ho ukončit ani otevřít komentář). */
 function json(value: unknown): string {
   return JSON.stringify(value).replace(/</g, "\\u003c").replace(/>/g, "\\u003e").replace(/&/g, "\\u0026");
-}
-
-function esc(s: string): string {
-  return s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 }
 
 const fill = (s: string, vars: Record<string, string>) => s.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? "");
@@ -73,48 +70,48 @@ export function questionnaireHtml(q: Questionnaire, from: Sender): string {
   const to = vars.email ? fill(vars.from ? p.howToName : p.howTo, vars) : "";
   const how5 = fill(p.how5, { to }).replace(/ \./, ".");
   const pageTexts = { ...p, fieldLabels: t.fields };
-  const mailButton = vars.email ? `<button type="button" id="mail">${esc(p.mail)}</button>` : "";
+  const mailButton = vars.email ? `<button type="button" id="mail">${escapeXml(p.mail)}</button>` : "";
   return `<!DOCTYPE html>
-<html lang="${esc(document.documentElement.lang || "cs")}">
+<html lang="${escapeXml(document.documentElement.lang || "cs")}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="generator" content="Atavia 2">
-<title>${esc(title)}</title>
+<title>${escapeXml(title)}</title>
 <style>${STYLE}</style>
 </head>
 <body>
-<header><h1>${esc(title)}</h1></header>
+<header><h1>${escapeXml(title)}</h1></header>
 <section class="intro">
-<p>${esc(p.hello)}<br>${esc(vars.from ? fill(p.fromLine, vars) : p.fromLineAnon)}</p>
-<h2>${esc(p.howTitle)}</h2>
+<p>${escapeXml(p.hello)}<br>${escapeXml(vars.from ? fill(p.fromLine, vars) : p.fromLineAnon)}</p>
+<h2>${escapeXml(p.howTitle)}</h2>
 <ol>
-<li>${esc(p.how1)}</li>
-<li>${esc(p.how2)}</li>
-<li>${esc(p.how3)}</li>
-<li>${esc(p.how4)}</li>
-<li>${esc(how5)}</li>
+<li>${escapeXml(p.how1)}</li>
+<li>${escapeXml(p.how2)}</li>
+<li>${escapeXml(p.how3)}</li>
+<li>${escapeXml(p.how4)}</li>
+<li>${escapeXml(how5)}</li>
 </ol>
-<p class="draft">${esc(p.draft)}</p>
+<p class="draft">${escapeXml(p.draft)}</p>
 </section>
 <main id="persons"></main>
 <section class="send">
-<h2>${esc(p.sendTitle)}</h2>
+<h2>${escapeXml(p.sendTitle)}</h2>
 <div class="grid">
-<label>${esc(p.yourName)}<input id="respondent" placeholder="${esc(p.yourNameHint)}" autocomplete="name"></label>
+<label>${escapeXml(p.yourName)}<input id="respondent" placeholder="${escapeXml(p.yourNameHint)}" autocomplete="name"></label>
 </div>
-<label class="wide">${esc(p.generalNote)}<textarea id="note" rows="3"></textarea></label>
+<label class="wide">${escapeXml(p.generalNote)}<textarea id="note" rows="3"></textarea></label>
 <p id="count"></p>
 <div class="buttons">
-<button type="button" class="primary" id="copy">${esc(p.copy)}</button>
+<button type="button" class="primary" id="copy">${escapeXml(p.copy)}</button>
 ${mailButton}
-<button type="button" id="file" title="${esc(p.fileHint)}">${esc(p.file)}</button>
+<button type="button" id="file" title="${escapeXml(p.fileHint)}">${escapeXml(p.file)}</button>
 </div>
 <p id="status" class="status" role="status"></p>
-<label id="outbox" class="wide" hidden>${esc(p.textTitle)}<textarea id="out" readonly></textarea></label>
-<p>${esc(p.thanks)}</p>
+<label id="outbox" class="wide" hidden>${escapeXml(p.textTitle)}<textarea id="out" readonly></textarea></label>
+<p>${escapeXml(p.thanks)}</p>
 </section>
-<footer>${esc(p.footer)}</footer>
+<footer>${escapeXml(p.footer)}</footer>
 <script type="application/json" id="q-data">${json(q)}</script>
 <script type="application/json" id="q-texts">${json(pageTexts)}</script>
 <script type="application/json" id="q-meta">${json({ email: vars.email })}</script>

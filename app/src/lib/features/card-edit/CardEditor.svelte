@@ -11,6 +11,7 @@
   import { cardToData, emptyEvent } from "$lib/edit";
   import type { Edited, PersonCard, PersonData, UiError, Warning } from "$lib/types";
   import { tx } from "./texts";
+  import { errorText } from "$lib/util";
 
   let {
     card,
@@ -88,7 +89,7 @@
       onchanged(edited);
     } catch (e) {
       status = null;
-      onerror((e as UiError).message ?? String(e));
+      onerror(errorText(e));
     } finally {
       busy = false;
       if (again) {

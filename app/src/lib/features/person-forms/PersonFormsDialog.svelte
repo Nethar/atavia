@@ -8,6 +8,7 @@
   import { save } from "@tauri-apps/plugin-dialog";
   import Modal from "$lib/Modal.svelte";
   import type { FeatureProps } from "../types";
+  import { errorText } from "$lib/util";
 
   let { app, onclose }: FeatureProps = $props();
 
@@ -51,7 +52,7 @@
         onclose();
       }
     } catch (e) {
-      error = (e as { message?: string })?.message ?? String(e);
+      error = errorText(e);
     } finally {
       busy = false;
     }

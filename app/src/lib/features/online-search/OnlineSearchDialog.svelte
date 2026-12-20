@@ -9,6 +9,7 @@
   import type { FeatureProps } from "../types";
   import { tx } from "./texts";
   import { yearRange, type OnlineSearch } from "./types";
+  import { errorText } from "$lib/util";
 
   let { app, onclose }: FeatureProps = $props();
 
@@ -24,7 +25,7 @@
     }
     invoke<OnlineSearch | null>("online_search", { person })
       .then((d) => (data = d))
-      .catch((e) => (error = e?.message ?? String(e)));
+      .catch((e) => (error = errorText(e)));
   });
 
   const range = $derived(data ? yearRange(data) : null);

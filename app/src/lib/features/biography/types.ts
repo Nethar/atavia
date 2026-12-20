@@ -1,5 +1,6 @@
 // Typy životopisu (stejné jako v jádře: atavia_core::biography).
 import type { PersonRef } from "$lib/types";
+import { safeFileName as fileNameSafe } from "$lib/util";
 
 export interface BiographyOptions {
   sources: boolean;
@@ -83,5 +84,5 @@ export function plainText(b: Biography, labels: { timeline: string; sources: str
 }
 
 export function safeFileName(name: string): string {
-  return name.replace(/[\\/:*?"<>|]+/g, " ").trim() || "Atavia";
+  return fileNameSafe(name, "Atavia", " ");
 }

@@ -11,6 +11,7 @@
   import type { FeatureProps } from "../types";
   import { tx } from "./texts";
   import { GAP_LISTS, type GapList, type TreeGaps } from "./types";
+  import { errorText } from "$lib/util";
 
   let { app, onclose }: FeatureProps = $props();
 
@@ -28,7 +29,7 @@
     }
     invoke<TreeGaps | null>("tree_gaps", { person })
       .then((g) => (gaps = g))
-      .catch((e) => (error = e?.message ?? String(e)));
+      .catch((e) => (error = errorText(e)));
   });
 
   const count = (g: TreeGaps, l: GapList) => g[l].length;

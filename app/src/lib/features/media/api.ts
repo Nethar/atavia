@@ -5,6 +5,7 @@ import { mediaUrl } from "$lib/labels";
 import type { Edited, PersonRef } from "$lib/types";
 import { locale } from "$lib/i18n";
 import { tx } from "./texts";
+import { errorText } from "$lib/util";
 
 export type MediaKind = "photo" | "document" | "file" | "portrait";
 
@@ -184,9 +185,7 @@ export async function pickSavePath(name: string, ext: string): Promise<string | 
   });
 }
 
-export function errorText(e: unknown): string {
-  return (e as { message?: string })?.message ?? String(e);
-}
+export { errorText };
 
 export const api = {
   ofPerson: (person: number) => invoke<MediaItem[]>("media_of_person", { person }),

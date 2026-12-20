@@ -10,6 +10,7 @@
   import GroupFilter from "../web-export/GroupFilter.svelte";
   import { emptySelection, loadSettings, safeFileName, saveSettings } from "../web-export/types";
   import type { ColumnInfo, TableOptions, TablePreview, TableSettings } from "./types";
+  import { errorText } from "$lib/util";
 
   let { app, onclose }: FeatureProps = $props();
 
@@ -38,7 +39,7 @@
       const known = new Set(cols.map((c) => c.column));
       chosen = settings.columns?.filter((c) => known.has(c)) ?? cols.filter((c) => c.default).map((c) => c.column);
     })
-    .catch((e) => (error = e?.message ?? String(e)));
+    .catch((e) => (error = errorText(e)));
 
   const label = (col: string) => available.find((c) => c.column === col)?.label ?? col;
   const options = (): TableOptions => ({ columns: chosen, selection: settings.selection, header: settings.header, iso_dates: settings.dateFormat === "iso" });
@@ -50,7 +51,7 @@
     if (!available.length) return;
     invoke<TablePreview>("table_export_preview", { options: opts })
       .then((p) => (preview = p))
-      .catch((e) => (error = e?.message ?? String(e)));
+      .catch((e) => (error = errorText(e)));
   });
 
   function toggle(col: string, on: boolean) {
@@ -103,7 +104,7 @@
       app.notify(tx().saved(count));
       onclose();
     } catch (e: any) {
-      error = e?.message ?? String(e);
+      error = errorText(e);
     } finally {
       busy = false;
     }

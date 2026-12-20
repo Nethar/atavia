@@ -1,15 +1,12 @@
 // Samostatné SVG vějířového grafu pro tisk a export (PDF, PNG, SVG):
 // stejné rozvržení jako v okně, písmo Noto Sans (je součástí programu).
 import type { FanLayout } from "./fanLayout";
+import { escapeXml } from "$lib/util";
 
 /** Okraj kolem grafu; stejný jako u stromů, aby seděl odhad velikosti v okně tisku. */
 const PAD = 24;
 const TITLE_H = 40;
 const LEGEND_ROW = 20;
-
-function esc(s: string): string {
-  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-}
 
 /** Výška legendy pod grafem (řádky po čtyřech položkách). */
 export function legendHeight(layout: FanLayout): number {
@@ -29,7 +26,7 @@ export function fanSvg(layout: FanLayout, opt: { title?: string } = {}): string 
   );
   out.push(`<rect width="${w}" height="${h}" fill="#ffffff"/>`);
   if (opt.title) {
-    out.push(`<text x="${w / 2}" y="${PAD + 18}" font-size="22" font-weight="bold" fill="#222" text-anchor="middle">${esc(opt.title)}</text>`);
+    out.push(`<text x="${w / 2}" y="${PAD + 18}" font-size="22" font-weight="bold" fill="#222" text-anchor="middle">${escapeXml(opt.title)}</text>`);
   }
   out.push(`<g transform="translate(${dx} ${dy})">`);
   for (const s of layout.segments) {
@@ -40,7 +37,7 @@ export function fanSvg(layout: FanLayout, opt: { title?: string } = {}): string 
     out.push(`<g transform="translate(${s.x} ${s.y}) rotate(${s.angle})">`);
     for (const l of s.lines) {
       out.push(
-        `<text x="0" y="${l.y}" font-size="${l.size}" text-anchor="middle"${l.bold ? ' font-weight="bold" fill="#1d2025"' : ' fill="#3f444b"'}>${esc(l.text)}</text>`,
+        `<text x="0" y="${l.y}" font-size="${l.size}" text-anchor="middle"${l.bold ? ' font-weight="bold" fill="#1d2025"' : ' fill="#3f444b"'}>${escapeXml(l.text)}</text>`,
       );
     }
     out.push(`</g>`);
@@ -52,7 +49,7 @@ export function fanSvg(layout: FanLayout, opt: { title?: string } = {}): string 
     const x = PAD + (i % 4) * colW;
     const y = PAD + titleH + layout.height + 12 + Math.floor(i / 4) * LEGEND_ROW;
     out.push(`<rect x="${x}" y="${y}" width="14" height="14" rx="3" fill="${item.color}" stroke="#b9bec6"/>`);
-    out.push(`<text x="${x + 20}" y="${y + 11.5}" font-size="12" fill="#33363b">${esc(item.label)}</text>`);
+    out.push(`<text x="${x + 20}" y="${y + 11.5}" font-size="12" fill="#33363b">${escapeXml(item.label)}</text>`);
   });
   out.push(`</svg>`);
   return out.join("\n");

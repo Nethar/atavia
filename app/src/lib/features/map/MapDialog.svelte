@@ -27,6 +27,7 @@
   import MapView from "./MapView.svelte";
   import PlacesDialog from "../places/PlacesDialog.svelte";
   import { KIND_GROUPS, type MapData, type MapPoint } from "./types";
+  import { errorText } from "$lib/util";
 
   let { app, onclose }: FeatureProps = $props();
 
@@ -159,7 +160,7 @@
       if (selected !== null && !data.places.some((p) => p.id === selected)) selected = null;
       fitKey++;
     } catch (e) {
-      error = (e as UiError)?.message ?? String(e);
+      error = errorText(e);
     }
   }
 

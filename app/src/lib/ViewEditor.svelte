@@ -51,6 +51,7 @@
   } from "./viewLayout";
   import type { PersonDropDetail } from "./personDrag";
   import type { Edited, PersonCard, PersonSummary, SavedView, TreeGraph, UiError, ViewInfo } from "./types";
+  import { errorText } from "$lib/util";
 
   let {
     current = $bindable(null),
@@ -104,7 +105,7 @@
   let readyFor = $state<number | null>(null);
 
   function fail(e: unknown) {
-    onerror((e as UiError)?.message ?? String(e));
+    onerror(errorText(e));
   }
 
   // seznam zobrazení

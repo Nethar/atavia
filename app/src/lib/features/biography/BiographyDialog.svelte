@@ -10,6 +10,7 @@
   import type { FeatureProps } from "../types";
   import { tx } from "./texts";
   import { loadOptions, plainText, safeFileName, storeOptions, type Biography } from "./types";
+  import { errorText } from "$lib/util";
 
   let { app, onclose }: FeatureProps = $props();
 
@@ -30,7 +31,7 @@
     }
     invoke<Biography | null>("biography", { person, options: { sources, notes, roles, hide_living } })
       .then((b) => (bio = b))
-      .catch((e) => (error = e?.message ?? String(e)));
+      .catch((e) => (error = errorText(e)));
   });
 
   const text = $derived(bio ? plainText(bio, { timeline: tx().timelineHeading, sources: tx().sourcesHeading }) : "");
@@ -47,7 +48,7 @@
       defaultPath: `${safeFileName(tx().fileBio(bio.person.name))}.txt`,
       filters: [{ name: tx().textFilter, extensions: ["txt"] }],
     });
-    if (path) await invoke("save_text", { path, text }).catch((e) => (error = e?.message ?? String(e)));
+    if (path) await invoke("save_text", { path, text }).catch((e) => (error = errorText(e)));
   }
 
   async function pdf(path: string | null) {
@@ -62,7 +63,7 @@
       });
       if (path) app.notify(tx().saved(pages));
     } catch (e) {
-      error = (e as { message?: string })?.message ?? String(e);
+      error = errorText(e);
     } finally {
       busy = false;
     }

@@ -8,6 +8,7 @@
   import type { FeatureProps } from "../types";
   import { questionnaireHtml, type Questionnaire, type Sender } from "./template";
   import { tx } from "./texts";
+  import { errorText } from "$lib/util";
 
   let { app, onclose }: FeatureProps = $props();
 
@@ -48,7 +49,7 @@
       .then((q) => {
         if (person === id && scope === sc) data = q;
       })
-      .catch((e) => (error = e?.message ?? String(e)));
+      .catch((e) => (error = errorText(e)));
   });
 
   async function store() {
@@ -70,7 +71,7 @@
       await invoke("questionnaire_save", { path, html: questionnaireHtml(data, sender) });
       done = true;
     } catch (e: any) {
-      error = e?.message ?? String(e);
+      error = errorText(e);
     } finally {
       busy = false;
     }

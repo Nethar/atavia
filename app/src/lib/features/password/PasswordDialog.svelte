@@ -6,6 +6,7 @@
   import type { UiError } from "$lib/types";
   import type { FeatureProps } from "../types";
   import { tx } from "./texts";
+  import { errorText } from "$lib/util";
 
   let { app, onclose }: FeatureProps = $props();
 
@@ -24,7 +25,7 @@
 
   invoke<PasswordState>("password_state")
     .then((s) => (status = s))
-    .catch((e) => (error = (e as UiError).message ?? String(e)));
+    .catch((e) => (error = errorText(e)));
 
   const tooShort = $derived(next.length > 0 && next.length < 8);
 

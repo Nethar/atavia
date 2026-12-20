@@ -7,6 +7,7 @@
   import Modal from "$lib/Modal.svelte";
   import type { UiError } from "$lib/types";
   import type { FeatureProps } from "../types";
+  import { errorText } from "$lib/util";
 
   let { app, onclose }: FeatureProps = $props();
 
@@ -45,7 +46,7 @@
       app.notify(tx().saved(r.people, r.families, files));
       onclose();
     } catch (e) {
-      failed = (e as UiError).message ?? String(e);
+      failed = errorText(e);
     } finally {
       busy = false;
     }

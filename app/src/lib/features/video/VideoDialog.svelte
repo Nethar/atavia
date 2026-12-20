@@ -14,6 +14,7 @@
   import { renderMusic } from "./music";
   import { defaultTitle, emptyReason, prepare, type Scene } from "./scenes";
   import { tx } from "./texts";
+  import { errorText } from "$lib/util";
   import {
     CONCEPTS,
     FORMATS,
@@ -66,7 +67,7 @@
     }
     invoke<VideoData | null>("video_data", { person, options: { generations, living }, today: today() })
       .then((d) => (data = d))
-      .catch((e) => (error = e?.message ?? String(e)));
+      .catch((e) => (error = errorText(e)));
   });
 
   $effect(() => storeOptions({ ...options }));
@@ -93,7 +94,7 @@
           started = performance.now();
         }
       })
-      .catch((e) => (error = e?.message ?? String(e)));
+      .catch((e) => (error = errorText(e)));
     return () => (stale = true);
   });
 
@@ -187,7 +188,7 @@
       await invoke("video_save", new Uint8Array(await blob.arrayBuffer()), { headers: { path: encodeURIComponent(path) } });
       app.notify(tx().imageSaved(path.split(/[\\/]/).pop() ?? path));
     } catch (e) {
-      error = (e as { message?: string })?.message ?? String(e);
+      error = errorText(e);
     }
   }
 
@@ -224,7 +225,7 @@
       const done = await render(scene, path, how, (p) => (progress = p), () => cancel, options.music);
       if (done) app.notify(tx().saved(path.split(/[\\/]/).pop() ?? path));
     } catch (e) {
-      error = (e as { message?: string })?.message === noAudioEncoder ? tx().noAudio : ((e as { message?: string })?.message ?? String(e));
+      error = (e as { message?: string })?.message === noAudioEncoder ? tx().noAudio : (errorText(e));
     } finally {
       progress = null;
     }

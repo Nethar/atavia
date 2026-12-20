@@ -5,6 +5,7 @@
   import { invoke } from "@tauri-apps/api/core";
   import Modal from "./Modal.svelte";
   import type { Edited, UiError } from "./types";
+  import { errorText } from "$lib/util";
 
   interface Entry {
     label: string;
@@ -51,7 +52,7 @@
       const edited = await invoke<Edited<string | null>>("history_go", { steps });
       onchanged(edited as Edited<unknown>, steps < 0 ? t().dialogs.historyBack(-steps) : t().dialogs.historyForward(steps));
     } catch (e) {
-      error = (e as UiError).message ?? String(e);
+      error = errorText(e);
     } finally {
       busy = false;
     }

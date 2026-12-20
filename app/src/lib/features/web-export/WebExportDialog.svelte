@@ -11,6 +11,7 @@
   import PersonPicker from "$lib/PersonPicker.svelte";
   import type { FeatureProps } from "../types";
   import GroupFilter from "./GroupFilter.svelte";
+  import { errorText } from "$lib/util";
   import {
     emptySelection, loadSettings, safeFileName, saveSettings,
     type Hide, type SiteOptions, type SiteSummary, type WebExportChoices, type WebExportResult,
@@ -89,7 +90,7 @@
     const t = setTimeout(() => {
       invoke<SiteSummary>("web_export_summary", { options: o })
         .then((s) => (summary = s))
-        .catch((e) => (error = e?.message ?? String(e)));
+        .catch((e) => (error = errorText(e)));
     }, 250);
     return () => clearTimeout(t);
   });
@@ -101,7 +102,7 @@
       await f();
       saveSettings(KEY, $state.snapshot(options));
     } catch (e: any) {
-      error = e?.message ?? String(e);
+      error = errorText(e);
     } finally {
       busy = "";
     }
