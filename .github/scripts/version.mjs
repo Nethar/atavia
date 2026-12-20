@@ -6,6 +6,9 @@
 //                                                   totéž, jen ne když je x vyšší než v revizi (poslední
 //                                                   vydaná verze): nové 2.1.0 z PR vyjde jako 2.1.0
 //                                                   (automat v nightly.yml)
+// node .github/scripts/version.mjs bump --released <verze>
+//                                                   totéž, poslední vydaná verze je zadaná přímo
+//                                                   (z latest.json vydání; prázdná = první vydání)
 // node .github/scripts/version.mjs 2.1.0            nastaví novou verzi všude
 // node .github/scripts/version.mjs --newer-than origin/main
 //                                                   ověří, že verze je vyšší než v zadané revizi
@@ -121,7 +124,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     }
     console.log(`${base} → ${current}`);
   } else {
-    if (args[0] === "bump" && args[1] === "--since") {
+    if (args[0] === "bump" && args[1] === "--released") {
+      const current = single(versions(readFile));
+      const released = args[2] && semverRe.test(args[2]) ? args[2] : null;
+      if (released && newMinor(current, released)) console.log(`Nové x: ${released} → ${current}, bez zvýšení.`);
+      else set(bumped(current));
+    } else if (args[0] === "bump" && args[1] === "--since") {
       const current = single(versions(readFile));
       let released = null;
       try {
