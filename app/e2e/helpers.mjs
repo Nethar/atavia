@@ -209,10 +209,13 @@ before(async () => {
   // Testy počítají s češtinou. Jazyk zvolený v předchozím souboru testů se při ukončení
   // programu nemusí stihnout zapsat zpět (zápis localStorage se při SIGKILL ztratí).
   // Stejně tak velikost písma (test font-size) a kompaktní vzhled: rozložily by okno jinak.
+  // Nové rodokmeny se hned ukládají a pamatují v naposledy otevřených; program by pak
+  // po spuštění otevřel rodokmen z předchozího souboru testů místo úvodní obrazovky.
   const lang = await driver.executeScript("return localStorage.getItem('language')");
   const fontSize = await driver.executeScript("return localStorage.getItem('atavia.fontsize') || localStorage.getItem('atavia.density')");
-  if ((lang && lang !== "cs") || fontSize) {
-    await driver.executeScript("localStorage.setItem('language', 'cs'); localStorage.removeItem('atavia.fontsize'); localStorage.removeItem('atavia.density')");
+  const recent = await driver.executeScript("return localStorage.getItem('recentFiles')");
+  if ((lang && lang !== "cs") || fontSize || recent) {
+    await driver.executeScript("localStorage.setItem('language', 'cs'); localStorage.removeItem('atavia.fontsize'); localStorage.removeItem('atavia.density'); localStorage.removeItem('recentFiles')");
     await driver.navigate().refresh();
     await driver.wait(
       () => driver.executeScript("return document.readyState === 'complete' && !!document.querySelector('button')").catch(() => false),
