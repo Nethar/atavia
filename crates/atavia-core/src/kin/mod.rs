@@ -10,6 +10,8 @@ use crate::card::PersonRef;
 use crate::model::{PersonId, Sex};
 use crate::store::{Store, StoreError};
 
+pub use parents::ParentsKinship;
+
 /// Druh příbuzných (nabídka Příbuzní z Ancestry 1).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -390,6 +392,7 @@ mod cs;
 mod de;
 mod en;
 mod fr;
+mod parents;
 mod pl;
 mod pt;
 mod sk;

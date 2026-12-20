@@ -142,3 +142,49 @@ fn relatives_and_relationship_names() {
     let alone = t.person("Cizí", M);
     assert!(t.0.relationship(a, alone).unwrap().is_none());
 }
+
+#[test]
+fn parents_who_are_cousins() {
+    use Sex::{Female as F, Male as M};
+    let mut t = T(Store::in_memory().unwrap());
+    // prarodiče Děd a Babička, jejich děti Syn a Dcera
+    let g1 = t.person("Děd", M);
+    let g2 = t.person("Babička", F);
+    let gf = t.marry(g1, g2);
+    let son = t.child(g1, Some(gf), "Syn", M);
+    let daughter = t.child(g1, Some(gf), "Dcera", F);
+    let sw = t.person("Snacha", F);
+    let fs = t.marry(son, sw);
+    let x = t.child(son, Some(fs), "Bratranec", M);
+    let dh = t.person("Zeť", M);
+    let fd = t.marry(daughter, dh);
+    let y = t.child(daughter, Some(fd), "Sestřenice", F);
+    let fxy = t.marry(x, y);
+    let z = t.child(x, Some(fxy), "Vnuk", M);
+
+    let k = t.0.parents_kinship(x, y).unwrap().unwrap();
+    assert_eq!(k.father_is, "bratranec");
+    assert_eq!(k.mother_is, "sestřenice");
+    let mut common: Vec<i64> = k.common_ancestors.iter().map(|p| p.id).collect();
+    common.sort();
+    assert_eq!(common, vec![g1, g2]);
+    assert!(!k.more);
+
+    // Snacha a Zeť jsou bratranec a sestřenice: další společný předek z jiné linie, vzdálenější
+    let p1 = t.person("Praotec", M);
+    for c in [sw, dh] {
+        let q = t.child(p1, None, "Mezi", M);
+        t.0.add_relative(
+            c,
+            atavia_core::Relative::Parent,
+            &atavia_core::RelativeSource::Existing(q),
+        )
+        .unwrap();
+    }
+    let k = t.0.parents_kinship(x, y).unwrap().unwrap();
+    assert!(k.more);
+
+    // nepříbuzní rodiče
+    assert!(t.0.parents_kinship(son, sw).unwrap().is_none());
+    let _ = z;
+}

@@ -756,6 +756,18 @@ fn relationship(
     Ok(tree.store.relationship(from, to)?)
 }
 
+/// Jsou-li si otec a matka příbuzní, čím a přes kterého společného předka.
+#[tauri::command]
+fn parents_kinship(
+    father: i64,
+    mother: i64,
+    state: State<AppState>,
+) -> Result<Option<atavia_core::kin::ParentsKinship>, UiError> {
+    let guard = state.tree.lock().expect("zámek stavu");
+    let tree = guard.as_ref().ok_or_else(no_tree)?;
+    Ok(tree.store.parents_kinship(father, mother)?)
+}
+
 /// Seznam uložených zobrazení stromů.
 #[tauri::command]
 fn list_views(state: State<AppState>) -> Result<Vec<atavia_core::views::ViewInfo>, UiError> {
@@ -1090,6 +1102,7 @@ pub fn run() {
             tree_graph,
             kin,
             relationship,
+            parents_kinship,
             list_views,
             get_view,
             save_view,
