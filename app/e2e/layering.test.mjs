@@ -27,7 +27,8 @@ test("otevřená nabídka lišty leží nad táhlem seznamu osob", async () => {
       assert.ok(inside, "táhlo seznamu osob prosvítá otevřenou nabídkou");
       checked = true;
     }
-    await top.click();
+    // zavřít klikem mimo nabídku (přes otevřenou nabídku jde klik na pozadí)
+    await driver.executeScript("document.querySelector('[role=menubar] ~ .backdrop')?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))");
     if (checked) break;
   }
   assert.ok(checked, "žádná nabídka nepřesahuje táhlo seznamu osob");
