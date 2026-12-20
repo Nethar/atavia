@@ -55,6 +55,8 @@
   import KinLegend from "$lib/features/highlight/KinLegend.svelte";
   import { locale, preferredLanguage, setLanguage, t } from "$lib/i18n";
   import { compareIdent } from "$lib/features/other-settings/prefs.svelte";
+  import { homeOf, setHome } from "$lib/features/home-person/home";
+  import { tx as homeTx } from "$lib/features/home-person/texts";
   import type {
     Edited,
     PersonCard,
@@ -597,7 +599,7 @@
       dirty = false;
       selected = null;
       showInfo = false;
-      const first = tree.active_person ?? tree.people[0]?.id ?? null;
+      const first = homeOf(tree) ?? tree.active_person ?? tree.people[0]?.id ?? null;
       if (first !== null) go(first);
       else card = null;
       query = "";
@@ -684,9 +686,31 @@
       { label: m.addParent, separator: true, action: () => personAction(id, "card", "parent") },
       { label: m.addPartner, action: () => personAction(id, "card", "partner") },
       { label: m.addChild, action: () => personAction(id, "card", "child") },
+      { label: id === home ? homeTx().unset : homeTx().set, separator: true, action: () => toggleHome(id) },
       { label: m.delete, separator: true, action: () => personAction(id, "card", "delete") },
     ];
   });
+  /** Domovská osoba (🏠), na kterou se rodokmen otevře. */
+  const home = $derived(tree ? homeOf(tree) : null);
+  const homePerson = $derived(home === null ? null : (tree?.people.find((p) => p.id === home) ?? null));
+  async function toggleHome(id: number) {
+    if (!tree) return;
+    const off = id === home;
+    try {
+      await setHome(tree, off ? null : id);
+      const p = tree.people.find((x) => x.id === id);
+      notify(off ? homeTx().unsetDone : homeTx().setDone(p ? fullName(p) : ""));
+    } catch (e) {
+      error = (e as UiError).message ?? String(e);
+    }
+  }
+  function goHome() {
+    if (home === null) notify(homeTx().noHome);
+    else {
+      showInfo = false;
+      go(home);
+    }
+  }
   /** Akce karty vybrané osoby pro rychlý skok (Ctrl+K): přidání příbuzných, smazání a funkce karty. */
   const personCommands = $derived.by<Command[]>(() => {
     const id = selected;
@@ -700,6 +724,7 @@
       cmd(m.addParent, () => personAction(id, "card", "parent")),
       cmd(m.addPartner, () => personAction(id, "card", "partner")),
       cmd(m.addChild, () => personAction(id, "card", "child")),
+      cmd(id === home ? homeTx().unset : homeTx().set, () => toggleHome(id)),
       ...featuresIn("person", true).map((f) => cmd(f.label, () => { showInfo = false; view = "card"; openFeature = f; })),
       cmd(m.delete, () => personAction(id, "card", "delete")),
     ];
@@ -732,7 +757,7 @@
       selected = null;
       showInfo = false;
       query = "";
-      const first = t.active_person ?? t.people[0]?.id ?? null;
+      const first = homeOf(t) ?? t.active_person ?? t.people[0]?.id ?? null;
       if (first !== null) go(first);
       else card = null;
     },
@@ -774,6 +799,7 @@
       <span class="sep"></span>
       <button onclick={back} disabled={historyPos <= 0} title={t().toolbar.backTitle} aria-label={t().toolbar.backTitle} class="glyph"><Icon name="back" /></button>
       <button onclick={forward} disabled={historyPos >= history.length - 1} title={t().toolbar.forwardTitle} aria-label={t().toolbar.forwardTitle} class="glyph"><Icon name="forward" /></button>
+      <button onclick={goHome} title={homePerson ? homeTx().goHome(fullName(homePerson)) : homeTx().noHome} aria-label={homeTx().home} class="glyph home" class:unset={!homePerson}><Icon name="home" /></button>
       <span class="title">
         {tree.name}
       </span>
@@ -1208,6 +1234,8 @@
   header :global(button) { border-color: transparent; background: transparent; padding: 0.3rem 0.55rem; }
   header :global(button:hover:not(:disabled)) { background: var(--hover); }
   header .glyph { padding: 0.35rem 0.45rem; }
+  /* domovská osoba není nastavená: tlačítko jen poradí, jak ji nastavit */
+  header .glyph.home.unset { opacity: 0.55; }
   header .settings-btn { display: inline-flex; align-items: center; gap: 0.35rem; }
   /* pravá skupina (aktualizace, nastavení) se při zalomení přesune celá */
   .header-end { display: flex; align-items: center; gap: 0.2rem; margin-left: auto; }
