@@ -19,6 +19,14 @@ pub struct PersonRef {
     pub birth: Option<String>,
     pub death: Option<String>,
     pub portrait: Option<MediaId>,
+    /// Části jména zvlášť, aby rozhraní mohlo ukázat rodné příjmení podle volby
+    /// „Jména žen“ (`name` je jméno s příjmením po sňatku, nebo rodným, když jiné není).
+    #[serde(default)]
+    pub given: String,
+    #[serde(default)]
+    pub surname: String,
+    #[serde(default)]
+    pub birth_surname: String,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -140,7 +148,8 @@ pub struct MediaContent {
 const PERSON_REF_SQL: &str = "SELECT p.id, p.sex, p.living, p.portrait_media_id,
         trim(coalesce(n.given, '') || ' ' || coalesce(nullif(n.surname, ''), b.surname, '')),
         (SELECT date_text FROM event WHERE person_id = p.id AND kind = 'birth' ORDER BY is_primary DESC, id LIMIT 1),
-        (SELECT date_text FROM event WHERE person_id = p.id AND kind = 'death' ORDER BY is_primary DESC, id LIMIT 1)
+        (SELECT date_text FROM event WHERE person_id = p.id AND kind = 'death' ORDER BY is_primary DESC, id LIMIT 1),
+        trim(coalesce(n.given, '')), trim(coalesce(n.surname, '')), trim(coalesce(b.surname, ''))
      FROM person p
      LEFT JOIN person_name n ON n.id = (SELECT id FROM person_name WHERE person_id = p.id ORDER BY kind <> 'primary', position LIMIT 1)
      LEFT JOIN person_name b ON b.id = (SELECT id FROM person_name WHERE person_id = p.id AND kind = 'birth' LIMIT 1)
@@ -164,6 +173,9 @@ impl Store {
                     name: r.get(4)?,
                     birth: non_empty(r.get(5)?),
                     death: non_empty(r.get(6)?),
+                    given: r.get(7)?,
+                    surname: r.get(8)?,
+                    birth_surname: r.get(9)?,
                 })
             })
             .optional()?)

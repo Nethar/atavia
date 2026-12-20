@@ -204,7 +204,7 @@ dependencies = [
 
 [[package]]
 name = "atavia"
-version = "2.0.176"
+version = "2.0.178"
 dependencies = [
  "atavia-core",
  "objc2-foundation",
@@ -225,7 +225,7 @@ dependencies = [
 
 [[package]]
 name = "atavia-core"
-version = "2.0.176"
+version = "2.0.178"
 dependencies = [
  "encoding_rs",
  "krilla",

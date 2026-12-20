@@ -217,7 +217,9 @@
 }
 :root[data-theme="citelny"] :focus-visible { outline: 3px solid #ffb000; outline-offset: 2px; }
 
-/* Základ pro celé okno */
+/* Základ pro celé okno. Okno samo se nikdy neposouvá (posouvají se jen seznam, karta a strom):
+   kolečko myši nad horní lištou jinak na Linuxu posunulo celý obsah a ukázalo posuvník okna. */
+html, body { height: 100%; overflow: hidden; }
 body {
   margin: 0;
   font-family: var(--font);

@@ -88,7 +88,9 @@
         je připraven balíček .deb, pro Fedoru .rpm.</p>
       <p><strong>Aktualizace:</strong> po spuštění program sám zkontroluje, zda je k dispozici nová verze.
         Pokud ano, nahoře se objeví zelené tlačítko <strong>Aktualizovat</strong>. Program novou verzi
-        stáhne, nainstaluje a znovu se spustí. Nic dalšího stahovat ani instalovat nemusíte.</p>
+        stáhne, nainstaluje a znovu se spustí. Nic dalšího stahovat ani instalovat nemusíte.
+        Na Linuxu se aktualizuje stejný druh balíčku, jaký máte nainstalovaný (AppImage, .deb nebo .rpm).
+        Kdyby pro něj nová verze chyběla, program nic jiného nestáhne a poradí stáhnout ji z webu.</p>
 
       <h2 id="podpis">Varování Windows a macOS</h2>
       <p><strong>Co je digitální podpis.</strong> Je to něco jako ověřený podpis výrobce na programu.
@@ -101,6 +103,12 @@
         využívat řešení zdarma. Placené podpisy si tak dovolit nemůžu. Aktualizace jsou ale podepsané
         vlastním klíčem: program před instalací ověří, že nová verze pochází od autora, a jinou
         nenainstaluje.</p>
+      <p><strong>Prohlížeč: „se běžně nestahuje“.</strong> Edge nebo Chrome může instalátor
+        při stažení zadržet s hláškou, že se soubor běžně nestahuje. Ve složce Stažené soubory pak
+        zůstane jen nedokončený soubor „Nepotvrzeno … .crdownload“. V Edgi otevřete vpravo nahoře
+        Stažené soubory, najeďte myší na instalátor, klikněte na tři tečky „…“ a „Ponechat“, v dalším
+        okně na „Zobrazit více“ a „Přesto ponechat“. V Chromu klikněte u stahování na „Ponechat“
+        (případně „Přesto stáhnout“). Nedokončené soubory .crdownload můžete smazat.</p>
       <p><strong>Windows: modré okno SmartScreen.</strong> Klikněte na „Další informace“ a pak
         „Přesto spustit“. Stačí jednou při první instalaci.</p>
       <p><strong>Windows 11: Inteligentní řízení aplikací.</strong> Pokud se objeví hláška
@@ -271,7 +279,8 @@
       </ol>
       <p>Na osobu v seznamu, na příbuzného na kartě, na box ve stromu i na osobu ve výsledcích hledání můžete
         klepnout <strong>pravým tlačítkem</strong> myši. Nabídka otevře její kartu, ukáže ji ve stromu, přidá jí
-        rodiče, partnera nebo dítě, nastaví ji jako domovskou osobu, nebo ji smaže:</p>
+        rodiče, partnera nebo dítě, nastaví ji jako domovskou osobu, nebo ji smaže. Ve stromu je položka
+        Přidat rodiče šedá, když už osoba otce i matku má:</p>
       <figure class="fig"><a href="img/napoveda/nabidka-osoby.webp"><img src="img/napoveda/nabidka-osoby.webp" width="400" height="346" alt="Nabídka po klepnutí pravým tlačítkem na osobu v seznamu" loading="lazy" decoding="async" /></a></figure>
       <p id="domovska-osoba"><strong>Domovská osoba</strong> je osoba, od které rodokmen obvykle
         procházíte (třeba vy sami). Nastavíte ji pravým tlačítkem na osobě položkou <strong>Nastavit jako
@@ -505,7 +514,9 @@
           Příjmení vkládáte do boxů čtyřmi způsoby: <em>{příjmení}</em> se u žen řídí volbou <strong>Jména žen</strong>
           (příjmení po sňatku, nebo rodné), <em>{rodné příjmení}</em> a <em>{příjmení po sňatku}</em> jsou pevná
           a <em>{rodné (po sňatku)}</em> a <em>{po sňatku (rodné)}</em> ukážou obě, druhé v závorce, třeba
-          „Adamová (Nováková)“; když jsou příjmení stejná nebo druhé chybí, závorka se nepíše. Platí to ve stromu,
+          „Adamová (Nováková)“; když jsou příjmení stejná nebo druhé chybí, závorka se nepíše.
+          Kdo nemá rodné příjmení vyplněné, má ho stejné jako příjmení, pokud je to muž nebo žena bez
+          partnera; u ženy s partnerem zůstane prázdné, protože její příjmení může být po sňatku. Platí to ve stromu,
           příbuzenstvu, Moje stromy i při tisku a exportu do PDF, PNG a SVG.</li>
         <li><strong>Tisk a export…</strong> (viz <a href="#tisk">Tisk a PDF</a>).</li>
         <li><strong>Upravit rozložení</strong> udělá ze stromu váš vlastní strom, ve kterém boxy přesouváte
@@ -740,6 +751,10 @@
         a délka, třeba „49.41444, 14.67778“; když místo souřadnice nemá, vezmou se z nadřazeného místa),
         <strong>datum a místo sňatku</strong> (víc sňatků odděluje středník) a <strong>věk</strong>: u zemřelých
         věk při úmrtí, u žijících dnešní věk.</p>
+      <p><strong>Formát data</strong> je obvykle 12.3.1885. Volba <strong>1885-03-12 (pro řazení v Excelu)</strong>
+        zapíše data od roku, takže se v Excelu správně seřadí podle abecedy, i když jsou starší než rok 1900
+        (taková data Excel jako datum nezná). Neúplná data budou 1885 nebo 1885-03 a slova jako „okolo“ zůstanou.
+        Program si volbu pamatuje.</p>
 
       <h2 id="video">Video a obrázky pro sítě</h2>
       <p><strong>Sdílet</strong> v nabídce <strong>⋯ Další</strong> na kartě osoby (nebo <strong>Vytvořit → Pro sociální
@@ -853,7 +868,8 @@
         <strong>Běžné</strong> (výchozí), nebo <strong>Kompaktní</strong>, které dá vše blíž k sobě (menší okraje
         a mezery v seznamu, na kartě, v polích i v oknech), aby se do okna vešlo víc. Písmo zůstane
         stejně velké. Pod tím je volba <strong>Jména žen</strong>
-        (příjmení po sňatku, nebo rodné příjmení), stejná jako v nabídce řazení seznamu osob; ve stromech
+        (příjmení po sňatku, nebo rodné příjmení), stejná jako v nabídce řazení seznamu osob. Platí v seznamu,
+        na kartě osoby (v nadpisu i u příbuzných, druhé příjmení je drobně pod jménem) a ve stromech
         podle ní ukazuje údaj {příjmení} v boxech. Velikost změníte i v nabídce <strong>Přehledy → Větší písmo</strong>,
         <strong>Menší písmo</strong> a <strong>Normální velikost písma</strong>, nebo zkratkami
         <kbd>Ctrl +</kbd>, <kbd>Ctrl −</kbd> a <kbd>Ctrl 0</kbd> (na Macu <kbd>⌘ +</kbd>, <kbd>⌘ −</kbd>, <kbd>⌘ 0</kbd>).</p>

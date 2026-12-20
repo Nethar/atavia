@@ -21,14 +21,20 @@ const releases = await (await api("/releases?per_page=50")).json();
 const release = releases.find((r) => r.tag_name === tag);
 if (!release) throw new Error(`Vydání ${tag} nenalezeno`);
 
+// Klíč se způsobem instalace (…-deb, …-rpm) plugin updater hledá dřív než obecný: bez něj
+// by instalace z .deb nebo .rpm stáhla AppImage a aktualizace by selhala.
 const PLATFORMS = {
   "darwin-aarch64": /_aarch64\.app\.tar\.gz$/,
   "darwin-x86_64": /_x64\.app\.tar\.gz$/,
   "linux-x86_64": /\.AppImage$/,
+  "linux-x86_64-appimage": /\.AppImage$/,
+  "linux-x86_64-deb": /_amd64\.deb$/,
+  "linux-x86_64-rpm": /\.x86_64\.rpm$/,
   "windows-x86_64": /-setup\.exe$/,
 };
 
-const ofVersion = (name) => !wanted || name.includes(`_${wanted}_`);
+// .rpm má verzi mezi pomlčkami (Atavia.2-2.0.172-1.x86_64.rpm), ostatní mezi podtržítky.
+const ofVersion = (name) => !wanted || name.includes(`_${wanted}_`) || name.includes(`-${wanted}-`);
 const platforms = {};
 for (const [key, test] of Object.entries(PLATFORMS)) {
   const asset = release.assets.find((a) => test.test(a.name) && ofVersion(a.name));

@@ -37,10 +37,13 @@
       let done = 0;
       progress = t().toolbar.downloading;
       await update.downloadAndInstall((e) => {
-        if (e.event === "Started") total = e.data.contentLength ?? 0;
-        else if (e.event === "Progress") {
+        if (e.event === "Started") {
+          // při náhradní nabídce se stahuje znovu od začátku
+          total = e.data.contentLength ?? 0;
+          done = 0;
+        } else if (e.event === "Progress") {
           done += e.data.chunkLength;
-          if (total) progress = t().toolbar.downloadingPercent(Math.round((done / total) * 100));
+          if (total) progress = t().toolbar.downloadingPercent(Math.min(100, Math.round((done / total) * 100)));
         } else if (e.event === "Finished") progress = t().toolbar.installing;
       });
       await relaunch();

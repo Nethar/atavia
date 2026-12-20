@@ -434,6 +434,11 @@
     setTimeout(() => (drag = null));
   }
 
+  // osoby, které už mají otce i matku: „Přidat rodiče“ by jen ukázalo chybu
+  const withBothParents = $derived(
+    new Set((graph?.families ?? []).filter((f) => f.partner1 !== null && f.partner2 !== null).flatMap((f) => f.children)),
+  );
+
   let menu = $state<{ x: number; y: number; items: MenuItem[] } | null>(null);
   function nodeMenu(e: MouseEvent, n: NodeBox) {
     e.preventDefault();
@@ -452,7 +457,7 @@
           : []),
         ...(canAdd
           ? [
-              { label: t().personMenu.addParent, separator: true, action: () => (adding = { id, action: "parent" }) },
+              { label: t().personMenu.addParent, separator: true, action: () => (adding = { id, action: "parent" }), disabled: withBothParents.has(id) },
               { label: t().personMenu.addPartner, action: () => (adding = { id, action: "partner" }) },
               { label: t().personMenu.addChild, action: () => (adding = { id, action: "child" }) },
             ]

@@ -9,6 +9,11 @@
 //! rozhraní dostane všechny nalezené nabídky od nejnovější: když se jedna nestáhne nebo
 //! neprojde kontrolou podpisu, zkusí se další (`update-check/offers.ts`).
 //! Výsledek má stejný tvar jako `check()` pluginu updater.
+//!
+//! Plugin hledá v `latest.json` nejdřív soubor pro způsob instalace (`linux-x86_64-deb`) a bez
+//! něj vezme obecný (`linux-x86_64`, tedy AppImage). Ten by po stažení instalaci z .deb nebo
+//! .rpm nenahradil (chyba „invalid updater binary format“), proto se taková nabídka nepoužije
+//! a uživatel dostane radu stáhnout novou verzi z webu (`package_mismatch`).
 
 use serde::Serialize;
 use tauri::{Manager, Runtime, Url, Webview};
@@ -33,6 +38,27 @@ pub struct UpdateMetadata {
     date: Option<String>,
     body: Option<String>,
     raw_json: serde_json::Value,
+}
+
+/// Přípona souboru, kterým jde nahradit balíček .deb, .rpm nebo AppImage (jinde se nekontroluje).
+fn package_extension(bundle: Option<tauri::utils::config::BundleType>) -> Option<&'static str> {
+    use tauri::utils::config::BundleType;
+    match bundle? {
+        BundleType::Deb => Some(".deb"),
+        BundleType::Rpm => Some(".rpm"),
+        BundleType::AppImage => Some(".AppImage"),
+        _ => None,
+    }
+}
+
+/// Chybová hláška, když nabízený soubor neodpovídá způsobu instalace; jinak `None`.
+fn package_mismatch(extension: Option<&str>, download_path: &str) -> Option<String> {
+    let ext = extension?;
+    if download_path.ends_with(ext) {
+        return None;
+    }
+    let format = ext.trim_start_matches('.');
+    Some(atavia_core::tr!("app.update_no_package", format = format))
 }
 
 /// Výsledek dotazu na jednu adresu: chyba, žádná novější verze, nebo nabídka s verzí.
@@ -79,6 +105,10 @@ async fn check_all<R: Runtime>(
             let Some(update) = updater.check().await.map_err(|e| e.to_string())? else {
                 return Ok(None);
             };
+            let extension = package_extension(tauri::utils::platform::bundle_type());
+            if let Some(error) = package_mismatch(extension, update.download_url.path()) {
+                return Err(error);
+            }
             // datum vydání ve stejném tvaru, jak je v souboru (RFC 3339)
             let date = update.raw_json["pub_date"].as_str().map(str::to_owned);
             let version = update.version.clone();
@@ -160,5 +190,23 @@ mod tests {
             Ok(Some(("2.0.1".into(), "y"))),
         ]);
         assert_eq!(got, Ok(vec!["y"]));
+    }
+
+    #[test]
+    fn wrong_package_is_refused() {
+        use tauri::utils::config::BundleType;
+        let deb = package_extension(Some(BundleType::Deb));
+        let rpm = package_extension(Some(BundleType::Rpm));
+        // instalace z .deb nedostane AppImage ani .rpm
+        assert!(package_mismatch(deb, "/x/Atavia.2_2.0.172_amd64.deb").is_none());
+        assert!(package_mismatch(deb, "/x/Atavia.2_2.0.172_amd64.AppImage").is_some());
+        assert!(package_mismatch(rpm, "/x/Atavia.2-2.0.172-1.x86_64.rpm").is_none());
+        assert!(package_mismatch(rpm, "/x/Atavia.2_2.0.172_amd64.deb").is_some());
+        let appimage = package_extension(Some(BundleType::AppImage));
+        assert!(package_mismatch(appimage, "/x/Atavia.2_2.0.172_amd64.AppImage").is_none());
+        // Windows a Mac se nekontrolují
+        assert_eq!(package_extension(Some(BundleType::Nsis)), None);
+        assert_eq!(package_extension(None), None);
+        assert!(package_mismatch(None, "/x/Atavia.2_2.0.172_x64-setup.exe").is_none());
     }
 }

@@ -409,6 +409,10 @@ impl Store {
             "SELECT kind, given, surname, prefix_title, suffix_title FROM person_name
              WHERE person_id = ?1 ORDER BY kind <> 'primary', position",
         )?;
+        let mut unions = self.conn.prepare_cached(
+            "SELECT EXISTS (SELECT 1 FROM family WHERE (partner1 = ?1 AND partner2 IS NOT NULL)
+                                                  OR (partner2 = ?1 AND partner1 IS NOT NULL))",
+        )?;
         let mut events = self.conn.prepare_cached(
             "SELECT e.kind, e.date_text, coalesce(pl.name, ''), e.description,
                     (SELECT group_concat(value, ', ') FROM event_detail WHERE event_id = e.id AND kind = 'cause')
@@ -464,9 +468,11 @@ impl Store {
             }
             // a naopak: muž bez rodného příjmení má rodné příjmení stejné jako příjmení
             // (jako v Ancestry 1, šablona „{jméno} {rodné příjmení}“ tak ukáže příjmení
-            // i u mužů); u žen zůstane prázdné, aby „roz. …“ nevypsalo příjmení po sňatku
-            if sex != "F"
-                && !f.contains_key("birth_surname")
+            // i u mužů); stejně žena, která nemá žádného partnera (svobodná, příjmení
+            // je tedy rodné, tak to ukládá např. Gramps). U vdané ženy zůstane prázdné,
+            // aby „roz. …“ nevypsalo příjmení po sňatku.
+            if !f.contains_key("birth_surname")
+                && (sex != "F" || !unions.query_row([id], |r| r.get::<_, bool>(0))?)
                 && let Some(s) = f.get("surname").cloned()
             {
                 f.insert("birth_surname".into(), s);

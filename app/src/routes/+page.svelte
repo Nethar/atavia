@@ -117,10 +117,13 @@
       let done = 0;
       updating = t().toolbar.downloading;
       await update.downloadAndInstall((e) => {
-        if (e.event === "Started") total = e.data.contentLength ?? 0;
-        else if (e.event === "Progress") {
+        if (e.event === "Started") {
+          // při náhradní nabídce se stahuje znovu od začátku
+          total = e.data.contentLength ?? 0;
+          done = 0;
+        } else if (e.event === "Progress") {
           done += e.data.chunkLength;
-          if (total) updating = t().toolbar.downloadingPercent(Math.round((done / total) * 100));
+          if (total) updating = t().toolbar.downloadingPercent(Math.min(100, Math.round((done / total) * 100)));
         } else if (e.event === "Finished") updating = t().toolbar.installing;
       });
       await relaunch();
@@ -1261,7 +1264,9 @@
   header {
     display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.2rem; padding: 0.45rem 0.75rem;
     background: var(--header-bg); border-bottom: 1px solid var(--border); box-shadow: var(--shadow-sm);
-    position: relative; z-index: 2;
+    /* nad vším v okně kromě dialogů (20): otevřená nabídka lišty jinak propouštěla táhlo
+       seznamu osob a další prvky s vlastní vrstvou */
+    position: relative; z-index: 10;
   }
   /* Úzké okno nebo delší texty v jiném jazyce: lišta se zalomí do dalšího řádku,
      tlačítka se ale nelámou uvnitř. */

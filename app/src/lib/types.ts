@@ -71,6 +71,10 @@ export interface PersonRef {
   birth: string | null;
   death: string | null;
   portrait: number | null;
+  /** Části jména (pro rodné příjmení podle volby Jména žen); u starších dat chybí. */
+  given?: string;
+  surname?: string;
+  birth_surname?: string;
 }
 
 export interface EventDetail {
