@@ -176,3 +176,43 @@ fn person_card_shows_relatives() {
     assert_eq!(karel.parents[0].mother.as_ref().unwrap().id, id("Eva"));
     std::fs::remove_file(&path).ok();
 }
+
+/// Ancestry 1 při přepnutí formátu data zapsalo neznámá data jako „?“, i úmrtí žijících
+/// osob (samo ho u žijících nezobrazovalo). Po převodu nesmí žijící osoba mít úmrtí „?“.
+#[test]
+fn question_mark_dates_are_unknown() {
+    let xml = r#"<?xml version="1.0" encoding="UTF-8"?>
+<Ancestry><General><Name>Otazníky</Name></General><People>
+<Person><Number>1</Number><ID>1</ID><FirstName>Jan</FirstName><LastName>Novák</LastName><Gender>M</Gender><Locked>false</Locked><IsLiving>true</IsLiving><Birth><Date>?</Date></Birth><Death><Date>?</Date></Death><Head>false</Head></Person>
+<Person><Number>2</Number><ID>2</ID><FirstName>Marie</FirstName><LastName>Nováková</LastName><Gender>F</Gender><Locked>false</Locked><IsLiving>true</IsLiving><Birth><Date>3.4.1950</Date></Birth><Death><Date> ?.?.? </Date></Death><Head>false</Head></Person>
+<Person><Number>3</Number><ID>3</ID><FirstName>Josef</FirstName><LastName>Novák</LastName><Gender>M</Gender><Locked>false</Locked><IsLiving>false</IsLiving><Death><Date>?</Date><Place>Brno</Place></Death><Head>false</Head></Person>
+</People>
+<Partnerships><Partnership><Partner1>1</Partner1><Partner2>2</Partner2><Tag1>0</Tag1><Tag2>0</Tag2><Type>1</Type><WeddingDate>?</WeddingDate></Partnership></Partnerships>
+</Ancestry>"#;
+    let path = temp("otazniky.rodz");
+    let file = std::fs::File::create(&path).unwrap();
+    let mut zip = zip::ZipWriter::new(file);
+    zip.start_file("project.rodx", zip::write::SimpleFileOptions::default())
+        .unwrap();
+    zip.write_all(xml.as_bytes()).unwrap();
+    zip.finish().unwrap();
+
+    let (store, _) = import_legacy_file(&path, None).unwrap();
+    let people = store.person_summaries().unwrap();
+    let jan = people.iter().find(|p| p.given == "Jan").unwrap();
+    assert!(jan.living);
+    assert_eq!(jan.birth, None);
+    assert_eq!(jan.death, None);
+    let marie = people.iter().find(|p| p.given == "Marie").unwrap();
+    assert!(marie.living);
+    assert_eq!(marie.birth.as_deref(), Some("3.4.1950"));
+    assert_eq!(marie.death, None);
+    // zemřelý s místem úmrtí: událost zůstane, jen bez data „?“
+    let josef = people.iter().find(|p| p.given == "Josef").unwrap();
+    assert!(!josef.living);
+    let card = store.person_card(josef.id).unwrap().unwrap();
+    let death = card.events.iter().find(|e| e.kind == "death").unwrap();
+    assert_eq!(death.date, "");
+    assert_eq!(death.place, "Brno");
+    std::fs::remove_file(&path).ok();
+}

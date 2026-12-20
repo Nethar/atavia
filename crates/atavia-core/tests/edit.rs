@@ -482,16 +482,43 @@ fn suggestions_rank_used_values_first() {
     let sg = s.suggestions().unwrap();
     assert_eq!(sg.given, ["Jan", "Petr"]);
     assert_eq!(sg.surnames, ["Novák"]);
-    // použité tituly první, pak běžné; žádný dvakrát
-    assert_eq!(&sg.prefix_titles[..2], ["Ing.", "Mgr. art."]);
+    // použité i běžné tituly podle abecedy; žádný dvakrát
+    assert!(sg.prefix_titles.contains(&"Mgr. art.".to_owned()));
+    let mut sorted = sg.prefix_titles.clone();
+    sorted.sort_by_key(|t| t.to_lowercase());
+    assert_eq!(sg.prefix_titles, sorted);
     assert!(sg.prefix_titles.contains(&"MUDr.".to_owned()));
     assert_eq!(sg.prefix_titles.iter().filter(|t| *t == "Ing.").count(), 1);
     assert!(sg.suffix_titles.contains(&"Ph.D.".to_owned()));
-    assert_eq!(sg.details["cause"][0], "tuberkulóza");
+    assert!(sg.details["cause"].contains(&"tuberkulóza".to_owned()));
     assert!(sg.details["cause"].contains(&"nehoda".to_owned()));
     assert_eq!(sg.attributes["religion"], ["římskokatolické"]);
     assert!(!sg.attributes.contains_key("email"));
     assert_eq!(sg.descriptions["occupation"], ["rolník"]);
+}
+
+/// Nabídky při psaní jsou podle české abecedy (jako v Ancestry 1), ne podle četnosti.
+#[test]
+fn suggestions_in_czech_alphabetical_order() {
+    let mut s = Store::in_memory().unwrap();
+    for (given, surname) in [
+        ("Šimon", "Chalupa"),
+        ("Zdeněk", "Hájek"),
+        ("Zdeněk", "Čermák"),
+        ("Zdeněk", "Cibulka"),
+        ("Adam", "Řezníček"),
+        ("Čeněk", "Rybář"),
+        ("Zdeněk", "Hájek"),
+    ] {
+        s.create_person(&person(given, surname, Sex::Male, "1900"))
+            .unwrap();
+    }
+    let sg = s.suggestions().unwrap();
+    assert_eq!(sg.given, ["Adam", "Čeněk", "Šimon", "Zdeněk"]);
+    assert_eq!(
+        sg.surnames,
+        ["Cibulka", "Čermák", "Hájek", "Chalupa", "Rybář", "Řezníček"]
+    );
 }
 
 #[test]

@@ -48,7 +48,12 @@ struct DateParts {
 
 impl DateParts {
     fn to_text(&self) -> String {
-        let core = match (self.day.trim(), self.month.trim(), self.year.trim()) {
+        // Ancestry 1 ukládalo neznámou složku jako „?“.
+        fn part(s: &str) -> &str {
+            let s = s.trim();
+            if s == "?" { "" } else { s }
+        }
+        let core = match (part(&self.day), part(&self.month), part(&self.year)) {
             (_, _, "") => return String::new(),
             ("", "", y) => y.to_string(),
             ("", m, y) => format!("{m}.{y}"),
@@ -376,6 +381,7 @@ Autor\r\nverze 1.0.20\r\n\r\n<obecne>\r\n[aktivni]\r\n2\r\n[nazev]\r\nNovákovi\
 [narozDen]\r\n12\r\n[narozMesic]\r\n3\r\n[narozRok]\r\n1890\r\n[narozAsi]\r\n0\r\n[hlava]\r\n1\r\n\
 [povolani]\r\npekař\r\n1910\r\n\r\n[doplnujiciTexty]\r\n1\r\nporodní asistentka\r\n[foto]\r\n1\r\n0\r\n\
 <osoba>\r\n[cislo]\r\n2\r\n[jmeno]\r\nMarie\r\n[pohlavi]\r\n0\r\n[zije]\r\n1\r\n\
+[smrtDen]\r\n?\r\n[smrtMesic]\r\n?\r\n[smrtRok]\r\n?\r\n[narozDen]\r\n?\r\n[narozMesic]\r\n?\r\n[narozRok]\r\n1895\r\n\
 <osoba>\r\n[cislo]\r\n3\r\n[jmeno]\r\nPetr\r\n[pohlavi]\r\n1\r\n[otec]\r\n1\r\n[matka]\r\n2\r\n\
 <svatba>\r\n[partner1]\r\n1\r\n[partner2]\r\n2\r\n[tag1]\r\n0\r\n[tag2]\r\n0\r\n[typ]\r\n1\r\n[obradText]\r\n5.5.1915\r\n[svedkove]\r\nPetr, Pavel\r\n\
 <zobrazeni>\r\n[nazev]\r\nStrom\r\n[typ]\r\n2\r\n</zobrazeni>\r\n";
@@ -400,6 +406,9 @@ Autor\r\nverze 1.0.20\r\n\r\n<obecne>\r\n[aktivni]\r\n2\r\n[nazev]\r\nNovákovi\
         assert_eq!(jan.additional_text, vec!["porodní asistentka"]);
         assert_eq!(jan.photos, vec![0]);
         assert!(!tree.people[1].male);
+        // neznámé složky data („?“) se nepřevádějí
+        assert_eq!(tree.people[1].death_date, "");
+        assert_eq!(tree.people[1].birth_date, "1895");
         assert_eq!(tree.people[2].mother, Some(2));
         assert_eq!(heads, vec![1]);
         assert_eq!(tree.partnerships.len(), 1);

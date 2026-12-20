@@ -243,13 +243,13 @@ impl Writer<'_> {
     }
 
     fn person_events(&mut self, id: PersonId, p: &LegacyPerson) -> Result<(), StoreError> {
-        if !p.birth_date.trim().is_empty() || !p.birth_place.trim().is_empty() {
+        if !known(&p.birth_date).is_empty() || !p.birth_place.trim().is_empty() {
             self.event(
                 EventKind::Birth,
                 Some(id),
                 None,
-                GenDate::parse_legacy(&p.birth_date),
-                &p.birth_date,
+                GenDate::parse_legacy(known(&p.birth_date)),
+                known(&p.birth_date),
                 &p.birth_place,
                 "",
                 false,
@@ -281,7 +281,7 @@ impl Writer<'_> {
             self.detail(ev, "godparent", &p.godparent1)?;
             self.detail(ev, "godparent", &p.godparent2)?;
         }
-        if !p.death_date.trim().is_empty()
+        if !known(&p.death_date).is_empty()
             || !p.death_place.trim().is_empty()
             || !p.death_cause.trim().is_empty()
         {
@@ -289,8 +289,8 @@ impl Writer<'_> {
                 EventKind::Death,
                 Some(id),
                 None,
-                GenDate::parse_legacy(&p.death_date),
-                &p.death_date,
+                GenDate::parse_legacy(known(&p.death_date)),
+                known(&p.death_date),
                 &p.death_place,
                 "",
                 false,
@@ -315,6 +315,17 @@ impl Writer<'_> {
         self.periods(id, EventKind::Occupation, &p.occupations)?;
         self.periods(id, EventKind::Education, &p.educations)?;
         Ok(())
+    }
+}
+
+/// Datum ze staré verze bez otazníků: Ancestry 1 při přepnutí formátu data zapsalo
+/// neznámé datum jako „?“ (i úmrtí žijících osob, které jen nezobrazovalo).
+fn known(date: &str) -> &str {
+    let t = date.trim();
+    if t.chars().all(|c| matches!(c, '?' | '.' | '-' | ' ')) {
+        ""
+    } else {
+        t
     }
 }
 
@@ -497,7 +508,7 @@ impl Store {
             let fam = w.tx.last_insert_rowid();
             families.entry((p1, p2)).or_insert(fam);
             families.entry((p2, p1)).or_insert(fam);
-            let has_wedding = !s.wedding_date.trim().is_empty()
+            let has_wedding = !known(&s.wedding_date).is_empty()
                 || !s.wedding_place.trim().is_empty()
                 || !s.priest.trim().is_empty()
                 || !s.witnesses.trim().is_empty();
@@ -506,8 +517,8 @@ impl Store {
                     EventKind::Marriage,
                     None,
                     Some(fam),
-                    GenDate::parse_legacy(&s.wedding_date),
-                    &s.wedding_date,
+                    GenDate::parse_legacy(known(&s.wedding_date)),
+                    known(&s.wedding_date),
                     &s.wedding_place,
                     "",
                     false,
@@ -516,13 +527,13 @@ impl Store {
                 w.detail(ev, "officiant", &s.priest)?;
                 w.detail(ev, "witnesses", &s.witnesses)?;
             }
-            if !s.divorce_date.trim().is_empty() || kind == UnionKind::Divorced {
+            if !known(&s.divorce_date).is_empty() || kind == UnionKind::Divorced {
                 w.event(
                     EventKind::Divorce,
                     None,
                     Some(fam),
-                    GenDate::parse_legacy(&s.divorce_date),
-                    &s.divorce_date,
+                    GenDate::parse_legacy(known(&s.divorce_date)),
+                    known(&s.divorce_date),
                     "",
                     "",
                     false,

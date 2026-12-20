@@ -645,15 +645,13 @@ impl Store {
         Ok(out)
     }
 
-    /// Všechna místa v rodokmenu, nejpoužívanější první (pro nabídku při psaní).
+    /// Všechna místa v rodokmenu podle české abecedy (pro nabídku při psaní).
     pub fn place_names(&self) -> Result<Vec<String>, StoreError> {
-        let mut stmt = self.conn.prepare(
-            "SELECT p.name FROM place p LEFT JOIN event e ON e.place_id = p.id
-             GROUP BY p.id ORDER BY count(e.id) DESC, p.name COLLATE NOCASE",
-        )?;
-        let names = stmt
+        let mut stmt = self.conn.prepare("SELECT name FROM place")?;
+        let mut names: Vec<String> = stmt
             .query_map([], |r| r.get(0))?
             .collect::<Result<Vec<_>, _>>()?;
+        crate::suggest::sort_cs(&mut names);
         Ok(names)
     }
 }
