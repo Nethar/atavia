@@ -49,39 +49,36 @@ if (typeof window !== "undefined") {
   });
 }
 
+/** Nejvyšší věková hranice (Nastavení i Vzhled boxů); jádro vrací všechny zemřelé mladší. */
+export const YOUNG_MAX = 30;
+
 /** Výsledek z jádra pro otevřený rodokmen. */
 export const marks = $state({
   ancestors: new Set<number>(),
-  /** Věk při úmrtí krátce slovy („1 měsíc“) u dětí zemřelých v útlém věku. */
-  young: new Map<number, string>(),
+  /** Děti zemřelé mladší než YOUNG_MAX let: celé roky a věk krátce slovy („1 měsíc“). */
+  young: new Map<number, { years: number; age: string }>(),
 });
 
-export function setMarks(ancestors: number[], young: { id: number; age: string }[]): void {
+export function setMarks(ancestors: number[], young: { id: number; years: number; age: string }[]): void {
   marks.ancestors = new Set(ancestors);
-  marks.young = new Map(young.map((y) => [y.id, y.age]));
+  marks.young = new Map(young.map((y) => [y.id, { years: y.years, age: y.age }]));
 }
 
-/** Je osoba přímým předkem domovské osoby (a je volba zapnutá)? */
+/** Je osoba přímým předkem domovské osoby (a je volba zapnutá)? Karta a seznam osob. */
 export function isDirectAncestor(id: number): boolean {
   return markPrefs.ancestors && marks.ancestors.has(id);
 }
 
-/** Věk dítěte zemřelého v útlém věku, jinak undefined. */
+/** Věk dítěte zemřelého mladší než `limit` let, jinak undefined. */
+export function diedYoung(id: number, limit: number): string | undefined {
+  const y = marks.young.get(id);
+  return y && y.years < limit ? y.age : undefined;
+}
+
+/** Věk dítěte zemřelého v útlém věku pro kartu (volba v Nastavení), jinak undefined. */
 export function youngDeathAge(id: number): string | undefined {
-  return markPrefs.young ? marks.young.get(id) : undefined;
+  return markPrefs.young ? diedYoung(id, markPrefs.youngAge) : undefined;
 }
 
-/** Zvýraznění boxu osoby ve stromu. */
-export type BoxMark = "ancestor" | "young";
-
-export function boxMark(id: number): BoxMark | undefined {
-  if (isDirectAncestor(id)) return "ancestor";
-  if (youngDeathAge(id)) return "young";
-  return undefined;
-}
-
-/** Barvy boxů pro tisk a export (na obrazovce podle motivu v TreeBox). */
-export const PRINT_COLORS: Record<BoxMark, { fill: string; stroke: string }> = {
-  ancestor: { fill: "#fdeceb", stroke: "#c0392b" },
-  young: { fill: "#f1f2f4", stroke: "#9aa1ab" },
-};
+/** Barvy boxu dítěte zemřelého v útlém věku pro tisk a export (na obrazovce podle motivu v TreeBox). */
+export const YOUNG_PRINT = { fill: "#f1f2f4", stroke: "#9aa1ab" };

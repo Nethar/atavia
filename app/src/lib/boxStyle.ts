@@ -6,7 +6,7 @@ import { t } from "./i18n";
 import { BOX_H, BOX_W, splitName, years, type Layout } from "./treeLayout";
 import type { PersonRef } from "./types";
 import { nameMode } from "./nameDisplay.svelte";
-import { boxMark } from "./features/marks/marks.svelte";
+import { diedYoung } from "./features/marks/marks.svelte";
 
 export interface BoxLine {
   text: string;
@@ -25,6 +25,8 @@ export interface BoxStyle {
   portraitTop?: boolean;
   /** Šablona popisku svatby (nejvýš dva řádky); prázdná = bez popisku. */
   wedding: string[];
+  /** Děti zemřelé mladší než tolik let menší a šedě (chybí = vypnuto). */
+  youngDead?: number;
 }
 
 export const DEFAULT_BOX: BoxStyle = {
@@ -99,6 +101,12 @@ export const PRESETS: { label: string; style: Partial<BoxStyle> }[] = [
   { get label() { return t().boxStyle.presetName; }, style: { lines: [{ text: "{jméno}" }, { text: "{příjmení}", bold: true }] } },
 ];
 
+/** Věková hranice dětí zemřelých v útlém věku (1–30 let), jinak undefined. */
+function youngLimit(v: unknown): number | undefined {
+  const n = Math.round(Number(v));
+  return Number.isFinite(n) && n >= 1 ? Math.min(30, n) : undefined;
+}
+
 export function normalizeStyle(raw: unknown): BoxStyle {
   const s = (raw && typeof raw === "object" ? raw : {}) as Partial<BoxStyle>;
   const lines = Array.isArray(s.lines)
@@ -112,6 +120,7 @@ export function normalizeStyle(raw: unknown): BoxStyle {
     photo: s.photo === "gray" || s.photo === "none" ? s.photo : "color",
     portraitTop: !!s.portraitTop,
     wedding: Array.isArray(s.wedding) ? s.wedding.filter((l) => typeof l === "string").slice(0, 2) : [],
+    ...(youngLimit(s.youngDead) ? { youngDead: youngLimit(s.youngDead) } : {}),
   };
 }
 
@@ -392,7 +401,7 @@ export function decorate(layout: Layout, style: BoxStyle, d: Details): Layout {
     ...layout,
     photo: style.photo,
     portraitTop: portraitOnTop(style),
-    nodes: layout.nodes.map((n) => ({ ...n, mark: boxMark(n.person.id), lines: personLines(n.person, d.people.get(n.person.id), style, n.w ?? layout.boxW) })),
+    nodes: layout.nodes.map((n) => ({ ...n, young: !!style.youngDead && !!diedYoung(n.person.id, style.youngDead), lines: personLines(n.person, d.people.get(n.person.id), style, n.w ?? layout.boxW) })),
     edges: layout.edges.map((e) =>
       e.union && e.family !== undefined && e.mid ? { ...e, label: unionLines(d.unions.get(e.family), style, maxChars).filter((l) => l) } : e,
     ),

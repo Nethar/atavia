@@ -1,0 +1,2 @@
+Vylepšení: Přímí předci domovské osoby mají v seznamu osob značku ▲ (s vysvětlivkou pod seznamem); ve stromu už nemají červený rámeček.
+Vylepšení: Zmenšení dětí zemřelých v útlém věku ve stromu se zapíná ve Vzhledu boxů, takže se uloží s výchozím vzhledem i s každým upraveným stromem.

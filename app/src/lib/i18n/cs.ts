@@ -762,6 +762,9 @@ export const cs = {
     none: "bez",
     /** Umístění portrétu v boxu: vlevo vedle řádků, nebo nad nimi (užší a vyšší boxy). */
     portraitTop: "nahoře nad jménem",
+    youngDead: "Děti zemřelé do",
+    youngDeadAfter: "let menší a šedě",
+    youngDeadTitle: "Ve stromu, v Mých stromech i v tisku mají děti zemřelé v útlém věku menší písmo a šedý rámeček",
     portraitPlace: "Umístění portrétu:",
     portraitLeft: "vlevo vedle jména",
     portraitTopTitle: "Portrét nad jménem: boxy jsou užší a vyšší, strom s mnoha osobami se tolik neroztáhne do šířky",

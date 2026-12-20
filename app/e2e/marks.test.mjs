@@ -65,7 +65,7 @@ const boxes = () =>
       const text = [...g.querySelectorAll("text")].map((t) => t.textContent).join(" ");
       const first = ["Petr", "Jan", "Marie", "Karel", "Anna", "Josef"].find((n) => text.includes(n));
       const box = g.querySelector("rect.box");
-      if (first && box) out[first] = box.classList.contains("ancestor") ? "ancestor" : box.classList.contains("young") ? "young" : "";
+      if (first && box) out[first] = box.classList.contains("young") ? "young" : "";
     }
     return out;
   `);
@@ -120,12 +120,27 @@ test("přímí předci domovské osoby a zemřelé děti: vypnuto, zapnutí v Na
   await card("Předková Anna", "Anna Předková");
   assert.equal(await (await el(By.css("section.person [data-mark='young']"))).getText(), "zemřela ve věku 1 měsíc");
 
-  // strom rodu domovské osoby
+  // seznam osob: značka ▲ u přímých předků a vysvětlivka
+  const marked = await driver.executeScript(
+    "return [...document.querySelectorAll('ul.people button')].filter((b) => b.querySelector(\"[data-mark='ancestor']\")).map((b) => b.dataset.name)",
+  );
+  assert.deepEqual(marked.sort(), ["Předek Jan", "Předek Karel", "Předková Marie"].sort());
+  await el(By.css("[data-legend='ancestor']"));
+
+  // strom: předci bez zvýraznění, zemřelé dítě až po zapnutí ve Vzhledu boxů
   await card("Předek Petr", "Petr Předek");
   await click(By.xpath("//div[contains(@class,'tabs')]/button[normalize-space(.)='Strom']"));
-  await driver.wait(async () => (await boxes()).Karel === "ancestor", 10000);
-  const b = await boxes();
-  assert.equal(b.Jan, "ancestor");
-  assert.equal(b.Marie, "ancestor");
-  assert.equal(b.Petr, "");
+  await driver.wait(async () => (await boxes()).Karel !== undefined, 10000);
+  let b = await boxes();
+  assert.deepEqual([b.Karel, b.Jan, b.Anna], ["", "", ""]);
+  await click(By.xpath("//button[contains(normalize-space(.),'Vzhled')]"));
+  await click(By.xpath("//button[contains(normalize-space(.),'Vzhled boxů')]"));
+  await click(By.css("[aria-modal] input[data-option='young-dead']"));
+  await (await inModal(byText("Zavřít", "button"))).click();
+  await gone(By.css("[aria-modal]"));
+  await driver.wait(async () => (await boxes()).Anna === "young", 10000);
+  b = await boxes();
+  assert.deepEqual([b.Karel, b.Jan, b.Petr], ["", "", ""]);
+  assert.equal(JSON.parse(await driver.executeScript("return localStorage.getItem('treeBox')")).youngDead, 15);
+  await driver.executeScript("localStorage.removeItem('treeBox')");
 });
