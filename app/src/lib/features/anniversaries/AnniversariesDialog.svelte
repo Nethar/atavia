@@ -273,32 +273,30 @@
       {/if}
       <div class="settings">{@render remindSetting()}</div>
     {:else if tab === "calendar"}
-      <p>
-        {tx().calendarIntro}
-      </p>
-      <fieldset>
-        <legend>{tx().include}</legend>
+      <div class="ways">
+        <section class="way">
+          <h4>🖨 {tx().pdfTitle}</h4>
+          <label>{tx().yearLabel} <input type="number" bind:value={year} min="1" max="9999" class="year" /></label>
+          <label><input type="checkbox" bind:checked={pagePerMonth} /> {tx().pagePerMonth}</label>
+          <div class="row">
+            <button class="primary" onclick={() => calendarPdf(true)} disabled={working}>{tx().print}</button>
+            <button onclick={() => calendarPdf(false)} disabled={working}>{tx().savePdf}</button>
+          </div>
+        </section>
+        <section class="way">
+          <h4>📅 {tx().icsTitle}</h4>
+          <p class="small muted">{tx().icsHint}</p>
+          <label><input type="checkbox" bind:checked={remindIcs} /> {tx().remindDayBefore}</label>
+          <div class="row"><button class="primary" onclick={calendarIcs}>{tx().saveIcs}</button></div>
+        </section>
+      </div>
+      <details class="filter">
+        <summary>{tx().include} ({FILTER_KEYS.filter((k) => settings.calendarFilter[k]).length}/{FILTER_KEYS.length})</summary>
         {#each FILTER_KEYS as key (key)}
           <label><input type="checkbox" checked={settings.calendarFilter[key]} onchange={() => toggle(settings.calendarFilter, key)} /> {tx().filters[key]}</label>
         {/each}
-      </fieldset>
-      <fieldset>
-        <legend>{tx().pdfTitle}</legend>
-        <label>{tx().yearLabel} <input type="number" bind:value={year} min="1" max="9999" class="year" /></label>
-        <label><input type="checkbox" bind:checked={pagePerMonth} /> {tx().pagePerMonth}</label>
-        <div class="row">
-          <button onclick={() => calendarPdf(false)} disabled={working}>{tx().savePdf}</button>
-          <button onclick={() => calendarPdf(true)} disabled={working}>{tx().print}</button>
-        </div>
-      </fieldset>
-      <fieldset>
-        <legend>{tx().icsTitle}</legend>
-        <p class="small muted">
-          {tx().icsHint}
-        </p>
-        <label><input type="checkbox" bind:checked={remindIcs} /> {tx().remindDayBefore}</label>
-        <div class="row"><button onclick={calendarIcs}>{tx().saveIcs}</button></div>
-      </fieldset>
+      </details>
+      <p class="small muted">{tx().calendarIntro}</p>
     {:else}
       <p class="muted small">{tx().weddingsHint}</p>
       <table class="weddings">
@@ -323,7 +321,7 @@
   .tabs button.active { border-bottom-color: var(--accent); font-weight: 600; }
   .controls { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
   .filter { margin: 0.5rem 0; }
-  .filter label, fieldset label { display: block; margin: 0.15rem 0; }
+  .filter label, .way label { display: block; margin: 0.15rem 0; }
   .filter summary { cursor: pointer; color: var(--muted); }
   .list { list-style: none; margin: 0; padding: 0; }
   .list li {
@@ -346,9 +344,11 @@
   .settings { margin-top: 0.75rem; padding-top: 0.5rem; border-top: 1px solid var(--border); }
   .remind { font-size: 0.85rem; }
   .footer-left { flex: 1; display: flex; align-items: center; }
-  fieldset { border: 1px solid var(--border); border-radius: 0.4rem; margin: 0.6rem 0; padding: 0.4rem 0.75rem 0.6rem; }
-  legend { color: var(--muted); font-size: 0.85rem; }
   .row { display: flex; gap: 0.4rem; margin-top: 0.4rem; }
+  .ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 0.75rem; margin: 0.4rem 0 0.6rem; }
+  .way { border: 1px solid var(--border); border-radius: 0.5rem; padding: 0.6rem 0.8rem; display: flex; flex-direction: column; gap: 0.35rem; }
+  .way h4 { margin: 0 0 0.2rem; font-size: 0.95rem; }
+  .way .row { margin-top: auto; padding-top: 0.3rem; }
   .year { width: 6rem; }
   .weddings td { padding: 0.15rem 0.5rem; }
   .num { text-align: right; font-variant-numeric: tabular-nums; }
