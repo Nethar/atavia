@@ -23,7 +23,11 @@ test("kalendář u data ve formuláři nové osoby", async () => {
   await (await inModal(By.css(".picker select"))).sendKeys("březen");
   await (await inModal(By.xpath(".//div[contains(@class,'picker')]//button[contains(@class,'day') and normalize-space(.)='12']"))).click();
   await gone(By.css(".picker"));
-  // upřesnění z pole („okolo“) zůstane, štítek „přesně“ ho odebere
+  // upřesnění z pole („okolo“) zůstane, štítek „přesně“ ho odebere; kalendář se zavře
+  // hned a datum do pole zapíše až po rozboru v jádru, proto se na hodnotu čeká
+  await driver
+    .wait(async () => (await date.getAttribute("value")) !== "okolo 1850", 5000)
+    .catch(() => {});
   assert.equal(await date.getAttribute("value"), "okolo 12.3.1523");
   await (await inModal(By.xpath(".//button[contains(@class,'chip') and normalize-space(.)='přesně']"))).click();
   assert.equal(await date.getAttribute("value"), "12.3.1523");
