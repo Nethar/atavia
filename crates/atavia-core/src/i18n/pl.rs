@@ -1412,6 +1412,12 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("bio.children_alone#few", "Dzieci: {list}."),
     ("bio.children_alone#many", "Dzieci: {list}."),
     ("bio.see", "{item}, zob. {number}"),
+    ("bio.see_paren", "{item} (zob. {number})"),
+    ("bio.ancestors_title", "Przodkowie – {name}"),
+    (
+        "bio.same_as",
+        "{number}  {name} – ta sama osoba co {first} (małżeństwo między krewnymi)",
+    ),
     ("bio.was_godparent@m", "Był ojcem chrzestnym: {list}."),
     ("bio.was_godparent@f", "Była matką chrzestną: {list}."),
     ("bio.was_godparent@u", "Rodzic chrzestny: {list}."),

@@ -617,15 +617,20 @@ impl<'a> Writer<'a> {
         };
         para.push(s);
         if let Some(pf) = card.parents.first() {
+            // v knize rodu odkaz na číslo rodiče
+            let parent = |p: &PersonRef| match self.refs.get(&p.id) {
+                Some(n) => tr!("bio.see_paren", item = with_years(p), number = n),
+                None => with_years(p),
+            };
             match (&pf.father, &pf.mother) {
                 (Some(f), Some(m)) => para.push(trs!(
                     "bio.parents",
                     sex,
-                    father = with_years(f),
-                    mother = with_years(m)
+                    father = parent(f),
+                    mother = parent(m)
                 )),
-                (Some(f), None) => para.push(trs!("bio.father", sex, name = with_years(f))),
-                (None, Some(m)) => para.push(trs!("bio.mother", sex, name = with_years(m))),
+                (Some(f), None) => para.push(trs!("bio.father", sex, name = parent(f))),
+                (None, Some(m)) => para.push(trs!("bio.mother", sex, name = parent(m))),
                 (None, None) => {}
             }
             let siblings = pf.siblings.len();

@@ -1,6 +1,7 @@
-//! Kniha rodu: životopisy osoby a jejích potomků po generacích v jednom PDF.
-//! Osoby mají čísla podle d'Abovilla (1, 1.2, 1.2.3 …); u dětí v textu rodiče
-//! stojí odkaz na jejich číslo, takže se v knize dá listovat po rodech.
+//! Kniha rodu: životopisy osoby a jejích potomků (nebo předků) po generacích v jednom PDF.
+//! Potomci mají čísla podle d'Abovilla (1, 1.2, 1.2.3 …), předkové podle Kekuleho
+//! (1 osoba, 2 otec, 3 matka, 4–7 prarodiče …); u dětí a rodičů v textu stojí odkaz
+//! na jejich číslo, takže se v knize dá listovat po rodech.
 
 use std::collections::{HashMap, HashSet};
 
@@ -19,6 +20,8 @@ pub struct BookOptions {
     pub title: String,
     /// Počet generací včetně výchozí osoby (1 = jen ona).
     pub generations: u32,
+    /// Předkové místo potomků (vývod předků s čísly podle Kekuleho).
+    pub ancestors: bool,
     /// Portrét a další fotografie osob.
     pub photos: bool,
     /// Tabulka časové osy u každé osoby.
@@ -32,6 +35,7 @@ impl Default for BookOptions {
         Self {
             title: String::new(),
             generations: 10,
+            ancestors: false,
             photos: true,
             timeline: false,
             biography: BiographyOptions::default(),
@@ -43,13 +47,19 @@ impl Default for BookOptions {
 const MAX_PHOTOS: usize = 8;
 
 impl Store {
-    /// Potomci osoby po generacích s čísly d'Abovilla; každá osoba jen jednou
-    /// (při sňatcích mezi příbuznými se nezopakuje).
+    /// Osoby knihy po generacích s čísly: potomci podle d'Abovilla, každý jen jednou;
+    /// předkové (`ancestors`) podle Kekuleho. Předek, který se ve vývodu opakuje
+    /// (sňatek mezi příbuznými), je v seznamu i pod dalším číslem, ale jeho předkové
+    /// se už znovu neprocházejí; v knize se pod ním jen odkáže na první výskyt.
     pub fn book_people(
         &self,
         root: PersonId,
         generations: u32,
+        ancestors: bool,
     ) -> Result<Vec<Vec<(PersonId, String)>>, StoreError> {
+        if ancestors {
+            return self.book_ancestors(root, generations);
+        }
         let mut seen = HashSet::from([root]);
         let mut levels = vec![vec![(root, "1".to_string())]];
         while (levels.len() as u32) < generations.max(1) {
@@ -76,13 +86,58 @@ impl Store {
         Ok(levels)
     }
 
-    /// Počet osob v knize rodu (pro okno před vytvořením).
-    pub fn book_count(&self, root: PersonId, generations: u32) -> Result<usize, StoreError> {
+    fn book_ancestors(
+        &self,
+        root: PersonId,
+        generations: u32,
+    ) -> Result<Vec<Vec<(PersonId, String)>>, StoreError> {
+        // číslo prvního výskytu; čísla v generaci rostou, takže první je nejmenší
+        let mut first = HashMap::from([(root, 1u64)]);
+        let mut levels: Vec<Vec<(PersonId, u64)>> = vec![vec![(root, 1)]];
+        // nejvýše 60 generací: čísla se vejdou do u64
+        while (levels.len() as u32) < generations.clamp(1, 60) {
+            let mut next = Vec::new();
+            for &(id, number) in levels.last().into_iter().flatten() {
+                // opakovaný předek: jeho předkové už jsou pod prvním číslem
+                if first.get(&id) != Some(&number) {
+                    continue;
+                }
+                let Some(card) = self.person_card(id)? else {
+                    continue;
+                };
+                let (father, mother) = book_parents(&card);
+                for (parent, n) in [(father, number * 2), (mother, number * 2 + 1)] {
+                    if let Some(p) = parent {
+                        first.entry(p).or_insert(n);
+                        next.push((p, n));
+                    }
+                }
+            }
+            if next.is_empty() {
+                break;
+            }
+            levels.push(next);
+        }
+        Ok(levels
+            .into_iter()
+            .map(|l| l.into_iter().map(|(p, n)| (p, n.to_string())).collect())
+            .collect())
+    }
+
+    /// Počet osob v knize rodu (pro okno před vytvořením); opakovaný předek jen jednou.
+    pub fn book_count(
+        &self,
+        root: PersonId,
+        generations: u32,
+        ancestors: bool,
+    ) -> Result<usize, StoreError> {
         Ok(self
-            .book_people(root, generations)?
+            .book_people(root, generations, ancestors)?
             .iter()
-            .map(Vec::len)
-            .sum())
+            .flatten()
+            .map(|(id, _)| *id)
+            .collect::<HashSet<_>>()
+            .len())
     }
 
     /// Kniha rodu jako dokument k vytištění (obrázky jsou odkazy `media:ID`).
@@ -94,13 +149,15 @@ impl Store {
         let Some(root_ref) = self.person_ref(root)? else {
             return Ok(None);
         };
-        let levels = self.book_people(root, options.generations)?;
+        let levels = self.book_people(root, options.generations, options.ancestors)?;
         let single = levels.iter().map(Vec::len).sum::<usize>() == 1;
-        let refs: HashMap<PersonId, String> = if single {
-            HashMap::new()
-        } else {
-            levels.iter().flatten().cloned().collect()
-        };
+        // číslo prvního výskytu osoby (na něj odkazují texty i opakovaný předek)
+        let mut refs: HashMap<PersonId, String> = HashMap::new();
+        if !single {
+            for (id, number) in levels.iter().flatten() {
+                refs.entry(*id).or_insert_with(|| number.clone());
+            }
+        }
         let mut blocks = Vec::new();
         for (g, level) in levels.iter().enumerate() {
             if !single {
@@ -112,6 +169,17 @@ impl Store {
                 });
             }
             for (id, number) in level {
+                if let Some(first) = refs.get(id).filter(|first| *first != number) {
+                    let name = self
+                        .person_ref(*id)?
+                        .map(|p| super::with_years(&p))
+                        .unwrap_or_default();
+                    blocks.push(Block::Note {
+                        text: tr!("bio.same_as", number = number, name = name, first = first),
+                    });
+                    blocks.push(Block::Gap);
+                    continue;
+                }
                 let Some(bio) = self.biography_with_refs(*id, &options.biography, &refs)? else {
                     continue;
                 };
@@ -125,6 +193,7 @@ impl Store {
         }
         let title = match options.title.trim() {
             "" if single => super::with_years(&root_ref),
+            "" if options.ancestors => tr!("bio.ancestors_title", name = root_ref.name),
             "" => tr!("bio.book_title", name = root_ref.name),
             t => t.to_string(),
         };
@@ -140,6 +209,22 @@ impl Store {
             landscape: false,
             blocks,
         }))
+    }
+}
+
+/// Rodiče z rodiny, ve které osoba vyrůstala (vlastní rodiče přednostně).
+fn book_parents(card: &crate::card::PersonCard) -> (Option<PersonId>, Option<PersonId>) {
+    let family = card
+        .parents
+        .iter()
+        .find(|f| f.relation == "birth")
+        .or(card.parents.first());
+    match family {
+        Some(f) => (
+            f.father.as_ref().map(|p| p.id),
+            f.mother.as_ref().map(|p| p.id),
+        ),
+        None => (None, None),
     }
 }
 

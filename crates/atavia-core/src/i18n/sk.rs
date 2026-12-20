@@ -1400,6 +1400,12 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("bio.children_alone#few", "Deti: {list}."),
     ("bio.children_alone#many", "Deti: {list}."),
     ("bio.see", "{item}, pozri {number}"),
+    ("bio.see_paren", "{item} (pozri {number})"),
+    ("bio.ancestors_title", "Kniha predkov – {name}"),
+    (
+        "bio.same_as",
+        "{number}  {name} – tá istá osoba ako {first} (sobáš medzi príbuznými)",
+    ),
     ("bio.was_godparent@m", "Krstným otcom bol: {list}."),
     ("bio.was_godparent@f", "Krstnou matkou bola: {list}."),
     ("bio.was_godparent@u", "Krstný rodič: {list}."),

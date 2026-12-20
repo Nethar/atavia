@@ -1426,6 +1426,12 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("bio.children_alone#one", "Enfant : {list}."),
     ("bio.children_alone#other", "Enfants : {list}."),
     ("bio.see", "{item}, voir {number}"),
+    ("bio.see_paren", "{item} (voir {number})"),
+    ("bio.ancestors_title", "Ascendance de {name}"),
+    (
+        "bio.same_as",
+        "{number}  {name} – même personne que {first} (mariage entre parents)",
+    ),
     ("bio.was_godparent@m", "Il a été parrain lors de : {list}."),
     (
         "bio.was_godparent@f",

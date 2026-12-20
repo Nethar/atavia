@@ -12,6 +12,8 @@ export interface BiographyOptions {
 export interface BookOptions extends BiographyOptions {
   title: string;
   generations: number;
+  /** Předkové místo potomků (čísla podle Kekuleho). */
+  ancestors: boolean;
   photos: boolean;
   timeline: boolean;
 }
@@ -46,6 +48,7 @@ export function loadOptions(): BookOptions {
   const defaults: BookOptions = {
     title: "",
     generations: 10,
+    ancestors: false,
     photos: true,
     timeline: false,
     sources: true,

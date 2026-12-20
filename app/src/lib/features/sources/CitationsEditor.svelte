@@ -3,6 +3,7 @@
   import type { Citation } from "$lib/types";
   import NewSourceDialog from "./NewSourceDialog.svelte";
   import CitationImage from "./CitationImage.svelte";
+  import OpenLink from "./OpenLink.svelte";
   import { sourceLabel, sourcesState } from "./state.svelte";
   import { tx } from "./texts";
 
@@ -43,6 +44,7 @@
     </select>
     <input class="page" bind:value={c.page} placeholder={tx().page} />
     <input class="url" bind:value={c.url} placeholder={tx().scan} />
+    <OpenLink url={c.url} />
     <button class="icon" title={tx().removeCitation} onclick={() => citations?.splice(i, 1)}>✕</button>
   </div>
 {/each}

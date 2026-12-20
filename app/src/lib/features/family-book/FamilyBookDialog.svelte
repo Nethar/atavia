@@ -1,6 +1,6 @@
 <script lang="ts">
-  // Kniha rodu: vybraná osoba a její potomci po generacích, každý se životopisem,
-  // portrétem a fotkami; čísla osob (1.2.3) a odkazy u dětí. Výsledek je PDF.
+  // Kniha rodu: vybraná osoba a její potomci (nebo předkové) po generacích, každý se životopisem,
+  // portrétem a fotkami; čísla osob (1.2.3, u předků 1, 2, 3 …) a odkazy. Výsledek je PDF.
   import { t } from "$lib/i18n";
   import { invoke } from "@tauri-apps/api/core";
   import { save } from "@tauri-apps/plugin-dialog";
@@ -28,7 +28,7 @@
       count = null;
       return;
     }
-    invoke<number>("family_book_count", { person: app.selected, generations })
+    invoke<number>("family_book_count", { person: app.selected, generations, ancestors: options.ancestors })
       .then((n) => (count = n))
       .catch(() => (count = null));
   });
@@ -67,7 +67,11 @@
 
 <Modal title={tx().bookTitle} {onclose}>
   <div class="form">
-    <p class="muted">{tx().bookIntro}</p>
+    <div class="seg" role="radiogroup" aria-label={tx().direction}>
+      <label class:on={!options.ancestors}><input type="radio" name="book-direction" checked={!options.ancestors} onchange={() => (options.ancestors = false)} /> {tx().descendants}</label>
+      <label class:on={options.ancestors}><input type="radio" name="book-direction" checked={options.ancestors} onchange={() => (options.ancestors = true)} /> {tx().ancestors}</label>
+    </div>
+    <p class="muted">{options.ancestors ? tx().ancestorsIntro : tx().bookIntro}</p>
     {#if person}
       <p><strong>{tx().root(personName)}</strong></p>
     {:else}
@@ -109,4 +113,9 @@
   fieldset { border: 1px solid var(--border); border-radius: 0.5rem; padding: 0.5rem 0.75rem; display: flex; flex-direction: column; gap: 0.4rem; }
   label { display: flex; align-items: center; gap: 0.45rem; }
   .error { color: var(--danger); }
+  .seg { display: inline-flex; align-self: flex-start; border: 1px solid var(--border); border-radius: 0.5rem; overflow: hidden; }
+  .seg label { gap: 0.3rem; padding: 0.3rem 0.8rem; cursor: pointer; }
+  .seg label + label { border-left: 1px solid var(--border); }
+  .seg label.on { background: var(--accent-soft, rgb(0 0 0 / 0.08)); font-weight: 600; }
+  .seg input { margin: 0; }
 </style>

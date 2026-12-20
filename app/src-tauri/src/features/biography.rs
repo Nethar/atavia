@@ -23,9 +23,12 @@ pub fn biography(
 pub fn family_book_count(
     person: i64,
     generations: u32,
+    ancestors: Option<bool>,
     state: State<AppState>,
 ) -> Result<usize, UiError> {
-    read_tree(&state, |s| s.book_count(person, generations))
+    read_tree(&state, |s| {
+        s.book_count(person, generations, ancestors.unwrap_or(false))
+    })
 }
 
 /// Životopis nebo kniha rodu jako PDF: uloží do `path`, nebo bez cesty otevře
