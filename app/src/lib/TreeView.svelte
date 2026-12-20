@@ -526,7 +526,7 @@
     } else expand(n, "down");
   }
 
-  // žádost z nabídky Vytvořit: vějíř, nebo tisk právě zobrazeného stromu
+  // žádost z nabídky Tisk a export: vějíř, nebo tisk právě zobrazeného stromu
   $effect(() => {
     if (treeRequest.fan) {
       treeRequest.fan = false;

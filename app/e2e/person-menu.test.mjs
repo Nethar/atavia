@@ -42,7 +42,7 @@ test("Zpět je i v nabídce Rodokmen", async () => {
   const name = await el(By.xpath(`${editor}//input[@placeholder='Jméno']`));
   await name.sendKeys(Key.END, "na", Key.TAB);
   await el(containing("Mariena Zkušební", "h1"));
-  await menu("Rodokmen", "Zpět");
+  await menu("Úpravy", "Zpět");
   await el(containing("Marie Zkušební", "h1"));
 });
 

@@ -20,7 +20,7 @@ test("formuláře osob: volba osob a počet formulářů", async () => {
   await (await inModal(byText("Zavřít", "button"))).click();
   await gone(By.css("[aria-modal]"));
 
-  await menu("Vytvořit", "Formuláře osob (PDF)…");
+  await menu("Tisk a export", "Formuláře osob (PDF)…");
   await (await inModal(By.xpath(".//label[contains(., 'Všechny osoby')]/input"))).click();
   await el(containing("Vytvoří se 1 formulář."));
   await (await inModal(byText("Zavřít", "button"))).click();

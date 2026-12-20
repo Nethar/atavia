@@ -33,7 +33,7 @@ export const cs = {
   },
 
   /** Hlavní lišta okna. */
-  /** Horní lišta s nabídkami (Soubor, Rodokmen, Přehledy, Nápověda). */
+  /** Horní lišta s nabídkami (Soubor, Úpravy, Rodokmen, Tisk a export, Přehledy, Nápověda). */
   menu: {
     file: "Soubor",
     tree: "Rodokmen",
@@ -45,8 +45,11 @@ export const cs = {
     zoomIn: "Větší písmo",
     zoomOut: "Menší písmo",
     zoomReset: "Normální velikost písma",
-    // nabídka s tiskem stromu, vějířem, knihou rodu, životopisem, formuláři, webem a výstupy pro sociální sítě
-    create: "Vytvořit",
+    // nabídka s tiskem stromu, vějířem, knihou rodu, životopisem, formuláři, webem, výstupy pro sociální sítě,
+    // GEDCOM a tabulkou: vše, co z rodokmenu vyrobí soubor nebo papír
+    create: "Tisk a export",
+    // podnabídka v Přehledech: větší, menší a normální písmo
+    textSize: "Velikost písma",
     printTree: "Tisk stromu…",
     printTreeTitle: "Strom vybrané osoby k tisku nebo do PDF a obrázku",
     fanChart: "Vějířový graf…",

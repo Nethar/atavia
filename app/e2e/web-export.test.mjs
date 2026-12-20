@@ -6,7 +6,7 @@ useApp();
 
 test("Okno exportu webu a ochrana soukromí", async () => {
   await newTreeWithPerson();
-  await menu("Vytvořit", "Webové stránky…");
+  await menu("Tisk a export", "Webové stránky…");
   await el(containing("Web bude mít 1 osobu"));
 
   // přísnější profil skryje u žijících datum narození
@@ -33,7 +33,7 @@ test("Jeden soubor pro mobil", async () => {
   const path = await import("node:path");
   const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "atavia-mobil-")), "web-mobil.html");
   // rodokmen s Janem Testovacím zůstal otevřený z předchozího testu
-  await menu("Vytvořit", "Webové stránky…");
+  await menu("Tisk a export", "Webové stránky…");
   await el(containing("Web bude mít 1 osobu"));
   await driver.executeScript(`window.__webSave = ${JSON.stringify(file)}`);
   await click(byText("Jeden soubor pro mobil…", "button"));

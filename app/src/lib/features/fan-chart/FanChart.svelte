@@ -157,7 +157,7 @@
   }
 
   let printing = $state(false);
-  // Vytvořit › Tisk stromu, když je zrovna zobrazený vějíř
+  // Tisk a export › Tisk stromu, když je zrovna zobrazený vějíř
   $effect(() => {
     if (treeRequest.print && source) {
       treeRequest.print = false;

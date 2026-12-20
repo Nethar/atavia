@@ -30,7 +30,7 @@ test("F1 otevře nápovědu k aktuálnímu oknu a Tip dne jde vypnout", async ()
   await gone(By.css("[aria-modal]"));
 
   // přehled v levém sloupci (není to okno) má vlastní kapitolu
-  await menu("Přehledy", "Hledat…");
+  await menu("Úpravy", "Hledat…");
   await el(By.css("[data-panel]"));
   await pressF1();
   assert.deepEqual(await opened(), [`${HELP}#hledani`]);

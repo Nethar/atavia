@@ -1,22 +1,22 @@
-// Nabídka Vytvořit: tisk stromu a vějířový graf rovnou z horní lišty.
+// Nabídka Tisk a export: tisk stromu a vějířový graf rovnou z horní lišty.
 import { test } from "node:test";
 import { assert, By, byText, click, driver, el, gone, inModal, menu, modal, newTreeWithPerson, useApp } from "./helpers.mjs";
 
 useApp();
 
-test("Vytvořit › Tisk stromu a Vějířový graf přepnou na strom", async () => {
+test("Tisk a export › Tisk stromu a Vějířový graf přepnou na strom", async () => {
   await newTreeWithPerson();
-  await menu("Vytvořit", "Tisk stromu…");
+  await menu("Tisk a export", "Tisk stromu…");
   await modal();
   assert.match(await (await inModal(By.css("input"))).getAttribute("value"), /Jan/);
   await (await inModal(By.css("header button.close"))).click();
   await gone(By.css("[aria-modal]"));
 
-  await menu("Vytvořit", "Vějířový graf…");
+  await menu("Tisk a export", "Vějířový graf…");
   await el(By.css("svg g.segment"));
   await el(By.css('button[data-mode="fan"].on'));
   // tisk z nabídky funguje i u vějíře
-  await menu("Vytvořit", "Tisk stromu…");
+  await menu("Tisk a export", "Tisk stromu…");
   await modal();
   assert.match(await (await inModal(By.css("input"))).getAttribute("value"), /Vějířový graf/);
   await (await inModal(By.css("header button.close"))).click();

@@ -39,7 +39,7 @@ const FIELDS: { [K in keyof MenuItem]-?: string } = {
   title: "systémová nabídka bublinu nemá; Zpět a Znovu mají krok i v liště v okně jen v bublině",
   shortcut: "jen popis pro lištu v okně; na Macu ji vypíše systém podle accel",
   accel: "accelerator",
-  id: "podle něj se položka přesune (Nastavení, O programu a Ukončit do nabídky programu, Zpět a Znovu do Úprav)",
+  id: "podle něj se položka přesune (Nastavení, O programu a Ukončit do nabídky programu) a za Znovu přijdou systémové položky schránky",
   disabled: "enabled",
   feature: "podle něj se přesune O programu",
   action: "action",
@@ -71,12 +71,10 @@ function build(menus: TopMenu[]): Item[] {
   const pick = (pred: (e: MenuEntry) => boolean) => all.find((e) => !e.separator && pred(e));
   const settings = pick((e) => !e.separator && e.id === "settings");
   const about = pick((e) => !e.separator && e.feature === "about");
-  const undo = pick((e) => !e.separator && e.id === "undo");
-  const redo = pick((e) => !e.separator && e.id === "redo");
   const quit = pick((e) => !e.separator && e.id === "quit");
-  // Nastavení a O programu patří na Macu do nabídky programu, Zpět a Znovu do Úprav,
+  // Nastavení a O programu patří na Macu do nabídky programu,
   // Ukončit (Soubor › Ukončit v okně) je na Macu poslední v nabídce programu
-  const moved = new Set([settings, about, undo, redo, quit]);
+  const moved = new Set([settings, about, quit]);
   const strip = (items: MenuEntry[]): MenuEntry[] => {
     const out: MenuEntry[] = [];
     for (const i of items) {
@@ -103,17 +101,18 @@ function build(menus: TopMenu[]): Item[] {
       quit ? { ...convert(quit), text: m.quit } : { text: m.quit, accelerator: "CmdOrCtrl+Q", action: () => void getCurrentWindow().close().catch((e) => console.error("Ukončit", e)) },
     ],
   };
-  const edit: SubmenuOptions = {
-    text: m.edit,
-    items: [
-      ...(undo ? [convert(undo)] : []),
-      ...(redo ? [convert(redo)] : []),
-      sep,
-      { item: "Cut", text: m.cut },
-      { item: "Copy", text: m.copy },
-      { item: "Paste", text: m.paste },
-      { item: "SelectAll", text: m.selectAll },
-    ],
+  // Úpravy z rozložení (Zpět, Znovu, Rychlý skok, Hledat) doplní systémové Vyjmout, Kopírovat,
+  // Vložit a Vybrat vše hned za Znovu
+  const clipboard: Item[] = [
+    sep,
+    { item: "Cut", text: m.cut },
+    { item: "Copy", text: m.copy },
+    { item: "Paste", text: m.paste },
+    { item: "SelectAll", text: m.selectAll },
+  ];
+  const withClipboard = (items: MenuEntry[]): Item[] => {
+    const at = items.findIndex((e) => !e.separator && e.id === "redo") + 1;
+    return [...items.slice(0, at).map(convert), ...clipboard, ...items.slice(at).map(convert)];
   };
   const windowMenu: SubmenuOptions = {
     text: m.window,
@@ -128,11 +127,11 @@ function build(menus: TopMenu[]): Item[] {
   };
   const top = menus.map((x): SubmenuOptions => ({
     text: x.badge ? `${x.label} (${x.badge})` : x.label,
-    items: strip(x.items).map(convert),
+    items: x.id === "edit" ? withClipboard(strip(x.items)) : strip(x.items).map(convert),
   }));
   // pořadí jako v mac programech: program, Soubor, Úpravy, ostatní, Okno, Nápověda
   const help = top.pop()!;
-  return [appMenu, top[0], edit, ...top.slice(1), windowMenu, help];
+  return [appMenu, ...top, windowMenu, help];
 }
 
 /** Položka systémové lišty pro test shody s lištou v okně. */

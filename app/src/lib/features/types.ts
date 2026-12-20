@@ -34,7 +34,7 @@ export interface AppApi {
 export type FeatureMenu =
   /** nabídka Soubor › Importovat (pořadí a zařazení v nabídkách viz $lib/menu/layout.ts) */
   | "file"
-  /** nabídka Soubor › Exportovat */
+  /** nabídka Tisk a export */
   | "export"
   /** nabídky Rodokmen, Přehledy nebo Nápověda podle $lib/menu/layout.ts (nezařazené do Přehledů) */
   | "tools"

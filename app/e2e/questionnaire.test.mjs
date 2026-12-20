@@ -12,7 +12,7 @@ const file = path.join(dir, "dotaznik.html");
 
 test("Dotazník se uloží jako stránka a odpovědi se načtou zpět", async () => {
   await newTreeWithPerson();
-  await menu("Vytvořit", "Dotazník pro příbuzné…");
+  await menu("Tisk a export", "Dotazník pro příbuzné…");
   await el(containing("V dotazníku bude 1 osoba"));
   await (await inModal(By.xpath(".//label[contains(., 'Vaše jméno')]/input"))).sendKeys("Martin");
   await (await inModal(By.xpath(".//label[contains(., 'Váš e-mail')]/input"))).sendKeys("martin@example.com");

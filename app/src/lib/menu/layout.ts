@@ -2,7 +2,7 @@
 //
 // Funkce z registru (features/<funkce>/index.ts) se sem zapisují svým id. Funkce,
 // která tu ještě uvedená není, se ukáže sama podle svého `menu`:
-//   "file" → Soubor › Importovat, "export" → Soubor › Exportovat, "tools" → Přehledy.
+//   "file" → Soubor › Importovat, "export" → Tisk a export, "tools" → Přehledy.
 // Nová funkce tedy v nabídce nikdy nechybí; zařazení na lepší místo je jen úprava tohoto souboru.
 import { features } from "$lib/features/registry";
 import type { Feature } from "$lib/features/types";
@@ -50,20 +50,26 @@ export interface MenuState {
 }
 
 /** Zvláštní místa v rozložení. */
-type Slot = "-" | "#jump" | "#printTree" | "#fanChart" | "#zoomIn" | "#zoomOut" | "#zoomReset" | "#biography" | "#new" | "#open" | "#recent" | "#saveAs" | "#close" | "#undo" | "#redo" | "#import" | "#export" | "#treeInfo" | "#history" | "#settings" | "#quit" | "#tools";
+type Slot = "-" | "#jump" | "#printTree" | "#fanChart" | "#textSize" | "#biography" | "#new" | "#open" | "#recent" | "#saveAs" | "#close" | "#undo" | "#redo" | "#import" | "#export" | "#treeInfo" | "#history" | "#settings" | "#quit" | "#tools";
 
 /** Pořadí položek; "-" je oddělovač, ostatní řetězce jsou id funkcí. */
-const LAYOUT: Record<"file" | "tree" | "create" | "views" | "help", (Slot | string)[]> = {
-  file: ["#new", "#open", "#recent", "-", "#saveAs", "#close", "-", "#import", "#export", "split", "-", "password", "#settings", "-", "#quit"],
+const LAYOUT: Record<"file" | "edit" | "tree" | "create" | "views" | "help", (Slot | string)[]> = {
+  file: ["#new", "#open", "#recent", "-", "#saveAs", "#close", "-", "#import", "split", "-", "password", "#settings", "-", "#quit"],
+  // na Macu doplní systémová lišta Vyjmout, Kopírovat, Vložit a Vybrat vše (nativeMenu.ts)
+  edit: ["#undo", "#redo", "-", "#jump", "search"],
   tree: [
-    "#undo", "#redo", "-",
     "#treeInfo", "#history", "-",
     "sources", "places", "media", "groups", "person-fields", "-",
     "audit", "duplicates", "bulk",
   ],
-  // vše, co z rodokmenu něco vyrobí k tisku, ukázání nebo sdílení
-  create: ["#printTree", "#fanChart", "-", "family-book", "#biography", "person-forms", "-", "web-export", "video-export", "questionnaire"],
-  views: ["#jump", "search", "-", "map", "timeline", "stats", "gaps", "anniversaries", "person-list", "#tools", "-", "date-calculator", "-", "#zoomIn", "#zoomOut", "#zoomReset"],
+  // vše, co z rodokmenu vyrobí soubor nebo papír: tisk, PDF, web, obrázky, GEDCOM, tabulka
+  create: [
+    "#printTree", "#fanChart", "-",
+    "family-book", "#biography", "person-forms", "-",
+    "web-export", "video-export", "questionnaire", "-",
+    "#export",
+  ],
+  views: ["map", "timeline", "stats", "gaps", "anniversaries", "person-list", "#tools", "-", "date-calculator", "-", "#textSize"],
   help: ["help-link", "help", "-", "update-check", "support", "-", "about"],
 };
 
@@ -136,7 +142,8 @@ export function buildMenus(s: MenuState, a: MenuActions): TopMenu[] {
       case "#import":
         return [sub(m.import, unplaced("file"))];
       case "#export":
-        return [sub(m.export, unplaced("export"))];
+        // GEDCOM, tabulka a další exporty přímo v nabídce (bez podnabídky)
+        return unplaced("export");
       case "#treeInfo":
         return [{ label: m.treeInfo, disabled: !s.hasTree, badge: s.warnings || undefined, action: a.treeInfo }];
       case "#history":
@@ -163,12 +170,14 @@ export function buildMenus(s: MenuState, a: MenuActions): TopMenu[] {
         return [{ label: m.printTree, title: m.printTreeTitle, disabled: !s.hasTree, action: a.printTree }];
       case "#fanChart":
         return [{ label: m.fanChart, title: m.fanChartTitle, disabled: !s.hasTree, action: a.fanChart }];
-      case "#zoomIn":
-        return [{ id: "zoomIn", label: m.zoomIn, shortcut: mod("+"), accel: "CmdOrCtrl+Plus", disabled: font.level >= 2, action: () => a.zoom("in") }];
-      case "#zoomOut":
-        return [{ id: "zoomOut", label: m.zoomOut, shortcut: mod("−"), accel: "CmdOrCtrl+-", disabled: font.level <= 0, action: () => a.zoom("out") }];
-      case "#zoomReset":
-        return [{ id: "zoomReset", label: m.zoomReset, shortcut: mod("0"), accel: "CmdOrCtrl+0", disabled: font.level === 0, action: () => a.zoom("reset") }];
+      case "#textSize":
+        return [
+          sub(m.textSize, [
+            { id: "zoomIn", label: m.zoomIn, shortcut: mod("+"), accel: "CmdOrCtrl+Plus", disabled: font.level >= 2, action: () => a.zoom("in") },
+            { id: "zoomOut", label: m.zoomOut, shortcut: mod("−"), accel: "CmdOrCtrl+-", disabled: font.level <= 0, action: () => a.zoom("out") },
+            { id: "zoomReset", label: m.zoomReset, shortcut: mod("0"), accel: "CmdOrCtrl+0", disabled: font.level === 0, action: () => a.zoom("reset") },
+          ]),
+        ];
       case "#biography": {
         const f = byId.get("biography");
         return f ? [{ label: m.biography, title: f.title, feature: f.id, disabled: !s.hasTree, action: () => a.feature(f) }] : [];
@@ -187,6 +196,7 @@ export function buildMenus(s: MenuState, a: MenuActions): TopMenu[] {
   });
   return [
     menu("file", m.file),
+    menu("edit", m.edit),
     menu("tree", m.tree, s.warnings || undefined),
     menu("create", m.create),
     menu("views", m.views),

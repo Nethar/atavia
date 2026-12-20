@@ -31,9 +31,11 @@ test("velikost písma jde změnit v Nastavení, v nabídce i zkratkou", async ()
   const w1 = await width();
   assert.ok(w1 < w0 * 0.9, `šířka ${w1} není menší než ${w0}`);
 
-  // nabídka Přehledy › Větší písmo (Největší)
-  // položka může být v dlouhé nabídce mimo okno, proto se klikne skriptem
-  await click(By.xpath("//*[@role='menubar']//button[contains(@class,'top')][normalize-space(text()[1])='Přehledy']"));
+  // nabídka Přehledy › Velikost písma › Větší písmo (Největší)
+  // po přiblížení WebDriver míří myší vedle, proto se kliká skriptem
+  const scriptClick = async (xpath) => driver.executeScript("arguments[0].click()", await driver.wait(() => driver.findElement(By.xpath(xpath)), 10000));
+  await scriptClick("//*[@role='menubar']//button[contains(@class,'top')][normalize-space(text()[1])='Přehledy']");
+  await scriptClick("//*[@role='menu']/button[@role='menuitem'][normalize-space(.//span[contains(@class,'label')])='Velikost písma']");
   const item = await driver.wait(
     () => driver.findElement(By.xpath("//*[@role='menu']/button[@role='menuitem'][normalize-space(.//span[contains(@class,'label')])='Větší písmo']")),
     10000,

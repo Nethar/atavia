@@ -249,7 +249,7 @@ after(async () => {
 }
 
 /**
- * Vybere položku z horní lišty: menu("Soubor", "Exportovat", "GEDCOM…").
+ * Vybere položku z horní lišty: menu("Tisk a export", "GEDCOM…").
  * První text je nabídka v liště, další položky (podnabídky) v ní.
  */
 export async function menu(top, ...items) {
