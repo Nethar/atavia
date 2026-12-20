@@ -615,6 +615,7 @@
     {/if}
     <span class="spacer"></span>
     <DropPanel label={t().tree.look} title={t().tree.lookTitle}>
+      {#snippet children(close)}
       <div class="seg" role="group" aria-label={t().tree.orientation}>
         <button class:on={orientation === "vertical"} onclick={() => (orientation = "vertical")} title={t().tree.verticalTitle}>{t().tree.vertical}</button>
         <button class:on={orientation === "horizontal"} onclick={() => (orientation = "horizontal")} title={t().tree.horizontalTitle}>{t().tree.horizontal}</button>
@@ -628,7 +629,8 @@
       {#if mode === "relatives"}
         <label class="check"><input type="checkbox" bind:checked={siblings} /> {t().tree.siblings}</label>
       {/if}
-      <button onclick={() => (editingStyle = true)} title={t().tree.boxStyleTitle}>{t().tree.boxStyle}</button>
+      <button onclick={() => { close(); editingStyle = true; }} title={t().tree.boxStyleTitle}>{t().tree.boxStyle}</button>
+      {/snippet}
     </DropPanel>
     <button onclick={() => (printing = true)} disabled={!layout}>{t().tree.printExport}</button>
     {#if onsaveview}

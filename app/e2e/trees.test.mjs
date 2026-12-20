@@ -55,6 +55,9 @@ test("vzhled boxů: šablona řádků a popisek svatby", async () => {
   await treeLook();
   await click(byText("Vzhled boxů…", "button"));
   await modal();
+  // panel Vzhled ▾ se s oknem zavře, aby ho nepřekrýval; náhled nemá bublinu s údaji
+  assert.equal((await driver.findElements(By.css('[role="dialog"][aria-label="Vzhled"]'))).length, 0);
+  assert.equal((await driver.findElements(By.css("[aria-modal] svg title"))).length, 0);
   await (await inModal(byText("Data a místa", "button"))).click();
   // první řádek nahradí vlastní text s údajem
   const first = await inModal(By.css('input[aria-label="Řádek 1"]'));

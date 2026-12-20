@@ -74,7 +74,7 @@
     <circle r="9" /><text y="3.5" text-anchor="middle">{node.dup}</text>
   </g>
 {/if}
-<title>{node.dup ? `${node.repeat ? t().tree.repeatedAncestor(node.dup) : t().tree.firstAncestor(node.dup)}\n` : ""}{node.person.name}{node.person.birth ? `\n* ${node.person.birth}` : ""}{node.person.death ? `\n† ${node.person.death}` : ""}</title>
+{#if !sample}<title>{node.dup ? `${node.repeat ? t().tree.repeatedAncestor(node.dup) : t().tree.firstAncestor(node.dup)}\n` : ""}{node.person.name}{node.person.birth ? `\n* ${node.person.birth}` : ""}{node.person.death ? `\n† ${node.person.death}` : ""}</title>{/if}
 </g>
 
 <style>
