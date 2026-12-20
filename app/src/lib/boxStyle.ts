@@ -5,6 +5,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { t } from "./i18n";
 import { BOX_H, BOX_W, splitName, years, type Layout } from "./treeLayout";
 import type { PersonRef } from "./types";
+import { nameMode } from "./nameDisplay.svelte";
 
 export interface BoxLine {
   text: string;
@@ -42,6 +43,9 @@ export const PERSON_TOKENS: { token: string; key: string }[] = [
   { token: "příjmení", key: "surname" },
   { token: "rodné příjmení", key: "birth_surname" },
   { token: "příjmení po sňatku", key: "married_surname" },
+  // jako <bnamemname> a <mnamebname> v Ancestry 1: druhé příjmení v závorce, jen když se liší
+  { token: "rodné (po sňatku)", key: "birth_married" },
+  { token: "po sňatku (rodné)", key: "married_birth" },
   { token: "přezdívka", key: "nickname" },
   { token: "titul před", key: "title_before" },
   { token: "titul za", key: "title_after" },
@@ -276,15 +280,38 @@ export function canonicalStyle(style: BoxStyle): BoxStyle {
 const personKey = { get: tokenKey };
 const unionKey = { get: tokenKey };
 
+/**
+ * Příjmení do boxu. {příjmení} se řídí volbou Nastavení › Vzhled › Jména žen (jako v Ancestry 1
+ * „Zobrazovat rodné příjmení“), {rodné příjmení} a {příjmení po sňatku} jsou pevné a
+ * {rodné (po sňatku)}, {po sňatku (rodné)} ukážou obě, druhé v závorce, jen když se liší.
+ */
+export function surnameValue(key: string, f: { surname?: string; birth_surname?: string; married_surname?: string }): string {
+  const birth = f.birth_surname ?? "";
+  const married = f.married_surname || f.surname || "";
+  const both = (first: string, second: string) => (first && second && first !== second ? `${first} (${second})` : first || second);
+  switch (key) {
+    case "surname":
+      return nameMode.birth ? birth || f.surname || "" : f.surname || birth;
+    case "birth_married":
+      return both(birth, married);
+    case "married_birth":
+      return both(married, birth);
+    default:
+      return f[key as "surname"] ?? "";
+  }
+}
+
+const SURNAME_KEYS = new Set(["surname", "birth_married", "married_birth"]);
+
 /** Hodnota údaje osoby; bez načtených údajů aspoň jméno a roky z odkazu na osobu. */
 function personValue(p: PersonRef, f: Fields | undefined, token: string): string {
   const key = personKey.get(token);
   if (!key) return "";
   if (key === "years") return years(p);
-  if (f) return f[key] ?? "";
+  if (f) return SURNAME_KEYS.has(key) ? surnameValue(key, f) : (f[key] ?? "");
   const [given, surname] = splitName(p.name, false);
   if (key === "given") return given;
-  if (key === "surname") return surname;
+  if (SURNAME_KEYS.has(key)) return surname;
   // muž bez rodného příjmení má rodné příjmení stejné jako příjmení (jako v Ancestry 1)
   if (key === "birth_surname") return p.sex === "Female" ? "" : surname;
   if (key === "birth") return p.birth ?? "";
