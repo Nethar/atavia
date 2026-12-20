@@ -1,2 +1,0 @@
-Nová funkce: Kniha rodu umí místo potomků i předky, seřazené po generacích a očíslované podle Kekuleho (1 osoba, 2 otec, 3 matka …); kdo se ve vývodu opakuje, má životopis jen jednou a jinde odkaz.
-Vylepšení: U odkazu v prameni i u odkazu na snímek je tlačítko ↗, které adresu otevře v prohlížeči.
