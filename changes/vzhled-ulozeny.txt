@@ -1,1 +1,0 @@
-Vylepšení: Okno Vzhled boxů otevřené z uloženého stromu jasně říká, že změna platí jen pro tento strom a kde se nastavuje výchozí vzhled pro všechny stromy.
