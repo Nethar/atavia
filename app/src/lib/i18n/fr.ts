@@ -607,7 +607,7 @@ const messages: Translation = {
     widthNormal: "standard",
     widthWide: "larges",
     scopeDefault: "C’est l’apparence par défaut : elle s’applique à tous les arbres automatiques et à chaque nouvel arbre disposé. Les arbres déjà enregistrés dans Mes arbres ne changent pas.",
-    scopeView: (name: string) => `Seule l’apparence de cet arbre disposé (« ${name} ») change. L’apparence par défaut des autres arbres reste inchangée.`,
+    scopeView: (_name: string) => `Cette modification ne s’applique qu’à cet arbre enregistré. L’apparence par défaut de tous les arbres se règle dans l’onglet Arbre → Apparence des cases.`,
     title: "Apparence des cases",
     presets: "Modèles prêts à l’emploi :",
     presetNameYears: "Nom et années",

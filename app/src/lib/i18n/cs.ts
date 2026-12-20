@@ -722,7 +722,7 @@ export const cs = {
     widthNormal: "základní",
     widthWide: "široké",
     scopeDefault: "Toto je výchozí vzhled: platí pro všechny automatické stromy a dostane ho každý nově upravený strom. Stromy už uložené v Moje stromy se nezmění.",
-    scopeView: (name: string) => `Mění se jen vzhled tohoto upraveného stromu („${name}“). Výchozí vzhled ostatních stromů zůstane, jak je.`,
+    scopeView: (_name: string) => `Tato změna platí jen pro tento uložený strom. Výchozí vzhled pro všechny stromy nastavíte na záložce Strom → Vzhled boxů.`,
     title: "Vzhled boxů",
     presets: "Hotové šablony:",
     presetNameYears: "Jméno a roky",

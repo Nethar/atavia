@@ -603,7 +603,7 @@ const messages: Translation = {
     widthNormal: "standard",
     widthWide: "wide",
     scopeDefault: "This is the default look: it applies to all automatic trees and every newly arranged tree gets it. Trees already saved in My trees stay as they are.",
-    scopeView: (name: string) => `Only the look of this arranged tree (“${name}”) changes. The default look of other trees stays as it is.`,
+    scopeView: (_name: string) => `This change applies only to this saved tree. To set the default look for all trees, use Tree → Box style.`,
     title: "Box style",
     presets: "Ready-made templates:",
     presetNameYears: "Name and years",

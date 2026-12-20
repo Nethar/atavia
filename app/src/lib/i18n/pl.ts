@@ -610,7 +610,7 @@ const messages: Translation = {
     widthNormal: "podstawowa",
     widthWide: "szerokie",
     scopeDefault: "To jest wygląd domyślny: obowiązuje we wszystkich drzewach automatycznych i dostaje go każde nowo ułożone drzewo. Drzewa już zapisane w Moich drzewach się nie zmienią.",
-    scopeView: (name: string) => `Zmienia się tylko wygląd tego ułożonego drzewa („${name}”). Domyślny wygląd pozostałych drzew zostaje bez zmian.`,
+    scopeView: (_name: string) => `Ta zmiana dotyczy tylko tego zapisanego drzewa. Domyślny wygląd wszystkich drzew ustawisz na karcie Drzewo → Wygląd ramek.`,
     title: "Wygląd ramek",
     presets: "Gotowe szablony:",
     presetNameYears: "Imię i lata",
