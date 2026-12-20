@@ -762,6 +762,8 @@ export const cs = {
     none: "bez",
     /** Umístění portrétu v boxu: vlevo vedle řádků, nebo nad nimi (užší a vyšší boxy). */
     portraitTop: "nahoře nad jménem",
+    // záložky okna Vzhled boxů
+    tabs: { content: "Obsah", look: "Vzhled", wedding: "Svatba" },
     youngDead: "Děti zemřelé do",
     youngDeadAfter: "let menší a šedě",
     youngDeadTitle: "Ve stromu, v Mých stromech i v tisku mají děti zemřelé v útlém věku menší písmo a šedý rámeček",

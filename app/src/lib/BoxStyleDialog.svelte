@@ -47,6 +47,18 @@
 
   // svelte-ignore state_referenced_locally
   let draft = $state<BoxStyle>(localizeStyle(normalizeStyle(structuredClone($state.snapshot(style)))));
+  /** Záložky okna: obsah boxu (šablony a řádky), vzhled boxu, popisek svatby. */
+  const TABS = ["content", "look", "wedding"] as const;
+  let tab = $state<(typeof TABS)[number]>("content");
+  function tabKey(e: KeyboardEvent) {
+    const step = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
+    if (!step) return;
+    e.preventDefault();
+    const next = TABS[TABS.indexOf(tab) + step];
+    if (!next) return;
+    tab = next;
+    document.getElementById(`box-tab-${next}`)?.focus();
+  }
   /** Věková hranice dětí zemřelých v útlém věku (pamatuje se i po vypnutí, než se okno zavře). */
   let youngAge = $state(untrack(() => draft.youngDead) ?? 15);
   // Vzhled se použije při zavření okna (Zavřít, křížek, Esc, klik mimo okno), jako
@@ -178,113 +190,130 @@
 {/snippet}
 
 <Modal title={title ?? t().boxStyle.title} onclose={close} wide>
-  {#if note}<p class="scope">{note}</p>{/if}
   <div class="cols">
-    <div class="form">
-      <div class="presets">
-        <span class="muted">{t().boxStyle.presets}</span>
-        {#each PRESETS as p (p.label)}<button class="small" onclick={() => preset(p.style)}>{p.label}</button>{/each}
-      </div>
-
-      <fieldset>
-        <legend>{t().boxStyle.lines}</legend>
-        {#each draft.lines as line, i (i)}
-          <div class="line">
-            <input
-              bind:this={inputs[String(i)]}
-              bind:value={line.text}
-              onfocus={() => (focused = i)}
-              class:active={focused === i}
-              placeholder={t().boxStyle.linePlaceholder}
-              aria-label={t().boxStyle.line(i + 1)}
-            />
-            <label class="check" title={t().boxStyle.boldTitle}><input type="checkbox" bind:checked={line.bold} /> {t().boxStyle.bold}</label>
-            <button class="icon" onclick={() => draft.lines.splice(i, 1)} disabled={draft.lines.length < 2} title={t().boxStyle.removeLine} aria-label={t().boxStyle.removeLine}>✕</button>
-          </div>
-        {/each}
-        <button class="small" onclick={addLine} disabled={draft.lines.length >= 8}>{t().boxStyle.addLine}</button>
-        <p class="muted small">{t().boxStyle.tokensHint}</p>
-        <div class="tokens">
-          {#each PERSON_TOKENS as tk (tk.key)}
-            <button class="chip" onclick={() => insert(tokenName(tk.key))} disabled={typeof focused !== "number"}>{tokenName(tk.key)}</button>
-          {/each}
+    <!-- záložky vlevo jako v Nastavení; všechny leží v jedné buňce, takže okno má stálou velikost -->
+    <div class="tabs" role="tablist" aria-orientation="vertical" aria-label={t().boxStyle.title}>
+      {#each TABS as g (g)}
+        <button
+          id="box-tab-{g}"
+          role="tab"
+          aria-selected={tab === g}
+          aria-controls="box-panel-{g}"
+          tabindex={tab === g ? 0 : -1}
+          onclick={() => (tab = g)}
+          onkeydown={tabKey}
+        >{t().boxStyle.tabs[g]}</button>
+      {/each}
+    </div>
+    <div class="panels">
+      <div id="box-panel-content" class="form" role="tabpanel" aria-labelledby="box-tab-content" hidden={tab !== "content"}>
+        <div class="presets">
+          <span class="muted">{t().boxStyle.presets}</span>
+          {#each PRESETS as p (p.label)}<button class="small" onclick={() => preset(p.style)}>{p.label}</button>{/each}
         </div>
-      </fieldset>
 
-      <div class="row">
-        <!-- jedna volba šířky: podle textu (proměnná), základní, nebo široké (obě stejně široké) -->
-        <span class="muted">{t().boxStyle.width}</span>
-        <label class="check" title={t().boxStyle.autoTitle}><input type="radio" name="box-width" checked={!!draft.auto} onchange={() => setWidth("auto")} /> {t().boxStyle.widthAuto}</label>
-        <label class="check"><input type="radio" name="box-width" checked={!draft.auto && !draft.wide} onchange={() => setWidth("normal")} /> {t().boxStyle.widthNormal}</label>
-        <label class="check"><input type="radio" name="box-width" checked={!draft.auto && draft.wide} onchange={() => setWidth("wide")} /> {t().boxStyle.widthWide}</label>
-      </div>
-      <div class="row">
-        <span class="muted">{t().boxStyle.portrait}</span>
-        <label class="check"><input type="radio" bind:group={draft.photo} value="color" /> {t().boxStyle.color}</label>
-        <label class="check"><input type="radio" bind:group={draft.photo} value="gray" /> {t().boxStyle.gray}</label>
-        <label class="check"><input type="radio" bind:group={draft.photo} value="none" /> {t().boxStyle.none}</label>
-      </div>
-      <div class="row">
-        <span class="muted">{t().boxStyle.portraitPlace}</span>
-        <label class="check"><input type="radio" name="portrait-place" checked={!draft.portraitTop} disabled={draft.photo === "none"} onchange={() => (draft.portraitTop = false)} /> {t().boxStyle.portraitLeft}</label>
-        <label class="check" title={t().boxStyle.portraitTopTitle}><input type="radio" name="portrait-place" checked={!!draft.portraitTop} disabled={draft.photo === "none"} onchange={() => (draft.portraitTop = true)} /> {t().boxStyle.portraitTop}</label>
-      </div>
-
-      <div class="row" title={t().boxStyle.youngDeadTitle}>
-        <label class="check"><input type="checkbox" data-option="young-dead" checked={!!draft.youngDead} onchange={(e) => (draft.youngDead = (e.currentTarget as HTMLInputElement).checked ? youngAge : undefined)} /> {t().boxStyle.youngDead}</label>
-        <input
-          type="number"
-          class="age"
-          min="1"
-          max="30"
-          value={youngAge}
-          disabled={!draft.youngDead}
-          aria-label={`${t().boxStyle.youngDead} … ${t().boxStyle.youngDeadAfter}`}
-          oninput={(e) => {
-            const n = Math.round(Number((e.currentTarget as HTMLInputElement).value));
-            if (n >= 1 && n <= 30) {
-              youngAge = n;
-              draft.youngDead = n;
-            }
-          }}
-        />
-        <span>{t().boxStyle.youngDeadAfter}</span>
-      </div>
-
-      <fieldset>
-        <legend><label class="check"><input type="checkbox" checked={weddingOn} onchange={(e) => setWedding((e.currentTarget as HTMLInputElement).checked)} /> {t().boxStyle.wedding}</label></legend>
-        {#if weddingOn}
-          {#each [0, 1] as i (i)}
-            <input
-              bind:this={inputs[`w${i}`]}
-              value={draft.wedding[i] ?? ""}
-              oninput={(e) => {
-                while (draft.wedding.length <= i) draft.wedding.push("");
-                draft.wedding[i] = (e.currentTarget as HTMLInputElement).value;
-              }}
-              onfocus={() => (focused = `w${i}`)}
-              class:active={focused === `w${i}`}
-              aria-label={t().boxStyle.weddingLine(i + 1)}
-            />
+        <fieldset>
+          <legend>{t().boxStyle.lines}</legend>
+          {#each draft.lines as line, i (i)}
+            <div class="line">
+              <input
+                bind:this={inputs[String(i)]}
+                bind:value={line.text}
+                onfocus={() => (focused = i)}
+                class:active={focused === i}
+                placeholder={t().boxStyle.linePlaceholder}
+                aria-label={t().boxStyle.line(i + 1)}
+              />
+              <label class="check" title={t().boxStyle.boldTitle}><input type="checkbox" bind:checked={line.bold} /> {t().boxStyle.bold}</label>
+              <button class="icon" onclick={() => draft.lines.splice(i, 1)} disabled={draft.lines.length < 2} title={t().boxStyle.removeLine} aria-label={t().boxStyle.removeLine}>✕</button>
+            </div>
           {/each}
+          <button class="small" onclick={addLine} disabled={draft.lines.length >= 8}>{t().boxStyle.addLine}</button>
+          <p class="muted small">{t().boxStyle.tokensHint}</p>
           <div class="tokens">
-            {#each UNION_TOKENS as tk (tk.key)}
-              <button class="chip" onclick={() => insert(tokenName(tk.key))} disabled={typeof focused === "number"}>{tokenName(tk.key)}</button>
+            {#each PERSON_TOKENS as tk (tk.key)}
+              <button class="chip" onclick={() => insert(tokenName(tk.key))} disabled={typeof focused !== "number"}>{tokenName(tk.key)}</button>
             {/each}
           </div>
-        {/if}
-      </fieldset>
+        </fieldset>
+
+      </div>
+      <div id="box-panel-look" class="form" role="tabpanel" aria-labelledby="box-tab-look" hidden={tab !== "look"}>
+        <div class="row">
+          <!-- jedna volba šířky: podle textu (proměnná), základní, nebo široké (obě stejně široké) -->
+          <span class="muted">{t().boxStyle.width}</span>
+          <label class="check" title={t().boxStyle.autoTitle}><input type="radio" name="box-width" checked={!!draft.auto} onchange={() => setWidth("auto")} /> {t().boxStyle.widthAuto}</label>
+          <label class="check"><input type="radio" name="box-width" checked={!draft.auto && !draft.wide} onchange={() => setWidth("normal")} /> {t().boxStyle.widthNormal}</label>
+          <label class="check"><input type="radio" name="box-width" checked={!draft.auto && draft.wide} onchange={() => setWidth("wide")} /> {t().boxStyle.widthWide}</label>
+        </div>
+        <div class="row">
+          <span class="muted">{t().boxStyle.portrait}</span>
+          <label class="check"><input type="radio" bind:group={draft.photo} value="color" /> {t().boxStyle.color}</label>
+          <label class="check"><input type="radio" bind:group={draft.photo} value="gray" /> {t().boxStyle.gray}</label>
+          <label class="check"><input type="radio" bind:group={draft.photo} value="none" /> {t().boxStyle.none}</label>
+        </div>
+        <div class="row">
+          <span class="muted">{t().boxStyle.portraitPlace}</span>
+          <label class="check"><input type="radio" name="portrait-place" checked={!draft.portraitTop} disabled={draft.photo === "none"} onchange={() => (draft.portraitTop = false)} /> {t().boxStyle.portraitLeft}</label>
+          <label class="check" title={t().boxStyle.portraitTopTitle}><input type="radio" name="portrait-place" checked={!!draft.portraitTop} disabled={draft.photo === "none"} onchange={() => (draft.portraitTop = true)} /> {t().boxStyle.portraitTop}</label>
+        </div>
+
+        <div class="row" title={t().boxStyle.youngDeadTitle}>
+          <label class="check"><input type="checkbox" data-option="young-dead" checked={!!draft.youngDead} onchange={(e) => (draft.youngDead = (e.currentTarget as HTMLInputElement).checked ? youngAge : undefined)} /> {t().boxStyle.youngDead}</label>
+          <input
+            type="number"
+            class="age"
+            min="1"
+            max="30"
+            value={youngAge}
+            disabled={!draft.youngDead}
+            aria-label={`${t().boxStyle.youngDead} … ${t().boxStyle.youngDeadAfter}`}
+            oninput={(e) => {
+              const n = Math.round(Number((e.currentTarget as HTMLInputElement).value));
+              if (n >= 1 && n <= 30) {
+                youngAge = n;
+                draft.youngDead = n;
+              }
+            }}
+          />
+          <span>{t().boxStyle.youngDeadAfter}</span>
+        </div>
+
+      </div>
+      <div id="box-panel-wedding" class="form" role="tabpanel" aria-labelledby="box-tab-wedding" hidden={tab !== "wedding"}>
+        <fieldset>
+          <legend><label class="check"><input type="checkbox" checked={weddingOn} onchange={(e) => setWedding((e.currentTarget as HTMLInputElement).checked)} /> {t().boxStyle.wedding}</label></legend>
+          {#if weddingOn}
+            {#each [0, 1] as i (i)}
+              <input
+                bind:this={inputs[`w${i}`]}
+                value={draft.wedding[i] ?? ""}
+                oninput={(e) => {
+                  while (draft.wedding.length <= i) draft.wedding.push("");
+                  draft.wedding[i] = (e.currentTarget as HTMLInputElement).value;
+                }}
+                onfocus={() => (focused = `w${i}`)}
+                class:active={focused === `w${i}`}
+                aria-label={t().boxStyle.weddingLine(i + 1)}
+              />
+            {/each}
+            <div class="tokens">
+              {#each UNION_TOKENS as tk (tk.key)}
+                <button class="chip" onclick={() => insert(tokenName(tk.key))} disabled={typeof focused === "number"}>{tokenName(tk.key)}</button>
+              {/each}
+            </div>
+          {/if}
+        </fieldset>
+      </div>
     </div>
 
     <div class="preview">
       {#if defaultPreview}
-        <!-- uložený strom: jeho vzhled a výchozí vzhled vedle sebe, tlačítka přenášejí jedním či druhým směrem -->
+        <!-- uložený strom: jeho vzhled a výchozí vzhled pod sebou -->
         <span class="muted small">{t().boxStyle.thisTree}</span>
         {@render box(preview, "preview-clip")}
-        <button class="small" onclick={makeDefault} disabled={same} title={t().boxStyle.makeDefaultTitle}>{t().boxStyle.makeDefault}</button>
         <span class="muted small sep">{t().boxStyle.defaultLook}</span>
         {@render box(defaultPreview, "preview-default-clip")}
-        <button class="small" onclick={takeDefault} disabled={same} title={t().boxStyle.takeDefaultTitle}>{t().boxStyle.takeDefault}</button>
         {#if same}<span class="muted small">{t().boxStyle.sameAsDefault}</span>{/if}
       {:else}
         <span class="muted small">{t().boxStyle.preview}</span>
@@ -292,6 +321,19 @@
       {/if}
     </div>
   </div>
+
+  <!-- vždy dole: čeho se změna týká a u uloženého stromu přenos vzhledu oběma směry -->
+  {#if note || defaultPreview}
+    <div class="bottom">
+      {#if note}<p class="scope">{note}</p>{/if}
+      {#if defaultPreview}
+        <div class="row">
+          <button class="small" onclick={makeDefault} disabled={same} title={t().boxStyle.makeDefaultTitle}>{t().boxStyle.makeDefault}</button>
+          <button class="small" onclick={takeDefault} disabled={same} title={t().boxStyle.takeDefaultTitle}>{t().boxStyle.takeDefault}</button>
+        </div>
+      {/if}
+    </div>
+  {/if}
 
   {#snippet footer()}
     <button onclick={() => (draft = localizeStyle(normalizeStyle(structuredClone(DEFAULT_BOX))))}>{t().boxStyle.default}</button>
@@ -301,10 +343,18 @@
 </Modal>
 
 <style>
-  .scope { margin: 0 0 0.8rem; padding: 0.5rem 0.7rem; border-radius: 6px; background: var(--accent-soft, var(--panel)); border: 1px solid var(--border); }
+  .scope { margin: 0; padding: 0.5rem 0.7rem; border-radius: 6px; background: var(--accent-soft, var(--panel)); border: 1px solid var(--border); }
   /* sloupec náhledu má pevnou šířku, aby se okno při změně šířky boxu nepřestavovalo */
-  .cols { display: grid; grid-template-columns: minmax(0, 1fr) 16rem; gap: 1rem; align-items: start; }
+  .cols { display: grid; grid-template-columns: 8rem minmax(0, 1fr) 16rem; gap: 1rem; align-items: start; }
+  .tabs { display: flex; flex-direction: column; gap: 0.15rem; border-right: 1px solid var(--border); padding-right: 0.6rem; align-self: stretch; }
+  .tabs button { text-align: left; border: none; background: none; padding: 0.45rem 0.6rem; border-radius: 0.4rem; color: var(--text); }
+  .tabs button:hover { background: var(--hover); }
+  .tabs button[aria-selected="true"] { background: var(--selected); color: var(--accent); font-weight: 600; }
+  .panels { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; }
+  .panels > [role="tabpanel"] { grid-area: 1 / 1; }
+  .panels > [role="tabpanel"][hidden] { display: flex; visibility: hidden; }
   .form { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
+  .bottom { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 1rem; }
   fieldset { border: 1px solid var(--border); border-radius: 0.5rem; padding: 0.5rem 0.75rem; display: flex; flex-direction: column; gap: 0.4rem; }
   legend { font-size: 0.85rem; color: var(--muted); padding: 0 0.3rem; }
   .line { display: flex; gap: 0.4rem; align-items: center; }
@@ -323,7 +373,6 @@
   .preview { display: flex; flex-direction: column; gap: 0.3rem; position: sticky; top: 0; }
   .preview svg { overflow: visible; max-width: 100%; height: auto; }
   .preview .sep { margin-top: 0.8rem; padding-top: 0.6rem; border-top: 1px solid var(--border); }
-  .preview button { align-self: flex-start; }
   .wlabel { font-size: 10.5px; fill: var(--muted); text-anchor: middle; }
   .age { width: 4rem; }
 </style>

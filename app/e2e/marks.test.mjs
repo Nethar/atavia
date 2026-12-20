@@ -135,6 +135,7 @@ test("přímí předci domovské osoby a zemřelé děti: vypnuto, zapnutí v Na
   assert.deepEqual([b.Karel, b.Jan, b.Anna], ["", "", ""]);
   await click(By.xpath("//button[contains(normalize-space(.),'Vzhled')]"));
   await click(By.xpath("//button[contains(normalize-space(.),'Vzhled boxů')]"));
+  await click(By.id("box-tab-look"));
   await click(By.css("[aria-modal] input[data-option='young-dead']"));
   await (await inModal(byText("Zavřít", "button"))).click();
   await gone(By.css("[aria-modal]"));

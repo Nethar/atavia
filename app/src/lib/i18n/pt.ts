@@ -633,6 +633,8 @@ const messages: Translation = {
     gray: "a preto e branco",
     none: "sem",
     portraitTop: "acima do nome",
+    // záložky okna Vzhled boxů
+    tabs: { content: "Conteúdo", look: "Aspeto", wedding: "Casamento" },
     youngDead: "Crianças falecidas antes dos",
     youngDeadAfter: "anos menores e a cinzento",
     youngDeadTitle: "Nas árvores, nas Minhas árvores e na impressão, as crianças falecidas cedo têm letra menor e moldura cinzenta",

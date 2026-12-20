@@ -64,6 +64,8 @@ test("vzhled boxů: šablona řádků a popisek svatby", async () => {
   await first.clear();
   await first.sendKeys("ID ");
   await (await inModal(byText("ID", "button"))).click();
+  // popisek svatby je na záložce Svatba
+  await click(By.id("box-tab-wedding"));
   await (await inModal(By.xpath(".//label[contains(., 'Popisek svatby')]/input"))).click();
   await (await inModal(byText("Zavřít", "button"))).click();
   await gone(By.css("[aria-modal]"));
