@@ -326,6 +326,7 @@ export const helpAnchors: [string, string][] = [
   ["Vložit", "fotky"],
   ["Přiřadit osobě", "fotky"],
   ["Lidé na fotce", "obliceje"],
+  ["Prohlížení fotky", "prohlizec"],
   ["Obrázek jako pramen", "pramen-z-fotky"],
   ["Přidat osobu do zobrazení", "zobrazeni"],
   ["Aktualizace", "instalace"],
@@ -367,6 +368,7 @@ export const helpAnchors: [string, string][] = [
   ["Přidat nevlastního sourozence", "pribuzni"],
   // Titulky oken ve slovenštině a angličtině (stránka nápovědy je česká, kotvy stejné).
   ["Upraviť osobu", "upravy"],
+  ["Prezeranie fotky", "prohlizec"],
   ["Nová osoba", "upravy"],
   ["Zväzok", "pribuzni"],
   ["Príbuzní a vzťahy", "vztahy"],
@@ -404,6 +406,7 @@ export const helpAnchors: [string, string][] = [
   ["Kontrola rodokmeňa", "kontrola"],
   ["Názvy vlastných údajov", "upravy"],
   ["Edit person", "upravy"],
+  ["Photo viewer", "prohlizec"],
   ["New person", "upravy"],
   ["Relationship", "pribuzni"],
   ["Relatives", "vztahy"],

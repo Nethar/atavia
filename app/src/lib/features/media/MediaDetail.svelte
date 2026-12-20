@@ -12,6 +12,7 @@
   import type { Edited, PersonSummary } from "$lib/types";
   import MediaThumb from "./MediaThumb.svelte";
   import MediaPlayer from "./MediaPlayer.svelte";
+  import ImageViewer from "./ImageViewer.svelte";
   import FaceTagger from "../faces/FaceTagger.svelte";
   import { tx as faceTx } from "../faces/texts";
   import CiteMediaDialog from "../sources/CiteMediaDialog.svelte";
@@ -64,6 +65,8 @@
   let tagging = $state(false);
   /** Okno „+ Pramen“: obrázek jako pramen k události osoby. */
   let citing = $state(false);
+  /** Vestavěný prohlížeč fotky přes celé okno. */
+  let viewing = $state(false);
   /** Okno programu soubor neumí přehrát (formát, chybějící kodek). */
   let unplayable = $state(false);
   $effect(() => {
@@ -206,7 +209,7 @@
 <svelte:window
   onkeydown={(e) => {
     const target = e.target as HTMLElement;
-    if (tagging || citing || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) return;
+    if (tagging || citing || viewing || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) return;
     if (e.key === "ArrowLeft") go(-1);
     if (e.key === "ArrowRight") go(1);
   }}
@@ -222,7 +225,7 @@
             <MediaPlayer url={imageUrl(current, version)} video={isVideo(m)} onerror={() => (unplayable = true)} />
           {/key}
         {:else}
-          <button class="image" onclick={openExternally} title={tx().openExternal}>
+          <button class="image" onclick={() => (isViewable(m) ? (viewing = true) : openExternally())} title={isViewable(m) ? tx().zoom : tx().openExternal}>
             <MediaThumb item={m} {version} fit="contain" />
           </button>
           {#if unplayable}
@@ -328,6 +331,20 @@
       load();
     }}
     onclose={() => (citing = false)}
+  />
+{/if}
+
+{#if viewing}
+  <ImageViewer
+    id={current}
+    {ids}
+    {version}
+    {onerror}
+    onclose={async (last) => {
+      viewing = false;
+      // okno fotky pak ukáže fotku, na které prohlížení skončilo
+      if (last !== current && (await saveForm())) current = last;
+    }}
   />
 {/if}
 
