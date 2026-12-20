@@ -375,6 +375,10 @@ export const helpAnchors: [string, string][] = [
   ["Přidat partnera", "pribuzni"],
   ["Přidat dítě", "pribuzni"],
   ["Přidat nevlastního sourozence", "pribuzni"],
+  ["Vzhled boxů", "stromy"],
+  ["Kdo to je v rodokmenu", "obliceje"],
+  ["Podpořte Atavii", "okno"],
+  ["Tip dne", "okno"],
   // Titulky oken ve slovenštině a angličtině (stránka nápovědy je česká, kotvy stejné).
   ["Upraviť osobu", "upravy"],
   ["Prezeranie fotky", "prohlizec"],
