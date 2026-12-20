@@ -20,7 +20,22 @@
     };
     // až se program po spuštění usadí
     timer = setTimeout(check, 3000);
-    return () => clearTimeout(timer);
+
+    // Minuty aktivní práce pro přehled v okně: okno je vpředu a do dvou minut se něco dělo.
+    let lastInput = Date.now();
+    const touch = () => (lastInput = Date.now());
+    const events = ["pointerdown", "pointermove", "keydown", "wheel"] as const;
+    for (const e of events) window.addEventListener(e, touch, { passive: true });
+    const tick = setInterval(() => {
+      if (document.hasFocus() && Date.now() - lastInput < 120000) {
+        invoke("support_usage_tick").catch(() => {});
+      }
+    }, 60000);
+    return () => {
+      clearTimeout(timer);
+      clearInterval(tick);
+      for (const e of events) window.removeEventListener(e, touch);
+    };
   });
 </script>
 

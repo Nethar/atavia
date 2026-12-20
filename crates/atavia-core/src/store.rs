@@ -591,6 +591,13 @@ impl Store {
         Ok(rows)
     }
 
+    /// Počet osob v rodokmenu.
+    pub fn person_count(&self) -> Result<i64, StoreError> {
+        Ok(self
+            .conn
+            .query_row("SELECT count(*) FROM person", [], |r| r.get(0))?)
+    }
+
     pub fn stats(&self) -> Result<TreeStats, StoreError> {
         let count = |table: &str| -> Result<i64, StoreError> {
             Ok(self
