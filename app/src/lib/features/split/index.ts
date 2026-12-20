@@ -1,5 +1,4 @@
 import type { Feature } from "../types";
-import SplitDialog from "./SplitDialog.svelte";
 import { tx } from "./texts";
 
 export const feature: Feature = {
@@ -12,5 +11,5 @@ export const feature: Feature = {
   },
   menu: "file",
   order: 90,
-  component: SplitDialog,
+  load: () => import("./SplitDialog.svelte"),
 };

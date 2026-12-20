@@ -1,6 +1,5 @@
 // Pro sociální sítě (video a obrázky): tlačítko Sdílet na kartě osoby a položka v nabídce Export.
 import type { Feature } from "../types";
-import VideoDialog from "./VideoDialog.svelte";
 import { tx } from "./texts";
 
 export const feature: Feature = {
@@ -13,7 +12,7 @@ export const feature: Feature = {
   },
   menu: "person",
   order: 57,
-  component: VideoDialog,
+  load: () => import("./VideoDialog.svelte"),
 };
 
 export const moreFeatures: Feature[] = [
@@ -27,6 +26,6 @@ export const moreFeatures: Feature[] = [
     },
     menu: "export",
     order: 35,
-    component: VideoDialog,
+    load: () => import("./VideoDialog.svelte"),
   },
 ];

@@ -1,6 +1,5 @@
 import type { Feature } from "../types";
 import Reminder from "./Reminder.svelte";
-import SupportDialog from "./SupportDialog.svelte";
 import { tx } from "./texts";
 
 export const feature: Feature = {
@@ -14,7 +13,7 @@ export const feature: Feature = {
   menu: "tools",
   order: 1010,
   needsTree: false,
-  component: SupportDialog,
+  load: () => import("./SupportDialog.svelte"),
 };
 
 /** Připomenutí po třech měsících používání. */

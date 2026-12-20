@@ -64,7 +64,12 @@ export interface Feature {
    */
   panel?: boolean;
   /** Okno funkce; obvykle obalené v <Modal>. Zavírá se voláním onclose. */
-  component: Component<FeatureProps>;
+  component?: Component<FeatureProps>;
+  /**
+   * Totéž okno načtené až při prvním otevření (`() => import("./Okno.svelte")`), aby se
+   * kód všech oken nenačítal při startu programu. Funkce má `component`, nebo `load`.
+   */
+  load?: () => Promise<{ default: Component<FeatureProps> }>;
   /**
    * Zavolá se po otevření rodokmenu ze souboru (např. připomenutí výročí).
    * Vrátí-li true, hlavní okno hned otevře okno funkce.

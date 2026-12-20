@@ -1,5 +1,4 @@
 import type { Feature } from "../types";
-import PasswordDialog from "./PasswordDialog.svelte";
 import { tx } from "./texts";
 
 export const feature: Feature = {
@@ -12,5 +11,5 @@ export const feature: Feature = {
   },
   menu: "tools",
   order: 90,
-  component: PasswordDialog,
+  load: () => import("./PasswordDialog.svelte"),
 };

@@ -1,6 +1,5 @@
 // Co mi v rodokmenu chybí: přehled v nabídce Přehledy (v levém sloupci).
 import type { Feature } from "../types";
-import GapsPanel from "./GapsPanel.svelte";
 import { tx } from "./texts";
 
 export const feature: Feature = {
@@ -14,5 +13,5 @@ export const feature: Feature = {
   menu: "tools",
   order: 29,
   panel: true,
-  component: GapsPanel,
+  load: () => import("./GapsPanel.svelte"),
 };

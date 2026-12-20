@@ -39,6 +39,7 @@
   import { deletedNotice } from "$lib/deleted.svelte";
   import GroupFilter from "$lib/features/groups/GroupFilter.svelte";
   import { listFilter } from "$lib/features/groups/state.svelte";
+  import FeatureView from "$lib/features/FeatureView.svelte";
   import KinSettings from "$lib/features/highlight/KinSettings.svelte";
   import { kinOf, kinStyle, kinTitle } from "$lib/features/highlight/kin.svelte";
   import { backgrounds, featureAfterOpen, featuresIn } from "$lib/features/registry";
@@ -889,8 +890,7 @@
     <ContextMenu x={personMenu.open.x} y={personMenu.open.y} items={personMenuItems} onclose={() => (personMenu.open = null)} />
   {/if}
   {#if openFeature && !openFeature.panel}
-    {@const FeatureView = openFeature.component}
-    <FeatureView {app} onclose={() => (openFeature = null)} />
+    <FeatureView feature={openFeature} {app} onclose={() => (openFeature = null)} />
   {/if}
   {#if settingsOpen}
     <SettingsDialog
@@ -938,8 +938,7 @@
     <div class="main">
       <aside style:width="{openFeature?.panel ? panelWidth : listWidth}px">
         {#if openFeature?.panel && tree}
-          {@const PanelView = openFeature.component}
-          <PanelView {app} onclose={() => (openFeature = null)} />
+          <FeatureView feature={openFeature} {app} onclose={() => (openFeature = null)} />
         {:else}
         <div class="list-head">
           <input

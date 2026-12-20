@@ -1,6 +1,5 @@
 // Hledat předka online: tlačítko na kartě osoby.
 import type { Feature } from "../types";
-import OnlineSearchDialog from "./OnlineSearchDialog.svelte";
 import { tx } from "./texts";
 
 export const feature: Feature = {
@@ -13,5 +12,5 @@ export const feature: Feature = {
   },
   menu: "person",
   order: 57,
-  component: OnlineSearchDialog,
+  load: () => import("./OnlineSearchDialog.svelte"),
 };

@@ -1,6 +1,5 @@
 // Životopis osoby: tlačítko na kartě osoby.
 import type { Feature } from "../types";
-import BiographyDialog from "./BiographyDialog.svelte";
 import { tx } from "./texts";
 
 export const feature: Feature = {
@@ -13,5 +12,5 @@ export const feature: Feature = {
   },
   menu: "person",
   order: 55,
-  component: BiographyDialog,
+  load: () => import("./BiographyDialog.svelte"),
 };

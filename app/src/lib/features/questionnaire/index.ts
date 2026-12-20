@@ -1,7 +1,5 @@
 // Dotazník pro příbuzné: vytvoření (nabídka Tisk a export) a načtení odpovědí (Soubor › Importovat).
 import type { Feature } from "../types";
-import AnswersDialog from "./AnswersDialog.svelte";
-import QuestionnaireDialog from "./QuestionnaireDialog.svelte";
 import { tx } from "./texts";
 
 export const feature: Feature = {
@@ -13,7 +11,7 @@ export const feature: Feature = {
     return tx().menuTitle;
   },
   menu: "export",
-  component: QuestionnaireDialog,
+  load: () => import("./QuestionnaireDialog.svelte"),
 };
 
 export const moreFeatures: Feature[] = [
@@ -26,6 +24,6 @@ export const moreFeatures: Feature[] = [
       return tx().answersMenuTitle;
     },
     menu: "file",
-    component: AnswersDialog,
+    load: () => import("./AnswersDialog.svelte"),
   },
 ];

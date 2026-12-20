@@ -1,5 +1,4 @@
 import type { Feature } from "../types";
-import GedcomImport from "./GedcomImport.svelte";
 import { tx } from "./texts";
 
 export const feature: Feature = {
@@ -13,5 +12,5 @@ export const feature: Feature = {
   menu: "file",
   order: 10,
   needsTree: false,
-  component: GedcomImport,
+  load: () => import("./GedcomImport.svelte"),
 };

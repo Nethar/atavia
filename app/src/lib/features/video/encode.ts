@@ -2,7 +2,8 @@
 // novější Linux) a balí do MP4 knihovnou Mediabunny. Kde WebCodecs chybí, pošlou
 // se snímky jako JPEG do programu a video složí ffmpeg.
 import { invoke } from "@tauri-apps/api/core";
-import { AudioBufferSource, BufferTarget, CanvasSource, Mp4OutputFormat, Output, QUALITY_HIGH, canEncodeAudio, canEncodeVideo } from "mediabunny";
+// Mediabunny (stovky kB) se načte až při prvním použití okna videa, ne při startu programu.
+import type { AudioBufferSource, BufferTarget } from "mediabunny";
 import type { Scene } from "./scenes";
 import { renderMusic, toWav } from "./music";
 import { FPS, type Music } from "./types";
@@ -15,6 +16,7 @@ export type Encoder = "webcodecs" | "ffmpeg" | null;
 /** Jak tady jde video zakódovat. */
 export async function encoder(width: number, height: number): Promise<Encoder> {
   try {
+    const { canEncodeVideo, QUALITY_HIGH } = await import("mediabunny");
     if (typeof VideoEncoder !== "undefined" && (await canEncodeVideo("avc", { width, height, quality: QUALITY_HIGH })))
       return "webcodecs";
   } catch {
@@ -40,6 +42,7 @@ export async function render(
   const tick = () => new Promise((r) => setTimeout(r, 0));
 
   if (how === "webcodecs") {
+    const { AudioBufferSource, BufferTarget, CanvasSource, Mp4OutputFormat, Output, QUALITY_HIGH, canEncodeAudio } = await import("mediabunny");
     const output = new Output({ format: new Mp4OutputFormat({ fastStart: "in-memory" }), target: new BufferTarget() });
     const source = new CanvasSource(canvas, { codec: "avc", quality: QUALITY_HIGH, keyFrameInterval: 2 });
     output.addVideoTrack(source, { frameRate: FPS });

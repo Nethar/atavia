@@ -1,5 +1,4 @@
 import type { Feature } from "../types";
-import DateCalculator from "./DateCalculator.svelte";
 import { tx } from "./texts";
 
 export const feature: Feature = {
@@ -13,5 +12,5 @@ export const feature: Feature = {
   menu: "tools",
   order: 40,
   needsTree: false,
-  component: DateCalculator,
+  load: () => import("./DateCalculator.svelte"),
 };

@@ -1,5 +1,4 @@
 import type { Feature } from "../types";
-import AuditDialog from "./AuditDialog.svelte";
 import { tx } from "./texts";
 
 export const feature: Feature = {
@@ -13,5 +12,5 @@ export const feature: Feature = {
   menu: "tools",
   panel: true,
   order: 30,
-  component: AuditDialog,
+  load: () => import("./AuditDialog.svelte"),
 };
