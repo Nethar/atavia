@@ -53,6 +53,8 @@
   import { lifespan } from "$lib/labels";
   import { highlight, matches, sameNames, searchWords, withGroups, type ListExtra } from "$lib/peopleList";
   import KinLegend from "$lib/features/highlight/KinLegend.svelte";
+  import { isDirectAncestor } from "$lib/features/marks/marks.svelte";
+  import { tx as marksTx } from "$lib/features/marks/texts";
   import { locale, preferredLanguage, setLanguage, t } from "$lib/i18n";
   import { compareIdent } from "$lib/features/other-settings/prefs.svelte";
   import { homeOf, setHome } from "$lib/features/home-person/home";
@@ -1031,10 +1033,12 @@
                     {@render hl(fullName(p))}{@render other(p)}
                   {/if}
                 </span>
-                {#if showId || showFilled}
+                {#if showId || showFilled || isDirectAncestor(p.id)}
                   <span class="meta small">
                     {#if showId}<span class="muted id">{p.ident}</span>{/if}
                     {#if showFilled}<span class="filled" class:low={p.filled < 50} title={t().list.filledTitle(p.filled)}>{p.filled} %</span>{/if}
+                    <!-- přímý předek domovské osoby: tvar, ne barva (barvy už mají příbuzní a pohlaví) -->
+                    {#if isDirectAncestor(p.id)}<span class="direct-ancestor" title={marksTx().ancestorTitle} data-mark="ancestor">▲</span>{/if}
                   </span>
                 {/if}
                 <span class="dates muted small">{@render hl(lifespan(p))}{#if twins.has(p.id) && fatherOf(p.id)}{" · "}{t().list.father(fatherOf(p.id))}{/if}{#if placeHit(p)}{" · "}{@render hl(placeOf(p.id))}{/if}</span>
@@ -1355,6 +1359,7 @@
   /* ID a vyplnění vpravo na řádku se jménem */
   .meta { grid-column: 3; grid-row: 1; display: flex; gap: 0.4rem; white-space: nowrap; align-self: baseline; }
   .dates { grid-column: 2 / span 2; grid-row: 2; }
+  .direct-ancestor { color: var(--muted); font-size: 0.7rem; }
   /* kompaktní seznam: osoba na jednom řádku, jméno vlevo, roky vpravo (jako v Ancestry 1) */
   ul.compact li button { grid-template-columns: 0.6rem minmax(0, 1fr) auto auto; padding: 0.1rem 0.5rem; margin: 0; align-items: baseline; }
   ul.compact .sex { grid-row: 1; align-self: center; margin-top: 0; }

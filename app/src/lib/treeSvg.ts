@@ -2,7 +2,7 @@
 // světlé barvy pro papír, písmo Noto Sans (je součástí programu) a portréty
 // odkazované jako „media:ID“ (obsah doplní jádro při převodu do PDF/PNG).
 import { boxGeometry, dupColor, LABEL_LINE } from "./boxStyle";
-import { PRINT_COLORS } from "./features/marks/marks.svelte";
+import { YOUNG_PRINT } from "./features/marks/marks.svelte";
 import { BADGE_R, BOX_H as DEFAULT_H, BOX_W as DEFAULT_W, splitName, years, type Layout } from "./treeLayout";
 
 const PAD = 24;
@@ -89,8 +89,8 @@ export function treeSvg(layout: Layout, opt: TreeSvgOptions = {}): string {
     const anchor = geo.anchor === "middle" ? ' text-anchor="middle"' : "";
     const bar = p.sex === "Male" ? "#4a86e8" : p.sex === "Female" ? "#e06c9f" : "#9aa1ab";
     out.push(`<g transform="translate(${n.x} ${n.y})">`);
-    // zvýraznění předka domovské osoby / dítěte zemřelého v útlém věku (vlastní barvy zobrazení mají přednost)
-    const mark = n.mark && !n.color ? PRINT_COLORS[n.mark] : undefined;
+    // dítě zemřelé v útlém věku (vlastní barvy zobrazení mají přednost)
+    const mark = n.young && !n.color ? YOUNG_PRINT : undefined;
     const fill = n.color ?? (n.root ? "#fffbe6" : (mark?.fill ?? "#ffffff"));
     const stroke = n.border ?? (n.root ? "#c9a227" : (mark?.stroke ?? "#b9bec6"));
     out.push(
@@ -110,7 +110,7 @@ export function treeSvg(layout: Layout, opt: TreeSvgOptions = {}): string {
       );
     }
     const ink = n.ink ? ` fill="${esc(n.ink)}"` : "";
-    const small = n.mark === "young";
+    const small = !!n.young;
     const style = `${n.bold ? ' font-weight="bold"' : ""}${n.italic ? ' font-style="italic"' : ""}`;
     lines.forEach((l, i) => {
       if (!l.text) return;

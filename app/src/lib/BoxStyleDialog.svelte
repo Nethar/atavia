@@ -2,6 +2,7 @@
   import { t } from "$lib/i18n";
   // Vzhled boxů: které údaje box ukazuje (šablona řádků s údaji ve složených
   // závorkách), šířka boxu, portrét barevně / černobíle / bez a popisek svatby.
+  import { untrack } from "svelte";
   import Modal from "./Modal.svelte";
   import TreeBox from "./TreeBox.svelte";
   import {
@@ -46,6 +47,8 @@
 
   // svelte-ignore state_referenced_locally
   let draft = $state<BoxStyle>(localizeStyle(normalizeStyle(structuredClone($state.snapshot(style)))));
+  /** Věková hranice dětí zemřelých v útlém věku (pamatuje se i po vypnutí, než se okno zavře). */
+  let youngAge = $state(untrack(() => draft.youngDead) ?? 15);
   // Vzhled se použije při zavření okna (Zavřít, křížek, Esc, klik mimo okno), jako
   // ostatní okna s úpravami; nezměněný vzhled se znovu neukládá.
   const result = () => canonicalStyle(normalizeStyle($state.snapshot(draft)));
@@ -227,6 +230,27 @@
         <label class="check" title={t().boxStyle.portraitTopTitle}><input type="radio" name="portrait-place" checked={!!draft.portraitTop} disabled={draft.photo === "none"} onchange={() => (draft.portraitTop = true)} /> {t().boxStyle.portraitTop}</label>
       </div>
 
+      <div class="row" title={t().boxStyle.youngDeadTitle}>
+        <label class="check"><input type="checkbox" data-option="young-dead" checked={!!draft.youngDead} onchange={(e) => (draft.youngDead = (e.currentTarget as HTMLInputElement).checked ? youngAge : undefined)} /> {t().boxStyle.youngDead}</label>
+        <input
+          type="number"
+          class="age"
+          min="1"
+          max="30"
+          value={youngAge}
+          disabled={!draft.youngDead}
+          aria-label={`${t().boxStyle.youngDead} … ${t().boxStyle.youngDeadAfter}`}
+          oninput={(e) => {
+            const n = Math.round(Number((e.currentTarget as HTMLInputElement).value));
+            if (n >= 1 && n <= 30) {
+              youngAge = n;
+              draft.youngDead = n;
+            }
+          }}
+        />
+        <span>{t().boxStyle.youngDeadAfter}</span>
+      </div>
+
       <fieldset>
         <legend><label class="check"><input type="checkbox" checked={weddingOn} onchange={(e) => setWedding((e.currentTarget as HTMLInputElement).checked)} /> {t().boxStyle.wedding}</label></legend>
         {#if weddingOn}
@@ -301,4 +325,5 @@
   .preview .sep { margin-top: 0.8rem; padding-top: 0.6rem; border-top: 1px solid var(--border); }
   .preview button { align-self: flex-start; }
   .wlabel { font-size: 10.5px; fill: var(--muted); text-anchor: middle; }
+  .age { width: 4rem; }
 </style>
