@@ -1,1 +1,0 @@
-Vylepšení: Na časové ose zůstávají při posouvání roky nahoře i jména vlevo na místě.
