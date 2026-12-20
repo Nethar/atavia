@@ -83,6 +83,7 @@ fn maybe_backup(app: &tauri::AppHandle, tree: &mut OpenTree, force: bool) {
     tree.last_backup = Some(std::time::Instant::now());
     tree.backed_up_changes = Some(changes);
     let password = tree.store.password().map(str::to_string);
+    let app = app.clone();
     // záloha se čte ze souboru vlastním spojením, takže program mezitím dál pracuje
     std::thread::spawn(move || {
         let result = atavia_core::safety::Backups::new(&root, &path).create_from_file(
@@ -93,6 +94,9 @@ fn maybe_backup(app: &tauri::AppHandle, tree: &mut OpenTree, force: bool) {
         );
         if let Err(e) = result {
             eprintln!("Zálohu se nepodařilo pořídit: {e}");
+            // okno to oznámí: bez zálohy by uživatel o problému (plný disk, práva) nevěděl
+            use tauri::Emitter;
+            let _ = app.emit("backup-failed", e.to_string());
         }
         RUNNING.store(false, Ordering::Release);
     });

@@ -163,6 +163,10 @@ export const cs = {
     readOnlySave: "Uložit jinam…",
     /** Tlačítko u zadání hesla: poškozený soubor se může tvářit jako chráněný heslem. */
     restoreFromBackup: "Obnovit ze zálohy…",
+    backupFailed: (detail: string) =>
+      `Zálohu rodokmenu se nepodařilo pořídit (${detail}). Rodokmen je uložený, ale bez čerstvé zálohy; zkontrolujte místo na disku.`,
+    /** Chyba v okně, kterou nic jiného neohlásilo. */
+    unexpected: (detail: string) => `Něco se nepovedlo: ${detail}`,
     crashedLast: (name: string) =>
       `Minule se program při otevírání rodokmenu „${name}“ ukončil, proto se tentokrát neotevřel sám. Otevřete ho ručně, nebo obnovte ze zálohy.`,
     newPerson: "Nová osoba",
