@@ -35,6 +35,7 @@
   import { nativeMenus, nativeOutline, nativeShortcut, setNativeMenus } from "$lib/menu/nativeMenu";
   import ContextMenu from "$lib/ContextMenu.svelte";
   import ScopeChoice from "$lib/ScopeChoice.svelte";
+  import { confirmOpenElsewhere } from "$lib/openElsewhere";
   import { openPersonMenu, personMenu, type CardAction } from "$lib/personMenu.svelte";
   import { deletedNotice } from "$lib/deleted.svelte";
   import GroupFilter from "$lib/features/groups/GroupFilter.svelte";
@@ -630,6 +631,8 @@
       if (!saveTo) return;
       convertTo = { from: path, to: saveTo };
     }
+    // rodokmen otevřený na jiném počítači: zeptat se, jinak by se změny navzájem přepsaly
+    if (!saveTo && !(await confirmOpenElsewhere(path))) return;
     busy = true;
     error = "";
     try {

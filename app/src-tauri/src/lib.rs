@@ -1102,6 +1102,7 @@ pub fn run() {
             rename::migrate_files(app.handle());
             features::system::setup(app.handle());
             features::system::show_window_when_ready(app.handle());
+            features::open_marker::start(app.handle());
             Ok(())
         })
         .on_page_load(features::system::page_loaded)
@@ -1328,9 +1329,14 @@ pub fn run() {
             features::questionnaire::questionnaire_save,
             features::questionnaire::answers_review,
             features::questionnaire::answers_apply,
+            // ── Rodokmen otevřený jinde (features/open_marker.rs) ──
+            features::open_marker::tree_open_elsewhere,
             // ── konec funkcí ──
         ])
         .build(context())
         .expect("chyba při spuštění aplikace")
-        .run(|app, event| features::system::on_run_event(app, &event));
+        .run(|app, event| {
+            features::system::on_run_event(app, &event);
+            features::open_marker::on_run_event(app, &event);
+        });
 }

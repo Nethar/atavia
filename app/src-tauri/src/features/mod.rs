@@ -13,6 +13,7 @@ pub mod fan;
 pub mod gedcom;
 pub mod home;
 pub mod media;
+pub mod open_marker;
 pub mod person;
 pub mod places;
 pub mod questionnaire;

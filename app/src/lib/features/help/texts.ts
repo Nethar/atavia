@@ -363,6 +363,7 @@ export const helpAnchors: [string, string][] = [
   ["Historické události", "casova-osa"],
   ["Pro sociální sítě", "video"],
   ["Správa míst", "mista"],
+  ["Rodokmen je otevřený jinde", "otevreno-jinde"],
   ["Mapa", "mista"],
   ["Názvy vlastních údajů", "upravy"],
   ["Najít osobu nebo funkci", "rychly-skok"],
