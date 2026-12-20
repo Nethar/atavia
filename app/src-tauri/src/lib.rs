@@ -115,7 +115,7 @@ fn set_language(lang: String) {
 #[tauri::command]
 fn app_info(app: tauri::AppHandle) -> AppInfo {
     AppInfo {
-        // Verze z tauri.conf.json (testovací buildy mají číslo buildu navíc).
+        // Verze z tauri.conf.json.
         app_version: app.package_info().version.to_string(),
         core_version: atavia_core::VERSION,
         file_extension: atavia_core::FILE_EXTENSION,

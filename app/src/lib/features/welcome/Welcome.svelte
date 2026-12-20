@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Běží na pozadí hlavního okna: při úplně prvním spuštění ukáže uvítání testovací verze.
+  // Běží na pozadí hlavního okna: při úplně prvním spuštění ukáže uvítání.
   import { invoke } from "@tauri-apps/api/core";
   import { onMount } from "svelte";
   import type { BackgroundProps } from "../types";

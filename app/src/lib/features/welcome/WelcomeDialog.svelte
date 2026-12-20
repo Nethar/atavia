@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Uvítání testovací verze: poděkování, upozornění na chyby a kontakt pro zpětnou vazbu.
+  // Uvítání při prvním spuštění: poděkování, raná fáze vývoje a kontakt pro zpětnou vazbu.
   import { openUrl } from "@tauri-apps/plugin-opener";
   import Modal from "$lib/Modal.svelte";
   import { openHelp } from "../help/help";
@@ -17,7 +17,7 @@
     <img src="/favicon.svg" alt="" width="56" height="56" />
     <div>
       <p><strong>{tx().thanks}</strong></p>
-      <p>{tx().beta}</p>
+      <p>{tx().early}</p>
       <p>{tx().copy}</p>
       <p>
         {tx().feedback}

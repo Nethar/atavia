@@ -1,7 +1,7 @@
 name: Vydání
 
 # Po každé změně v main sestaví aplikaci pro Windows, macOS a Linux
-# a nahradí jimi vydání „nightly“ (Testovací verze; tag i adresy aktualizací zůstávají).
+# a nahradí jimi vydání „nightly“ (tag i adresy aktualizací zůstávají).
 # Předchozí verze zůstává ke stažení, dokud nejsou nahrané všechny nové soubory;
 # job „finish“ pak smaže staré soubory, posune tag a sestaví latest.json.
 on:
@@ -13,7 +13,7 @@ on:
 
 # Rozběhnuté sestavení se dokončí a vydá; další spojení mezitím počká (čekající běh
 # GitHub nahradí nejnovějším, takže se po něm sestaví rovnou poslední stav main).
-# Se zrušením by při několika spojeních po sobě nevyšla žádná testovací verze.
+# Se zrušením by při několika spojeních po sobě nevyšla žádná verze.
 concurrency:
   group: nightly
   cancel-in-progress: false
@@ -168,13 +168,13 @@ jobs:
           # by přepsal soubor, na který ještě ukazuje latest.json předchozí verze)
           tagName: ${{ !startsWith(matrix.platform, 'macos') && 'nightly' || '' }}
           releaseCommitish: ${{ needs.version.outputs.sha }}
-          releaseName: "Testovací verze (vývojová)"
+          releaseName: "Atavia 2"
           releaseBody: |
-            Automaticky sestavená vývojová verze z posledního stavu větve main (${{ needs.version.outputs.sha }}).
+            Automaticky sestavená verze z posledního stavu větve main (${{ needs.version.outputs.sha }}).
             Není podepsaná: Windows může zobrazit upozornění SmartScreen („Další informace“ → „Přesto spustit“),
             macOS hlášku o neověřeném vývojáři (pravým tlačítkem → Otevřít).
           releaseDraft: false
-          prerelease: true
+          prerelease: false
           args: ${{ matrix.args }}
           # latest.json sestaví až job „updater“ po všech sestaveních
           includeUpdaterJson: false
@@ -236,7 +236,7 @@ jobs:
           # na tagu nezávisí (číslo verze bere job version z latest.json), takže jen upozorní.
           gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/nightly" -f sha="$BUILD_SHA" -F force=true >/dev/null ||
             echo "::warning::Tag nightly se nepodařilo posunout (změna workflow?); vydání pokračuje."
-          gh release edit nightly --repo "$GITHUB_REPOSITORY" --notes "Testovací verze $version
+          gh release edit nightly --repo "$GITHUB_REPOSITORY" --title "Atavia 2" --prerelease=false --notes "Atavia $version
 
           Co je nového:
           $news

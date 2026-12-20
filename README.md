@@ -20,8 +20,8 @@ základu.
 crates/atavia-core/   jádro (knihovna v Rustu) a jeho testy
 app/                    uživatelské rozhraní (SvelteKit)
 app/src-tauri/          desktopová aplikace (Tauri), propojuje UI s jádrem
-.github/workflows/      CI (testy při každém pushi), testovací verze (build po každé
-                        změně v main) a vydání (build při tagu v*)
+.github/workflows/      CI (testy při každém pushi) a vydání (build po každé
+                        změně v main)
 ```
 
 ## Spuštění na Macu
@@ -42,18 +42,18 @@ npm run tauri dev
 
 Testy jádra: `cargo test --workspace` v kořeni repozitáře.
 
-## Testovací verze
+## Vydání
 
 Po každé změně ve větvi `main` workflow Vydání (`nightly.yml`) sestaví aplikaci pro všechny
-systémy a nahraje ji do vydání `nightly` (Testovací verze) v GitHub Releases. Jiná vydání nejsou.
+systémy a nahraje ji do vydání `nightly` v GitHub Releases. Jiná vydání nejsou.
 
 Číslo verze má tvar `2.x.y`; `y` zvyšuje automat po každém spojení do `main`
-(`node .github/scripts/version.mjs bump` v `nightly.yml`). Testovací verze, web i program
+(`node .github/scripts/version.mjs bump` v `nightly.yml`). Vydání, web i program
 ukazují totéž číslo, takže každou změnu jde dohledat podle verze.
 
 ## Aktualizace
 
-Aplikace při spuštění hledá novou verzi v `latest.json` testovacího vydání a nabídne
+Aplikace při spuštění hledá novou verzi v `latest.json` vydání `nightly` a nabídne
 aktualizaci. Aktualizace jsou podepsané klíčem z `npx tauri signer generate`;
 soukromý klíč a heslo jsou v secrets repozitáře (`TAURI_SIGNING_PRIVATE_KEY`,
 `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`), veřejný klíč v `tauri.conf.json`.
