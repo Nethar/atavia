@@ -1,2 +1,0 @@
-Vylepšení: Převedený rodokmen z Ancestry 1 nebo z GEDCOM a nový rodokmen se hned na začátku uloží do souboru, takže se už nic neztratí při pádu programu nebo výpadku proudu a odpadá tlačítko Uložit a dotaz na neuložené změny.
-Vylepšení: Zálohy rodokmenu zaberou nejvýš trojnásobek jeho velikosti, takže hlavně u rodokmenů chráněných heslem už nezaplní disk.
