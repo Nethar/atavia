@@ -1,6 +1,6 @@
 // Oddíly funkcí v okně Nastavení: předvyplnění příjmení, meze kontroly údajů, řazení ID.
 import { after, test } from "node:test";
-import { assert, byText, click, containing, driver, el, gone, inModal, newTreeWithPerson, By, Key, useApp } from "./helpers.mjs";
+import { assert, byText, click, containing, driver, el, gone, inModal, newTreeWithPerson, By, Key, settingsField, useApp } from "./helpers.mjs";
 
 const CLEAR =
   "localStorage.removeItem('surnameRules'); localStorage.removeItem('checkLimits'); localStorage.removeItem('otherSettings')";
@@ -27,9 +27,7 @@ async function saveSettings() {
 
 /** Prvek okna podle id, posunutý do viditelné části (oddíly jsou pod sebou). */
 async function field(id) {
-  const e = await inModal(By.id(id));
-  await driver.executeScript("arguments[0].scrollIntoView({ block: 'center' })", e);
-  return e;
+  return settingsField(id);
 }
 
 /** Příjmení předvyplněné v okně pro přidání matky. */
@@ -48,6 +46,7 @@ test("nastavení příjmení, mezí kontroly a řazení ID se uloží a použij�
   assert.equal(await motherSurname(), "Testovací");
 
   await openSettings();
+  await click(By.id("settings-tab-names"));
   await el(containing("Příjmení nových příbuzných", "h3"));
   await (await field("surname-rule-parents")).click();
   const maxAge = await field("limit-max-age");
@@ -81,6 +80,7 @@ test("nastavení příjmení, mezí kontroly a řazení ID se uloží a použij�
   await gone(By.css("[aria-modal]"));
   assert.equal(await motherSurname(), "Testovací");
   await openSettings();
+  await field("limit-max-age");
   const reset = await inModal(byText("Vrátit výchozí meze", "button"));
   await driver.executeScript("arguments[0].scrollIntoView({ block: 'center' })", reset);
   await reset.click();

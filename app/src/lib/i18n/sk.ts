@@ -207,6 +207,8 @@ const messages: Translation = {
     snippetsTitle: "Vlastné texty na klávesoch",
     snippetsHint: "Stlačením klávesu sa text vloží do poľa, do ktorého práve píšete. Hodí sa na často opakované údaje, napríklad názov farnosti alebo matriky.",
     notFilled: "nevyplnené",
+    groupsLabel: "Oddiely nastavení",
+    groups: { look: "Vzhľad", names: "Mená a priezviská", cardTree: "Karta a strom", checks: "Kontroly", other: "Ostatné" },
   },
   scope: {
     shared: (sibs: string) => `Rodičia sú spoloční aj so súrodencami: ${sibs}.`,

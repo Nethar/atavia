@@ -20,6 +20,7 @@ export const settings: SettingsSection[] = [
       return tx().title;
     },
     order: 5,
+    group: "look",
     component: ThemeSettings,
   },
 ];

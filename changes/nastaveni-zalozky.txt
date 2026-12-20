@@ -1,0 +1,1 @@
+Vylepšení: Nastavení je rozdělené do záložek Vzhled, Jména a příjmení, Karta a strom, Kontroly a Ostatní, takže se v něm lépe hledá.

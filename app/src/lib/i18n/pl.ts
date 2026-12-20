@@ -215,6 +215,8 @@ const messages: Translation = {
     snippetsTitle: "Własne teksty pod klawiszami",
     snippetsHint: "Naciśnięcie klawisza wstawia tekst do pola, w którym właśnie piszesz. Przydaje się do często powtarzanych danych, np. nazwy parafii lub księgi metrykalnej.",
     notFilled: "nie wypełniono",
+    groupsLabel: "Sekcje ustawień",
+    groups: { look: "Wygląd", names: "Imiona i nazwiska", cardTree: "Karta i drzewo", checks: "Kontrole", other: "Inne" },
   },
   scope: {
     shared: (sibs: string) => `Rodzice są wspólni z rodzeństwem: ${sibs}.`,

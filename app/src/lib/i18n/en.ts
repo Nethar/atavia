@@ -208,6 +208,8 @@ const messages: Translation = {
     snippetsTitle: "Text shortcuts on function keys",
     snippetsHint: "Pressing the key inserts the text into the field you are typing in. Handy for details you enter again and again, such as the name of a parish or register.",
     notFilled: "empty",
+    groupsLabel: "Settings sections",
+    groups: { look: "Appearance", names: "Names and surnames", cardTree: "Card and tree", checks: "Checks", other: "Other" },
   },
   scope: {
     shared: (sibs: string) => `The parents are shared with the siblings: ${sibs}.`,

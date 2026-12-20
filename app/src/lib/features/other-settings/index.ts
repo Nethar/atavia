@@ -10,6 +10,7 @@ export const settings: SettingsSection[] = [
       return tx().title;
     },
     order: 90,
+    group: "other",
     component: OtherSettings,
   },
 ];
