@@ -377,6 +377,7 @@ const messages: Translation = {
     existingPerson: "Osoba z rodokmeňa",
   },
   dialogs: {
+    beforeRestore: "(stav pred obnovením)",
     copied: "Skopírované ✓",
     copy: "Kopírovať",
     saveFile: "Uložiť…",

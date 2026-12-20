@@ -200,6 +200,7 @@ export const tx = localized({
       `The person will be added to the group “${name}” selected in the list of people. If they should not be, untick the box.`,
   },
   de: {
+    membersOf: (name: string) => `Mitglieder der Gruppe ${name}`,
     menu: "Gruppen…",
     menuTitle: "Gruppenverwaltung: anlegen, füllen, Angabe für alle eintragen, sperren",
     title: "Gruppen",
@@ -262,6 +263,7 @@ export const tx = localized({
       `Die Person wird zur Gruppe „${name}“ hinzugefügt, die in der Personenliste gewählt ist. Wenn nicht gewünscht, entfernen Sie das Häkchen.`,
   },
   fr: {
+    membersOf: (name: string) => `membres du groupe ${name}`,
     menu: "Groupes…",
     menuTitle: "Gestion des groupes : créer, remplir, renseigner une information en masse, verrouiller",
     title: "Groupes",
@@ -324,6 +326,7 @@ export const tx = localized({
       `La personne sera ajoutée au groupe « ${name} » choisi dans la liste des personnes. Si ce n’est pas souhaité, décochez la case.`,
   },
   pl: {
+    membersOf: (name: string) => `członkowie grupy ${name}`,
     menu: "Grupy…",
     menuTitle: "Menedżer grup: utwórz, wypełnij, uzupełnij dane hurtowo, zablokuj",
     title: "Grupy",
@@ -386,6 +389,7 @@ export const tx = localized({
       `Osoba zostanie dodana do grupy „${name}”, którą masz wybraną na liście osób. Jeśli nie powinna, odznacz to pole.`,
   },
   pt: {
+    membersOf: (name: string) => `membros do grupo ${name}`,
     menu: "Grupos…",
     menuTitle: "Gestor de grupos: criar, preencher, completar um dado em massa, bloquear",
     title: "Grupos",

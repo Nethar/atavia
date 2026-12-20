@@ -1472,4 +1472,34 @@ pub const TEXTS: &[(&str, &str)] = &[
         "history.source_merge",
         "Zusammenführen der Quelle {name} mit {into}",
     ),
+    // ── nápověda k datu, dotazník, import ──
+    ("datehint.month", "{month} {year}"),
+    ("datehint.year", "Jahr {year}"),
+    ("datehint.about", "{date}, ungefähr"),
+    ("datehint.estimated", "{date}, geschätzt"),
+    ("datehint.calculated", "{date}, errechnet"),
+    ("datehint.before", "{date} oder früher"),
+    ("datehint.after", "{date} oder später"),
+    ("datehint.between", "irgendwann zwischen {from} und {to}"),
+    ("datehint.period", "Zeitraum von {from} bis {to}"),
+    ("datehint.period_from", "Beginn des Zeitraums: {date}"),
+    ("datehint.period_to", "Ende des Zeitraums: {date}"),
+    (
+        "import.coords_conflict",
+        "Der Ort {place} hat in der Datei bei verschiedenen Ereignissen unterschiedliche Koordinaten; die ersten wurden beibehalten ({lat}, {lon}).",
+    ),
+    (
+        "quest.bad_answers",
+        "Der Text enthält keine Antworten aus dem Fragebogen. Fügen Sie den ganzen Text der E-Mail ein, einschließlich der Zeilen BEGIN ATAVIA und END ATAVIA.",
+    ),
+    ("quest.source_title", "Fragebogen – {name}"),
+    (
+        "quest.source_note",
+        "Antworten aus dem Fragebogen, geladen am {date}.",
+    ),
+    ("quest.note_from", "{name} (Fragebogen): {text}"),
+    (
+        "history.questionnaire",
+        "Antworten aus dem Fragebogen ({name})",
+    ),
 ];

@@ -333,6 +333,7 @@ export const tx = localized({
     } as Record<string, string>,
   },
   de: {
+    searchIn: "Suchen in:",
     menu: "Suchen…",
     menuTitle: "Erweiterte Suche in gewählten Angaben und in Daten",
     title: "Suchen",
@@ -438,6 +439,7 @@ export const tx = localized({
     },
   },
   fr: {
+    searchIn: "Chercher dans :",
     menu: "Rechercher…",
     menuTitle: "Recherche avancée dans les informations et les dates choisies",
     title: "Rechercher",
@@ -543,6 +545,7 @@ export const tx = localized({
     },
   },
   pl: {
+    searchIn: "Szukaj w:",
     menu: "Szukaj…",
     menuTitle: "Wyszukiwanie zaawansowane w wybranych danych i datach",
     title: "Szukaj",
@@ -648,6 +651,7 @@ export const tx = localized({
     },
   },
   pt: {
+    searchIn: "Procurar em:",
     menu: "Procurar…",
     menuTitle: "Pesquisa avançada nos dados escolhidos e nas datas",
     title: "Procurar",
