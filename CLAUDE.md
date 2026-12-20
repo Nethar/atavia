@@ -8,6 +8,9 @@
   syntetická data vytvořená v kódu.
 - Texty pro uživatele a komentáře česky, identifikátory v kódu anglicky.
 - Jádro (`crates/atavia-core`) nesmí záviset na Tauri ani UI.
+- Všechno, co se na GitHubu zveřejní (názvy a popisy PR, commity, komentáře, `changes/`,
+  komentáře v kódu, názvy větví), obsahuje jen věcné informace: nikdy jména testerů ani
+  uživatelů a nikdy „X chtěl, Y udělal“. Stačí „podle připomínky uživatele“ a co se mění.
 - Program se dřív jmenoval Ancestry 2. Ve jménech souborů, cest, klíčů a identifikátorů se
   používá jen `atavia` (identifikátor `cz.nethar.atavia`). Starý název zůstává jen tam, kde jde
   o Ancestry 1 a jeho formáty, a u přípony `.ancestry`, která je týž formát jako `.atavia`

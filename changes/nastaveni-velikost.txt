@@ -1,0 +1,1 @@
+Oprava: Okno Nastavení při přepínání záložek nemění velikost.
