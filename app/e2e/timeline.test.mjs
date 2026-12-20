@@ -57,3 +57,34 @@ test("okno si pamatuje vlastní události", async () => {
   await modal();
   await closeModal();
 });
+
+test("záhlaví s roky a sloupec jmen zůstávají při posouvání na místě", async () => {
+  await openTool("Časová osa…");
+  await el(By.css(".pinned.side g.person"));
+  // přiblížení, aby šla osa posouvat do strany
+  for (let i = 0; i < 4; i++) await (await inModal(By.css('button[aria-label="Roztáhnout osu"]'))).click();
+  const state = () =>
+    driver.executeScript(
+      "const s = document.querySelector('.scroll'), h = document.querySelector('.pinned.head'), d = document.querySelector('.pinned.side');" +
+        "return { scroll: s.scrollWidth > s.clientWidth, headTop: h.getBoundingClientRect().top - s.getBoundingClientRect().top," +
+        " sideLeft: d.getBoundingClientRect().left - s.getBoundingClientRect().left, years: h.textContent," +
+        " names: d.textContent, shift: h.firstElementChild.style.transform };",
+    );
+  const before = await state();
+  assert.ok(before.scroll, "osa je širší než okno");
+  assert.match(before.years, /19\d0/);
+  assert.match(before.names, /Josef/);
+  await driver.executeScript("const s = document.querySelector('.scroll'); s.scrollLeft = 300; s.dispatchEvent(new Event('scroll'))");
+  await driver.wait(async () => (await state()).shift === "translateX(-300px)", 5000, "záhlaví se neposunulo s osou");
+  const after = await state();
+  assert.equal(after.headTop, before.headTop);
+  assert.equal(after.sideLeft, before.sideLeft);
+  assert.match(after.names, /Josef/);
+  // klik na jméno v ukotveném sloupci přejde na osobu
+  await driver.executeScript(
+    "[...document.querySelectorAll('.pinned.side g.person')].find((g) => g.textContent.includes('Josef'))" +
+      ".dispatchEvent(new MouseEvent('click', { bubbles: true }))",
+  );
+  await gone(By.css("[aria-modal]"));
+  await el(containing("Josef Testovací", "h1"));
+});

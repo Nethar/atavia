@@ -52,8 +52,21 @@ function yearText(p: TimelinePerson): string {
   return `${a} – ${p.to_estimated ? "~" : ""}${Math.floor(p.to)}`;
 }
 
+/** Časová osa jako SVG s rozměry a částmi, které na obrazovce zůstávají při posouvání na místě. */
+export interface TimelineSvg {
+  svg: string;
+  width: number;
+  height: number;
+  /** Výška záhlaví (události a osa let) a šířka sloupce se jmény. */
+  headH: number;
+  nameW: number;
+  /** Záhlaví a sloupec jmen zvlášť (ukotvené na obrazovce, jako ukotvené příčky v Excelu). */
+  head: string;
+  side: string;
+}
+
 /** Vrátí SVG a jeho rozměry. Řádky osob mají `data-id` pro kliknutí. */
-export function timelineSvg(data: TimelineData, opt: TimelineOptions): { svg: string; width: number; height: number } {
+export function timelineSvg(data: TimelineData, opt: TimelineOptions): TimelineSvg {
   const ps = data.persons;
   const maxY = Math.max(...ps.map((p) => p.to));
   const s = step(opt.pxPerYear);
@@ -102,6 +115,9 @@ export function timelineSvg(data: TimelineData, opt: TimelineOptions): { svg: st
   const font = Math.min(13, Math.max(9, opt.rowH - 6));
 
   const out: string[] = [];
+  // ukotvené záhlaví a sloupec jmen pro obrazovku (stejné prvky jako v celém SVG)
+  const head: string[] = [];
+  const side: string[] = [];
   out.push(
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" font-family="Noto Sans">`,
   );
@@ -110,6 +126,9 @@ export function timelineSvg(data: TimelineData, opt: TimelineOptions): { svg: st
       `<linearGradient id="fadeR"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity="0.85"/></linearGradient></defs>`,
   );
   out.push(`<rect width="${width}" height="${height}" fill="#ffffff"/>`);
+  const headH = top + 1;
+  head.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${headH}" viewBox="0 0 ${width} ${headH}" font-family="Noto Sans"><rect width="${width}" height="${headH}" fill="#ffffff"/>`);
+  side.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${x0}" height="${height}" viewBox="0 0 ${x0} ${height}" font-family="Noto Sans"><rect width="${x0}" height="${height}" fill="#ffffff"/>`);
   if (opt.title) {
     out.push(`<text x="${PAD}" y="${PAD + 20}" font-size="20" font-weight="bold" fill="#222">${esc(opt.title)}</text>`);
   }
@@ -134,10 +153,11 @@ export function timelineSvg(data: TimelineData, opt: TimelineOptions): { svg: st
   for (const { e, lane } of labels) {
     const lx = Math.max(x(e.from), x0);
     const ly = bandTop + lane * LANE_H + 11;
-    out.push(
+    const label =
       `<line x1="${lx}" y1="${ly - 9}" x2="${lx}" y2="${top}" stroke="${esc(e.color)}" stroke-opacity="0.45"/>` +
-        `<text x="${lx + 3}" y="${ly}" font-size="10" fill="${esc(e.color)}">${esc(e.name)}<title>${esc(e.name)}</title></text>`,
-    );
+        `<text x="${lx + 3}" y="${ly}" font-size="10" fill="${esc(e.color)}">${esc(e.name)}<title>${esc(e.name)}</title></text>`;
+    out.push(label);
+    head.push(label);
   }
 
   // osa let a mřížka
@@ -145,9 +165,13 @@ export function timelineSvg(data: TimelineData, opt: TimelineOptions): { svg: st
   for (let yr = start; yr <= end; yr += s) {
     const gx = x(yr);
     out.push(`<line x1="${gx}" y1="${top}" x2="${gx}" y2="${bottom}" stroke="#e5e7eb"/>`);
-    out.push(`<text x="${gx}" y="${axisY}" font-size="11" fill="#555" text-anchor="middle">${yr}</text>`);
+    const label = `<text x="${gx}" y="${axisY}" font-size="11" fill="#555" text-anchor="middle">${yr}</text>`;
+    out.push(label);
+    head.push(label);
   }
-  out.push(`<line x1="${x0}" y1="${top}" x2="${x(end)}" y2="${top}" stroke="#9ca3af"/>`);
+  const axis = `<line x1="${x0}" y1="${top}" x2="${x(end)}" y2="${top}" stroke="#9ca3af"/>`;
+  out.push(axis);
+  head.push(axis);
   const now = new Date().getFullYear() + new Date().getMonth() / 12;
   if (now <= end) {
     out.push(
@@ -156,6 +180,7 @@ export function timelineSvg(data: TimelineData, opt: TimelineOptions): { svg: st
   }
   for (const sy of separators) {
     out.push(`<line x1="${PAD}" y1="${sy}" x2="${x(end)}" y2="${sy}" stroke="#cbd5e1"/>`);
+    side.push(`<line x1="${PAD}" y1="${sy}" x2="${x0}" y2="${sy}" stroke="#cbd5e1"/>`);
   }
 
   // spojnice rodič → dítě (u narození dítěte)
@@ -182,8 +207,10 @@ export function timelineSvg(data: TimelineData, opt: TimelineOptions): { svg: st
     if (name.length > maxChars) name = name.slice(0, Math.max(1, maxChars - 1)) + "…";
     out.push(`<g class="person" data-id="${p.id}">${tip}`);
     out.push(`<rect x="${PAD}" y="${ry}" width="${x(end) - PAD}" height="${opt.rowH}" fill="#000" fill-opacity="0"/>`);
-    out.push(
-      `<text x="${PAD + indent}" y="${ry + opt.rowH / 2 + font * 0.35}" font-size="${font}" fill="#1f2937">${esc(name)}</text>`,
+    const nameText = `<text x="${PAD + indent}" y="${ry + opt.rowH / 2 + font * 0.35}" font-size="${font}" fill="#1f2937">${esc(name)}</text>`;
+    out.push(nameText);
+    side.push(
+      `<g class="person" data-id="${p.id}">${tip}<rect x="0" y="${ry}" width="${x0}" height="${opt.rowH}" fill="#000" fill-opacity="0"/>${nameText}</g>`,
     );
     out.push(`<rect x="${a}" y="${by}" width="${w}" height="${barH}" rx="${Math.min(3, barH / 2)}" fill="${color}"/>`);
     const fade = Math.min(40, w / 2);
@@ -206,5 +233,7 @@ export function timelineSvg(data: TimelineData, opt: TimelineOptions): { svg: st
   }
 
   out.push(`</svg>`);
-  return { svg: out.join(""), width, height };
+  head.push(`</svg>`);
+  side.push(`</svg>`);
+  return { svg: out.join(""), width, height, headH, nameW: x0, head: head.join(""), side: side.join("") };
 }
