@@ -1331,6 +1331,10 @@ pub const TEXTS: &[(&str, &str)] = &[
         "Stránku se nepodařilo otevřít: {detail}",
     ),
     ("app.print_failed", "Tisk se nepodařilo připravit: {detail}"),
+    (
+        "app.update_no_package",
+        "Aktualizace pro tento způsob instalace (balíček {format}) není k dispozici. Novou verzi stáhněte z webu atavia.nethar.cz.",
+    ),
     ("app.pdf_open_failed", "PDF se nepodařilo otevřít: {detail}"),
     (
         "app.file_prepare_failed",

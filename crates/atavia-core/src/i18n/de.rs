@@ -1231,6 +1231,10 @@ pub const TEXTS: &[(&str, &str)] = &[
         "Der Druck konnte nicht vorbereitet werden: {detail}",
     ),
     (
+        "app.update_no_package",
+        "Für diese Installationsart ({format}-Paket) ist kein Update verfügbar. Bitte laden Sie die neue Version von atavia.nethar.cz herunter.",
+    ),
+    (
         "app.pdf_open_failed",
         "Das PDF konnte nicht geöffnet werden: {detail}",
     ),

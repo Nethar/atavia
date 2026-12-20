@@ -34,7 +34,8 @@ test("vlastní čára mezi boxy a barva rámečku boxu", async () => {
   await driver.wait(async () => (await count("svg g.node")) === 2, 10000);
 
   // dva vybrané boxy spojí čára
-  await (await el(By.css(".views svg"))).click();
+  // klik do prázdné části plochy (uprostřed může být lišta vybrané osoby)
+  await driver.actions().move({ origin: await el(By.css(".views svg")), x: 0, y: -150 }).click().perform();
   await driver.actions().keyDown(Key.CONTROL).sendKeys("a").keyUp(Key.CONTROL).perform();
   await click(byText("Čára ▾", "button"));
   await click(byText("Dvakrát lomená (vodorovně)", "button"));
