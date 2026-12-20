@@ -1,6 +1,6 @@
 // Jak se v seznamech a přehledech ukazuje příjmení žen (jako „Zobrazovat rodné příjmení“
 // v Ancestry 1): příjmení po sňatku (výchozí), nebo rodné. Platí v celém programu,
-// pamatuje se na počítači. Strom si ponechává vlastní šablonu boxů.
+// pamatuje se na počítači. Ve stromech podle ní ukazuje údaj {příjmení} (boxStyle.ts).
 const KEY = "atavia.nameMode";
 
 type Surnames = { surname: string; birth_surname: string; sex?: string };
