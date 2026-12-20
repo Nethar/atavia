@@ -164,9 +164,12 @@ test("na nízké obrazovce se celé okno nevejde jen posouváním, seznam i deta
     await driver.manage().window().setRect({ width: rect.width, height: 560 });
     await openTool("Správa míst…");
     // dost míst, aby se seznam nevešel
+    // každé další místo až po zápisu předchozího (jinak by dostalo stejný název);
+    // čeká se na položku seznamu, ne na text, který je i na tlačítku „+ Nové místo“
     for (let i = 0; i < 20; i++) {
+      const name = i ? `Nové místo ${i + 1}` : "Nové místo";
       await (await inModal(By.css(".list > button:last-of-type"))).click();
-      await el(containing(i ? `Nové místo ${i + 1}` : "Nové místo"));
+      await el(By.xpath(`//ul[@role="listbox"]//button[@aria-selected="true"]/span[contains(@class,"name")][normalize-space(.)=${JSON.stringify(name)}]`));
     }
     await (await inModal(By.css('ul[role="listbox"] button'))).click();
     await inModal(By.css("h2.title"));
