@@ -124,7 +124,9 @@
   async function go(delta: number) {
     const next = ids[index + delta];
     if (next === undefined) return;
-    if (await saveForm()) current = next;
+    // listovat jde vždy; neuloženou změnu vysvětlí chybová hláška (formulář se načte znovu)
+    await saveForm();
+    current = next;
   }
 
   // Rozepsaný název, rok a komentář se uloží při zavření okna (Zavřít, křížek, Esc,
@@ -134,7 +136,9 @@
     if (closing) return;
     closing = true;
     try {
-      if (await saveForm()) onclose();
+      // okno se zavře vždy, i když se změna uložit nedala (chybu ukáže hláška)
+      await saveForm();
+      onclose();
     } finally {
       closing = false;
     }

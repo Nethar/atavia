@@ -1,7 +1,7 @@
 // Prameny a citace: správa pramenů, pramen u události ve formuláři a na kartě,
 // kmotr propojený s osobou rodokmenu a jeho role na kartě.
 import { test } from "node:test";
-import { assert, By, click, containing, el, gone, inModal, modal, useApp } from "./helpers.mjs";
+import { assert, By, Key, click, containing, el, gone, inModal, modal, useApp } from "./helpers.mjs";
 import { closeModal, familyTree, openTool } from "./search-data.mjs";
 
 useApp();
@@ -70,5 +70,21 @@ test("správa pramenů ukáže, kde je pramen citovaný", async () => {
   await el(containing("citováno 1×"));
   await el(containing("Kde je pramen citovaný"));
   await el(By.xpath("//ul[contains(@class,'uses')]//button[contains(., 'Jan')]"));
+  await closeModal();
+});
+
+test("úprava pramene, kterou nejde uložit, nezablokuje zavření okna", async () => {
+  await openTool("Prameny…");
+  await (await inModal(By.xpath(".//button[.//span[normalize-space(.)='Matrika N 1900 Třebíč']]"))).click();
+  await (await inModal(button("Upravit"))).click();
+  const title = await inModal(By.css('input[placeholder^="např. Matrika"]'));
+  // clear() nevyvolá událost input, název se smaže klávesami
+  await title.sendKeys(Key.chord(Key.CONTROL, "a"), Key.BACK_SPACE);
+  await (await inModal(button("Zavřít"))).click();
+  await gone(By.css("[aria-modal]"));
+  await el(containing("Změny pramene se neuložily"));
+  // pramen zůstal, jak byl
+  await openTool("Prameny…");
+  await inModal(By.xpath(".//span[normalize-space(.)='Matrika N 1900 Třebíč']"));
   await closeModal();
 });

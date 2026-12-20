@@ -111,12 +111,22 @@
     return save();
   }
 
+  /** Opuštění úpravy při zavření nebo přepnutí: okno se nikdy nezasekne. Úpravu, kterou nejde
+   *  uložit (třeba bez názvu), zahodí a oznámí, co se neuložilo. */
+  async function leaveOrDrop() {
+    if (await leaveForm()) return;
+    app.notify(tx().notSaved(error));
+    error = "";
+    form = null;
+  }
+
   let closing = false;
   async function close() {
     if (closing) return;
     closing = true;
     try {
-      if (await leaveForm()) onclose();
+      await leaveOrDrop();
+      onclose();
     } finally {
       closing = false;
     }
@@ -151,7 +161,7 @@
       <ul>
         {#each shown as s (s.id)}
           <li>
-            <button class:active={s.id === selectedId} onclick={async () => { if (await leaveForm()) ((selectedId = s.id), (mergeInto = null)); }}>
+            <button class:active={s.id === selectedId} onclick={async () => { await leaveOrDrop(); selectedId = s.id; mergeInto = null; }}>
               <span class="title">{s.title}</span>
               <span class="muted">{[s.repository, s.call_number].filter(Boolean).join(", ")}{#if s.repository || s.call_number} · {/if}{tx().citedTimes(s.citations)}</span>
             </button>
@@ -160,7 +170,7 @@
           <li class="muted empty">{sourcesState.list.length ? tx().noMatch : tx().none}</li>
         {/each}
       </ul>
-      <button onclick={async () => { if (await leaveForm()) ((form = { id: null, data: emptySource() }), (selectedId = null)); }}>+ {tx().add}</button>
+      <button onclick={async () => { await leaveOrDrop(); form = { id: null, data: emptySource() }; selectedId = null; }}>+ {tx().add}</button>
     </div>
 
     <div class="detail">
