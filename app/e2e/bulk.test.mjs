@@ -49,8 +49,6 @@ test("nový rodokmen z vybraných osob", async () => {
   await openTool("Nový rodokmen z vybraných osob…", "Soubor");
   await el(containing("Vybráno: 1 z 2"));
   await (await inModal(byText("Vytvořit nový rodokmen (1)", "button"))).click();
-  // otevřený rodokmen není uložený: potvrzení přímo v okně
-  await (await inModal(byText("Pokračovat", "button"))).click();
   await gone(By.css("[aria-modal]"));
   await el(containing("1 z 1 osob"));
   await el(containing("– výběr"));

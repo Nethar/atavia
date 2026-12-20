@@ -79,8 +79,7 @@ async function openWith(lines, birth) {
 }
 
 test("příjmení v boxech stromu podle volby Jména žen", async () => {
-  assert.equal(await invoke("gedcom_import", { path: ged, options: {} }), null);
-  assert.equal(await invoke("save_tree_as", { path: saved }), null);
+  assert.equal(await invoke("gedcom_import", { path: ged, options: {}, saveTo: saved }), null);
   const lines = ["{jméno}", "{příjmení}", "{rodné příjmení}", "{rodné (po sňatku)}", "{po sňatku (rodné)}"];
 
   let b = await openWith(lines, false);

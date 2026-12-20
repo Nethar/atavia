@@ -1355,6 +1355,10 @@ pub const TEXTS: &[(&str, &str)] = &[
         "Impossible d'ouvrir le fichier {path} ({detail}).",
     ),
     ("app.untitled", "Sans titre"),
+    (
+        "app.save_target_open",
+        "L’arbre ne peut pas être enregistré dans le fichier actuellement ouvert. Choisissez un autre nom.",
+    ),
     ("app.selection_name", "{name} – sélection"),
     ("app.person_forms", "Fiches individuelles"),
     ("pdf.page_of", "Page {page} sur {total}"),

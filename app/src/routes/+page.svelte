@@ -4,8 +4,8 @@
   import Splitter from "$lib/features/person-fields/Splitter.svelte";
   import { LIST_WIDTH, loadLayout, saveLayout } from "$lib/features/person-fields/layout";
   import { invoke } from "@tauri-apps/api/core";
-  import { ask, open, save } from "@tauri-apps/plugin-dialog";
-  import { getCurrentWindow } from "@tauri-apps/api/window";
+  import { open, save } from "@tauri-apps/plugin-dialog";
+  import { chooseTreeFile, isAtaviaFile } from "$lib/treeFile";
   import type { Update } from "@tauri-apps/plugin-updater";
   import { relaunch } from "@tauri-apps/plugin-process";
   import { startHourlyCheck } from "$lib/features/update-check/hourly";
@@ -92,8 +92,6 @@
   let password = $state("");
   let passwordError = $state("");
 
-  // Rodokmen v paměti (převedený nebo nový) se změnami, které ještě nejsou v souboru.
-  let dirty = $state(false);
   let creating = $state<PersonData | null>(null);
   let toast = $state("");
   let toastTimer: ReturnType<typeof setTimeout> | undefined;
@@ -115,7 +113,7 @@
   let updating = $state<string | null>(null);
 
   async function installUpdate() {
-    if (!update || !(await confirmDiscard())) return;
+    if (!update) return;
     try {
       let total = 0;
       let done = 0;
@@ -155,25 +153,8 @@
         .catch(() => null);
       stopHourly = startHourlyCheck(() => update, (u) => (update = u));
     }
-    const unlisten = getCurrentWindow().onCloseRequested(async (event) => {
-      if (!(await confirmDiscard())) event.preventDefault();
-    });
-    return () => {
-      unlisten.then((f) => f());
-      stopHourly();
-    };
+    return () => stopHourly();
   });
-
-  /** U neuloženého rodokmenu se změnami se zeptá, zda je zahodit. */
-  async function confirmDiscard(): Promise<boolean> {
-    if (!tree || !tree.unsaved_import || !dirty) return true;
-    return ask(t().app.unsavedQuestion, {
-      title: t().app.unsavedTitle,
-      kind: "warning",
-      okLabel: t().app.discard,
-      cancelLabel: t().app.backToTree,
-    });
-  }
 
   function applyEdited(edited: Edited<unknown>, goTo?: number) {
     if (!tree) return;
@@ -186,7 +167,6 @@
     if (edited.suggestions) tree.suggestions = edited.suggestions;
     if (edited.custom_labels) tree.custom_labels = edited.custom_labels;
     treeVersion++;
-    dirty = true;
     const target = goTo ?? (selected !== null && tree.people.some((p) => p.id === selected) ? selected : tree.people[0]?.id ?? null);
     if (target === null) {
       card = null;
@@ -236,13 +216,20 @@
     }
   }
 
+  /** Nový rodokmen: hned se uloží do souboru, který uživatel vybere. */
   async function newTree() {
-    if (!(await confirmDiscard())) return;
-    tree = await invoke<TreeOverview>("new_tree");
+    const path = await chooseTreeFile("new", t().app.newTreeFile);
+    if (!path) return;
+    try {
+      tree = await invoke<TreeOverview>("new_tree", { path });
+    } catch (e) {
+      error = (e as UiError).message ?? String(e);
+      return;
+    }
+    recent = rememberFile(path, tree.name);
     // nový rodokmen ruší rozpracované otevírání souboru s heslem
     passwordFor = null;
     currentView = null;
-    dirty = false;
     history = [];
     historyPos = -1;
     selected = null;
@@ -253,7 +240,7 @@
 
   /** Zavře rodokmen a vrátí se na úvodní obrazovku (Ancestry 1: Soubor → Zavřít, Alt+X). */
   async function closeTree() {
-    if (!tree || busy || !(await confirmDiscard())) return;
+    if (!tree || busy) return;
     busy = true;
     try {
       // úpravy jsou v souboru uložené průběžně; jádro ještě pořídí zálohu posledních změn
@@ -269,7 +256,6 @@
     historyOpen = false;
     passwordFor = null;
     currentView = null;
-    dirty = false;
     history = [];
     historyPos = -1;
     selected = null;
@@ -625,16 +611,26 @@
   (window as unknown as { __ataviaNativeMenu?: () => unknown }).__ataviaNativeMenu = () => nativeOutline(menus);
   let openLast = $state(openLastOnStart());
 
+  /** Kam se uloží převáděný soubor (pamatuje se pro druhý pokus s heslem). */
+  let convertTo: { from: string; to: string } | null = null;
+
   async function load(path: string, pw: string | null, quiet = false) {
+    // soubor z Ancestry 1 se převede a hned uloží jako .atavia; původní zůstane beze změny
+    let saveTo: string | null = null;
+    if (!isAtaviaFile(path)) {
+      saveTo = convertTo?.from === path ? convertTo.to : await chooseTreeFile("import", "", path);
+      if (!saveTo) return;
+      convertTo = { from: path, to: saveTo };
+    }
     busy = true;
     error = "";
     try {
-      tree = await invoke<TreeOverview>("open_tree", { path, password: pw });
+      tree = await invoke<TreeOverview>("open_tree", { path, password: pw, saveTo });
+      convertTo = null;
       currentView = null;
-      recent = rememberFile(path, tree.name);
+      recent = rememberFile(tree.path ?? path, tree.name);
       history = [];
       historyPos = -1;
-      dirty = false;
       selected = null;
       showInfo = false;
       const first = homeOf(tree) ?? tree.active_person ?? tree.people[0]?.id ?? null;
@@ -666,7 +662,7 @@
   }
 
   async function openRecent(path: string) {
-    if (await confirmDiscard()) await load(path, null);
+    await load(path, null);
   }
 
   async function openTree() {
@@ -678,7 +674,7 @@
         { name: t().app.filterAll, extensions: ["*"] },
       ],
     });
-    if (typeof path === "string" && (await confirmDiscard())) await load(path, null);
+    if (typeof path === "string") await load(path, null);
   }
 
   async function saveAs() {
@@ -694,8 +690,7 @@
       const report = tree.report;
       tree = { ...(await invoke<TreeOverview>("save_tree_as", { path })), report };
       recent = rememberFile(path, tree.name);
-      dirty = false;
-      notify(t().app.savedNotice);
+      notify(t().toolbar.saved);
     } catch (e) {
       error = (e as UiError).message ?? String(e);
     } finally {
@@ -788,8 +783,8 @@
     applyEdited,
     showTree: (t) => {
       tree = t;
+      if (t.path) recent = rememberFile(t.path, t.name);
       currentView = null;
-      dirty = true;
       history = [];
       historyPos = -1;
       selected = null;
@@ -801,7 +796,6 @@
     },
     notify,
     error: (m) => (error = m),
-    confirmDiscard,
     openFile: openRecent,
   };
 </script>
@@ -841,12 +835,7 @@
       <span class="title">
         {tree.name}
       </span>
-      {#if tree.unsaved_import}
-        <span class="badge">{tree.report ? t().toolbar.convertedUnsaved : t().toolbar.unsaved}</span>
-        <button class="save" onclick={saveAs} disabled={busy}>{t().toolbar.saveAs}</button>
-      {:else}
-        <span class="saved" title={t().toolbar.savedTitle(tree.path ?? "")}>{t().toolbar.saved}</span>
-      {/if}
+      <span class="saved" title={t().toolbar.savedTitle(tree.path ?? "")}>{t().toolbar.saved}</span>
     {/if}
     <span class="spacer"></span>
     <div class="header-end">
@@ -1140,7 +1129,6 @@
           <h2>{gedcom ? t().info.fromGedcom : t().info.fromLegacy}</h2>
           <p class="small">
             {(gedcom ? t().info.formatGedcom : t().info.formatLegacy)(tree.report.format, tree.report.saved_by ?? null)}
-            {#if tree.unsaved_import}{t().info.saveHint}{/if}
           </p>
           {#if tree.report.warnings.length}
             <details>
@@ -1286,14 +1274,9 @@
   /* pravá skupina (aktualizace, nastavení) se při zalomení přesune celá */
   .header-end { display: flex; align-items: center; gap: 0.2rem; margin-left: auto; }
   .title { margin-left: 0.6rem; font-weight: 600; font-family: var(--font-name); max-width: 18rem; overflow: hidden; text-overflow: ellipsis; }
-  .badge {
-    margin-left: 0.5rem; font-size: 0.75rem; font-weight: 500; padding: 0.1rem 0.45rem;
-    border-radius: 1rem; background: var(--warn-bg); color: var(--warn-ink);
-  }
   .spacer { flex: 1; }
   header .update, header .update:hover:not(:disabled) { background: var(--ok); color: #fff; border-color: var(--ok); }
   .saved { margin-left: 0.5rem; font-size: 0.8rem; padding: 0.1rem 0.55rem; border-radius: 1rem; color: var(--ok); background: var(--ok-bg); cursor: default; }
-  header .save, header .save:hover:not(:disabled) { margin-left: 0.25rem; background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
   .copy { margin-top: 0.3rem; font-size: 0.85rem; }
   .muted { color: var(--muted); }
   .small { font-size: 0.85rem; }

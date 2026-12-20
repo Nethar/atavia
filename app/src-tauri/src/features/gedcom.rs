@@ -6,21 +6,24 @@ use atavia_core::gedcom::{self, GedcomExportOptions, GedcomImportOptions};
 use serde::Serialize;
 use tauri::State;
 
-use crate::{AppState, TreeOverview, UiError, read_tree, replace_tree, ui_error};
+use crate::{AppState, TreeOverview, UiError, read_tree, replace_tree, save_target, ui_error};
 
-/// Načte GEDCOM (`.ged`, `.gdz`) jako nový, zatím neuložený rodokmen.
+/// Načte GEDCOM (`.ged`, `.gdz`) jako nový rodokmen a uloží ho do `save_to`.
 /// Běží mimo hlavní vlákno, aby okno u velkých souborů nezamrzlo a ukázalo, že načítá.
 #[tauri::command]
 pub async fn gedcom_import(
     path: String,
     options: GedcomImportOptions,
+    save_to: String,
+    app: tauri::AppHandle,
     state: State<'_, AppState>,
 ) -> Result<TreeOverview, UiError> {
+    let target = save_target(save_to, &state)?;
     let (store, report) =
         tauri::async_runtime::spawn_blocking(move || gedcom::import_file(&path, &options))
             .await
             .map_err(|e| ui_error(e.to_string()))??;
-    replace_tree(store, Some(report), &state)
+    replace_tree(store, Some(report), target, &app, &state)
 }
 
 #[derive(Serialize)]

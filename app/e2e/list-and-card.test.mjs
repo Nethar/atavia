@@ -59,8 +59,7 @@ async function sortMenu(selector) {
 }
 
 test("seznam: skupiny bez ohledu na velikost písmen, nadpisy, pozd. u mužů", async () => {
-  assert.equal(await invoke("gedcom_import", { path: ged, options: {} }), null);
-  assert.equal(await invoke("save_tree_as", { path: saved }), null);
+  assert.equal(await invoke("gedcom_import", { path: ged, options: {}, saveTo: saved }), null);
   await driver.executeScript(
     "localStorage.setItem('recentFiles', JSON.stringify([{ path: arguments[0], name: 'Seznam' }]));" +
       "localStorage.setItem('openLastOnStart', 'true');",

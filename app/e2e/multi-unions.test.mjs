@@ -83,8 +83,7 @@ const scene = () =>
   `);
 
 test("strom: svazky střídavě vpravo a vlevo, s čísly a barvami", async () => {
-  assert.equal(await invoke("gedcom_import", { path: ged, options: {} }), null);
-  assert.equal(await invoke("save_tree_as", { path: saved }), null);
+  assert.equal(await invoke("gedcom_import", { path: ged, options: {}, saveTo: saved }), null);
   await driver.executeScript(
     "localStorage.setItem('recentFiles', JSON.stringify([{ path: arguments[0], name: 'Více svazků' }]));" +
       "localStorage.setItem('openLastOnStart', 'true'); localStorage.removeItem('treeLook');",

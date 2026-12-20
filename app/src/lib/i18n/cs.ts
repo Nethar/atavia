@@ -121,11 +121,6 @@ export const cs = {
     /** Procházení naposledy zobrazených osob (jako v prohlížeči). */
     backTitle: "Zpět (Alt+←)",
     forwardTitle: "Vpřed (Alt+→)",
-    /** Štítek u názvu rodokmenu, který ještě není uložený v souboru. */
-    unsaved: "neuloženo",
-    /** Totéž u rodokmenu převedeného ze staré verze. */
-    convertedUnsaved: "převedeno, neuloženo",
-    saveAs: "Uložit…",
     saved: "✓ Uloženo",
     savedTitle: (path: string) => `Každá změna se hned ukládá do souboru ${path}`,
     /** Tlačítko se stránkou s údaji o rodokmenu. */
@@ -143,20 +138,22 @@ export const cs = {
 
   /** Hlášky hlavního okna. */
   app: {
-    unsavedTitle: "Neuložené změny",
-    unsavedQuestion: "Rodokmen ještě není uložený a změny by se ztratily. Pokračovat bez uložení?",
-    discard: "Zahodit změny",
-    backToTree: "Zpět k rodokmenu",
     /** Oznámení po Zpět / Znovu; parametr je popis kroku. */
     undone: (step: string) => `Vráceno: ${step}`,
     redone: (step: string) => `Znovu provedeno: ${step}`,
     savedAsView: "Strom je uložený v Moje stromy. Boxy teď můžete přesouvat, barvit a přidávat komentáře.",
-    savedNotice: "Uloženo. Každá další změna se do souboru uloží sama.",
     updateFailed: (e: string) => `Aktualizace se nepodařila: ${e}`,
     /** Filtry v dialogu pro otevření a uložení souboru. */
     filterTrees: "Rodokmeny",
     filterAll: "Všechny soubory",
     filterAtavia: "Rodokmen Atavia 2",
+    /** Popis v okně pro uložení: rodokmen převedený z Ancestry 1 nebo z GEDCOM. */
+    saveImportTitle: "Atavia ukládá rodokmeny ve vlastním formátu. Vyberte, kam rodokmen uložit. Původní soubor zůstane beze změny.",
+    /** Popis v okně pro uložení nového prázdného rodokmenu. */
+    saveNewTitle: "Vyberte, kam nový rodokmen uložit. Další úpravy se pak ukládají samy.",
+    saveSplitTitle: "Vyberte, kam uložit nový rodokmen z vybraných osob.",
+    /** Navržený název souboru nového rodokmenu. */
+    newTreeFile: "Rodokmen",
     passwordProtected: "Rodokmen je chráněný heslem.",
     password: "Heslo",
     openButton: "Otevřít",
@@ -240,7 +237,6 @@ export const cs = {
     formatGedcom: (format: string, by: string | null) => `Formát ${format}${by ? `, vytvořil program ${by}` : ""}.`,
     /** „Formát rodz, uloženo verzí 1.0.21.“ (verze Ancestry 1) */
     formatLegacy: (format: string, by: string | null) => `Formát ${format}${by ? `, uloženo verzí ${by}` : ""}.`,
-    saveHint: "Rodokmen uložte v novém formátu tlačítkem „Uložit…“. Původní soubor zůstane beze změny.",
     warnings: (n: number) => `Upozornění (${n})`,
     noWarnings: "Vše proběhlo bez upozornění.",
     noPeople: "Rodokmen zatím neobsahuje žádné osoby.",

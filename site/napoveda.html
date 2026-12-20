@@ -144,17 +144,17 @@
           Stejnou volbu najdete i v <a href="#nastaveni">Nastavení</a>.</li>
       </ol>
       <p>Na úvodní obrazovku se vrátíte přes <strong>Soubor → Zavřít</strong> (nebo zkratkou
-        <kbd>Ctrl W</kbd>). Rodokmen ve formátu Atavia 2 je uložený průběžně a program při zavření
-        jen pořídí zálohu posledních změn. U nového nebo převedeného rodokmenu, který jste ještě
-        neuložili, se zeptá, zda ho zahodit.</p>
+        <kbd>Ctrl W</kbd>). Rodokmen je uložený průběžně a program při zavření jen pořídí zálohu
+        posledních změn.</p>
       <p>Program ukončíte přes <strong>Soubor → Ukončit</strong> (zkratkou <kbd>Ctrl Q</kbd>, na Macu
         <strong>Atavia 2 → Ukončit Atavia 2</strong> a <kbd>⌘ Q</kbd>) nebo křížkem okna.</p>
       <p>Rodokmen chráněný heslem si heslo vyžádá. Soubory rodokmenů jde otevřít i dvojklikem.</p>
-      <p>Starý rodokmen z Ancestry 1 se převede do nového formátu jen v paměti a původní soubor zůstane
-        beze změny. Převedený rodokmen uložte tlačítkem <strong>Uložit…</strong> v horní liště.
+      <p>Starý rodokmen z Ancestry 1 Atavia převede do svého formátu. Hned při otevření se zeptá, kam
+        převedený rodokmen uložit, a navrhne stejný název ve stejné složce (třeba <code>Rodina.atavia</code>
+        vedle <code>Rodina.rodz</code>). Původní soubor zůstane beze změny a dál už pracujete s novým.
         Upozornění z převodu najdete v <strong>Rodokmen → Údaje o rodokmenu</strong>.
         Tlačítkem <strong>Nový rodokmen</strong> (nebo <strong>Soubor → Nový rodokmen</strong>,
-        <kbd>Ctrl N</kbd>) založíte prázdný rodokmen. Naposledy otevřené rodokmeny najdete
+        <kbd>Ctrl N</kbd>) založíte prázdný rodokmen; program se nejdřív zeptá, kam ho uložit. Naposledy otevřené rodokmeny najdete
         i v <strong>Soubor → Naposledy otevřené</strong>.</p>
 
       <h2 id="okno">Hlavní okno</h2>
@@ -699,7 +699,8 @@
       <p>
         V Přehledech je <strong>Seznam osob po generacích</strong> a <strong>Kalkulačka dat</strong>.
         Spojení dvou rodokmenů s rozpoznáním shodných osob najdete v <strong>Soubor → Importovat</strong>
-        a nový rodokmen z vybraných osob přímo v nabídce <strong>Soubor</strong>.</p>
+        a nový rodokmen z vybraných osob přímo v nabídce <strong>Soubor</strong> (uloží se do nového
+        souboru, otevřený rodokmen se nezmění).</p>
 
       <h2 id="mista">Místa a mapa</h2>
       <p><strong>Rodokmen → Správa míst…</strong> ukáže vlevo všechna místa v rodokmenu a kolikrát se
@@ -768,7 +769,8 @@
         rodokmen i s fotkami a dokumenty v jednom souboru. Program si poradí i se staršími kódováními,
         kmotry a svědky převezme i se spojením na osoby, další vztahy (třeba poručníka) zapíše
         do poznámky a na konci ukáže, co případně nepřevedl. Když soubor neoznačí hlavní fotku osoby
-        (třeba z programu Gramps), stane se portrétem její první fotka.</p>
+        (třeba z programu Gramps), stane se portrétem její první fotka. Načtený rodokmen se hned uloží
+        ve formátu Atavia: program se zeptá kam a navrhne název podle souboru GEDCOM.</p>
       <figure class="fig"><a href="img/napoveda/export-menu.webp"><img src="img/napoveda/export-menu.webp" width="264" height="378" alt="Otevřená nabídka Tisk a export s položkami GEDCOM a Tabulka" loading="lazy" decoding="async" /></a></figure>
       <p>Přes <strong>Tisk a export → GEDCOM…</strong> rodokmen uložíte pro jiné programy:</p>
       <figure class="fig"><a href="img/napoveda/gedcom.webp"><img src="img/napoveda/gedcom.webp" width="546" height="478" alt="Okno Export GEDCOM s volbou verze a fotek" loading="lazy" decoding="async" /></a></figure>
@@ -875,8 +877,9 @@
       <p>Rodokmen ve formátu Atavia 2 se ukládá sám: každá změna se hned zapíše do souboru.
         V liště to ukazuje zelená značka <strong>✓ Uloženo</strong>. Tlačítko Uložit proto
         není potřeba a o práci nepřijdete ani při výpadku proudu.</p>
-      <p>Nový nebo převedený rodokmen ještě soubor nemá. V liště je u něj tlačítko
-        <strong>Uložit…</strong>, kterým zvolíte, kam se uloží. <strong>Soubor → Uložit jako…</strong>
+      <p>Soubor vzniká hned na začátku: u nového rodokmenu, u převodu z Ancestry 1 i z GEDCOM a u nového
+        rodokmenu z vybraných osob se program nejdřív zeptá, kam ho uložit. Neuložený rodokmen
+        tak vůbec nevznikne. <strong>Soubor → Uložit jako…</strong>
         uloží rodokmen do jiného souboru a dál pracujete s ním. Kopii, se kterou se dál nepracuje,
         uložíte v <strong>Rodokmen → Údaje o rodokmenu</strong> tlačítkem <strong>Uložit kopii jako…</strong>.</p>
 
@@ -887,6 +890,10 @@
       <figure class="fig"><a href="img/napoveda/zalohy.webp"><img src="img/napoveda/zalohy.webp" width="546" height="427" alt="Okno Zálohy rodokmenu se seznamem záloh" loading="lazy" decoding="async" /></a></figure>
       <p>Zálohu obnovíte tlačítkem <strong>Obnovit</strong> u zvoleného data. Pokud by se soubor
         rodokmenu poškodil, program to při otevření pozná a sám nabídne obnovu ze zálohy.</p>
+      <p>Program drží posledních 10 záloh a k tomu jednu z každého z posledních 30 dnů. Fotky
+        a dokumenty mají zálohy společné, každá je uložená jen jednou. Aby zálohy nezabraly příliš
+        místa na disku, smí zabrat nejvýš trojnásobek velikosti rodokmenu (malé rodokmeny až 100 MB);
+        nad tím program maže nejstarší zálohy. Tři nejnovější zůstanou vždy.</p>
 
       <h2 id="heslo">Heslo k rodokmenu</h2>
       <p>V nabídce <strong>Soubor → Heslo k rodokmenu…</strong> rodokmen ochráníte heslem.

@@ -1383,6 +1383,10 @@ pub const TEXTS: &[(&str, &str)] = &[
     ),
     // název rodokmenu, který ještě nemá jméno
     ("app.untitled", "Bez názvu"),
+    (
+        "app.save_target_open",
+        "Rodokmen nelze uložit do souboru, který je právě otevřený. Vyberte jiný název.",
+    ),
     // název rodokmenu vytvořeného z vybraných osob
     ("app.selection_name", "{name} – výběr"),
     // název PDF s formuláři

@@ -65,8 +65,7 @@ test("co mi chybí pro vybranou osobu", async () => {
 });
 
 test("ztráta předků: rodiče bratranec a sestřenice", async () => {
-  assert.equal(await invoke("gedcom_import", { path: ged, options: {} }), null);
-  assert.equal(await invoke("save_tree_as", { path: saved }), null);
+  assert.equal(await invoke("gedcom_import", { path: ged, options: {}, saveTo: saved }), null);
   await driver.executeScript(
     "localStorage.setItem('recentFiles', JSON.stringify([{ path: arguments[0], name: 'Bratranci' }])); localStorage.setItem('openLastOnStart', 'true');",
     saved,
