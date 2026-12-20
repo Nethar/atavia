@@ -1,6 +1,6 @@
 // Uložená zobrazení: ruční posun zlomu čáry k dětem a jeho vrácení dvojklikem.
 import { test } from "node:test";
-import { assert, By, byText, click, containing, driver, el, gone, inModal, modal, newTreeWithPerson, useApp, newEmptyTree } from "./helpers.mjs";
+import { assert, By, Key, byText, click, containing, driver, el, gone, inModal, modal, newTreeWithPerson, useApp, newEmptyTree } from "./helpers.mjs";
 
 useApp();
 
@@ -45,6 +45,9 @@ test("zlom čáry k dětem jde posunout a vrátit", async () => {
   await dragToView("Testovací Jan", 100, 160);
   await driver.wait(async () => (await count("svg g.node")) === 2, 10000);
 
+  // zrušit výběr: lišta u vybraného boxu by v úzkém okně mohla zakrýt úchyt zlomu
+  await driver.actions().sendKeys(Key.ESCAPE).perform();
+  await gone(By.css(".float-bar"));
   const handle = await el(By.css("svg circle.bend.y"));
   const before = await barY();
   await driver.actions().move({ origin: handle }).press().move({ origin: handle, x: 0, y: -40, duration: 300 }).release().perform();
