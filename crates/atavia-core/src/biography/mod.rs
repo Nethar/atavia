@@ -13,6 +13,8 @@ pub use book::BookOptions;
 
 use std::collections::HashMap;
 
+use rusqlite::OptionalExtension;
+
 use serde::{Deserialize, Serialize};
 
 use crate::card::{CardEvent, MediaId, PersonCard, PersonRef, Union};
@@ -449,7 +451,7 @@ impl Store {
         };
         let mut w = Writer::new(&card, &extra, options, refs);
         w.write(&roles);
-        let timeline = timeline(&card);
+        let timeline = timeline(&card, &self.relative_details(&card)?);
         let photos = card
             .media
             .iter()
@@ -868,8 +870,54 @@ impl<'a> Writer<'a> {
     }
 }
 
+/// Podrobnosti k narození a úmrtí příbuzných na časové ose: osoba → (narození, úmrtí),
+/// každé jako „popis, místo“ hlavní události (stejně jako u vlastních událostí osoby).
+type RelativeDetails = HashMap<PersonId, (String, String)>;
+
+impl Store {
+    fn relative_details(&self, card: &PersonCard) -> Result<RelativeDetails, StoreError> {
+        let mut ids: Vec<PersonId> = Vec::new();
+        if let Some(pf) = card.parents.first() {
+            ids.extend([&pf.father, &pf.mother].into_iter().flatten().map(|p| p.id));
+        }
+        for u in &card.unions {
+            ids.extend(u.partner.as_ref().map(|p| p.id));
+            ids.extend(u.children.iter().map(|c| c.id));
+        }
+        // stejná událost, ze které bere datum seznam příbuzných (PersonRef)
+        let mut stmt = self.conn.prepare(
+            "SELECT e.description, coalesce(pl.name, '')
+             FROM event e LEFT JOIN place pl ON pl.id = e.place_id
+             WHERE e.person_id = ?1 AND e.kind = ?2
+             ORDER BY e.is_primary DESC, e.id LIMIT 1",
+        )?;
+        let mut out = RelativeDetails::new();
+        for id in ids {
+            let mut one = |kind: &str| -> Result<String, StoreError> {
+                let row: Option<(String, String)> = stmt
+                    .query_row(rusqlite::params![id, kind], |r| Ok((r.get(0)?, r.get(1)?)))
+                    .optional()
+                    .map_err(StoreError::from)?;
+                Ok(row
+                    .map(|(d, p)| {
+                        [d.trim(), p.trim()]
+                            .into_iter()
+                            .filter(|s| !s.is_empty())
+                            .collect::<Vec<_>>()
+                            .join(", ")
+                    })
+                    .unwrap_or_default())
+            };
+            let birth = one("birth")?;
+            let death = one("death")?;
+            out.insert(id, (birth, death));
+        }
+        Ok(out)
+    }
+}
+
 /// Časová osa: vlastní události, svazky, narození dětí a úmrtí blízkých za života.
-fn timeline(card: &PersonCard) -> Vec<TimelineItem> {
+fn timeline(card: &PersonCard, relatives_detail: &RelativeDetails) -> Vec<TimelineItem> {
     let me = &card.person;
     let birth = first(&card.events, "birth").and_then(|e| point(&e.date));
     let death = first(&card.events, "death").and_then(|e| point(&e.date));
@@ -934,7 +982,10 @@ fn timeline(card: &PersonCard) -> Vec<TimelineItem> {
                 push(
                     b,
                     trs!("bio.tl.born", Some(c.sex), relation = rel, name = c.name),
-                    String::new(),
+                    relatives_detail
+                        .get(&c.id)
+                        .map(|d| d.0.clone())
+                        .unwrap_or_default(),
                     false,
                 );
             }
@@ -970,7 +1021,10 @@ fn timeline(card: &PersonCard) -> Vec<TimelineItem> {
             push(
                 &d,
                 trs!("bio.tl.died", Some(p.sex), relation = rel, name = p.name),
-                String::new(),
+                relatives_detail
+                    .get(&p.id)
+                    .map(|d| d.1.clone())
+                    .unwrap_or_default(),
                 false,
             );
         }
