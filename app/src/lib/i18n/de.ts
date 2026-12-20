@@ -607,7 +607,7 @@ const messages: Translation = {
     widthNormal: "normal",
     widthWide: "breit",
     scopeDefault: "Das ist das Standardaussehen: Es gilt für alle automatischen Bäume und jeder neu angeordnete Baum bekommt es. Bereits in „Meine Bäume“ gespeicherte Bäume bleiben unverändert.",
-    scopeView: (name: string) => `Es ändert sich nur das Aussehen dieses angeordneten Baums („${name}“). Das Standardaussehen der übrigen Bäume bleibt.`,
+    scopeView: (_name: string) => `Diese Änderung gilt nur für diesen gespeicherten Baum. Das Standardaussehen für alle Bäume legen Sie auf der Registerkarte Baum → Aussehen der Kästchen fest.`,
     title: "Aussehen der Kästchen",
     presets: "Fertige Vorlagen:",
     presetNameYears: "Name und Jahre",

@@ -603,7 +603,7 @@ const messages: Translation = {
     widthNormal: "normal",
     widthWide: "largas",
     scopeDefault: "Este é o aspeto predefinido: aplica-se a todas as árvores automáticas e cada nova árvore organizada recebe-o. As árvores já guardadas em As minhas árvores não mudam.",
-    scopeView: (name: string) => `Muda apenas o aspeto desta árvore organizada (“${name}”). O aspeto predefinido das outras árvores mantém-se.`,
+    scopeView: (_name: string) => `Esta alteração aplica-se apenas a esta árvore guardada. O aspeto predefinido de todas as árvores define-se no separador Árvore → Aspeto das caixas.`,
     title: "Aspeto das caixas",
     presets: "Modelos prontos:",
     presetNameYears: "Nome e anos",

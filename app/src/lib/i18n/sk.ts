@@ -602,7 +602,7 @@ const messages: Translation = {
     widthNormal: "základná",
     widthWide: "široké",
     scopeDefault: "Toto je predvolený vzhľad: platí pre všetky automatické stromy a dostane ho každý novo upravený strom. Stromy už uložené v Mojich stromoch sa nezmenia.",
-    scopeView: (name: string) => `Mení sa len vzhľad tohto upraveného stromu („${name}“). Predvolený vzhľad ostatných stromov zostane, ako je.`,
+    scopeView: (_name: string) => `Táto zmena platí len pre tento uložený strom. Predvolený vzhľad pre všetky stromy nastavíte na záložke Strom → Vzhľad boxov.`,
     title: "Vzhľad boxov",
     presets: "Hotové šablóny:",
     presetNameYears: "Meno a roky",
