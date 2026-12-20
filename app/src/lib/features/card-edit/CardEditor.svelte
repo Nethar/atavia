@@ -12,6 +12,7 @@
   import type { Edited, PersonCard, PersonData, UiError, Warning } from "$lib/types";
   import { tx } from "./texts";
   import { errorText } from "$lib/util";
+  import { canSave, onLeave, treeEpoch } from "$lib/leave";
 
   let {
     card,
@@ -49,6 +50,10 @@
   let status = $state<"saving" | "saved" | null>(null);
   let busy = false;
   let again = false;
+  /** Rodokmen, ve kterém se osoba upravuje (po výměně rodokmenu se už neukládá). */
+  const epoch = treeEpoch();
+  /** Běžící uložení (čeká na něj zavření a výměna rodokmenu). */
+  let running: Promise<void> | null = null;
 
   const filled = (s: string | undefined) => !!s?.trim();
   /** Údaje bez prázdných řádků, které uživatel teprve přidal (příčina, svědek, další jméno,
@@ -73,15 +78,21 @@
   }
   baseline();
 
-  async function save() {
-    if (!dirty()) return;
+  function save(): Promise<void> {
+    if (!dirty() || !canSave(epoch)) return running ?? Promise.resolve();
     if (busy) {
       again = true;
-      return;
+      return running ?? Promise.resolve();
     }
+    running = send().finally(() => (running = null));
+    return running;
+  }
+
+  async function send() {
     busy = true;
     status = "saving";
     const sent = json();
+    const before = saved;
     saved = sent;
     try {
       const edited = await invoke<Edited<unknown>>("update_person", { id, data: JSON.parse(sent) });
@@ -89,12 +100,14 @@
       onchanged(edited);
     } catch (e) {
       status = null;
+      // neuložená změna zůstane rozepsaná a zkusí se znovu (po opuštění políčka)
+      if (saved === sent) saved = before;
       onerror(errorText(e));
     } finally {
       busy = false;
       if (again) {
         again = false;
-        save();
+        if (dirty() && canSave(epoch)) await send();
       }
     }
   }
@@ -134,10 +147,17 @@
     });
   });
 
-  onDestroy(() => {
+  // před zavřením nebo výměnou rodokmenu a před koncem programu
+  const offLeave = onLeave(() => {
     clearTimeout(timer);
-    // rozepsaná změna při přechodu na jinou osobu
-    if (dirty() && !busy) save();
+    return save();
+  });
+
+  onDestroy(() => {
+    offLeave();
+    clearTimeout(timer);
+    // rozepsaná změna při přechodu na jinou osobu (běží-li uložení, pošle se po něm)
+    save();
   });
 </script>
 

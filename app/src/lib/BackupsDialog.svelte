@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { switchTree } from "$lib/leave";
   import { locale, t } from "$lib/i18n";
   // Zálohy rodokmenu: seznam, obnovení a složka záloh. Při poškozeném souboru
   // se otevře samo a nabídne obnovení z poslední zálohy.
@@ -47,7 +48,7 @@
   async function restore(b: BackupInfo, pw: string | null = null) {
     error = "";
     try {
-      await invoke("restore_backup", { backup: b.path, path, password: pw });
+      await switchTree(() => invoke("restore_backup", { backup: b.path, path, password: pw }));
       onrestored(path);
     } catch (e) {
       const err = e as { code?: string; message?: string };
@@ -62,7 +63,7 @@
   }
 </script>
 
-<Modal title={damaged ? t().dialogs.damagedTitle : t().dialogs.backupsTitle} {onclose}>
+<Modal title={damaged ? t().dialogs.damagedTitle : t().dialogs.backupsTitle} {onclose} keepOnLeave>
   {#if damaged}
     <p>{t().dialogs.damagedText(path.split(/[\\/]/).pop() ?? path)}</p>
   {:else}

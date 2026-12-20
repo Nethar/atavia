@@ -1105,6 +1105,7 @@ pub fn run() {
             Ok(())
         })
         .on_page_load(features::system::page_loaded)
+        .on_window_event(features::system::on_window_event)
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
@@ -1268,6 +1269,7 @@ pub fn run() {
             features::system::set_tree_password,
             features::system::automated_test,
             features::system::set_check_limits,
+            features::system::close_ready,
             // ── Karta osoby a ovládání (features/person.rs) ──
             features::person::set_custom_label,
             // ── Domovská osoba (features/home.rs) ──
