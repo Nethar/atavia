@@ -504,7 +504,11 @@ pub(crate) fn mutate<T>(
     let mut guard = state.tree.lock().expect("zámek stavu");
     let tree = guard.as_mut().ok_or_else(no_tree)?;
     tree.store.track_changes();
+    let people_before = tree.store.person_count().ok();
     let value = f(&mut tree.store);
+    if value.is_ok() {
+        features::support::usage_edit(people_before, tree.store.person_count().ok());
+    }
     // Co se změnilo, zjistí sady změn úprav; jinak (úprava mimo historii) se načte vše.
     let touched = tree.store.take_touched()?;
     let value = value?;
@@ -1105,6 +1109,8 @@ pub fn run() {
             features::updates::update_check,
             // ── Podpořte Atavii (features/support.rs) ──
             features::support::support_payment,
+            features::support::support_usage,
+            features::support::support_usage_tick,
             // ── GEDCOM (features/gedcom.rs) ──
             features::gedcom::gedcom_import,
             features::gedcom::gedcom_export,

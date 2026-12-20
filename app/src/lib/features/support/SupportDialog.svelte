@@ -7,7 +7,7 @@
   import { onMount } from "svelte";
   import Modal from "$lib/Modal.svelte";
   import type { FeatureProps } from "../types";
-  import { markShown } from "./reminder";
+  import { firstRunHint, markShown } from "./reminder";
 
   let { onclose }: FeatureProps = $props();
 
@@ -40,8 +40,33 @@
   }
   let payment = $state<Payment | null>(null);
 
+  // Kolik program používáte: z čísel za celý program (soubor v datové složce).
+  interface Usage {
+    firstRun: number;
+    minutes: number;
+    persons: number;
+    edits: number;
+  }
+  let usage = $state<Usage | null>(null);
+  const summary = $derived.by(() => {
+    if (!usage) return "";
+    const months = Math.floor((Date.now() - usage.firstRun) / (30.44 * 24 * 3600 * 1000));
+    const hours = Math.round(usage.minutes / 60);
+    // údaje, které by vyšly malé, se nezmiňují
+    return tx().usage(
+      months >= 1 ? months : 0,
+      hours >= 2 ? hours : 0,
+      usage.persons >= 10 ? usage.persons : 0,
+    );
+  });
+
   // okno se ukázalo: další připomenutí až za tři měsíce
-  onMount(() => markShown());
+  onMount(() => {
+    markShown();
+    invoke<Usage | null>("support_usage", { firstRunHint: firstRunHint() })
+      .then((u) => (usage = u))
+      .catch(() => (usage = null));
+  });
 
   $effect(() => {
     const c = currency;
@@ -56,6 +81,7 @@
 
 <Modal title={tx().title} {onclose}>
   <div class="support">
+    {#if summary}<p class="usage">{summary}</p>{/if}
     <p><strong>{tx().question}</strong></p>
     <p>{tx().text}</p>
     <p>{tx().costs}</p>
@@ -104,6 +130,7 @@
 <style>
   .support { max-width: 36rem; }
   p { margin: 0.5rem 0; }
+  .usage { color: var(--muted, inherit); font-style: italic; }
   .pay {
     display: flex; gap: 1rem; align-items: flex-start; margin: 0.75rem 0; padding: 0.75rem;
     border: 1px solid var(--border); border-radius: var(--radius-lg, 8px); background: var(--panel);

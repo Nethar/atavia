@@ -39,3 +39,8 @@ export function markShown(now = Date.now()) {
   const s = load();
   localStorage.setItem(KEY, JSON.stringify({ first: s?.first ?? now, last: now }));
 }
+
+/** Datum prvního spuštění z dřívějšího uložení v rozhraní (ms), je-li známé. */
+export function firstRunHint(): number | null {
+  return load()?.first ?? null;
+}

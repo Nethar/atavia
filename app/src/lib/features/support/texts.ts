@@ -1,8 +1,22 @@
 // Texty okna Podpořte Atavii.
 import { localized } from "$lib/i18n";
+import { pluralCs, pluralPl } from "$lib/i18n/plural";
+
+const join = (parts: string[], and: string) =>
+  parts.length < 2 ? parts.join("") : `${parts.slice(0, -1).join(", ")} ${and} ${parts[parts.length - 1]}`;
 
 export const tx = localized({
   cs: {
+    /** Věta nad prosbou; údaj s nulou se vynechá, bez údajů je text prázdný. */
+    usage: (months: number, hours: number, persons: number) => {
+      const p = [
+        months && `${months} ${pluralCs(months, "měsíc", "měsíce", "měsíců")}`,
+        hours && `zhruba ${hours} ${pluralCs(hours, "hodina", "hodiny", "hodin")}`,
+      ].filter(Boolean) as string[];
+      const head = p.length ? `Atavii používáte už ${join(p, "a")}` : "";
+      const made = persons ? `vytvořili jste ${persons} ${pluralCs(persons, "osobu", "osoby", "osob")}` : "";
+      return head && made ? `${head}, ${made}.` : head ? `${head}.` : made ? `Vytvořili jste v Atavii ${persons} ${pluralCs(persons, "osobu", "osoby", "osob")}.` : "";
+    },
     menu: "Podpořte Atavii",
     menuTitle: "Jak můžete program podpořit",
     title: "Podpořte Atavii",
@@ -34,6 +48,15 @@ export const tx = localized({
     feedback: "Zpětná vazba na webu",
   },
   sk: {
+    usage: (months: number, hours: number, persons: number) => {
+      const p = [
+        months && `${months} ${pluralCs(months, "mesiac", "mesiace", "mesiacov")}`,
+        hours && `zhruba ${hours} ${pluralCs(hours, "hodinu", "hodiny", "hodín")}`,
+      ].filter(Boolean) as string[];
+      const head = p.length ? `Ataviu používate už ${join(p, "a")}` : "";
+      const made = persons ? `vytvorili ste ${persons} ${pluralCs(persons, "osobu", "osoby", "osôb")}` : "";
+      return head && made ? `${head}, ${made}.` : head ? `${head}.` : made ? `Vytvorili ste v Atavii ${persons} ${pluralCs(persons, "osobu", "osoby", "osôb")}.` : "";
+    },
     menu: "Podporte Ataviu",
     menuTitle: "Ako môžete program podporiť",
     title: "Podporte Ataviu",
@@ -58,6 +81,15 @@ export const tx = localized({
     feedback: "Spätná väzba na webe",
   },
   en: {
+    usage: (months: number, hours: number, persons: number) => {
+      const p = [
+        months && `${months} ${months === 1 ? "month" : "months"}`,
+        hours && `about ${hours} ${hours === 1 ? "hour" : "hours"}`,
+      ].filter(Boolean) as string[];
+      const head = p.length ? `You have been using Atavia for ${join(p, "and")}` : "";
+      const made = persons ? `you have created ${persons} ${persons === 1 ? "person" : "people"}` : "";
+      return head && made ? `${head}, ${made}.` : head ? `${head}.` : made ? `You have created ${persons} ${persons === 1 ? "person" : "people"} in Atavia.` : "";
+    },
     menu: "Support Atavia",
     menuTitle: "How you can support the program",
     title: "Support Atavia",
@@ -82,6 +114,15 @@ export const tx = localized({
     feedback: "Feedback on the website",
   },
   de: {
+    usage: (months: number, hours: number, persons: number) => {
+      const p = [
+        months && `${months} ${months === 1 ? "Monat" : "Monaten"}`,
+        hours && `etwa ${hours} ${hours === 1 ? "Stunde" : "Stunden"}`,
+      ].filter(Boolean) as string[];
+      const head = p.length ? `Sie nutzen Atavia schon seit ${join(p, "und")}` : "";
+      const made = persons ? `Sie haben ${persons} ${persons === 1 ? "Person" : "Personen"} angelegt` : "";
+      return head && made ? `${head}, ${made.replace(/^S/, "s")}.` : head ? `${head}.` : made ? `${made}.` : "";
+    },
     menu: "Atavia unterstützen",
     menuTitle: "Wie Sie das Programm unterstützen können",
     title: "Atavia unterstützen",
@@ -106,6 +147,15 @@ export const tx = localized({
     feedback: "Rückmeldung auf der Webseite",
   },
   fr: {
+    usage: (months: number, hours: number, persons: number) => {
+      const p = [
+        months && `${months} mois`,
+        hours && `environ ${hours} ${hours === 1 ? "heure" : "heures"}`,
+      ].filter(Boolean) as string[];
+      const head = p.length ? `Vous utilisez Atavia depuis ${join(p, "et")}` : "";
+      const made = persons ? `vous avez créé ${persons} ${persons === 1 ? "personne" : "personnes"}` : "";
+      return head && made ? `${head}, ${made}.` : head ? `${head}.` : made ? `Vous avez créé ${persons} ${persons === 1 ? "personne" : "personnes"} dans Atavia.` : "";
+    },
     menu: "Soutenir Atavia",
     menuTitle: "Comment soutenir le programme",
     title: "Soutenir Atavia",
@@ -130,6 +180,15 @@ export const tx = localized({
     feedback: "Vos remarques sur le site web",
   },
   pl: {
+    usage: (months: number, hours: number, persons: number) => {
+      const p = [
+        months && `${months} ${pluralPl(months, "miesiąc", "miesiące", "miesięcy")}`,
+        hours && `około ${hours} ${pluralPl(hours, "godzinę", "godziny", "godzin")}`,
+      ].filter(Boolean) as string[];
+      const head = p.length ? `Z Atavii korzystasz już ${join(p, "i")}` : "";
+      const made = persons ? `dodano ${persons} ${pluralPl(persons, "osobę", "osoby", "osób")}` : "";
+      return head && made ? `${head}, ${made}.` : head ? `${head}.` : made ? `W Atavii dodano już ${persons} ${pluralPl(persons, "osobę", "osoby", "osób")}.` : "";
+    },
     menu: "Wesprzyj Atavię",
     menuTitle: "Jak można wesprzeć program",
     title: "Wesprzyj Atavię",
@@ -154,6 +213,15 @@ export const tx = localized({
     feedback: "Opinie na stronie internetowej",
   },
   pt: {
+    usage: (months: number, hours: number, persons: number) => {
+      const p = [
+        months && `${months} ${months === 1 ? "mês" : "meses"}`,
+        hours && `cerca de ${hours} ${hours === 1 ? "hora" : "horas"}`,
+      ].filter(Boolean) as string[];
+      const head = p.length ? `Usa o Atavia há ${join(p, "e")}` : "";
+      const made = persons ? `criou ${persons} ${persons === 1 ? "pessoa" : "pessoas"}` : "";
+      return head && made ? `${head}, ${made}.` : head ? `${head}.` : made ? `Criou ${persons} ${persons === 1 ? "pessoa" : "pessoas"} no Atavia.` : "";
+    },
     menu: "Apoie a Atavia",
     menuTitle: "Como pode apoiar o programa",
     title: "Apoie a Atavia",
