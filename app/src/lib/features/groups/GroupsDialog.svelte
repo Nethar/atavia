@@ -3,7 +3,8 @@
   import { t } from "$lib/i18n";
   import { tx } from "./texts";
   import { tx as stx } from "../search/texts";
-  // Správce skupin (v Ancestry 1 „Správce skupin“, „Naplnit skupinu“ a „Hromadné vyplňování“).
+  // Správce skupin (v Ancestry 1 „Správce skupin“ a „Naplnit skupinu“; hromadné vyplňování
+  // údajů je v Hromadných úpravách, features/bulk).
   // Každá změna je krok historie, jde tedy vrátit tlačítkem Zpět.
   import { invoke } from "@tauri-apps/api/core";
   import Modal from "$lib/Modal.svelte";
@@ -12,11 +13,8 @@
   import type { FeatureProps } from "../types";
   import {
     EXPANDS,
-    FILL_FIELDS,
     errorText,
     fold,
-    type FillField,
-    type FillReport,
     type GroupFill,
     type GroupInfo,
   } from "../search/api";
@@ -36,9 +34,6 @@
   let query = $state("");
   let onlyMembers = $state(false);
   let surnameStart = $state("");
-  let fillField = $state<FillField>("birth_place");
-  let fillValue = $state("");
-  let fillTarget = $state<"group" | "all">("group");
 
   const group = $derived(groups.find((g) => g.id === current) ?? null);
 
@@ -106,19 +101,6 @@
     if (n !== undefined) info = locked ? tx().lockedCount(n) : tx().unlockedCount(n);
   }
 
-  async function fillFieldNow() {
-    const r = await run<FillReport>("fill_field", {
-      group: fillTarget === "all" ? null : current,
-      field: fillField,
-      value: fillValue,
-    });
-    if (!r) return;
-    const parts = [tx().changed(r.changed)];
-    if (r.skipped_locked) parts.push(tx().skippedLocked(r.skipped_locked));
-    if (r.skipped_living) parts.push(tx().skippedLiving(r.skipped_living));
-    info = parts.join(" ");
-  }
-
   async function toggle(person: number, member: boolean) {
     if (current === null) return;
     await run("set_group_member", { id: current, person, member });
@@ -133,7 +115,6 @@
       .filter((p) => !q || fold(`${p.given} ${p.surname} ${p.birth_surname} ${p.birth ?? ""}`).includes(q))
       .slice(0, 500);
   });
-  const fillLabel = $derived(stx().fillLower[fillField] ?? fillField);
 </script>
 
 <Modal title={tx().title} {onclose} wide>
@@ -213,30 +194,6 @@
             {/each}
             <button onclick={() => fill("invert")} title={tx().invertTitle}>{tx().invert}</button>
           </div>
-        </details>
-
-        <details>
-          <summary>{tx().fieldTitle}</summary>
-          <form
-            class="row wrap"
-            onsubmit={(e) => {
-              e.preventDefault();
-              fillFieldNow();
-            }}
-          >
-            <select bind:value={fillField} aria-label={tx().field}>
-              {#each FILL_FIELDS as f}<option value={f}>{stx().fill[f]}</option>{/each}
-            </select>
-            <input bind:value={fillValue} placeholder={tx().fieldText} aria-label={tx().fieldTextLabel} list={fillField.endsWith("place") || fillField === "residence" ? "places" : `sg-attr-${fillField}`} />
-            <select bind:value={fillTarget} aria-label={tx().target}>
-              <option value="group">{tx().targetGroup}</option>
-              <option value="all">{tx().targetAll}</option>
-            </select>
-            <button type="submit" disabled={!fillValue.trim()}>{tx().fillButton}</button>
-          </form>
-          <p class="muted small">
-            {tx().fillHint(fillLabel, fillValue, fillTarget === "all")}
-          </p>
         </details>
 
         <details>

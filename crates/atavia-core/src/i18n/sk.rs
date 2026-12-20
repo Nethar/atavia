@@ -587,6 +587,9 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("fill.enter_text", "Zadajte text, ktorý sa má vyplniť."),
     ("fill.to_group", "skupine {name}"),
     ("fill.to_all", "všetkým osobám"),
+    ("fill.to_persons#one", "{n} osobe"),
+    ("fill.to_persons#few", "{n} osobám"),
+    ("fill.to_persons#many", "{n} osobám"),
     ("history.group_create", "vytvorenie skupiny {name}"),
     ("history.group_copy", "kópia skupiny {original} ako {name}"),
     (

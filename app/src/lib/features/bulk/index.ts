@@ -1,5 +1,5 @@
 import type { Feature } from "../types";
-import BulkDeleteDialog from "./BulkDeleteDialog.svelte";
+import BulkDialog from "./BulkDialog.svelte";
 import { tx } from "./texts";
 
 export const feature: Feature = {
@@ -12,5 +12,5 @@ export const feature: Feature = {
   },
   menu: "tools",
   order: 40,
-  component: BulkDeleteDialog,
+  component: BulkDialog,
 };

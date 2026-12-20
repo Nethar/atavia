@@ -379,14 +379,35 @@ impl Store {
         field: FillField,
         value: &str,
     ) -> Result<FillReport, StoreError> {
-        let value = value.trim().to_string();
-        if value.is_empty() {
-            return Err(invalid(tr!("fill.enter_text")));
-        }
         let target = match group {
             Some(g) => tr!("fill.to_group", name = group_name(&self.conn, g)?),
             None => tr!("fill.to_all"),
         };
+        self.fill_people(FillWho::Group(group), target, field, value)
+    }
+
+    /// Vyplní zadaný text do zvoleného údaje vybraným osobám (Hromadné úpravy).
+    pub fn fill_field_persons(
+        &mut self,
+        persons: &[PersonId],
+        field: FillField,
+        value: &str,
+    ) -> Result<FillReport, StoreError> {
+        let target = trn!("fill.to_persons", persons.len());
+        self.fill_people(FillWho::Persons(persons), target, field, value)
+    }
+
+    fn fill_people(
+        &mut self,
+        who: FillWho,
+        target: String,
+        field: FillField,
+        value: &str,
+    ) -> Result<FillReport, StoreError> {
+        let value = value.trim().to_string();
+        if value.is_empty() {
+            return Err(invalid(tr!("fill.enter_text")));
+        }
         let label = tr!(
             "history.bulk_fill",
             field = field.label(),
@@ -394,13 +415,29 @@ impl Store {
             target = target
         );
         self.edit(&label, |c| {
-            let people: Vec<(PersonId, bool, bool)> = {
-                let mut stmt = c.prepare(
-                    "SELECT id, locked, living FROM person
-                     WHERE ?1 IS NULL OR id IN (SELECT person_id FROM group_member WHERE group_id = ?1)",
-                )?;
-                stmt.query_map([group], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
-                    .collect::<Result<_, _>>()?
+            let people: Vec<(PersonId, bool, bool)> = match who {
+                FillWho::Group(group) => {
+                    let mut stmt = c.prepare(
+                        "SELECT id, locked, living FROM person
+                         WHERE ?1 IS NULL OR id IN (SELECT person_id FROM group_member WHERE group_id = ?1)",
+                    )?;
+                    stmt.query_map([group], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
+                        .collect::<Result<_, _>>()?
+                }
+                FillWho::Persons(ids) => {
+                    let mut stmt =
+                        c.prepare("SELECT id, locked, living FROM person WHERE id = ?1")?;
+                    let mut out = Vec::new();
+                    for id in ids {
+                        if let Some(row) = stmt
+                            .query_row([id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+                            .optional()?
+                        {
+                            out.push(row);
+                        }
+                    }
+                    out
+                }
             };
             let mut report = FillReport::default();
             for (id, locked, living) in people {
@@ -424,6 +461,13 @@ impl Store {
             Ok(report)
         })
     }
+}
+
+/// Komu se údaj vyplní: členům skupiny (`None` = všem), nebo vybraným osobám.
+#[derive(Clone, Copy)]
+enum FillWho<'a> {
+    Group(Option<GroupId>),
+    Persons(&'a [PersonId]),
 }
 
 /// Vyplní údaj jedné osobě. Vrací, zda se něco změnilo.

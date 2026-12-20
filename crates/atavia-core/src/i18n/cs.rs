@@ -610,6 +610,9 @@ pub const TEXTS: &[(&str, &str)] = &[
     // „hromadné vyplnění: bydliště „Brno“ skupině Novákovi“
     ("fill.to_group", "skupině {name}"),
     ("fill.to_all", "všem osobám"),
+    ("fill.to_persons#one", "{n} osobě"),
+    ("fill.to_persons#few", "{n} osobám"),
+    ("fill.to_persons#many", "{n} osobám"),
     ("history.group_create", "vytvoření skupiny {name}"),
     ("history.group_copy", "kopie skupiny {original} jako {name}"),
     (

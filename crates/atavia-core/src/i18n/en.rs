@@ -556,6 +556,8 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("fill.enter_text", "Enter the text to fill in."),
     ("fill.to_group", "for group {name}"),
     ("fill.to_all", "for everyone"),
+    ("fill.to_persons#one", "for {n} person"),
+    ("fill.to_persons#other", "for {n} people"),
     ("history.group_create", "create group {name}"),
     ("history.group_copy", "copy group {original} as {name}"),
     ("history.group_rename", "rename group {old} to {name}"),

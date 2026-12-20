@@ -386,6 +386,24 @@ fn groups_manager_fill_lock_and_undo() {
         jan.events.iter().find(|e| e.kind == "birth").unwrap().place,
         "Třebíč"
     );
+
+    // vybraným osobám (Hromadné úpravy): uzamčená Anna se přeskočí
+    let report = s
+        .fill_field_persons(
+            &[f.jan, f.anna, f.eva],
+            FillField::Citizenship,
+            "Rakousko-Uhersko",
+        )
+        .unwrap();
+    assert_eq!((report.changed, report.skipped_locked), (2, 1));
+    let eva = s.person_card(f.eva).unwrap().unwrap();
+    assert!(
+        eva.attributes
+            .iter()
+            .any(|a| a.kind == "citizenship" && a.value == "Rakousko-Uhersko")
+    );
+    let karel = s.person_card(f.karel).unwrap().unwrap();
+    assert!(!karel.attributes.iter().any(|a| a.kind == "citizenship"));
 }
 
 #[test]

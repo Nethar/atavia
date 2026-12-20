@@ -581,6 +581,8 @@ pub const TEXTS: &[(&str, &str)] = &[
     ),
     ("fill.to_group", "bei der Gruppe {name}"),
     ("fill.to_all", "bei allen Personen"),
+    ("fill.to_persons#one", "bei {n} Person"),
+    ("fill.to_persons#other", "bei {n} Personen"),
     ("history.group_create", "Neue Gruppe {name}"),
     (
         "history.group_copy",
