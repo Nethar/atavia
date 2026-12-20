@@ -22,14 +22,16 @@ async function addResidence(place) {
 async function selectPlace(name) {
   const item = await inModal(By.xpath(`.//ul[@role="listbox"]//button[.//span[normalize-space(.)=${JSON.stringify(name)}]]`));
   await item.click();
-  await driver.wait(async () => (await (await inModal(By.id("place-name"))).getAttribute("value")) === name, 5000);
+  await driver.wait(async () => (await (await inModal(By.css("h2.title"))).getText()) === name, 5000);
 }
 
-/** Rozbalí oddíl okna (Další názvy, Kdo tu má události …). */
-async function openSection(title) {
-  const summary = await inModal(By.xpath(`.//summary[starts-with(normalize-space(.), ${JSON.stringify(title)})]`));
-  const open = await driver.executeScript("return arguments[0].parentElement.open", summary);
-  if (!open) await summary.click();
+/** Přepne kartu detailu místa (Poloha, Údaje a názvy, Sloučit, Kde se používá). */
+async function openTab(title) {
+  await (await inModal(By.xpath(`.//div[@role="tablist"]/button[starts-with(normalize-space(.), ${JSON.stringify(title)})]`))).click();
+  await driver.wait(
+    async () => (await (await inModal(By.xpath('.//div[@role="tablist"]/button[@aria-selected="true"]'))).getText()).startsWith(title),
+    5000,
+  );
 }
 
 test("rodokmen se dvěma variantami místa", async () => {
@@ -49,20 +51,27 @@ test("údaje místa a další názvy", async () => {
   await openTool("Správa míst…");
   await el(containing("2 místa"));
   await selectPlace("Brandýs nad Labem");
-  await (await inModal(By.id("place-kind"))).sendKeys("město");
+  await openTab("Poloha");
   await (await inModal(By.id("place-coords"))).sendKeys("50°11′ N, 14°40′ E");
+  await openTab("Údaje a názvy");
+  await (await inModal(By.id("place-kind"))).sendKeys("město");
   await (await inModal(By.id("place-parent"))).sendKeys("Středočeský kraj");
-  await openSection("Další názvy");
   await (await inModal(byText("+ Přidat název", "button"))).click();
   await (await inModal(By.css('table.names input[aria-label="Název"]'))).sendKeys("Brandeis an der Elbe");
   await (await inModal(By.css('table.names input[aria-label="Jazyk"]'))).sendKeys("de");
-  // přepnutím na jiné místo se rozepsané údaje samy uloží
+  // přepnutím na jiné místo se rozepsané údaje samy uloží (i z jiné karty)
   await selectPlace("Brandýs n. Labem");
   // nadřazený kraj se založil jako nové místo
   await el(containing("3 místa"));
   await selectPlace("Brandýs nad Labem");
   await el(containing("Středočeský kraj", "div"));
+  assert.equal(
+    await (await inModal(By.css('table.names input[aria-label="Název"]'))).getAttribute("value"),
+    "Brandeis an der Elbe",
+  );
+  await openTab("Poloha");
   assert.equal(await (await inModal(By.id("place-coords"))).getAttribute("value"), "50.18333, 14.66667");
+  await openTab("Údaje a názvy");
   assert.equal(
     await (await inModal(By.css('table.names input[aria-label="Název"]'))).getAttribute("value"),
     "Brandeis an der Elbe",
@@ -73,12 +82,15 @@ test("sloučení variant", async () => {
   await (await inModal(By.xpath('.//label[contains(., "Jen možné varianty")]/input'))).click();
   await el(containing("2 místa"));
   await selectPlace("Brandýs nad Labem");
+  // při hledání variant se otevře rovnou karta Sloučit
+  await driver.wait(async () => (await (await inModal(By.xpath('.//div[@role="tablist"]/button[@aria-selected="true"]'))).getText()).startsWith("Sloučit"), 5000);
   await (await inModal(By.xpath('.//label[contains(@class, "check")][contains(., "Brandýs n. Labem")]/input'))).click();
   await (await inModal(byText("Sloučit 1 místo do tohoto", "button"))).click();
   await el(containing("0 míst"));
   await (await inModal(By.xpath('.//label[contains(., "Jen možné varianty")]/input'))).click();
   await el(containing("2 místa"));
   await selectPlace("Brandýs nad Labem");
+  await openTab("Údaje a názvy");
   const names = await driver.executeScript(
     "return [...document.querySelectorAll('table.names input[aria-label=\"Název\"]')].map((i) => i.value)",
   );
@@ -100,10 +112,12 @@ test("smazání nepoužitého místa", async () => {
   await selectPlace("Brandýs nad Labem");
   assert.equal(await (await inModal(byText("Smazat místo", "button"))).isEnabled(), false);
   // zavřením okna se rozepsaná poznámka uloží
+  await openTab("Údaje a názvy");
   await (await inModal(By.id("place-note"))).sendKeys("Poznámka k místu");
   await closeModal();
   await openTool("Správa míst…");
   await selectPlace("Brandýs nad Labem");
+  await openTab("Údaje a názvy");
   assert.equal(await (await inModal(By.id("place-note"))).getAttribute("value"), "Poznámka k místu");
   await closeModal();
 });
@@ -119,6 +133,7 @@ test("souřadnice ze seznamu obcí", async () => {
   await el(containing("Pro místa bez souřadnic se v seznamu obcí nic nenašlo"));
   await (await inModal(byText("← Zpět na místo", "button"))).click();
   await selectPlace("Tábor");
+  await openTab("Poloha");
   const coords = await (await inModal(By.id("place-coords"))).getAttribute("value");
   assert.match(coords, /^49\.4\d*, 14\.6/);
   await closeModal();
@@ -128,6 +143,7 @@ test("číslo domu: potvrzení obce jedním klepnutím", async () => {
   await addResidence("Tábor 303");
   await openTool("Správa míst…");
   await selectPlace("Tábor 303");
+  await openTab("Poloha");
   // karta sama navrhne obec bez čísla domu
   await el(containing("Je to obec Tábor?"));
   const nest = await inModal(By.xpath('.//label[contains(., "pod obec Tábor")]/input'));
@@ -135,8 +151,9 @@ test("číslo domu: potvrzení obce jedním klepnutím", async () => {
   await (await inModal(byText("✓ Ano, je to Tábor", "button"))).click();
   await el(containing("Hotovo: Tábor 303"));
   assert.match(await (await inModal(By.id("place-coords"))).getAttribute("value"), /^49\.4/);
-  // dům se zařadil pod existující obec Tábor
-  assert.equal(await (await inModal(By.id("place-parent"))).getAttribute("value"), "Tábor");
   await gone(containing("Je to obec Tábor?"));
+  // dům se zařadil pod existující obec Tábor
+  await openTab("Údaje a názvy");
+  assert.equal(await (await inModal(By.id("place-parent"))).getAttribute("value"), "Tábor");
   await closeModal();
 });

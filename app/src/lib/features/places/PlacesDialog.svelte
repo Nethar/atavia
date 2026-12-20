@@ -71,6 +71,8 @@
   let addressBusy = $state(false);
   let addressChoice = $state(0);
   let lastDone = $state("");
+  /** Karta detailu místa; zůstává stejná i při přepnutí na jiné místo. */
+  let tab = $state<"location" | "details" | "merge" | "uses">("location");
   // hromadné doplnění
   let proposals = $state<CoordinateProposal[] | null>(null);
   let accepted = $state<Set<number>>(new Set());
@@ -230,6 +232,8 @@
   }
 
   async function choose(id: number) {
+    // při hledání variant je hned vidět, co se dá sloučit
+    if (onlyVariants) tab = "merge";
     if (id === current) return;
     if (!(await flush())) return;
     lastDone = "";
@@ -444,7 +448,7 @@
   <div class="layout">
     <section class="list">
       <input type="search" placeholder={tx().filter} bind:value={query} aria-label={tx().filter} />
-      <label title={tx().onlyVariantsTitle}><input type="checkbox" bind:checked={onlyVariants} /> {tx().onlyVariants}</label>
+      <label title={tx().onlyVariantsTitle}><input type="checkbox" bind:checked={onlyVariants} onchange={() => onlyVariants && (tab = "merge")} /> {tx().onlyVariants}</label>
       <label><input type="checkbox" bind:checked={noCoords} /> {tx().noCoords}</label>
       <ul role="listbox" aria-label={tx().title}>
         {#each shown.slice(0, LIST_LIMIT) as p (p.id)}
@@ -543,6 +547,21 @@
         <div class="sub">{tx().usedCount(place.events, place.persons)}{#if place.parents.length} · {place.parents.join(" › ")}{/if}</div>
         {#if lastDone}<p class="done">✔ {lastDone}</p>{/if}
 
+        <div class="tabs" role="tablist" aria-label={tx().title}>
+          <button role="tab" aria-selected={tab === "location"} class:active={tab === "location"} onclick={() => (tab = "location")}>
+            {tx().tabLocation}{#if place.data.lat === null} <span class="dot" class:wait={!!suggestion}></span>{/if}
+          </button>
+          <button role="tab" aria-selected={tab === "details"} class:active={tab === "details"} onclick={() => (tab = "details")}>
+            {tx().tabDetails}{#if form.names.length} <span class="n">{form.names.length}</span>{/if}
+          </button>
+          <button role="tab" aria-selected={tab === "merge"} class:active={tab === "merge"} onclick={() => (tab = "merge")}>
+            {tx().tabMerge}{#if ownVariants.length} <span class="badge">{ownVariants.length}</span>{/if}
+          </button>
+          <button role="tab" aria-selected={tab === "uses"} class:active={tab === "uses"} onclick={() => (tab = "uses")}>
+            {tx().tabUses} <span class="n">{uses.length}</span>
+          </button>
+        </div>
+        {#if tab === "location"}
         {#if showCard}
           <div class="card" role="group" aria-label={tx().whereTitle}>
             <h4>{tx().whereTitle}</h4>
@@ -615,20 +634,7 @@
           </div>
         {/if}
 
-        <details open>
-          <summary>{tx().details}</summary>
         <div class="grid">
-          <label for="place-name">{tx().name}</label>
-          <input id="place-name" bind:value={form.name} title={tx().nameHint} />
-          <label for="place-kind">{tx().kind}</label>
-          <select id="place-kind" bind:value={form.kind}>
-            <option value="">—</option>
-            {#each PLACE_KINDS as k}<option value={k}>{tx().kinds[k]}</option>{/each}
-          </select>
-          <label for="place-parent">{tx().parent}</label>
-          <div>
-            <input id="place-parent" list="place-parents" bind:value={parentName} title={tx().parentHint} />
-          </div>
           <label for="place-coords">{tx().coords}</label>
           <div>
             <div class="row">
@@ -643,16 +649,24 @@
             </div>
             <div class="sub">{coordsBad ? tx().coordsBad : tx().coordsHint}</div>
           </div>
+        </div>
+        {:else if tab === "details"}
+        <div class="grid">
+          <label for="place-name">{tx().name}</label>
+          <input id="place-name" bind:value={form.name} title={tx().nameHint} />
+          <label for="place-kind">{tx().kind}</label>
+          <select id="place-kind" bind:value={form.kind}>
+            <option value="">—</option>
+            {#each PLACE_KINDS as k}<option value={k}>{tx().kinds[k]}</option>{/each}
+          </select>
+          <label for="place-parent">{tx().parent}</label>
+          <div>
+            <input id="place-parent" list="place-parents" bind:value={parentName} title={tx().parentHint} />
+          </div>
           <label for="place-note">{tx().note}</label>
           <textarea id="place-note" rows="2" bind:value={form.note}></textarea>
         </div>
-        </details>
-        <datalist id="place-parents">
-          {#each places as p (p.id)}{#if p.id !== current}<option value={p.data.name}></option>{/if}{/each}
-        </datalist>
-
-        <details open={form.names.length > 0}>
-        <summary>{tx().names} <span class="n">{form.names.length || ""}</span></summary>
+        <h3>{tx().names}</h3>
         <p class="hint">{tx().namesHint}</p>
         {#if form.names.length}
           <table class="names">
@@ -679,11 +693,11 @@
           </table>
         {/if}
         <button onclick={() => form.names.push({ name: "", lang: "", from_year: null, to_year: null })}>{tx().addName}</button>
-        </details>
 
-        <details open={ownVariants.length > 0}>
-        <summary>{tx().variants} <span class="n">{ownVariants.length || ""}</span></summary>
-        {#if ownVariants.length}
+        {:else if tab === "merge"}
+        {#if !ownVariants.length}
+          <p class="hint">{tx().mergeNone}</p>
+        {:else}
           <p class="hint">{tx().variantsHint}</p>
           {#each ownVariants as id (id)}
             {@const v = byId.get(id)}
@@ -703,10 +717,8 @@
             onclick={merge}
           >{tx().merge(mergeChecked.size + (mergeExtra ? 1 : 0))}</button>
         </div>
-        </details>
 
-        <details>
-        <summary>{tx().usedBy} <span class="n">{uses.length}</span></summary>
+        {:else}
         {#if uses.length}
           <ul class="uses">
             {#each uses as u}
@@ -719,7 +731,11 @@
         {:else}
           <p class="hint">{tx().unused}</p>
         {/if}
-        </details>
+        {/if}
+        <datalist id="place-parents">
+          {#each places as p (p.id)}{#if p.id !== current}<option value={p.data.name}></option>{/if}{/each}
+        </datalist>
+
       {/if}
     </section>
   </div>
@@ -761,9 +777,6 @@
   .quiet { margin-left: auto; }
   .online { border-top: 1px dashed color-mix(in srgb, #e29a1f 50%, transparent); padding-top: 0.45rem; display: flex; flex-direction: column; gap: 0.3rem; align-items: flex-start; }
   .done { margin: 0.5rem 0; padding: 0.4rem 0.7rem; border: 1.5px solid #3a9a4a; border-radius: 0.5rem; background: color-mix(in srgb, #3a9a4a 8%, var(--bg, #fff)); }
-  details { border-top: 1px solid var(--border); padding: 0.45rem 0; }
-  summary { cursor: pointer; font-weight: 600; font-size: 0.95rem; }
-  details[open] > summary { margin-bottom: 0.4rem; }
   .tag { font-size: 0.72rem; background: var(--accent-soft, #e6eef7); border-radius: 0.6rem; padding: 0.05rem 0.45rem; white-space: nowrap; }
   tr.group td { font-weight: 600; background: var(--accent-soft, rgb(0 0 0 / 0.04)); }
   table.proposals th { text-align: left; font-weight: normal; color: var(--muted); font-size: 0.8rem; }
@@ -791,6 +804,10 @@
   .spacer { flex: 1; }
   .danger:not(:disabled) { color: var(--danger); }
   .row { display: flex; gap: 0.4rem; }
+  .tabs { display: flex; gap: 0.25rem; margin: 0.7rem 0 0.8rem; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+  .tabs button { border: none; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; padding: 0.3rem 0.6rem; display: flex; gap: 0.35rem; align-items: center; }
+  .tabs button.active { border-bottom-color: var(--accent); font-weight: 600; }
+  .badge { font-size: 0.72rem; background: #e29a1f; color: #fff; border-radius: 0.6rem; padding: 0 0.4rem; }
   .row input { flex: 1; }
   table.proposals { border-collapse: collapse; margin: 0.4rem 0; width: 100%; }
   table.proposals td { padding: 0.15rem 0.4rem 0.15rem 0; vertical-align: baseline; font-size: 0.9rem; }
