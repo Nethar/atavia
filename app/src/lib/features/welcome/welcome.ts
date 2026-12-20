@@ -1,4 +1,4 @@
-// Uvítání testovací verze: ukáže se jen při úplně prvním spuštění Atavie.
+// Uvítání: ukáže se jen při úplně prvním spuštění Atavie.
 const KEY = "welcome.shown";
 
 /** Ukázat uvítání? Jen jednou; v testech ovládání nikdy (nezapamatuje se ani tam). */

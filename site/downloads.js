@@ -13,7 +13,7 @@
   if (os && button) button.lastChild.textContent = ` Stáhnout pro ${os}`;
 }
 
-// Odkazy ke stažení z GitHub Releases: poslední vydaná verze a testovací verze (nightly).
+// Odkazy ke stažení z GitHub Releases: poslední vydaná verze (vydání nightly).
 (async function () {
   const box = document.getElementById("downloads");
   const info = document.getElementById("release-info");
@@ -111,12 +111,12 @@
     minute: "2-digit",
   });
   info.textContent =
-    release.tag_name === "nightly" ? `Testovací verze ${version}, sestavená ${when}.` : `Verze ${version}, vydaná ${when}.`;
+    release.tag_name === "nightly" ? `Verze ${version}, vydaná ${when}.` : `Verze ${version}, vydaná ${when}.`;
   const nightly = usable.find((r) => r.tag_name === "nightly");
   if (nightly && nightly !== release) {
     const a = document.createElement("a");
     a.href = nightly.html_url;
-    a.textContent = "testovací verze z posledního vývoje";
+    a.textContent = "nejnovější vývojová verze";
     info.append(" Pro odvážné je k dispozici i ", a, ".");
   }
 })();

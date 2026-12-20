@@ -1,5 +1,5 @@
 // Počty stažení instalaček z GitHub Releases po verzích a po dnech.
-// GitHub ukazuje u každého souboru jen celkový počet stažení a při novém sestavení testovací
+// GitHub ukazuje u každého souboru jen celkový počet stažení a při novém sestavení
 // verze staré soubory i s jejich počty maže. Proto si počty průběžně zapisujeme do větve
 // „download-stats“ (jen čísla souborů, žádné údaje o lidech) a z nich sestavujeme stats.json
 // pro stránku site/statistiky.html.

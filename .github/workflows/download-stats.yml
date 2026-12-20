@@ -1,7 +1,7 @@
 name: Statistiky stažení
 
 # Každé tři hodiny zapíše počty stažení souborů ze všech vydání do větve „download-stats“
-# a sestaví z nich stats.json pro stránku statistiky.html. Testovací verze navíc zapisuje
+# a sestaví z nich stats.json pro stránku statistiky.html. Vydání navíc zapisuje
 # snímek těsně předtím, než staré soubory smaže (nightly.yml), takže se počty neztratí.
 on:
   schedule:
@@ -42,7 +42,7 @@ jobs:
             git -C stats diff --cached --quiet && exit 0
             git -C stats commit -m "Souhrn statistik stažení" &&
               git -C stats push origin HEAD:download-stats && exit 0
-            # mezitím přibyl snímek z testovací verze: znovu nad novým stavem
+            # mezitím přibyl snímek z vydání: znovu nad novým stavem
             git worktree remove -f stats; sleep $((attempt * 5))
             git fetch --depth=1 origin download-stats && git worktree add -f stats FETCH_HEAD
           done
