@@ -254,3 +254,7 @@ footer nav { margin: 0; gap: 1.2rem; }
 .phone figcaption { margin-top: 0.8rem; font-size: 0.95rem; color: #a9bcba; }
 .phone figcaption b { display: block; color: #fff; font-size: 1.05rem; }
 .video-band .note { text-align: center; font-size: 0.9rem; margin: 1.6rem 0 0; }
+.notice { display: flex; gap: 0.8rem; align-items: flex-start; margin: 0.5rem 0 1.5rem; padding: 0.9rem 1.1rem; background: var(--accent-soft); border: 1px solid var(--accent); border-radius: 10px; }
+.notice-icon { font-size: 1.4rem; line-height: 1.2; color: var(--accent); }
+.notice p { margin: 0 0 0.4rem; }
+.notice .notice-sign { margin: 0; font-style: italic; color: var(--muted); }
