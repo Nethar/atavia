@@ -327,3 +327,24 @@ export async function newEmptyTree(name) {
 }
 
 export { By, Key, until, assert };
+
+/**
+ * Prvek okna Nastavení podle id: přepne na záložku, ve které je, a posune ho
+ * do viditelné části.
+ */
+export async function settingsField(id) {
+  const e = await driver.wait(until.elementLocated(By.css(`[aria-modal] #${id}`)), 10000);
+  const tab = await driver.executeScript(
+    "const p = arguments[0].closest('[role=tabpanel]'); return p ? p.getAttribute('aria-labelledby') : null;",
+    e,
+  );
+  if (tab) {
+    await click(By.id(tab));
+    await driver.wait(
+      async () => await driver.executeScript("return !arguments[0].closest('[role=tabpanel]').hidden", e),
+      5000,
+    );
+  }
+  await driver.executeScript("arguments[0].scrollIntoView({ block: 'center' })", e);
+  return e;
+}

@@ -86,6 +86,9 @@ export interface SettingsProps {
   onsave: (save: () => void | Promise<void>) => void;
 }
 
+/** Záložky okna Nastavení. */
+export type SettingsGroup = "look" | "names" | "cardTree" | "checks" | "other";
+
 /** Oddíl okna Nastavení, který přidává funkce. */
 export interface SettingsSection {
   /** Jednoznačný název (shodný se složkou). */
@@ -94,5 +97,7 @@ export interface SettingsSection {
   readonly label: string;
   /** Pořadí v okně (menší dřív), výchozí 100. */
   order?: number;
+  /** Záložka okna Nastavení, výchozí „Ostatní“. */
+  group?: SettingsGroup;
   component: Component<SettingsProps>;
 }

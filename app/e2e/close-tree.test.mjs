@@ -4,7 +4,7 @@ import { after, test } from "node:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { assert, By, byText, click, containing, driver, el, gone, inModal, Key, useApp, menu } from "./helpers.mjs";
+import { assert, By, byText, click, containing, driver, el, gone, inModal, Key, useApp, menu, settingsField } from "./helpers.mjs";
 
 const dir = mkdtempSync(path.join(os.tmpdir(), "atavia-e2e-close-"));
 const legacy = path.join(dir, "zavirany.rodx");
@@ -73,8 +73,7 @@ test("Zavřít vrátí úvodní obrazovku a volba je i v Nastavení", async () =
 
   // vypnutí v Nastavení se projeví i na úvodní obrazovce
   await click(By.css("header button[title='Nastavení']"));
-  const option = await inModal(By.id("other-open-last"));
-  await driver.executeScript("arguments[0].scrollIntoView({ block: 'center' })", option);
+  const option = await settingsField("other-open-last");
   assert.ok(await option.isSelected());
   await option.click();
   await (await inModal(byText("Zavřít", "button"))).click();
@@ -85,7 +84,7 @@ test("Zavřít vrátí úvodní obrazovku a volba je i v Nastavení", async () =
   // a zaškrtnutí na úvodní obrazovce zase v Nastavení
   await auto.click();
   await click(By.css("header button[title='Nastavení']"));
-  assert.ok(await (await inModal(By.id("other-open-last"))).isSelected());
+  assert.ok(await (await settingsField("other-open-last")).isSelected());
   await (await inModal(byText("Zavřít", "button"))).click();
   await gone(By.css("[aria-modal]"));
 });

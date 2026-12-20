@@ -262,6 +262,9 @@ export const cs = {
     snippetsTitle: "Vlastní texty na klávesách",
     snippetsHint: "Stiskem klávesy se text vloží do pole, ve kterém právě píšete. Hodí se pro často opakované údaje, třeba název farnosti nebo matriky.",
     notFilled: "nevyplněno",
+    /** Záložky okna Nastavení. */
+    groupsLabel: "Oddíly nastavení",
+    groups: { look: "Vzhled", names: "Jména a příjmení", cardTree: "Karta a strom", checks: "Kontroly", other: "Ostatní" },
   },
 
   /** Karta osoby (pravá část okna). */

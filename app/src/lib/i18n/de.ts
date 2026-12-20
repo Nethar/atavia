@@ -210,6 +210,8 @@ const messages: Translation = {
     snippetsHint:
       "Ein Tastendruck fügt den Text in das Feld ein, in dem Sie gerade schreiben. Praktisch für häufig wiederkehrende Angaben, etwa den Namen einer Pfarrei oder eines Kirchenbuchs.",
     notFilled: "nicht belegt",
+    groupsLabel: "Bereiche der Einstellungen",
+    groups: { look: "Darstellung", names: "Vor- und Nachnamen", cardTree: "Karte und Baum", checks: "Prüfungen", other: "Sonstiges" },
   },
   scope: {
     shared: (sibs: string) => `Die Eltern sind auch die der Geschwister: ${sibs}.`,

@@ -3,7 +3,7 @@
 // strom, shrnutí, nastavení a klávesy F9–F12. Vše se syntetickými daty.
 // Testy samostatných funkcí jsou ve vlastních souborech e2e/<funkce>.test.mjs.
 import { test } from "node:test";
-import { assert, By, byText, click, clickSvg, containing, driver, el, gone, inModal, Key, modal, type, useApp, menu, newTree, cardMore } from "./helpers.mjs";
+import { assert, By, byText, click, clickSvg, containing, driver, el, gone, inModal, Key, modal, type, useApp, menu, settingsField, newTree, cardMore } from "./helpers.mjs";
 
 useApp();
 
@@ -121,7 +121,7 @@ test("uložené zobrazení", async () => {
 
 test("nastavení a klávesa F9", async () => {
   await click(By.css('button[title="Nastavení"]'));
-  await type(By.id("snippet-F9"), "farnost Testov");
+  await (await settingsField("snippet-F9")).sendKeys("farnost Testov");
   await (await inModal(byText("Zavřít", "button"))).click();
   await gone(By.css("[aria-modal]"));
   const search = await el(By.css("input.search"));

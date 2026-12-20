@@ -11,6 +11,7 @@ export const settings: SettingsSection[] = [
       return tx().title;
     },
     order: 80,
+    group: "cardTree",
     component: CardSettings,
   },
 ];
