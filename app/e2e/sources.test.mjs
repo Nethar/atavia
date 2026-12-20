@@ -18,10 +18,15 @@ test("nový pramen ve správě pramenů", async () => {
   // ↗ u odkazu je aktivní jen u platné adresy
   const open = await inModal(By.css("button.open-link"));
   assert.equal(await open.isEnabled(), false);
-  await (await inModal(By.css('input[placeholder="https://…"]'))).sendKeys("www.example.org");
+  const url = await inModal(By.css('input[placeholder="https://…"]'));
+  await url.sendKeys("fol. 5");
   assert.equal(await open.isEnabled(), false);
-  await (await inModal(By.css('input[placeholder="https://…"]'))).clear();
-  await (await inModal(By.css('input[placeholder="https://…"]'))).sendKeys("https://example.org/matrika");
+  // adresa bez https:// stačí (otevře se s https://)
+  await url.clear();
+  await url.sendKeys("www.example.org");
+  assert.equal(await open.isEnabled(), true);
+  await url.clear();
+  await url.sendKeys("https://example.org/matrika");
   assert.equal(await open.isEnabled(), true);
   await (await inModal(button("Přidat"))).click();
   await el(containing("necitováno"));
