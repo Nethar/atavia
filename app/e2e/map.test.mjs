@@ -44,8 +44,8 @@ test("mapa bez souřadnic", async () => {
   await (await inModal(By.xpath('.//ul[contains(@class, "missing")]//button[normalize-space(.)="Zlín"]'))).click();
   const places = await el(By.css('[aria-modal][aria-label="Správa míst"]'));
   await driver.wait(async () => {
-    const [name] = await places.findElements(By.id("place-name"));
-    return name !== undefined && (await name.getAttribute("value")) === "Zlín";
+    const [name] = await places.findElements(By.css("h2.title"));
+    return name !== undefined && (await name.getText()) === "Zlín";
   }, 10000);
   await (await places.findElement(By.css("header button.close"))).click();
   await driver.wait(async () => (await driver.findElements(By.css("[aria-modal]"))).length === 1, 5000);
@@ -61,7 +61,8 @@ test("místa se souřadnicemi a stěhování", async () => {
   await openTool("Správa míst…");
   for (const [name, coords] of [["Olomouc", "49.594, 17.251"], ["Zlín", "49.226, 17.667"]]) {
     await (await inModal(By.xpath(`.//ul[@role="listbox"]//button[.//span[normalize-space(.)="${name}"]]`))).click();
-    await driver.wait(async () => (await (await inModal(By.id("place-name"))).getAttribute("value")) === name, 5000);
+    await driver.wait(async () => (await (await inModal(By.css("h2.title"))).getText()) === name, 5000);
+    // souřadnice jsou na kartě Poloha (místo bez souřadnic ji má otevřenou)
     await (await inModal(By.id("place-coords"))).sendKeys(coords);
   }
   // rozepsané souřadnice se uloží přepnutím místa a zavřením okna
