@@ -39,4 +39,6 @@ rustls = { version = "0.23", default-features = false, features = ["ring"] }
 
 # macOS: skrytí položek, které systém sám přidává do nabídky Úpravy (features/system.rs)
 [target.'cfg(target_os = "macos")'.dependencies]
-objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSUserDefaults", "NSString"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSUserDefaults", "NSString", "NSNotification", "NSOperation", "NSDictionary", "NSValue", "block2"] }
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSMenu", "NSMenuItem"] }
+block2 = "0.6"

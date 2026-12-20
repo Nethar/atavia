@@ -98,9 +98,11 @@ pub fn setup<R: Runtime>(app: &AppHandle<R>) {
     );
 }
 
-/// macOS sám přidává do nabídky Úpravy položky Vyplnit automaticky, Spustit diktování
-/// a Emoji a symboly (anglicky, program je nepotřebuje). Vypnou se hodnotami v nastavení
-/// programu, které systém čte při sestavení nabídky.
+/// macOS sám přidává do nabídky Úpravy položky Vyplnit automaticky (AutoFill), Spustit
+/// diktování a Emoji a symboly (anglicky, program je nepotřebuje). Diktování a Emoji se vypnou
+/// hodnotami v nastavení programu, které systém čte při sestavení nabídky. AutoFill žádné
+/// takové nastavení nemá: systém ho do nabídky vkládá sám (i znovu při jejím otevření), proto
+/// se každá vložená položka AutoFill hned zase odebere.
 #[cfg(target_os = "macos")]
 fn hide_system_edit_items() {
     use objc2_foundation::{NSString, NSUserDefaults};
@@ -110,10 +112,80 @@ fn hide_system_edit_items() {
         "NSDisabledCharacterPaletteMenuItem",
         "NSAutoFillHeuristicControllerEnabled",
     ] {
-        // AutoFill se vypíná hodnotou false, ostatní true
+        // automatické vyplňování se vypíná hodnotou false, ostatní true
         let value = key != "NSAutoFillHeuristicControllerEnabled";
         defaults.setBool_forKey(value, &NSString::from_str(key));
     }
+    remove_autofill_items();
+}
+
+/// Sleduje vkládání položek do všech nabídek programu a položku AutoFill odebere.
+#[cfg(target_os = "macos")]
+fn remove_autofill_items() {
+    use block2::RcBlock;
+    use objc2_app_kit::{NSMenu, NSMenuDidAddItemNotification};
+    use objc2_foundation::{
+        NSNotification, NSNotificationCenter, NSNumber, NSOperationQueue, NSString,
+    };
+    use std::ptr::NonNull;
+
+    let block = RcBlock::new(|note: NonNull<NSNotification>| {
+        // SAFETY: systém předává platné oznámení po dobu volání
+        let note = unsafe { note.as_ref() };
+        let Some(menu) = note.object().and_then(|o| o.downcast::<NSMenu>().ok()) else {
+            return;
+        };
+        let Some(index) = note
+            .userInfo()
+            .and_then(|info| info.objectForKey(&NSString::from_str("NSMenuItemIndex")))
+            .and_then(|i| i.downcast::<NSNumber>().ok())
+        else {
+            return;
+        };
+        let Some(item) = menu.itemAtIndex(index.integerValue()) else {
+            return;
+        };
+        if !is_autofill(&item) {
+            return;
+        }
+        // odebere se až po dokončení vkládání, ne uprostřed něj
+        let remove = RcBlock::new(move || {
+            if menu.indexOfItem(&item) >= 0 {
+                menu.removeItem(&item);
+            }
+        });
+        // SAFETY: blok běží na hlavní frontě, kde se s nabídkami pracuje
+        unsafe { NSOperationQueue::mainQueue().addOperationWithBlock(&remove) };
+    });
+    // SAFETY: blok se volá na hlavním vlákně a pozorovatel zůstává po celý běh programu
+    let observer = unsafe {
+        NSNotificationCenter::defaultCenter().addObserverForName_object_queue_usingBlock(
+            Some(NSMenuDidAddItemNotification),
+            None,
+            None,
+            &block,
+        )
+    };
+    std::mem::forget(observer);
+}
+
+/// Položka AutoFill: podle názvu, akce nebo akcí v její podnabídce (název může být přeložený).
+#[cfg(target_os = "macos")]
+fn is_autofill(item: &objc2_app_kit::NSMenuItem) -> bool {
+    let named = |i: &objc2_app_kit::NSMenuItem| {
+        let title = i.title().to_string().replace(' ', "").to_lowercase();
+        let action = i
+            .action()
+            .map(|s| s.name().to_string_lossy().to_lowercase())
+            .unwrap_or_default();
+        title.contains("autofill") || action.contains("autofill")
+    };
+    named(item)
+        || item.submenu().is_some_and(|sub| {
+            (0..sub.numberOfItems())
+                .filter_map(|i| sub.itemAtIndex(i))
+                .any(|i| named(&i))
+        })
 }
 
 #[cfg(not(target_os = "macos"))]
