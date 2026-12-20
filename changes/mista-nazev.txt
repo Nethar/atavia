@@ -1,1 +1,0 @@
-Oprava: Správa míst se už nezasekne, když místo přejmenujete na název jiného místa; program nabídne sloučení, nebo vrácení původního názvu.
