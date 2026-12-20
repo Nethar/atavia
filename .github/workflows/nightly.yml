@@ -115,7 +115,9 @@ jobs:
         with:
           # Obě sestavení pro Mac běží na stejném stroji (stejný klíč), každé ale pro jiný cíl:
           # bez vlastního klíče by si mezipaměť přepisovala a Intel se sestavoval skoro od nuly.
-          key: ${{ matrix.arch }}
+          # Otisk Cargo.toml je v klíči kvůli [profile.release]: rust-cache změnu profilu
+          # nepozná a obnovuje knihovny sestavené se starým nastavením, které se pak sestaví znovu.
+          key: ${{ matrix.arch }}-${{ hashFiles('Cargo.toml') }}
       - uses: actions/setup-node@v5
         with:
           node-version: 22
