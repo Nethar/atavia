@@ -1,5 +1,6 @@
 <script lang="ts">
   import { weekdayOf } from "./weekday";
+  import { nameMode } from "./nameDisplay.svelte";
   import { locale, t } from "$lib/i18n";
   // Karta osoby: nahoře rodiče a sourozenci, uprostřed osoba a její údaje,
   // dole partneři a děti. Každý příbuzný je odkaz na svou kartu.
@@ -305,10 +306,14 @@
   }
   const exclude = $derived([p.id]);
   const primary = $derived(card.names.find((n) => n.kind === "Primary") ?? card.names[0]);
-  const otherNames = $derived(card.names.filter((n) => n !== primary));
+  const birthName = $derived(card.names.find((n) => n.kind === "Birth"));
+  // Při volbě Jména žen › Rodné příjmení je v nadpisu rodné příjmení a pod ním drobně
+  // příjmení po sňatku („provd.“), jinak naopak (jako v seznamu osob).
+  const birthFirst = $derived(nameMode.birth && !!birthName?.surname && !!primary?.surname && birthName.surname !== primary.surname);
+  const otherNames = $derived(card.names.filter((n) => n !== primary && !(birthFirst && n === birthName)));
   const titledName = $derived(
     primary
-      ? [primary.prefix_title, primary.given, primary.surname || card.names.find((n) => n.kind === "Birth")?.surname, primary.suffix_title]
+      ? [primary.prefix_title, primary.given, birthFirst ? birthName!.surname : primary.surname || birthName?.surname, primary.suffix_title]
           .filter(Boolean)
           .join(" ")
       : "",
@@ -411,6 +416,9 @@
     </div>
     <div class="heading">
       <h1 oncontextmenu={nameMenu}>{titledName || t().common.noName}</h1>
+      {#if birthFirst}
+        <div class="muted" data-name="married">{p.sex === "Male" ? t().list.later : t().list.married} {primary.surname}</div>
+      {/if}
       {#each otherNames as n}
         <div class="muted">{nameKind(n.kind)} {[n.given, n.surname].filter(Boolean).join(" ")}</div>
       {/each}

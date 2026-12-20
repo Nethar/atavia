@@ -1,7 +1,8 @@
 <script lang="ts">
   import { t } from "$lib/i18n";
   // Odkaz na příbuzného: kliknutím se přejde na jeho kartu.
-  import { displayName, lifespan, mediaUrl } from "./labels";
+  import { displayName, lifespan, mediaUrl, secondSurname } from "./labels";
+  import { nameMode } from "./nameDisplay.svelte";
   import type { PersonRef } from "./types";
   import { openPersonMenu } from "./personMenu.svelte";
 
@@ -30,7 +31,7 @@
     </span>
   {/if}
   <span class="text">
-    <span class="name">{displayName(person)}</span>
+    <span class="name">{displayName(person)}{#if nameMode.birth && secondSurname(person)}{" "}<span class="second">{secondSurname(person)}</span>{/if}</span>
     {#if lifespan(person) || note}
       <span class="meta">{[note, lifespan(person)].filter(Boolean).join(" · ")}</span>
     {/if}
@@ -67,6 +68,7 @@
   }
   .avatar img { width: 100%; height: 100%; object-fit: cover; }
   .text { display: flex; flex-direction: column; min-width: 0; }
+  .second { font-weight: 400; font-size: 0.85em; color: var(--muted); }
   .name { font-weight: 500; font-family: var(--font-name); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .meta { font-size: 0.8rem; color: var(--muted); }
 </style>

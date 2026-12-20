@@ -1,0 +1,1 @@
+Oprava: Karta osoby se řídí volbou Jména žen: při rodném příjmení ho ukazuje v nadpisu i u příbuzných a příjmení po sňatku drobně pod jménem.

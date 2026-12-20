@@ -1,4 +1,5 @@
 // Popisky pro kódy z jádra (druhy událostí, údajů, vztahů).
+import { otherSurname, shownSurname } from "./nameDisplay.svelte";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import type { PersonRef, Sex } from "./types";
 import { t } from "./i18n";
@@ -35,8 +36,21 @@ export function mediaUrl(id: number): string {
   return convertFileSrc(String(id), "media");
 }
 
+/** Jméno osoby s příjmením podle volby Nastavení › Vzhled › Jména žen. */
 export function displayName(p: PersonRef | null): string {
+  if (p && p.given !== undefined && (p.surname || p.birth_surname)) {
+    const name = [p.given, shownSurname({ surname: p.surname ?? "", birth_surname: p.birth_surname ?? "" })].filter(Boolean).join(" ");
+    if (name) return name;
+  }
   return p?.name || t().common.noName;
+}
+
+/** Druhé příjmení osoby drobně u jména („roz. Dvořáková“, „provd. Nováková“), nebo prázdné. */
+export function secondSurname(p: PersonRef | null): string {
+  if (!p) return "";
+  const o = otherSurname({ surname: p.surname ?? "", birth_surname: p.birth_surname ?? "", sex: p.sex });
+  if (!o) return "";
+  return `${o.kind === "born" ? t().list.born : o.kind === "later" ? t().list.later : t().list.married} ${o.name}`;
 }
 
 /** Druhy událostí osoby nabízené ve formuláři. */
