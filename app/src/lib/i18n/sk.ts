@@ -119,6 +119,11 @@ const messages: Translation = {
     password: "Heslo",
     openButton: "Otvoriť",
     wrongPassword: "Heslo nie je správne.",
+    readOnly: "Do tohto súboru nemožno zapisovať (je len na čítanie alebo v priečinku bez práva zápisu), úpravy by sa neuložili.",
+    readOnlySave: "Uložiť inde…",
+    restoreFromBackup: "Obnoviť zo zálohy…",
+    crashedLast: (name: string) =>
+      `Minule sa program pri otváraní rodokmeňa „${name}“ ukončil, preto sa tentoraz neotvoril sám. Otvorte ho ručne alebo ho obnovte zo zálohy.`,
     newPerson: "Nová osoba",
   },
   personMenu: {

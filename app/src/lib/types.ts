@@ -49,6 +49,8 @@ export interface TreeOverview {
   custom_labels: string[];
   places: string[];
   suggestions: Suggestions;
+  /** Do souboru nejde zapisovat (jen pro čtení, složka bez práva zápisu). */
+  read_only?: boolean;
 }
 
 export interface UiError {

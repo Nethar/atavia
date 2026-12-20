@@ -50,10 +50,29 @@ const SQLITE_HEADER: &[u8; 16] = b"SQLite format 3\0";
 pub fn is_encrypted(path: &Path) -> bool {
     use std::io::Read;
     let mut head = [0u8; 16];
-    match std::fs::File::open(path).and_then(|mut f| f.read_exact(&mut head)) {
-        Ok(()) => &head != SQLITE_HEADER,
-        Err(_) => false,
+    let read = std::fs::File::open(path).and_then(|mut f| f.read_exact(&mut head));
+    if read.is_err() || &head == SQLITE_HEADER {
+        return false;
     }
+    // Šifrovaný soubor (SQLCipher) začíná náhodnou solí a má velikost v celých stránkách.
+    // Soubor s nulami nebo jedním opakovaným bajtem na začátku (přerušený zápis, nedostažený
+    // soubor z cloudu) nebo s useknutou stránkou je poškozený: heslo by se k němu hledalo marně.
+    let size = std::fs::metadata(path).map(|m| m.len()).unwrap_or(0);
+    let repeated = head.iter().all(|b| *b == head[0]);
+    !repeated && size.is_multiple_of(512)
+}
+
+/// Jde do souboru rodokmenu zapisovat? SQLite potřebuje zapsat do souboru i založit žurnál
+/// vedle něj, proto se zkouší soubor i složka (příloha z pošty, flashka, složka bez práv).
+pub fn is_writable(path: &Path) -> bool {
+    let file_ok = std::fs::OpenOptions::new().append(true).open(path).is_ok();
+    let dir = path
+        .parent()
+        .filter(|d| !d.as_os_str().is_empty())
+        .unwrap_or(Path::new("."));
+    let probe = dir.join(format!(".atavia-zapis-{}", std::process::id()));
+    let dir_ok = std::fs::File::create(&probe).is_ok() && std::fs::remove_file(&probe).is_ok();
+    file_ok && dir_ok
 }
 
 /// Nastaví heslo spojení se zašifrovaným souborem (musí být první příkaz).

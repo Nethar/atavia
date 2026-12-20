@@ -120,6 +120,11 @@ const messages: Translation = {
     password: "Password",
     openButton: "Open",
     wrongPassword: "The password is not correct.",
+    readOnly: "This file cannot be written to (it is read-only or in a folder without write access), so changes would not be saved.",
+    readOnlySave: "Save elsewhere…",
+    restoreFromBackup: "Restore from backup…",
+    crashedLast: (name: string) =>
+      `Last time the program quit while opening the family tree “${name}”, so it was not opened automatically this time. Open it yourself or restore it from a backup.`,
     newPerson: "New person",
   },
   personMenu: {

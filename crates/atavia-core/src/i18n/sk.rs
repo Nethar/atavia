@@ -1236,6 +1236,22 @@ pub const TEXTS: &[(&str, &str)] = &[
     // ── chyby ──
     ("error.database", "chyba databázy: {detail}"),
     (
+        "error.read_only",
+        "do súboru rodokmeňa nemožno zapisovať (je len na čítanie alebo v priečinku bez práva zápisu); uložte ho inde cez Súbor › Uložiť ako…",
+    ),
+    (
+        "error.disk_full",
+        "na disku nie je miesto; zmena sa neuložila, uvoľnite miesto a skúste to znova",
+    ),
+    (
+        "error.busy",
+        "súbor rodokmeňa je práve zaneprázdnený (záloha alebo iný program); skúste to o chvíľu znova",
+    ),
+    (
+        "error.cannot_open",
+        "súbor rodokmeňa nemožno otvoriť (je presunutý, zmazaný alebo nedostupný)",
+    ),
+    (
         "error.too_new",
         "súbor má novšiu verziu formátu ({version}), ako tento program vie ({supported})",
     ),

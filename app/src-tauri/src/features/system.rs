@@ -272,6 +272,10 @@ fn finish_close<R: Runtime>(app: &AppHandle<R>) {
     if CLOSE_READY.swap(true, Ordering::AcqRel) {
         return;
     }
+    // řádný konec: rodokmen otevíraný při spuštění se příště smí otevřít zase sám
+    if let Some(file) = opening_file(app) {
+        let _ = std::fs::remove_file(file);
+    }
     match CLOSE_PENDING.load(Ordering::Acquire) {
         FINISH_EXIT => app.exit(0),
         _ => {
@@ -446,4 +450,47 @@ pub fn automated_test() -> bool {
 #[tauri::command]
 pub fn set_check_limits(limits: atavia_core::CheckLimits) {
     atavia_core::set_check_limits(limits);
+}
+
+// ── Pojistka proti opakovanému pádu při startu ──
+//
+// Rodokmen, který se otevírá sám při spuštění, se zapíše do souboru (hned na disk, ne do
+// localStorage, který se při pádu nemusí stihnout uložit). Když program při otevírání spadne,
+// značka zůstane a příští spuštění rodokmen sám neotevře.
+
+const OPENING_FILE: &str = "otevira-se.txt";
+
+fn opening_file<R: Runtime>(app: &AppHandle<R>) -> Option<std::path::PathBuf> {
+    app.path().app_data_dir().ok().map(|d| d.join(OPENING_FILE))
+}
+
+/// Zapíše (`Some`) nebo smaže (`None`) značku rodokmenu, který se právě sám otevírá.
+#[tauri::command]
+pub fn opening_mark<R: Runtime>(app: AppHandle<R>, path: Option<String>) {
+    let Some(file) = opening_file(&app) else {
+        return;
+    };
+    match path {
+        Some(p) => {
+            if let Some(dir) = file.parent() {
+                let _ = std::fs::create_dir_all(dir);
+            }
+            if let Ok(mut f) = std::fs::File::create(&file) {
+                use std::io::Write;
+                let _ = f.write_all(p.as_bytes()).and_then(|_| f.sync_all());
+            }
+        }
+        None => {
+            let _ = std::fs::remove_file(&file);
+        }
+    }
+}
+
+/// Rodokmen, při jehož samočinném otevírání minulé spuštění skončilo (značku smaže).
+#[tauri::command]
+pub fn opening_crashed<R: Runtime>(app: AppHandle<R>) -> Option<String> {
+    let file = opening_file(&app)?;
+    let path = std::fs::read_to_string(&file).ok();
+    let _ = std::fs::remove_file(&file);
+    path.filter(|p| !p.is_empty())
 }
