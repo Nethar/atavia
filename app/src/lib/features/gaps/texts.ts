@@ -25,6 +25,7 @@ export const tx = localized({
       no_birth_place: "Bez místa narození",
       no_death_date: "Bez data úmrtí",
       no_sources: "Bez pramene",
+      repeated: "Opakovaní předci",
     },
     missingBoth: "chybí otec i matka",
     missingFather: "chybí otec",
@@ -36,6 +37,14 @@ export const tx = localized({
       return "Doplňte datum a místo narození, pak půjde poradit, kde hledat.";
     },
     noEnds: "Všechny linie pokračují až do nejvzdálenější sledované generace.",
+    /** Opakovaný předek: na kolika místech vývodu je a ve které generaci nejdřív. */
+    repeatedItem: (slots: number, g: number) => `${slots}× ve vývodu, poprvé v ${g}. generaci`,
+    noRepeated: "Žádný předek se ve vývodu neopakuje.",
+    /** Souhrn pod tabulkou generací (jen když se někdo opakuje). */
+    collapse: (pct: number, repeated: number, known: number) =>
+      `Ztráta předků: ${pct} % (${repeated} z ${known} ${pluralCs(known, "známého místa", "známých míst", "známých míst")} ve vývodu obsadili opakovaní předci)`,
+    /** Bublina čísla ↻ v tabulce generací. */
+    repeatedTitle: (n: number) => `Opakovaně: ${n}`,
     allFilled: "Tento údaj mají všichni předkové vyplněný.",
     showCard: "Ukázat kartu osoby",
     hint: "Opakovaný předek (sňatky mezi příbuznými) se ve vývodu počítá na každém svém místě. Kde hledat matriky ukáže i tlačítko Hledat online na kartě osoby.",
@@ -59,6 +68,7 @@ export const tx = localized({
       no_birth_place: "Bez miesta narodenia",
       no_death_date: "Bez dátumu úmrtia",
       no_sources: "Bez prameňa",
+      repeated: "Opakovaní predkovia",
     },
     missingBoth: "chýba otec aj matka",
     missingFather: "chýba otec",
@@ -70,6 +80,11 @@ export const tx = localized({
       return "Doplňte dátum a miesto narodenia, potom sa dá poradiť, kde hľadať.";
     },
     noEnds: "Všetky línie pokračujú až do najvzdialenejšej sledovanej generácie.",
+    repeatedItem: (slots: number, g: number) => `${slots}× vo vývode, prvýkrát v ${g}. generácii`,
+    noRepeated: "Žiadny predok sa vo vývode neopakuje.",
+    collapse: (pct: number, repeated: number, known: number) =>
+      `Strata predkov: ${pct} % (${repeated} z ${known} ${pluralCs(known, "známeho miesta", "známych miest", "známych miest")} vo vývode obsadili opakovaní predkovia)`,
+    repeatedTitle: (n: number) => `Opakovane: ${n}`,
     allFilled: "Tento údaj majú všetci predkovia vyplnený.",
     showCard: "Ukázať kartu osoby",
     hint: "Opakovaný predok (sobáše medzi príbuznými) sa vo vývode počíta na každom svojom mieste. Kde hľadať matriky ukáže aj tlačidlo Hľadať online na karte osoby.",
@@ -92,6 +107,7 @@ export const tx = localized({
       no_birth_place: "No birthplace",
       no_death_date: "No death date",
       no_sources: "No source",
+      repeated: "Repeated ancestors",
     },
     missingBoth: "father and mother missing",
     missingFather: "father missing",
@@ -103,6 +119,11 @@ export const tx = localized({
       return "Add the date and place of birth to get a hint on where to search.";
     },
     noEnds: "All lines continue up to the furthest generation reviewed.",
+    repeatedItem: (slots: number, g: number) => `${slots}× in the pedigree, first in generation ${g}`,
+    noRepeated: "No ancestor appears more than once in the pedigree.",
+    collapse: (pct: number, repeated: number, known: number) =>
+      `Pedigree collapse: ${pct} % (${repeated} of ${known} known positions are taken by repeated ancestors)`,
+    repeatedTitle: (n: number) => `Repeated: ${n}`,
     allFilled: "All ancestors have this filled in.",
     showCard: "Show the person's card",
     hint: "An ancestor who appears more than once (marriages between relatives) is counted in every position. The Search online button on the person card also shows where the registers are.",
@@ -125,6 +146,7 @@ export const tx = localized({
       no_birth_place: "Ohne Geburtsort",
       no_death_date: "Ohne Sterbedatum",
       no_sources: "Ohne Quelle",
+      repeated: "Mehrfach vorkommende Vorfahren",
     },
     missingBoth: "Vater und Mutter fehlen",
     missingFather: "Vater fehlt",
@@ -136,6 +158,11 @@ export const tx = localized({
       return "Ergänzen Sie Geburtsdatum und -ort, dann gibt es einen Hinweis, wo man sucht.";
     },
     noEnds: "Alle Linien reichen bis zur entferntesten erfassten Generation.",
+    repeatedItem: (slots: number, g: number) => `${slots}× in der Ahnentafel, zuerst in Generation ${g}`,
+    noRepeated: "Kein Vorfahr kommt in der Ahnentafel mehrfach vor.",
+    collapse: (pct: number, repeated: number, known: number) =>
+      `Ahnenschwund: ${pct} % (${repeated} von ${known} bekannten Plätzen sind mit mehrfach vorkommenden Vorfahren besetzt)`,
+    repeatedTitle: (n: number) => `Mehrfach: ${n}`,
     allFilled: "Diese Angabe haben alle Vorfahren ausgefüllt.",
     showCard: "Personenkarte zeigen",
     hint: "Ein mehrfach vorkommender Vorfahre (Ahnenschwund) wird an jeder seiner Stellen gezählt. Wo die Kirchenbücher liegen, zeigt auch die Schaltfläche Online suchen auf der Personenkarte.",
@@ -159,6 +186,7 @@ export const tx = localized({
       no_birth_place: "Bez miejsca urodzenia",
       no_death_date: "Bez daty zgonu",
       no_sources: "Bez źródła",
+      repeated: "Powtarzający się przodkowie",
     },
     missingBoth: "brak ojca i matki",
     missingFather: "brak ojca",
@@ -170,6 +198,11 @@ export const tx = localized({
       return "Uzupełnij datę i miejsce urodzenia, wtedy podpowiemy, gdzie szukać.";
     },
     noEnds: "Wszystkie linie sięgają najdalszego przeglądanego pokolenia.",
+    repeatedItem: (slots: number, g: number) => `${slots}× w wywodzie, po raz pierwszy w ${g}. pokoleniu`,
+    noRepeated: "Żaden przodek nie powtarza się w wywodzie.",
+    collapse: (pct: number, repeated: number, known: number) =>
+      `Zanik przodków: ${pct} % (${repeated} z ${known} znanych miejsc w wywodzie zajmują powtarzający się przodkowie)`,
+    repeatedTitle: (n: number) => `Powtórzenia: ${n}`,
     allFilled: "Wszyscy przodkowie mają to uzupełnione.",
     showCard: "Pokaż kartę osoby",
     hint: "Przodek występujący wielokrotnie (małżeństwa między krewnymi) jest liczony na każdym swoim miejscu. Gdzie są księgi, pokaże też przycisk Szukaj online na karcie osoby.",
@@ -192,6 +225,7 @@ export const tx = localized({
       no_birth_place: "Sans lieu de naissance",
       no_death_date: "Sans date de décès",
       no_sources: "Sans source",
+      repeated: "Ancêtres répétés",
     },
     missingBoth: "père et mère manquants",
     missingFather: "père manquant",
@@ -203,6 +237,11 @@ export const tx = localized({
       return "Ajoutez la date et le lieu de naissance pour savoir où chercher.";
     },
     noEnds: "Toutes les lignées remontent jusqu'à la génération la plus lointaine examinée.",
+    repeatedItem: (slots: number, g: number) => `${slots}× dans l'ascendance, d'abord à la génération ${g}`,
+    noRepeated: "Aucun ancêtre n'apparaît plusieurs fois dans l'ascendance.",
+    collapse: (pct: number, repeated: number, known: number) =>
+      `Implexe : ${pct} % (${repeated} des ${known} places connues sont occupées par des ancêtres répétés)`,
+    repeatedTitle: (n: number) => `Répétés : ${n}`,
     allFilled: "Tous les ascendants ont cette donnée.",
     showCard: "Afficher la fiche de la personne",
     hint: "Un ancêtre qui apparaît plusieurs fois (implexe) est compté à chacune de ses places. Le bouton Rechercher en ligne de la fiche indique aussi où sont les registres.",
@@ -225,6 +264,7 @@ export const tx = localized({
       no_birth_place: "Sem local de nascimento",
       no_death_date: "Sem data de óbito",
       no_sources: "Sem fonte",
+      repeated: "Antepassados repetidos",
     },
     missingBoth: "faltam pai e mãe",
     missingFather: "falta o pai",
@@ -236,6 +276,11 @@ export const tx = localized({
       return "Preencha a data e o local de nascimento para saber onde procurar.";
     },
     noEnds: "Todas as linhas chegam à geração mais distante analisada.",
+    repeatedItem: (slots: number, g: number) => `${slots}× na árvore de costados, primeiro na geração ${g}`,
+    noRepeated: "Nenhum antepassado aparece mais de uma vez na árvore de costados.",
+    collapse: (pct: number, repeated: number, known: number) =>
+      `Implexo: ${pct} % (${repeated} de ${known} posições conhecidas são ocupadas por antepassados repetidos)`,
+    repeatedTitle: (n: number) => `Repetidos: ${n}`,
     allFilled: "Todos os antepassados têm este dado preenchido.",
     showCard: "Mostrar a ficha da pessoa",
     hint: "Um antepassado que aparece várias vezes (casamentos entre parentes) conta em cada posição. O botão Pesquisar online na ficha também mostra onde estão os registos.",

@@ -6,6 +6,15 @@ export interface GenerationStat {
   generation: number;
   expected: number;
   known: number;
+  /** Kolik míst obsadil předek, který už ve vývodu je (ztráta předků). */
+  repeated: number;
+}
+
+/** Předek, který je ve vývodu víckrát (jen první osoba opakované větve). */
+export interface RepeatedAncestor {
+  person: PersonRef;
+  slots: number;
+  generation: number;
 }
 
 export interface LineEnd {
@@ -23,11 +32,12 @@ export interface TreeGaps {
   generations: GenerationStat[];
   ancestors: number;
   ends: LineEnd[];
+  repeated: RepeatedAncestor[];
   no_birth_date: PersonRef[];
   no_birth_place: PersonRef[];
   no_death_date: PersonRef[];
   no_sources: PersonRef[];
 }
 
-export type GapList = "ends" | "no_birth_date" | "no_birth_place" | "no_death_date" | "no_sources";
-export const GAP_LISTS: GapList[] = ["ends", "no_birth_date", "no_birth_place", "no_death_date", "no_sources"];
+export type GapList = "ends" | "repeated" | "no_birth_date" | "no_birth_place" | "no_death_date" | "no_sources";
+export const GAP_LISTS: GapList[] = ["ends", "repeated", "no_birth_date", "no_birth_place", "no_death_date", "no_sources"];
