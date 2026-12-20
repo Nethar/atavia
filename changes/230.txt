@@ -1,0 +1,3 @@
+Nová funkce: Program jde ukončit přes Soubor → Ukončit nebo zkratkou Ctrl+Q.
+Oprava: Značka sňatku ⚭ a další značky (✝, ♂, ♀) se při tisku stromu do PDF a uložení do PNG ukazují správně místo prázdného obdélníčku.
+Oprava: Export do GEDCOM 7.0 se v programu Gramps otevře se správnou diakritikou.

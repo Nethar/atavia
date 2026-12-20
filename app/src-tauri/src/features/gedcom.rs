@@ -57,7 +57,7 @@ pub fn gedcom_export(
         let data = export.to_gedzip()?;
         std::fs::write(&path, data).map_err(io)?;
     } else {
-        std::fs::write(&path, export.text.as_bytes()).map_err(io)?;
+        std::fs::write(&path, export.bytes()).map_err(io)?;
         let dir = path.parent().unwrap_or(Path::new("."));
         for (rel, data) in &export.files {
             // jen soubory uvnitř složky vedle GEDCOM (žádné `..` ani absolutní cesty)

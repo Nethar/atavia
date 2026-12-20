@@ -39,7 +39,7 @@ const FIELDS: { [K in keyof MenuItem]-?: string } = {
   title: "systémová nabídka bublinu nemá; Zpět a Znovu mají krok i v liště v okně jen v bublině",
   shortcut: "jen popis pro lištu v okně; na Macu ji vypíše systém podle accel",
   accel: "accelerator",
-  id: "podle něj se položka přesune (Nastavení a O programu do nabídky programu, Zpět a Znovu do Úprav)",
+  id: "podle něj se položka přesune (Nastavení, O programu a Ukončit do nabídky programu, Zpět a Znovu do Úprav)",
   disabled: "enabled",
   feature: "podle něj se přesune O programu",
   action: "action",
@@ -73,8 +73,10 @@ function build(menus: TopMenu[]): Item[] {
   const about = pick((e) => !e.separator && e.feature === "about");
   const undo = pick((e) => !e.separator && e.id === "undo");
   const redo = pick((e) => !e.separator && e.id === "redo");
-  // Nastavení a O programu patří na Macu do nabídky programu, Zpět a Znovu do Úprav
-  const moved = new Set([settings, about, undo, redo]);
+  const quit = pick((e) => !e.separator && e.id === "quit");
+  // Nastavení a O programu patří na Macu do nabídky programu, Zpět a Znovu do Úprav,
+  // Ukončit (Soubor › Ukončit v okně) je na Macu poslední v nabídce programu
+  const moved = new Set([settings, about, undo, redo, quit]);
   const strip = (items: MenuEntry[]): MenuEntry[] => {
     const out: MenuEntry[] = [];
     for (const i of items) {
@@ -98,7 +100,7 @@ function build(menus: TopMenu[]): Item[] {
       sep,
       // zavřením okna se program zeptá na neuložené změny jako při zavření křížkem
       // (potřebuje oprávnění core:window:allow-close; bez něj ⌘Q tiše nic neudělalo)
-      { text: m.quit, accelerator: "CmdOrCtrl+Q", action: () => void getCurrentWindow().close().catch((e) => console.error("Ukončit", e)) },
+      quit ? { ...convert(quit), text: m.quit } : { text: m.quit, accelerator: "CmdOrCtrl+Q", action: () => void getCurrentWindow().close().catch((e) => console.error("Ukončit", e)) },
     ],
   };
   const edit: SubmenuOptions = {

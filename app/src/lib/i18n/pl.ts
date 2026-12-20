@@ -73,6 +73,7 @@ const messages: Translation = {
     fullscreen: "Pełny ekran",
     closeWindow: "Zamknij okno",
     quit: "Zakończ Atavia 2",
+    quitShort: "Zakończ",
   },
 
   toolbar: {

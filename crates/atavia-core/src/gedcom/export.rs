@@ -52,9 +52,23 @@ pub struct GedcomExport {
     pub files: Vec<(String, Vec<u8>)>,
     pub people: usize,
     pub families: usize,
+    /// GEDCOM 7.0: soubor začne značkou BOM (viz `bytes`).
+    pub v7: bool,
 }
 
 impl GedcomExport {
+    /// Obsah souboru GEDCOM. GEDCOM 7 je vždy v UTF-8 a nemá řádek CHAR, takže ho některé
+    /// programy (např. Gramps) bez značky BOM čtou v jiném kódování a rozbijí diakritiku;
+    /// norma BOM na začátku souboru dovoluje.
+    pub fn bytes(&self) -> Vec<u8> {
+        let mut out = Vec::with_capacity(self.text.len() + 3);
+        if self.v7 {
+            out.extend_from_slice("\u{feff}".as_bytes());
+        }
+        out.extend_from_slice(self.text.as_bytes());
+        out
+    }
+
     /// Balíček GEDZIP (GEDCOM 7): `gedcom.ged` a soubory médií v jednom ZIPu.
     pub fn to_gedzip(&self) -> Result<Vec<u8>, StoreError> {
         let mut buf = std::io::Cursor::new(Vec::new());
@@ -64,7 +78,7 @@ impl GedcomExport {
                 .compression_method(zip::CompressionMethod::Deflated);
             let io = |e: zip::result::ZipError| StoreError::Io(std::io::Error::other(e));
             zip.start_file("gedcom.ged", opts).map_err(io)?;
-            zip.write_all(self.text.as_bytes())?;
+            zip.write_all(&self.bytes())?;
             for (path, data) in &self.files {
                 zip.start_file(path, opts).map_err(io)?;
                 zip.write_all(data)?;
@@ -1061,6 +1075,7 @@ impl Store {
         }
         out.raw(0, "TRLR", "");
         export.text = out.text;
+        export.v7 = v7;
         Ok(export)
     }
 }

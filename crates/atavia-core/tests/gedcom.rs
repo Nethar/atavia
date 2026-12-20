@@ -273,6 +273,15 @@ fn rich_tree_roundtrips_in_both_versions_and_gedzip() {
         } else {
             "1 CHAR UTF-8"
         }));
+        // GEDCOM 7 začíná značkou BOM (Gramps jinak rozbije diakritiku), 5.5.1 ne
+        assert_eq!(
+            export.bytes().starts_with("\u{feff}".as_bytes()),
+            version == GedcomVersion::V70
+        );
+        let ged = dir.join(format!("rodina-{version:?}.ged"));
+        std::fs::write(&ged, export.bytes()).unwrap();
+        let (plain, _) = gedcom::import_file(&ged, &GedcomImportOptions::default()).unwrap();
+        same(&snapshot(&plain), &expected, &format!("{version:?} .ged"));
         // GEDZIP: GEDCOM i fotka v jednom souboru
         let gdz = dir.join(format!("rodina-{version:?}.gdz"));
         std::fs::write(&gdz, export.to_gedzip().unwrap()).unwrap();

@@ -131,6 +131,8 @@
         <kbd>Ctrl W</kbd>). Rodokmen ve formátu Atavia 2 je uložený průběžně a program při zavření
         jen pořídí zálohu posledních změn. U nového nebo převedeného rodokmenu, který jste ještě
         neuložili, se zeptá, zda ho zahodit.</p>
+      <p>Program ukončíte přes <strong>Soubor → Ukončit</strong> (zkratkou <kbd>Ctrl Q</kbd>, na Macu
+        <strong>Atavia 2 → Ukončit Atavia 2</strong> a <kbd>⌘ Q</kbd>) nebo křížkem okna.</p>
       <p>Rodokmen chráněný heslem si heslo vyžádá. Soubory rodokmenů jde otevřít i dvojklikem.</p>
       <p>Starý rodokmen z Ancestry 1 se převede do nového formátu jen v paměti a původní soubor zůstane
         beze změny. Převedený rodokmen uložte tlačítkem <strong>Uložit…</strong> v horní liště.
@@ -174,7 +176,7 @@
         <li><strong>Nápověda</strong>: tato nápověda, tip dne, kontrola aktualizací, podpora programu
           a údaje o programu včetně čísla verze.</li>
       </ul>
-      <figure class="fig"><a href="img/napoveda/nabidky.webp"><img src="img/napoveda/nabidky.webp" width="800" height="370" alt="Otevřené nabídky Soubor, Vytvořit a Přehledy" loading="lazy" decoding="async" /></a></figure>
+      <figure class="fig"><a href="img/napoveda/nabidky.webp"><img src="img/napoveda/nabidky.webp" width="800" height="428" alt="Otevřené nabídky Soubor, Vytvořit a Přehledy" loading="lazy" decoding="async" /></a></figure>
       <p><strong>Na Macu</strong> jsou tytéž nabídky nahoře v systémové liště obrazovky, jak je na Macu
         zvykem, spolu s nabídkami Úpravy a Okno.</p>
       <p><strong>Tipy:</strong> když poprvé otevřete místo, které má svá skrytá ovládání (třeba strom),
@@ -517,7 +519,8 @@
         k tomu slouží tlačítko <strong>Tisk a export…</strong>, v nabídce <strong>Vytvořit → Tisk stromu…</strong>:</p>
       <figure class="fig"><a href="img/napoveda/tisk.webp"><img src="img/napoveda/tisk.webp" width="574" height="461" alt="Okno Tisk a export stromu s volbou rozložení, papíru a orientace" loading="lazy" decoding="async" /></a></figure>
       <p>Strom se vejde na jednu stránku, rozdělí se na více listů ke slepení, nebo se vytiskne jako
-        plakát na jednu velkou stránku. Uložit ho jde i jako obrázek PNG nebo SVG.
+        plakát na jednu velkou stránku. Uložit ho jde i jako obrázek PNG nebo SVG. Značky jako
+        ⚭, ✝, ♂ a ♀ program do PDF i PNG vkládá s vlastním písmem, takže vypadají všude stejně.
         Prázdné nebo vyplněné formuláře osob k ručnímu doplnění najdete v nabídce
         <strong>Vytvořit → Formuláře osob (PDF)…</strong>, formulář jedné osoby na kartě
         v <strong>⋯ Další → Formulář</strong>.</p>
@@ -653,12 +656,14 @@
         kmotry a svědky převezme i se spojením na osoby, další vztahy (třeba poručníka) zapíše
         do poznámky a na konci ukáže, co případně nepřevedl. Když soubor neoznačí hlavní fotku osoby
         (třeba z programu Gramps), stane se portrétem její první fotka.</p>
-      <figure class="fig"><a href="img/napoveda/export-menu.webp"><img src="img/napoveda/export-menu.webp" width="528" height="346" alt="Otevřená nabídka Soubor s podnabídkou Exportovat: GEDCOM a Tabulka" loading="lazy" decoding="async" /></a></figure>
+      <figure class="fig"><a href="img/napoveda/export-menu.webp"><img src="img/napoveda/export-menu.webp" width="528" height="386" alt="Otevřená nabídka Soubor s podnabídkou Exportovat: GEDCOM a Tabulka" loading="lazy" decoding="async" /></a></figure>
       <p>Přes <strong>Soubor → Exportovat → GEDCOM…</strong> rodokmen uložíte pro jiné programy:</p>
       <figure class="fig"><a href="img/napoveda/gedcom.webp"><img src="img/napoveda/gedcom.webp" width="574" height="506" alt="Okno Export GEDCOM s volbou verze a fotek" loading="lazy" decoding="async" /></a></figure>
       <p>Zvolíte verzi 5.5.1 (nejrozšířenější) nebo 7.0, zda se mají přibalit fotky a dokumenty
         (do složky vedle souboru nebo do jednoho balíčku GEDZIP) a zda u žijících osob ponechat
-        jen jméno a vazby.</p>
+        jen jméno a vazby. Pro přenos do jiného programu (třeba Gramps) je nejjistější verze 5.5.1;
+        soubor verze 7.0 začíná značkou kódování UTF-8, aby se v programech, které ji umí, nerozbila
+        diakritika.</p>
 
       <h2 id="web">Webové stránky</h2>
       <p><strong>Vytvořit → Webové stránky…</strong> vytvoří z rodokmenu hotový web: stránky osob,
@@ -806,7 +811,8 @@
         <li><kbd>⌘ F</kbd> / <kbd>Ctrl F</kbd> hledání v seznamu osob</li>
         <li><kbd>⌘ N</kbd> / <kbd>Ctrl N</kbd> nový rodokmen, <kbd>⌘ O</kbd> / <kbd>Ctrl O</kbd> otevřít rodokmen,
           <kbd>⌘ ,</kbd> / <kbd>Ctrl ,</kbd> Nastavení</li>
-        <li><kbd>Ctrl W</kbd> (i na Macu) nebo <kbd>Alt X</kbd> jako v Ancestry 1 zavře rodokmen</li>
+        <li><kbd>Ctrl W</kbd> (i na Macu) nebo <kbd>Alt X</kbd> jako v Ancestry 1 zavře rodokmen,
+          <kbd>⌘ Q</kbd> / <kbd>Ctrl Q</kbd> ukončí program</li>
         <li><kbd>⌘ +</kbd> / <kbd>Ctrl +</kbd> větší písmo, <kbd>⌘ −</kbd> / <kbd>Ctrl −</kbd> menší,
           <kbd>⌘ 0</kbd> / <kbd>Ctrl 0</kbd> normální velikost (<a href="#nastaveni">Nastavení</a>)</li>
         <li><kbd>F1</kbd> nápověda k otevřenému oknu</li>

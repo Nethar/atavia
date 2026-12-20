@@ -83,6 +83,8 @@ export const cs = {
     fullscreen: "Celá obrazovka",
     closeWindow: "Zavřít okno",
     quit: "Ukončit Atavia 2",
+    // Soubor › Ukončit (Windows, Linux); na Macu je „Ukončit Atavia 2“ v nabídce programu
+    quitShort: "Ukončit",
   },
 
   toolbar: {
