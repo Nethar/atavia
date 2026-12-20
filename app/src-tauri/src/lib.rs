@@ -28,7 +28,7 @@ pub(crate) struct AppState {
 
 pub(crate) struct OpenTree {
     pub(crate) store: Store,
-    /// Soubor `.atavia` (nebo dřívější `.ancestry`), do kterého se ukládá (u převedeného rodokmenu zatím žádný).
+    /// Soubor `.atavia` (nebo dřívější `.ancestry`), do kterého se ukládá.
     pub(crate) path: Option<PathBuf>,
     /// Kdy se naposledy pořídila záloha (zálohuje se při otevření a pak průběžně).
     pub(crate) last_backup: Option<std::time::Instant>,
@@ -163,8 +163,6 @@ impl From<atavia_core::StoreError> for UiError {
 pub(crate) struct TreeOverview {
     name: String,
     path: Option<String>,
-    /// Rodokmen byl převeden ze staré verze a ještě není uložený.
-    unsaved_import: bool,
     stats: TreeStats,
     report: Option<ImportReport>,
     people: Vec<PersonSummary>,
@@ -195,7 +193,6 @@ pub(crate) fn overview(
             .or(file_name)
             .unwrap_or_else(|| atavia_core::tr!("app.untitled")),
         path: tree.path.as_ref().map(|p| p.to_string_lossy().into_owned()),
-        unsaved_import: tree.path.is_none(),
         stats: store.stats()?,
         report,
         people: store.person_summaries()?,
@@ -213,6 +210,7 @@ pub(crate) fn overview(
 fn open_tree(
     path: String,
     password: Option<String>,
+    save_to: Option<String>,
     app: tauri::AppHandle,
     state: State<AppState>,
 ) -> Result<TreeOverview, UiError> {
@@ -239,20 +237,14 @@ fn open_tree(
             None,
         )
     } else {
+        // převedený rodokmen se hned uloží do nového souboru, aby se nic neztratilo
+        let target = save_target(save_to.ok_or_else(|| ui_error("save_to"))?, &state)?;
         let (mut store, report) = atavia_core::import_legacy_file(&path, password.as_deref())?;
         // rodokmen chráněný heslem v Ancestry 1 zůstane chráněný i po uložení
         if let Some(pw) = password.as_deref().filter(|p| !p.is_empty()) {
             store.set_password(None, Some(pw))?;
         }
-        (
-            OpenTree {
-                store,
-                path: None,
-                last_backup: None,
-                backed_up_changes: None,
-            },
-            Some(report),
-        )
+        (save_into(store, target)?, Some(report))
     };
     let mut tree = tree;
     // záloha hned při otevření, ještě před první úpravou
@@ -329,6 +321,66 @@ fn same_file(a: &Path, b: &Path) -> bool {
         (Ok(a), Ok(b)) => a == b,
         _ => a == b,
     }
+}
+
+/// Cílový soubor nového rodokmenu (doplní příponu). Do právě otevřeného rodokmenu
+/// jiný uložit nejde: na Windows otevřený soubor nejde nahradit a přepsal by se.
+pub(crate) fn save_target(path: String, state: &State<AppState>) -> Result<PathBuf, UiError> {
+    let mut path = PathBuf::from(path);
+    if path.extension().is_none() {
+        path.set_extension(atavia_core::FILE_EXTENSION);
+    }
+    let guard = state.tree.lock().expect("zámek stavu");
+    if guard
+        .as_ref()
+        .and_then(|t| t.path.as_deref())
+        .is_some_and(|p| same_file(p, &path))
+    {
+        return Err(ui_error(atavia_core::tr!("app.save_target_open")));
+    }
+    Ok(path)
+}
+
+/// Uloží rodokmen (třeba právě převedený) do souboru `path` a dál se pracuje s ním.
+fn save_into(store: Store, path: PathBuf) -> Result<OpenTree, UiError> {
+    store.save_as(&path)?;
+    Ok(OpenTree {
+        store: Store::open_with_password(&path, store.password())?,
+        path: Some(path),
+        last_backup: None,
+        backed_up_changes: None,
+    })
+}
+
+/// Navržené místo pro uložení: vedle souboru `source` (bez `name` se stejným názvem),
+/// jinak ve složce Dokumenty. Existující soubor se nepřepíše, dostane číslo „(2)“.
+#[tauri::command]
+fn suggest_tree_path(source: Option<String>, name: String, app: tauri::AppHandle) -> String {
+    let (dir, stem) = match source.as_deref().map(Path::new) {
+        Some(src) => (
+            src.parent().map(Path::to_path_buf),
+            match src.file_stem() {
+                Some(stem) if name.is_empty() => stem.to_string_lossy().into_owned(),
+                _ => name,
+            },
+        ),
+        // testy ovládání neukládají do Dokumentů
+        None if features::system::automated_test() => {
+            let dir = std::env::temp_dir().join("atavia-e2e");
+            std::fs::create_dir_all(&dir).ok();
+            (Some(dir), name)
+        }
+        None => (app.path().document_dir().ok(), name),
+    };
+    let dir = dir.unwrap_or_default();
+    let ext = atavia_core::FILE_EXTENSION;
+    let mut path = dir.join(format!("{stem}.{ext}"));
+    let mut n = 2;
+    while path.exists() && n < 1000 {
+        path = dir.join(format!("{stem} ({n}).{ext}"));
+        n += 1;
+    }
+    path.to_string_lossy().into_owned()
 }
 
 /// Uloží otevřený rodokmen do nového souboru `.atavia` a dál pracuje s ním.
@@ -564,17 +616,16 @@ pub(crate) fn read_tree<T>(
 }
 
 /// Nahradí otevřený rodokmen novým, ještě neuloženým (např. po importu GEDCOM).
+/// Nahradí otevřený rodokmen novým (import, výběr osob) a hned ho uloží do `save_to`.
 pub(crate) fn replace_tree(
     store: Store,
     report: Option<ImportReport>,
+    save_to: PathBuf,
+    app: &tauri::AppHandle,
     state: &State<AppState>,
 ) -> Result<TreeOverview, UiError> {
-    let tree = OpenTree {
-        store,
-        path: None,
-        last_backup: None,
-        backed_up_changes: None,
-    };
+    let mut tree = save_into(store, save_to)?;
+    maybe_backup(app, &mut tree, true);
     let result = overview(&tree, report)?;
     *state.tree.lock().expect("zámek stavu") = Some(tree);
     Ok(result)
@@ -588,10 +639,15 @@ pub(crate) fn ui_error(message: impl Into<String>) -> UiError {
     }
 }
 
-/// Založí nový prázdný rodokmen (v paměti, dokud se neuloží).
+/// Založí nový prázdný rodokmen v souboru `path`.
 #[tauri::command]
-fn new_tree(state: State<AppState>) -> Result<TreeOverview, UiError> {
-    replace_tree(Store::in_memory()?, None, &state)
+fn new_tree(
+    path: String,
+    app: tauri::AppHandle,
+    state: State<AppState>,
+) -> Result<TreeOverview, UiError> {
+    let target = save_target(path, &state)?;
+    replace_tree(Store::in_memory()?, None, target, &app, &state)
 }
 
 #[tauri::command]
@@ -1074,6 +1130,7 @@ pub fn run() {
             set_language,
             open_tree,
             save_tree_as,
+            suggest_tree_path,
             person_card,
             new_tree,
             create_person,

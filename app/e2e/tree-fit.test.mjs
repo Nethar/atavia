@@ -48,8 +48,7 @@ after(async () => {
 useApp();
 
 test("po „Celý strom“ nejsou posuvníky a plocha nepřesahuje okno", async () => {
-  assert.equal(await invoke("gedcom_import", { path: ged, options: {} }), null);
-  assert.equal(await invoke("save_tree_as", { path: saved }), null);
+  assert.equal(await invoke("gedcom_import", { path: ged, options: {}, saveTo: saved }), null);
   await driver.executeScript(
     "localStorage.setItem('recentFiles', JSON.stringify([{ path: arguments[0], name: 'Předci' }]));" +
       "localStorage.setItem('openLastOnStart', 'true');",

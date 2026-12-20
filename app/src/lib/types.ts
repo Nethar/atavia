@@ -39,7 +39,6 @@ export interface ImportReport {
 export interface TreeOverview {
   name: string;
   path: string | null;
-  unsaved_import: boolean;
   stats: TreeStats;
   report: ImportReport | null;
   people: PersonSummary[];

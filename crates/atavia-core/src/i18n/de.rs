@@ -1298,6 +1298,10 @@ pub const TEXTS: &[(&str, &str)] = &[
         "Die Datei {path} kann nicht geöffnet werden ({detail}).",
     ),
     ("app.untitled", "Unbenannt"),
+    (
+        "app.save_target_open",
+        "Der Stammbaum kann nicht in die gerade geöffnete Datei gespeichert werden. Wählen Sie einen anderen Namen.",
+    ),
     ("app.selection_name", "{name} – Auswahl"),
     ("app.person_forms", "Personenblätter"),
     ("pdf.page_of", "Seite {page} von {total}"),

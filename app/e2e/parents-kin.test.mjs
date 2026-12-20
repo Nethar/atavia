@@ -57,8 +57,7 @@ const listItem = (name) => By.xpath(`//ul[contains(@class,'people')]//button[con
 const line = By.css("button.parents-kin");
 
 test("rodiče bratranec a sestřenice: řádek na kartě a cesta mezi nimi", async () => {
-  assert.equal(await invoke("gedcom_import", { path: ged, options: {} }), null);
-  assert.equal(await invoke("save_tree_as", { path: saved }), null);
+  assert.equal(await invoke("gedcom_import", { path: ged, options: {}, saveTo: saved }), null);
   await driver.executeScript(
     "localStorage.setItem('recentFiles', JSON.stringify([{ path: arguments[0], name: 'Bratranci' }])); localStorage.setItem('openLastOnStart', 'true');",
     saved,

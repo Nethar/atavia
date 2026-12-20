@@ -12,6 +12,27 @@ use crate::store::{APPLICATION_ID, Store, StoreError};
 /// Podsložka záloh se společným obsahem fotek a dokumentů.
 const MEDIA_DIR: &str = "media";
 
+/// Zálohy jednoho rodokmenu smí zabrat nejvýš tolikrát víc místa než rodokmen …
+const CAP_FACTOR: u64 = 3;
+/// … ale malé rodokmeny si vždy smí nechat zálohy do této velikosti (100 MB).
+const CAP_MIN: u64 = 100 * 1024 * 1024;
+/// Tolik nejnovějších záloh zůstane vždy, i nad stropem.
+const CAP_KEEP: usize = 3;
+
+/// Velikost složky včetně podsložek.
+fn dir_size(dir: &Path) -> u64 {
+    std::fs::read_dir(dir)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|e| match e.metadata() {
+            Ok(m) if m.is_dir() => dir_size(&e.path()),
+            Ok(m) => m.len(),
+            Err(_) => 0,
+        })
+        .sum()
+}
+
 /// Otisk SHA-256 jako šestnáctkový text.
 fn sha256_hex(data: &[u8]) -> String {
     use sha2::{Digest, Sha256};
@@ -446,6 +467,8 @@ impl Backups {
             })?;
         }
         self.rotate(recent, daily);
+        let tree_size = std::fs::metadata(tree_path).map(|m| m.len()).unwrap_or(0);
+        self.cap(tree_size);
         self.collect_media();
         Ok(path)
     }
@@ -645,6 +668,33 @@ impl Backups {
             }
             if !keep {
                 std::fs::remove_file(&b.path).ok();
+            }
+        }
+    }
+
+    /// Strop místa na disku: zálohy jednoho rodokmenu (soubory i společné fotky) smí
+    /// zabrat nejvýš `CAP_FACTOR`× velikost rodokmenu, aspoň však `CAP_MIN` bajtů.
+    /// Nad stropem se mažou nejstarší zálohy; `CAP_KEEP` nejnovějších zůstane vždy.
+    /// Týká se hlavně rodokmenů chráněných heslem, které se zálohují celé i s fotkami.
+    fn cap(&self, tree_size: u64) {
+        self.cap_to(tree_size.saturating_mul(CAP_FACTOR).max(CAP_MIN));
+    }
+
+    fn cap_to(&self, limit: u64) {
+        let media = dir_size(&self.media_dir());
+        let list: Vec<BackupInfo> = self
+            .list()
+            .into_iter()
+            .filter(|b| !b.before_restore)
+            .collect();
+        let mut total = media + list.iter().map(|b| b.size).sum::<u64>();
+        // seznam je od nejnovější, mažou se od konce
+        for b in list.iter().skip(CAP_KEEP).rev() {
+            if total <= limit {
+                break;
+            }
+            if std::fs::remove_file(&b.path).is_ok() {
+                total = total.saturating_sub(b.size);
             }
         }
     }
@@ -1103,5 +1153,46 @@ mod backup_media_tests {
         assert_eq!(s.person_ids().unwrap().len(), 350);
         drop(s);
         std::fs::remove_dir_all(&d).ok();
+    }
+}
+
+#[cfg(test)]
+mod backup_cap_tests {
+    //! Strop místa záloh: nad stropem se mažou nejstarší zálohy, nejnovější zůstanou.
+    use super::*;
+
+    #[test]
+    fn cap_removes_oldest_and_keeps_newest() {
+        let root = std::env::temp_dir().join(format!("atavia-bkcap-{}", std::process::id()));
+        std::fs::remove_dir_all(&root).ok();
+        let backups = Backups::new(&root, Path::new("/x/Rodina.atavia"));
+        std::fs::create_dir_all(backups.dir()).unwrap();
+        for h in 10..20 {
+            let name = format!("Rodina 2026-12-20 {h}-00-00.atavia");
+            std::fs::write(backups.dir().join(name), vec![0u8; 1000]).unwrap();
+        }
+        // stav před obnovením se nemaže nikdy
+        let aside = backups
+            .dir()
+            .join("Rodina před obnovením 2026-12-01 08-00-00.atavia");
+        std::fs::write(&aside, vec![0u8; 1000]).unwrap();
+        // 10 záloh po 1000 B: strop 5500 B nechá 5 nejnovějších (+ odložený stav)
+        backups.cap_to(5500);
+        let left: Vec<String> = backups
+            .list()
+            .iter()
+            .filter(|b| !b.before_restore)
+            .map(|b| b.created.clone())
+            .collect();
+        assert_eq!(left.len(), 5, "{left:?}");
+        assert_eq!(left[0], "2026-12-20 19:00:00");
+        assert!(aside.exists());
+        // i při nulovém stropu zůstanou 3 nejnovější
+        backups.cap_to(0);
+        assert_eq!(
+            backups.list().iter().filter(|b| !b.before_restore).count(),
+            CAP_KEEP
+        );
+        std::fs::remove_dir_all(&root).ok();
     }
 }

@@ -1267,6 +1267,10 @@ pub const TEXTS: &[(&str, &str)] = &[
         "Não é possível abrir o ficheiro {path} ({detail}).",
     ),
     ("app.untitled", "Sem título"),
+    (
+        "app.save_target_open",
+        "A árvore não pode ser guardada no ficheiro que está aberto. Escolha outro nome.",
+    ),
     ("app.selection_name", "{name} – seleção"),
     ("app.person_forms", "Fichas de pessoas"),
     // sloučení osob a možné duplicity

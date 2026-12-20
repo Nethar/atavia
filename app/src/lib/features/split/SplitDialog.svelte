@@ -9,7 +9,7 @@
   import type { FeatureProps } from "../types";
   import { errorText } from "../search/api";
   import PeopleSelection from "../bulk/PeopleSelection.svelte";
-  import ConfirmButton from "../groups/ConfirmButton.svelte";
+  import { chooseTreeFile } from "$lib/treeFile";
 
   let { app, onclose }: FeatureProps = $props();
   // na začátku vybraná osoba z hlavního okna
@@ -19,8 +19,10 @@
 
   async function split() {
     error = "";
+    const saveTo = await chooseTreeFile("split", tx().fileName(app.tree?.name ?? ""), app.tree?.path ?? null);
+    if (!saveTo) return;
     try {
-      const tree = await invoke<TreeOverview>("extract_tree", { ids: [...selected] });
+      const tree = await invoke<TreeOverview>("extract_tree", { ids: [...selected], saveTo });
       app.showTree(tree);
       app.notify(tx().done);
       onclose();
@@ -38,18 +40,7 @@
   {#if error}<p class="error">{error}</p>{/if}
   {#snippet footer()}
     <button onclick={onclose}>{t().common.close}</button>
-    {#if app.tree?.unsaved_import}
-      <!-- neuložený rodokmen by se nahrazením ztratil: zeptat se přímo tady -->
-      <ConfirmButton
-        label={tx().create(selected.size)}
-        question={tx().unsavedQuestion}
-        yes={tx().continue}
-        disabled={!selected.size}
-        onconfirm={split}
-      />
-    {:else}
-      <button class="primary" disabled={!selected.size} onclick={split}>{tx().create(selected.size)}</button>
-    {/if}
+    <button class="primary" disabled={!selected.size} onclick={split}>{tx().create(selected.size)}</button>
   {/snippet}
 </Modal>
 

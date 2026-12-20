@@ -24,8 +24,6 @@ export interface AppApi {
   notify(text: string): void;
   /** Chybová hláška nahoře v okně. */
   error(message: string): void;
-  /** Před zavřením rodokmenu se zeptá na neuložené změny. */
-  confirmDiscard(): Promise<boolean>;
   /** Otevře rodokmen ze souboru (zeptá se na neuložené změny a případně na heslo). */
   openFile(path: string): Promise<void>;
 }

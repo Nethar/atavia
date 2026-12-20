@@ -32,7 +32,7 @@
     });
 
   async function install() {
-    if (!update || !(await app.confirmDiscard())) return;
+    if (!update) return;
     try {
       let total = 0;
       let done = 0;

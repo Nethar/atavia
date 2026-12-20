@@ -85,11 +85,17 @@ test("lišta v okně a systémová lišta na Macu mají stejné položky", async
 test("Ukončit (⌘Q na Macu) smí zavřít okno", async () => {
   // Položka Ukončit v systémové liště zavírá okno přes getCurrentWindow().close(); bez
   // oprávnění core:window:allow-close to tiše selhalo a ⌘Q nic neudělalo.
-  // Rodokmen se nejdřív zavře, aby se program neptal na neuložené změny.
+  // Okno se zavře hned, takže odpověď skriptu musí odejít dřív; zavření se pak pozná
+  // podle toho, že okno přestane odpovídat (bez oprávnění by zůstalo otevřené).
   const result = await driver.executeAsyncScript(
     "const done = arguments[arguments.length - 1];" +
       "const inv = window.__TAURI_INTERNALS__.invoke;" +
-      "inv('close_tree').then(() => inv('plugin:window|close', { label: 'main' })).then(() => done('ok'), (e) => done(String(e)));",
+      "inv('close_tree').then(() => { done('ok'); setTimeout(() => inv('plugin:window|close', { label: 'main' }).catch((e) => document.title = 'chyba: ' + e), 200); }, (e) => done(String(e)));",
   );
   assert.equal(result, "ok");
+  const closed = await driver
+    .wait(() => driver.getTitle().then((t) => (t.startsWith("chyba") ? t : false), () => true), 10000)
+    // po zavření okna skončí i relace WebDriveru (na Windows chybou čekání samotného)
+    .catch((e) => (e.name === "TimeoutError" ? "okno zůstalo otevřené" : true));
+  assert.equal(closed, true);
 });

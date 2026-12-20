@@ -61,8 +61,7 @@ async function reopen() {
 }
 
 test("domovská osoba: nastavení, tlačítko 🏠 a otevření rodokmenu na ní", async () => {
-  assert.equal(await invoke("gedcom_import", { path: ged, options: {} }), null);
-  assert.equal(await invoke("save_tree_as", { path: saved }), null);
+  assert.equal(await invoke("gedcom_import", { path: ged, options: {}, saveTo: saved }), null);
   await reopen();
 
   // bez domovské osoby tlačítko jen poradí, jak ji nastavit

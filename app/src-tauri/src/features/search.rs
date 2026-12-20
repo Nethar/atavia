@@ -149,9 +149,15 @@ pub(crate) fn delete_persons(
     mutate(&state, |s| s.delete_persons(&ids))
 }
 
-/// Nový (neuložený) rodokmen z vybraných osob; nahradí otevřený rodokmen v okně.
+/// Nový rodokmen z vybraných osob uložený do `save_to`; nahradí otevřený rodokmen v okně.
 #[tauri::command]
-pub(crate) fn extract_tree(ids: Vec<i64>, state: State<AppState>) -> Result<TreeOverview, UiError> {
+pub(crate) fn extract_tree(
+    ids: Vec<i64>,
+    save_to: String,
+    app: tauri::AppHandle,
+    state: State<AppState>,
+) -> Result<TreeOverview, UiError> {
+    let target = crate::save_target(save_to, &state)?;
     let store = read_tree(&state, |s| {
         let name = s.meta("name")?.unwrap_or_else(|| "Rodokmen".into());
         let part = s.extract(&ids)?;
@@ -164,7 +170,7 @@ pub(crate) fn extract_tree(ids: Vec<i64>, state: State<AppState>) -> Result<Tree
         }
         Ok(part)
     })?;
-    replace_tree(store, None, &state)
+    replace_tree(store, None, target, &app, &state)
 }
 
 /// Kontrola celého rodokmenu.

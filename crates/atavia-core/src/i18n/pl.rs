@@ -1253,6 +1253,10 @@ pub const TEXTS: &[(&str, &str)] = &[
         "Nie można otworzyć pliku {path} ({detail}).",
     ),
     ("app.untitled", "Bez nazwy"),
+    (
+        "app.save_target_open",
+        "Drzewa nie można zapisać do pliku, który jest właśnie otwarty. Wybierz inną nazwę.",
+    ),
     ("app.selection_name", "{name} – wybór"),
     ("app.person_forms", "Formularze osób"),
     // sloučení osob a možné duplicity

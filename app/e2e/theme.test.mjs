@@ -59,6 +59,8 @@ test("motiv se vybírá v Nastavení a zavřením okna se zapamatuje", async () 
     await noOverflow(`${theme}, strom`);
     await click(byText("Karta osoby", "button"));
   }
+  // nový rodokmen je v naposledy otevřených; bez nich začne okno úvodní obrazovkou
+  await driver.executeScript("localStorage.removeItem('recentFiles')");
   await driver.navigate().refresh();
   await el(byText("Nový rodokmen", "button"));
   assert.equal(await current(), "default");

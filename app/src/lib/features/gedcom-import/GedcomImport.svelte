@@ -1,13 +1,14 @@
 <script lang="ts">
   import { t } from "$lib/i18n";
   import { tx } from "./texts";
-  // Import GEDCOM: soubor z jiného programu se otevře jako nový, zatím neuložený rodokmen.
+  // Import GEDCOM: soubor z jiného programu se převede na nový rodokmen a hned uloží.
   import { invoke } from "@tauri-apps/api/core";
   import { open } from "@tauri-apps/plugin-dialog";
   import Modal from "$lib/Modal.svelte";
   import type { TreeOverview, UiError } from "$lib/types";
   import type { FeatureProps } from "../types";
   import { errorText } from "$lib/util";
+  import { chooseTreeFile } from "$lib/treeFile";
 
   let { app, onclose }: FeatureProps = $props();
 
@@ -32,7 +33,9 @@
         { name: tx().allFiles, extensions: ["*"] },
       ],
     });
-    if (typeof path !== "string" || !(await app.confirmDiscard())) return;
+    if (typeof path !== "string") return;
+    const saveTo = await chooseTreeFile("import", "", path);
+    if (!saveTo) return;
     localStorage.setItem("gedcom-import", JSON.stringify({ mediaAsLinks, keepIds }));
     busy = true;
     failed = "";
@@ -40,6 +43,7 @@
       const tree = await invoke<TreeOverview>("gedcom_import", {
         path,
         options: { media_as_links: mediaAsLinks, keep_ids: keepIds },
+        saveTo,
       });
       app.showTree(tree);
       const n = tree.report?.warnings.length ?? 0;

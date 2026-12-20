@@ -1224,6 +1224,10 @@ pub const TEXTS: &[(&str, &str)] = &[
         "Cannot open the file {path} ({detail}).",
     ),
     ("app.untitled", "Untitled"),
+    (
+        "app.save_target_open",
+        "The family tree cannot be saved into the file that is currently open. Choose another name.",
+    ),
     ("app.selection_name", "{name} – selection"),
     ("app.person_forms", "Person forms"),
     ("pdf.page_of", "Page {page} of {total}"),

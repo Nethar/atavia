@@ -11,6 +11,8 @@ test("hromadné vyplnění údaje skupině", async () => {
   await openTool("Skupiny…");
   await (await inModal(By.css('input[aria-label="Název nové skupiny"]'))).sendKeys("Muži");
   await (await inModal(byText("Vytvořit", "button"))).click();
+  // rodokmen je v souboru: založení skupiny se zapíše na disk, na Windows chvíli trvá
+  await el(byText("+ všichni muži", "button"));
   await (await inModal(byText("+ všichni muži", "button"))).click();
   await el(containing("Počet členů skupiny: 2"));
   await closeModal();
@@ -49,8 +51,6 @@ test("nový rodokmen z vybraných osob", async () => {
   await openTool("Nový rodokmen z vybraných osob…", "Soubor");
   await el(containing("Vybráno: 1 z 2"));
   await (await inModal(byText("Vytvořit nový rodokmen (1)", "button"))).click();
-  // otevřený rodokmen není uložený: potvrzení přímo v okně
-  await (await inModal(byText("Pokračovat", "button"))).click();
   await gone(By.css("[aria-modal]"));
   await el(containing("1 z 1 osob"));
   await el(containing("– výběr"));

@@ -1308,6 +1308,10 @@ pub const TEXTS: &[(&str, &str)] = &[
         "Súbor {path} sa nedá otvoriť ({detail}).",
     ),
     ("app.untitled", "Bez názvu"),
+    (
+        "app.save_target_open",
+        "Rodokmeň nemožno uložiť do súboru, ktorý je práve otvorený. Vyberte iný názov.",
+    ),
     ("app.selection_name", "{name} – výber"),
     ("app.person_forms", "Formuláre osôb"),
     ("pdf.page_of", "Strana {page} z {total}"),

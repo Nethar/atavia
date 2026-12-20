@@ -72,8 +72,7 @@ const boxes = () =>
 
 test("přímí předci domovské osoby a zemřelé děti: vypnuto, zapnutí v Nastavení, karta a strom", async () => {
   await driver.executeScript(CLEAR);
-  assert.equal(await invoke("gedcom_import", { path: ged, options: {} }), null);
-  assert.equal(await invoke("save_tree_as", { path: saved }), null);
+  assert.equal(await invoke("gedcom_import", { path: ged, options: {}, saveTo: saved }), null);
   await driver.executeScript(
     "localStorage.setItem('recentFiles', JSON.stringify([{ path: arguments[0], name: 'Předci' }])); localStorage.setItem('openLastOnStart', 'true');" +
       // strom příbuzenstva bez ohledu na to, co nechal předchozí test
