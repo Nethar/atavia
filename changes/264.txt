@@ -1,1 +1,0 @@
-Oprava: Na Macu v nabídce Úpravy už není systémová položka AutoFill, kterou program nepoužívá.
