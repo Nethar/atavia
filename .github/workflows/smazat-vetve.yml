@@ -1,0 +1,70 @@
+name: Smazat staré větve
+
+# Ručně spouštěný úklid větví. Smaže větve, jejichž PR je spojený nebo zavřený,
+# a větve bez PR, které jsou celé obsažené v main. Nikdy nesahá na main, nightly,
+# gh-pages, download-stats (data statistik) ani na větve s otevřeným PR.
+# Volba „jen_vypsat“ (výchozí) jen vypíše, co by smazala.
+on:
+  workflow_dispatch:
+    inputs:
+      jen_vypsat:
+        description: "Jen vypsat, nic nemazat"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  pull-requests: read
+
+concurrency:
+  group: smazat-vetve
+  cancel-in-progress: false
+
+jobs:
+  uklid:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Smazat spojené a zavřené větve
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          DEFAULT: ${{ github.event.repository.default_branch }}
+          DRY_RUN: ${{ inputs.jen_vypsat }}
+        run: |
+          set -euo pipefail
+          keep_fixed="main nightly gh-pages download-stats $DEFAULT"
+
+          gh api --paginate "repos/$REPO/branches?per_page=100" --jq '.[].name' > branches.txt
+          # head.ref → stav PR (jen PR z tohoto repozitáře)
+          gh api --paginate "repos/$REPO/pulls?state=all&per_page=100" \
+            --jq ".[] | select((.head.repo.full_name // \"\" | ascii_downcase) == (\"$REPO\" | ascii_downcase)) | [.head.ref, .state] | @tsv" > prs.tsv
+
+          deleted=0; kept=0
+          while IFS= read -r b; do
+            reason=""
+            for k in $keep_fixed; do [ "$b" = "$k" ] && reason="chráněná"; done
+            if [ -z "$reason" ]; then
+              states=$(awk -F'\t' -v b="$b" '$1 == b { print $2 }' prs.tsv | sort -u | tr '\n' ' ')
+              if [[ " $states " == *" open "* ]]; then
+                reason="otevřený PR"
+              elif [ -z "$states" ]; then
+                status=$(gh api "repos/$REPO/compare/$DEFAULT...$b" --jq .status 2>/dev/null || echo "?")
+                case "$status" in
+                  behind|identical) ;;
+                  *) reason="bez PR a s vlastními commity ($status)" ;;
+                esac
+              fi
+            fi
+            if [ -n "$reason" ]; then
+              echo "Ponechat: $b ($reason)"; kept=$((kept + 1)); continue
+            fi
+            if [ "$DRY_RUN" = "true" ]; then
+              echo "Smazala by: $b"
+            else
+              gh api -X DELETE "repos/$REPO/git/refs/heads/$b" && echo "Smazáno: $b"
+            fi
+            deleted=$((deleted + 1))
+          done < branches.txt
+
+          if [ "$DRY_RUN" = "true" ]; then verb="K smazání"; else verb="Smazáno"; fi
+          echo "$verb: $deleted, ponecháno: $kept" | tee -a "$GITHUB_STEP_SUMMARY"

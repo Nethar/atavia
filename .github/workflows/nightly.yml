@@ -7,8 +7,8 @@ name: Vydání
 on:
   push:
     branches: [main]
-    # Změny jen webu, dokumentace nebo seznamu změn aplikaci nemění (řádky changes/ vyjdou s další verzí).
-    paths-ignore: ["site/**", "**.md", "changes/**"]
+    # Změny jen webu, dokumentace, seznamu změn nebo úklidu větví aplikaci nemění (řádky changes/ vyjdou s další verzí).
+    paths-ignore: ["site/**", "**.md", "changes/**", ".github/workflows/smazat-vetve.yml"]
   workflow_dispatch:
 
 # Rozběhnuté sestavení se dokončí a vydá; další spojení mezitím počká (čekající běh
