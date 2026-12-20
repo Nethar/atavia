@@ -6,7 +6,7 @@ use atavia_core::gedcom::{self, GedcomExportOptions, GedcomImportOptions};
 use serde::Serialize;
 use tauri::State;
 
-use crate::{AppState, TreeOverview, UiError, read_tree, replace_tree, save_target, ui_error};
+use crate::{AppState, TreeOverview, UiError, read_tree_bg, replace_tree, save_target, ui_error};
 
 /// Načte GEDCOM (`.ged`, `.gdz`) jako nový rodokmen a uloží ho do `save_to`.
 /// Běží mimo hlavní vlákno, aby okno u velkých souborů nezamrzlo a ukázalo, že načítá.
@@ -36,10 +36,10 @@ pub struct GedcomExportResult {
 /// Uloží rodokmen jako GEDCOM. U `.gdz` vše v jednom balíčku, jinak fotky
 /// a soubory do složky vedle souboru.
 #[tauri::command]
-pub fn gedcom_export(
+pub async fn gedcom_export(
     path: String,
     mut options: GedcomExportOptions,
-    state: State<AppState>,
+    app: tauri::AppHandle,
 ) -> Result<GedcomExportResult, UiError> {
     let path = PathBuf::from(path);
     let gedzip = path
@@ -54,7 +54,8 @@ pub fn gedcom_export(
     } else {
         options.media_dir = "soubory".into();
     }
-    let export = read_tree(&state, |s| s.export_gedcom(&options))?;
+    // export i zápis souborů běží mimo hlavní vlákno, aby okno u velkého rodokmenu nezamrzlo
+    let export = read_tree_bg(app, move |s| s.export_gedcom(&options)).await?;
     let io = |e: std::io::Error| ui_error(atavia_core::tr!("app.save_failed", detail = e));
     if gedzip {
         let data = export.to_gedzip()?;

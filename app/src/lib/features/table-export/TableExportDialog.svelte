@@ -44,14 +44,25 @@
   const label = (col: string) => available.find((c) => c.column === col)?.label ?? col;
   const options = (): TableOptions => ({ columns: chosen, selection: settings.selection, header: settings.header, iso_dates: settings.dateFormat === "iso" });
 
-  // náhled se obnoví po každé změně výběru
+  // náhled se obnoví po každé změně výběru; starší odpověď už nepřepíše novější
+  let request = 0;
+  let loading = $state(false);
   $effect(() => {
     const opts = $state.snapshot(options());
     void app.version;
     if (!available.length) return;
+    const mine = ++request;
+    loading = true;
     invoke<TablePreview>("table_export_preview", { options: opts })
-      .then((p) => (preview = p))
-      .catch((e) => (error = errorText(e)));
+      .then((p) => {
+        if (mine === request) preview = p;
+      })
+      .catch((e) => {
+        if (mine === request) error = errorText(e);
+      })
+      .finally(() => {
+        if (mine === request) loading = false;
+      });
   });
 
   function toggle(col: string, on: boolean) {
@@ -187,6 +198,8 @@
           </div>
         {:else if !chosen.length}
           <p class="note">{tx().pickColumn}</p>
+        {:else if loading}
+          <p class="note">{tx().loading}</p>
         {/if}
       </div>
       {#if error}<p class="error">{error}</p>{/if}

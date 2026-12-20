@@ -615,6 +615,17 @@ pub(crate) fn read_tree<T>(
     Ok(f(&tree.store)?)
 }
 
+/// Jako `read_tree`, ale mimo hlavní vlákno: okno při dlouhém čtení (kontrola, duplicity,
+/// export) nezamrzne a může ukázat, že pracuje.
+pub(crate) async fn read_tree_bg<T: Send + 'static>(
+    app: tauri::AppHandle,
+    f: impl FnOnce(&Store) -> Result<T, atavia_core::StoreError> + Send + 'static,
+) -> Result<T, UiError> {
+    tauri::async_runtime::spawn_blocking(move || read_tree(&app.state::<AppState>(), f))
+        .await
+        .map_err(|e| ui_error(e.to_string()))?
+}
+
 /// Nahradí otevřený rodokmen novým, ještě neuloženým (např. po importu GEDCOM).
 /// Nahradí otevřený rodokmen novým (import, výběr osob) a hned ho uloží do `save_to`.
 pub(crate) fn replace_tree(

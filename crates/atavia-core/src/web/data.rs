@@ -43,25 +43,53 @@ pub(crate) struct Dataset {
 
 impl Dataset {
     pub fn load(store: &Store, selection: &Selection) -> Result<Self, StoreError> {
-        let summaries = store.person_summaries()?;
+        Ok(Self::load_first(store, selection, None)?.0)
+    }
+
+    /// Jen prvních `limit` vybraných osob (karty se načtou jen pro ně) a počet všech vybraných.
+    /// Náhled tak u velkého rodokmenu nemusí číst karty všech osob.
+    pub fn load_first(
+        store: &Store,
+        selection: &Selection,
+        limit: Option<usize>,
+    ) -> Result<(Self, usize), StoreError> {
+        let mut summaries = store.person_summaries()?;
         let idents = summaries.iter().map(|s| (s.id, s.ident.clone())).collect();
+        summaries
+            .sort_by_cached_key(|s| (cs_key(surname_of(s)), cs_key(&s.given), s.birth_sort, s.id));
+        let groups = group_members(store)?;
+        let none = Vec::new();
+        let mut total = 0;
         let mut people = Vec::new();
         for summary in summaries {
-            let Some(card) = store.person_card(summary.id)? else {
+            if !selection.includes(groups.get(&summary.id).unwrap_or(&none)) {
                 continue;
-            };
-            if selection.includes(&card.groups) {
+            }
+            total += 1;
+            if limit.is_some_and(|l| people.len() >= l) {
+                continue;
+            }
+            if let Some(card) = store.person_card(summary.id)? {
                 people.push(Entry { summary, card });
             }
         }
-        people.sort_by(|a, b| {
-            cmp_cs(surname_of(&a.summary), surname_of(&b.summary))
-                .then_with(|| cmp_cs(&a.summary.given, &b.summary.given))
-                .then_with(|| a.summary.birth_sort.cmp(&b.summary.birth_sort))
-                .then_with(|| a.summary.id.cmp(&b.summary.id))
-        });
-        Ok(Self { people, idents })
+        Ok((Self { people, idents }, total))
     }
+}
+
+/// Skupiny každé osoby (jen osoby, které v nějaké skupině jsou).
+fn group_members(store: &Store) -> Result<HashMap<PersonId, Vec<String>>, StoreError> {
+    let mut stmt = store.conn.prepare(
+        "SELECT gm.person_id, g.name FROM group_member gm JOIN person_group g ON g.id = gm.group_id",
+    )?;
+    let mut out: HashMap<PersonId, Vec<String>> = HashMap::new();
+    for row in stmt.query_map([], |r| {
+        Ok((r.get::<_, PersonId>(0)?, r.get::<_, String>(1)?))
+    })? {
+        let (person, name) = row?;
+        out.entry(person).or_default().push(name);
+    }
+    Ok(out)
 }
 
 /// Příjmení pro řazení: současné, jinak rodné.
@@ -129,17 +157,18 @@ fn letters(s: &str) -> Vec<(u32, u32)> {
 
 /// Porovnání textů podle české abecedy (bez ohledu na velikost písmen).
 pub fn cmp_cs(a: &str, b: &str) -> Ordering {
-    let (la, lb) = (letters(a), letters(b));
-    let primary = |l: &[(u32, u32)]| l.iter().map(|x| x.0).collect::<Vec<_>>();
-    primary(&la)
-        .cmp(&primary(&lb))
-        .then_with(|| {
-            la.iter()
-                .map(|x| x.1)
-                .collect::<Vec<_>>()
-                .cmp(&lb.iter().map(|x| x.1).collect())
-        })
-        .then_with(|| a.cmp(b))
+    cs_key(a).cmp(&cs_key(b))
+}
+
+/// Klíč řazení podle české abecedy: stejné pořadí jako `cmp_cs`, ale spočítá se jen jednou
+/// (pro `sort_by_cached_key` u velkých seznamů).
+pub(crate) fn cs_key(s: &str) -> (Vec<u32>, Vec<u32>, String) {
+    let l = letters(s);
+    (
+        l.iter().map(|x| x.0).collect(),
+        l.iter().map(|x| x.1).collect(),
+        s.to_string(),
+    )
 }
 
 /// První písmeno pro rejstřík (A, B, Č, Ch …).
