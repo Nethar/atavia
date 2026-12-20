@@ -110,15 +110,20 @@ pub(crate) fn set_group_locked(
     mutate(&state, |s| s.set_group_locked(id, locked))
 }
 
-/// Hromadné vyplnění údaje skupině (`group` prázdné = všem osobám).
+/// Hromadné vyplnění údaje vybraným osobám (`persons`), jinak skupině
+/// (`group` prázdné = všem osobám).
 #[tauri::command]
 pub(crate) fn fill_field(
     group: Option<GroupId>,
+    persons: Option<Vec<i64>>,
     field: FillField,
     value: String,
     state: State<AppState>,
 ) -> Result<Edited<FillReport>, UiError> {
-    mutate(&state, |s| s.fill_field(group, field, &value))
+    mutate(&state, |s| match &persons {
+        Some(ids) => s.fill_field_persons(ids, field, &value),
+        None => s.fill_field(group, field, &value),
+    })
 }
 
 #[tauri::command]

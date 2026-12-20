@@ -615,6 +615,8 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("fill.enter_text", "Saisissez le texte à renseigner."),
     ("fill.to_group", "pour le groupe {name}"),
     ("fill.to_all", "pour toutes les personnes"),
+    ("fill.to_persons#one", "pour {n} personne"),
+    ("fill.to_persons#other", "pour {n} personnes"),
     ("history.group_create", "création du groupe {name}"),
     (
         "history.group_copy",

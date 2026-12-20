@@ -1,4 +1,4 @@
-// Skupiny: správce, naplnění, filtr seznamu podle skupiny, nepřipojené osoby,
+// Skupiny: správce, naplnění (hromadné vyplnění údaje skupině je v bulk.test.mjs), filtr seznamu podle skupiny, nepřipojené osoby,
 // zaškrtávání skupin ve formuláři osoby a nabídnutí aktivní skupiny nové osobě.
 import { test } from "node:test";
 import { assert, By, byText, click, containing, el, gone, inModal, modal, useApp } from "./helpers.mjs";
@@ -23,14 +23,7 @@ test("správce skupin a naplnění", async () => {
   await name.sendKeys("Testovací");
   await (await inModal(byText("Přejmenovat", "button"))).click();
   await el(containing("Testovací", "h3"));
-  // hromadné vyplnění národnosti
-  await (await inModal(containing("Hromadně vyplnit údaj", "summary"))).click();
-  await (await inModal(By.xpath(".//option[normalize-space(.)='Národnost']"))).click();
-  await (await inModal(By.css('input[aria-label="Vyplnit text"]'))).sendKeys("česká");
-  await (await inModal(byText("Vyplnit", "button"))).click();
-  await el(containing("Změněno osob: 2"));
   await closeModal();
-  await el(containing("česká"));
 });
 
 test("filtr seznamu a nepřipojené osoby", async () => {
