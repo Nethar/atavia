@@ -50,7 +50,7 @@ test("výročí dnes a kalendář", async () => {
   await tool("Výročí a kalendář");
   await el(containing("40. narozeniny"));
   await el(containing("kulaté"));
-  await (await inModal(byText("Kalendář do PDF a .ics", "button"))).click();
+  await (await inModal(byText("Kalendář na rok", "button"))).click();
   await el(byText("Uložit .ics…", "button"));
   await (await inModal(byText("Názvy svateb", "button"))).click();
   await el(containing("zlatá svatba"));
