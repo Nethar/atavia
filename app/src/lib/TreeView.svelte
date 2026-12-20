@@ -5,6 +5,7 @@
   // nebo gestem, klik na osobu ji vybere, dvojklik otevře její kartu.
   import { invoke } from "@tauri-apps/api/core";
   import {
+    BADGE_R,
     BOX_H,
     BOX_W,
     handles,
@@ -673,18 +674,25 @@
     {#if layout}
       <g transform="translate({tx} {ty}) scale({scale})">
         {#each layout.edges as e (e.key)}
-          <path d={e.d} class="edge" class:union={e.union} />
+          <path d={e.d} class="edge" class:union={e.union} style:stroke={e.tone} />
         {/each}
         {#each layout.edges as e (e.key)}
           {#if e.label?.length && e.mid}
             {@const two = e.label.length > 1 && layout.orientation !== "horizontal"}
+            {@const bo = e.badge ? BADGE_R + 1 : 0}
             {#each e.label as line, i}
               {#if line}
-                {@const y = two ? (i === 0 ? e.mid[1] - 5 : e.mid[1] + 13) : e.mid[1] + 4 + (i - (e.label.length - 1) / 2) * LABEL_LINE}
+                {@const y = two ? (i === 0 ? e.mid[1] - 5 - bo : e.mid[1] + 13 + bo) : e.mid[1] + 4 + 2 * bo + (i - (e.label.length - 1) / 2) * LABEL_LINE}
                 <rect class="label-bg" x={e.mid[0] - (line.length * 5.6 + 8) / 2} y={y - 10} width={line.length * 5.6 + 8} height="13" />
                 <text class="label" x={e.mid[0]} {y}>{line}</text>
               {/if}
             {/each}
+          {/if}
+          {#if e.badge && e.mid}
+            <g class="union-badge" transform="translate({e.mid[0]} {e.mid[1]})" data-union={e.badge}>
+              <circle r={BADGE_R} fill={e.tone} />
+              <text y="3.5">{e.badge}</text>
+            </g>
           {/if}
         {/each}
         {#each layout.nodes as n (n.key)}
@@ -791,6 +799,8 @@
   svg.dragging { cursor: grabbing; }
   .edge { fill: none; stroke: var(--edge); stroke-width: 1.5; }
   .edge.union { stroke-dasharray: 4 3; }
+  .union-badge circle { stroke: var(--canvas, #fff); stroke-width: 1.5; }
+  .union-badge text { font-size: 10px; font-weight: bold; fill: #fff; text-anchor: middle; pointer-events: none; }
   .node { cursor: pointer; }
   text { fill: currentColor; font-size: 13px; }
   .label { font-size: 10.5px; fill: var(--muted); text-anchor: middle; }

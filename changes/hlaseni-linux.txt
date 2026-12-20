@@ -1,6 +1,5 @@
 Oprava: Automatická aktualizace programu nainstalovaného z balíčku .deb nebo .rpm na Linuxu stáhne správný balíček a už neskončí chybou „invalid updater binary format“.
 Oprava: Průběh stahování aktualizace už neukazuje víc než 100 %.
 Oprava: Otevřená nabídka v horní liště leží nad táhlem, kterým se mění šířka seznamu osob, takže se táhlo pod ní nezvýrazní ani neposune.
-Oprava: Nápis „Uloženo“ na kartě osoby už nepřesahuje rámeček oddílu.
 Vylepšení: Ve stromu je v nabídce pravého tlačítka položka „Přidat rodiče“ šedá u osoby, která už má otce i matku.
 Oprava: Kolečko myši nad horní lištou už neposouvá celé okno a neukazuje u něj velký posuvník.

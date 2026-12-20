@@ -18,8 +18,9 @@
 
 /* karta osoby: oddíly blíž k sobě a s menším vnitřním okrajem */
 :root[data-density="compact"] .card, :root[data-density="compact"] .card .col { gap: 0.5rem !important; }
-:root[data-density="compact"] .card section { padding: 0.5rem 0.75rem !important; }
-:root[data-density="compact"] .card section h2 { margin-bottom: 0.3rem !important; }
+:root[data-density="compact"] .card section:not(.panes) { padding: 0.5rem 0.75rem !important; }
+:root[data-density="compact"] .card .pane { padding: 0.5rem 0.75rem !important; gap: 0.4rem !important; }
+:root[data-density="compact"] .card .pane-title, :root[data-density="compact"] .card section > h2, :root[data-density="compact"] .card section > .head { margin-bottom: 0.35rem !important; padding-bottom: 0.2rem !important; }
 :root[data-density="compact"] .card > .person { row-gap: 0.4rem !important; }
 :root[data-density="compact"] .card .events { row-gap: 0.1rem !important; }
 :root[data-density="compact"] .card .label { margin: 0.2rem 0 0.1rem !important; }

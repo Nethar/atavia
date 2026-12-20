@@ -145,11 +145,11 @@
   <div class="status" aria-live="polite">
     {#if status === "saving"}{tx().saving}{:else if status === "saved"}✓ {tx().saved}{/if}
   </div>
-  <PersonEditor bind:data {customLabels} {check} {sexLock} lockFreezes collapsibleEvents onedited={(e) => onchanged(e)} />
+  <PersonEditor bind:data {customLabels} {check} {sexLock} lockFreezes collapsibleEvents panels onedited={(e) => onchanged(e)} />
 </div>
 
 <style>
   .card-editor { position: relative; }
-  /* v horním okraji oddílu (padding 1rem): nepřesáhne jeho rámeček ani nezakryje políčka */
-  .status { position: absolute; right: 0; top: -0.85rem; font-size: 0.75rem; line-height: 1; color: var(--muted); }
+  /* „Ukládá se / Uloženo“ vpravo nahoře v prvním rámečku (Osoba), vedle nadpisu */
+  .status { position: absolute; right: 1.25rem; top: 1rem; z-index: 1; font-size: 0.8rem; color: var(--muted); }
 </style>

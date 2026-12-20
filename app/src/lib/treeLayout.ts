@@ -68,6 +68,22 @@ export interface Edge {
   /** Ručně přidaná čára zobrazení (její klíč); kreslí se plnou čarou ve vlastní barvě. */
   line?: string;
   color?: string;
+  /**
+   * Pořadí svazku osoby s více svazky (1., 2. …): číslo se ukáže v kroužku na spojnici
+   * (v bodě `mid`) a spojnice svazku i čáry k jeho dětem mají barvu `unionColor(n)`.
+   */
+  badge?: number;
+  /** Barva čáry svazku nebo čar k dětem (u osoby s více svazky). */
+  tone?: string;
+}
+
+/** Poloměr kroužku s číslem svazku. */
+export const BADGE_R = 8;
+
+/** Barvy svazků osoby s více svazky (1. modrá, 2. oranžová, 3. zelená …). */
+const UNION_COLORS = ["#2b7bb9", "#c8702a", "#3a9a5b", "#8a5cc2", "#c0444b", "#1f9a9a"];
+export function unionColor(n: number): string {
+  return UNION_COLORS[(n - 1) % UNION_COLORS.length];
 }
 
 /**
@@ -399,7 +415,11 @@ export function layoutTree(g: TreeGraph, opt: LayoutOptions): Layout {
     const width = downWidth(id, new Set());
     const us = unionsOf(id);
     const rowU = u0 + (width - rowWidth(id, us)) / 2;
-    const node = addNode(id, rowU, v, { root: isRoot, childrenShown: us.length > 0 });
+    const pb = (p: number | null) => F.b(p !== null && people.has(p) ? p : null);
+    // u více svazků jsou sudé svazky (2., 4. …) vlevo od osoby
+    const leftOf = us.length < 2 ? [] : us.map((_, i) => i).filter((i) => i % 2 === 1).reverse();
+    const pc = rowU + leftOf.reduce((w, i) => w + pb(partnerOf(us[i], id)) + GU, 0);
+    const node = addNode(id, pc, v, { root: isRoot, childrenShown: us.length > 0 });
 
     // děti všech svazků v jedné generaci pod osobou
     const groups = us.map((f) => f.children.filter((c) => people.has(c)));
@@ -413,32 +433,12 @@ export function layoutTree(g: TreeGraph, opt: LayoutOptions): Layout {
     }
     if (count) kidsWidth += GB * (count - 1);
     let cu = u0 + (width - kidsWidth) / 2;
+
     const childV = v + D + GD;
+    const unionV = v + D / 2;
 
-    let pu = rowU + F.b(id) + GU;
-    us.forEach((f, i) => {
-      if (i > 0) {
-        const prev = partnerOf(us[i - 1], id);
-        pu += F.b(prev !== null && people.has(prev) ? prev : null) + GU;
-      }
-      const partner = partnerOf(f, id);
-      const unionV = v + D / 2;
-      if (partner !== null && people.has(partner)) {
-        addNode(partner, pu, v, { childrenShown: false, hasChildren: false, partner: true });
-      }
-      // spojnice svazku (od osoby, u dalších svazků od předchozího partnera)
-      const lineFrom = i === 0 ? rowU + F.b(id) : pu - GU;
-      const mu = pu - GU / 2;
-      edges.push({
-        key: `u${f.id}-${id}`,
-        d: F.path([[lineFrom, unionV], [pu, unionV]]),
-        union: true,
-        family: f.id,
-        mid: F.pt(mu, unionV),
-      });
-
-      const grp = groups[i];
-      if (!grp.length) return;
+    /** Děti svazku pod osobou, spojnice od bodu `[mu, mv]` (u více svazků v barvě svazku). */
+    const placeKids = (f: TreeFamily, grp: number[], mu: number, mv: number, tone?: string) => {
       const kidCenters: number[] = [];
       for (const c of grp) {
         const w = downWidth(c, new Set());
@@ -454,9 +454,83 @@ export function layoutTree(g: TreeGraph, opt: LayoutOptions): Layout {
       if (!kidCenters.length) return;
       edges.push({
         key: `c${f.id}-${id}`,
-        d: F.fork([mu, unionV], v + D, kidCenters.map((k) => [k, childV])),
+        d: F.fork([mu, mv], v + D, kidCenters.map((k) => [k, childV])),
+        ...(tone ? { tone } : {}),
       });
-    });
+    };
+
+    if (us.length < 2) {
+      // jeden svazek: partner vpravo, spojnice mezi nimi, děti pod jejím středem
+      const pu = rowU + F.b(id) + GU;
+      us.forEach((f, i) => {
+        const partner = partnerOf(f, id);
+        if (partner !== null && people.has(partner)) {
+          addNode(partner, pu, v, { childrenShown: false, hasChildren: false, partner: true });
+        }
+        const mu = pu - GU / 2;
+        edges.push({
+          key: `u${f.id}-${id}`,
+          d: F.path([[rowU + F.b(id), unionV], [pu, unionV]]),
+          union: true,
+          family: f.id,
+          mid: F.pt(mu, unionV),
+        });
+        placeKids(f, groups[i], mu, unionV);
+      });
+      return node;
+    }
+
+    // Více svazků: 1. partner vpravo, 2. vlevo, další střídavě dál od osoby.
+    // Svazky se sousedním partnerem mají spojnici mezi boxy, vzdálenější partneři
+    // spojnici pod boxy přímo od osoby. Každý svazek má číslo a vlastní barvu.
+    const left = leftOf;
+    const right = us.map((_, i) => i).filter((i) => i % 2 === 0);
+    const order = [...left, -1, ...right];
+    const at = new Map<number, number>();
+    let u = rowU;
+    for (const i of order) {
+      if (i === -1) {
+        u += F.b(id) + GU;
+        continue;
+      }
+      at.set(i, u);
+      const partner = partnerOf(us[i], id);
+      if (partner !== null && people.has(partner)) {
+        addNode(partner, u, v, { childrenShown: false, hasChildren: false, partner: true });
+      }
+      u += pb(partner) + GU;
+    }
+    // děti svazků zleva doprava podle polohy partnerů, aby se čáry nekřížily
+    for (const i of order) {
+      if (i === -1) continue;
+      const f = us[i];
+      const n = i + 1;
+      const tone = unionColor(n);
+      const partner = partnerOf(f, id);
+      const qu = at.get(i)!;
+      const side = i % 2 === 0 ? 1 : -1;
+      let mu: number;
+      let mv: number;
+      let d: string;
+      if (i < 2) {
+        // sousední partner: spojnice mezi boxy
+        const [a, b] = side > 0 ? [pc + F.b(id), qu] : [qu + pb(partner), pc];
+        mu = (a + b) / 2;
+        mv = unionV;
+        d = F.path([[a, unionV], [b, unionV]]);
+      } else {
+        // vzdálenější partner: spojnice pod boxy od osoby k partnerovi
+        const k = Math.floor(i / 2);
+        mv = v + D + Math.min(8 * k, GD / 2 - 6);
+        const from = pc + F.b(id) / 2 + side * 14 * k;
+        const to = qu + pb(partner) / 2;
+        // číslo svazku v mezeře u partnera (na straně k osobě)
+        mu = side > 0 ? qu - GU / 2 : qu + pb(partner) + GU / 2;
+        d = F.path([[from, v + D], [from, mv], [to, mv], [to, v + D]]);
+      }
+      edges.push({ key: `u${f.id}-${id}`, d, union: true, family: f.id, mid: F.pt(mu, mv), badge: n, tone });
+      placeKids(f, groups[i], mu, mv, tone);
+    }
     return node;
   }
 
