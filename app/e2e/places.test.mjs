@@ -190,3 +190,59 @@ test("na nízké obrazovce se celé okno nevejde jen posouváním, seznam i deta
     await driver.manage().window().setRect({ width: rect.width, height: rect.height });
   }
 });
+
+test("přejmenování na název jiného místa nabídne sloučení a okno se nikdy nezasekne", async () => {
+  const typeName = async (name) => {
+    const input = await inModal(By.id("place-name"));
+    await input.clear();
+    await input.sendKeys(name);
+  };
+  const addNew = async () => {
+    const before = await (await inModal(By.css("h2.title"))).getText().catch(() => "");
+    await (await inModal(By.css(".list > button:last-of-type"))).click();
+    await driver.wait(async () => {
+      const t = await (await inModal(By.css("h2.title"))).getText().catch(() => before);
+      return t !== before && t.startsWith("Nové místo");
+    }, 5000);
+  };
+  await openTool("Správa míst…");
+  // první místo dostane název Bratislava (uloží se přepnutím na jiné místo)
+  await addNew();
+  await openTab("Údaje a názvy");
+  await typeName("Bratislava");
+  await selectPlace("Brandýs nad Labem");
+  await selectPlace("Bratislava");
+
+  // druhé místo „Bratislava,“ přejmenované na existující název
+  await addNew();
+  await openTab("Údaje a názvy");
+  await typeName("Bratislava");
+  await el(containing("Místo „Bratislava“ už existuje. Sloučit s ním?"));
+  await (await inModal(byText("Vrátit původní název", "button"))).click();
+  await gone(containing("už existuje. Sloučit s ním?"));
+  const kept = await (await inModal(By.id("place-name"))).getAttribute("value");
+  assert.match(kept, /^Nové místo/);
+
+  // přepnutí na jiné místo i zavření okna projde, neuložitelná změna se zahodí s upozorněním
+  await typeName("Bratislava");
+  await selectPlace("Brandýs nad Labem");
+  await el(containing(`Změny místa „${kept}“ se neuložily`));
+  await selectPlace(kept);
+  await openTab("Údaje a názvy");
+  await typeName("  Bratislava ");
+  await (await inModal(byText("Zavřít", "button"))).click();
+  await gone(By.css("[aria-modal]"));
+
+  // sloučení přímo z hlášky u názvu
+  await openTool("Správa míst…");
+  await selectPlace(kept);
+  await openTab("Údaje a názvy");
+  await typeName("Bratislava");
+  await (await inModal(By.css(".taken button.primary"))).click();
+  await driver.wait(async () => (await (await inModal(By.css("h2.title"))).getText()) === "Bratislava", 5000);
+  const names = await driver.executeScript(
+    `return [...document.querySelectorAll('[aria-modal] ul[role="listbox"] .name')].map((e) => e.textContent.trim());`,
+  );
+  assert.ok(!names.includes(kept), names.join(", "));
+  await closeModal();
+});
