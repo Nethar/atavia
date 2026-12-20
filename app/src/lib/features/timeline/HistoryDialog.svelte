@@ -69,31 +69,29 @@
     {/each}
   </ul>
   <h3>{tx().custom}</h3>
-  {#if custom.length}
-    <table>
-      <thead>
-        <tr><th>{tx().eventName}</th><th>{tx().eventFrom}</th><th title={tx().eventToHint}>{tx().eventTo}</th><th>{tx().eventColor}</th><th title={tx().onlyThisTreeHint}>{tx().onlyThisTree}</th><th></th></tr>
-      </thead>
-      <tbody>
-        {#each custom as e, i (e.id)}
-          <tr>
-            <td><input class="name" bind:value={e.name} onchange={persist} aria-label={tx().eventName} /></td>
-            <td>
-              <input class="date" class:bad={bad(e.from, false, false)} bind:value={e.from} onchange={persist}
-                title={bad(e.from, false, false) ? tx().badDate : tx().dateHint} aria-label={tx().eventFrom} />
-            </td>
-            <td>
-              <input class="date" class:bad={bad(e.to, true, true)} bind:value={e.to} onchange={persist}
-                title={bad(e.to, true, true) ? tx().badDate : tx().eventToHint} aria-label={tx().eventTo} />
-            </td>
-            <td><input type="color" bind:value={e.color} onchange={persist} aria-label={tx().eventColor} /></td>
-            <td class="center"><input type="checkbox" bind:checked={e.tree} onchange={persist} title={tx().onlyThisTreeHint} aria-label={tx().onlyThisTree} /></td>
-            <td><button onclick={() => remove(i)}>{tx().remove}</button></td>
-          </tr>
-        {/each}
-      </tbody>
-    </table>
-  {/if}
+  <!-- každá událost na dvou řádcích (název, pod ním data, barva a volba), aby se okno nemuselo posouvat do stran -->
+  {#each custom as e, i (e.id)}
+    <div class="event">
+      <div class="top">
+        <input class="name" bind:value={e.name} onchange={persist} placeholder={tx().eventName} aria-label={tx().eventName} />
+        <button onclick={() => remove(i)}>{tx().remove}</button>
+      </div>
+      <div class="fields">
+        <label>{tx().eventFrom}
+          <input class="date" class:bad={bad(e.from, false, false)} bind:value={e.from} onchange={persist}
+            title={bad(e.from, false, false) ? tx().badDate : tx().dateHint} aria-label={tx().eventFrom} />
+        </label>
+        <label title={tx().eventToHint}>{tx().eventTo}
+          <input class="date" class:bad={bad(e.to, true, true)} bind:value={e.to} onchange={persist}
+            title={bad(e.to, true, true) ? tx().badDate : tx().eventToHint} aria-label={tx().eventTo} />
+        </label>
+        <label>{tx().eventColor} <input type="color" bind:value={e.color} onchange={persist} aria-label={tx().eventColor} /></label>
+        <label class="check" title={tx().onlyThisTreeHint}>
+          <input type="checkbox" bind:checked={e.tree} onchange={persist} aria-label={tx().onlyThisTree} /> {tx().onlyThisTree}
+        </label>
+      </div>
+    </div>
+  {/each}
   <p><button onclick={add}>{tx().addEvent}</button> <span class="sub">{tx().dateHint}</span></p>
   <p class="sub">{tx().whereStored}</p>
   {#snippet footer()}
@@ -107,11 +105,12 @@
   li { break-inside: avoid; padding: 0.05rem 0; }
   .swatch { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 2px; vertical-align: middle; }
   .sub { color: var(--muted); font-size: 0.8rem; }
-  table { border-collapse: collapse; font-size: 0.88rem; }
-  th { text-align: left; font-weight: normal; color: var(--muted); }
-  td { padding: 0.1rem 0.2rem; }
-  .name { width: 14rem; }
+  .event { border: 1px solid var(--border); border-radius: var(--radius); padding: 0.4rem 0.5rem; margin: 0.3rem 0; display: flex; flex-direction: column; gap: 0.35rem; }
+  .top { display: flex; gap: 0.4rem; }
+  .name { flex: 1; min-width: 0; }
+  .fields { display: flex; flex-wrap: wrap; gap: 0.35rem 0.9rem; align-items: center; font-size: 0.88rem; color: var(--muted); }
+  .fields label { display: inline-flex; align-items: center; gap: 0.3rem; }
+  .fields .check { color: var(--ink); }
   .date { width: 7rem; }
   .bad { border-color: var(--danger); }
-  .center { text-align: center; }
 </style>
