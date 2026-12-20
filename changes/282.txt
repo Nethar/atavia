@@ -1,0 +1,1 @@
+Vylepšení: Okno Webové stránky má karty Obsah, Soukromí a Vzhled; v Soukromí stačí vybrat profil (podrobná tabulka je pod „Podrobně“) a místo tří tlačítek pro uložení je jedno Uložit… s výběrem: do složky, jako ZIP nebo jeden soubor pro mobil.

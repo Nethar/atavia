@@ -1,4 +1,4 @@
-// Export webu: nabídka Export → Webové stránky, souhrn a ochrana soukromí.
+// Export webu: Tisk a export › Webové stránky, karty Obsah / Soukromí / Vzhled, souhrn a uložení.
 import { test } from "node:test";
 import { Key, assert, byText, click, containing, driver, el, gone, inModal, newTreeWithPerson, By, useApp, menu } from "./helpers.mjs";
 
@@ -9,16 +9,21 @@ test("Okno exportu webu a ochrana soukromí", async () => {
   await menu("Tisk a export", "Webové stránky…");
   await el(containing("Web bude mít 1 osobu"));
 
+  // karty Obsah / Soukromí / Vzhled
+  await click(byText("Soukromí", "button"));
   // přísnější profil skryje u žijících datum narození
   // poslední profil v nabídce je „Pro veřejnost (velká ochrana)“
   await (await inModal(By.xpath(".//label[contains(., 'Profil')]/select"))).sendKeys(Key.END);
+  // tabulka údajů je sbalená pod „Podrobně“
+  await click(containing("Podrobně: co skrýt", "summary"));
   await el(By.css('input[aria-label="Narození a křest: u žijících"]:checked'));
 
   // žijící osoby vůbec nezveřejnit
   await (await inModal(By.xpath(".//label[contains(., 'vůbec nedávat')]/input"))).click();
   await el(containing("Web bude mít 0 osob"));
 
-  // řazení podle rodného příjmení se dá zapnout
+  // řazení podle rodného příjmení se dá zapnout (karta Obsah)
+  await click(byText("Obsah", "button"));
   const maiden = await inModal(By.xpath(".//label[contains(., 'rodného příjmení')]/input"));
   await maiden.click();
   assert.equal(await maiden.isSelected(), true);
@@ -36,7 +41,9 @@ test("Jeden soubor pro mobil", async () => {
   await menu("Tisk a export", "Webové stránky…");
   await el(containing("Web bude mít 1 osobu"));
   await driver.executeScript(`window.__webSave = ${JSON.stringify(file)}`);
-  await click(byText("Jeden soubor pro mobil…", "button"));
+  // jedno tlačítko Uložit… s nabídkou podoby
+  await (await inModal(By.xpath(".//button[normalize-space(.)='Uložit…']"))).click();
+  await click(By.xpath('//button[@role="menuitem"][normalize-space(.)="Jeden soubor pro mobil…"]'));
   await el(containing("uložit do mobilu"));
   const html = fs.readFileSync(file, "utf8");
   assert.match(html, /<section class="page" id="index">/);
