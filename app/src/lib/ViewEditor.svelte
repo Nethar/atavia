@@ -318,6 +318,7 @@
 
   function onBackgroundDown(e: PointerEvent) {
     if (e.button !== 0) return;
+    stopLink();
     if (e.shiftKey) {
       const [x, y] = toView(e.clientX, e.clientY);
       drag = { kind: "select", x0: x, y0: y, x1: x, y1: y, moved: false, base: new Set(selection) };
@@ -327,6 +328,17 @@
   function onItemDown(e: PointerEvent, key: string) {
     if (e.button !== 0 || !data) return;
     e.stopPropagation();
+    if (linkFrom !== null) {
+      // druhý konec čáry: oba jsou vybrané a nabídne se tvar čáry
+      if (key !== linkFrom) {
+        selection = new Set([linkFrom, key]);
+        lineMenu = true;
+      }
+      stopLink();
+      return;
+    }
+    lineMenu = false;
+    colorMenu = false;
     let sel = selection;
     if (!sel.has(key) && !e.shiftKey) sel = new Set([key]);
     else if (!sel.has(key)) sel = new Set([...sel, key]);
@@ -446,20 +458,38 @@
   /** Šířka plovoucí lišty: nesmí přesáhnout pravý okraj plochy (okno se samo neposouvá). */
   let floatW = $state(0);
   const floating = $derived.by(() => {
-    if (!layout || !svg || !root || !selectedBoxes.length) return null;
+    if (!layout || !svg || !root || !data) return null;
     const sr = svg.getBoundingClientRect();
     const rr = root.getBoundingClientRect();
     const ox = sr.left - rr.left;
     const oy = sr.top - rr.top;
-    const keys = new Set(selectedBoxes.map((b) => b.key));
-    const nodes = layout.nodes.filter((n) => keys.has(n.key));
-    if (!nodes.length) return null;
-    const x = Math.min(...nodes.map((n) => n.x));
-    const y = Math.min(...nodes.map((n) => n.y));
+    // levý horní roh vybraných boxů a komentářů, u samotných čar jejich střed
+    const points: [number, number][] = [
+      ...layout.nodes.filter((n) => selection.has(n.key)).map((n): [number, number] => [n.x, n.y]),
+      ...data.comments.filter((c) => selection.has(c.key)).map((c): [number, number] => [c.x, c.y]),
+    ];
+    if (!points.length) {
+      // u vybraných čar střed mezi boxy nebo komentáři, které spojují
+      const at = (key: string): [number, number] | null => {
+        const n = layout!.nodes.find((n) => n.key === key);
+        if (n) return [n.x, n.y];
+        const c = data!.comments.find((c) => c.key === key);
+        return c ? [c.x, c.y] : null;
+      };
+      for (const l of data.lines ?? []) {
+        if (!selection.has(l.key)) continue;
+        const a = at(l.from);
+        const b = at(l.to);
+        if (a && b) points.push([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]);
+      }
+    }
+    if (!points.length) return null;
+    const x = Math.min(...points.map((p) => p[0]));
+    const y = Math.min(...points.map((p) => p[1]));
     return {
       left: Math.max(4, Math.min(ox + tx + x * scale, rr.width - floatW - 4)),
       top: Math.max(oy + 4, oy + ty + y * scale - 38),
-      single: selectedBoxes.length === 1,
+      single: selectedBoxes.length === 1 && selection.size === 1,
     };
   });
   const hasSelection = $derived(selectedBoxes.length + selectedComments.length + selectedLines.length > 0);
@@ -503,6 +533,20 @@
   /** Vybrané boxy a komentáře, které může spojit nová čára (v pořadí výběru). */
   const linkable = $derived(data ? [...selection].filter((k) => data!.boxes.some((b) => b.key === k) || data!.comments.some((c) => c.key === k)) : []);
   let lineMenu = $state(false);
+  /** Spojování čárou z plovoucí lišty: první box je vybraný, čeká se na klik na druhý. */
+  let linkFrom = $state<string | null>(null);
+  function startLink() {
+    if (linkable.length !== 1) return;
+    linkFrom = linkable[0];
+    colorMenu = false;
+    clearTimeout(sayTimer);
+    message = t().views.linkHint;
+  }
+  function stopLink() {
+    if (linkFrom === null) return;
+    linkFrom = null;
+    message = "";
+  }
   function addLine(shape: ManualShape) {
     lineMenu = false;
     if (!data) return;
@@ -787,6 +831,13 @@
         },
         { label: t().views.selectAll, action: selectAll },
         { label: t().views.fitWindow, action: fitAll },
+        ...PICKS.filter((p) => p.id !== "all").map((p, i) => ({ label: `${t().views.pickVerb}: ${p.label}`, action: () => pick(p.id), separator: i === 0 })),
+        ...(data
+          ? [
+              { label: `${t().views.linesVerb}: ${t().views.linesSquare}${data.options.lines === "square" ? " ✓" : ""}`, action: () => setLines("square"), separator: true },
+              { label: `${t().views.linesVerb}: ${t().views.linesStraight}${data.options.lines === "straight" ? " ✓" : ""}`, action: () => setLines("straight") },
+            ]
+          : []),
       ],
     };
   }
@@ -800,7 +851,10 @@
     } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "a") {
       e.preventDefault();
       selectAll();
-    } else if (e.key === "Escape") selection = new Set();
+    } else if (e.key === "Escape") {
+      if (linkFrom !== null) stopLink();
+      else selection = new Set();
+    }
     else if (e.key.startsWith("Arrow") && hasSelection) {
       // posun vybraných boxů šipkami (s Shiftem o větší krok)
       e.preventDefault();
@@ -840,6 +894,10 @@
             { label: t().views.delete, action: deleteView },
           ]}
     />
+    {#if data}
+      <button onclick={() => startPicking()}>{t().views.plusPerson}</button>
+      <button onclick={() => (editingComment = { key: null, text: "" })}>{t().views.plusComment}</button>
+    {/if}
     <span class="spacer"></span>
     {#if data}
       <button onclick={rearrange} disabled={(data.boxes.length ?? 0) < 2} title={t().views.rearrangeTitle}>{t().views.rearrange}</button>
@@ -848,72 +906,6 @@
     {/if}
     <button class="primary" onclick={() => onautotree()} title={t().views.doneTitle}>{t().common.done}</button>
   </div>
-  {#if data}
-    <div class="toolbar edit">
-      <button onclick={() => startPicking()}>{t().views.plusPerson}</button>
-      <button onclick={() => (editingComment = { key: null, text: "" })}>{t().views.plusComment}</button>
-      <span class="sep"></span>
-      <div class="menu-wrap">
-        <button onclick={() => (colorMenu = !colorMenu)} disabled={!hasSelection} aria-expanded={colorMenu}>{t().views.color}</button>
-        {#if colorMenu && hasSelection}
-          <div class="menu colors">
-            {#if selectedBoxes.length || selectedComments.length}
-              <span class="part">{t().views.colorBackground}</span>
-              {#each COLORS as c (c.value)}
-                <button class="swatch" style:background={c.value || "var(--panel)"} title={c.label} aria-label={c.label} onclick={() => setColor("background", c.value)}></button>
-              {/each}
-            {/if}
-            {#if selectedBoxes.length}
-              <span class="part">{t().views.colorBorder}</span>
-              {#each INKS as c (c.value)}
-                <button class="swatch ring" style:border-color={c.value || "var(--border-strong)"} title={c.label} aria-label="{t().views.colorBorder}: {c.label}" onclick={() => setColor("border", c.value)}></button>
-              {/each}
-              <span class="part">{t().views.colorText}</span>
-              {#each INKS as c (c.value)}
-                <button class="swatch ink" style:color={c.value || "var(--text)"} title={c.label} aria-label="{t().views.colorText}: {c.label}" onclick={() => setColor("ink", c.value)}>A</button>
-              {/each}
-              <span class="part"></span>
-              <button class="swatch" class:on={selectedBoxes.every((b) => b.bold)} title={t().views.bold} aria-label={t().views.bold} onclick={() => toggleFont("bold")}><b>B</b></button>
-              <button class="swatch" class:on={selectedBoxes.every((b) => b.italic)} title={t().views.italic} aria-label={t().views.italic} onclick={() => toggleFont("italic")}><i>I</i></button>
-            {/if}
-            {#if selectedLines.length}
-              <span class="part">{t().views.colorLine}</span>
-              {#each INKS as c (c.value)}
-                <button class="swatch line" style:--ink={c.value || "var(--muted)"} title={c.label} aria-label="{t().views.colorLine}: {c.label}" onclick={() => setColor("line", c.value)}></button>
-              {/each}
-            {/if}
-          </div>
-        {/if}
-      </div>
-      <div class="menu-wrap">
-        <button onclick={() => (lineMenu = !lineMenu)} disabled={linkable.length !== 2} aria-expanded={lineMenu} title={t().views.lineTitle}>{t().views.line}</button>
-        {#if lineMenu && linkable.length === 2}
-          <div class="menu list" role="menu">
-            {#each SHAPES as sh (sh.id)}
-              <button role="menuitem" onclick={() => addLine(sh.id)}>{sh.label()}</button>
-            {/each}
-          </div>
-        {/if}
-      </div>
-      <div class="menu-wrap">
-        <button onclick={() => (pickMenu = !pickMenu)} aria-expanded={pickMenu} title={t().views.pickTitle}>{t().views.pick}</button>
-        {#if pickMenu}
-          <div class="menu list" role="menu">
-            {#each PICKS as p (p.id)}
-              <button role="menuitem" onclick={() => pick(p.id)}>{p.label}</button>
-            {/each}
-          </div>
-        {/if}
-      </div>
-      <span class="sep"></span>
-      <label class="muted">{t().views.lines}
-        <select value={data.options.lines} onchange={(e) => setLines((e.currentTarget as HTMLSelectElement).value as "square" | "straight")}>
-          <option value="square">{t().views.linesSquare}</option>
-          <option value="straight">{t().views.linesStraight}</option>
-        </select>
-      </label>
-    </div>
-  {/if}
 
   {#if data}
     <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -1029,6 +1021,53 @@
           {/each}
           <span class="sep"></span>
         {/if}
+        <div class="menu-wrap">
+          <button onclick={() => (colorMenu = !colorMenu)} aria-expanded={colorMenu}>{t().views.color}</button>
+          {#if colorMenu && hasSelection}
+            <div class="menu colors">
+              {#if selectedBoxes.length || selectedComments.length}
+                <span class="part">{t().views.colorBackground}</span>
+                {#each COLORS as c (c.value)}
+                  <button class="swatch" style:background={c.value || "var(--panel)"} title={c.label} aria-label={c.label} onclick={() => setColor("background", c.value)}></button>
+                {/each}
+              {/if}
+              {#if selectedBoxes.length}
+                <span class="part">{t().views.colorBorder}</span>
+                {#each INKS as c (c.value)}
+                  <button class="swatch ring" style:border-color={c.value || "var(--border-strong)"} title={c.label} aria-label="{t().views.colorBorder}: {c.label}" onclick={() => setColor("border", c.value)}></button>
+                {/each}
+                <span class="part">{t().views.colorText}</span>
+                {#each INKS as c (c.value)}
+                  <button class="swatch ink" style:color={c.value || "var(--text)"} title={c.label} aria-label="{t().views.colorText}: {c.label}" onclick={() => setColor("ink", c.value)}>A</button>
+                {/each}
+                <span class="part"></span>
+                <button class="swatch" class:on={selectedBoxes.every((b) => b.bold)} title={t().views.bold} aria-label={t().views.bold} onclick={() => toggleFont("bold")}><b>B</b></button>
+                <button class="swatch" class:on={selectedBoxes.every((b) => b.italic)} title={t().views.italic} aria-label={t().views.italic} onclick={() => toggleFont("italic")}><i>I</i></button>
+              {/if}
+              {#if selectedLines.length}
+                <span class="part">{t().views.colorLine}</span>
+                {#each INKS as c (c.value)}
+                  <button class="swatch line" style:--ink={c.value || "var(--muted)"} title={c.label} aria-label="{t().views.colorLine}: {c.label}" onclick={() => setColor("line", c.value)}></button>
+                {/each}
+              {/if}
+            </div>
+          {/if}
+        </div>
+        {#if linkable.length === 1}
+          <button onclick={startLink}>{t().views.linkStart}</button>
+        {:else if linkable.length === 2}
+          <div class="menu-wrap">
+            <button onclick={() => (lineMenu = !lineMenu)} aria-expanded={lineMenu} title={t().views.lineTitle}>{t().views.linkTwo}</button>
+            {#if lineMenu}
+              <div class="menu list" role="menu">
+                {#each SHAPES as sh (sh.id)}
+                  <button role="menuitem" onclick={() => addLine(sh.id)}>{sh.label()}</button>
+                {/each}
+              </div>
+            {/if}
+          </div>
+        {/if}
+        <span class="sep"></span>
         <button onclick={removeSelected} title={t().views.removeTitle}>{t().views.remove}</button>
       </div>
     {/if}
@@ -1103,14 +1142,11 @@
 <style>
   .views { display: flex; flex-direction: column; height: 100%; min-height: 0; position: relative; }
   .toolbar { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--border); background: var(--panel); flex-wrap: wrap; }
-  .toolbar.edit { padding-top: 0.35rem; padding-bottom: 0.35rem; font-size: 0.9rem; }
-  .toolbar select { max-width: 18rem; }
   .seg { display: inline-flex; flex-wrap: wrap; padding: 2px; gap: 2px; border-radius: calc(var(--radius) + 2px); background: var(--panel-2); border: 1px solid var(--border); }
   .seg button { border-color: transparent; background: transparent; padding: 0.25rem 0.5rem; }
   .seg button:hover { background: var(--panel); }
   .spacer { flex: 1; }
   .sep { width: 1px; align-self: stretch; background: var(--border); margin: 0 0.25rem; }
-  label { display: inline-flex; align-items: center; gap: 0.4rem; }
   .muted { color: var(--muted); }
   .menu-wrap { position: relative; }
   .menu { position: absolute; top: 110%; left: 0; /* nad plovoucí lištou a lupou */ z-index: 20; display: grid; grid-template-columns: repeat(4, 1.8rem); gap: 0.3rem; padding: 0.4rem; background: var(--panel); border: 1px solid var(--border); border-radius: 0.4rem; box-shadow: 0 0.4rem 1rem rgb(0 0 0 / 0.15); }

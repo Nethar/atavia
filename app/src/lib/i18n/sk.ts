@@ -731,6 +731,11 @@ const messages: Translation = {
     lineVH: "Dvakrát zalomená (zvislo)",
     lineHV: "Dvakrát zalomená (vodorovne)",
     lineNeedsTwo: "Vyberte dva boxy alebo komentáre, ktoré má čiara spojiť.",
+    linkStart: "Spojiť čiarou…",
+    linkTwo: "Spojiť čiarou ▾",
+    linkHint: "Kliknite na box alebo komentár, s ktorým sa má spojiť (Esc zruší).",
+    pickVerb: "Vybrať",
+    linesVerb: "Čiary",
     colorBackground: "Pozadie",
     colorBorder: "Rámček",
     colorText: "Písmo",
@@ -742,7 +747,7 @@ const messages: Translation = {
     emptyHint: "Zobrazenie je prázdne. Pridajte prvú osobu alebo ju pretiahnite zo zoznamu vľavo.",
     help:
       "Osobu pridáte pretiahnutím zo zoznamu vľavo. Boxy presuniete ťahaním, Shift+klik alebo Shift+ťahanie vyberie viac boxov, šípky posúvajú vybrané. " +
-      "Dvojklik otvorí kartu osoby alebo upraví komentár. Delete odoberie zo zobrazenia. Každá zmena sa hneď ukladá a dá sa vrátiť (⌘Z).",
+      "Dvojklik otvorí kartu osoby alebo upraví komentár. Delete odoberie zo zobrazenia. Pravé tlačidlo na prázdnej ploche ponúkne výbery a štýl čiar. Každá zmena sa hneď ukladá a dá sa vrátiť (⌘Z).",
     intro: "Uložené zobrazenie je strom, ktorý si sami rozmiestnite: presuniete boxy, pridáte komentáre, zafarbíte vetvy a potom ho vytlačíte.",
     introHint: "Začnite prázdnym zobrazením, alebo na karte Strom použite „Uložiť ako zobrazenie…“.",
     newView: "Nové zobrazenie…",

@@ -39,17 +39,18 @@ test("přetažení osob ze seznamu a výběry v zobrazení", async () => {
   // tažení osobu v seznamu nevybralo (karta pořád patří Janovi)
   await el(By.css("aside button.active"));
 
-  await click(byText("Vybrat ▾", "button"));
-  await click(byText("Muži", "button"));
+  // výběry jsou v nabídce pravého tlačítka na prázdné ploše
+  const pick = async (label) => {
+    await driver.actions().move({ origin: await el(By.css(".views svg")), x: 0, y: -150 }).contextClick().perform();
+    await click(byText(`Vybrat: ${label}`, "button"));
+  };
+  await pick("Muži");
   await driver.wait(async () => (await count("svg g.node.selected")) === 1, 5000);
-  await click(byText("Vybrat ▾", "button"));
-  await click(byText("Obrátit výběr", "button"));
+  await pick("Obrátit výběr");
   await driver.wait(async () => (await count("svg g.node.selected.Female")) === 1, 5000);
-  await click(byText("Vybrat ▾", "button"));
-  await click(byText("Žijící", "button"));
+  await pick("Žijící");
   await driver.wait(async () => (await count("svg g.node.selected")) === 2, 5000);
-  await click(byText("Vybrat ▾", "button"));
-  await click(byText("Nic", "button"));
+  await pick("Nic");
   await driver.wait(async () => (await count("svg g.node.selected")) === 0, 5000);
   await click(byText("Karta osoby", "button"));
 });

@@ -863,6 +863,11 @@ export const cs = {
     lineVH: "Dvakrát lomená (svisle)",
     lineHV: "Dvakrát lomená (vodorovně)",
     lineNeedsTwo: "Vyberte dva boxy nebo komentáře, které má čára spojit.",
+    linkStart: "Spojit čárou…",
+    linkTwo: "Spojit čárou ▾",
+    linkHint: "Klikněte na box nebo komentář, se kterým se má spojit (Esc zruší).",
+    pickVerb: "Vybrat",
+    linesVerb: "Čáry",
     colorBackground: "Pozadí",
     colorBorder: "Rámeček",
     colorText: "Písmo",
@@ -874,7 +879,7 @@ export const cs = {
     emptyHint: "Zobrazení je prázdné. Přidejte první osobu, nebo ji přetáhněte ze seznamu vlevo.",
     help:
       "Osobu přidáte přetažením ze seznamu vlevo. Boxy přesunete tažením, Shift+klik nebo Shift+tažení vybere víc boxů, šipky posouvají vybrané. " +
-      "Dvojklik otevře kartu osoby nebo upraví komentář. Delete odebere ze zobrazení. Každá změna se hned ukládá a jde vrátit (⌘Z).",
+      "Dvojklik otevře kartu osoby nebo upraví komentář. Delete odebere ze zobrazení. Pravé tlačítko na prázdné ploše nabídne výběry a styl čar. Každá změna se hned ukládá a jde vrátit (⌘Z).",
     intro: "Uložené zobrazení je strom, který si sami rozmístíte: přesunete boxy, přidáte komentáře, obarvíte větve a pak ho vytisknete.",
     introHint: "Začněte prázdným zobrazením, nebo na záložce Strom použijte „Uložit jako zobrazení…“.",
     newView: "Nové zobrazení…",
