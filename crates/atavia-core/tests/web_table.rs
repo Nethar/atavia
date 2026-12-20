@@ -122,6 +122,36 @@ fn table_columns_and_csv() {
 
     let preview = build_table(&s, &options, Some(1)).unwrap();
     assert_eq!(preview.rows.len(), 1);
+
+    // data pro řazení v Excelu: 1970-01-01, ostatní sloupce beze změny
+    let iso = build_table(
+        &s,
+        &TableOptions {
+            iso_dates: true,
+            ..options.clone()
+        },
+        None,
+    )
+    .unwrap();
+    let josef = iso.rows.iter().find(|r| r[0] == "Josef").unwrap();
+    assert_eq!(josef[2], "1970-01-01");
+    assert_eq!(josef[4], "učitel, Praha (1920–1960); včelař");
+}
+
+#[test]
+fn iso_dates_keep_words_and_partial_dates() {
+    use atavia_core::web::table::iso_dates;
+    assert_eq!(iso_dates("12.3.1885"), "1885-03-12");
+    assert_eq!(iso_dates("3.1885"), "1885-03");
+    assert_eq!(iso_dates("1885"), "1885");
+    assert_eq!(iso_dates("okolo 12.3.1885"), "okolo 1885-03-12");
+    assert_eq!(
+        iso_dates("mezi 1.1.1880 a 5.1882"),
+        "mezi 1880-01-01 a 1882-05"
+    );
+    assert_eq!(iso_dates("5.6.1820, 1.2.1850"), "1820-06-05, 1850-02-01");
+    assert_eq!(iso_dates("?"), "?");
+    assert_eq!(iso_dates("1.1.850"), "0850-01-01");
 }
 
 #[test]
