@@ -100,7 +100,11 @@
   .tabs button { text-align: left; border: none; background: none; padding: 0.45rem 0.6rem; border-radius: 0.4rem; color: var(--text); }
   .tabs button:hover { background: var(--hover); }
   .tabs button[aria-selected="true"] { background: var(--selected); color: var(--accent); font-weight: 600; }
-  .panels { min-width: 0; }
+  /* všechny záložky leží v jedné buňce, takže okno má velikost té největší a při přepínání neposkakuje;
+     neaktivní zůstávají v rozvržení, jen nejsou vidět */
+  .panels { min-width: 0; display: grid; }
+  .panels > [role="tabpanel"] { grid-area: 1 / 1; min-width: 0; }
+  .panels > [role="tabpanel"][hidden] { display: block; visibility: hidden; }
   h3 { margin: 0 0 0.3rem; font-size: 1rem; }
   h3:not(:first-child), .feature-settings:not(:first-child) { margin-top: 1rem; }
   select { margin-bottom: 0.3rem; }
