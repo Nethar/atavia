@@ -1,2 +1,0 @@
-Nová funkce: Přehledy › Co mi chybí ukazuje ztrátu předků: u každé generace kolik míst ve vývodu obsadili opakovaní předci, souhrnné procento a seznam opakovaných předků.
-Vylepšení: Co mi chybí se bez vybrané osoby otevře pro domovskou osobu.
