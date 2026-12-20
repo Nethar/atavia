@@ -157,3 +157,25 @@ test("číslo domu: potvrzení obce jedním klepnutím", async () => {
   assert.equal(await (await inModal(By.id("place-parent"))).getAttribute("value"), "Tábor");
   await closeModal();
 });
+
+test("na nízké obrazovce se celé okno nevejde jen posouváním, seznam i detail se posouvají zvlášť", async () => {
+  const rect = await driver.manage().window().getRect();
+  try {
+    await driver.manage().window().setRect({ width: rect.width, height: 560 });
+    await openTool("Správa míst…");
+    await (await inModal(By.css('ul[role="listbox"] button'))).click();
+    await inModal(By.css("h2.title"));
+    await new Promise((r) => setTimeout(r, 300));
+    const m = await driver.executeScript(`
+      const body = document.querySelector("[aria-modal] .body");
+      const dlg = document.querySelector("[aria-modal]").getBoundingClientRect();
+      const detail = getComputedStyle(document.querySelector("[aria-modal] .detail")).overflowY;
+      const list = getComputedStyle(document.querySelector("[aria-modal] .list ul")).overflowY;
+      return { bodyScrolls: body.scrollHeight > body.clientHeight + 1, fits: dlg.bottom <= innerHeight, detail, list };
+    `);
+    assert.deepEqual(m, { bodyScrolls: false, fits: true, detail: "auto", list: "auto" });
+    await closeModal();
+  } finally {
+    await driver.manage().window().setRect({ width: rect.width, height: rect.height });
+  }
+});

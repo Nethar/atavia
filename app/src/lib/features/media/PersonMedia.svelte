@@ -223,7 +223,9 @@
 <style>
   .media { position: relative; }
   .media.dropping { outline: 2px dashed var(--accent); outline-offset: 0.4rem; border-radius: 0.3rem; }
-  .head { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.5rem; }
+  .head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; margin-bottom: 0.5rem; }
+  .head h2 { white-space: nowrap; }
+  .head :global(button) { white-space: nowrap; }
   .head h2 { margin: 0; font-size: 0.95rem; font-weight: 600; }
   .head select { font-size: 0.8rem; padding: 0.1rem 0.3rem; }
   .spacer { flex: 1; }
