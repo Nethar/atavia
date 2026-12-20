@@ -28,6 +28,7 @@
       <p class="toc-title">Obsah</p>
       <span class="toc-group">Začínáme</span>
       <a href="#instalace">Instalace</a>
+      <a href="#podpis">Varování Windows a macOS</a>
       <a href="#otevreni">Otevření rodokmenu</a>
       <a href="#okno">Hlavní okno</a>
       <a href="#rychly-skok">Rychlý skok (Ctrl K)</a>
@@ -76,7 +77,9 @@
       <h2 id="instalace">Instalace</h2>
       <p><strong>Windows:</strong> stáhněte instalátor a spusťte ho. Protože instalátor zatím není
         digitálně podepsaný, Windows může zobrazit modré okno SmartScreen. Klikněte na
-        „Další informace“ a pak „Přesto spustit“. Upozornění se objeví jen při první instalaci.</p>
+        „Další informace“ a pak „Přesto spustit“. Upozornění se objeví jen při první instalaci.
+        Když Windows 11 program zablokují úplně, pomůže kapitola
+        <a href="#podpis">Varování Windows a macOS</a>.</p>
       <p><strong>macOS:</strong> stáhněte soubor .dmg podle procesoru (Apple M1 a novější, nebo Intel),
         otevřete ho a přetáhněte Atavia 2 do složky Aplikace. Při prvním spuštění klikněte na
         aplikaci pravým tlačítkem a zvolte „Otevřít“. Pokud macOS hlásí, že je aplikace poškozená,
@@ -86,6 +89,31 @@
       <p><strong>Aktualizace:</strong> po spuštění program sám zkontroluje, zda je k dispozici nová verze.
         Pokud ano, nahoře se objeví zelené tlačítko <strong>Aktualizovat</strong>. Program novou verzi
         stáhne, nainstaluje a znovu se spustí. Nic dalšího stahovat ani instalovat nemusíte.</p>
+
+      <h2 id="podpis">Varování Windows a macOS</h2>
+      <p><strong>Co je digitální podpis.</strong> Je to něco jako ověřený podpis výrobce na programu.
+        Vývojář si koupí certifikát od certifikační autority, ta ověří jeho totožnost, a programy
+        podepsané tímto certifikátem pak Windows a macOS poznají. U programu bez podpisu systém neví,
+        kdo ho vydal, a proto varuje. Neznamená to, že je program nebezpečný.</p>
+      <p><strong>Proč Atavia podpis zatím nemá.</strong> Certifikát pro Windows stojí několik tisíc korun
+        ročně a podpis pro Mac u Applu dalších 99 dolarů ročně. Atavia je zdarma, proto zatím
+        podepsaná není. Aktualizace jsou ale podepsané vlastním klíčem: program před instalací ověří,
+        že nová verze pochází od autora, a jinou nenainstaluje.</p>
+      <p><strong>Windows: modré okno SmartScreen.</strong> Klikněte na „Další informace“ a pak
+        „Přesto spustit“. Stačí jednou při první instalaci.</p>
+      <p><strong>Windows 11: Inteligentní řízení aplikací.</strong> Pokud se objeví hláška
+        „Inteligentní řízení aplikací zablokovalo aplikaci, která může být nebezpečná“ a tlačítko
+        pro spuštění chybí, je v počítači zapnutá tato funkce. Pouští jen podepsané programy a výjimku
+        pro jeden program povolit nedovoluje. Dá se jen vypnout:
+        <strong>Start → Nastavení → Ochrana osobních údajů a zabezpečení → Zabezpečení Windows →
+        Řízení aplikací a prohlížeče → Nastavení inteligentního řízení aplikací → Vypnuto</strong>.
+        Vypnutí platí pro celý počítač, ostatní ochrana Windows (antivirus, SmartScreen) dál funguje.
+        Na většině počítačů s Windows 11 je tato funkce vypnutá a Atavia na nich běží bez potíží;
+        zapnutá bývá hlavně na nově koupených nebo čistě nainstalovaných počítačích.</p>
+      <p><strong>macOS.</strong> Při prvním spuštění klikněte na aplikaci pravým tlačítkem a zvolte
+        „Otevřít“. Pokud macOS hlásí, že je aplikace poškozená, pomůže příkaz v Terminálu uvedený
+        v kapitole <a href="#instalace">Instalace</a>.</p>
+      <p><strong>Linux</strong> nic takového nehlásí.</p>
 
       <h2 id="otevreni">Otevření rodokmenu</h2>
       <figure class="fig"><a href="img/napoveda/start.webp"><img src="img/napoveda/start.webp" width="560" height="340" alt="Úvodní obrazovka s tlačítky Otevřít rodokmen a Nový rodokmen a se seznamem naposledy otevřených rodokmenů" loading="lazy" decoding="async" /></a></figure>
