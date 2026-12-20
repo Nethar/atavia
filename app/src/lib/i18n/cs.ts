@@ -335,6 +335,7 @@ export const cs = {
     more: "Další",
     moreTitle: "Shrnutí, formulář, sloučení, smazání a další akce s osobou",
     backToTop: "Zpět nahoru na kartu osoby",
+    parentsHeading: "Rodiče a sourozenci",
     kinTitle: "Bratři, tety, bratranci, švagři… a vztah k jiné osobě",
     events: "Události",
     unions: "Partneři a děti",
@@ -412,6 +413,8 @@ export const cs = {
     locked: "uzamčeno",
     lockedNote: "Osoba je uzamčená, její údaje nejde měnit. Pro úpravy zrušte zaškrtnutí Uzamčeno.",
     surnameHint: "Současné nebo poslední známé příjmení. Rodné příjmení se přidá zvlášť („Další jméno…“). Neznámé příjmení nechte prázdné.",
+    personPane: "Osoba",
+    periodsPane: "Bydliště, vzdělání a zaměstnání",
     /** Druhy jmen osoby. */
     namePrimary: "Jméno",
     nameBirth: "Rodné příjmení",

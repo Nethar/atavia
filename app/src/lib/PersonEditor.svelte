@@ -25,6 +25,7 @@
     onedited,
     lockFreezes = false,
     collapsibleEvents = false,
+    panels = false,
   }: {
     data: PersonData;
     customLabels?: string[];
@@ -39,6 +40,8 @@
     lockFreezes?: boolean;
     /** Události na jeden řádek, rozbalí se klikem (úpravy přímo na kartě). */
     collapsibleEvents?: boolean;
+    /** Na kartě osoby: části formuláře v samostatných rámečcích s nadpisy. */
+    panels?: boolean;
   } = $props();
   let naming = $state<number | null | false>(false);
   // Pohlaví a zámek tak, jak jsou uložené. Na kartě se po každém uložení naplní formulář novými
@@ -143,13 +146,7 @@
   });
 </script>
 
-<div class="form" use:enterNext>
-  {#if general.length}
-    <ul class="warnings">
-      {#each general as w}<li>⚠ {w.message}</li>{/each}
-    </ul>
-  {/if}
-  {#if frozen && !lockFreezes}<p class="locked-note">🔒 {t().editor.lockedNote}</p>{/if}
+{#snippet sexRow()}
   <fieldset class="row sex">
     <legend>{t().editor.sex}</legend>
     <label title={sexLocked ? sexLock : undefined}><input type="radio" bind:group={data.sex} value="Male" disabled={frozen || (sexLocked && original !== "Male")} /> {t().editor.male}</label>
@@ -161,9 +158,8 @@
     <label title={hasDeath || longAgo ? t().editor.livingDead : undefined}><input type="checkbox" bind:checked={data.living} disabled={frozen || hasDeath || longAgo} /> {t().editor.living}</label>
     {#if !compact}<label><input type="checkbox" bind:checked={data.locked} /> {t().editor.locked}</label>{/if}
   </fieldset>
-
-  <fieldset class="body" disabled={frozen} title={frozen ? t().editor.lockedNote : undefined}>
-  <section>
+{/snippet}
+{#snippet namesBlock()}
     {#each data.names as n, i (i)}
       <div class="name-head">
         <span class="label">{NAME_KINDS.find((k) => k.kind === n.kind)?.label}</span>
@@ -202,25 +198,14 @@
         {#each NAME_KINDS.slice(1) as k}<option value={k.kind}>{k.label}</option>{/each}
       </select>
     {/if}
-  </section>
-
-  <GroupsEditor bind:groups={data.groups} />
-  <PortraitEditor bind:data />
-
-  <section>
-    <h3>{t().editor.events}</h3>
+{/snippet}
+{#snippet eventsBlock()}
     <EventsEditor bind:events={data.events} kinds={PERSON_EVENT_KINDS} {warnings} exclude={compact ? [] : PERIOD_KINDS} collapsible={collapsibleEvents} />
-  </section>
-
-  {#if !compact}
-    <section>
+{/snippet}
+{#snippet periodsBlock()}
       {#each PERIOD_KINDS as kind}<PeriodsEditor bind:events={data.events} {kind} {warnings} />{/each}
-    </section>
-  {/if}
-
-  {#if !compact}
-    <section>
-      <h3>{t().editor.otherDetails}</h3>
+{/snippet}
+{#snippet attrsBlock()}
       {#each data.attributes as a, i (i)}
         <div class="attr">
           <span class="label">
@@ -246,18 +231,86 @@
       {#if onedited}
         <button class="link" onclick={() => (naming = null)}>{t().editor.customNames}</button>
       {/if}
-    </section>
-
-    <section>
-      <h3>{t().editor.notes}</h3>
+{/snippet}
+{#snippet notesBlock()}
       <textarea rows="4" bind:value={noteText} oninput={syncNotes}></textarea>
       <h3>{t().editor.registry}</h3>
       <textarea rows="2" bind:value={registryText} oninput={syncNotes} placeholder={t().editor.registryPlaceholder}></textarea>
       <h3>{sourcesTx().personSources}</h3>
       <div class="citations"><CitationsEditor bind:citations={data.citations} /></div>
+{/snippet}
+
+<div class="form" use:enterNext>
+  {#if general.length}
+    <ul class="warnings">
+      {#each general as w}<li>⚠ {w.message}</li>{/each}
+    </ul>
+  {/if}
+  {#if frozen && !lockFreezes}<p class="locked-note">🔒 {t().editor.lockedNote}</p>{/if}
+{#if panels}
+  <!-- na kartě osoby: samostatné rámečky s nadpisy (Osoba, Události, Bydliště …, Další údaje, Poznámky) -->
+  <section class="pane" data-pane="person">
+    <h2 class="pane-title">{t().editor.personPane}</h2>
+    {@render sexRow()}
+    <fieldset class="body" disabled={frozen} title={frozen ? t().editor.lockedNote : undefined}>
+      <div>{@render namesBlock()}</div>
+      <GroupsEditor bind:groups={data.groups} />
+      <PortraitEditor bind:data />
+    </fieldset>
+  </section>
+  <section class="pane" data-pane="events">
+    <h2 class="pane-title">{t().editor.events}</h2>
+    <fieldset class="body" disabled={frozen}>{@render eventsBlock()}</fieldset>
+  </section>
+  {#if !compact}
+    <section class="pane" data-pane="periods">
+      <h2 class="pane-title">{t().editor.periodsPane}</h2>
+      <fieldset class="body" disabled={frozen}><div>{@render periodsBlock()}</div></fieldset>
+    </section>
+    <section class="pane" data-pane="details">
+      <h2 class="pane-title">{t().editor.otherDetails}</h2>
+      <fieldset class="body" disabled={frozen}><div>{@render attrsBlock()}</div></fieldset>
+    </section>
+    <section class="pane" data-pane="notes">
+      <h2 class="pane-title">{t().editor.notes}</h2>
+      <fieldset class="body" disabled={frozen}><div>{@render notesBlock()}</div></fieldset>
+    </section>
+  {/if}
+  {:else}
+  {@render sexRow()}
+
+  <fieldset class="body" disabled={frozen} title={frozen ? t().editor.lockedNote : undefined}>
+  <section>
+{@render namesBlock()}
+  </section>
+
+  <GroupsEditor bind:groups={data.groups} />
+  <PortraitEditor bind:data />
+
+  <section>
+    <h3>{t().editor.events}</h3>
+{@render eventsBlock()}
+  </section>
+
+  {#if !compact}
+    <section>
+{@render periodsBlock()}
+    </section>
+  {/if}
+
+  {#if !compact}
+    <section>
+      <h3>{t().editor.otherDetails}</h3>
+{@render attrsBlock()}
+    </section>
+
+    <section>
+      <h3>{t().editor.notes}</h3>
+{@render notesBlock()}
     </section>
   {/if}
   </fieldset>
+  {/if}
 </div>
 
 {#if naming !== false && onedited}
@@ -270,6 +323,16 @@
     background: var(--warn-bg); color: var(--warn-ink); border: 1px solid var(--warn-border);
   }
   .form { display: flex; flex-direction: column; gap: 1rem; }
+  /* rámečky na kartě osoby (stejné jako ostatní oddíly karty) */
+  .pane {
+    display: flex; flex-direction: column; gap: 0.75rem; min-width: 0;
+    padding: 1rem 1.25rem; border: 1px solid var(--border); border-radius: var(--radius-lg);
+    background: var(--panel); box-shadow: var(--shadow-sm);
+  }
+  .pane-title {
+    margin: 0; padding-bottom: 0.4rem; border-bottom: 2px solid color-mix(in srgb, var(--accent) 22%, var(--border));
+    font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent);
+  }
   fieldset { border: none; padding: 0; margin: 0; min-width: 0; }
   .body { display: flex; flex-direction: column; gap: 1rem; }
   .body:disabled { opacity: 0.6; }

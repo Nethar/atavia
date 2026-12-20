@@ -435,7 +435,8 @@
   {#if more}<ContextMenu {...more} items={moreItems()} onclose={() => (more = null)} />{/if}
   <div class="col col-main">
     {#if inline}
-      <section class="o3">
+      <!-- údaje osoby: CardEditor má vlastní rámečky (Osoba, Události …), obal je bez rámečku -->
+      <section class="o3 panes">
         {#key p.id}
           <CardEditor {card} {customLabels} check={checkFor(p.id, null)} sexLock={card.unions.length ? t().card.sexLocked : null} {onchanged} {onerror} />
         {/key}
@@ -483,6 +484,7 @@
   </div>
   <div class="col col-side">
     <section class="parents o1">
+      <h2>{t().card.parentsHeading}</h2>
       {#if card.parents.length === 0}
         <div class="pair">
           {@render fatherSlot()}
@@ -726,7 +728,15 @@
     padding: 1rem 1.25rem; border: 1px solid var(--border); border-radius: var(--radius-lg);
     background: var(--panel); box-shadow: var(--shadow-sm);
   }
-  section h2 { margin: 0 0 0.6rem; font-size: 1rem; font-weight: 600; font-family: var(--font-name); }
+  /* nadpisy oddílů karty: drobné verzálky v barvě programu s linkou pod nimi (stejné jako rámečky údajů) */
+  .card :global(section > h2), .card :global(section > .head) {
+    margin: 0 0 0.75rem; padding-bottom: 0.4rem; border-bottom: 2px solid color-mix(in srgb, var(--accent) 22%, var(--border));
+  }
+  .card :global(section > h2), .card :global(section > .head h2) {
+    font-family: var(--font); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent);
+  }
+  .card :global(section > .head h2) { margin: 0; }
+  .card > .col > section.panes, .card > section.panes { padding: 0; border: none; background: none; box-shadow: none; }
   .label { font-size: 0.8rem; color: var(--muted); margin: 0.4rem 0 0.25rem; }
   .placeholder {
     padding: 0.5rem 0.7rem; border: 1px dashed var(--border-strong); border-radius: var(--radius-chip);
