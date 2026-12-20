@@ -115,3 +115,12 @@ test("druh změny podle předpony řádku", async () => {
   assert.deepEqual(kategorie("Vylepšení: Něco"), ["vylepseni", "Něco"]);
   assert.deepEqual(kategorie("Něco"), ["vylepseni", "Něco"]);
 });
+
+test("řádek, který je už ve vydané verzi, se nevydá podruhé", () => {
+  const html = page(["Čeká"]).replace("<h2>2.0.1</h2>", '<h2>2.0.1</h2><ul class="tips"><li class="nova">Už vydáno</li></ul>');
+  const out = release(html, "2.0.2", [], new Date("2026-12-18T12:00:00Z"), ['<li class="vylepseni">Už vydáno</li>', '<li class="oprava">Nové</li>']);
+  assert.equal((out.match(/Už vydáno/g) ?? []).length, 1);
+  assert.match(out, /id="v2\.0\.2">[\s\S]*Nové/);
+  // jen duplicity: žádná nová verze
+  assert.equal(release(html, "2.0.3", [], new Date(), ['<li class="oprava">Už vydáno</li>']), html);
+});
