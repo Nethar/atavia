@@ -236,6 +236,8 @@ pub struct TableOptions {
     pub selection: Selection,
     /// První řádek s názvy sloupců.
     pub header: bool,
+    /// Data ve tvaru 1885-03-12 (řadí se správně i jako text, i před rokem 1900).
+    pub iso_dates: bool,
 }
 
 /// Hotová tabulka (záhlaví a řádky textu).
@@ -477,6 +479,71 @@ fn cell(entry: &Entry, data: &Dataset, coords: &HashMap<i64, String>, column: Co
     }
 }
 
+impl Column {
+    /// Sloupec s datem události.
+    fn is_date(self) -> bool {
+        matches!(
+            self,
+            Column::BirthDate
+                | Column::BaptismDate
+                | Column::DeathDate
+                | Column::BurialDate
+                | Column::MarriageDate
+        )
+    }
+}
+
+/// Přepíše data v textu („12.3.1885“, „3.1885“) do tvaru 1885-03-12 a 1885-03; samotný rok
+/// a slova jako „okolo“ nebo „mezi … a …“ zůstanou, jak jsou.
+pub fn iso_dates(text: &str) -> String {
+    let chars: Vec<char> = text.chars().collect();
+    let mut out = String::new();
+    let mut i = 0;
+    while i < chars.len() {
+        // číslo smí začít jen tam, kde nepokračuje jiné číslo
+        if chars[i].is_ascii_digit() && (i == 0 || !chars[i - 1].is_ascii_digit()) {
+            let mut parts: Vec<String> = Vec::new();
+            let mut j = i;
+            loop {
+                let start = j;
+                while j < chars.len() && chars[j].is_ascii_digit() {
+                    j += 1;
+                }
+                parts.push(chars[start..j].iter().collect());
+                if parts.len() < 3
+                    && j + 1 < chars.len()
+                    && chars[j] == '.'
+                    && chars[j + 1].is_ascii_digit()
+                {
+                    j += 1;
+                } else {
+                    break;
+                }
+            }
+            let small = |p: &str, max: u32| {
+                p.len() <= 2 && p.parse::<u32>().is_ok_and(|n| (1..=max).contains(&n))
+            };
+            let year = |p: &str| p.len() <= 4 && p.parse::<u32>().is_ok();
+            let iso = match parts.as_slice() {
+                [d, m, y] if small(d, 31) && small(m, 12) && year(y) => {
+                    Some(format!("{:0>4}-{:0>2}-{:0>2}", y, m, d))
+                }
+                [m, y] if small(m, 12) && y.len() == 4 && year(y) => Some(format!("{y}-{m:0>2}")),
+                _ => None,
+            };
+            match iso {
+                Some(v) => out.push_str(&v),
+                None => out.extend(&chars[i..j]),
+            }
+            i = j;
+        } else {
+            out.push(chars[i]);
+            i += 1;
+        }
+    }
+    out
+}
+
 /// Sestaví tabulku vybraných osob. `limit` omezí počet řádků (náhled v okně).
 pub fn build_table(
     store: &Store,
@@ -505,7 +572,14 @@ pub fn build_table(
             options
                 .columns
                 .iter()
-                .map(|&c| cell(e, &data, &coords, c))
+                .map(|&c| {
+                    let v = cell(e, &data, &coords, c);
+                    if options.iso_dates && c.is_date() {
+                        iso_dates(&v)
+                    } else {
+                        v
+                    }
+                })
                 .collect()
         })
         .collect();

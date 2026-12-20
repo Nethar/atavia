@@ -235,10 +235,28 @@ fn birth_surname_falls_back_to_surname() {
     only_surname.names[0].surname = "Nejedlo".into();
     let a = s.create_person(&only_birth).unwrap();
     let b = s.create_person(&only_surname).unwrap();
-    // žena bez rodného příjmení ho nemá (příjmení může být po sňatku)
+    // vdaná žena bez rodného příjmení ho nemá (příjmení je po sňatku)
     let mut woman = person("Marie", Sex::Female);
     woman.names[0].surname = "Nejedlá".into();
     let w = s.create_person(&woman).unwrap();
+    // svobodná žena (bez partnera) má rodné příjmení stejné jako příjmení (Gramps)
+    let wf = &s.box_details(&[w]).unwrap()[0].fields;
+    assert_eq!(wf.get("birth_surname").map(String::as_str), Some("Nejedlá"));
+    // dítě bez otce z ní vdanou ženu nedělá
+    s.add_relative(
+        w,
+        Relative::Child { family: None },
+        &RelativeSource::New(person("Jan", Sex::Male)),
+    )
+    .unwrap();
+    let wf = &s.box_details(&[w]).unwrap()[0].fields;
+    assert_eq!(wf.get("birth_surname").map(String::as_str), Some("Nejedlá"));
+    s.add_relative(
+        w,
+        Relative::Partner,
+        &RelativeSource::New(person("Josef", Sex::Male)),
+    )
+    .unwrap();
     let wf = &s.box_details(&[w]).unwrap()[0].fields;
     assert_eq!(wf.get("birth_surname"), None);
     let d = s.box_details(&[a, b]).unwrap();

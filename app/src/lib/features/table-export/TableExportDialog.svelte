@@ -21,6 +21,7 @@
       header: true,
       format: "xlsx",
       delimiter: "semicolon",
+      dateFormat: "plain",
     }),
   );
 
@@ -40,7 +41,7 @@
     .catch((e) => (error = e?.message ?? String(e)));
 
   const label = (col: string) => available.find((c) => c.column === col)?.label ?? col;
-  const options = (): TableOptions => ({ columns: chosen, selection: settings.selection, header: settings.header });
+  const options = (): TableOptions => ({ columns: chosen, selection: settings.selection, header: settings.header, iso_dates: settings.dateFormat === "iso" });
 
   // náhled se obnoví po každé změně výběru
   $effect(() => {
@@ -147,6 +148,12 @@
             </select>
           </label>
         {/if}
+        <label>{tx().dateFormat}
+          <select bind:value={settings.dateFormat}>
+            <option value="plain">{tx().datePlain}</option>
+            <option value="iso">{tx().dateIso}</option>
+          </select>
+        </label>
         <label class="check"><input type="checkbox" bind:checked={settings.header} /> {tx().header}</label>
       </div>
 
