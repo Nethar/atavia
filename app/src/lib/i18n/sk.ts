@@ -515,6 +515,8 @@ const messages: Translation = {
     moreDown: "+ ďalšia generácia potomkov",
     help: "Klik vyberie osobu a strom sa na ňu prenesie, dvojklik otvorí kartu. Krúžky +/− rozbalia alebo zbalia predkov či potomkov. Posun ťahaním, zoom s ⌘/Ctrl a kolieskom.",
     siblings: "Súrodenci",
+    partnerBelow: "Partner pod osobou",
+    partnerBelowTitle: "Partner každého potomka je pod ním a medzi nimi údaje o sobáši, deti pod partnerom",
     union: "Zväzok",
     orientation: "Orientácia stromu",
     vertical: "Na výšku",

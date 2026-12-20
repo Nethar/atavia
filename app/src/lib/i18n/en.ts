@@ -516,6 +516,8 @@ const messages: Translation = {
     moreDown: "+ one more descendant generation",
     help: "Click a person to centre the tree on them, double-click to open their card. The +/− circles expand or collapse ancestors and descendants. Drag to pan, ⌘/Ctrl and wheel to zoom.",
     siblings: "Siblings",
+    partnerBelow: "Spouse below person",
+    partnerBelowTitle: "Each descendant's spouse is placed below them with the marriage details in between, and their children below the spouse",
     union: "Relationship",
     orientation: "Chart orientation",
     vertical: "Vertical",

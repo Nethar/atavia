@@ -945,7 +945,7 @@
               {@const bo = e.badge ? BADGE_R + 1 : 0}
               {#each e.label as line, i}
                 {#if line}
-                  {@const y = e.label.length > 1 ? (i === 0 ? e.mid[1] - 5 - bo : e.mid[1] + 13 + bo) : e.mid[1] + 4 + 2 * bo + i * LABEL_LINE}
+                  {@const y = e.label.length > 1 && !e.depthwise ? (i === 0 ? e.mid[1] - 5 - bo : e.mid[1] + 13 + bo) : e.mid[1] + 4 + 2 * bo + (i - (e.label.length - 1) / 2) * LABEL_LINE}
                   <rect class="label-bg" x={e.mid[0] - (line.length * 5.6 + 8) / 2} y={y - 10} width={line.length * 5.6 + 8} height="13" />
                   <text class="label" x={e.mid[0]} {y}>{line}</text>
                 {/if}

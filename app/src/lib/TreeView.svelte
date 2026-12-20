@@ -125,14 +125,17 @@
   });
   let orientation = $state<Orientation>(look.orientation === "horizontal" ? "horizontal" : "vertical");
   let connectors = $state<Connectors>(look.connectors === "slanted" ? "slanted" : "square");
+  /** Potomci: partner pod osobou (jako „Rozrod rodu“ v Ancestry 1), jinak vedle ní. */
+  let partnerBelow = $state(look.partnerBelow === true);
   $effect(() => {
-    localStorage.setItem("treeLook", JSON.stringify({ mode, orientation, connectors }));
+    localStorage.setItem("treeLook", JSON.stringify({ mode, orientation, connectors, partnerBelow }));
   });
   let siblings = $state(true);
   const isFamily = $derived(mode === "family");
   const isFan = $derived(mode === "fan");
   const showUp = $derived(mode !== "descendants" && !isFamily);
   const showDown = $derived(mode === "relatives" || mode === "descendants");
+  const below = $derived(mode === "descendants" && partnerBelow);
   /** Vývod na šířku začíná vlevo osobou, předci pokračují doprava. */
   const flip = $derived(mode === "ancestors" || mode === "agnatic" || mode === "cognatic");
   const line = $derived<TreeLine>(mode === "agnatic" ? "agnatic" : mode === "cognatic" ? "cognatic" : "all");
@@ -231,7 +234,8 @@
     orientation,
     connectors,
     ...boxSize(boxStyle),
-    unionGap: unionGap(boxStyle, orientation === "horizontal", weddingLabels),
+    // partner pod osobou: popisek svatby je na spojnici do hloubky, mezera se počítá naopak
+    unionGap: unionGap(boxStyle, (orientation === "horizontal") !== below, weddingLabels),
     widths,
   });
 
@@ -246,6 +250,7 @@
             descendants: showDown,
             siblings: mode === "relatives" && siblings,
             line,
+            partnerBelow: below,
             collapsedUp,
             collapsedDown,
             ...geometry,
@@ -634,6 +639,9 @@
       {#if mode === "relatives"}
         <label class="check"><input type="checkbox" bind:checked={siblings} /> {t().tree.siblings}</label>
       {/if}
+      {#if mode === "descendants"}
+        <label class="check" title={t().tree.partnerBelowTitle}><input type="checkbox" data-option="partner-below" bind:checked={partnerBelow} /> {t().tree.partnerBelow}</label>
+      {/if}
       <button onclick={() => { close(); editingStyle = true; }} title={t().tree.boxStyleTitle}>{t().tree.boxStyle}</button>
       {/snippet}
     </DropPanel>
@@ -680,7 +688,7 @@
         {/each}
         {#each layout.edges as e (e.key)}
           {#if e.label?.length && e.mid}
-            {@const two = e.label.length > 1 && layout.orientation !== "horizontal"}
+            {@const two = e.label.length > 1 && (layout.orientation === "horizontal") === !!e.depthwise}
             {@const bo = e.badge ? BADGE_R + 1 : 0}
             {#each e.label as line, i}
               {#if line}
