@@ -253,6 +253,10 @@ export interface Edited<T> {
 export interface Suggestions {
   given: string[];
   surnames: string[];
+  /** Příjmení, která nosí muži (a ta s nositeli neznámého pohlaví). */
+  surnames_male?: string[];
+  /** Příjmení, která nosí ženy (a ta s nositeli neznámého pohlaví). */
+  surnames_female?: string[];
   prefix_titles: string[];
   suffix_titles: string[];
   details: Record<string, string[]>;

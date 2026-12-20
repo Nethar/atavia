@@ -58,6 +58,12 @@ const NO_SUGGEST_ATTRIBUTES: &[&str] = &["email", "phone", "web"];
 pub struct Suggestions {
     pub given: Vec<String>,
     pub surnames: Vec<String>,
+    /// Příjmení pro muže: ta, která nosí některý muž, a ta, u kterých pohlaví nositelů neznáme.
+    #[serde(default)]
+    pub surnames_male: Vec<String>,
+    /// Příjmení pro ženy: ta, která nosí některá žena, a ta, u kterých pohlaví nositelů neznáme.
+    #[serde(default)]
+    pub surnames_female: Vec<String>,
     pub prefix_titles: Vec<String>,
     pub suffix_titles: Vec<String>,
     /// Podrobnosti událostí podle druhu (`cause`, `godparent`, `officiant`, `witnesses`).
@@ -110,6 +116,38 @@ impl Store {
         Ok(out)
     }
 
+    /// Rozdělí příjmení podle pohlaví jejich nositelů (Novák mužům, Novotná ženám).
+    /// Příjmení, které nosí jen osoby neznámého pohlaví, dostanou oba seznamy.
+    fn surnames_by_sex(
+        &self,
+        surnames: &[String],
+    ) -> Result<(Vec<String>, Vec<String>), StoreError> {
+        let mut stmt = self.conn.prepare(
+            "SELECT trim(n.surname) AS v, p.sex FROM person_name n JOIN person p ON p.id = n.person_id
+             WHERE trim(n.surname) <> '' GROUP BY v, p.sex",
+        )?;
+        let rows = stmt
+            .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?
+            .collect::<Result<Vec<_>, _>>()?;
+        let mut male = std::collections::HashSet::new();
+        let mut female = std::collections::HashSet::new();
+        for (v, sex) in rows {
+            match sex.as_str() {
+                "M" => male.insert(v),
+                "F" => female.insert(v),
+                _ => false,
+            };
+        }
+        let pick = |own: &std::collections::HashSet<String>| {
+            surnames
+                .iter()
+                .filter(|v| own.contains(*v) || (!male.contains(*v) && !female.contains(*v)))
+                .cloned()
+                .collect::<Vec<_>>()
+        };
+        Ok((pick(&male), pick(&female)))
+    }
+
     /// Nabídky hodnot pro formuláře.
     pub fn suggestions(&self) -> Result<Suggestions, StoreError> {
         let column = |col: &str| {
@@ -120,6 +158,7 @@ impl Store {
         };
         let given = self.sorted(&column("given"))?;
         let surnames = self.sorted(&column("surname"))?;
+        let (surnames_male, surnames_female) = self.surnames_by_sex(&surnames)?;
         let prefix_titles = merge(self.sorted(&column("prefix_title"))?, PREFIX_TITLES);
         let suffix_titles = merge(self.sorted(&column("suffix_title"))?, SUFFIX_TITLES);
 
@@ -144,6 +183,8 @@ impl Store {
         Ok(Suggestions {
             given,
             surnames,
+            surnames_male,
+            surnames_female,
             prefix_titles,
             suffix_titles,
             details,

@@ -521,6 +521,31 @@ fn suggestions_in_czech_alphabetical_order() {
     );
 }
 
+/// Mužům se nabízejí příjmení mužů, ženám příjmení žen (i tvary jako Novotná, ne jen -ová).
+#[test]
+fn surname_suggestions_by_sex() {
+    let mut s = Store::in_memory().unwrap();
+    for (given, surname, sex) in [
+        ("Jan", "Novotný", Sex::Male),
+        ("Eva", "Novotná", Sex::Female),
+        ("Marie", "Dvořáková", Sex::Female),
+        ("Petr", "Dvořák", Sex::Male),
+        ("Alex", "Krejčí", Sex::Unknown),
+        ("Anna", "Krejčí", Sex::Female),
+        ("Kim", "Sůva", Sex::Unknown),
+    ] {
+        s.create_person(&person(given, surname, sex, "1900"))
+            .unwrap();
+    }
+    let sg = s.suggestions().unwrap();
+    assert_eq!(sg.surnames_male, ["Dvořák", "Novotný", "Sůva"]);
+    assert_eq!(
+        sg.surnames_female,
+        ["Dvořáková", "Krejčí", "Novotná", "Sůva"]
+    );
+    assert_eq!(sg.surnames.len(), 6);
+}
+
 #[test]
 fn half_siblings_and_partner_order() {
     let mut s = Store::in_memory().unwrap();

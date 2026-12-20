@@ -90,13 +90,13 @@ test("seznam: skupiny bez ohledu na velikost písmen, nadpisy, pozd. u mužů", 
   await click(By.xpath("//label[contains(., 'Příjmení po sňatku')]/input"));
   await click(By.css("button.sort-button"));
 
-  // muž nedostane v nabídce příjmení ženské tvary na -ová, žena ano
+  // muž dostane v nabídce jen příjmení mužů, žena jen příjmení žen
   await click(By.xpath("//ul[contains(@class,'people')]//button[contains(@data-name,'Karel')]"));
   const offered = () =>
     driver.executeScript(
       "const i = document.querySelector('.card-editor input.surname'); return [...document.getElementById(i.getAttribute('list')).options].map((o) => o.value)",
     );
-  // počká na kartu Karla (předtím byla vybraná žena, ta dostává všechna příjmení)
+  // počká na kartu Karla (předtím byla vybraná žena s jiným seznamem)
   await el(containing("Karel Dvořák", "h1"));
   await driver.wait(
     () => driver.executeScript("return document.querySelector('.card-editor input.surname')?.getAttribute('list') === 'sg-surname-male'"),
@@ -109,12 +109,16 @@ test("seznam: skupiny bez ohledu na velikost písmen, nadpisy, pozd. u mužů", 
   await driver.executeScript("arguments[0].scrollIntoView({ block: 'center' }); arguments[0].click()", marie);
   await el(containing("Marie Dvořáková", "h1"));
   await driver.wait(async () => (await offered()).includes("Dvořáková"), 5000);
+  assert.ok(!(await offered()).includes("Dvořák"));
 
   // rada k příjmení je pod ⓘ u jména, při psaní se nic neukazuje
   await (await el(By.css(".card-editor input.surname"))).click();
-  assert.equal((await driver.findElements(By.css("[data-surname-hint]"))).length, 0);
-  await click(By.css("[data-surname-info]"));
-  await el(By.css("[data-surname-hint]"));
+  assert.equal((await driver.findElements(By.css("[data-info-tip]"))).length, 0);
+  // rada se ukáže najetím myší na ⓘ a zmizí, když myš odjede
+  await driver.actions().move({ origin: await el(By.css("[data-surname-info]")) }).perform();
+  await el(By.css("[data-info-tip]"));
+  await driver.actions().move({ origin: await el(By.css(".card-editor input.surname")) }).perform();
+  await driver.wait(async () => (await driver.findElements(By.css("[data-info-tip]"))).length === 0, 3000);
 });
 
 test("vybraná osoba není schovaná pod nadpisem skupiny", async () => {

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import InfoTip from "./InfoTip.svelte";
   import { untrack } from "svelte";
   import { enterNext } from "./enterNext";
   import { t } from "$lib/i18n";
@@ -90,9 +91,8 @@
     return !n.prefix_title.trim() && !n.suffix_title.trim() && (!given || given === data.names[0]?.given.trim());
   }
 
-  let surnameHelp = $state(false);
   // muži nedostanou v nabídce příjmení ženské tvary na -ová (seznam je v hlavním okně)
-  const surnameList = $derived(data.sex === "Male" ? "sg-surname-male" : "sg-surname");
+  const surnameList = $derived(data.sex === "Male" ? "sg-surname-male" : data.sex === "Female" ? "sg-surname-female" : "sg-surname");
 
   function customLabel(kind: string): string | null {
     const m = /^custom(\d)$/.exec(kind);
@@ -153,7 +153,7 @@
     <label title={sexLocked ? sexLock : undefined}><input type="radio" bind:group={data.sex} value="Female" disabled={frozen || (sexLocked && original !== "Female")} /> {t().editor.female}</label>
     <label title={sexLocked ? sexLock : undefined}><input type="radio" bind:group={data.sex} value={null} disabled={frozen || sexLocked} /> {t().editor.unknownSex}</label>
     <!-- pohlaví nejde změnit kvůli partnerovi nebo dětem; ne zámek osoby, proto ⓘ místo zámku -->
-    {#if sexLocked}<span class="lock-note" title={sexLock}>ⓘ</span>{/if}
+    {#if sexLocked}<InfoTip text={sexLock ?? ""} data-sex-info />{/if}
     <span class="spacer"></span>
     <label title={hasDeath || longAgo ? t().editor.livingDead : undefined}><input type="checkbox" bind:checked={data.living} disabled={frozen || hasDeath || longAgo} /> {t().editor.living}</label>
     {#if !compact}<label><input type="checkbox" bind:checked={data.locked} /> {t().editor.locked}</label>{/if}
@@ -164,11 +164,8 @@
       <div class="name-head">
         <span class="label">{NAME_KINDS.find((k) => k.kind === n.kind)?.label}</span>
         {#if i === 0}
-          <!-- co patří do příjmení: najetím nebo kliknutím (při psaní nic nepřekrývá nabídku příjmení) -->
-          <span class="hint-wrap">
-            <button type="button" class="info" title={t().editor.surnameHint} aria-label={t().editor.surnameHint} aria-expanded={surnameHelp} onclick={() => (surnameHelp = !surnameHelp)} data-surname-info>ⓘ</button>
-            {#if surnameHelp}<span class="surname-hint" role="note" data-surname-hint>{t().editor.surnameHint}</span>{/if}
-          </span>
+          <!-- co patří do příjmení: najetím myší (při psaní nic nepřekrývá nabídku příjmení) -->
+          <InfoTip text={t().editor.surnameHint} data-surname-info />
         {/if}
         {#if i > 0}<button class="icon" title={t().editor.removeName} onclick={() => data.names.splice(i, 1)}>✕</button>{/if}
       </div>
@@ -351,18 +348,9 @@
   .name input { min-width: 0; }
   /* rodné příjmení a příjmení po sňatku: jediné pole pod příjmením, stejně široké jako příjmení s titulem za */
   .name.single input { grid-column: 3 / 5; }
-  /* ⓘ u jména: rada, co patří do příjmení, jako bublina (karta se neposune) */
-  .hint-wrap { position: relative; display: inline-flex; }
-  .info { border: none; background: transparent; padding: 0 0.15rem; color: var(--muted); cursor: help; font-size: 0.95rem; }
-  .surname-hint {
-    position: absolute; top: calc(100% + 0.2rem); left: 0; width: 22rem; max-width: 70vw; z-index: 5; margin: 0;
-    padding: 0.35rem 0.55rem; font-size: 0.8rem; color: var(--ink); background: var(--panel);
-    border: 1px solid var(--border-strong); border-radius: var(--radius); box-shadow: var(--shadow-sm);
-  }
   .attr { display: grid; grid-template-columns: 9rem 1fr auto; gap: 0.4rem; align-items: center; margin-bottom: 0.3rem; }
   textarea { width: 100%; box-sizing: border-box; resize: vertical; margin-bottom: 0.5rem; }
   .icon { border: none; background: transparent; color: var(--muted); padding: 0.2rem 0.4rem; }
   .link { border: none; background: transparent; color: var(--accent); padding: 0 0.5rem; font-size: 0.85rem; }
   .rename { font-size: 0.8rem; padding: 0 0.2rem; }
-  .lock-note { font-size: 0.95rem; color: var(--muted); cursor: help; }
 </style>
