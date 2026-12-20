@@ -57,8 +57,15 @@ async function open(name) {
 }
 /** Otec na kartě otevřené osoby (null, když chybí). */
 const father = async () => {
-  const chips = await driver.findElements(By.css("section.parents button.chip.Male"));
-  return chips.length ? (await chips[0].getAttribute("textContent")).trim() : null;
+  // karta se po uložení překresluje, takže nalezený prvek může zaniknout dřív, než se přečte
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const chips = await driver.findElements(By.css("section.parents button.chip.Male"));
+      return chips.length ? (await chips[0].getAttribute("textContent")).trim() : null;
+    } catch (e) {
+      if (e?.name !== "StaleElementReferenceError" || attempt >= 5) throw e;
+    }
+  }
 };
 /** ✕ u otce: tlačítko se ukáže až po najetí myší na kartičku. */
 async function unlinkFather() {
