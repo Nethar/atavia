@@ -20,6 +20,7 @@ pub mod kin;
 pub mod legacy;
 pub mod marks;
 pub mod model;
+pub mod open_marker;
 pub mod render;
 pub mod safety;
 pub mod store;
