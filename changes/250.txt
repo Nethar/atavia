@@ -1,2 +1,0 @@
-Oprava: Údaj {rodné příjmení} v boxech stromu ukáže u svobodné ženy bez vyplněného rodného příjmení její příjmení (třeba po převodu z programu Gramps).
-Nová funkce: Export tabulky má volbu Formát data; data ve tvaru 1885-03-12 se v Excelu správně seřadí i před rokem 1900.
