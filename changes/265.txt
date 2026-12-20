@@ -1,1 +1,0 @@
-Vylepšení: Správa míst má u vybraného místa přehledné karty Poloha, Údaje a názvy, Sloučit a Kde se používá místo jednoho dlouhého sloupce.

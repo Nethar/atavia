@@ -1,1 +1,0 @@
-Vylepšení: Hromadné mazání je teď Rodokmen › Hromadné úpravy: na kartě Vyplnit údaj zapíšete údaj všem vybraným osobám, na kartě Smazat osoby je smažete. Ve Skupinách hromadné vyplňování už není.
