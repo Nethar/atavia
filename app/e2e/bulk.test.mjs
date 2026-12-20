@@ -11,6 +11,8 @@ test("hromadné vyplnění údaje skupině", async () => {
   await openTool("Skupiny…");
   await (await inModal(By.css('input[aria-label="Název nové skupiny"]'))).sendKeys("Muži");
   await (await inModal(byText("Vytvořit", "button"))).click();
+  // rodokmen je v souboru: založení skupiny se zapíše na disk, na Windows chvíli trvá
+  await el(byText("+ všichni muži", "button"));
   await (await inModal(byText("+ všichni muži", "button"))).click();
   await el(containing("Počet členů skupiny: 2"));
   await closeModal();
