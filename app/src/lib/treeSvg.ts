@@ -58,7 +58,8 @@ export function treeSvg(layout: Layout, opt: TreeSvgOptions = {}): string {
     if (!e.label?.length || !e.mid) continue;
     const [mx, my] = e.mid;
     const lines = e.label;
-    const two = lines.length > 1 && layout.orientation !== "horizontal";
+    // spojnice napříč (partneři vedle sebe): dva řádky nad a pod ní, podél ní (na šířku, partner pod osobou) pod sebou
+    const two = lines.length > 1 && (layout.orientation === "horizontal") === !!e.depthwise;
     const bo = e.badge ? BADGE_R + 1 : 0;
     lines.forEach((line, i) => {
       if (!line) return;

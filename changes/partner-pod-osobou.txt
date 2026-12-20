@@ -1,0 +1,1 @@
+Nová funkce: Strom potomků umí partnera pod osobou (Vzhled → Partner pod osobou): mezi nimi jsou údaje o svatbě a děti pod partnerem, se kterým je osoba má, jako klasický rozrod rodu.

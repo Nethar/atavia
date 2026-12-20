@@ -523,6 +523,8 @@ const messages: Translation = {
     moreDown: "+ kolejne pokolenie potomków",
     help: "Kliknięcie wybiera osobę i przenosi na nią drzewo, dwuklik otwiera kartę. Kółka +/− rozwijają lub zwijają przodków i potomków. Przesuwanie przeciąganiem, powiększanie ⌘/Ctrl i kółkiem.",
     siblings: "Rodzeństwo",
+    partnerBelow: "Małżonek pod osobą",
+    partnerBelowTitle: "Małżonek każdego potomka jest pod nim, między nimi dane o ślubie, dzieci pod małżonkiem",
     union: "Związek",
     orientation: "Orientacja drzewa",
     vertical: "Pionowo",

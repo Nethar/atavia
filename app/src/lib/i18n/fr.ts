@@ -520,6 +520,8 @@ const messages: Translation = {
     moreDown: "+ une génération de descendants de plus",
     help: "Un clic choisit la personne et recentre l’arbre sur elle, un double-clic ouvre sa fiche. Les cercles +/− déplient ou replient ancêtres et descendants. Déplacer en faisant glisser, zoom avec ⌘/Ctrl et la molette.",
     siblings: "Frères et sœurs",
+    partnerBelow: "Conjoint sous la personne",
+    partnerBelowTitle: "Le conjoint de chaque descendant est placé sous lui avec les informations du mariage entre eux, et les enfants sous le conjoint",
     union: "Union",
     orientation: "Orientation de l’arbre",
     vertical: "Vertical",

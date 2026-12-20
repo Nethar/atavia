@@ -75,6 +75,11 @@ export interface Edge {
   badge?: number;
   /** Barva čáry svazku nebo čar k dětem (u osoby s více svazky). */
   tone?: string;
+  /**
+   * Spojnice svazku vede do hloubky (partner pod osobou), ne vedle osoby: popisek svatby
+   * se píše přes ni jako u stromu na šířku (na šířku naopak nad a pod ni).
+   */
+  depthwise?: boolean;
 }
 
 /** Poloměr kroužku s číslem svazku. */
@@ -159,6 +164,12 @@ export interface LayoutOptions extends Geometry {
   /** Sourozenci výchozí osoby s potomky (strom příbuzenstva). */
   siblings?: boolean;
   line?: TreeLine;
+  /**
+   * Partner pod osobou (jako „rozrod“ v Ancestry 1): partneři potomka jsou pod ním,
+   * mezi nimi spojnice s údaji o svatbě a děti každého svazku pod svým partnerem.
+   * `unionGap` je pak mezera mezi osobou a partnerem do hloubky.
+   */
+  partnerBelow?: boolean;
   collapsedUp: Set<number>;
   collapsedDown: Set<number>;
 }
@@ -387,11 +398,38 @@ export function layoutTree(g: TreeGraph, opt: LayoutOptions): Layout {
     }, F.b(id));
 
   const widthCache = new Map<number, number>();
+  const below = !!opt.partnerBelow;
+  /** Mezera mezi osobou a partnerem pod ní (místo na údaje o svatbě). */
+  const anyMulti = [...unions.values()].some((us) => us.length > 1);
+  const PG = Math.max(GD / 2, GU) + (below && anyMulti ? 2 * BADGE_R + 6 : 0);
+  /** Šířka dětí jednoho svazku vedle sebe. */
+  function kidsWidth(f: TreeFamily, stack: Set<number>): number {
+    let w = 0;
+    let count = 0;
+    for (const c of f.children) {
+      if (!people.has(c)) continue;
+      w += downWidth(c, stack);
+      count++;
+    }
+    return count ? w + GB * (count - 1) : 0;
+  }
+  /** Partner pod osobou: šířka sloupce svazku (partner nad svými dětmi). */
+  const blockWidth = (id: number, f: TreeFamily, stack: Set<number>) => {
+    const p = partnerOf(f, id);
+    return Math.max(p !== null && people.has(p) ? F.b(p) : 0, kidsWidth(f, stack), 1);
+  };
   function downWidth(id: number, stack: Set<number>): number {
     if (widthCache.has(id)) return widthCache.get(id)!;
     if (stack.has(id)) return F.b(id);
     stack.add(id);
     const us = unionsOf(id);
+    if (below) {
+      const blocks = us.reduce((w, f, i) => w + blockWidth(id, f, stack) + (i ? GB : 0), 0);
+      stack.delete(id);
+      const w = Math.max(F.b(id), blocks);
+      widthCache.set(id, w);
+      return w;
+    }
     const row = rowWidth(id, us);
     let kids = 0;
     let count = 0;
@@ -414,6 +452,7 @@ export function layoutTree(g: TreeGraph, opt: LayoutOptions): Layout {
     downSeen.add(id);
     const width = downWidth(id, new Set());
     const us = unionsOf(id);
+    if (below) return placeBelow(id, u0, v, isRoot, width, us);
     const rowU = u0 + (width - rowWidth(id, us)) / 2;
     const pb = (p: number | null) => F.b(p !== null && people.has(p) ? p : null);
     // u více svazků jsou sudé svazky (2., 4. …) vlevo od osoby
@@ -531,6 +570,79 @@ export function layoutTree(g: TreeGraph, opt: LayoutOptions): Layout {
       edges.push({ key: `u${f.id}-${id}`, d, union: true, family: f.id, mid: F.pt(mu, mv), badge: n, tone });
       placeKids(f, groups[i], mu, mv, tone);
     }
+    return node;
+  }
+
+  /**
+   * Partner pod osobou (rozrod): svazky jako sloupce pod osobou, v každém partner
+   * a pod ním jeho děti s touto osobou. Osoba je nad středem všech sloupců.
+   */
+  function placeBelow(id: number, u0: number, v: number, isRoot: boolean, width: number, us: TreeFamily[]): NodeBox {
+    const blocks = us.map((f) => blockWidth(id, f, new Set()));
+    const all = blocks.reduce((w, b, i) => w + b + (i ? GB : 0), 0);
+    const pv = v + D + PG;
+    const childV = pv + D + GD;
+    const many = us.length > 1;
+    // nejdřív děti každého svazku, partner pak nad jejich středem (jako v Ancestry 1)
+    let bu = u0 + (width - all) / 2;
+    const cols = us.map((f, i) => {
+      const bw = blocks[i];
+      const partner = partnerOf(f, id);
+      const has = partner !== null && people.has(partner);
+      let cu = bu + (bw - kidsWidth(f, new Set())) / 2;
+      const kidCenters: number[] = [];
+      for (const c of f.children) {
+        if (!people.has(c)) continue;
+        const w = downWidth(c, new Set());
+        if (!downSeen.has(c)) {
+          const child = placeDown(c, cu, childV, false);
+          kidCenters.push(uOf.get(child)! + F.b(c) / 2);
+        }
+        cu += w + GB;
+      }
+      const qb = has ? F.b(partner) : 0;
+      const mid = kidCenters.length ? (kidCenters[0] + kidCenters[kidCenters.length - 1]) / 2 : bu + bw / 2;
+      // partner nad středem dětí, ale ve svém sloupci
+      const to = Math.min(bu + bw - qb / 2, Math.max(bu + qb / 2, mid));
+      bu += bw + GB;
+      return { f, partner: has ? partner : null, to, kidCenters };
+    });
+    // osoba nad středem svých partnerů (bez svazků uprostřed svého pásu)
+    const from = cols.length ? (cols[0].to + cols[cols.length - 1].to) / 2 : u0 + width / 2;
+    const pc = Math.min(u0 + width - F.b(id), Math.max(u0, from - F.b(id) / 2));
+    const node = addNode(id, pc, v, { root: isRoot, childrenShown: us.length > 0 });
+    const top = pc + F.b(id) / 2;
+    // u více svazků se čáry k partnerům rozbíhají kousek pod osobou
+    const split = v + D + Math.min(10, PG / 3);
+    cols.forEach(({ f, partner, to, kidCenters }, i) => {
+      if (partner !== null) addNode(partner, to - F.b(partner) / 2, pv, { childrenShown: false, hasChildren: false, partner: true });
+      const n = i + 1;
+      const tone = many ? unionColor(n) : undefined;
+      // spojnice osoba → partner (bez partnera k bodu, ze kterého vedou čáry k dětem)
+      const end = partner !== null ? pv : pv + D / 2;
+      const straight = F.slanted || Math.abs(to - top) < 0.5;
+      const pts: P[] = straight ? [[top, v + D], [to, end]] : [[top, v + D], [top, split], [to, split], [to, end]];
+      const mu = straight ? (top + to) / 2 : to;
+      // číslo svazku nad popiskem svatby, obojí uprostřed svislé části čáry
+      const mv = (straight ? (v + D + end) / 2 : (split + end) / 2) - (many ? BADGE_R + 1 : 0);
+      edges.push({
+        key: `u${f.id}-${id}`,
+        d: F.path(pts),
+        union: true,
+        family: f.id,
+        mid: F.pt(mu, mv),
+        depthwise: true,
+        ...(many ? { badge: n, tone } : {}),
+      });
+      if (kidCenters.length) {
+        const from = partner !== null ? pv + D : end;
+        edges.push({
+          key: `c${f.id}-${id}`,
+          d: F.fork([to, from], from, kidCenters.map((k) => [k, childV])),
+          ...(tone ? { tone } : {}),
+        });
+      }
+    });
     return node;
   }
 

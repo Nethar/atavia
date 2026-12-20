@@ -627,6 +627,8 @@ export const cs = {
     moreDown: "+ další generace potomků",
     help: "Klik vybere osobu a strom se na ni přenese, dvojklik otevře kartu. Kolečka +/− rozbalí nebo sbalí předky či potomky. Posun tažením, zoom s ⌘/Ctrl a kolečkem.",
     siblings: "Sourozenci",
+    partnerBelow: "Partner pod osobou",
+    partnerBelowTitle: "Partner každého potomka je pod ním a mezi nimi údaje o svatbě, děti pod partnerem",
     union: "Svazek",
     orientation: "Orientace stromu",
     vertical: "Na výšku",

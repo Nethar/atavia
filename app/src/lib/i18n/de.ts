@@ -520,6 +520,8 @@ const messages: Translation = {
     moreDown: "+ eine Nachkommengeneration mehr",
     help: "Klick wählt die Person und stellt den Baum auf sie um, Doppelklick öffnet ihre Karte. Die Kreise +/− klappen Vorfahren oder Nachkommen auf und zu. Verschieben durch Ziehen, Zoom mit ⌘/Strg und Mausrad.",
     siblings: "Geschwister",
+    partnerBelow: "Partner unter der Person",
+    partnerBelowTitle: "Der Partner jedes Nachkommen steht unter ihm, dazwischen die Heiratsangaben, die Kinder unter dem Partner",
     union: "Verbindung",
     orientation: "Ausrichtung des Baums",
     vertical: "Hochformat",

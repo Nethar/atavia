@@ -516,6 +516,8 @@ const messages: Translation = {
     moreDown: "+ mais uma geração de descendentes",
     help: "Um clique escolhe a pessoa e centra a árvore nela, um duplo clique abre a ficha. Os círculos +/− expandem ou recolhem ascendentes e descendentes. Arraste para deslocar, ⌘/Ctrl e roda para ampliar.",
     siblings: "Irmãos",
+    partnerBelow: "Cônjuge abaixo da pessoa",
+    partnerBelowTitle: "O cônjuge de cada descendente fica abaixo dele, com os dados do casamento entre ambos, e os filhos abaixo do cônjuge",
     union: "União",
     orientation: "Orientação da árvore",
     vertical: "Vertical",

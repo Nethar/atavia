@@ -281,12 +281,15 @@ export function viewLayout(data: ViewData, graph: TreeGraph | null, style?: BoxS
       const bx = b.x;
       const by = b.y + BOX_H / 2;
       let d: string;
+      let below: NodeBox | undefined;
       if (bx < ax) {
         // boxy nad sebou či přes sebe: spojnice mezi středy spodní a horní hrany
         const [t, u] = a.y <= b.y ? [a, b] : [b, a];
         d = `M${t.x + W(t) / 2},${t.y + BOX_H} L${u.x + W(u) / 2},${u.y}`;
         ox = (t.x + W(t) / 2 + u.x + W(u) / 2) / 2;
         oy = (t.y + BOX_H + u.y) / 2;
+        // partner pod osobou (rozrod): děti vedou od spodního boxu, ne přes něj
+        if (u.y >= t.y + BOX_H) below = u;
       } else if (Math.abs(ay - by) < BOX_H && crosses(ax, bx, Math.max(ay, by), a, b)) {
         // mezi partnery stojí jiný box (osoba s více svazky): spojnice pod boxy
         const hub = badge ? at.get(badge[0]) : undefined;
@@ -320,7 +323,12 @@ export function viewLayout(data: ViewData, graph: TreeGraph | null, style?: BoxS
         mid: [ox, oy],
         ...(bend ? { bend } : {}),
         ...(badge ? { badge: badge[1], tone } : {}),
+        ...(below ? { depthwise: true } : {}),
       });
+      if (below) {
+        ox = below.x + W(below) / 2;
+        oy = below.y + BOX_H;
+      }
     } else {
       ox = parents[0].x + W(parents[0]) / 2;
       oy = parents[0].y + BOX_H;
