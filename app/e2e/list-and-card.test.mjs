@@ -96,11 +96,18 @@ test("seznam: skupiny bez ohledu na velikost písmen, nadpisy, pozd. u mužů", 
     driver.executeScript(
       "const i = document.querySelector('.card-editor input.surname'); return [...document.getElementById(i.getAttribute('list')).options].map((o) => o.value)",
     );
-  await driver.wait(async () => (await offered()).includes("Dvořák"), 5000);
+  // počká na kartu Karla (předtím byla vybraná žena, ta dostává všechna příjmení)
+  await el(containing("Karel Dvořák", "h1"));
+  await driver.wait(
+    () => driver.executeScript("return document.querySelector('.card-editor input.surname')?.getAttribute('list') === 'sg-surname-male'"),
+    5000,
+  );
+  assert.ok((await offered()).includes("Dvořák"));
   assert.ok(!(await offered()).includes("Dvořáková"));
   // Marie může být v seznamu mimo viditelnou část
   const marie = await el(By.xpath("//ul[contains(@class,'people')]//button[contains(@data-name,'Marie')]"));
   await driver.executeScript("arguments[0].scrollIntoView({ block: 'center' }); arguments[0].click()", marie);
+  await el(containing("Marie Dvořáková", "h1"));
   await driver.wait(async () => (await offered()).includes("Dvořáková"), 5000);
 
   // rada k příjmení je pod ⓘ u jména, při psaní se nic neukazuje
