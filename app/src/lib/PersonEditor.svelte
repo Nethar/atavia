@@ -167,15 +167,16 @@
       </div>
       {#if surnameOnly(n)}
         <!-- rodné příjmení a příjmení po sňatku: tituly a jméno má osoba jen jedny -->
-        <div class="name">
+        <div class="name single">
           <input bind:value={n.surname} placeholder={t().editor.surname} list="sg-surname" />
         </div>
       {:else}
         <div class="name">
           <input class="title" bind:value={n.prefix_title} placeholder={t().editor.prefixTitle} list="sg-prefix" />
           <input bind:value={n.given} placeholder={t().editor.given} list="sg-given" />
-          <input bind:value={n.surname} placeholder={t().editor.surname} list="sg-surname" onchange={() => surnameDone(n)} />
+          <input class="surname" bind:value={n.surname} placeholder={t().editor.surname} list="sg-surname" onchange={() => surnameDone(n)} title={i === 0 ? t().editor.surnameHint : undefined} />
           <input class="title" bind:value={n.suffix_title} placeholder={t().editor.suffixTitle} list="sg-suffix" />
+          {#if i === 0}<p class="surname-hint" data-surname-hint>{t().editor.surnameHint}</p>{/if}
         </div>
       {/if}
     {/each}
@@ -275,6 +276,18 @@
   .name-head { display: flex; align-items: center; gap: 0.25rem; margin-top: 0.3rem; }
   .name { display: grid; grid-template-columns: 5rem 1fr 1fr 5rem; gap: 0.4rem; margin-bottom: 0.4rem; }
   .name input { min-width: 0; }
+  /* rodné příjmení a příjmení po sňatku: jediné pole pod příjmením, stejně široké jako příjmení s titulem za */
+  .name.single input { grid-column: 3 / 5; }
+  /* krátká rada k hlavnímu příjmení, ukáže se jen při psaní do něj; jako bublina pod polem,
+     aby se karta při kliknutí jinam neposunula */
+  .name { position: relative; }
+  .surname-hint {
+    display: none; position: absolute; top: calc(100% + 0.15rem); left: 0; right: 0; z-index: 5; margin: 0;
+    padding: 0.35rem 0.55rem; font-size: 0.8rem; color: var(--ink); background: var(--panel);
+    border: 1px solid var(--border-strong); border-radius: var(--radius); box-shadow: var(--shadow-sm);
+    pointer-events: none;
+  }
+  .name:has(.surname:focus) .surname-hint { display: block; }
   .attr { display: grid; grid-template-columns: 9rem 1fr auto; gap: 0.4rem; align-items: center; margin-bottom: 0.3rem; }
   textarea { width: 100%; box-sizing: border-box; resize: vertical; margin-bottom: 0.5rem; }
   .icon { border: none; background: transparent; color: var(--muted); padding: 0.2rem 0.4rem; }

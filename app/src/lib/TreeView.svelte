@@ -23,7 +23,7 @@
   import TreeBox from "./TreeBox.svelte";
   import BoxStyleDialog from "./BoxStyleDialog.svelte";
   import DropPanel from "./tree/DropPanel.svelte";
-  import Scrollbars from "./tree/Scrollbars.svelte";
+  import Scrollbars, { SCROLL_PAD } from "./tree/Scrollbars.svelte";
   import ZoomCorner from "./tree/ZoomCorner.svelte";
   import TreeAdd from "./tree/TreeAdd.svelte";
   import { setTreeStyle, treeStyle } from "./tree/treeStyle.svelte";
@@ -345,7 +345,10 @@
   function fitAll() {
     if (!layout || !svg) return;
     const rect = svg.getBoundingClientRect();
-    scale = Math.min(1, Math.max(0.05, Math.min(rect.width / (layout.width + 60), rect.height / (layout.height + 60))));
+    // okraj jako u posuvníků: po „Celý strom“ se neukážou (dřív se ukázaly a na Windows
+    // pak okno blikalo, jak se posuvníky střídavě ukazovaly a mizely)
+    const m = 2 * SCROLL_PAD;
+    scale = Math.min(1, Math.max(0.05, Math.min(rect.width / (layout.width + m), rect.height / (layout.height + m))));
     tx = rect.width / 2 - (layout.minX + layout.width / 2) * scale;
     ty = rect.height / 2 - (layout.minY + layout.height / 2) * scale;
   }
@@ -767,7 +770,9 @@
   .gens input { border: none; background: transparent; box-sizing: border-box; width: 1.9rem; padding: 0.25rem 0; text-align: center; appearance: textfield; -moz-appearance: textfield; }
   .gens input::-webkit-inner-spin-button, .gens input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
   .seg button.drop::after { content: " ▾"; font-size: 0.8em; }
-  .canvas { position: relative; flex: 1; min-height: 0; display: flex; }
+  /* overflow: posuvníky, tlačítka a bubliny plochy nikdy nepřesahují okno (jinak se na Windows
+     ukázaly posuvníky celého okna, plocha se zmenšila a obojí se střídalo – strom blikal) */
+  .canvas { position: relative; flex: 1; min-height: 0; min-width: 0; display: flex; overflow: hidden; }
   .canvas:focus { outline: none; }
   .more {
     position: absolute; left: 50%; transform: translateX(-50%); z-index: 4;

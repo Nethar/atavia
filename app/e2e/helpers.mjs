@@ -208,11 +208,11 @@ before(async () => {
   );
   // Testy počítají s češtinou. Jazyk zvolený v předchozím souboru testů se při ukončení
   // programu nemusí stihnout zapsat zpět (zápis localStorage se při SIGKILL ztratí).
-  // Stejně tak velikost písma (test font-size): zůstala-li zvětšená, rozloží se okno jinak.
+  // Stejně tak velikost písma (test font-size) a kompaktní vzhled: rozložily by okno jinak.
   const lang = await driver.executeScript("return localStorage.getItem('language')");
-  const fontSize = await driver.executeScript("return localStorage.getItem('atavia.fontsize')");
+  const fontSize = await driver.executeScript("return localStorage.getItem('atavia.fontsize') || localStorage.getItem('atavia.density')");
   if ((lang && lang !== "cs") || fontSize) {
-    await driver.executeScript("localStorage.setItem('language', 'cs'); localStorage.removeItem('atavia.fontsize')");
+    await driver.executeScript("localStorage.setItem('language', 'cs'); localStorage.removeItem('atavia.fontsize'); localStorage.removeItem('atavia.density')");
     await driver.navigate().refresh();
     await driver.wait(
       () => driver.executeScript("return document.readyState === 'complete' && !!document.querySelector('button')").catch(() => false),

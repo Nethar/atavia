@@ -157,9 +157,12 @@ const messages: Translation = {
     birthSurname: "apelido de nascimento",
     id: "ID",
     filled: "% de dados preenchidos",
+    headings: "Títulos por apelido",
+    compact: "Lista compacta (uma pessoa por linha)",
     born: "de solteira",
     /** Za rodným příjmením, když se ukazuje rodné: „Nováková provd. Dvořáková“. */
     married: "casada",
+    later: "depois",
     filledTitle: (p) => `Preenchidos ${p} % dos dados importantes`,
   },
   tabs: {
@@ -265,6 +268,7 @@ const messages: Translation = {
     treeTitle: "Árvore a partir desta pessoa",
     more: "Mais",
     moreTitle: "Resumo, formulário, fusão, eliminação e outras ações",
+    backToTop: "Voltar ao topo da ficha",
     kinTitle: "Irmãos, tias, primos, cunhados… e parentesco com outra pessoa",
     events: "Acontecimentos",
     unions: "Companheiros e filhos",
@@ -328,6 +332,7 @@ const messages: Translation = {
     livingDead: "Uma pessoa com óbito ou sepultamento registados, ou nascida há mais anos do que a idade máxima, não está viva.",
     locked: "bloqueado",
     lockedNote: "Esta pessoa está bloqueada e os dados não podem ser alterados. Desmarque Bloqueado para editar.",
+    surnameHint: "Apelido atual ou último conhecido. O apelido de solteiro acrescenta-se à parte (“Outro nome…”). Deixe vazio um apelido desconhecido.",
     namePrimary: "Nome",
     nameBirth: "Nome de nascimento",
     nameMarried: "Nome de casado(a)",

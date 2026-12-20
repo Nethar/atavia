@@ -330,9 +330,13 @@
   let sortDesc = $state<boolean>(listPrefs.sortDesc ?? false);
   let showId = $state<boolean>(listPrefs.showId ?? false);
   let showFilled = $state<boolean>(listPrefs.showFilled ?? false);
+  /** Kompaktní seznam: osoba na jednom řádku (jméno vlevo, roky vpravo) jako v Ancestry 1. */
+  let compact = $state<boolean>(listPrefs.compact ?? false);
+  /** Nadpisy skupin podle příjmení při řazení podle příjmení (lze vypnout). */
+  let headings = $state<boolean>(listPrefs.headings ?? true);
   let listMenu = $state(false);
   $effect(() => {
-    localStorage.setItem("list", JSON.stringify({ sortBy, sortDesc, showId, showFilled }));
+    localStorage.setItem("list", JSON.stringify({ sortBy, sortDesc, showId, showFilled, compact, headings }));
   });
 
   // šířka seznamu osob (předěl mezi seznamem a kartou)
@@ -352,10 +356,12 @@
       list.sort((a, b) => compareIdent(a.ident, b.ident));
     } else if (sortBy === "name") {
       // podle abecedy jazyka programu (v češtině č za c, ch za h …) a zobrazeného příjmení
+      // příjmení bez ohledu na velikost písmen („Kluiber“ a „KLUIBER“ jsou jedna skupina, jako v Ancestry 1)
       const coll = new Intl.Collator(locale(), { numeric: true });
+      const surnames = new Intl.Collator(locale(), { numeric: true, sensitivity: "accent" });
       list.sort(
         (a, b) =>
-          coll.compare(shownSurname(a), shownSurname(b)) ||
+          surnames.compare(shownSurname(a), shownSurname(b)) ||
           coll.compare(a.given, b.given) ||
           (a.birth_sort ?? Number.MAX_SAFE_INTEGER) - (b.birth_sort ?? Number.MAX_SAFE_INTEGER) ||
           a.id - b.id,
@@ -380,7 +386,7 @@
 
   // slova hledání; seznam podle příjmení má nadpisy skupin a pod nimi jen křestní jména
   const words = $derived(searchWords(query));
-  const grouped = $derived(sortBy === "name");
+  const grouped = $derived(sortBy === "name" && headings);
   const rows = $derived(
     grouped
       ? withGroups(filtered, (p) => shownSurname(p))
@@ -388,6 +394,11 @@
   );
   // u velkého rodokmenu se vykreslí jen viditelné řádky seznamu
   const virt = new VirtualRows(() => rows, (r) => "group" in r);
+  /** Přepne kompaktní seznam; změřené výšky řádků přestanou platit, řádky se změří znovu. */
+  function setCompact(on: boolean) {
+    virt.reset();
+    compact = on;
+  }
   // vybraná osoba (i nově přidaná nebo vybraná ve stromu) je v seznamu vidět; seznam se posune
   // jen při změně výběru nebo místa osoby v seznamu, ne při každé úpravě
   const selectedRow = $derived(selected === null ? -1 : rows.findIndex((r) => r.key === `p${selected}`));
@@ -398,9 +409,28 @@
       requestAnimationFrame(() => {
         if (virt.offsets) virt.reveal(peopleList, `p${id}`);
         else peopleList?.querySelector(`button[data-id="${id}"]`)?.scrollIntoView({ block: "nearest" });
+        tick().then(() => clearStickyHead(id));
       }),
     );
   });
+  /** Vybraná osoba nesmí zůstat schovaná pod přilepeným nadpisem skupiny nahoře v seznamu. */
+  function clearStickyHead(id: number) {
+    const list = peopleList;
+    const button = list?.querySelector<HTMLElement>(`button[data-id="${id}"]`);
+    if (!list || !button) return;
+    const top = list.getBoundingClientRect().top;
+    // nadpis, který je právě přilepený nahoře (je nejvýš a nad osobou)
+    let cover = top;
+    for (const g of list.querySelectorAll<HTMLElement>("li.group")) {
+      const r = g.getBoundingClientRect();
+      if (r.top <= top + 1 && r.bottom > cover) cover = r.bottom;
+    }
+    const b = button.getBoundingClientRect();
+    if (b.top < cover) {
+      list.scrollTop -= cover - b.top;
+      virt.scrollTop = list.scrollTop;
+    }
+  }
   const listItems = () => filtered.map((p) => ({ id: p.id, name: fullName(p) }));
   const twins = $derived(tree ? sameNames(tree.people, fullName) : new Set<number>());
   // místo narození a otec se načtou zvlášť, jen když je seznam potřebuje
@@ -944,13 +974,16 @@
             <div class="menu-head">{t().list.columnsTitle}</div>
             <label><input type="checkbox" bind:checked={showId} /> {t().list.id}</label>
             <label><input type="checkbox" bind:checked={showFilled} /> {t().list.filled}</label>
+            <label><input type="checkbox" checked={headings} onchange={(e) => { virt.reset(); headings = e.currentTarget.checked; }} data-headings /> {t().list.headings}</label>
+            <label><input type="checkbox" checked={compact} onchange={(e) => setCompact(e.currentTarget.checked)} data-compact /> {t().list.compact}</label>
             <KinSettings />
           </div>
         {/if}
-        <ul class="people" bind:this={peopleList} use:virt.attach use:listKeys={{ select: (id) => { showInfo = false; go(id); }, items: virt.offsets ? listItems : undefined, selected: () => selected, reveal: (id) => virt.reveal(peopleList, `p${id}`) }}>
-          {#snippet other(p: PersonSummary)}{@const o = otherSurname(p)}{#if o}{" "}<span class="muted small">{o.kind === "born" ? t().list.born : t().list.married} {o.name}</span>{/if}{/snippet}
+        <ul class="people" class:compact bind:this={peopleList} use:virt.attach use:listKeys={{ select: (id) => { showInfo = false; go(id); }, items: virt.offsets ? listItems : undefined, selected: () => selected, reveal: (id) => virt.reveal(peopleList, `p${id}`) }}>
+          {#snippet other(p: PersonSummary)}{@const o = otherSurname(p)}{#if o}{" "}<span class="muted small">{o.kind === "born" ? t().list.born : o.kind === "later" ? t().list.later : t().list.married} {o.name}</span>{/if}{/snippet}
           {#snippet hl(text: string)}{#each highlight(text, words) as piece}{#if piece.hit}<mark>{piece.text}</mark>{:else}{piece.text}{/if}{/each}{/snippet}
           {#if virt.range.top}<li class="spacer" aria-hidden="true" style:height="{virt.range.top}px"></li>{/if}
+          {#key compact}
           {#each virt.visible as row (row.key)}
             {#if "group" in row}
               <li class="group small" aria-hidden="true" use:virt.measure={row.key}><span>{@render hl(row.group || t().common.noName)}</span><span>{row.count}</span></li>
@@ -987,6 +1020,7 @@
               </li>
             {/if}
           {/each}
+          {/key}
           {#if virt.range.bottom}<li class="spacer" aria-hidden="true" style:height="{virt.range.bottom}px"></li>{/if}
         </ul>
         <KinLegend />
@@ -1286,6 +1320,11 @@
   /* ID a vyplnění vpravo na řádku se jménem */
   .meta { grid-column: 3; grid-row: 1; display: flex; gap: 0.4rem; white-space: nowrap; align-self: baseline; }
   .dates { grid-column: 2 / span 2; grid-row: 2; }
+  /* kompaktní seznam: osoba na jednom řádku, jméno vlevo, roky vpravo (jako v Ancestry 1) */
+  ul.compact li button { grid-template-columns: 0.6rem minmax(0, 1fr) auto auto; padding: 0.1rem 0.5rem; margin: 0; align-items: baseline; }
+  ul.compact .sex { grid-row: 1; align-self: center; margin-top: 0; }
+  ul.compact .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  ul.compact .dates { grid-column: 4; grid-row: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 12rem; text-align: right; }
   .right { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
   .tabs { display: flex; gap: 0.2rem; padding: 0 1rem; border-bottom: 1px solid var(--border); background: var(--panel); }
   .tabs button {

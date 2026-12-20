@@ -210,9 +210,11 @@
         <li><strong>Údaje osoby</strong> upravujete přímo na kartě, každá událost je na jednom řádku
           (viz <a href="#upravy">Úpravy osoby</a>).</li>
       </ol>
-      <p><strong>Seznam osob</strong> vlevo je seskupený podle příjmení. Do pole nahoře napište, koho hledáte;
-        nezáleží na diakritice ani velkých písmenech a můžete zadat i víc slov najednou, třeba jméno
-        a rok nebo místo narození („josef 18“, „dvořák telč“). Nalezená slova se v seznamu zvýrazní.
+      <p><strong>Seznam osob</strong> vlevo je seskupený podle příjmení. Do pole nahoře napište, koho hledáte.
+        Můžete zadat víc slov najednou a v libovolném pořadí; každé slovo se hledá v křestním jménu, příjmení,
+        rodném příjmení, datech narození a úmrtí, místě narození a v ID osoby. Nezáleží na velkých písmenech
+        ani na diakritice („dolezal“ najde i Doležala), takže stačí třeba jméno a rok nebo místo narození
+        („josef 18“, „1872 petr“, „dvořák telč“). Nalezená slova se v seznamu zvýrazní.
         U osob stejného jména program připíše otce, aby se nepletly. Kurzor do hledání skočí zkratkou
         <kbd>Ctrl F</kbd> (<kbd>⌘ F</kbd>).</p>
       <figure class="fig"><a href="img/napoveda/seznam.webp"><img src="img/napoveda/seznam.webp" width="366" height="240" alt="Seznam osob: hledání „josef 18“ našlo dva Josefy Dvořáky, u každého je jeho otec" loading="lazy" decoding="async" /></a></figure>
@@ -226,17 +228,24 @@
           <strong>Příjmení po sňatku</strong>): seznam se pak řadí a ukazuje podle rodných
           příjmení (vdané ženy najdete u rodiny, ze které pocházejí) a platí to v celém programu, stejně jako
           volba <strong>Jména žen</strong> v <a href="#nastaveni">Nastavení</a>. Druhé příjmení je vždy vidět drobně
-          za jménem („roz. Dvořáková“, při rodném „provd. Nováková“). Ve stromech se podle této volby řídí
+          za jménem („roz. Dvořáková“, při rodném „provd. Nováková“, u muže, který později nosil jiné
+          příjmení, „pozd. Dvořák“). Ve stromech se podle této volby řídí
           údaj <em>{příjmení}</em> v boxech (viz Vzhled boxů níže).
           Dole zapnete ID, procento vyplnění a barvy příbuzných
-          vybrané osoby (rodiče, prarodiče, sourozenci …, vysvětlivka je pod seznamem).</li>
+          vybrané osoby (rodiče, prarodiče, sourozenci …, vysvětlivka je pod seznamem). Volbou
+          <strong>Nadpisy příjmení</strong> vypnete nadpisy skupin; u každé osoby je pak dál celé jméno.
+          <strong>Kompaktní seznam</strong> dá každou osobu na jeden řádek (jméno vlevo, roky vpravo) jako
+          v Ancestry 1, takže se do okna vejde víc osob. Program si volby pamatuje.</li>
       </ol>
-      <p>Jména se řadí podle české abecedy (Č za C, Ch za H). Kdo má jen jedno z příjmení, řadí se v obou
+      <p>Jména se řadí podle české abecedy (Č za C, Ch za H). Na velkých a malých písmenech nezáleží,
+        takže „Kluiber“ i „KLUIBER“ jsou v jedné skupině. Kdo má jen jedno z příjmení, řadí se v obou
         případech podle něj. Nad seznamem jde zvolit i jen osoby jedné skupiny.</p>
       <p>Když je okno široké (třeba na širokém monitoru), karta se sama rozdělí do dvou sloupců: vlevo
         jsou údaje osoby, události a poznámky, vpravo rodiče, sourozenci, partneři a děti a fotky. Celá karta se tak vejde na obrazovku s menším posouváním. V užším okně jsou
         oddíly pod sebou v jednom sloupci.</p>
       <figure class="fig"><a href="img/napoveda/karta-sloupce.webp"><img src="img/napoveda/karta-sloupce.webp" width="800" height="450" alt="Karta osoby na širokém okně ve dvou sloupcích: vlevo údaje a události, vpravo rodiče, sourozenci, partneři, děti a fotky" loading="lazy" decoding="async" /></a></figure>
+      <p>Když kartu odrolujete níž, zůstane nahoře úzký proužek se jménem a roky osoby, takže je pořád
+        vidět, čí karta to je. Kliknutím na proužek se vrátíte na začátek karty.</p>
       <p>Kliknutím na kteréhokoli příbuzného na kartě přejdete na jeho kartu. Kliknutím na fotku ji zvětšíte.
         Pod jménem jsou tři hlavní tlačítka a nabídka s dalšími akcemi:</p>
       <figure class="fig"><a href="img/napoveda/karta-dalsi.webp"><img src="img/napoveda/karta-dalsi.webp" width="800" height="336" alt="Tlačítka pod jménem osoby a otevřená nabídka Další" loading="lazy" decoding="async" /></a></figure>
@@ -268,8 +277,10 @@
           omylem nepřepíšete. Pro úpravy zrušte zaškrtnutí <strong>uzamčeno</strong>. Před smazáním
           uzamčené osoby se program zeptá.</li>
         <li>Jméno a příjmení, vlevo a vpravo tituly. Při psaní titulu program nabízí obvyklé tituly
-          i ty, které už v rodokmenu jsou. Tlačítkem <strong>+ Další jméno…</strong> přidáte rodné příjmení,
-          příjmení po sňatku nebo přezdívku.</li>
+          i ty, které už v rodokmenu jsou. Do <strong>Příjmení</strong> patří současné nebo poslední známé
+          příjmení (u vdané ženy příjmení po sňatku); když ho neznáte, nechte pole prázdné. Rodné příjmení,
+          příjmení po sňatku nebo přezdívku přidáte tlačítkem <strong>+ Další jméno…</strong>; rodné příjmení
+          a příjmení po sňatku mají jen pole pro příjmení. Krátká rada se ukáže i při psaní do pole Příjmení.</li>
         <li><strong>Portrét</strong> vyberete ze souboru na disku nebo z fotek, které už v rodokmenu jsou.</li>
         <li><strong>Události</strong>: každá je na jednom řádku (druh, datum, místo). Kliknutím na řádek
           událost rozbalíte a upravíte datum, místo, popis a další údaje; dalším kliknutím na šipku ji zase
@@ -461,7 +472,8 @@
         <li><strong>Upravit rozložení</strong> udělá ze stromu váš vlastní strom, ve kterém boxy přesouváte
           a barvíte (viz <a href="#zobrazeni">Moje stromy</a>).</li>
         <li>Lupa v rohu jako v mapách: <strong>−</strong> a <strong>+</strong> zmenší a zvětší strom,
-          procento vrátí skutečnou velikost, <strong>Celý strom</strong> ho vejde do okna,
+          procento vrátí skutečnou velikost, <strong>Celý strom</strong> ho vejde do okna (celý strom je pak
+          vidět, posuvníky se neukážou),
           <strong>Na osobu</strong> vrátí pohled na vybranou osobu. Otazník <strong>?</strong> připomene,
           jak se strom ovládá myší.</li>
       </ol>
@@ -781,7 +793,10 @@
       <p>Níž v části <strong>Vzhled</strong> je <strong>Velikost písma</strong>: <strong>Normální</strong> (100&nbsp;%),
         <strong>Větší</strong> (115&nbsp;%) a <strong>Největší</strong> (130&nbsp;%). Zvětší se celé okno programu,
         takže se i rozložení přizpůsobí, jako kdybyste ho měli menší. Platí v každém motivu a program si ji pamatuje.
-        Strom má vlastní lupu, ta zůstává. Pod tím je volba <strong>Jména žen</strong>
+        Strom má vlastní lupu, ta zůstává. Pod velikostí písma je <strong>Rozvržení</strong>:
+        <strong>Běžné</strong> (výchozí), nebo <strong>Kompaktní</strong>, které dá vše blíž k sobě (menší okraje
+        a mezery v seznamu, na kartě, v polích i v oknech), aby se do okna vešlo víc. Písmo zůstane
+        stejně velké. Pod tím je volba <strong>Jména žen</strong>
         (příjmení po sňatku, nebo rodné příjmení), stejná jako v nabídce řazení seznamu osob; ve stromech
         podle ní ukazuje údaj {příjmení} v boxech. Velikost změníte i v nabídce <strong>Přehledy → Větší písmo</strong>,
         <strong>Menší písmo</strong> a <strong>Normální velikost písma</strong>, nebo zkratkami

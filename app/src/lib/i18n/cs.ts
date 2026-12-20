@@ -196,10 +196,14 @@ export const cs = {
     birthSurname: "rodné příjmení",
     id: "ID",
     filled: "% vyplněných údajů",
+    headings: "Nadpisy příjmení",
+    compact: "Kompaktní seznam (osoba na jednom řádku)",
     /** Za jménem vdané ženy, např. „Nováková roz. Dvořáková“. */
     born: "roz.",
     /** Za rodným příjmením, když se ukazuje rodné: „Nováková provd. Dvořáková“. */
     married: "provd.",
+    /** Za rodným příjmením muže, který později nosil jiné: „Novák pozd. Dvořák“. */
+    later: "pozd.",
     filledTitle: (p: number) => `Vyplněno ${p} % důležitých údajů`,
     /** Popis táhla mezi seznamem a kartou (pro čtečky obrazovky). */
     widthLabel: "Šířka seznamu osob",
@@ -328,6 +332,7 @@ export const cs = {
     treeTitle: "Strom od této osoby",
     more: "Další",
     moreTitle: "Shrnutí, formulář, sloučení, smazání a další akce s osobou",
+    backToTop: "Zpět nahoru na kartu osoby",
     kinTitle: "Bratři, tety, bratranci, švagři… a vztah k jiné osobě",
     events: "Události",
     unions: "Partneři a děti",
@@ -404,6 +409,7 @@ export const cs = {
     /** Zaškrtávátko: osoba je chráněná před hromadnými úpravami. */
     locked: "uzamčeno",
     lockedNote: "Osoba je uzamčená, její údaje nejde měnit. Pro úpravy zrušte zaškrtnutí Uzamčeno.",
+    surnameHint: "Současné nebo poslední známé příjmení. Rodné příjmení se přidá zvlášť („Další jméno…“). Neznámé příjmení nechte prázdné.",
     /** Druhy jmen osoby. */
     namePrimary: "Jméno",
     nameBirth: "Rodné příjmení",

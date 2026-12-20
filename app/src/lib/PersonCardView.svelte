@@ -36,6 +36,7 @@
     bySex,
     detailLabel,
     eventLabel,
+    lifespan,
     mediaUrl,
     relationLabel,
     unionLabel,
@@ -288,6 +289,20 @@
 
 
   const p = $derived(card.person);
+  // Po odrolování karty zůstane nahoře úzký proužek se jménem a roky, aby bylo vidět, čí karta to je.
+  let head = $state<HTMLElement | null>(null);
+  let headGone = $state(false);
+  $effect(() => {
+    if (!head) return;
+    const io = new IntersectionObserver(([e]) => {
+      headGone = !e.isIntersecting && e.boundingClientRect.top < (e.rootBounds?.top ?? 0);
+    });
+    io.observe(head);
+    return () => io.disconnect();
+  });
+  function backToTop() {
+    head?.scrollIntoView({ block: "start", behavior: "smooth" });
+  }
   const exclude = $derived([p.id]);
   const primary = $derived(card.names.find((n) => n.kind === "Primary") ?? card.names[0]);
   const otherNames = $derived(card.names.filter((n) => n !== primary));
@@ -376,8 +391,17 @@
 <!-- Na širokém okně se karta rozdělí do dvou sloupců: vlevo údaje osoby, vpravo rodina,
      fotky a prameny. Na úzkém zůstane jeden sloupec v původním pořadí (vlastnost order). -->
 <div class="card-host">
+<!-- přilepený proužek nezabírá místo (výška 0), takže karta při jeho ukázání neposkočí -->
+<div class="sticky-holder">
+  {#if headGone}
+    <button class="sticky-name {p.sex}" onclick={backToTop} title={t().card.backToTop} data-sticky-name>
+      <strong>{titledName || t().common.noName}</strong>
+      {#if lifespan(p)}<span class="muted">{lifespan(p)}</span>{/if}
+    </button>
+  {/if}
+</div>
 <div class="card">
-  <section class="person o2 {p.sex}">
+  <section class="person o2 {p.sex}" bind:this={head}>
     <div class="portrait">
       {#if p.portrait}
         <img src={mediaUrl(p.portrait)} alt={t().card.portrait} />
@@ -670,6 +694,18 @@
   .father-unknown { display: flex; flex-direction: column; gap: 0.25rem; font-style: italic; }
   .father-unknown .links { display: flex; gap: 0.75rem; font-style: normal; }
   .card-host { container-type: inline-size; }
+  .sticky-holder { position: sticky; top: 0; height: 0; z-index: 4; }
+  .sticky-name {
+    /* nad okraj plochy karty (.detail má nahoře okraj), aby proužek začínal u horní hrany */
+    position: absolute; left: 0; right: 0; top: calc(-1 * var(--detail-pad, 1.5rem)); box-sizing: border-box;
+    display: flex; align-items: baseline; gap: 0.75rem; text-align: left; overflow: hidden; white-space: nowrap;
+    padding: 0.4rem 1rem; border: none; border-bottom: 1px solid var(--border); border-radius: 0;
+    border-left: 4px solid var(--unknown); background: var(--panel); box-shadow: var(--shadow-sm);
+  }
+  .sticky-name.Male { border-left-color: var(--male); }
+  .sticky-name.Female { border-left-color: var(--female); }
+  .sticky-name strong { font-family: var(--font-name); font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+  .sticky-name .muted { color: var(--muted); font-size: 0.85rem; }
   .card { max-width: 52rem; display: flex; flex-direction: column; gap: 1rem; }
   /* sloupce jsou jen na širokém okně, jinak se oddíly řadí podle order */
   .col { display: contents; }

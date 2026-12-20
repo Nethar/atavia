@@ -164,9 +164,12 @@ const messages: Translation = {
     birthSurname: "nazwisko rodowe",
     id: "ID",
     filled: "% uzupełnionych danych",
+    headings: "Nagłówki nazwisk",
+    compact: "Lista zwarta (jedna osoba w wierszu)",
     born: "z d.",
     /** Za rodným příjmením, když se ukazuje rodné: „Nováková provd. Dvořáková“. */
     married: "zam.",
+    later: "później",
     filledTitle: (p) => `Uzupełniono ${p} % ważnych danych`,
   },
   tabs: {
@@ -272,6 +275,7 @@ const messages: Translation = {
     treeTitle: "Drzewo od tej osoby",
     more: "Więcej",
     moreTitle: "Podsumowanie, formularz, scalanie, usuwanie i inne działania",
+    backToTop: "Wróć na początek karty osoby",
     kinTitle: "Bracia, ciotki, kuzyni, szwagrowie… i pokrewieństwo z inną osobą",
     events: "Zdarzenia",
     unions: "Partnerzy i dzieci",
@@ -335,6 +339,7 @@ const messages: Translation = {
     livingDead: "Osoba z wpisanym zgonem lub pochówkiem albo urodzona dawniej niż maksymalny wiek nie żyje.",
     locked: "zablokowane",
     lockedNote: "Osoba jest zablokowana, jej danych nie można zmieniać. Aby edytować, odznacz Zablokowane.",
+    surnameHint: "Obecne lub ostatnie znane nazwisko. Nazwisko rodowe dodaj osobno („Inna nazwa…”). Nieznane nazwisko zostaw puste.",
     namePrimary: "Imię i nazwisko",
     nameBirth: "Nazwisko rodowe",
     nameMarried: "Nazwisko po ślubie",
