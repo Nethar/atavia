@@ -87,6 +87,10 @@
     return !n.prefix_title.trim() && !n.suffix_title.trim() && (!given || given === data.names[0]?.given.trim());
   }
 
+  let surnameHelp = $state(false);
+  // muži nedostanou v nabídce příjmení ženské tvary na -ová (seznam je v hlavním okně)
+  const surnameList = $derived(data.sex === "Male" ? "sg-surname-male" : "sg-surname");
+
   function customLabel(kind: string): string | null {
     const m = /^custom(\d)$/.exec(kind);
     return m ? customLabels[Number(m[1]) - 1] || null : null;
@@ -163,20 +167,26 @@
     {#each data.names as n, i (i)}
       <div class="name-head">
         <span class="label">{NAME_KINDS.find((k) => k.kind === n.kind)?.label}</span>
+        {#if i === 0}
+          <!-- co patří do příjmení: najetím nebo kliknutím (při psaní nic nepřekrývá nabídku příjmení) -->
+          <span class="hint-wrap">
+            <button type="button" class="info" title={t().editor.surnameHint} aria-label={t().editor.surnameHint} aria-expanded={surnameHelp} onclick={() => (surnameHelp = !surnameHelp)} data-surname-info>ⓘ</button>
+            {#if surnameHelp}<span class="surname-hint" role="note" data-surname-hint>{t().editor.surnameHint}</span>{/if}
+          </span>
+        {/if}
         {#if i > 0}<button class="icon" title={t().editor.removeName} onclick={() => data.names.splice(i, 1)}>✕</button>{/if}
       </div>
       {#if surnameOnly(n)}
         <!-- rodné příjmení a příjmení po sňatku: tituly a jméno má osoba jen jedny -->
         <div class="name single">
-          <input bind:value={n.surname} placeholder={t().editor.surname} list="sg-surname" />
+          <input bind:value={n.surname} placeholder={t().editor.surname} list={surnameList} />
         </div>
       {:else}
         <div class="name">
           <input class="title" bind:value={n.prefix_title} placeholder={t().editor.prefixTitle} list="sg-prefix" />
           <input bind:value={n.given} placeholder={t().editor.given} list="sg-given" />
-          <input class="surname" bind:value={n.surname} placeholder={t().editor.surname} list="sg-surname" onchange={() => surnameDone(n)} title={i === 0 ? t().editor.surnameHint : undefined} />
+          <input class="surname" bind:value={n.surname} placeholder={t().editor.surname} list={surnameList} onchange={() => surnameDone(n)} />
           <input class="title" bind:value={n.suffix_title} placeholder={t().editor.suffixTitle} list="sg-suffix" />
-          {#if i === 0}<p class="surname-hint" data-surname-hint>{t().editor.surnameHint}</p>{/if}
         </div>
       {/if}
     {/each}
@@ -278,16 +288,14 @@
   .name input { min-width: 0; }
   /* rodné příjmení a příjmení po sňatku: jediné pole pod příjmením, stejně široké jako příjmení s titulem za */
   .name.single input { grid-column: 3 / 5; }
-  /* krátká rada k hlavnímu příjmení, ukáže se jen při psaní do něj; jako bublina pod polem,
-     aby se karta při kliknutí jinam neposunula */
-  .name { position: relative; }
+  /* ⓘ u jména: rada, co patří do příjmení, jako bublina (karta se neposune) */
+  .hint-wrap { position: relative; display: inline-flex; }
+  .info { border: none; background: transparent; padding: 0 0.15rem; color: var(--muted); cursor: help; font-size: 0.95rem; }
   .surname-hint {
-    display: none; position: absolute; top: calc(100% + 0.15rem); left: 0; right: 0; z-index: 5; margin: 0;
+    position: absolute; top: calc(100% + 0.2rem); left: 0; width: 22rem; max-width: 70vw; z-index: 5; margin: 0;
     padding: 0.35rem 0.55rem; font-size: 0.8rem; color: var(--ink); background: var(--panel);
     border: 1px solid var(--border-strong); border-radius: var(--radius); box-shadow: var(--shadow-sm);
-    pointer-events: none;
   }
-  .name:has(.surname:focus) .surname-hint { display: block; }
   .attr { display: grid; grid-template-columns: 9rem 1fr auto; gap: 0.4rem; align-items: center; margin-bottom: 0.3rem; }
   textarea { width: 100%; box-sizing: border-box; resize: vertical; margin-bottom: 0.5rem; }
   .icon { border: none; background: transparent; color: var(--muted); padding: 0.2rem 0.4rem; }
