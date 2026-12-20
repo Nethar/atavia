@@ -27,7 +27,7 @@ writeFileSync(
 );
 
 const CLEAR =
-  "localStorage.removeItem('openLastOnStart'); localStorage.removeItem('recentFiles'); localStorage.removeItem('lineageMarks');";
+  "localStorage.removeItem('openLastOnStart'); localStorage.removeItem('recentFiles'); localStorage.removeItem('lineageMarks'); localStorage.removeItem('treeLook');";
 after(async () => {
   await driver?.executeScript(CLEAR).catch(() => {});
   await (driver ? invoke("close_tree", {}) : null)?.catch(() => {});
@@ -75,7 +75,9 @@ test("přímí předci domovské osoby a zemřelé děti: vypnuto, zapnutí v Na
   assert.equal(await invoke("gedcom_import", { path: ged, options: {} }), null);
   assert.equal(await invoke("save_tree_as", { path: saved }), null);
   await driver.executeScript(
-    "localStorage.setItem('recentFiles', JSON.stringify([{ path: arguments[0], name: 'Předci' }])); localStorage.setItem('openLastOnStart', 'true');",
+    "localStorage.setItem('recentFiles', JSON.stringify([{ path: arguments[0], name: 'Předci' }])); localStorage.setItem('openLastOnStart', 'true');" +
+      // strom příbuzenstva bez ohledu na to, co nechal předchozí test
+      "localStorage.setItem('treeLook', JSON.stringify({ mode: 'relatives' }));",
     saved,
   );
   await driver.navigate().refresh();
