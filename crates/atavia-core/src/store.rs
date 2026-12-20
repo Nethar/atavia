@@ -283,6 +283,13 @@ fn ensure_additions(conn: &Connection) -> Result<(), StoreError> {
             "ALTER TABLE citation ADD COLUMN media_id INTEGER REFERENCES media(id) ON DELETE SET NULL",
         )?;
     }
+    // Indexy pro hledání podle osoby nebo fotky (skupiny osoby na kartě; smazání fotky
+    // nastavuje odkazy na NULL). Starší verze programu je nepotřebují, ale nevadí jim.
+    conn.execute_batch(
+        "CREATE INDEX IF NOT EXISTS group_member_person ON group_member(person_id);
+         CREATE INDEX IF NOT EXISTS person_portrait_media ON person(portrait_media_id);
+         CREATE INDEX IF NOT EXISTS citation_media ON citation(media_id);",
+    )?;
     Ok(())
 }
 
