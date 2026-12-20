@@ -207,9 +207,11 @@
     </div>
     <div class="panels">
       <div id="box-panel-content" class="form" role="tabpanel" aria-labelledby="box-tab-content" hidden={tab !== "content"}>
-        <div class="presets">
-          <span class="muted">{t().boxStyle.presets}</span>
-          {#each PRESETS as p (p.label)}<button class="small" onclick={() => preset(p.style)}>{p.label}</button>{/each}
+        <div class="presets-block">
+          <span class="muted small">{t().boxStyle.presets}</span>
+          <div class="presets">
+            {#each PRESETS as p (p.label)}<button class="small" onclick={() => preset(p.style)}>{p.label}</button>{/each}
+          </div>
         </div>
 
         <fieldset>
@@ -344,25 +346,28 @@
 
 <style>
   .scope { margin: 0; padding: 0.5rem 0.7rem; border-radius: 6px; background: var(--accent-soft, var(--panel)); border: 1px solid var(--border); }
-  /* sloupec náhledu má pevnou šířku, aby se okno při změně šířky boxu nepřestavovalo */
-  .cols { display: grid; grid-template-columns: 8rem minmax(0, 1fr) 16rem; gap: 1rem; align-items: start; }
+  /* sloupec náhledu má pevnou šířku a výška okna je stálá, aby se okno při změně šablony, šířky boxu ani záložky nepřestavovalo */
+  /* okno má stálou velikost: výška pevná (obsah záložky se posouvá uvnitř), náhled se při úzkém okně zmenší */
+  .cols { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr) minmax(9rem, 12rem); gap: 1rem; align-items: start; height: min(34rem, 58vh); }
   .tabs { display: flex; flex-direction: column; gap: 0.15rem; border-right: 1px solid var(--border); padding-right: 0.6rem; align-self: stretch; }
   .tabs button { text-align: left; border: none; background: none; padding: 0.45rem 0.6rem; border-radius: 0.4rem; color: var(--text); }
   .tabs button:hover { background: var(--hover); }
   .tabs button[aria-selected="true"] { background: var(--selected); color: var(--accent); font-weight: 600; }
-  .panels { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; }
+  .panels { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; min-width: 0; height: 100%; overflow-y: auto; padding-right: 0.4rem; }
   .panels > [role="tabpanel"] { grid-area: 1 / 1; }
   .panels > [role="tabpanel"][hidden] { display: flex; visibility: hidden; }
   .form { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
   .bottom { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 1rem; }
-  fieldset { border: 1px solid var(--border); border-radius: 0.5rem; padding: 0.5rem 0.75rem; display: flex; flex-direction: column; gap: 0.4rem; }
+  fieldset { min-inline-size: 0; border: 1px solid var(--border); border-radius: 0.5rem; padding: 0.5rem 0.75rem; display: flex; flex-direction: column; gap: 0.4rem; }
   legend { font-size: 0.85rem; color: var(--muted); padding: 0 0.3rem; }
   .line { display: flex; gap: 0.4rem; align-items: center; }
   .line input:not([type]) { flex: 1; min-width: 0; }
   input.active { border-color: var(--accent); }
   .check { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.9rem; white-space: nowrap; }
   .row { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; }
-  .presets { display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap; }
+  .presets-block { display: flex; flex-direction: column; gap: 0.3rem; }
+  .presets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.4rem; }
+  .presets button { font-size: 0.8rem; padding: 0.3rem 0.35rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tokens { display: flex; flex-wrap: wrap; gap: 0.3rem; }
   .chip { font-size: 0.8rem; padding: 0.1rem 0.5rem; border-radius: 1rem; }
   .small { font-size: 0.85rem; }
@@ -370,7 +375,7 @@
   .muted { color: var(--muted); }
   .icon { padding: 0.1rem 0.45rem; }
   .spacer { flex: 1; }
-  .preview { display: flex; flex-direction: column; gap: 0.3rem; position: sticky; top: 0; }
+  .preview { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; max-height: 100%; overflow-y: auto; }
   .preview svg { overflow: visible; max-width: 100%; height: auto; }
   .preview .sep { margin-top: 0.8rem; padding-top: 0.6rem; border-top: 1px solid var(--border); }
   .wlabel { font-size: 10.5px; fill: var(--muted); text-anchor: middle; }
