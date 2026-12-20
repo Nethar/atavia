@@ -1,1 +1,0 @@
-Oprava: Okno Vzhled boxů má stálou velikost, hotové šablony jsou v jednom řádku a náhled se do okna vždy vejde.
