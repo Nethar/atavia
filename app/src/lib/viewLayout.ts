@@ -2,8 +2,34 @@
 // spojnice mezi osobami se kreslí samy podle vazeb v rodokmenu.
 import { boxSize, normalizeStyle, savedTreeStyle, type BoxStyle } from "./boxStyle";
 import { t } from "./i18n";
-import { BOX_H as DEFAULT_H, BOX_W as DEFAULT_W, type BendHandle, type Edge, type Layout, type LayoutComment, type NodeBox } from "./treeLayout";
-import type { TreeGraph } from "./types";
+import { BOX_H as DEFAULT_H, BOX_W as DEFAULT_W, unionColor, type BendHandle, type Edge, type Layout, type LayoutComment, type NodeBox } from "./treeLayout";
+import type { TreeFamily, TreeGraph } from "./types";
+
+/**
+ * Čísla svazků osob s více svazky: rodina → [osoba, pořadí od 1]. Počítají se jen svazky,
+ * jejichž oba partneři jsou vidět; číslo dostane partner s více takovými svazky.
+ */
+export function unionBadges(families: TreeFamily[], shown: (id: number) => boolean): Map<number, [number, number]> {
+  const list = new Map<number, TreeFamily[]>();
+  for (const f of families) {
+    if (f.partner1 === null || f.partner2 === null || !shown(f.partner1) || !shown(f.partner2)) continue;
+    for (const p of [f.partner1, f.partner2]) {
+      if (!list.has(p)) list.set(p, []);
+      list.get(p)!.push(f);
+    }
+  }
+  const out = new Map<number, [number, number]>();
+  for (const f of families) {
+    if (f.partner1 === null || f.partner2 === null) continue;
+    const n1 = list.get(f.partner1)?.length ?? 0;
+    const n2 = list.get(f.partner2)?.length ?? 0;
+    const hub = n2 > n1 ? f.partner2 : f.partner1;
+    const n = list.get(hub) ?? [];
+    if (n.length < 2) continue;
+    out.set(f.id, [hub, n.indexOf(f) + 1]);
+  }
+  return out;
+}
 
 export interface ViewBox {
   key: string;
@@ -235,6 +261,10 @@ export function viewLayout(data: ViewData, graph: TreeGraph | null, style?: BoxS
   }
   const edges: Edge[] = [];
   const straight = data.options.lines === "straight";
+  const badges = unionBadges(graph?.families ?? [], (id) => at.has(id));
+  /** Box, přes který by vedla vodorovná čára ve výšce y mezi x1 a x2 (kromě boxů a, b). */
+  const crosses = (x1: number, x2: number, y: number, a: NodeBox, b: NodeBox) =>
+    nodes.some((n) => n !== a && n !== b && n.x < x2 && n.x + W(n) > x1 && n.y < y && n.y + BOX_H > y);
   for (const f of graph?.families ?? []) {
     const parents = [f.partner1, f.partner2].map((p) => (p === null ? undefined : at.get(p))).filter((n): n is NodeBox => !!n);
     const kids = f.children.map((c) => at.get(c)).filter((n): n is NodeBox => !!n);
@@ -242,6 +272,8 @@ export function viewLayout(data: ViewData, graph: TreeGraph | null, style?: BoxS
     let ox: number;
     let oy: number;
     let bend: BendHandle | undefined;
+    const badge = badges.get(f.id);
+    const tone = badge ? unionColor(badge[1]) : undefined;
     if (parents.length === 2) {
       const [a, b] = parents[0].x <= parents[1].x ? parents : [parents[1], parents[0]];
       const ax = a.x + W(a);
@@ -255,6 +287,19 @@ export function viewLayout(data: ViewData, graph: TreeGraph | null, style?: BoxS
         d = `M${t.x + W(t) / 2},${t.y + BOX_H} L${u.x + W(u) / 2},${u.y}`;
         ox = (t.x + W(t) / 2 + u.x + W(u) / 2) / 2;
         oy = (t.y + BOX_H + u.y) / 2;
+      } else if (Math.abs(ay - by) < BOX_H && crosses(ax, bx, Math.max(ay, by), a, b)) {
+        // mezi partnery stojí jiný box (osoba s více svazky): spojnice pod boxy
+        const hub = badge ? at.get(badge[0]) : undefined;
+        const [hubBox, other] = hub === b ? [b, a] : [a, b];
+        const k = badge ? Math.max(1, Math.floor(badge[1] / 2)) : 1;
+        const low = Math.max(a.y, b.y) + BOX_H + Math.min(8 * k, GAP_Y / 2 - 6);
+        const side = other.x < hubBox.x ? -1 : 1;
+        const hx = hubBox.x + W(hubBox) / 2 + side * 14 * k;
+        const tx = other.x + W(other) / 2;
+        d = `M${hx},${hubBox.y + BOX_H} V${low} H${tx} V${other.y + BOX_H}`;
+        // číslo svazku v mezeře u partnera (na straně k osobě)
+        ox = side < 0 ? other.x + W(other) + GAP_X / 2 : other.x - GAP_X / 2;
+        oy = low;
       } else if (straight || ay === by) {
         d = `M${ax},${ay} L${bx},${by}`;
         ox = (ax + bx) / 2;
@@ -267,7 +312,15 @@ export function viewLayout(data: ViewData, graph: TreeGraph | null, style?: BoxS
         oy = (ay + by) / 2;
         bend = { key: `u${f.id}`, x: mx, y: oy, axis: "x", a: ax, b: bx };
       }
-      edges.push({ key: `u${f.id}`, d, union: true, family: f.id, mid: [ox, oy], ...(bend ? { bend } : {}) });
+      edges.push({
+        key: `u${f.id}`,
+        d,
+        union: true,
+        family: f.id,
+        mid: [ox, oy],
+        ...(bend ? { bend } : {}),
+        ...(badge ? { badge: badge[1], tone } : {}),
+      });
     } else {
       ox = parents[0].x + W(parents[0]) / 2;
       oy = parents[0].y + BOX_H;
@@ -293,7 +346,7 @@ export function viewLayout(data: ViewData, graph: TreeGraph | null, style?: BoxS
       for (const [x, y] of tops) d += ` M${x},${barY} V${y}`;
       if (barY > oy) barBend = { key: `c${f.id}`, x: (left + right) / 2, y: barY, axis: "y", a: minTop, b: oy };
     }
-    edges.push({ key: `c${f.id}`, d: d.trim(), ...(barBend ? { bend: barBend } : {}) });
+    edges.push({ key: `c${f.id}`, d: d.trim(), ...(barBend ? { bend: barBend } : {}), ...(tone ? { tone } : {}) });
   }
   const comments = data.comments.map(layoutComment);
   edges.push(...manualEdges(data, nodes, comments, BOX_W, BOX_H));
@@ -479,6 +532,22 @@ export function rearrangeView(
   }
 
   const cx = (id: number) => boxes.get(id)!.x + width(id) / 2;
+  /**
+   * Pořadí partnerů v řádku. Osoba s více partnery (a partneři jen její) jako ve stromu:
+   * 1. partner vpravo, 2. vlevo, další střídavě dál; jinak dosavadní pořadí zleva.
+   */
+  const orderUnit = (unit: number[]): number[] => {
+    const byX = [...unit].sort((a, b) => cx(a) - cx(b));
+    const inUnit = (p: number) => unit.includes(p);
+    const hub = byX.find((p) => (partnersOf.get(p) ?? []).filter(inUnit).length >= 2);
+    if (hub === undefined) return byX;
+    const ps = (partnersOf.get(hub) ?? []).filter(inUnit);
+    const star = ps.length === unit.length - 1 && ps.every((p) => (partnersOf.get(p) ?? []).filter(inUnit).every((q) => q === hub));
+    if (!star) return byX;
+    const left = ps.filter((_, i) => i % 2 === 1).reverse();
+    const right = ps.filter((_, i) => i % 2 === 0);
+    return [...left, hub, ...right];
+  };
   const pos = new Map<number, number>();
   const rowH = boxH + GAP_Y;
   let offset = 0;
@@ -504,8 +573,7 @@ export function rearrangeView(
           unit.push(p);
           stack.push(...(partnersOf.get(p) ?? []));
         }
-        unit.sort((a, b) => cx(a) - cx(b));
-        units.push(unit);
+        units.push(orderUnit(unit));
       }
       rows.push(units);
     }

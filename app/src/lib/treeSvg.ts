@@ -2,7 +2,7 @@
 // světlé barvy pro papír, písmo Noto Sans (je součástí programu) a portréty
 // odkazované jako „media:ID“ (obsah doplní jádro při převodu do PDF/PNG).
 import { boxGeometry, dupColor, LABEL_LINE } from "./boxStyle";
-import { BOX_H as DEFAULT_H, BOX_W as DEFAULT_W, splitName, years, type Layout } from "./treeLayout";
+import { BADGE_R, BOX_H as DEFAULT_H, BOX_W as DEFAULT_W, splitName, years, type Layout } from "./treeLayout";
 
 const PAD = 24;
 
@@ -35,7 +35,7 @@ export function treeSvg(layout: Layout, opt: TreeSvgOptions = {}): string {
   }
   out.push(`<g transform="translate(${dx} ${dy})">`);
   for (const e of layout.edges) {
-    const stroke = e.line ? esc(e.color || "#33363b") : "#8a8f98";
+    const stroke = e.line ? esc(e.color || "#33363b") : (e.tone ?? "#8a8f98");
     out.push(`<path d="${e.d}" fill="none" stroke="${stroke}" stroke-width="1.5"${e.union ? ' stroke-dasharray="4 3"' : ""}/>`);
   }
   for (const c of layout.comments ?? []) {
@@ -59,13 +59,21 @@ export function treeSvg(layout: Layout, opt: TreeSvgOptions = {}): string {
     const [mx, my] = e.mid;
     const lines = e.label;
     const two = lines.length > 1 && layout.orientation !== "horizontal";
+    const bo = e.badge ? BADGE_R + 1 : 0;
     lines.forEach((line, i) => {
       if (!line) return;
-      const y = two ? (i === 0 ? my - 5 : my + 13) : my + 4 + (i - (lines.length - 1) / 2) * LABEL_LINE;
+      const y = two ? (i === 0 ? my - 5 - bo : my + 13 + bo) : my + 4 + 2 * bo + (i - (lines.length - 1) / 2) * LABEL_LINE;
       const w = line.length * 5.6 + 8;
       out.push(`<rect x="${mx - w / 2}" y="${y - 10}" width="${w}" height="13" fill="#ffffff"/>`);
       out.push(`<text x="${mx}" y="${y}" font-size="10.5" fill="#5f6670" text-anchor="middle">${esc(line)}</text>`);
     });
+  }
+  // čísla svazků u osob s více svazky
+  for (const e of layout.edges) {
+    if (!e.badge || !e.mid) continue;
+    out.push(
+      `<g transform="translate(${e.mid[0]} ${e.mid[1]})"><circle r="${BADGE_R}" fill="${e.tone ?? "#8a8f98"}" stroke="#ffffff" stroke-width="1.5"/><text y="3.5" text-anchor="middle" font-size="10" font-weight="bold" fill="#ffffff">${e.badge}</text></g>`,
+    );
   }
   for (const n of layout.nodes) {
     const p = n.person;

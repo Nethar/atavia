@@ -1,0 +1,1 @@
+Vylepšení: U osoby s více svazky stojí ve stromu 1. partner vpravo, 2. vlevo a ke vzdálenějším vede spojnice pod boxy; každý svazek má číslo a vlastní barvu, ve které vedou i čáry k jeho dětem. Platí to i v tisku a v Moje stromy.
