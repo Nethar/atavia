@@ -137,6 +137,7 @@ const messages: Translation = {
     hasParents: "Esta pessoa já tem pai e mãe.",
   },
   list: {
+    widthLabel: "Largura da lista de pessoas",
     searchPlaceholder: "Procurar pessoa…",
     addPerson: "+ Pessoa",
     addPersonTitle: "Adicionar uma pessoa sem ligações",
@@ -378,6 +379,7 @@ const messages: Translation = {
     existingPerson: "Pessoa da árvore",
   },
   dialogs: {
+    beforeRestore: "(estado antes do restauro)",
     copied: "Copiado ✓",
     copy: "Copiar",
     saveFile: "Guardar…",
@@ -606,6 +608,13 @@ const messages: Translation = {
     divorce_place: "local de divórcio",
   },
   boxStyle: {
+    thisTree: "Aspeto desta árvore",
+    defaultLook: "Aspeto predefinido",
+    makeDefault: "Usar como predefinição para todas as árvores",
+    makeDefaultTitle: "As árvores automáticas e cada nova árvore guardada recebem o aspeto desta árvore. As árvores já guardadas em As minhas árvores não mudam.",
+    takeDefault: "Adotar o aspeto predefinido",
+    takeDefaultTitle: "Esta árvore recebe o aspeto predefinido (aplicado ao fechar a janela).",
+    sameAsDefault: "Esta árvore tem o aspeto predefinido.",
     width: "Largura das caixas:",
     widthAuto: "conforme o texto",
     widthNormal: "normal",

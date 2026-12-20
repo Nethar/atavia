@@ -403,6 +403,7 @@ export const tx = localized({
     filesN: (n: number) => `${n} ${n === 1 ? "photo or file" : "photos and files"}`,
   },
   de: {
+    filesN: (n: number) => `${n} ${n === 1 ? "Foto oder Datei" : "Fotos und Dateien"}`,
     menu: "Fotos und Dateien",
     menuTitle: "Alle Fotos, Dokumente und Dateien des Stammbaums, fehlende Dateien und Pfade ersetzen",
     kinds: { photo: "Foto", document: "Dokument", file: "Datei", portrait: "Porträt" },
@@ -527,6 +528,7 @@ export const tx = localized({
     deleteUnusedTitle: "Unbenutzte löschen",
   },
   fr: {
+    filesN: (n: number) => `${n} ${n <= 1 ? "photo ou fichier" : "photos et fichiers"}`,
     menu: "Photos et fichiers",
     menuTitle: "Toutes les photos, documents et fichiers de l’arbre, fichiers manquants et remplacement des chemins",
     kinds: { photo: "Photo", document: "Document", file: "Fichier", portrait: "Portrait" },
@@ -651,6 +653,7 @@ export const tx = localized({
     deleteUnusedTitle: "Supprimer les éléments inutilisés",
   },
   pl: {
+    filesN: (n: number) => `${n} ${pluralPl(n, "zdjęcie lub plik", "zdjęcia i pliki", "zdjęć i plików")}`,
     menu: "Zdjęcia i pliki",
     menuTitle: "Wszystkie zdjęcia, dokumenty i pliki drzewa, brakujące pliki i zamiana ścieżek",
     kinds: { photo: "Zdjęcie", document: "Dokument", file: "Plik", portrait: "Portret" },
@@ -775,6 +778,7 @@ export const tx = localized({
     deleteUnusedTitle: "Usuń nieużywane",
   },
   pt: {
+    filesN: (n: number) => `${n} ${n <= 1 ? "fotografia ou ficheiro" : "fotografias e ficheiros"}`,
     menu: "Fotografias e ficheiros",
     menuTitle: "Todas as fotografias, documentos e ficheiros da árvore, ficheiros em falta e substituição de caminhos",
     kinds: { photo: "Fotografia", document: "Documento", file: "Ficheiro", portrait: "Retrato" },

@@ -610,6 +610,13 @@ const messages: Translation = {
     divorce_place: "scheidungsort",
   },
   boxStyle: {
+    thisTree: "Aussehen dieses Baums",
+    defaultLook: "Standardaussehen",
+    makeDefault: "Als Standard für alle Bäume verwenden",
+    makeDefaultTitle: "Automatische Bäume und jeder neu gespeicherte Baum bekommen das Aussehen dieses Baums. Bereits in „Meine Bäume“ gespeicherte Bäume bleiben unverändert.",
+    takeDefault: "Standardaussehen übernehmen",
+    takeDefaultTitle: "Dieser Baum bekommt das Standardaussehen (wird beim Schließen des Fensters angewendet).",
+    sameAsDefault: "Dieser Baum hat das Standardaussehen.",
     width: "Kästchenbreite:",
     widthAuto: "nach Text",
     widthNormal: "normal",

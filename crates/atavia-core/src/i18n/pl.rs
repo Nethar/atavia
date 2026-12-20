@@ -1482,4 +1482,32 @@ pub const TEXTS: &[(&str, &str)] = &[
         "web.map.attribution",
         "Dane mapy © współtwórcy OpenStreetMap",
     ),
+    // ── nápověda k datu, dotazník, import ──
+    (
+        "backup.media_missing",
+        "W kopii zapasowej brakuje zawartości niektórych zdjęć lub dokumentów, nie można jej przywrócić.",
+    ),
+    ("datehint.month", "{month} {year}"),
+    ("datehint.year", "rok {year}"),
+    ("datehint.about", "{date}, w przybliżeniu"),
+    ("datehint.estimated", "{date}, szacunkowo"),
+    ("datehint.calculated", "{date}, wyliczone"),
+    ("datehint.before", "{date} lub wcześniej"),
+    ("datehint.after", "{date} lub później"),
+    ("datehint.between", "kiedyś między {from} a {to}"),
+    ("datehint.period", "okres od {from} do {to}"),
+    ("datehint.period_from", "początek okresu: {date}"),
+    ("datehint.period_to", "koniec okresu: {date}"),
+    (
+        "import.coords_conflict",
+        "Miejsce {place} ma w pliku przy różnych wydarzeniach różne współrzędne; zachowano pierwsze ({lat}, {lon}).",
+    ),
+    (
+        "quest.bad_answers",
+        "W tekście nie ma odpowiedzi z ankiety. Wklej cały tekst e-maila razem z wierszami BEGIN ATAVIA i END ATAVIA.",
+    ),
+    ("quest.source_title", "Ankieta – {name}"),
+    ("quest.source_note", "Odpowiedzi z ankiety wczytane {date}."),
+    ("quest.note_from", "{name} (ankieta): {text}"),
+    ("history.questionnaire", "odpowiedzi z ankiety ({name})"),
 ];

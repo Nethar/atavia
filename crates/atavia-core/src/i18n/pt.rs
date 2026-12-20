@@ -1465,4 +1465,38 @@ pub const TEXTS: &[(&str, &str)] = &[
         "web.map.attribution",
         "Mapa © colaboradores do OpenStreetMap",
     ),
+    // ── nápověda k datu, dotazník, import ──
+    (
+        "backup.media_missing",
+        "Falta à cópia de segurança o conteúdo de algumas fotografias ou documentos; não é possível restaurá-la.",
+    ),
+    ("datehint.month", "{month} de {year}"),
+    ("datehint.year", "ano {year}"),
+    ("datehint.about", "{date}, aproximadamente"),
+    ("datehint.estimated", "{date}, estimado"),
+    ("datehint.calculated", "{date}, calculado"),
+    ("datehint.before", "{date} ou antes"),
+    ("datehint.after", "{date} ou depois"),
+    ("datehint.between", "algures entre {from} e {to}"),
+    ("datehint.period", "período de {from} a {to}"),
+    ("datehint.period_from", "início do período: {date}"),
+    ("datehint.period_to", "fim do período: {date}"),
+    (
+        "import.coords_conflict",
+        "O local {place} tem coordenadas diferentes em diferentes acontecimentos do ficheiro; foram mantidas as primeiras ({lat}, {lon}).",
+    ),
+    (
+        "quest.bad_answers",
+        "O texto não contém respostas ao questionário. Cole todo o texto do e-mail, incluindo as linhas BEGIN ATAVIA e END ATAVIA.",
+    ),
+    ("quest.source_title", "Questionário – {name}"),
+    (
+        "quest.source_note",
+        "Respostas ao questionário carregadas em {date}.",
+    ),
+    ("quest.note_from", "{name} (questionário): {text}"),
+    (
+        "history.questionnaire",
+        "respostas ao questionário ({name})",
+    ),
 ];

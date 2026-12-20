@@ -144,6 +144,7 @@ const messages: Translation = {
     hasParents: "Ta osoba ma już ojca i matkę.",
   },
   list: {
+    widthLabel: "Szerokość listy osób",
     searchPlaceholder: "Szukaj osoby…",
     addPerson: "+ Osoba",
     addPersonTitle: "Dodaj osobę bez powiązań",
@@ -385,6 +386,7 @@ const messages: Translation = {
     existingPerson: "Osoba z drzewa",
   },
   dialogs: {
+    beforeRestore: "(stan przed przywróceniem)",
     copied: "Skopiowano ✓",
     copy: "Kopiuj",
     saveFile: "Zapisz…",
@@ -613,6 +615,13 @@ const messages: Translation = {
     divorce_place: "miejsce rozwodu",
   },
   boxStyle: {
+    thisTree: "Wygląd tego drzewa",
+    defaultLook: "Wygląd domyślny",
+    makeDefault: "Użyj jako domyślnego dla wszystkich drzew",
+    makeDefaultTitle: "Wygląd tego drzewa dostaną drzewa automatyczne i każde nowo zapisane drzewo. Drzewa już zapisane w Moich drzewach się nie zmienią.",
+    takeDefault: "Przejmij wygląd domyślny",
+    takeDefaultTitle: "To drzewo dostanie wygląd domyślny (zastosowany po zamknięciu okna).",
+    sameAsDefault: "To drzewo ma wygląd domyślny.",
     width: "Szerokość ramek:",
     widthAuto: "według tekstu",
     widthNormal: "podstawowa",

@@ -610,6 +610,13 @@ const messages: Translation = {
     divorce_place: "lieu de divorce",
   },
   boxStyle: {
+    thisTree: "Apparence de cet arbre",
+    defaultLook: "Apparence par défaut",
+    makeDefault: "Utiliser par défaut pour tous les arbres",
+    makeDefaultTitle: "Les arbres automatiques et chaque nouvel arbre enregistré prendront l’apparence de cet arbre. Les arbres déjà enregistrés dans Mes arbres ne changent pas.",
+    takeDefault: "Reprendre l’apparence par défaut",
+    takeDefaultTitle: "Cet arbre prend l’apparence par défaut (appliquée à la fermeture de la fenêtre).",
+    sameAsDefault: "Cet arbre a l’apparence par défaut.",
     width: "Largeur des cases :",
     widthAuto: "selon le texte",
     widthNormal: "standard",

@@ -1530,4 +1530,34 @@ pub const TEXTS: &[(&str, &str)] = &[
         "history.source_merge",
         "fusion de la source {name} dans {into}",
     ),
+    // ── nápověda k datu, dotazník, import ──
+    ("datehint.month", "{month} {year}"),
+    ("datehint.year", "année {year}"),
+    ("datehint.about", "{date}, environ"),
+    ("datehint.estimated", "{date}, estimé"),
+    ("datehint.calculated", "{date}, calculé"),
+    ("datehint.before", "{date} ou avant"),
+    ("datehint.after", "{date} ou après"),
+    ("datehint.between", "entre {from} et {to}"),
+    ("datehint.period", "période du {from} au {to}"),
+    ("datehint.period_from", "début de la période : {date}"),
+    ("datehint.period_to", "fin de la période : {date}"),
+    (
+        "import.coords_conflict",
+        "Le lieu {place} a des coordonnées différentes selon les événements du fichier ; les premières ont été conservées ({lat}, {lon}).",
+    ),
+    (
+        "quest.bad_answers",
+        "Le texte ne contient pas de réponses au questionnaire. Collez tout le texte de l’e-mail, y compris les lignes BEGIN ATAVIA et END ATAVIA.",
+    ),
+    ("quest.source_title", "Questionnaire – {name}"),
+    (
+        "quest.source_note",
+        "Réponses au questionnaire chargées le {date}.",
+    ),
+    ("quest.note_from", "{name} (questionnaire) : {text}"),
+    (
+        "history.questionnaire",
+        "réponses au questionnaire ({name})",
+    ),
 ];
