@@ -1,6 +1,8 @@
 //! Export osob do tabulky (CSV, XLSX) s volbou sloupců.
 //! Nahrazuje „Export TXT pro Excel“ z Ancestry 1.
 
+use std::collections::HashMap;
+
 use serde::{Deserialize, Serialize};
 
 use crate::card::{CardEvent, PersonCard};
@@ -23,11 +25,14 @@ pub enum Column {
     Living,
     BirthDate,
     BirthPlace,
+    BirthCoords,
     BaptismDate,
     BaptismPlace,
     DeathDate,
     DeathPlace,
+    DeathCoords,
     DeathCause,
+    Age,
     BurialDate,
     BurialPlace,
     FatherIdent,
@@ -36,6 +41,9 @@ pub enum Column {
     MotherName,
     PartnerIdents,
     PartnerNames,
+    MarriageDate,
+    MarriagePlace,
+    MarriageCoords,
     Children,
     Residence,
     Education,
@@ -57,7 +65,7 @@ pub enum Column {
 
 impl Column {
     /// Všechny sloupce v pořadí nabídky.
-    pub const ALL: [Column; 40] = [
+    pub const ALL: [Column; 46] = [
         Column::Ident,
         Column::Given,
         Column::Surname,
@@ -68,11 +76,14 @@ impl Column {
         Column::Living,
         Column::BirthDate,
         Column::BirthPlace,
+        Column::BirthCoords,
         Column::BaptismDate,
         Column::BaptismPlace,
         Column::DeathDate,
         Column::DeathPlace,
+        Column::DeathCoords,
         Column::DeathCause,
+        Column::Age,
         Column::BurialDate,
         Column::BurialPlace,
         Column::FatherIdent,
@@ -81,6 +92,9 @@ impl Column {
         Column::MotherName,
         Column::PartnerIdents,
         Column::PartnerNames,
+        Column::MarriageDate,
+        Column::MarriagePlace,
+        Column::MarriageCoords,
         Column::Children,
         Column::Residence,
         Column::Education,
@@ -126,10 +140,13 @@ impl Column {
             Column::Living => "table.living",
             Column::BirthDate => "table.birth_date",
             Column::BirthPlace => "table.birth_place",
+            Column::BirthCoords => "table.birth_coords",
             Column::BaptismDate => "table.baptism_date",
             Column::BaptismPlace => "table.baptism_place",
             Column::DeathDate => "table.death_date",
             Column::DeathPlace => "table.death_place",
+            Column::DeathCoords => "table.death_coords",
+            Column::Age => "table.age",
             Column::DeathCause => "table.death_cause",
             Column::BurialDate => "table.burial_date",
             Column::BurialPlace => "table.burial_place",
@@ -139,6 +156,9 @@ impl Column {
             Column::MotherName => "table.mother_name",
             Column::PartnerIdents => "table.partner_idents",
             Column::PartnerNames => "table.partner_names",
+            Column::MarriageDate => "table.marriage_date",
+            Column::MarriagePlace => "table.marriage_place",
+            Column::MarriageCoords => "table.marriage_coords",
             Column::Children => "table.children",
             Column::Residence => "table.residence",
             Column::Education => "table.education",
@@ -267,7 +287,51 @@ fn attr(card: &PersonCard, kind: &str) -> String {
         .join(", ")
 }
 
-fn cell(entry: &Entry, data: &Dataset, column: Column) -> String {
+/// Souřadnice míst událostí (číslo události → „šířka, délka“); místo bez souřadnic
+/// převezme souřadnice nadřazeného místa (obec v okrese apod.).
+fn event_coords(store: &Store) -> Result<HashMap<i64, String>, StoreError> {
+    let places: HashMap<i64, (Option<i64>, Option<f64>, Option<f64>)> = store
+        .conn
+        .prepare("SELECT id, parent, lat, lon FROM place")?
+        .query_map([], |r| Ok((r.get(0)?, (r.get(1)?, r.get(2)?, r.get(3)?))))?
+        .collect::<Result<_, _>>()?;
+    let resolve = |mut id: i64| {
+        // nejvýš 20 úrovní (ochrana proti zacyklení)
+        for _ in 0..20 {
+            let (parent, lat, lon) = places.get(&id)?;
+            if let (Some(lat), Some(lon)) = (lat, lon) {
+                return Some(format!("{lat:.5}, {lon:.5}"));
+            }
+            id = (*parent)?;
+        }
+        None
+    };
+    let mut out = HashMap::new();
+    let mut stmt = store
+        .conn
+        .prepare("SELECT id, place_id FROM event WHERE place_id IS NOT NULL")?;
+    let rows = stmt.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?)))?;
+    for row in rows {
+        let (event, place) = row?;
+        if let Some(c) = resolve(place) {
+            out.insert(event, c);
+        }
+    }
+    Ok(out)
+}
+
+/// Věk v celých letech: u zemřelého věk při úmrtí, u žijícího dnešní věk.
+fn age(entry: &Entry, birth: &str, death: &str) -> String {
+    if birth.trim().is_empty() || (!entry.summary.living && death.trim().is_empty()) {
+        return String::new();
+    }
+    let to = (!entry.summary.living).then_some(death);
+    crate::tree::age_between(birth, to)
+        .map(|a| a.to_string())
+        .unwrap_or_default()
+}
+
+fn cell(entry: &Entry, data: &Dataset, coords: &HashMap<i64, String>, column: Column) -> String {
     let card = &entry.card;
     let s = &entry.summary;
     let ev = |kind| first(&card.events, kind);
@@ -288,6 +352,24 @@ fn cell(entry: &Entry, data: &Dataset, column: Column) -> String {
         .find(|n| n.kind == NameKind::Primary)
         .or(card.names.first());
     let parents = card.parents.first();
+    let coords_of = |e: Option<&CardEvent>| {
+        e.and_then(|e| coords.get(&e.id).cloned())
+            .unwrap_or_default()
+    };
+    // sňatky ze všech svazků (víc sňatků oddělí středník)
+    let marriages = || {
+        card.unions
+            .iter()
+            .filter_map(|u| first(&u.events, "marriage"))
+            .collect::<Vec<_>>()
+    };
+    let join = |items: Vec<String>| {
+        if items.iter().all(|i| i.trim().is_empty()) {
+            String::new()
+        } else {
+            items.join("; ")
+        }
+    };
     let ident = |id| data.idents.get(&id).cloned().unwrap_or_default();
     match column {
         Column::Ident => s.ident.clone(),
@@ -310,6 +392,7 @@ fn cell(entry: &Entry, data: &Dataset, column: Column) -> String {
         }
         Column::BirthDate => date("birth"),
         Column::BirthPlace => place("birth"),
+        Column::BirthCoords => coords_of(ev("birth")),
         Column::BaptismDate => date("baptism"),
         Column::BaptismPlace => place("baptism"),
         // Jako v Ancestry 1: u zemřelého bez data otazník, u žijícího nic.
@@ -319,6 +402,8 @@ fn cell(entry: &Entry, data: &Dataset, column: Column) -> String {
             (false, d) => d,
         },
         Column::DeathPlace => place("death"),
+        Column::DeathCoords => coords_of(ev("death")),
+        Column::Age => age(entry, &date("birth"), &date("death")),
         Column::DeathCause => detail(ev("death"), "cause"),
         Column::BurialDate => date("burial"),
         Column::BurialPlace => place("burial"),
@@ -350,6 +435,14 @@ fn cell(entry: &Entry, data: &Dataset, column: Column) -> String {
             .filter_map(|u| u.partner.as_ref().map(|p| p.name.clone()))
             .collect::<Vec<_>>()
             .join(", "),
+        Column::MarriageDate => join(marriages().iter().map(|e| e.date.clone()).collect()),
+        Column::MarriagePlace => join(marriages().iter().map(|e| e.place.clone()).collect()),
+        Column::MarriageCoords => join(
+            marriages()
+                .into_iter()
+                .map(|e| coords_of(Some(e)))
+                .collect(),
+        ),
         Column::Children => {
             let n: usize = card.unions.iter().map(|u| u.children.len()).sum();
             if n == 0 { String::new() } else { n.to_string() }
@@ -389,6 +482,7 @@ pub fn build_table(
 ) -> Result<Table, StoreError> {
     let data = Dataset::load(store, &options.selection)?;
     let labels = columns(store)?;
+    let coords = event_coords(store)?;
     let header = options
         .columns
         .iter()
@@ -404,7 +498,13 @@ pub fn build_table(
         .people
         .iter()
         .take(limit.unwrap_or(usize::MAX))
-        .map(|e| options.columns.iter().map(|&c| cell(e, &data, c)).collect())
+        .map(|e| {
+            options
+                .columns
+                .iter()
+                .map(|&c| cell(e, &data, &coords, c))
+                .collect()
+        })
         .collect();
     Ok(Table { header, rows })
 }

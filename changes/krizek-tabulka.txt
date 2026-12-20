@@ -1,0 +1,1 @@
+Nová funkce: Export tabulky (Excel, CSV) nabízí sloupce se souřadnicemi míst narození, sňatku a úmrtí, s datem a místem sňatku a s věkem (u zemřelých věk při úmrtí).
