@@ -95,6 +95,7 @@ test("Ukončit (⌘Q na Macu) smí zavřít okno", async () => {
   assert.equal(result, "ok");
   const closed = await driver
     .wait(() => driver.getTitle().then((t) => (t.startsWith("chyba") ? t : false), () => true), 10000)
-    .catch(() => "okno zůstalo otevřené");
+    // po zavření okna skončí i relace WebDriveru (na Windows chybou čekání samotného)
+    .catch((e) => (e.name === "TimeoutError" ? "okno zůstalo otevřené" : true));
   assert.equal(closed, true);
 });
