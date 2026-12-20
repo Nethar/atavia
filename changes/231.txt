@@ -1,2 +1,0 @@
-Vylepšení: Příjmení v boxech stromu se u žen řídí volbou Jména žen v Nastavení, takže strom, příbuzenstvo, Moje stromy i tisk ukážou rodná příjmení, když je zvolíte.
-Nová funkce: Do vzhledu boxů jdou vložit údaje {rodné (po sňatku)} a {po sňatku (rodné)}, které ukážou obě příjmení, druhé v závorce.
