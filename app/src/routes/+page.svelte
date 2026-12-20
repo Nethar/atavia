@@ -1223,6 +1223,7 @@
   <!-- nabídky hodnot při psaní (jako v Ancestry 1) -->
   <datalist id="sg-given">{#each tree.suggestions.given as v}<option value={v}></option>{/each}</datalist>
   <datalist id="sg-surname">{#each tree.suggestions.surnames as v}<option value={v}></option>{/each}</datalist>
+  <datalist id="sg-surname-male">{#each tree.suggestions.surnames.filter((v) => !v.toLocaleLowerCase().endsWith("ová")) as v}<option value={v}></option>{/each}</datalist>
   <datalist id="sg-prefix">{#each tree.suggestions.prefix_titles as v}<option value={v}></option>{/each}</datalist>
   <datalist id="sg-suffix">{#each tree.suggestions.suffix_titles as v}<option value={v}></option>{/each}</datalist>
   {#each Object.entries(tree.suggestions.details) as [kind, values] (kind)}

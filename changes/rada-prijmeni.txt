@@ -1,0 +1,2 @@
+Vylepšení: Rada, co patří do příjmení, je pod ikonou ⓘ vedle popisku Jméno a při psaní už nepřekrývá nabídku příjmení.
+Vylepšení: Muži už v nabídce příjmení nedostávají ženské tvary na -ová.
