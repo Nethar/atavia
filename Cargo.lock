@@ -204,7 +204,7 @@ dependencies = [
 
 [[package]]
 name = "atavia"
-version = "2.0.185"
+version = "2.0.186"
 dependencies = [
  "atavia-core",
  "block2",
@@ -227,7 +227,7 @@ dependencies = [
 
 [[package]]
 name = "atavia-core"
-version = "2.0.185"
+version = "2.0.186"
 dependencies = [
  "encoding_rs",
  "krilla",
