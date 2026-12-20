@@ -60,6 +60,7 @@
   import { locale, preferredLanguage, setLanguage, t } from "$lib/i18n";
   import { compareIdent } from "$lib/features/other-settings/prefs.svelte";
   import { homeOf, setHome } from "$lib/features/home-person/home";
+  import { flushEdits, handleClose, switchTree } from "$lib/leave";
   import { tx as homeTx } from "$lib/features/home-person/texts";
   import type {
     Edited,
@@ -118,6 +119,8 @@
       let total = 0;
       let done = 0;
       updating = t().toolbar.downloading;
+      // instalace program ukončí (na Windows už během stahování): rozepsané se uloží předem
+      await flushEdits();
       // před stažením znovu zjistí nejnovější verzi: starší soubory mohlo vydání mezitím nahradit
       update = await installNewest(update, () => checkUpdate(), (e) => {
         if (e.event === "Started") {
@@ -153,7 +156,12 @@
         .catch(() => null);
       stopHourly = startHourlyCheck(() => update, (u) => (update = u));
     }
-    return () => stopHourly();
+    // zavření okna a konec programu nejdřív uloží rozepsané
+    const stopClose = handleClose();
+    return () => {
+      stopHourly();
+      stopClose();
+    };
   });
 
   function applyEdited(edited: Edited<unknown>, goTo?: number) {
@@ -221,7 +229,7 @@
     const path = await chooseTreeFile("new", t().app.newTreeFile);
     if (!path) return;
     try {
-      tree = await invoke<TreeOverview>("new_tree", { path });
+      tree = await switchTree(() => invoke<TreeOverview>("new_tree", { path }));
     } catch (e) {
       error = (e as UiError).message ?? String(e);
       return;
@@ -244,7 +252,7 @@
     busy = true;
     try {
       // úpravy jsou v souboru uložené průběžně; jádro ještě pořídí zálohu posledních změn
-      await invoke("close_tree");
+      await switchTree(() => invoke("close_tree"));
     } catch (e) {
       error = (e as UiError).message ?? String(e);
       return;
@@ -625,9 +633,11 @@
     busy = true;
     error = "";
     try {
-      tree = await invoke<TreeOverview>("open_tree", { path, password: pw, saveTo });
+      tree = await switchTree(() => invoke<TreeOverview>("open_tree", { path, password: pw, saveTo }));
       convertTo = null;
       currentView = null;
+      // přehled vlevo (hledání, kontrola …) patří k původnímu rodokmenu
+      openFeature = null;
       recent = rememberFile(tree.path ?? path, tree.name);
       history = [];
       historyPos = -1;
@@ -783,6 +793,7 @@
     applyEdited,
     showTree: (t) => {
       tree = t;
+      if (openFeature?.panel) openFeature = null;
       if (t.path) recent = rememberFile(t.path, t.name);
       currentView = null;
       history = [];

@@ -229,8 +229,85 @@ fn show<R: Runtime>(w: &tauri::WebviewWindow<R>) {
     }
 }
 
+// ── Konec programu: nejdřív uložit rozepsané ──
+//
+// Karta ukládá až po opuštění políčka a okna úprav při zavření. Zavření okna (křížek,
+// Alt+F4, ⌘W) i ukončení programu (⌘Q, Ukončit v Docku) se proto nejdřív odloží a okno
+// dostane událost `before-close`: uloží rozepsané (`lib/leave.ts`) a ohlásí `close_ready`.
+// Kdyby okno neodpovědělo (zaseknutý skript), program skončí po `CLOSE_TIMEOUT` i tak.
+
+use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
+
+/// Rozepsané je uložené (nebo vypršel čas): zavření a konec už se neodkládají.
+static CLOSE_READY: AtomicBool = AtomicBool::new(false);
+/// Okno už ukládá; co se má stát potom (`FINISH_CLOSE` / `FINISH_EXIT`).
+static CLOSE_PENDING: AtomicU8 = AtomicU8::new(0);
+const FINISH_CLOSE: u8 = 1;
+const FINISH_EXIT: u8 = 2;
+const CLOSE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
+
+/// Odloží zavření nebo konec a požádá okno o uložení. Vrací `false`, když se nic odkládat nemá.
+fn request_close<R: Runtime>(app: &AppHandle<R>, finish: u8) -> bool {
+    if CLOSE_READY.load(Ordering::Acquire) {
+        return false;
+    }
+    let Some(window) = app.get_webview_window("main") else {
+        return false;
+    };
+    // konec programu má přednost před zavřením okna
+    let previous = CLOSE_PENDING.fetch_max(finish, Ordering::AcqRel);
+    if previous == 0 {
+        let _ = window.emit("before-close", ());
+        let app = app.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(CLOSE_TIMEOUT);
+            finish_close(&app);
+        });
+    }
+    true
+}
+
+/// Dokončí odložené zavření okna nebo konec programu (jen jednou).
+fn finish_close<R: Runtime>(app: &AppHandle<R>) {
+    if CLOSE_READY.swap(true, Ordering::AcqRel) {
+        return;
+    }
+    match CLOSE_PENDING.load(Ordering::Acquire) {
+        FINISH_EXIT => app.exit(0),
+        _ => {
+            if let Some(w) = app.get_webview_window("main") {
+                let _ = w.destroy();
+            }
+        }
+    }
+}
+
+/// Okno uložilo rozepsané a smí se zavřít.
+#[tauri::command]
+pub fn close_ready<R: Runtime>(app: AppHandle<R>) {
+    finish_close(&app);
+}
+
+/// Zavření hlavního okna se odloží, dokud se neuloží rozepsané.
+pub fn on_window_event<R: Runtime>(window: &tauri::Window<R>, event: &tauri::WindowEvent) {
+    if let tauri::WindowEvent::CloseRequested { api, .. } = event
+        && window.label() == "main"
+        && request_close(window.app_handle(), FINISH_CLOSE)
+    {
+        api.prevent_close();
+    }
+}
+
 /// Události běžící aplikace: na macOS přichází otevření souboru zvlášť.
 pub fn on_run_event<R: Runtime>(app: &AppHandle<R>, event: &tauri::RunEvent) {
+    // ukončení uživatelem (⌘Q, Dock, odhlášení); `code` mají ukončení programem (restart po aktualizaci)
+    if let tauri::RunEvent::ExitRequested {
+        code: None, api, ..
+    } = event
+        && request_close(app, FINISH_EXIT)
+    {
+        api.prevent_exit();
+    }
     #[cfg(any(target_os = "macos", target_os = "ios"))]
     if let tauri::RunEvent::Opened { urls } = event {
         let files = urls
@@ -240,8 +317,6 @@ pub fn on_run_event<R: Runtime>(app: &AppHandle<R>, event: &tauri::RunEvent) {
             .collect();
         open_files(app, files);
     }
-    #[cfg(not(any(target_os = "macos", target_os = "ios")))]
-    let _ = (app, event);
 }
 
 /// Vyzvedne soubory čekající na otevření (okno se ptá po načtení a po události).

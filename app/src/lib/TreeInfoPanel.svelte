@@ -2,6 +2,7 @@
   import { t } from "$lib/i18n";
   import { invoke } from "@tauri-apps/api/core";
   import { onDestroy } from "svelte";
+  import { canSave, onLeave, treeEpoch } from "$lib/leave";
   import type { Edited, UiError } from "$lib/types";
   import { errorText } from "$lib/util";
 
@@ -58,8 +59,10 @@
 
   let finishAfter = false;
   let formEl = $state<HTMLFormElement>();
+  /** Rodokmen, jehož údaje panel ukazuje (po výměně rodokmenu se už neukládá). */
+  const epoch = treeEpoch();
   async function save(finish = false) {
-    if (!draft) return;
+    if (!draft || !canSave(epoch)) return;
     if (saving) {
       finishAfter ||= finish;
       return;
@@ -94,8 +97,12 @@
     }
   }
 
+  // před zavřením nebo výměnou rodokmenu a před koncem programu
+  const offLeave = onLeave(() => save());
+
   // rozepsaná změna, když panel zmizí (otevření osoby, zavření rodokmenu …)
   onDestroy(() => {
+    offLeave();
     if (dirty() && !saving) save();
   });
 </script>

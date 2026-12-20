@@ -7,6 +7,7 @@
   import type { Update } from "@tauri-apps/plugin-updater";
   import { checkUpdate } from "./offers";
   import { installNewest } from "./latest";
+  import { flushEdits } from "$lib/leave";
   import { relaunch } from "@tauri-apps/plugin-process";
   import Modal from "$lib/Modal.svelte";
   import type { AppInfo } from "$lib/types";
@@ -37,6 +38,8 @@
       let total = 0;
       let done = 0;
       progress = t().toolbar.downloading;
+      // instalace program ukončí (na Windows už během stahování): rozepsané se uloží předem
+      await flushEdits();
       update = await installNewest(update, () => checkUpdate(), (e) => {
         if (e.event === "Started") {
           // při náhradní nabídce se stahuje znovu od začátku
@@ -56,7 +59,7 @@
   }
 </script>
 
-<Modal title={tx().title} {onclose}>
+<Modal title={tx().title} {onclose} keepOnLeave>
   <p class="muted small">{tx().installed(current || "…")}</p>
   {#if status === "checking"}
     <p>{tx().checking}</p>

@@ -5,6 +5,7 @@
   import { invoke } from "@tauri-apps/api/core";
   import { untrack } from "svelte";
   import Modal from "$lib/Modal.svelte";
+  import { switchTree } from "$lib/leave";
   import type { TreeOverview } from "$lib/types";
   import type { FeatureProps } from "../types";
   import { errorText } from "../search/api";
@@ -22,7 +23,7 @@
     const saveTo = await chooseTreeFile("split", tx().fileName(app.tree?.name ?? ""), app.tree?.path ?? null);
     if (!saveTo) return;
     try {
-      const tree = await invoke<TreeOverview>("extract_tree", { ids: [...selected], saveTo });
+      const tree = await switchTree(() => invoke<TreeOverview>("extract_tree", { ids: [...selected], saveTo }));
       app.showTree(tree);
       app.notify(tx().done);
       onclose();
@@ -32,7 +33,7 @@
   }
 </script>
 
-<Modal title={tx().title} {onclose} wide>
+<Modal title={tx().title} {onclose} keepOnLeave wide>
   <p class="muted small">
     {tx().intro(!!app.tree?.path)}
   </p>

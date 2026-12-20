@@ -1,0 +1,2 @@
+Oprava: Rozepsané políčko na kartě a otevřená okna úprav se uloží i při zavření programu nebo otevření jiného rodokmenu, úprava se už nemůže zapsat do jiného rodokmenu.
+Oprava: Když se změna na kartě nepodaří uložit, program ji zkusí uložit znovu.

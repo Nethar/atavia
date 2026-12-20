@@ -2,7 +2,11 @@
   import { t } from "$lib/i18n";
   // Jednoduché modální okno. Escape, křížek nebo klik mimo okno ho zavře.
   // Má-li okno rozepsané změny (`dirty`), nejdřív se zeptá, zda je zahodit.
-  import type { Snippet } from "svelte";
+  // Před zavřením nebo výměnou rodokmenu a před koncem programu se okno zavře stejně jako
+  // křížkem, takže si uloží své úpravy (`$lib/leave`). Okno, které výměnu samo provádí
+  // (import, obnova zálohy), má `keepOnLeave`.
+  import { onMount, type Snippet } from "svelte";
+  import { onLeave } from "$lib/leave";
 
   let {
     title,
@@ -11,6 +15,7 @@
     footer,
     wide = false,
     dirty,
+    keepOnLeave = false,
   }: {
     title: string;
     onclose: () => void;
@@ -19,7 +24,11 @@
     wide?: boolean;
     /** Vrací true, když jsou v okně neuložené změny. */
     dirty?: () => boolean;
+    /** Okno při výměně rodokmenu nezavírat (výměnu provádí samo). */
+    keepOnLeave?: boolean;
   } = $props();
+
+  onMount(() => onLeave(() => (keepOnLeave ? undefined : onclose())));
 
   let dialog = $state<HTMLDivElement | null>(null);
   let asking = $state(false);

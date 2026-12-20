@@ -5,6 +5,7 @@
   import { invoke } from "@tauri-apps/api/core";
   import { open } from "@tauri-apps/plugin-dialog";
   import Modal from "$lib/Modal.svelte";
+  import { switchTree } from "$lib/leave";
   import type { TreeOverview, UiError } from "$lib/types";
   import type { FeatureProps } from "../types";
   import { errorText } from "$lib/util";
@@ -40,11 +41,11 @@
     busy = true;
     failed = "";
     try {
-      const tree = await invoke<TreeOverview>("gedcom_import", {
+      const tree = await switchTree(() => invoke<TreeOverview>("gedcom_import", {
         path,
         options: { media_as_links: mediaAsLinks, keep_ids: keepIds },
         saveTo,
-      });
+      }));
       app.showTree(tree);
       const n = tree.report?.warnings.length ?? 0;
       app.notify(
@@ -59,7 +60,7 @@
   }
 </script>
 
-<Modal title={tx().title} {onclose}>
+<Modal title={tx().title} {onclose} keepOnLeave>
   <p class="small">
     {tx().intro}
   </p>
