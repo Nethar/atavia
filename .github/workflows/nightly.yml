@@ -28,7 +28,8 @@ jobs:
     # Číslo verze zvyšuje automat po každém spojení PR (PR samy verzi nemění, takže
     # se kvůli ní nemusí znovu začleňovat main a znovu testovat). Commit „Verze …“
     # pushnutý s GITHUB_TOKEN další workflow nespouští. Nové x nastavené v PR (2.1.0)
-    # se nezvyšuje, dokud nevyjde: porovnává se s verzí v tagu nightly (poslední vydaná).
+    # se nezvyšuje, dokud nevyjde: porovnává se s poslední vydanou verzí z latest(-hourly).json
+    # ve vydání nightly (tag nightly se posunout nemusí, viz job finish).
     name: Zvýšit číslo verze
     runs-on: ubuntu-latest
     outputs:
@@ -42,7 +43,14 @@ jobs:
         with:
           node-version: 22
       - id: bump
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          # poslední vydaná verze (latest-hourly.json má obsah latest.json a nepočítá se do statistik);
+          # bez vydání (první vydání) je prázdná a verze se zvýší jako obvykle
+          released="$(gh release download nightly --repo "$GITHUB_REPOSITORY" --pattern latest-hourly.json --output - 2>/dev/null |
+            node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).version)}catch{}})' || true)"
+          echo "Poslední vydaná verze: ${released:-žádná}"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           for attempt in 1 2 3 4 5; do
@@ -52,8 +60,7 @@ jobs:
             if [ "$(git log -1 --format=%an)" = "github-actions[bot]" ] && git log -1 --format=%s | grep -q '^Verze '; then
               break
             fi
-            git fetch --depth=1 origin +refs/tags/nightly:refs/tags/nightly || true
-            node .github/scripts/version.mjs bump --since nightly
+            node .github/scripts/version.mjs bump --released "$released"
             if git diff --quiet; then break; fi
             git commit -qam "Verze $(node .github/scripts/version.mjs)"
             # mezitím mohl přibýt další commit v main: pak znovu od jeho stavu
@@ -105,6 +112,10 @@ jobs:
         with:
           targets: ${{ startsWith(matrix.platform, 'macos') && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
       - uses: Swatinem/rust-cache@v2
+        with:
+          # Obě sestavení pro Mac běží na stejném stroji (stejný klíč), každé ale pro jiný cíl:
+          # bez vlastního klíče by si mezipaměť přepisovala a Intel se sestavoval skoro od nuly.
+          key: ${{ matrix.arch }}
       - uses: actions/setup-node@v5
         with:
           node-version: 22
@@ -216,7 +227,11 @@ jobs:
           # poznámky: schválené věty pro uživatele ze souborů changes/ a z oddílu „Připravuje se“
           # v site/zmeny.html sestaveného stavu (tytéž řádky pak krok Seznam změn přesune pod tuto verzi)
           news="$(node .github/scripts/changelog.mjs notes .)"
-          gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/nightly" -f sha="$BUILD_SHA" -F force=true
+          # Tag ukazuje na sestavený stav (zdrojový kód u vydání). GITHUB_TOKEN ho nesmí posunout,
+          # když se mezi starým a novým stavem změnil soubor v .github/workflows (HTTP 403); vydání
+          # na tagu nezávisí (číslo verze bere job version z latest.json), takže jen upozorní.
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/nightly" -f sha="$BUILD_SHA" -F force=true >/dev/null ||
+            echo "::warning::Tag nightly se nepodařilo posunout (změna workflow?); vydání pokračuje."
           gh release edit nightly --repo "$GITHUB_REPOSITORY" --notes "Testovací verze $version
 
           Co je nového:
