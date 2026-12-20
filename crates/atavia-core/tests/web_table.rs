@@ -3,9 +3,11 @@
 use std::io::Read;
 
 use atavia_core::card::EventDetail;
+use atavia_core::places::PlaceData;
 use atavia_core::web::{Column, Delimiter, TableOptions, build_table, columns};
 use atavia_core::{
     AttributeData, EventData, Name, NameKind, PersonData, Relative, RelativeSource, Sex, Store,
+    UnionKind,
 };
 
 fn person(given: &str, surname: &str, sex: Sex, living: bool) -> PersonData {
@@ -120,6 +122,81 @@ fn table_columns_and_csv() {
 
     let preview = build_table(&s, &options, Some(1)).unwrap();
     assert_eq!(preview.rows.len(), 1);
+}
+
+#[test]
+fn table_coordinates_age_and_marriage() {
+    let mut s = family();
+    let josef = s
+        .person_summaries()
+        .unwrap()
+        .into_iter()
+        .find(|p| p.given == "Josef")
+        .unwrap()
+        .id;
+    let union = s.person_card(josef).unwrap().unwrap().unions[0].family_id;
+    s.update_family(
+        union,
+        UnionKind::Married,
+        &[event("marriage", "12.6.1925", "Klokoty", "")],
+    )
+    .unwrap();
+    // Tábor má souřadnice, Klokoty je převezmou od nadřazeného Tábora, Praha žádné nemá
+    let places = s.places_overview().unwrap();
+    let id = |name: &str| places.iter().find(|p| p.data.name == name).unwrap();
+    let tabor = id("Tábor");
+    s.update_place(
+        tabor.id,
+        &PlaceData {
+            lat: Some(49.414_44),
+            lon: Some(14.677_78),
+            ..tabor.data.clone()
+        },
+    )
+    .unwrap();
+    let klokoty = id("Klokoty");
+    s.update_place(
+        klokoty.id,
+        &PlaceData {
+            parent: Some(tabor.id),
+            ..klokoty.data.clone()
+        },
+    )
+    .unwrap();
+
+    let options = TableOptions {
+        columns: vec![
+            Column::Given,
+            Column::BirthCoords,
+            Column::DeathCoords,
+            Column::Age,
+            Column::MarriageDate,
+            Column::MarriagePlace,
+            Column::MarriageCoords,
+        ],
+        header: true,
+        ..Default::default()
+    };
+    let t = build_table(&s, &options, None).unwrap();
+    assert_eq!(t.header[1], "Souřadnice místa narození");
+    assert_eq!(t.header[3], "Věk (při úmrtí)");
+    let row = |given: &str| t.rows.iter().find(|r| r[0] == given).unwrap().clone();
+    assert_eq!(
+        row("Josef"),
+        [
+            "Josef",
+            "49.41444, 14.67778",
+            "",
+            "69",
+            "12.6.1925",
+            "Klokoty",
+            "49.41444, 14.67778"
+        ]
+    );
+    // sňatek je u obou partnerů, věk bez data narození chybí
+    assert_eq!(row("Marie")[4], "12.6.1925");
+    assert_eq!(row("Marie")[3], "");
+    assert_eq!(row("Čeněk")[4], "");
 }
 
 #[test]

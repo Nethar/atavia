@@ -370,7 +370,7 @@ fn put(f: &mut BTreeMap<String, String>, k: &str, v: &str) {
 }
 
 /// Počet celých let mezi dvěma texty dat (jen u čitelných dat).
-fn age_between(from: &str, to: Option<&str>) -> Option<i32> {
+pub(crate) fn age_between(from: &str, to: Option<&str>) -> Option<i32> {
     use crate::date::{GenDate, PartialDate};
     let point = |t: &str| match GenDate::parse_legacy(t)? {
         GenDate::Single { date, .. } => Some(date),
