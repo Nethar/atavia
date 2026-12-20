@@ -34,6 +34,7 @@ opt-level = 3
 
 # Bez LTO a s výchozím počtem codegen-units: sestavení instalaček je asi o 4 minuty kratší,
 # program asi o 16 % větší a měřená rychlost (tests/generated.rs) stejná.
+# Při změně tohoto oddílu zvýšit číslo `profilN` v klíči mezipaměti v .github/workflows/nightly.yml.
 [profile.release]
 opt-level = 3
 panic = "abort"
