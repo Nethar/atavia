@@ -62,8 +62,11 @@ export function personName(id: number | null | undefined): string {
   return [p.given, shownSurname(p)].filter(Boolean).join(" ");
 }
 
-/** Bezpečný odkaz (jen http a https) pro otevření v prohlížeči. */
+/** Bezpečný odkaz (jen http a https) pro otevření v prohlížeči. Adresa bez začátku
+ *  (www.seznam.cz, badatelna.eu/matriky) se otevře s https://; uložená hodnota se nemění. */
 export function safeUrl(url: string): string | null {
   const u = url.trim();
-  return /^https?:\/\//i.test(u) ? u : null;
+  if (/^https?:\/\/\S+$/i.test(u)) return u;
+  if (/^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}(:\d+)?([/?#]\S*)?$/i.test(u)) return `https://${u}`;
+  return null;
 }

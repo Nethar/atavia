@@ -343,7 +343,9 @@
         <strong>Upravit</strong>, které otevře formulář osoby.</p>
       <p>Stejně se chovají všechna okna, ve kterých se upravují údaje (svatba, prameny, fotky, komentáře,
         vzhled boxů, Nastavení …): změny se uloží samy při zavření okna, tlačítkem <strong>Zavřít</strong>,
-        křížkem, klávesou <kbd>Esc</kbd> i klikem vedle.</p>
+        křížkem, klávesou <kbd>Esc</kbd> i klikem vedle. Když se změna uložit nedá (třeba pramen bez
+        názvu nebo ID, které už má jiná osoba), okno se přesto zavře, program řekne, co se neuložilo,
+        a údaj zůstane, jak byl.</p>
 
       <h2 id="pribuzni">Přidání příbuzných</h2>
       <p>Příbuzné přidáváte na kartě osoby, ve stromu nebo z nabídky pravého tlačítka na osobě.
@@ -703,7 +705,8 @@
         <strong>Prameny</strong> (matriky, sčítání lidu, knihy a odkazy na skeny) a
         <strong>Možné duplicity</strong> (osoby zapsané dvakrát) se sloučením. Vedle políčka s odkazem
         u pramene i u citace (odkaz na snímek) je malé tlačítko <strong>↗</strong>, které odkaz otevře
-        v prohlížeči; funguje u adres začínajících <code>https://</code> nebo <code>http://</code>.</p>
+        v prohlížeči. Adresu stačí napsat i bez začátku, třeba <code>www.badatelna.eu</code>;
+        program ji otevře s <code>https://</code> a uloženou adresu nemění.</p>
       <p><strong>Rodokmen → Hromadné úpravy…</strong> má dvě karty. <strong>Vyplnit údaj</strong> zapíše
         zvolený údaj (místo narození, úmrtí nebo pohřbení, bydliště, vzdělání, povolání, vyznání,
         národnost, občanství) všem vybraným osobám najednou; bydliště, vzdělání a povolání přidá jako
@@ -730,6 +733,10 @@
           otevřete kartu osoby.</li>
       </ul>
       <p>Okno se přizpůsobí výšce obrazovky; seznam míst vlevo i detail vpravo se posouvají každý zvlášť.</p>
+      <p>Změny místa se uloží samy při přepnutí na jiné místo nebo zavření okna. Když místo přejmenujete
+        na název, který už má jiné místo (třeba „Bratislava,“ na „Bratislava“), program se u názvu zeptá,
+        jestli je <strong>Sloučit</strong>, nebo <strong>Vrátit původní název</strong>. Změnu, kterou uložit
+        nejde, okno při přepnutí nebo zavření zahodí a řekne, co se neuložilo.</p>
       <p>Na kartě <strong>Poloha</strong>:</p>
       <figure class="fig"><a href="img/napoveda/mista.webp"><img src="img/napoveda/mista.webp" width="800" height="702" alt="Okno Správa míst: karta Poloha, u místa Telč č.p. 17 program navrhuje obec Telč" loading="lazy" decoding="async" /></a></figure>
       <ol class="legend">

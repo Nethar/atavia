@@ -201,6 +201,16 @@
     }
   }
 
+  /** Název jako v jádře (mezery se slučují). */
+  const normName = (n: string) => n.split(/\s+/).filter(Boolean).join(" ");
+  /** Jiné místo, kterému už patří nově napsaný název (nabídne se sloučení). */
+  const nameTaken = $derived.by(() => {
+    if (!place) return undefined;
+    const n = normName(form.name);
+    if (!n || n === place.data.name) return undefined;
+    return places.find((p) => p.id !== place.id && p.data.name === n);
+  });
+
   /** Název nadřazeného místa, jak byl při výběru místa (pro poznání změny). */
   let parentOrig = "";
 
@@ -224,23 +234,49 @@
     return !dirty() || (await save(false));
   }
 
+  /** Před zavřením okna nebo přepnutím místa: uloží, co jde. Okno se nikdy nezasekne –
+   *  když se změna uložit nedá (název jiného místa, špatné souřadnice …), zahodí se
+   *  a zobrazí se upozornění, co se neuložilo. */
+  async function flushOrDrop() {
+    if (!dirty() || (await save(false))) return;
+    const name = place?.data.name ?? "";
+    const reason = error;
+    error = "";
+    app.notify(tx().notSaved(name, reason));
+  }
+
   async function close() {
-    if (await flush()) onclose();
+    await flushOrDrop();
+    onclose();
   }
 
   async function choose(id: number) {
     // při hledání variant je hned vidět, co se dá sloučit
     if (onlyVariants) tab = "merge";
     if (id === current) return;
-    if (!(await flush())) return;
+    await flushOrDrop();
     lastDone = "";
     await select(id);
+  }
+
+  /** Nový název patří jinému místu: sloučit toto místo do něj (ostatní změny se nejdřív uloží). */
+  async function mergeIntoTaken() {
+    const target = nameTaken;
+    if (!target || !place) return;
+    const id = place.id;
+    form.name = place.data.name;
+    if (!(await flush())) return;
+    if (await run("place_merge", { target: target.id, others: [id] }, tx().merged)) await select(target.id);
   }
 
   async function save(reselect = true): Promise<boolean> {
     if (current === null) return true;
     if (coordsBad) {
       error = tx().coordsBad;
+      return false;
+    }
+    if (nameTaken) {
+      error = tx().nameTakenAsk(nameTaken.data.name);
       return false;
     }
     let parent: number | null = null;
@@ -480,6 +516,7 @@
     </section>
 
     <section class="detail">
+      {#if error && !nameTaken}<p class="error" role="alert">{error}</p>{/if}
       {#if proposals}
         <button class="link" onclick={() => (proposals = null)}>{tx().back}</button>
         <h3>{tx().proposalsTitle}</h3>
@@ -650,7 +687,14 @@
         {:else if tab === "details"}
         <div class="grid">
           <label for="place-name">{tx().name}</label>
-          <input id="place-name" bind:value={form.name} title={tx().nameHint} />
+          <input id="place-name" bind:value={form.name} title={tx().nameHint} class:bad={!!nameTaken} />
+          {#if nameTaken}
+            <div class="taken" role="alert">
+              <span>{tx().nameTakenAsk(nameTaken.data.name)}</span>
+              <button class="primary" onclick={mergeIntoTaken}>{tx().mergeWithIt}</button>
+              <button onclick={() => place && (form.name = place.data.name)}>{tx().revertName}</button>
+            </div>
+          {/if}
           <label for="place-kind">{tx().kind}</label>
           <select id="place-kind" bind:value={form.kind}>
             <option value="">—</option>
@@ -736,7 +780,6 @@
       {/if}
     </section>
   </div>
-  {#if error}<p class="error">{error}</p>{/if}
   {#snippet footer()}
     {#if place}
       <button class="danger" disabled={place.events > 0} title={tx().deleteTitle} onclick={remove}>{tx().deletePlace}</button>
@@ -816,4 +859,5 @@
   table.proposals { border-collapse: collapse; margin: 0.4rem 0; width: 100%; }
   table.proposals td { padding: 0.15rem 0.4rem 0.15rem 0; vertical-align: baseline; font-size: 0.9rem; }
   .error { color: var(--danger); }
+  .taken { grid-column: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; color: var(--danger); font-size: 0.9rem; }
 </style>
