@@ -1,1 +1,0 @@
-Oprava: Okno s úpravami (osoba, svazek, ID, pramen, fotka) se dá vždy zavřít, i když se změna nedá uložit; program řekne, co se neuložilo.
