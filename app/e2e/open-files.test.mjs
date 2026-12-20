@@ -1,11 +1,11 @@
 // Otevření rodokmenu předaného programu: druhé spuštění programu se souborem
 // (jako dvojklik v průzkumníku, když už program běží) ho předá otevřenému oknu.
-import { test } from "node:test";
+import { after, test } from "node:test";
 import { spawn } from "node:child_process";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { byText, containing, el, exe, useApp } from "./helpers.mjs";
+import { byText, containing, driver, el, exe, useApp } from "./helpers.mjs";
 
 // malý vymyšlený rodokmen ve formátu Ancestry 1 (.rodx = XML)
 const dir = mkdtempSync(path.join(os.tmpdir(), "atavia-e2e-"));
@@ -19,6 +19,19 @@ writeFileSync(
 <Locked>false</Locked><IsLiving>false</IsLiving><Head>false</Head><InsertDate/><LastChange/></Person></People>
 <Partnerships/><Trees/></Ancestry>`,
 );
+
+// Otevřený soubor se zapíše do naposledy otevřených; další soubor testů by ho po spuštění
+// otevřel znovu místo úvodní obrazovky. Proto se seznam smaže a rodokmen zavře.
+after(async () => {
+  await driver?.executeScript("localStorage.removeItem('recentFiles'); localStorage.removeItem('openLastOnStart');").catch(() => {});
+  await driver
+    ?.executeAsyncScript(
+      "const done = arguments[arguments.length - 1]; window.__TAURI_INTERNALS__.invoke('close_tree', {}).then(() => done(), () => done());",
+    )
+    .catch(() => {});
+  // zápis localStorage se do souboru dostane se zpožděním
+  await new Promise((r) => setTimeout(r, 2500));
+});
 
 useApp();
 
