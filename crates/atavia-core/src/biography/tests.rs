@@ -83,7 +83,7 @@ fn family() -> (Store, PersonId, PersonId, PersonId) {
                 Sex::Female,
                 "Anna",
                 "Nováková",
-                vec![event("birth", "1876", "")],
+                vec![event("birth", "1876", "Mirotice")],
             )),
         )
         .unwrap();
@@ -97,7 +97,10 @@ fn family() -> (Store, PersonId, PersonId, PersonId) {
                 Sex::Male,
                 "Josef",
                 "Novák",
-                vec![event("birth", "okolo 1878", ""), event("death", "1900", "")],
+                vec![
+                    event("birth", "okolo 1878", ""),
+                    event("death", "1900", "Písek"),
+                ],
             )),
         )
         .unwrap();
@@ -216,6 +219,18 @@ fn timeline_has_family_events_in_order() {
     assert!(pos("Narodila se dcera Anna Nováková") < pos("Zemřel syn Josef Novák"));
     assert_eq!(rows[pos("Zemřel syn Josef Novák")].1, Some(50));
     assert_eq!(rows.last().unwrap().2, "Pohřeb");
+    // u narození dítěte místo narození, u úmrtí příbuzného místo úmrtí
+    let detail = |text: &str| {
+        bio.timeline
+            .iter()
+            .find(|t| t.text == text)
+            .unwrap()
+            .detail
+            .clone()
+    };
+    assert_eq!(detail("Narodila se dcera Anna Nováková"), "Mirotice");
+    assert_eq!(detail("Zemřel syn Josef Novák"), "Písek");
+    assert_eq!(detail("Narodil se syn Josef Novák"), "");
 }
 
 #[test]
