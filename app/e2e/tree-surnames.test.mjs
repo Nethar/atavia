@@ -85,8 +85,8 @@ test("příjmení v boxech stromu podle volby Jména žen", async () => {
   assert.deepEqual(b.Marie, ["Nováková", "Adamová", "Adamová (Nováková)", "Nováková (Adamová)"]);
   // muž: rodné příjmení je jeho příjmení, závorka není
   assert.deepEqual(b.Petr, ["Novák", "Novák", "Novák", "Novák"]);
-  // svobodná žena bez rodného příjmení: jen jedno příjmení
-  assert.deepEqual(b.Eva, ["Nováková", "Nováková", "Nováková"]);
+  // svobodná žena bez rodného příjmení (bez partnera): rodné příjmení je její příjmení, závorka není
+  assert.deepEqual(b.Eva, ["Nováková", "Nováková", "Nováková", "Nováková"]);
 
   b = await openWith(lines, true);
   assert.deepEqual(b.Marie, ["Adamová", "Adamová", "Adamová (Nováková)", "Nováková (Adamová)"]);
