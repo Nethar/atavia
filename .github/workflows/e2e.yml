@@ -12,7 +12,10 @@ on:
 
 concurrency:
   group: e2e-${{ github.ref }}
-  cancel-in-progress: true
+  # Na main se běh neruší: zrušený běh by uložil napůl sestavenou mezipaměť (cache-on-failure)
+  # a při plné shodě klíče se pak už nikdy nepřepíše, takže by se pokaždé znovu sestavovalo
+  # OpenSSL a SQLite. Na větvích PR se starší běh ruší dál (mezipaměť neukládají).
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   e2e:
@@ -41,7 +44,8 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
-          key: e2e
+          # Číslo v klíči zahodí mezipaměť uloženou zrušeným během (viz concurrency výše).
+          key: e2e-2
           # Mezipaměť ukládá jen main (i po neúspěšném běhu), větve ji jen čtou:
           # navzájem si ji nevytlačují z limitu 10 GB. Uložené jsou i nástroje
           # z cargo install (tauri-driver, msedgedriver-tool). Ukládá jen první část,
@@ -96,7 +100,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
-          key: safety
+          key: safety-2
           save-if: ${{ github.ref == 'refs/heads/main' }}
           cache-on-failure: true
       - run: cargo test -p atavia-core --lib safety
