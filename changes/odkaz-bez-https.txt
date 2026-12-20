@@ -1,0 +1,1 @@
+Vylepšení: Tlačítko ↗ u odkazu v prameni otevře i adresu napsanou bez https://, třeba www.badatelna.eu.
