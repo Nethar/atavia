@@ -287,10 +287,13 @@ fn attr(card: &PersonCard, kind: &str) -> String {
         .join(", ")
 }
 
+/// Nadřazené místo, zeměpisná šířka a délka.
+type PlaceRow = (Option<i64>, Option<f64>, Option<f64>);
+
 /// Souřadnice míst událostí (číslo události → „šířka, délka“); místo bez souřadnic
 /// převezme souřadnice nadřazeného místa (obec v okrese apod.).
 fn event_coords(store: &Store) -> Result<HashMap<i64, String>, StoreError> {
-    let places: HashMap<i64, (Option<i64>, Option<f64>, Option<f64>)> = store
+    let places: HashMap<i64, PlaceRow> = store
         .conn
         .prepare("SELECT id, parent, lat, lon FROM place")?
         .query_map([], |r| Ok((r.get(0)?, (r.get(1)?, r.get(2)?, r.get(3)?))))?
