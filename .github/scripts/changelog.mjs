@@ -77,6 +77,9 @@ export function czechDate(date) {
   return `${d}. ${MONTHS[mo - 1]} ${y}`;
 }
 
+/** Text řádku <li> bez značek a tříd, pro porovnání. */
+const plain = (li) => li.replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
+
 /**
  * Přesune řádky `items` z oddílu „Připravuje se“ pod novou verzi (nad dosavadní nejnovější)
  * a přidá k nim řádky `extra` ze souborů changes/. Řádky přidané do main až po sestavení
@@ -93,7 +96,11 @@ export function release(html, version, items, date, extra = []) {
     rest = rest.replace(item, "");
     moved.push(item);
   }
+  // Řádek, který už je pod některou vydanou verzí, se nevydá podruhé: sestavení dvou verzí za
+  // sebou může vidět tentýž soubor changes/ (smaže ho až dokončení té první).
+  const done = new Set((released(html).match(/<li[^>]*>[\s\S]*?<\/li>/g) ?? []).map(plain));
   moved.push(...extra);
+  for (let i = moved.length - 1; i >= 0; i--) if (done.has(plain(moved[i]))) moved.splice(i, 1);
   if (!moved.length) return html;
   rest = rest.replace(/\n\s*\n/g, "\n").replace(/\s+$/, "");
   const section = [
