@@ -4,11 +4,14 @@ import ThemeSettings from "./ThemeSettings.svelte";
 import { tx } from "./texts";
 import { applyTheme, savedTheme } from "./theme";
 import { applyFontLevel, savedFontLevel } from "./fontSize.svelte";
+import { applyCompact, savedCompact } from "./density.svelte";
 
 // uložený motiv platí hned po spuštění
 applyTheme(savedTheme());
 // i uložená velikost písma
 applyFontLevel(savedFontLevel());
+// i kompaktní vzhled
+applyCompact(savedCompact());
 
 export const settings: SettingsSection[] = [
   {

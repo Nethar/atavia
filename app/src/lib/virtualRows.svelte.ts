@@ -74,6 +74,14 @@ export class VirtualRows<R extends { key: string }> {
     return head !== undefined && head >= 0 ? [rows[head], ...slice] : slice;
   });
 
+  /** Zapomene změřené výšky (jiný vzhled řádků); řádky se pak změří znovu. */
+  reset() {
+    this.#heights.clear();
+    this.#sum = { group: 0, row: 0, ng: 0, nr: 0 };
+    this.#avg = { group: 30, row: 44 };
+    this.#measured++;
+  }
+
   /** Akce pro posouvaný prvek seznamu: sleduje posun a výšku. */
   attach = (node: HTMLElement) => {
     const onscroll = () => (this.scrollTop = node.scrollTop);

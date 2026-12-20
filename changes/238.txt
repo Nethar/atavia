@@ -1,0 +1,9 @@
+Oprava: Strom po kliknutí na Celý strom už na Windows nebliká a posuvníky se po něm neukazují, protože je celý strom vidět.
+Nová funkce: Kompaktní seznam osob v nabídce řazení dá každou osobu na jeden řádek se jménem vlevo a roky vpravo jako v Ancestry 1.
+Nová funkce: Volbou Nadpisy příjmení v nabídce řazení jde vypnout seskupení seznamu podle příjmení.
+Nová funkce: Kompaktní vzhled v Nastavení → Vzhled dá vše v okně blíž k sobě, písmo zůstane stejně velké.
+Vylepšení: Po odrolování karty zůstane nahoře proužek se jménem a roky osoby, kliknutím na něj se vrátíte na začátek karty.
+Vylepšení: Pole pro rodné příjmení a příjmení po sňatku jsou širší a u příjmení se při psaní ukáže krátká rada, co do něj patří.
+Oprava: Osoba vybraná v seznamu (třeba po kliknutí na příbuzného na kartě) už nezůstane schovaná pod nadpisem skupiny příjmení.
+Oprava: U mužů se v seznamu za rodným příjmením píše „pozd.“ místo „provd.“.
+Oprava: Příjmení lišící se jen velkými písmeny (Kluiber a KLUIBER) jsou v seznamu v jedné skupině.

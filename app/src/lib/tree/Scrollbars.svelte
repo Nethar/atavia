@@ -1,3 +1,9 @@
+<script lang="ts" module>
+  /** Okraj kolem stromu, aby šlo krajní box odsunout od hrany okna. „Celý strom“ nechá
+   *  stejný okraj, aby se po něm posuvníky neukázaly (strom je celý vidět). */
+  export const SCROLL_PAD = 60;
+</script>
+
 <script lang="ts">
   // Posuvníky plochy stromu: ukazují, kde v celém stromu je okno, a tažením nebo
   // kliknutím do dráhy strom posunou. Strom se dál posouvá i tažením myší a kolečkem.
@@ -21,8 +27,7 @@
     height: number;
   } = $props();
 
-  /** Okraj kolem stromu, aby šlo krajní box odsunout od hrany okna. */
-  const PAD = 60;
+  const PAD = SCROLL_PAD;
   const MIN_THUMB = 28;
 
   type Axis = { lo: number; hi: number; start: number; size: number; show: boolean };
@@ -91,7 +96,7 @@
   .track.h { left: 0; right: 12px; bottom: 0; height: 12px; }
   .track.v { top: 0; bottom: 12px; right: 0; width: 12px; }
   .thumb {
-    position: absolute; border-radius: 6px; background: color-mix(in srgb, var(--muted) 45%, transparent);
+    position: absolute; box-sizing: border-box; border-radius: 6px; background: color-mix(in srgb, var(--muted) 45%, transparent);
     border: 2px solid transparent; background-clip: padding-box; cursor: default;
   }
   .thumb:hover { background-color: color-mix(in srgb, var(--muted) 70%, transparent); }

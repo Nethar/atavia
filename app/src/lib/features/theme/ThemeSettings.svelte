@@ -7,6 +7,7 @@
   import { tx } from "./texts";
   import { nameMode, setBirthSurnameMode } from "$lib/nameDisplay.svelte";
   import { FONT_LEVELS, applyFontLevel, font, saveFontLevel, savedFontLevel, type FontLevel } from "./fontSize.svelte";
+  import { applyCompact, density, saveCompact, savedCompact } from "./density.svelte";
 
   let { onsave }: SettingsProps = $props();
   const original = savedTheme();
@@ -14,16 +15,20 @@
   let saved = false;
   const originalFont = savedFontLevel();
   let fontLevel = $state<FontLevel>(font.level);
+  const originalCompact = savedCompact();
+  let compact = $state(density.compact);
 
   untrack(() => onsave)(() => {
     saved = true;
     saveTheme(theme);
     saveFontLevel(fontLevel);
+    saveCompact(compact);
   });
   onDestroy(() => {
     if (!saved) {
       applyTheme(original);
       applyFontLevel(originalFont);
+      applyCompact(originalCompact);
     }
   });
 
@@ -70,6 +75,13 @@
   {/each}
 </div>
 <p class="muted small">{tx().fontHint}</p>
+
+<h4 class="fs-title">{tx().densityTitle}</h4>
+<div class="sizes" role="radiogroup" aria-label={tx().densityTitle}>
+  <button type="button" role="radio" aria-checked={!compact} class="size" class:on={!compact} data-density-option="normal" onclick={() => ((compact = false), applyCompact(false))}>{tx().densityNormal}</button>
+  <button type="button" role="radio" aria-checked={compact} class="size" class:on={compact} data-density-option="compact" onclick={() => ((compact = true), applyCompact(true))}>{tx().densityCompact}</button>
+</div>
+<p class="muted small">{tx().densityHint}</p>
 
 <h4 class="fs-title">{tx().namesTitle}</h4>
 <div class="sizes" role="radiogroup" aria-label={tx().namesTitle}>

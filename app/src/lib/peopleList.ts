@@ -62,14 +62,18 @@ export function highlight(text: string, words: string[]): Piece[] {
 /** Řádek seznamu: nadpis skupiny příjmení, nebo osoba. */
 export type ListRow = { group: string; count: number; key: string } | { person: PersonSummary; key: string };
 
-/** Vloží nadpisy skupin podle příjmení (seznam už musí být seřazený). */
+/** Vloží nadpisy skupin podle příjmení (seznam už musí být seřazený); velikost písmen
+ *  nerozhoduje („Kluiber“ a „KLUIBER“ jsou jedna skupina). */
 export function withGroups(list: PersonSummary[], surnameOf: (p: PersonSummary) => string): ListRow[] {
   const rows: ListRow[] = [];
   let current: { group: string; count: number; key: string } | null = null;
+  let currentKey = "";
   for (const p of list) {
     const s = surnameOf(p);
-    if (!current || current.group !== s) {
+    const k = s.toLocaleLowerCase();
+    if (!current || currentKey !== k) {
       current = { group: s, count: 0, key: `g${rows.length}` };
+      currentKey = k;
       rows.push(current);
     }
     current.count++;

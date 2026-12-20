@@ -1,0 +1,36 @@
+/* Kompaktní vzhled (Nastavení → Vzhled): menší okraje a mezery v celém okně, písmo zůstává.
+   Zapíná ho atribut data-density="compact" na <html> (density.svelte.ts). Komponenty mají
+   vlastní (omezené) styly s vyšší vahou, proto !important – platí jen při zapnuté volbě. */
+/* tlačítka a pole */
+:root[data-density="compact"] button:not(.link):not(.icon):not(.thumb) { padding-top: 0.15rem !important; padding-bottom: 0.15rem !important; }
+:root[data-density="compact"] button.primary { padding: 0.3rem 0.75rem !important; }
+:root[data-density="compact"] input:not([type="radio"]):not([type="checkbox"]), :root[data-density="compact"] select, :root[data-density="compact"] textarea { padding: 0.15rem 0.4rem !important; }
+
+/* horní lišta, záložky a plocha karty */
+:root[data-density="compact"] .app > header { padding-top: 0.2rem !important; padding-bottom: 0.2rem !important; }
+:root[data-density="compact"] .tabs button { padding-top: 0.35rem !important; padding-bottom: 0.35rem !important; }
+:root[data-density="compact"] .detail { padding: 0.75rem 1rem !important; --detail-pad: 0.75rem; }
+
+/* seznam osob */
+:root[data-density="compact"] ul.people > li > button { padding-top: 0.1rem !important; padding-bottom: 0.1rem !important; margin: 0 !important; }
+:root[data-density="compact"] ul.people > li.group { padding-top: 0.25rem !important; padding-bottom: 0.1rem !important; }
+:root[data-density="compact"] .list-head { margin: 0.3rem 0.5rem !important; }
+
+/* karta osoby: oddíly blíž k sobě a s menším vnitřním okrajem */
+:root[data-density="compact"] .card, :root[data-density="compact"] .card .col { gap: 0.5rem !important; }
+:root[data-density="compact"] .card section { padding: 0.5rem 0.75rem !important; }
+:root[data-density="compact"] .card section h2 { margin-bottom: 0.3rem !important; }
+:root[data-density="compact"] .card > .person { row-gap: 0.4rem !important; }
+:root[data-density="compact"] .card .events { row-gap: 0.1rem !important; }
+:root[data-density="compact"] .card .label { margin: 0.2rem 0 0.1rem !important; }
+
+/* úprava osoby (na kartě i v okně) */
+:root[data-density="compact"] .form, :root[data-density="compact"] .form .body, :root[data-density="compact"] .events { gap: 0.4rem !important; }
+:root[data-density="compact"] .name { gap: 0.25rem !important; margin-bottom: 0.2rem !important; }
+:root[data-density="compact"] .event { gap: 0.15rem !important; padding-bottom: 0.3rem !important; }
+:root[data-density="compact"] .attr { gap: 0.25rem !important; margin-bottom: 0.15rem !important; }
+
+/* okna a panely */
+:root[data-density="compact"] [aria-modal] header { padding: 0.5rem 0.8rem 0.4rem !important; }
+:root[data-density="compact"] [aria-modal] .body { padding: 0.6rem !important; }
+:root[data-density="compact"] .toolbar { padding: 0.25rem 0.5rem !important; }

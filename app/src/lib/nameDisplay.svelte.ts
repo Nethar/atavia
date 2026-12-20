@@ -33,9 +33,11 @@ export function shownSurname(p: Surnames): string {
 
 /**
  * Druhé příjmení drobně u jména: „roz. Dvořáková“ (ukazuje se příjmení po sňatku),
- * nebo „provd. Nováková“ (ukazuje se rodné). Prázdné, když osoba druhé příjmení nemá.
+ * nebo „provd. Nováková“ (ukazuje se rodné; u mužů „pozd. Dvořák“, provdaný muž nebývá).
+ * Prázdné, když osoba druhé příjmení nemá.
  */
-export function otherSurname(p: Surnames): { kind: "born" | "married"; name: string } | null {
+export function otherSurname(p: Surnames): { kind: "born" | "married" | "later"; name: string } | null {
   if (!p.surname || !p.birth_surname || p.surname === p.birth_surname) return null;
-  return nameMode.birth ? { kind: "married", name: p.surname } : { kind: "born", name: p.birth_surname };
+  if (!nameMode.birth) return { kind: "born", name: p.birth_surname };
+  return { kind: p.sex === "Male" ? "later" : "married", name: p.surname };
 }
