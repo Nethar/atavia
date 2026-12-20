@@ -89,3 +89,20 @@ test("nastavení příjmení, mezí kontroly a řazení ID se uloží a použij�
   assert.equal(JSON.parse(limits).max_age, 120);
 
 });
+
+test("obsah záložek Nastavení se vejde do okna (nesahá k pravému okraji)", async () => {
+  await openSettings();
+  for (const g of ["look", "names", "cardTree", "checks", "other"]) {
+    await click(By.id(`settings-tab-${g}`));
+    // prvky, které přesahují vnitřní okraj okna (u všech záložek, i skrytých)
+    const wide = await driver.executeScript(`
+      const body = document.querySelector("[aria-modal] .body");
+      const right = body.getBoundingClientRect().right - parseFloat(getComputedStyle(body).paddingRight);
+      return [...body.querySelectorAll("*")]
+        .filter((e) => e.getBoundingClientRect().right > right + 0.5)
+        .map((e) => (e.id || e.tagName) + " +" + Math.round(e.getBoundingClientRect().right - right));
+    `);
+    assert.deepEqual(wide, [], `záložka ${g}`);
+  }
+  await saveSettings();
+});

@@ -95,14 +95,14 @@
 </Modal>
 
 <style>
-  .layout { display: grid; grid-template-columns: 11rem 1fr; gap: 1.2rem; min-height: 22rem; }
+  .layout { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: 1.2rem; min-height: 22rem; }
   .tabs { display: flex; flex-direction: column; gap: 0.15rem; border-right: 1px solid var(--border); padding-right: 0.8rem; }
   .tabs button { text-align: left; border: none; background: none; padding: 0.45rem 0.6rem; border-radius: 0.4rem; color: var(--text); }
   .tabs button:hover { background: var(--hover); }
   .tabs button[aria-selected="true"] { background: var(--selected); color: var(--accent); font-weight: 600; }
   /* všechny záložky leží v jedné buňce, takže okno má velikost té největší a při přepínání neposkakuje;
      neaktivní zůstávají v rozvržení, jen nejsou vidět */
-  .panels { min-width: 0; display: grid; }
+  .panels { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
   .panels > [role="tabpanel"] { grid-area: 1 / 1; min-width: 0; }
   .panels > [role="tabpanel"][hidden] { display: block; visibility: hidden; }
   h3 { margin: 0 0 0.3rem; font-size: 1rem; }
@@ -111,7 +111,7 @@
   .grid { display: grid; grid-template-columns: auto 1fr; gap: 0.4rem 0.6rem; align-items: center; margin-top: 0.6rem; }
   kbd { font-family: inherit; border: 1px solid var(--border); border-radius: 0.3rem; padding: 0.05rem 0.35rem; font-size: 0.85rem; }
   @media (max-width: 640px) {
-    .layout { grid-template-columns: 1fr; }
+    .layout { grid-template-columns: minmax(0, 1fr); }
     .tabs { flex-direction: row; flex-wrap: wrap; border-right: none; border-bottom: 1px solid var(--border); padding: 0 0 0.5rem; }
   }
 </style>

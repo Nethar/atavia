@@ -39,7 +39,7 @@
 
 <style>
   .grid { display: grid; grid-template-columns: 1fr 7rem; gap: 0.35rem 0.6rem; align-items: center; margin: 0.4rem 0; }
-  .grid input { width: 100%; }
+  .grid input { width: 100%; box-sizing: border-box; }
   .check { display: flex; gap: 0.4rem; align-items: center; margin: 0.3rem 0; }
   .link { background: none; border: none; padding: 0; color: var(--accent, inherit); text-decoration: underline; cursor: pointer; }
 </style>
