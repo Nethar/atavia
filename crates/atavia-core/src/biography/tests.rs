@@ -334,3 +334,27 @@ fn family_book_numbers_descendants_and_links_children() {
 }
 
 use crate::calendar::doc::Block;
+
+#[test]
+fn notes_keep_their_lines() {
+    let (s, jan, _, _) = family();
+    s.conn
+        .execute(
+            "INSERT INTO note (person_id, kind, text) VALUES (?1, 'note', 'První řádek\r\nDruhý řádek\n\nNový odstavec')",
+            [jan],
+        )
+        .unwrap();
+    let bio = s
+        .biography(jan, &BiographyOptions::default())
+        .unwrap()
+        .unwrap();
+    assert!(
+        bio.paragraphs
+            .contains(&"První řádek\nDruhý řádek\n\nNový odstavec".to_string()),
+        "{:?}",
+        bio.paragraphs
+    );
+    // v PDF se řádky zalomí stejně
+    let lines = crate::calendar::doc::wrap("První řádek\nDruhý řádek", 1000.0, 10.0, false);
+    assert_eq!(lines, vec!["První řádek", "Druhý řádek"]);
+}

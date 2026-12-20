@@ -1,0 +1,3 @@
+Vylepšení: Karta osoby se rozdělí do dvou sloupců už v okně širokém 1280 bodů (například notebook se zvětšením Windows 150 %).
+Vylepšení: Okno Správa míst se přizpůsobí výšce obrazovky; seznam míst i detail se posouvají každý zvlášť.
+Oprava: Poznámky v životopisu si zachovají řádky a odstavce v okně, v kopírovaném a uloženém textu i v PDF.

@@ -736,7 +736,8 @@
   .col { display: contents; }
   .o1 { order: 1; } .o2 { order: 2; } .o3 { order: 3; } .o4 { order: 4; } .o5 { order: 5; } .o6 { order: 6; }
   .o7 { order: 7; } .o8 { order: 8; } .o9 { order: 9; } .o10 { order: 10; } .o11 { order: 11; }
-  @container (min-width: 68rem) {
+  /* od 52rem: i notebook 1280 px (Full HD se zvětšením 150 %) má kartu ve dvou sloupcích */
+  @container (min-width: 52rem) {
     .card {
       max-width: 112rem; display: grid; gap: 1rem; align-items: start;
       grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);

@@ -805,7 +805,9 @@ impl<'a> Writer<'a> {
         // ── poznámky ──
         if self.options.notes {
             for n in card.notes.iter().filter(|n| n.kind == "note") {
-                let t = n.text.trim();
+                // řádky poznámky zůstanou (okno, text, PDF); konce řádků z Windows sjednotit
+                let t = n.text.replace("\r\n", "\n").replace('\r', "\n");
+                let t = t.trim();
                 if !t.is_empty() {
                     self.paragraphs.push(t.to_string());
                 }

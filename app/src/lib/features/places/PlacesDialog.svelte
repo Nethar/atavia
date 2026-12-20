@@ -747,7 +747,8 @@
 </Modal>
 
 <style>
-  .layout { display: grid; grid-template-columns: 16rem 1fr; gap: 1rem; height: min(36rem, calc(100vh - 12rem)); min-height: 22rem; }
+  /* okno (max. 90 % výšky) se vejde i na nízkou obrazovku; seznam i detail se posouvají každý zvlášť */
+  .layout { display: grid; grid-template-columns: 16rem 1fr; gap: 1rem; height: min(36rem, calc(90vh - 10.5rem)); min-height: 10rem; }
   .list { display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; }
   .list label { font-size: 0.85rem; color: var(--muted); }
   ul { list-style: none; margin: 0; padding: 0; }

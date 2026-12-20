@@ -136,7 +136,8 @@
   article { max-height: 60vh; overflow: auto; line-height: 1.5; padding-right: 0.5rem; }
   h3 { margin: 0 0 0.5rem; }
   h4 { margin: 1rem 0 0.35rem; font-size: 0.95rem; }
-  p { margin: 0 0 0.6rem; }
+  /* poznámky si nechají své řádky */
+  p { margin: 0 0 0.6rem; white-space: pre-line; }
   .portrait { float: right; max-width: 9rem; max-height: 11rem; margin: 0 0 0.5rem 0.75rem; border-radius: 0.35rem; }
   table { border-collapse: collapse; width: 100%; font-size: 0.88rem; clear: both; }
   th, td { text-align: left; padding: 0.2rem 0.4rem; border-bottom: 1px solid var(--border); vertical-align: top; }
