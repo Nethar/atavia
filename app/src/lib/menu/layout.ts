@@ -7,6 +7,7 @@
 import { features } from "$lib/features/registry";
 import type { Feature } from "$lib/features/types";
 import { font } from "$lib/features/theme/fontSize.svelte";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { t } from "$lib/i18n";
 import { fileName, folderHint } from "$lib/recent";
 import { tidy, type MenuEntry, type TopMenu } from "./types";
@@ -49,11 +50,11 @@ export interface MenuState {
 }
 
 /** Zvláštní místa v rozložení. */
-type Slot = "-" | "#jump" | "#printTree" | "#fanChart" | "#zoomIn" | "#zoomOut" | "#zoomReset" | "#biography" | "#new" | "#open" | "#recent" | "#saveAs" | "#close" | "#undo" | "#redo" | "#import" | "#export" | "#treeInfo" | "#history" | "#settings" | "#tools";
+type Slot = "-" | "#jump" | "#printTree" | "#fanChart" | "#zoomIn" | "#zoomOut" | "#zoomReset" | "#biography" | "#new" | "#open" | "#recent" | "#saveAs" | "#close" | "#undo" | "#redo" | "#import" | "#export" | "#treeInfo" | "#history" | "#settings" | "#quit" | "#tools";
 
 /** Pořadí položek; "-" je oddělovač, ostatní řetězce jsou id funkcí. */
 const LAYOUT: Record<"file" | "tree" | "create" | "views" | "help", (Slot | string)[]> = {
-  file: ["#new", "#open", "#recent", "-", "#saveAs", "#close", "-", "#import", "#export", "split", "-", "password", "#settings"],
+  file: ["#new", "#open", "#recent", "-", "#saveAs", "#close", "-", "#import", "#export", "split", "-", "password", "#settings", "-", "#quit"],
   tree: [
     "#undo", "#redo", "-",
     "#treeInfo", "#history", "-",
@@ -142,6 +143,18 @@ export function buildMenus(s: MenuState, a: MenuActions): TopMenu[] {
         return [{ label: m.history, disabled: !s.hasHistory, action: a.history }];
       case "#settings":
         return [{ id: "settings", label: m.settings, shortcut: mod(","), accel: "CmdOrCtrl+,", action: a.settings }];
+      case "#quit":
+        // zavřením okna se program zeptá na neuložené změny jako při zavření křížkem;
+        // na Macu je Ukončit v nabídce programu (nativeMenu.ts)
+        return [
+          {
+            id: "quit",
+            label: m.quitShort,
+            shortcut: mod("Q"),
+            accel: "CmdOrCtrl+Q",
+            action: () => void getCurrentWindow().close().catch((e) => console.error("Ukončit", e)),
+          },
+        ];
       case "#tools":
         return unplaced("tools");
       case "#jump":

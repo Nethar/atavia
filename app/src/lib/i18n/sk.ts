@@ -64,6 +64,7 @@ const messages: Translation = {
     fullscreen: "Celá obrazovka",
     closeWindow: "Zavrieť okno",
     quit: "Ukončiť Atavia 2",
+    quitShort: "Ukončiť",
   },
 
   toolbar: {

@@ -18,6 +18,9 @@ use usvg::{ImageHrefResolver, ImageKind};
 
 const FONT_REGULAR: &[u8] = include_bytes!("../fonts/NotoSans-Regular.ttf");
 const FONT_BOLD: &[u8] = include_bytes!("../fonts/NotoSans-Bold.ttf");
+/// Značky, které Noto Sans nemá (⚭ sňatek, ✝ úmrtí, ♂ ♀, ★ …): výběr z DejaVu Sans.
+/// Text v SVG je dál v Noto Sans, chybějící znak se vezme odsud.
+const FONT_SYMBOLS: &[u8] = include_bytes!("../fonts/AtaviaSymbols.ttf");
 /// Rodina písma, kterou má SVG používat.
 pub const FONT_FAMILY: &str = "Noto Sans";
 
@@ -107,6 +110,7 @@ fn parse_svg(
         let db = opt.fontdb_mut();
         db.load_font_data(FONT_REGULAR.to_vec());
         db.load_font_data(FONT_BOLD.to_vec());
+        db.load_font_data(FONT_SYMBOLS.to_vec());
         db.set_sans_serif_family(FONT_FAMILY);
         db.set_serif_family(FONT_FAMILY);
     }
@@ -379,6 +383,42 @@ mod tests {
 
     fn no_images(_: i64) -> Option<Vec<u8>> {
         None
+    }
+
+    /// Znaky textu, které písma nemají (vykreslí se jako prázdný obdélník).
+    fn missing_glyphs(svg: &str) -> usize {
+        fn walk(g: &usvg::Group, n: &mut usize) {
+            for node in g.children() {
+                match node {
+                    usvg::Node::Group(g) => walk(g, n),
+                    usvg::Node::Text(t) => {
+                        for chunk in t.layouted() {
+                            *n += chunk
+                                .positioned_glyphs
+                                .iter()
+                                .filter(|g| g.id.0 == 0)
+                                .count();
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        }
+        let tree = parse_svg(svg, &no_images).unwrap();
+        let mut n = 0;
+        walk(tree.root(), &mut n);
+        n
+    }
+
+    #[test]
+    fn genealogy_symbols_have_glyphs() {
+        // ⚭ v exportu PDF a PNG býval prázdný obdélník (Noto Sans ho nemá)
+        let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="400" height="60">
+            <text x="10" y="30" font-family="Noto Sans" font-size="14">⚭ 1920 Praha ✝ 1960 * 1890 † ♂ ♀ ★</text>
+            <text x="10" y="50" font-family="Noto Sans" font-weight="bold" font-size="14">Jan ⚭ Marie</text>
+        </svg>"##;
+        // bez písma AtaviaSymbols jich chybí 6
+        assert_eq!(missing_glyphs(svg), 0);
     }
 
     #[test]

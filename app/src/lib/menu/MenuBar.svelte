@@ -154,7 +154,20 @@
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div class="backdrop" onpointerdown={close} oncontextmenu={(e) => (e.preventDefault(), close())}></div>
 {/if}
-<svelte:window onblur={close} onkeydown={(e) => open !== null && e.key === "Escape" && close()} />
+<svelte:window
+  onblur={close}
+  onkeydown={(e) => {
+    if (open !== null && e.key === "Escape") close();
+    // Ctrl+Q = Soubor › Ukončit (lišta v okně je jen na Windows a Linuxu)
+    if (e.ctrlKey && !e.altKey && !e.shiftKey && !e.metaKey && e.key.toLowerCase() === "q") {
+      const quit = menus.flatMap((m) => m.items).find((i) => !i.separator && i.id === "quit");
+      if (quit && !quit.separator) {
+        e.preventDefault();
+        run(quit);
+      }
+    }
+  }}
+/>
 
 <style>
   .menubar { display: flex; align-items: center; gap: 0.1rem; }

@@ -51,12 +51,14 @@ async function compare(when) {
   assert.ok(Array.isArray(windowMenus) && windowMenus.length > 10, `${when}: lišta v okně ${JSON.stringify(windowMenus)}`);
   const key = (i) => i.path;
   // Zpět a Znovu jsou na Macu vždy povolené (⌘Z v textovém poli vrací psaní);
-  // Ukončit má jen systémová lišta (v okně se zavírá křížkem)
+  // Soubor › Ukončit je na Macu v nabídce programu jako „Ukončit Atavia 2“
   const alwaysOn = new Set(["Zpět", "Znovu"]);
-  const nativeOnly = new Set(["Ukončit Atavia 2"]);
+  const renamed = { "Ukončit Atavia 2": "Ukončit" };
+  const nativeOnly = new Set();
   const win = windowMenus.map((i) => `${key(i)}${alwaysOn.has(i.path) ? "" : i.enabled ? "" : " [zašedlé]"}`).sort();
   const nat = nativeMenus
     .filter((i) => !nativeOnly.has(i.path))
+    .map((i) => ({ ...i, path: renamed[i.path] ?? i.path }))
     .map((i) => `${key(i)}${alwaysOn.has(i.path) ? "" : i.enabled ? "" : " [zašedlé]"}`)
     .sort();
   assert.deepEqual(nat, win, `${when}: systémová lišta na Macu se liší od lišty v okně`);
