@@ -54,14 +54,19 @@
     [cx, cy] = project(lat, lon, zoom);
   }
 
+  // Vycentrovat jen při změně bodů, fitKey nebo velikosti okna. fit() čte i zoom,
+  // který samo nastavuje; bez untrack by efekt závisel na zoomu a každé přiblížení
+  // tlačítkem nebo kolečkem by hned vrátil zpět.
   $effect(() => {
     void fitKey;
     void points;
     if (!(w > 0 && h > 0)) return;
-    if (restore && points.length) {
-      ({ zoom, cx, cy } = restore);
-      restore = null;
-    } else if (!restore) fit();
+    untrack(() => {
+      if (restore && points.length) {
+        ({ zoom, cx, cy } = restore);
+        restore = null;
+      } else if (!restore) fit();
+    });
   });
   $effect(() => onview?.({ zoom, cx, cy }));
 

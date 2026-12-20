@@ -1,0 +1,1 @@
+Oprava: Mapu v Přehledech jde zase přiblížit a oddálit tlačítky + a − i kolečkem myši.
