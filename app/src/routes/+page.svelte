@@ -141,10 +141,26 @@
 
   onMount(() => {
     if (preferredLanguage() !== "cs") setLanguage(preferredLanguage());
-    // soubor předaný při spuštění (dvojklik) má přednost před naposledy otevřeným
-    if (openLast && recent.length && !tree)
-      hasFilesToOpen().then((has) => {
-        if (!has && !tree) load(recent[0].path, null, true);
+    // Pojistka: když minulé spuštění skončilo pádem při otevírání posledního rodokmenu,
+    // neotevře se znovu sám (jinak by program padal při každém spuštění).
+    invoke<string | null>("opening_crashed")
+      .catch(() => null)
+      .then(async (crashed) => {
+        if (crashed) {
+          error = t().app.crashedLast(fileName(crashed));
+          return;
+        }
+        // soubor předaný při spuštění (dvojklik) má přednost před naposledy otevřeným
+        if (!openLast || !recent.length || tree || (await hasFilesToOpen()) || tree) return;
+        const path = recent[0].path;
+        await invoke("opening_mark", { path }).catch(() => null);
+        try {
+          await load(path, null, true);
+          // značka zmizí, až je otevřený rodokmen vykreslený
+          if (tree) await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        } finally {
+          await invoke("opening_mark", { path: null }).catch(() => null);
+        }
       });
     // Kontrola nové verze; při vývoji (`tauri dev`) ne, verze tam nemá číslo sestavení.
     // Bez připojení tiše selže.
@@ -917,6 +933,13 @@
     <div class="error">{error} <button class="link" onclick={() => (error = "")}>{t().common.dismiss}</button></div>
   {/if}
 
+  {#if tree?.read_only}
+    <div class="error read-only">
+      {t().app.readOnly}
+      <button class="link" onclick={saveAs}>{t().app.readOnlySave}</button>
+    </div>
+  {/if}
+
   {#if passwordFor}
     <form
       class="password"
@@ -930,6 +953,14 @@
       <input type="password" bind:value={password} placeholder={t().app.password} autofocus />
       <button type="submit" disabled={busy}>{t().app.openButton}</button>
       <button type="button" onclick={() => (passwordFor = null)}>{t().common.cancel}</button>
+      <!-- poškozený soubor se může tvářit jako chráněný heslem: zálohy musí jít obnovit i odsud -->
+      <button
+        type="button"
+        class="link"
+        onclick={() => {
+          backupsFor = { path: passwordFor!, damaged: true };
+          passwordFor = null;
+        }}>{t().app.restoreFromBackup}</button>
       {#if passwordError}<span class="error-text">{passwordError}</span>{/if}
     </form>
   {/if}

@@ -202,3 +202,55 @@ fn backups_rotate() {
     );
     assert_ne!(other.dir(), backups.dir());
 }
+
+#[test]
+fn damaged_header_is_not_mistaken_for_password() {
+    let dir = TempDir::new("header");
+    // nuly na začátku (přerušený zápis, nedostažený soubor z cloudu)
+    let zeros = dir.path("nuly.atavia");
+    std::fs::write(&zeros, vec![0u8; 8192]).unwrap();
+    assert!(!atavia_core::safety::is_encrypted(&zeros));
+    assert!(matches!(Store::open(&zeros), Err(StoreError::Damaged(_))));
+    // nesmysl s useknutou stránkou
+    let junk = dir.path("nesmysl.atavia");
+    std::fs::write(&junk, b"tohle neni rodokmen, jen text bez stranek").unwrap();
+    assert!(matches!(Store::open(&junk), Err(StoreError::Damaged(_))));
+    // skutečně zaheslovaný rodokmen se dál pozná podle hesla
+    let locked = dir.path("heslo.atavia");
+    {
+        let mut s = Store::open(&locked).unwrap();
+        s.create_person(&person("Jan")).unwrap();
+        s.set_password(Some(&locked), Some("tajne")).unwrap();
+    }
+    assert!(atavia_core::safety::is_encrypted(&locked));
+    assert!(matches!(
+        Store::open(&locked),
+        Err(StoreError::PasswordRequired)
+    ));
+}
+
+#[test]
+fn read_only_file_is_recognised_and_explained() {
+    let dir = TempDir::new("readonly");
+    let file = dir.path("rodokmen.atavia");
+    {
+        let mut s = Store::open(&file).unwrap();
+        s.create_person(&person("Jan")).unwrap();
+    }
+    assert!(atavia_core::safety::is_writable(&file));
+    let mut perms = std::fs::metadata(&file).unwrap().permissions();
+    #[allow(clippy::permissions_set_readonly_false)]
+    perms.set_readonly(true);
+    std::fs::set_permissions(&file, perms.clone()).unwrap();
+    // správce systému (root) smí zapisovat i do souboru jen pro čtení: pak není co ověřit
+    let can_write_anyway = std::fs::OpenOptions::new().append(true).open(&file).is_ok();
+    if !can_write_anyway {
+        assert!(!atavia_core::safety::is_writable(&file));
+        let mut s = Store::open(&file).unwrap();
+        let err = s.create_person(&person("Petr")).unwrap_err().to_string();
+        assert!(err.contains("jen pro čtení"), "{err}");
+    }
+    #[allow(clippy::permissions_set_readonly_false)]
+    perms.set_readonly(false);
+    std::fs::set_permissions(&file, perms).unwrap();
+}

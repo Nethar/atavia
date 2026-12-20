@@ -1310,6 +1310,22 @@ pub const TEXTS: &[(&str, &str)] = &[
     // ── chyby při otevírání a ukládání souborů (za dvojtečkou bývá technický popis) ──
     ("error.database", "chyba databáze: {detail}"),
     (
+        "error.read_only",
+        "do souboru rodokmenu nejde zapisovat (je jen pro čtení nebo ve složce bez práva zápisu); uložte ho jinam přes Soubor › Uložit jako…",
+    ),
+    (
+        "error.disk_full",
+        "na disku není místo; změna se neuložila, uvolněte místo a zkuste to znovu",
+    ),
+    (
+        "error.busy",
+        "soubor rodokmenu je právě zaneprázdněný (záloha nebo jiný program); zkuste to za chvíli znovu",
+    ),
+    (
+        "error.cannot_open",
+        "soubor rodokmenu nejde otevřít (je přesunutý, smazaný nebo nedostupný)",
+    ),
+    (
         "error.too_new",
         "soubor má novější verzi formátu ({version}), než tento program umí ({supported})",
     ),

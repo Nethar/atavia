@@ -1137,6 +1137,22 @@ pub const TEXTS: &[(&str, &str)] = &[
     // ── errors ──
     ("error.database", "database error: {detail}"),
     (
+        "error.read_only",
+        "the family tree file cannot be written to (it is read-only or in a folder without write access); save it elsewhere with File › Save As…",
+    ),
+    (
+        "error.disk_full",
+        "the disk is full; the change was not saved, free up some space and try again",
+    ),
+    (
+        "error.busy",
+        "the family tree file is busy (a backup or another program); try again in a moment",
+    ),
+    (
+        "error.cannot_open",
+        "the family tree file cannot be opened (it was moved, deleted or is unavailable)",
+    ),
+    (
         "error.too_new",
         "the file uses a newer format version ({version}) than this program supports ({supported})",
     ),

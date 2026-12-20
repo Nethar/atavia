@@ -175,6 +175,8 @@ pub(crate) struct TreeOverview {
     /// Místa pro nabídku při psaní.
     places: Vec<String>,
     suggestions: Suggestions,
+    /// Do souboru nejde zapisovat (jen pro čtení, složka bez práva zápisu).
+    read_only: bool,
 }
 
 pub(crate) fn overview(
@@ -202,6 +204,10 @@ pub(crate) fn overview(
         custom_labels: store.custom_labels()?,
         places: store.place_names()?,
         suggestions: store.suggestions()?,
+        read_only: tree
+            .path
+            .as_deref()
+            .is_some_and(|p| !atavia_core::safety::is_writable(p)),
     })
 }
 
@@ -1270,6 +1276,8 @@ pub fn run() {
             features::system::automated_test,
             features::system::set_check_limits,
             features::system::close_ready,
+            features::system::opening_mark,
+            features::system::opening_crashed,
             // ── Karta osoby a ovládání (features/person.rs) ──
             features::person::set_custom_label,
             // ── Domovská osoba (features/home.rs) ──

@@ -158,6 +158,13 @@ export const cs = {
     password: "Heslo",
     openButton: "Otevřít",
     wrongPassword: "Heslo není správné.",
+    /** Pruh nad rodokmenem, do jehož souboru nejde zapisovat. */
+    readOnly: "Do tohoto souboru nejde zapisovat (je jen pro čtení nebo ve složce bez práva zápisu), úpravy by se neuložily.",
+    readOnlySave: "Uložit jinam…",
+    /** Tlačítko u zadání hesla: poškozený soubor se může tvářit jako chráněný heslem. */
+    restoreFromBackup: "Obnovit ze zálohy…",
+    crashedLast: (name: string) =>
+      `Minule se program při otevírání rodokmenu „${name}“ ukončil, proto se tentokrát neotevřel sám. Otevřete ho ručně, nebo obnovte ze zálohy.`,
     newPerson: "Nová osoba",
   },
 

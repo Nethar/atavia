@@ -22,7 +22,7 @@ pub const APPLICATION_ID: i32 = 0x414E_4332;
 
 #[derive(Debug, Error)]
 pub enum StoreError {
-    #[error("{}", tr!("error.database", detail = .0))]
+    #[error("{}", sqlite_message(.0))]
     Sqlite(#[from] rusqlite::Error),
     #[error("{}", tr!("error.too_new", version = .0, supported = SCHEMA_VERSION))]
     TooNew(i64),
@@ -42,6 +42,19 @@ pub enum StoreError {
     /// Zadané heslo k rodokmenu nesouhlasí.
     #[error("{}", tr!("error.wrong_password"))]
     WrongPassword,
+}
+
+/// Hláška k chybě SQLite: běžné příčiny (soubor jen pro čtení, plný disk, zamčený soubor)
+/// srozumitelně a s radou, ostatní s technickým popisem.
+fn sqlite_message(e: &rusqlite::Error) -> String {
+    use rusqlite::ErrorCode;
+    match e.sqlite_error_code() {
+        Some(ErrorCode::ReadOnly) => tr!("error.read_only"),
+        Some(ErrorCode::DiskFull) => tr!("error.disk_full"),
+        Some(ErrorCode::DatabaseBusy | ErrorCode::DatabaseLocked) => tr!("error.busy"),
+        Some(ErrorCode::CannotOpen) => tr!("error.cannot_open"),
+        _ => tr!("error.database", detail = e),
+    }
 }
 
 pub struct Store {
