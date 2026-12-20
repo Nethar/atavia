@@ -60,7 +60,6 @@
     <p class="warning" role="alert">{tx().warning}</p>
     {#if status}
       <p><strong>{status.protected ? tx().protectedNow : tx().unprotectedNow}</strong></p>
-      {#if !status.saved}<p class="muted small">{tx().unsavedNote}</p>{/if}
       <form
         onsubmit={(e) => {
           e.preventDefault();

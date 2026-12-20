@@ -28,7 +28,6 @@ test("Nastavení hesla a otevření jen s heslem", async () => {
   await newTreeWithPerson();
   await openDialog();
   await el(containing("zatím heslem chráněný není"));
-  await el(containing("heslo se použije při uložení"));
 
   // nová hesla se musí shodovat
   await fill("new", "rodinné tajemství");
@@ -63,7 +62,9 @@ test("Nastavení hesla a otevření jen s heslem", async () => {
   await gone(By.css("[aria-modal]"));
 
   // otevření uloženého souboru (jako dvojklikem): program chce heslo; okno se
-  // nejdřív načte znovu, aby nevědělo o neuložených změnách (uložilo se mimo něj)
+  // nejdřív načte znovu a začne úvodní obrazovkou
+  // nový rodokmen je v naposledy otevřených; bez nich začne okno úvodní obrazovkou
+  await driver.executeScript("localStorage.removeItem('recentFiles')");
   await driver.navigate().refresh();
   await el(byText("Nový rodokmen", "button"));
   const second = spawn(exe, [file], { stdio: "ignore" });
