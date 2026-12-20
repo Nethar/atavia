@@ -1,1 +1,0 @@
-Nová funkce: Domovská osoba: pravým tlačítkem na osobě ji nastavíte, tlačítko s domečkem v horní liště vás na ni kdykoli vrátí a rodokmen se otevře na ní.
