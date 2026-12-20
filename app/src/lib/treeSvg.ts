@@ -2,6 +2,7 @@
 // světlé barvy pro papír, písmo Noto Sans (je součástí programu) a portréty
 // odkazované jako „media:ID“ (obsah doplní jádro při převodu do PDF/PNG).
 import { boxGeometry, dupColor, LABEL_LINE } from "./boxStyle";
+import { PRINT_COLORS } from "./features/marks/marks.svelte";
 import { BADGE_R, BOX_H as DEFAULT_H, BOX_W as DEFAULT_W, splitName, years, type Layout } from "./treeLayout";
 
 const PAD = 24;
@@ -87,8 +88,12 @@ export function treeSvg(layout: Layout, opt: TreeSvgOptions = {}): string {
     const anchor = geo.anchor === "middle" ? ' text-anchor="middle"' : "";
     const bar = p.sex === "Male" ? "#4a86e8" : p.sex === "Female" ? "#e06c9f" : "#9aa1ab";
     out.push(`<g transform="translate(${n.x} ${n.y})">`);
+    // zvýraznění předka domovské osoby / dítěte zemřelého v útlém věku (vlastní barvy zobrazení mají přednost)
+    const mark = n.mark && !n.color ? PRINT_COLORS[n.mark] : undefined;
+    const fill = n.color ?? (n.root ? "#fffbe6" : (mark?.fill ?? "#ffffff"));
+    const stroke = n.border ?? (n.root ? "#c9a227" : (mark?.stroke ?? "#b9bec6"));
     out.push(
-      `<rect width="${n.w ?? BOX_W}" height="${BOX_H}" rx="8" fill="${esc(n.color ?? (n.root ? "#fffbe6" : "#ffffff"))}" stroke="${esc(n.border ?? (n.root ? "#c9a227" : "#b9bec6"))}" stroke-width="${n.root || n.border ? 2 : 1}"${n.repeat ? ' stroke-dasharray="5 3"' : ""}/>`,
+      `<rect width="${n.w ?? BOX_W}" height="${BOX_H}" rx="8" fill="${esc(fill)}" stroke="${esc(stroke)}" stroke-width="${n.root || n.border || mark ? 2 : 1}"${n.repeat ? ' stroke-dasharray="5 3"' : ""}/>`,
     );
     out.push(`<rect x="0" y="8" width="4" height="${BOX_H - 16}" fill="${bar}"/>`);
     if (geo.image) {
@@ -104,14 +109,15 @@ export function treeSvg(layout: Layout, opt: TreeSvgOptions = {}): string {
       );
     }
     const ink = n.ink ? ` fill="${esc(n.ink)}"` : "";
+    const small = n.mark === "young";
     const style = `${n.bold ? ' font-weight="bold"' : ""}${n.italic ? ' font-style="italic"' : ""}`;
     lines.forEach((l, i) => {
       if (!l.text) return;
       const y = top + i * 16;
       out.push(
         l.bold
-          ? `<text x="${tx}" y="${y}"${anchor} font-size="14" font-weight="bold"${n.italic ? ' font-style="italic"' : ""}${ink || ' fill="#1d2025"'}>${esc(l.text)}</text>`
-          : `<text x="${tx}" y="${y}"${anchor} font-size="12"${style}${ink || ' fill="#5f6670"'}>${esc(l.text)}</text>`,
+          ? `<text x="${tx}" y="${y}"${anchor} font-size="${small ? 12 : 14}" font-weight="bold"${n.italic ? ' font-style="italic"' : ""}${ink || ' fill="#1d2025"'}>${esc(l.text)}</text>`
+          : `<text x="${tx}" y="${y}"${anchor} font-size="${small ? 10.5 : 12}"${style}${ink || ' fill="#5f6670"'}>${esc(l.text)}</text>`,
       );
     });
     if (n.dup) {

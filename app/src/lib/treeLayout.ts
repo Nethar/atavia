@@ -50,6 +50,8 @@ export interface NodeBox {
   dup?: number;
   /** Další výskyt téže osoby: její předci jsou jen u prvního boxu se stejným `dup`. */
   repeat?: boolean;
+  /** Zvýraznění (Nastavení › Karta a strom): přímý předek domovské osoby, dítě zemřelé v útlém věku. */
+  mark?: "ancestor" | "young";
 }
 
 export interface Edge {

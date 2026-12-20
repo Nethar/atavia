@@ -4,6 +4,8 @@
   import { displayName, lifespan, mediaUrl } from "./labels";
   import type { PersonRef } from "./types";
   import { openPersonMenu } from "./personMenu.svelte";
+  import { isDirectAncestor, youngDeathAge } from "./features/marks/marks.svelte";
+  import { tx as marksTx } from "./features/marks/texts";
 
   let {
     person,
@@ -20,17 +22,20 @@
     onremove?: () => void;
     removeTitle?: string;
   } = $props();
+  // zvýraznění (Nastavení › Karta a strom): přímý předek domovské osoby, dítě zemřelé v útlém věku
+  const ancestor = $derived(isDirectAncestor(person.id));
+  const youngAge = $derived(youngDeathAge(person.id));
 </script>
 
 <span class="wrap" class:large>
-<button class="chip {person.sex}" class:large onclick={() => onselect(person.id)} oncontextmenu={(e) => openPersonMenu(e, person.id)} title={t().dialogs.goToCard}>
+<button class="chip {person.sex}" class:large class:ancestor class:young={!!youngAge} onclick={() => onselect(person.id)} oncontextmenu={(e) => openPersonMenu(e, person.id)} title={[ancestor ? marksTx().ancestorTitle : "", youngAge ? marksTx().young(youngAge, person.sex) : "", t().dialogs.goToCard].filter(Boolean).join("\n")}>
   {#if large}
     <span class="avatar">
       {#if person.portrait}<img src={mediaUrl(person.portrait)} alt="" />{/if}
     </span>
   {/if}
   <span class="text">
-    <span class="name">{displayName(person)}</span>
+    <span class="name">{displayName(person)}{#if youngAge}<span class="age" data-mark="young">{` (${youngAge})`}</span>{/if}</span>
     {#if lifespan(person) || note}
       <span class="meta">{[note, lifespan(person)].filter(Boolean).join(" · ")}</span>
     {/if}
@@ -69,4 +74,8 @@
   .text { display: flex; flex-direction: column; min-width: 0; }
   .name { font-weight: 500; font-family: var(--font-name); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .meta { font-size: 0.8rem; color: var(--muted); }
+  .chip.ancestor { background: color-mix(in srgb, var(--ancestor-mark, #c0392b) 9%, var(--panel)); border-top-color: color-mix(in srgb, var(--ancestor-mark, #c0392b) 45%, var(--border)); border-right-color: color-mix(in srgb, var(--ancestor-mark, #c0392b) 45%, var(--border)); border-bottom-color: color-mix(in srgb, var(--ancestor-mark, #c0392b) 45%, var(--border)); }
+  .chip.young { font-size: 0.85em; padding: 0.25rem 0.5rem; color: var(--muted); }
+  .chip.young .name { font-weight: 400; }
+  .age { font-weight: 400; }
 </style>

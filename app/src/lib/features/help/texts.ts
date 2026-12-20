@@ -134,6 +134,7 @@ const tipsCs: string[] = [
   "Ctrl K (na Macu ⌘ K) otevře rychlý skok: napište pár písmen jména nebo funkce (třeba „mapa“) a Enter vás tam přenese.",
   "Výřez z matriky nebo rodný list mezi fotkami připojíte k prameni: v okně fotky klikněte na + Pramen a vyberte osobu a událost.",
   "Pravým tlačítkem na osobě ji nastavíte jako domovskou osobu: rodokmen se pak otevře na ní a tlačítko s domečkem v liště vás na ni kdykoli vrátí.",
+  "Nastavení → Karta a strom umí zvýraznit přímé předky domovské osoby a zmenšit děti, které zemřely malé.",
 ];
 
 /** Tipps des Tages (Deutsch), gleiche Reihenfolge wie tipsCs. */
@@ -275,6 +276,7 @@ const tipsByLang: Partial<Record<Lang, string[]>> = {
     "Ctrl K (na Macu ⌘ K) otvorí rýchly skok: napíšte pár písmen mena alebo funkcie (napríklad „mapa“) a Enter vás tam prenesie.",
     "Výrez z matriky alebo rodný list medzi fotkami pripojíte k prameňu: v okne fotky kliknite na + Prameň a vyberte osobu a udalosť.",
     "Pravým tlačidlom na osobe ju nastavíte ako domovskú osobu: rodokmeň sa potom otvorí na nej a tlačidlo s domčekom na lište vás na ňu kedykoľvek vráti.",
+    "Nastavenia → Karta a strom vedia zvýrazniť priamych predkov domovskej osoby a zmenšiť deti, ktoré zomreli malé.",
   ],
   en: [
     "F1 opens help for the window you are working in.",

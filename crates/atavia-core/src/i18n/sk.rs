@@ -263,6 +263,9 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("time.days#few", "{n} dni"),
     ("time.days#many", "{n} dní"),
     ("time.about", "asi {time}"),
+    // věk dítěte zemřelého v útlém věku, když chybí měsíc nebo den
+    ("marks.under_year", "do 1 roka"),
+    ("marks.under_month", "do 1 mesiaca"),
     ("common.list_and", "{list} a {last}"),
     // ── znamenia zverokruhu ──
     ("zodiac.capricorn", "Kozorožec"),

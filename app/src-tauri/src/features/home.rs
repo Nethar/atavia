@@ -16,3 +16,14 @@ pub(crate) fn set_home_person(id: Option<i64>, state: State<AppState>) -> Result
         )
     })
 }
+
+/// Zvýraznění osob: přímí předci domovské osoby a děti zemřelé mladší než `young_age` let
+/// (volby v Nastavení, výchozí vypnuté).
+#[tauri::command]
+pub(crate) fn lineage_marks(
+    ancestors: bool,
+    young_age: Option<u32>,
+    state: State<AppState>,
+) -> Result<atavia_core::marks::Marks, UiError> {
+    read_tree(&state, |s| s.marks(ancestors, young_age))
+}
