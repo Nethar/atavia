@@ -66,6 +66,11 @@ test("rodokmen jen pro čtení program pozná a nabídne uložit jinam", { skip:
 });
 
 test("po pádu při otevírání se poslední rodokmen sám znovu neotevře", async () => {
+  // bez naposledy otevřených rodokmenů (předchozí test jeden otevřel): po spuštění úvodní obrazovka
+  await driver.executeScript("localStorage.removeItem('recentFiles')");
+  await driver.executeAsyncScript(
+    "const done = arguments[arguments.length - 1]; window.__TAURI_INTERNALS__.invoke('close_tree', {}).then(() => done(), () => done());",
+  );
   // jako by minulé spuštění spadlo uprostřed samočinného otevírání
   await driver.executeAsyncScript(
     "const done = arguments[arguments.length - 1]; window.__TAURI_INTERNALS__.invoke('opening_mark', { path: '/neexistuje/Padající.atavia' }).then(() => done(), () => done());",
