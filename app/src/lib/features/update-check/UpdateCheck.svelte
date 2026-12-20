@@ -6,6 +6,7 @@
   import { invoke } from "@tauri-apps/api/core";
   import type { Update } from "@tauri-apps/plugin-updater";
   import { checkUpdate } from "./offers";
+  import { installNewest } from "./latest";
   import { relaunch } from "@tauri-apps/plugin-process";
   import Modal from "$lib/Modal.svelte";
   import type { AppInfo } from "$lib/types";
@@ -36,7 +37,7 @@
       let total = 0;
       let done = 0;
       progress = t().toolbar.downloading;
-      await update.downloadAndInstall((e) => {
+      update = await installNewest(update, () => checkUpdate(), (e) => {
         if (e.event === "Started") {
           // při náhradní nabídce se stahuje znovu od začátku
           total = e.data.contentLength ?? 0;

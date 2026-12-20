@@ -65,6 +65,8 @@ jobs:
         run: node .github/scripts/version.mjs
       - name: Skripty workflow
         run: node --test ".github/scripts/*.test.mjs"
+      - name: Testy logiky rozhraní
+        run: node --test "app/src/**/*.test.mjs"
       - name: Ikony odpovídají zdrojům v assets/logo
         run: node .github/scripts/icons.mjs
       - name: Formátování

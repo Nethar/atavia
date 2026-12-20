@@ -10,6 +10,7 @@
   import { relaunch } from "@tauri-apps/plugin-process";
   import { startHourlyCheck } from "$lib/features/update-check/hourly";
   import { checkUpdate } from "$lib/features/update-check/offers";
+  import { installNewest } from "$lib/features/update-check/latest";
   import { onMount, tick, untrack } from "svelte";
   import Modal from "$lib/Modal.svelte";
   import Icon from "$lib/Icon.svelte";
@@ -118,7 +119,8 @@
       let total = 0;
       let done = 0;
       updating = t().toolbar.downloading;
-      await update.downloadAndInstall((e) => {
+      // před stažením znovu zjistí nejnovější verzi: starší soubory mohlo vydání mezitím nahradit
+      update = await installNewest(update, () => checkUpdate(), (e) => {
         if (e.event === "Started") {
           // při náhradní nabídce se stahuje znovu od začátku
           total = e.data.contentLength ?? 0;
