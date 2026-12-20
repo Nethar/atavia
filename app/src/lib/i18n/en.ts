@@ -732,6 +732,11 @@ const messages: Translation = {
     lineVH: "Double elbow (vertical)",
     lineHV: "Double elbow (horizontal)",
     lineNeedsTwo: "Select the two boxes or comments the line should connect.",
+    linkStart: "Connect with a line…",
+    linkTwo: "Connect with a line ▾",
+    linkHint: "Click the box or comment to connect to (Esc cancels).",
+    pickVerb: "Select",
+    linesVerb: "Lines",
     colorBackground: "Background",
     colorBorder: "Border",
     colorText: "Text",
@@ -743,7 +748,7 @@ const messages: Translation = {
     emptyHint: "The view is empty. Add the first person, or drag one from the list on the left.",
     help:
       "Drag a person from the list on the left to add them. Drag boxes to move them; Shift+click or Shift+drag selects several boxes, and the arrow keys move the selection. " +
-      "Double-click opens the person or edits a comment. Delete removes it from the view. Every change is saved straight away and can be undone (⌘Z).",
+      "Double-click opens the person or edits a comment. Delete removes it from the view. Right-click on an empty spot for selections and line style. Every change is saved straight away and can be undone (⌘Z).",
     intro: "A saved view is a tree you lay out yourself: move the boxes, add comments, colour the branches and then print it.",
     introHint: "Start with an empty view, or use “Save as view…” on the Tree tab.",
     newView: "New view…",

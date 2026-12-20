@@ -1,0 +1,1 @@
+Vylepšení: V Moje stromy je při úpravách jen jeden řádek tlačítek; Barva a Spojit čárou… jsou v liště nad vybraným boxem, výběr skupin a styl čar v nabídce pravého tlačítka myši.
