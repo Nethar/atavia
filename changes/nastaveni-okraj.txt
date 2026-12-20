@@ -1,0 +1,1 @@
+Oprava: Pole v Nastavení → Kontroly už nesahají až k pravému okraji okna.
