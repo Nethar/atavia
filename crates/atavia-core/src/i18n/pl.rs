@@ -511,6 +511,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("history.rename_view", "zmiana nazwy widoku"),
     ("history.delete_view", "usunięcie widoku"),
     ("history.edit_tree_info", "edycja danych o drzewie"),
+    ("history.timeline_events", "edycja wydarzeń na osi czasu"),
     ("history.edit_view", "edycja widoku"),
     ("history.new_view", "nowy widok"),
     ("views.default_name", "Widok"),

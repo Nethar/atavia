@@ -1,19 +1,38 @@
 <script lang="ts">
   // Úprava historických událostí v pozadí časové osy: výchozí lze vypnout,
-  // vlastní přidat, upravit a odebrat. Ukládá se hned (localStorage).
+  // vlastní přidat, upravit a odebrat. Vlastní události si pamatuje počítač (localStorage),
+  // ty se zaškrtnutím „jen pro tento rodokmen“ se uloží do souboru rodokmenu (jdou vrátit).
   import Modal from "$lib/Modal.svelte";
+  import type { AppApi } from "../types";
   import { tx } from "./texts";
-  import { DEFAULT_EVENTS, loadStored, parseYear, saveStored } from "./history";
+  import { DEFAULT_EVENTS, loadStored, loadTreeEvents, parseYear, saveStored, saveTreeEvents } from "./history";
   import type { HistoryEvent } from "./types";
 
-  let { onclose, onchange }: { onclose: () => void; onchange: () => void } = $props();
+  let { app, onclose, onchange }: { app: AppApi; onclose: () => void; onchange: () => void } = $props();
 
+  type Row = HistoryEvent & { tree: boolean };
   const stored = loadStored();
   let off = $state<string[]>(stored.off);
-  let custom = $state<HistoryEvent[]>(stored.custom);
+  let custom = $state<Row[]>(stored.custom.map((e) => ({ ...e, tree: false })));
+  let savedTree = "[]";
+  loadTreeEvents().then((list) => {
+    savedTree = JSON.stringify(list);
+    custom = [...list.map((e) => ({ ...e, tree: true })), ...custom];
+  });
 
-  function persist() {
-    saveStored({ off: $state.snapshot(off), custom: $state.snapshot(custom) as HistoryEvent[] });
+  const plain = ({ tree: _, ...e }: Row): HistoryEvent => e;
+  async function persist() {
+    const rows = $state.snapshot(custom) as Row[];
+    saveStored({ off: $state.snapshot(off), custom: rows.filter((e) => !e.tree).map(plain) });
+    const tree = rows.filter((e) => e.tree).map(plain);
+    if (JSON.stringify(tree) !== savedTree) {
+      savedTree = JSON.stringify(tree);
+      try {
+        app.applyEdited(await saveTreeEvents(tree));
+      } catch (e) {
+        app.notify(String((e as { message?: string })?.message ?? e));
+      }
+    }
     onchange();
   }
 
@@ -23,7 +42,7 @@
   }
 
   function add() {
-    custom = [...custom, { id: `c${Date.now()}`, from: "", to: "", name: "", color: "#0f766e" }];
+    custom = [...custom, { id: `c${Date.now()}`, from: "", to: "", name: "", color: "#0f766e", tree: false }];
   }
 
   function remove(i: number) {
@@ -53,7 +72,7 @@
   {#if custom.length}
     <table>
       <thead>
-        <tr><th>{tx().eventName}</th><th>{tx().eventFrom}</th><th title={tx().eventToHint}>{tx().eventTo}</th><th>{tx().eventColor}</th><th></th></tr>
+        <tr><th>{tx().eventName}</th><th>{tx().eventFrom}</th><th title={tx().eventToHint}>{tx().eventTo}</th><th>{tx().eventColor}</th><th title={tx().onlyThisTreeHint}>{tx().onlyThisTree}</th><th></th></tr>
       </thead>
       <tbody>
         {#each custom as e, i (e.id)}
@@ -68,6 +87,7 @@
                 title={bad(e.to, true, true) ? tx().badDate : tx().eventToHint} aria-label={tx().eventTo} />
             </td>
             <td><input type="color" bind:value={e.color} onchange={persist} aria-label={tx().eventColor} /></td>
+            <td class="center"><input type="checkbox" bind:checked={e.tree} onchange={persist} title={tx().onlyThisTreeHint} aria-label={tx().onlyThisTree} /></td>
             <td><button onclick={() => remove(i)}>{tx().remove}</button></td>
           </tr>
         {/each}
@@ -75,6 +95,7 @@
     </table>
   {/if}
   <p><button onclick={add}>{tx().addEvent}</button> <span class="sub">{tx().dateHint}</span></p>
+  <p class="sub">{tx().whereStored}</p>
   {#snippet footer()}
     <button class="primary" onclick={onclose}>{tx().close}</button>
   {/snippet}
@@ -92,4 +113,5 @@
   .name { width: 14rem; }
   .date { width: 7rem; }
   .bad { border-color: var(--danger); }
+  .center { text-align: center; }
 </style>

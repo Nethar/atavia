@@ -13,10 +13,10 @@
   import type { UiError } from "$lib/types";
   import type { FeatureProps } from "../types";
   import HistoryDialog from "./HistoryDialog.svelte";
-  import { DEFAULT_EVENTS, loadStored, parseYear } from "./history";
+  import { DEFAULT_EVENTS, loadStored, loadTreeEvents, parseYear } from "./history";
   import { tx } from "./texts";
   import { timelineSvg, type Backdrop } from "./timelineSvg";
-  import type { TimelineData } from "./types";
+  import type { HistoryEvent, TimelineData } from "./types";
 
   let { app, onclose }: FeatureProps = $props();
 
@@ -70,6 +70,14 @@
     load();
   });
 
+  // události uložené v rodokmenu: znovu po každé úpravě (i po Zpět)
+  let treeEvents = $state<HistoryEvent[]>([]);
+  $effect(() => {
+    void app.version;
+    void eventsKey;
+    loadTreeEvents().then((list) => (treeEvents = list));
+  });
+
   const events = $derived.by<Backdrop[]>(() => {
     void eventsKey;
     if (!showHistory) return [];
@@ -77,6 +85,7 @@
     const all = [
       ...DEFAULT_EVENTS.filter((e) => !st.off.includes(e.id)).map((e) => ({ ...e, name: tx().events[e.id] ?? e.id })),
       ...st.custom,
+      ...treeEvents,
     ];
     const out: Backdrop[] = [];
     for (const e of all) {
@@ -250,7 +259,7 @@
 </Modal>
 
 {#if editing}
-  <HistoryDialog onclose={() => (editing = false)} onchange={() => eventsKey++} />
+  <HistoryDialog {app} onclose={() => (editing = false)} onchange={() => eventsKey++} />
 {/if}
 
 <style>

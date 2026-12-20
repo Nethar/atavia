@@ -516,6 +516,10 @@ pub const TEXTS: &[(&str, &str)] = &[
         "history.edit_tree_info",
         "Bearbeitung der Angaben zum Stammbaum",
     ),
+    (
+        "history.timeline_events",
+        "Ereignisse der Zeitleiste bearbeiten",
+    ),
     ("history.edit_view", "Bearbeitung der Ansicht"),
     ("history.new_view", "Neue Ansicht"),
     ("views.default_name", "Ansicht"),

@@ -577,14 +577,19 @@ export function rearrangeView(
       }
       rows.push(units);
     }
-    const unitW = (u: number[]) => u.reduce((sum, id) => sum + width(id), 0) + (u.length - 1) * Math.max(GAP_X, unionGap);
-    const place = (u: number[], left: number) => {
-      let x = left;
+    const gapU = Math.max(GAP_X, unionGap);
+    const unitW = (u: number[]) => u.reduce((sum, id) => sum + width(id), 0) + (u.length - 1) * gapU;
+    /** Odsazení členů skupiny partnerů natěsno (s místem na popisek svatby). */
+    const tight = (u: number[]) => {
+      const offs: number[] = [];
+      let x = 0;
       for (const id of u) {
-        pos.set(id, x);
-        x += width(id) + Math.max(GAP_X, unionGap);
+        offs.push(x);
+        x += width(id) + gapU;
       }
+      return offs;
     };
+    const place = (u: number[], left: number, offs = tight(u)) => u.forEach((id, i) => pos.set(id, left + offs[i]));
     const center = (u: number[]) => (pos.get(u[0])! + pos.get(u[u.length - 1])! + width(u[u.length - 1])) / 2;
     // výchozí: řádky natěsno v dosavadním pořadí
     for (const units of rows) {
@@ -599,8 +604,47 @@ export function rearrangeView(
       const xs = u.flatMap((id) => (rel.get(id) ?? []).filter((o) => inComp.has(o))).map((o) => pos.get(o)! + width(o) / 2);
       return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : undefined;
     };
+    /** Střed vlastních rodičů osoby (jen rodičů na ploše), jinak undefined. */
+    const ownParents = (id: number) => target([id], parentsOf);
+    /**
+     * Rozložení skupiny partnerů pod rodiči (jako vývod v Ancestry 1): každý, kdo má na ploše
+     * rodiče, stojí pod svými rodiči a čára svazku se natáhne. Partner bez rodičů zůstane
+     * u svého partnera; osoba s více partnery drží pořadí a celá skupina se posune pod její rodiče.
+     * Vrací pořadí, odsazení členů a kde má skupina začínat.
+     */
+    const underParents = (u: number[]): { u: number[]; offs: number[]; left: number } | undefined => {
+      const t = u.map(ownParents);
+      if (t.every((x) => x === undefined)) return undefined;
+      if (u.length === 2 && t[0] !== undefined && t[1] !== undefined) {
+        // dvojice, kde oba mají rodiče: každý pod svými, pořadí podle rodičů
+        const [a, b] = t[0] <= t[1] ? [0, 1] : [1, 0];
+        const pair = [u[a], u[b]];
+        const la = t[a]! - width(pair[0]) / 2;
+        const lb = t[b]! - width(pair[1]) / 2;
+        const min = width(pair[0]) + gapU;
+        if (lb - la >= min) return { u: pair, offs: [0, lb - la], left: la };
+        // rodiče příliš blízko: natěsno, uprostřed mezi oběma místy
+        return { u: pair, offs: [0, min], left: (la + lb - min) / 2 };
+      }
+      // jinak natěsno; skupina se posune pod rodiče osoby s více partnery, nebo toho, kdo rodiče má
+      const offs = tight(u);
+      const hub = u.find((p) => (partnersOf.get(p) ?? []).filter((q) => u.includes(q)).length >= 2);
+      const anchors = (hub !== undefined && t[u.indexOf(hub)] !== undefined ? [u.indexOf(hub)] : u.map((_, i) => i)).filter(
+        (i) => t[i] !== undefined,
+      );
+      const left = anchors.reduce((sum, i) => sum + t[i]! - width(u[i]) / 2 - offs[i], 0) / anchors.length;
+      return { u, offs, left };
+    };
     const settle = (units: number[][], rel: Map<number, number[]>) => {
-      const want = units.map((u) => ({ u, w: unitW(u), c: target(u, rel) ?? center(u) }));
+      // směrem dolů: každý pod svými rodiči; nahoru: skupina drží dosavadní rozestupy a posune se nad děti
+      const want = units.map((u) => {
+        const below = rel === parentsOf ? underParents(u) : undefined;
+        if (below) return { u: below.u, offs: below.offs, w: below.offs[below.offs.length - 1] + width(below.u[below.u.length - 1]), c: 0, left: below.left };
+        const offs = u.map((id) => pos.get(id)! - pos.get(u[0])!);
+        const w = offs[offs.length - 1] + width(u[u.length - 1]);
+        return { u, offs, w, c: target(u, rel) ?? center(u), left: undefined as number | undefined };
+      });
+      for (const w of want) if (w.left !== undefined) w.c = w.left + w.w / 2;
       want.sort((a, b) => a.c - b.c);
       // nejbližší rozmístění v daném pořadí bez překrytí (izotonická regrese)
       const blocks: { start: number; n: number; sum: number }[] = [];
@@ -618,7 +662,7 @@ export function rearrangeView(
       });
       for (const b of blocks) {
         const base = b.sum / b.n;
-        for (let i = b.start; i < b.start + b.n; i++) place(want[i].u, base + offs[i]);
+        for (let i = b.start; i < b.start + b.n; i++) place(want[i].u, base + offs[i], want[i].offs);
       }
       units.splice(0, units.length, ...want.map((w) => w.u));
     };

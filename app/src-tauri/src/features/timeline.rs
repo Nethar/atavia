@@ -13,3 +13,18 @@ pub(crate) fn timeline_data(
 ) -> Result<TimelineData, UiError> {
     read_tree(&state, |s| s.timeline(persons.as_deref()))
 }
+
+/// Vlastní události časové osy uložené v rodokmenu (JSON, prázdný text = žádné).
+#[tauri::command]
+pub(crate) fn timeline_events(state: State<AppState>) -> Result<String, UiError> {
+    read_tree(&state, |s| s.timeline_events())
+}
+
+/// Uloží vlastní události „jen pro tento rodokmen“ (krok historie, jde vrátit).
+#[tauri::command]
+pub(crate) fn set_timeline_events(
+    json: String,
+    state: State<AppState>,
+) -> Result<crate::Edited<()>, UiError> {
+    crate::mutate(&state, |s| s.set_timeline_events(&json))
+}

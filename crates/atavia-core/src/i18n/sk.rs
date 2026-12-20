@@ -532,6 +532,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("history.rename_view", "premenovanie zobrazenia"),
     ("history.delete_view", "zmazanie zobrazenia"),
     ("history.edit_tree_info", "úprava údajov o rodokmeni"),
+    ("history.timeline_events", "úprava udalostí na časovej osi"),
     ("history.edit_view", "úprava zobrazenia"),
     ("history.new_view", "nové zobrazenie"),
     ("views.default_name", "Zobrazenie"),

@@ -14,6 +14,7 @@
   import MyTrees from "./tree/MyTrees.svelte";
   import { tx as fanTx } from "./features/fan-chart/texts";
   import BoxStyleDialog from "./BoxStyleDialog.svelte";
+  import { setTreeStyle, treeStyle } from "./tree/treeStyle.svelte";
   import {
     boxSize,
     decorate,
@@ -1051,7 +1052,7 @@
 {#if menu}<ContextMenu {...menu} onclose={() => (menu = null)} />{/if}
 
 {#if editingStyle}
-  <BoxStyleDialog style={boxStyle} title={t().views.boxStyleDialog} note={t().boxStyle.scopeView(name)} onapply={applyStyle} onclose={() => (editingStyle = false)} />
+  <BoxStyleDialog style={boxStyle} title={t().views.boxStyleDialog} note={t().boxStyle.scopeView(name)} defaultStyle={treeStyle()} onmakedefault={setTreeStyle} onapply={applyStyle} onclose={() => (editingStyle = false)} />
 {/if}
 
 {#if printing && layout}
