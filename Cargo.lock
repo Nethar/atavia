@@ -207,6 +207,8 @@ name = "atavia"
 version = "2.0.183"
 dependencies = [
  "atavia-core",
+ "block2",
+ "objc2-app-kit",
  "objc2-foundation",
  "reqwest",
  "rustls",
