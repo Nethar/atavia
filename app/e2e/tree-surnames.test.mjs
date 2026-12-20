@@ -61,6 +61,8 @@ async function openWith(lines, birth) {
       "localStorage.setItem('openLastOnStart', 'true');" +
       "localStorage.setItem('treeBox', JSON.stringify({ lines: arguments[1], auto: true, photo: 'none', wedding: [] }));" +
       "localStorage.setItem('treeBoxAuto', '1');" +
+      // strom příbuzenstva bez ohledu na to, co nechal předchozí test
+      "localStorage.setItem('treeLook', JSON.stringify({ mode: 'relatives' }));" +
       "if (arguments[2]) localStorage.setItem('atavia.nameMode', 'birth'); else localStorage.removeItem('atavia.nameMode');",
     saved,
     lines.map((text) => ({ text })),
