@@ -3,6 +3,7 @@
   // Příbuzní osoby (bratři, tety, bratranci, švagři…) a vztah k jiné osobě
   // s pojmenováním a cestou přes rodokmen.
   import { invoke } from "@tauri-apps/api/core";
+  import { untrack } from "svelte";
   import Modal from "./Modal.svelte";
   import PersonChip from "./PersonChip.svelte";
   import PersonPicker from "./PersonPicker.svelte";
@@ -27,6 +28,7 @@
     person,
     people,
     tab = $bindable("kin"),
+    initialOther = null,
     onselect,
     onsaveview,
     onclose,
@@ -34,6 +36,8 @@
     person: PersonRef;
     people: PersonSummary[];
     tab?: "kin" | "relation";
+    /** Osoba, ke které se má vztah rovnou ukázat (řádek „Rodiče jsou příbuzní“). */
+    initialOther?: number | null;
     onselect: (id: number) => void;
     onsaveview?: (data: ViewData, name: string) => void;
     onclose: () => void;
@@ -63,7 +67,7 @@
   });
 
   // vztah k jiné osobě
-  let other = $state<number | null>(null);
+  let other = $state<number | null>(untrack(() => initialOther));
   let there = $state<Relationship | null | undefined>(undefined);
   let back = $state<Relationship | null>(null);
   $effect(() => {

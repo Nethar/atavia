@@ -9,6 +9,7 @@
   import { openUrl } from "@tauri-apps/plugin-opener";
   import SummaryDialog from "./SummaryDialog.svelte";
   import KinDialog from "./KinDialog.svelte";
+  import ParentsKin from "./features/parents-kin/ParentsKin.svelte";
   import type { ViewData } from "./viewLayout";
   import { ask } from "@tauri-apps/plugin-dialog";
   import FamilyEditor from "./FamilyEditor.svelte";
@@ -90,6 +91,8 @@
   } = $props();
 
   let kinTab = $state<"kin" | "relation" | null>(null);
+  /** Vztah mezi rodiči v okně Příbuzní a vztahy (z řádku „Rodiče jsou příbuzní“). */
+  let parentsKin = $state<{ father: PersonRef; mother: number } | null>(null);
 
   /** Funkce karty, které mají vlastní tlačítko; ostatní jsou v nabídce „⋯ Další“. */
   const MAIN_FEATURES = ["biography"];
@@ -534,6 +537,11 @@
               <button class="placeholder add" disabled={locked} title={lockTitle} onclick={() => startAdd("parent", t().card.addMother, "Female", familySurname())}>+ {t().card.addMother}</button>
             {/if}
           </div>
+          {#if fam.father && fam.mother}
+            {@const father = fam.father}
+            {@const mother = fam.mother}
+            <ParentsKin {father} {mother} onopen={() => (parentsKin = { father, mother: mother.id })} />
+          {/if}
           {#if fam.siblings.length}
             <div class="label">{t().card.siblings}</div>
             <div class="chips">
@@ -696,6 +704,9 @@
 
 {#if kinTab}
   <KinDialog person={p} {people} tab={kinTab} {onselect} {onsaveview} onclose={() => (kinTab = null)} />
+{/if}
+{#if parentsKin}
+  <KinDialog person={parentsKin.father} {people} tab="relation" initialOther={parentsKin.mother} {onselect} {onsaveview} onclose={() => (parentsKin = null)} />
 {/if}
 
 {#if summary}

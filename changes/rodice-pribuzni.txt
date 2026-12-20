@@ -1,0 +1,1 @@
+Nová funkce: Karta osoby upozorní, když jsou si rodiče příbuzní (například bratranec a sestřenice), ukáže jejich nejbližšího společného předka a klikem i cestu mezi nimi.
