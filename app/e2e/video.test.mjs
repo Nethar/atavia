@@ -82,7 +82,7 @@ test("video z karty osoby: koncepty, náhled a formát", async () => {
   await (await inModal(byText("Zavřít", "button"))).click();
   await gone(By.css("[aria-modal]"));
 
-  await menu("Vytvořit", "Pro sociální sítě…");
+  await menu("Tisk a export", "Pro sociální sítě…");
   await modal();
   await el(By.css("[aria-modal] canvas"));
   await (await inModal(byText("Zavřít", "button"))).click();

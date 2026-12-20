@@ -13,7 +13,7 @@ test("životopis z karty osoby a kniha rodu", async () => {
   await (await inModal(byText("Zavřít", "button"))).click();
   await gone(By.css("[aria-modal]"));
 
-  await menu("Vytvořit", "Kniha rodu (PDF)…");
+  await menu("Tisk a export", "Kniha rodu (PDF)…");
   await modal();
   await el(containing("Výchozí osoba: Jan Testovací"));
   await el(containing("V knize bude 1 osoba."));

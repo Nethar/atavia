@@ -6,7 +6,7 @@ useApp();
 
 test("Náhled tabulky a volba sloupců", async () => {
   await newTreeWithPerson();
-  await menu("Soubor", "Exportovat", "Tabulka (Excel, CSV)…");
+  await menu("Tisk a export", "Tabulka (Excel, CSV)…");
   // náhled obsahuje osobu a výchozí sloupce
   await el(By.xpath("//td[normalize-space(.)='Testovací']"));
   await el(By.xpath("//th[normalize-space(.)='Povolání']"));

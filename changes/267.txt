@@ -1,0 +1,3 @@
+Vylepšení: Nabídka Vytvořit se jmenuje Tisk a export a je v ní i GEDCOM a tabulka pro Excel, takže všechno, co z rodokmenu vyrobí soubor nebo papír, je na jednom místě.
+Vylepšení: Nová nabídka Úpravy i ve Windows a Linuxu: Zpět, Znovu, Rychlý skok a Hledat.
+Vylepšení: Větší, menší a normální písmo jsou v Přehledech pohromadě v podnabídce Velikost písma.

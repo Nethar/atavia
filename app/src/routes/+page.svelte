@@ -608,7 +608,7 @@
   const jumpKey = /Mac/.test(navigator.platform) ? "⌘K" : "Ctrl K";
   /** Nabídka u „+ Osoba ▾“: muž, nebo žena (jako + Muž a + Žena v Ancestry 1). */
   let addMenu = $state<{ x: number; y: number } | null>(null);
-  /** Nabídka Vytvořit: strom vybrané osoby s tiskem, nebo vějíř (vyřídí TreeView). */
+  /** Nabídka Tisk a export: strom vybrané osoby s tiskem, nebo vějíř (vyřídí TreeView). */
   function showTreeFor(what: "print" | "fan") {
     if (!openFeature?.panel) openFeature = null;
     showInfo = false;

@@ -14,7 +14,7 @@ test("import GEDCOM v nabídce Import", async () => {
 
 test("export GEDCOM v nabídce Export", async () => {
   await newTreeWithPerson();
-  await menu("Soubor", "Exportovat", "GEDCOM…");
+  await menu("Tisk a export", "GEDCOM…");
   await el(containing("GEDCOM 5.5.1"));
   await (await inModal(By.xpath(".//label[contains(., 'GEDZIP')]/input"))).click();
   await el(containing("v jednom balíčku"));

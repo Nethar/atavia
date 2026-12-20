@@ -152,13 +152,13 @@ test(
     );
     assert.ok(overflow[0] <= overflow[1] && overflow[2] <= overflow[3], `lišta přetéká: ${overflow}`);
 
-    // všechny funkce z horní lišty, i z podnabídek (Importovat, Exportovat)
+    // všechny funkce z horní lišty, i z podnabídek (Importovat, Velikost písma)
     const paths = [];
     const featureLabels = () =>
       driver.executeScript(
         "return [...document.querySelectorAll('.drop > [role=menuitem][data-feature]:not(:disabled) .label')].map((s) => s.textContent.trim())",
       );
-    for (const top of ["Soubor", "Rodokmen", "Vytvořit", "Přehledy", "Nápověda"]) {
+    for (const top of ["Soubor", "Úpravy", "Rodokmen", "Tisk a export", "Přehledy", "Nápověda"]) {
       await menu(top);
       const subs = await driver.executeScript(
         "return [...document.querySelectorAll('.drop > [role=menuitem][aria-haspopup]:not(:disabled) .label')].map((s) => s.textContent.trim())",

@@ -1,4 +1,4 @@
-// Dotazník pro příbuzné: vytvoření (nabídka Vytvořit) a načtení odpovědí (Soubor › Importovat).
+// Dotazník pro příbuzné: vytvoření (nabídka Tisk a export) a načtení odpovědí (Soubor › Importovat).
 import type { Feature } from "../types";
 import AnswersDialog from "./AnswersDialog.svelte";
 import QuestionnaireDialog from "./QuestionnaireDialog.svelte";
