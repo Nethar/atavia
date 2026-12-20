@@ -109,11 +109,28 @@
 
   // po přechodu na osobu se okno zavře; při dalším otevření bude osa tam, kde byla
   let scroller = $state<HTMLDivElement | null>(null);
+  // posun osy a velikost viditelné plochy pro ukotvené záhlaví a sloupec jmen
+  let scrollX = $state(0);
+  let scrollY = $state(0);
+  let viewW = $state(0);
+  let viewH = $state(0);
+  /** Kolečko nad sloupcem jmen posouvá osu (sloupec leží nad ní). */
+  function wheel(e: WheelEvent) {
+    if (!scroller) return;
+    e.preventDefault();
+    scroller.scrollBy(e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX, e.shiftKey && !e.deltaX ? 0 : e.deltaY);
+  }
+  function syncScroll() {
+    if (!scroller) return;
+    scrollX = scroller.scrollLeft;
+    scrollY = scroller.scrollTop;
+  }
   let restore = remembered;
   $effect(() => {
     if (!view || !scroller || !restore) return;
     scroller.scrollTo(restore.left, restore.top);
     restore = null;
+    syncScroll();
   });
 
   function onclick(e: MouseEvent) {
@@ -190,12 +207,25 @@
     <label class="check" title={tx().historyTitle}><input type="checkbox" bind:checked={showHistory} /> {tx().history}</label>
     <button onclick={() => (editing = true)}>{tx().editHistory}</button>
   </div>
-  <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-  <div class="scroll" {onclick} bind:this={scroller}>
+  <!-- záhlaví s roky a sloupec se jmény zůstávají při posouvání na místě (jako ukotvené příčky v Excelu) -->
+  <div class="frame">
+    <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+    <div class="scroll" {onclick} onscroll={syncScroll} bind:this={scroller} bind:clientWidth={viewW} bind:clientHeight={viewH}>
+      {#if view}
+        {@html view.svg}
+      {:else if data}
+        <p class="hint">{tx().empty}</p>
+      {/if}
+    </div>
     {#if view}
-      {@html view.svg}
-    {:else if data}
-      <p class="hint">{tx().empty}</p>
+      <div class="pinned head" style:width="{Math.min(viewW, view.width)}px" style:height="{view.headH}px" aria-hidden="true">
+        <div style:transform="translateX({-scrollX}px)">{@html view.head}</div>
+      </div>
+      <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+      <div class="pinned side" style:width="{view.nameW}px" style:height="{Math.min(viewH, view.height)}px" {onclick} onwheel={wheel}>
+        <div style:transform="translateY({-scrollY}px)">{@html view.side}</div>
+      </div>
+      <div class="pinned corner" style:width="{view.nameW}px" style:height="{view.headH}px"></div>
     {/if}
   </div>
   {#if data}
@@ -227,7 +257,17 @@
   .controls { display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; align-items: center; margin-bottom: 0.6rem; font-size: 0.9rem; }
   .zoom button { min-width: 2rem; }
   .check { color: var(--muted); }
+  .frame { position: relative; }
   .scroll { overflow: auto; height: min(62vh, 36rem); border: 1px solid var(--border, #d1d5db); border-radius: 4px; background: #fff; }
+  /* ukotvené části leží nad posuvnou plochou (uvnitř jejího okraje, mimo posuvníky) */
+  .pinned { position: absolute; top: 1px; left: 1px; overflow: hidden; background: #fff; }
+  .pinned > div { will-change: transform; }
+  .pinned :global(svg) { display: block; }
+  .head { z-index: 1; pointer-events: none; box-shadow: 0 1px 0 #e5e7eb; }
+  .side { z-index: 1; box-shadow: 1px 0 0 #e5e7eb; }
+  .corner { z-index: 2; border-top-left-radius: 3px; }
+  .side :global(.person) { cursor: pointer; }
+  .side :global(.person:hover rect:first-of-type) { fill-opacity: 0.05; }
   .scroll :global(.person) { cursor: pointer; }
   .scroll :global(.person:hover rect:first-of-type) { fill-opacity: 0.05; }
   .hint { color: var(--muted); font-size: 0.8rem; margin: 0.4rem 0 0; }
