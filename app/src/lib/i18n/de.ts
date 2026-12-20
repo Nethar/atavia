@@ -637,6 +637,8 @@ const messages: Translation = {
     gray: "schwarz-weiß",
     none: "ohne",
     portraitTop: "über dem Namen",
+    // záložky okna Vzhled boxů
+    tabs: { content: "Inhalt", look: "Aussehen", wedding: "Heirat" },
     youngDead: "Kinder, die vor",
     youngDeadAfter: "Jahren starben, kleiner und grau",
     youngDeadTitle: "In Bäumen, Meinen Bäumen und im Druck erhalten früh verstorbene Kinder kleinere Schrift und einen grauen Rahmen",
