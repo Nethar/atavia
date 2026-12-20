@@ -1,4 +1,5 @@
 // Typy videa z rodokmenu (odpovídají atavia_core::video) a volby okna.
+import { safeFileName as fileNameSafe } from "$lib/util";
 
 export type Sex = "Male" | "Female" | "Unknown";
 export type LivingMode = "first_name" | "hide" | "show";
@@ -129,5 +130,5 @@ export function storeOptions(o: VideoOptions) {
 
 /** Název souboru bez znaků, které systémy nesnesou. */
 export function safeFileName(s: string): string {
-  return s.replace(/[\\/:*?"<>|]+/g, "_").trim() || "video";
+  return fileNameSafe(s, "video");
 }

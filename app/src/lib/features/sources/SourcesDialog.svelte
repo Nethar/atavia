@@ -22,6 +22,7 @@
     type SourceUse,
   } from "./state.svelte";
   import { tx } from "./texts";
+  import { errorText } from "$lib/util";
 
   let { app, onclose }: FeatureProps = $props();
 
@@ -66,7 +67,7 @@
       await reloadSources();
       return edited.value;
     } catch (e) {
-      error = (e as UiError).message ?? String(e);
+      error = errorText(e);
       return undefined;
     }
   }

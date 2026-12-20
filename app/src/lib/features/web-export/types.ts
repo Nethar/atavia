@@ -1,4 +1,5 @@
 // Typy pro export webu a tabulky (odpovídají atavia_core::web).
+import { safeFileName as fileNameSafe } from "$lib/util";
 
 /** Výběr osob podle skupin. */
 export interface Selection {
@@ -28,7 +29,7 @@ export function saveSettings(key: string, value: unknown) {
 
 /** Název souboru bez znaků, které systémy nepovolují. */
 export function safeFileName(name: string, fallback = "Rodokmen"): string {
-  return (name.trim() || fallback).replace(/[\\/:*?"<>|]/g, "_");
+  return fileNameSafe(name, fallback);
 }
 
 // ── export webu (atavia_core::web::site) ──

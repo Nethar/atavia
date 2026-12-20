@@ -6,6 +6,7 @@
   import { relativeRequest, type AddAction, type AddRequest } from "$lib/addRelative";
   import { parentAlone, sourceName } from "$lib/familyScope";
   import type { Edited, PersonCard, PersonData, PersonSummary, RelativeSource, Warning } from "$lib/types";
+  import { errorText } from "$lib/util";
 
   let {
     person,
@@ -41,7 +42,7 @@
         } else request = r;
       })
       .catch((e) => {
-        onerror((e as { message?: string }).message ?? String(e));
+        onerror(errorText(e));
         onclose();
       });
   });
@@ -58,7 +59,7 @@
       onedited(edited as Edited<unknown>, edited.value);
       onclose();
     } catch (e) {
-      onerror((e as { message?: string }).message ?? String(e));
+      onerror(errorText(e));
     }
   }
 </script>

@@ -15,6 +15,7 @@
   import { formatCoords, parseCoords } from "./coords";
   import { mapyUrl } from "./mapy";
   import { openUrl } from "@tauri-apps/plugin-opener";
+  import { errorText } from "$lib/util";
   import {
     PLACE_KINDS,
     type AddressHit,
@@ -127,10 +128,6 @@
 
   function empty(): PlaceData {
     return { name: "", kind: "", lat: null, lon: null, parent: null, note: "", names: [] };
-  }
-
-  function errorText(e: unknown) {
-    return (e as UiError)?.message ?? String(e);
   }
 
   /** „Sloupnice 303“, „Sloupnice č.p. 303“ → „303“ (jinak null). */

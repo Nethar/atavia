@@ -1,6 +1,7 @@
 // SVG časové osy: na obrazovce i pro tisk a export (stejný výstup, světlé barvy
 // pro papír, písmo Noto Sans je součástí programu).
 import type { TimelineData, TimelinePerson } from "./types";
+import { escapeXml } from "$lib/util";
 
 /** Událost v pozadí s již převedenými roky (konec null = jeden den). */
 export interface Backdrop {
@@ -31,10 +32,6 @@ const MAX_LANES = 4;
 const BRANCH_GAP = 8;
 
 const COLORS: Record<string, string> = { M: "#5b8bd6", F: "#d6708f" };
-
-function esc(s: string): string {
-  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-}
 
 /** Hrubý odhad šířky textu v Noto Sans. */
 function textW(s: string, size: number): number {
@@ -130,15 +127,15 @@ export function timelineSvg(data: TimelineData, opt: TimelineOptions): TimelineS
   head.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${headH}" viewBox="0 0 ${width} ${headH}" font-family="Noto Sans"><rect width="${width}" height="${headH}" fill="#ffffff"/>`);
   side.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${x0}" height="${height}" viewBox="0 0 ${x0} ${height}" font-family="Noto Sans"><rect width="${x0}" height="${height}" fill="#ffffff"/>`);
   if (opt.title) {
-    out.push(`<text x="${PAD}" y="${PAD + 20}" font-size="20" font-weight="bold" fill="#222">${esc(opt.title)}</text>`);
+    out.push(`<text x="${PAD}" y="${PAD + 20}" font-size="20" font-weight="bold" fill="#222">${escapeXml(opt.title)}</text>`);
   }
 
   // události v pozadí
   const bandTop = PAD + titleH;
   for (const e of shown) {
     const a = Math.max(x(e.from), x0);
-    const c = esc(e.color);
-    const tip = `<title>${esc(e.name)}</title>`;
+    const c = escapeXml(e.color);
+    const tip = `<title>${escapeXml(e.name)}</title>`;
     if (e.to === null || (e.to - e.from) * ppy < 2) {
       out.push(
         `<line x1="${x(e.from)}" y1="${top}" x2="${x(e.from)}" y2="${bottom}" stroke="${c}" stroke-opacity="0.55" stroke-width="1.5">${tip}</line>`,
@@ -154,8 +151,8 @@ export function timelineSvg(data: TimelineData, opt: TimelineOptions): TimelineS
     const lx = Math.max(x(e.from), x0);
     const ly = bandTop + lane * LANE_H + 11;
     const label =
-      `<line x1="${lx}" y1="${ly - 9}" x2="${lx}" y2="${top}" stroke="${esc(e.color)}" stroke-opacity="0.45"/>` +
-        `<text x="${lx + 3}" y="${ly}" font-size="10" fill="${esc(e.color)}">${esc(e.name)}<title>${esc(e.name)}</title></text>`;
+      `<line x1="${lx}" y1="${ly - 9}" x2="${lx}" y2="${top}" stroke="${escapeXml(e.color)}" stroke-opacity="0.45"/>` +
+        `<text x="${lx + 3}" y="${ly}" font-size="10" fill="${escapeXml(e.color)}">${escapeXml(e.name)}<title>${escapeXml(e.name)}</title></text>`;
     out.push(label);
     head.push(label);
   }
@@ -200,14 +197,14 @@ export function timelineSvg(data: TimelineData, opt: TimelineOptions): TimelineS
     const w = Math.max(2, x(p.to) - a);
     const color = COLORS[p.sex] ?? "#9aa0a6";
     const years = yearText(p);
-    const tip = `<title>${esc(p.name)}: ${esc(years)}${p.from_estimated || p.to_estimated ? ` (${esc(opt.estimated)})` : ""}</title>`;
+    const tip = `<title>${escapeXml(p.name)}: ${escapeXml(years)}${p.from_estimated || p.to_estimated ? ` (${escapeXml(opt.estimated)})` : ""}</title>`;
     const indent = Math.min(p.depth, 8) * 8;
     let name = p.name || "?";
     const maxChars = Math.floor((NAME_W - indent - 8) / (font * 0.56));
     if (name.length > maxChars) name = name.slice(0, Math.max(1, maxChars - 1)) + "…";
     out.push(`<g class="person" data-id="${p.id}">${tip}`);
     out.push(`<rect x="${PAD}" y="${ry}" width="${x(end) - PAD}" height="${opt.rowH}" fill="#000" fill-opacity="0"/>`);
-    const nameText = `<text x="${PAD + indent}" y="${ry + opt.rowH / 2 + font * 0.35}" font-size="${font}" fill="#1f2937">${esc(name)}</text>`;
+    const nameText = `<text x="${PAD + indent}" y="${ry + opt.rowH / 2 + font * 0.35}" font-size="${font}" fill="#1f2937">${escapeXml(name)}</text>`;
     out.push(nameText);
     side.push(
       `<g class="person" data-id="${p.id}">${tip}<rect x="0" y="${ry}" width="${x0}" height="${opt.rowH}" fill="#000" fill-opacity="0"/>${nameText}</g>`,
@@ -218,7 +215,7 @@ export function timelineSvg(data: TimelineData, opt: TimelineOptions): TimelineS
     if (p.to_estimated) out.push(`<rect x="${a + w - fade}" y="${by}" width="${fade}" height="${barH}" fill="url(#fadeR)"/>`);
     if (opt.rowH >= 14) {
       out.push(
-        `<text x="${a + w + 4}" y="${ry + opt.rowH / 2 + 3.5}" font-size="${Math.min(10, font)}" fill="#6b7280">${esc(years)}</text>`,
+        `<text x="${a + w + 4}" y="${ry + opt.rowH / 2 + 3.5}" font-size="${Math.min(10, font)}" fill="#6b7280">${escapeXml(years)}</text>`,
       );
     }
     out.push(`</g>`);
@@ -228,7 +225,7 @@ export function timelineSvg(data: TimelineData, opt: TimelineOptions): TimelineS
     if (m.year === null || !rowY.has(m.a) || !rowY.has(m.b)) continue;
     const mx = x(m.year);
     out.push(
-      `<line x1="${mx}" y1="${mid(m.a)}" x2="${mx}" y2="${mid(m.b)}" stroke="#b45309" stroke-width="1.5" stroke-dasharray="3 2"><title>${esc(opt.marriageLabel(m.year))}</title></line>`,
+      `<line x1="${mx}" y1="${mid(m.a)}" x2="${mx}" y2="${mid(m.b)}" stroke="#b45309" stroke-width="1.5" stroke-dasharray="3 2"><title>${escapeXml(opt.marriageLabel(m.year))}</title></line>`,
     );
   }
 

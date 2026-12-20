@@ -9,6 +9,7 @@
   import { BOX_H, BOX_W } from "./treeLayout";
   import { emptyView, GAP_X, GAP_Y, newKey, type ViewData } from "./viewLayout";
   import type { PersonRef, PersonSummary, UiError } from "./types";
+  import { errorText } from "$lib/util";
 
   interface PathStep {
     person: PersonRef;
@@ -59,7 +60,7 @@
       .then((l) => {
         if (k === kind) list = l;
       })
-      .catch((e) => (error = (e as UiError).message ?? String(e)));
+      .catch((e) => (error = errorText(e)));
   });
 
   // vztah k jiné osobě
@@ -80,7 +81,7 @@
         there = a;
         back = b;
       })
-      .catch((e) => (error = (e as UiError).message ?? String(e)));
+      .catch((e) => (error = errorText(e)));
   });
 
   const otherRef = $derived(there?.path.at(-1)?.person ?? null);

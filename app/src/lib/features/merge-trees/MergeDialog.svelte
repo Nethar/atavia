@@ -13,6 +13,7 @@
   import type { Edited } from "$lib/types";
   import type { FeatureProps } from "../types";
   import { imageUrl } from "../media/api";
+  import { errorText } from "$lib/util";
 
   let { app, onclose }: FeatureProps = $props();
 
@@ -70,7 +71,7 @@
   let choices = $state<Record<string, boolean>>({});
   let previews = $state<Record<number, string>>({});
 
-  const msg = (e: unknown) => (e as { message?: string })?.message ?? String(e);
+  const msg = (e: unknown) => errorText(e);
   const thisPerson = (id: number | null) => (id === null ? undefined : app.people.find((p) => p.id === id));
   const thisName = (id: number | null) => {
     const p = thisPerson(id);

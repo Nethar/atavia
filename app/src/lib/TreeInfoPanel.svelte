@@ -3,6 +3,7 @@
   import { invoke } from "@tauri-apps/api/core";
   import { onDestroy } from "svelte";
   import type { Edited, UiError } from "$lib/types";
+  import { errorText } from "$lib/util";
 
   /** Údaje o rodokmenu: název, autor, vytvořeno, spolupracovali, další údaje. */
   type TreeInfo = { name: string; author: string; created: string; coworkers: string; note: string };
@@ -39,7 +40,7 @@
         info = i;
         if (i.name) onname(i.name);
       })
-      .catch((e) => onerror((e as UiError).message ?? String(e)));
+      .catch((e) => onerror(errorText(e)));
   });
 
   // Jako okna s úpravami: změna se uloží sama, když uživatel úpravu opustí (tlačítko
@@ -76,7 +77,7 @@
       if (finish) draft = null;
       onedited(edited as Edited<unknown>);
     } catch (e) {
-      onerror((e as UiError).message ?? String(e));
+      onerror(errorText(e));
     } finally {
       saving = false;
       if (finishAfter) {

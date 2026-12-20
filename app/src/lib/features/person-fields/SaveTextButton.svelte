@@ -3,6 +3,7 @@
   // Uloží doplňující text (poznámky, matriky) do textového souboru, jako v Ancestry 1.
   import { invoke } from "@tauri-apps/api/core";
   import { save } from "@tauri-apps/plugin-dialog";
+  import { errorText } from "$lib/util";
 
   let {
     text,
@@ -29,7 +30,7 @@
       await invoke("save_text", { path, text: text.replace(/\r?\n/g, "\n") });
       onsaved?.(path);
     } catch (e) {
-      onerror?.((e as { message?: string }).message ?? String(e));
+      onerror?.(errorText(e));
     }
   }
 </script>

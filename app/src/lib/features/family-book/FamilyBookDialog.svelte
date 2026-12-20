@@ -8,6 +8,7 @@
   import type { FeatureProps } from "../types";
   import { tx } from "../biography/texts";
   import { loadOptions, safeFileName, storeOptions } from "../biography/types";
+  import { errorText } from "$lib/util";
 
   let { app, onclose }: FeatureProps = $props();
 
@@ -48,7 +49,7 @@
         onclose();
       }
     } catch (e) {
-      error = (e as { message?: string })?.message ?? String(e);
+      error = errorText(e);
     } finally {
       busy = false;
     }

@@ -12,6 +12,7 @@
   import NewSourceDialog from "./NewSourceDialog.svelte";
   import { reloadSources, sourceLabel, sourcesState } from "./state.svelte";
   import { tx } from "./texts";
+  import { errorText } from "$lib/util";
 
   let {
     media,
@@ -94,7 +95,7 @@
       onchanged(edited);
       onclose();
     } catch (e) {
-      error = (e as UiError).message ?? String(e);
+      error = errorText(e);
     } finally {
       busy = false;
     }

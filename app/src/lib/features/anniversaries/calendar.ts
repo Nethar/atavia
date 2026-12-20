@@ -5,6 +5,7 @@ import { t } from "$lib/i18n";
 import { tx } from "./texts";
 import { save } from "@tauri-apps/plugin-dialog";
 import type { AppApi } from "../types";
+import { errorText } from "$lib/util";
 
 export interface Ymd {
   year: number;
@@ -183,7 +184,7 @@ export async function savePdf(app: AppApi, doc: PdfDocument, name = doc.title) {
     await invoke("calendar_save_pdf", { doc, path });
     app.notify(tx().pdfSaved);
   } catch (e) {
-    app.error((e as { message?: string }).message ?? String(e));
+    app.error(errorText(e));
   }
 }
 
@@ -192,7 +193,7 @@ export async function printPdf(app: AppApi, doc: PdfDocument) {
   try {
     await invoke("calendar_print_pdf", { doc });
   } catch (e) {
-    app.error((e as { message?: string }).message ?? String(e));
+    app.error(errorText(e));
   }
 }
 
@@ -207,10 +208,8 @@ export async function saveText(app: AppApi, text: string, name: string, ext = "t
     await invoke("save_text", { path, text });
     app.notify(tx().saved);
   } catch (e) {
-    app.error((e as { message?: string }).message ?? String(e));
+    app.error(errorText(e));
   }
 }
 
-export function errorText(e: unknown): string {
-  return (e as { message?: string }).message ?? String(e);
-}
+export { errorText };

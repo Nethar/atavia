@@ -4,6 +4,7 @@
   import { invoke } from "@tauri-apps/api/core";
   import { listen } from "@tauri-apps/api/event";
   import type { BackgroundProps } from "../types";
+  import { errorText } from "$lib/util";
 
   let { app }: BackgroundProps = $props();
   let busy = false;
@@ -17,7 +18,7 @@
       const last = files.at(-1);
       if (last) await app.openFile(last);
     } catch (e: any) {
-      app.error(e?.message ?? String(e));
+      app.error(errorText(e));
     } finally {
       busy = false;
     }

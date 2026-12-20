@@ -17,6 +17,7 @@
   import { tx } from "./texts";
   import { timelineSvg, type Backdrop } from "./timelineSvg";
   import type { HistoryEvent, TimelineData } from "./types";
+  import { errorText } from "$lib/util";
 
   let { app, onclose }: FeatureProps = $props();
 
@@ -60,7 +61,7 @@
     try {
       data = await invoke<TimelineData>("timeline_data", { persons: await persons() });
     } catch (e) {
-      error = (e as UiError)?.message ?? String(e);
+      error = errorText(e);
     }
   }
 
@@ -166,7 +167,7 @@
     try {
       await action();
     } catch (e) {
-      error = (e as UiError)?.message ?? String(e);
+      error = errorText(e);
     } finally {
       busy = false;
     }

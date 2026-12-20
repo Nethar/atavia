@@ -7,6 +7,7 @@
   import type { Edited } from "$lib/types";
   import type { FeatureProps } from "../types";
   import { tx } from "./texts";
+  import { errorText } from "$lib/util";
 
   let { app, onclose }: FeatureProps = $props();
 
@@ -50,7 +51,7 @@
     try {
       show(await invoke<Loaded>("answers_review", args));
     } catch (e: any) {
-      error = e?.message ?? String(e);
+      error = errorText(e);
     }
   }
 
@@ -101,7 +102,7 @@
       app.notify(tx().applied(edited.value));
       onclose();
     } catch (e: any) {
-      error = e?.message ?? String(e);
+      error = errorText(e);
     } finally {
       busy = false;
     }

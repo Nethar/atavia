@@ -2,6 +2,7 @@
 // (příkazy v src-tauri/src/features/search.rs).
 import type { PersonRef } from "$lib/types";
 import { tx } from "./texts";
+import { errorText } from "$lib/util";
 
 export type TextField =
   | "given" | "surname" | "birth_surname" | "titles" | "ident"
@@ -81,9 +82,7 @@ export interface TreeIssue {
 
 export const ISSUE_KINDS: TreeIssue["kind"][] = ["date", "life", "parents", "union", "name", "duplicate", "cycle"];
 
-export function errorText(e: unknown): string {
-  return (e as { message?: string })?.message ?? String(e);
-}
+export { errorText };
 
 export function fold(s: string): string {
   return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[łŁ]/g, "l").toLowerCase();
