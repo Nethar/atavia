@@ -1,2 +1,0 @@
-Vylepšení: Nabídky při psaní jména, příjmení, místa, povolání a dalších údajů jsou seřazené podle abecedy jako v Ancestry 1.
-Oprava: Žijící osoby převedené z Ancestry 1 už nemají u úmrtí otazník.
