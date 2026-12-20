@@ -28,7 +28,7 @@
     type BoxStyle,
     type Details,
   } from "./boxStyle";
-  import type { BendHandle } from "./treeLayout";
+  import { BADGE_R, type BendHandle } from "./treeLayout";
   import {
     COLORS,
     INKS,
@@ -928,7 +928,7 @@
       {#if layout}
         <g transform="translate({tx} {ty}) scale({scale})">
           {#each layout.edges as e (e.key)}
-            <path d={e.d} class="edge" class:union={e.union} class:manual={!!e.line} class:selected={!!e.line && selection.has(e.line)} style:stroke={e.color} />
+            <path d={e.d} class="edge" class:union={e.union} class:manual={!!e.line} class:selected={!!e.line && selection.has(e.line)} style:stroke={e.color ?? e.tone} />
           {/each}
           {#each layout.edges as e (e.key)}
             {#if e.line}
@@ -939,13 +939,20 @@
           {/each}
           {#each layout.edges as e (e.key)}
             {#if e.label?.length && e.mid}
+              {@const bo = e.badge ? BADGE_R + 1 : 0}
               {#each e.label as line, i}
                 {#if line}
-                  {@const y = e.label.length > 1 ? (i === 0 ? e.mid[1] - 5 : e.mid[1] + 13) : e.mid[1] + 4 + i * LABEL_LINE}
+                  {@const y = e.label.length > 1 ? (i === 0 ? e.mid[1] - 5 - bo : e.mid[1] + 13 + bo) : e.mid[1] + 4 + 2 * bo + i * LABEL_LINE}
                   <rect class="label-bg" x={e.mid[0] - (line.length * 5.6 + 8) / 2} y={y - 10} width={line.length * 5.6 + 8} height="13" />
                   <text class="label" x={e.mid[0]} {y}>{line}</text>
                 {/if}
               {/each}
+            {/if}
+            {#if e.badge && e.mid}
+              <g class="union-badge" transform="translate({e.mid[0]} {e.mid[1]})" data-union={e.badge}>
+                <circle r={BADGE_R} fill={e.tone} />
+                <text y="3.5">{e.badge}</text>
+              </g>
             {/if}
           {/each}
           {#each layout.edges as e (e.key)}
@@ -1117,6 +1124,8 @@
   svg:hover .bend, .bend.moved { opacity: 1; }
   .edge { fill: none; stroke: var(--muted); stroke-width: 1.5; opacity: 0.8; }
   .edge.union { stroke-dasharray: 4 3; }
+  .union-badge circle { stroke: var(--canvas, #fff); stroke-width: 1.5; }
+  .union-badge text { font-size: 10px; font-weight: bold; fill: #fff; text-anchor: middle; pointer-events: none; }
   .edge.manual { opacity: 1; stroke: var(--text); }
   .edge.selected { stroke-dasharray: 2 3; stroke-width: 2.5; }
   .hit { fill: none; stroke: transparent; stroke-width: 10; cursor: pointer; pointer-events: stroke; }
