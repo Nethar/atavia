@@ -3,3 +3,4 @@ Oprava: Průběh stahování aktualizace už neukazuje víc než 100 %.
 Oprava: Otevřená nabídka v horní liště leží nad táhlem, kterým se mění šířka seznamu osob, takže se táhlo pod ní nezvýrazní ani neposune.
 Vylepšení: Ve stromu je v nabídce pravého tlačítka položka „Přidat rodiče“ šedá u osoby, která už má otce i matku.
 Oprava: Kolečko myši nad horní lištou už neposouvá celé okno a neukazuje u něj velký posuvník.
+Oprava: Lišta s tlačítky u vybraného boxu v úpravě rozložení stromu se vejde do okna i u boxu na pravém okraji.

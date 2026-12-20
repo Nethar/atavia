@@ -442,6 +442,8 @@
     { kind: "siblings" as const, label: () => t().views.siblings },
   ];
   // plovoucí lišta nad vybranými boxy (místo stálé řady zašedlých tlačítek)
+  /** Šířka plovoucí lišty: nesmí přesáhnout pravý okraj plochy (okno se samo neposouvá). */
+  let floatW = $state(0);
   const floating = $derived.by(() => {
     if (!layout || !svg || !root || !selectedBoxes.length) return null;
     const sr = svg.getBoundingClientRect();
@@ -454,7 +456,7 @@
     const x = Math.min(...nodes.map((n) => n.x));
     const y = Math.min(...nodes.map((n) => n.y));
     return {
-      left: Math.max(4, ox + tx + x * scale),
+      left: Math.max(4, Math.min(ox + tx + x * scale, rr.width - floatW - 4)),
       top: Math.max(oy + 4, oy + ty + y * scale - 38),
       single: selectedBoxes.length === 1,
     };
@@ -1019,7 +1021,7 @@
       {/if}
     </svg>
     {#if floating && !drag}
-      <div class="float-bar" style:left="{floating.left}px" style:top="{floating.top}px" role="toolbar" aria-label={t().views.addToSelected}>
+      <div class="float-bar" bind:clientWidth={floatW} style:left="{floating.left}px" style:top="{floating.top}px" role="toolbar" aria-label={t().views.addToSelected}>
         {#if floating.single}
           {#each RELATIVES as r (r.kind)}
             <button onclick={() => addRelatives(r.kind)} title="{t().views.addToSelected} {r.label()}">+ {r.label()}</button>
