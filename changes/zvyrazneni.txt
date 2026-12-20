@@ -1,2 +1,0 @@
-Nová funkce: V Nastavení → Karta a strom jde zapnout zvýraznění přímých předků domovské osoby: na kartě mají štítek „přímý předek“ a ve stromech i v tisku červený rámeček.
-Nová funkce: Další volba tamtéž zmenší děti zemřelé v útlém věku (výchozí do 15 let): na kartě rodičů se u nich ukáže věk, třeba „Jan (1 měsíc)“, ve stromu mají menší písmo a šedý rámeček.
