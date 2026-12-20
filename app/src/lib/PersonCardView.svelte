@@ -158,8 +158,9 @@
   /** Uloží změněné ID a okno zavře (i křížkem, Esc nebo klikem mimo okno). */
   async function saveIdent() {
     if (identEdit === null) return;
-    if (identEdit.trim() === String(mine?.ident ?? "").trim()) identEdit = null;
-    else if (await run("set_identifier", { person: p.id, ident: identEdit })) identEdit = null;
+    // okno se zavře vždy; když se ID uložit nedá (už je obsazené …), chyba se ukáže a ID zůstane
+    if (identEdit.trim() !== String(mine?.ident ?? "").trim()) await run("set_identifier", { person: p.id, ident: identEdit });
+    identEdit = null;
   }
 
   /** Úprava vazby po případné otázce, komu se týká (zrušená otázka nic nezmění). */
@@ -198,7 +199,9 @@
     }
     savingEdit = true;
     try {
-      if (await run("update_person", { id: p.id, data: $state.snapshot(editing) })) editing = null;
+      // okno se zavře vždy (nesmí se zaseknout); neuloženou změnu vysvětlí chybová hláška
+      await run("update_person", { id: p.id, data: $state.snapshot(editing) });
+      editing = null;
     } finally {
       savingEdit = false;
     }
@@ -289,7 +292,8 @@
   async function saveUnion(kind: string, events: EventData[]) {
     if (!editingUnion) return false;
     const ok = await run("update_family", { family: editingUnion.family_id, kind, events });
-    if (ok) editingUnion = null;
+    // okno se zavře i po chybě (ukáže ji hláška), aby se nezaseklo
+    editingUnion = null;
     return ok;
   }
 

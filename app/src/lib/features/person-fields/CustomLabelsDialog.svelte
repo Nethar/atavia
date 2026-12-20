@@ -26,8 +26,11 @@
   let error = $state("");
 
   let closing = false;
+  /** Uložení selhalo: další pokus o zavření okno zavře bez uložení (okno se nesmí zaseknout). */
+  let failed = false;
   async function save() {
     if (closing) return;
+    if (failed) return onclose();
     closing = true;
     error = "";
     try {
@@ -39,6 +42,7 @@
       onclose();
     } catch (e) {
       error = errorText(e);
+      failed = true;
     } finally {
       closing = false;
     }

@@ -4,6 +4,7 @@ import { localized, pluralCs, pluralPl } from "$lib/i18n";
 
 export const tx = localized({
   cs: {
+    notSaved: (reason: string) => `Změny pramene se neuložily: ${reason}`,
     menu: "Prameny…",
     menuTitle: "Správa pramenů: matriky, sčítání lidu, knihy a odkazy na skeny",
     title: "Prameny",
@@ -77,6 +78,7 @@ export const tx = localized({
     unlink: "Zrušit propojení s osobou",
   },
   sk: {
+    notSaved: (reason) => `Zmeny prameňa sa neuložili: ${reason}`,
     menu: "Pramene…",
     menuTitle: "Správa prameňov: matriky, sčítanie ľudu, knihy a odkazy na skeny",
     title: "Pramene",
@@ -140,6 +142,7 @@ export const tx = localized({
     unlink: "Zrušiť prepojenie s osobou",
   },
   en: {
+    notSaved: (reason) => `Changes to the source were not saved: ${reason}`,
     menu: "Sources…",
     menuTitle: "Manage sources: parish registers, censuses, books and links to scans",
     title: "Sources",
@@ -203,6 +206,7 @@ export const tx = localized({
     unlink: "Remove link to person",
   },
   pl: {
+    notSaved: (reason) => `Zmiany źródła nie zostały zapisane: ${reason}`,
     menu: "Źródła…",
     menuTitle: "Zarządzanie źródłami: księgi metrykalne, spisy ludności, książki i odnośniki do skanów",
     title: "Źródła",
@@ -268,6 +272,7 @@ export const tx = localized({
     unlink: "Usuń połączenie z osobą",
   },
   pt: {
+    notSaved: (reason) => `As alterações à fonte não foram guardadas: ${reason}`,
     menu: "Fontes…",
     menuTitle: "Gestão de fontes: registos paroquiais, recenseamentos, livros e ligações para digitalizações",
     title: "Fontes",
@@ -335,6 +340,7 @@ export const tx = localized({
     unlink: "Desligar da pessoa",
   },
   de: {
+    notSaved: (reason) => `Änderungen an der Quelle wurden nicht gespeichert: ${reason}`,
     menu: "Quellen…",
     menuTitle: "Quellen verwalten: Kirchenbücher, Volkszählungen, Bücher und Links zu Scans",
     title: "Quellen",
@@ -398,6 +404,7 @@ export const tx = localized({
     unlink: "Verknüpfung mit der Person entfernen",
   },
   fr: {
+    notSaved: (reason) => `Les modifications de la source n’ont pas été enregistrées : ${reason}`,
     menu: "Sources…",
     menuTitle: "Gérer les sources : registres paroissiaux, recensements, livres et liens vers les images",
     title: "Sources",
