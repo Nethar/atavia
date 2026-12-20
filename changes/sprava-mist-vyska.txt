@@ -1,0 +1,1 @@
+Oprava: Ve Správě míst se na menší obrazovce posouvá jen seznam míst, hledání, legenda i tlačítko „+ Nové místo“ zůstávají vidět.
