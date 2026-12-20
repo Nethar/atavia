@@ -1,0 +1,1 @@
+Oprava: Aktualizace se nainstaluje i tehdy, když byl program dlouho otevřený a mezitím vyšlo několik dalších verzí; vždy se stáhne ta nejnovější.
