@@ -246,6 +246,9 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("time.days#few", "{n} dni"),
     ("time.days#many", "{n} dni"),
     ("time.about", "ok. {time}"),
+    // věk dítěte zemřelého v útlém věku, když chybí měsíc nebo den
+    ("marks.under_year", "poniżej 1 roku"),
+    ("marks.under_month", "poniżej 1 miesiąca"),
     ("common.list_and", "{list} i {last}"),
     ("zodiac.capricorn", "Koziorożec"),
     ("zodiac.aquarius", "Wodnik"),

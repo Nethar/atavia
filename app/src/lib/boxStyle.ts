@@ -6,6 +6,7 @@ import { t } from "./i18n";
 import { BOX_H, BOX_W, splitName, years, type Layout } from "./treeLayout";
 import type { PersonRef } from "./types";
 import { nameMode } from "./nameDisplay.svelte";
+import { boxMark } from "./features/marks/marks.svelte";
 
 export interface BoxLine {
   text: string;
@@ -391,7 +392,7 @@ export function decorate(layout: Layout, style: BoxStyle, d: Details): Layout {
     ...layout,
     photo: style.photo,
     portraitTop: portraitOnTop(style),
-    nodes: layout.nodes.map((n) => ({ ...n, lines: personLines(n.person, d.people.get(n.person.id), style, n.w ?? layout.boxW) })),
+    nodes: layout.nodes.map((n) => ({ ...n, mark: boxMark(n.person.id), lines: personLines(n.person, d.people.get(n.person.id), style, n.w ?? layout.boxW) })),
     edges: layout.edges.map((e) =>
       e.union && e.family !== undefined && e.mid ? { ...e, label: unionLines(d.unions.get(e.family), style, maxChars).filter((l) => l) } : e,
     ),

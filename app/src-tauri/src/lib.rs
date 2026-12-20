@@ -1202,6 +1202,7 @@ pub fn run() {
             features::person::set_custom_label,
             // ── Domovská osoba (features/home.rs) ──
             features::home::set_home_person,
+            features::home::lineage_marks,
             // ── Životopis a kniha rodu (features/biography.rs) ──
             features::biography::biography,
             features::biography::family_book_count,

@@ -60,6 +60,8 @@
   import { featuresIn } from "./features/registry";
   import CardEditor from "./features/card-edit/CardEditor.svelte";
   import { inlineCardEditing } from "./features/card-edit/prefs.svelte";
+  import { isDirectAncestor, youngDeathAge } from "./features/marks/marks.svelte";
+  import { tx as marksTx } from "./features/marks/texts";
   import type { Feature } from "./features/types";
 
   let {
@@ -406,7 +408,7 @@
   {/if}
 </div>
 <div class="card">
-  <section class="person o2 {p.sex}" bind:this={head}>
+  <section class="person o2 {p.sex}" class:direct-ancestor={isDirectAncestor(p.id)} bind:this={head}>
     <div class="portrait">
       {#if p.portrait}
         <img src={mediaUrl(p.portrait)} alt={t().card.portrait} />
@@ -425,9 +427,11 @@
       <div class="flags">
         {#if p.living}<span class="flag">{t().card.living}</span>{/if}
         {#if card.locked}<span class="flag">{t().card.locked}</span>{/if}
+        {#if isDirectAncestor(p.id)}<span class="flag ancestor" title={marksTx().ancestorTitle} data-mark="ancestor">{marksTx().ancestor}</span>{/if}
+        {#if youngDeathAge(p.id)}<span class="flag" data-mark="young">{marksTx().young(youngDeathAge(p.id)!, p.sex)}</span>{/if}
         {#each card.groups as g}<span class="flag group">{g}</span>{/each}
         <!-- bez štítků drží řádek místo, aby karta neposkočila po zaškrtnutí žije / uzamčeno -->
-        {#if !p.living && !card.locked && !card.groups.length}<span class="flag" aria-hidden="true" style="visibility: hidden">·</span>{/if}
+        {#if !p.living && !card.locked && !card.groups.length && !isDirectAncestor(p.id) && !youngDeathAge(p.id)}<span class="flag" aria-hidden="true" style="visibility: hidden">·</span>{/if}
       </div>
     </div>
     <div class="edit">
@@ -787,6 +791,9 @@
     background: color-mix(in srgb, var(--muted) 16%, transparent);
   }
   .flag.group { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+  /* přímý předek domovské osoby (Nastavení › Karta a strom › Zvýraznění) */
+  .card > .person.direct-ancestor { background: color-mix(in srgb, var(--ancestor-mark, #c0392b) 7%, var(--panel)); }
+  .flag.ancestor { background: color-mix(in srgb, var(--ancestor-mark, #c0392b) 18%, transparent); color: color-mix(in srgb, var(--ancestor-mark, #c0392b) 70%, var(--ink)); }
   .edit { display: flex; flex-wrap: wrap; gap: 0.4rem; align-self: end; }
   .edit button { white-space: nowrap; font-size: 0.9rem; background: var(--panel-2); }
   .edit button.more::before { content: "⋯ "; }

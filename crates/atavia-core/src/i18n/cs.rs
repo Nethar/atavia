@@ -252,6 +252,9 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("time.days#many", "{n} dní"),
     // jen přibližně, když chybí den nebo měsíc
     ("time.about", "asi {time}"),
+    // věk dítěte zemřelého v útlém věku, když chybí měsíc nebo den
+    ("marks.under_year", "do 1 roku"),
+    ("marks.under_month", "do 1 měsíce"),
     // výčet: „72 let, 3 měsíce a 5 dní“
     ("common.list_and", "{list} a {last}"),
     // ── znamení zvěrokruhu ──

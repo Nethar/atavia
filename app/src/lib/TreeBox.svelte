@@ -40,7 +40,7 @@
 </script>
 
 <g>
-<rect width={w} height={h} rx="8" class="box" class:repeat={node.repeat} style:fill={node.color} style:stroke={node.border} />
+<rect width={w} height={h} rx="8" class="box" class:repeat={node.repeat} class:ancestor={node.mark === "ancestor" && !node.color} class:young={node.mark === "young" && !node.color} style:fill={node.color} style:stroke={node.border} />
 <rect width="4" height={h - 16} x="0" y="8" class="bar" />
 {#if geo.image}
   {@const im = geo.image}
@@ -67,7 +67,7 @@
   {/if}
 {/if}
 {#each lines as l, i}
-  <text x={geo.textX} y={geo.firstY + i * 16} text-anchor={geo.anchor} class:bold={l.bold} style:fill={node.ink} style:font-weight={node.bold ? 700 : undefined} style:font-style={node.italic ? "italic" : undefined}>{l.text}</text>
+  <text x={geo.textX} y={geo.firstY + i * 16} text-anchor={geo.anchor} class:bold={l.bold} class:small={node.mark === "young"} style:fill={node.ink} style:font-weight={node.bold ? 700 : undefined} style:font-style={node.italic ? "italic" : undefined}>{l.text}</text>
 {/each}
 {#if node.dup}
   <g class="dup" transform="translate(2 2)" style:--dup={dupColor(node.dup)}>
@@ -90,6 +90,11 @@
   :global(.node.colored) text { fill: #4b5058; }
   :global(.node.colored) text.bold { fill: #1d2025; }
   .box.repeat { stroke-dasharray: 5 3; }
+  /* přímý předek domovské osoby a dítě zemřelé v útlém věku (Nastavení › Karta a strom) */
+  .box.ancestor { fill: color-mix(in srgb, var(--ancestor-mark, #c0392b) 13%, var(--panel)); stroke: var(--ancestor-mark, #c0392b); stroke-width: 2; }
+  .box.young { fill: color-mix(in srgb, var(--muted) 10%, var(--panel)); stroke: var(--muted); stroke-width: 2; }
+  text.small { font-size: 10.5px; }
+  text.bold.small { font-size: 12px; }
   .dup circle { fill: var(--dup); stroke: var(--panel); stroke-width: 1.5; }
   .dup text { fill: #fff; font-size: 10px; font-weight: 700; }
   .gray { filter: grayscale(1); }
