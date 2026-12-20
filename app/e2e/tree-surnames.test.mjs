@@ -5,7 +5,7 @@ import { after, test } from "node:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { assert, By, click, containing, driver, el, settled, useApp } from "./helpers.mjs";
+import { assert, By, byText, click, containing, driver, el, settled, useApp } from "./helpers.mjs";
 
 const dir = mkdtempSync(path.join(os.tmpdir(), "atavia-e2e-surnames-"));
 const ged = path.join(dir, "prijmeni.ged");
@@ -91,5 +91,26 @@ test("příjmení v boxech stromu podle volby Jména žen", async () => {
   b = await openWith(lines, true);
   assert.deepEqual(b.Marie, ["Adamová", "Adamová", "Adamová (Nováková)", "Nováková (Adamová)"]);
   assert.deepEqual(b.Petr, ["Novák", "Novák", "Novák", "Novák"]);
+});
+
+test("karta osoby podle volby Jména žen", async () => {
+  const card = () => click(By.xpath("//div[contains(@class,'tabs')]/button[normalize-space(.)='Karta osoby']"));
+  // rodné příjmení: nadpis Marie Adamová, pod ním drobně „provd. Nováková“,
+  // u manžela je partnerka Marie Adamová
+  await card();
+  await el(byText("Marie Adamová", "h1"));
+  await el(containing("provd. Nováková"));
+  await click(containing("Novák Petr", "button"));
+  await el(byText("Petr Novák", "h1"));
+  await el(By.xpath("//button[contains(@class,'chip')]//span[contains(@class,'name')][starts-with(normalize-space(.), 'Marie Adamová')]"));
+
+  // příjmení po sňatku (výchozí): jako dřív
+  await openWith(["{jméno}"], false);
+  await card();
+  await el(byText("Marie Nováková", "h1"));
+  await el(containing("rozená Adamová"));
+  await click(containing("Novák Petr", "button"));
+  await el(byText("Petr Novák", "h1"));
+  await el(By.xpath("//button[contains(@class,'chip')]//span[contains(@class,'name')][normalize-space(.)='Marie Nováková']"));
   assert.equal(await invoke("close_tree", {}), null);
 });
