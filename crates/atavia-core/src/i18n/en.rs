@@ -1168,6 +1168,10 @@ pub const TEXTS: &[(&str, &str)] = &[
     ),
     ("app.page_open_failed", "Could not open the page: {detail}"),
     ("app.print_failed", "Could not prepare printing: {detail}"),
+    (
+        "app.update_no_package",
+        "No update is available for this kind of installation ({format} package). Please download the new version from atavia.nethar.cz.",
+    ),
     ("app.pdf_open_failed", "Could not open the PDF: {detail}"),
     (
         "app.file_prepare_failed",

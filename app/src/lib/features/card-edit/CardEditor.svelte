@@ -150,5 +150,6 @@
 
 <style>
   .card-editor { position: relative; }
-  .status { position: absolute; right: 0; top: -1.6rem; font-size: 0.8rem; color: var(--muted); }
+  /* v horním okraji oddílu (padding 1rem): nepřesáhne jeho rámeček ani nezakryje políčka */
+  .status { position: absolute; right: 0; top: -0.85rem; font-size: 0.75rem; line-height: 1; color: var(--muted); }
 </style>
