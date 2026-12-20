@@ -6,8 +6,13 @@ useApp();
 
 const HELP = "https://atavia.nethar.cz/napoveda.html";
 
-/** Adresy, které by program otevřel v prohlížeči (testy prohlížeč neotevírají). */
+/** Adresy, které by program otevřel v prohlížeči (testy prohlížeč neotevírají).
+ *  Počká, až program nějakou otevře: okna funkcí se načítají až při prvním otevření,
+ *  takže položka nabídky „Nápověda“ otevře adresu o chvilku později. */
 async function opened() {
+  await driver
+    .wait(() => driver.executeScript("return window.__helpOpened.length > 0"), 5000)
+    .catch(() => {});
   return driver.executeScript("return window.__helpOpened.splice(0)");
 }
 
