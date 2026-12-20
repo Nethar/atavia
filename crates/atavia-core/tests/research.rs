@@ -140,3 +140,77 @@ fn gaps_in_pedigree() {
     assert_eq!(g.no_sources.len(), 3);
     assert!(s.tree_gaps(9999).unwrap().is_none());
 }
+
+#[test]
+fn pedigree_collapse_of_cousin_marriage() {
+    use atavia_core::{PersonId, Relative, RelativeSource};
+    let mut s = Store::in_memory().unwrap();
+    let mk = |given: &str, sex: Sex| {
+        let mut p = person(given, "Zkušební", "", "", "");
+        p.sex = Some(sex);
+        p.events.clear();
+        p
+    };
+    fn union(s: &Store, a: PersonId) -> i64 {
+        s.person_card(a).unwrap().unwrap().unions[0].family_id
+    }
+    fn child(s: &mut Store, parent: PersonId, data: atavia_core::PersonData) -> PersonId {
+        let family = Some(union(s, parent));
+        s.add_relative(
+            parent,
+            Relative::Child { family },
+            &RelativeSource::New(data),
+        )
+        .unwrap()
+    }
+    // Děd a Babička → Syn, Dcera → Bratranec × Sestřenice → Vnuk
+    let ded = s.create_person(&mk("Děd", Sex::Male)).unwrap();
+    let bab = s
+        .add_relative(
+            ded,
+            Relative::Partner,
+            &RelativeSource::New(mk("Babička", Sex::Female)),
+        )
+        .unwrap();
+    let syn = child(&mut s, ded, mk("Syn", Sex::Male));
+    let dcera = child(&mut s, ded, mk("Dcera", Sex::Female));
+    s.add_relative(
+        syn,
+        Relative::Partner,
+        &RelativeSource::New(mk("Snacha", Sex::Female)),
+    )
+    .unwrap();
+    s.add_relative(
+        dcera,
+        Relative::Partner,
+        &RelativeSource::New(mk("Zeť", Sex::Male)),
+    )
+    .unwrap();
+    let x = child(&mut s, syn, mk("Bratranec", Sex::Male));
+    let y = child(&mut s, dcera, mk("Sestřenice", Sex::Female));
+    s.add_relative(x, Relative::Partner, &RelativeSource::Existing(y))
+        .unwrap();
+    let z = child(&mut s, x, mk("Vnuk", Sex::Male));
+
+    let g = s.tree_gaps(z).unwrap().unwrap();
+    let stats: Vec<(u32, u64, u64)> = g
+        .generations
+        .iter()
+        .map(|x| (x.generation, x.known, x.repeated))
+        .collect();
+    // rodiče, 4 prarodiče, 3. generace: Děd a Babička dvakrát
+    assert_eq!(stats[0], (1, 2, 0));
+    assert_eq!(stats[1], (2, 4, 0));
+    assert_eq!(stats[2], (3, 4, 2));
+    let mut rep: Vec<(i64, u32, u32)> = g
+        .repeated
+        .iter()
+        .map(|r| (r.person.id, r.slots, r.generation))
+        .collect();
+    rep.sort();
+    let mut want = vec![(ded, 2, 3), (bab, 2, 3)];
+    want.sort();
+    assert_eq!(rep, want);
+    // každý předek jen jednou
+    assert_eq!(g.ancestors, 8);
+}

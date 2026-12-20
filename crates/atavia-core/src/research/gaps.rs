@@ -24,6 +24,19 @@ pub struct GenerationStat {
     pub expected: u64,
     /// Kolik z nich je v rodokmenu (opakovaný předek se počítá na každém místě).
     pub known: u64,
+    /// Kolik z nich obsadil předek, který už ve vývodu je (ztráta předků).
+    pub repeated: u64,
+}
+
+/// Předek, který je ve vývodu víckrát (rodiče jsou příbuzní). Uvádí se jen
+/// první osoba opakované větve, ne už její předci.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct RepeatedAncestor {
+    pub person: PersonRef,
+    /// Na kolika místech vývodu je.
+    pub slots: u32,
+    /// Nejbližší generace, ve které je.
+    pub generation: u32,
 }
 
 /// Předek, u kterého linie končí: chybí mu otec, matka nebo oba.
@@ -51,6 +64,8 @@ pub struct TreeGaps {
     pub ancestors: usize,
     /// Kde linie končí, od nejbližších generací.
     pub ends: Vec<LineEnd>,
+    /// Opakovaní předci, od nejbližších generací.
+    pub repeated: Vec<RepeatedAncestor>,
     pub no_birth_date: Vec<PersonRef>,
     pub no_birth_place: Vec<PersonRef>,
     /// Zemřelí předkové bez data úmrtí.
@@ -106,33 +121,49 @@ impl Store {
         // nejbližší generace, ve které se předek objevil (kvůli opakovaným předkům)
         let mut first_gen: HashMap<PersonId, u32> = HashMap::new();
         let mut order: Vec<PersonId> = Vec::new();
-        let mut level = vec![Some(root)];
+        // místo ve vývodu: osoba a zda už ve vývodu byla dřív
+        let mut level: Vec<(Option<PersonId>, bool)> = vec![(Some(root), false)];
+        let mut slots: HashMap<PersonId, u32> = HashMap::new();
+        let mut entry: Vec<PersonId> = Vec::new();
         for generation in 1..=MAX_GENERATIONS {
             let mut next = Vec::with_capacity(level.len() * 2);
-            for slot in &level {
+            for (slot, child_repeated) in &level {
                 match slot {
                     Some(id) => {
                         let (f, m) = parents(&cards[id]);
                         for p in [f, m] {
-                            next.push(match p {
-                                Some(p) if self.load_card(&mut cards, p)? => Some(p),
-                                _ => None,
-                            });
+                            let p = match p {
+                                Some(p) if self.load_card(&mut cards, p)? => p,
+                                _ => {
+                                    next.push((None, false));
+                                    continue;
+                                }
+                            };
+                            let count = slots.entry(p).or_insert(0);
+                            *count += 1;
+                            let repeated = *count > 1;
+                            // začátek opakované větve: dítě na tomto místě opakované není
+                            if repeated && !child_repeated && !entry.contains(&p) {
+                                entry.push(p);
+                            }
+                            next.push((Some(p), repeated));
                         }
                     }
-                    None => next.extend([None, None]),
+                    None => next.extend([(None, false), (None, false)]),
                 }
             }
-            let known = next.iter().flatten().count() as u64;
+            let known = next.iter().filter(|(p, _)| p.is_some()).count() as u64;
+            let repeated = next.iter().filter(|(_, r)| *r).count() as u64;
             generations.push(GenerationStat {
                 generation,
                 expected: 1u64 << generation,
                 known,
+                repeated,
             });
-            for id in next.iter().flatten() {
-                if !first_gen.contains_key(id) {
-                    first_gen.insert(*id, generation);
-                    order.push(*id);
+            for id in next.iter().filter_map(|(p, _)| *p) {
+                if let std::collections::hash_map::Entry::Vacant(e) = first_gen.entry(id) {
+                    e.insert(generation);
+                    order.push(id);
                 }
             }
             if known == 0 {
@@ -140,6 +171,15 @@ impl Store {
             }
             level = next;
         }
+        let mut repeated = Vec::new();
+        for id in entry {
+            repeated.push(RepeatedAncestor {
+                person: cards[&id].person.clone(),
+                slots: slots[&id],
+                generation: first_gen[&id],
+            });
+        }
+        repeated.sort_by_key(|r| r.generation);
 
         let mut ends = Vec::new();
         let mut no_birth_date = Vec::new();
@@ -201,6 +241,7 @@ impl Store {
             generations,
             ancestors: order.len(),
             ends,
+            repeated,
             no_birth_date,
             no_birth_place,
             no_death_date,

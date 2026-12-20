@@ -9,13 +9,15 @@
   import Panel from "$lib/Panel.svelte";
   import { displayName, lifespan } from "$lib/labels";
   import type { FeatureProps } from "../types";
+  import { homeOf } from "../home-person/home";
   import { tx } from "./texts";
   import { GAP_LISTS, type GapList, type TreeGaps } from "./types";
   import { errorText } from "$lib/util";
 
   let { app, onclose }: FeatureProps = $props();
 
-  let root = $state<number | null>(untrack(() => app.selected));
+  // vybraná osoba, jinak domovská
+  let root = $state<number | null>(untrack(() => app.selected ?? homeOf(app.tree)));
   let gaps = $state<TreeGaps | null>(null);
   let list = $state<GapList>("ends");
   let error = $state("");
@@ -33,7 +35,10 @@
   });
 
   const count = (g: TreeGaps, l: GapList) => g[l].length;
-  const people = $derived(gaps && list !== "ends" ? gaps[list] : []);
+  const people = $derived(gaps && list !== "ends" && list !== "repeated" ? gaps[list] : []);
+  // ztráta předků: kolik známých míst ve vývodu obsadili opakovaní předci
+  const slotsKnown = $derived(gaps ? gaps.generations.reduce((n, g) => n + g.known, 0) : 0);
+  const slotsRepeated = $derived(gaps ? gaps.generations.reduce((n, g) => n + g.repeated, 0) : 0);
   const percent = (known: number, expected: number) => Math.round((known / expected) * 100);
 </script>
 
@@ -57,12 +62,18 @@
           <tr>
             <td class="gen">{tx().generation(g.generation)}</td>
             <td class="num">{g.known} / {g.expected}</td>
+            {#if slotsRepeated}
+              <td class="num rep" title={tx().repeatedTitle(g.repeated)}>{g.repeated ? `↻ ${g.repeated}` : ""}</td>
+            {/if}
             <td class="bar"><span style="width: {percent(g.known, g.expected)}%"></span></td>
             <td class="num pct">{percent(g.known, g.expected)} %</td>
           </tr>
         {/each}
       </tbody>
     </table>
+    {#if slotsRepeated}
+      <p class="collapse small">{tx().collapse(Math.round((slotsRepeated / slotsKnown) * 100), slotsRepeated, slotsKnown)}</p>
+    {/if}
 
     <div class="row">
       <select bind:value={list} aria-label={tx().listLabel}>
@@ -89,6 +100,24 @@
                   {tx().generationShort(e.generation)}
                 </span>
                 <span class="tip small">{tx().tip(e.birth_year, e.place, e.archive?.name ?? null)}</span>
+              </button>
+            </li>
+          {/each}
+        </ul>
+      {/if}
+    {:else if list === "repeated"}
+      {#if gaps.repeated.length === 0}
+        <p class="ok">{tx().noRepeated}</p>
+      {:else}
+        <ul class="items">
+          {#each gaps.repeated as r (r.person.id)}
+            <li>
+              <button onclick={() => app.go(r.person.id)} title={tx().showCard}>
+                <span class="who">
+                  <span class="sex {r.person.sex}"></span>
+                  {displayName(r.person)} <span class="muted small">{lifespan(r.person)}</span>
+                </span>
+                <span class="msg">{tx().repeatedItem(r.slots, r.generation)}</span>
               </button>
             </li>
           {/each}
@@ -126,6 +155,8 @@
   .gen { white-space: nowrap; }
   .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .pct { width: 3.2rem; color: var(--muted); }
+  .rep { width: 2.6rem; color: var(--muted); }
+  .collapse { margin: -0.4rem 0 0.75rem; }
   .bar { width: 40%; }
   .bar span { display: block; height: 0.55rem; border-radius: 0.3rem; background: var(--accent); min-width: 1px; }
   .items { list-style: none; margin: 0; padding: 0; max-height: 26rem; overflow-y: auto; border: 1px solid var(--border); border-radius: 0.4rem; }
