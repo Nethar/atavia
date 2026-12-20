@@ -1,0 +1,1 @@
+Nová funkce: Fotka se po kliknutí zvětší přímo v programu přes celé okno: jde ji přiblížit kolečkem, posouvat myší, šipkami listovat fotkami osoby a Esc prohlížení zavře; v jiném programu ji otevře tlačítko Otevřít v jiném programu.
