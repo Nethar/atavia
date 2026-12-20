@@ -1,1 +1,0 @@
-Vylepšení: Údaje osoby na kartě jsou v přehledných rámečcích s nadpisy (Osoba, Události, Bydliště, vzdělání a zaměstnání, Další údaje, Poznámky), stejně nadepsané jsou i rodiče, partneři a fotky.
