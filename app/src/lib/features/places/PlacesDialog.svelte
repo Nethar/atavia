@@ -748,11 +748,17 @@
 
 <style>
   /* okno (max. 90 % výšky) se vejde i na nízkou obrazovku; seznam i detail se posouvají každý zvlášť */
-  .layout { display: grid; grid-template-columns: 16rem 1fr; gap: 1rem; height: min(36rem, calc(90vh - 10.5rem)); min-height: 10rem; }
-  .list { display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; }
+  .layout {
+    display: grid; grid-template-columns: 16rem 1fr; grid-template-rows: minmax(0, 1fr); gap: 1rem;
+    height: min(36rem, calc(90vh - 10.5rem)); min-height: 10rem;
+  }
+  /* řádek mřížky nesmí růst s obsahem: posouvá se jen seznam míst, hledání, legenda a tlačítka zůstanou vidět
+     (vejde-li se sloupec ani s nejmenším seznamem, posune se celý sloupec, ne okno) */
+  .list { display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; min-height: 0; overflow-y: auto; }
+  .list > :not(ul) { flex: none; }
   .list label { font-size: 0.85rem; color: var(--muted); }
   ul { list-style: none; margin: 0; padding: 0; }
-  .list ul { flex: 1; overflow-y: auto; min-height: 4rem; border: 1px solid var(--border); border-radius: 0.4rem; }
+  .list ul { flex: 1 1 0; overflow-y: auto; min-height: 3rem; border: 1px solid var(--border); border-radius: 0.4rem; }
   .list li button {
     display: flex; width: 100%; gap: 0.4rem; align-items: baseline; text-align: left;
     border: none; border-radius: 0; background: transparent; padding: 0.25rem 0.5rem;
@@ -781,7 +787,7 @@
   table.proposals select { max-width: 16rem; }
   table.proposals td:nth-child(2) { width: 40%; }
   .row.end { align-items: center; }
-  .detail { min-width: 0; overflow-y: auto; padding-right: 0.3rem; }
+  .detail { min-width: 0; min-height: 0; overflow-y: auto; padding-right: 0.3rem; }
   .grid { display: grid; grid-template-columns: auto 1fr; gap: 0.4rem 0.75rem; align-items: start; }
   .grid > label { padding-top: 0.3rem; color: var(--muted); font-size: 0.9rem; }
   .grid input, .grid select, .grid textarea { width: 100%; box-sizing: border-box; }

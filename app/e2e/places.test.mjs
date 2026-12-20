@@ -163,6 +163,11 @@ test("na nízké obrazovce se celé okno nevejde jen posouváním, seznam i deta
   try {
     await driver.manage().window().setRect({ width: rect.width, height: 560 });
     await openTool("Správa míst…");
+    // dost míst, aby se seznam nevešel
+    for (let i = 0; i < 20; i++) {
+      await (await inModal(By.css(".list > button:last-of-type"))).click();
+      await el(containing(i ? `Nové místo ${i + 1}` : "Nové místo"));
+    }
     await (await inModal(By.css('ul[role="listbox"] button'))).click();
     await inModal(By.css("h2.title"));
     await new Promise((r) => setTimeout(r, 300));
@@ -171,9 +176,12 @@ test("na nízké obrazovce se celé okno nevejde jen posouváním, seznam i deta
       const dlg = document.querySelector("[aria-modal]").getBoundingClientRect();
       const detail = getComputedStyle(document.querySelector("[aria-modal] .detail")).overflowY;
       const list = getComputedStyle(document.querySelector("[aria-modal] .list ul")).overflowY;
-      return { bodyScrolls: body.scrollHeight > body.clientHeight + 1, fits: dlg.bottom <= innerHeight, detail, list };
+      const layout = document.querySelector("[aria-modal] .layout").getBoundingClientRect();
+      const buttons = [...document.querySelectorAll("[aria-modal] .list > button")].map((b) => b.getBoundingClientRect());
+      const inside = buttons.length === 2 && buttons.every((b) => b.bottom <= layout.bottom + 1);
+      return { bodyScrolls: body.scrollHeight > body.clientHeight + 1, fits: dlg.bottom <= innerHeight, detail, list, inside };
     `);
-    assert.deepEqual(m, { bodyScrolls: false, fits: true, detail: "auto", list: "auto" });
+    assert.deepEqual(m, { bodyScrolls: false, fits: true, detail: "auto", list: "auto", inside: true });
     await closeModal();
   } finally {
     await driver.manage().window().setRect({ width: rect.width, height: rect.height });
