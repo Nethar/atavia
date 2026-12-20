@@ -24,6 +24,7 @@ pub mod stats;
 pub use anniversaries::{
     Anniversary, AnniversaryFilter, AnniversaryKind, AnniversaryScope, wedding_name,
 };
+pub(crate) use data::collate_key;
 pub use doc::{PdfDocument, document_pdf};
 pub use gregorian::{DateDifference, DateInfo, Ymd, add_span, difference};
 pub use ics::IcsOptions;

@@ -1,6 +1,6 @@
 //! Nabídky hodnot při psaní (jako v Ancestry 1): jména, příjmení, tituly,
 //! příčiny úmrtí, vyznání a další údaje, které už rodokmen obsahuje, doplněné
-//! o běžné české hodnoty. Nejpoužívanější jsou první.
+//! o běžné české hodnoty. Řazeno podle české abecedy jako v Ancestry 1.
 
 use std::collections::BTreeMap;
 
@@ -68,8 +68,7 @@ pub struct Suggestions {
     pub descriptions: BTreeMap<String, Vec<String>>,
 }
 
-/// Hodnoty z dotazu (hodnota, počet) seřazené podle četnosti, za nimi běžné hodnoty,
-/// které v rodokmenu zatím nejsou.
+/// Hodnoty z rodokmenu doplněné o běžné hodnoty, které v něm zatím nejsou, podle abecedy.
 fn merge(used: Vec<String>, common: &[&str]) -> Vec<String> {
     let mut out = used;
     for c in common {
@@ -77,19 +76,26 @@ fn merge(used: Vec<String>, common: &[&str]) -> Vec<String> {
             out.push((*c).to_owned());
         }
     }
+    sort_cs(&mut out);
     out
 }
 
+/// Seřadí hodnoty podle české abecedy (ch za h, č za c …), jako nabídky v Ancestry 1.
+pub(crate) fn sort_cs(values: &mut [String]) {
+    values.sort_by_cached_key(|v| (crate::calendar::collate_key(v), v.clone()));
+}
+
 impl Store {
-    fn ranked(&self, sql: &str) -> Result<Vec<String>, StoreError> {
+    fn sorted(&self, sql: &str) -> Result<Vec<String>, StoreError> {
         let mut stmt = self.conn.prepare(sql)?;
-        let values = stmt
+        let mut values = stmt
             .query_map([], |r| r.get::<_, String>(0))?
             .collect::<Result<Vec<_>, _>>()?;
+        sort_cs(&mut values);
         Ok(values)
     }
 
-    fn ranked_by_kind(&self, sql: &str) -> Result<BTreeMap<String, Vec<String>>, StoreError> {
+    fn sorted_by_kind(&self, sql: &str) -> Result<BTreeMap<String, Vec<String>>, StoreError> {
         let mut stmt = self.conn.prepare(sql)?;
         let rows = stmt
             .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?
@@ -97,6 +103,9 @@ impl Store {
         let mut out: BTreeMap<String, Vec<String>> = BTreeMap::new();
         for (kind, value) in rows {
             out.entry(kind).or_default().push(value);
+        }
+        for values in out.values_mut() {
+            sort_cs(values);
         }
         Ok(out)
     }
@@ -106,30 +115,30 @@ impl Store {
         let column = |col: &str| {
             format!(
                 "SELECT trim({col}) AS v FROM person_name WHERE trim({col}) <> ''
-                 GROUP BY v ORDER BY count(*) DESC, v COLLATE NOCASE"
+                 GROUP BY v"
             )
         };
-        let given = self.ranked(&column("given"))?;
-        let surnames = self.ranked(&column("surname"))?;
-        let prefix_titles = merge(self.ranked(&column("prefix_title"))?, PREFIX_TITLES);
-        let suffix_titles = merge(self.ranked(&column("suffix_title"))?, SUFFIX_TITLES);
+        let given = self.sorted(&column("given"))?;
+        let surnames = self.sorted(&column("surname"))?;
+        let prefix_titles = merge(self.sorted(&column("prefix_title"))?, PREFIX_TITLES);
+        let suffix_titles = merge(self.sorted(&column("suffix_title"))?, SUFFIX_TITLES);
 
-        let mut details = self.ranked_by_kind(
+        let mut details = self.sorted_by_kind(
             "SELECT kind, trim(value) AS v FROM event_detail WHERE trim(value) <> ''
-             GROUP BY kind, v ORDER BY kind, count(*) DESC, v COLLATE NOCASE",
+             GROUP BY kind, v",
         )?;
         let causes = details.remove("cause").unwrap_or_default();
         details.insert("cause".into(), merge(causes, &death_causes()));
 
-        let mut attributes = self.ranked_by_kind(
+        let mut attributes = self.sorted_by_kind(
             "SELECT kind, trim(value) AS v FROM person_attribute WHERE trim(value) <> ''
-             GROUP BY kind, v ORDER BY kind, count(*) DESC, v COLLATE NOCASE",
+             GROUP BY kind, v",
         )?;
         attributes.retain(|k, _| !NO_SUGGEST_ATTRIBUTES.contains(&k.as_str()));
 
-        let descriptions = self.ranked_by_kind(
+        let descriptions = self.sorted_by_kind(
             "SELECT kind, trim(description) AS v FROM event WHERE trim(description) <> ''
-             GROUP BY kind, v ORDER BY kind, count(*) DESC, v COLLATE NOCASE",
+             GROUP BY kind, v",
         )?;
 
         Ok(Suggestions {
