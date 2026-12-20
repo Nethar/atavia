@@ -140,14 +140,20 @@ impl Store {
     /// Osoby bez jakékoli vazby na ostatní (bez rodičů, partnerů i dětí).
     pub fn unconnected_persons(&self) -> Result<Vec<PersonId>, StoreError> {
         let mut stmt = self.conn.prepare(
-            "SELECT p.id FROM person p
-             WHERE NOT EXISTS (SELECT 1 FROM family_child WHERE person_id = p.id)
-               AND NOT EXISTS (
-                   SELECT 1 FROM family f
-                   WHERE (f.partner1 = p.id AND f.partner2 IS NOT NULL)
-                      OR (f.partner2 = p.id AND f.partner1 IS NOT NULL)
-                      OR ((f.partner1 = p.id OR f.partner2 = p.id)
-                          AND EXISTS (SELECT 1 FROM family_child WHERE family_id = f.id)))
+            // Množina připojených osob se sestaví jednou (dítě v rodině, partner v rodině
+            // s druhým partnerem nebo s dětmi); dřívější dotaz s OR v poddotazu procházel
+            // pro každou osobu všechny rodiny a u 50 000 osob trval sekundy.
+            "WITH with_children AS (SELECT DISTINCT family_id AS id FROM family_child),
+                  linked AS (
+                      SELECT person_id AS id FROM family_child
+                      UNION SELECT f.partner1 FROM family f
+                        WHERE f.partner1 IS NOT NULL
+                          AND (f.partner2 IS NOT NULL OR f.id IN with_children)
+                      UNION SELECT f.partner2 FROM family f
+                        WHERE f.partner2 IS NOT NULL
+                          AND (f.partner1 IS NOT NULL OR f.id IN with_children))
+             SELECT p.id FROM person p
+             WHERE p.id NOT IN linked
              ORDER BY p.id",
         )?;
         let ids = stmt
@@ -260,5 +266,41 @@ impl Store {
             tracking: None,
             change_count: 0,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::{PersonData, Store};
+
+    /// Nepřipojené osoby: rodina s jediným partnerem bez dětí osobu nepřipojí,
+    /// s dítětem nebo s druhým partnerem ano; dítě je připojené vždy.
+    #[test]
+    fn unconnected_edge_cases() {
+        let mut s = Store::in_memory().unwrap();
+        let ids: Vec<i64> = (0..7)
+            .map(|_| s.create_person(&PersonData::default()).unwrap())
+            .collect();
+        let [alone, single, couple_a, couple_b, parent, child, nobody] = ids[..] else {
+            unreachable!()
+        };
+        let c = &s.conn;
+        c.execute("INSERT INTO family (id, partner1) VALUES (1, ?1)", [single])
+            .unwrap();
+        c.execute(
+            "INSERT INTO family (id, partner1, partner2) VALUES (2, ?1, ?2)",
+            [couple_a, couple_b],
+        )
+        .unwrap();
+        c.execute("INSERT INTO family (id, partner2) VALUES (3, ?1)", [parent])
+            .unwrap();
+        c.execute(
+            "INSERT INTO family_child (family_id, person_id) VALUES (3, ?1)",
+            [child],
+        )
+        .unwrap();
+        // rodina bez partnerů (zůstala po smazání) nesmí výsledek pokazit hodnotou NULL
+        c.execute("INSERT INTO family (id) VALUES (4)", []).unwrap();
+        assert_eq!(s.unconnected_persons().unwrap(), [alone, single, nobody]);
     }
 }

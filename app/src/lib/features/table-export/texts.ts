@@ -36,6 +36,8 @@ export const tx = localized({
       `Náhled${total > shown ? ` prvních ${shown} ${pluralCs(shown, "řádku", "řádků", "řádků")}` : ""}, celkem ${total} ${pluralCs(total, "osoba", "osoby", "osob")}.`,
     pickColumn: "Vyberte alespoň jeden sloupec.",
     saving: "Ukládám…",
+    /** Náhled tabulky se teprve načítá. */
+    loading: "Připravuji náhled…",
     save: "Uložit tabulku…",
   },
   sk: {
@@ -69,6 +71,8 @@ export const tx = localized({
       `Náhľad${total > shown ? ` prvých ${shown} ${pluralCs(shown, "riadku", "riadkov", "riadkov")}` : ""}, spolu ${total} ${pluralCs(total, "osoba", "osoby", "osôb")}.`,
     pickColumn: "Vyberte aspoň jeden stĺpec.",
     saving: "Ukladám…",
+    /** Náhled tabulky se teprve načítá. */
+    loading: "Pripravujem náhľad…",
     save: "Uložiť tabuľku…",
   },
   en: {
@@ -102,6 +106,8 @@ export const tx = localized({
       `Preview${total > shown ? ` of the first ${shown} ${shown === 1 ? "row" : "rows"}` : ""}, ${total} ${total === 1 ? "person" : "people"} in total.`,
     pickColumn: "Choose at least one column.",
     saving: "Saving…",
+    /** Náhled tabulky se teprve načítá. */
+    loading: "Preparing preview…",
     save: "Save spreadsheet…",
   },
   de: {
@@ -135,6 +141,8 @@ export const tx = localized({
       `Vorschau${total > shown ? ` der ersten ${shown} Zeilen` : ""}, insgesamt ${total} ${total === 1 ? "Person" : "Personen"}.`,
     pickColumn: "Wählen Sie mindestens eine Spalte.",
     saving: "Wird gespeichert…",
+    /** Náhled tabulky se teprve načítá. */
+    loading: "Vorschau wird vorbereitet…",
     save: "Tabelle speichern…",
   },
   fr: {
@@ -168,6 +176,8 @@ export const tx = localized({
       `Aperçu${total > shown ? ` des ${shown} premières lignes` : ""}, ${total} ${total > 1 ? "personnes" : "personne"} au total.`,
     pickColumn: "Choisissez au moins une colonne.",
     saving: "Enregistrement…",
+    /** Náhled tabulky se teprve načítá. */
+    loading: "Préparation de l’aperçu…",
     save: "Enregistrer le tableau…",
   },
   pl: {
@@ -201,6 +211,8 @@ export const tx = localized({
       `Podgląd${total > shown ? ` pierwszych ${shown} ${pluralPl(shown, "wiersza", "wierszy", "wierszy")}` : ""}, razem ${total} ${pluralPl(total, "osoba", "osoby", "osób")}.`,
     pickColumn: "Wybierz co najmniej jedną kolumnę.",
     saving: "Zapisywanie…",
+    /** Náhled tabulky se teprve načítá. */
+    loading: "Przygotowywanie podglądu…",
     save: "Zapisz tabelę…",
   },
   pt: {
@@ -234,6 +246,8 @@ export const tx = localized({
       `Pré-visualização${total > shown ? ` das primeiras ${shown} linhas` : ""}, total de ${total} ${total === 1 ? "pessoa" : "pessoas"}.`,
     pickColumn: "Escolha pelo menos uma coluna.",
     saving: "A guardar…",
+    /** Náhled tabulky se teprve načítá. */
+    loading: "A preparar a pré-visualização…",
     save: "Guardar tabela…",
   },
 });

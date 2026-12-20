@@ -550,7 +550,17 @@ pub fn build_table(
     options: &TableOptions,
     limit: Option<usize>,
 ) -> Result<Table, StoreError> {
-    let data = Dataset::load(store, &options.selection)?;
+    Ok(table_preview(store, options, limit)?.0)
+}
+
+/// Tabulka jen z prvních `limit` osob a počet všech vybraných osob. Karty se čtou jen
+/// pro osoby v tabulce, takže náhled je rychlý i u rodokmenu s desítkami tisíc osob.
+pub fn table_preview(
+    store: &Store,
+    options: &TableOptions,
+    limit: Option<usize>,
+) -> Result<(Table, usize), StoreError> {
+    let (data, total) = Dataset::load_first(store, &options.selection, limit)?;
     let labels = columns(store)?;
     let coords = event_coords(store)?;
     let header = options
@@ -567,7 +577,6 @@ pub fn build_table(
     let rows = data
         .people
         .iter()
-        .take(limit.unwrap_or(usize::MAX))
         .map(|e| {
             options
                 .columns
@@ -583,7 +592,7 @@ pub fn build_table(
                 .collect()
         })
         .collect();
-    Ok(Table { header, rows })
+    Ok((Table { header, rows }, total))
 }
 
 /// Oddělovač sloupců v CSV.

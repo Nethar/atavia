@@ -6,7 +6,7 @@ use atavia_core::web::{self, ColumnInfo, Delimiter, Table, TableOptions};
 use serde::{Deserialize, Serialize};
 use tauri::State;
 
-use crate::{AppState, UiError, read_tree, ui_error};
+use crate::{AppState, UiError, read_tree, read_tree_bg, ui_error};
 
 fn write_file(path: &str, data: &[u8]) -> Result<(), UiError> {
     atavia_core::safety::write_bytes_atomic(Path::new(path), data)
@@ -32,24 +32,21 @@ pub struct TablePreview {
     total: usize,
 }
 
-/// Náhled tabulky: prvních několik řádků a počet osob.
+/// Náhled tabulky: prvních několik řádků a počet osob. Karty se čtou jen pro řádky náhledu.
 #[tauri::command]
-pub fn table_export_preview(
+pub async fn table_export_preview(
     options: TableOptions,
-    state: State<AppState>,
+    app: tauri::AppHandle,
 ) -> Result<TablePreview, UiError> {
-    read_tree(&state, |s| {
-        let full = web::build_table(s, &options, None)?;
-        let total = full.rows.len();
-        Ok(TablePreview {
-            table: Table {
-                header: full.header,
-                rows: full.rows.into_iter().take(30).collect(),
-            },
-            total,
-        })
+    read_tree_bg(app, move |s| {
+        let (table, total) = web::table_preview(s, &options, Some(PREVIEW_ROWS))?;
+        Ok(TablePreview { table, total })
     })
+    .await
 }
+
+/// Kolik osob ukazuje náhled tabulky.
+const PREVIEW_ROWS: usize = 30;
 
 #[derive(Deserialize, Clone, Copy)]
 #[serde(rename_all = "snake_case")]
@@ -60,19 +57,20 @@ pub enum TableFormat {
 
 /// Uloží tabulku jako CSV nebo XLSX. Vrací počet osob.
 #[tauri::command]
-pub fn table_export_save(
+pub async fn table_export_save(
     options: TableOptions,
     format: TableFormat,
     delimiter: Option<Delimiter>,
     sheet_name: Option<String>,
     path: String,
-    state: State<AppState>,
+    app: tauri::AppHandle,
 ) -> Result<usize, UiError> {
-    let table = read_tree(&state, |s| web::build_table(s, &options, None))?;
+    let header = options.header;
+    let table = read_tree_bg(app, move |s| web::build_table(s, &options, None)).await?;
     let data = match format {
-        TableFormat::Csv => table.to_csv(delimiter.unwrap_or_default(), options.header),
+        TableFormat::Csv => table.to_csv(delimiter.unwrap_or_default(), header),
         TableFormat::Xlsx => table
-            .to_xlsx(options.header, sheet_name.as_deref().unwrap_or("Osoby"))
+            .to_xlsx(header, sheet_name.as_deref().unwrap_or("Osoby"))
             .map_err(|e| ui_error(atavia_core::tr!("app.table_failed", detail = e)))?,
     };
     write_file(&path, &data)?;

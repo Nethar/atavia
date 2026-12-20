@@ -1,0 +1,3 @@
+Vylepšení: U velkých rodokmenů se okno nezasekne při hledání duplicit, kontrole rodokmenu, exportu GEDCOM ani exportu tabulky a ukáže, že pracuje.
+Vylepšení: Náhled exportu tabulky se u velkého rodokmenu ukáže hned, místo desítek sekund čekání.
+Vylepšení: Filtr nepřipojených osob v seznamu je u velkého rodokmenu mnohonásobně rychlejší.

@@ -8,7 +8,9 @@ use atavia_core::search::{
 };
 use tauri::State;
 
-use crate::{AppState, Edited, TreeOverview, UiError, mutate, read_tree, replace_tree};
+use crate::{
+    AppState, Edited, TreeOverview, UiError, mutate, read_tree, read_tree_bg, replace_tree,
+};
 
 /// Hledání slov ve zvolených polích.
 #[tauri::command]
@@ -127,8 +129,8 @@ pub(crate) fn fill_field(
 }
 
 #[tauri::command]
-pub(crate) fn unconnected_persons(state: State<AppState>) -> Result<Vec<i64>, UiError> {
-    read_tree(&state, |s| s.unconnected_persons())
+pub(crate) async fn unconnected_persons(app: tauri::AppHandle) -> Result<Vec<i64>, UiError> {
+    read_tree_bg(app, |s| s.unconnected_persons()).await
 }
 
 #[tauri::command]
@@ -175,14 +177,14 @@ pub(crate) fn extract_tree(
 
 /// Kontrola celého rodokmenu.
 #[tauri::command]
-pub(crate) fn check_tree(state: State<AppState>) -> Result<Vec<TreeIssue>, UiError> {
-    read_tree(&state, |s| s.check_tree())
+pub(crate) async fn check_tree(app: tauri::AppHandle) -> Result<Vec<TreeIssue>, UiError> {
+    read_tree_bg(app, |s| s.check_tree()).await
 }
 
 /// Možné duplicity v celém rodokmenu.
 #[tauri::command]
-pub(crate) fn find_duplicates(state: State<AppState>) -> Result<Vec<DuplicatePair>, UiError> {
-    read_tree(&state, |s| s.find_duplicates())
+pub(crate) async fn find_duplicates(app: tauri::AppHandle) -> Result<Vec<DuplicatePair>, UiError> {
+    read_tree_bg(app, |s| s.find_duplicates()).await
 }
 
 /// Náhled sloučení osoby `remove` do osoby `keep`.

@@ -4,7 +4,9 @@ use std::io::Read;
 
 use atavia_core::card::EventDetail;
 use atavia_core::places::PlaceData;
-use atavia_core::web::{Column, Delimiter, TableOptions, build_table, columns};
+use atavia_core::web::{
+    Column, Delimiter, Selection, TableOptions, build_table, columns, table_preview,
+};
 use atavia_core::{
     AttributeData, EventData, Name, NameKind, PersonData, Relative, RelativeSource, Sex, Store,
     UnionKind,
@@ -122,6 +124,12 @@ fn table_columns_and_csv() {
 
     let preview = build_table(&s, &options, Some(1)).unwrap();
     assert_eq!(preview.rows.len(), 1);
+
+    // náhled: první řádky shodné s celou tabulkou a počet všech vybraných osob
+    let (head, total) = table_preview(&s, &options, Some(2)).unwrap();
+    assert_eq!(total, t.rows.len());
+    assert_eq!(head.header, t.header);
+    assert_eq!(head.rows[..], t.rows[..2]);
 
     // data pro řazení v Excelu: 1970-01-01, ostatní sloupce beze změny
     let iso = build_table(
@@ -272,4 +280,41 @@ fn write_sample() {
         let t = build_table(&s, &options, None).unwrap();
         std::fs::write(path, t.to_xlsx(true, "Rodokmen").unwrap()).unwrap();
     }
+}
+
+/// Výběr podle skupin platí i pro náhled: počet i řádky jen z vybraných osob.
+#[test]
+fn preview_respects_groups() {
+    let mut s = family();
+    let marie = s
+        .person_summaries()
+        .unwrap()
+        .into_iter()
+        .find(|p| p.given == "Marie")
+        .unwrap()
+        .id;
+    let g = s.create_group("Výběr").unwrap();
+    s.set_group_member(g, marie, true).unwrap();
+    let only = TableOptions {
+        columns: vec![Column::Given],
+        selection: Selection {
+            groups_only: vec!["Výběr".into()],
+            groups_hide: vec![],
+        },
+        ..Default::default()
+    };
+    let (t, total) = table_preview(&s, &only, Some(30)).unwrap();
+    assert_eq!(total, 1);
+    assert_eq!(t.rows, [vec!["Marie".to_string()]]);
+
+    let hide = TableOptions {
+        selection: Selection {
+            groups_only: vec![],
+            groups_hide: vec!["Výběr".into()],
+        },
+        ..only
+    };
+    let (t, total) = table_preview(&s, &hide, Some(1)).unwrap();
+    assert_eq!(total, 2);
+    assert_eq!(t.rows, [vec!["Čeněk".to_string()]]);
 }
