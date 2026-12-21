@@ -107,7 +107,6 @@ const messages: Translation = {
     undone: (step) => `Vrátené: ${step}`,
     redone: (step) => `Znova vykonané: ${step}`,
     savedAsView: "Strom je uložený v Moje stromy. Boxy teraz môžete presúvať, farbiť a pridávať komentáre.",
-    updateFailed: (e) => `Aktualizácia sa nepodarila: ${e}`,
     filterTrees: "Rodokmene",
     filterAll: "Všetky súbory",
     filterAtavia: "Rodokmeň Atavia 2",

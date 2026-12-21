@@ -109,7 +109,6 @@ const messages: Translation = {
     undone: (step) => `Anulado: ${step}`,
     redone: (step) => `Refeito: ${step}`,
     savedAsView: "A árvore foi guardada em «As minhas árvores». Pode agora mover as caixas, colori-las e acrescentar comentários.",
-    updateFailed: (e) => `Não foi possível atualizar: ${e}`,
     filterTrees: "Árvores genealógicas",
     filterAll: "Todos os ficheiros",
     filterAtavia: "Árvore genealógica Atavia 2",

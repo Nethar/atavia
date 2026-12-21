@@ -108,7 +108,6 @@ const messages: Translation = {
     undone: (step) => `Undone: ${step}`,
     redone: (step) => `Redone: ${step}`,
     savedAsView: "The tree is saved in My trees. You can now move boxes, colour them and add comments.",
-    updateFailed: (e) => `The update failed: ${e}`,
     filterTrees: "Family trees",
     filterAll: "All files",
     filterAtavia: "Atavia 2 family tree",

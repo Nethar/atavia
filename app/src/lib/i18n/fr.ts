@@ -107,7 +107,6 @@ const messages: Translation = {
     undone: (step) => `Annulé : ${step}`,
     redone: (step) => `Rétabli : ${step}`,
     savedAsView: "L’arbre est enregistré dans « Mes arbres ». Vous pouvez maintenant déplacer les cases, les colorer et ajouter des commentaires.",
-    updateFailed: (e) => `La mise à jour a échoué : ${e}`,
     filterTrees: "Arbres généalogiques",
     filterAll: "Tous les fichiers",
     filterAtavia: "Arbre Atavia 2",
