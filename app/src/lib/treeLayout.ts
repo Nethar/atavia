@@ -56,6 +56,8 @@ export interface NodeBox {
   gen?: number;
   /** Box liché generace při střídání pozadí podle generace (Vzhled boxů). */
   alt?: boolean;
+  /** Vlastní barva pozadí generace (Vzhled boxů), ve tmavém motivu ztlumená. */
+  genFill?: string;
 }
 
 export interface Edge {
