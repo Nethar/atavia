@@ -11,6 +11,8 @@
   import { imageUrl } from "./features/media/api";
   import { EVENT_DETAILS, detailLabel, eventLabel } from "./labels";
   import type { EventData, Warning } from "./types";
+  import { MAIN_FIELD } from "./features/person-fields/periods";
+  import { tx as periodsTx } from "./features/person-fields/texts";
 
   let {
     events = $bindable(),
@@ -96,14 +98,28 @@
         {:else}
           <input class="kind" bind:value={e.kind} placeholder={t().editor.eventKind} />
         {/if}
-        <DateField bind:value={e.date} bad={warnings.some((w) => w.event === i)} placeholder={t().editor.datePlaceholder} />
-        <span class="weekday">{weekdayOf(e.date) ?? ""}</span>
+        {#if MAIN_FIELD[e.kind]}
+          <!-- bydliště, vzdělání, zaměstnání: hlavní je místo nebo text, datum (období) je až pod ním -->
+          {@const main = MAIN_FIELD[e.kind]}
+          <input class="main" data-main={main} bind:value={e[main]} placeholder={periodsTx().mainPlaceholder[e.kind]} list={main === "place" ? "places" : `sg-desc-${e.kind}`} />
+        {:else}
+          <DateField bind:value={e.date} bad={warnings.some((w) => w.event === i)} placeholder={t().editor.datePlaceholder} />
+          <span class="weekday">{weekdayOf(e.date) ?? ""}</span>
+        {/if}
         <button class="icon" title={t().editor.removeEvent} onclick={() => remove(i)}>✕</button>
       </div>
+      {#if MAIN_FIELD[e.kind]}
+        {@const second = MAIN_FIELD[e.kind] === "place" ? "description" : "place"}
+        <div class="row indent">
+          <span class="period-date"><DateField bind:value={e.date} bad={warnings.some((w) => w.event === i)} placeholder={periodsTx().whenPlaceholder} /></span>
+          <input bind:value={e[second]} placeholder={periodsTx().secondPlaceholder[e.kind]} list={second === "place" ? "places" : `sg-desc-${e.kind}`} />
+        </div>
+      {:else}
       <div class="row indent">
         <input bind:value={e.place} placeholder={t().editor.place} list="places" />
         <input bind:value={e.description} placeholder={e.kind === "occupation" ? t().editor.occupation : e.kind === "education" ? t().editor.school : t().editor.description} list="sg-desc-{e.kind}" />
       </div>
+      {/if}
       {#each warnings.filter((w) => w.event === i) as w}
         <div class="row indent warning">⚠ {w.message}</div>
       {/each}
@@ -171,6 +187,9 @@
   .link { border: none; background: transparent; color: var(--accent); padding: 0; font-size: 0.85rem; }
   select { align-self: flex-start; }
   .warning { color: #9a6700; font-size: 0.85rem; }
+  .main { flex: 1; min-width: 0; }
+  .period-date { flex: 1; min-width: 0; display: flex; }
+  .period-date :global(> *) { flex: 1; min-width: 0; }
   .weekday { width: 4.5rem; flex: none; color: var(--muted); font-size: 0.8rem; }
   .weekday:empty { display: none; }
 </style>
