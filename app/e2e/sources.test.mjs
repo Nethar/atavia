@@ -1,7 +1,7 @@
 // Prameny a citace: správa pramenů, pramen u události ve formuláři a na kartě,
 // kmotr propojený s osobou rodokmenu a jeho role na kartě.
 import { test } from "node:test";
-import { assert, By, Key, click, containing, el, gone, inModal, modal, useApp } from "./helpers.mjs";
+import { assert, By, Key, click, containing, driver, el, gone, inModal, modal, useApp } from "./helpers.mjs";
 import { closeModal, familyTree, openTool } from "./search-data.mjs";
 
 useApp();
@@ -49,6 +49,9 @@ test("pramen u narození a kmotr propojený s osobou", async () => {
   // křest s kmotrem
   await (await inModal(By.xpath(".//select[option[normalize-space(.)='+ Přidat událost…']]"))).sendKeys("Křest");
   await (await inModal(button("+ kmotr"))).click();
+  // kdo křtil se u křtu jmenuje „křtil“, ne „oddávající“
+  await inModal(button("+ křtil"));
+  assert.equal((await driver.findElements(By.xpath("//*[@aria-modal]//button[normalize-space(.)='+ oddávající']"))).length, 0);
   await (await inModal(By.css('button[title="Propojit s osobou v rodokmenu"]'))).click();
   await el(containing("Kdo to je v rodokmenu?"));
   await (await inModal(By.xpath(".//li/button[contains(., 'Josef')]"))).click();

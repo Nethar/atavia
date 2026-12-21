@@ -761,6 +761,7 @@ export const cs = {
     boldTitle: "Tučně a větším písmem",
     removeLine: "Odebrat řádek",
     addLine: "+ Řádek",
+    customTitle: "Vlastní údaj osoby (Rodokmen › Názvy vlastních údajů)",
     tokensHint: "Kliknutím vložíte údaj do vybraného řádku. Řádek, ve kterém není žádný údaj vyplněný, zůstane prázdný. Příjmení se u žen řídí volbou Nastavení › Vzhled › Jména žen; rodné příjmení a příjmení po sňatku jsou pevná.",
     wide: "Široké boxy",
     auto: "Proměnná šířka",
@@ -979,6 +980,13 @@ export const cs = {
     details: {
       cause: "příčina",
       officiant: "oddávající",
+      /** Oddávající u křtu a pohřbu (stejný údaj, jiný název podle události). */
+      "officiant.baptism": "křtil",
+      "officiant.burial": "pohřbil",
+      /** Porodní bába u narození. */
+      midwife: "porodní bába",
+      /** Kněz, který zaopatřil umírajícího (u úmrtí). */
+      last_rites: "zaopatřil",
       witnesses: "svědci",
       /** Jeden svědek (u sňatku, křtu); „svědci“ výše je starší zápis více jmen v jednom poli. */
       witness: "svědek",

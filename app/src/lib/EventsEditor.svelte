@@ -56,7 +56,7 @@
   }
 
   /** Údaje, které jsou osobou (dají se propojit s osobou rodokmenu). */
-  const PERSON_DETAILS = ["godparent", "officiant", "witness", "witnesses"];
+  const PERSON_DETAILS = ["godparent", "officiant", "witness", "witnesses", "midwife", "last_rites"];
 </script>
 
 <div class="events" class:collapsible use:enterNext>
@@ -108,7 +108,7 @@
       {/each}
       {#each e.details as d, j (j)}
         <div class="row indent">
-          <span class="detail-label">{detailLabel(d.kind)}</span>
+          <span class="detail-label">{detailLabel(d.kind, e.kind)}</span>
           <input bind:value={d.value} list="sg-detail-{d.kind}" />
           {#if PERSON_DETAILS.includes(d.kind)}<PersonLink bind:detail={e.details[j]} />{/if}
           <button class="icon" title={t().editor.removeDetail} onclick={() => e.details.splice(j, 1)}>✕</button>
@@ -120,7 +120,7 @@
       {#if detailKinds(e).length}
         <div class="row indent add-detail">
           {#each detailKinds(e) as k}
-            <button class="link" onclick={() => e.details.push({ kind: k, value: "" })}>+ {detailLabel(k)}</button>
+            <button class="link" onclick={() => e.details.push({ kind: k, value: "" })}>+ {detailLabel(k, e.kind)}</button>
           {/each}
         </div>
       {/if}

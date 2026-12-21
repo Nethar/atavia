@@ -635,6 +635,7 @@ const messages: Translation = {
     boldTitle: "Tučne a väčším písmom",
     removeLine: "Odobrať riadok",
     addLine: "+ Riadok",
+    customTitle: "Vlastný údaj osoby (Rodokmeň › Názvy vlastných údajov)",
     tokensHint: "Kliknutím vložíte údaj do vybraného riadku. Riadok, v ktorom nie je vyplnený žiadny údaj, zostane prázdny. Priezvisko sa u žien riadi voľbou Nastavenia › Vzhľad › Mená žien; rodné priezvisko a priezvisko po sobáši sú pevné.",
     wide: "Široké boxy",
     auto: "Premenlivá šírka",
@@ -830,6 +831,10 @@ const messages: Translation = {
     details: {
       cause: "príčina",
       officiant: "sobášiaci",
+      "officiant.baptism": "krstil",
+      "officiant.burial": "pochoval",
+      midwife: "pôrodná baba",
+      last_rites: "zaopatril",
       witnesses: "svedkovia",
       witness: "svedok",
       godparent: "krstný rodič",

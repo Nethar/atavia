@@ -268,3 +268,28 @@ fn birth_surname_falls_back_to_surname() {
         );
     }
 }
+
+#[test]
+fn box_details_carry_named_custom_fields() {
+    let mut s = Store::in_memory().unwrap();
+    let mut p = person("Karel", Sex::Male);
+    p.attributes = vec![
+        atavia_core::AttributeData {
+            kind: "custom1".into(),
+            value: "RL, OL".into(),
+        },
+        atavia_core::AttributeData {
+            kind: "custom2".into(),
+            value: "nepojmenovaný".into(),
+        },
+    ];
+    let id = s.create_person(&p).unwrap();
+    s.set_custom_label(1, "Doklady").unwrap();
+    let f = &s.box_details(&[id]).unwrap()[0].fields;
+    assert_eq!(f.get("custom:Doklady").map(String::as_str), Some("RL, OL"));
+    // údaj bez názvu do šablony vložit nejde
+    assert!(
+        !f.keys()
+            .any(|k| k.starts_with("custom:") && k != "custom:Doklady")
+    );
+}

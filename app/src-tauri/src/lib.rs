@@ -1296,6 +1296,7 @@ pub fn run() {
             features::system::opening_crashed,
             // ── Karta osoby a ovládání (features/person.rs) ──
             features::person::set_custom_label,
+            features::person::custom_labels,
             // ── Domovská osoba (features/home.rs) ──
             features::home::set_home_person,
             features::home::lineage_marks,

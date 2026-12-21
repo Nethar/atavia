@@ -16,3 +16,9 @@ pub(crate) fn set_custom_label(
         s.custom_labels()
     })
 }
+
+/// Názvy vlastních údajů 1–5 otevřeného rodokmenu (do šablony boxů ve stromu).
+#[tauri::command]
+pub(crate) fn custom_labels(state: State<AppState>) -> Result<Vec<String>, UiError> {
+    crate::read_tree(&state, |s| s.custom_labels())
+}

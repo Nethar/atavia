@@ -2,7 +2,8 @@
   import { t } from "$lib/i18n";
   // Vzhled boxů: které údaje box ukazuje (šablona řádků s údaji ve složených
   // závorkách), šířka boxu, portrét barevně / černobíle / bez a popisek svatby.
-  import { untrack } from "svelte";
+  import { onMount, untrack } from "svelte";
+  import { invoke } from "@tauri-apps/api/core";
   import Modal from "./Modal.svelte";
   import TreeBox from "./TreeBox.svelte";
   import {
@@ -12,6 +13,7 @@
     fillLine,
     normalizeStyle,
     canonicalStyle,
+    customKey,
     localizeStyle,
     PERSON_TOKENS,
     personLines,
@@ -146,6 +148,18 @@
     residence: "Brno",
     ident: "42",
   };
+  /** Pojmenované vlastní údaje otevřeného rodokmenu: jdou do šablony pod svým názvem. */
+  let customLabels = $state<string[]>([]);
+  onMount(() => {
+    invoke<string[]>("custom_labels")
+      .then((l) => {
+        const known = new Set(PERSON_TOKENS.map((tk) => tokenName(tk.key)));
+        customLabels = [...new Set(l.map((x) => x.trim()).filter((x) => x && !known.has(x) && !/[{}]/.test(x)))];
+        // v náhledu ukáže vlastní údaj jeho název
+        for (const x of customLabels) sample[customKey(x)] = x;
+      })
+      .catch(() => {});
+  });
   function setWidth(mode: "auto" | "normal" | "wide") {
     draft.auto = mode === "auto";
     draft.wide = mode === "wide";
@@ -235,6 +249,9 @@
           <div class="tokens">
             {#each PERSON_TOKENS as tk (tk.key)}
               <button class="chip" onclick={() => insert(tokenName(tk.key))} disabled={typeof focused !== "number"}>{tokenName(tk.key)}</button>
+            {/each}
+            {#each customLabels as label (label)}
+              <button class="chip custom" title={t().boxStyle.customTitle} onclick={() => insert(label)} disabled={typeof focused !== "number"}>{label}</button>
             {/each}
           </div>
         </fieldset>

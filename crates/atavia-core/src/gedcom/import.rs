@@ -668,7 +668,18 @@ impl Store {
         let assoc_role = |n: &Node| -> String {
             let r = n.value_of("ROLE");
             let r = if r.is_empty() { n.value_of("RELA") } else { r };
-            r.trim().to_lowercase()
+            let r = r.trim().to_lowercase();
+            // GEDCOM 7: ROLE OTHER s upřesněním v PHRASE (porodní bába, zaopatření …)
+            if r == "other"
+                && let Some(phrase) = n
+                    .children_with("ROLE")
+                    .next()
+                    .map(|x| x.value_of("PHRASE").trim().to_lowercase())
+                    .filter(|p| !p.is_empty())
+            {
+                return phrase;
+            }
+            r
         };
 
         for rec in &indis {
@@ -1019,6 +1030,12 @@ impl Store {
                         for o in c.children_with("_OFFI") {
                             w.detail(ev, "officiant", &o.value)?;
                         }
+                        for o in c.children_with("_MIDW") {
+                            w.detail(ev, "midwife", &o.value)?;
+                        }
+                        for o in c.children_with("_LRIT") {
+                            w.detail(ev, "last_rites", &o.value)?;
+                        }
                         for x in c.children_with("_WITN") {
                             w.detail(ev, "witnesses", &x.value)?;
                         }
@@ -1031,11 +1048,22 @@ impl Store {
                                 "godparent"
                             } else if role.contains("witn") || role.contains("svěd") {
                                 "witness"
+                            } else if role.contains("midw")
+                                || role.contains("porod")
+                                || role.contains("hebamme")
+                            {
+                                "midwife"
+                            } else if role.contains("rites")
+                                || role.contains("zaopat")
+                                || role.contains("unction")
+                            {
+                                "last_rites"
                             } else if role.contains("offic")
                                 || role.contains("priest")
                                 || role.contains("clergy")
                                 || role.contains("odd")
                                 || role.contains("křt")
+                                || role.contains("pohřb")
                             {
                                 "officiant"
                             } else {

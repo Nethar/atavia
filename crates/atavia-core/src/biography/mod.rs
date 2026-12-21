@@ -261,7 +261,7 @@ impl Store {
         }
         let mut role_stmt = self.conn.prepare(
             "SELECT kind, value, person_id FROM event_detail
-             WHERE event_id = ?1 AND kind IN ('godparent', 'witness', 'witnesses', 'officiant')
+             WHERE event_id = ?1 AND kind IN ('godparent', 'witness', 'witnesses', 'officiant', 'midwife', 'last_rites')
              ORDER BY id",
         )?;
         let mut cite_stmt = self.conn.prepare(
@@ -363,7 +363,7 @@ impl Store {
              FROM event_detail d
              JOIN event e ON e.id = d.event_id
              LEFT JOIN family f ON f.id = e.family_id
-             WHERE d.person_id = ?1 AND d.kind IN ('godparent', 'witness', 'witnesses', 'officiant')
+             WHERE d.person_id = ?1 AND d.kind IN ('godparent', 'witness', 'witnesses', 'officiant', 'midwife', 'last_rites')
              ORDER BY e.sort_key, e.id",
         )?;
         let rows = stmt
@@ -578,8 +578,19 @@ impl<'a> Writer<'a> {
                 list = join_and(many.iter().map(|p| p.name.clone()).collect())
             )),
         }
+        // kdo křtil a pohřbil má u křtu a pohřbu vlastní větu, u sňatku oddávající
         for o in of("officiant") {
-            out.push(trs!("bio.officiant", Some(o.sex), name = o.name));
+            out.push(match event.kind.as_str() {
+                "baptism" => trs!("bio.baptized_by", Some(o.sex), name = o.name),
+                "burial" => trs!("bio.buried_by", Some(o.sex), name = o.name),
+                _ => trs!("bio.officiant", Some(o.sex), name = o.name),
+            });
+        }
+        for o in of("midwife") {
+            out.push(trs!("bio.midwife", Some(o.sex), name = o.name));
+        }
+        for o in of("last_rites") {
+            out.push(trs!("bio.last_rites", Some(o.sex), name = o.name));
         }
         out
     }
@@ -752,7 +763,7 @@ impl<'a> Writer<'a> {
 
         // ── kmotrovství a svědectví u cizích událostí ──
         let mut para = Vec::new();
-        for role in ["godparent", "witness", "officiant"] {
+        for role in ["godparent", "witness", "officiant", "midwife", "last_rites"] {
             let list: Vec<String> = roles
                 .iter()
                 .filter(|(r, _)| r == role)
@@ -762,6 +773,8 @@ impl<'a> Writer<'a> {
                 let key = match role {
                     "godparent" => crate::i18n::text_sex("bio.was_godparent", sex),
                     "witness" => crate::i18n::text_sex("bio.was_witness", sex),
+                    "midwife" => crate::i18n::text_sex("bio.was_midwife", sex),
+                    "last_rites" => crate::i18n::text_sex("bio.was_last_rites", sex),
                     _ => crate::i18n::text_sex("bio.was_officiant", sex),
                 };
                 para.push(crate::i18n::fill(key, &[("list", &list.join("; "))]));
@@ -802,6 +815,7 @@ impl<'a> Writer<'a> {
                 let s = trs!("bio.buried", sex, date = date, place = place);
                 para.push(self.sentence(s, Some(b.id)));
             }
+            para.extend(self.roles_sentences(b));
         }
         if !para.is_empty() {
             self.paragraphs.push(para.join(" "));

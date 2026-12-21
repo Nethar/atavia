@@ -8,7 +8,8 @@ import { t } from "./i18n";
 const L = () => t().labels;
 
 export const eventLabel = (kind: string) => L().events[kind] ?? kind;
-export const detailLabel = (kind: string) => L().details[kind] ?? kind;
+/** Název údaje u události; oddávající se u křtu a pohřbu jmenuje jinak (křtil, pohřbil). */
+export const detailLabel = (kind: string, event?: string) => (event && L().details[`${kind}.${event}`]) || L().details[kind] || kind;
 export const unionLabel = (kind: string) => L().unions[kind] ?? kind;
 /** Nadpis rodiny podle vztahu dítěte k rodičům (u vlastních rodičů prázdný). */
 export const relationLabel = (kind: string) => L().relations[kind] ?? kind;
@@ -69,8 +70,9 @@ export const FAMILY_EVENT_KINDS = ["marriage", "divorce"];
 
 /** Doplňující údaje nabízené k jednotlivým druhům událostí. */
 export const EVENT_DETAILS: Record<string, string[]> = {
+  birth: ["midwife"],
   baptism: ["godparent", "officiant"],
-  death: ["cause"],
+  death: ["cause", "last_rites"],
   burial: ["officiant"],
   marriage: ["officiant", "witness"],
 };

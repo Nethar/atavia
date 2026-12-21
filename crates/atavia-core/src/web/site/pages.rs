@@ -935,7 +935,7 @@ fn event_row(e: &CardEvent, c: &Ctx) -> String {
             let _ = write!(
                 s,
                 r#"<div class="detail">{}: {}</div>"#,
-                h(&detail_label(&d.kind)),
+                h(&detail_label(&d.kind, &e.kind)),
                 h(d.value.trim())
             );
         }

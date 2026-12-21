@@ -34,11 +34,12 @@ export const DEFAULT_BOX: BoxStyle = {
   wide: false,
   auto: true,
   photo: "color",
-  wedding: [],
+  // popisek svatby u spojnice partnerů jako v Ancestry 1
+  wedding: ["⚭ {svatba}"],
 };
 
-/** Vzhled starších uložených zobrazení, která vlastní vzhled nemají (pevná šířka). */
-export const LEGACY_VIEW_BOX: BoxStyle = { ...DEFAULT_BOX, auto: false };
+/** Vzhled starších uložených zobrazení, která vlastní vzhled nemají (pevná šířka, bez popisku svatby). */
+export const LEGACY_VIEW_BOX: BoxStyle = { ...DEFAULT_BOX, auto: false, wedding: [] };
 
 /** Údaje, které jdou vložit do šablony boxu osoby. */
 export const PERSON_TOKENS: { token: string; key: string }[] = [
@@ -119,7 +120,8 @@ export function normalizeStyle(raw: unknown): BoxStyle {
     auto: s.auto === undefined ? true : !!s.auto,
     photo: s.photo === "gray" || s.photo === "none" ? s.photo : "color",
     portraitTop: !!s.portraitTop,
-    wedding: Array.isArray(s.wedding) ? s.wedding.filter((l) => typeof l === "string").slice(0, 2) : [],
+    // uložený vzhled má popisek svatby vždy (i prázdný), chybí jen u výchozího
+    wedding: Array.isArray(s.wedding) ? s.wedding.filter((l) => typeof l === "string").slice(0, 2) : [...DEFAULT_BOX.wedding],
     ...(youngLimit(s.youngDead) ? { youngDead: youngLimit(s.youngDead) } : {}),
   };
 }
@@ -311,12 +313,18 @@ export function surnameValue(key: string, f: { surname?: string; birth_surname?:
   }
 }
 
+/** Klíč vlastního údaje osoby v načtených údajích (box_details) podle jeho názvu. */
+export function customKey(label: string): string {
+  return `custom:${label.trim()}`;
+}
+
 const SURNAME_KEYS = new Set(["surname", "birth_married", "married_birth"]);
 
 /** Hodnota údaje osoby; bez načtených údajů aspoň jméno a roky z odkazu na osobu. */
 function personValue(p: PersonRef, f: Fields | undefined, token: string): string {
   const key = personKey.get(token);
-  if (!key) return "";
+  // vlastní údaj osoby pod názvem z Rodokmen › Názvy vlastních údajů ({Doklady})
+  if (!key) return f?.[customKey(token)] ?? "";
   if (key === "years") return years(p);
   if (f) return SURNAME_KEYS.has(key) ? surnameValue(key, f) : (f[key] ?? "");
   const [given, surname] = splitName(p.name, false);

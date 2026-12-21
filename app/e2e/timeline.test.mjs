@@ -88,3 +88,18 @@ test("záhlaví s roky a sloupec jmen zůstávají při posouvání na místě",
   await gone(By.css("[aria-modal]"));
   await el(containing("Josef Testovací", "h1"));
 });
+
+test("volba ID u jmen a sloupec jmen podle nejdelšího jména", async () => {
+  await openTool("Časová osa…");
+  await el(By.css(".pinned.side g.person"));
+  const names = () => driver.executeScript("return document.querySelector('.pinned.side').textContent");
+  // celé jméno s příjmením se vejde, nic se nezkracuje
+  assert.ok(!(await names()).includes("…"), "jméno je zkrácené");
+  assert.match(await names(), /Josef Testovací/);
+  const idBox = await inModal(By.xpath(".//label[contains(., 'ID u jmen')]/input"));
+  await idBox.click();
+  await driver.wait(async () => (await driver.findElements(By.css(".pinned.side tspan"))).length === 2, 5000);
+  await idBox.click();
+  await driver.wait(async () => (await driver.findElements(By.css(".pinned.side tspan"))).length === 0, 5000);
+  await closeModal();
+});

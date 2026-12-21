@@ -12,7 +12,7 @@
     <h2>{tx().roles}</h2>
     <dl class="roles">
       {#each roles as r, i (i)}
-        <dt>{tx().roleLine(detailLabel(r.role), eventLabel(r.event_kind))}</dt>
+        <dt>{tx().roleLine(detailLabel(r.role, r.event_kind), eventLabel(r.event_kind))}</dt>
         <dd>
           {#each r.people as p, j (p.id)}{#if j}, {/if}<button class="link" onclick={() => onselect(p.id)}>{p.name}</button>{/each}
           {#if r.date}<span class="muted">({r.date})</span>{/if}

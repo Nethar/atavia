@@ -29,6 +29,14 @@ pub enum TextField {
     DeathPlace,
     BurialPlace,
     DeathCause,
+    /// Porodní bába u narození.
+    Midwife,
+    /// Kdo křtil (oddávající u křtu).
+    BaptizedBy,
+    /// Kdo zaopatřil umírajícího.
+    LastRites,
+    /// Kdo pohřbil (oddávající u pohřbu).
+    BuriedBy,
     MarriagePlace,
     Officiant,
     Witnesses,
@@ -72,6 +80,12 @@ impl TextField {
                  WHERE d.kind = '{kind}' AND e.person_id IS NOT NULL"
             )
         };
+        let event_detail = |event: &str, kind: &str| {
+            format!(
+                "SELECT e.person_id, d.value FROM event_detail d JOIN event e ON e.id = d.event_id
+                 WHERE d.kind = '{kind}' AND e.kind = '{event}' AND e.person_id IS NOT NULL"
+            )
+        };
         let family_detail = |kind: &str| {
             format!(
                 "SELECT p.pid, d.value FROM event_detail d JOIN event e ON e.id = d.event_id
@@ -109,6 +123,10 @@ impl TextField {
             TextField::DeathPlace => event_place("death"),
             TextField::BurialPlace => event_place("burial"),
             TextField::DeathCause => person_detail("cause"),
+            TextField::Midwife => event_detail("birth", "midwife"),
+            TextField::BaptizedBy => event_detail("baptism", "officiant"),
+            TextField::LastRites => event_detail("death", "last_rites"),
+            TextField::BuriedBy => event_detail("burial", "officiant"),
             TextField::MarriagePlace => format!(
                 "SELECT p.pid, pl.name FROM event e JOIN {place} pl ON pl.id = e.place_id
                  JOIN {PARTNERS} p ON p.id = e.family_id WHERE e.kind = 'marriage'"
