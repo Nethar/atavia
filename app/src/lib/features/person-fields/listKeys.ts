@@ -163,13 +163,22 @@ export function listKeys(node: HTMLElement, options: ListKeysOptions) {
     return null;
   }
 
+  // Safari a WebKit na Macu po kliknutí tlačítko nezaměří: šipky by pak posouvaly celý seznam
+  // místo výběru osoby. Kliknutá osoba proto dostane fokus sama.
+  function onclick(e: MouseEvent) {
+    const b = (e.target as HTMLElement | null)?.closest<HTMLButtonElement>("button[data-id]");
+    if (b && node.contains(b) && document.activeElement !== b) b.focus({ preventScroll: true });
+  }
+
   node.addEventListener("keydown", onkeydown);
+  node.addEventListener("click", onclick);
   return {
     update(next: ListKeysOptions) {
       opts = next;
     },
     destroy() {
       node.removeEventListener("keydown", onkeydown);
+      node.removeEventListener("click", onclick);
     },
   };
 }
