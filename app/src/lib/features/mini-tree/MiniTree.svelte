@@ -91,7 +91,7 @@
 
 {#snippet chip(p: PersonRef, kind: string, label: string)}
   <button
-    class="chip {p.sex}"
+    class="mt-chip {p.sex}"
     data-mini={kind}
     data-person={p.id}
     onclick={() => onselect(p.id)}
@@ -106,24 +106,24 @@
     <div class="row">
       <!-- sourozenci jsou děti týchž rodičů: tlačítko stojí v řádku rodičů -->
       {#if siblings.length}
-        <button class="chip extra" onclick={(e) => listMenu(e, siblings)} data-mini="siblings">{tx().siblings(siblings.length)} ▾</button>
+        <button class="mt-chip extra" onclick={(e) => listMenu(e, siblings)} data-mini="siblings">{tx().siblings(siblings.length)} ▾</button>
       {/if}
       {#if family?.father}{@render chip(family.father, "parent", displayName(family.father))}{/if}
       {#if family?.mother}{@render chip(family.mother, "parent", displayName(family.mother))}{/if}
     </div>
   {/if}
   <div class="row">
-    <span class="chip me {card.person.sex}" data-mini="me">{displayName(card.person)}{#if year(card.person)}<span class="yr">{year(card.person)}</span>{/if}</span>
+    <span class="mt-chip me {card.person.sex}" data-mini="me">{displayName(card.person)}{#if year(card.person)}<span class="yr">{year(card.person)}</span>{/if}</span>
     {#each partners.slice(0, MAX_PARTNERS) as p (p.id)}{@render chip(p, "partner", `∞ ${displayName(p)}`)}{/each}
     {#if partners.length > MAX_PARTNERS}
-      <button class="chip extra" title={tx().moreTitle} onclick={(e) => listMenu(e, partners.slice(MAX_PARTNERS))}>{tx().more(partners.length - MAX_PARTNERS)}</button>
+      <button class="mt-chip extra" title={tx().moreTitle} onclick={(e) => listMenu(e, partners.slice(MAX_PARTNERS))}>{tx().more(partners.length - MAX_PARTNERS)}</button>
     {/if}
   </div>
   {#if children.length}
     <div class="row">
       {#each children.slice(0, MAX_CHILDREN) as c (c.id)}{@render chip(c, "child", childName(c))}{/each}
       {#if children.length > MAX_CHILDREN}
-        <button class="chip extra" title={tx().moreTitle} onclick={(e) => listMenu(e, children.slice(MAX_CHILDREN))}>{tx().more(children.length - MAX_CHILDREN)}</button>
+        <button class="mt-chip extra" title={tx().moreTitle} onclick={(e) => listMenu(e, children.slice(MAX_CHILDREN))}>{tx().more(children.length - MAX_CHILDREN)}</button>
       {/if}
     </div>
   {/if}
@@ -135,18 +135,18 @@
   .lines { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
   .lines path { stroke: var(--border-strong); stroke-width: 1.3; fill: none; }
   .row { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.3rem; }
-  .chip {
+  .mt-chip {
     font: inherit; font-size: 0.8rem; line-height: 1.3; padding: 0.15rem 0.4rem; white-space: nowrap;
     border: var(--line) solid var(--border-strong); border-left: 3px solid var(--unknown); border-radius: 0.4rem;
     background: var(--panel-2); color: var(--ink); cursor: pointer; max-width: 16rem; overflow: hidden; text-overflow: ellipsis;
   }
-  .chip.Male { border-left-color: var(--male); }
-  .chip.Female { border-left-color: var(--female); }
-  .chip:hover { background: color-mix(in srgb, var(--accent) 14%, var(--panel-2)); }
-  .chip.me {
+  .mt-chip.Male { border-left-color: var(--male); }
+  .mt-chip.Female { border-left-color: var(--female); }
+  .mt-chip:hover { background: color-mix(in srgb, var(--accent) 14%, var(--panel-2)); }
+  .mt-chip.me {
     cursor: default; font-weight: 600; font-size: 0.85rem;
     background: color-mix(in srgb, var(--accent) 18%, var(--panel)); border-color: var(--accent);
   }
-  .chip.extra { color: var(--muted); border-left-color: var(--border-strong); }
+  .mt-chip.extra { color: var(--muted); border-left-color: var(--border-strong); }
   .yr { margin-left: 0.25em; color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
 </style>
