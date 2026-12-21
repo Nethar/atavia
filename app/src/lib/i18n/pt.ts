@@ -567,8 +567,12 @@ const messages: Translation = {
     posterSize: (w, h) => `O cartaz terá ${w} × ${h} mm.`,
     pdfFilter: "Documento PDF",
     pngDpi: "Resolução da imagem PNG",
-    pngReduced: (w, h) =>
-      `A árvore é grande demais para esta resolução; a imagem será reduzida para ${w} × ${h} píxeis.`,
+    pngReduced: (w, h, dpi) =>
+      `A árvore é grande demais para esta resolução: a imagem será reduzida para ${w} × ${h} píxeis, apenas cerca de ${dpi} DPI, e o texto pequeno ficará desfocado. Para uma árvore grande, guarde antes em PDF ou SVG, que ficam nítidos com qualquer ampliação.`,
+    tooSmallText: (pt, paper) =>
+      `Numa única página ${paper}, o texto ficaria com apenas cerca de ${pt} pt e seria ilegível. Imprima a árvore como cartaz (por exemplo numa reprografia) ou em várias páginas para colar.`,
+    switchPoster: "Imprimir como cartaz",
+    switchTiled: "Várias páginas para colar",
     pngLarge: (w, h) =>
       `A imagem terá ${w} × ${h} píxeis e o ficheiro pode ter dezenas de MB. Para impressão normal bastam 300 DPI.`,
     pngFilter: "Imagem PNG",

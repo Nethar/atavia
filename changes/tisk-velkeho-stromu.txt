@@ -1,0 +1,2 @@
+Vylepšení: Při tisku velkého stromu na jednu stránku okno upozorní, když by písmo vyšlo nečitelně malé, a nabídne tisk jako plakát nebo na více stránek k slepení.
+Vylepšení: Když se velký strom uložený jako obrázek PNG musí zmenšit, okno jasně řekne, na jaké rozlišení vyjde, a doporučí uložit ho raději jako PDF nebo SVG.

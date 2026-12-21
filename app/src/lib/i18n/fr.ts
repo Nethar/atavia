@@ -567,8 +567,12 @@ const messages: Translation = {
     posterSize: (w, h) => `L’affiche mesurera ${w} × ${h} mm.`,
     pdfFilter: "Document PDF",
     pngDpi: "Résolution de l’image PNG",
-    pngReduced: (w, h) =>
-      `L’arbre est trop grand pour cette résolution ; l’image sera réduite à ${w} × ${h} pixels.`,
+    pngReduced: (w, h, dpi) =>
+      `L’arbre est trop grand pour cette résolution : l’image sera réduite à ${w} × ${h} pixels, soit environ ${dpi} ppp seulement, et les petits textes seront flous. Pour un grand arbre, enregistrez plutôt un PDF ou un SVG, qui restent nets à tout agrandissement.`,
+    tooSmallText: (pt, paper) =>
+      `Sur une seule page ${paper}, le texte ne ferait qu’environ ${pt} pt et serait illisible. Imprimez l’arbre en affiche (par exemple chez un imprimeur) ou sur plusieurs pages à assembler.`,
+    switchPoster: "Imprimer en affiche",
+    switchTiled: "Plusieurs pages à assembler",
     pngLarge: (w, h) =>
       `L’image fera ${w} × ${h} pixels et le fichier peut peser plusieurs dizaines de Mo. 300 DPI suffisent pour une impression normale.`,
     pngFilter: "Image PNG",
