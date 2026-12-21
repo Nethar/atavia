@@ -57,7 +57,7 @@
 
 <div class="find" role="search" data-tree-find style:top="{top}px">
   <div class="row">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+    <span class="glass" aria-hidden="true">🔍</span>
     <input
       bind:this={input}
       bind:value={query}
@@ -98,7 +98,7 @@
     padding: 0.3rem;
   }
   .row { display: flex; align-items: center; gap: 0.35rem; }
-  svg { width: 1rem; height: 1rem; margin-left: 0.35rem; fill: none; stroke: var(--muted); stroke-width: 2; flex: none; }
+  .glass { margin-left: 0.35rem; flex: none; }
   input { flex: 1; min-width: 0; border-color: transparent; background: transparent; }
   input:focus { outline: none; }
   .x { border-color: transparent; background: transparent; padding: 0.1rem 0.5rem; font-size: 1.1rem; color: var(--muted); }

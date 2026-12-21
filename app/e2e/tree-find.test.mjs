@@ -82,9 +82,11 @@ test("strom: Ctrl+F nabízí jen osoby ze stromu, výběr posune plochu a box za
   const input = await el(findInput);
   assert.equal(await driver.executeScript("return document.activeElement === arguments[0]", input), true);
   // Ferdinand v rodokmenu je, ale ve stromu ne
-  await input.sendKeys("f");
+  await input.sendKeys("ferd");
   await el(By.css("[data-tree-find] .none"));
-  await input.sendKeys(Key.chord(Key.CONTROL, "a"), Key.BACK_SPACE, "hledan");
+  await input.sendKeys(Key.BACK_SPACE, Key.BACK_SPACE, Key.BACK_SPACE, Key.BACK_SPACE);
+  await gone(By.css("[data-tree-find] .none"));
+  await input.sendKeys("hledan");
   await driver.wait(async () => (await options()).length === 5, 5000);
   await input.sendKeys(" dana");
   await driver.wait(async () => (await options()).length === 1, 5000);
@@ -105,7 +107,7 @@ test("strom: tlačítko 🔍 Najít a nabídka na pravém tlačítku", async () 
   await el(findInput);
   await driver.actions().sendKeys(Key.ESCAPE).perform();
   await gone(findInput);
-  const svg = await el(By.css(".canvas svg"));
+  const svg = await el(By.css(".canvas > svg"));
   // prázdné místo v levém horním rohu plochy (uprostřed je teď box)
   const r = await svg.getRect();
   await driver.actions().move({ origin: svg, x: Math.round(-r.width / 2 + 12), y: Math.round(-r.height / 2 + 12) }).contextClick().perform();

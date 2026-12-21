@@ -26,7 +26,6 @@
   import DropPanel from "./tree/DropPanel.svelte";
   import Scrollbars, { SCROLL_PAD } from "./tree/Scrollbars.svelte";
   import ZoomCorner from "./tree/ZoomCorner.svelte";
-  import Icon from "./Icon.svelte";
   import { withKeys } from "./keys";
   import TreeFind from "./features/tree-find/TreeFind.svelte";
   import { findShortcut, flyTo } from "./features/tree-find/find";
@@ -686,7 +685,7 @@
       </label>
     {/if}
     <span class="spacer"></span>
-    <button class="find-btn" onclick={() => (finding = true)} disabled={!layout} title={withKeys(findTx().title)} data-tree-find-open><Icon name="search" size={15} /> {findTx().button}</button>
+    <button class="find-btn" onclick={() => (finding = true)} disabled={!layout} title={withKeys(findTx().title)} data-tree-find-open><span aria-hidden="true">🔍</span> {findTx().button}</button>
     <DropPanel label={t().tree.look} title={t().tree.lookTitle}>
       {#snippet children(close)}
       <div class="seg" role="group" aria-label={t().tree.orientation}>

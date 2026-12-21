@@ -11,7 +11,6 @@
   import ContextMenu, { type MenuItem } from "./ContextMenu.svelte";
   import TreeBox from "./TreeBox.svelte";
   import ZoomCorner from "./tree/ZoomCorner.svelte";
-  import Icon from "./Icon.svelte";
   import { withKeys } from "./keys";
   import type { NodeBox } from "./treeLayout";
   import TreeFind from "./features/tree-find/TreeFind.svelte";
@@ -931,7 +930,7 @@
     {/if}
     <span class="spacer"></span>
     {#if data}
-      <button class="find-btn" onclick={() => (finding = true)} disabled={!layout?.nodes.length} title={withKeys(findTx().title)} data-tree-find-open><Icon name="search" size={15} /> {findTx().button}</button>
+      <button class="find-btn" onclick={() => (finding = true)} disabled={!layout?.nodes.length} title={withKeys(findTx().title)} data-tree-find-open><span aria-hidden="true">🔍</span> {findTx().button}</button>
       <button onclick={rearrange} disabled={(data.boxes.length ?? 0) < 2} title={t().views.rearrangeTitle}>{t().views.rearrange}</button>
       <button onclick={() => (editingStyle = true)} title={t().views.boxStyleTitle}>{t().tree.look}…</button>
       <button onclick={() => (printing = true)} disabled={!layout?.nodes.length && !layout?.comments?.length}>{t().views.printExport}</button>
