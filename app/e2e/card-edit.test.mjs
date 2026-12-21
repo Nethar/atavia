@@ -6,7 +6,7 @@ import { assert, By, byText, click, containing, driver, el, gone, inModal, Key, 
 // rozložení karty zůstává v úložišti programu; zápis se při ukončení programu nesmí ztratit,
 // jinak by další soubory testů měly kartu ve třech sloupcích
 after(async () => {
-  await driver?.executeScript("localStorage.setItem('cardLayout', 'auto')").catch(() => {});
+  await driver?.executeScript("localStorage.setItem('cardLayout', 'auto'); localStorage.removeItem('cardColumns2'); localStorage.removeItem('cardColumns3')").catch(() => {});
   await new Promise((r) => setTimeout(r, 2500));
 });
 
@@ -181,5 +181,63 @@ test("rozložení karty jde v Nastavení zvolit: vždy jeden nebo vždy dva slou
       );
       assert.ok(xs[0] < xs[1] && xs[1] < xs[2], `tři sloupce: ${xs}`);
     }
+  }
+});
+
+test("šířka sloupců karty jde změnit čárou mezi nimi a pamatuje se", async () => {
+  const setLayout = (value) =>
+    driver.executeScript(
+      "localStorage.setItem('cardLayout', arguments[0]);" +
+        "window.dispatchEvent(new StorageEvent('storage', { key: 'cardLayout' }));",
+      value,
+    );
+  const widths = () =>
+    driver.executeScript(
+      "return getComputedStyle(document.querySelector('.card-host > .card')).gridTemplateColumns.split(' ').map(parseFloat);",
+    );
+  const splitters = () => driver.findElements(By.css("[data-card-splitter] [role=separator]"));
+  const near = (a, b, message) => assert.ok(Math.abs(a - b) <= 2, `${message}: ${a} / ${b}`);
+  // menší písmo: nejmenší šířky sloupců se vejdou i na malou obrazovku
+  await driver.executeScript("document.documentElement.style.fontSize = '8px'");
+  try {
+    await setLayout("one");
+    await driver.wait(async () => (await splitters()).length === 0, 5000);
+
+    // dva sloupce: tažení myší zúží levý sloupec, součet zůstane
+    await setLayout("two");
+    await driver.wait(async () => (await splitters()).length === 1, 5000);
+    const before = await widths();
+    await driver.actions().move({ origin: (await splitters())[0] }).press().move({ origin: "pointer", x: -40, y: 0 }).release().perform();
+    const dragged = await widths();
+    near(dragged[0], before[0] - 40, "levý sloupec po tažení");
+    near(dragged[0] + dragged[1], before[0] + before[1], "součet šířek");
+
+    // tři sloupce mají vlastní šířky; druhá čára nemění první sloupec a Události sahají přesně do svého
+    await setLayout("three");
+    await driver.wait(async () => (await splitters()).length === 2, 5000);
+    const three = await widths();
+    near(three[0], three[2], "tři sloupce začínají stejně široké");
+    await (await splitters())[1].sendKeys(Key.ARROW_RIGHT, Key.ARROW_RIGHT);
+    await (await splitters())[0].sendKeys(Key.ARROW_LEFT);
+    const moved = await widths();
+    near(moved[0], three[0] - 10, "první sloupec");
+    near(moved[1], three[1] + 30, "druhý sloupec");
+    near(moved[2], three[2] - 20, "třetí sloupec");
+    const events = await driver.executeScript("return document.querySelector('[data-pane=\"events\"]').getBoundingClientRect().width;");
+    near(events, moved[1], "Události vyplní druhý sloupec");
+
+    // návrat ke dvěma: poměr se pamatuje, Home (jako dvojklik) vrátí výchozí
+    await setLayout("two");
+    await driver.wait(async () => (await splitters()).length === 1, 5000);
+    near((await widths())[0], dragged[0], "zapamatovaná šířka");
+    await (await splitters())[0].sendKeys(Key.HOME);
+    near((await widths())[0], before[0], "výchozí šířka");
+
+    // když se nejmenší šířky nevejdou, čára není
+    await driver.executeScript("document.documentElement.style.fontSize = '60px'");
+    await driver.wait(async () => (await splitters()).length === 0, 5000);
+  } finally {
+    await driver.executeScript("document.documentElement.style.fontSize = ''");
+    await setLayout("auto");
   }
 });

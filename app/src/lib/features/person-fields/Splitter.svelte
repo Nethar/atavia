@@ -8,7 +8,16 @@
     max = 700,
     initial,
     label,
-  }: { width: number; min?: number; max?: number; initial: number; label?: string } = $props();
+    onreset,
+  }: {
+    width: number;
+    min?: number;
+    max?: number;
+    initial: number;
+    label?: string;
+    /** Vlastní návrat k výchozí šířce (jinak se nastaví `initial`). */
+    onreset?: () => void;
+  } = $props();
 
   let dragging = $state(false);
   let startX = 0;
@@ -32,11 +41,16 @@
     dragging = false;
   }
 
+  function reset() {
+    if (onreset) onreset();
+    else width = clamp(initial);
+  }
+
   function key(e: KeyboardEvent) {
     const step = e.shiftKey ? 50 : 10;
     if (e.key === "ArrowLeft") width = clamp(width - step);
     else if (e.key === "ArrowRight") width = clamp(width + step);
-    else if (e.key === "Home") width = clamp(initial);
+    else if (e.key === "Home") reset();
     else return;
     e.preventDefault();
   }
@@ -59,7 +73,7 @@
   onpointermove={move}
   onpointerup={up}
   onpointercancel={up}
-  ondblclick={() => (width = clamp(initial))}
+  ondblclick={reset}
   onkeydown={key}
 ></div>
 

@@ -1,0 +1,1 @@
+Nová funkce: Šířku sloupců na kartě osoby si upravíte tažením čáry mezi nimi, dvojklik vrátí výchozí.
