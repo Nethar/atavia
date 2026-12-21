@@ -1,6 +1,6 @@
 //! Zápisy, které už v rodokmenu jsou: citace s pramenem, stranou, výřezy a přepisem.
 //! Okno „Použít zápis, který už máte“ z nich vybírá, aby se tentýž zápis z matriky
-//! (třeba narození vnuka, kde je i bydliště a zaměstnání otce a děda) nemusel vkládat znovu.
+//! (třeba narození vnuka, kde je i bydliště a povolání otce a děda) nemusel vkládat znovu.
 //! Nahoře jsou zápisy u blízkých příbuzných dané osoby, pak naposledy použité.
 
 use std::collections::{HashMap, HashSet, VecDeque};

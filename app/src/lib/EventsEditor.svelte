@@ -25,7 +25,7 @@
     events: EventData[];
     kinds: string[];
     warnings?: Warning[];
-    /** Druhy upravované jinde (období bydliště, vzdělání a zaměstnání). */
+    /** Druhy upravované jinde (období bydliště, vzdělání a povolání). */
     exclude?: readonly string[];
     /** Karta osoby: každá událost jeden řádek (druh · datum · místo), klik ji rozbalí. */
     collapsible?: boolean;
@@ -111,7 +111,7 @@
           <input class="kind" bind:value={e.kind} placeholder={t().editor.eventKind} />
         {/if}
         {#if MAIN_FIELD[e.kind]}
-          <!-- bydliště, vzdělání, zaměstnání: hlavní je místo nebo text, datum (období) je až pod ním -->
+          <!-- bydliště, vzdělání, povolání: hlavní je místo nebo text, datum (období) je až pod ním -->
           {@const main = MAIN_FIELD[e.kind]}
           <input class="main" data-main={main} bind:value={e[main]} placeholder={periodsTx().mainPlaceholder[e.kind]} list={main === "place" ? "places" : `sg-desc-${e.kind}`} />
           {#if main === "place" && e.place.trim()}<MapPin place={e.place} />{/if}

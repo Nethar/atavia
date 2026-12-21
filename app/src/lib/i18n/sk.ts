@@ -341,7 +341,7 @@ const messages: Translation = {
     surnameHint: "Súčasné alebo posledné známe priezvisko, u vydatej ženy priezvisko po sobáši. Rodné priezvisko sa u ženy píše do riadku „rodená“ pod ním, u muža sa pridá cez „Ďalšie meno…“. Neznáme priezvisko nechajte prázdne.",
     bornAs: "rodená",
     personPane: "Osoba",
-    periodsPane: "Bydlisko, vzdelanie a zamestnanie",
+    periodsPane: "Bydlisko, vzdelanie a povolanie",
     namePrimary: "Meno",
     nameBirth: "Rodné priezvisko",
     nameMarried: "Priezvisko po sobáši",

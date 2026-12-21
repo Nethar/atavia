@@ -240,7 +240,7 @@ fn migrate(conn: &Connection, from: i64) -> Result<(), StoreError> {
             conn.execute_batch(crate::views::VIEWS_SCHEMA)?;
         }
         if from < 3 && !has_column(conn, "event", "position")? {
-            // verze 3: ruční pořadí událostí (bydliště, vzdělání, zaměstnání)
+            // verze 3: ruční pořadí událostí (bydliště, vzdělání, povolání)
             conn.execute_batch("ALTER TABLE event ADD COLUMN position INTEGER")?;
         }
         if from < 4 {
