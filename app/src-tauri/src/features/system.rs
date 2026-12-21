@@ -465,8 +465,14 @@ fn opening_file<R: Runtime>(app: &AppHandle<R>) -> Option<std::path::PathBuf> {
 }
 
 /// Zapíše (`Some`) nebo smaže (`None`) značku rodokmenu, který se právě sám otevírá.
+/// Značka nese číslo procesu: znovu načtené okno téhož běžícího programu (to není pád)
+/// ji pak nepovažuje za pád. `simulate_crash` (jen pro testy) zapíše cizí číslo procesu.
 #[tauri::command]
-pub fn opening_mark<R: Runtime>(app: AppHandle<R>, path: Option<String>) {
+pub fn opening_mark<R: Runtime>(
+    app: AppHandle<R>,
+    path: Option<String>,
+    simulate_crash: Option<bool>,
+) {
     let Some(file) = opening_file(&app) else {
         return;
     };
@@ -475,9 +481,16 @@ pub fn opening_mark<R: Runtime>(app: AppHandle<R>, path: Option<String>) {
             if let Some(dir) = file.parent() {
                 let _ = std::fs::create_dir_all(dir);
             }
+            let pid = if simulate_crash.unwrap_or(false) {
+                0
+            } else {
+                std::process::id()
+            };
             if let Ok(mut f) = std::fs::File::create(&file) {
                 use std::io::Write;
-                let _ = f.write_all(p.as_bytes()).and_then(|_| f.sync_all());
+                let _ = f
+                    .write_all(format!("{pid}\n{p}").as_bytes())
+                    .and_then(|_| f.sync_all());
             }
         }
         None => {
@@ -490,7 +503,14 @@ pub fn opening_mark<R: Runtime>(app: AppHandle<R>, path: Option<String>) {
 #[tauri::command]
 pub fn opening_crashed<R: Runtime>(app: AppHandle<R>) -> Option<String> {
     let file = opening_file(&app)?;
-    let path = std::fs::read_to_string(&file).ok();
+    let content = std::fs::read_to_string(&file).ok();
     let _ = std::fs::remove_file(&file);
-    path.filter(|p| !p.is_empty())
+    let (pid, path) = content?
+        .split_once('\n')
+        .map(|(a, b)| (a.to_string(), b.to_string()))?;
+    // značka z téhož běžícího programu (znovu načtené okno) pádem není
+    if pid.trim() == std::process::id().to_string() || path.is_empty() {
+        return None;
+    }
+    Some(path)
 }
