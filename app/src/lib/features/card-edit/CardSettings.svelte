@@ -40,6 +40,7 @@
     <option value="auto">{tx().layoutAuto}</option>
     <option value="one">{tx().layoutOne}</option>
     <option value="two">{tx().layoutTwo}</option>
+    <option value="three">{tx().layoutThree}</option>
   </select>
 </label>
 <p class="muted small">{tx().layoutHint}</p>
