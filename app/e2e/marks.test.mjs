@@ -1,5 +1,5 @@
 // Zvýraznění přímých předků domovské osoby a dětí zemřelých v útlém věku:
-// volby v Nastavení › Karta a strom (výchozí vypnuté), karta osoby a strom. Data jsou syntetická.
+// volby v Nastavení › Karta osoby (výchozí vypnuté), karta osoby a strom. Data jsou syntetická.
 import { after, test } from "node:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
@@ -91,7 +91,7 @@ test("přímí předci domovské osoby a zemřelé děti: vypnuto, zapnutí v Na
   assert.equal((await driver.findElements(ancestorFlag)).length, 0);
   assert.equal((await driver.findElements(By.css("[data-mark='young']"))).length, 0);
 
-  // zapnutí v Nastavení › Karta a strom
+  // zapnutí v Nastavení › Karta osoby
   await click(By.css("header button[title='Nastavení']"));
   await el(By.css("[aria-modal]"));
   await (await settingsField("marks-ancestors")).click();

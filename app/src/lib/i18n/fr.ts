@@ -205,7 +205,7 @@ const messages: Translation = {
       "Une touche insère le texte dans le champ en cours de saisie. Pratique pour les informations souvent répétées, comme le nom d’une paroisse ou d’un registre.",
     notFilled: "non défini",
     groupsLabel: "Sections des réglages",
-    groups: { look: "Apparence", names: "Prénoms et noms", cardTree: "Fiche et arbre", checks: "Vérifications", other: "Autres" },
+    groups: { look: "Apparence", names: "Prénoms et noms", cardTree: "Fiche individuelle", checks: "Vérifications", other: "Autres" },
   },
   scope: {
     shared: (sibs: string) => `Les parents sont communs avec les frères et sœurs : ${sibs}.`,

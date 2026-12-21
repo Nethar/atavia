@@ -206,7 +206,7 @@ const messages: Translation = {
     snippetsHint: "Ao premir a tecla, o texto é inserido no campo em que está a escrever. Útil para dados repetidos com frequência, como o nome da paróquia ou do livro de registos.",
     notFilled: "não preenchido",
     groupsLabel: "Secções das definições",
-    groups: { look: "Aspeto", names: "Nomes e apelidos", cardTree: "Ficha e árvore", checks: "Verificações", other: "Outros" },
+    groups: { look: "Aspeto", names: "Nomes e apelidos", cardTree: "Ficha da pessoa", checks: "Verificações", other: "Outros" },
   },
   scope: {
     shared: (sibs: string) => `Os pais são comuns com os irmãos: ${sibs}.`,

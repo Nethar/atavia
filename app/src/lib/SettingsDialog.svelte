@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Nastavení programu rozdělené do záložek (Vzhled, Jména a příjmení, Karta a strom,
+  // Nastavení programu rozdělené do záložek (Vzhled, Jména a příjmení, Karta osoby,
   // Kontroly, Ostatní): jazyk, vlastní texty na klávesách F9–F12 a oddíly funkcí
   // (features/<funkce>/index.ts exportuje `settings` se záložkou `group`).
   import { untrack } from "svelte";
