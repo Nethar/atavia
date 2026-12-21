@@ -9,8 +9,11 @@
   import CitationImages from "./CitationImages.svelte";
   import OpenLink from "./OpenLink.svelte";
   import SourceSelect from "./SourceSelect.svelte";
+  import UseEntryDialog from "./UseEntryDialog.svelte";
   import {
+    citePerson,
     clipboardImages,
+    type CitationEntry,
     fold,
     pagePrefix,
     sourceById,
@@ -41,6 +44,16 @@
   let transcriptOpen = $state(new Set<Citation>());
   /** Rozbor prvního řádku přepisu u citace. */
   let headers = $state(new Map<Citation, CitationHeader | null>());
+  /** Otevřené okno „Použít zápis, který už máte“. */
+  let reusing = $state(false);
+  const person = citePerson();
+
+  /** Převezme celý zápis: pramen, stranu, odkaz, výřezy (tytéž, nezdvojí se) i přepis. */
+  function reuse(e: CitationEntry) {
+    if (!citations) citations = [];
+    citations.push({ source: e.source, page: e.page, url: e.url, note: e.note, images: [...e.images] });
+  }
+
   /** Pramen otevřený k úpravě odkazem „upravit“. */
   let editing: number | null = $state(null);
   let imageBoxes: (CitationImages | undefined)[] = $state([]);
@@ -130,7 +143,14 @@
     {/if}
   </div>
 {/each}
-<button class="link" class:compact onclick={add}>{tx().addCitation}</button>
+<span class="adds" class:compact>
+  <button class="link" onclick={add}>{tx().addCitation}</button>
+  <button class="link" onclick={() => (reusing = true)}>{tx().useEntry}</button>
+</span>
+
+{#if reusing}
+  <UseEntryDialog person={person()} onpick={reuse} onclose={() => (reusing = false)} />
+{/if}
 
 {#if editing !== null}
   <NewSourceDialog id={editing} onclose={() => (editing = null)} />
@@ -162,6 +182,7 @@
   .url { flex: 1.3; min-width: 0; }
   .icon { border: none; background: transparent; color: var(--muted); padding: 0.2rem 0.4rem; }
   .link { border: none; background: transparent; color: var(--accent); padding: 0; font-size: 0.85rem; align-self: flex-start; }
+  .adds { display: flex; gap: 1.2rem; flex-wrap: wrap; align-self: flex-start; }
   .transcript { display: flex; flex-direction: column; gap: 0.15rem; font-size: 0.8rem; color: var(--muted); }
   .transcript textarea { color: var(--fg); font-size: 0.9rem; resize: vertical; }
   .header { margin: 0; font-size: 0.8rem; color: var(--fg); }

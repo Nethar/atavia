@@ -1346,6 +1346,7 @@ pub fn run() {
             features::sources::source_uses,
             features::sources::source_cite_media,
             features::sources::sources_suggest,
+            features::sources::citation_entries,
             features::sources::source_guess_scope,
             features::sources::citation_header,
             features::sources::source_add_image,

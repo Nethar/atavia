@@ -38,6 +38,7 @@ CREATE INDEX IF NOT EXISTS citation_event ON citation(event_id);
 CREATE INDEX IF NOT EXISTS citation_person ON citation(person_id);
 "#;
 
+pub mod entries;
 pub mod header;
 pub mod scope;
 
@@ -47,6 +48,7 @@ use serde::{Deserialize, Serialize};
 use crate::card::PersonRef;
 use crate::model::PersonId;
 use crate::store::{Store, StoreError};
+pub use entries::CitationEntry;
 pub use header::{CitationHeader, parse_header};
 pub use scope::{EventQuery, SourceScope, Suggestions, guess_scope};
 

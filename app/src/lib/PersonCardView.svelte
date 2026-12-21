@@ -22,6 +22,7 @@
   import LookIn from "./features/sources/LookIn.svelte";
   import CardRoles from "./features/sources/CardRoles.svelte";
   import { tx as sourcesTx } from "./features/sources/texts";
+  import { setCitePerson } from "./features/sources/state.svelte";
   import { tx as placesTx } from "./features/places/texts";
   import { mapyUrl } from "./features/places/mapy";
   import type { PlaceInfo } from "./features/places/types";
@@ -103,6 +104,8 @@
     /** Domovská osoba 🏠 (vztah k ní v pruhu s cestou). */
     home?: number | null;
   } = $props();
+  // formuláře pramenů nabídnou zápisy u příbuzných této osoby
+  setCitePerson(() => card.person.id);
 
   let kinTab = $state<"kin" | "relation" | null>(null);
   /** Vztah mezi rodiči v okně Příbuzní a vztahy (z řádku „Rodiče jsou příbuzní“). */
