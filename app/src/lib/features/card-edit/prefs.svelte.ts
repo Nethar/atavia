@@ -22,13 +22,27 @@ function loadYears(): boolean {
   }
 }
 
-const state = $state({ inline: load(), years: loadYears() });
+// Rozložení karty: podle šířky okna, nebo vždy jeden či vždy dva sloupce.
+export type CardLayout = "auto" | "one" | "two";
+const LAYOUT_KEY = "cardLayout";
+
+function loadLayout(): CardLayout {
+  try {
+    const raw = localStorage.getItem(LAYOUT_KEY);
+    return raw === "one" || raw === "two" ? raw : "auto";
+  } catch {
+    return "auto";
+  }
+}
+
+const state = $state({ inline: load(), years: loadYears(), layout: loadLayout() });
 
 // změna v jiném okně programu (a nastavení z testů ovládání)
 if (typeof window !== "undefined") {
   window.addEventListener("storage", (e) => {
     if (e.key === STORAGE_KEY) state.inline = load();
     if (e.key === YEARS_KEY) state.years = loadYears();
+    if (e.key === LAYOUT_KEY) state.layout = loadLayout();
   });
 }
 
@@ -55,6 +69,20 @@ export function setCardYears(on: boolean): void {
   state.years = on;
   try {
     localStorage.setItem(YEARS_KEY, on ? "1" : "0");
+  } catch {
+    // bez úložiště platí jen do zavření okna
+  }
+}
+
+/** Rozložení karty osoby (výchozí podle šířky okna). */
+export function cardLayout(): CardLayout {
+  return state.layout;
+}
+
+export function setCardLayout(layout: CardLayout): void {
+  state.layout = layout;
+  try {
+    localStorage.setItem(LAYOUT_KEY, layout);
   } catch {
     // bez úložiště platí jen do zavření okna
   }

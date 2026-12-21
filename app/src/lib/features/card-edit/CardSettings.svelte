@@ -2,15 +2,25 @@
   // Oddíl okna Nastavení: úpravy přímo na kartě osoby.
   import { untrack } from "svelte";
   import type { SettingsProps } from "../types";
-  import { cardYears, inlineCardEditing, setCardYears, setInlineCardEditing } from "./prefs.svelte";
+  import {
+    cardLayout,
+    cardYears,
+    inlineCardEditing,
+    setCardLayout,
+    setCardYears,
+    setInlineCardEditing,
+    type CardLayout,
+  } from "./prefs.svelte";
   import { tx } from "./texts";
 
   let { onsave }: SettingsProps = $props();
   let inline = $state(inlineCardEditing());
   let years = $state(cardYears());
+  let layout = $state<CardLayout>(cardLayout());
   untrack(() => onsave)(() => {
     setInlineCardEditing(inline);
     setCardYears(years);
+    setCardLayout(layout);
   });
 </script>
 
@@ -24,7 +34,17 @@
   {tx().years}
 </label>
 <p class="muted small">{tx().yearsHint}</p>
+<label class="row">
+  {tx().layout}
+  <select id="card-layout" bind:value={layout}>
+    <option value="auto">{tx().layoutAuto}</option>
+    <option value="one">{tx().layoutOne}</option>
+    <option value="two">{tx().layoutTwo}</option>
+  </select>
+</label>
+<p class="muted small">{tx().layoutHint}</p>
 
 <style>
   .check { display: flex; gap: 0.4rem; align-items: center; margin: 0.25rem 0; }
+  .row { display: flex; gap: 0.5rem; align-items: center; margin: 0.75rem 0 0.25rem; }
 </style>

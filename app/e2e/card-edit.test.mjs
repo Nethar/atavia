@@ -144,3 +144,26 @@ test("Matriky jsou jen odkazem, dokud nejsou vyplněné", async () => {
   await el(area);
   assert.equal((await driver.findElements(By.xpath(`${editor}//button[normalize-space(.)='+ Matriky (volný text)']`))).length, 0);
 });
+
+test("rozložení karty jde v Nastavení zvolit: vždy jeden nebo vždy dva sloupce", async () => {
+  const colDisplay = () =>
+    driver.executeScript("const c = document.querySelector('.col-main'); return c ? getComputedStyle(c).display : null;");
+  for (const [value, display] of [
+    ["one", "contents"],
+    ["two", "flex"],
+    ["auto", null],
+  ]) {
+    await click(By.css("header button[title='Nastavení']"));
+    await el(By.css("[aria-modal]"));
+    const select = await settingsField("card-layout");
+    await driver.executeScript(
+      "arguments[0].value = arguments[1]; arguments[0].dispatchEvent(new Event('change', { bubbles: true }));",
+      select,
+      value,
+    );
+    await (await inModal(byText("Zavřít", "button"))).click();
+    await gone(By.css("[aria-modal]"));
+    await el(By.css(`.card-host[data-card-layout='${value}']`));
+    if (display) assert.equal(await colDisplay(), display, `rozložení ${value}`);
+  }
+});

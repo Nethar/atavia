@@ -64,7 +64,7 @@
   import CardEditor from "./features/card-edit/CardEditor.svelte";
   import PortraitMenu from "./features/media/PortraitMenu.svelte";
   import { tx as mediaTx } from "./features/media/texts";
-  import { cardYears, inlineCardEditing } from "./features/card-edit/prefs.svelte";
+  import { cardLayout, cardYears, inlineCardEditing } from "./features/card-edit/prefs.svelte";
   import { isDirectAncestor, youngDeathAge } from "./features/marks/marks.svelte";
   import { tx as marksTx } from "./features/marks/texts";
   import type { Feature } from "./features/types";
@@ -407,8 +407,9 @@
 {/snippet}
 
 <!-- Na širokém okně se karta rozdělí do dvou sloupců: vlevo údaje osoby, vpravo rodina,
-     fotky a prameny. Na úzkém zůstane jeden sloupec v původním pořadí (vlastnost order). -->
-<div class="card-host">
+     fotky a prameny. Na úzkém zůstane jeden sloupec v původním pořadí (vlastnost order).
+     V Nastavení jde zvolit vždy jeden nebo vždy dva sloupce. -->
+<div class="card-host layout-{cardLayout()}" data-card-layout={cardLayout()}>
 <!-- přilepený proužek nezabírá místo (výška 0), takže karta při jeho ukázání neposkočí -->
 <div class="sticky-holder">
   {#if headGone}
@@ -753,15 +754,24 @@
   .o7 { order: 7; } .o8 { order: 8; } .o9 { order: 9; } .o10 { order: 10; } .o11 { order: 11; }
   /* od 52rem: i notebook 1280 px (Full HD se zvětšením 150 %) má kartu ve dvou sloupcích */
   @container (min-width: 52rem) {
-    .card {
+    .layout-auto .card {
       max-width: 112rem; display: grid; gap: 1rem; align-items: start;
       grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
     }
-    .card > .person { grid-column: 1 / -1; grid-row: 1; }
-    .col { display: flex; flex-direction: column; gap: 1rem; min-width: 0; grid-row: 2; }
-    .col-main { grid-column: 1; }
-    .col-side { grid-column: 2; }
+    .layout-auto .card > .person { grid-column: 1 / -1; grid-row: 1; }
+    .layout-auto .col { display: flex; flex-direction: column; gap: 1rem; min-width: 0; grid-row: 2; }
+    .layout-auto .col-main { grid-column: 1; }
+    .layout-auto .col-side { grid-column: 2; }
   }
+  /* volba „Vždy dva sloupce“: dva sloupce při jakékoli šířce */
+  .layout-two .card {
+    max-width: 112rem; display: grid; gap: 1rem; align-items: start;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  }
+  .layout-two .card > .person { grid-column: 1 / -1; grid-row: 1; }
+  .layout-two .col { display: flex; flex-direction: column; gap: 1rem; min-width: 0; grid-row: 2; }
+  .layout-two .col-main { grid-column: 1; }
+  .layout-two .col-side { grid-column: 2; }
   /* oddíly karty jako panely */
   .card > :global(section), .col > :global(section), .slot > :global(section) {
     padding: 1rem 1.25rem; border: 1px solid var(--border); border-radius: var(--radius-lg);
