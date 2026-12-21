@@ -9,6 +9,8 @@ export const tx = localized({
     saving: "Ukládám…",
     saved: "Uloženo",
     details: "Údaje osoby",
+    years: "Ukazovat roky života u jmen",
+    yearsHint: "V záhlaví karty za jménem (1860–1920), u rodičů, sourozenců, partnerů a dětí data narození a úmrtí.",
   },
   sk: {
     title: "Karta osoby",
@@ -17,6 +19,8 @@ export const tx = localized({
     saving: "Ukladám…",
     saved: "Uložené",
     details: "Údaje osoby",
+    years: "Zobrazovať roky života pri menách",
+    yearsHint: "V záhlaví karty za menom (1860–1920), pri rodičoch, súrodencoch, partneroch a deťoch dátumy narodenia a úmrtia.",
   },
   en: {
     title: "Person card",
@@ -25,6 +29,8 @@ export const tx = localized({
     saving: "Saving…",
     saved: "Saved",
     details: "Person details",
+    years: "Show life years next to names",
+    yearsHint: "In the card header after the name (1860–1920); birth and death dates for parents, siblings, partners and children.",
   },
   de: {
     title: "Personenkarte",
@@ -33,6 +39,8 @@ export const tx = localized({
     saving: "Wird gespeichert…",
     saved: "Gespeichert",
     details: "Angaben zur Person",
+    years: "Lebensjahre bei den Namen anzeigen",
+    yearsHint: "Im Kopf der Karte hinter dem Namen (1860–1920); bei Eltern, Geschwistern, Partnern und Kindern Geburts- und Sterbedaten.",
   },
   pl: {
     title: "Karta osoby",
@@ -41,6 +49,8 @@ export const tx = localized({
     saving: "Zapisywanie…",
     saved: "Zapisano",
     details: "Dane osoby",
+    years: "Pokazuj lata życia przy imionach",
+    yearsHint: "W nagłówku karty za imieniem (1860–1920); przy rodzicach, rodzeństwie, partnerach i dzieciach daty urodzenia i zgonu.",
   },
   fr: {
     title: "Fiche individuelle",
@@ -49,6 +59,8 @@ export const tx = localized({
     saving: "Enregistrement…",
     saved: "Enregistré",
     details: "Données de la personne",
+    years: "Afficher les années de vie à côté des noms",
+    yearsHint: "Dans l'en-tête de la fiche après le nom (1860–1920) ; dates de naissance et de décès pour les parents, frères et sœurs, conjoints et enfants.",
   },
   pt: {
     title: "Ficha da pessoa",
@@ -57,5 +69,7 @@ export const tx = localized({
     saving: "A guardar…",
     saved: "Guardado",
     details: "Dados da pessoa",
+    years: "Mostrar os anos de vida junto aos nomes",
+    yearsHint: "No cabeçalho da ficha a seguir ao nome (1860–1920); datas de nascimento e óbito dos pais, irmãos, cônjuges e filhos.",
   },
 });

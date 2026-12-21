@@ -8,6 +8,7 @@
   import { openPersonMenu } from "./personMenu.svelte";
   import { isDirectAncestor, youngDeathAge } from "./features/marks/marks.svelte";
   import { tx as marksTx } from "./features/marks/texts";
+  import { cardYears } from "./features/card-edit/prefs.svelte";
 
   let {
     person,
@@ -38,8 +39,9 @@
   {/if}
   <span class="text">
     <span class="name">{displayName(person)}{#if nameMode.birth && secondSurname(person)}{" "}<span class="second">{secondSurname(person)}</span>{/if}{#if youngAge}<span class="age" data-mark="young">{` (${youngAge})`}</span>{/if}</span>
-    {#if lifespan(person) || note}
-      <span class="meta">{[note, lifespan(person)].filter(Boolean).join(" · ")}</span>
+    <!-- data narození a úmrtí lze vypnout (Nastavení › Karta a strom › Karta osoby) -->
+    {#if (cardYears() && lifespan(person)) || note}
+      <span class="meta">{[note, cardYears() ? lifespan(person) : ""].filter(Boolean).join(" · ")}</span>
     {/if}
   </span>
 </button>

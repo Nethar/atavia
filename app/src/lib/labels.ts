@@ -27,6 +27,17 @@ export function lifespan(p: { birth: string | null; death: string | null }): str
   return [b, d].filter(Boolean).join("  ");
 }
 
+/** Roky života do záhlaví karty: „(1860–1920)“, „(*1860)“, „(†1920)“; bez roků prázdné. */
+export function headYears(p: { birth: string | null; death: string | null }): string {
+  const y = (s: string | null) => (s ? (/\d{4}/.exec(s)?.[0] ?? "") : "");
+  const b = y(p.birth);
+  const d = y(p.death);
+  if (b && d) return `(${b}–${d})`;
+  if (b) return `(*${b})`;
+  if (d) return `(†${d})`;
+  return "";
+}
+
 /** Rodová podoba slova podle pohlaví (narozen/narozena …). */
 export function bySex(sex: Sex, male: string, female: string, unknown = male): string {
   return sex === "Male" ? male : sex === "Female" ? female : unknown;

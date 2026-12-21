@@ -286,6 +286,10 @@ export async function newTreeWithPerson() {
     await (await el(By.xpath(`${card}//input[@placeholder='Příjmení']`))).sendKeys("Testovací", Key.TAB);
     await (await el(By.xpath(`${card}//label[contains(., 'muž')]/input`))).click();
     await el(containing("Jan Testovací", "h1"));
+    // Pohlaví se ukládá samo a karta se po uložení překreslí; políčko upravené dřív by
+    // se vrátilo na uloženou hodnotu (na Windows), takže se počká na uložení a ustálení.
+    await el(By.css("section.person.Male"));
+    await settled();
     return;
   }
   await modal();
