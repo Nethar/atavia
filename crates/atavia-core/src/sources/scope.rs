@@ -163,18 +163,34 @@ pub fn guess_scope(title: &str) -> SourceScope {
             add(kind);
         }
     }
-    let years = years_in(head);
+    let mut years = years_in(head);
+    if years.is_empty() {
+        // „Matrika N Zhoř, Lhota 1843–1892“: roky až za čárkou
+        years = years_in(tail);
+    }
     let (from, to) = match years.as_slice() {
         [] => (None, None),
         [y] => (Some(*y), Some(*y)),
         [a, b, ..] => (Some(*a), Some(*b)),
     };
-    let places = tail
+    let mut places: Vec<String> = tail
         .split([',', ';'])
-        .map(str::trim)
-        .filter(|p| !p.is_empty() && !p.chars().any(|c| c.is_ascii_digit()))
+        .map(|p| {
+            p.trim_end_matches(|c: char| c.is_ascii_digit() || matches!(c, '–' | '-' | ' '))
+                .trim()
+        })
+        .filter(|p| {
+            p.chars().next().is_some_and(char::is_uppercase)
+                && !p.chars().any(|c| c.is_ascii_digit())
+        })
         .map(String::from)
         .collect();
+    // obce i před čárkou („Matrika N Zhoř, Lhota 1843–1892“, „Mirotice NOZ …, Obory“)
+    for (i, p) in places_in_head(head).into_iter().enumerate() {
+        if !places.contains(&p) {
+            places.insert(i, p);
+        }
+    }
     SourceScope {
         kinds,
         from,
@@ -182,6 +198,55 @@ pub fn guess_scope(title: &str) -> SourceScope {
         places,
     }
     .cleaned()
+}
+
+/// Slova v názvu, která nejsou obcí.
+const NOT_PLACES: &[&str] = &[
+    "matrika",
+    "matriky",
+    "kniha",
+    "knihy",
+    "scitani",
+    "lidu",
+    "index",
+    "rejstrik",
+    "fara",
+    "farnost",
+    "dil",
+    "sv",
+    "svazek",
+    "inventar",
+    "kronika",
+    "obecni",
+    "farni",
+    "pozemkova",
+];
+
+/// Obce z názvu bez čárky („Matrika N Zhoř 1843–1892“ → Zhoř): souvislé řady slov
+/// s velkým písmenem, mimo písmena N/O/Z a obecná slova.
+fn places_in_head(head: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut run: Vec<&str> = Vec::new();
+    let flush = |run: &mut Vec<&str>, out: &mut Vec<String>| {
+        if !run.is_empty() {
+            out.push(run.join(" "));
+            run.clear();
+        }
+    };
+    for word in head.split(|c: char| c.is_whitespace() || c == ';' || c == '(' || c == ')') {
+        let w = word.trim_matches(|c: char| !c.is_alphabetic());
+        let capital = w.chars().next().is_some_and(char::is_uppercase);
+        let letters_only = !w.is_empty() && w.chars().all(char::is_alphabetic);
+        let noz = !w.is_empty() && w.len() <= 3 && w.chars().all(|c| matches!(c, 'N' | 'O' | 'Z'));
+        let common = NOT_PLACES.contains(&fold(w).as_str());
+        if capital && letters_only && !noz && !common && word.chars().all(|c| !c.is_ascii_digit()) {
+            run.push(w);
+        } else {
+            flush(&mut run, &mut out);
+        }
+    }
+    flush(&mut run, &mut out);
+    out
 }
 
 /// Čtyřmístné roky v textu (1500–2100).
@@ -440,7 +505,7 @@ mod tests {
                 &["birth", "marriage", "death"],
                 Some(1831),
                 Some(1860),
-                &["Obory", "Lučkovice"]
+                &["Mirotice", "Obory", "Lučkovice"]
             )
         );
         assert_eq!(
@@ -450,6 +515,27 @@ mod tests {
         assert_eq!(
             guess_scope("Sčítání lidu 1921, Obory"),
             scope(&[], Some(1921), Some(1921), &["Obory"])
+        );
+        assert_eq!(
+            guess_scope("Matrika N Zhoř 1843–1892"),
+            scope(&["birth"], Some(1843), Some(1892), &["Zhoř"])
+        );
+        assert_eq!(
+            guess_scope("Nové Město NOZ 1800–1850"),
+            scope(
+                &["birth", "marriage", "death"],
+                Some(1800),
+                Some(1850),
+                &["Nové Město"]
+            )
+        );
+        assert_eq!(
+            guess_scope("Matrika N Zhoř, Lhota 1843–1892"),
+            scope(&["birth"], Some(1843), Some(1892), &["Zhoř", "Lhota"])
+        );
+        assert_eq!(
+            guess_scope("Sčítání lidu 1921"),
+            scope(&[], Some(1921), Some(1921), &[])
         );
         // „O“ uprostřed slova ani signatura s číslem nejsou rozsah
         assert_eq!(

@@ -57,7 +57,20 @@ test("výřezy z matriky, přepis a nabídka pramene", async () => {
   await inTop(By.xpath(".//button[@aria-pressed='true' and contains(., 'narození')]"));
   const from = await inTop(By.css('input[placeholder="od roku"]'));
   await driver.wait(async () => (await from.getAttribute("value")) === "1843", 5000, "období se z názvu nedoplnilo");
-  await el(containing("doplnila Atavia z názvu"));
+  await el(containing("Atavia doplnila políčka z názvu"));
+  const placesField = await inTop(By.css('input[placeholder^="např. Mirotice"]'));
+  assert.equal(await placesField.getAttribute("value"), "Zhoř");
+  // naopak: změna roku dole upraví název nahoře
+  const title = await inTop(By.css('input[placeholder^="např. Matrika"]'));
+  const to = await inTop(By.css('input[placeholder="do roku"]'));
+  const setTo = async (y) => {
+    await to.clear();
+    await to.sendKeys(y);
+  };
+  await setTo("1892");
+  await driver.wait(async () => (await title.getAttribute("value")) === "Matrika N Zhoř 1843–1892", 5000, "název se nepřizpůsobil roku");
+  await setTo("1890");
+  await driver.wait(async () => (await title.getAttribute("value")) === "Matrika N Zhoř 1843–1890", 5000, "název se nevrátil");
   await (await inTop(By.xpath(".//button[normalize-space(.)='Uložit']"))).click();
   await gone(containing("Nový pramen", "h2"));
 

@@ -1,12 +1,13 @@
 <script lang="ts">
   // Údaje pramene: název, původce, archiv, signatura, odkaz a poznámka. Pod nimi rozsah:
-  // co v knize je (narození, oddaní, zemřelí), období a obce. Rozsah se u nového pramene
-  // doplní z názvu („Matrika N 1784–1830, Mirotice“), u citovaného ho jde převzít z citací.
+  // co v knize je (narození, oddaní, zemřelí), období a obce. Název a rozsah se doplňují
+  // navzájem („Matrika N Zhoř 1843–1892“), u citovaného pramene jde rozsah převzít z citací.
   import { invoke } from "@tauri-apps/api/core";
   import { untrack } from "svelte";
   import { tx } from "./texts";
   import OpenLink from "./OpenLink.svelte";
   import { SCOPE_KINDS, isEmptyScope, scopeText, type SourceData, type SourceScope } from "./state.svelte";
+  import { composeTitle, patchTitle } from "./titleSync";
 
   let {
     data = $bindable(),
@@ -17,39 +18,80 @@
     inferred?: SourceScope | null;
   } = $props();
 
-  /** Rozsah se doplňuje z názvu, dokud ho uživatel sám nezmění. */
-  let auto = $state(untrack(() => isEmptyScope(data.scope)));
+  /** Rozsah, který právě odpovídá názvu. Políčka, která se s ním shodují (nebo jsou prázdná),
+   *  se při změně názvu doplní znovu; co uživatel nastavil jinak, zůstane. */
+  let synced: SourceScope = untrack(() => $state.snapshot(data.scope));
+  /** Název, který složila Atavia (dokud ho uživatel nepřepíše, skládá se celý znovu). */
+  let generated: string | null = null;
+  /** Název, který jsme právě sami zapsali (ten se znovu neodhaduje). */
+  let ownTitle: string | null = null;
+  let first = true;
   let guessed = $state(false);
   let placesText = $state(untrack(() => data.scope.places.join(", ")));
+
+  const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
   let timer: ReturnType<typeof setTimeout> | undefined;
   $effect(() => {
     const title = data.title;
-    if (!untrack(() => auto)) return;
+    if (title === ownTitle) return;
     clearTimeout(timer);
     timer = setTimeout(async () => {
+      let g: SourceScope;
       try {
-        const scope = await invoke<SourceScope>("source_guess_scope", { title });
-        if (!auto) return;
-        data.scope = scope;
-        placesText = scope.places.join(", ");
-        guessed = !isEmptyScope(scope);
+        g = await invoke<SourceScope>("source_guess_scope", { title });
       } catch {
-        /* odhad je jen pomoc */
+        return; // odhad je jen pomoc
       }
+      if (data.title !== title) return;
+      const s = data.scope;
+      // u existujícího pramene se při otevření nic nemění, jen se zapamatuje, co říká název
+      const fill = !(first && !isEmptyScope(s));
+      first = false;
+      const prev = synced;
+      let changed = false;
+      if (fill && (same(s.kinds, prev.kinds) || !s.kinds.length) && !same(s.kinds, g.kinds)) {
+        s.kinds = g.kinds;
+        changed = true;
+      }
+      const noYears = s.from == null && s.to == null;
+      if (fill && ((s.from === prev.from && s.to === prev.to) || noYears) && (s.from !== g.from || s.to !== g.to)) {
+        s.from = g.from;
+        s.to = g.to;
+        changed = true;
+      }
+      if (fill && (same(s.places, prev.places) || !s.places.length) && !same(s.places, g.places)) {
+        s.places = g.places;
+        placesText = g.places.join(", ");
+        changed = true;
+      }
+      synced = g;
+      if (changed) guessed = !isEmptyScope(s);
     }, 250);
     return () => clearTimeout(timer);
   });
 
-  function touched() {
-    auto = false;
+  /** Po změně políček dole upraví název nahoře. */
+  function syncTitle() {
     guessed = false;
+    const after = $state.snapshot(data.scope) as SourceScope;
+    const current = data.title.trim();
+    const compose = !current || current === generated;
+    const next = compose
+      ? composeTitle(after, tx().kindShort, tx().registerWord)
+      : patchTitle(data.title, synced, after, tx().kindShort);
+    if (compose) generated = next;
+    synced = after;
+    if (next !== data.title) {
+      ownTitle = next;
+      data.title = next;
+    }
   }
 
   function toggleKind(k: string) {
-    touched();
     const kinds = data.scope.kinds.includes(k) ? data.scope.kinds.filter((x) => x !== k) : [...data.scope.kinds, k];
     data.scope.kinds = SCOPE_KINDS.filter((x) => kinds.includes(x));
+    syncTitle();
   }
 
   function year(value: string): number | null {
@@ -57,17 +99,24 @@
     return Number.isFinite(n) ? n : null;
   }
 
+  function setYear(which: "from" | "to", value: string) {
+    const y = year(value);
+    data.scope[which] = y;
+    // název se mění až s celým letopočtem, ne při psaní „18…“
+    if (y == null || y >= 1000) syncTitle();
+  }
+
   function setPlaces(value: string) {
-    touched();
     placesText = value;
     data.scope.places = value.split(/[,;\n]/).map((p) => p.trim()).filter(Boolean);
+    syncTitle();
   }
 
   function useInferred() {
     if (!inferred) return;
-    touched();
     data.scope = $state.snapshot(inferred);
     placesText = inferred.places.join(", ");
+    syncTitle();
   }
 </script>
 
@@ -100,9 +149,9 @@
     <div class="period">
       <label>{tx().period}
         <span class="years">
-          <input type="number" min="1000" max="2100" placeholder={tx().periodFrom} value={data.scope.from ?? ""} oninput={(e) => { touched(); data.scope.from = year(e.currentTarget.value); }} />
+          <input type="number" min="1000" max="2100" placeholder={tx().periodFrom} value={data.scope.from ?? ""} oninput={(e) => setYear("from", e.currentTarget.value)} />
           –
-          <input type="number" min="1000" max="2100" placeholder={tx().periodTo} value={data.scope.to ?? ""} oninput={(e) => { touched(); data.scope.to = year(e.currentTarget.value); }} />
+          <input type="number" min="1000" max="2100" placeholder={tx().periodTo} value={data.scope.to ?? ""} oninput={(e) => setYear("to", e.currentTarget.value)} />
         </span>
       </label>
       <label class="places">{tx().places}

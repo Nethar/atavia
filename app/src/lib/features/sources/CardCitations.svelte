@@ -31,14 +31,11 @@
     📜 {sourceLabel(s)}{#if c.page}, {c.page}{/if}
     {#if url}<button class="link" title={tx().openLink} onclick={() => open(url)}>↗</button>{/if}
     <CitationImages images={c.images} {onerror} />
-    {#if lines.length}
-      {#if expanded.has(i)}
-        <span class="transcript">{c.note.trim()}</span>
-        <button class="link" onclick={() => toggle(i)}>{tx().showLess}</button>
-      {:else}
-        <span class="transcript one" title={tx().transcript}>{lines[0]}</span>
-        {#if lines.length > 1}<button class="link" onclick={() => toggle(i)}>{tx().showMore}</button>{/if}
-      {/if}
+    {#if lines.length > 1}
+      <!-- přepis se rozbalí i sbalí šipkou vlevo, stejně jako události v úpravách -->
+      <button class="transcript toggle" class:one={!expanded.has(i)} aria-expanded={expanded.has(i)} title={expanded.has(i) ? tx().showLess : tx().showMore} onclick={() => toggle(i)}>{expanded.has(i) ? c.note.trim() : lines[0]}</button>
+    {:else if lines.length}
+      <span class="transcript" title={tx().transcript}>{lines[0]}</span>
     {/if}
   </span>
 {/each}
@@ -47,5 +44,9 @@
   .citation { display: block; font-size: 0.85rem; color: var(--muted); margin: 0.1rem 0; }
   .link { border: none; background: transparent; color: var(--accent); padding: 0 0.2rem; font-size: 0.85rem; }
   .transcript { display: block; white-space: pre-wrap; color: var(--fg); font-size: 0.82rem; margin: 0.1rem 0 0 1.2rem; }
-  .transcript.one { display: inline-block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: calc(100% - 7rem); vertical-align: bottom; }
+  .transcript.one { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .toggle { border: none; background: transparent; padding: 0; text-align: left; font-family: inherit; position: relative; max-width: calc(100% - 1.2rem); }
+  .toggle::before { content: "▾"; position: absolute; left: -1rem; color: var(--muted); }
+  .toggle.one::before { content: "▸"; }
+  .toggle:hover::before { color: var(--accent); }
 </style>
