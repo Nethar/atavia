@@ -20,7 +20,7 @@ export const tx = localized({
     paternal: "otcova linie",
     maternal: "matčina linie",
     unknownCountry: "neuvedeno",
-    hint: "Klik na výseč přenese vějíř na osobu, dvojklik otevře její kartu. Posun tažením, zoom s ⌘/Ctrl a kolečkem.",
+    hint: "Klik na výseč přenese vějíř na osobu, dvojklik otevře její kartu. Posun tažením, zoom s {{Mod}} a kolečkem.",
     empty: "Osoba nemá zapsané žádné předky.",
   },
   sk: {
@@ -40,7 +40,7 @@ export const tx = localized({
     paternal: "otcova línia",
     maternal: "matkina línia",
     unknownCountry: "neuvedené",
-    hint: "Klik na výsek prenesie vejár na osobu, dvojklik otvorí jej kartu. Posun ťahaním, zoom s ⌘/Ctrl a kolieskom.",
+    hint: "Klik na výsek prenesie vejár na osobu, dvojklik otvorí jej kartu. Posun ťahaním, zoom s {{Mod}} a kolieskom.",
     empty: "Osoba nemá zapísaných žiadnych predkov.",
   },
   en: {
@@ -60,7 +60,7 @@ export const tx = localized({
     paternal: "paternal line",
     maternal: "maternal line",
     unknownCountry: "unknown",
-    hint: "Click a segment to centre the chart on that person, double-click to open their card. Drag to pan, ⌘/Ctrl and wheel to zoom.",
+    hint: "Click a segment to centre the chart on that person, double-click to open their card. Drag to pan, {{Mod}} and wheel to zoom.",
     empty: "No ancestors are recorded for this person.",
   },
   de: {
@@ -80,7 +80,7 @@ export const tx = localized({
     paternal: "väterliche Linie",
     maternal: "mütterliche Linie",
     unknownCountry: "unbekannt",
-    hint: "Klick auf ein Segment stellt die Person in die Mitte, Doppelklick öffnet ihre Karte. Verschieben durch Ziehen, Zoom mit ⌘/Strg und Mausrad.",
+    hint: "Klick auf ein Segment stellt die Person in die Mitte, Doppelklick öffnet ihre Karte. Verschieben durch Ziehen, Zoom mit {{Mod}} und Mausrad.",
     empty: "Für diese Person sind keine Vorfahren erfasst.",
   },
   pl: {
@@ -100,7 +100,7 @@ export const tx = localized({
     paternal: "linia ojca",
     maternal: "linia matki",
     unknownCountry: "nieznany",
-    hint: "Kliknięcie wycinka przenosi wachlarz na osobę, dwukrotne kliknięcie otwiera jej kartę. Przesuwanie przeciąganiem, powiększanie ⌘/Ctrl i kółkiem.",
+    hint: "Kliknięcie wycinka przenosi wachlarz na osobę, dwukrotne kliknięcie otwiera jej kartę. Przesuwanie przeciąganiem, powiększanie {{Mod}} i kółkiem.",
     empty: "Ta osoba nie ma zapisanych przodków.",
   },
   fr: {
@@ -120,7 +120,7 @@ export const tx = localized({
     paternal: "lignée paternelle",
     maternal: "lignée maternelle",
     unknownCountry: "inconnu",
-    hint: "Un clic sur un secteur recentre l’éventail sur la personne, un double-clic ouvre sa fiche. Glisser pour déplacer, ⌘/Ctrl et molette pour zoomer.",
+    hint: "Un clic sur un secteur recentre l’éventail sur la personne, un double-clic ouvre sa fiche. Glisser pour déplacer, {{Mod}} et molette pour zoomer.",
     empty: "Aucun ancêtre n’est enregistré pour cette personne.",
   },
   pt: {
@@ -140,7 +140,7 @@ export const tx = localized({
     paternal: "linha paterna",
     maternal: "linha materna",
     unknownCountry: "desconhecido",
-    hint: "Clique num setor para centrar o leque nessa pessoa, duplo clique abre a ficha. Arraste para deslocar, ⌘/Ctrl e roda para ampliar.",
+    hint: "Clique num setor para centrar o leque nessa pessoa, duplo clique abre a ficha. Arraste para deslocar, {{Mod}} e roda para ampliar.",
     empty: "Não há antepassados registados para esta pessoa.",
   },
 });

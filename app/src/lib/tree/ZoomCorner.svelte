@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { withKeys } from "$lib/keys";
   // Lupa v rohu plochy stromu jako v mapách: − 100 % + · Celý · Na osobu, a „?“ s nápovědou.
   import { t } from "$lib/i18n";
   import Tip from "$lib/tips/Tip.svelte";
@@ -26,7 +27,7 @@
   } = $props();
 </script>
 
-{#if tip}<Tip id={tip} text="{help} {t().common.tipLater}" arrow="down-right" style="right: 0.75rem; bottom: 3.6rem" />{/if}
+{#if tip}<Tip id={tip} text="{withKeys(help)} {t().common.tipLater}" arrow="down-right" style="right: 0.75rem; bottom: 3.6rem" />{/if}
 <div class="zoom">
   <button onclick={() => onzoom(1 / 1.25)} title={t().tree.zoomOut} aria-label={t().tree.zoomOut}>−</button>
   <button class="pct" onclick={onreset} title={t().tree.zoomReset}>{Math.round(scale * 100)} %</button>
@@ -34,7 +35,7 @@
   <span class="sep"></span>
   <button onclick={onfit}>{t().tree.fitAll}</button>
   {#if oncenter}<button onclick={oncenter}>{t().tree.centerPerson}</button>{/if}
-  <span class="help" title={help} aria-label={help} role="note">?</span>
+  <span class="help" title={withKeys(help)} aria-label={withKeys(help)} role="note">?</span>
 </div>
 
 <style>

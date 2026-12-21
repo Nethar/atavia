@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { shortcut } from "$lib/keys";
   // Rychlý skok (Ctrl+K, na Macu ⌘K): jedno pole, které najde osobu i funkci.
   // Enter otevře kartu osoby nebo spustí funkci, Ctrl/⌘+Enter ukáže strom od osoby.
   import { onMount } from "svelte";
@@ -25,7 +26,6 @@
     onclose: () => void;
   } = $props();
 
-  const isMac = typeof navigator !== "undefined" && /Mac/.test(navigator.platform);
   let query = $state("");
   let active = $state(0);
   let input = $state<HTMLInputElement | null>(null);
@@ -131,7 +131,7 @@
       {/if}
       {#if words.length && !flat.length}<div class="none">{tx().none}</div>{/if}
     </div>
-    <div class="foot">{tx().hint(isMac ? "⌘" : "Ctrl")}</div>
+    <div class="foot">{tx().hint(shortcut("Mod"))}</div>
   </div>
 </div>
 
