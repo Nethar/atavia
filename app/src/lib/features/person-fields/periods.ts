@@ -1,4 +1,5 @@
-// Období u bydliště, vzdělání a zaměstnání: rozdělení data na „od“ a „do“
+// Bydliště, vzdělání a zaměstnání mají jedno datum (jako v GEDCOM: „1860“), nebo období
+// „od – do“. Tady je rozdělení období na „od“ a „do“
 // a práce s pořadím a hlavní položkou v seznamu událostí osoby.
 import type { EventData } from "../../types";
 
@@ -31,6 +32,12 @@ export function splitPeriod(text: string): Period {
   if (m) return { from: m[1], to: m[2] };
   // jedno datum (např. „1950“ nebo „okolo 1900“) zůstane v poli „od“
   return { from: t, to: "" };
+}
+
+/** Je zapsané datum období (od, do, nebo od – do)? Jedno datum („1860“, „okolo 1900“) není. */
+export function isPeriod(text: string): boolean {
+  const p = splitPeriod(text);
+  return p.to !== "" || p.from !== text.trim();
 }
 
 /** Složí období zpět do textu, který jádro pozná jako období. */

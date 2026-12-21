@@ -67,16 +67,16 @@ test("bydliště: pořadí a hlavní položka", async () => {
   for (const [place, from] of [["Praha", "2000"], ["Brno", "1990"]]) {
     await (await section.findElement(byText("+ Přidat", "button"))).click();
     const rows = await section.findElements(By.css(".row:not(.second)"));
-    const row = rows[rows.length - 1];
-    await (await row.findElement(By.css("input.main"))).sendKeys(place);
-    await (await row.findElement(By.css('input[aria-label="Od"]'))).sendKeys(from);
+    await (await rows[rows.length - 1].findElement(By.css("input.main"))).sendKeys(place);
+    const dates = await section.findElements(By.css(".row.dates"));
+    await (await dates[dates.length - 1].findElement(By.css('input[aria-label="Datum"]'))).sendKeys(from);
   }
   // Brno nahoru, hlavní bude Praha (druhá)
   let rows = await section.findElements(By.css(".row:not(.second)"));
   await (await rows[1].findElement(By.css('button[title="Posunout výš"]'))).click();
   rows = await section.findElements(By.css(".row:not(.second)"));
   assert.equal(await (await rows[0].findElement(By.css("input.main"))).getAttribute("value"), "Brno");
-  await (await rows[1].findElement(By.css('input[aria-label="Hlavní"]'))).click();
+  await (await rows[1].findElement(By.css('button[aria-label="Hlavní"]'))).click();
   await saveEdit();
 
   // karta se po uložení překreslí až po odpovědi jádra; počkat na obě bydliště
@@ -88,16 +88,27 @@ test("bydliště: pořadí a hlavní položka", async () => {
   const places = await readPlaces();
   assert.equal(places.length, 2);
   assert.match(places[0], /Brno/);
+  // jedno datum zůstane jedním datem (ne „od 1990“)
+  assert.match(places[0], /1990/);
+  assert.doesNotMatch(places[0], /od 1990/);
   assert.match(places[1], /Praha.*hlavní/);
   assert.doesNotMatch(places[0], /hlavní/);
 
   // formulář si pořadí i hlavní položku pamatuje
   await edit();
   rows = await (await inModal(By.css('.periods[data-kind="residence"]'))).findElements(By.css(".row:not(.second)"));
-  assert.equal(await (await rows[0].findElement(By.css('input[aria-label="Od"]'))).getAttribute("value"), "1990");
-  assert.equal(await (await rows[1].findElement(By.css('input[aria-label="Hlavní"]'))).isSelected(), true);
-  await press(await inModal(By.xpath('.//button[normalize-space(.)="Zavřít"]')));
-  await gone(By.css("[aria-modal]"));
+  let dates = await (await inModal(By.css('.periods[data-kind="residence"]'))).findElements(By.css(".row.dates"));
+  assert.equal(await (await dates[0].findElement(By.css('input[aria-label="Datum"]'))).getAttribute("value"), "1990");
+  assert.equal(await (await rows[1].findElement(By.css('button[aria-label="Hlavní"]'))).getAttribute("aria-pressed"), "true");
+
+  // tlačítko „od–do“ rozdělí datum na začátek a konec období
+  await (await dates[1].findElement(By.xpath('.//button[normalize-space(.)="od–do"]'))).click();
+  const row = (await (await inModal(By.css('.periods[data-kind="residence"]'))).findElements(By.css(".row.dates")))[1];
+  assert.equal(await (await row.findElement(By.css('input[aria-label="Od"]'))).getAttribute("value"), "2000");
+  await (await row.findElement(By.css('input[aria-label="Do"]'))).sendKeys("2010");
+  await saveEdit();
+  await driver.wait(async () => (await readPlaces()).some((p) => /2000 – 2010/.test(p)), 10000).catch(() => null);
+  assert.match((await readPlaces())[1], /2000 – 2010, Praha/);
 });
 
 test("název vlastního údaje", async () => {

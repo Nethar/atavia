@@ -13,9 +13,18 @@
     value = $bindable(""),
     placeholder = "",
     bad = false,
+    label = undefined,
+    chips = true,
+    onfocusout = undefined,
   }: {
     value?: string;
     placeholder?: string;
+    /** Popis pole pro čtečky obrazovky (když nestačí placeholder). */
+    label?: string;
+    /** Štítky upřesnění (okolo, před …); u začátku a konce období se nenabízejí. */
+    chips?: boolean;
+    /** Kurzor opustil pole i jeho kalendář. */
+    onfocusout?: () => void;
     /** Datum nedává smysl (kontrola rodokmenu ho zvýrazní). */
     bad?: boolean;
   } = $props();
@@ -62,12 +71,14 @@
   }
 
   function focusOut(e: FocusEvent) {
-    if (!field.contains(e.relatedTarget as Node | null)) focused = false;
+    if (field.contains(e.relatedTarget as Node | null)) return;
+    focused = false;
+    onfocusout?.();
   }
 </script>
 
 <span class="datefield" bind:this={field} onfocusin={() => (focused = true)} onfocusout={focusOut}>
-  <input class="date" class:bad {placeholder} bind:value bind:this={input} />
+  <input class="date" class:bad {placeholder} aria-label={label} bind:value bind:this={input} />
   <button
     type="button"
     class="date-pick"
@@ -90,9 +101,9 @@
       onclose={() => (open = false)}
     />
   {/if}
-  {#if focused && !open && hint && (hint.variants.length || hint.meaning || hint.problem)}
+  {#if focused && !open && hint && ((chips && hint.variants.length) || hint.meaning || hint.problem)}
     <span class="hint" role="group" aria-label={tx().chips}>
-      {#if hint.variants.length}
+      {#if chips && hint.variants.length}
         <span class="chips">
           {#each hint.variants as v (v.kind)}
             <button
@@ -134,7 +145,9 @@
     position: absolute;
     top: calc(100% + 0.2rem);
     left: 0;
-    right: 0;
+    min-width: 100%;
+    width: max-content;
+    max-width: 22rem;
     z-index: 40;
     display: flex;
     flex-direction: column;
