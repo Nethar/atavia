@@ -1,1 +1,0 @@
-Vylepšení: V okně Záloha do složky je vidět celá cesta ke složce, dlouhá se zalomí a složka iCloudu se ukáže jako iCloud Drive.

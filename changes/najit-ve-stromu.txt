@@ -1,1 +1,0 @@
-Nová funkce: Najít ve stromu: tlačítkem 🔍 Najít, zkratkou Ctrl+F (na Macu ⌘F) nebo pravým tlačítkem na stromu vyberete osobu ze zobrazeného stromu a strom se k ní posune a její box zabliká, i v Moje stromy.

@@ -1,1 +1,0 @@
-Nová funkce: Strom předků a vějíř umějí nakreslit místo i pro neznámé předky, takže vývod jde vytisknout pravidelně rozložený s prázdnými rámečky na vpisování.

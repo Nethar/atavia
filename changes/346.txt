@@ -1,1 +1,0 @@
-Vylepšení: Když se aktualizace nepodaří, program srozumitelně vysvětlí proč (například zablokovaný přístup na internet) a nabídne stáhnout novou verzi ručně ze stránky Stažení; technický popis chyby je pod Podrobnostmi.
