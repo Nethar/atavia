@@ -768,3 +768,78 @@ fn cite_event_adds_source_once() {
     assert!(s.cite_event(ev, src + 100).is_err());
     assert!(s.cite_event(ev + 1000, src).is_err());
 }
+
+/// Zápis z narození vnuka (s výřezem) se dědovi nabídne nahoře; stejný zápis
+/// u dvou událostí je v nabídce jednou.
+#[test]
+fn citation_entries_prefer_relatives_and_merge_duplicates() {
+    use atavia_core::edit::{Relative, RelativeSource};
+    let (mut s, jan, _karel, src) = sample();
+    let other = s
+        .create_source(&SourceData {
+            title: "Kniha Z".into(),
+            ..Default::default()
+        })
+        .unwrap();
+    // cizí osoba s novějším zápisem
+    s.create_person(&person(
+        "Petr",
+        "Cizí",
+        Sex::Male,
+        vec![EventData {
+            kind: "death".into(),
+            date: "1845".into(),
+            citations: Some(vec![citation(other, "5")]),
+            ..Default::default()
+        }],
+    ))
+    .unwrap();
+    let otec = s
+        .add_relative(
+            jan,
+            Relative::Parent,
+            &RelativeSource::New(person("Josef", "Novák", Sex::Male, vec![])),
+        )
+        .unwrap();
+    let ded = s
+        .add_relative(
+            otec,
+            Relative::Parent,
+            &RelativeSource::New(person("Václav", "Novák", Sex::Male, vec![])),
+        )
+        .unwrap();
+    let img = s.add_citation_image("Výřez", "png", b"\x89PNG").unwrap();
+    // otec: tentýž zápis jako Janův křest (bez výřezu) a bydliště ze zápisu s výřezem
+    let mut od = person(
+        "Josef",
+        "Novák",
+        Sex::Male,
+        vec![EventData {
+            kind: "residence".into(),
+            place: "Zhoř 19".into(),
+            citations: Some(vec![Citation {
+                images: vec![img],
+                ..citation(src, "pag. 75")
+            }]),
+            ..Default::default()
+        }],
+    );
+    od.citations = Some(vec![citation(src, "fol. 12")]);
+    s.update_person(otec, &od).unwrap();
+
+    let entries = s.citation_entries(Some(ded)).unwrap();
+    // otcovy zápisy (vzdálenost 1) jsou nahoře, cizí na konci
+    assert!(entries[..2].iter().all(|e| e.distance == Some(1)));
+    let bydliste = entries.iter().find(|e| e.page == "pag. 75").unwrap();
+    assert_eq!(bydliste.images, vec![img]);
+    assert_eq!(bydliste.event_kind.as_deref(), Some("residence"));
+    assert_eq!(entries.last().unwrap().source, other);
+    let fol12: Vec<_> = entries.iter().filter(|e| e.page == "fol. 12").collect();
+    assert_eq!(fol12.len(), 1, "stejný zápis je v nabídce jednou");
+    assert_eq!(fol12[0].distance, Some(1));
+    let cizi = entries.iter().find(|e| e.source == other).unwrap();
+    assert_eq!(cizi.distance, None);
+    // bez osoby: od naposledy přidaných
+    let all = s.citation_entries(None).unwrap();
+    assert!(all.iter().all(|e| e.distance.is_none()));
+}

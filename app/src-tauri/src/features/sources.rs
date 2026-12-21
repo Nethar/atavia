@@ -1,7 +1,8 @@
 //! Prameny a citace: správa pramenů rodokmenu.
 
 use atavia_core::sources::{
-    EventQuery, SourceData, SourceId, SourceInfo, SourceScope, SourceUse, Suggestions,
+    CitationEntry, EventQuery, SourceData, SourceId, SourceInfo, SourceScope, SourceUse,
+    Suggestions,
 };
 use tauri::State;
 use tauri::ipc::{InvokeBody, Request};
@@ -75,6 +76,16 @@ pub(crate) fn sources_suggest(
     state: State<AppState>,
 ) -> Result<Vec<Suggestions>, UiError> {
     read_tree(&state, |s| s.suggest_sources(&events))
+}
+
+/// Zápisy, které už v rodokmenu jsou (pro „Použít zápis, který už máte“): nejdřív
+/// u příbuzných osoby, pak naposledy použité.
+#[tauri::command]
+pub(crate) fn citation_entries(
+    person: Option<i64>,
+    state: State<AppState>,
+) -> Result<Vec<CitationEntry>, UiError> {
+    read_tree(&state, |s| s.citation_entries(person))
 }
 
 /// Odhad rozsahu pramene z názvu („Matrika N 1784–1830, Mirotice“).

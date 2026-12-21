@@ -145,4 +145,25 @@ test("výřezy z matriky, přepis a nabídka pramene", async () => {
     10000,
     "pramen se ke křtu nepřidal",
   );
+
+  // tentýž zápis jinde: „Použít zápis, který už máte“ převezme pramen, stranu, výřezy i přepis
+  await click(byText("Upravit", "button"));
+  await modal();
+  const before = (await (await top()).findElements(By.css(".citation button.img"))).length;
+  const reuse = await (await top()).findElements(By.xpath(".//button[normalize-space(.)='📎 Použít zápis, který už máte…']"));
+  await reuse.at(-1).click();
+  await el(containing("Použít zápis, který už máte", "h2"));
+  const entry = await inTop(By.xpath(".//button[contains(@class,'entry')][.//span[contains(., 'pag. 75, snímek 79')]]"));
+  assert.match(await entry.getText(), /Narození/);
+  assert.equal((await entry.findElements(By.css("img"))).length, 2);
+  await entry.click();
+  await (await inTop(By.xpath(".//button[normalize-space(.)='Použít']"))).click();
+  await gone(containing("Použít zápis, který už máte", "h2"));
+  await driver.wait(
+    async () => (await (await top()).findElements(By.css(".citation button.img"))).length === before + 2,
+    5000,
+    "zápis se s výřezy nepřevzal",
+  );
+  await (await inTop(By.xpath(".//footer//button[normalize-space(.)='Zavřít']"))).click();
+  await gone(By.css("[aria-modal]"));
 });

@@ -1,6 +1,7 @@
 import { shownSurname } from "$lib/nameDisplay.svelte";
 // Prameny otevřeného rodokmenu a osoby pro propojení kmotrů a svědků.
 // Sdílí je formulář osoby, karta osoby a správa pramenů; obnovuje je SourcesSync.
+import { getContext, setContext } from "svelte";
 import { invoke } from "@tauri-apps/api/core";
 import { tx } from "./texts";
 import type { PersonSummary } from "$lib/types";
@@ -152,4 +153,32 @@ export function clipboardImages(e: ClipboardEvent): File[] {
 /** Text bez diakritiky a velkých písmen (porovnání názvů pramenů). */
 export function fold(s: string): string {
   return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+}
+
+// ───── zápisy, které už v rodokmenu jsou („Použít zápis, který už máte“) ─────
+
+/** Zápis (citace) k převzetí, viz `citation_entries` v jádře. */
+export interface CitationEntry {
+  source: number;
+  page: string;
+  url: string;
+  note: string;
+  images: number[];
+  people: { id: number; name: string }[];
+  event_kind: string | null;
+  date: string;
+  /** Vzdálenost od osoby (0 ona sama, 1 rodič, dítě, partner …); null = není blízký příbuzný. */
+  distance: number | null;
+}
+
+const CITE_PERSON = Symbol("citePerson");
+
+/** Karta osoby řekne formulářům pramenů, o čí údaje jde (nabídka zápisů u příbuzných). */
+export function setCitePerson(get: () => number | null) {
+  setContext(CITE_PERSON, get);
+}
+
+/** Osoba, jejíž údaje se upravují, nebo null (nová osoba). */
+export function citePerson(): () => number | null {
+  return getContext<(() => number | null) | undefined>(CITE_PERSON) ?? (() => null);
 }
