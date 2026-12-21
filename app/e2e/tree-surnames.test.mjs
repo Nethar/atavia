@@ -124,3 +124,30 @@ test("bublina boxu stromu ukáže i druhé příjmení", async () => {
   assert.ok(tips.some((x) => x.startsWith("Marie Nováková roz. Adamová")), JSON.stringify(tips));
   assert.equal(await invoke("close_tree", {}), null);
 });
+
+test("okna, kde jména skládá jádro, se řídí volbou Jména žen a po přepnutí se obnoví", async () => {
+  const people = () =>
+    driver.executeAsyncScript(
+      "const done = arguments[0]; window.__TAURI_INTERNALS__.invoke('calendar_person_list', { root: null, order: 'alphabetical' })" +
+        ".then((l) => done(l.groups.flatMap((g) => g.persons.map((p) => p.name))), (e) => done([String(e?.message ?? e)]));",
+    );
+  // volba uložená z minula platí v jádru hned po spuštění
+  await openWith(["{jméno}"], true);
+  assert.ok((await people()).includes("Marie Adamová (provd. Nováková)"), String(await people()));
+
+  // vějíř otevřený při přepnutí se načte znovu
+  await click(byText("Vějíř", "button"));
+// (bublina výseče není viditelný prvek, čte se skriptem)
+  const inFan = (name) =>
+    driver.wait(
+      () => driver.executeScript("return [...document.querySelectorAll('svg title')].some((x) => x.textContent.trim() === arguments[0]);", name),
+      10000,
+      `ve vějíři není ${name}`,
+    );
+  await inFan("Marie Adamová");
+  await click(By.css(".sort-button"));
+  await click(By.xpath("(//input[@name='name-mode'])[1]"));
+  await inFan("Marie Nováková");
+  assert.ok((await people()).includes("Marie Nováková (roz. Adamová)"), String(await people()));
+  assert.equal(await invoke("close_tree", {}), null);
+});

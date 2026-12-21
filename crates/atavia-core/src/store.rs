@@ -642,14 +642,8 @@ impl Store {
         // Podle české abecedy (č za c, ch za h …), což SQLite samo neumí.
         let mut rows = rows;
         rows.sort_by(|a, b| {
-            let surname = |p: &PersonSummary| {
-                if p.surname.is_empty() {
-                    p.birth_surname.clone()
-                } else {
-                    p.surname.clone()
-                }
-            };
-            cmp_cs(&surname(a), &surname(b))
+            let surname = crate::web::data::surname_of;
+            cmp_cs(surname(a), surname(b))
                 .then_with(|| cmp_cs(&a.given, &b.given))
                 .then_with(|| a.id.cmp(&b.id))
         });

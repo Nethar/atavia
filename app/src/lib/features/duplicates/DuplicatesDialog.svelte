@@ -9,7 +9,7 @@
   import Modal from "$lib/Modal.svelte";
   import Panel from "$lib/Panel.svelte";
   import PersonPicker from "$lib/PersonPicker.svelte";
-  import { lifespan } from "$lib/labels";
+  import { displayName, lifespan } from "$lib/labels";
   import type { Edited, PersonRef } from "$lib/types";
   import type { FeatureProps } from "../types";
   import { imageUrl } from "../media/api";
@@ -61,7 +61,7 @@
   let error = $state("");
 
   const msg = (e: unknown) => errorText(e);
-  const name = (p: PersonRef) => p.name || t().common.noName;
+  const name = (p: PersonRef) => displayName(p);
   const pickName = $derived.by(() => {
     const p = app.people.find((x) => x.id === pickFor);
     return p ? [p.given, shownSurname(p)].filter(Boolean).join(" ") || t().common.noName : "";

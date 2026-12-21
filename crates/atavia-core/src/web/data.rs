@@ -92,13 +92,9 @@ fn group_members(store: &Store) -> Result<HashMap<PersonId, Vec<String>>, StoreE
     Ok(out)
 }
 
-/// Příjmení pro řazení: současné, jinak rodné.
+/// Příjmení pro řazení, stejné jako v zobrazovaném jménu (podle volby Jména žen).
 pub(crate) fn surname_of(s: &PersonSummary) -> &str {
-    if s.surname.trim().is_empty() {
-        &s.birth_surname
-    } else {
-        &s.surname
-    }
+    crate::names::shown_surname(&s.surname, &s.birth_surname)
 }
 
 /// Názvy skupin v rodokmenu (pro výběr osob k exportu).

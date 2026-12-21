@@ -134,25 +134,33 @@ fn rows(card: Option<&PersonCard>) -> (String, Vec<Row>) {
         .iter()
         .find(|n| n.kind == NameKind::Primary)
         .or(names.first());
+    let birth_name = names
+        .iter()
+        .find(|n| n.kind == NameKind::Birth)
+        .map(|n| n.surname.clone())
+        .unwrap_or_default();
     let full = primary
         .map(|n| {
-            [
+            let full = [
                 n.prefix_title.as_str(),
                 n.given.as_str(),
-                n.surname.as_str(),
+                crate::names::shown_surname(&n.surname, &birth_name),
                 n.suffix_title.as_str(),
             ]
             .iter()
             .filter(|s| !s.trim().is_empty())
             .copied()
             .collect::<Vec<_>>()
-            .join(" ")
+            .join(" ");
+            // rodné příjmení má vlastní řádek, příjmení po sňatku by jinak chybělo
+            let other = if crate::names::birth_surnames() {
+                let sex = card.map_or(Sex::Unknown, |c| c.person.sex);
+                crate::names::other_surname(&n.surname, &birth_name, sex)
+            } else {
+                String::new()
+            };
+            full + &other
         })
-        .unwrap_or_default();
-    let birth_name = names
-        .iter()
-        .find(|n| n.kind == NameKind::Birth)
-        .map(|n| n.surname.clone())
         .unwrap_or_default();
     let sex = match card.map(|c| c.person.sex) {
         Some(Sex::Male) => tr!("form.male"),

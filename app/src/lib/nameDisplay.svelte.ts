@@ -1,6 +1,10 @@
 // Jak se v seznamech a přehledech ukazuje příjmení žen (jako „Zobrazovat rodné příjmení“
 // v Ancestry 1): příjmení po sňatku (výchozí), nebo rodné. Platí v celém programu,
 // pamatuje se na počítači. Ve stromech podle ní ukazuje údaj {příjmení} (boxStyle.ts).
+// Volbu dostane i jádro (stejně jako jazyk), aby stejně skládalo jména, která rozhraní
+// dostává hotová: výročí, vějíř, statistika, PDF, web … (`names.rs`).
+import { invoke } from "@tauri-apps/api/core";
+
 const KEY = "atavia.nameMode";
 
 type Surnames = { surname: string; birth_surname: string; sex?: string };
@@ -13,8 +17,15 @@ function load(): boolean {
   }
 }
 
-/** Zapnuté rodné příjmení (reaktivní). */
-export const nameMode = $state({ birth: load() });
+/** Zapnuté rodné příjmení (reaktivní); `applied` roste, když změnu převzalo i jádro. */
+export const nameMode = $state({ birth: load(), applied: 0 });
+
+function tellCore(): Promise<unknown> {
+  if (typeof window === "undefined" || !("__TAURI_INTERNALS__" in window)) return Promise.resolve();
+  return invoke("set_birth_surnames", { on: nameMode.birth }).catch(() => {});
+}
+// hned při spuštění, dřív než se otevře rodokmen
+tellCore();
 
 export function setBirthSurnameMode(on: boolean) {
   nameMode.birth = on;
@@ -24,6 +35,7 @@ export function setBirthSurnameMode(on: boolean) {
   } catch {
     // bez úložiště platí volba jen do zavření programu
   }
+  tellCore().then(() => nameMode.applied++);
 }
 
 /** Příjmení podle volby; osoba s jediným příjmením ho má vždy, ať je to které chce. */

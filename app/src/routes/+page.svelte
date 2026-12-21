@@ -114,6 +114,16 @@
     if (deletedNotice.n) untrack(() => notify(deletedNotice.text, deletedNotice.step));
   });
 
+  // po přepnutí Jmen žen znovu načíst vše, kde jména skládá jádro (karta, vějíř, výročí …)
+  $effect(() => {
+    if (!nameMode.applied) return;
+    untrack(() => {
+      if (!tree) return;
+      treeVersion++;
+      if (selected !== null) showPerson(selected);
+    });
+  });
+
   // Automatické aktualizace
   let update = $state<Update | null>(null);
   let updating = $state<string | null>(null);

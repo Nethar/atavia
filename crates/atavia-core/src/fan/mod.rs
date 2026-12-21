@@ -102,15 +102,19 @@ impl Store {
         }
     }
 
-    /// Jméno a příjmení (u žen bez příjmení rodné příjmení).
+    /// Jméno a příjmení podle volby Jména žen (bez příjmení první jiné, které osoba má).
     fn fan_name(&self, id: PersonId) -> Result<(String, String), StoreError> {
         let mut stmt = self.conn.prepare_cached(
-            "SELECT given, surname FROM person_name WHERE person_id = ?1
+            "SELECT given, surname, kind FROM person_name WHERE person_id = ?1
              ORDER BY kind <> 'primary', position",
         )?;
         let rows = stmt
             .query_map([id], |r| {
-                Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
+                Ok((
+                    r.get::<_, String>(0)?,
+                    r.get::<_, String>(1)?,
+                    r.get::<_, String>(2)?,
+                ))
             })?
             .collect::<Result<Vec<_>, _>>()?;
         let given = rows
@@ -123,6 +127,11 @@ impl Store {
             .map(|r| r.1.trim())
             .find(|s| !s.is_empty())
             .unwrap_or_default();
+        let birth = rows
+            .iter()
+            .find(|r| r.2 == "birth")
+            .map_or("", |r| r.1.trim());
+        let surname = crate::names::shown_surname(surname, birth);
         Ok((given.to_owned(), surname.to_owned()))
     }
 

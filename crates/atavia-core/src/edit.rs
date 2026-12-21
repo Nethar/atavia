@@ -53,25 +53,7 @@ pub struct HistoryList {
 
 /// Jméno z formuláře pro popis kroku v historii.
 fn data_name(data: &PersonData) -> String {
-    data.names
-        .iter()
-        .find(|n| n.kind == crate::model::NameKind::Primary)
-        .or(data.names.first())
-        .map(|n| {
-            // bez příjmení se ukáže rodné
-            let surname = if n.surname.trim().is_empty() {
-                data.names
-                    .iter()
-                    .find(|b| {
-                        b.kind == crate::model::NameKind::Birth && !b.surname.trim().is_empty()
-                    })
-                    .map_or("", |b| b.surname.trim())
-            } else {
-                n.surname.trim()
-            };
-            format!("{} {}", n.given.trim(), surname).trim().to_string()
-        })
-        .unwrap_or_default()
+    crate::model::Name::display(&data.names)
 }
 
 fn with_name(label: &str, name: &str) -> String {

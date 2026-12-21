@@ -284,6 +284,9 @@ pub const TEXTS: &[(&str, &str)] = &[
         "délka manželství: {time}, trvá dodnes",
     ),
     ("summary.birth_name", "rodné příjmení: {name}"),
+    ("summary.married_name@m", "pozdější příjmení: {name}"),
+    ("summary.married_name@f", "příjmení po sňatku: {name}"),
+    ("summary.married_name", "pozdější příjmení: {name}"),
     ("summary.nickname", "přezdívka: {name}"),
     ("summary.born@m", "narozen: {what}"),
     ("summary.born@f", "narozena: {what}"),
@@ -509,6 +512,8 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("ics.category_weddings", "Svatby"),
     // rodné příjmení za jménem: „Marie Nováková (roz. Dvořáková)“
     ("common.born_surname", " (roz. {surname})"),
+    ("common.married_surname", " (provd. {surname})"),
+    ("common.later_surname", " (pozd. {surname})"),
     // ── formulář osoby (PDF k vyplnění) ──
     ("form.title", "Formulář osoby"),
     ("form.title_of", "Formulář osoby: {name}"),
@@ -1078,6 +1083,9 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("web.person.born_as@m", "rozený"),
     ("web.person.born_as@f", "rozená"),
     ("web.person.born_as", "rozený/á"),
+    ("web.person.married_as@m", "později"),
+    ("web.person.married_as@f", "provdaná"),
+    ("web.person.married_as", "později"),
     ("web.person.died_aged@m", "zemřel ve věku {age}"),
     ("web.person.died_aged@f", "zemřela ve věku {age}"),
     ("web.person.died_aged", "zemřel(a) ve věku {age}"),

@@ -24,15 +24,15 @@ export function ownBirthSurname(card: PersonCard): string {
 export function familySurname(card: PersonCard): string {
   const father = card.parents[0]?.father;
   if (card.person.sex === "Male") return ownBirthSurname(card);
-  return father?.name.split(" ").slice(1).join(" ") || ownBirthSurname(card);
+  return father?.surname || father?.birth_surname || ownBirthSurname(card);
 }
 
 /** Příjmení dítěte: po otci, u matky po partnerovi ze svazku. */
 export function childSurname(card: PersonCard, u: Union | null): string {
   const own = primaryName(card)?.surname ?? "";
   if (card.person.sex === "Male") return own;
-  const partnerName = u?.partner?.sex === "Male" ? u.partner.name.split(" ").slice(1).join(" ") : "";
-  return partnerName || own;
+  const father = u?.partner?.sex === "Male" ? u.partner : null;
+  return father?.surname || father?.birth_surname || own;
 }
 
 /** Přidává se rodič (první, do dané rodiny, nebo z dalších rodičů)? */

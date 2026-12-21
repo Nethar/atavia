@@ -81,20 +81,18 @@ pub(crate) struct PersonInfo {
 }
 
 impl PersonInfo {
-    /// „Marie Nováková (roz. Dvořáková)“
+    /// „Marie Nováková (roz. Dvořáková)“, při rodných příjmeních
+    /// „Marie Dvořáková (provd. Nováková)“.
     pub fn name(&self) -> String {
-        let surname = if self.surname.is_empty() {
-            &self.birth_surname
-        } else {
-            &self.surname
-        };
-        let mut s = format!("{} {}", self.given, surname).trim().to_string();
+        let mut s = crate::names::full_name(&self.given, &self.surname, &self.birth_surname);
         if s.is_empty() {
             s = tr!("common.no_name");
         }
-        if !self.birth_surname.is_empty() && self.birth_surname != *surname {
-            s.push_str(&tr!("common.born_surname", surname = self.birth_surname));
-        }
+        s.push_str(&crate::names::other_surname(
+            &self.surname,
+            &self.birth_surname,
+            self.sex,
+        ));
         s
     }
 
@@ -117,11 +115,7 @@ impl PersonInfo {
 
     /// Klíč pro abecední řazení (příjmení, jméno) bez ohledu na diakritiku a velikost písmen.
     pub fn sort_name(&self) -> String {
-        let surname = if self.surname.is_empty() {
-            &self.birth_surname
-        } else {
-            &self.surname
-        };
+        let surname = crate::names::shown_surname(&self.surname, &self.birth_surname);
         collate_key(&format!("{surname} {}", self.given))
     }
 }

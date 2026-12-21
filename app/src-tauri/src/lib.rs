@@ -115,6 +115,13 @@ fn set_language(lang: String) {
     atavia_core::i18n::set_language(atavia_core::i18n::Lang::from_code(&lang));
 }
 
+/// Jména žen ve všem, co skládá jádro (okna, PDF, web, tabulky): rodné příjmení,
+/// nebo příjmení po sňatku.
+#[tauri::command]
+fn set_birth_surnames(on: bool) {
+    atavia_core::names::set_birth_surnames(on);
+}
+
 /// Základní informace o programu pro okno „O programu“.
 #[tauri::command]
 fn app_info(app: tauri::AppHandle) -> AppInfo {
@@ -1195,6 +1202,7 @@ pub fn run() {
             app_info,
             rename::rename_bridge_take,
             set_language,
+            set_birth_surnames,
             open_tree,
             save_tree_as,
             suggest_tree_path,
