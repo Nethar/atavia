@@ -194,8 +194,8 @@
   kbd { border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 0.25rem; padding: 0 0.3rem; font-family: inherit; font-size: 0.8rem; background: var(--panel, transparent); }
   .thumb { position: relative; display: inline-block; }
   .img { padding: 0; border: 1px solid var(--border); border-radius: 0.3rem; overflow: hidden; background: var(--panel-2); position: relative; display: block; cursor: zoom-in; }
-  .img img { height: 3.6rem; max-width: 9rem; object-fit: cover; display: block; }
-  .img.small img { height: 2.4rem; max-width: 6rem; }
+  .img img { height: 3.6rem; width: auto; max-width: 14rem; object-fit: contain; display: block; }
+  .img.small img { height: 2.4rem; max-width: 9rem; }
   .no { position: absolute; left: 0.15rem; bottom: 0.15rem; background: #000a; color: #fff; font-size: 0.7rem; padding: 0 0.25rem; border-radius: 0.2rem; }
   .x { position: absolute; top: -0.45rem; right: -0.45rem; width: 1.1rem; height: 1.1rem; padding: 0; border-radius: 50%; font-size: 0.65rem; line-height: 1; background: var(--muted); color: var(--bg, #fff); border: none; }
   .more { width: 3.6rem; height: 3.6rem; border: 2px dashed color-mix(in srgb, var(--accent) 45%, var(--border)); border-radius: 0.4rem; background: transparent; color: var(--accent); font-size: 1.4rem; }

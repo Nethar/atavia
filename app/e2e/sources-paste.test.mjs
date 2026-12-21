@@ -63,7 +63,7 @@ test("výřezy z matriky, přepis a nabídka pramene", async () => {
 
   // rámeček pro výřez: vložení ze schránky a druhá stránka ze souboru
   const zone = await inTop(By.css('[data-drop-target="citation"]'));
-  assert.match(await zone.getText(), /Sem vlož výřez z matriky/);
+  assert.match(await zone.getText(), /Sem vložte výřez z matriky/);
   await pasteImage(zone);
   await inTop(By.css('[data-drop-target="citation"] button.img img'));
   await driver.executeScript("window.__mediaPick = arguments[0]", [second]);
@@ -77,7 +77,7 @@ test("výřezy z matriky, přepis a nabídka pramene", async () => {
 
   // přepis: z prvního řádku se vyplní strana
   await (await inTop(By.xpath(".//button[normalize-space(.)='+ Přepis']"))).click();
-  await (await inTop(By.css("textarea[placeholder^='Sem vlož nebo napiš přepis']"))).sendKeys(
+  await (await inTop(By.css("textarea[placeholder^='Sem vložte nebo napište přepis']"))).sendKeys(
     "Matrika N Zhoř 1843–1890, sign. 3095, pag. 75, snímek 79, rok 1860\nJméno dítěte: Jan",
   );
   await (await inTop(By.xpath(".//p[contains(., 'Z prvního řádku')]/button[normalize-space(.)='Vyplnit']"))).click();

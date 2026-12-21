@@ -1,0 +1,7 @@
+Nová funkce: Výřez z matriky vložíte k prameni u události zkratkou ⌘V (Ctrl V), přetažením nebo ze souboru; zápis přes víc stránek má víc obrázků a na kartě se zvětší a listují šipkami.
+Nová funkce: U pramene u události jde zapsat přepis zápisu; z prvního řádku („Matrika N …, sign. …, pag. …“) Atavia vyplní pramen i stranu a na kartě ukáže první řádek přepisu.
+Nová funkce: U pramene se zapíše, co v knize je (narození, oddaní, zemřelí), období a obce; nový pramen si je doplní z názvu a údaje se přenesou i do GEDCOM a z něj.
+Vylepšení: Při přidávání pramene k události jsou nahoře prameny, které k ní sedí podle druhu, roku a obce, pak naposledy použité, a strana se předvyplní začátkem z minulé citace.
+Nová funkce: Událost bez pramene na kartě osoby poradí, ve které knize zápis hledat, a pramen k ní přidá jedním kliknutím.
+Vylepšení: Správa pramenů ukazuje u citací náhledy výřezů a první řádek přepisu a hledá i podle obcí.
+Oprava: V seznamu „Kde je pramen citovaný“ chyběla mezera mezi událostí a datem.
