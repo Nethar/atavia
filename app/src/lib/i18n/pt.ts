@@ -563,6 +563,11 @@ const messages: Translation = {
       `Resultam ${n} ${n === 1 ? "página" : "páginas"} (${cols} × ${rows}). O tamanho 100 % corresponde à árvore no ecrã.`,
     posterSize: (w, h) => `O cartaz terá ${w} × ${h} mm.`,
     pdfFilter: "Documento PDF",
+    pngDpi: "Resolução da imagem PNG",
+    pngReduced: (w, h) =>
+      `A árvore é grande demais para esta resolução; a imagem será reduzida para ${w} × ${h} píxeis.`,
+    pngLarge: (w, h) =>
+      `A imagem terá ${w} × ${h} píxeis e o ficheiro pode ter dezenas de MB. Para impressão normal bastam 300 DPI.`,
     pngFilter: "Imagem PNG",
     svgFilter: "Imagem vetorial SVG",
     png: "Imagem PNG…",

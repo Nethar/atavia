@@ -570,6 +570,11 @@ const messages: Translation = {
       `${n} ${n === 1 ? "page" : "pages"} (${cols} × ${rows}). A size of 100% matches the tree on screen.`,
     posterSize: (w, h) => `The poster will be ${w} × ${h} mm.`,
     pdfFilter: "PDF document",
+    pngDpi: "PNG image resolution",
+    pngReduced: (w, h) =>
+      `The tree is too large for this resolution; the image will be reduced to ${w} × ${h} pixels.`,
+    pngLarge: (w, h) =>
+      `The image will be ${w} × ${h} pixels and the file may be tens of MB. 300 DPI is enough for normal printing.`,
     pngFilter: "PNG image",
     svgFilter: "SVG vector image",
     png: "PNG image…",

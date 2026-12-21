@@ -988,6 +988,10 @@ pub const TEXTS: &[(&str, &str)] = &[
         "web.map.label",
         "Carte des lieux (glisser pour déplacer, molette ou boutons pour zoomer)",
     ),
+    (
+        "web.map.file_note",
+        "Le fond de carte s’affichera une fois les pages publiées sur le web. OpenStreetMap le bloque pour les pages ouvertes depuis le disque.",
+    ),
     ("web.map.zoom_in", "Zoom avant"),
     ("web.map.zoom_out", "Zoom arrière"),
     ("web.map.fit", "Afficher tous les lieux"),
@@ -1451,6 +1455,7 @@ pub const TEXTS: &[(&str, &str)] = &[
         "bio.same_as",
         "{number}  {name} – même personne que {first} (mariage entre parents)",
     ),
+    ("bio.with_ident", "{name}  · ID {ident}"),
     ("bio.was_godparent@m", "Il a été parrain lors de : {list}."),
     (
         "bio.was_godparent@f",

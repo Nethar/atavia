@@ -690,6 +690,11 @@ export const cs = {
       `Vyjde ${n} ${pluralCs(n, "stránka", "stránky", "stránek")} (${cols} × ${rows}). Velikost 100 % odpovídá stromu na obrazovce.`,
     posterSize: (w: number, h: number) => `Plakát bude velký ${w} × ${h} mm.`,
     pdfFilter: "Dokument PDF",
+    pngDpi: "Rozlišení obrázku PNG",
+    pngReduced: (w: number, h: number) =>
+      `Strom je na toto rozlišení příliš velký, obrázek se zmenší na ${w} × ${h} bodů.`,
+    pngLarge: (w: number, h: number) =>
+      `Obrázek bude mít ${w} × ${h} bodů, soubor může mít desítky MB. Pro běžný tisk stačí 300 DPI.`,
     pngFilter: "Obrázek PNG",
     svgFilter: "Vektorový obrázek SVG",
     png: "Obrázek PNG…",

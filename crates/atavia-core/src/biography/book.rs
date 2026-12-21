@@ -26,6 +26,10 @@ pub struct BookOptions {
     pub photos: bool,
     /// Tabulka časové osy u každé osoby.
     pub timeline: bool,
+    /// Každá generace začíná na nové stránce; jinak jdou za sebou jen s nadpisem.
+    pub generation_pages: bool,
+    /// ID osoby u jména v nadpisu (podle volby seznamu osob v rozhraní).
+    pub ids: bool,
     #[serde(flatten)]
     pub biography: BiographyOptions,
 }
@@ -38,6 +42,8 @@ impl Default for BookOptions {
             ancestors: false,
             photos: true,
             timeline: false,
+            generation_pages: true,
+            ids: false,
             biography: BiographyOptions::default(),
         }
     }
@@ -146,7 +152,8 @@ impl Store {
         root: PersonId,
         options: &BookOptions,
     ) -> Result<Option<PdfDocument>, StoreError> {
-        let Some(root_ref) = self.person_ref(root)? else {
+        let birth = options.biography.birth_surnames;
+        let Some(root_ref) = self.bio_ref(root, birth)? else {
             return Ok(None);
         };
         let levels = self.book_people(root, options.generations, options.ancestors)?;
@@ -161,7 +168,7 @@ impl Store {
         let mut blocks = Vec::new();
         for (g, level) in levels.iter().enumerate() {
             if !single {
-                if g > 0 {
+                if g > 0 && options.generation_pages {
                     blocks.push(Block::PageBreak);
                 }
                 blocks.push(Block::Heading {
@@ -171,7 +178,7 @@ impl Store {
             for (id, number) in level {
                 if let Some(first) = refs.get(id).filter(|first| *first != number) {
                     let name = self
-                        .person_ref(*id)?
+                        .bio_ref(*id, birth)?
                         .map(|p| super::with_years(&p))
                         .unwrap_or_default();
                     blocks.push(Block::Note {
@@ -183,9 +190,15 @@ impl Store {
                 let Some(bio) = self.biography_with_refs(*id, &options.biography, &refs)? else {
                     continue;
                 };
+                let ident = if options.ids {
+                    self.person_ident(*id)?
+                } else {
+                    None
+                };
                 person_blocks(
                     &bio,
                     (!single).then_some(number.as_str()),
+                    ident.as_deref(),
                     options,
                     &mut blocks,
                 );
@@ -212,6 +225,21 @@ impl Store {
     }
 }
 
+impl Store {
+    /// ID osoby, jak ho ukazuje seznam osob (vlastní, nebo číslo osoby).
+    fn person_ident(&self, id: PersonId) -> Result<Option<String>, StoreError> {
+        use rusqlite::OptionalExtension;
+        Ok(self
+            .conn
+            .query_row(
+                "SELECT coalesce(nullif(trim(legacy_id), ''), CAST(id AS TEXT)) FROM person WHERE id = ?1",
+                [id],
+                |r| r.get(0),
+            )
+            .optional()?)
+    }
+}
+
 /// Rodiče z rodiny, ve které osoba vyrůstala (vlastní rodiče přednostně).
 fn book_parents(card: &crate::card::PersonCard) -> (Option<PersonId>, Option<PersonId>) {
     let family = card
@@ -231,13 +259,17 @@ fn book_parents(card: &crate::card::PersonCard) -> (Option<PersonId>, Option<Per
 fn person_blocks(
     bio: &Biography,
     number: Option<&str>,
+    ident: Option<&str>,
     options: &BookOptions,
     blocks: &mut Vec<Block>,
 ) {
-    let heading = match number {
+    let mut heading = match number {
         Some(n) => format!("{n}  {}", bio.title),
         None => bio.title.clone(),
     };
+    if let Some(ident) = ident {
+        heading = tr!("bio.with_ident", name = heading, ident = ident);
+    }
     if number.is_some() {
         blocks.push(Block::Heading { text: heading });
     }

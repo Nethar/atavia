@@ -1015,6 +1015,10 @@ pub const TEXTS: &[(&str, &str)] = &[
         "web.map.label",
         "Mapa míst (posun tažením, přiblížení kolečkem nebo tlačítky)",
     ),
+    (
+        "web.map.file_note",
+        "Mapový podklad se ukáže, až budou stránky zveřejněné na webu. Při otevření z disku ho OpenStreetMap nepouští.",
+    ),
     ("web.map.zoom_in", "Přiblížit"),
     ("web.map.zoom_out", "Oddálit"),
     ("web.map.fit", "Zobrazit všechna místa"),
@@ -1525,6 +1529,7 @@ pub const TEXTS: &[(&str, &str)] = &[
         "bio.same_as",
         "{number}  {name} – tatáž osoba jako {first} (sňatek mezi příbuznými)",
     ),
+    ("bio.with_ident", "{name}  · ID {ident}"),
     ("bio.was_godparent@m", "Za kmotra stál: {list}."),
     ("bio.was_godparent@f", "Za kmotru stála: {list}."),
     ("bio.was_godparent@u", "Kmotrem nebo kmotrou: {list}."),

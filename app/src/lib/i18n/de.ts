@@ -563,6 +563,11 @@ const messages: Translation = {
       `Ergibt ${n} ${n === 1 ? "Seite" : "Seiten"} (${cols} × ${rows}). 100 % entspricht dem Baum auf dem Bildschirm.`,
     posterSize: (w, h) => `Das Poster wird ${w} × ${h} mm groß.`,
     pdfFilter: "PDF-Dokument",
+    pngDpi: "Auflösung des PNG-Bildes",
+    pngReduced: (w, h) =>
+      `Der Baum ist für diese Auflösung zu groß; das Bild wird auf ${w} × ${h} Pixel verkleinert.`,
+    pngLarge: (w, h) =>
+      `Das Bild wird ${w} × ${h} Pixel groß, die Datei kann mehrere Dutzend MB haben. Für normalen Druck reichen 300 DPI.`,
     pngFilter: "PNG-Bild",
     svgFilter: "SVG-Vektorgrafik",
     png: "PNG-Bild…",

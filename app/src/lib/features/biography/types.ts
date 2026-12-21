@@ -1,12 +1,15 @@
 // Typy životopisu (stejné jako v jádře: atavia_core::biography).
 import type { PersonRef } from "$lib/types";
 import { safeFileName as fileNameSafe } from "$lib/util";
+import { nameMode } from "$lib/nameDisplay.svelte";
 
 export interface BiographyOptions {
   sources: boolean;
   notes: boolean;
   roles: boolean;
   hide_living: boolean;
+  /** Jména s rodným příjmením (volba Jména žen); bere se z ní, neukládá se. */
+  birth_surnames?: boolean;
 }
 
 export interface BookOptions extends BiographyOptions {
@@ -16,6 +19,10 @@ export interface BookOptions extends BiographyOptions {
   ancestors: boolean;
   photos: boolean;
   timeline: boolean;
+  /** Každá generace na novou stránku. */
+  generation_pages: boolean;
+  /** ID u jmen; řídí se volbou seznamu osob, neukládá se. */
+  ids?: boolean;
 }
 
 export interface TimelineItem {
@@ -51,6 +58,7 @@ export function loadOptions(): BookOptions {
     ancestors: false,
     photos: true,
     timeline: false,
+    generation_pages: true,
     sources: true,
     notes: true,
     roles: true,
@@ -63,8 +71,19 @@ export function loadOptions(): BookOptions {
   }
 }
 
+/** Jak se mají v životopisu a knize psát jména: podle volby Jména žen a ID podle seznamu osob. */
+export function nameOptions(): { birth_surnames: boolean; ids: boolean } {
+  let ids = false;
+  try {
+    ids = !!JSON.parse(localStorage.getItem("list") ?? "{}").showId;
+  } catch {
+    // bez uložené volby seznamu se ID neukazují
+  }
+  return { birth_surnames: nameMode.birth, ids };
+}
+
 export function storeOptions(o: BookOptions) {
-  const { title: _title, ...rest } = o;
+  const { title: _title, birth_surnames: _b, ids: _i, ...rest } = o;
   localStorage.setItem("biography", JSON.stringify(rest));
 }
 

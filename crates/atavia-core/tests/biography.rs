@@ -235,3 +235,89 @@ fn ancestor_book_numbers_by_kekule_and_refers_repeated_ancestors() {
     // každý životopis jen jednou
     assert_eq!(all.matches("\n8  Děd").count(), 1, "{all}");
 }
+
+#[test]
+fn book_follows_women_names_ids_and_generation_pages() {
+    use atavia_core::biography::BookOptions;
+    use atavia_core::calendar::doc::Block;
+    let _lock = LANGUAGE.lock().unwrap_or_else(|e| e.into_inner());
+    set_language(Lang::Cs);
+    let mut s = Store::in_memory().unwrap();
+    let jan = s
+        .create_person(&data(Sex::Male, "Jan", "Novák", &[]))
+        .unwrap();
+    // manželka s rodným příjmením
+    let mut marie = data(Sex::Female, "Marie", "Nováková", &[]);
+    marie.names.push(Name {
+        kind: NameKind::Birth,
+        given: "Marie".into(),
+        surname: "Dvořáková".into(),
+        prefix_title: String::new(),
+        suffix_title: String::new(),
+    });
+    let marie = s
+        .add_relative(jan, Relative::Partner, &RelativeSource::New(marie))
+        .unwrap();
+    let family = s.person_card(jan).unwrap().unwrap().unions[0].family_id;
+    let anna = s
+        .add_relative(
+            marie,
+            Relative::Child {
+                family: Some(family),
+            },
+            &RelativeSource::New(data(Sex::Female, "Anna", "Nováková", &[])),
+        )
+        .unwrap();
+    s.set_identifier(anna, "A7").unwrap();
+
+    let texts = |o: &BookOptions| -> (String, usize) {
+        let doc = s.family_book(marie, o).unwrap().unwrap();
+        let breaks = doc
+            .blocks
+            .iter()
+            .filter(|b| matches!(b, Block::PageBreak))
+            .count();
+        let all: Vec<String> = doc
+            .blocks
+            .iter()
+            .filter_map(|b| match b {
+                Block::Heading { text } | Block::Text { text } | Block::Note { text } => {
+                    Some(text.clone())
+                }
+                _ => None,
+            })
+            .collect();
+        (format!("{}\n{}", doc.title, all.join("\n")), breaks)
+    };
+
+    // výchozí: příjmení po sňatku, bez ID, každá generace na nové stránce
+    let (all, breaks) = texts(&BookOptions::default());
+    assert!(all.contains("1  Marie Nováková"), "{all}");
+    assert!(!all.contains("Dvořáková\n"), "{all}");
+    assert!(!all.contains("ID"), "{all}");
+    assert_eq!(breaks, 1);
+
+    // Jména žen › Rodné příjmení, ID jako v seznamu osob, generace za sebou
+    let mut o = BookOptions {
+        generation_pages: false,
+        ids: true,
+        ..Default::default()
+    };
+    o.biography.birth_surnames = true;
+    let (all, breaks) = texts(&o);
+    assert!(all.contains("Kniha rodu – Marie Dvořáková"), "{all}");
+    assert!(all.contains("1  Marie Dvořáková  · ID "), "{all}");
+    assert!(all.contains("1.1  Anna Nováková  · ID A7"), "{all}");
+    assert!(all.contains("2. generace"), "{all}");
+    assert_eq!(breaks, 0);
+    // manžel v jejím životopisu bez změny, ona v jeho s rodným příjmením
+    let bio = s.biography(jan, &o.biography).unwrap().unwrap();
+    assert!(
+        bio.paragraphs.join(" ").contains("Marie Dvořáková"),
+        "{bio:?}"
+    );
+    assert!(
+        !bio.paragraphs.join(" ").contains("Marie Nováková"),
+        "{bio:?}"
+    );
+}

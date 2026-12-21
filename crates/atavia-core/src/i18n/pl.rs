@@ -1437,6 +1437,7 @@ pub const TEXTS: &[(&str, &str)] = &[
         "bio.same_as",
         "{number}  {name} – ta sama osoba co {first} (małżeństwo między krewnymi)",
     ),
+    ("bio.with_ident", "{name}  · ID {ident}"),
     ("bio.was_godparent@m", "Był ojcem chrzestnym: {list}."),
     ("bio.was_godparent@f", "Była matką chrzestną: {list}."),
     ("bio.was_godparent@u", "Rodzic chrzestny: {list}."),
@@ -1505,6 +1506,10 @@ pub const TEXTS: &[(&str, &str)] = &[
     (
         "web.map.label",
         "Mapa miejsc (przesuwanie przeciąganiem, powiększanie kółkiem lub przyciskami)",
+    ),
+    (
+        "web.map.file_note",
+        "Podkład mapy pojawi się po opublikowaniu stron w internecie. Przy otwarciu z dysku OpenStreetMap go blokuje.",
     ),
     ("web.map.zoom_in", "Powiększ"),
     ("web.map.zoom_out", "Pomniejsz"),

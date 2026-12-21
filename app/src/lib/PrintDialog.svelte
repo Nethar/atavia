@@ -39,6 +39,9 @@
   // ručně napsaný okraj mimo rozsah pole nebo prázdné pole (null)
   const marginMm = $derived(Math.min(50, Math.max(0, Number(margin) || 0)));
   let portraits = $state<boolean>(saved.portraits ?? true);
+  // rozlišení obrázku PNG; strom na obrazovce má 96 bodů na palec
+  const DPIS = [150, 300, 600];
+  let dpi = $state<number>(DPIS.includes(saved.dpi) ? saved.dpi : 300);
   // nadpis se předvyplní jen při otevření okna
   // svelte-ignore state_referenced_locally
   let title = $state(defaultTitle);
@@ -46,7 +49,7 @@
   let error = $state("");
 
   $effect(() => {
-    localStorage.setItem("print", JSON.stringify({ mode, paper, orientation, scalePct, margin, portraits }));
+    localStorage.setItem("print", JSON.stringify({ mode, paper, orientation, scalePct, margin, portraits, dpi }));
   });
 
   const PAPER_MM: Record<Paper, [number, number]> = {
@@ -79,6 +82,15 @@
     const scale = Math.max(5, scalePct) / 100;
     const mm = (px: number) => Math.round((px * PT_PER_PX * scale) / PT_PER_MM + 2 * marginMm);
     return [mm(size.width + 48), mm(size.height + 48 + (title.trim() ? 40 : 0))];
+  });
+
+  /** Rozměry obrázku PNG v bodech; jádro větší obrázek zmenší na 16 384 bodů na delší straně. */
+  const MAX_PNG_SIDE = 16384;
+  const pngPixels = $derived.by(() => {
+    const w = size.width + 48;
+    const h = size.height + 48 + (title.trim() ? 40 : 0);
+    const scale = Math.min(dpi / 96, MAX_PNG_SIDE / Math.max(w, h));
+    return { w: Math.ceil(w * scale), h: Math.ceil(h * scale), reduced: dpi / 96 > MAX_PNG_SIDE / Math.max(w, h) };
   });
 
   function options() {
@@ -131,7 +143,7 @@
         svg: svg(format === "svg"),
         format,
         options: options(),
-        pngScale: 2,
+        pngScale: dpi / 96,
         path,
       });
       onclose();
@@ -177,6 +189,17 @@
       <label class="check"><input type="checkbox" bind:checked={portraits} /> {t().tree.portraits}</label>
     {/if}
 
+    <label class="row-inline">{t().tree.pngDpi}
+      <select bind:value={dpi}>
+        {#each DPIS as d (d)}<option value={d}>{d} DPI</option>{/each}
+      </select>
+    </label>
+    {#if pngPixels.reduced}
+      <p class="note warn">{t().tree.pngReduced(pngPixels.w, pngPixels.h)}</p>
+    {:else if dpi >= 600}
+      <p class="note warn">{t().tree.pngLarge(pngPixels.w, pngPixels.h)}</p>
+    {/if}
+
     {#if pages}
       <p class="note">{t().tree.pages(pages[0] * pages[1], pages[0], pages[1])}</p>
     {:else if posterSize}
@@ -205,4 +228,6 @@
   .num input { width: 4.5rem; }
   .note { margin: 0; font-size: 0.85rem; color: var(--muted); }
   .error { margin: 0; color: var(--danger); }
+  label.row-inline { flex-direction: row; align-items: center; gap: 0.5rem; color: inherit; font-size: 0.95rem; }
+  .warn { color: var(--warn-ink); }
 </style>

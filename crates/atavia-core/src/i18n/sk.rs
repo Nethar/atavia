@@ -960,6 +960,10 @@ pub const TEXTS: &[(&str, &str)] = &[
         "web.map.label",
         "Mapa miest (posun ťahaním, priblíženie kolieskom alebo tlačidlami)",
     ),
+    (
+        "web.map.file_note",
+        "Mapový podklad sa zobrazí, keď budú stránky zverejnené na webe. Pri otvorení z disku ho OpenStreetMap nepúšťa.",
+    ),
     ("web.map.zoom_in", "Priblížiť"),
     ("web.map.zoom_out", "Oddialiť"),
     ("web.map.fit", "Zobraziť všetky miesta"),
@@ -1446,6 +1450,7 @@ pub const TEXTS: &[(&str, &str)] = &[
         "bio.same_as",
         "{number}  {name} – tá istá osoba ako {first} (sobáš medzi príbuznými)",
     ),
+    ("bio.with_ident", "{name}  · ID {ident}"),
     ("bio.was_godparent@m", "Krstným otcom bol: {list}."),
     ("bio.was_godparent@f", "Krstnou matkou bola: {list}."),
     ("bio.was_godparent@u", "Krstný rodič: {list}."),
