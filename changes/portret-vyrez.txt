@@ -1,0 +1,2 @@
+Nová funkce: Z fotky, na které je víc lidí, jde pro portrét osoby vyříznout jen její obličej; program obličeje najde sám a uloží jen výřez.
+Vylepšení: Když na portrét v záhlaví karty najedete myší, ukáže se, že kliknutím fotku změníte nebo přidáte.

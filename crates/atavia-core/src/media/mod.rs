@@ -85,6 +85,8 @@ pub enum PortraitChange {
     Media(MediaId),
     /// Portrétem bude nový soubor z disku.
     File { path: String, link: bool },
+    /// Portrétem bude nový obrázek (výřez z fotky, JPG nebo PNG v base64) uložený v rodokmenu.
+    Image { data: String, title: String },
 }
 
 /// Návrh hromadné opravy cest po přepojení jednoho souboru.
@@ -331,6 +333,22 @@ pub(crate) fn apply_portrait(
                     ..Default::default()
                 },
             )?)
+        }
+        PortraitChange::Image { data, title } => {
+            let bytes = crate::questionnaire::answers::base64_decode(data).unwrap_or_default();
+            let file_type = if bytes.starts_with(&[0xFF, 0xD8, 0xFF]) {
+                "jpg"
+            } else if bytes.starts_with(b"\x89PNG") {
+                "png"
+            } else {
+                return Err(err(tr!("media.portrait_image")));
+            };
+            conn.execute(
+                "INSERT INTO media (kind, title, year, comment, file_type, linked_path, data)
+                 VALUES ('portrait', ?1, '', '', ?2, NULL, ?3)",
+                params![title.trim(), file_type, bytes],
+            )?;
+            Some(conn.last_insert_rowid())
         }
     };
     if new == old {

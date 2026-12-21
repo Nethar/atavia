@@ -217,6 +217,52 @@ fn set_portrait_from_card_is_one_undoable_step() {
     assert_eq!(s.person_ref(jan).unwrap().unwrap().portrait, portrait);
 }
 
+/// Výřez z fotky: uloží se jako samostatný portrét, původní fotka zůstane beze změny.
+#[test]
+fn portrait_from_crop_is_stored_and_replaces_old_one() {
+    let dir = TempDir::new("crop");
+    let img = dir.file("rodina.png", b"PNGDATA");
+    let mut s = Store::in_memory().unwrap();
+    let jan = s.create_person(&person("Jan")).unwrap();
+    let photo = s.add_media(Some(jan), &[new_media(&img, false)]).unwrap()[0];
+    let crop = |data: &str| PortraitChange::Image {
+        data: data.into(),
+        title: "rodina".into(),
+    };
+
+    // FF D8 FF E0
+    s.set_portrait(jan, &crop("/9j/4A==")).unwrap();
+    let first = s.person_ref(jan).unwrap().unwrap().portrait.unwrap();
+    let item = s.media_item(first).unwrap().unwrap();
+    assert_eq!(
+        (
+            item.kind.as_str(),
+            item.file_type.as_str(),
+            item.title.as_str()
+        ),
+        ("portrait", "jpg", "rodina")
+    );
+    assert!(item.embedded);
+    assert_eq!(
+        s.media_content(first).unwrap().unwrap().data,
+        [0xFF, 0xD8, 0xFF, 0xE0]
+    );
+    assert_eq!(s.media_content(photo).unwrap().unwrap().data, b"PNGDATA");
+    assert_eq!(s.person_media(jan).unwrap().len(), 1);
+
+    // nový výřez starý nahradí, Zpět ho vrátí
+    s.set_portrait(jan, &crop("iVBORw==")).unwrap();
+    let second = s.person_ref(jan).unwrap().unwrap().portrait.unwrap();
+    assert_eq!(s.media_item(second).unwrap().unwrap().file_type, "png");
+    assert!(s.media_item(first).unwrap().is_none());
+    s.undo().unwrap();
+    assert_eq!(s.person_ref(jan).unwrap().unwrap().portrait, Some(first));
+
+    // jiná data než obrázek
+    assert!(s.set_portrait(jan, &crop("aGVsbG8=")).is_err());
+    assert!(s.set_portrait(jan, &crop("")).is_err());
+}
+
 #[test]
 fn relink_missing_files_and_bulk_replace() {
     let dir = TempDir::new("relink");

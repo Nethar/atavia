@@ -151,6 +151,7 @@ test("portrét z fotky v rodokmenu", async () => {
   await modal();
   await clickIn(inside(byText("Z fotek v rodokmenu…", "button")));
   await clickIn(By.css('button.tile[title="Svatba, 1920"]'));
+  await click(byText("Použít celou fotku", "button"));
   await (
     await inModalWait(inside(byText("Vrátit původní", "button")))
   ).isDisplayed();
@@ -184,6 +185,7 @@ test("portrét v záhlaví karty: nabídka Odebrat, Zpět a výběr z fotek", as
   await click(By.css("section.person .portrait-button"));
   await click(By.xpath("//div[@role='menu']//button[normalize-space(.)='Z fotek v rodokmenu…']"));
   await clickIn(By.css('button.tile[title="Svatba, 1920"]'));
+  await click(byText("Použít celou fotku", "button"));
   await gone(By.css("[aria-modal]"));
   await el(portrait);
   await driver.executeScript(

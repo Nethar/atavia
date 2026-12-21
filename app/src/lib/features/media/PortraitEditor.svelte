@@ -4,6 +4,7 @@
   // Portrét ve formuláři osoby: vybrat obrázek z disku, použít fotku z rodokmenu,
   // odebrat nebo uložit na disk. Změna se provede až s uložením osoby (jde vrátit Zpět).
   import type { PersonData } from "$lib/types";
+  import CropDialog, { type CropSource } from "./CropDialog.svelte";
   import MediaThumb from "./MediaThumb.svelte";
   import {
     api,
@@ -28,13 +29,15 @@
   let error = $state("");
   let choosing = $state<MediaItem[] | null>(null);
   let link = $state(prefs().link);
+  let cropping = $state<{ source: CropSource; whole: boolean } | null>(null);
 
   /** Co se teď ve formuláři zobrazuje. */
-  const shown = $derived.by((): { kind: "none" } | { kind: "media"; id: number } | { kind: "file"; path: string } => {
+  const shown = $derived.by((): { kind: "none" } | { kind: "media"; id: number } | { kind: "file"; path: string } | { kind: "crop"; data: string } => {
     const change = data.portrait;
     if (change === "remove") return { kind: "none" };
     if (change && typeof change === "object" && "media" in change) return { kind: "media", id: change.media };
     if (change && typeof change === "object" && "file" in change) return { kind: "file", path: change.file.path };
+    if (change && typeof change === "object" && "image" in change) return { kind: "crop", data: change.image.data };
     return original !== null ? { kind: "media", id: original } : { kind: "none" };
   });
 
@@ -58,7 +61,7 @@
   async function pick() {
     error = "";
     const [path] = await pickFiles(true, false);
-    if (path) data.portrait = { file: { path, link } };
+    if (path) cropping = { source: { path }, whole: true };
   }
 
   async function chooseFromTree() {
@@ -72,6 +75,12 @@
     } catch (e) {
       error = errorText(e);
     }
+  }
+
+  /** Vyřízne část fotky, která je teď portrétem. */
+  function cropShown() {
+    if (shown.kind === "media") cropping = { source: { media: shown.id, title: "" }, whole: false };
+    else if (shown.kind === "file") cropping = { source: { path: shown.path }, whole: false };
   }
 
   async function saveToDisk() {
@@ -94,6 +103,8 @@
   <div class="frame">
     {#if shown.kind === "media"}
       <img src={imageUrl(shown.id)} alt={tx().portrait} />
+    {:else if shown.kind === "crop"}
+      <img src={`data:image/jpeg;base64,${shown.data}`} alt={tx().newPortrait} />
     {:else if shown.kind === "file" && preview}
       <img src={preview} alt={tx().newPortrait} />
     {:else}
@@ -104,6 +115,9 @@
     <span class="label">{tx().portrait}</span>
     <button class="link" onclick={pick}>{shown.kind === "none" ? tx().pickImage : tx().change}</button>
     <button class="link" onclick={chooseFromTree}>{tx().fromTreePhotos}</button>
+    {#if shown.kind === "media" || shown.kind === "file"}
+      <button class="link" onclick={cropShown}>{tx().cropAgain}</button>
+    {/if}
     {#if shown.kind !== "none"}
       <button class="link" onclick={() => (data.portrait = "remove")}>{tx().remove}</button>
     {/if}
@@ -136,14 +150,27 @@
             class="tile"
             title={caption(m)}
             onclick={() => {
-              data.portrait = m.id === original ? null : { media: m.id };
               choosing = null;
+              cropping = { source: { media: m.id, title: m.title }, whole: true };
             }}><MediaThumb item={m} /></button
           >
         {/each}
       </div>
     {/if}
   </div>
+{/if}
+
+{#if cropping}
+  <CropDialog
+    person={data.person?.id ?? null}
+    source={cropping.source}
+    whole={cropping.whole}
+    onpick={(change) => {
+      cropping = null;
+      data.portrait = typeof change === "object" && "media" in change && change.media === original ? null : change;
+    }}
+    onclose={() => (cropping = null)}
+  />
 {/if}
 
 <style>
