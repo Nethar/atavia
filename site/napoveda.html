@@ -84,7 +84,7 @@
       <p><strong>macOS:</strong> stáhněte soubor .dmg podle procesoru (Apple M1 a novější, nebo Intel),
         otevřete ho a přetáhněte Atavia 2 do složky Aplikace. Při prvním spuštění klikněte na
         aplikaci pravým tlačítkem a zvolte „Otevřít“. Pokud macOS hlásí, že je aplikace poškozená,
-        spusťte v Terminálu <code>xattr -cr "/Applications/Atavia 2.app"</code>.</p>
+        postupujte podle kapitoly <a href="#macos">Varování Windows a macOS</a>.</p>
       <p><strong>Linux:</strong> AppImage stačí označit jako spustitelný a spustit. Pro Debian a Ubuntu
         je připraven balíček .deb, pro Fedoru .rpm.</p>
       <p><strong>Aktualizace:</strong> po spuštění program sám zkontroluje, zda je k dispozici nová verze.
@@ -127,9 +127,22 @@
         nebo aktualizaci důkladněji prověřují. Může to trvat několik minut, výjimečně i hodiny,
         než program zase pustí. Je to jen opatrnost antiviru vůči programu bez podpisu; po dokončení
         kontroly program normálně funguje. Stačí počkat, případně v antiviru program označit jako důvěryhodný.</p>
-      <p><strong>macOS.</strong> Při prvním spuštění klikněte na aplikaci pravým tlačítkem a zvolte
-        „Otevřít“. Pokud macOS hlásí, že je aplikace poškozená, pomůže příkaz v Terminálu uvedený
-        v kapitole <a href="#instalace">Instalace</a>.</p>
+      <p id="macos"><strong>macOS.</strong> Při prvním spuštění klikněte na aplikaci ve složce Aplikace pravým
+        tlačítkem a zvolte „Otevřít“. V novějších macOS se místo toho objeví jen upozornění; aplikaci pak
+        povolíte v <strong>Nastavení systému → Soukromí a zabezpečení</strong> tlačítkem
+        <strong>Přesto otevřít</strong>.</p>
+      <p>Hlásí-li macOS, že <strong>„Atavia 2“ je poškozena a nelze ji otevřít</strong> a měla by se
+        přesunout do koše, aplikace poškozená není. Tak macOS označuje program stažený z internetu, který
+        nemá podpis od Apple. Pomůže tento postup:</p>
+      <ol>
+        <li>Otevřete stažený soubor .dmg a přetáhněte Atavia 2 do složky Aplikace (pokud tam už je, nechte ji tam).
+          Na „Přesunout do koše“ neklikejte.</li>
+        <li>Otevřete Terminál (<strong>Aplikace → Utility → Terminál</strong>).</li>
+        <li>Vložte do něj tento řádek a stiskněte Enter:<br /><code>xattr -cr "/Applications/Atavia 2.app"</code></li>
+        <li>Spusťte Atavii ze složky Aplikace obvyklým způsobem.</li>
+      </ol>
+      <p>Příkaz jen odebere značku „staženo z internetu“, nic jiného nemění. Stačí to udělat jednou,
+        další verze si program nainstaluje sám.</p>
       <p><strong>Linux</strong> nic takového nehlásí.</p>
 
       <h2 id="otevreni">Otevření rodokmenu</h2>
