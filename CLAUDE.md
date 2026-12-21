@@ -65,7 +65,8 @@ Na programu pracuje souběžně víc větví. Aby se nepotkávaly, platí:
   Ručně čísla verzí neupravovat. CI ověří, že všude souhlasí. Vydání, web i program ukazují
   stejné číslo. **Spojení do `main` nic nevydává.** Workflow Vydání se spouští jen ručně
   (`workflow_dispatch`) a jen na výslovný pokyn správce; vydání pak obsahuje všechno, co se
-  v `main` nasbíralo od minulé verze (vydání `nightly`), jiná vydání nejsou.
+  v `main` nasbíralo od minulé verze (vydání `nightly`), jiná vydání nejsou. Web (`site/`,
+  workflow Web) nasazuje jen vydání; samostatně jen ručně na pokyn správce.
 - **Seznam změn**: PR, který přináší něco nového pro uživatele (funkce, viditelná oprava, změna
   chování), přidá vlastní soubor `changes/<číslo PR>.txt` (nebo jiný krátký název bez lomítek):
   každý neprázdný řádek je jedna věta česky pro uživatele, bez technických podrobností

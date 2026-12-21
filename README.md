@@ -47,7 +47,9 @@ Testy jádra: `cargo test --workspace` v kořeni repozitáře.
 Workflow Vydání (`nightly.yml`) se spouští ručně (Actions → „Vydání“ → „Run workflow“).
 Sestaví aplikaci pro všechny systémy z posledního stavu větve `main`, tedy se vším,
 co se od minulé verze spojilo, a nahraje ji do vydání `nightly` v GitHub Releases.
-Samotné spojení do `main` nic nevydává. Jiná vydání nejsou.
+Samotné spojení do `main` nic nevydává. Jiná vydání nejsou. Web ze složky `site/`
+nasazuje až vydání, takže nápověda odpovídá vydané verzi (samostatně jde spustit
+workflow Web ručně).
 
 Číslo verze má tvar `2.x.y`; `y` zvyšuje automat při každém vydání
 (`node .github/scripts/version.mjs bump` v `nightly.yml`). Vydání, web i program

@@ -262,8 +262,8 @@ jobs:
       - name: Seznam změn a latest.json na webu
         # Řádky ze souborů changes/ a z oddílu „Připravuje se“ v site/zmeny.html, které byly
         # v sestaveném stavu, přesune pod číslo právě vydané verze a ty soubory changes/ smaže
-        # (pozdější zůstanou pro další verzi). Push s GITHUB_TOKEN workflow Web nespustí,
-        # proto se spustí ručně. Chyba vydání nezastaví.
+        # (pozdější zůstanou pro další verzi). Pak nasadí web (workflow Web se jinak
+        # nespouští, nápověda na webu tak odpovídá vydané verzi). Chyba vydání nezastaví.
         continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -286,9 +286,8 @@ jobs:
             mkdir -p site/update
             cp "$RUNNER_TEMP/latest-hourly.json" site/update/latest.json
             git add -A site/zmeny.html site/update changes
-            if git diff --cached --quiet; then exit 0; fi
-            git commit -qm "Web: verze $version"
-            if git push origin HEAD:main; then
+            # web se nasazuje jen s vydáním: i beze změny seznamu změn (nápověda z main)
+            if git diff --cached --quiet || { git commit -qm "Web: verze $version" && git push origin HEAD:main; }; then
               gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main
               exit 0
             fi

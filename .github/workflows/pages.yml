@@ -1,10 +1,9 @@
 name: Web
 
 # Zveřejní web ze složky site/ na GitHub Pages (atavia.nethar.cz).
+# Spouští ho vydání (job finish v nightly.yml), takže nápověda a seznam změn na webu
+# odpovídají vydané verzi. Samostatně (oprava jen webu) jen ručně a na pokyn správce.
 on:
-  push:
-    branches: [main]
-    paths: ["site/**", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
