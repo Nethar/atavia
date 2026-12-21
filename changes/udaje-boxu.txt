@@ -1,0 +1,3 @@
+Vylepšení: V okně Vzhled boxů ukáže každý údaj po najetí myší, co znamená, i s ukázkou.
+Vylepšení: Značka nebo slovo před údajem, který osoba nemá, v boxu zmizí, takže „* {narození} † {úmrtí}“ u žijící osoby nenechá visící křížek; přibyla hotová šablona Jméno a data.
+Oprava: Nepojmenované vlastní údaje z rodokmenů Ancestry 1 se už nenabízejí pod názvem „Uživ.def.:“.

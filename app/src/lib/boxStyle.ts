@@ -88,6 +88,11 @@ export const UNION_TOKENS: { token: string; key: string }[] = [
 export const PRESETS: { label: string; style: Partial<BoxStyle> }[] = [
   { get label() { return t().boxStyle.presetNameYears; }, style: { lines: DEFAULT_BOX.lines } },
   {
+    get label() { return t().boxStyle.presetNameDates; },
+    // celá data na jednom řádku; u žijící osoby zůstane jen „* datum“
+    style: { lines: [{ text: "{jméno} {příjmení}", bold: true }, { text: "* {narození} † {úmrtí}" }] },
+  },
+  {
     get label() { return t().boxStyle.presetDates; },
     style: {
       lines: [
@@ -240,18 +245,37 @@ const TOKEN = /\{([^{}]+)\}/g;
 
 /**
  * Doplní údaje do řádku šablony. Řádek, ve kterém jsou jen prázdné údaje,
- * zůstane prázdný (žádné osamělé „* “).
+ * zůstane prázdný (žádné osamělé „* “). Text těsně před údaji, které jsou všechny
+ * prázdné, zmizí s nimi: „* {narození} † {úmrtí}“ u žijící osoby dá „* 9.12.1981“
+ * bez visícího křížku, „roz. {rodné příjmení}“ bez rodného příjmení nic.
+ * Text se závorkami zůstává (prázdné závorky se uklidí zvlášť).
  */
 export function fillLine(template: string, value: (token: string) => string): string {
-  let tokens = 0;
-  let filled = 0;
-  const text = template.replace(TOKEN, (_, t: string) => {
-    tokens++;
-    const v = value(t.trim());
-    if (v) filled++;
-    return v;
-  });
-  if (tokens && !filled) return "";
+  // střídavě text a název údaje: [text, údaj, text, údaj, …, text]
+  const parts = template.split(TOKEN);
+  const values: string[] = [];
+  for (let i = 1; i < parts.length; i += 2) values.push(value(parts[i].trim()));
+  if (!values.length) return template.trim();
+  if (values.every((v) => !v)) return "";
+  // skupina = text před údajem a za ním údaje oddělené jen mezerami nebo čárkou
+  let text = "";
+  let i = 0;
+  while (i < values.length) {
+    let end = i + 1;
+    while (end < values.length && /^[\s,]*$/.test(parts[2 * end])) end++;
+    const lead = parts[2 * i];
+    const empty = values.slice(i, end).every((v) => !v);
+    text += empty && !/[()[\]]/.test(lead) ? " " : lead;
+    // oddělovač jen mezi vyplněnými údaji („† {úmrtí}, {místo}“ bez data: „† Praha“)
+    let any = false;
+    for (let k = i; k < end; k++) {
+      if (!values[k]) continue;
+      text += (any ? parts[2 * k] : "") + values[k];
+      any = true;
+    }
+    i = end;
+  }
+  text += parts[parts.length - 1];
   return text
     .replace(/\s+/g, " ")
     .replace(/\s+([,)])/g, "$1")
@@ -363,6 +387,11 @@ function personValue(p: PersonRef, f: Fields | undefined, token: string): string
   if (key === "birth") return p.birth ?? "";
   if (key === "death") return p.death ?? "";
   return "";
+}
+
+/** Hodnota jednoho údaje osoby (podle klíče) – pro ukázku v popisku čipu. */
+export function tokenValue(p: PersonRef, f: Fields | undefined, key: string): string {
+  return personValue(p, f, tokenName(key));
 }
 
 function cut(s: string, max: number): string {

@@ -57,7 +57,7 @@ test("vzhled boxů: šablona řádků a popisek svatby", async () => {
   await modal();
   // panel Vzhled ▾ se s oknem zavře, aby ho nepřekrýval; náhled nemá bublinu s údaji
   assert.equal((await driver.findElements(By.css('[role="dialog"][aria-label="Vzhled"]'))).length, 0);
-  // okno má stálou velikost: šablona ani záložka ji nemění, náhled se vejde dovnitř a šablony jsou v jednom řádku
+  // okno má stálou velikost: šablona ani záložka ji nemění, náhled se vejde dovnitř a pět šablon je ve dvou řádcích po třech
   const size = () =>
     driver.executeScript(
       "const m = document.querySelector('[aria-modal]'); const r = m.getBoundingClientRect();" +
@@ -67,7 +67,7 @@ test("vzhled boxů: šablona řádků a popisek svatby", async () => {
     );
   const base = await size();
   assert.ok(base.inside, "náhled přesahuje okno");
-  assert.equal(base.rows, 1);
+  assert.equal(base.rows, 2);
   for (const step of [byText("S povoláním", "button"), byText("Jen jméno", "button"), By.id("box-tab-look"), By.id("box-tab-wedding"), By.id("box-tab-content")]) {
     await (await inModal(step)).click();
     const now = await size();

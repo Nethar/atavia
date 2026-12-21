@@ -669,7 +669,12 @@ impl Store {
                     "custom4_label",
                     "custom5_label",
                 ][i],
-                label.clone(),
+                // výchozí popisek „Uživ.def.:“ není název, údaj zůstane nepojmenovaný
+                if crate::person_fields::is_default_label(label) {
+                    String::new()
+                } else {
+                    label.clone()
+                },
             ));
         }
         if let Some(active) = g.active_person.and_then(|n| ids.get(&n)) {

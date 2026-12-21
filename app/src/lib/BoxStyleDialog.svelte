@@ -19,6 +19,7 @@
     personLines,
     PRESETS,
     tokenName,
+    tokenValue,
     UNION_TOKENS,
     type BoxStyle,
     portraitOnTop,
@@ -134,12 +135,14 @@
     surname: "Novák",
     birth_surname: "Novák",
     title_before: "Ing.",
+    nickname: "Honza",
     birth: "12.3.1901",
     birth_place: "Brno",
     baptism: "14.3.1901",
     death: "5.11.1975",
     death_place: "Praha",
     death_cause: "",
+    burial: "8.11.1975",
     burial_place: "Praha-Olšany",
     age: "74",
     get occupation() { return t().boxStyle.sampleOccupation; },
@@ -169,8 +172,16 @@
   }
   const preview = $derived(previewOf(draft));
   const defaultPreview = $derived(defaults ? previewOf(defaults) : null);
+  const person = { id: 0, name: "Jan Novák", sex: "Male" as const, living: false, birth: "12.3.1901", death: "5.11.1975", portrait: 0 };
+  /** Smyšlené údaje svatby pro náhled a ukázky. */
+  const sampleUnion: Record<string, string> = { wedding: "1.5.1925", wedding_place: "Olomouc" };
+  /** Popisek čipu po najetí myší: co údaj ukazuje a ukázka u smyšlené osoby. */
+  function hint(key: string, union = false): string {
+    const what = t().boxTokenHints[key] ?? "";
+    const value = union ? (sampleUnion[key] ?? "") : tokenValue(person, sample, key);
+    return value ? `${what}\n${t().boxStyle.example(value)}` : what;
+  }
   function previewOf(draft: BoxStyle) {
-    const person = { id: 0, name: "Jan Novák", sex: "Male" as const, living: false, birth: "12.3.1901", death: "5.11.1975", portrait: 0 };
     const size = boxSize(draft);
     if (draft.auto) {
       const w = autoWidths([person], { people: new Map([[0, sample]]), unions: new Map() }, draft)?.get(0);
@@ -190,7 +201,7 @@
     };
     const wedding = draft.wedding
       .filter((l) => l.trim())
-      .map((l) => fillLine(l, (tok) => (tok === tokenName("wedding") ? "1.5.1925" : tok === tokenName("wedding_place") ? "Olomouc" : "")));
+      .map((l) => fillLine(l, (tok) => (tok === tokenName("wedding") ? sampleUnion.wedding : tok === tokenName("wedding_place") ? sampleUnion.wedding_place : "")));
     return { node, ...size, wedding, photo: draft.photo, top: portraitOnTop(draft) };
   }
 </script>
@@ -251,7 +262,7 @@
           <p class="muted small">{t().boxStyle.tokensHint}</p>
           <div class="tokens">
             {#each PERSON_TOKENS as tk (tk.key)}
-              <button class="chip" onclick={() => insert(tokenName(tk.key))} disabled={typeof focused !== "number"}>{tokenName(tk.key)}</button>
+              <button class="chip" title={hint(tk.key)} onclick={() => insert(tokenName(tk.key))} disabled={typeof focused !== "number"}>{tokenName(tk.key)}</button>
             {/each}
             {#each customKeys as key (key)}
               <button class="chip custom" title={t().boxStyle.customTitle} onclick={() => insert(tokenName(key))} disabled={typeof focused !== "number"}>{tokenName(key)}</button>
@@ -321,7 +332,7 @@
             {/each}
             <div class="tokens">
               {#each UNION_TOKENS as tk (tk.key)}
-                <button class="chip" onclick={() => insert(tokenName(tk.key))} disabled={typeof focused === "number"}>{tokenName(tk.key)}</button>
+                <button class="chip" title={hint(tk.key, true)} onclick={() => insert(tokenName(tk.key))} disabled={typeof focused === "number"}>{tokenName(tk.key)}</button>
               {/each}
             </div>
           {/if}
@@ -386,7 +397,7 @@
   .check { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.9rem; white-space: nowrap; }
   .row { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; }
   .presets-block { display: flex; flex-direction: column; gap: 0.3rem; }
-  .presets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.4rem; }
+  .presets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.4rem; }
   .presets button { font-size: 0.8rem; padding: 0.3rem 0.35rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tokens { display: flex; flex-wrap: wrap; gap: 0.3rem; }
   .chip { font-size: 0.8rem; padding: 0.1rem 0.5rem; border-radius: 1rem; }

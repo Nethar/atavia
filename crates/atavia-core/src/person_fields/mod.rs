@@ -7,13 +7,35 @@ use crate::store::{Store, StoreError};
 /// Počet vlastních údajů osoby (`custom1` až `custom5`).
 pub const CUSTOM_FIELDS: usize = 5;
 
+/// Výchozí popisky nepojmenovaných polí z Ancestry 1 („Uživ.def.:“ ve všech jeho jazycích).
+/// Rodokmeny převedené dřív je mají uložené jako název; znamenají, že údaj pojmenovaný není.
+const LEGACY_DEFAULT_LABELS: [&str; 5] = [
+    "uživ.def.",
+    "užív. def.",
+    "user def.",
+    "anwendersdefinition",
+    "definicja użytkownika",
+];
+
+/// Je název vlastního údaje jen výchozí popisek z Ancestry 1 (tedy údaj bez názvu)?
+pub fn is_default_label(label: &str) -> bool {
+    let l = label.trim().trim_end_matches(':').trim().to_lowercase();
+    LEGACY_DEFAULT_LABELS.contains(&l.as_str())
+}
+
 impl Store {
     /// Názvy vlastních údajů 1–5 (prázdný text, pokud údaj pojmenovaný není).
     pub fn custom_labels(&self) -> Result<Vec<String>, StoreError> {
         (1..=CUSTOM_FIELDS)
             .map(|i| {
-                self.meta(&format!("custom{i}_label"))
-                    .map(Option::unwrap_or_default)
+                self.meta(&format!("custom{i}_label")).map(|l| {
+                    let l = l.unwrap_or_default();
+                    if is_default_label(&l) {
+                        String::new()
+                    } else {
+                        l
+                    }
+                })
             })
             .collect()
     }
