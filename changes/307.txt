@@ -1,1 +1,0 @@
-Oprava: Vlastní údaj v boxu stromu zůstane i po přejmenování údaje a stejně pojmenované údaje se rozliší číslem.
