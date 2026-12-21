@@ -608,7 +608,8 @@
       {
         hasTree: !!tree,
         busy,
-        hasHistory: !!(tree?.history.undo || tree?.history.redo),
+        // okno ukáže i dřívější změny z deníku v souboru, proto jde otevřít vždy
+        hasHistory: !!tree,
         undo: tree?.history.undo ?? null,
         redo: tree?.history.redo ?? null,
         recent,
