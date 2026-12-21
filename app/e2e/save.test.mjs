@@ -60,15 +60,13 @@ test("chybějící naposledy otevřený soubor se nezaloží jako prázdný rodo
   const missing = path.join(dir, "presunuty.atavia");
   await reopen(missing, "Přesunutý");
   await el(containing("Otevřete rodokmen"));
-  await new Promise((r) => setTimeout(r, 1000));
-  assert.ok(!existsSync(missing), "soubor se nesmí založit");
-  const recent = await driver.executeScript(
-    "return localStorage.getItem('recentFiles')",
-  );
-  assert.ok(
-    !String(recent).includes("presunuty"),
+  // úvodní obrazovka je vidět už před pokusem o otevření; pokus skončil, až soubor zmizí ze seznamu
+  await driver.wait(
+    async () => !String(await driver.executeScript("return localStorage.getItem('recentFiles')")).includes("presunuty"),
+    10000,
     "zmizí ze seznamu naposledy otevřených",
   );
+  assert.ok(!existsSync(missing), "soubor se nesmí založit");
 });
 
 test("rodokmen z Ancestry 1 se uloží, úpravy zůstanou i po znovuotevření", async () => {
