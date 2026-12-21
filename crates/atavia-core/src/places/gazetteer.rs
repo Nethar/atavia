@@ -191,6 +191,12 @@ pub fn lookup(query: &str, limit: usize) -> Vec<GazetteerHit> {
         .collect()
 }
 
+/// Je název obcí ze seznamu obcí (hlavní nebo další název, bez ohledu na diakritiku)?
+pub fn is_known_town(name: &str) -> bool {
+    let key = fold(name.trim());
+    !key.is_empty() && index().by_key.contains_key(&key)
+}
+
 /// Oddělí od názvu místa číslo domu: „Sloupnice 303“, „Sloupnice č.p. 303“,
 /// „Sloupnice čp. 303/2“, „Sloupnice, č. 12a“ → („Sloupnice“, „303“ …).
 /// Vrátí `None`, když název žádné číslo domu nekončí.

@@ -478,3 +478,77 @@ fn house_number_goes_under_municipality() {
     let one = s.coordinate_proposals(Some(proposals[0].place)).unwrap();
     assert_eq!(one.len(), 1);
 }
+
+#[test]
+fn towns_group_and_rename_in_one_step() {
+    let mut s = Store::in_memory().unwrap();
+    let a = s
+        .create_person(&person(
+            "Adam",
+            vec![event("birth", "Husova 5, Hořice v Podkrkonoší", "1900")],
+        ))
+        .unwrap();
+    let b = s
+        .create_person(&person(
+            "Bedřich",
+            vec![event("birth", "Hořice v Podkrkonoší", "1901")],
+        ))
+        .unwrap();
+    let c = s
+        .create_person(&person(
+            "Cyril",
+            vec![event("birth", "Husova 5, Hořice", "1902")],
+        ))
+        .unwrap();
+    s.create_person(&person(
+        "David",
+        vec![event("birth", "Bratrouchov, č. 41", "1903")],
+    ))
+    .unwrap();
+    s.create_person(&person(
+        "Emil",
+        vec![event("birth", "Bratrouchov č. 71", "1904")],
+    ))
+    .unwrap();
+
+    let list = s.places_overview().unwrap();
+    let towns = s.place_towns().unwrap();
+    let town = |name: &str| {
+        let id = place(&list, name).id;
+        towns.iter().find(|t| t.place == id).unwrap().town.clone()
+    };
+    assert_eq!(
+        town("Husova 5, Hořice v Podkrkonoší"),
+        "Hořice v Podkrkonoší"
+    );
+    assert_eq!(town("Bratrouchov, č. 41"), "Bratrouchov");
+    assert_eq!(town("Bratrouchov č. 71"), "Bratrouchov");
+
+    // přejmenování: „Husova 5, Hořice“ už existuje, sloučí se
+    let plan = s
+        .rename_town_preview("Hořice v Podkrkonoší", "Hořice")
+        .unwrap();
+    let pairs: Vec<(&str, &str, bool)> = plan
+        .iter()
+        .map(|r| (r.old.as_str(), r.new.as_str(), r.merge))
+        .collect();
+    assert_eq!(
+        pairs,
+        vec![
+            ("Hořice v Podkrkonoší", "Hořice", false),
+            ("Husova 5, Hořice v Podkrkonoší", "Husova 5, Hořice", true),
+        ]
+    );
+    assert_eq!(s.rename_town("Hořice v Podkrkonoší", "Hořice").unwrap(), 2);
+    assert_eq!(birth_place(&s, a), "Husova 5, Hořice");
+    assert_eq!(birth_place(&s, b), "Hořice");
+    assert_eq!(birth_place(&s, c), "Husova 5, Hořice");
+    let list = s.places_overview().unwrap();
+    assert!(!list.iter().any(|p| p.data.name.contains("Podkrkonoší")));
+
+    // jeden krok Zpět vrátí všechno
+    s.undo().unwrap();
+    assert_eq!(birth_place(&s, a), "Husova 5, Hořice v Podkrkonoší");
+    assert_eq!(birth_place(&s, b), "Hořice v Podkrkonoší");
+    assert_eq!(birth_place(&s, c), "Husova 5, Hořice");
+}

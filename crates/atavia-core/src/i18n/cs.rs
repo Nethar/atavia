@@ -75,6 +75,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("history.place_edit", "úprava místa {name}"),
     ("history.place_add", "přidání místa {name}"),
     ("history.place_merge", "sloučení míst do {name}"),
+    ("history.town_rename", "přejmenování obce {name} na {new}"),
     ("history.place_delete", "smazání místa {name}"),
     ("history.place_coords#one", "doplnění souřadnic {n} místa"),
     ("history.place_coords#few", "doplnění souřadnic {n} míst"),

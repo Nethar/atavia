@@ -26,6 +26,23 @@ export interface PlaceInfo {
   persons: number;
 }
 
+/** Obec místa (seskupení seznamu podle obce). */
+export interface PlaceTown {
+  place: number;
+  town: string;
+  /** Obec podle nadřazeného místa („Leží v“). */
+  by_parent: boolean;
+}
+
+/** Změna názvu místa při přejmenování obce. */
+export interface TownRename {
+  place: number;
+  old: string;
+  new: string;
+  /** Nový název už má jiné místo: sloučí se. */
+  merge: boolean;
+}
+
 export interface PlaceUse {
   person: number;
   name: string;

@@ -24,7 +24,9 @@
     type GazetteerHit,
     type PlaceData,
     type PlaceInfo,
+    type PlaceTown,
     type PlaceUse,
+    type TownRename,
   } from "./types";
 
   let {
@@ -48,6 +50,16 @@
   let query = $state("");
   let onlyVariants = $state(false);
   let noCoords = $state(untrack(() => onlyMissing));
+  /** Seznam seskupený podle obce (volba se pamatuje). */
+  let byTown = $state(localStorage.getItem("placesByTown") === "1");
+  let towns = $state<PlaceTown[]>([]);
+  /** Rozbalené obce v seskupeném seznamu. */
+  let open = $state<Set<string>>(new Set());
+  // přejmenování obce: nový název a náhled změn
+  let renaming = $state<string | null>(null);
+  let renameTo = $state("");
+  let renamePlan = $state<TownRename[] | null>(null);
+  let renameBusy = $state(false);
   /** Návrhy obcí pro všechna místa bez souřadnic (tečky v seznamu, karta „Kde to je?“). */
   let suggestions = $state<CoordinateProposal[]>([]);
   /** Místa, u kterých uživatel kartu odmítl („nechat bez polohy“). */
@@ -104,6 +116,21 @@
     const ids = new Set(filtered.map((p) => p.id));
     return variants.flat().filter((id) => ids.has(id)).map((id) => byId.get(id)!);
   });
+  const townOf = $derived(new Map(towns.map((t) => [t.place, t.town])));
+  /** Seskupený seznam: obce s místy (obec s jediným stejnojmenným místem je jen místo). */
+  const groups = $derived.by(() => {
+    if (!byTown) return [];
+    const m = new Map<string, PlaceInfo[]>();
+    for (const p of shown) {
+      const town = townOf.get(p.id) ?? p.data.name;
+      const list = m.get(town);
+      if (list) list.push(p);
+      else m.set(town, [p]);
+    }
+    return [...m.entries()]
+      .sort((a, b) => a[0].localeCompare(b[0], "cs"))
+      .map(([town, list]) => ({ town, list, single: list.length === 1 && list[0].data.name === town }));
+  });
   const suggestionOf = $derived(new Map(suggestions.map((p) => [p.place, p])));
   const suggestion = $derived(current === null ? null : (suggestionOf.get(current) ?? null));
   /** Možnosti v kartě: ruční hledání, jinak návrh (u víc obcí všechny). */
@@ -136,6 +163,62 @@
     return m ? m[2] : null;
   }
 
+  async function loadTowns() {
+    towns = await invoke<PlaceTown[]>("place_towns").catch(() => []);
+  }
+
+  async function toggleByTown() {
+    localStorage.setItem("placesByTown", byTown ? "1" : "0");
+    if (byTown) await loadTowns();
+  }
+
+  function toggleTown(town: string) {
+    const next = new Set(open);
+    if (next.has(town)) next.delete(town);
+    else next.add(town);
+    open = next;
+  }
+
+  async function startRename(town: string) {
+    if (!(await flush())) return;
+    proposals = null;
+    renaming = town;
+    renameTo = town;
+    renamePlan = null;
+  }
+
+  // náhled přejmenování se počítá při psaní nového názvu
+  $effect(() => {
+    const town = renaming;
+    const to = renameTo.trim();
+    if (town === null || !to || to === town) {
+      renamePlan = null;
+      return;
+    }
+    const timer = setTimeout(() => {
+      invoke<TownRename[]>("town_rename_preview", { town, name: to })
+        .then((plan) => {
+          if (renaming === town && renameTo.trim() === to) renamePlan = plan;
+        })
+        .catch((e) => (error = errorText(e)));
+    }, 200);
+    return () => clearTimeout(timer);
+  });
+
+  async function confirmRename() {
+    if (renaming === null || renameBusy) return;
+    renameBusy = true;
+    // chyba uložení okno nezasekne: zůstane otevřené s hláškou a jde znovu nebo zrušit
+    const ok = await run("town_rename", { town: renaming, name: renameTo.trim() }, tx().renamed);
+    renameBusy = false;
+    if (ok) {
+      const to = renameTo.trim();
+      renaming = null;
+      renamePlan = null;
+      open = new Set([...open].filter((t) => t !== to).concat(to));
+    }
+  }
+
   async function loadSuggestions() {
     suggestions = await invoke<CoordinateProposal[]>("place_coord_proposals", { place: null }).catch(() => []);
   }
@@ -146,6 +229,7 @@
         invoke<PlaceInfo[]>("places_overview"),
         invoke<number[][]>("place_variants"),
       ]);
+      if (byTown) await loadTowns();
       // návrhy obcí se dopočítají vedle, okno na ně nečeká
       loadSuggestions();
       if (current !== null && !byId.has(current)) current = null;
@@ -191,6 +275,7 @@
       app.applyEdited(edited);
       places = edited.value;
       variants = await invoke<number[][]>("place_variants");
+      if (byTown) await loadTowns();
       await loadSuggestions();
       if (deleted) announceDeleted(deleted, edited);
       else app.notify(done);
@@ -253,6 +338,7 @@
   async function choose(id: number) {
     // při hledání variant je hned vidět, co se dá sloučit
     if (onlyVariants) tab = "merge";
+    renaming = null;
     if (id === current) return;
     await flushOrDrop();
     lastDone = "";
@@ -477,33 +563,56 @@
   }
 </script>
 
+{#snippet placeItem(p: PlaceInfo, inner = false)}
+  <li class:inner>
+    <button
+      class:active={p.id === current}
+      class:variant={onlyVariants && variants.some((g) => g[0] === p.id)}
+      role="option"
+      aria-selected={p.id === current}
+      onclick={() => choose(p.id)}
+    >
+      <span
+        class="dot"
+        class:has={p.data.lat !== null}
+        class:wait={p.data.lat === null && suggestionOf.has(p.id)}
+        title={p.data.lat !== null ? tx().hasCoords : suggestionOf.has(p.id) ? tx().waiting : tx().notFound}
+      ></span>
+      <span class="name">{p.data.name}</span>
+      <span class="n" title={tx().usesTitle}>{p.events}×</span>
+    </button>
+  </li>
+{/snippet}
+
 <Modal title={tx().title} onclose={close} wide>
   <div class="layout">
     <section class="list">
       <input type="search" placeholder={tx().filter} bind:value={query} aria-label={tx().filter} />
       <label title={tx().onlyVariantsTitle}><input type="checkbox" bind:checked={onlyVariants} onchange={() => onlyVariants && (tab = "merge")} /> {tx().onlyVariants}</label>
       <label><input type="checkbox" bind:checked={noCoords} /> {tx().noCoords}</label>
+      <label title={tx().byTownTitle}><input type="checkbox" data-option="by-town" bind:checked={byTown} onchange={toggleByTown} /> {tx().byTown}</label>
       <ul role="listbox" aria-label={tx().title}>
-        {#each shown.slice(0, LIST_LIMIT) as p (p.id)}
-          <li>
-            <button
-              class:active={p.id === current}
-              class:variant={onlyVariants && variants.some((g) => g[0] === p.id)}
-              role="option"
-              aria-selected={p.id === current}
-              onclick={() => choose(p.id)}
-            >
-              <span
-                class="dot"
-                class:has={p.data.lat !== null}
-                class:wait={p.data.lat === null && suggestionOf.has(p.id)}
-                title={p.data.lat !== null ? tx().hasCoords : suggestionOf.has(p.id) ? tx().waiting : tx().notFound}
-              ></span>
-              <span class="name">{p.data.name}</span>
-              <span class="n" title={tx().usesTitle}>{p.events}×</span>
-            </button>
-          </li>
-        {/each}
+        {#if byTown}
+          {#each groups.slice(0, LIST_LIMIT) as g (g.town)}
+            {#if g.single}
+              {@render placeItem(g.list[0])}
+            {:else}
+              {@const expanded = open.has(g.town) || !!query.trim()}
+              <li class="town" data-town={g.town}>
+                <button class="town-head" aria-expanded={expanded} title={tx().expand} onclick={() => toggleTown(g.town)}>
+                  <span class="caret" aria-hidden="true">{expanded ? "▾" : "▸"}</span>
+                  <span class="name">{g.town} <span class="n">({g.list.length})</span></span>
+                </button>
+                <button class="rename" title={tx().renameTown} aria-label={tx().renameTown} onclick={() => startRename(g.town)}>✎</button>
+              </li>
+              {#if expanded}
+                {#each g.list as p (p.id)}{@render placeItem(p, true)}{/each}
+              {/if}
+            {/if}
+          {/each}
+        {:else}
+          {#each shown.slice(0, LIST_LIMIT) as p (p.id)}{@render placeItem(p)}{/each}
+        {/if}
       </ul>
       <div class="count">{tx().count(shown.length)}</div>
       <div class="legend">
@@ -517,7 +626,29 @@
 
     <section class="detail">
       {#if error && !nameTaken}<p class="error" role="alert">{error}</p>{/if}
-      {#if proposals}
+      {#if renaming !== null}
+        <h3>{tx().renameHeading(renaming)}</h3>
+        <div class="merge">
+          <input data-field="town-name" aria-label={tx().newTownName} placeholder={tx().newTownName} bind:value={renameTo}
+            onkeydown={(e) => e.key === "Enter" && renamePlan?.length && confirmRename()} />
+        </div>
+        {#if renamePlan}
+          {#if renamePlan.length}
+            <p class="hint">{tx().renamePreview}</p>
+            <ul class="uses rename-plan">
+              {#each renamePlan as r (r.place)}
+                <li><span>{r.old}</span> → <strong>{r.new}</strong>{#if r.merge} <span class="tag">{tx().willMerge}</span>{/if}</li>
+              {/each}
+            </ul>
+          {:else}
+            <p class="hint">{tx().renameNothing}</p>
+          {/if}
+        {/if}
+        <div class="merge">
+          <button class="primary" disabled={!renamePlan?.length || renameBusy} onclick={confirmRename}>{tx().renameDo(renamePlan?.length ?? 0)}</button>
+          <button onclick={() => ((renaming = null), (renamePlan = null))}>{tx().cancel}</button>
+        </div>
+      {:else if proposals}
         <button class="link" onclick={() => (proposals = null)}>{tx().back}</button>
         <h3>{tx().proposalsTitle}</h3>
         {#if proposals.length}
@@ -808,6 +939,12 @@
   }
   .list li button.active { background: var(--accent-soft, rgb(0 0 0 / 0.08)); font-weight: 600; }
   .list li button.variant { border-top: 1px solid var(--border); }
+  .list li.inner button { padding-left: 1.6rem; }
+  .list li.town { display: flex; align-items: baseline; border-top: 1px solid var(--border); }
+  .list li.town .town-head { flex: 1; min-width: 0; font-weight: 600; }
+  .list li.town .rename { width: auto; flex: none; padding: 0.25rem 0.5rem; color: var(--muted); }
+  .list li.town .rename:hover { color: var(--accent); }
+  .caret { width: 0.8rem; flex: none; color: var(--muted); }
   .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .n, .sub, .count { color: var(--muted); font-size: 0.8rem; }
   .dot { width: 0.55rem; height: 0.55rem; border-radius: 50%; flex: none; border: 1.5px solid var(--muted); box-sizing: border-box; align-self: center; display: inline-block; }
