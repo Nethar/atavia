@@ -891,6 +891,10 @@ pub const TEXTS: &[(&str, &str)] = &[
         "web.map.label",
         "Map of places (drag to pan, wheel or buttons to zoom)",
     ),
+    (
+        "web.map.file_note",
+        "The map background appears once the pages are published on the web. OpenStreetMap blocks it for pages opened from disk.",
+    ),
     ("web.map.zoom_in", "Zoom in"),
     ("web.map.zoom_out", "Zoom out"),
     ("web.map.fit", "Show all places"),
@@ -1335,6 +1339,7 @@ pub const TEXTS: &[(&str, &str)] = &[
         "bio.same_as",
         "{number}  {name} – same person as {first} (marriage between relatives)",
     ),
+    ("bio.with_ident", "{name}  · ID {ident}"),
     ("bio.was_godparent@m", "He was godfather at: {list}."),
     ("bio.was_godparent@f", "She was godmother at: {list}."),
     ("bio.was_godparent@u", "Godparent at: {list}."),

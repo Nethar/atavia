@@ -417,6 +417,9 @@
   var TILE = 256, MIN = 2, MAX = 17;
   var view = { z: 7, cx: 0, cy: 0 };
   var maxCount = Math.max.apply(null, P.map(function (p) { return p[3]; }).concat([1]));
+  // stránky otevřené přímo z disku: OpenStreetMap dlaždice nepustí („Access blocked“),
+  // proto se místo nich ukáže vysvětlení; body míst a seznam zůstanou
+  var local = location.protocol === "file:";
 
   function project(lat, lon, z) {
     var size = TILE * Math.pow(2, z);
@@ -459,6 +462,12 @@
   link.textContent = host.dataset.attribution || "© OpenStreetMap";
   attr.appendChild(link);
   host.appendChild(attr);
+  if (local && host.dataset.fileNote) {
+    var note = document.createElement("div");
+    note.className = "map-file-note";
+    note.textContent = host.dataset.fileNote;
+    host.appendChild(note);
+  }
 
   function size() { return [host.clientWidth || 600, host.clientHeight || 400]; }
 
@@ -494,6 +503,7 @@
     var wh = size(), w = wh[0], h = wh[1], n = Math.pow(2, view.z);
     tiles.textContent = "";
     var x0 = Math.floor((view.cx - w / 2) / TILE), x1 = Math.floor((view.cx + w / 2) / TILE);
+    if (local) x1 = x0 - 1; // bez dlaždic
     var y0 = Math.max(0, Math.floor((view.cy - h / 2) / TILE)), y1 = Math.min(n - 1, Math.floor((view.cy + h / 2) / TILE));
     for (var x = x0; x <= x1; x++) {
       for (var y = y0; y <= y1; y++) {

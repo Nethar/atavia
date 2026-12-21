@@ -348,7 +348,8 @@ fn crop_marks(surface: &mut krilla::surface::Surface, x: f32, y: f32, w: f32, h:
     }
 }
 
-/// Převede SVG do PNG; `scale` 1.0 = velikost na obrazovce (zmenší se, je-li obrázek příliš velký).
+/// Převede SVG do PNG; `scale` 1.0 = velikost na obrazovce, tj. 96 DPI (zmenší se, je-li
+/// obrázek příliš velký). Rozlišení se zapíše do souboru, aby se obrázek tiskl ve správné velikosti.
 pub fn svg_to_png(
     svg: &str,
     scale: f32,
@@ -368,7 +369,47 @@ pub fn svg_to_png(
         resvg::tiny_skia::Transform::from_scale(scale, scale),
         &mut pixmap.as_mut(),
     );
-    pixmap.encode_png().map_err(|_| RenderError::Png)
+    let png = pixmap.encode_png().map_err(|_| RenderError::Png)?;
+    Ok(with_dpi(png, 96.0 * scale))
+}
+
+/// Vloží do PNG blok pHYs s rozlišením (hned za hlavičku IHDR).
+fn with_dpi(png: Vec<u8>, dpi: f32) -> Vec<u8> {
+    // podpis (8 bajtů) + IHDR (délka 4, typ 4, data 13, CRC 4)
+    const AFTER_IHDR: usize = 8 + 25;
+    if png.len() < AFTER_IHDR || &png[12..16] != b"IHDR" {
+        return png;
+    }
+    let per_metre = (f64::from(dpi) / 0.0254).round() as u32;
+    let mut chunk = Vec::with_capacity(21);
+    chunk.extend_from_slice(&9u32.to_be_bytes());
+    chunk.extend_from_slice(b"pHYs");
+    chunk.extend_from_slice(&per_metre.to_be_bytes());
+    chunk.extend_from_slice(&per_metre.to_be_bytes());
+    chunk.push(1); // jednotka: metr
+    let crc = crc32(&chunk[4..]);
+    chunk.extend_from_slice(&crc.to_be_bytes());
+    let mut out = Vec::with_capacity(png.len() + chunk.len());
+    out.extend_from_slice(&png[..AFTER_IHDR]);
+    out.extend_from_slice(&chunk);
+    out.extend_from_slice(&png[AFTER_IHDR..]);
+    out
+}
+
+/// CRC-32 podle specifikace PNG.
+fn crc32(data: &[u8]) -> u32 {
+    let mut crc = 0xFFFF_FFFFu32;
+    for &b in data {
+        crc ^= u32::from(b);
+        for _ in 0..8 {
+            crc = if crc & 1 != 0 {
+                (crc >> 1) ^ 0xEDB8_8320
+            } else {
+                crc >> 1
+            };
+        }
+    }
+    !crc
 }
 
 #[cfg(test)]
@@ -481,6 +522,14 @@ mod tests {
     fn png_export() {
         let png = svg_to_png(SVG, 1.0, &no_images).unwrap();
         assert!(png.starts_with(b"\x89PNG"));
+        // 300 DPI: 2000 px na obrazovce = 6250 bodů, rozlišení zapsané v souboru
+        let png = svg_to_png(SVG, 300.0 / 96.0, &no_images).unwrap();
+        let img = resvg::tiny_skia::Pixmap::decode_png(&png).unwrap();
+        assert_eq!((img.width(), img.height()), (6250, 1875));
+        let at = png.windows(4).position(|w| w == b"pHYs").unwrap();
+        let ppm = u32::from_be_bytes(png[at + 4..at + 8].try_into().unwrap());
+        assert_eq!(ppm, 11811); // 300 DPI
+        assert_eq!(crc32(b"IEND"), 0xAE42_6082);
         assert!(matches!(
             svg_to_pdf("nesmysl", &PdfOptions::default(), &no_images),
             Err(RenderError::Svg(_))

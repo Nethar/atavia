@@ -571,6 +571,11 @@ const messages: Translation = {
       `Vyjde ${n} ${pluralCs(n, "strana", "strany", "strán")} (${cols} × ${rows}). Veľkosť 100 % zodpovedá stromu na obrazovke.`,
     posterSize: (w, h) => `Plagát bude mať rozmer ${w} × ${h} mm.`,
     pdfFilter: "Dokument PDF",
+    pngDpi: "Rozlíšenie obrázka PNG",
+    pngReduced: (w, h) =>
+      `Strom je na toto rozlíšenie príliš veľký, obrázok sa zmenší na ${w} × ${h} bodov.`,
+    pngLarge: (w, h) =>
+      `Obrázok bude mať ${w} × ${h} bodov, súbor môže mať desiatky MB. Na bežnú tlač stačí 300 DPI.`,
     pngFilter: "Obrázok PNG",
     svgFilter: "Vektorový obrázok SVG",
     png: "Obrázok PNG…",

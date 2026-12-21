@@ -7,7 +7,7 @@
   import Modal from "$lib/Modal.svelte";
   import type { FeatureProps } from "../types";
   import { tx } from "../biography/texts";
-  import { loadOptions, safeFileName, storeOptions } from "../biography/types";
+  import { loadOptions, nameOptions, safeFileName, storeOptions } from "../biography/types";
   import { errorText } from "$lib/util";
 
   let { app, onclose }: FeatureProps = $props();
@@ -41,7 +41,7 @@
       const generations = Math.max(1, Math.min(50, Math.round(options.generations || 1)));
       const pages = await invoke<number>("family_book_pdf", {
         person: app.selected,
-        options: { ...options, generations },
+        options: { ...options, ...nameOptions(), generations },
         path,
       });
       if (path) {
@@ -88,6 +88,7 @@
     <fieldset>
       <label><input type="checkbox" bind:checked={options.photos} /> {tx().photos}</label>
       <label><input type="checkbox" bind:checked={options.timeline} /> {tx().timeline}</label>
+      <label><input type="checkbox" bind:checked={options.generation_pages} /> {tx().generationPages}</label>
       <label><input type="checkbox" bind:checked={options.sources} /> {tx().sources}</label>
       <label><input type="checkbox" bind:checked={options.notes} /> {tx().notes}</label>
       <label><input type="checkbox" bind:checked={options.roles} /> {tx().roles}</label>

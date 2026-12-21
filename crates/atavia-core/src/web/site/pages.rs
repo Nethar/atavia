@@ -474,32 +474,36 @@ fn search_page(c: &Ctx) -> SiteFile {
 
 fn hierarchy_page(c: &Ctx) -> SiteFile {
     let m = c.m;
-    let mut roots: Vec<PersonId> = Vec::new();
-    match c.o.main_person.filter(|id| m.index.contains_key(id)) {
-        Some(id) => roots.push(id),
-        None => {
-            // zakladatelé rodů: osoby bez rodičů na webu, které mají potomky
-            let mut scored: Vec<(usize, &Person)> = m
-                .people
-                .iter()
-                .filter(|p| p.card.parents.is_empty())
-                .filter(|p| {
-                    // u páru stačí jeden zakladatel (muž, nebo kdo je první)
-                    !p.card.unions.iter().any(|u| {
-                        u.partner.as_ref().is_some_and(|q| {
-                            m.person(q.id).is_some_and(|q| {
-                                q.card.parents.is_empty()
-                                    && (q.summary.sex == Sex::Male && p.summary.sex != Sex::Male
-                                        || (q.summary.sex == p.summary.sex && q.id() < p.id()))
-                            })
-                        })
+    // zakladatelé rodů: osoby bez rodičů na webu, které mají potomky
+    let mut scored: Vec<(usize, &Person)> = m
+        .people
+        .iter()
+        .filter(|p| p.card.parents.is_empty())
+        .filter(|p| {
+            // u páru stačí jeden zakladatel (muž, nebo kdo je první)
+            !p.card.unions.iter().any(|u| {
+                u.partner.as_ref().is_some_and(|q| {
+                    m.person(q.id).is_some_and(|q| {
+                        q.card.parents.is_empty()
+                            && (q.summary.sex == Sex::Male && p.summary.sex != Sex::Male
+                                || (q.summary.sex == p.summary.sex && q.id() < p.id()))
                     })
                 })
-                .map(|p| (descendants(m, p.id()), p))
-                .filter(|(n, _)| *n > 0)
-                .collect();
-            scored.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.id().cmp(&b.1.id())));
-            roots = scored.into_iter().map(|(_, p)| p.id()).collect();
+            })
+        })
+        .map(|p| (descendants(m, p.id()), p))
+        .filter(|(n, _)| *n > 0)
+        .collect();
+    scored.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.id().cmp(&b.1.id())));
+    let mut roots: Vec<PersonId> = scored.into_iter().map(|(_, p)| p.id()).collect();
+    // rod hlavní osoby jako první, ostatní rody za ním
+    if let Some(main) = c.o.main_person.filter(|id| m.index.contains_key(id)) {
+        match lineage_root(m, main, &roots) {
+            Some(i) => {
+                let root = roots.remove(i);
+                roots.insert(0, root);
+            }
+            None => roots.insert(0, main),
         }
     }
     let mut s = String::from(
@@ -511,6 +515,58 @@ fn hierarchy_page(c: &Ctx) -> SiteFile {
     }
     s.push_str("</div>");
     c.page("rody.html", "rody.html", "Rody", "hierarchy-page", &s)
+}
+
+/// Který zakladatel z `roots` je rodem hlavní osoby: předek po otci (není-li otec, po matce),
+/// u ženy bez rodičů její muž; jinak první zakladatel, mezi jehož potomky osoba je.
+fn lineage_root(m: &Model, main: PersonId, roots: &[PersonId]) -> Option<usize> {
+    let mut top = main;
+    let mut seen = HashSet::from([main]);
+    while let Some(parent) = m.person(top).and_then(|p| {
+        p.card.parents.first().and_then(|f| {
+            [&f.father, &f.mother]
+                .into_iter()
+                .flatten()
+                .map(|q| q.id)
+                .find(|id| m.person(*id).is_some())
+        })
+    }) {
+        if !seen.insert(parent) {
+            break;
+        }
+        top = parent;
+    }
+    let partners = m
+        .person(top)
+        .into_iter()
+        .flat_map(|p| p.card.unions.iter().filter_map(|u| u.partner.as_ref()))
+        .map(|q| q.id);
+    if let Some(i) = std::iter::once(top)
+        .chain(partners)
+        .find_map(|id| roots.iter().position(|r| *r == id))
+    {
+        return Some(i);
+    }
+    roots.iter().position(|r| *r == main || under(m, *r, main))
+}
+
+/// Je `id` mezi potomky osoby `root`?
+fn under(m: &Model, root: PersonId, id: PersonId) -> bool {
+    let mut seen = HashSet::new();
+    let mut stack = vec![root];
+    while let Some(i) = stack.pop() {
+        if let Some(p) = m.person(i) {
+            for ch in p.card.unions.iter().flat_map(|u| &u.children) {
+                if ch.id == id {
+                    return true;
+                }
+                if seen.insert(ch.id) {
+                    stack.push(ch.id);
+                }
+            }
+        }
+    }
+    false
 }
 
 fn descendants(m: &Model, id: PersonId) -> usize {
@@ -747,12 +803,13 @@ fn places(c: &Ctx) -> SiteFile {
             .replace("</", "<\\/");
         let _ = write!(
             s,
-            r#"<div id="mapa" class="site-map" role="application" tabindex="0" aria-label="{label}" data-zoom-in="{zi}" data-zoom-out="{zo}" data-fit="{fit}" data-attribution="{attr}"></div><script>window.ATAVIA_MAP = {json};</script>"#,
+            r#"<div id="mapa" class="site-map" role="application" tabindex="0" aria-label="{label}" data-zoom-in="{zi}" data-zoom-out="{zo}" data-fit="{fit}" data-attribution="{attr}" data-file-note="{file_note}"></div><script>window.ATAVIA_MAP = {json};</script>"#,
             label = l10n("web.map.label"),
             zi = l10n("web.map.zoom_in"),
             zo = l10n("web.map.zoom_out"),
             fit = l10n("web.map.fit"),
             attr = l10n("web.map.attribution"),
+            file_note = l10n("web.map.file_note"),
         );
     }
     s.push_str(r#"<div id="mista" class="columns">"#);

@@ -36,6 +36,8 @@ pub struct BiographyOptions {
     pub roles: bool,
     /// U žijících osob jen jméno (pro sdílení mimo rodinu).
     pub hide_living: bool,
+    /// Jména s rodným příjmením (volba Jména žen v rozhraní); jinak příjmení po sňatku.
+    pub birth_surnames: bool,
 }
 
 impl Default for BiographyOptions {
@@ -45,6 +47,7 @@ impl Default for BiographyOptions {
             notes: true,
             roles: true,
             hide_living: false,
+            birth_surnames: false,
         }
     }
 }
@@ -215,6 +218,33 @@ fn when_where(e: &CardEvent) -> (String, String) {
     )
 }
 
+/// Jméno osoby s rodným příjmením, má-li ho (volba Jména žen › Rodné příjmení).
+pub(crate) fn use_birth_surname(p: &mut PersonRef) {
+    if !p.birth_surname.is_empty() {
+        p.name = format!("{} {}", p.given, p.birth_surname)
+            .trim()
+            .to_string();
+    }
+}
+
+/// Všechna jména na kartě s rodným příjmením.
+fn card_birth_surnames(card: &mut PersonCard) {
+    use_birth_surname(&mut card.person);
+    for f in &mut card.parents {
+        let parents = [&mut f.father, &mut f.mother].into_iter().flatten();
+        let siblings = f
+            .siblings
+            .iter_mut()
+            .chain(&mut f.paternal_half_siblings)
+            .chain(&mut f.maternal_half_siblings);
+        parents.chain(siblings).for_each(use_birth_surname);
+    }
+    for u in &mut card.unions {
+        u.partner.iter_mut().for_each(use_birth_surname);
+        u.children.iter_mut().for_each(use_birth_surname);
+    }
+}
+
 /// Krátký zápis osoby s roky života: „Jan Novák (1850–1922)“.
 fn with_years(p: &PersonRef) -> String {
     match (year_of(p.birth.as_deref()), year_of(p.death.as_deref())) {
@@ -253,7 +283,20 @@ struct Extra {
 }
 
 impl Store {
-    fn biography_extra(&self, card: &PersonCard) -> Result<Extra, StoreError> {
+    /// Odkaz na osobu se jménem podle volby rodného příjmení.
+    pub(crate) fn bio_ref(
+        &self,
+        id: PersonId,
+        birth: bool,
+    ) -> Result<Option<PersonRef>, StoreError> {
+        let mut p = self.person_ref(id)?;
+        if birth && let Some(p) = &mut p {
+            use_birth_surname(p);
+        }
+        Ok(p)
+    }
+
+    fn biography_extra(&self, card: &PersonCard, birth: bool) -> Result<Extra, StoreError> {
         let mut extra = Extra::default();
         let mut ids: Vec<i64> = card.events.iter().map(|e| e.id).collect();
         for u in &card.unions {
@@ -302,7 +345,7 @@ impl Store {
             for row in rows {
                 let (kind, value, person) = row?;
                 let linked = match person {
-                    Some(pid) => self.person_ref(pid)?,
+                    Some(pid) => self.bio_ref(pid, birth)?,
                     None => None,
                 };
                 let people: Vec<RolePerson> = match linked {
@@ -357,7 +400,7 @@ impl Store {
     }
 
     /// Kde osoba stála v roli u cizí události: (role, popis události).
-    fn roles_of(&self, id: PersonId) -> Result<Vec<(String, String)>, StoreError> {
+    fn roles_of(&self, id: PersonId, birth: bool) -> Result<Vec<(String, String)>, StoreError> {
         let mut stmt = self.conn.prepare(
             "SELECT d.kind, e.kind, e.person_id, f.partner1, f.partner2, e.date_text
              FROM event_detail d
@@ -382,7 +425,7 @@ impl Store {
         for (role, event, person, p1, p2, date) in rows {
             let mut names = Vec::new();
             for pid in [person, p1, p2].into_iter().flatten() {
-                if let Some(p) = self.person_ref(pid)? {
+                if let Some(p) = self.bio_ref(pid, birth)? {
                     names.push(p.name);
                 }
             }
@@ -426,9 +469,12 @@ impl Store {
         options: &BiographyOptions,
         refs: &HashMap<PersonId, String>,
     ) -> Result<Option<Biography>, StoreError> {
-        let Some(card) = self.person_card(id)? else {
+        let Some(mut card) = self.person_card(id)? else {
             return Ok(None);
         };
+        if options.birth_surnames {
+            card_birth_surnames(&mut card);
+        }
         let person = card.person.clone();
         let title = with_years(&person);
         if options.hide_living && person.living {
@@ -443,9 +489,9 @@ impl Store {
                 hidden: true,
             }));
         }
-        let extra = self.biography_extra(&card)?;
+        let extra = self.biography_extra(&card, options.birth_surnames)?;
         let roles = if options.roles {
-            self.roles_of(id)?
+            self.roles_of(id, options.birth_surnames)?
         } else {
             Vec::new()
         };

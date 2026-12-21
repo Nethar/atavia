@@ -321,6 +321,8 @@ fn place_map_follows_privacy() {
     let site = generate(&f.store, &SiteOptions::default()).unwrap();
     let page = text(&site, "mista.html");
     assert!(page.contains(r#"id="mapa""#));
+    // stránky z disku: místo dlaždic vysvětlení
+    assert!(page.contains(r#"data-file-note="Mapový podklad"#));
     assert!(page.contains(r#"["Chrudim",49.951,15.795,"#));
     assert!(page.contains("Tajné Město"));
     // odkaz do map podle souřadnic (výchozí Mapy.com)
@@ -342,4 +344,42 @@ fn place_map_follows_privacy() {
     options.sections.map = false;
     let page = text(&generate(&f.store, &options).unwrap(), "mista.html");
     assert!(!page.contains(r#"id="mapa""#));
+}
+
+#[test]
+fn lineages_show_all_with_main_person_first() {
+    let mut f = family();
+    // druhý, menší rod bez vazby na první
+    let other = f
+        .store
+        .create_person(&person("Josef", "Jiný", Sex::Male, false, vec![]))
+        .unwrap();
+    let son = f
+        .store
+        .add_relative(
+            other,
+            Relative::Child { family: None },
+            &RelativeSource::New(person("Petr", "Jiný", Sex::Male, false, vec![])),
+        )
+        .unwrap();
+    let rody = |main: Option<PersonId>| {
+        let options = SiteOptions {
+            main_person: main,
+            ..Default::default()
+        };
+        text(&generate(&f.store, &options).unwrap(), "rody.html")
+    };
+    // bez hlavní osoby: větší rod první
+    let page = rody(None);
+    let (a, b) = (page.find("Václav Vzorový"), page.find("Josef Jiný"));
+    assert!(a.is_some() && b.is_some() && a < b, "{page}");
+    // hlavní osoba z menšího rodu: jsou tam oba rody, její první
+    let page = rody(Some(son));
+    let (a, b) = (page.find("Václav Vzorový"), page.find("Josef Jiný"));
+    assert!(a.is_some() && b.is_some() && b < a, "{page}");
+    assert!(page.contains("Karel Vzorový"), "{page}");
+    // hlavní osoba z většího rodu (vnučka): ten zůstane první
+    let page = rody(Some(f.living));
+    let (a, b) = (page.find("Václav Vzorový"), page.find("Josef Jiný"));
+    assert!(a.is_some() && b.is_some() && a < b, "{page}");
 }

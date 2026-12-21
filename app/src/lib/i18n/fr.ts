@@ -565,6 +565,11 @@ const messages: Translation = {
       `Cela fera ${n} ${n > 1 ? "pages" : "page"} (${cols} × ${rows}). La taille 100 % correspond à l’arbre à l’écran.`,
     posterSize: (w, h) => `L’affiche mesurera ${w} × ${h} mm.`,
     pdfFilter: "Document PDF",
+    pngDpi: "Résolution de l’image PNG",
+    pngReduced: (w, h) =>
+      `L’arbre est trop grand pour cette résolution ; l’image sera réduite à ${w} × ${h} pixels.`,
+    pngLarge: (w, h) =>
+      `L’image fera ${w} × ${h} pixels et le fichier peut peser plusieurs dizaines de Mo. 300 DPI suffisent pour une impression normale.`,
     pngFilter: "Image PNG",
     svgFilter: "Image vectorielle SVG",
     png: "Image PNG…",

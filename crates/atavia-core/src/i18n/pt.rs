@@ -1442,6 +1442,7 @@ pub const TEXTS: &[(&str, &str)] = &[
         "bio.same_as",
         "{number}  {name} – a mesma pessoa que {first} (casamento entre parentes)",
     ),
+    ("bio.with_ident", "{name}  · ID {ident}"),
     ("bio.was_godparent@m", "Foi padrinho em: {list}."),
     ("bio.was_godparent@f", "Foi madrinha em: {list}."),
     ("bio.was_godparent@u", "Padrinho ou madrinha em: {list}."),
@@ -1495,6 +1496,10 @@ pub const TEXTS: &[(&str, &str)] = &[
     (
         "web.map.label",
         "Mapa de locais (arraste para mover, aproxime com a roda do rato ou com os botões)",
+    ),
+    (
+        "web.map.file_note",
+        "O fundo do mapa aparece quando as páginas forem publicadas na web. O OpenStreetMap bloqueia-o em páginas abertas a partir do disco.",
     ),
     ("web.map.zoom_in", "Aproximar"),
     ("web.map.zoom_out", "Afastar"),

@@ -9,7 +9,8 @@
   import { mediaUrl } from "$lib/labels";
   import type { FeatureProps } from "../types";
   import { tx } from "./texts";
-  import { loadOptions, plainText, safeFileName, storeOptions, type Biography } from "./types";
+  import { loadOptions, nameOptions, plainText, safeFileName, storeOptions, type Biography } from "./types";
+  import { nameMode } from "$lib/nameDisplay.svelte";
   import { errorText } from "$lib/util";
 
   let { app, onclose }: FeatureProps = $props();
@@ -29,7 +30,8 @@
       bio = null;
       return;
     }
-    invoke<Biography | null>("biography", { person, options: { sources, notes, roles, hide_living } })
+    const birth_surnames = nameMode.birth;
+    invoke<Biography | null>("biography", { person, options: { sources, notes, roles, hide_living, birth_surnames } })
       .then((b) => (bio = b))
       .catch((e) => (error = errorText(e)));
   });
@@ -58,7 +60,7 @@
     try {
       const pages = await invoke<number>("family_book_pdf", {
         person: app.selected,
-        options: { ...options, generations: 1 },
+        options: { ...options, ...nameOptions(), generations: 1 },
         path,
       });
       if (path) app.notify(tx().saved(pages));

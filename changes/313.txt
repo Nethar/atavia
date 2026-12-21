@@ -1,0 +1,6 @@
+Vylepšení: Při uložení stromu do PNG si zvolíte rozlišení 150, 300 nebo 600 DPI, takže obrázek je ostrý i pro tisk.
+Vylepšení: Kniha rodu jde vytisknout i plynule, bez nové stránky u každé generace.
+Oprava: Jména žen v knize rodu a v životopisu se řídí volbou rodné příjmení nebo příjmení po sňatku stejně jako seznam osob.
+Vylepšení: Kniha rodu ukazuje u jmen ID osob, když je máte zapnuté v seznamu osob.
+Vylepšení: Stránka Rody na exportovaném webu ukazuje vždy všechny rody, rod hlavní osoby jako první.
+Vylepšení: Mapa na exportovaném webu otevřeném přímo z disku místo prázdných dlaždic vysvětlí, že se podklad ukáže až po zveřejnění na webu.

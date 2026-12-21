@@ -946,6 +946,10 @@ pub const TEXTS: &[(&str, &str)] = &[
         "web.map.label",
         "Ortskarte (verschieben durch Ziehen, zoomen mit Mausrad oder Schaltflächen)",
     ),
+    (
+        "web.map.file_note",
+        "Der Kartenhintergrund erscheint, sobald die Seiten im Web veröffentlicht sind. Bei Seiten, die von der Festplatte geöffnet werden, sperrt OpenStreetMap ihn.",
+    ),
     ("web.map.zoom_in", "Vergrößern"),
     ("web.map.zoom_out", "Verkleinern"),
     ("web.map.fit", "Alle Orte anzeigen"),
@@ -1397,6 +1401,7 @@ pub const TEXTS: &[(&str, &str)] = &[
         "bio.same_as",
         "{number}  {name} – dieselbe Person wie {first} (Verwandtenehe)",
     ),
+    ("bio.with_ident", "{name}  · ID {ident}"),
     ("bio.was_godparent@m", "Er war Taufpate bei: {list}."),
     ("bio.was_godparent@f", "Sie war Taufpatin bei: {list}."),
     ("bio.was_godparent@u", "Taufpate bei: {list}."),

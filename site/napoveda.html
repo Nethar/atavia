@@ -691,9 +691,12 @@
       <h2 id="tisk">Tisk a PDF</h2>
       <p>Strom, vějíř, upravený strom z Moje stromy i formulář osoby vytisknete nebo uložíte do PDF. Nad stromem
         k tomu slouží tlačítko <strong>Tisk a export…</strong>, v nabídce <strong>Tisk a export → Tisk stromu…</strong>:</p>
-      <figure class="fig"><a href="img/napoveda/tisk.webp"><img src="img/napoveda/tisk.webp" width="546" height="433" alt="Okno Tisk a export stromu s volbou rozložení, papíru a orientace" loading="lazy" decoding="async" /></a></figure>
+      <figure class="fig"><a href="img/napoveda/tisk.webp"><img src="img/napoveda/tisk.webp" width="546" height="486" alt="Okno Tisk a export stromu s volbou rozložení, papíru, orientace a rozlišení obrázku PNG" loading="lazy" decoding="async" /></a></figure>
       <p>Strom se vejde na jednu stránku, rozdělí se na více listů ke slepení, nebo se vytiskne jako
-        plakát na jednu velkou stránku. Uložit ho jde i jako obrázek PNG nebo SVG. Značky jako
+        plakát na jednu velkou stránku. Uložit ho jde i jako obrázek PNG nebo SVG. U PNG zvolíte
+        <strong>Rozlišení obrázku PNG</strong>: 150 DPI pro obrazovku a e-mail, 300 DPI (výchozí) pro běžný tisk,
+        600 DPI pro velmi ostrý tisk; u 600 DPI okno upozorní, jak velký obrázek bude. Rozlišení se uloží
+        i do souboru, takže se obrázek vytiskne ve správné velikosti. Značky jako
         ⚭, ✝, ♂ a ♀ program do PDF i PNG vkládá s vlastním písmem, takže vypadají všude stejně.
         Prázdné nebo vyplněné formuláře osob k ručnímu doplnění najdete v nabídce
         <strong>Tisk a export → Formuláře osob (PDF)…</strong>, formulář jedné osoby na kartě
@@ -709,10 +712,15 @@
         Podrobnosti místo narození, nebo úmrtí) a seznam pramenů,
         na které odkazují čísla v textu. Text jde zkopírovat, uložit, nebo uložit a vytisknout jako
         PDF s portrétem.</p>
-      <figure class="fig"><a href="img/napoveda/kniha.webp"><img src="img/napoveda/kniha.webp" width="594" height="611" alt="Okno Kniha rodu s přepínačem Potomci a Předci, počtem generací a obsahem knihy" loading="lazy" decoding="async" /></a></figure>
+      <figure class="fig"><a href="img/napoveda/kniha.webp"><img src="img/napoveda/kniha.webp" width="546" height="570" alt="Okno Kniha rodu s přepínačem Potomci a Předci, počtem generací, obsahem knihy a volbou Každá generace na novou stránku" loading="lazy" decoding="async" /></a></figure>
       <p><strong>Tisk a export → Kniha rodu (PDF)…</strong> spojí do jednoho PDF životopisy vybrané osoby
         a jejích potomků po generacích, s fotkami a volitelně s časovou osou. Každá osoba má číslo
-        (1.2.3) a u dětí je odkaz, kde se o nich píše dál. Údaje žijících osob jde skrýt.</p>
+        (1.2.3) a u dětí je odkaz, kde se o nich píše dál. Údaje žijících osob jde skrýt.
+        Volba <strong>Každá generace na novou stránku</strong> (výchozí) začne každou generaci na nové
+        stránce; když ji vypnete, osoby jdou plynule za sebou a generace oddělí jen nadpis.</p>
+      <p>Jména žen se v knize i v životopisu řídí volbou <strong>Jména žen</strong> (příjmení po sňatku,
+        nebo rodné) stejně jako seznam osob a strom. Máte-li v nabídce řazení seznamu osob mezi
+        <strong>Zobrazovanými údaji</strong> zaškrtnuté <strong>ID</strong>, je ID i v knize u jména každé osoby.</p>
       <p>Přepínačem nahoře zvolíte, jestli kniha obsahuje <strong>Potomky</strong> (výchozí), nebo
         <strong>Předky</strong>. Kniha předků je seřazená po generacích a předkové mají čísla podle Kekuleho:
         1 je vybraná osoba, 2 otec, 3 matka, 4–7 prarodiče, 8–15 praprarodiče a tak dál (otec osoby
@@ -898,7 +906,8 @@
       <figure class="fig"><a href="img/napoveda/web.webp"><img src="img/napoveda/web.webp" width="800" height="526" alt="Okno Webové stránky, karta Obsah s nadpisem, hlavní osobou a částmi webu" loading="lazy" decoding="async" /></a></figure>
       <p>Okno má tři karty:</p>
       <ul>
-        <li><strong>Obsah:</strong> nadpis, úvodní text, autor, hlavní osoba (od ní začíná strom a seznam rodů),
+        <li><strong>Obsah:</strong> nadpis, úvodní text, autor, hlavní osoba (od ní začíná strom; na stránce
+          Rody jsou vždy všechny rody a rod hlavní osoby je první),
           části webu a případně výběr osob podle skupin.</li>
         <li><strong>Soukromí:</strong> stačí vybrat <strong>profil</strong> (od rodiny po veřejnost) a rozhodnout,
           zda žijící osoby na web vůbec dávat. Kdo chce víc, rozbalí <strong>Podrobně: co skrýt u jednotlivých
@@ -908,7 +917,9 @@
       <p>Tlačítkem <strong>Náhled v prohlížeči</strong> si web prohlédnete. Tlačítko <strong>Uložit…</strong>
         nabídne, jak ho uložit: <strong>Uložit do složky…</strong>, <strong>Uložit jako ZIP…</strong> (pro nahrání
         na libovolný webhosting) nebo <strong>Jeden soubor pro mobil…</strong>. Web funguje i bez internetu
-        přímo z disku nebo flashky.</p>
+        přímo z disku nebo flashky. Jen podklad mapy na stránce Místa se z disku neukáže, protože ho
+        OpenStreetMap stránkám otevřeným ze souboru nepouští; místo něj je krátké vysvětlení, body míst
+        a seznam míst zůstanou. Po nahrání na web se mapa ukáže celá.</p>
       <h3 id="mobil">Rodokmen v mobilu</h3>
       <p><strong>Uložit… → Jeden soubor pro mobil…</strong> uloží celý web do jediného souboru HTML.
         Ten stačí poslat e-mailem nebo přes chat (WhatsApp, Messenger …), uložit do telefonu a otevřít:
