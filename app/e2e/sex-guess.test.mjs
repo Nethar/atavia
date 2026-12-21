@@ -61,7 +61,14 @@ test("příjmení nového příbuzného: ženský tvar podle odhadu, mužský se
   await modal();
   await typeGiven("Marie");
   assert.equal(await (await radio("žena")).isSelected(), true);
-  assert.equal(await (await inModal(By.css('input[placeholder="Příjmení"]'))).getAttribute("value"), "Kurková");
+  // příjmení rodiny je rodné („rozená“), hlavní zůstane pro příjmení po sňatku
+  assert.equal(await (await inModal(By.css('[data-birth-surname] input'))).getAttribute("value"), "Kurková");
+  assert.equal(await (await inModal(By.css('input[placeholder="Příjmení"]'))).getAttribute("value"), "");
+  // když jméno opravím na mužské, příjmení se vrátí do hlavního
+  await typeGiven("Pavel");
+  assert.equal(await (await radio("muž")).isSelected(), true);
+  assert.equal(await (await inModal(By.css('input[placeholder="Příjmení"]'))).getAttribute("value"), "Kurek");
+  await typeGiven("Marie");
   await (await inModal(byText("Přidat", "button"))).click();
   await gone(By.css("[aria-modal]"));
   await click(containing("Kurková Marie", "button"));
@@ -72,4 +79,16 @@ test("příjmení nového příbuzného: ženský tvar podle odhadu, mužský se
   assert.equal(await (await inModal(By.css('input[placeholder="Příjmení"]'))).getAttribute("value"), "");
   await (await inModal(byText("Zrušit", "button"))).click();
   await gone(By.css("[aria-modal]"));
+
+  // sestra Petra: ruční volba ženy přesune příjmení rodiny do rodného
+  await click(containing("Kurek Petr", "button"));
+  await el(containing("Petr Kurek", "h1"));
+  await click(containing("Přidat sourozence", "button"));
+  await modal();
+  await (await radio("žena")).click();
+  assert.equal(await (await inModal(By.css('[data-birth-surname] input'))).getAttribute("value"), "Kurková");
+  await typeGiven("Anna");
+  await (await inModal(byText("Přidat", "button"))).click();
+  await gone(By.css("[aria-modal]"));
+  await el(containing("Kurková Anna", "button"));
 });

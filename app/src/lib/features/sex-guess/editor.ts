@@ -1,8 +1,10 @@
 // Odhad pohlaví ve formuláři osoby (PersonEditor): po dopsání jména nastaví neurčené
 // pohlaví podle odhadu (guess.ts). Ruční volba pohlaví má vždy přednost a odhad pak
-// už nic nemění. U nové osoby s předvyplněným příjmením upraví i jeho tvar (Doležal →
-// Doležalová), pokud to dovolují pravidla příjmení v Nastavení a příjmení nikdo nepřepsal.
+// už nic nemění. Nová dcera nebo sestra dostane předvyplněné příjmení rodiny jako rodné
+// („rozená“, v ženském tvaru Doležal → Doležalová, dovolují-li to pravidla příjmení
+// v Nastavení); hlavní příjmení zůstane prázdné pro příjmení po sňatku.
 import { invoke } from "@tauri-apps/api/core";
+import { emptyName } from "$lib/edit";
 import { femaleSurname } from "$lib/labels";
 import type { Name, PersonData } from "$lib/types";
 import { loadSurnameRules } from "../surname-rules/rules";
@@ -17,38 +19,53 @@ export function createSexGuess() {
   let chosen = false;
   /** Současné pohlaví je z odhadu (další úprava jména ho může změnit). */
   let guessed = false;
-  /** Uživatel příjmení upravil: jeho tvar se už nemění. */
+  /** Uživatel příjmení upravil: předvyplněné příjmení se už nepřesouvá. */
   let surnameTouched = false;
-  /** Předvyplněné příjmení před převodem na ženský tvar (null = nepřevedeno). */
-  let original: string | null = null;
+  /** Předvyplněné příjmení přesunuté do rodného (pro vrácení, když už nejde o ženu). */
+  let moved: { surname: string; birth: Name } | null = null;
+
+  /** Žena: předvyplněné příjmení do rodného, jinak vrátit zpět. */
+  function placeSurname(data: PersonData, n: Name) {
+    if (data.sex !== "Female") {
+      if (moved) {
+        const i = data.names.indexOf(moved.birth);
+        if (i > 0) data.names.splice(i, 1);
+        n.surname = moved.surname;
+        moved = null;
+      }
+      return;
+    }
+    if (moved || surnameTouched || data.person || !n.surname.trim()) return;
+    if (data.names.some((x, i) => i > 0 && x.kind === "Birth")) return;
+    const surname = n.surname;
+    const birth = { ...emptyName("Birth"), surname: loadSurnameRules().genderForms ? femaleSurname(surname) : surname };
+    data.names.push(birth);
+    // proxy objektu ve stavu formuláře, aby šel při vrácení najít
+    moved = { surname, birth: data.names[data.names.length - 1] };
+    n.surname = "";
+  }
 
   return {
-    chosen() {
+    /** Uživatel zvolil pohlaví sám. */
+    chosen(data: PersonData) {
       chosen = true;
+      // až po zápisu zvolené hodnoty do data.sex (bind:group)
+      queueMicrotask(() => {
+        const n = data.names[0];
+        if (n?.kind === "Primary") placeSurname(data, n);
+      });
     },
     surnameEdited() {
       surnameTouched = true;
-      original = null;
+      moved = null;
     },
     apply(data: PersonData, n: Name) {
       if (chosen || (data.sex !== null && !guessed)) return;
-      const surname = original ?? n.surname;
-      const sex = guessSex(n.given, surname, tree);
+      const sex = guessSex(n.given, moved?.surname ?? n.surname, tree);
       if (sex === data.sex) return;
       data.sex = sex;
       guessed = sex !== null;
-      if (original !== null && sex !== "Female") {
-        // odhad už není žena: vrátí se předvyplněný tvar
-        n.surname = original;
-        original = null;
-        return;
-      }
-      if (sex !== "Female" || surnameTouched || data.person || !surname.trim() || !loadSurnameRules().genderForms) return;
-      const formed = femaleSurname(surname);
-      if (formed !== n.surname) {
-        original = n.surname;
-        n.surname = formed;
-      }
+      placeSurname(data, n);
     },
   };
 }
