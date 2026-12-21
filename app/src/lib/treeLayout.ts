@@ -133,7 +133,7 @@ export interface Layout {
   boxW?: number;
   boxH?: number;
   orientation?: Orientation;
-  /** Strom na šířku s předky vpravo (vývod). */
+  /** Starší generace vpravo (na šířku) nebo dole (na výšku). */
   flipped?: boolean;
   /** Portréty v boxech: barevně (výchozí), černobíle, nebo bez. */
   photo?: "color" | "gray" | "none";
@@ -146,7 +146,7 @@ export type TreeLine = "all" | "agnatic" | "cognatic";
 export interface Geometry {
   orientation?: Orientation;
   connectors?: Connectors;
-  /** Předci vpravo místo vlevo (jen na šířku): vývod začíná vlevo výchozí osobou. */
+  /** Obrácený směr generací: starší vpravo (na šířku) nebo dole (na výšku). */
   flip?: boolean;
   boxW?: number;
   boxH?: number;
@@ -197,7 +197,7 @@ class Frame {
 
   constructor(g: Geometry) {
     this.hor = g.orientation === "horizontal";
-    this.flip = this.hor && !!g.flip;
+    this.flip = !!g.flip;
     this.slanted = g.connectors === "slanted";
     const own = g.widths?.size ? g.widths : undefined;
     this.boxW = own && this.hor ? Math.max(...own.values()) : (g.boxW ?? BOX_W);
@@ -224,13 +224,13 @@ class Frame {
 
   /** Bod plochy. */
   pt(u: number, v: number): P {
-    if (!this.hor) return [u, v];
+    if (!this.hor) return [u, this.flip ? -v : v];
     return [this.flip ? -v : v, u];
   }
 
   /** Levý horní roh boxu, jehož logický roh je (u, v). */
   box(u: number, v: number): P {
-    if (!this.hor) return [u, v];
+    if (!this.hor) return [u, this.flip ? -(v + this.D) : v];
     return [this.flip ? -(v + this.D) : v, u];
   }
 
@@ -870,7 +870,11 @@ export function layoutFamily(g: TreeGraph, family: number | null, geo: Geometry 
 export function handles(n: NodeBox, layout: Layout): { up: P; down: P } {
   const w = n.w ?? layout.boxW ?? BOX_W;
   const h = layout.boxH ?? BOX_H;
-  if (layout.orientation !== "horizontal") return { up: [n.x + w / 2, n.y], down: [n.x + w / 2, n.y + h] };
+  if (layout.orientation !== "horizontal") {
+    const top: P = [n.x + w / 2, n.y];
+    const bottom: P = [n.x + w / 2, n.y + h];
+    return layout.flipped ? { up: bottom, down: top } : { up: top, down: bottom };
+  }
   const left: P = [n.x, n.y + h / 2];
   const right: P = [n.x + w, n.y + h / 2];
   return layout.flipped ? { up: right, down: left } : { up: left, down: right };

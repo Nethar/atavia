@@ -1,0 +1,1 @@
+Vylepšení: Vějířový graf ukáže až 15 generací předků; kreslí jen známé předky, ve vnějších mezikružích píše jména podél poloměru a mezikruží prodlouží, aby se jména s roky vešla.

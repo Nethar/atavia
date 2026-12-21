@@ -225,7 +225,11 @@ async function treeScene(i: SceneInput): Promise<Scene> {
   const rows: (VideoPerson | null)[][] = [[d.person], ...d.ancestors];
   const G = rows.length - 1;
   const per = G > 5 ? 1.5 : 1.9;
-  const start = (k: number) => 2.6 + (k - 1) * per;
+  /** Jak dlouho roste generace k: vzdálené generace (tečky bez jmen) rychleji, ať video není dlouhé. */
+  const dur = (k: number) => (k <= 6 ? per : 0.75);
+  const starts = [0, 2.6];
+  for (let k = 2; k <= G + 1; k++) starts.push(starts[k - 1] + dur(k - 1));
+  const start = (k: number) => starts[k];
   const growEnd = start(G) + 1.6;
   const D = growEnd + 4.2;
   const land = W > H;
@@ -247,7 +251,8 @@ async function treeScene(i: SceneInput): Promise<Scene> {
   });
   if (firstYear !== null) rowYear[0] = firstYear;
   const sizes = [3.6, 3.0, 2.4, 1.95, 1.6, 1.4];
-  const radius = [3.2, 2.6, 2.1, 1.5, 1.05, 0.8, 0.6, 0.5, 0.4];
+  // 9.–12. generace jen jako menší barevné tečky (jména se tam nevejdou)
+  const radius = [3.2, 2.6, 2.1, 1.5, 1.05, 0.8, 0.6, 0.5, 0.4, 0.34, 0.28, 0.24, 0.2];
 
   // popisky se počítají jednou (měření textu je drahé)
   type Label = { lines: string[]; year: string; size: number } | null;
@@ -289,17 +294,18 @@ async function treeScene(i: SceneInput): Promise<Scene> {
       labels ??= makeLabels(g);
       if (!still && firstYear !== null && minYear !== null && t > 2.6) {
         // letopočet dojde k nejstaršímu narození v právě rostoucí generaci
-        const k = clamp(Math.floor((t - 2.6) / per) + 1, 1, G);
-        const p = ease((t - start(k)) / (per * 0.9));
+        let k = 1;
+        while (k < G && t >= start(k + 1)) k++;
+        const p = ease((t - start(k)) / (dur(k) * 0.9));
         const yr = Math.round(lerp(rowYear[k - 1], rowYear[k], p));
         text(g, String(yr), W / 2, H * 0.08, 7.5 * u, { f: SERIF, w: 700, c: C.acc, a: (t - 2.6) / 0.4 });
       }
       // větve
       for (let k = 1; k <= G; k++) {
-        const p = ease((t - start(k)) / 1.1);
+        const p = ease((t - start(k)) / Math.min(1.1, dur(k) * 1.2));
         if (p <= 0) continue;
         g.strokeStyle = C.branch;
-        g.lineWidth = Math.max(1.5, u * (0.75 - k * 0.08));
+        g.lineWidth = k > 8 ? 1 : Math.max(1.5, u * (0.75 - k * 0.08));
         g.globalAlpha = 0.85;
         rows[k].forEach((person, j) => {
           if (!person) return;
@@ -316,7 +322,7 @@ async function treeScene(i: SceneInput): Promise<Scene> {
       }
       // osoby
       rows.forEach((row, k) => {
-        const a = clamp((t - (k ? start(k) + 0.9 : 0.8)) / 0.5);
+        const a = clamp((t - (k ? start(k) + Math.min(0.9, dur(k)) : 0.8)) / 0.5);
         if (a <= 0) return;
         const r = u * (radius[k] ?? 0.4);
         row.forEach((p, j) => {

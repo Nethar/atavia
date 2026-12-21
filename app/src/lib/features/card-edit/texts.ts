@@ -15,7 +15,8 @@ export const tx = localized({
     layoutAuto: "Automaticky (podle šířky okna)",
     layoutOne: "Vždy jeden sloupec",
     layoutTwo: "Vždy dva sloupce",
-    layoutHint: "Automaticky se karta rozdělí do dvou sloupců, je-li okno dost široké. Jeden sloupec nechá políčka na psaní široká i na menším notebooku.",
+    layoutThree: "Vždy tři sloupce",
+    layoutHint: "Automaticky se karta rozdělí do dvou sloupců, je-li okno dost široké, a na velmi širokém monitoru do tří (osoba, události, rodina s poznámkami a médii). Jeden sloupec nechá políčka na psaní široká i na menším notebooku.",
   },
   sk: {
     title: "Úpravy a zobrazenie",
@@ -30,7 +31,8 @@ export const tx = localized({
     layoutAuto: "Automaticky (podľa šírky okna)",
     layoutOne: "Vždy jeden stĺpec",
     layoutTwo: "Vždy dva stĺpce",
-    layoutHint: "Automaticky sa karta rozdelí do dvoch stĺpcov, ak je okno dosť široké. Jeden stĺpec ponechá políčka na písanie široké aj na menšom notebooku.",
+    layoutThree: "Vždy tri stĺpce",
+    layoutHint: "Automaticky sa karta rozdelí do dvoch stĺpcov, ak je okno dosť široké, a na veľmi širokom monitore do troch (osoba, udalosti, rodina s poznámkami a médiami). Jeden stĺpec ponechá políčka na písanie široké aj na menšom notebooku.",
   },
   en: {
     title: "Editing and display",
@@ -45,7 +47,8 @@ export const tx = localized({
     layoutAuto: "Automatic (by window width)",
     layoutOne: "Always one column",
     layoutTwo: "Always two columns",
-    layoutHint: "Automatically the card splits into two columns when the window is wide enough. One column keeps the input fields wide even on a smaller laptop.",
+    layoutThree: "Always three columns",
+    layoutHint: "Automatically the card splits into two columns when the window is wide enough, and into three on a very wide screen (person, events, family with notes and media). One column keeps the input fields wide even on a smaller laptop.",
   },
   de: {
     title: "Bearbeiten und Anzeige",
@@ -60,7 +63,8 @@ export const tx = localized({
     layoutAuto: "Automatisch (nach Fensterbreite)",
     layoutOne: "Immer einspaltig",
     layoutTwo: "Immer zweispaltig",
-    layoutHint: "Automatisch wird die Karte zweispaltig, sobald das Fenster breit genug ist. Einspaltig bleiben die Eingabefelder auch auf einem kleineren Notebook breit.",
+    layoutThree: "Immer dreispaltig",
+    layoutHint: "Automatisch wird die Karte zweispaltig, sobald das Fenster breit genug ist, und auf einem sehr breiten Bildschirm dreispaltig (Person, Ereignisse, Familie mit Notizen und Medien). Einspaltig bleiben die Eingabefelder auch auf einem kleineren Notebook breit.",
   },
   pl: {
     title: "Edycja i wyświetlanie",
@@ -75,6 +79,7 @@ export const tx = localized({
     layoutAuto: "Automatycznie (według szerokości okna)",
     layoutOne: "Zawsze jedna kolumna",
     layoutTwo: "Zawsze dwie kolumny",
+    layoutThree: "Zawsze trzy kolumny",
     layoutHint: "Automatycznie karta dzieli się na dwie kolumny, gdy okno jest dość szerokie. Jedna kolumna zostawia szerokie pola do wpisywania także na mniejszym laptopie.",
   },
   fr: {
@@ -90,6 +95,7 @@ export const tx = localized({
     layoutAuto: "Automatique (selon la largeur de la fenêtre)",
     layoutOne: "Toujours une colonne",
     layoutTwo: "Toujours deux colonnes",
+    layoutThree: "Toujours trois colonnes",
     layoutHint: "En mode automatique, la fiche passe sur deux colonnes dès que la fenêtre est assez large. Une seule colonne garde les champs de saisie larges, même sur un petit portable.",
   },
   pt: {
@@ -105,6 +111,7 @@ export const tx = localized({
     layoutAuto: "Automática (conforme a largura da janela)",
     layoutOne: "Sempre uma coluna",
     layoutTwo: "Sempre duas colunas",
+    layoutThree: "Sempre três colunas",
     layoutHint: "Em modo automático, a ficha divide-se em duas colunas quando a janela é suficientemente larga. Uma só coluna mantém os campos de escrita largos, mesmo num portátil mais pequeno.",
   },
 });

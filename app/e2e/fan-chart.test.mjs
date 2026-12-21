@@ -13,7 +13,7 @@ async function addParent(button, given) {
   await gone(By.css("[aria-modal]"));
 }
 
-const filled = async () => (await driver.findElements(By.css("svg g.segment:not(.empty)"))).length;
+const filled = async () => (await driver.findElements(By.css("svg g.segment"))).length;
 
 test("vějířový graf ukáže předky a přenese se na ně", async () => {
   await newTreeWithPerson();
@@ -25,8 +25,8 @@ test("vějířový graf ukáže předky a přenese se na ně", async () => {
   await driver.wait(async () => (await filled()) === 3, 10000);
   const father = await el(By.css('svg g.segment[data-number="2"]'));
   assert.match(await father.getText(), /Josef/);
-  // prarodiče chybí: prázdné výseče nad oběma rodiči
-  assert.equal((await driver.findElements(By.css("svg g.segment.empty"))).length, 4);
+  // prarodiče chybí: kreslí se jen známí předkové, prázdné výseče ne
+  assert.equal((await driver.findElements(By.css("svg g.segment"))).length, 3);
 
   // klik na otce: vějíř se přenese na něj (rodiče nemá)
   await clickSvg(await father.findElement(By.css("path")));

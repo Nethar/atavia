@@ -301,7 +301,10 @@
         oddíly pod sebou v jednom sloupci. Jsou-li vám na menším notebooku políčka na psaní ve dvou sloupcích
         moc úzká, zvolte v <strong>Nastavení → Karta osoby</strong> u <strong>Rozložení karty</strong>
         možnost <strong>Vždy jeden sloupec</strong>; naopak <strong>Vždy dva sloupce</strong> rozdělí kartu
-        i v užším okně. Výchozí je <strong>Automaticky (podle šířky okna)</strong>. Víc se do okna vejde s volbou
+        i v užším okně. Na velmi širokém monitoru (karta zhruba od 1&nbsp;800 bodů) se karta sama rozdělí do tří
+        sloupců: <strong>Osoba</strong> (s bydlištěm, dalšími údaji a poznámkami), <strong>Události</strong> a rodina
+        s prameny a médii. Tři sloupce i v užším okně zapne <strong>Vždy tři sloupce</strong>.
+        Výchozí je <strong>Automaticky (podle šířky okna)</strong>. Víc se do okna vejde s volbou
         <strong>Nastavení → Vzhled → Rozvržení: Kompaktní</strong> (viz <a href="#nastaveni">Nastavení</a>).</p>
       <figure class="fig"><a href="img/napoveda/karta-sloupce.webp"><img src="img/napoveda/karta-sloupce.webp" width="800" height="450" alt="Karta osoby na širokém okně ve dvou sloupcích: vlevo údaje a události, vpravo rodiče, sourozenci, partneři, děti a fotky" loading="lazy" decoding="async" /></a></figure>
       <p>Když kartu odrolujete níž, zůstane nahoře úzký proužek se jménem a roky osoby, takže je pořád
@@ -618,7 +621,11 @@
         <li>Počet generací: <strong>▲</strong> předků a <strong>▼</strong> potomků. Tlačítky
           <strong>−</strong> a <strong>+</strong> ubíráte a přidáváte po jedné generaci. Pohled na strom
           se přitom nemění, jen přibudou nebo ubudou další osoby.</li>
-        <li><strong>Vzhled ▾</strong>: strom <strong>na výšku</strong> nebo <strong>na šířku</strong>, kolmé
+        <li><strong>Vzhled ▾</strong>: strom <strong>na výšku</strong> nebo <strong>na šířku</strong>,
+          <strong>Směr</strong> (kde jsou starší generace: <strong>Starší vlevo</strong> či <strong>vpravo</strong>,
+          na výšku <strong>Starší nahoře</strong> či <strong>dole</strong>; výchozí <strong>Podle druhu stromu</strong>
+          má na výšku předky nahoře a na šířku vývod osobou vlevo a předky vpravo, ostatní stromy předky vlevo;
+          volba platí pro všechny druhy stromů i pro tisk a export), kolmé
           nebo šikmé spojnice, u příbuzenstva sourozenci, u potomků <a href="#partner-pod"><strong>Partner pod osobou</strong></a>, a tlačítko <strong>Vzhled boxů…</strong>, kterým
           zvolíte, které údaje se v boxech ukazují. Okno má vlevo tři záložky: <strong>Obsah</strong> (předlohy,
           řádky boxu a údaje, které do nich vkládáte), <strong>Vzhled</strong> (šířka boxů, portrét a děti zemřelé
@@ -673,8 +680,12 @@
         Příbuzné přidáte přímo ve stromu (viz <a href="#pribuzni">Přidání příbuzných</a>).
         Stejný strom otevře i <strong>Tisk a export → Tisk stromu…</strong>, rovnou s oknem tisku.</p>
       <p><strong>Vějíř</strong> (také <strong>Tisk a export → Vějířový graf…</strong>) ukáže předky v mezikružích
-        kolem osoby. V jeho nabídce <strong>Vzhled ▾</strong> zvolíte počet generací, tvar (půlkruh, tři čtvrtě
+        kolem osoby. V jeho nabídce <strong>Vzhled ▾</strong> zvolíte počet generací (4 až 15), tvar (půlkruh, tři čtvrtě
         kruhu nebo celý kruh) a barvy podle linie (otcova a matčina) nebo podle země narození.
+        Kreslí se jen známí předkové, takže tam, kde linie končí, vějíř končí také a vnější generace tvoří
+        paprsky. Ve vnějších mezikružích jsou jména podél poloměru a mezikruží se prodlouží, aby se jméno
+        s roky vešlo na řádek. Nejvzdálenější generace mají drobné písmo: přibližte si je, nebo vějíř uložte
+        do PDF či SVG, kde zůstane ostré při libovolném zvětšení.
         Kliknutím na výseč se vějíř přenese na osobu; vytisknout ho jde i jako plakát.</p>
 
       <h2 id="zobrazeni">Moje stromy</h2>
@@ -994,7 +1005,8 @@
           <strong>Rodina v číslech</strong> nebo <strong>Výročí</strong> (letošní kulaté výročí narození
           či úmrtí s portrétem). Vlevo hned běží náhled.</li>
         <li>Formát: na výšku pro Reels, TikTok a příběhy, 4:5 nebo čtverec pro příspěvky, na šířku pro YouTube.
-          Dál zvolíte nadpis, počet generací a co ukázat u žijících osob.</li>
+          Dál zvolíte nadpis, počet generací (až 12; vzdálené generace, kam se jména nevejdou, rostou jen jako
+          menší barevné tečky a rychleji, aby video nebylo dlouhé) a co ukázat u žijících osob.</li>
         <li><strong>Uložit video…</strong> uloží soubor MP4. U videa můžete zvolit <strong>Hudbu</strong>
           (zvonkohra, hřejivé smyčce nebo klavír; vytvoří se přímo v programu a nemá autorská práva),
           nebo nechat <strong>Beze zvuku</strong> a hudbu přidat až v aplikaci sociální sítě. U obrázku <strong>Uložit obrázek…</strong> uloží PNG
@@ -1116,7 +1128,7 @@
         <li><strong>Vzhled</strong>: jazyk programu, motiv, velikost písma, rozvržení a jména žen.</li>
         <li><strong>Jména a příjmení</strong>: předvyplňování příjmení u nových příbuzných.</li>
         <li><strong>Karta osoby</strong>: úpravy osoby přímo na kartě, nebo v samostatném okně, roky života u jmen,
-          rozložení karty do jednoho nebo dvou sloupců,
+          rozložení karty do jednoho, dvou nebo tří sloupců,
           a <a href="#zvyrazneni">zvýraznění</a> přímých předků a dětí zemřelých v útlém věku na kartě a v seznamu.</li>
         <li><strong>Kontroly</strong>: meze kontrol dat (nejvyšší věk, věk rodičů …).</li>
         <li><strong>Ostatní</strong>: otevření posledního rodokmenu po spuštění, řazení ID, jak se vkládají
