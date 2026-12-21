@@ -37,15 +37,40 @@
 
   const describe = (text: string) => invoke<DateHint>("date_hint", { text });
 
+  /** Text, který už není rozepsaný: s jakým se do pole vstoupilo, nebo po delší pauze v psaní. */
+  let settled = $state<string | null>(null);
+  /** Naposledy nabídnuté štítky; při psaní zůstanou na místě, i když rozepsanému datu nerozumíme. */
+  let lastVariants = $state<DateHint["variants"]>([]);
+
   $effect(() => {
     if (!focused) return;
     const text = value;
+    let current = true;
     describe(text)
       .then((h) => {
-        if (value === text) hint = h;
+        if (!current) return;
+        hint = h;
+        if (h.variants.length || !text.trim()) lastVariants = h.variants;
       })
-      .catch(() => (hint = null));
+      .catch(() => current && (hint = null));
+    const timer = setTimeout(() => (settled = text), 2000);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
   });
+
+  /** Datum se zdá chybné, ale uživatel ho ještě píše: chyba se zatím neukazuje. */
+  const unfinished = $derived(!!hint?.problem && settled !== value);
+  const variants = $derived(!chips ? [] : hint?.variants.length ? hint.variants : unfinished ? lastVariants : []);
+
+  function focusIn() {
+    if (focused) return;
+    focused = true;
+    settled = value;
+    hint = null;
+    lastVariants = [];
+  }
 
   /** Upřesnění, které se při výběru z kalendáře zachová („před“ + vybraný den). */
   const KEEP: DateKind[] = ["about", "before", "after", "estimated", "calculated"];
@@ -77,7 +102,7 @@
   }
 </script>
 
-<span class="datefield" bind:this={field} onfocusin={() => (focused = true)} onfocusout={focusOut}>
+<span class="datefield" bind:this={field} onfocusin={focusIn} onfocusout={focusOut}>
   <input class="date" class:bad {placeholder} aria-label={label} bind:value bind:this={input} />
   <button
     type="button"
@@ -101,14 +126,15 @@
       onclose={() => (open = false)}
     />
   {/if}
-  {#if focused && !open && hint && ((chips && hint.variants.length) || hint.meaning || hint.problem)}
+  {#if focused && !open && hint && (variants.length || hint.meaning || (hint.problem && !unfinished))}
     <span class="hint" role="group" aria-label={tx().chips}>
-      {#if chips && hint.variants.length}
+      {#if variants.length}
         <span class="chips">
-          {#each hint.variants as v (v.kind)}
+          {#each variants as v (v.kind)}
             <button
               type="button"
               tabindex="-1"
+              disabled={!hint.variants.length}
               class="chip"
               class:on={v.kind === hint.kind}
               onmousedown={(e) => e.preventDefault()}
@@ -117,7 +143,9 @@
           {/each}
         </span>
       {/if}
-      {#if hint.problem}
+      {#if unfinished}
+        <span class="meaning">…</span>
+      {:else if hint.problem}
         <span class="problem">{hint.problem}</span>
       {:else if hint.meaning}
         <span class="meaning"><span class="ok">✓</span> {tx().understood} {hint.meaning}</span>

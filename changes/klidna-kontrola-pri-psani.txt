@@ -1,0 +1,2 @@
+Vylepšení: Při psaní data už program nevaruje před dopsáním: upozornění se ukážou až po opuštění políčka a karta osoby při nich neposkočí.
+Oprava: Když u pramene smažete název, vyplněný druh, období a obce zůstanou a název se z nich složí znovu.
