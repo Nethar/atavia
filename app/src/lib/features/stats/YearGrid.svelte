@@ -2,7 +2,7 @@
   import { t } from "$lib/i18n";
   // Kalendář roku: mřížka 12 měsíců × 31 dní s počty, součty a jmény u políček.
   import { months } from "../anniversaries/calendar";
-  import { CALENDARS, DAYS, daysInMonth, entryText, type CalendarDay, type CalendarKind, type Highlights } from "./highlights";
+  import { CALENDARS, DAYS, daysInMonth, entryText, filledText, type CalendarDay, type CalendarKind, type Highlights } from "./highlights";
   import { tx } from "./texts";
 
   let { data, go }: { data: Highlights; go: (id: number) => void } = $props();
@@ -78,7 +78,7 @@
     </tr>
   </tfoot>
 </table>
-<p class="filled">{tx().daysFilled(calendar.days.length)}</p>
+<p class="filled">{filledText(calendar)}</p>
 {#if open}
   <section class="names">
     <h3>{dayText(open)}</h3>

@@ -1,8 +1,5 @@
 // Texty statistiky (okno, PDF i text).
-import { locale, localized, pluralCs, pluralPl } from "$lib/i18n";
-
-/** Podíl dní v roce v procentech („55,5“). */
-const percentOfYear = (n: number) => ((n * 100) / 366).toLocaleString(locale(), { maximumFractionDigits: 1 });
+import { localized, pluralCs, pluralPl } from "$lib/i18n";
 
 export const tx = localized({
   cs: {
@@ -113,8 +110,8 @@ export const tx = localized({
     more: (n: number) => `a ${n} ${pluralCs(n, "další", "další", "dalších")}`,
     children: (n: number) => `${n} ${pluralCs(n, "dítě", "děti", "dětí")}`,
     /** Kolik dní v roce má aspoň jednu událost. */
-    daysFilled: (n: number) =>
-      `${pluralCs(n, "Vyplněn", "Vyplněny", "Vyplněno")} ${n} ${pluralCs(n, "den", "dny", "dní")} z 366 (${percentOfYear(n)} %).`,
+    daysFilled: (n: number, percent: string) =>
+      `${pluralCs(n, "Vyplněn", "Vyplněny", "Vyplněno")} ${n} ${pluralCs(n, "den", "dny", "dní")} z 366 (${percent} %).`,
   },
   sk: {
     menu: "Štatistika",
@@ -214,8 +211,8 @@ export const tx = localized({
     fewRanked: "Zatiaľ sa v rodokmeni žiadne meno ani povolanie neopakuje.",
     more: (n: number) => `a ${n} ${pluralCs(n, "ďalší", "ďalší", "ďalších")}`,
     children: (n: number) => `${n} ${pluralCs(n, "dieťa", "deti", "detí")}`,
-    daysFilled: (n: number) =>
-      `${pluralCs(n, "Vyplnený", "Vyplnené", "Vyplnených")} ${n} ${pluralCs(n, "deň", "dni", "dní")} z 366 (${percentOfYear(n)} %).`,
+    daysFilled: (n: number, percent: string) =>
+      `${pluralCs(n, "Vyplnený", "Vyplnené", "Vyplnených")} ${n} ${pluralCs(n, "deň", "dni", "dní")} z 366 (${percent} %).`,
   },
   en: {
     menu: "Statistics",
@@ -316,8 +313,8 @@ export const tx = localized({
     fewRanked: "No name or occupation occurs more than once in the tree yet.",
     more: (n: number) => `and ${n} more`,
     children: (n: number) => `${n} ${n === 1 ? "child" : "children"}`,
-    daysFilled: (n: number) =>
-      `${n} ${n === 1 ? "day" : "days"} of 366 filled (${percentOfYear(n)}%).`,
+    daysFilled: (n: number, percent: string) =>
+      `${n} ${n === 1 ? "day" : "days"} of 366 filled (${percent}%).`,
   },
   de: {
     menu: "Statistik",
@@ -417,8 +414,8 @@ export const tx = localized({
     fewRanked: "Bisher kommt im Stammbaum kein Name und kein Beruf mehrfach vor.",
     more: (n: number) => `und ${n} weitere`,
     children: (n: number) => `${n} ${n === 1 ? "Kind" : "Kinder"}`,
-    daysFilled: (n: number) =>
-      `${n} von 366 Tagen belegt (${percentOfYear(n)} %).`,
+    daysFilled: (n: number, percent: string) =>
+      `${n} von 366 Tagen belegt (${percent} %).`,
   },
   fr: {
     menu: "Statistiques",
@@ -518,8 +515,8 @@ export const tx = localized({
     fewRanked: "Aucun prénom ni aucune profession ne se répète encore dans l’arbre.",
     more: (n: number) => `et ${n} de plus`,
     children: (n: number) => `${n} ${n < 2 ? "enfant" : "enfants"}`,
-    daysFilled: (n: number) =>
-      `${n} ${n < 2 ? "jour" : "jours"} sur 366 ${n < 2 ? "rempli" : "remplis"} (${percentOfYear(n)} %).`,
+    daysFilled: (n: number, percent: string) =>
+      `${n} ${n < 2 ? "jour" : "jours"} sur 366 ${n < 2 ? "rempli" : "remplis"} (${percent} %).`,
   },
   pl: {
     menu: "Statystyka",
@@ -619,8 +616,8 @@ export const tx = localized({
     fewRanked: "Na razie żadne imię ani zawód się w drzewie nie powtarza.",
     more: (n: number) => `i ${n} więcej`,
     children: (n: number) => `${n} ${n === 1 ? "dziecko" : "dzieci"}`,
-    daysFilled: (n: number) =>
-      `Wypełniono ${n} ${n === 1 ? "dzień" : "dni"} z 366 (${percentOfYear(n)}%).`,
+    daysFilled: (n: number, percent: string) =>
+      `Wypełniono ${n} ${n === 1 ? "dzień" : "dni"} z 366 (${percent}%).`,
   },
   pt: {
     menu: "Estatística",
@@ -720,7 +717,7 @@ export const tx = localized({
     fewRanked: "Ainda nenhum nome nem profissão se repete na árvore.",
     more: (n: number) => `e mais ${n}`,
     children: (n: number) => `${n} ${n === 1 ? "filho" : "filhos"}`,
-    daysFilled: (n: number) =>
-      `${n} ${n === 1 ? "dia" : "dias"} de 366 ${n === 1 ? "preenchido" : "preenchidos"} (${percentOfYear(n)}%).`,
+    daysFilled: (n: number, percent: string) =>
+      `${n} ${n === 1 ? "dia" : "dias"} de 366 ${n === 1 ? "preenchido" : "preenchidos"} (${percent}%).`,
   },
 });

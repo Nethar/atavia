@@ -1,4 +1,5 @@
 // Kalendář roku, žebříčky a krajní místa (atavia_core::calendar::highlights).
+import { locale } from "$lib/i18n";
 import { months, type Block } from "../anniversaries/calendar";
 import type { StatPerson } from "./stats";
 import { tx } from "./texts";
@@ -51,6 +52,12 @@ export const DAYS = Array.from({ length: 31 }, (_, i) => i + 1);
 /** Dny v měsíci (1–12) v přestupném roce. */
 export function daysInMonth(month: number): number {
   return new Date(2000, month, 0).getDate();
+}
+
+/** „Vyplněno 203 dní z 366 (55,5 %).“ */
+export function filledText(c: YearCalendar): string {
+  const n = c.days.length;
+  return tx().daysFilled(n, ((n * 100) / 366).toLocaleString(locale(), { maximumFractionDigits: 1 }));
 }
 
 /** Záznam dne: „Jan Novák, Marie Dvořáková (1850)“. */
@@ -117,7 +124,7 @@ export function calendarBlocks(h: Highlights): Block[] {
         ["Σ", ...c.month_days.map(String), `${c.total}`],
       ],
     });
-    blocks.push({ type: "text", text: tx().daysFilled(c.days.length) });
+    blocks.push({ type: "text", text: filledText(c) });
   }
   blocks.push({ type: "note", text: tx().yearNote });
   return blocks;
