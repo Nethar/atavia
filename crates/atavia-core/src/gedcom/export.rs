@@ -419,17 +419,18 @@ impl Store {
             out.line(1, "NOTE", &note);
         }
 
-        let custom_labels: Vec<String> = (1..=5)
-            .map(|i| {
-                meta(&format!("custom{i}_label")).map(|l| {
-                    if l.trim().is_empty() {
-                        tr!("attr.custom", n = i)
-                    } else {
-                        l
-                    }
-                })
+        let custom_labels: Vec<String> = self
+            .custom_labels()?
+            .into_iter()
+            .enumerate()
+            .map(|(i, l)| {
+                if l.trim().is_empty() {
+                    tr!("attr.custom", n = i + 1)
+                } else {
+                    l
+                }
             })
-            .collect::<Result<_, _>>()?;
+            .collect();
 
         // Média: která se dají exportovat a pod jakou cestou
         let mut media: BTreeMap<i64, MediaRow> = BTreeMap::new();

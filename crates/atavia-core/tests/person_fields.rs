@@ -203,3 +203,25 @@ fn custom_field_labels_with_undo() {
     assert!(s.set_custom_label(6, "x").is_err());
     assert!(s.set_custom_label(0, "x").is_err());
 }
+
+/// Výchozí popisek „Uživ.def.:“ z Ancestry 1 (v jeho jazycích) neznamená název údaje.
+#[test]
+fn legacy_default_custom_labels_count_as_unnamed() {
+    use atavia_core::person_fields::is_default_label;
+    for l in [
+        "Uživ.def.:",
+        "Užív. def.:",
+        "User def.:",
+        "Anwendersdefinition:",
+        "uživ.def.",
+    ] {
+        assert!(is_default_label(l), "{l}");
+    }
+    assert!(!is_default_label("Doklady"));
+    let mut s = Store::in_memory().unwrap();
+    s.set_custom_label(1, "Uživ.def.:").unwrap();
+    s.set_custom_label(2, "Číslo hrobu").unwrap();
+    let labels = s.custom_labels().unwrap();
+    assert_eq!(labels[0], "");
+    assert_eq!(labels[1], "Číslo hrobu");
+}

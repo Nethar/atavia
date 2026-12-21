@@ -210,11 +210,12 @@ pub fn columns(store: &Store) -> Result<Vec<ColumnInfo>, StoreError> {
         stmt.query_map([], |r| r.get(0))?
             .collect::<Result<_, _>>()?
     };
+    let names = store.custom_labels()?;
     let mut out = Vec::new();
     for c in Column::ALL {
         let label = match c.custom_index() {
-            Some(i) => match store.meta(&format!("custom{i}_label"))? {
-                Some(l) if !l.trim().is_empty() => l,
+            Some(i) => match names.get(i - 1) {
+                Some(l) if !l.trim().is_empty() => l.clone(),
                 _ if used.contains(&format!("custom{i}")) => c.label().to_string(),
                 _ => continue,
             },
