@@ -71,6 +71,12 @@ export const PERSON_TOKENS: { token: string; key: string }[] = [
   { token: "ID", key: "ident" },
 ];
 
+/**
+ * Vlastní údaje osoby 1–5: v šabloně mají pevnou značku {vlastní 1}, v okně se ukazují
+ * pod názvem z Rodokmen › Názvy vlastních údajů (přejmenování šablonu nerozbije).
+ */
+export const CUSTOM_TOKENS: { token: string; key: string }[] = [1, 2, 3, 4, 5].map((n) => ({ token: `vlastní ${n}`, key: `custom${n}` }));
+
 export const UNION_TOKENS: { token: string; key: string }[] = [
   { token: "svatba", key: "wedding" },
   { token: "místo svatby", key: "wedding_place" },
@@ -255,18 +261,40 @@ export function fillLine(template: string, value: (token: string) => string): st
 
 export type Fields = Record<string, string>;
 
-const csKey = new Map([...PERSON_TOKENS, ...UNION_TOKENS].map((t) => [t.token, t.key]));
-const csToken = new Map([...PERSON_TOKENS, ...UNION_TOKENS].map((t) => [t.key, t.token]));
+const csKey = new Map([...PERSON_TOKENS, ...CUSTOM_TOKENS, ...UNION_TOKENS].map((t) => [t.token, t.key]));
+const csToken = new Map([...PERSON_TOKENS, ...CUSTOM_TOKENS, ...UNION_TOKENS].map((t) => [t.key, t.token]));
+
+/** Názvy pojmenovaných vlastních údajů otevřeného rodokmenu (custom1 → „Doklady“). */
+let customNames = new Map<string, string>();
+/** Holé názvy vlastních údajů (bez čísla) pro šablony uložené pod názvem; stejný název = první údaj. */
+let customRaw: { key: string; label: string }[] = [];
+
+/**
+ * Nastaví názvy vlastních údajů pro okno Vzhled boxů. Stejné názvy dostanou číslo údaje
+ * („Doklady (1)“, „Doklady (2)“); název shodný s jiným údajem nebo se závorkami {} se nepoužije.
+ * Vrací klíče pojmenovaných údajů.
+ */
+export function setCustomLabels(labels: string[]): string[] {
+  const builtIn = new Set([...PERSON_TOKENS, ...UNION_TOKENS].flatMap((tk) => [tk.token, t().boxTokens[tk.key]]));
+  const named = labels.map((l, i) => ({ key: `custom${i + 1}`, label: l.trim() })).filter((c) => c.label && !/[{}]/.test(c.label) && !builtIn.has(c.label));
+  const count = (label: string) => named.filter((c) => c.label.toLocaleLowerCase() === label.toLocaleLowerCase()).length;
+  customRaw = named;
+  customNames = new Map(named.map((c) => [c.key, count(c.label) > 1 ? `${c.label} (${c.key.slice(6)})` : c.label]));
+  return [...customNames.keys()];
+}
 
 /** Název údaje v jazyce programu (šablony se ukládají česky). */
 export function tokenName(key: string): string {
-  return t().boxTokens[key] ?? csToken.get(key) ?? key;
+  return customNames.get(key) ?? t().boxTokens[key] ?? csToken.get(key) ?? key;
 }
 
 /** Klíč údaje podle jeho názvu česky nebo v jazyce programu. */
 function tokenKey(token: string): string | undefined {
   const k = csKey.get(token);
   if (k) return k;
+  for (const [key, name] of customNames) if (name === token) return key;
+  // šablona z verze 2.1.9 s názvem údaje; u stejně pojmenovaných údajů první z nich
+  for (const c of customRaw) if (c.label === token) return c.key;
   for (const [key, name] of Object.entries(t().boxTokens)) if (name === token) return key;
   return undefined;
 }
@@ -323,7 +351,7 @@ const SURNAME_KEYS = new Set(["surname", "birth_married", "married_birth"]);
 /** Hodnota údaje osoby; bez načtených údajů aspoň jméno a roky z odkazu na osobu. */
 function personValue(p: PersonRef, f: Fields | undefined, token: string): string {
   const key = personKey.get(token);
-  // vlastní údaj osoby pod názvem z Rodokmen › Názvy vlastních údajů ({Doklady})
+  // šablona z verze, která ukládala vlastní údaj pod jeho názvem ({Doklady})
   if (!key) return f?.[customKey(token)] ?? "";
   if (key === "years") return years(p);
   if (f) return SURNAME_KEYS.has(key) ? surnameValue(key, f) : (f[key] ?? "");

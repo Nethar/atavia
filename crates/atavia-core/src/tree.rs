@@ -424,7 +424,7 @@ impl Store {
              WHERE person_id = ?1 AND kind LIKE 'custom%' AND trim(value) <> ''
              GROUP BY kind",
         )?;
-        // vlastní údaje jdou do šablony pod svým názvem: {Doklady} → `custom:Doklady`
+        // vlastní údaje: `custom1` … a starší zápis pod názvem (`custom:Doklady`)
         let labels = self.custom_labels()?;
         let mut out = Vec::new();
         for &id in ids {
@@ -535,13 +535,21 @@ impl Store {
                 })?
                 .collect::<Result<Vec<_>, _>>()?;
             for (kind, value) in rows {
-                let label = kind
+                let Some(n) = kind
                     .strip_prefix("custom")
                     .and_then(|n| n.parse::<usize>().ok())
-                    .and_then(|n| labels.get(n.wrapping_sub(1)))
+                    .filter(|n| (1..=crate::person_fields::CUSTOM_FIELDS).contains(n))
+                else {
+                    continue;
+                };
+                // šablona boxu má pevnou značku {vlastní 1} (přejmenování údaje ji nerozbije)
+                put(&mut f, &kind, &value);
+                // starší šablony (verze 2.1.9) mají údaj pod jeho názvem
+                if let Some(label) = labels
+                    .get(n - 1)
                     .map(|l| l.trim())
-                    .filter(|l| !l.is_empty());
-                if let Some(label) = label {
+                    .filter(|l| !l.is_empty())
+                {
                     put(&mut f, &format!("custom:{label}"), &value);
                 }
             }

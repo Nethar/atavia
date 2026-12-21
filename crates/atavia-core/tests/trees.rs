@@ -286,10 +286,16 @@ fn box_details_carry_named_custom_fields() {
     let id = s.create_person(&p).unwrap();
     s.set_custom_label(1, "Doklady").unwrap();
     let f = &s.box_details(&[id]).unwrap()[0].fields;
+    assert_eq!(f.get("custom1").map(String::as_str), Some("RL, OL"));
+    assert_eq!(f.get("custom2").map(String::as_str), Some("nepojmenovaný"));
+    // starší šablony s názvem údaje
     assert_eq!(f.get("custom:Doklady").map(String::as_str), Some("RL, OL"));
-    // údaj bez názvu do šablony vložit nejde
     assert!(
         !f.keys()
             .any(|k| k.starts_with("custom:") && k != "custom:Doklady")
     );
+    // po přejmenování zůstává pevný klíč
+    s.set_custom_label(1, "Listiny").unwrap();
+    let f = &s.box_details(&[id]).unwrap()[0].fields;
+    assert_eq!(f.get("custom1").map(String::as_str), Some("RL, OL"));
 }

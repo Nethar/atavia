@@ -13,8 +13,8 @@
     fillLine,
     normalizeStyle,
     canonicalStyle,
-    customKey,
     localizeStyle,
+    setCustomLabels,
     PERSON_TOKENS,
     personLines,
     PRESETS,
@@ -148,15 +148,18 @@
     residence: "Brno",
     ident: "42",
   };
-  /** Pojmenované vlastní údaje otevřeného rodokmenu: jdou do šablony pod svým názvem. */
-  let customLabels = $state<string[]>([]);
+  /** Pojmenované vlastní údaje otevřeného rodokmenu (klíče custom1 …), v okně pod svým názvem. */
+  let customKeys = $state<string[]>([]);
   onMount(() => {
     invoke<string[]>("custom_labels")
       .then((l) => {
-        const known = new Set(PERSON_TOKENS.map((tk) => tokenName(tk.key)));
-        customLabels = [...new Set(l.map((x) => x.trim()).filter((x) => x && !known.has(x) && !/[{}]/.test(x)))];
+        customKeys = setCustomLabels(l);
         // v náhledu ukáže vlastní údaj jeho název
-        for (const x of customLabels) sample[customKey(x)] = x;
+        for (const k of customKeys) sample[k] = tokenName(k);
+        // šablona se pevnými značkami {vlastní 1} se ukáže s názvy údajů
+        const relabel = (s: BoxStyle) => localizeStyle(canonicalStyle(normalizeStyle($state.snapshot(s))));
+        draft = relabel(draft);
+        if (defaults) defaults = relabel(defaults);
       })
       .catch(() => {});
   });
@@ -250,8 +253,8 @@
             {#each PERSON_TOKENS as tk (tk.key)}
               <button class="chip" onclick={() => insert(tokenName(tk.key))} disabled={typeof focused !== "number"}>{tokenName(tk.key)}</button>
             {/each}
-            {#each customLabels as label (label)}
-              <button class="chip custom" title={t().boxStyle.customTitle} onclick={() => insert(label)} disabled={typeof focused !== "number"}>{label}</button>
+            {#each customKeys as key (key)}
+              <button class="chip custom" title={t().boxStyle.customTitle} onclick={() => insert(tokenName(key))} disabled={typeof focused !== "number"}>{tokenName(key)}</button>
             {/each}
           </div>
         </fieldset>
