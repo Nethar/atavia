@@ -1030,7 +1030,7 @@
               ondblclick={() => onopen(n.person.id)}
               oncontextmenu={(e) => itemMenu(e, n.key, n.person.id)}
             >
-              <TreeBox node={n} w={n.w ?? BOX_W} h={BOX_H} photo={layout.photo} portraitTop={layout.portraitTop} clipId="vclip-{n.key}" />
+              <TreeBox node={n} w={n.w ?? BOX_W} h={BOX_H} photo={layout.photo} portraitTop={layout.portraitTop} tip={!drag?.moved} clipId="vclip-{n.key}" />
             </g>
           {/each}
           {#if drag?.kind === "select" && drag.moved}

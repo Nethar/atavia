@@ -115,3 +115,12 @@ test("karta osoby podle volby Jména žen", async () => {
   await el(By.xpath("//button[contains(@class,'chip')]//span[contains(@class,'name')][normalize-space(.)='Marie Nováková']"));
   assert.equal(await invoke("close_tree", {}), null);
 });
+
+test("bublina boxu stromu ukáže i druhé příjmení", async () => {
+  await openWith(["{jméno}"], false);
+  const tips = await driver.executeScript(
+    "return [...document.querySelectorAll('.tree svg g.node')].map((g) => g.querySelector(':scope > title, :scope > * > title, title')?.textContent ?? '');",
+  );
+  assert.ok(tips.some((x) => x.startsWith("Marie Nováková roz. Adamová")), JSON.stringify(tips));
+  assert.equal(await invoke("close_tree", {}), null);
+});

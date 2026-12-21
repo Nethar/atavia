@@ -7,6 +7,7 @@
   import { splitName, years, type NodeBox } from "./treeLayout";
   import { boxGeometry, dupColor } from "./boxStyle";
   import { t } from "$lib/i18n";
+  import { fullPersonName } from "./personTitle";
 
   let {
     node,
@@ -15,6 +16,7 @@
     photo = "color",
     portraitTop = false,
     sample = false,
+    tip = true,
     clipId,
   }: {
     node: NodeBox;
@@ -25,6 +27,8 @@
     portraitTop?: boolean;
     /** Náhled vzhledu: místo chybějícího portrétu šedá silueta. */
     sample?: boolean;
+    /** Bublina se jménem (i rodným příjmením) a daty po najetí myší; při tažení vypnutá. */
+    tip?: boolean;
     clipId: string;
   } = $props();
 
@@ -74,7 +78,7 @@
     <circle r="9" /><text y="3.5" text-anchor="middle">{node.dup}</text>
   </g>
 {/if}
-{#if !sample}<title>{node.dup ? `${node.repeat ? t().tree.repeatedAncestor(node.dup) : t().tree.firstAncestor(node.dup)}\n` : ""}{node.person.name}{node.person.birth ? `\n* ${node.person.birth}` : ""}{node.person.death ? `\n† ${node.person.death}` : ""}</title>{/if}
+{#if !sample && tip}<title>{node.dup ? `${node.repeat ? t().tree.repeatedAncestor(node.dup) : t().tree.firstAncestor(node.dup)}\n` : ""}{fullPersonName(node.person)}{node.person.birth ? `\n* ${node.person.birth}` : ""}{node.person.death ? `\n† ${node.person.death}` : ""}</title>{/if}
 </g>
 
 <style>
