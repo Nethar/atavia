@@ -36,9 +36,11 @@ pub enum LivingMode {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct VideoOptions {
-    /// Počet generací předků (rodiče = 1).
+    /// Počet generací předků nebo potomků (rodiče či děti = 1).
     pub generations: u32,
     pub living: LivingMode,
+    /// Rodokmen roste k potomkům (děti, vnoučata …) místo k předkům.
+    pub descendants: bool,
 }
 
 impl Default for VideoOptions {
@@ -46,6 +48,7 @@ impl Default for VideoOptions {
         Self {
             generations: 5,
             living: LivingMode::FirstName,
+            descendants: false,
         }
     }
 }
@@ -120,6 +123,17 @@ pub struct TreeFacts {
     pub most_children: Option<NamedNumber>,
 }
 
+/// Potomek ve videu a jeho rodič v předchozí generaci.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct VideoDescendant {
+    pub person: VideoPerson,
+    /// Pořadí rodiče v předchozí generaci (u dětí osoby 0 = osoba sama).
+    pub parent: usize,
+}
+
+/// Nejvýš tolik potomků se do videu vejde (jinak by byly jen nečitelné tečky).
+const MAX_DESCENDANTS: usize = 3000;
+
 /// Vše, z čeho rozhraní poskládá video.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct VideoData {
@@ -128,6 +142,9 @@ pub struct VideoData {
     pub ancestors: Vec<Vec<Option<VideoPerson>>>,
     /// Kolik předků je ve stromu celkem (bez osoby samé).
     pub ancestor_count: usize,
+    /// Potomci po generacích (jen s volbou `descendants`); děti jednoho rodiče jdou za sebou.
+    pub descendants: Vec<Vec<VideoDescendant>>,
+    pub descendant_count: usize,
     pub life: Vec<LifeItem>,
     pub photos: Vec<LifePhoto>,
     pub journey: Vec<JourneyStop>,
@@ -268,6 +285,42 @@ impl Store {
         }
         let ancestor_count = ancestors.iter().flatten().flatten().count();
 
+        // ── potomci po generacích ──
+        let mut descendants: Vec<Vec<VideoDescendant>> = Vec::new();
+        if options.descendants {
+            let mut seen: std::collections::HashSet<PersonId> =
+                std::collections::HashSet::from([id]);
+            let mut parents: Vec<PersonCard> = vec![card.clone()];
+            let mut total = 0;
+            for _ in 0..generations {
+                let mut row = Vec::new();
+                let mut next = Vec::new();
+                for (j, c) in parents.iter().enumerate() {
+                    for child in c.unions.iter().flat_map(|u| &u.children) {
+                        if total >= MAX_DESCENDANTS || !seen.insert(child.id) {
+                            continue;
+                        }
+                        // skrytý žijící potomek se ve videu nekreslí, ani jeho potomci
+                        let Some(person) = video_person(self, child)? else {
+                            continue;
+                        };
+                        let Some(card) = self.person_card(child.id)? else {
+                            continue;
+                        };
+                        total += 1;
+                        row.push(VideoDescendant { person, parent: j });
+                        next.push(card);
+                    }
+                }
+                if row.is_empty() {
+                    break;
+                }
+                descendants.push(row);
+                parents = next;
+            }
+        }
+        let descendant_count = descendants.iter().map(Vec::len).sum();
+
         // ── život osoby ──
         let mut life = Vec::new();
         let mut photos = Vec::new();
@@ -296,6 +349,8 @@ impl Store {
             person,
             ancestors,
             ancestor_count,
+            descendants,
+            descendant_count,
             life,
             photos,
             journey,

@@ -46,7 +46,9 @@
   let canvas = $state<HTMLCanvasElement | null>(null);
   let started = performance.now();
 
-  const reason = $derived(data ? emptyReason(data, options.concept) : null);
+  /** Rodokmen roste k potomkům (jen u konceptu Rodokmen roste). */
+  const toDescendants = $derived(options.concept === "tree" && options.descendants);
+  const reason = $derived(data ? emptyReason(data, options.concept, toDescendants) : null);
   const online = (() => {
     try {
       return localStorage.getItem("mapOnline") !== "0";
@@ -59,13 +61,14 @@
   $effect(() => {
     const person = app.selected;
     const { generations, living } = options;
+    const descendants = toDescendants;
     void app.version;
     void reload;
     if (person === null) {
       data = null;
       return;
     }
-    invoke<VideoData | null>("video_data", { person, options: { generations, living }, today: today() })
+    invoke<VideoData | null>("video_data", { person, options: { generations, living, descendants }, today: today() })
       .then((d) => (data = d))
       .catch((e) => (error = errorText(e)));
   });
@@ -74,15 +77,15 @@
 
   // výchozí nadpis podle konceptu, dokud ho uživatel nepřepíše
   $effect(() => {
-    if (data && !titleEdited) title = defaultTitle(data, options.concept);
+    if (data && !titleEdited) title = defaultTitle(data, options.concept, toDescendants);
   });
 
   // scéna
   $effect(() => {
     const d = data;
-    const input = { concept: options.concept, format: options.format, title, signature: options.signature, online };
+    const input = { concept: options.concept, format: options.format, title, signature: options.signature, online, descendants: toDescendants };
     scene = null;
-    if (!d || emptyReason(d, input.concept)) return;
+    if (!d || emptyReason(d, input.concept, input.descendants)) return;
     let stale = false;
     document.fonts
       .load(`700 40px "Source Serif 4 Variable"`)
@@ -271,9 +274,18 @@
         {tx().heading}
         <input type="text" bind:value={title} oninput={() => (titleEdited = true)} />
       </label>
+      {#if options.concept === "tree"}
+        <label class="row">
+          {tx().direction}
+          <select data-option="video-direction" bind:value={() => (options.descendants ? "down" : "up"), (v: string) => (options.descendants = v === "down")}>
+            <option value="up">{tx().toAncestors}</option>
+            <option value="down">{tx().toDescendants}</option>
+          </select>
+        </label>
+      {/if}
       {#if options.concept === "tree" || options.concept === "journey"}
         <label class="row">
-          {tx().generations}
+          {toDescendants ? tx().generationsDesc : tx().generations}
           <input class="num" type="number" min="1" max="12" bind:value={options.generations} />
         </label>
       {/if}

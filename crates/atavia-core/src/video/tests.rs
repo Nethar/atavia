@@ -282,3 +282,52 @@ fn facts_of_tree() {
     assert_eq!(f.longest.as_ref().map(|e| e.value), Some(73));
     assert_eq!(f.surnames, 5);
 }
+
+#[test]
+fn descendants_by_generation() {
+    let (s, jan, _) = family();
+    let father = s.person_card(jan).unwrap().unwrap().parents[0]
+        .father
+        .clone()
+        .unwrap()
+        .id;
+    let opts = VideoOptions {
+        descendants: true,
+        ..Default::default()
+    };
+    let d = s.video_data(father, &opts, today()).unwrap().unwrap();
+    // Václav → Jan → Věra → Anna (žijící jen křestním jménem)
+    assert_eq!(d.descendants.len(), 3);
+    assert_eq!(d.descendant_count, 3);
+    assert!(d.descendants[0][0].person.name.contains("Jan"));
+    assert_eq!(d.descendants[1][0].parent, 0);
+    assert_eq!(d.descendants[2][0].person.name, "Anna");
+    assert!(d.descendants[2][0].person.hidden);
+
+    // skrytí žijících vynechá i jejich větev
+    let hide = VideoOptions {
+        living: LivingMode::Hide,
+        ..opts.clone()
+    };
+    let d = s.video_data(father, &hide, today()).unwrap().unwrap();
+    assert_eq!(d.descendant_count, 2);
+
+    // bez volby se potomci nepočítají, počet generací platí i pro ně
+    let d = s
+        .video_data(father, &VideoOptions::default(), today())
+        .unwrap()
+        .unwrap();
+    assert!(d.descendants.is_empty());
+    let two = VideoOptions {
+        generations: 2,
+        ..opts
+    };
+    assert_eq!(
+        s.video_data(father, &two, today())
+            .unwrap()
+            .unwrap()
+            .descendants
+            .len(),
+        2
+    );
+}
