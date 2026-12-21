@@ -5,6 +5,10 @@ import { closeModal, openTool } from "./search-data.mjs";
 
 useApp();
 
+/** Seznam míst v okně Správa míst (karta osoby za oknem ukazuje bydliště také). */
+const LIST = '//*[@aria-modal]//ul[@role="listbox"]';
+const listItems = (text) => driver.findElements(By.xpath(`${LIST}//li[contains(., "${text}")]`));
+
 /** Přidá osobě bydliště v daném místě. */
 async function addResidence(place) {
   await click(byText("Upravit", "button"));
@@ -32,12 +36,13 @@ test("místa seskupená podle obce a přejmenování obce", async () => {
 
   await openTool("Správa míst…");
   await (await inModal(By.css("input[data-option='by-town']"))).click();
-  const head = await inModal(By.css('li.town[data-town="Hořice v Podkrkonoší"]'));
+  // seznam obcí se načítá zvlášť, proto se na něj čeká
+  const head = await el(By.css('[aria-modal] li.town[data-town="Hořice v Podkrkonoší"]'));
   assert.match(await head.getText(), /Hořice v Podkrkonoší \(2\)/);
   // obec je sbalená, po kliknutí ukáže svá místa
-  assert.equal((await driver.findElements(containing("Husova 5, Hořice v Podkrkonoší"))).length, 0);
+  assert.equal((await listItems("Husova 5, Hořice v Podkrkonoší")).length, 0);
   await (await head.findElement(By.css("button.town-head"))).click();
-  await el(containing("Husova 5, Hořice v Podkrkonoší"));
+  await el(By.xpath(`${LIST}//li[contains(., "Husova 5, Hořice v Podkrkonoší")]`));
 
   await (await head.findElement(By.css("button.rename"))).click();
   const input = await inModal(By.css("input[data-field='town-name']"));
@@ -45,9 +50,9 @@ test("místa seskupená podle obce a přejmenování obce", async () => {
   await input.sendKeys("Hořice");
   await el(containing("Husova 5, Hořice", "strong"));
   await (await inModal(By.xpath(".//button[starts-with(normalize-space(.), 'Přejmenovat (2')]"))).click();
-  await el(By.css('li.town[data-town="Hořice"]'));
-  await el(containing("Komenského 2, Hořice"));
-  assert.equal((await driver.findElements(containing("Podkrkonoší"))).length, 0);
+  await el(By.css('[aria-modal] li.town[data-town="Hořice"]'));
+  await el(By.xpath(`${LIST}//li[contains(., "Komenského 2, Hořice")]`));
+  assert.equal((await listItems("Podkrkonoší")).length, 0);
   await driver.executeScript("localStorage.removeItem('placesByTown')");
   await closeModal();
 });
