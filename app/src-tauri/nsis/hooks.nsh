@@ -58,7 +58,30 @@
 ; nastavení patří identifikátoru programu, který zůstává stejný, a odinstalace
 ; bez /DELETEAPPDATA data programu nechá.
 ; Běží před zápisem přípon souborů, takže přípony pak zaregistruje už nová instalace.
+; 32bitová instalačka (…_x86-setup.exe) je pro starší počítače s 32bitovými Windows 10.
+; Na 64bitových Windows by sice běžela, ale aktualizace by dál dostávala 32bitovou verzi,
+; proto instalátor upozorní a doporučí 64bitovou (jen při ruční instalaci, ne při aktualizaci).
+!macro ATAVIA_WARN_X86_ON_X64
+  !if "${ARCH}" == "x86"
+    ${If} ${RunningX64}
+    ${AndIf} $PassiveMode <> 1
+    ${AndIfNot} ${Silent}
+      ${If} $LANGUAGE == 1029
+        StrCpy $R2 "Tento počítač má 64bitové Windows, ale tato instalace je určená pro starší 32bitové Windows.$\r$\n$\r$\nDoporučujeme stáhnout z atavia.nethar.cz hlavní verzi (tlačítko Stáhnout pro Windows).$\r$\n$\r$\nPřesto pokračovat s 32bitovou verzí?"
+      ${ElseIf} $LANGUAGE == 1051
+        StrCpy $R2 "Tento počítač má 64-bitový Windows, ale táto inštalácia je určená pre staršie 32-bitové Windows.$\r$\n$\r$\nOdporúčame stiahnuť z atavia.nethar.cz hlavnú verziu (tlačidlo Stáhnout pro Windows).$\r$\n$\r$\nNapriek tomu pokračovať s 32-bitovou verziou?"
+      ${Else}
+        StrCpy $R2 "This computer runs 64-bit Windows, but this installer is meant for older 32-bit Windows.$\r$\n$\r$\nWe recommend downloading the main version from atavia.nethar.cz.$\r$\n$\r$\nContinue with the 32-bit version anyway?"
+      ${EndIf}
+      MessageBox MB_ICONEXCLAMATION|MB_YESNO|MB_DEFBUTTON2 "$R2" IDYES atavia_x86_ok
+      Quit
+      atavia_x86_ok:
+    ${EndIf}
+  !endif
+!macroend
+
 !macro NSIS_HOOK_PREINSTALL
+  !insertmacro ATAVIA_WARN_X86_ON_X64
   !insertmacro ATAVIA_ENSURE_WRITABLE
   ReadRegStr $R1 HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Ancestry 2" "InstallLocation"
   ${If} $R1 != ""
