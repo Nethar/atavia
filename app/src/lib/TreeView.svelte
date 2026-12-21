@@ -26,6 +26,11 @@
   import DropPanel from "./tree/DropPanel.svelte";
   import Scrollbars, { SCROLL_PAD } from "./tree/Scrollbars.svelte";
   import ZoomCorner from "./tree/ZoomCorner.svelte";
+  import Icon from "./Icon.svelte";
+  import { withKeys } from "./keys";
+  import TreeFind from "./features/tree-find/TreeFind.svelte";
+  import { findShortcut, flyTo } from "./features/tree-find/find";
+  import { tx as findTx } from "./features/tree-find/texts";
   import TreeAdd from "./tree/TreeAdd.svelte";
   import { setTreeStyle, treeStyle } from "./tree/treeStyle.svelte";
   import MyTrees from "./tree/MyTrees.svelte";
@@ -397,6 +402,42 @@
     }
   });
 
+  // ---- hledání ve stromu (Ctrl+F) ----
+  let finding = $state(false);
+  let flash = $state<string | null>(null);
+  let treeEl = $state<HTMLElement | null>(null);
+  $effect(() => findShortcut(() => !!layout && !!treeEl?.getClientRects().length, () => (finding = true)));
+  let flashTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Posune plochu k boxu osoby a box krátce zabliká (strom se nepřekresluje). */
+  function focusNode(n: NodeBox) {
+    if (!svg) return;
+    const r = svg.getBoundingClientRect();
+    flyTo({ tx, ty, scale }, { x: n.x, y: n.y, w: n.w ?? boxW, h: boxH }, r.width, r.height, (v) => {
+      tx = v.tx;
+      ty = v.ty;
+      scale = v.scale;
+    });
+    flash = null;
+    clearTimeout(flashTimer);
+    requestAnimationFrame(() => {
+      flash = n.key;
+      flashTimer = setTimeout(() => (flash = null), 1800);
+    });
+  }
+  /** Nabídka na pravém tlačítku na pozadí stromu (box má vlastní nabídku). */
+  function backgroundMenu(e: MouseEvent) {
+    if (e.defaultPrevented) return;
+    e.preventDefault();
+    menu = {
+      x: e.clientX,
+      y: e.clientY,
+      items: [
+        { label: findTx().menu, shortcut: withKeys("{{Mod+F}}"), action: () => (finding = true) },
+        { label: t().tree.fitWindow, action: fitAll },
+      ],
+    };
+  }
+
   function zoomAt(factor: number, px: number, py: number) {
     const s = Math.min(3, Math.max(0.05, scale * factor));
     const f = s / scale;
@@ -614,7 +655,7 @@
 {#if isFan}
 <FanChart {root} {version} {onselect} {onopen} lead={modeSwitch} />
 {:else}
-<div class="tree">
+<div class="tree" bind:this={treeEl}>
   <div class="toolbar">
     {@render modeSwitch()}
     {#if showUp || showDown}
@@ -645,6 +686,7 @@
       </label>
     {/if}
     <span class="spacer"></span>
+    <button class="find-btn" onclick={() => (finding = true)} disabled={!layout} title={withKeys(findTx().title)} data-tree-find-open><Icon name="search" size={15} /> {findTx().button}</button>
     <DropPanel label={t().tree.look} title={t().tree.lookTitle}>
       {#snippet children(close)}
       <div class="seg" role="group" aria-label={t().tree.orientation}>
@@ -706,6 +748,7 @@
     onpointermove={onMove}
     onpointerup={onUp}
     onpointercancel={onUp}
+    oncontextmenu={backgroundMenu}
     class:dragging={drag?.moved}
   >
     {#if layout}
@@ -737,6 +780,7 @@
           <g
             class="node {n.person.sex}"
             class:root={n.root}
+            class:flash={flash === n.key}
             transform="translate({n.x} {n.y})"
             role="button"
             tabindex="-1"
@@ -798,6 +842,7 @@
     <button class="more down" onclick={() => (down = generations(down) + 1)}>{t().tree.moreDown}</button>
   {/if}
   <Scrollbars bounds={layout} {scale} bind:tx bind:ty width={canvasW} height={canvasH} />
+  {#if finding && layout}<TreeFind nodes={layout.nodes} onpick={focusNode} onclose={() => { finding = false; canvas?.focus(); }} />{/if}
   <ZoomCorner {scale} onzoom={zoomCenter} onreset={zoomReset} onfit={fitAll} oncenter={centerOnRoot} help={t().tree.help} tip="tree" />
   </div>
 </div>
@@ -805,6 +850,13 @@
 
 <style>
   .tree { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+  .find-btn { display: inline-flex; align-items: center; gap: 0.35rem; }
+  /* box nalezený hledáním ve stromu krátce zabliká */
+  .node.flash :global(.box) { animation: find-flash 0.45s ease-in-out 4; }
+  @keyframes find-flash {
+    0%, 100% { stroke: var(--accent); stroke-width: 2.5; }
+    50% { stroke: var(--accent); stroke-width: 7; }
+  }
   .toolbar { display: flex; align-items: center; gap: 0.4rem; padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--border); background: var(--panel); flex-wrap: wrap; }
   /* přepínač: tlačítka v jednom podkladu, zapnuté vystoupí */
   .seg { display: inline-flex; flex-wrap: wrap; padding: 2px; gap: 2px; border-radius: calc(var(--radius) + 2px); background: var(--panel-2); border: 1px solid var(--border); }

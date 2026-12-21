@@ -11,6 +11,12 @@
   import ContextMenu, { type MenuItem } from "./ContextMenu.svelte";
   import TreeBox from "./TreeBox.svelte";
   import ZoomCorner from "./tree/ZoomCorner.svelte";
+  import Icon from "./Icon.svelte";
+  import { withKeys } from "./keys";
+  import type { NodeBox } from "./treeLayout";
+  import TreeFind from "./features/tree-find/TreeFind.svelte";
+  import { findShortcut, flyTo } from "./features/tree-find/find";
+  import { tx as findTx } from "./features/tree-find/texts";
   import MyTrees from "./tree/MyTrees.svelte";
   import { tx as fanTx } from "./features/fan-chart/texts";
   import BoxStyleDialog from "./BoxStyleDialog.svelte";
@@ -269,6 +275,29 @@
       readyFor = loadedId;
     }
   });
+
+  // ---- hledání ve stromu (Ctrl+F) ----
+  let finding = $state(false);
+  let flash = $state<string | null>(null);
+  let barH = $state(0);
+  $effect(() => findShortcut(() => !!layout?.nodes.length && !!root?.getClientRects().length, () => (finding = true)));
+  let flashTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Posune plochu k boxu osoby a box krátce zabliká (rozmístění se nemění). */
+  function focusNode(n: NodeBox) {
+    if (!svg) return;
+    const r = svg.getBoundingClientRect();
+    flyTo({ tx, ty, scale }, { x: n.x, y: n.y, w: n.w ?? BOX_W, h: BOX_H }, r.width, r.height, (v) => {
+      tx = v.tx;
+      ty = v.ty;
+      scale = v.scale;
+    });
+    flash = null;
+    clearTimeout(flashTimer);
+    requestAnimationFrame(() => {
+      flash = n.key;
+      flashTimer = setTimeout(() => (flash = null), 1800);
+    });
+  }
 
   function zoomAt(factor: number, px: number, py: number) {
     const s = Math.min(3, Math.max(0.05, scale * factor));
@@ -832,6 +861,7 @@
         },
         { label: t().views.selectAll, action: selectAll },
         { label: t().views.fitWindow, action: fitAll },
+        { label: findTx().menu, shortcut: withKeys("{{Mod+F}}"), action: () => (finding = true), disabled: !layout?.nodes.length },
         ...PICKS.filter((p) => p.id !== "all").map((p, i) => ({ label: `${t().views.pickVerb}: ${p.label}`, action: () => pick(p.id), separator: i === 0 })),
         ...(data
           ? [
@@ -876,7 +906,7 @@
 <svelte:window onkeydown={onKey} />
 
 <div class="views" bind:this={root}>
-  <div class="toolbar">
+  <div class="toolbar" bind:offsetHeight={barH}>
     <div class="seg" role="group" aria-label={t().tree.kind}>
       {#each KINDS as k (k.id)}
         <button data-mode={k.id} onclick={() => onautotree(k.id)}>{k.label()}</button>
@@ -901,6 +931,7 @@
     {/if}
     <span class="spacer"></span>
     {#if data}
+      <button class="find-btn" onclick={() => (finding = true)} disabled={!layout?.nodes.length} title={withKeys(findTx().title)} data-tree-find-open><Icon name="search" size={15} /> {findTx().button}</button>
       <button onclick={rearrange} disabled={(data.boxes.length ?? 0) < 2} title={t().views.rearrangeTitle}>{t().views.rearrange}</button>
       <button onclick={() => (editingStyle = true)} title={t().views.boxStyleTitle}>{t().tree.look}…</button>
       <button onclick={() => (printing = true)} disabled={!layout?.nodes.length && !layout?.comments?.length}>{t().views.printExport}</button>
@@ -992,6 +1023,7 @@
               class="node {n.person.sex}"
               class:selected={selection.has(n.key)}
               class:colored={!!n.color}
+              class:flash={flash === n.key}
               transform="translate({n.x} {n.y})"
               role="button"
               tabindex="-1"
@@ -1078,6 +1110,7 @@
         <button class="primary" onclick={() => startPicking()}>{t().views.plusPerson}</button>
       </div>
     {/if}
+    {#if finding && layout}<TreeFind nodes={layout.nodes} top={barH + 12} onpick={focusNode} onclose={() => (finding = false)} />{/if}
     <ZoomCorner {scale} onzoom={zoomCenter} onreset={() => zoomCenter(1 / scale)} onfit={fitAll} help={t().views.help} tip="view" />
     {#if message}<div class="hint"><strong>{message}</strong></div>{/if}
   {:else}
@@ -1157,6 +1190,13 @@
   .swatch { width: 1.8rem; height: 1.8rem; padding: 0; border-radius: 0.3rem; }
   svg { flex: 1; width: 100%; min-height: 0; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; background: var(--bg, transparent); }
   svg.dragging { cursor: grabbing; }
+  .find-btn { display: inline-flex; align-items: center; gap: 0.35rem; }
+  /* box nalezený hledáním ve stromu krátce zabliká */
+  .node.flash :global(.box) { animation: find-flash 0.45s ease-in-out 4; }
+  @keyframes find-flash {
+    0%, 100% { stroke: var(--accent); stroke-width: 2.5; }
+    50% { stroke: var(--accent); stroke-width: 7; }
+  }
   .bend { fill: var(--panel, #fff); stroke: var(--muted, #888); stroke-width: 1.5; opacity: 0.35; transition: opacity 0.15s; }
   .bend.x { cursor: ew-resize; }
   .bend.y { cursor: ns-resize; }
