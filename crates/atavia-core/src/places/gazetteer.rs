@@ -266,7 +266,7 @@ pub fn is_place_name(part: &str) -> bool {
     part.chars().filter(|c| c.is_alphabetic()).count() > 2 && !COUNTRIES.contains(&lower.as_str())
 }
 
-fn distance(a: (f64, f64), b: (f64, f64)) -> f64 {
+pub(super) fn distance(a: (f64, f64), b: (f64, f64)) -> f64 {
     let k = (a.0.to_radians().cos() + b.0.to_radians().cos()) / 2.0;
     let dx = (a.1 - b.1) * k;
     let dy = a.0 - b.0;

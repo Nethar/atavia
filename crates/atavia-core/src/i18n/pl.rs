@@ -328,6 +328,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     // ── kalendarz ──
     ("date.short", "{day}.{month}.{year}"),
     ("date.long", "{day} {month} {year}"),
+    ("date.day_month", "{day} {month}"),
     ("month.1", "styczeń"),
     ("month.2", "luty"),
     ("month.3", "marzec"),
@@ -820,7 +821,39 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("web.stats.avg_lifespan", "Średnia długość życia"),
     ("web.stats.avg_first_marriage", "Średni wiek przy 1. ślubie"),
     ("web.stats.avg_first_child", "Średni wiek przy 1. dziecku"),
-    ("web.stats.common_given", "Najczęstsze imiona"),
+    ("web.stats.common_male", "Najczęstsze imiona męskie"),
+    ("web.stats.common_female", "Najczęstsze imiona żeńskie"),
+    ("web.stats.common_occupations", "Najczęstsze zawody"),
+    (
+        "web.stats.large_families",
+        "Najwięcej dzieci w jednej rodzinie",
+    ),
+    ("web.stats.extremes", "Najdalej położone miejsca"),
+    ("web.stats.northernmost", "Najdalej na północ"),
+    ("web.stats.southernmost", "Najdalej na południe"),
+    ("web.stats.easternmost", "Najdalej na wschód"),
+    ("web.stats.westernmost", "Najdalej na zachód"),
+    ("web.stats.year_calendar", "Kalendarz roku"),
+    (
+        "web.stats.year_calendar_note",
+        "W którym dniu roku ludzie się rodzili, brali ślub i umierali, bez względu na rok. Gdy brak daty urodzenia, liczy się chrzest, a gdy brak daty zgonu, pogrzeb. Po najechaniu myszą na pole lub po dotknięciu go pojawią się imiona i nazwiska.",
+    ),
+    ("web.stats.births", "Urodzenia"),
+    ("web.stats.weddings", "Śluby"),
+    ("web.stats.deaths", "Zgony"),
+    ("web.stats.more#other", "i {n} więcej"),
+    (
+        "web.stats.days_filled#one",
+        "Wypełniono {n} dzień z 366 ({percent}%).",
+    ),
+    (
+        "web.stats.days_filled#few",
+        "Wypełniono {n} dni z 366 ({percent}%).",
+    ),
+    (
+        "web.stats.days_filled#many",
+        "Wypełniono {n} dni z 366 ({percent}%).",
+    ),
     ("web.stats.common_surnames", "Najczęstsze nazwiska"),
     ("web.stats.births_by_month", "Urodzenia według miesięcy"),
     (

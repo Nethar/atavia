@@ -212,7 +212,7 @@ impl TreeData {
     }
 }
 
-fn parse_date(json: Option<String>, text: &str) -> Option<GenDate> {
+pub(crate) fn parse_date(json: Option<String>, text: &str) -> Option<GenDate> {
     json.and_then(|j| serde_json::from_str(&j).ok())
         .or_else(|| GenDate::parse_legacy(text))
 }

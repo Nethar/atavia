@@ -366,6 +366,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("summary.common_children", "enfants communs ({n}) :"),
     ("date.short", "{day}/{month}/{year}"),
     ("date.long", "{day} {month} {year}"),
+    ("date.day_month", "{day} {month}"),
     ("month.1", "janvier"),
     ("month.2", "février"),
     ("month.3", "mars"),
@@ -880,7 +881,44 @@ pub const TEXTS: &[(&str, &str)] = &[
         "Âge moyen au premier mariage",
     ),
     ("web.stats.avg_first_child", "Âge moyen au premier enfant"),
-    ("web.stats.common_given", "Prénoms les plus fréquents"),
+    (
+        "web.stats.common_male",
+        "Prénoms masculins les plus fréquents",
+    ),
+    (
+        "web.stats.common_female",
+        "Prénoms féminins les plus fréquents",
+    ),
+    (
+        "web.stats.common_occupations",
+        "Professions les plus fréquentes",
+    ),
+    (
+        "web.stats.large_families",
+        "Le plus d’enfants dans une même famille",
+    ),
+    ("web.stats.extremes", "Lieux extrêmes"),
+    ("web.stats.northernmost", "Le plus au nord"),
+    ("web.stats.southernmost", "Le plus au sud"),
+    ("web.stats.easternmost", "Le plus à l’est"),
+    ("web.stats.westernmost", "Le plus à l’ouest"),
+    ("web.stats.year_calendar", "Calendrier de l’année"),
+    (
+        "web.stats.year_calendar_note",
+        "Le jour de l’année où les personnes sont nées, se sont mariées et sont décédées, quelle que soit l’année. Sans date de naissance, c’est le baptême qui compte ; sans date de décès, l’inhumation. Survolez une case ou touchez-la pour voir les noms.",
+    ),
+    ("web.stats.births", "Naissances"),
+    ("web.stats.weddings", "Mariages"),
+    ("web.stats.deaths", "Décès"),
+    ("web.stats.more#other", "et {n} de plus"),
+    (
+        "web.stats.days_filled#one",
+        "{n} jour sur 366 rempli ({percent} %).",
+    ),
+    (
+        "web.stats.days_filled#other",
+        "{n} jours sur 366 remplis ({percent} %).",
+    ),
     ("web.stats.common_surnames", "Noms les plus fréquents"),
     ("web.stats.births_by_month", "Naissances par mois"),
     (

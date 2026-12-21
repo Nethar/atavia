@@ -4,6 +4,8 @@
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 
+use crate::calendar::Highlights;
+use crate::calendar::highlights::{self, Input, InputEvent, InputFamily, InputPerson};
 use crate::card::{CardEvent, MediaInfo, PersonCard, PersonRef};
 use crate::date::{GenDate, PartialDate};
 use crate::edit::now_iso;
@@ -62,6 +64,8 @@ pub(crate) struct Model {
     /// Obec místa podle názvu (pro stránku Místa s volbou „jen obce“).
     pub towns: HashMap<String, String>,
     pub today: PartialDate,
+    /// Kalendář roku, žebříčky a krajní místa z údajů, které smějí na web.
+    pub highlights: Highlights,
 }
 
 impl Model {
@@ -158,6 +162,42 @@ fn is_living(s: &PersonSummary, card: &PersonCard, options: &SiteOptions, now: i
         return false;
     }
     true
+}
+
+/// Podklady společné statistiky z očištěných údajů webu.
+fn highlights_input(people: &[Person], families: &BTreeMap<FamilyId, Family>) -> Input {
+    let events = |events: &[CardEvent]| {
+        let mut out: Vec<&CardEvent> = events.iter().collect();
+        out.sort_by_key(|e| !e.primary);
+        out.into_iter()
+            .map(|e| InputEvent {
+                kind: e.kind.clone(),
+                date: GenDate::parse_legacy(&e.date),
+                place: e.place.clone(),
+                description: e.description.clone(),
+            })
+            .collect()
+    };
+    Input {
+        persons: people
+            .iter()
+            .map(|p| InputPerson {
+                id: p.id(),
+                name: p.card.person.name.clone(),
+                given: p.summary.given.clone(),
+                sex: p.summary.sex,
+                events: events(&p.card.events),
+            })
+            .collect(),
+        families: families
+            .values()
+            .map(|f| InputFamily {
+                partners: f.partners.clone(),
+                children: f.children.len(),
+                events: events(&f.events),
+            })
+            .collect(),
+    }
 }
 
 impl Model {
@@ -361,6 +401,11 @@ impl Model {
             .enumerate()
             .map(|(i, p)| (p.id(), i))
             .collect();
+        let highlights = if options.sections.statistics {
+            highlights::compute(&highlights_input(&people, &families), &store.place_index()?)
+        } else {
+            Highlights::default()
+        };
         Ok(Model {
             people,
             index,
@@ -371,6 +416,7 @@ impl Model {
             coords: store.place_coordinates()?,
             towns: store.place_town_names()?,
             today,
+            highlights,
         })
     }
 }

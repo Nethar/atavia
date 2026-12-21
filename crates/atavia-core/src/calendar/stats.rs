@@ -12,6 +12,7 @@ use crate::summary::duration;
 
 use super::data::{Fact, PersonInfo, TreeData};
 use super::gregorian::{Ymd, month_locative, weekday_locative};
+use super::highlights::Highlights;
 
 /// Žijící osoby starší než tolik let (bez údaje o úmrtí) se nepočítají mezi žijící.
 pub const MAX_LIVING_AGE: f64 = 110.0;
@@ -98,6 +99,8 @@ pub struct TreeStatistics {
     pub trivia: Vec<String>,
     /// Osoby bez údaje o úmrtí, které by byly starší než [`MAX_LIVING_AGE`].
     pub ignored_old_living: usize,
+    /// Kalendář roku, žebříčky a krajní místa.
+    pub highlights: Highlights,
 }
 
 /// Přibližný počet dní pro řazení a průměry (chybějící měsíc = polovina roku).
@@ -681,6 +684,7 @@ impl Store {
             centuries,
             trivia,
             ignored_old_living,
+            highlights: self.highlights(&data)?,
         })
     }
 }
