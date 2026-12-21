@@ -706,6 +706,8 @@ const messages: Translation = {
     youngDead: "Dzieci zmarłe przed",
     youngDeadAfter: "rokiem życia mniejsze i szare",
     youngDeadTitle: "W drzewach, w Moich drzewach i w druku dzieci zmarłe w młodym wieku mają mniejsze pismo i szarą ramkę",
+    altGen: "Naprzemienne tło pól według pokolenia",
+    altGenTitle: "Pola co drugiego pokolenia mają delikatnie inne tło. Kolor pola ustawiony w Edytuj układ ma pierwszeństwo.",
     portraitPlace: "Położenie portretu:",
     portraitLeft: "z lewej obok imienia",
     portraitTopTitle: "Portret nad imieniem: węższe i wyższe pola, duże drzewo nie rozciąga się tak bardzo wszerz",

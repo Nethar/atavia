@@ -27,6 +27,8 @@ export interface BoxStyle {
   wedding: string[];
   /** Děti zemřelé mladší než tolik let menší a šedě (chybí = vypnuto). */
   youngDead?: number;
+  /** Boxy každé druhé generace s jemně odlišným pozadím (výchozí vypnuto). */
+  altGen?: boolean;
 }
 
 export const DEFAULT_BOX: BoxStyle = {
@@ -134,6 +136,7 @@ export function normalizeStyle(raw: unknown): BoxStyle {
     // uložený vzhled má popisek svatby vždy (i prázdný), chybí jen u výchozího
     wedding: Array.isArray(s.wedding) ? s.wedding.filter((l) => typeof l === "string").slice(0, 2) : [...DEFAULT_BOX.wedding],
     ...(youngLimit(s.youngDead) ? { youngDead: youngLimit(s.youngDead) } : {}),
+    ...(s.altGen ? { altGen: true } : {}),
   };
 }
 
@@ -466,7 +469,12 @@ export function decorate(layout: Layout, style: BoxStyle, d: Details): Layout {
     ...layout,
     photo: style.photo,
     portraitTop: portraitOnTop(style),
-    nodes: layout.nodes.map((n) => ({ ...n, young: !!style.youngDead && !!diedYoung(n.person.id, style.youngDead), lines: personLines(n.person, d.people.get(n.person.id), style, n.w ?? layout.boxW) })),
+    nodes: layout.nodes.map((n) => ({
+      ...n,
+      young: !!style.youngDead && !!diedYoung(n.person.id, style.youngDead),
+      alt: !!style.altGen && n.gen !== undefined && Math.abs(n.gen) % 2 === 1,
+      lines: personLines(n.person, d.people.get(n.person.id), style, n.w ?? layout.boxW),
+    })),
     edges: layout.edges.map((e) =>
       e.union && e.family !== undefined && e.mid ? { ...e, label: unionLines(d.unions.get(e.family), style, maxChars).filter((l) => l) } : e,
     ),

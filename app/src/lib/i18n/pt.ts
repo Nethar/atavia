@@ -699,6 +699,8 @@ const messages: Translation = {
     youngDead: "Crianças falecidas antes dos",
     youngDeadAfter: "anos menores e a cinzento",
     youngDeadTitle: "Nas árvores, nas Minhas árvores e na impressão, as crianças falecidas cedo têm letra menor e moldura cinzenta",
+    altGen: "Alternar o fundo das caixas por geração",
+    altGenTitle: "As caixas de cada segunda geração têm um fundo ligeiramente diferente. A cor definida em Editar disposição tem prioridade.",
     portraitPlace: "Posição do retrato:",
     portraitLeft: "à esquerda do nome",
     portraitTopTitle: "Retrato acima do nome: caixas mais estreitas e mais altas, uma árvore grande não fica tão larga",

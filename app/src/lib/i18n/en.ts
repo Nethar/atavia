@@ -706,6 +706,8 @@ const messages: Translation = {
     youngDead: "Children who died under",
     youngDeadAfter: "years smaller and grey",
     youngDeadTitle: "In trees, My trees and print, children who died young get smaller text and a grey frame",
+    altGen: "Alternate box background by generation",
+    altGenTitle: "Boxes of every other generation get a subtly different background. A box colour set in Edit layout takes precedence.",
     portraitPlace: "Portrait position:",
     portraitLeft: "left of the name",
     portraitTopTitle: "Portrait above the name: narrower, taller boxes, so a large tree does not spread out so much",

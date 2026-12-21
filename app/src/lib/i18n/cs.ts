@@ -838,6 +838,8 @@ export const cs = {
     youngDead: "Děti zemřelé do",
     youngDeadAfter: "let menší a šedě",
     youngDeadTitle: "Ve stromu, v Mých stromech i v tisku mají děti zemřelé v útlém věku menší písmo a šedý rámeček",
+    altGen: "Střídat pozadí boxů podle generace",
+    altGenTitle: "Boxy každé druhé generace mají jemně odlišné pozadí. Barva boxu nastavená v Upravit rozložení má přednost.",
     portraitPlace: "Umístění portrétu:",
     portraitLeft: "vlevo vedle jména",
     portraitTopTitle: "Portrét nad jménem: boxy jsou užší a vyšší, strom s mnoha osobami se tolik neroztáhne do šířky",

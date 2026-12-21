@@ -699,6 +699,8 @@ const messages: Translation = {
     youngDead: "Kinder, die vor",
     youngDeadAfter: "Jahren starben, kleiner und grau",
     youngDeadTitle: "In Bäumen, Meinen Bäumen und im Druck erhalten früh verstorbene Kinder kleinere Schrift und einen grauen Rahmen",
+    altGen: "Hintergrund der Kästchen je Generation abwechseln",
+    altGenTitle: "Kästchen jeder zweiten Generation erhalten einen dezent anderen Hintergrund. Eine unter Anordnung bearbeiten gesetzte Farbe hat Vorrang.",
     portraitPlace: "Porträt:",
     portraitLeft: "links neben dem Namen",
     portraitTopTitle: "Porträt über dem Namen: schmalere, höhere Kästchen, ein großer Stammbaum wird nicht so breit",
