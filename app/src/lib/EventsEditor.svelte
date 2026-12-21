@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { hoverPreview } from "$lib/features/media/hoverPreview";
   import { enterNext } from "./enterNext";
   import { weekdayOf } from "./weekday";
   import { t } from "$lib/i18n";
@@ -75,7 +76,7 @@
         {#if e.citations?.length}<span class="badge" title={t().editor.eventSources(e.citations.length)}>📎 {e.citations.length}</span>{/if}
         <!-- obrázek u pramene (výřez z matriky) už v zavřeném řádku; zvětší se po rozbalení -->
         {#each (e.citations ?? []).flatMap((c) => c.images ?? []).slice(0, 3) as m, k (k)}
-          <img class="cite-thumb" src={imageUrl(m)} alt="" onerror={(ev) => ((ev.currentTarget as HTMLElement).style.display = "none")} />
+          <img class="cite-thumb" src={imageUrl(m)} alt="" use:hoverPreview={imageUrl(m)} onerror={(ev) => ((ev.currentTarget as HTMLElement).style.display = "none")} />
         {/each}
         {#if e.details.length}<span class="badge">+{e.details.length}</span>{/if}
       </button>

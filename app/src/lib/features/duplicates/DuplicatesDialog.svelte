@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { hoverPreview } from "$lib/features/media/hoverPreview";
   import { shownSurname } from "$lib/nameDisplay.svelte";
   // Možné duplicity v rodokmenu a sloučení dvou osob: seznam nabízených dvojic,
   // porovnání vedle sebe, volba rozdílných údajů a sloučení jako jeden krok Zpět.
@@ -209,7 +210,7 @@
           <td></td>
           {#each [preview.keep.person, preview.remove.person] as person (person.id)}
             <td>
-              {#if person.portrait !== null}<img src={imageUrl(person.portrait)} alt={tx().portrait} />{/if}
+              {#if person.portrait !== null}<img src={imageUrl(person.portrait)} alt={tx().portrait} use:hoverPreview={imageUrl(person.portrait)} />{/if}
               <span class="sex {person.sex}"></span><b>{name(person)}</b>
             </td>
           {/each}
@@ -242,11 +243,11 @@
               <span class="label">{c.label}</span>
               <label class="option" class:on={!choices[c.key]}>
                 <input type="radio" name={c.key} checked={!choices[c.key]} onchange={() => (choices[c.key] = false)} />
-                {#if c.this_media !== null}<img src={imageUrl(c.this_media)} alt={tx().portrait} />{:else}{c.this_value}{/if}
+                {#if c.this_media !== null}<img src={imageUrl(c.this_media)} alt={tx().portrait} use:hoverPreview={imageUrl(c.this_media)} />{:else}{c.this_value}{/if}
               </label>
               <label class="option" class:on={choices[c.key]}>
                 <input type="radio" name={c.key} checked={choices[c.key]} onchange={() => (choices[c.key] = true)} />
-                {#if c.other_media !== null}<img src={imageUrl(c.other_media)} alt={tx().portrait} />{:else}{c.other_value}{/if}
+                {#if c.other_media !== null}<img src={imageUrl(c.other_media)} alt={tx().portrait} use:hoverPreview={imageUrl(c.other_media)} />{:else}{c.other_value}{/if}
               </label>
             </div>
           {/each}

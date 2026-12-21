@@ -68,7 +68,7 @@
     <div class="grid">
       {#each list as m (m.id)}
         <button class="tile" class:on={chosen.includes(m.id)} onclick={() => toggle(m.id)} aria-pressed={chosen.includes(m.id)}>
-          <span class="thumb"><MediaThumb item={m} /></span>
+          <span class="thumb"><MediaThumb item={m} preview /></span>
           <span class="name">{caption(m)}</span>
           <span class="muted tiny">{m.persons ? personsLabel(m.persons) : tx().noPerson}</span>
         </button>

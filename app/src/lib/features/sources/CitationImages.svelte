@@ -4,6 +4,7 @@
   // souboru. Každé vložení přidá další obrázek; křížkem se obrázek od citace odebere
   // (v rodokmenu mezi fotkami zůstane). Kliknutím na náhled se otevře prohlížeč, šipkami
   // se přepíná mezi stránkami.
+  import { hoverPreview } from "$lib/features/media/hoverPreview";
   import { invoke } from "@tauri-apps/api/core";
   import { getCurrentWebview } from "@tauri-apps/api/webview";
   import { onMount } from "svelte";
@@ -144,7 +145,7 @@
     {#each images ?? [] as id, i (id)}
       <span class="thumb">
         <button type="button" class="img" title={tx().imageTitle} onclick={() => (viewing = id)}>
-          <img src={imageUrl(id)} alt={tx().imageAlt} />
+          <img src={imageUrl(id)} alt={tx().imageAlt} use:hoverPreview={imageUrl(id)} />
           {#if (images?.length ?? 0) > 1}<span class="no">{i + 1}</span>{/if}
         </button>
         <button type="button" class="x" title={tx().imageRemove} aria-label={tx().imageRemove} onclick={() => (images = (images ?? []).filter((x) => x !== id))}>✕</button>
@@ -172,7 +173,7 @@
   <span class="thumbs">
     {#each images as id (id)}
       <button type="button" class="img small" title={tx().imageTitle} onclick={() => (viewing = id)}>
-        <img src={imageUrl(id)} alt={tx().imageAlt} />
+        <img src={imageUrl(id)} alt={tx().imageAlt} use:hoverPreview={imageUrl(id)} />
       </button>
     {/each}
   </span>

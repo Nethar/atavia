@@ -1,9 +1,21 @@
 <script lang="ts">
+  import { hoverPreview } from "$lib/features/media/hoverPreview";
   import { tx } from "./texts";
   // Náhled média: obrázek, nebo ikona s příponou souboru. Chybějící soubor je zřetelně označený.
   import { imageUrl, isAudio, isVideo, isViewable, type MediaItem } from "./api";
 
-  let { item, version = 0, fit = "cover" }: { item: MediaItem; version?: number; fit?: "cover" | "contain" } =
+  let {
+    item,
+    version = 0,
+    fit = "cover",
+    preview = false,
+  }: {
+    item: MediaItem;
+    version?: number;
+    fit?: "cover" | "contain";
+    /** Podržení myši ukáže obrázek zvětšený (malé náhledy, ne velká mřížka). */
+    preview?: boolean;
+  } =
     $props();
   let failed = $state(false);
   $effect(() => {
@@ -18,7 +30,7 @@
     <b>?</b><small>{tx().missingShort}</small>
   </span>
 {:else if isViewable(item) && !failed}
-  <img src={imageUrl(item.id, version)} alt={item.title} loading="lazy" style:object-fit={fit} onerror={() => (failed = true)} />
+  <img src={imageUrl(item.id, version)} alt={item.title} loading="lazy" style:object-fit={fit} onerror={() => (failed = true)} use:hoverPreview={preview ? imageUrl(item.id, version) : null} />
 {:else}
   <span class="icon">
     <b>

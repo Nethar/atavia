@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { hoverPreview } from "$lib/features/media/hoverPreview";
   import { shownSurname } from "$lib/nameDisplay.svelte";
   import { t } from "$lib/i18n";
   import { tx } from "./texts";
@@ -306,14 +307,14 @@
               <label class="option" class:on={!choices[c.key]}>
                 <input type="radio" name={c.key} checked={!choices[c.key]} onchange={() => (choices[c.key] = false)} />
                 {#if c.this_media !== null}
-                  <img src={imageUrl(c.this_media)} alt={tx().portraitThis} />
+                  <img src={imageUrl(c.this_media)} alt={tx().portraitThis} use:hoverPreview={imageUrl(c.this_media)} />
                 {:else}{c.this_value}{/if}
                 <span class="muted small">{tx().thisTree}</span>
               </label>
               <label class="option" class:on={choices[c.key]}>
                 <input type="radio" name={c.key} checked={choices[c.key]} onchange={() => (choices[c.key] = true)} />
                 {#if c.other_media !== null}
-                  {#if previews[c.other_media]}<img src={previews[c.other_media]} alt={tx().portraitOther} />{:else}<span class="muted">{tx().image}</span>{/if}
+                  {#if previews[c.other_media]}<img src={previews[c.other_media]} alt={tx().portraitOther} use:hoverPreview={previews[c.other_media]} />{:else}<span class="muted">{tx().image}</span>{/if}
                 {:else}{c.other_value}{/if}
                 <span class="muted small">{name}</span>
               </label>
