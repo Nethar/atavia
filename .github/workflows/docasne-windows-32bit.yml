@@ -20,10 +20,11 @@ jobs:
         run: npm ci
       - name: Sestavit (bez podpisu aktualizací)
         working-directory: app
-        shell: bash
+        # pwsh, ne bash: OpenSSL (SQLCipher) se staví s Perlem z Windows, Perl z Git Bash nestačí
+        shell: pwsh
         run: |
-          echo '{"bundle":{"createUpdaterArtifacts":false}}' > "$RUNNER_TEMP/bez-podpisu.json"
-          npm run tauri build -- --target i686-pc-windows-msvc --bundles nsis --config "$RUNNER_TEMP/bez-podpisu.json"
+          Set-Content -Path "$env:RUNNER_TEMP\bez-podpisu.json" -Value '{"bundle":{"createUpdaterArtifacts":false}}'
+          npm run tauri build -- --target i686-pc-windows-msvc --bundles nsis --config "$env:RUNNER_TEMP\bez-podpisu.json"
       - name: Soubory
         shell: bash
         run: ls -la target/i686-pc-windows-msvc/release/ target/i686-pc-windows-msvc/release/bundle/nsis/
