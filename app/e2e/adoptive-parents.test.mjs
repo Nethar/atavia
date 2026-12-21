@@ -73,6 +73,13 @@ test("otce a matku jde označit zvlášť", async () => {
   await el(note("Jan Zkušební", "adoptivní otec"));
   await el(note("Marie Zkušební", "matka"));
   assert.equal((await driver.findElements(label("Adoptivní rodina"))).length, 0);
+  // na kartě otce je u dítěte „adoptivní syn“, na kartě matky nic
+  await click(listItem("Zkušební Jan"));
+  await el(note("Petr Zkušební", "adoptivní syn"));
+  await click(listItem("Zkušební Marie"));
+  await gone(note("Petr Zkušební", "adoptivní syn"));
+  await el(By.xpath("//button[contains(@class,'chip')][contains(., 'Petr Zkušební')]"));
+  await click(listItem("Zkušební Petr"));
   await parentMenu("Marie Zkušební");
   assert.equal(await (await el(item("vlastní"))).getAttribute("aria-checked"), "true");
   await click(item("adoptivní"));

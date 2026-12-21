@@ -1,6 +1,8 @@
 //! Karta osoby: všechny údaje o jedné osobě a jejích nejbližších příbuzných
 //! pohromadě, jak je zobrazuje hlavní okno (rodiče, sourozenci, partneři, děti).
 
+use std::collections::BTreeMap;
+
 use rusqlite::{OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 
@@ -124,6 +126,9 @@ pub struct Union {
     pub partner: Option<PersonRef>,
     pub events: Vec<CardEvent>,
     pub children: Vec<PersonRef>,
+    /// Vztah dětí, kterým osoba z karty není vlastním rodičem (`adopted`, `step`, `foster`).
+    #[serde(default)]
+    pub child_relations: BTreeMap<PersonId, String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -414,12 +419,22 @@ impl Store {
                 Some(p) => self.person_ref(p)?,
                 None => None,
             };
+            let children = self.refs(self.children_of(family_id)?)?;
+            let mut child_relations = BTreeMap::new();
+            for child in &children {
+                if let Some(link) = relation::link_in(&self.conn, family_id, child.id)?
+                    && !link.is_own(id)
+                {
+                    child_relations.insert(child.id, link.of(id).to_owned());
+                }
+            }
             unions.push(Union {
                 family_id,
                 kind,
                 partner,
                 events: self.events_where("family_id", family_id)?,
-                children: self.refs(self.children_of(family_id)?)?,
+                children,
+                child_relations,
             });
         }
 
