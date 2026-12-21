@@ -1,2 +1,0 @@
-Nová funkce: Pohlaví nové osoby se odhadne ze jména (Vojtěch, Ludmila, Nováková) i podle stejných jmen v rodokmenu, takže ho nemusíte pořád přepínat; ruční volba má vždy přednost.
-Vylepšení: Když program u nového dítěte odhadne ženu, předvyplněné příjmení dostane ženský tvar (Doležal → Doležalová).

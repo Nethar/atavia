@@ -1,1 +1,0 @@
-Nová funkce: Zápis z matriky, který už v rodokmenu je (pramen, strana, výřezy i přepis), připojíte k dalšímu údaji odkazem „Použít zápis, který už máte…“; nahoře jsou zápisy u příbuzných a jde v nich hledat.

@@ -1,3 +1,0 @@
-Oprava: Otci nebo synovi ženy se už nepředvyplňuje vymyšlené příjmení odvozené z ženského tvaru (z Kurkové „Kurk“); předvyplní se jen skutečné příjmení mužského příbuzného.
-Oprava: Dcera dostane správný ženský tvar příjmení i u příjmení na -ek (Kurek → Kurková).
-Oprava: Výběr ženského tvaru příjmení u otce nebo syna už nepřepne pohlaví na ženu.

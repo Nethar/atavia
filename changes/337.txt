@@ -1,3 +1,0 @@
-Vylepšení: Bydliště, vzdělání a zaměstnání mají jedno pole pro datum (z matriky bývá znám jen jeden rok); tlačítkem od–do ho rozdělíte na začátek a konec období.
-Oprava: Rok napsaný u bydliště, vzdělání nebo zaměstnání se ukládá jako jedno datum, ne jako začátek období („od 1860“).
-Vylepšení: Hlavní bydliště, vzdělání nebo zaměstnání se vybírá hvězdičkou ★, která se ukáže, až když je položek víc; na kartě má štítek „★ hlavní“.
