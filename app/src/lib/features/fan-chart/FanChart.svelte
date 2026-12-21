@@ -10,7 +10,10 @@
   import PrintDialog, { type PrintSource } from "$lib/PrintDialog.svelte";
   import { fanLayout, type FanChartData, type FanColors, type FanSegment, type FanSpan } from "./fanLayout";
   import { fanSvg, legendHeight } from "./fanSvg";
-  import DropPanel from "$lib/tree/DropPanel.svelte";
+  import GenStepper from "$lib/tree/GenStepper.svelte";
+  import SettingsButton from "$lib/tree/SettingsButton.svelte";
+  import SettingsPanel from "$lib/tree/SettingsPanel.svelte";
+  import { settingsPanel } from "$lib/tree/settingsPanel.svelte";
   import ZoomCorner from "$lib/tree/ZoomCorner.svelte";
   import { treeRequest } from "$lib/tree/treeRequest.svelte";
   import { tx } from "./texts";
@@ -21,6 +24,7 @@
     onselect,
     onopen,
     lead,
+    tail,
   }: {
     root: number;
     /** Mění se po úpravě rodokmenu, aby se graf načetl znovu. */
@@ -29,6 +33,8 @@
     onopen: (id: number) => void;
     /** Ovládání vložené na začátek lišty (např. přepínač druhu stromu). */
     lead?: Snippet;
+    /** Vpravo na konci lišty (Moje stromy). */
+    tail?: Snippet;
   } = $props();
 
   const GENERATIONS = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
@@ -43,12 +49,14 @@
     localStorage.setItem("fanLook", JSON.stringify({ generations, span, colors, blanks }));
   });
 
+  /** Počet generací z políčka (prázdné nebo mimo rozsah se nepoužije). */
+  const gens = $derived(Math.min(15, Math.max(4, Math.round(Number(generations) || 5))));
   let data = $state<FanChartData | null>(null);
   $effect(() => {
-    const args = { root, generations: Number(generations) };
+    const args = { root, generations: gens };
     void version;
     invoke<FanChartData | null>("fan_chart", args).then((d) => {
-      if (root === args.root && Number(generations) === args.generations) data = d;
+      if (root === args.root && gens === args.generations) data = d;
     });
   });
 
@@ -173,36 +181,18 @@
 <div class="fan">
   <div class="toolbar">
     {@render lead?.()}
+    <GenStepper bind:value={generations} min={4} max={15} arrow="▲" title={tx().generations} fewer={t().tree.fewerUp} more={t().tree.moreUpGen} />
+    <SettingsButton />
     <span class="spacer"></span>
-    <DropPanel label={t().tree.look} title={tx().lookTitle}>
-      <label>{tx().generations}
-        <select bind:value={generations}>
-          {#each GENERATIONS as g (g)}<option value={g}>{g}</option>{/each}
-        </select>
-      </label>
-      <label>{tx().span}
-        <select bind:value={span}>
-          <option value={180}>{tx().span180}</option>
-          <option value={270}>{tx().span270}</option>
-          <option value={360}>{tx().span360}</option>
-        </select>
-      </label>
-      <label>{tx().colors}
-        <select bind:value={colors}>
-          <option value="line">{tx().byLine}</option>
-          <option value="country">{tx().byCountry}</option>
-          <option value="none">{tx().noColor}</option>
-        </select>
-      </label>
-      <label class="check" title={t().tree.blanksTitle}><input type="checkbox" data-option="blanks" bind:checked={blanks} /> {t().tree.blanks}</label>
-    </DropPanel>
     <button onclick={() => (printing = true)} disabled={!layout}>{t().tree.printExport}</button>
+    {@render tail?.()}
   </div>
   {#if menu}<ContextMenu {...menu} onclose={() => (menu = null)} />{/if}
   {#if printing && source}
     <PrintDialog {source} defaultTitle={printTitle} onclose={() => (printing = false)} />
   {/if}
 
+  <div class="body">
   <div class="canvas">
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <svg
@@ -254,17 +244,39 @@
     {/if}
     <ZoomCorner {scale} onzoom={zoomCenter} onreset={() => zoomCenter(1 / scale)} onfit={fitAll} help={tx().hint} tip="fan" />
   </div>
+  {#if settingsPanel.open}
+    <SettingsPanel>
+      <h3>{tx().mode}</h3>
+      <label>{tx().span}
+        <select bind:value={span}>
+          <option value={180}>{tx().span180}</option>
+          <option value={270}>{tx().span270}</option>
+          <option value={360}>{tx().span360}</option>
+        </select>
+      </label>
+      <label>{tx().colors}
+        <select bind:value={colors}>
+          <option value="line">{tx().byLine}</option>
+          <option value="country">{tx().byCountry}</option>
+          <option value="none">{tx().noColor}</option>
+        </select>
+      </label>
+      <label class="check" title={t().tree.blanksTitle}><input type="checkbox" data-option="blanks" bind:checked={blanks} /> {t().tree.blanks}</label>
+    </SettingsPanel>
+  {/if}
+  </div>
 </div>
 
 <style>
   .fan { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+  .body { flex: 1; min-height: 0; display: flex; }
   .toolbar { display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--border); background: var(--panel); flex-wrap: wrap; }
   label { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; font-size: 0.85rem; color: var(--muted); }
   label.check { justify-content: flex-start; gap: 0.4rem; }
   label.check input { width: auto; }
   .spacer { flex: 1; }
   label select { width: 11rem; }
-  .canvas { position: relative; flex: 1; min-height: 0; display: flex; }
+  .canvas { position: relative; flex: 1; min-height: 0; min-width: 0; display: flex; }
   svg { flex: 1; width: 100%; min-height: 0; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; background: var(--canvas) radial-gradient(var(--canvas-dots) 1px, transparent 1px) 0 0 / 22px 22px; }
   svg.dragging { cursor: grabbing; }
   .segment { cursor: pointer; }

@@ -12,6 +12,7 @@
     onopen,
     onnew,
     extra = [],
+    lead = [],
   }: {
     version?: number;
     /** Právě otevřený vlastní strom (null = automatický strom). */
@@ -20,6 +21,8 @@
     onnew: () => void;
     /** Další položky (přejmenovat, kopie, smazat otevřeného stromu). */
     extra?: MenuItem[];
+    /** Položky na začátku nabídky (Upravit rozložení zobrazeného stromu). */
+    lead?: MenuItem[];
   } = $props();
 
   let views = $state<ViewInfo[]>([]);
@@ -37,8 +40,13 @@
   }
   const name = $derived(views.find((v) => v.id === current)?.name ?? null);
   const items = $derived<MenuItem[]>([
-    ...views.map((v) => ({ label: `${v.id === current ? "✓ " : ""}${v.name} (${v.people})`, action: () => onopen(v.id) })),
-    { label: t().views.newEmpty, action: onnew, separator: views.length > 0 },
+    ...lead,
+    ...views.map((v, i) => ({
+      label: `${v.id === current ? "✓ " : ""}${v.name} (${v.people})`,
+      action: () => onopen(v.id),
+      ...(i === 0 && lead.length ? { separator: true } : {}),
+    })),
+    { label: t().views.newEmpty, action: onnew, separator: views.length > 0 || lead.length > 0 },
     ...extra,
   ]);
 </script>

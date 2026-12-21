@@ -23,7 +23,6 @@
   import { viewFromLayout, type ViewData } from "./viewLayout";
   import TreeBox from "./TreeBox.svelte";
   import BoxStyleDialog from "./BoxStyleDialog.svelte";
-  import DropPanel from "./tree/DropPanel.svelte";
   import Scrollbars, { SCROLL_PAD } from "./tree/Scrollbars.svelte";
   import ZoomCorner from "./tree/ZoomCorner.svelte";
   import { withKeys } from "./keys";
@@ -33,6 +32,11 @@
   import TreeAdd from "./tree/TreeAdd.svelte";
   import { setTreeStyle, treeStyle } from "./tree/treeStyle.svelte";
   import MyTrees from "./tree/MyTrees.svelte";
+  import GenStepper from "./tree/GenStepper.svelte";
+  import SettingsButton from "./tree/SettingsButton.svelte";
+  import SettingsPanel from "./tree/SettingsPanel.svelte";
+  import BoxOptions from "./tree/BoxOptions.svelte";
+  import { settingsPanel } from "./tree/settingsPanel.svelte";
   import { treeRequest } from "./tree/treeRequest.svelte";
   import type { AddAction } from "./addRelative";
   import FanChart from "./features/fan-chart/FanChart.svelte";
@@ -648,14 +652,25 @@
       {/if}
     {/each}
   </div>
-  {#if onopenview && onnewview}<MyTrees {version} onopen={onopenview} onnew={onnewview} />{/if}
   {#if ancestorsMenu}
     <ContextMenu {...ancestorsMenu} items={ancestorItems()} onclose={() => (ancestorsMenu = null)} />
   {/if}
 {/snippet}
 
+{#snippet myTrees()}
+  {#if onopenview && onnewview}
+    <span class="sep" aria-hidden="true"></span>
+    <MyTrees
+      {version}
+      onopen={onopenview}
+      onnew={onnewview}
+      lead={onsaveview && layout && !isFan ? [{ label: `✎ ${t().tree.saveView}…`, action: () => layout && onsaveview(viewFromLayout(layout), viewName) }] : []}
+    />
+  {/if}
+{/snippet}
+
 {#if isFan}
-<FanChart {root} {version} {onselect} {onopen} lead={modeSwitch} />
+<FanChart {root} {version} {onselect} {onopen} lead={modeSwitch} tail={myTrees} />
 {:else}
 <div class="tree" bind:this={treeEl}>
   <div class="toolbar">
@@ -663,20 +678,10 @@
     {#if showUp || showDown}
       <span class="gens" title={t().tree.generations}>
         {#if showUp}
-          <span class="stepper" title={t().tree.generationsUp}>
-            <span class="arrow" aria-hidden="true">▲</span>
-            <button onclick={() => (up = Math.max(1, generations(up) - 1))} disabled={generations(up) <= 1} aria-label={t().tree.fewerUp}>−</button>
-            <input type="number" min="1" max="30" bind:value={up} aria-label={t().tree.generationsUp} />
-            <button onclick={() => (up = Math.min(30, generations(up) + 1))} disabled={generations(up) >= 30} aria-label={t().tree.moreUpGen}>+</button>
-          </span>
+          <GenStepper bind:value={up} arrow="▲" title={t().tree.generationsUp} fewer={t().tree.fewerUp} more={t().tree.moreUpGen} />
         {/if}
         {#if showDown}
-          <span class="stepper" title={t().tree.generationsDown}>
-            <span class="arrow" aria-hidden="true">▼</span>
-            <button onclick={() => (down = Math.max(1, generations(down) - 1))} disabled={generations(down) <= 1} aria-label={t().tree.fewerDown}>−</button>
-            <input type="number" min="1" max="30" bind:value={down} aria-label={t().tree.generationsDown} />
-            <button onclick={() => (down = Math.min(30, generations(down) + 1))} disabled={generations(down) >= 30} aria-label={t().tree.moreDownGen}>+</button>
-          </span>
+          <GenStepper bind:value={down} arrow="▼" title={t().tree.generationsDown} fewer={t().tree.fewerDown} more={t().tree.moreDownGen} />
         {/if}
       </span>
     {/if}
@@ -687,42 +692,11 @@
         </select>
       </label>
     {/if}
+    <SettingsButton />
     <span class="spacer"></span>
-    <button class="find-btn" onclick={() => (finding = true)} disabled={!layout} title={withKeys(findTx().title)} data-tree-find-open><span aria-hidden="true">🔍</span> {findTx().button}</button>
-    <DropPanel label={t().tree.look} title={t().tree.lookTitle}>
-      {#snippet children(close)}
-      <div class="seg" role="group" aria-label={t().tree.orientation}>
-        <button class:on={orientation === "vertical"} onclick={() => (orientation = "vertical")} title={t().tree.verticalTitle}>{t().tree.vertical}</button>
-        <button class:on={orientation === "horizontal"} onclick={() => (orientation = "horizontal")} title={t().tree.horizontalTitle}>{t().tree.horizontal}</button>
-      </div>
-      <label title={t().tree.directionTitle}>{t().tree.direction}
-        <select bind:value={() => older, (v: Older) => setOlder(v)} data-option="direction">
-          <option value="first">{orientation === "horizontal" ? t().tree.olderLeft : t().tree.olderTop}</option>
-          <option value="last">{orientation === "horizontal" ? t().tree.olderRight : t().tree.olderBottom}</option>
-        </select>
-      </label>
-      <label>{t().tree.connectors}
-        <select bind:value={connectors}>
-          <option value="square">{t().tree.square}</option>
-          <option value="slanted">{t().tree.slanted}</option>
-        </select>
-      </label>
-      {#if mode === "relatives"}
-        <label class="check"><input type="checkbox" bind:checked={siblings} /> {t().tree.siblings}</label>
-      {/if}
-      {#if mode === "descendants"}
-        <label class="check" title={t().tree.partnerBelowTitle}><input type="checkbox" data-option="partner-below" bind:checked={partnerBelow} /> {t().tree.partnerBelow}</label>
-      {/if}
-      {#if mode === "ancestors"}
-        <label class="check" title={t().tree.blanksTitle}><input type="checkbox" data-option="blanks" bind:checked={blanksOn} /> {t().tree.blanks}</label>
-      {/if}
-      <button onclick={() => { close(); editingStyle = true; }} title={t().tree.boxStyleTitle}>{t().tree.boxStyle}</button>
-      {/snippet}
-    </DropPanel>
-    <button onclick={() => (printing = true)} disabled={!layout}>{t().tree.printExport}</button>
-    {#if onsaveview}
-      <button onclick={() => layout && onsaveview(viewFromLayout(layout), viewName)} disabled={!layout} title={t().tree.saveViewTitle}>{t().tree.saveView}</button>
-    {/if}
+    <button class="find-btn" onclick={() => (finding = true)} disabled={!layout} title={withKeys(findTx().title)} aria-label={findTx().button} data-tree-find-open><span aria-hidden="true">🔍</span></button>
+    <button class="print-btn" onclick={() => (printing = true)} disabled={!layout}>{t().tree.printExport}</button>
+    {@render myTrees()}
   </div>
   {#if menu}<ContextMenu {...menu} onclose={() => (menu = null)} />{/if}
   {#if editingStyle}
@@ -743,6 +717,7 @@
     <PrintDialog {layout} defaultTitle={printTitle} onclose={() => (printing = false)} />
   {/if}
 
+  <div class="body">
   <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_static_element_interactions -->
   <div class="canvas" tabindex="0" bind:this={canvas} bind:clientWidth={canvasW} bind:clientHeight={canvasH} onkeydown={onCanvasKey}>
   <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -856,11 +831,51 @@
   {#if finding && layout}<TreeFind nodes={layout.nodes} onpick={focusNode} onclose={() => { finding = false; canvas?.focus(); }} />{/if}
   <ZoomCorner {scale} onzoom={zoomCenter} onreset={zoomReset} onfit={fitAll} oncenter={centerOnRoot} help={t().tree.help} tip="tree" />
   </div>
+  {#if settingsPanel.open}
+    <SettingsPanel>
+      {#if mode === "relatives" || mode === "ancestors" || mode === "descendants"}
+        <h3>{info(mode).label}</h3>
+        {#if mode === "relatives"}
+          <label class="check"><input type="checkbox" bind:checked={siblings} /> {t().tree.siblings}</label>
+        {/if}
+        {#if mode === "descendants"}
+          <label class="check" title={t().tree.partnerBelowTitle}><input type="checkbox" data-option="partner-below" bind:checked={partnerBelow} /> {t().tree.partnerBelow}</label>
+        {/if}
+        {#if mode === "ancestors"}
+          <label class="check" title={t().tree.blanksTitle}><input type="checkbox" data-option="blanks" bind:checked={blanksOn} /> {t().tree.blanks}</label>
+        {/if}
+      {/if}
+      <h3>{t().tree.sectionLayout}</h3>
+      <div class="seg" role="group" aria-label={t().tree.orientation}>
+        <button class:on={orientation === "vertical"} onclick={() => (orientation = "vertical")} title={t().tree.verticalTitle}>{t().tree.vertical}</button>
+        <button class:on={orientation === "horizontal"} onclick={() => (orientation = "horizontal")} title={t().tree.horizontalTitle}>{t().tree.horizontal}</button>
+      </div>
+      <label title={t().tree.directionTitle}>{t().tree.direction}
+        <select bind:value={() => older, (v: Older) => setOlder(v)} data-option="direction">
+          <option value="first">{orientation === "horizontal" ? t().tree.olderLeft : t().tree.olderTop}</option>
+          <option value="last">{orientation === "horizontal" ? t().tree.olderRight : t().tree.olderBottom}</option>
+        </select>
+      </label>
+      <label>{t().tree.connectors}
+        <select bind:value={connectors}>
+          <option value="square">{t().tree.square}</option>
+          <option value="slanted">{t().tree.slanted}</option>
+        </select>
+      </label>
+      <h3>{t().tree.sectionBoxes}</h3>
+      <BoxOptions onmore={() => (editingStyle = true)} />
+    </SettingsPanel>
+  {/if}
+  </div>
 </div>
 {/if}
 
 <style>
   .tree { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+  /* plocha stromu a vedle ní panel Nastavení stromu */
+  .body { flex: 1; min-height: 0; display: flex; }
+  .sep { width: 1px; align-self: stretch; background: var(--border); margin: 0 0.15rem; }
+  .print-btn { white-space: nowrap; }
   .find-btn { display: inline-flex; align-items: center; gap: 0.35rem; }
   /* box nalezený hledáním ve stromu krátce zabliká */
   .node.flash :global(.box) { animation: find-flash 0.45s ease-in-out 4; }
@@ -876,12 +891,6 @@
   label { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; color: var(--muted); }
   label input { width: 3.5rem; }
   .gens { display: inline-flex; align-items: center; gap: 0.5rem; }
-  .stepper { display: inline-flex; align-items: center; border: 1px solid var(--border); border-radius: var(--radius); background: var(--panel); }
-  .stepper .arrow { padding: 0 0.15rem 0 0.4rem; color: var(--muted); font-size: 0.8rem; }
-  .stepper button { border: none; background: transparent; padding: 0.2rem 0.45rem; min-width: 1.6rem; }
-  .stepper button:hover:not(:disabled) { background: var(--panel-2); }
-  .gens input { border: none; background: transparent; box-sizing: border-box; width: 1.9rem; padding: 0.25rem 0; text-align: center; appearance: textfield; -moz-appearance: textfield; }
-  .gens input::-webkit-inner-spin-button, .gens input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
   .seg button.drop::after { content: " ▾"; font-size: 0.8em; }
   /* overflow: posuvníky, tlačítka a bubliny plochy nikdy nepřesahují okno (jinak se na Windows
      ukázaly posuvníky celého okna, plocha se zmenšila a obojí se střídalo – strom blikal) */

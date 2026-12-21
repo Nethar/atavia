@@ -3,7 +3,7 @@
 // strom, shrnutí, nastavení a klávesy F9–F12. Vše se syntetickými daty.
 // Testy samostatných funkcí jsou ve vlastních souborech e2e/<funkce>.test.mjs.
 import { test } from "node:test";
-import { assert, By, byText, click, clickSvg, containing, driver, el, gone, inModal, Key, modal, type, useApp, menu, settingsField, newTree, cardMore } from "./helpers.mjs";
+import { assert, By, byText, click, clickSvg, containing, driver, el, gone, inModal, Key, modal, type, useApp, menu, settingsField, newTree, cardMore, editLayout } from "./helpers.mjs";
 
 useApp();
 
@@ -61,7 +61,7 @@ test("strom", async () => {
 test("uložené zobrazení", async () => {
   await click(byText("Strom", "button"));
   await driver.wait(async () => (await driver.findElements(By.css("svg g.node"))).length >= 2, 10000);
-  await click(byText("Upravit rozložení", "button"));
+  await editLayout();
   // strom se uloží do Moje stromy pod jménem osoby a druhu a otevře k úpravám s oběma osobami
   await el(By.xpath("//button[contains(@class,'my-trees')][contains(., ', ')]"));
   await el(byText("+ Komentář…", "button"));
@@ -114,7 +114,7 @@ test("uložené zobrazení", async () => {
   await driver.wait(async () => (await driver.findElements(By.css("svg g.node"))).length === 1, 5000);
   // Hotovo vrátí automatický strom
   await click(byText("Hotovo", "button"));
-  await el(byText("Upravit rozložení", "button"));
+  await el(By.css("[data-tree-settings]"));
   await click(byText("Karta osoby", "button"));
   await el(containing("2 z 2 osob"));
 });
