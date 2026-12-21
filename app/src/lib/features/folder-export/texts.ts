@@ -22,9 +22,8 @@ export const tx = localized({
     saving: "Ukládám…",
     save: "Uložit zálohu",
     open: "Otevřít složku",
-    done: (files: number, written: number) =>
-      `Hotovo: ${files} ${pluralCs(files, "fotka nebo dokument", "fotky a dokumenty", "fotek a dokumentů")}, změněných souborů ${written}.`,
-    removed: (n: number) => ` Smazáno starých souborů: ${n}.`,
+    done: (files: number, written: number) => `Hotovo. Fotky a dokumenty: ${files}, nově zapsané soubory: ${written}.`,
+    removed: (n: number) => ` Smazané staré soubory: ${n}.`,
     missing: (n: number) =>
       `${n} ${pluralCs(n, "odkazovaný soubor na disku chybí", "odkazované soubory na disku chybí", "odkazovaných souborů na disku chybí")}, v záloze nejsou:`,
     notify: (dir: string) => `Záloha uložena do ${dir}.`,
@@ -49,8 +48,7 @@ export const tx = localized({
     saving: "Ukladám…",
     save: "Uložiť zálohu",
     open: "Otvoriť priečinok",
-    done: (files, written) =>
-      `Hotovo: ${files} ${pluralCs(files, "fotografia alebo dokument", "fotografie a dokumenty", "fotografií a dokumentov")}, zmenených súborov ${written}.`,
+    done: (files, written) => `Hotovo. Fotografie a dokumenty: ${files}, novo zapísané súbory: ${written}.`,
     removed: (n) => ` Zmazaných starých súborov: ${n}.`,
     missing: (n) => `Odkazované súbory, ktoré na disku chýbajú (${n}), v zálohe nie sú:`,
     notify: (dir) => `Záloha uložená do ${dir}.`,
@@ -75,7 +73,7 @@ export const tx = localized({
     saving: "Saving…",
     save: "Save backup",
     open: "Open folder",
-    done: (files, written) => `Done: ${files} ${files === 1 ? "photo or document" : "photos and documents"}, ${written} files changed.`,
+    done: (files, written) => `Done. Photos and documents: ${files}, files written: ${written}.`,
     removed: (n) => ` Old files removed: ${n}.`,
     missing: (n) => `${n} linked ${n === 1 ? "file is" : "files are"} missing on disk and not in the backup:`,
     notify: (dir) => `Backup saved to ${dir}.`,
