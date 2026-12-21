@@ -1337,6 +1337,8 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("sources.no_media", "Obrazu nie ma już w drzewie."),
     ("sources.no_event", "To wydarzenie nie należy do tej osoby."),
     ("history.source_image", "źródło z obrazem dla osoby {name}"),
+    ("history.citation_image", "wstawienie wycinka {name}"),
+    ("sources.image_title", "Wycinek ze źródła"),
     ("sources.title_required", "Wpisz tytuł źródła."),
     ("sources.no_source", "Źródło nie istnieje."),
     ("history.source_create", "nowe źródło {name}"),

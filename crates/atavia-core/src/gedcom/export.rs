@@ -216,10 +216,10 @@ fn write_citation(
     if !c.note.is_empty() {
         out.line(level + 1, "NOTE", &c.note);
     }
-    if let Some(m) = c.media
-        && media_ok(m)
-    {
-        out.raw(level + 1, "OBJE", &format!("@M{m}@"));
+    for &m in &c.images {
+        if media_ok(m) {
+            out.raw(level + 1, "OBJE", &format!("@M{m}@"));
+        }
     }
 }
 
@@ -951,7 +951,8 @@ impl Store {
             let mut stmt = conn.prepare(
                 "SELECT id FROM media WHERE id NOT IN (SELECT media_id FROM media_link)
                  AND id NOT IN (SELECT portrait_media_id FROM person WHERE portrait_media_id IS NOT NULL)
-                 UNION SELECT media_id FROM citation WHERE media_id IS NOT NULL",
+                 UNION SELECT media_id FROM citation WHERE media_id IS NOT NULL
+                 UNION SELECT media_id FROM citation_image",
             )?;
             for id in stmt.query_map([], |r| r.get::<_, i64>(0))? {
                 let id = id?;
@@ -1059,6 +1060,7 @@ impl Store {
             if !d.note.is_empty() {
                 out.line(1, "NOTE", &d.note);
             }
+            write_source_scope(&mut out, &d.scope);
         }
         for (i, r) in repos.iter().enumerate() {
             out.raw(0, &format!("@R{}@", i + 1), "REPO");
@@ -1077,5 +1079,46 @@ impl Store {
         export.text = out.text;
         export.v7 = v7;
         Ok(export)
+    }
+}
+
+/// Co pramen zaznamenává (`DATA.EVEN` s obdobím a obcí, stejně v GEDCOM 5.5.1 i 7).
+/// Každá obec má vlastní `EVEN`, protože `PLAC` je u něj jen jedno.
+fn write_source_scope(out: &mut Out, scope: &crate::sources::SourceScope) {
+    if scope.is_empty() {
+        return;
+    }
+    let tags: Vec<&str> = scope
+        .kinds
+        .iter()
+        .flat_map(|k| match k.as_str() {
+            "birth" => ["BIRT", "CHR"].as_slice(),
+            "marriage" => ["MARR"].as_slice(),
+            "death" => ["DEAT", "BURI"].as_slice(),
+            _ => [].as_slice(),
+        })
+        .copied()
+        .collect();
+    let date = match (scope.from, scope.to) {
+        (Some(a), Some(b)) => format!("FROM {a} TO {b}"),
+        (Some(a), None) => format!("FROM {a}"),
+        (None, Some(b)) => format!("TO {b}"),
+        (None, None) => String::new(),
+    };
+    out.raw(1, "DATA", "");
+    let places: Vec<Option<&String>> = if scope.places.is_empty() {
+        vec![None]
+    } else {
+        scope.places.iter().map(Some).collect()
+    };
+    for place in places {
+        // bez určených druhů obecná událost (`EVEN` je v seznamu druhů GEDCOM 7 i 5.5.1)
+        out.raw(2, "EVEN", &if tags.is_empty() { "EVEN".to_string() } else { tags.join(", ") });
+        if !date.is_empty() {
+            out.raw(3, "DATE", &date);
+        }
+        if let Some(p) = place {
+            out.line(3, "PLAC", p);
+        }
     }
 }

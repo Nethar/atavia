@@ -1470,6 +1470,8 @@ pub const TEXTS: &[(&str, &str)] = &[
         "Dieses Ereignis gehört nicht zu der Person.",
     ),
     ("history.source_image", "Quelle mit Bild bei {name}"),
+    ("history.citation_image", "Ausschnitt {name} eingefügt"),
+    ("sources.image_title", "Ausschnitt aus der Quelle"),
     (
         "sources.title_required",
         "Bitte geben Sie den Titel der Quelle ein.",

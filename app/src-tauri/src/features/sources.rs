@@ -1,6 +1,8 @@
 //! Prameny a citace: správa pramenů rodokmenu.
 
-use atavia_core::sources::{SourceData, SourceId, SourceInfo, SourceUse};
+use atavia_core::sources::{
+    EventQuery, SourceData, SourceId, SourceInfo, SourceScope, SourceUse, Suggestions,
+};
 use tauri::State;
 
 use crate::{AppState, Edited, UiError, mutate, read_tree};
@@ -63,4 +65,19 @@ pub(crate) fn source_cite_media(
     mutate(&state, |s| {
         s.cite_with_media(person, event, source, &page, media)
     })
+}
+
+/// Prameny k událostem: které sedí (druh, rok, obec) a které byly naposledy použité.
+#[tauri::command]
+pub(crate) fn sources_suggest(
+    events: Vec<EventQuery>,
+    state: State<AppState>,
+) -> Result<Vec<Suggestions>, UiError> {
+    read_tree(&state, |s| s.suggest_sources(&events))
+}
+
+/// Odhad rozsahu pramene z názvu („Matrika N 1784–1830, Mirotice“).
+#[tauri::command]
+pub(crate) fn source_guess_scope(title: String) -> SourceScope {
+    atavia_core::sources::guess_scope(&title)
 }

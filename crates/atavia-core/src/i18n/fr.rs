@@ -1531,6 +1531,8 @@ pub const TEXTS: &[(&str, &str)] = &[
         "Cet événement n’appartient pas à la personne.",
     ),
     ("history.source_image", "source avec image pour {name}"),
+    ("history.citation_image", "ajout de l’extrait {name}"),
+    ("sources.image_title", "Extrait de la source"),
     ("sources.title_required", "Saisissez le titre de la source."),
     ("sources.no_source", "La source n’existe pas."),
     ("history.source_create", "ajout de la source {name}"),

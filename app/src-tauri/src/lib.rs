@@ -1307,6 +1307,8 @@ pub fn run() {
             features::sources::source_merge,
             features::sources::source_uses,
             features::sources::source_cite_media,
+            features::sources::sources_suggest,
+            features::sources::source_guess_scope,
             // ── Místa a mapa (features/places.rs) ──
             features::places::places_overview,
             features::places::place_uses,

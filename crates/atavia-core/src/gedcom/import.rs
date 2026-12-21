@@ -282,6 +282,7 @@ impl<'a> Ctx<'a> {
                     call_number,
                     url: Self::url_of(rec),
                     note: notes.join("\n"),
+                    scope: source_scope(rec),
                 }
             }
             None => crate::sources::SourceData {
@@ -318,12 +319,11 @@ impl<'a> Ctx<'a> {
         for c in n.children_with("NOTE").chain(n.children_with("SNOTE")) {
             notes.push(self.note_text(c));
         }
-        // obrázek u citace (výřez z matriky …); jen první
-        let mut media = None;
+        // obrázky u citace (výřezy z matriky …)
+        let mut images = Vec::new();
         for o in n.children_with("OBJE") {
             if let Some((m, _)) = self.media(w, o)? {
-                media = Some(m);
-                break;
+                images.push(m);
             }
         }
         let c = crate::sources::Citation {
@@ -332,7 +332,7 @@ impl<'a> Ctx<'a> {
             page: n.value_of("PAGE").trim().to_string(),
             url: Self::url_of(n),
             note: notes.join("\n"),
-            media,
+            images,
         };
         crate::sources::add_citation(&w.tx, column, owner, &c)
     }
@@ -1515,4 +1515,53 @@ fn relation(pedi: &str) -> ChildRelation {
         "step" | "stepchild" => ChildRelation::Step,
         _ => ChildRelation::Birth,
     }
+}
+
+/// Co pramen zaznamenává (`SOUR.DATA.EVEN`): druhy událostí, období `FROM … TO …`
+/// a obce z `PLAC` (u každého `EVEN` může být jiná).
+fn source_scope(rec: &Node) -> crate::sources::SourceScope {
+    let mut scope = crate::sources::SourceScope::default();
+    let Some(data) = rec.child("DATA") else {
+        return scope;
+    };
+    for even in data.children_with("EVEN") {
+        for tag in even.value.split(',').map(|t| t.trim().to_uppercase()) {
+            let kind = match tag.as_str() {
+                "BIRT" | "CHR" | "BAPM" => "birth",
+                "MARR" | "MARB" | "MARL" | "MARC" => "marriage",
+                "DEAT" | "BURI" | "CREM" => "death",
+                _ => continue,
+            };
+            if !scope.kinds.iter().any(|k| k == kind) {
+                scope.kinds.push(kind.to_string());
+            }
+        }
+        let date = even.value_of("DATE").to_uppercase();
+        let year_after = |word: &str| -> Option<i32> {
+            let mut it = date.split_whitespace().skip_while(|w| *w != word).skip(1);
+            // „FROM 12 MAR 1784“: rok je poslední číslo před dalším klíčovým slovem
+            let mut year = None;
+            for w in it.by_ref() {
+                if matches!(w, "TO" | "AND") {
+                    break;
+                }
+                if let Ok(y) = w.parse::<i32>() {
+                    year = Some(y);
+                }
+            }
+            year
+        };
+        if let Some(y) = year_after("FROM") {
+            scope.from = Some(scope.from.map_or(y, |f| f.min(y)));
+        }
+        if let Some(y) = year_after("TO") {
+            scope.to = Some(scope.to.map_or(y, |t| t.max(y)));
+        }
+        let place = even.value_of("PLAC");
+        let place = place.split(',').next().unwrap_or("").trim();
+        if !place.is_empty() {
+            scope.places.push(place.to_string());
+        }
+    }
+    scope.cleaned()
 }
