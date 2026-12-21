@@ -20,6 +20,8 @@ const LIMIT: usize = 400;
 /// Jeden zápis (citace) k převzetí.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CitationEntry {
+    /// Citace, ke které se nový údaj připojí jako ke sdílenému zápisu.
+    pub citation: i64,
     pub source: SourceId,
     pub page: String,
     pub url: String,
@@ -124,6 +126,7 @@ impl Store {
             seen.insert(key, out.len());
             out.push((
                 CitationEntry {
+                    citation: cid,
                     source,
                     page,
                     url,

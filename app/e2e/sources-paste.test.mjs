@@ -164,6 +164,17 @@ test("výřezy z matriky, přepis a nabídka pramene", async () => {
     5000,
     "zápis se s výřezy nepřevzal",
   );
+  await inTop(By.xpath(".//p[contains(@class,'shared')][contains(., 'Sdílený zápis')]"));
+  await (await inTop(By.xpath(".//footer//button[normalize-space(.)='Zavřít']"))).click();
+  await gone(By.css("[aria-modal]"));
+  // po uložení je zápis sdílený u obou údajů
+  await click(byText("Upravit", "button"));
+  await modal();
+  await driver.sleep(1500);
+  const sharedTexts = await driver.executeScript(
+    "return [...document.querySelectorAll('.shared')].map((e) => e.textContent.trim())",
+  );
+  assert.equal(sharedTexts.filter((t) => t.includes("Sdílený zápis u 2 údajů")).length, 2, sharedTexts.join(" | "));
   await (await inTop(By.xpath(".//footer//button[normalize-space(.)='Zavřít']"))).click();
   await gone(By.css("[aria-modal]"));
 });

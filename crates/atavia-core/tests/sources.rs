@@ -843,3 +843,178 @@ fn citation_entries_prefer_relatives_and_merge_duplicates() {
     let all = s.citation_entries(None).unwrap();
     assert!(all.iter().all(|e| e.distance.is_none()));
 }
+
+/// Převzatý zápis se sdílí: oprava přepisu u jedné osoby platí i u druhé; po odpojení už ne.
+/// Sdílení vydrží uložení a znovuotevření souboru.
+#[test]
+fn shared_citation_propagates_edits_until_detached() {
+    let mut s = Store::in_memory().unwrap();
+    let src = s.create_source(&matrika()).unwrap();
+    let img = s.add_citation_image("Výřez", "png", b"\x89PNG").unwrap();
+    let birth = |citations: Vec<Citation>| EventData {
+        kind: "birth".into(),
+        date: "3.2.1860".into(),
+        citations: Some(citations),
+        ..Default::default()
+    };
+    let jan = s
+        .create_person(&person(
+            "Jan",
+            "Doležal",
+            Sex::Male,
+            vec![birth(vec![Citation {
+                note: "chybný přepis".into(),
+                images: vec![img],
+                ..citation(src, "pag. 75")
+            }])],
+        ))
+        .unwrap();
+    let jan_cit = s.person_card(jan).unwrap().unwrap().events[0].citations[0].clone();
+    let otec = s
+        .create_person(&person("Josef", "Doležal", Sex::Male, vec![]))
+        .unwrap();
+    // otec: bydliště z téhož zápisu („Použít zápis, který už máte“)
+    let residence = |c: Citation| EventData {
+        kind: "residence".into(),
+        place: "Zhoř 19".into(),
+        citations: Some(vec![c]),
+        ..Default::default()
+    };
+    let reused = Citation {
+        id: None,
+        share: None,
+        shared: 0,
+        share_with: jan_cit.id,
+        ..jan_cit.clone()
+    };
+    s.update_person(
+        otec,
+        &person("Josef", "Doležal", Sex::Male, vec![residence(reused)]),
+    )
+    .unwrap();
+    let otec_ev = s.person_card(otec).unwrap().unwrap().events[0].clone();
+    let otec_cit = otec_ev.citations[0].clone();
+    assert!(otec_cit.share.is_some());
+    assert_eq!(otec_cit.shared, 1);
+    let jan_card = s.person_card(jan).unwrap().unwrap();
+    assert_eq!(jan_card.events[0].citations[0].share, otec_cit.share);
+
+    // oprava přepisu u otce se projeví i u Jana
+    let edit_otec = |s: &mut Store, c: Citation| {
+        let ev = EventData {
+            id: Some(otec_ev.id),
+            ..residence(c)
+        };
+        s.update_person(otec, &person("Josef", "Doležal", Sex::Male, vec![ev]))
+            .unwrap();
+    };
+    edit_otec(
+        &mut s,
+        Citation {
+            note: "opravený přepis".into(),
+            ..otec_cit.clone()
+        },
+    );
+    let jan_c = s.person_card(jan).unwrap().unwrap().events[0].citations[0].clone();
+    assert_eq!(jan_c.note, "opravený přepis");
+    assert_eq!(jan_c.images, vec![img]);
+    assert_eq!(jan_c.page, "pag. 75");
+
+    // sdílení vydrží uložení a otevření
+    let dir = temp_dir("shared");
+    let path = dir.join("strom.atavia");
+    s.save_as(&path).unwrap();
+    drop(s);
+    let mut s = Store::open(&path).unwrap();
+    let otec_cit = s.person_card(otec).unwrap().unwrap().events[0].citations[0].clone();
+    assert_eq!(otec_cit.shared, 1);
+
+    // po odpojení se oprava u otce Jana netýká
+    edit_otec(
+        &mut s,
+        Citation {
+            note: "jen u otce".into(),
+            share: None,
+            ..otec_cit
+        },
+    );
+    let jan_c = s.person_card(jan).unwrap().unwrap().events[0].citations[0].clone();
+    assert_eq!(jan_c.note, "opravený přepis");
+    assert_eq!(jan_c.shared, 0);
+}
+
+/// Tentýž sdílený zápis u dvou událostí jedné osoby: oprava jedné v témže formuláři
+/// se nepřepíše zpět původním obsahem druhé.
+#[test]
+fn shared_citation_edit_wins_within_one_form() {
+    let mut s = Store::in_memory().unwrap();
+    let src = s.create_source(&matrika()).unwrap();
+    let ev = |kind: &str, c: Citation| EventData {
+        kind: kind.into(),
+        date: "1860".into(),
+        citations: Some(vec![c]),
+        ..Default::default()
+    };
+    let jan = s
+        .create_person(&person(
+            "Jan",
+            "Doležal",
+            Sex::Male,
+            vec![ev("birth", citation(src, "pag. 75"))],
+        ))
+        .unwrap();
+    let card = s.person_card(jan).unwrap().unwrap();
+    let first = card.events[0].citations[0].clone();
+    let with_id = |e: &atavia_core::card::CardEvent, c: Citation| EventData {
+        id: Some(e.id),
+        ..ev(&e.kind, c)
+    };
+    // křest ze stejného zápisu
+    let shared = Citation {
+        id: None,
+        share_with: first.id,
+        ..first.clone()
+    };
+    s.update_person(
+        jan,
+        &person(
+            "Jan",
+            "Doležal",
+            Sex::Male,
+            vec![
+                with_id(&card.events[0], first.clone()),
+                ev("baptism", shared),
+            ],
+        ),
+    )
+    .unwrap();
+    let card = s.person_card(jan).unwrap().unwrap();
+    let (b, k) = (&card.events[0], &card.events[1]);
+    assert_eq!(b.citations[0].shared, 1);
+    // oprava jen u narození; křest ve formuláři má původní text
+    s.update_person(
+        jan,
+        &person(
+            "Jan",
+            "Doležal",
+            Sex::Male,
+            vec![
+                with_id(
+                    b,
+                    Citation {
+                        note: "opraveno".into(),
+                        ..b.citations[0].clone()
+                    },
+                ),
+                with_id(k, k.citations[0].clone()),
+            ],
+        ),
+    )
+    .unwrap();
+    let card = s.person_card(jan).unwrap().unwrap();
+    assert!(
+        card.events
+            .iter()
+            .all(|e| e.citations[0].note == "opraveno")
+    );
+}

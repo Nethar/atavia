@@ -318,6 +318,15 @@ fn ensure_additions(conn: &Connection) -> Result<(), StoreError> {
              ALTER TABLE source ADD COLUMN scope_places TEXT NOT NULL DEFAULT '';",
         )?;
     }
+    // Sdílený zápis: citace se stejným share_id jsou tentýž zápis z matriky u víc údajů
+    // (oprava se přenese do všech). Starší verze sloupec nečtou a při přepsání citace
+    // ho nechají prázdný, takže se zápis jen přestane sdílet.
+    if !has_column(conn, "citation", "share_id")? {
+        conn.execute_batch(
+            "ALTER TABLE citation ADD COLUMN share_id INTEGER;
+             CREATE INDEX IF NOT EXISTS citation_share ON citation(share_id);",
+        )?;
+    }
     // Indexy pro hledání podle osoby nebo fotky (skupiny osoby na kartě; smazání fotky
     // nastavuje odkazy na NULL). Starší verze programu je nepotřebují, ale nevadí jim.
     conn.execute_batch(

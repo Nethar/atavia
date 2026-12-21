@@ -1,0 +1,1 @@
+Vylepšení: Zápis převzatý odkazem „Použít zápis, který už máte…“ je sdílený: oprava přepisu, strany nebo výřezů se projeví u všech údajů, které ho používají, a odkazem „odpojit“ jde zápis osamostatnit.
