@@ -652,7 +652,6 @@ export const cs = {
     /** Volba směru stromu ve Vzhledu: kam jdou starší generace. */
     direction: "Směr",
     directionTitle: "Kde jsou starší generace",
-    olderAuto: "Podle druhu stromu",
     olderLeft: "Starší vlevo",
     olderRight: "Starší vpravo",
     olderTop: "Starší nahoře",

@@ -527,7 +527,6 @@ const messages: Translation = {
     horizontalTitle: "Générations côte à côte, de gauche à droite",
     direction: "Sens",
     directionTitle: "Où placer les générations anciennes",
-    olderAuto: "Selon le type d’arbre",
     olderLeft: "Anciens à gauche",
     olderRight: "Anciens à droite",
     olderTop: "Anciens en haut",

@@ -527,7 +527,6 @@ const messages: Translation = {
     horizontalTitle: "Generationen nebeneinander von links nach rechts",
     direction: "Richtung",
     directionTitle: "Wo die älteren Generationen stehen",
-    olderAuto: "Je nach Diagramm",
     olderLeft: "Ältere links",
     olderRight: "Ältere rechts",
     olderTop: "Ältere oben",

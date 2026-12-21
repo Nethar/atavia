@@ -534,7 +534,6 @@ const messages: Translation = {
     horizontalTitle: "Generations side by side, left to right",
     direction: "Direction",
     directionTitle: "Where the older generations go",
-    olderAuto: "By chart type",
     olderLeft: "Older on the left",
     olderRight: "Older on the right",
     olderTop: "Older at the top",
