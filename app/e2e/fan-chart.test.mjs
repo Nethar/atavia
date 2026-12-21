@@ -1,6 +1,11 @@
 // Vějířový graf předků: přepínač u stromu, přenesení na předka, tisk a export.
-import { test } from "node:test";
+import { after, test } from "node:test";
 import { assert, By, byText, click, clickSvg, containing, driver, el, gone, inModal, modal, newTreeWithPerson, treeLook, ancestorsTree, useApp } from "./helpers.mjs";
+
+// vějíř zůstává jako zvolený druh stromu v úložišti programu, nesmí ovlivnit další soubory testů
+after(async () => {
+  await driver?.executeScript("localStorage.removeItem('treeLook')").catch(() => {});
+});
 
 useApp();
 
