@@ -55,6 +55,12 @@ export const tx = localized({
     and: " a ",
     imagesCount: (n: number) => `${n} ${pluralCs(n, "výřez", "výřezy", "výřezů")}`,
     citedTimes: (n: number) => (n ? `citováno ${n}×` : "necitováno"),
+    recordsUsed: (records: number, uses: number) =>
+      uses
+        ? `${records} ${pluralCs(records, "zápis", "zápisy", "zápisů")} · použito u ${uses} ${pluralCs(uses, "údaje", "údajů", "údajů")}`
+        : "necitováno",
+    sharedRecord: (n: number) => `sdílený zápis u ${n} ${pluralCs(n, "údaje", "údajů", "údajů")}`,
+    noPage: "bez strany",
     openLink: "Otevřít odkaz v prohlížeči",
     /** Editor události a osoby */
     addCitation: "+ Pramen",
@@ -62,6 +68,7 @@ export const tx = localized({
     newSource: "Nový pramen…",
     page: "Strana nebo folio tohoto zápisu, např. fol. 23",
     editSource: "upravit",
+    manageSource: "Otevřít ve správě pramenů",
     editSourceTitle: "Upravit pramen",
     titleHint: "Název knihy, jak ho uvádí archiv. Když ho nevyplníte, složí ho Atavia z údajů níže.",
     untitled: "Pramen bez názvu",
@@ -191,12 +198,19 @@ export const tx = localized({
     and: " a ",
     imagesCount: (n: number) => `${n} ${pluralCs(n, "výrez", "výrezy", "výrezov")}`,
     citedTimes: (n: number) => (n ? `citované ${n}×` : "necitované"),
+    recordsUsed: (records: number, uses: number) =>
+      uses
+        ? `${records} ${pluralCs(records, "zápis", "zápisy", "zápisov")} · použité pri ${uses} ${pluralCs(uses, "údaji", "údajoch", "údajoch")}`
+        : "necitované",
+    sharedRecord: (n: number) => `zdieľaný zápis pri ${n} ${pluralCs(n, "údaji", "údajoch", "údajoch")}`,
+    noPage: "bez strany",
     openLink: "Otvoriť odkaz v prehliadači",
     addCitation: "+ Prameň",
     choose: "Vyberte prameň…",
     newSource: "Nový prameň…",
     page: "Strana alebo fólio tohto zápisu, napr. fol. 23",
     editSource: "upraviť",
+    manageSource: "Otvoriť v správe prameňov",
     editSourceTitle: "Upraviť prameň",
     titleHint: "Názov knihy, ako ho uvádza archív. Keď ho nevyplníte, zloží ho Atavia z údajov nižšie.",
     untitled: "Prameň bez názvu",
@@ -315,12 +329,19 @@ export const tx = localized({
     and: " and ",
     imagesCount: (n: number) => (n === 1 ? "1 image" : `${n} images`),
     citedTimes: (n: number) => (n ? `cited ${n}×` : "not cited"),
+    recordsUsed: (records: number, uses: number) =>
+      uses
+        ? `${records} ${records === 1 ? "citation" : "citations"} · used for ${uses} ${uses === 1 ? "fact" : "facts"}`
+        : "not cited",
+    sharedRecord: (n: number) => `shared citation used for ${n} facts`,
+    noPage: "no page",
     openLink: "Open link in browser",
     addCitation: "+ Source",
     choose: "Choose a source…",
     newSource: "New source…",
     page: "Page or folio of this entry, e.g. fol. 23",
     editSource: "edit",
+    manageSource: "Open in source manager",
     editSourceTitle: "Edit source",
     titleHint: "The title of the book as the archive lists it. Leave it empty and Atavia builds it from the fields below.",
     untitled: "Untitled source",

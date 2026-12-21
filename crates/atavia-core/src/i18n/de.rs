@@ -1541,6 +1541,14 @@ pub const TEXTS: &[(&str, &str)] = &[
         "Bitte geben Sie den Titel der Quelle ein.",
     ),
     ("sources.no_source", "Die Quelle existiert nicht."),
+    (
+        "sources.no_citation",
+        "Der Quellenverweis existiert nicht mehr.",
+    ),
+    (
+        "history.citation_detach",
+        "Trennen des gemeinsamen Eintrags aus der Quelle {name}",
+    ),
     ("history.source_create", "Neue Quelle {name}"),
     ("history.source_edit", "Bearbeitung der Quelle {name}"),
     ("history.source_delete", "Löschen der Quelle {name}"),

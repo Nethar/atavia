@@ -1612,6 +1612,11 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("sources.image_title", "Extrait de la source"),
     ("sources.title_required", "Saisissez le titre de la source."),
     ("sources.no_source", "La source n’existe pas."),
+    ("sources.no_citation", "La citation n’existe plus."),
+    (
+        "history.citation_detach",
+        "détachement de la citation partagée de la source {name}",
+    ),
     ("history.source_create", "ajout de la source {name}"),
     ("history.source_edit", "modification de la source {name}"),
     ("history.source_delete", "suppression de la source {name}"),

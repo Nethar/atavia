@@ -1620,6 +1620,11 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("sources.image_title", "Výřez z pramene"),
     ("sources.title_required", "Vyplňte název pramene."),
     ("sources.no_source", "Pramen neexistuje."),
+    ("sources.no_citation", "Zápis v prameni už neexistuje."),
+    (
+        "history.citation_detach",
+        "odpojení sdíleného zápisu z pramene {name}",
+    ),
     // kroky historie; {name} je název pramene (např. „Matrika N 1784–1830“)
     ("history.source_create", "nový pramen {name}"),
     ("history.source_edit", "úprava pramene {name}"),

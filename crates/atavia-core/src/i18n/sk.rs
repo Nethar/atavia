@@ -1574,6 +1574,11 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("sources.image_title", "Výrez z prameňa"),
     ("sources.title_required", "Vyplňte názov prameňa."),
     ("sources.no_source", "Prameň neexistuje."),
+    ("sources.no_citation", "Zápis v prameni už neexistuje."),
+    (
+        "history.citation_detach",
+        "odpojenie zdieľaného zápisu z prameňa {name}",
+    ),
     ("history.source_create", "nový prameň {name}"),
     ("history.source_edit", "úprava prameňa {name}"),
     ("history.source_delete", "zmazanie prameňa {name}"),

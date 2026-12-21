@@ -70,7 +70,7 @@ test("pramen u narození a kmotr propojený s osobou", async () => {
 test("správa pramenů ukáže, kde je pramen citovaný", async () => {
   await openTool("Prameny…");
   await (await inModal(By.xpath(".//button[contains(., 'Matrika N 1900 Třebíč')]"))).click();
-  await el(containing("citováno 1×"));
+  await el(containing("1 zápis · použito u 1 údaje"));
   await el(containing("Kde je pramen citovaný"));
   await el(By.xpath("//ul[contains(@class,'uses')]//button[contains(., 'Jan')]"));
   await closeModal();

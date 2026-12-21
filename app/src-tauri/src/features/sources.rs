@@ -54,6 +54,12 @@ pub(crate) fn source_uses(id: SourceId, state: State<AppState>) -> Result<Vec<So
     read_tree(&state, |s| s.source_uses(id))
 }
 
+/// Odpojí citaci ze sdíleného zápisu (ze správy pramenů).
+#[tauri::command]
+pub(crate) fn citation_detach(id: i64, state: State<AppState>) -> Result<Edited<()>, UiError> {
+    mutate(&state, |s| s.detach_citation(id))
+}
+
 /// Připojí obrázek z fotek rodokmenu jako pramen k události osoby (nebo k osobě obecně).
 #[tauri::command]
 pub(crate) fn source_cite_media(

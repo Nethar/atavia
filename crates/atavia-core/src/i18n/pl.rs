@@ -1393,6 +1393,11 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("sources.image_title", "Wycinek ze źródła"),
     ("sources.title_required", "Wpisz tytuł źródła."),
     ("sources.no_source", "Źródło nie istnieje."),
+    ("sources.no_citation", "Cytowanie już nie istnieje."),
+    (
+        "history.citation_detach",
+        "odłączenie wspólnego wpisu ze źródła {name}",
+    ),
     ("history.source_create", "nowe źródło {name}"),
     ("history.source_edit", "edycja źródła {name}"),
     ("history.source_delete", "usunięcie źródła {name}"),

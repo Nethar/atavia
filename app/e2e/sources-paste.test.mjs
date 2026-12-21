@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { assert, By, byText, click, containing, driver, el, gone, modal, newTreeWithPerson, useApp } from "./helpers.mjs";
+import { assert, By, Key, byText, click, containing, driver, el, gone, modal, newTreeWithPerson, useApp } from "./helpers.mjs";
 
 useApp();
 
@@ -94,6 +94,14 @@ test("výřezy z matriky, přepis a nabídka pramene", async () => {
   await (await inTop(By.xpath(".//button[normalize-space(.)='Zrušit']"))).click();
   await gone(containing("Upravit pramen", "h2"));
 
+  // 🗂 otevře správu pramenů rovnou s tímto pramenem
+  await (await inTop(By.css('button[title="Otevřít ve správě pramenů"]'))).click();
+  await el(containing("Prameny", "h2"));
+  const active = await inTop(By.css(".list li button.active"));
+  assert.match(await active.getText(), /Matrika N Zhoř 1843–1890/);
+  await driver.actions().sendKeys(Key.ESCAPE).perform();
+  await gone(By.css('[role="dialog"][aria-label="Prameny"]'));
+
   // rámeček pro výřez: vložení ze schránky a druhá stránka ze souboru
   const zone = await inTop(By.css('[data-drop-target="citation"]'));
   assert.match(await zone.getText(), /Sem vložte výřez z matriky/);
@@ -177,4 +185,19 @@ test("výřezy z matriky, přepis a nabídka pramene", async () => {
   assert.equal(sharedTexts.filter((t) => t.includes("Sdílený zápis u 2 údajů")).length, 2, sharedTexts.join(" | "));
   await (await inTop(By.xpath(".//footer//button[normalize-space(.)='Zavřít']"))).click();
   await gone(By.css("[aria-modal]"));
+
+  // správa pramenů (🗂 na kartě): sdílený zápis je jedna položka se dvěma údaji, jde odpojit
+  await click(By.css('.citation button[title="Otevřít ve správě pramenů"]'));
+  await el(containing("Prameny", "h2"));
+  await inTop(By.xpath(".//*[contains(., 'zápis') and contains(., 'použito u 3 údajů')]"));
+  const record = await inTop(By.xpath(".//li[contains(@class,'record')][.//span[contains(., 'sdílený zápis u 2 údajů')]]"));
+  assert.equal((await record.findElements(By.css(".where li"))).length, 2);
+  await (await record.findElement(By.xpath(".//button[normalize-space(.)='odpojit']"))).click();
+  await driver.wait(
+    async () => (await (await top()).findElements(By.xpath(".//span[contains(., 'sdílený zápis u')]"))).length === 0,
+    5000,
+    "zápis se neodpojil",
+  );
+  await (await inTop(By.xpath(".//footer//button[normalize-space(.)='Zavřít']"))).click();
+  await gone(By.css('[role="dialog"][aria-label="Prameny"]'));
 });
