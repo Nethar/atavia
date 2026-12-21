@@ -46,7 +46,28 @@ function loadMini(): boolean {
   }
 }
 
-const state = $state({ inline: load(), years: loadYears(), layout: loadLayout(), mini: loadMini() });
+// Šířky sloupců karty posunuté čárou: podíly (součet 1), zvlášť pro dva a pro tři sloupce.
+// Podíl místo bodů, aby platil i na jiném monitoru; bez uložené hodnoty výchozí šířky.
+const SHARES_KEY = { 2: "cardColumns2", 3: "cardColumns3" } as const;
+export type ColumnCount = keyof typeof SHARES_KEY;
+
+function loadShares(count: ColumnCount): number[] | null {
+  try {
+    const shares = (localStorage.getItem(SHARES_KEY[count]) ?? "").split(",").map(Number);
+    const sum = shares.reduce((a, b) => a + b, 0);
+    return shares.length === count && shares.every((s) => s > 0) && Math.abs(sum - 1) < 0.01 ? shares : null;
+  } catch {
+    return null;
+  }
+}
+
+const state = $state({
+  inline: load(),
+  years: loadYears(),
+  layout: loadLayout(),
+  mini: loadMini(),
+  shares: { 2: loadShares(2), 3: loadShares(3) } as Record<ColumnCount, number[] | null>,
+});
 
 // změna v jiném okně programu (a nastavení z testů ovládání)
 if (typeof window !== "undefined") {
@@ -55,6 +76,8 @@ if (typeof window !== "undefined") {
     if (e.key === YEARS_KEY) state.years = loadYears();
     if (e.key === LAYOUT_KEY) state.layout = loadLayout();
     if (e.key === MINI_KEY) state.mini = loadMini();
+    if (e.key === SHARES_KEY[2]) state.shares[2] = loadShares(2);
+    if (e.key === SHARES_KEY[3]) state.shares[3] = loadShares(3);
   });
 }
 
@@ -109,6 +132,21 @@ export function setCardMiniTree(on: boolean): void {
   state.mini = on;
   try {
     localStorage.setItem(MINI_KEY, on ? "1" : "0");
+  } catch {
+    // bez úložiště platí jen do zavření okna
+  }
+}
+
+/** Podíly šířek sloupců karty nastavené čárou; `null` = výchozí. */
+export function cardColumnShares(count: ColumnCount): number[] | null {
+  return state.shares[count];
+}
+
+export function setCardColumnShares(count: ColumnCount, shares: number[] | null): void {
+  state.shares[count] = shares;
+  try {
+    if (shares) localStorage.setItem(SHARES_KEY[count], shares.map((s) => s.toFixed(4)).join(","));
+    else localStorage.removeItem(SHARES_KEY[count]);
   } catch {
     // bez úložiště platí jen do zavření okna
   }

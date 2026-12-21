@@ -64,6 +64,7 @@
   import CardEditor from "./features/card-edit/CardEditor.svelte";
   import PortraitMenu from "./features/media/PortraitMenu.svelte";
   import { tx as mediaTx } from "./features/media/texts";
+  import ColumnSplitters from "./features/card-edit/ColumnSplitters.svelte";
   import { cardLayout, cardMiniTree, cardYears, inlineCardEditing } from "./features/card-edit/prefs.svelte";
   import { isDirectAncestor, youngDeathAge } from "./features/marks/marks.svelte";
   import { tx as marksTx } from "./features/marks/texts";
@@ -423,6 +424,7 @@
   {/if}
 </div>
 <div class="card">
+  <ColumnSplitters />
   <section class="person o2 {p.sex}" class:direct-ancestor={isDirectAncestor(p.id)} bind:this={head}>
     <!-- portrét nebo iniciály: kliknutím nabídka Změnit / Z fotek v rodokmenu / Odebrat / Uložit na disk -->
     <div class="portrait">
@@ -761,11 +763,12 @@
   .col { display: contents; }
   .o1 { order: 1; } .o2 { order: 2; } .o3 { order: 3; } .o4 { order: 4; } .o5 { order: 5; } .o6 { order: 6; }
   .o7 { order: 7; } .o8 { order: 8; } .o9 { order: 9; } .o10 { order: 10; } .o11 { order: 11; }
+  /* šířky sloupců --col-N nastavuje posuvná čára mezi nimi (ColumnSplitters) */
   /* od 52rem: i notebook 1280 px (Full HD se zvětšením 150 %) má kartu ve dvou sloupcích */
   @container (min-width: 52rem) {
     .layout-auto .card {
       max-width: 112rem; display: grid; gap: 1rem; align-items: start;
-      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      grid-template-columns: minmax(0, var(--col-1, 1.15fr)) minmax(0, var(--col-2, 1fr));
     }
     .layout-auto .card > .person { grid-column: 1 / -1; grid-row: 1; }
     .layout-auto .col { display: flex; flex-direction: column; gap: 1rem; min-width: 0; grid-row: 2; }
@@ -775,7 +778,7 @@
   /* volba „Vždy dva sloupce“: dva sloupce při jakékoli šířce */
   .layout-two .card {
     max-width: 112rem; display: grid; gap: 1rem; align-items: start;
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, var(--col-1, 1.15fr)) minmax(0, var(--col-2, 1fr));
   }
   .layout-two .card > .person { grid-column: 1 / -1; grid-row: 1; }
   .layout-two .col { display: flex; flex-direction: column; gap: 1rem; min-width: 0; grid-row: 2; }
@@ -786,37 +789,37 @@
   @container (min-width: 112rem) {
     .layout-auto .card {
       max-width: 176rem; display: grid; gap: 1rem; align-items: start;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: minmax(0, var(--col-1, 1fr)) minmax(0, var(--col-2, 1fr)) minmax(0, var(--col-3, 1fr));
     }
     .layout-auto .card > .person { grid-column: 1 / -1; grid-row: 1; }
     .layout-auto .col { display: flex; flex-direction: column; gap: 1rem; min-width: 0; grid-row: 2; }
     /* údaje osoby ve dvou sloupcích: vlevo Osoba a ostatní rámečky, vpravo Události přes všechny
        řádky (mezery okrajem, ne mezerou mřížky, aby prázdné řádky nic nepřidaly) */
     .layout-auto .col-main {
-      display: grid; grid-column: 1 / 3; grid-template-columns: repeat(2, minmax(0, 1fr));
+      display: grid; grid-column: 1 / 3; grid-template-columns: minmax(0, var(--col-1, 1fr)) minmax(0, var(--col-2, 1fr));
       grid-auto-flow: row dense; gap: 0 1rem; align-items: start; align-content: start; position: relative;
     }
     .layout-auto .col-main > *, .layout-auto .col-main :global(.form > *) { grid-column: 1; min-width: 0; margin-bottom: 1rem; }
     .layout-auto .col-main > section.panes, .layout-auto .col-main :global(.card-editor), .layout-auto .col-main :global(.form) { display: contents; }
     .layout-auto .col-main :global([data-pane="events"]), .layout-auto .col-main > section.o3:not(.panes) { grid-column: 2; grid-row: 1 / span 20; }
-    .layout-auto .col-main :global(.card-editor > .status) { right: calc(50% + 1.75rem); }
+    .layout-auto .col-main :global(.card-editor > .status) { right: calc((100% - 1rem) * var(--col-2-share, 0.5) + 2.25rem); }
     .layout-auto .col-side { grid-column: 3; }
   }
   .layout-three .card {
     max-width: 176rem; display: grid; gap: 1rem; align-items: start;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: minmax(0, var(--col-1, 1fr)) minmax(0, var(--col-2, 1fr)) minmax(0, var(--col-3, 1fr));
   }
   .layout-three .card > .person { grid-column: 1 / -1; grid-row: 1; }
   .layout-three .col { display: flex; flex-direction: column; gap: 1rem; min-width: 0; grid-row: 2; }
   /* údaje osoby ve dvou sloupcích (viz výše) */
   .layout-three .col-main {
-    display: grid; grid-column: 1 / 3; grid-template-columns: repeat(2, minmax(0, 1fr));
+    display: grid; grid-column: 1 / 3; grid-template-columns: minmax(0, var(--col-1, 1fr)) minmax(0, var(--col-2, 1fr));
     grid-auto-flow: row dense; gap: 0 1rem; align-items: start; align-content: start; position: relative;
   }
   .layout-three .col-main > *, .layout-three .col-main :global(.form > *) { grid-column: 1; min-width: 0; margin-bottom: 1rem; }
   .layout-three .col-main > section.panes, .layout-three .col-main :global(.card-editor), .layout-three .col-main :global(.form) { display: contents; }
   .layout-three .col-main :global([data-pane="events"]), .layout-three .col-main > section.o3:not(.panes) { grid-column: 2; grid-row: 1 / span 20; }
-  .layout-three .col-main :global(.card-editor > .status) { right: calc(50% + 1.75rem); }
+  .layout-three .col-main :global(.card-editor > .status) { right: calc((100% - 1rem) * var(--col-2-share, 0.5) + 2.25rem); }
   .layout-three .col-side { grid-column: 3; }
   /* oddíly karty jako panely */
   .card > :global(section), .col > :global(section), .slot > :global(section) {
