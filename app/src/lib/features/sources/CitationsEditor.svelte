@@ -147,6 +147,8 @@
   .citation { display: flex; flex-direction: column; gap: 0.3rem; padding-bottom: 0.3rem; }
   .row { display: flex; gap: 0.4rem; align-items: center; }
   .page { flex: 1; min-width: 0; }
+  /* nápověda v prázdném políčku se nesmí plést s vyplněnou hodnotou */
+  input::placeholder, textarea::placeholder { color: var(--muted); opacity: 0.6; font-style: italic; }
   .url { flex: 1.3; min-width: 0; }
   .icon { border: none; background: transparent; color: var(--muted); padding: 0.2rem 0.4rem; }
   .link { border: none; background: transparent; color: var(--accent); padding: 0; font-size: 0.85rem; align-self: flex-start; }

@@ -123,6 +123,8 @@
   .form { display: flex; flex-direction: column; gap: 0.5rem; }
   label { display: flex; flex-direction: column; gap: 0.15rem; font-size: 0.85rem; color: var(--muted); }
   input, textarea { color: var(--fg); font-size: 0.95rem; }
+  /* nápověda v prázdném políčku se nesmí plést s vyplněnou hodnotou */
+  input::placeholder, textarea::placeholder { color: var(--muted); opacity: 0.6; font-style: italic; }
   .url { display: flex; align-items: center; gap: 0.25rem; }
   .url input { flex: 1; min-width: 0; }
   .two { display: grid; grid-template-columns: 2fr 1fr; gap: 0.5rem; }
