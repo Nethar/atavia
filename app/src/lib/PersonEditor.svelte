@@ -168,9 +168,9 @@
 {#snippet sexRow()}
   <fieldset class="row sex">
     <legend>{t().editor.sex}</legend>
-    <label title={sexLocked ? sexLock : undefined}><input type="radio" onchange={sexGuess.chosen} bind:group={data.sex} value="Male" disabled={frozen || (sexLocked && original !== "Male")} /> {t().editor.male}</label>
-    <label title={sexLocked ? sexLock : undefined}><input type="radio" onchange={sexGuess.chosen} bind:group={data.sex} value="Female" disabled={frozen || (sexLocked && original !== "Female")} /> {t().editor.female}</label>
-    <label title={sexLocked ? sexLock : undefined}><input type="radio" onchange={sexGuess.chosen} bind:group={data.sex} value={null} disabled={frozen || sexLocked} /> {t().editor.unknownSex}</label>
+    <label title={sexLocked ? sexLock : undefined}><input type="radio" onchange={() => sexGuess.chosen(data)} bind:group={data.sex} value="Male" disabled={frozen || (sexLocked && original !== "Male")} /> {t().editor.male}</label>
+    <label title={sexLocked ? sexLock : undefined}><input type="radio" onchange={() => sexGuess.chosen(data)} bind:group={data.sex} value="Female" disabled={frozen || (sexLocked && original !== "Female")} /> {t().editor.female}</label>
+    <label title={sexLocked ? sexLock : undefined}><input type="radio" onchange={() => sexGuess.chosen(data)} bind:group={data.sex} value={null} disabled={frozen || sexLocked} /> {t().editor.unknownSex}</label>
     <!-- pohlaví nejde změnit kvůli partnerovi nebo dětem; ne zámek osoby, proto ⓘ místo zámku -->
     {#if sexLocked}<InfoTip text={sexLock ?? ""} data-sex-info />{/if}
     <span class="spacer"></span>
