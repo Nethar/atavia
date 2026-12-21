@@ -4,6 +4,7 @@
   // Odkaz na příbuzného: kliknutím se přejde na jeho kartu.
   import { displayName, lifespan, mediaUrl, secondSurname } from "./labels";
   import { nameMode } from "./nameDisplay.svelte";
+  import { personTitle } from "./personTitle";
   import type { PersonRef } from "./types";
   import Silhouette from "./Silhouette.svelte";
   import { openPersonMenu } from "./personMenu.svelte";
@@ -32,7 +33,7 @@
 </script>
 
 <span class="wrap" class:large>
-<button class="chip {person.sex}" class:large class:ancestor class:young={!!youngAge} onclick={() => onselect(person.id)} oncontextmenu={(e) => openPersonMenu(e, person.id)} title={[ancestor ? marksTx().ancestorTitle : "", youngAge ? marksTx().young(youngAge, person.sex) : "", t().dialogs.goToCard].filter(Boolean).join("\n")}>
+<button class="chip {person.sex}" class:large class:ancestor class:young={!!youngAge} onclick={() => onselect(person.id)} oncontextmenu={(e) => openPersonMenu(e, person.id)} title={personTitle(person, note, ancestor && marksTx().ancestorTitle, youngAge && marksTx().young(youngAge, person.sex), t().dialogs.goToCard)}>
   {#if large}
     <span class="avatar">
       {#if person.portrait}<img src={mediaUrl(person.portrait)} alt="" use:hoverPreview={mediaUrl(person.portrait)} />{:else}<Silhouette sex={person.sex} />{/if}

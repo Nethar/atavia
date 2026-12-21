@@ -19,6 +19,11 @@ test("mini strom ukazuje rodiče a děti a vede na jejich kartu", async () => {
   await addRelative("+ Přidat dítě", "Karel");
   await el(By.xpath("//*[@data-mini='parent'][contains(., 'Josef')]"));
   await el(By.xpath("//*[@data-mini='me'][contains(., 'Jan')]"));
+  // bublina ukáže celé jméno (i když se do čipu nevejde) a pod ním „Přejít na kartu osoby“
+  const father = await el(By.xpath("//*[@data-mini='parent'][contains(., 'Josef')]"));
+  assert.match(await father.getAttribute("title"), /^Josef Testovací\n(.|\n)*Přejít na kartu osoby$/);
+  const chip = await el(By.xpath("//section[contains(@class,'parents')]//button[contains(@class,'chip')][contains(., 'Josef')]"));
+  assert.match(await chip.getAttribute("title"), /^Josef Testovací\n(.|\n)*Přejít na kartu osoby$/);
   await click(By.xpath("//*[@data-mini='child'][contains(., 'Karel')]"));
   await el(containing("Karel", "h1"));
   // u Karla je Jan rodič

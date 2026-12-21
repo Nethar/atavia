@@ -1,0 +1,1 @@
+Vylepšení: Když se jméno příbuzného nevejde do rámečku, bublina po najetí myší ukáže celé jméno i s druhým příjmením a daty.

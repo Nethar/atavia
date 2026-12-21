@@ -284,6 +284,10 @@ export async function newTreeWithPerson() {
     // by se (hlavně na pomalejším Windows) ztratilo. Píše se až po uložení jména.
     await el(containing("Jan", "h1"));
     await (await el(By.xpath(`${card}//input[@placeholder='Příjmení']`))).sendKeys("Testovací", Key.TAB);
+    // Po uložení příjmení se záhlaví karty (mini strom) může přeskládat a posunout políčka;
+    // klik na pohlaví až po ustálení, jinak by na pomalém Windows trefil vedlejší volbu.
+    await el(containing("Jan Testovací", "h1"));
+    await settled();
     await (await el(By.xpath(`${card}//label[contains(., 'muž')]/input`))).click();
     await el(containing("Jan Testovací", "h1"));
     // Pohlaví se ukládá samo a karta se po uložení překreslí; políčko upravené dřív by

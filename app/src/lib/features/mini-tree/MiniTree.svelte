@@ -6,6 +6,10 @@
   import { openPersonMenu } from "$lib/personMenu.svelte";
   import type { PersonCard, PersonRef } from "$lib/types";
   import { cardYears } from "$lib/features/card-edit/prefs.svelte";
+  import { t } from "$lib/i18n";
+  import { isDirectAncestor } from "$lib/features/marks/marks.svelte";
+  import { tx as marksTx } from "$lib/features/marks/texts";
+  import { personTitle, fullPersonName } from "$lib/personTitle";
   import { tx } from "./texts";
 
   let { card, onselect }: { card: PersonCard; onselect: (id: number) => void } = $props();
@@ -42,7 +46,7 @@
     menu = {
       x: r.left,
       y: r.bottom + 4,
-      items: people.map((p) => ({ label: [displayName(p), year(p)].filter(Boolean).join(" "), action: () => onselect(p.id) })),
+      items: people.map((p) => ({ label: [fullPersonName(p), year(p)].filter(Boolean).join(" "), action: () => onselect(p.id) })),
     };
   }
 
@@ -105,7 +109,7 @@
     data-person={p.id}
     onclick={() => onselect(p.id)}
     oncontextmenu={(e) => openPersonMenu(e, p.id)}
-    title={p.name}
+    title={personTitle(p, isDirectAncestor(p.id) && marksTx().ancestorTitle, t().dialogs.goToCard)}
   >{label}{#if year(p)}<span class="yr">{year(p)}</span>{/if}</button>
 {/snippet}
 
@@ -122,7 +126,7 @@
     </div>
   {/if}
   <div class="row">
-    <span class="mt-chip me {card.person.sex}" data-mini="me">{displayName(card.person)}{#if year(card.person)}<span class="yr">{year(card.person)}</span>{/if}</span>
+    <span class="mt-chip me {card.person.sex}" data-mini="me" title={personTitle(card.person)}>{displayName(card.person)}{#if year(card.person)}<span class="yr">{year(card.person)}</span>{/if}</span>
     {#each partners.slice(0, MAX_PARTNERS) as p (p.id)}{@render chip(p, "partner", `∞ ${displayName(p)}`)}{/each}
     {#if partners.length > MAX_PARTNERS}
       <button class="mt-chip extra" title={tx().moreTitle} onclick={(e) => listMenu(e, partners.slice(MAX_PARTNERS))}>{tx().more(partners.length - MAX_PARTNERS)}</button>
