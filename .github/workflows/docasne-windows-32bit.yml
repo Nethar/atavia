@@ -2,7 +2,7 @@
 name: Dočasně Windows 32bit
 on:
   push:
-    branches: [claude/windows-32bit]
+    branches: [claude/project-thread-rueyem]
 jobs:
   build:
     runs-on: windows-latest
