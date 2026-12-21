@@ -115,7 +115,8 @@ impl Store {
                  SELECT f.partner2, e.kind, e.sort_key, e.place_id, e.id
                  FROM event e JOIN family f ON f.id = e.family_id
                  WHERE e.place_id IS NOT NULL AND f.partner2 IS NOT NULL)
-             SELECT ev.person, trim(coalesce(n.given,'') || ' ' || coalesce(n.surname,'')),
+             SELECT ev.person, coalesce(n.given,''), coalesce(n.surname,''),
+                    coalesce((SELECT b.surname FROM person_name b WHERE b.person_id = ev.person AND b.kind = 'birth' LIMIT 1), ''),
                     ev.kind, ev.sort_key, ev.place_id
              FROM ev LEFT JOIN person_name n ON n.person_id = ev.person AND n.kind = 'primary'
              ORDER BY ev.person, ev.id",
@@ -123,10 +124,14 @@ impl Store {
         let rows = stmt.query_map([], |r| {
             Ok((
                 r.get::<_, PersonId>(0)?,
-                r.get::<_, String>(1)?,
-                r.get::<_, String>(2)?,
-                r.get::<_, Option<i64>>(3)?,
-                r.get::<_, i64>(4)?,
+                crate::names::full_name(
+                    &r.get::<_, String>(1)?,
+                    &r.get::<_, String>(2)?,
+                    &r.get::<_, String>(3)?,
+                ),
+                r.get::<_, String>(4)?,
+                r.get::<_, Option<i64>>(5)?,
+                r.get::<_, i64>(6)?,
             ))
         })?;
 

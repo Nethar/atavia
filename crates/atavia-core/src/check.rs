@@ -729,11 +729,21 @@ impl Store {
         let mut names: HashMap<PersonId, String> = HashMap::new();
         {
             let mut stmt = self.conn.prepare(
-                "SELECT person_id, trim(given || ' ' || surname) FROM person_name
-                 ORDER BY person_id, kind <> 'primary', position",
+                "SELECT n.person_id, n.given, n.surname,
+                        coalesce((SELECT b.surname FROM person_name b
+                                  WHERE b.person_id = n.person_id AND b.kind = 'birth' LIMIT 1), '')
+                 FROM person_name n
+                 ORDER BY n.person_id, n.kind <> 'primary', n.position",
             )?;
             for row in stmt.query_map([], |r| {
-                Ok((r.get::<_, PersonId>(0)?, r.get::<_, String>(1)?))
+                Ok((
+                    r.get::<_, PersonId>(0)?,
+                    crate::names::full_name(
+                        &r.get::<_, String>(1)?,
+                        &r.get::<_, String>(2)?,
+                        &r.get::<_, String>(3)?,
+                    ),
+                ))
             })? {
                 let (id, n) = row?;
                 if !n.is_empty() {

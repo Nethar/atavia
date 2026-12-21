@@ -1,0 +1,1 @@
+Oprava: Volba Jména žen platí ve všech oknech a výstupech, tedy i ve formulářích osob, výročích a kalendáři, vějíři, seznamu osob k tisku, statistice, na mapě a časové ose, v duplicitách i v exportu webu a tabulek.

@@ -20,7 +20,7 @@ pub struct PersonRef {
     pub death: Option<String>,
     pub portrait: Option<MediaId>,
     /// Části jména zvlášť, aby rozhraní mohlo ukázat rodné příjmení podle volby
-    /// „Jména žen“ (`name` je jméno s příjmením po sňatku, nebo rodným, když jiné není).
+    /// „Jména žen“ (`name` je jméno podle téže volby v době načtení, viz [`crate::names`]).
     #[serde(default)]
     pub given: String,
     #[serde(default)]
@@ -146,7 +146,6 @@ pub struct MediaContent {
 }
 
 const PERSON_REF_SQL: &str = "SELECT p.id, p.sex, p.living, p.portrait_media_id,
-        trim(coalesce(n.given, '') || ' ' || coalesce(nullif(n.surname, ''), b.surname, '')),
         (SELECT date_text FROM event WHERE person_id = p.id AND kind = 'birth' ORDER BY is_primary DESC, id LIMIT 1),
         (SELECT date_text FROM event WHERE person_id = p.id AND kind = 'death' ORDER BY is_primary DESC, id LIMIT 1),
         trim(coalesce(n.given, '')), trim(coalesce(n.surname, '')), trim(coalesce(b.surname, ''))
@@ -165,17 +164,20 @@ impl Store {
         Ok(self
             .conn
             .query_row(PERSON_REF_SQL, [id], |r| {
+                let given: String = r.get(6)?;
+                let surname: String = r.get(7)?;
+                let birth_surname: String = r.get(8)?;
                 Ok(PersonRef {
                     id: r.get(0)?,
                     sex: Sex::from_code(&r.get::<_, String>(1)?),
                     living: r.get(2)?,
                     portrait: r.get(3)?,
-                    name: r.get(4)?,
-                    birth: non_empty(r.get(5)?),
-                    death: non_empty(r.get(6)?),
-                    given: r.get(7)?,
-                    surname: r.get(8)?,
-                    birth_surname: r.get(9)?,
+                    name: crate::names::full_name(&given, &surname, &birth_surname),
+                    birth: non_empty(r.get(4)?),
+                    death: non_empty(r.get(5)?),
+                    given,
+                    surname,
+                    birth_surname,
                 })
             })
             .optional()?)

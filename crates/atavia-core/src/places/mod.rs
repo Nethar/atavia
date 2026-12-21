@@ -226,21 +226,26 @@ impl Store {
                  SELECT f.partner2, e.kind, coalesce(e.date_text,''), e.sort_key, e.place_id
                  FROM event e JOIN family f ON f.id = e.family_id
                  WHERE e.place_id IN (SELECT id FROM sub) AND f.partner2 IS NOT NULL)
-             SELECT u.person, trim(coalesce(n.given,'') || ' ' || coalesce(n.surname,'')),
+             SELECT u.person, coalesce(n.given,''), coalesce(n.surname,''),
+                    coalesce((SELECT b.surname FROM person_name b WHERE b.person_id = u.person AND b.kind = 'birth' LIMIT 1), ''),
                     u.kind, u.date, CASE WHEN u.place_id = ?1 THEN '' ELSE coalesce(pl.name,'') END
              FROM u LEFT JOIN person_name n ON n.person_id = u.person AND n.kind = 'primary'
                     LEFT JOIN place pl ON pl.id = u.place_id
              GROUP BY u.person, u.kind, u.date, u.place_id
-             ORDER BY u.sort_key IS NULL, u.sort_key, 2",
+             ORDER BY u.sort_key IS NULL, u.sort_key, n.given, n.surname",
         )?;
         let uses = stmt
             .query_map([place], |r| {
                 Ok(PlaceUse {
                     person: r.get(0)?,
-                    name: r.get(1)?,
-                    kind: r.get(2)?,
-                    date: r.get(3)?,
-                    place: r.get(4)?,
+                    name: crate::names::full_name(
+                        &r.get::<_, String>(1)?,
+                        &r.get::<_, String>(2)?,
+                        &r.get::<_, String>(3)?,
+                    ),
+                    kind: r.get(4)?,
+                    date: r.get(5)?,
+                    place: r.get(6)?,
                 })
             })?
             .collect::<Result<Vec<_>, _>>()?;

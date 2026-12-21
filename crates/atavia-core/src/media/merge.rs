@@ -135,21 +135,14 @@ impl PersonRow {
     }
 
     pub(crate) fn display(&self) -> String {
-        match self.primary() {
-            Some(n) => {
-                let surname = if n.surname.is_empty() {
-                    self.names
-                        .iter()
-                        .find(|n| n.kind == "birth")
-                        .map(|b| b.surname.as_str())
-                        .unwrap_or("")
-                } else {
-                    &n.surname
-                };
-                format!("{} {}", n.given, surname).trim().to_string()
-            }
-            None => String::new(),
-        }
+        let birth = self
+            .names
+            .iter()
+            .find(|n| n.kind == "birth")
+            .map_or("", |n| n.surname.as_str());
+        self.primary()
+            .map(|n| crate::names::full_name(&n.given, &n.surname, birth))
+            .unwrap_or_default()
     }
 
     fn given_key(&self) -> String {

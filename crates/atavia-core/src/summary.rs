@@ -220,6 +220,15 @@ fn person_text(card: &PersonCard) -> String {
         .find(|n| n.kind == NameKind::Primary)
         .map(|n| n.given.trim())
         .unwrap_or_default();
+    // s rodným příjmením ve jménu se vypíše příjmení po sňatku
+    let current = p.surname.trim();
+    let birth_shown = crate::names::birth_surnames()
+        && !current.is_empty()
+        && !p.birth_surname.trim().is_empty()
+        && current != p.birth_surname.trim();
+    if birth_shown {
+        out.push(trs!("summary.married_name", sex, name = current));
+    }
     for n in &card.names {
         let full = format!("{} {}", n.given, n.surname).trim().to_string();
         match n.kind {

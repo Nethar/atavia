@@ -94,7 +94,8 @@ impl Store {
         {
             let mut stmt = self.conn.prepare(
                 "SELECT p.id, p.sex, p.living,
-                        trim(coalesce(n.given,'') || ' ' || coalesce(n.surname,'')),
+                        coalesce(n.given,''), coalesce(n.surname,''),
+                        coalesce((SELECT b.surname FROM person_name b WHERE b.person_id = p.id AND b.kind = 'birth' LIMIT 1), ''),
                         (SELECT min(e.sort_key) FROM event e
                           WHERE e.person_id = p.id AND e.kind = 'birth' AND e.sort_key IS NOT NULL),
                         (SELECT min(e.sort_key) FROM event e
@@ -112,9 +113,13 @@ impl Store {
                     r.get::<_, PersonId>(0)?,
                     r.get::<_, String>(1)?,
                     r.get::<_, bool>(2)?,
-                    r.get::<_, String>(3)?,
-                    r.get::<_, Option<i64>>(4)?.or(r.get::<_, Option<i64>>(5)?),
+                    crate::names::full_name(
+                        &r.get::<_, String>(3)?,
+                        &r.get::<_, String>(4)?,
+                        &r.get::<_, String>(5)?,
+                    ),
                     r.get::<_, Option<i64>>(6)?.or(r.get::<_, Option<i64>>(7)?),
+                    r.get::<_, Option<i64>>(8)?.or(r.get::<_, Option<i64>>(9)?),
                 ))
             })?;
             for row in rows {

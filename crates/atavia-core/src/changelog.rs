@@ -141,10 +141,16 @@ impl Store {
             .into_iter()
             .take(50)
             .filter_map(|id| {
-                let name = self.person_ref(id).ok().flatten()?.name.to_lowercase();
-                (!name.is_empty())
-                    .then(|| label.find(&name))
-                    .flatten()
+                // popis mohl vzniknout s jinou volbou Jména žen, proto obě příjmení
+                let p = self.person_ref(id).ok().flatten()?;
+                [&p.surname, &p.birth_surname]
+                    .into_iter()
+                    .filter(|s| !s.is_empty())
+                    .map(|s| format!("{} {s}", p.given).trim().to_lowercase())
+                    .chain([p.name.to_lowercase()])
+                    .filter(|name| !name.is_empty())
+                    .filter_map(|name| label.find(&name))
+                    .min()
                     .map(|pos| (pos, id))
             })
             .min()

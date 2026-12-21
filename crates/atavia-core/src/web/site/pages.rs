@@ -1303,6 +1303,9 @@ fn person_page(c: &Ctx, p: &Person, i: usize) -> SiteFile {
         .find(|n| n.kind == NameKind::Birth)
         .map(|n| n.surname.trim())
         .filter(|sn| !sn.is_empty() && *sn != p.summary.surname.trim());
+    // v nadpisu je rodné příjmení (volba Jména žen): pod ním příjmení po sňatku
+    let married = p.summary.surname.trim();
+    let show_married = crate::names::birth_surnames() && !married.is_empty();
     let _ = write!(
         s,
         r#"<header class="person-head {}">{}<div><h1>{}</h1>"#,
@@ -1310,7 +1313,14 @@ fn person_page(c: &Ctx, p: &Person, i: usize) -> SiteFile {
         c.portrait(r, "portrait"),
         h(&full_name(p))
     );
-    if let Some(bn) = birth_name {
+    if birth_name.is_some() && show_married {
+        let _ = write!(
+            s,
+            r#"<p class="subtitle">{} {}</p>"#,
+            l10n_sex("web.person.married_as", r.sex),
+            h(married)
+        );
+    } else if let Some(bn) = birth_name {
         let _ = write!(
             s,
             r#"<p class="subtitle">{} {}</p>"#,

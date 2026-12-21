@@ -65,28 +65,26 @@ pub struct Person {
 }
 
 impl Person {
-    /// Zobrazované jméno: hlavní jméno, případně první dostupné. Osoba s prázdným
-    /// příjmením, ale s rodným, se ukáže s rodným.
+    /// Zobrazované jméno: hlavní jméno, případně první dostupné, s příjmením podle
+    /// volby Jména žen ([`crate::names`]).
     pub fn display_name(&self) -> String {
-        let name = self
-            .names
+        Name::display(&self.names)
+    }
+}
+
+impl Name {
+    /// Zobrazované jméno osoby s danými jmény.
+    pub fn display(names: &[Name]) -> String {
+        let birth = names
+            .iter()
+            .find(|n| n.kind == NameKind::Birth)
+            .map_or("", |n| n.surname.as_str());
+        names
             .iter()
             .find(|n| n.kind == NameKind::Primary)
-            .or_else(|| self.names.first());
-        match name {
-            Some(n) => {
-                let surname = if n.surname.trim().is_empty() {
-                    self.names
-                        .iter()
-                        .find(|b| b.kind == NameKind::Birth && !b.surname.trim().is_empty())
-                        .map_or(n.surname.as_str(), |b| b.surname.as_str())
-                } else {
-                    n.surname.as_str()
-                };
-                format!("{} {}", n.given, surname).trim().to_string()
-            }
-            None => String::new(),
-        }
+            .or(names.first())
+            .map(|n| crate::names::full_name(&n.given, &n.surname, birth))
+            .unwrap_or_default()
     }
 }
 
