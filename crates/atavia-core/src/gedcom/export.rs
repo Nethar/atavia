@@ -488,7 +488,8 @@ impl Store {
                 }
             }
             let mut stmt = conn.prepare(
-                "SELECT person_id, family_id, relation FROM family_child ORDER BY person_id, family_id",
+                "SELECT person_id, family_id, relation FROM family_child
+                 ORDER BY person_id, relation <> 'birth', family_id",
             )?;
             for row in stmt.query_map([], |r| {
                 Ok((
@@ -850,6 +851,8 @@ impl Store {
                     let pedi = match (rel.as_str(), v7) {
                         ("adopted", false) => Some("adopted".to_string()),
                         ("foster", false) => Some("foster".to_string()),
+                        // 5.5.1 nevlastní rodiče nezná; bez údaje by se z nich stali vlastní
+                        ("step", false) => Some("step".to_string()),
                         ("adopted", true) => Some("ADOPTED".to_string()),
                         ("foster", true) => Some("FOSTER".to_string()),
                         ("step", true) => Some("OTHER".to_string()),
@@ -857,7 +860,7 @@ impl Store {
                     };
                     if let Some(p) = pedi {
                         out.raw(2, "PEDI", &p);
-                        if rel == "step" {
+                        if rel == "step" && v7 {
                             out.raw(3, "PHRASE", crate::i18n::text("gedcom.step_phrase"));
                         }
                     }

@@ -67,6 +67,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("history.to_person", "{step} k osobě {name}"),
     ("history.remove_child", "odebrání dítěte z rodiny"),
     ("history.remove_link", "odebrání vazby"),
+    ("history.child_relation", "změna vztahu k rodičům"),
     (
         "history.remove_parent_of",
         "odebrání rodiče jen jedné osobě",

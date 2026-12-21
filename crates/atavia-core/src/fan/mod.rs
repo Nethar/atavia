@@ -81,7 +81,7 @@ impl Store {
         }))
     }
 
-    /// Otec a matka z vlastní (první) rodiny rodičů. Pohlaví rozhoduje; když chybí,
+    /// Otec a matka z rodiny vlastních rodičů (adoptivní nejsou předci). Pohlaví rozhoduje; když chybí,
     /// otec bývá partner1 a matka partner2.
     fn fan_parents(
         &self,
@@ -91,7 +91,7 @@ impl Store {
             .conn
             .prepare_cached(
                 "SELECT f.partner1, f.partner2 FROM family_child c JOIN family f ON f.id = c.family_id
-                 WHERE c.person_id = ?1 ORDER BY c.relation <> 'birth', c.family_id LIMIT 1",
+                 WHERE c.person_id = ?1 AND c.relation = 'birth' ORDER BY c.family_id LIMIT 1",
             )?
             .query_row([child], |r| Ok((r.get(0)?, r.get(1)?)))
             .optional()?;

@@ -2,7 +2,7 @@
 //! do zvoleného počtu generací, případně sourozenci a jen mužská nebo ženská
 //! linie předků). Rozvržení stromu dělá uživatelské rozhraní.
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use rusqlite::OptionalExtension;
 use serde::{Deserialize, Serialize};
@@ -105,14 +105,38 @@ impl Builder<'_> {
         Ok(())
     }
 
+    /// Rodiny vlastních rodičů. Adoptivní, nevlastní a pěstounští rodiče nejsou předci,
+    /// stromy je nad osobou nekreslí.
     fn parent_families(&self, child: PersonId) -> Result<Vec<FamilyId>, StoreError> {
         let mut stmt = self.store.conn.prepare_cached(
-            "SELECT family_id FROM family_child WHERE person_id = ?1 ORDER BY relation <> 'birth', family_id",
+            "SELECT family_id FROM family_child WHERE person_id = ?1 AND relation = 'birth' ORDER BY family_id",
         )?;
         let ids = stmt
             .query_map([child], |r| r.get(0))?
             .collect::<Result<Vec<_>, _>>()?;
         Ok(ids)
+    }
+
+    /// Dítě, které je ve výřezu u vlastních i u jiných (adoptivních …) rodičů, zůstane
+    /// jen u vlastních, aby se nekreslilo dvakrát.
+    fn keep_own_parents(&mut self) -> Result<(), StoreError> {
+        let mut count: HashMap<PersonId, usize> = HashMap::new();
+        for c in self.families.values().flat_map(|f| &f.children) {
+            *count.entry(*c).or_default() += 1;
+        }
+        for child in count.into_iter().filter(|(_, n)| *n > 1).map(|(c, _)| c) {
+            let own = self.parent_families(child)?;
+            if own.iter().any(|f| {
+                self.families
+                    .get(f)
+                    .is_some_and(|f| f.children.contains(&child))
+            }) {
+                for f in self.families.values_mut().filter(|f| !own.contains(&f.id)) {
+                    f.children.retain(|c| *c != child);
+                }
+            }
+        }
+        Ok(())
     }
 
     fn unions(&self, person: PersonId) -> Result<Vec<FamilyId>, StoreError> {
@@ -145,7 +169,6 @@ impl Builder<'_> {
         if !seen.insert(person) {
             return Ok(());
         }
-        // Jen vlastní (první) rodina rodičů; adoptivní se ve vývodu neukazují.
         let Some(&family) = self.parent_families(person)?.first() else {
             return Ok(());
         };
@@ -331,6 +354,7 @@ impl Store {
                 }
             }
         }
+        b.keep_own_parents()?;
         let mut more_ancestors: Vec<_> = b.more_ancestors.into_iter().collect();
         let mut more_descendants: Vec<_> = b.more_descendants.into_iter().collect();
         more_ancestors.sort_unstable();

@@ -8,6 +8,10 @@
     separator?: boolean;
     /** Klávesová zkratka vpravo v položce (už v podobě pro tuto platformu). */
     shortcut?: string;
+    /** Nadpis skupiny položek (nedá se zvolit). */
+    heading?: string;
+    /** Volba ze skupiny: ta platná má zatržítko. */
+    checked?: boolean;
   }
 
   let { x, y, items, onclose }: { x: number; y: number; items: MenuItem[]; onclose: () => void } = $props();
@@ -31,8 +35,11 @@
 <div class="menu" role="menu" bind:this={menu} style:left="{pos.left}px" style:top="{pos.top}px">
   {#each items as item, i (i)}
     {#if item.separator}<hr />{/if}
+    {#if item.heading}<div class="heading">{item.heading}</div>{/if}
     <button
-      role="menuitem"
+      role={item.checked === undefined ? "menuitem" : "menuitemradio"}
+      aria-checked={item.checked}
+      class:choice={item.checked !== undefined}
       disabled={item.disabled}
       onclick={() => {
         onclose();
@@ -52,5 +59,8 @@
   button { border: none; background: transparent; text-align: left; padding: 0.35rem 0.7rem; border-radius: 0.3rem; }
   button:not(:disabled):hover { background: color-mix(in srgb, var(--accent) 14%, transparent); }
   .key { float: right; margin-left: 1.5rem; color: var(--muted); }
+  .heading { padding: 0.25rem 0.7rem 0.1rem; font-size: 0.8rem; color: var(--muted); }
+  .choice { padding-left: 1.7rem; position: relative; }
+  .choice[aria-checked="true"]::before { content: "✓"; position: absolute; left: 0.7rem; }
   hr { border: none; border-top: 1px solid var(--border); margin: 0.25rem 0.3rem; }
 </style>

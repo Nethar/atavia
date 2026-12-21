@@ -52,7 +52,7 @@
   async function save(source: RelativeSource) {
     if (!request) return;
     // rodič osobě se sourozenci: jen jí, nebo i sourozencům
-    const alone = request.relative === "parent" && anchorCard ? await parentAlone(anchorCard, sourceName(source, people)) : false;
+    const alone = anchorCard ? await parentAlone(anchorCard, request.relative, sourceName(source, people)) : false;
     if (alone === null) return;
     try {
       const edited = await invoke<Edited<number>>("add_relative", { anchor: person, relative: request.relative, source, alone });

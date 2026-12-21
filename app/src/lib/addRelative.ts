@@ -35,9 +35,12 @@ export function childSurname(card: PersonCard, u: Union | null): string {
   return partnerName || own;
 }
 
+/** Přidává se rodič (první, do dané rodiny, nebo z dalších rodičů)? */
+export const isParent = (r: Relative) => r === "parent" || r === "other_parents" || (typeof r === "object" && "parent_in" in r);
+
 /** Žádost o nového příbuzného s předvyplněnou osobou. */
 export function addRequest(relative: Relative, title: string, sex: Sex | null, surname = ""): AddRequest {
-  const who = relative === "parent" ? "parent" : relative === "partner" ? "partner" : "child";
+  const who = isParent(relative) ? "parent" : relative === "partner" ? "partner" : "child";
   return { relative, title, initial: newPersonData(sex, surnamePrefill(surname, sex, who)) };
 }
 
@@ -46,7 +49,9 @@ export function relativeRequest(card: PersonCard, action: AddAction): AddRequest
   if (card.locked) return t().card.lockedTitle;
   const sex = card.person.sex;
   if (action === "parent") {
-    const fam = card.parents[0];
+    // jen adoptivní, nevlastní nebo pěstounští rodiče: přidávají se vlastní
+    const fam = card.parents.find((f) => f.relation === "birth");
+    if (!fam && card.parents.length) return addRequest("other_parents", t().card.addFather, "Male", familySurname(card));
     if (!fam?.father) return addRequest("parent", t().card.addFather, "Male", familySurname(card));
     if (!fam.mother) return addRequest("parent", t().card.addMother, "Female", familySurname(card));
     return t().personMenu.hasParents;

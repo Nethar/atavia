@@ -634,13 +634,18 @@ fn generations_view(c: &Ctx, center: Option<PersonId>, s: &mut String) {
     s.push_str("</div>");
 }
 
+/// Rodina vlastních rodičů (adoptivní nejsou předci).
+fn own_parents(p: &Person) -> Option<&crate::card::ParentFamily> {
+    p.card.parents.iter().find(|f| f.relation == "birth")
+}
+
 /// Který zakladatel z `roots` je rodem hlavní osoby: předek po otci (není-li otec, po matce),
 /// u ženy bez rodičů její muž; jinak první zakladatel, mezi jehož potomky osoba je.
 fn lineage_root(m: &Model, main: PersonId, roots: &[PersonId]) -> Option<usize> {
     let mut top = main;
     let mut seen = HashSet::from([main]);
     while let Some(parent) = m.person(top).and_then(|p| {
-        p.card.parents.first().and_then(|f| {
+        own_parents(p).and_then(|f| {
             [&f.father, &f.mother]
                 .into_iter()
                 .flatten()
@@ -1228,7 +1233,7 @@ fn refs_list(title: &str, refs: &[PersonRef]) -> String {
 fn pedigree(c: &Ctx, p: &Person) -> String {
     fn parents_of(m: &Model, id: PersonId) -> (Option<PersonRef>, Option<PersonRef>) {
         m.person(id)
-            .and_then(|p| p.card.parents.first())
+            .and_then(own_parents)
             .map(|f| (f.father.clone(), f.mother.clone()))
             .unwrap_or((None, None))
     }
@@ -1580,7 +1585,7 @@ fn person_page(c: &Ctx, p: &Person, i: usize) -> SiteFile {
     )
 }
 
-fn capitalize_first(s: &str) -> String {
+pub(crate) fn capitalize_first(s: &str) -> String {
     let mut ch = s.chars();
     match ch.next() {
         Some(f) => f.to_uppercase().chain(ch).collect(),

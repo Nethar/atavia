@@ -205,6 +205,12 @@ impl ChildRelation {
             ChildRelation::Foster => "foster",
         }
     }
+
+    pub fn from_code(code: &str) -> Option<Self> {
+        [Self::Birth, Self::Adopted, Self::Step, Self::Foster]
+            .into_iter()
+            .find(|r| r.code() == code)
+    }
 }
 
 /// Stručné údaje o osobě pro seznamy.

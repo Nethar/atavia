@@ -11,9 +11,9 @@ static APP: OnceLock<tauri::AppHandle> = OnceLock::new();
 use atavia_core::legacy::LegacyError;
 use atavia_core::render::{PdfOptions, RenderError, svg_to_pdf, write_png};
 use atavia_core::{
-    EventData, HistoryState, ImportError, ImportReport, PersonCard, PersonData, PersonSummary,
-    Relative, RelativeSource, Store, Suggestions, TreeGraph, TreeOptions, TreeStats, UnionKind,
-    Warning,
+    ChildRelation, EventData, HistoryState, ImportError, ImportReport, PersonCard, PersonData,
+    PersonSummary, Relative, RelativeSource, Store, Suggestions, TreeGraph, TreeOptions, TreeStats,
+    UnionKind, Warning,
 };
 use serde::{Deserialize, Serialize};
 use tauri::http::{Response, StatusCode};
@@ -705,6 +705,21 @@ fn add_relative(
     })
 }
 
+/// Vztah dítěte k rodičům: `birth`, `adopted`, `step`, nebo `foster`.
+#[tauri::command]
+fn set_child_relation(
+    child: i64,
+    family: i64,
+    relation: String,
+    state: State<AppState>,
+) -> Result<Edited<()>, UiError> {
+    mutate(&state, |s| {
+        let relation = ChildRelation::from_code(&relation)
+            .ok_or_else(|| atavia_core::StoreError::Invalid(relation.clone()))?;
+        s.set_child_relation(child, family, relation)
+    })
+}
+
 #[tauri::command]
 fn remove_child(family: i64, child: i64, state: State<AppState>) -> Result<Edited<()>, UiError> {
     mutate(&state, |s| s.remove_child(family, child))
@@ -1189,6 +1204,7 @@ pub fn run() {
             set_locked,
             delete_person,
             add_relative,
+            set_child_relation,
             remove_child,
             remove_parent_of,
             remove_partner,

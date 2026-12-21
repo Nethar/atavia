@@ -673,12 +673,26 @@ impl<'a> Writer<'a> {
             None => tr!("bio.intro", name = name),
         };
         para.push(s);
-        if let Some(pf) = card.parents.first() {
+        for pf in &card.parents {
             // v knize rodu odkaz na číslo rodiče
             let parent = |p: &PersonRef| match self.refs.get(&p.id) {
                 Some(n) => tr!("bio.see_paren", item = with_years(p), number = n),
                 None => with_years(p),
             };
+            if pf.relation != "birth" {
+                let names: Vec<String> = [&pf.father, &pf.mother]
+                    .into_iter()
+                    .flatten()
+                    .map(parent)
+                    .collect();
+                if !names.is_empty() {
+                    let label = crate::web::site::capitalize_first(
+                        crate::web::site::relation_label(&pf.relation),
+                    );
+                    para.push(format!("{label}: {}.", join_and(names)));
+                }
+                continue;
+            }
             match (&pf.father, &pf.mother) {
                 (Some(f), Some(m)) => para.push(trs!(
                     "bio.parents",

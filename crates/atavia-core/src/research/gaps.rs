@@ -93,14 +93,9 @@ fn has_place(card: &PersonCard, kinds: &[&str]) -> Option<String> {
     })
 }
 
-/// Rodiče z rodiny, ve které osoba vyrůstala (vlastní rodiče přednostně).
+/// Vlastní rodiče (adoptivní nejsou předci).
 fn parents(card: &PersonCard) -> (Option<PersonId>, Option<PersonId>) {
-    let family = card
-        .parents
-        .iter()
-        .find(|f| f.relation == "birth")
-        .or(card.parents.first());
-    match family {
+    match card.parents.iter().find(|f| f.relation == "birth") {
         Some(f) => (
             f.father.as_ref().map(|p| p.id),
             f.mother.as_ref().map(|p| p.id),

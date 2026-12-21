@@ -407,7 +407,8 @@ impl Store {
         let sex = data.sex.unwrap_or(Sex::Unknown);
         let mut rel = Vec::new();
         if let Some(card) = id.map(|id| self.person_card(id)).transpose()?.flatten() {
-            for fam in &card.parents {
+            // u adoptivních a nevlastních rodičů věk nerozhoduje
+            for fam in card.parents.iter().filter(|f| f.relation == "birth") {
                 if let Some(f) = &fam.father {
                     parent_child(
                         &life_from_ref(f),
@@ -429,6 +430,9 @@ impl Store {
             }
             for u in &card.unions {
                 for c in &u.children {
+                    if !self.is_own_child(u.family_id, c.id)? {
+                        continue;
+                    }
                     let mut msgs = Vec::new();
                     parent_child(
                         &life,
@@ -447,13 +451,17 @@ impl Store {
             let anchor_ref = self.person_ref(anchor)?;
             if let Some(a) = &anchor_ref {
                 match relation {
-                    Relative::Parent => parent_child(
-                        &life,
-                        &life_from_ref(a),
-                        &tr!("check.new_parent"),
-                        sex,
-                        &mut rel,
-                    ),
+                    Relative::Parent | Relative::ParentIn { .. } | Relative::OtherParents => {
+                        if self.adds_own_parent(anchor, relation)? {
+                            parent_child(
+                                &life,
+                                &life_from_ref(a),
+                                &tr!("check.new_parent"),
+                                sex,
+                                &mut rel,
+                            )
+                        }
+                    }
                     Relative::Child { family } => {
                         parent_child(&life_from_ref(a), &life, &name(a), a.sex, &mut rel);
                         if let Some(f) = family {
@@ -482,6 +490,31 @@ impl Store {
         Ok(out)
     }
 
+    /// Je osoba v rodině vlastním dítětem (ne adoptivním, nevlastním …)?
+    fn is_own_child(&self, family: FamilyId, child: PersonId) -> Result<bool, StoreError> {
+        Ok(self
+            .conn
+            .prepare_cached(
+                "SELECT EXISTS (SELECT 1 FROM family_child
+                 WHERE family_id = ?1 AND person_id = ?2 AND relation = 'birth')",
+            )?
+            .query_row([family, child], |r| r.get(0))?)
+    }
+
+    /// Bude připojovaný rodič vlastním rodičem osoby? Jen u něj se hlídá věk.
+    fn adds_own_parent(&self, child: PersonId, relative: Relative) -> Result<bool, StoreError> {
+        Ok(match relative {
+            Relative::ParentIn { family } => self.is_own_child(family, child)?,
+            // další rodiče jsou adoptivní, když už osoba vlastní má
+            Relative::OtherParents => !self.conn.query_row(
+                "SELECT EXISTS (SELECT 1 FROM family_child WHERE person_id = ?1 AND relation = 'birth')",
+                [child],
+                |r| r.get::<_, bool>(0),
+            )?,
+            _ => true,
+        })
+    }
+
     /// Upozornění při připojení osoby, která už v rodokmenu je, jako příbuzného
     /// osoby `anchor` (v Ancestry 1 kontroly při výběru otce, matky a partnera).
     pub fn check_link(
@@ -502,14 +535,16 @@ impl Store {
         let conn = &self.conn;
         // nové rodiče připojované osoby (u dítěte a sourozence)
         let new_parents: Vec<PersonRef> = match relative {
-            Relative::Parent => {
-                parent_child(
-                    &life_from_ref(&o),
-                    &life_from_ref(&a),
-                    &who(&o),
-                    o.sex,
-                    &mut out,
-                );
+            Relative::Parent | Relative::ParentIn { .. } | Relative::OtherParents => {
+                if self.adds_own_parent(anchor, relative)? {
+                    parent_child(
+                        &life_from_ref(&o),
+                        &life_from_ref(&a),
+                        &who(&o),
+                        o.sex,
+                        &mut out,
+                    );
+                }
                 if anchor == other || crate::edit::is_ancestor(conn, anchor, other)? {
                     out.push(tr!("edit.cycle"));
                 }
@@ -531,7 +566,7 @@ impl Store {
             Relative::Child { family } => {
                 // dítě, které už má rodiče stejného pohlaví, se přeřadí (Ancestry 1 se ptala)
                 if let Some(card) = self.person_card(other)?
-                    && let Some(f) = card.parents.first()
+                    && let Some(f) = card.parents.iter().find(|f| f.relation == "birth")
                 {
                     let replaced = match a.sex {
                         Sex::Male => f.father.as_ref(),

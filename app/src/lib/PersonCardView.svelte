@@ -49,6 +49,7 @@
     CardEvent,
     Edited,
     EventData,
+    ParentFamily,
     PersonCard,
     PersonData,
     PersonRef,
@@ -64,6 +65,7 @@
   import CardEditor from "./features/card-edit/CardEditor.svelte";
   import PortraitMenu from "./features/media/PortraitMenu.svelte";
   import { tx as mediaTx } from "./features/media/texts";
+  import { CHILD_RELATIONS, tx as parentsTx } from "./features/child-relation/texts";
   import ColumnSplitters from "./features/card-edit/ColumnSplitters.svelte";
   import { cardLayout, cardMiniTree, cardYears, inlineCardEditing } from "./features/card-edit/prefs.svelte";
   import { isDirectAncestor, youngDeathAge } from "./features/marks/marks.svelte";
@@ -251,6 +253,27 @@
     adding = addRequest(relative, title, sex, surname);
   }
 
+  /** Do které rodiny rodičů se rodič přidává (osoba může mít vlastní i adoptivní). */
+  const parentOf = (fam: ParentFamily | null): Relative => (fam ? { parent_in: { family: fam.family_id } } : "parent");
+
+  /** Konec nabídky pravého tlačítka u rodiče: vztah dítěte k této rodině a další rodiče. */
+  function parentMenu(fam: ParentFamily): MenuItem[] {
+    const texts = parentsTx();
+    return [
+      ...CHILD_RELATIONS.map((relation, i) => ({
+        label: texts.relations[relation],
+        separator: i === 0,
+        heading: i === 0 ? texts.heading : undefined,
+        checked: fam.relation === relation,
+        disabled: locked,
+        action: () => {
+          if (relation !== fam.relation) run("set_child_relation", { child: p.id, family: fam.family_id, relation });
+        },
+      })),
+      { label: `${texts.addOther}…`, separator: true, disabled: locked, action: () => startAdd("other_parents", `${texts.addOther}: ${t().card.father}`, "Male") },
+    ];
+  }
+
   /** Doplnit partnera do svazku s neznámým partnerem, nebo ho vyměnit (Ancestry 1 „Změň partnera“). */
   function startSetPartner(u: Union) {
     const sex: Sex | null = p.sex === "Male" ? "Female" : p.sex === "Female" ? "Male" : null;
@@ -298,7 +321,7 @@
         : await run<number>("add_relative", { anchor: p.id, relative: "partner", source }, () => undefined);
     } else {
       // rodič osobě se sourozenci: jen jí, nebo i sourozencům
-      const alone = adding.relative === "parent" ? await scope.parentAlone(card, label) : false;
+      const alone = await scope.parentAlone(card, adding.relative, label);
       if (alone === null) return;
       ok = await run<number>("add_relative", { anchor: p.id, relative: adding.relative, source, alone }, () => undefined);
     }
@@ -391,20 +414,22 @@
   </dl>
 {/snippet}
 
-{#snippet fatherSlot()}
+{#snippet fatherSlot(fam: ParentFamily | null)}
   <!-- Bez otce: přidat otce, nebo zapsat, že je neznámý (Ancestry 1 „otec neznámý“). -->
-  {#if card.father_unknown}
+  {#if fam && fam.relation !== "birth"}
+    <button class="placeholder add" disabled={locked} title={lockTitle} onclick={() => startAdd(parentOf(fam), t().card.addFather, "Male", familySurname())}>+ {t().card.addFather}</button>
+  {:else if card.father_unknown}
     <div class="placeholder father-unknown">
       <span>{t().card.fatherUnknown}</span>
       <!-- u uzamčené osoby zůstanou odkazy vidět, jen neaktivní, aby karta neposkočila -->
       <span class="links">
-        <button class="link" disabled={locked} title={lockTitle} onclick={() => startAdd("parent", t().card.addFather, "Male", familySurname())}>{t().card.addFatherShort}</button>
+        <button class="link" disabled={locked} title={lockTitle} onclick={() => startAdd(parentOf(fam), t().card.addFather, "Male", familySurname())}>{t().card.addFatherShort}</button>
         <button class="link" disabled={locked} title={lockTitle} onclick={() => run("set_father_unknown", { person: p.id, unknown: false })}>{t().card.fatherUnknownCancel}</button>
       </span>
     </div>
   {:else}
     <div class="father-slot">
-      <button class="placeholder add" disabled={locked} title={lockTitle} onclick={() => startAdd("parent", t().card.addFather, "Male", familySurname())}>+ {t().card.addFather}</button>
+      <button class="placeholder add" disabled={locked} title={lockTitle} onclick={() => startAdd(parentOf(fam), t().card.addFather, "Male", familySurname())}>+ {t().card.addFather}</button>
       <button class="link small" disabled={locked} title={lockTitle ?? t().card.fatherUnknownTitle} onclick={() => run("set_father_unknown", { person: p.id, unknown: true })}>{t().card.markFatherUnknown}</button>
     </div>
   {/if}
@@ -529,7 +554,7 @@
       <h2>{t().card.parentsHeading}</h2>
       {#if card.parents.length === 0}
         <div class="pair">
-          {@render fatherSlot()}
+          {@render fatherSlot(null)}
           <button class="placeholder add" disabled={locked} title={lockTitle} onclick={() => startAdd("parent", t().card.addMother, "Female", familySurname())}>+ {t().card.addMother}</button>
         </div>
       {/if}
@@ -547,9 +572,10 @@
                 large
                 onremove={locked ? undefined : () => runCall(scope.removeParent(p, fam, fam.father!))}
                 removeTitle={t().card.unlinkFather}
+                menuItems={() => parentMenu(fam)}
               />
             {:else}
-              {@render fatherSlot()}
+              {@render fatherSlot(fam)}
             {/if}
             {#if fam.mother}
               <PersonChip
@@ -559,9 +585,10 @@
                 large
                 onremove={locked ? undefined : () => runCall(scope.removeParent(p, fam, fam.mother!))}
                 removeTitle={t().card.unlinkMother}
+                menuItems={() => parentMenu(fam)}
               />
             {:else}
-              <button class="placeholder add" disabled={locked} title={lockTitle} onclick={() => startAdd("parent", t().card.addMother, "Female", familySurname())}>+ {t().card.addMother}</button>
+              <button class="placeholder add" disabled={locked} title={lockTitle} onclick={() => startAdd(parentOf(fam), t().card.addMother, "Female", familySurname())}>+ {t().card.addMother}</button>
             {/if}
           </div>
           {#if fam.father && fam.mother}

@@ -4,7 +4,7 @@
 // i jen jedné osobě. Bez dalších dotčených osob se neptá.
 import { t } from "$lib/i18n";
 import { chooseScope, names } from "./scopeQuestion.svelte";
-import type { ParentFamily, PersonCard, PersonRef, PersonSummary, RelativeSource, Union } from "./types";
+import type { ParentFamily, PersonCard, PersonRef, PersonSummary, Relative, RelativeSource, Union } from "./types";
 
 type Call = { cmd: string; args: Record<string, unknown> } | null;
 
@@ -23,10 +23,15 @@ export async function removeParent(child: PersonRef, fam: ParentFamily, parent: 
 
 /**
  * Přidání rodiče osobě, která má sourozence: jen jí (`true`), i sourozencům (`false`),
- * nebo zrušeno (`null`).
+ * nebo zrušeno (`null`). U ostatních vztahů a u dalších rodičů se neptá.
  */
-export async function parentAlone(card: PersonCard, parentName: string): Promise<boolean | null> {
-  const fam = card.parents[0];
+export async function parentAlone(card: PersonCard, relative: Relative, parentName: string): Promise<boolean | null> {
+  const fam =
+    relative === "parent"
+      ? card.parents[0]
+      : typeof relative === "object" && "parent_in" in relative
+        ? card.parents.find((f) => f.family_id === relative.parent_in.family)
+        : undefined;
   if (!fam?.siblings.length) return false;
   const child = card.person.name;
   const c = await chooseScope({
