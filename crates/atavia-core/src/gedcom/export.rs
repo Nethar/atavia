@@ -361,6 +361,16 @@ struct MediaRow {
 impl Store {
     /// Vytvoří GEDCOM z celého rodokmenu.
     pub fn export_gedcom(&self, opts: &GedcomExportOptions) -> Result<GedcomExport, StoreError> {
+        self.export_gedcom_with_paths(opts, &HashMap::new())
+    }
+
+    /// Jako [`Store::export_gedcom`], ale média z `paths` (id → relativní cesta) se jen
+    /// odkážou na zadanou cestu; soubory na ni zapíše volající (záloha do složky).
+    pub fn export_gedcom_with_paths(
+        &self,
+        opts: &GedcomExportOptions,
+        paths: &HashMap<i64, String>,
+    ) -> Result<GedcomExport, StoreError> {
         let v7 = opts.version == GedcomVersion::V70;
         let mut out = Out {
             v7,
@@ -980,9 +990,33 @@ impl Store {
         used_media.dedup();
         let mut data_stmt = conn.prepare("SELECT data FROM media WHERE id = ?1")?;
         let dir = opts.media_dir.trim().trim_end_matches(['/', '\\']);
+        // soubory z rodokmenu srovnané do složek Prameny/, Osoby/ a Ostatní/
+        // (u ochrany soukromí ne: názvy složek a souborů by prozradily jména žijících)
+        let layout = if paths.is_empty() && opts.embedded_media && !opts.private_living {
+            let exported: std::collections::HashSet<i64> = used_media.iter().copied().collect();
+            self.media_layout(
+                dir,
+                false,
+                |id, has_data, _| has_data && exported.contains(&id),
+                &[],
+            )?
+            .primary
+        } else {
+            HashMap::new()
+        };
         for id in used_media {
             let m = &media[&id];
-            let path = if m.has_data {
+            let path = if let Some(p) = paths.get(&id) {
+                p.clone()
+            } else if let (true, Some(rel)) = (m.has_data, layout.get(&id)) {
+                let data: Option<Vec<u8>> = data_stmt
+                    .query_row([id], |r| r.get(0))
+                    .optional()?
+                    .flatten();
+                let Some(data) = data else { continue };
+                export.files.push((rel.clone(), data));
+                rel.clone()
+            } else if m.has_data {
                 let data: Option<Vec<u8>> = data_stmt
                     .query_row([id], |r| r.get(0))
                     .optional()?

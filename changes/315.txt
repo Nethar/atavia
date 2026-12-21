@@ -1,0 +1,2 @@
+Nová funkce: Tisk a export → Záloha do složky uloží celý rodokmen jako obyčejné soubory: kopii rodokmenu, GEDCOM, tabulky osob, citací a souborů a všechny fotky a výřezy z matrik srovnané po osobách a pramenech.
+Vylepšení: Export GEDCOM ukládá fotky a dokumenty do přehledných složek Prameny, Osoby a Ostatní soubory s názvy podle osoby, události a strany místo jedné hromady.
