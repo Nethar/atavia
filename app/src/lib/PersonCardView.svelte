@@ -274,6 +274,10 @@
     return (differs && parentsTx()[who][relation]) || t().card[who];
   }
 
+  /** „adoptivní syn“ u dítěte, kterému osoba z karty není vlastním rodičem; jinak nic. */
+  const childNote = (u: Union, child: PersonRef): string =>
+    parentsTx().child[u.child_relations[child.id]]?.[child.sex === "Male" ? 0 : child.sex === "Female" ? 1 : 2] ?? "";
+
   /** Konec nabídky pravého tlačítka u rodiče: vztah dítěte k tomuto rodiči a další rodiče. */
   function parentMenu(fam: ParentFamily, who: "father" | "mother"): MenuItem[] {
     const texts = parentsTx();
@@ -696,6 +700,7 @@
               <PersonChip
                 person={c}
                 {onselect}
+                note={childNote(u, c)}
                 onremove={locked ? undefined : () => runCall(scope.removeChild(u.family_id, c, [p, u.partner]))}
                 removeTitle={t().card.unlinkChild}
               />

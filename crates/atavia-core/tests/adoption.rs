@@ -333,6 +333,18 @@ fn adoptive_father_with_birth_mother() {
         .unwrap();
     assert_eq!(relations(&s, child), [pair("adopted", "birth")]);
 
+    // na kartě otce je dítě adoptivní, na kartě matky vlastní
+    let noted = |id: i64| {
+        s.person_card(id).unwrap().unwrap().unions[0]
+            .child_relations
+            .clone()
+    };
+    assert_eq!(
+        noted(father).get(&child).map(String::as_str),
+        Some("adopted")
+    );
+    assert!(noted(mother).is_empty());
+
     // předci jen po matce, otčím ani jeho otec se nekreslí
     let mut up = tree_people(&s, child, 5, 0);
     up.sort_unstable();

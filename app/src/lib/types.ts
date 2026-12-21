@@ -154,6 +154,8 @@ export interface Union {
   partner: PersonRef | null;
   events: CardEvent[];
   children: PersonRef[];
+  /** Vztah dětí (podle id), kterým osoba z karty není vlastním rodičem. */
+  child_relations: Record<number, string>;
 }
 
 export interface MediaInfo {
