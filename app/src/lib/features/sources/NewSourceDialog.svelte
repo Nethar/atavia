@@ -1,26 +1,40 @@
 <script lang="ts">
-  // Okno pro nový pramen (z formuláře osoby). Vrátí číslo založeného pramene.
+  // Okno pro nový pramen nebo úpravu vybraného pramene (z formuláře osoby, odkaz „upravit“
+  // u pramene události). Nový pramen jde uložit, jakmile je cokoli vyplněné; bez názvu
+  // ho Atavia složí z rozsahu nebo signatury. Vrátí číslo pramene.
   import { invoke } from "@tauri-apps/api/core";
   import { untrack } from "svelte";
   import Modal from "$lib/Modal.svelte";
-  import type { Edited, UiError } from "$lib/types";
+  import type { Edited } from "$lib/types";
   import SourceForm from "./SourceForm.svelte";
-  import { emptySource, reloadSources } from "./state.svelte";
+  import { emptySource, reloadSources, sourceById, type SourceData } from "./state.svelte";
   import { tx } from "./texts";
+  import { anythingFilled, fallbackTitle } from "./titleSync";
   import { errorText } from "$lib/util";
 
   let {
-    oncreated,
+    oncreated = () => {},
     onclose,
     initial = null,
+    id = null,
   }: {
-    oncreated: (id: number) => void;
+    oncreated?: (id: number) => void;
     onclose: () => void;
     /** Předvyplněný název a signatura (z prvního řádku přepisu). */
     initial?: { title: string; call_number: string } | null;
+    /** Upravovaný pramen (jinak se zakládá nový). */
+    id?: number | null;
   } = $props();
 
-  let data = $state({ ...emptySource(), ...untrack(() => initial ?? {}) });
+  function start(): SourceData {
+    const existing = id !== null ? sourceById(id) : undefined;
+    if (existing) {
+      const { id: _id, citations: _c, inferred: _i, last_page: _p, ...data } = $state.snapshot(existing);
+      return data as SourceData;
+    }
+    return { ...emptySource(), ...(initial ?? {}) };
+  }
+  let data = $state(untrack(start));
   let error = $state("");
   let busy = $state(false);
 
@@ -28,9 +42,17 @@
     busy = true;
     error = "";
     try {
-      const edited = await invoke<Edited<number>>("source_create", { data: $state.snapshot(data) });
-      await reloadSources();
-      oncreated(edited.value);
+      const snapshot = $state.snapshot(data) as SourceData;
+      snapshot.title = fallbackTitle(snapshot, tx().kindShort, tx().registerWord, tx().signShort, tx().untitled);
+      if (id !== null) {
+        await invoke<Edited<null>>("source_update", { id, data: snapshot });
+        await reloadSources();
+        oncreated(id);
+      } else {
+        const edited = await invoke<Edited<number>>("source_create", { data: snapshot });
+        await reloadSources();
+        oncreated(edited.value);
+      }
       onclose();
     } catch (e) {
       error = errorText(e);
@@ -40,12 +62,12 @@
   }
 </script>
 
-<Modal title={tx().add} {onclose}>
+<Modal title={id !== null ? tx().editSourceTitle : tx().add} {onclose}>
   <SourceForm bind:data />
   {#if error}<p class="error">{error}</p>{/if}
   {#snippet footer()}
     <button onclick={onclose}>{tx().cancel}</button>
-    <button class="primary" disabled={busy || !data.title.trim()} onclick={save}>{tx().save}</button>
+    <button class="primary" disabled={busy || !anythingFilled(data)} onclick={save}>{tx().save}</button>
   {/snippet}
 </Modal>
 

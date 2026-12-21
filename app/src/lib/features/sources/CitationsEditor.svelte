@@ -41,6 +41,8 @@
   let transcriptOpen = $state(new Set<Citation>());
   /** Rozbor prvního řádku přepisu u citace. */
   let headers = $state(new Map<Citation, CitationHeader | null>());
+  /** Pramen otevřený k úpravě odkazem „upravit“. */
+  let editing: number | null = $state(null);
   let imageBoxes: (CitationImages | undefined)[] = $state([]);
 
   async function add() {
@@ -107,6 +109,9 @@
   <div class="citation">
     <div class="row">
       <SourceSelect value={c.source} {event} onpick={(id) => setSource(c, id)} onnew={() => (creating = { citation: c, initial: null })} />
+      {#if sourceById(c.source)}
+        <button class="link edit" title={tx().editSourceTitle} onclick={() => (editing = c.source)}>{tx().editSource}</button>
+      {/if}
       <input class="page" bind:value={c.page} placeholder={tx().page} onpaste={(e) => pasteInRow(e, i)} />
       <input class="url" bind:value={c.url} placeholder={tx().scan} onpaste={(e) => pasteInRow(e, i)} />
       <OpenLink url={c.url} />
@@ -126,6 +131,10 @@
   </div>
 {/each}
 <button class="link" class:compact onclick={add}>{tx().addCitation}</button>
+
+{#if editing !== null}
+  <NewSourceDialog id={editing} onclose={() => (editing = null)} />
+{/if}
 
 {#if creating}
   {@const target = creating.citation}
@@ -147,6 +156,7 @@
   .citation { display: flex; flex-direction: column; gap: 0.3rem; padding-bottom: 0.3rem; }
   .row { display: flex; gap: 0.4rem; align-items: center; }
   .page { flex: 1; min-width: 0; }
+  .edit { flex: none; align-self: center; }
   /* nápověda v prázdném políčku se nesmí plést s vyplněnou hodnotou */
   input::placeholder, textarea::placeholder { color: var(--muted); opacity: 0.6; font-style: italic; }
   .url { flex: 1.3; min-width: 0; }

@@ -66,7 +66,7 @@ test("obrázek z fotek jako pramen k narození", async () => {
   await (await inTop(By.css('input[placeholder^="např. Matrika"]'))).sendKeys("Matrika N 1880–1900");
   await (await inTop(By.xpath(".//button[normalize-space(.)='Uložit']"))).click();
   await gone(containing("Nový pramen", "h2"));
-  await (await inTop(By.css('input[placeholder="Strana, folio, zápis"]'))).sendKeys("fol. 12");
+  await (await inTop(By.css('input[placeholder^="Strana nebo folio"]'))).sendKeys("fol. 12");
   await (await inTop(By.xpath(".//button[normalize-space(.)='Přidat pramen']"))).click();
   await gone(containing("Obrázek jako pramen"));
   await (await inTop(By.xpath(".//button[normalize-space(.)='Zavřít']"))).click();

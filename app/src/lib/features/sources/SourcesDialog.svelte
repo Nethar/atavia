@@ -24,6 +24,7 @@
     type SourceInfo,
     type SourceUse,
   } from "./state.svelte";
+  import { anythingFilled, fallbackTitle } from "./titleSync";
   import { tx } from "./texts";
   import { errorText } from "$lib/util";
 
@@ -80,6 +81,8 @@
   async function save(): Promise<boolean> {
     if (!form) return true;
     const data = $state.snapshot(form.data);
+    // bez názvu ho Atavia složí z rozsahu nebo signatury
+    if (anythingFilled(data)) data.title = fallbackTitle(data, tx().kindShort, tx().registerWord, tx().signShort, tx().untitled);
     if (form.id !== null) {
       const old = sourcesState.list.find((s) => s.id === form!.id);
       const { id: _id, citations: _c, inferred: _i, last_page: _p, ...before } = old ? $state.snapshot(old) : ({} as SourceInfo);
@@ -87,7 +90,7 @@
         form = null;
         return true;
       }
-      if (!data.title.trim()) {
+      if (!anythingFilled(data)) {
         error = tx().titleRequired;
         return false;
       }
@@ -182,7 +185,7 @@
         <div class="actions">
           {#if form.id === null}
             <button onclick={() => (form = null)}>{tx().cancel}</button>
-            <button class="primary" disabled={!form.data.title.trim()} onclick={save}>{t().common.add}</button>
+            <button class="primary" disabled={!anythingFilled(form.data)} onclick={save}>{t().common.add}</button>
           {:else}
             <button class="primary" onclick={save}>{tx().done}</button>
           {/if}

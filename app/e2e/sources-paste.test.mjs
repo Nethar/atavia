@@ -74,6 +74,26 @@ test("výřezy z matriky, přepis a nabídka pramene", async () => {
   await (await inTop(By.xpath(".//button[normalize-space(.)='Uložit']"))).click();
   await gone(containing("Nový pramen", "h2"));
 
+  // „upravit“ u vybraného pramene; bez názvu ho Atavia složí z rozsahu
+  await (await inTop(By.xpath(".//button[normalize-space(.)='upravit']"))).click();
+  await el(containing("Upravit pramen", "h2"));
+  const editTitle = await inTop(By.css('input[placeholder^="např. Matrika"]'));
+  assert.equal(await editTitle.getAttribute("value"), "Matrika N Zhoř 1843–1890");
+  await driver.executeScript(
+    "const i = arguments[0]; i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true }));",
+    editTitle,
+  );
+  await (await inTop(By.xpath(".//button[normalize-space(.)='Uložit']"))).click();
+  await gone(containing("Upravit pramen", "h2"));
+  await (await inTop(By.xpath(".//button[normalize-space(.)='upravit']"))).click();
+  await el(containing("Upravit pramen", "h2"));
+  assert.equal(
+    await (await inTop(By.css('input[placeholder^="např. Matrika"]'))).getAttribute("value"),
+    "Matrika N Zhoř 1843–1890",
+  );
+  await (await inTop(By.xpath(".//button[normalize-space(.)='Zrušit']"))).click();
+  await gone(containing("Upravit pramen", "h2"));
+
   // rámeček pro výřez: vložení ze schránky a druhá stránka ze souboru
   const zone = await inTop(By.css('[data-drop-target="citation"]'));
   assert.match(await zone.getText(), /Sem vložte výřez z matriky/);
@@ -99,7 +119,7 @@ test("výřezy z matriky, přepis a nabídka pramene", async () => {
     "Matrika N Zhoř 1843–1890, sign. 3095, pag. 75, snímek 79, rok 1860\nJméno dítěte: Jan",
   );
   await (await inTop(By.xpath(".//p[contains(., 'Z prvního řádku')]/button[normalize-space(.)='Vyplnit']"))).click();
-  const page = await inTop(By.css('input[placeholder="Strana, folio, zápis"]'));
+  const page = await inTop(By.css('input[placeholder^="Strana nebo folio"]'));
   assert.equal(await page.getAttribute("value"), "pag. 75, snímek 79");
 
   // křest bez pramene, aby bylo co nabídnout

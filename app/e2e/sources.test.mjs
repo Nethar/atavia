@@ -41,7 +41,7 @@ test("pramen u narození a kmotr propojený s osobou", async () => {
   await modal();
   // první „+ Pramen“ patří k narození
   await (await inModal(button("+ Pramen"))).click();
-  await (await inModal(By.css('input[placeholder="Strana, folio, zápis"]'))).sendKeys("fol. 5");
+  await (await inModal(By.css('input[placeholder^="Strana nebo folio"]'))).sendKeys("fol. 5");
   const scan = await inModal(By.css(".citation button.open-link"));
   assert.equal(await scan.isEnabled(), false);
   await (await inModal(By.css('input[placeholder="Odkaz na snímek"]'))).sendKeys("https://example.org/sken/5");
@@ -76,7 +76,7 @@ test("správa pramenů ukáže, kde je pramen citovaný", async () => {
   await closeModal();
 });
 
-test("úprava pramene, kterou nejde uložit, nezablokuje zavření okna", async () => {
+test("pramen se smazaným názvem se uloží s názvem složeným z rozsahu", async () => {
   await openTool("Prameny…");
   await (await inModal(By.xpath(".//button[.//span[normalize-space(.)='Matrika N 1900 Třebíč']]"))).click();
   await (await inModal(button("Upravit"))).click();
@@ -85,9 +85,8 @@ test("úprava pramene, kterou nejde uložit, nezablokuje zavření okna", async 
   await title.sendKeys(Key.chord(Key.CONTROL, "a"), Key.BACK_SPACE);
   await (await inModal(button("Zavřít"))).click();
   await gone(By.css("[aria-modal]"));
-  await el(containing("Změny pramene se neuložily"));
-  // pramen zůstal, jak byl
+  // název složila Atavia z druhu, obce a roku
   await openTool("Prameny…");
-  await inModal(By.xpath(".//span[normalize-space(.)='Matrika N 1900 Třebíč']"));
+  await inModal(By.xpath(".//span[normalize-space(.)='Matrika N Třebíč 1900']"));
   await closeModal();
 });
