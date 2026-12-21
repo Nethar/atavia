@@ -1,0 +1,1 @@
+Vylepšení: Na kartě ve třech sloupcích je Bydliště, vzdělání a zaměstnání uprostřed pod Událostmi, takže se místo na obrazovce lépe využije.
