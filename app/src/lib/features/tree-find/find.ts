@@ -2,7 +2,7 @@
 import { fold } from "$lib/peopleList";
 import type { NodeBox } from "$lib/treeLayout";
 
-/** Boxy, které odpovídají hledání (každé slovo ve jménu nebo datech), každá osoba jednou. */
+/** Boxy, které odpovídají hledání (každé slovo ve jménu, rodném příjmení, textu boxu nebo datech), každá osoba jednou. */
 export function findNodes(nodes: NodeBox[], query: string, limit = 12): NodeBox[] {
   const words = fold(query).split(/\s+/).filter(Boolean);
   if (!words.length) return [];
@@ -11,13 +11,22 @@ export function findNodes(nodes: NodeBox[], query: string, limit = 12): NodeBox[
   // první výskyt osoby (opakovaný předek až za ním)
   for (const n of [...nodes].sort((a, b) => Number(!!a.repeat) - Number(!!b.repeat))) {
     if (seen.has(n.person.id)) continue;
-    const text = fold([n.person.name, n.person.birth ?? "", n.person.death ?? ""].join(" "));
+    // jméno, rodné příjmení a text boxu (příjmení podle volby Jména žen může být jiné než v `name`)
+    const p = n.person;
+    const text = fold([p.name, p.given ?? "", p.surname ?? "", p.birth_surname ?? "", ...(n.lines ?? []).map((l) => l.text), p.birth ?? "", p.death ?? ""].join(" "));
     if (!words.every((w) => text.includes(w))) continue;
     seen.add(n.person.id);
     out.push(n);
   }
   out.sort((a, b) => a.person.name.localeCompare(b.person.name, undefined, { sensitivity: "base" }));
   return out.slice(0, limit);
+}
+
+/** Jméno do nabídky: s rodným příjmením v závorce, když se liší od příjmení ve jménu. */
+export function findLabel(n: NodeBox): string {
+  const p = n.person;
+  const born = p.birth_surname?.trim();
+  return born && !fold(p.name).includes(fold(born)) ? `${p.name} (${born})` : p.name;
 }
 
 export type View = { tx: number; ty: number; scale: number };
