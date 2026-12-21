@@ -110,7 +110,7 @@ export function loadOptions(): VideoOptions {
       output: OUTPUTS.includes(s.output) ? s.output : d.output,
       concept: CONCEPTS.includes(s.concept) ? s.concept : d.concept,
       format: FORMATS.includes(s.format) ? s.format : d.format,
-      generations: Number.isInteger(s.generations) && s.generations >= 1 && s.generations <= 8 ? s.generations : d.generations,
+      generations: Number.isInteger(s.generations) && s.generations >= 1 && s.generations <= 12 ? s.generations : d.generations,
       living: LIVING_MODES.includes(s.living) ? s.living : d.living,
       signature: typeof s.signature === "boolean" ? s.signature : d.signature,
       music: MUSIC.includes(s.music) ? s.music : d.music,

@@ -89,6 +89,35 @@
     found.forEach(function (p) { var li = el("li"); li.appendChild(resultLink(p)); list.appendChild(li); });
   }
 
+  // stránka Rody: přepínač Podle rodů / Podle generací (pamatuje se v adrese #generace)
+  var views = document.querySelectorAll(".view-switch [data-view]");
+  function showView(name) {
+    views.forEach(function (b) {
+      var on = b.getAttribute("data-view") === name;
+      b.setAttribute("aria-selected", on ? "true" : "false");
+      var v = document.getElementById(b.getAttribute("data-view"));
+      if (v) v.hidden = !on;
+    });
+  }
+  views.forEach(function (b) {
+    b.addEventListener("click", function () {
+      var name = b.getAttribute("data-view");
+      showView(name);
+      history.replaceState(null, "", name === "generace" ? "#generace" : location.pathname + location.search);
+    });
+  });
+  if (views.length && /^#(generace|g-)/.test(location.hash)) showView("generace");
+  // čísla generací: skok na generaci, klepnutím jen ona, dalším zase všechny
+  document.querySelectorAll(".gen-nav [data-gen]").forEach(function (a) {
+    a.addEventListener("click", function (e) {
+      var id = a.getAttribute("data-gen");
+      var only = !a.classList.contains("on");
+      document.querySelectorAll(".gen-nav [data-gen]").forEach(function (x) { x.classList.toggle("on", only && x === a); });
+      document.querySelectorAll("section.generation").forEach(function (sec) { sec.hidden = only && sec.id !== id; });
+      if (!only) e.preventDefault();
+    });
+  });
+
   // filtrování seznamů a tabulky
   document.querySelectorAll("input.filter").forEach(function (input) {
     var items = document.querySelectorAll(input.getAttribute("data-filter"));

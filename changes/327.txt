@@ -1,0 +1,1 @@
+Nová funkce: Stránka Rody ve webovém exportu má přepínač Podle rodů / Podle generací: všechny osoby po generacích vůči hlavní osobě, s narozením a místem a s čísly generací pro rychlý skok.

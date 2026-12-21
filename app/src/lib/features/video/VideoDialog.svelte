@@ -274,7 +274,7 @@
       {#if options.concept === "tree" || options.concept === "journey"}
         <label class="row">
           {tx().generations}
-          <input class="num" type="number" min="1" max="8" bind:value={options.generations} />
+          <input class="num" type="number" min="1" max="12" bind:value={options.generations} />
         </label>
       {/if}
       {#if options.concept === "journey" && data}

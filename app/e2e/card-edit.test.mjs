@@ -151,6 +151,7 @@ test("rozložení karty jde v Nastavení zvolit: vždy jeden nebo vždy dva slou
   for (const [value, display] of [
     ["one", "contents"],
     ["two", "flex"],
+    ["three", "grid"],
     ["auto", null],
   ]) {
     await click(By.css("header button[title='Nastavení']"));
@@ -165,5 +166,13 @@ test("rozložení karty jde v Nastavení zvolit: vždy jeden nebo vždy dva slou
     await gone(By.css("[aria-modal]"));
     await el(By.css(`.card-host[data-card-layout='${value}']`));
     if (display) assert.equal(await colDisplay(), display, `rozložení ${value}`);
+    if (value === "three") {
+      // Osoba | Události | Rodina vedle sebe
+      const xs = await driver.executeScript(
+        "const x = (s) => document.querySelector(s)?.getBoundingClientRect().left ?? null;" +
+          "return [x('[data-pane=\"person\"]'), x('[data-pane=\"events\"]'), x('.col-side')];",
+      );
+      assert.ok(xs[0] < xs[1] && xs[1] < xs[2], `tři sloupce: ${xs}`);
+    }
   }
 });
