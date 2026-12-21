@@ -82,10 +82,19 @@
     void card;
     void cardYears();
     if (!box) return;
-    const ro = new ResizeObserver(() => draw());
+    // kreslí se až v dalším snímku, aby změna spojnic nespustila znovu ResizeObserver v témže kroku
+    let frame = 0;
+    const later = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(draw);
+    };
+    const ro = new ResizeObserver(later);
     ro.observe(box);
-    requestAnimationFrame(draw);
-    return () => ro.disconnect();
+    later();
+    return () => {
+      ro.disconnect();
+      cancelAnimationFrame(frame);
+    };
   });
 </script>
 
