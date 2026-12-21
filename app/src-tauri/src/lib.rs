@@ -1264,6 +1264,7 @@ pub fn run() {
             features::media::media_update,
             features::media::media_assign,
             features::media::media_unassign,
+            features::media::media_set_portrait,
             features::media::media_delete,
             features::media::media_reorder,
             features::media::media_relink,

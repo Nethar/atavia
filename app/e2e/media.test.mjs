@@ -159,19 +159,33 @@ test("portrét z fotky v rodokmenu", async () => {
   await el(By.css('section.person .portrait img[src*="media"]'));
 });
 
-test("portrét jde odebrat i při úpravách přímo na kartě", async () => {
+test("portrét v záhlaví karty: nabídka Odebrat, Zpět a výběr z fotek", async () => {
   await driver.executeScript(
     `localStorage.setItem("cardEditInline", "1");
      window.dispatchEvent(new StorageEvent("storage", { key: "cardEditInline" }));`,
   );
-  const portrait = By.css(".card-editor .portrait-editor img");
+  // portrét je jen v záhlaví, ve formuláři na kartě už není
+  await el(By.css(".card-editor"));
+  assert.equal((await driver.findElements(By.css(".card-editor .portrait-editor"))).length, 0);
+  const portrait = By.css('section.person .portrait img[src*="media"]');
   await el(portrait);
-  await click(By.xpath("//div[contains(@class,'card-editor')]//div[contains(@class,'portrait-editor')]//button[normalize-space(.)='Odebrat']"));
+  await click(By.css("section.person .portrait-button"));
+  await click(By.xpath("//div[@role='menu']//button[normalize-space(.)='Odebrat']"));
   await gone(portrait);
   // po uložení se data karty načtou znovu: portrét se nesmí vrátit
   await driver.sleep(1500);
   assert.equal((await driver.findElements(portrait)).length, 0, "portrét se po uložení vrátil");
-  await el(By.xpath("//div[contains(@class,'card-editor')]//button[normalize-space(.)='Vybrat obrázek…']"));
+  await click(By.css('button[title^="Zpět:"]'));
+  await el(portrait);
+  // bez portrétu iniciály, nabídka nabídne výběr z fotek
+  await click(By.css("section.person .portrait-button"));
+  await click(By.xpath("//div[@role='menu']//button[normalize-space(.)='Odebrat']"));
+  await el(By.css("section.person .portrait .initials"));
+  await click(By.css("section.person .portrait-button"));
+  await click(By.xpath("//div[@role='menu']//button[normalize-space(.)='Z fotek v rodokmenu…']"));
+  await clickIn(By.css('button.tile[title="Svatba, 1920"]'));
+  await gone(By.css("[aria-modal]"));
+  await el(portrait);
   await driver.executeScript(
     `localStorage.setItem("cardEditInline", "0");
      window.dispatchEvent(new StorageEvent("storage", { key: "cardEditInline" }));`,

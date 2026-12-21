@@ -449,6 +449,8 @@ export const cs = {
     customNames: "Názvy vlastních údajů…",
     notes: "Poznámky",
     registry: "Matriky",
+    addRegistry: "+ Matriky (volný text)",
+    addRegistryTitle: "Volný text o matrikách jako v Ancestry 1. Doporučujeme zapisovat prameny přímo k událostem (+ Pramen).",
     registryPlaceholder: "Odkud údaje pocházejí (matrika, kniha, strana)…",
     eventKind: "Druh události",
     datePlaceholder: "Datum (např. 12.3.1890, okolo 1900)",

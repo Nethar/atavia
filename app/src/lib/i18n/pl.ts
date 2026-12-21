@@ -361,6 +361,8 @@ const messages: Translation = {
     customNames: "Nazwy własnych pól…",
     notes: "Notatki",
     registry: "Metryki",
+    addRegistry: "+ Księgi metrykalne (wolny tekst)",
+    addRegistryTitle: "Wolny tekst o księgach metrykalnych, jak w Ancestry 1. Zalecamy dodawać źródła bezpośrednio do wydarzeń (+ Źródło).",
     registryPlaceholder: "Skąd pochodzą dane (księga metrykalna, tom, strona)…",
     eventKind: "Rodzaj zdarzenia",
     datePlaceholder: "Data (np. 12.3.1890, około 1900)",

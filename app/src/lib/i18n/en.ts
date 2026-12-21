@@ -361,6 +361,8 @@ const messages: Translation = {
     customNames: "Custom field names…",
     notes: "Notes",
     registry: "Sources",
+    addRegistry: "+ Registers (free text)",
+    addRegistryTitle: "Free text about parish registers, as in Ancestry 1. We recommend adding sources directly to events (+ Source).",
     registryPlaceholder: "Where the information comes from (register, volume, page)…",
     eventKind: "Event type",
     datePlaceholder: "Date (e.g. 12.3.1890, about 1900)",

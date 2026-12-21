@@ -620,6 +620,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("history.media_insert_n#one", "add {n} file"),
     ("history.media_insert_n#other", "add {n} files"),
     ("history.media_edit", "edit {what}"),
+    ("history.portrait", "portrait change: {name}"),
     ("history.media_assign", "attach {what} to {name}"),
     ("history.media_assign_n#one", "attach {n} file to {name}"),
     ("history.media_assign_n#other", "attach {n} files to {name}"),

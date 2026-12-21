@@ -353,6 +353,8 @@ const messages: Translation = {
     customNames: "Namen der eigenen Angaben…",
     notes: "Notizen",
     registry: "Kirchenbücher",
+    addRegistry: "+ Kirchenbücher (freier Text)",
+    addRegistryTitle: "Freier Text zu Kirchenbüchern wie in Ancestry 1. Besser Quellen direkt bei den Ereignissen angeben (+ Quelle).",
     registryPlaceholder: "Woher die Angaben stammen (Kirchenbuch, Band, Seite)…",
     eventKind: "Art des Ereignisses",
     datePlaceholder: "Datum (z. B. 12.3.1890, um 1900)",

@@ -83,6 +83,16 @@ pub(crate) fn media_unassign(
     mutate(&state, |s| s.unassign_media(media, person))
 }
 
+/// Změní portrét osoby přímo z karty (Změnit, Z fotek v rodokmenu, Odebrat).
+#[tauri::command]
+pub(crate) fn media_set_portrait(
+    person: i64,
+    change: atavia_core::media::PortraitChange,
+    state: State<AppState>,
+) -> Result<Edited<()>, UiError> {
+    mutate(&state, |s| s.set_portrait(person, &change))
+}
+
 #[tauri::command]
 pub(crate) fn media_delete(ids: Vec<i64>, state: State<AppState>) -> Result<Edited<()>, UiError> {
     mutate(&state, |s| s.delete_media(&ids))

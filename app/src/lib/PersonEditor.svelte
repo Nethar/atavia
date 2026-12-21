@@ -101,6 +101,8 @@
 
   let noteText = $state("");
   let registryText = $state("");
+  /** Pole Matriky ukázané odkazem „+ Matriky“ (vyplněné se ukazuje vždy). */
+  let registryOpen = $state(false);
   $effect.pre(() => {
     // Poznámky se ve formuláři upravují jako jeden text na druh.
     noteText = data.notes.filter((n) => n.kind !== "registry").map((n) => n.text).join("\n\n");
@@ -231,8 +233,14 @@
 {/snippet}
 {#snippet notesBlock()}
       <textarea rows="4" bind:value={noteText} oninput={syncNotes}></textarea>
-      <h3>{t().editor.registry}</h3>
-      <textarea rows="2" bind:value={registryText} oninput={syncNotes} placeholder={t().editor.registryPlaceholder}></textarea>
+      <!-- Matriky (volný text z Ancestry 1) jen u osob, které je mají; jinak malý odkaz,
+           doporučená cesta jsou prameny u událostí -->
+      {#if registryOpen || registryText.trim()}
+        <h3>{t().editor.registry}</h3>
+        <textarea rows="2" bind:value={registryText} oninput={syncNotes} placeholder={t().editor.registryPlaceholder}></textarea>
+      {:else}
+        <button class="link add-registry" title={t().editor.addRegistryTitle} onclick={() => (registryOpen = true)}>{t().editor.addRegistry}</button>
+      {/if}
       <h3>{sourcesTx().personSources}</h3>
       <div class="citations"><CitationsEditor bind:citations={data.citations} /></div>
 {/snippet}
@@ -252,7 +260,7 @@
     <fieldset class="body" disabled={frozen} title={frozen ? t().editor.lockedNote : undefined}>
       <div>{@render namesBlock()}</div>
       <GroupsEditor bind:groups={data.groups} />
-      <PortraitEditor bind:data />
+      <!-- portrét se na kartě mění kliknutím na něj v záhlaví (PortraitMenu) -->
     </fieldset>
   </section>
   <section class="pane" data-pane="events">
@@ -352,5 +360,6 @@
   textarea { width: 100%; box-sizing: border-box; resize: vertical; margin-bottom: 0.5rem; }
   .icon { border: none; background: transparent; color: var(--muted); padding: 0.2rem 0.4rem; }
   .link { border: none; background: transparent; color: var(--accent); padding: 0 0.5rem; font-size: 0.85rem; }
+  .add-registry { align-self: flex-start; padding: 0.2rem 0; font-size: 0.8rem; }
   .rename { font-size: 0.8rem; padding: 0 0.2rem; }
 </style>
