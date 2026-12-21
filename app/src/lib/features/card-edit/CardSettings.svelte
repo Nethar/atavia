@@ -4,9 +4,11 @@
   import type { SettingsProps } from "../types";
   import {
     cardLayout,
+    cardMiniTree,
     cardYears,
     inlineCardEditing,
     setCardLayout,
+    setCardMiniTree,
     setCardYears,
     setInlineCardEditing,
     type CardLayout,
@@ -17,10 +19,12 @@
   let inline = $state(inlineCardEditing());
   let years = $state(cardYears());
   let layout = $state<CardLayout>(cardLayout());
+  let mini = $state(cardMiniTree());
   untrack(() => onsave)(() => {
     setInlineCardEditing(inline);
     setCardYears(years);
     setCardLayout(layout);
+    setCardMiniTree(mini);
   });
 </script>
 
@@ -34,6 +38,11 @@
   {tx().years}
 </label>
 <p class="muted small">{tx().yearsHint}</p>
+<label class="check">
+  <input id="card-mini-tree" type="checkbox" bind:checked={mini} />
+  {tx().miniTree}
+</label>
+<p class="muted small">{tx().miniTreeHint}</p>
 <label class="row">
   {tx().layout}
   <select id="card-layout" bind:value={layout}>

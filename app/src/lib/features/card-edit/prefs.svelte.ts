@@ -35,7 +35,18 @@ function loadLayout(): CardLayout {
   }
 }
 
-const state = $state({ inline: load(), years: loadYears(), layout: loadLayout() });
+// Mini strom a pruh s cestou v záhlaví karty, výchozí zapnuto.
+const MINI_KEY = "cardMiniTree";
+
+function loadMini(): boolean {
+  try {
+    return localStorage.getItem(MINI_KEY) !== "0";
+  } catch {
+    return true;
+  }
+}
+
+const state = $state({ inline: load(), years: loadYears(), layout: loadLayout(), mini: loadMini() });
 
 // změna v jiném okně programu (a nastavení z testů ovládání)
 if (typeof window !== "undefined") {
@@ -43,6 +54,7 @@ if (typeof window !== "undefined") {
     if (e.key === STORAGE_KEY) state.inline = load();
     if (e.key === YEARS_KEY) state.years = loadYears();
     if (e.key === LAYOUT_KEY) state.layout = loadLayout();
+    if (e.key === MINI_KEY) state.mini = loadMini();
   });
 }
 
@@ -83,6 +95,20 @@ export function setCardLayout(layout: CardLayout): void {
   state.layout = layout;
   try {
     localStorage.setItem(LAYOUT_KEY, layout);
+  } catch {
+    // bez úložiště platí jen do zavření okna
+  }
+}
+
+/** Ukazovat v záhlaví karty nejbližší rodinu a pruh s cestou (výchozí zapnuto). */
+export function cardMiniTree(): boolean {
+  return state.mini;
+}
+
+export function setCardMiniTree(on: boolean): void {
+  state.mini = on;
+  try {
+    localStorage.setItem(MINI_KEY, on ? "1" : "0");
   } catch {
     // bez úložiště platí jen do zavření okna
   }

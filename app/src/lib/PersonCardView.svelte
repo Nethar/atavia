@@ -65,10 +65,13 @@
   import CardEditor from "./features/card-edit/CardEditor.svelte";
   import PortraitMenu from "./features/media/PortraitMenu.svelte";
   import { tx as mediaTx } from "./features/media/texts";
-  import { cardLayout, cardYears, inlineCardEditing } from "./features/card-edit/prefs.svelte";
+  import { cardLayout, cardMiniTree, cardYears, inlineCardEditing } from "./features/card-edit/prefs.svelte";
   import { isDirectAncestor, youngDeathAge } from "./features/marks/marks.svelte";
   import { tx as marksTx } from "./features/marks/texts";
   import type { Feature } from "./features/types";
+  import MiniTree from "./features/mini-tree/MiniTree.svelte";
+  import PathBar from "./features/mini-tree/PathBar.svelte";
+  import type { Trail } from "./features/mini-tree/trail";
 
   let {
     card,
@@ -80,6 +83,8 @@
     onsaveview,
     onfeature,
     onshowtree,
+    trail,
+    home = null,
   }: {
     card: PersonCard;
     people: PersonSummary[];
@@ -93,6 +98,10 @@
     onfeature?: (f: Feature) => void;
     /** Přepne na strom od této osoby. */
     onshowtree?: () => void;
+    /** Historie procházení karet pro pruh s cestou pod záhlavím. */
+    trail?: Trail;
+    /** Domovská osoba 🏠 (vztah k ní v pruhu s cestou). */
+    home?: number | null;
   } = $props();
 
   let kinTab = $state<"kin" | "relation" | null>(null);
@@ -464,6 +473,11 @@
       {/each}
       <button class="more" aria-haspopup="menu" onclick={openMore} title={t().card.moreTitle}>{t().card.more}</button>
     </div>
+    <!-- nejbližší rodina vpravo v záhlaví: rodiče, partneři, děti (klikací) -->
+    {#if cardMiniTree()}
+      <div class="mini-tree"><MiniTree {card} {onselect} /></div>
+    {/if}
+    {#if trail && cardMiniTree()}<div class="path-bar"><PathBar current={p} {people} {trail} {home} {onselect} /></div>{/if}
   </section>
   {#if more}<ContextMenu {...more} items={moreItems()} onclose={() => (more = null)} />{/if}
   <div class="col col-main">
@@ -848,7 +862,8 @@
   .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
   /* hlavička osoby: portrét vlevo, vpravo jméno a pod ním tlačítka */
   .card > .person {
-    display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 1.25rem; row-gap: 0.75rem; align-items: start;
+    container-type: inline-size;
+    display: grid; grid-template-columns: auto auto minmax(0, 1fr); column-gap: 1.25rem; row-gap: 0.75rem; align-items: start;
     padding: 1.1rem 1.25rem; box-shadow: var(--shadow); position: relative; overflow: hidden;
   }
   .person::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 5px; background: var(--unknown); }
@@ -880,6 +895,14 @@
   /* přímý předek domovské osoby (Nastavení › Karta osoby › Zvýraznění) */
   .card > .person.direct-ancestor { background: color-mix(in srgb, var(--ancestor-mark, #c0392b) 7%, var(--panel)); }
   .flag.ancestor { background: color-mix(in srgb, var(--ancestor-mark, #c0392b) 18%, transparent); color: color-mix(in srgb, var(--ancestor-mark, #c0392b) 70%, var(--ink)); }
+  /* mini strom vpravo přes obě řádky; na úzké kartě pod tlačítky */
+  .heading { grid-column: 2; grid-row: 1; }
+  .edit { grid-column: 2; grid-row: 2; }
+  .mini-tree { grid-column: 3; grid-row: 1 / span 2; align-self: center; justify-self: end; min-width: 0; }
+  .path-bar { grid-column: 1 / -1; }
+  @container (max-width: 56rem) {
+    .mini-tree { grid-column: 1 / -1; grid-row: auto; justify-self: center; }
+  }
   .edit { display: flex; flex-wrap: wrap; gap: 0.4rem; align-self: end; }
   .edit button { white-space: nowrap; font-size: 0.9rem; background: var(--panel-2); }
   .edit button.more::before { content: "⋯ "; }
