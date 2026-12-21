@@ -98,7 +98,7 @@ export function treeSvg(layout: Layout, opt: TreeSvgOptions = {}): string {
     // dítě zemřelé v útlém věku (vlastní barvy zobrazení mají přednost)
     const mark = n.young && !n.color ? YOUNG_PRINT : undefined;
     // každá druhá generace (Vzhled boxů) jemným odstínem, aby šel vidět i v tisku
-    const fill = n.color ?? (n.root ? "#fffbe6" : (mark?.fill ?? (n.alt ? ALT_PRINT : "#ffffff")));
+    const fill = n.color ?? (n.root ? "#fffbe6" : (mark?.fill ?? n.genFill ?? (n.alt ? ALT_PRINT : "#ffffff")));
     const stroke = n.border ?? (n.root ? "#c9a227" : (mark?.stroke ?? "#b9bec6"));
     out.push(
       `<rect width="${n.w ?? BOX_W}" height="${BOX_H}" rx="8" fill="${escapeXml(fill)}" stroke="${escapeXml(stroke)}" stroke-width="${n.root || n.border || mark ? 2 : 1}"${n.repeat ? ' stroke-dasharray="5 3"' : ""}/>`,

@@ -154,6 +154,22 @@ test("vzhled boxů: střídání pozadí podle generace (výchozí vypnuto)", as
     { Jan: false, Klára: false, Gabriela: false, Kateřina: false, Petr: true, Tobiáš: true, Emil: true },
   );
   assert.equal(JSON.parse(await driver.executeScript("return localStorage.getItem('treeBox')")).altGen, true);
+
+  // vlastní barva další generace
+  await treeLook();
+  await click(By.xpath("//button[contains(normalize-space(.),'Vzhled boxů')]"));
+  await click(By.id("box-tab-look"));
+  await driver.executeScript(
+    "const i = document.querySelector(\"[aria-modal] input[data-option='alt-color-1']\"); i.value = '#ffe0b0'; i.dispatchEvent(new Event('input', { bubbles: true }));",
+  );
+  await (await inModal(byText("Zavřít", "button"))).click();
+  await gone(By.css("[aria-modal]"));
+  const gen = () =>
+    driver.executeScript(
+      "return [...document.querySelectorAll('g.node')].filter((g) => g.textContent.includes('Petr')).map((g) => g.querySelector('rect.box').style.getPropertyValue('--gen'))[0]",
+    );
+  await driver.wait(async () => (await gen()) === "#ffe0b0", 10000);
+  assert.deepEqual(JSON.parse(await driver.executeScript("return localStorage.getItem('treeBox')")).altColors, ["#ffffff", "#ffe0b0"]);
   await driver.executeScript("localStorage.removeItem('treeBox')");
 });
 
