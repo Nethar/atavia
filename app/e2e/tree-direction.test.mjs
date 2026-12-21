@@ -104,8 +104,8 @@ test("směr stromu: starší dole nebo vpravo a zpět, volba se pamatuje", async
   assert.ok(b.Tomáš.x < b.Petr.x);
   await direction("first");
   await driver.wait(async () => { const x = await boxes(); return x.Jan.x < x.Petr.x; }, 5000);
-  const saved = () => driver.executeScript("return JSON.parse(localStorage.getItem('treeLook')).olderBy");
-  assert.deepEqual(await saved(), { "relatives|vertical": "last", "relatives|horizontal": "first" });
+  const savedOlder = () => driver.executeScript("return JSON.parse(localStorage.getItem('treeLook')).olderBy");
+  assert.deepEqual(await savedOlder(), { "relatives|vertical": "last", "relatives|horizontal": "first" });
 
   // jiný druh stromu má svůj výchozí směr: vývod na šířku má předky vpravo
   await click(By.css('button[data-mode="ancestors"]'));
