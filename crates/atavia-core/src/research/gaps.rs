@@ -96,10 +96,7 @@ fn has_place(card: &PersonCard, kinds: &[&str]) -> Option<String> {
 /// Vlastní rodiče (adoptivní nejsou předci).
 fn parents(card: &PersonCard) -> (Option<PersonId>, Option<PersonId>) {
     match card.parents.iter().find(|f| f.relation == "birth") {
-        Some(f) => (
-            f.father.as_ref().map(|p| p.id),
-            f.mother.as_ref().map(|p| p.id),
-        ),
+        Some(f) => (f.own_father().map(|p| p.id), f.own_mother().map(|p| p.id)),
         None => (None, None),
     }
 }

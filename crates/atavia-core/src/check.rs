@@ -11,6 +11,7 @@ use crate::card::PersonRef;
 use crate::date::{DateQualifier, GenDate, PartialDate};
 use crate::edit::{EventData, PersonData, Relative};
 use crate::model::{FamilyId, PersonId, Sex};
+use crate::relation;
 use crate::store::{Store, StoreError};
 
 /// Upozornění pro formulář. `event` je pořadí události ve formuláři, ke které patří.
@@ -408,8 +409,8 @@ impl Store {
         let mut rel = Vec::new();
         if let Some(card) = id.map(|id| self.person_card(id)).transpose()?.flatten() {
             // u adoptivních a nevlastních rodičů věk nerozhoduje
-            for fam in card.parents.iter().filter(|f| f.relation == "birth") {
-                if let Some(f) = &fam.father {
+            for fam in &card.parents {
+                if let Some(f) = fam.own_father() {
                     parent_child(
                         &life_from_ref(f),
                         &life,
@@ -418,7 +419,7 @@ impl Store {
                         &mut rel,
                     );
                 }
-                if let Some(m) = &fam.mother {
+                if let Some(m) = fam.own_mother() {
                     parent_child(
                         &life_from_ref(m),
                         &life,
@@ -430,7 +431,9 @@ impl Store {
             }
             for u in &card.unions {
                 for c in &u.children {
-                    if !self.is_own_child(u.family_id, c.id)? {
+                    if !relation::link_in(&self.conn, u.family_id, c.id)?
+                        .is_some_and(|l| l.is_own(card.person.id))
+                    {
                         continue;
                     }
                     let mut msgs = Vec::new();
@@ -490,27 +493,13 @@ impl Store {
         Ok(out)
     }
 
-    /// Je osoba v rodině vlastním dítětem (ne adoptivním, nevlastním …)?
-    fn is_own_child(&self, family: FamilyId, child: PersonId) -> Result<bool, StoreError> {
-        Ok(self
-            .conn
-            .prepare_cached(
-                "SELECT EXISTS (SELECT 1 FROM family_child
-                 WHERE family_id = ?1 AND person_id = ?2 AND relation = 'birth')",
-            )?
-            .query_row([family, child], |r| r.get(0))?)
-    }
-
     /// Bude připojovaný rodič vlastním rodičem osoby? Jen u něj se hlídá věk.
     fn adds_own_parent(&self, child: PersonId, relative: Relative) -> Result<bool, StoreError> {
         Ok(match relative {
-            Relative::ParentIn { family } => self.is_own_child(family, child)?,
-            // další rodiče jsou adoptivní, když už osoba vlastní má
-            Relative::OtherParents => !self.conn.query_row(
-                "SELECT EXISTS (SELECT 1 FROM family_child WHERE person_id = ?1 AND relation = 'birth')",
-                [child],
-                |r| r.get::<_, bool>(0),
-            )?,
+            Relative::ParentIn { family } => {
+                relation::link_in(&self.conn, family, child)?.is_some_and(|l| l.is_primary())
+            }
+            Relative::OtherParents => relation::others_are_own(&self.conn, child)?,
             _ => true,
         })
     }
@@ -569,8 +558,8 @@ impl Store {
                     && let Some(f) = card.parents.iter().find(|f| f.relation == "birth")
                 {
                     let replaced = match a.sex {
-                        Sex::Male => f.father.as_ref(),
-                        Sex::Female => f.mother.as_ref(),
+                        Sex::Male => f.own_father(),
+                        Sex::Female => f.own_mother(),
                         Sex::Unknown => None,
                     };
                     if let Some(r) = replaced.filter(|r| r.id != anchor) {
@@ -818,19 +807,26 @@ impl Store {
         {
             let mut stmt = self
                 .conn
-                .prepare("SELECT family_id, person_id, relation FROM family_child")?;
+                .prepare("SELECT family_id, person_id, relation, other_parent, other_relation FROM family_child")?;
             for row in stmt.query_map([], |r| {
                 Ok((
                     r.get::<_, i64>(0)?,
                     r.get::<_, PersonId>(1)?,
                     r.get::<_, String>(2)?,
+                    r.get::<_, Option<PersonId>>(3)?,
+                    r.get::<_, Option<String>>(4)?,
                 ))
             })? {
-                let (f, child, relation) = row?;
+                let (f, child, relation, other, other_relation) = row?;
                 for &p in partners.get(&f).into_iter().flatten() {
                     parents_of.entry(child).or_default().push(p);
                     // u adoptivních a nevlastních rodičů věk nerozhoduje
-                    if relation != "birth" {
+                    let to_parent = if other == Some(p) {
+                        other_relation.as_deref()
+                    } else {
+                        Some(relation.as_str())
+                    };
+                    if to_parent != Some("birth") {
                         continue;
                     }
                     let (Some(pl), Some(cl)) = (lives.get(&p), lives.get(&child)) else {

@@ -334,6 +334,17 @@ fn ensure_additions(conn: &Connection) -> Result<(), StoreError> {
          CREATE INDEX IF NOT EXISTS person_portrait_media ON person(portrait_media_id);
          CREATE INDEX IF NOT EXISTS citation_media ON citation(media_id);",
     )?;
+    // Vztah k jednomu z rodičů, je-li jiný než k druhému (viz relation.rs). Starší verze
+    // sloupce nečtou a berou vztah podle `relation` pro oba rodiče.
+    if !has_column(conn, "family_child", "other_parent")? {
+        conn.execute_batch(
+            "ALTER TABLE family_child ADD COLUMN other_parent INTEGER REFERENCES person(id) ON DELETE SET NULL;
+             ALTER TABLE family_child ADD COLUMN other_relation TEXT;",
+        )?;
+    }
+    conn.execute_batch(
+        "CREATE INDEX IF NOT EXISTS family_child_other_parent ON family_child(other_parent)",
+    )?;
     // Deník změn: krátký záznam o každé úpravě, který zůstane i po zavření rodokmenu
     // (Historie změn ukáže dřívější změny). Starší verze tabulku nečtou ani nemění.
     crate::changelog::ensure_schema(conn)?;

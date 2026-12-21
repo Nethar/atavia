@@ -499,8 +499,8 @@ fn apply(
             |r| r.get(0),
         )?;
         conn.execute(
-            "INSERT OR IGNORE INTO family_child (family_id, person_id, relation, position)
-             SELECT ?1, person_id, relation, position + ?3 FROM family_child WHERE family_id = ?2",
+            "INSERT OR IGNORE INTO family_child (family_id, person_id, relation, position, other_parent, other_relation)
+             SELECT ?1, person_id, relation, position + ?3, other_parent, other_relation FROM family_child WHERE family_id = ?2",
             [*fa, *fb, next],
         )?;
         for (table, col) in references(conn, "family")? {
@@ -553,6 +553,10 @@ fn apply(
             [remove, keep],
         )?;
     }
+    conn.execute(
+        "UPDATE family_child SET other_parent = ?2 WHERE other_parent = ?1",
+        [remove, keep],
+    )?;
     conn.execute(
         "UPDATE family SET partner2 = NULL WHERE partner1 = ?1 AND partner2 = ?1",
         [keep],

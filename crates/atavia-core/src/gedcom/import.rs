@@ -1414,19 +1414,37 @@ impl Store {
                         .push(tr!("gedcom.missing_child", family = fx, child = cx));
                     continue;
                 };
-                let rel = pedigree.get(&(fx, cx)).copied().unwrap_or_else(|| {
-                    let f = relation(c.value_of("_FREL"));
-                    if f != ChildRelation::Birth {
-                        f
-                    } else {
-                        relation(c.value_of("_MREL"))
+                // vztah k otci a k matce zvlášť; bez něj platí PEDI pro oba
+                let to_parent = |tag: &str| c.children_with(tag).next().map(|x| relation(&x.value));
+                let both = pedigree.get(&(fx, cx)).copied();
+                let main = both.unwrap_or(ChildRelation::Birth);
+                let father = to_parent("_FREL").unwrap_or(main);
+                let mother = to_parent("_MREL").unwrap_or(main);
+                // rodina s vlastním rodičem je ta vlastní, neříká-li PEDI něco jiného
+                let (rel, other) = match (h, wf) {
+                    (Some(_), None) => (father, None),
+                    (None, Some(_)) => (mother, None),
+                    (Some(f), Some(_)) if father != mother && mother == main => {
+                        (mother, Some((f.1, father)))
                     }
-                });
+                    (Some(_), Some(m)) if father != mother && father == main => {
+                        (father, Some((m.1, mother)))
+                    }
+                    (Some(_), Some(m)) if father != mother => (father, Some((m.1, mother))),
+                    _ => (father, None),
+                };
                 if children_of.entry(fam).or_default().insert(child) {
                     w.tx.execute(
                         "INSERT OR IGNORE INTO family_child (family_id, person_id, relation, position) VALUES (?1, ?2, ?3, ?4)",
                         params![fam, child, rel.code(), pos],
                     )?;
+                    if let Some((parent, relation)) = other {
+                        w.tx.execute(
+                            "UPDATE family_child SET other_parent = ?3, other_relation = ?4
+                             WHERE family_id = ?1 AND person_id = ?2",
+                            params![fam, child, parent, relation.code()],
+                        )?;
+                    }
                     pos += 1;
                 }
             }

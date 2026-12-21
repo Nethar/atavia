@@ -240,18 +240,10 @@ impl Store {
     }
 }
 
-/// Rodiče z rodiny, ve které osoba vyrůstala (vlastní rodiče přednostně).
+/// Vlastní rodiče (adoptivní nejsou předci).
 fn book_parents(card: &crate::card::PersonCard) -> (Option<PersonId>, Option<PersonId>) {
-    let family = card
-        .parents
-        .iter()
-        .find(|f| f.relation == "birth")
-        .or(card.parents.first());
-    match family {
-        Some(f) => (
-            f.father.as_ref().map(|p| p.id),
-            f.mother.as_ref().map(|p| p.id),
-        ),
+    match card.parents.iter().find(|f| f.relation == "birth") {
+        Some(f) => (f.own_father().map(|p| p.id), f.own_mother().map(|p| p.id)),
         None => (None, None),
     }
 }

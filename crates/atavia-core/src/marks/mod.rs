@@ -116,22 +116,9 @@ impl Store {
         if let (true, Some(home)) = (ancestors, home) {
             let mut seen = HashSet::new();
             // jen pokrevní rodiče (osvojení, nevlastní a pěstounské vztahy se nepočítají)
-            let mut parents = self.conn.prepare(
-                "SELECT f.partner1, f.partner2 FROM family f JOIN family_child fc ON fc.family_id = f.id
-                 WHERE fc.person_id = ?1 AND fc.relation = 'birth'",
-            )?;
-            let mut parents_of = |id: PersonId| -> Result<Vec<PersonId>, StoreError> {
-                let rows = parents.query_map([id], |r| {
-                    Ok([
-                        r.get::<_, Option<PersonId>>(0)?,
-                        r.get::<_, Option<PersonId>>(1)?,
-                    ])
-                })?;
-                let mut v = Vec::new();
-                for row in rows {
-                    v.extend(row?.into_iter().flatten());
-                }
-                Ok(v)
+            let parents_of = |id: PersonId| -> Result<Vec<PersonId>, StoreError> {
+                let (a, b) = crate::relation::own_parents(&self.conn, id)?;
+                Ok(a.into_iter().chain(b).collect())
             };
             let mut queue = parents_of(home)?;
             while let Some(p) = queue.pop() {

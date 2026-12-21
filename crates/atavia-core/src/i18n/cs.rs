@@ -856,6 +856,15 @@ pub const TEXTS: &[(&str, &str)] = &[
     // nesezdaní partneři
     ("union.partners", "Partnerský svazek"),
     // druh rodičů u dítěte; vlastní rodiče
+    ("parent.adopted@m", "adoptivní otec"),
+    ("parent.adopted@f", "adoptivní matka"),
+    ("parent.adopted@u", "adoptivní rodič"),
+    ("parent.step@m", "nevlastní otec"),
+    ("parent.step@f", "nevlastní matka"),
+    ("parent.step@u", "nevlastní rodič"),
+    ("parent.foster@m", "pěstoun"),
+    ("parent.foster@f", "pěstounka"),
+    ("parent.foster@u", "pěstoun"),
     ("parents.birth", "rodiče"),
     ("parents.adopted", "adoptivní rodiče"),
     ("parents.step", "nevlastní rodiče"),

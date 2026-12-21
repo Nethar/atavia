@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::card::PersonRef;
 use crate::model::{FamilyId, PersonId, Sex};
+use crate::relation::{ChildLink, link_in, own_link};
 use crate::store::{Store, StoreError};
 
 /// Rodina ve výřezu: partneři a děti, které do výřezu patří.
@@ -61,6 +62,9 @@ struct Builder<'a> {
     more_ancestors: HashSet<PersonId>,
     more_descendants: HashSet<PersonId>,
     line: TreeLine,
+    /// Rodiny ukázané kvůli předkům a rodiny ukázané kvůli partnerům a potomkům.
+    up: HashSet<FamilyId>,
+    down: HashSet<FamilyId>,
 }
 
 impl Builder<'_> {
@@ -139,6 +143,55 @@ impl Builder<'_> {
         Ok(())
     }
 
+    /// Rodina vlastních rodičů osoby; nic, když v ní žádný vlastní rodič není.
+    fn own_family(&self, child: PersonId) -> Result<Option<ChildLink>, StoreError> {
+        Ok(own_link(&self.store.conn, child)?
+            .filter(|l| l.own_count() > 0 || l.partners().next().is_none()))
+    }
+
+    /// Přidá nad osobu rodinu jejích rodičů.
+    fn parents_above(&mut self, family: FamilyId, child: PersonId) -> Result<(), StoreError> {
+        self.up.insert(family);
+        self.add_child(family, child)
+    }
+
+    /// V rodinách předků vynechá rodiče, který není vlastní nikomu z ukázaných dětí
+    /// (otčím, adoptivní matka). Kde je rodina ukázaná jako svazek, zůstane.
+    fn hide_other_parents(&mut self, root: PersonId) -> Result<(), StoreError> {
+        let ids: Vec<FamilyId> = self.up.difference(&self.down).copied().collect();
+        for id in ids {
+            let Some(f) = self.families.get(&id) else {
+                continue;
+            };
+            let links = f
+                .children
+                .iter()
+                .filter_map(|&c| link_in(&self.store.conn, id, c).transpose())
+                .collect::<Result<Vec<_>, _>>()?;
+            let hidden: Vec<PersonId> = [f.partner1, f.partner2]
+                .into_iter()
+                .flatten()
+                .filter(|&p| !links.is_empty() && links.iter().all(|l| !l.is_own(p)))
+                .collect();
+            for p in hidden {
+                let f = self.families.get_mut(&id).expect("rodina je ve výřezu");
+                for slot in [&mut f.partner1, &mut f.partner2] {
+                    if *slot == Some(p) {
+                        *slot = None;
+                    }
+                }
+                let used = p == root
+                    || self.families.values().any(|f| {
+                        f.partner1 == Some(p) || f.partner2 == Some(p) || f.children.contains(&p)
+                    });
+                if !used {
+                    self.people.remove(&p);
+                }
+            }
+        }
+        Ok(())
+    }
+
     fn unions(&self, person: PersonId) -> Result<Vec<FamilyId>, StoreError> {
         let mut stmt = self.store.conn.prepare_cached(
             "SELECT id, CASE WHEN partner1 = ?1 THEN position1 ELSE position2 END AS pos
@@ -169,18 +222,15 @@ impl Builder<'_> {
         if !seen.insert(person) {
             return Ok(());
         }
-        let Some(&family) = self.parent_families(person)?.first() else {
+        let Some(link) = self.own_family(person)? else {
             return Ok(());
         };
         if generations == 0 {
             self.more_ancestors.insert(person);
             return Ok(());
         }
-        self.add_child(family, person)?;
-        let (p1, p2) = {
-            let f = self.family(family)?;
-            (f.partner1, f.partner2)
-        };
+        self.parents_above(link.family, person)?;
+        let (p1, p2) = link.own_parents();
         let parents = match self.line {
             TreeLine::All => vec![p1, p2],
             line => {
@@ -223,6 +273,7 @@ impl Builder<'_> {
             return Ok(());
         }
         for family in unions {
+            self.down.insert(family);
             self.family(family)?;
             for child in self.children(family)? {
                 self.add_child(family, child)?;
@@ -266,6 +317,8 @@ impl Store {
             more_ancestors: HashSet::new(),
             more_descendants: HashSet::new(),
             line: TreeLine::All,
+            up: HashSet::new(),
+            down: HashSet::new(),
         };
         b.person(person)?;
         if b.people.is_empty() {
@@ -291,6 +344,7 @@ impl Store {
         }
         let partners = match chosen {
             Some(f) => {
+                b.down.insert(f);
                 let (p1, p2) = {
                     let fam = b.family(f)?;
                     (fam.partner1, fam.partner2)
@@ -303,10 +357,11 @@ impl Store {
             None => vec![person],
         };
         for p in partners {
-            if let Some(&pf) = b.parent_families(p)?.first() {
-                b.add_child(pf, p)?;
+            if let Some(link) = b.own_family(p)? {
+                b.parents_above(link.family, p)?;
             }
         }
+        b.hide_other_parents(person)?;
         Ok(Some(FamilyTree {
             graph: TreeGraph {
                 root: person,
@@ -336,6 +391,8 @@ impl Store {
             more_ancestors: HashSet::new(),
             more_descendants: HashSet::new(),
             line: options.line,
+            up: HashSet::new(),
+            down: HashSet::new(),
         };
         b.person(root)?;
         if b.people.is_empty() {
@@ -345,7 +402,7 @@ impl Store {
         let mut seen = HashSet::new();
         b.descendants(root, down, &mut seen)?;
         if options.siblings
-            && let Some(&family) = b.parent_families(root)?.first()
+            && let Some(ChildLink { family, .. }) = b.own_family(root)?
         {
             for sibling in b.children(family)? {
                 if sibling != root {
@@ -355,6 +412,7 @@ impl Store {
             }
         }
         b.keep_own_parents()?;
+        b.hide_other_parents(root)?;
         let mut more_ancestors: Vec<_> = b.more_ancestors.into_iter().collect();
         let mut more_descendants: Vec<_> = b.more_descendants.into_iter().collect();
         more_ancestors.sort_unstable();

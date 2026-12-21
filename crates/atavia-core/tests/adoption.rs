@@ -52,6 +52,33 @@ fn family_of(s: &Store, id: i64, relation: &str) -> i64 {
         .family_id
 }
 
+/// Změní vztah k oběma rodičům rodiny.
+fn set_both(s: &mut Store, child: i64, family: i64, relation: ChildRelation) {
+    let card = s.person_card(child).unwrap().unwrap();
+    let fam = card.parents.iter().find(|f| f.family_id == family).unwrap();
+    let ids: Vec<i64> = [&fam.father, &fam.mother]
+        .into_iter()
+        .flatten()
+        .map(|p| p.id)
+        .collect();
+    for p in ids {
+        s.set_child_relation(child, family, p, relation).unwrap();
+    }
+}
+
+/// Vztah k otci a k matce v každé rodině.
+fn relations(s: &Store, id: i64) -> Vec<(String, String)> {
+    let card = s.person_card(id).unwrap().unwrap();
+    card.parents
+        .iter()
+        .map(|f| (f.father_relation.clone(), f.mother_relation.clone()))
+        .collect()
+}
+
+fn pair(a: &str, b: &str) -> (String, String) {
+    (a.into(), b.into())
+}
+
 /// Dítě Petr s rodiči Janem a Marií; Jan má otce Karla.
 fn sample(s: &mut Store) -> (i64, i64, i64, i64) {
     let child = s.create_person(&person("Petr", Sex::Male, "1950")).unwrap();
@@ -76,8 +103,7 @@ fn adoptive_parents_are_not_ancestors() {
     assert_eq!(tree_people(&s, child, 5, 0).len(), 4);
 
     let fam = family_of(&s, child, "birth");
-    s.set_child_relation(child, fam, ChildRelation::Adopted)
-        .unwrap();
+    set_both(&mut s, child, fam, ChildRelation::Adopted);
     assert_eq!(
         families(&s, child),
         [("adopted".to_string(), Some(father), Some(mother))]
@@ -88,6 +114,7 @@ fn adoptive_parents_are_not_ancestors() {
     // u adoptivních rodičů dítě mezi potomky zůstává
     assert!(tree_people(&s, father, 0, 3).contains(&child));
 
+    s.undo().unwrap();
     s.undo().unwrap();
     assert_eq!(tree_people(&s, child, 5, 0).len(), 4);
 }
@@ -128,8 +155,7 @@ fn birth_and_adoptive_parents_together() {
     assert!(issues.iter().all(|i| i.kind != "parents"), "{issues:?}");
 
     // vlastní rodiče jsou jen jedni: vztahy se prohodí
-    s.set_child_relation(child, family, ChildRelation::Birth)
-        .unwrap();
+    set_both(&mut s, child, family, ChildRelation::Birth);
     assert_eq!(
         families(&s, child),
         [
@@ -144,8 +170,7 @@ fn own_parents_can_be_added_to_an_adopted_child() {
     let mut s = Store::in_memory().unwrap();
     let (child, father, mother, _) = sample(&mut s);
     let fam = family_of(&s, child, "birth");
-    s.set_child_relation(child, fam, ChildRelation::Foster)
-        .unwrap();
+    set_both(&mut s, child, fam, ChildRelation::Foster);
     let own = add(
         &mut s,
         child,
@@ -169,8 +194,7 @@ fn own_parents_can_be_added_to_an_adopted_child() {
     let mut t = Store::in_memory().unwrap();
     let (child, father, mother, _) = sample(&mut t);
     let fam = family_of(&t, child, "birth");
-    t.set_child_relation(child, fam, ChildRelation::Foster)
-        .unwrap();
+    set_both(&mut t, child, fam, ChildRelation::Foster);
     let eva = t
         .create_person(&person("Eva", Sex::Female, "1930"))
         .unwrap();
@@ -202,8 +226,7 @@ fn child_of_mother_and_stepfather_is_drawn_once() {
         "1922",
     );
     let family = family_of(&s, child, "adopted");
-    s.set_child_relation(child, family, ChildRelation::Step)
-        .unwrap();
+    set_both(&mut s, child, family, ChildRelation::Step);
     s.add_relative(
         child,
         Relative::ParentIn { family },
@@ -226,7 +249,7 @@ fn child_of_mother_and_stepfather_is_drawn_once() {
 #[test]
 fn relation_applies_to_one_sibling_and_respects_lock() {
     let mut s = Store::in_memory().unwrap();
-    let (child, ..) = sample(&mut s);
+    let (child, father, ..) = sample(&mut s);
     let sister = add(
         &mut s,
         child,
@@ -236,12 +259,11 @@ fn relation_applies_to_one_sibling_and_respects_lock() {
         "1952",
     );
     let fam = family_of(&s, child, "birth");
-    s.set_child_relation(child, fam, ChildRelation::Adopted)
-        .unwrap();
+    set_both(&mut s, child, fam, ChildRelation::Adopted);
     assert_eq!(families(&s, sister)[0].0, "birth");
     s.set_locked(child, true).unwrap();
     assert!(
-        s.set_child_relation(child, fam, ChildRelation::Birth)
+        s.set_child_relation(child, fam, father, ChildRelation::Birth)
             .is_err()
     );
 }
@@ -265,7 +287,7 @@ fn relation_survives_gedcom() {
                 "1900",
             );
             let family = family_of(&s, child, "adopted");
-            s.set_child_relation(child, family, relation).unwrap();
+            set_both(&mut s, child, family, relation);
             let out = s
                 .export_gedcom(&GedcomExportOptions {
                     version,
@@ -292,4 +314,197 @@ fn relation_survives_gedcom() {
             assert_eq!(relations, ["birth", relation.code()], "{version:?}");
         }
     }
+}
+
+#[test]
+fn adoptive_father_with_birth_mother() {
+    let mut s = Store::in_memory().unwrap();
+    let (child, father, mother, grandfather) = sample(&mut s);
+    let grandmother = add(
+        &mut s,
+        mother,
+        Relative::Parent,
+        "Olga",
+        Sex::Female,
+        "1900",
+    );
+    let family = family_of(&s, child, "birth");
+    s.set_child_relation(child, family, father, ChildRelation::Adopted)
+        .unwrap();
+    assert_eq!(relations(&s, child), [pair("adopted", "birth")]);
+
+    // předci jen po matce, otčím ani jeho otec se nekreslí
+    let mut up = tree_people(&s, child, 5, 0);
+    up.sort_unstable();
+    assert_eq!(up, [child, mother, grandmother]);
+    let fan = s.fan_chart(child, 4).unwrap().unwrap();
+    let drawn: Vec<i64> = fan.slots.iter().map(|x| x.person.id).collect();
+    assert!(drawn.contains(&mother) && !drawn.contains(&father) && !drawn.contains(&grandfather));
+    let mut family_tree: Vec<i64> = s
+        .family_tree(child, None)
+        .unwrap()
+        .unwrap()
+        .graph
+        .people
+        .iter()
+        .map(|p| p.id)
+        .collect();
+    family_tree.sort_unstable();
+    assert_eq!(family_tree, [child, mother]);
+    // u obou rodičů je dítě mezi potomky a svazek zůstane celý
+    for p in [father, mother] {
+        let g = s
+            .tree_graph(p, 0, 2, &TreeOptions::default())
+            .unwrap()
+            .unwrap();
+        assert_eq!(g.families.len(), 1);
+        assert!(g.families[0].partner1.is_some() && g.families[0].partner2.is_some());
+        assert_eq!(g.families[0].children, [child]);
+    }
+
+    // skutečný otec: přidá se k matce jako vlastní, adoptivní zůstane vedle
+    let own = add(
+        &mut s,
+        child,
+        Relative::OtherParents,
+        "Karel",
+        Sex::Male,
+        "1922",
+    );
+    assert_eq!(
+        families(&s, child),
+        [
+            ("birth".to_string(), Some(own), Some(mother)),
+            ("adopted".to_string(), Some(father), Some(mother)),
+        ]
+    );
+    assert_eq!(
+        relations(&s, child),
+        [pair("birth", "birth"), pair("adopted", "birth")]
+    );
+    let mut up = tree_people(&s, child, 5, 0);
+    up.sort_unstable();
+    assert_eq!(up, [child, mother, grandmother, own]);
+}
+
+#[test]
+fn removing_the_adoptive_father_keeps_the_birth_mother() {
+    let mut s = Store::in_memory().unwrap();
+    let (child, father, mother, _) = sample(&mut s);
+    let family = family_of(&s, child, "birth");
+    s.set_child_relation(child, family, father, ChildRelation::Adopted)
+        .unwrap();
+    s.delete_person(father).unwrap();
+    assert_eq!(
+        families(&s, child),
+        [("birth".to_string(), None, Some(mother))]
+    );
+    // nový otec je zase vlastní
+    let own = add(
+        &mut s,
+        child,
+        Relative::ParentIn { family },
+        "Karel",
+        Sex::Male,
+        "1922",
+    );
+    assert_eq!(
+        families(&s, child),
+        [("birth".to_string(), Some(own), Some(mother))]
+    );
+    assert_eq!(relations(&s, child), [pair("birth", "birth")]);
+}
+
+#[test]
+fn different_relations_survive_gedcom() {
+    for version in [GedcomVersion::V551, GedcomVersion::V70] {
+        for with_own_father in [false, true] {
+            let mut s = Store::in_memory().unwrap();
+            let (child, father, ..) = sample(&mut s);
+            let family = family_of(&s, child, "birth");
+            s.set_child_relation(child, family, father, ChildRelation::Step)
+                .unwrap();
+            if with_own_father {
+                add(
+                    &mut s,
+                    child,
+                    Relative::OtherParents,
+                    "Karel",
+                    Sex::Male,
+                    "1922",
+                );
+            }
+            let out = s
+                .export_gedcom(&GedcomExportOptions {
+                    version,
+                    ..Default::default()
+                })
+                .unwrap();
+            let path = std::env::temp_dir().join(format!(
+                "atavia-mixed-{}-{version:?}-{with_own_father}.ged",
+                std::process::id()
+            ));
+            std::fs::write(&path, out.bytes()).unwrap();
+            let imported = gedcom::import_file(&path, &GedcomImportOptions::default());
+            std::fs::remove_file(&path).unwrap();
+            let (copy, _) = imported.unwrap();
+            let petr = copy
+                .person_summaries()
+                .unwrap()
+                .into_iter()
+                .find(|p| p.given == "Petr")
+                .unwrap()
+                .id;
+            assert_eq!(relations(&copy, petr), relations(&s, child), "{version:?}");
+        }
+    }
+}
+
+/// Soubor bez nových sloupců se otevře, číslo schématu se nemění a starší verze čte dál.
+#[test]
+fn older_file_gets_the_columns() {
+    let path = std::env::temp_dir().join(format!("atavia-relation-{}.atavia", std::process::id()));
+    let (child, father, mother);
+    {
+        let mut s = Store::in_memory().unwrap();
+        (child, father, mother, _) = sample(&mut s);
+        s.save_as(&path).unwrap();
+    }
+    let version = |c: &rusqlite::Connection| -> i64 {
+        c.pragma_query_value(None, "user_version", |r| r.get(0))
+            .unwrap()
+    };
+    let before = {
+        let c = rusqlite::Connection::open(&path).unwrap();
+        c.execute_batch(
+            "PRAGMA foreign_keys = OFF;
+             CREATE TABLE fc_old (
+                 family_id INTEGER NOT NULL REFERENCES family(id) ON DELETE CASCADE,
+                 person_id INTEGER NOT NULL REFERENCES person(id) ON DELETE CASCADE,
+                 relation  TEXT NOT NULL DEFAULT 'birth',
+                 position  INTEGER NOT NULL DEFAULT 0,
+                 PRIMARY KEY (family_id, person_id));
+             INSERT INTO fc_old SELECT family_id, person_id, relation, position FROM family_child;
+             DROP TABLE family_child;
+             ALTER TABLE fc_old RENAME TO family_child;
+             CREATE INDEX family_child_person ON family_child(person_id);",
+        )
+        .unwrap();
+        version(&c)
+    };
+    {
+        let mut s = Store::open(&path).unwrap();
+        assert_eq!(
+            families(&s, child),
+            [("birth".to_string(), Some(father), Some(mother))]
+        );
+        let family = family_of(&s, child, "birth");
+        s.set_child_relation(child, family, father, ChildRelation::Adopted)
+            .unwrap();
+        assert_eq!(relations(&s, child), [pair("adopted", "birth")]);
+    }
+    let c = rusqlite::Connection::open(&path).unwrap();
+    assert_eq!(version(&c), before);
+    drop(c);
+    std::fs::remove_file(&path).unwrap();
 }

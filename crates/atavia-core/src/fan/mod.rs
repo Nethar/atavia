@@ -87,17 +87,7 @@ impl Store {
         &self,
         child: PersonId,
     ) -> Result<(Option<PersonId>, Option<PersonId>), StoreError> {
-        let row: Option<(Option<PersonId>, Option<PersonId>)> = self
-            .conn
-            .prepare_cached(
-                "SELECT f.partner1, f.partner2 FROM family_child c JOIN family f ON f.id = c.family_id
-                 WHERE c.person_id = ?1 AND c.relation = 'birth' ORDER BY c.family_id LIMIT 1",
-            )?
-            .query_row([child], |r| Ok((r.get(0)?, r.get(1)?)))
-            .optional()?;
-        let Some((p1, p2)) = row else {
-            return Ok((None, None));
-        };
+        let (p1, p2) = crate::relation::own_parents(&self.conn, child)?;
         let sex = |p: Option<PersonId>| -> Result<Option<Sex>, StoreError> {
             Ok(match p {
                 Some(p) => self.person_ref(p)?.map(|r| r.sex),

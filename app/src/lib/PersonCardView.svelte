@@ -30,7 +30,7 @@
   import { cardToData } from "./edit";
   import { personMenu } from "./personMenu.svelte";
   import ContextMenu, { type MenuItem } from "./ContextMenu.svelte";
-  import { addRequest, childSurname as childSurnameOf, familySurname as familySurnameOf, relativeRequest } from "./addRelative";
+  import { addRequest, childSurname as childSurnameOf, familySurname as familySurnameOf, missingOwnParent, relativeRequest } from "./addRelative";
   import { announceDeleted } from "./deleted.svelte";
   import * as scope from "./familyScope";
   import { tick } from "svelte";
@@ -256,21 +256,48 @@
   /** Do které rodiny rodičů se rodič přidává (osoba může mít vlastní i adoptivní). */
   const parentOf = (fam: ParentFamily | null): Relative => (fam ? { parent_in: { family: fam.family_id } } : "parent");
 
-  /** Konec nabídky pravého tlačítka u rodiče: vztah dítěte k této rodině a další rodiče. */
-  function parentMenu(fam: ParentFamily): MenuItem[] {
+  /** Společný vztah k rodičům (nadpis rodiny); když se k otci a k matce liší, je u jejich jmen. */
+  const familyRelation = (fam: ParentFamily): string =>
+    fam.father && fam.mother
+      ? fam.father_relation === fam.mother_relation
+        ? fam.father_relation
+        : "birth"
+      : fam.father
+        ? fam.father_relation
+        : fam.mother
+          ? fam.mother_relation
+          : fam.relation;
+  /** „otec“, nebo „adoptivní otec“, liší-li se vztah k otci a k matce. */
+  function parentNote(fam: ParentFamily, who: "father" | "mother"): string {
+    const relation = who === "father" ? fam.father_relation : fam.mother_relation;
+    const differs = fam.father && fam.mother && fam.father_relation !== fam.mother_relation;
+    return (differs && parentsTx()[who][relation]) || t().card[who];
+  }
+
+  /** Konec nabídky pravého tlačítka u rodiče: vztah dítěte k tomuto rodiči a další rodiče. */
+  function parentMenu(fam: ParentFamily, who: "father" | "mother"): MenuItem[] {
     const texts = parentsTx();
+    const parent = fam[who]!;
+    const current = who === "father" ? fam.father_relation : fam.mother_relation;
+    const own = card.parents.find((f) => f.relation === "birth") ?? null;
+    const missing = missingOwnParent(own) ?? "Male";
     return [
       ...CHILD_RELATIONS.map((relation, i) => ({
         label: texts.relations[relation],
         separator: i === 0,
-        heading: i === 0 ? texts.heading : undefined,
-        checked: fam.relation === relation,
+        heading: i === 0 ? texts.heading[who] : undefined,
+        checked: current === relation,
         disabled: locked,
         action: () => {
-          if (relation !== fam.relation) run("set_child_relation", { child: p.id, family: fam.family_id, relation });
+          if (relation !== current) run("set_child_relation", { child: p.id, family: fam.family_id, parent: parent.id, relation });
         },
       })),
-      { label: `${texts.addOther}…`, separator: true, disabled: locked, action: () => startAdd("other_parents", `${texts.addOther}: ${t().card.father}`, "Male") },
+      {
+        label: `${texts.addOther}…`,
+        separator: true,
+        disabled: locked,
+        action: () => startAdd("other_parents", `${texts.addOther}: ${missing === "Male" ? t().card.father : t().card.mother}`, missing),
+      },
     ];
   }
 
@@ -560,19 +587,19 @@
       {/if}
       {#each card.parents as fam (fam.family_id)}
         <div class="parent-family">
-          {#if relationLabel(fam.relation)}
-            <div class="label">{relationLabel(fam.relation)}</div>
+          {#if relationLabel(familyRelation(fam))}
+            <div class="label">{relationLabel(familyRelation(fam))}</div>
           {/if}
           <div class="pair">
             {#if fam.father}
               <PersonChip
                 person={fam.father}
                 {onselect}
-                note={t().card.father}
+                note={parentNote(fam, "father")}
                 large
                 onremove={locked ? undefined : () => runCall(scope.removeParent(p, fam, fam.father!))}
                 removeTitle={t().card.unlinkFather}
-                menuItems={() => parentMenu(fam)}
+                menuItems={() => parentMenu(fam, "father")}
               />
             {:else}
               {@render fatherSlot(fam)}
@@ -581,11 +608,11 @@
               <PersonChip
                 person={fam.mother}
                 {onselect}
-                note={t().card.mother}
+                note={parentNote(fam, "mother")}
                 large
                 onremove={locked ? undefined : () => runCall(scope.removeParent(p, fam, fam.mother!))}
                 removeTitle={t().card.unlinkMother}
-                menuItems={() => parentMenu(fam)}
+                menuItems={() => parentMenu(fam, "mother")}
               />
             {:else}
               <button class="placeholder add" disabled={locked} title={lockTitle} onclick={() => startAdd(parentOf(fam), t().card.addMother, "Female", familySurname())}>+ {t().card.addMother}</button>

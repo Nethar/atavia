@@ -910,7 +910,8 @@ impl Store {
              WHERE e.family_id = ?1 ORDER BY e.position IS NULL, e.position, e.sort_key IS NULL, e.sort_key, e.id",
         )?;
         let mut children_stmt = conn.prepare(
-            "SELECT person_id FROM family_child WHERE family_id = ?1 ORDER BY position, person_id",
+            "SELECT person_id, relation, other_parent, other_relation FROM family_child
+             WHERE family_id = ?1 ORDER BY position, person_id",
         )?;
         let private_ids: std::collections::HashSet<i64> = people
             .iter()
@@ -932,8 +933,32 @@ impl Store {
             if let Some(w) = w {
                 out.raw(1, "WIFE", &format!("@I{w}@"));
             }
-            for c in children_stmt.query_map([id], |r| r.get::<_, i64>(0))? {
-                out.raw(1, "CHIL", &format!("@I{}@", c?));
+            for c in children_stmt.query_map([id], |r| {
+                Ok((
+                    r.get::<_, i64>(0)?,
+                    r.get::<_, String>(1)?,
+                    r.get::<_, Option<i64>>(2)?,
+                    r.get::<_, Option<String>>(3)?,
+                ))
+            })? {
+                let (c, relation, other, other_relation) = c?;
+                out.raw(1, "CHIL", &format!("@I{c}@"));
+                // Vztah k otci a k matce zvlášť GEDCOM nezná; tyto značky používá víc programů.
+                if let (Some(other), Some(other_relation)) = (other, other_relation)
+                    && let (Some(h), Some(w)) = (h, w)
+                    && other_relation != relation
+                    && (*h == other || *w == other)
+                {
+                    let to = |p: &i64| {
+                        if *p == other {
+                            &other_relation
+                        } else {
+                            &relation
+                        }
+                    };
+                    out.raw(2, "_FREL", to(h));
+                    out.raw(2, "_MREL", to(w));
+                }
             }
             let private = [p1, p2]
                 .iter()

@@ -5,6 +5,7 @@ use rusqlite::{OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 
 use crate::model::{FamilyId, Name, PersonId, Sex};
+use crate::relation;
 use crate::store::{Store, StoreError, name_kind_from};
 
 pub type MediaId = i64;
@@ -73,8 +74,12 @@ pub struct CardNote {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ParentFamily {
     pub family_id: FamilyId,
-    /// Vztah osoby k rodině (`birth`, `adopted` …).
+    /// Vztah osoby k rodině (`birth`, `adopted` …); `birth` má rodina, ve které je aspoň
+    /// jeden vlastní rodič a ze které se kreslí předci.
     pub relation: String,
+    /// Vztah k otci a k matce zvlášť.
+    pub father_relation: String,
+    pub mother_relation: String,
     pub father: Option<PersonRef>,
     pub mother: Option<PersonRef>,
     pub siblings: Vec<PersonRef>,
@@ -82,6 +87,32 @@ pub struct ParentFamily {
     pub paternal_half_siblings: Vec<PersonRef>,
     /// Nevlastní sourozenci po matce (z jejích dalších svazků).
     pub maternal_half_siblings: Vec<PersonRef>,
+}
+
+impl ParentFamily {
+    /// Otec, je-li vlastní.
+    pub fn own_father(&self) -> Option<&PersonRef> {
+        self.father
+            .as_ref()
+            .filter(|_| self.father_relation == relation::BIRTH)
+    }
+
+    /// Matka, je-li vlastní.
+    pub fn own_mother(&self) -> Option<&PersonRef> {
+        self.mother
+            .as_ref()
+            .filter(|_| self.mother_relation == relation::BIRTH)
+    }
+
+    /// Společný vztah k oběma rodičům (k tomu, kdo je zapsaný); `None`, když se liší.
+    pub fn common_relation(&self) -> Option<&str> {
+        match (&self.father, &self.mother) {
+            (Some(_), Some(_)) if self.father_relation != self.mother_relation => None,
+            (Some(_), _) => Some(&self.father_relation),
+            (None, Some(_)) => Some(&self.mother_relation),
+            (None, None) => Some(&self.relation),
+        }
+    }
 }
 
 /// Partnerský svazek osoby a děti z něj.
@@ -305,26 +336,12 @@ impl Store {
             .collect::<Result<Vec<_>, _>>()?;
 
         // Rodiny, ve kterých je osoba dítětem.
-        let mut stmt = self.conn.prepare(
-            "SELECT f.id, fc.relation, f.partner1, f.partner2
-             FROM family_child fc JOIN family f ON f.id = fc.family_id
-             WHERE fc.person_id = ?1 ORDER BY fc.relation <> 'birth', f.id",
-        )?;
-        let rows = stmt
-            .query_map([id], |r| {
-                Ok((
-                    r.get::<_, FamilyId>(0)?,
-                    r.get::<_, String>(1)?,
-                    r.get::<_, Option<PersonId>>(2)?,
-                    r.get::<_, Option<PersonId>>(3)?,
-                ))
-            })?
-            .collect::<Result<Vec<_>, _>>()?;
         let mut parents = Vec::new();
-        for (family_id, relation, p1, p2) in rows {
+        for link in relation::links(&self.conn, id)? {
+            let family_id = link.family;
             let mut father = None;
             let mut mother = None;
-            for p in [p1, p2].into_iter().flatten() {
+            for p in link.partners() {
                 let Some(r) = self.person_ref(p)? else {
                     continue;
                 };
@@ -357,9 +374,16 @@ impl Store {
             };
             let paternal_half_siblings = half(&father)?;
             let maternal_half_siblings = half(&mother)?;
+            let relation_to = |p: &Option<PersonRef>| {
+                p.as_ref()
+                    .map_or(link.relation(), |p| link.of(p.id))
+                    .to_owned()
+            };
             parents.push(ParentFamily {
                 family_id,
-                relation,
+                relation: link.relation().to_owned(),
+                father_relation: relation_to(&father),
+                mother_relation: relation_to(&mother),
                 paternal_half_siblings,
                 maternal_half_siblings,
                 father,

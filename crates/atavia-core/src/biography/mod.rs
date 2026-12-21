@@ -23,6 +23,7 @@ use crate::i18n::join_and;
 use crate::kin::{Link, link_label};
 use crate::model::{PersonId, Sex};
 use crate::store::{Store, StoreError};
+use crate::web::site::{capitalize_first, parent_label, relation_label};
 
 /// Co životopis obsahuje.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -679,30 +680,43 @@ impl<'a> Writer<'a> {
                 Some(n) => tr!("bio.see_paren", item = with_years(p), number = n),
                 None => with_years(p),
             };
-            if pf.relation != "birth" {
-                let names: Vec<String> = [&pf.father, &pf.mother]
-                    .into_iter()
-                    .flatten()
-                    .map(parent)
-                    .collect();
-                if !names.is_empty() {
-                    let label = crate::web::site::capitalize_first(
-                        crate::web::site::relation_label(&pf.relation),
-                    );
-                    para.push(format!("{label}: {}.", join_and(names)));
+            if pf.relation == "birth" {
+                match (pf.own_father(), pf.own_mother()) {
+                    (Some(f), Some(m)) => para.push(trs!(
+                        "bio.parents",
+                        sex,
+                        father = parent(f),
+                        mother = parent(m)
+                    )),
+                    (Some(f), None) => para.push(trs!("bio.father", sex, name = parent(f))),
+                    (None, Some(m)) => para.push(trs!("bio.mother", sex, name = parent(m))),
+                    (None, None) => {}
                 }
-                continue;
             }
-            match (&pf.father, &pf.mother) {
-                (Some(f), Some(m)) => para.push(trs!(
-                    "bio.parents",
-                    sex,
-                    father = parent(f),
-                    mother = parent(m)
-                )),
-                (Some(f), None) => para.push(trs!("bio.father", sex, name = parent(f))),
-                (None, Some(m)) => para.push(trs!("bio.mother", sex, name = parent(m))),
-                (None, None) => {}
+            // „Adoptivní rodiče: … a …“, nebo jen „Adoptivní otec: …“
+            match (pf.common_relation(), &pf.father, &pf.mother) {
+                (Some(relation), Some(f), Some(m)) if relation != "birth" => {
+                    let label = capitalize_first(relation_label(relation));
+                    para.push(format!(
+                        "{label}: {}.",
+                        join_and(vec![parent(f), parent(m)])
+                    ));
+                }
+                _ => {
+                    for (relation, p) in [
+                        (&pf.father_relation, &pf.father),
+                        (&pf.mother_relation, &pf.mother),
+                    ] {
+                        if let Some(p) = p
+                            && let Some(label) = parent_label(relation, p.sex)
+                        {
+                            para.push(format!("{}: {}.", capitalize_first(label), parent(p)));
+                        }
+                    }
+                }
+            }
+            if pf.relation != "birth" {
+                continue;
             }
             let siblings = pf.siblings.len();
             if siblings > 0 {
