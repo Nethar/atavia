@@ -1336,6 +1336,9 @@ pub fn run() {
             features::places::place_coord_proposals,
             features::places::place_set_coords,
             features::places::place_lookup_address,
+            features::places::place_towns,
+            features::places::town_rename_preview,
+            features::places::town_rename,
             // ── Časová osa (features/timeline.rs) ──
             features::timeline::timeline_data,
             features::timeline::timeline_events,

@@ -1,0 +1,53 @@
+// Správa míst: seznam seskupený podle obce a přejmenování obce s náhledem. Data jsou syntetická.
+import { test } from "node:test";
+import { assert, By, byText, click, containing, driver, el, gone, inModal, modal, useApp, newTree } from "./helpers.mjs";
+import { closeModal, openTool } from "./search-data.mjs";
+
+useApp();
+
+/** Přidá osobě bydliště v daném místě. */
+async function addResidence(place) {
+  await click(byText("Upravit", "button"));
+  await modal();
+  const section = await inModal(By.css('.periods[data-kind="residence"]'));
+  await (await section.findElement(byText("+ Přidat", "button"))).click();
+  const rows = await section.findElements(By.css(".row:not(.second)"));
+  await (await rows[rows.length - 1].findElement(By.css("input.main"))).sendKeys(place);
+  const save = await inModal(byText("Zavřít", "button"));
+  await driver.executeScript("arguments[0].scrollIntoView({ block: 'center' }); arguments[0].click()", save);
+  await gone(By.css("[aria-modal]"));
+}
+
+test("místa seskupená podle obce a přejmenování obce", async () => {
+  await newTree();
+  await modal();
+  await (await inModal(By.css('input[placeholder="Jméno"]'))).sendKeys("Jan");
+  await (await inModal(By.css('input[placeholder="Příjmení"]'))).sendKeys("Obecný");
+  await (await inModal(By.xpath(".//label[contains(., 'muž')]/input"))).click();
+  await (await inModal(byText("Přidat", "button"))).click();
+  await gone(By.css("[aria-modal]"));
+  await el(containing("Jan Obecný", "h1"));
+  await addResidence("Husova 5, Hořice v Podkrkonoší");
+  await addResidence("Komenského 2, Hořice v Podkrkonoší");
+
+  await openTool("Správa míst…");
+  await (await inModal(By.css("input[data-option='by-town']"))).click();
+  const head = await inModal(By.css('li.town[data-town="Hořice v Podkrkonoší"]'));
+  assert.match(await head.getText(), /Hořice v Podkrkonoší \(2\)/);
+  // obec je sbalená, po kliknutí ukáže svá místa
+  assert.equal((await driver.findElements(containing("Husova 5, Hořice v Podkrkonoší"))).length, 0);
+  await (await head.findElement(By.css("button.town-head"))).click();
+  await el(containing("Husova 5, Hořice v Podkrkonoší"));
+
+  await (await head.findElement(By.css("button.rename"))).click();
+  const input = await inModal(By.css("input[data-field='town-name']"));
+  await input.clear();
+  await input.sendKeys("Hořice");
+  await el(containing("Husova 5, Hořice", "strong"));
+  await (await inModal(By.xpath(".//button[starts-with(normalize-space(.), 'Přejmenovat (2')]"))).click();
+  await el(By.css('li.town[data-town="Hořice"]'));
+  await el(containing("Komenského 2, Hořice"));
+  assert.equal((await driver.findElements(containing("Podkrkonoší"))).length, 0);
+  await driver.executeScript("localStorage.removeItem('placesByTown')");
+  await closeModal();
+});

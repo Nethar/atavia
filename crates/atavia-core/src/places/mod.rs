@@ -15,6 +15,7 @@ pub mod gazetteer;
 pub(crate) mod gedcom;
 pub mod map;
 pub(crate) mod merge;
+pub mod town;
 pub use map::{MapData, MapEvent, MapPath, MapPlace};
 
 /// Rozšíření tabulky míst (verze schématu 5). Volá se při založení nového
@@ -321,65 +322,7 @@ impl Store {
             return Ok(());
         }
         self.edit(&tr!("history.place_merge", name = target_name), |conn| {
-            for &o in &others {
-                let (name, kind, lat, lon, parent, note): MergedPlace = conn.query_row(
-                    "SELECT name, kind, lat, lon, parent, note FROM place WHERE id = ?1",
-                    [o],
-                    |r| {
-                        Ok((
-                            r.get(0)?,
-                            r.get(1)?,
-                            r.get(2)?,
-                            r.get(3)?,
-                            r.get(4)?,
-                            r.get(5)?,
-                        ))
-                    },
-                )?;
-                conn.execute(
-                    "UPDATE event SET place_id = ?1 WHERE place_id = ?2",
-                    [target, o],
-                )?;
-                conn.execute(
-                    "UPDATE place SET parent = ?1 WHERE parent = ?2 AND id <> ?1",
-                    [target, o],
-                )?;
-                // nadřazené místo převezme, jen pokud nevznikne smyčka
-                let parent = parent.filter(|p| *p != target && !others.contains(p));
-                conn.execute(
-                    "UPDATE place SET kind = coalesce(kind, ?2),
-                             lat = CASE WHEN lat IS NULL OR lon IS NULL THEN ?3 ELSE lat END,
-                             lon = CASE WHEN lat IS NULL OR lon IS NULL THEN ?4 ELSE lon END,
-                             note = CASE WHEN coalesce(note,'') = '' THEN ?5
-                                         WHEN coalesce(?5,'') = '' OR instr(note, ?5) > 0 THEN note
-                                         ELSE note || char(10) || ?5 END
-                         WHERE id = ?1",
-                    params![target, kind, lat, lon, note],
-                )?;
-                if let Some(p) = parent {
-                    let has_parent: bool = conn.query_row(
-                        "SELECT parent IS NOT NULL FROM place WHERE id = ?1",
-                        [target],
-                        |r| r.get(0),
-                    )?;
-                    if !has_parent && !ancestors(conn, p)?.contains(&target) {
-                        conn.execute("UPDATE place SET parent = ?2 WHERE id = ?1", [target, p])?;
-                    }
-                }
-                // další názvy varianty a její vlastní název
-                conn.execute(
-                    "UPDATE place_name SET place_id = ?1 WHERE place_id = ?2",
-                    [target, o],
-                )?;
-                conn.execute("DELETE FROM place WHERE id = ?1", [o])?;
-                if name != target_name {
-                    conn.execute(
-                        "INSERT INTO place_name (place_id, name) VALUES (?1, ?2)",
-                        params![target, name],
-                    )?;
-                }
-            }
-            dedupe_names(conn, target, &target_name)
+            merge_into(conn, target, &target_name, &others)
         })
     }
 
@@ -575,6 +518,74 @@ fn dedupe_names(conn: &Connection, id: i64, name: &str) -> Result<(), StoreError
         params![id, name],
     )?;
     Ok(())
+}
+
+/// Sloučí místa `others` do `target` (uvnitř jednoho kroku historie, viz `merge_places`).
+pub(crate) fn merge_into(
+    conn: &Connection,
+    target: i64,
+    target_name: &str,
+    others: &[i64],
+) -> Result<(), StoreError> {
+    for &o in others {
+        let (name, kind, lat, lon, parent, note): MergedPlace = conn.query_row(
+            "SELECT name, kind, lat, lon, parent, note FROM place WHERE id = ?1",
+            [o],
+            |r| {
+                Ok((
+                    r.get(0)?,
+                    r.get(1)?,
+                    r.get(2)?,
+                    r.get(3)?,
+                    r.get(4)?,
+                    r.get(5)?,
+                ))
+            },
+        )?;
+        conn.execute(
+            "UPDATE event SET place_id = ?1 WHERE place_id = ?2",
+            [target, o],
+        )?;
+        conn.execute(
+            "UPDATE place SET parent = ?1 WHERE parent = ?2 AND id <> ?1",
+            [target, o],
+        )?;
+        // nadřazené místo převezme, jen pokud nevznikne smyčka
+        let parent = parent.filter(|p| *p != target && !others.contains(p));
+        conn.execute(
+            "UPDATE place SET kind = coalesce(kind, ?2),
+                         lat = CASE WHEN lat IS NULL OR lon IS NULL THEN ?3 ELSE lat END,
+                         lon = CASE WHEN lat IS NULL OR lon IS NULL THEN ?4 ELSE lon END,
+                         note = CASE WHEN coalesce(note,'') = '' THEN ?5
+                                     WHEN coalesce(?5,'') = '' OR instr(note, ?5) > 0 THEN note
+                                     ELSE note || char(10) || ?5 END
+                     WHERE id = ?1",
+            params![target, kind, lat, lon, note],
+        )?;
+        if let Some(p) = parent {
+            let has_parent: bool = conn.query_row(
+                "SELECT parent IS NOT NULL FROM place WHERE id = ?1",
+                [target],
+                |r| r.get(0),
+            )?;
+            if !has_parent && !ancestors(conn, p)?.contains(&target) {
+                conn.execute("UPDATE place SET parent = ?2 WHERE id = ?1", [target, p])?;
+            }
+        }
+        // další názvy varianty a její vlastní název
+        conn.execute(
+            "UPDATE place_name SET place_id = ?1 WHERE place_id = ?2",
+            [target, o],
+        )?;
+        conn.execute("DELETE FROM place WHERE id = ?1", [o])?;
+        if name != target_name {
+            conn.execute(
+                "INSERT INTO place_name (place_id, name) VALUES (?1, ?2)",
+                params![target, name],
+            )?;
+        }
+    }
+    dedupe_names(conn, target, target_name)
 }
 
 fn find_place(conn: &Connection, name: &str) -> Result<Option<i64>, StoreError> {

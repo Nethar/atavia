@@ -1,5 +1,6 @@
 //! Místa: Správa míst (údaje, další názvy, sloučení variant, mazání) a mapa.
 
+use atavia_core::places::town::{PlaceTown, TownRename};
 use atavia_core::places::{PlaceData, PlaceInfo, PlaceUse};
 use tauri::State;
 
@@ -9,6 +10,35 @@ use crate::{AppState, Edited, UiError, mutate, read_tree};
 #[tauri::command]
 pub(crate) fn places_overview(state: State<AppState>) -> Result<Vec<PlaceInfo>, UiError> {
     read_tree(&state, |s| s.places_overview())
+}
+
+/// Obec každého místa (seskupení seznamu podle obce).
+#[tauri::command]
+pub(crate) fn place_towns(state: State<AppState>) -> Result<Vec<PlaceTown>, UiError> {
+    read_tree(&state, |s| s.place_towns())
+}
+
+/// Náhled přejmenování obce: nové názvy míst a která se sloučí.
+#[tauri::command]
+pub(crate) fn town_rename_preview(
+    town: String,
+    name: String,
+    state: State<AppState>,
+) -> Result<Vec<TownRename>, UiError> {
+    read_tree(&state, |s| s.rename_town_preview(&town, &name))
+}
+
+/// Přejmenuje obec u všech jejích míst jedním krokem (vratným přes Zpět).
+#[tauri::command]
+pub(crate) fn town_rename(
+    town: String,
+    name: String,
+    state: State<AppState>,
+) -> Result<Edited<Vec<PlaceInfo>>, UiError> {
+    mutate(&state, |s| {
+        s.rename_town(&town, &name)?;
+        s.places_overview()
+    })
 }
 
 /// Osoby a události, u kterých je místo.

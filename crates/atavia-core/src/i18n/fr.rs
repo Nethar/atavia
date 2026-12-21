@@ -99,6 +99,10 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("history.place_edit", "modification du lieu {name}"),
     ("history.place_add", "ajout du lieu {name}"),
     ("history.place_merge", "fusion de lieux dans {name}"),
+    (
+        "history.town_rename",
+        "renommage de la commune {name} en {new}",
+    ),
     ("history.place_delete", "suppression du lieu {name}"),
     (
         "history.place_coords#one",
