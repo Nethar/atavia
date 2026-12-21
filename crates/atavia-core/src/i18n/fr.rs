@@ -93,6 +93,10 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("history.remove_child", "retrait de l’enfant de la famille"),
     ("history.remove_link", "suppression du lien"),
     (
+        "history.child_relation",
+        "modification du lien avec les parents",
+    ),
+    (
         "history.remove_parent_of",
         "retrait d’un parent pour une seule personne",
     ),

@@ -1173,7 +1173,18 @@ impl Store {
             for f in rec.children_with("FAMC") {
                 if let Some(p) = f.pointer() {
                     famc_extra.push((p, x));
-                    let rel = relation(f.value_of("PEDI"));
+                    let rel = f
+                        .children_with("PEDI")
+                        .next()
+                        .map_or(ChildRelation::Birth, |p| {
+                            // GEDCOM 7 má nevlastní rodiče jako OTHER s upřesněním
+                            let phrase = p.value_of("PHRASE");
+                            if p.value.trim().eq_ignore_ascii_case("other") && is_step(phrase) {
+                                ChildRelation::Step
+                            } else {
+                                relation(&p.value)
+                            }
+                        });
                     if rel != ChildRelation::Birth {
                         pedigree.insert((p, x), rel);
                     }
@@ -1535,6 +1546,14 @@ fn contact_kind(tag: &str) -> &'static str {
         "WWW" | "_WWW" | "_URL" => "web",
         _ => "email",
     }
+}
+
+/// Upřesnění vztahu znamená nevlastní rodiče (v kterémkoli jazyce, do kterého program vyváží)?
+fn is_step(phrase: &str) -> bool {
+    let phrase = phrase.trim().to_lowercase();
+    crate::i18n::Lang::ALL
+        .iter()
+        .any(|&l| crate::i18n::lookup_in(l, &["gedcom.step_phrase"]).to_lowercase() == phrase)
 }
 
 fn relation(pedi: &str) -> ChildRelation {

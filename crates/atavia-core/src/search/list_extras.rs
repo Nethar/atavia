@@ -26,18 +26,19 @@ impl Store {
                  FROM event WHERE kind = 'birth' AND person_id IS NOT NULL
              ), father AS (
                  SELECT fc.person_id,
-                        min(CASE WHEN m1.sex = 'M' THEN f.partner1
-                                 WHEN m2.sex = 'M' THEN f.partner2 END) AS id
+                        CASE WHEN m1.sex = 'M' THEN f.partner1 ELSE f.partner2 END AS id,
+                        row_number() OVER (PARTITION BY fc.person_id
+                                           ORDER BY fc.relation <> 'birth', f.id) AS rn
                  FROM family_child fc JOIN family f ON f.id = fc.family_id
                  LEFT JOIN person m1 ON m1.id = f.partner1
                  LEFT JOIN person m2 ON m2.id = f.partner2
-                 GROUP BY fc.person_id
+                 WHERE m1.sex = 'M' OR m2.sex = 'M'
              )
              SELECT p.id, pl.name, nullif(n.given, '')
              FROM person p
              LEFT JOIN birth b ON b.person_id = p.id AND b.rn = 1
              LEFT JOIN place pl ON pl.id = b.place_id
-             LEFT JOIN father fa ON fa.person_id = p.id
+             LEFT JOIN father fa ON fa.person_id = p.id AND fa.rn = 1
              LEFT JOIN person_name n ON n.person_id = fa.id AND n.kind = 'primary'
              WHERE pl.name IS NOT NULL OR fa.id IS NOT NULL
              GROUP BY p.id",

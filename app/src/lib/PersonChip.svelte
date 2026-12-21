@@ -7,6 +7,7 @@
   import { personTitle } from "./personTitle";
   import type { PersonRef } from "./types";
   import Silhouette from "./Silhouette.svelte";
+  import type { MenuItem } from "./ContextMenu.svelte";
   import { openPersonMenu } from "./personMenu.svelte";
   import { isDirectAncestor, youngDeathAge } from "./features/marks/marks.svelte";
   import { tx as marksTx } from "./features/marks/texts";
@@ -19,6 +20,7 @@
     large = false,
     onremove,
     removeTitle = "Odpojit",
+    menuItems,
   }: {
     person: PersonRef;
     onselect: (id: number) => void;
@@ -26,6 +28,8 @@
     large?: boolean;
     onremove?: () => void;
     removeTitle?: string;
+    /** Položky navíc na konci nabídky pravého tlačítka. */
+    menuItems?: () => MenuItem[];
   } = $props();
   // zvýraznění (Nastavení › Karta osoby): přímý předek domovské osoby, dítě zemřelé v útlém věku
   const ancestor = $derived(isDirectAncestor(person.id));
@@ -33,7 +37,7 @@
 </script>
 
 <span class="wrap" class:large>
-<button class="chip {person.sex}" class:large class:ancestor class:young={!!youngAge} onclick={() => onselect(person.id)} oncontextmenu={(e) => openPersonMenu(e, person.id)} title={personTitle(person, note, ancestor && marksTx().ancestorTitle, youngAge && marksTx().young(youngAge, person.sex), t().dialogs.goToCard)}>
+<button class="chip {person.sex}" class:large class:ancestor class:young={!!youngAge} onclick={() => onselect(person.id)} oncontextmenu={(e) => openPersonMenu(e, person.id, menuItems?.())} title={personTitle(person, note, ancestor && marksTx().ancestorTitle, youngAge && marksTx().young(youngAge, person.sex), t().dialogs.goToCard)}>
   {#if large}
     <span class="avatar">
       {#if person.portrait}<img src={mediaUrl(person.portrait)} alt="" use:hoverPreview={mediaUrl(person.portrait)} />{:else}<Silhouette sex={person.sex} />{/if}

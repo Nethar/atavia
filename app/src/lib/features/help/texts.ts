@@ -397,6 +397,7 @@ export const helpAnchors: [string, string][] = [
   ["Přidat otce", "pribuzni"],
   ["Přidat matku", "pribuzni"],
   ["Přidat rodiče", "pribuzni"],
+  ["Přidat další rodiče", "pribuzni"],
   ["Přidat sourozence", "pribuzni"],
   ["Přidat partnera", "pribuzni"],
   ["Přidat dítě", "pribuzni"],

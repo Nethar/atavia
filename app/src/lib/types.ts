@@ -244,6 +244,8 @@ export type Relative =
   | "parent"
   | "partner"
   | "sibling"
+  | { parent_in: { family: number } }
+  | "other_parents"
   | { half_sibling: { parent: number } }
   | { child: { family: number | null } };
 

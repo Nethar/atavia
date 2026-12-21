@@ -770,6 +770,7 @@
       { label: m.addChild, action: () => personAction(id, "card", "child") },
       { label: id === home ? homeTx().unset : homeTx().set, separator: true, action: () => toggleHome(id) },
       { label: m.delete, separator: true, action: () => personAction(id, "card", "delete") },
+      ...(personMenu.open?.extra ?? []),
     ];
   });
   /** Domovská osoba (🏠), na kterou se rodokmen otevře. */
