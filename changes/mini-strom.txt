@@ -1,0 +1,2 @@
+Nová funkce: Vpravo v záhlaví karty osoby je malý klikací strom s nejbližší rodinou: rodiče, partneři a děti s rokem narození, sourozenci pod tlačítkem.
+Nová funkce: Pod záhlavím karty je pruh s cestou: kudy jste se ke kartě proklikali (se Zpět a Vpřed) a čím je osoba domovské osobě, s klikací linií od ní.

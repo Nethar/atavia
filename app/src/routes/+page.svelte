@@ -512,6 +512,13 @@
     if (historyPos < history.length - 1) showPerson(history[++historyPos]);
   }
 
+  /** Skok na osobu z pruhu s cestou na kartě. */
+  function jump(index: number) {
+    if (index < 0 || index >= history.length) return;
+    historyPos = index;
+    showPerson(history[index]);
+  }
+
   /** Nabídka „Kopírovat“ u označeného textu (pravé tlačítko). */
   let copyMenu = $state<{ x: number; y: number; text: string } | null>(null);
   let settingsOpen = $state(false);
@@ -1206,6 +1213,8 @@
             onsaveview={saveTreeAsView}
             onfeature={(f) => (openFeature = f)}
             onshowtree={() => (view = "tree")}
+            trail={{ ids: history, pos: historyPos, back, forward, jump }}
+            {home}
           />
         {:else if tree.people.length === 0 && !showInfo}
           <div class="empty-tree">
