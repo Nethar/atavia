@@ -322,15 +322,17 @@ pub struct MunicipalityRef {
 
 impl Store {
     /// Navrhne souřadnice pro místa bez souřadnic podle seznamu obcí
-    /// (`only` = jen pro jedno místo).
+    /// (`only` = jen pro jedno místo, i když už souřadnice má: třeba po přejmenování).
     pub fn coordinate_proposals(
         &self,
         only: Option<i64>,
     ) -> Result<Vec<CoordinateProposal>, StoreError> {
         let all = self.places_overview()?;
         // těžiště míst se souřadnicemi: u víc obcí téhož jména vyhraje ta nejbližší
+        // (dosavadní poloha hledaného místa nerozhoduje, může patřit starému názvu)
         let known: Vec<(f64, f64)> = all
             .iter()
+            .filter(|p| only != Some(p.id))
             .filter_map(|p| Some((p.data.lat?, p.data.lon?)))
             .collect();
         let center = (!known.is_empty()).then(|| {
@@ -342,7 +344,11 @@ impl Store {
         });
         let mut out = Vec::new();
         for p in all {
-            if p.data.lat.is_some() || only.is_some_and(|o| o != p.id) {
+            let wanted = match only {
+                Some(id) => p.id == id,
+                None => p.data.lat.is_none(),
+            };
+            if !wanted {
                 continue;
             }
             if let Some(proposal) = propose(&p.data.name, &p.parents, center) {

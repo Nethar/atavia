@@ -480,6 +480,33 @@ fn house_number_goes_under_municipality() {
 }
 
 #[test]
+fn renamed_place_with_coordinates_gets_new_proposal() {
+    let mut s = Store::in_memory().unwrap();
+    s.create_person(&person("Jan", vec![event("birth", "Pardubice", "1900")]))
+        .unwrap();
+    let first = s.coordinate_proposals(None).unwrap().remove(0);
+    s.set_place_coordinates(&[CoordinateItem {
+        place: first.place,
+        lat: first.hit.lat,
+        lon: first.hit.lon,
+        kind: first.hit.kind.clone(),
+        municipality: None,
+    }])
+    .unwrap();
+    let mut data = place(&s.places_overview().unwrap(), "Pardubice")
+        .data
+        .clone();
+    data.name = "Vysoké Mýto".into();
+    s.update_place(first.place, &data).unwrap();
+    // hromadné doplnění místo se souřadnicemi vynechá, dotaz na jedno místo hledá nový název
+    assert!(s.coordinate_proposals(None).unwrap().is_empty());
+    let again = s.coordinate_proposals(Some(first.place)).unwrap();
+    assert_eq!(again.len(), 1);
+    assert_eq!(again[0].hit.name, "Vysoké Mýto");
+    assert!(!again[0].ambiguous);
+}
+
+#[test]
 fn towns_group_and_rename_in_one_step() {
     let mut s = Store::in_memory().unwrap();
     let a = s
