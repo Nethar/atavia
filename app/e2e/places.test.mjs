@@ -172,15 +172,15 @@ test("po změně názvu se poloha hledá podle nového názvu", async () => {
   await openTool("Správa míst…");
   await selectPlace("Mýto Vysoké");
   // místo bez souřadnic: návrh podle nového názvu
-  await rename("Pardubice");
-  await (await el(byText("✓ Ano, je to Pardubice", "button"))).click();
-  await el(containing("Hotovo: Pardubice"));
+  await rename("Choceň");
+  await (await el(byText("✓ Ano, je to Choceň", "button"))).click();
+  await el(containing("Hotovo: Choceň"));
   const old = await coords();
   assert.match(old, /^50\.0/);
   // místo se souřadnicemi: poloha se nabídne znovu, dosavadní platí do potvrzení
   await rename("Vysoké Mýto");
   await el(containing("Je to obec Vysoké Mýto?"));
-  await gone(containing("Hotovo: Pardubice"));
+  await gone(containing("Hotovo: Choceň"));
   await inModal(byText("Nechat nynější polohu", "button"));
   assert.equal(await coords(), old);
   await (await inModal(byText("✓ Ano, je to Vysoké Mýto", "button"))).click();
