@@ -213,7 +213,7 @@ const messages: Translation = {
     snippetsHint: "Pressing the key inserts the text into the field you are typing in. Handy for details you enter again and again, such as the name of a parish or register.",
     notFilled: "empty",
     groupsLabel: "Settings sections",
-    groups: { look: "Appearance", names: "Names and surnames", cardTree: "Card and tree", checks: "Checks", other: "Other" },
+    groups: { look: "Appearance", names: "Names and surnames", cardTree: "Person card", checks: "Checks", other: "Other" },
   },
   scope: {
     shared: (sibs: string) => `The parents are shared with the siblings: ${sibs}.`,

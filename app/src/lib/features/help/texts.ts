@@ -136,7 +136,7 @@ const tipsCs: string[] = [
   "Výřez z matriky vložíte k prameni u události zkratkou ⌘ V (Ctrl V): udělejte výřez obrazovky, klikněte do rámečku pod pramenem a vložte. Zápis přes dvě stránky? Vložte druhý výřez stejně.",
   "Napište u pramene, co v knize je (N, O, Z), období a obce. Atavia pak u události bez pramene na kartě poradí: Hledej v…",
   "Pravým tlačítkem na osobě ji nastavíte jako domovskou osobu: rodokmen se pak otevře na ní a tlačítko s domečkem v liště vás na ni kdykoli vrátí.",
-  "Nastavení → Karta a strom umí označit přímé předky domovské osoby na kartě i v seznamu (▲). Děti, které zemřely malé, zmenšíte ve stromu volbou ve Vzhledu boxů.",
+  "Nastavení → Karta osoby umí označit přímé předky domovské osoby na kartě i v seznamu (▲). Děti, které zemřely malé, zmenšíte ve stromu volbou ve Vzhledu boxů.",
 ];
 
 /** Tipps des Tages (Deutsch), gleiche Reihenfolge wie tipsCs. */
@@ -278,7 +278,7 @@ const tipsByLang: Partial<Record<Lang, string[]>> = {
     "Ctrl K (na Macu ⌘ K) otvorí rýchly skok: napíšte pár písmen mena alebo funkcie (napríklad „mapa“) a Enter vás tam prenesie.",
     "Výrez z matriky alebo rodný list medzi fotkami pripojíte k prameňu: v okne fotky kliknite na + Prameň a vyberte osobu a udalosť.",
     "Pravým tlačidlom na osobe ju nastavíte ako domovskú osobu: rodokmeň sa potom otvorí na nej a tlačidlo s domčekom na lište vás na ňu kedykoľvek vráti.",
-    "Nastavenia → Karta a strom vedia označiť priamych predkov domovskej osoby na karte aj v zozname (▲). Deti, ktoré zomreli malé, zmenšíte v strome voľbou vo Vzhľade boxov.",
+    "Nastavenia → Karta osoby vedia označiť priamych predkov domovskej osoby na karte aj v zozname (▲). Deti, ktoré zomreli malé, zmenšíte v strome voľbou vo Vzhľade boxov.",
   ],
   en: [
     "F1 opens help for the window you are working in.",

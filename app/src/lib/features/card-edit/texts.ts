@@ -3,7 +3,7 @@ import { localized } from "$lib/i18n";
 
 export const tx = localized({
   cs: {
-    title: "Karta osoby",
+    title: "Úpravy a zobrazení",
     inline: "Upravovat údaje přímo na kartě osoby (bez tlačítka Upravit)",
     inlineHint: "Změna se uloží sama, jakmile opustíte políčko; vrátit ji jde tlačítkem Zpět.",
     saving: "Ukládám…",
@@ -18,7 +18,7 @@ export const tx = localized({
     layoutHint: "Automaticky se karta rozdělí do dvou sloupců, je-li okno dost široké. Jeden sloupec nechá políčka na psaní široká i na menším notebooku.",
   },
   sk: {
-    title: "Karta osoby",
+    title: "Úpravy a zobrazenie",
     inline: "Upravovať údaje priamo na karte osoby (bez tlačidla Upraviť)",
     inlineHint: "Zmena sa uloží sama, hneď ako opustíte políčko; vrátiť ju možno tlačidlom Späť.",
     saving: "Ukladám…",
@@ -33,7 +33,7 @@ export const tx = localized({
     layoutHint: "Automaticky sa karta rozdelí do dvoch stĺpcov, ak je okno dosť široké. Jeden stĺpec ponechá políčka na písanie široké aj na menšom notebooku.",
   },
   en: {
-    title: "Person card",
+    title: "Editing and display",
     inline: "Edit details directly on the person card (no Edit button)",
     inlineHint: "Changes are saved as soon as you leave a field; use Undo to take them back.",
     saving: "Saving…",
@@ -48,7 +48,7 @@ export const tx = localized({
     layoutHint: "Automatically the card splits into two columns when the window is wide enough. One column keeps the input fields wide even on a smaller laptop.",
   },
   de: {
-    title: "Personenkarte",
+    title: "Bearbeiten und Anzeige",
     inline: "Angaben direkt auf der Personenkarte bearbeiten (ohne Schaltfläche Bearbeiten)",
     inlineHint: "Änderungen werden gespeichert, sobald Sie ein Feld verlassen; mit Rückgängig lassen sie sich zurücknehmen.",
     saving: "Wird gespeichert…",
@@ -63,7 +63,7 @@ export const tx = localized({
     layoutHint: "Automatisch wird die Karte zweispaltig, sobald das Fenster breit genug ist. Einspaltig bleiben die Eingabefelder auch auf einem kleineren Notebook breit.",
   },
   pl: {
-    title: "Karta osoby",
+    title: "Edycja i wyświetlanie",
     inline: "Edytuj dane bezpośrednio na karcie osoby (bez przycisku Edytuj)",
     inlineHint: "Zmiana zapisuje się sama po opuszczeniu pola; cofnąć ją można przyciskiem Cofnij.",
     saving: "Zapisywanie…",
@@ -78,7 +78,7 @@ export const tx = localized({
     layoutHint: "Automatycznie karta dzieli się na dwie kolumny, gdy okno jest dość szerokie. Jedna kolumna zostawia szerokie pola do wpisywania także na mniejszym laptopie.",
   },
   fr: {
-    title: "Fiche individuelle",
+    title: "Modification et affichage",
     inline: "Modifier les données directement sur la fiche (sans bouton Modifier)",
     inlineHint: "La modification est enregistrée dès que vous quittez le champ ; Annuler permet de revenir en arrière.",
     saving: "Enregistrement…",
@@ -93,7 +93,7 @@ export const tx = localized({
     layoutHint: "En mode automatique, la fiche passe sur deux colonnes dès que la fenêtre est assez large. Une seule colonne garde les champs de saisie larges, même sur un petit portable.",
   },
   pt: {
-    title: "Ficha da pessoa",
+    title: "Edição e apresentação",
     inline: "Editar os dados diretamente na ficha da pessoa (sem o botão Editar)",
     inlineHint: "A alteração é guardada assim que sair do campo; pode desfazê-la com Anular.",
     saving: "A guardar…",

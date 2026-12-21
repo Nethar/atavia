@@ -274,7 +274,7 @@ export const cs = {
     notFilled: "nevyplněno",
     /** Záložky okna Nastavení. */
     groupsLabel: "Oddíly nastavení",
-    groups: { look: "Vzhled", names: "Jména a příjmení", cardTree: "Karta a strom", checks: "Kontroly", other: "Ostatní" },
+    groups: { look: "Vzhled", names: "Jména a příjmení", cardTree: "Karta osoby", checks: "Kontroly", other: "Ostatní" },
   },
 
   /** Karta osoby (pravá část okna). */

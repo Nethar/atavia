@@ -33,7 +33,7 @@ test("údaje osoby se upravují přímo na kartě a ukládají samy", async () =
   await gone(By.xpath("//span[contains(@class,'flag') and normalize-space(.)='žije']"));
   // roky života hned za jménem v záhlaví
   await el(By.xpath("//span[@data-name='years'][contains(.,'1975)')]"));
-  // volba v Nastavení › Karta a strom roky schová, zapnutím se vrátí
+  // volba v Nastavení › Karta osoby roky schová, zapnutím se vrátí
   for (const on of [false, true]) {
     await click(By.css("header button[title='Nastavení']"));
     await el(By.css("[aria-modal]"));
