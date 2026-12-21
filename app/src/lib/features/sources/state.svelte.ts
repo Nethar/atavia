@@ -28,6 +28,8 @@ export interface SourceInfo extends SourceData {
   id: number;
   /** Kolikrát je pramen citovaný. */
   citations: number;
+  /** Kolik různých zápisů to je (sdílený zápis se počítá jednou). */
+  records: number;
   /** Rozsah odhadnutý z citací. */
   inferred: SourceScope;
   /** Strana poslední citace. */
@@ -90,12 +92,23 @@ export interface SourceUse {
   images: number[];
   /** Přepis zápisu nebo poznámka k citaci. */
   note: string;
+  /** Id citace. */
+  citation: number;
+  /** Sdílený zápis; null = samostatný. */
+  share: number | null;
 }
 
 export const sourcesState = $state({
   list: [] as SourceInfo[],
   people: [] as PersonSummary[],
+  /** Správa pramenů otevřená odjinud (tlačítko u pramene) s tímto pramenem vybraným. */
+  manage: null as number | null,
 });
+
+/** Otevře správu pramenů s vybraným pramenem (z řádku pramene u události). */
+export function manageSource(id: number) {
+  sourcesState.manage = id;
+}
 
 export function emptySource(): SourceData {
   return { title: "", author: "", repository: "", call_number: "", url: "", note: "", scope: emptyScope() };

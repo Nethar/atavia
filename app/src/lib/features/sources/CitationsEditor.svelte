@@ -12,6 +12,7 @@
   import UseEntryDialog from "./UseEntryDialog.svelte";
   import {
     citePerson,
+    manageSource,
     clipboardImages,
     type CitationEntry,
     fold,
@@ -132,6 +133,7 @@
       <SourceSelect value={c.source} {event} onpick={(id) => setSource(c, id)} onnew={() => (creating = { citation: c, initial: null })} />
       {#if sourceById(c.source)}
         <button class="link edit" title={tx().editSourceTitle} onclick={() => (editing = c.source)}>{tx().editSource}</button>
+        <button class="icon manage" title={tx().manageSource} aria-label={tx().manageSource} onclick={() => manageSource(c.source)}>🗂</button>
       {/if}
       <input class="page" bind:value={c.page} placeholder={tx().page} onpaste={(e) => pasteInRow(e, i)} />
       <input class="url" bind:value={c.url} placeholder={tx().scan} onpaste={(e) => pasteInRow(e, i)} />
@@ -187,6 +189,8 @@
 {/if}
 
 <style>
+  .manage { flex: none; font-size: 0.85rem; padding: 0 0.15rem; opacity: 0.75; }
+  .manage:hover { opacity: 1; }
   .citation { display: flex; flex-direction: column; gap: 0.3rem; padding-bottom: 0.3rem; }
   .row { display: flex; gap: 0.4rem; align-items: center; }
   .page { flex: 1; min-width: 0; }

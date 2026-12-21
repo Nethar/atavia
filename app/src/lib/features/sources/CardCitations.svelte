@@ -3,7 +3,7 @@
   // náhledy výřezů z matriky a přepis zápisu (první řádek, kliknutím celý).
   import { openUrl } from "@tauri-apps/plugin-opener";
   import type { Citation } from "$lib/types";
-  import { safeUrl, sourceById, sourceLabel } from "./state.svelte";
+  import { manageSource, safeUrl, sourceById, sourceLabel } from "./state.svelte";
   import CitationImages from "./CitationImages.svelte";
   import { tx } from "./texts";
 
@@ -30,6 +30,7 @@
   <span class="citation" title={[s?.author, s?.note].filter(Boolean).join("\n")}>
     📜 {sourceLabel(s)}{#if c.page}, {c.page}{/if}
     {#if url}<button class="link" title={tx().openLink} onclick={() => open(url)}>↗</button>{/if}
+    {#if s}<button class="link manage" title={tx().manageSource} aria-label={tx().manageSource} onclick={() => manageSource(s.id)}>🗂</button>{/if}
     <CitationImages images={c.images} {onerror} />
     {#if lines.length > 1}
       <!-- přepis se rozbalí i sbalí šipkou vlevo, stejně jako události v úpravách -->
@@ -41,6 +42,8 @@
 {/each}
 
 <style>
+  .manage { font-size: 0.8rem; opacity: 0.7; }
+  .manage:hover { opacity: 1; }
   .citation { display: block; font-size: 0.85rem; color: var(--muted); margin: 0.1rem 0; }
   .link { border: none; background: transparent; color: var(--accent); padding: 0 0.2rem; font-size: 0.85rem; }
   .transcript { display: block; white-space: pre-wrap; color: var(--fg); font-size: 0.82rem; margin: 0.1rem 0 0 1.2rem; }

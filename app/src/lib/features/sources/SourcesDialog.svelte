@@ -28,10 +28,11 @@
   import { tx } from "./texts";
   import { errorText } from "$lib/util";
 
-  let { app, onclose }: FeatureProps = $props();
+  let { app, onclose, initial = null }: FeatureProps & { initial?: number | null } = $props();
 
   let query = $state("");
-  let selectedId: number | null = $state(null);
+  // svelte-ignore state_referenced_locally
+  let selectedId: number | null = $state(initial);
   /** Rozpracovaný formulář: nový pramen (id null) nebo úprava vybraného. */
   let form: { id: number | null; data: SourceData } | null = $state(null);
   let mergeInto: number | null = $state(null);
@@ -60,6 +61,22 @@
     uses = [];
     if (id !== null) invoke<SourceUse[]>("source_uses", { id }).then((u) => (uses = u)).catch(() => {});
   });
+
+  /** Zápisy pramene: sdílený zápis u více údajů je jedna položka se seznamem údajů. */
+  const records = $derived.by(() => {
+    const groups = new Map<string, SourceUse[]>();
+    for (const u of uses) {
+      const key = u.share !== null ? `s${u.share}` : `c${u.citation}`;
+      const g = groups.get(key);
+      if (g) g.push(u);
+      else groups.set(key, [u]);
+    }
+    return [...groups.values()];
+  });
+
+  async function detach(u: SourceUse) {
+    await run("citation_detach", { id: u.citation });
+  }
 
   /** `deleted`: co se mazáním ztratí (ukáže se v oznámení s tlačítkem Zpět). */
   async function run<T>(cmd: string, args: Record<string, unknown>, deleted?: string): Promise<T | undefined> {
@@ -169,7 +186,7 @@
           <li>
             <button class:active={s.id === selectedId} onclick={async () => { await leaveOrDrop(); selectedId = s.id; mergeInto = null; }}>
               <span class="title">{s.title}</span>
-              <span class="muted">{[s.repository, s.call_number].filter(Boolean).join(", ")}{#if s.repository || s.call_number} · {/if}{tx().citedTimes(s.citations)}</span>
+              <span class="muted">{[s.repository, s.call_number].filter(Boolean).join(", ")}{#if s.repository || s.call_number} · {/if}{tx().recordsUsed(s.records, s.citations)}</span>
             </button>
           </li>
         {:else}
@@ -226,14 +243,24 @@
         <h4>{tx().uses}</h4>
         {#if uses.length}
           <ul class="uses">
-            {#each uses as u, i (i)}
-              <li>
-                <span>
-                  {#each u.people as p, j (p.id)}{#if j}, {/if}<button class="link" onclick={() => (app.go(p.id), close())}>{p.name}</button>{/each}
-                  – {[u.event_kind ? eventLabel(u.event_kind) : tx().personGeneral, u.date].filter(Boolean).join(" ")}{u.page ? `, ${u.page}` : ""}
+            {#each records as rec, i (i)}
+              {@const head = rec[0]}
+              <li class="record">
+                <span class="record-head">
+                  <strong>{head.page || tx().noPage}</strong>
+                  {#if rec.length > 1}<span class="muted">🔗 {tx().sharedRecord(rec.length)}</span>{/if}
                 </span>
-                <CitationImages images={u.images} onerror={(m) => app.error(m)} />
-                {#if u.note.trim()}<span class="use-note">{u.note.trim().split("\n")[0]}</span>{/if}
+                <CitationImages images={head.images} onerror={(m) => app.error(m)} />
+                {#if head.note.trim()}<span class="use-note">{head.note.trim().split("\n")[0]}</span>{/if}
+                <ul class="where">
+                  {#each rec as u (u.citation)}
+                    <li>
+                      {#each u.people as p, j (p.id)}{#if j}, {/if}<button class="link" onclick={() => (app.go(p.id), close())}>{p.name}</button>{/each}
+                      – {[u.event_kind ? eventLabel(u.event_kind) : tx().personGeneral, u.date].filter(Boolean).join(" ")}
+                      {#if rec.length > 1}<button class="link detach" title={tx().detachTitle} onclick={() => detach(u)}>{tx().detach}</button>{/if}
+                    </li>
+                  {/each}
+                </ul>
               </li>
             {/each}
           </ul>
@@ -267,6 +294,11 @@
   .note { white-space: pre-wrap; }
   .actions, .merge { display: flex; gap: 0.5rem; margin-top: 0.75rem; align-items: center; flex-wrap: wrap; }
   .merge select { max-width: 100%; }
+  .record { border-top: 1px solid var(--border, rgb(0 0 0 / 0.1)); padding-top: 0.4rem !important; }
+  .record-head { display: flex; gap: 0.6rem; align-items: baseline; }
+  .where { list-style: none; margin: 0.15rem 0 0.3rem; padding-left: 0.8rem; }
+  .where li { display: block !important; padding: 0.05rem 0 !important; }
+  .detach { margin-left: 0.4rem; font-size: 0.85em; }
   .uses li { padding: 0.2rem 0; display: flex; flex-direction: column; gap: 0.1rem; }
   .use-note { font-size: 0.82rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .muted-dd { color: var(--muted); }

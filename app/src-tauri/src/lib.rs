@@ -1362,6 +1362,7 @@ pub fn run() {
             features::sources::source_delete,
             features::sources::source_merge,
             features::sources::source_uses,
+            features::sources::citation_detach,
             features::sources::source_cite_media,
             features::sources::sources_suggest,
             features::sources::citation_entries,

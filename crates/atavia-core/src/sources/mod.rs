@@ -76,6 +76,8 @@ pub struct SourceInfo {
     pub data: SourceData,
     /// Kolikrát je pramen citovaný.
     pub citations: usize,
+    /// Kolik různých zápisů to je (sdílený zápis u více údajů se počítá jednou).
+    pub records: usize,
     /// Rozsah odhadnutý z citací (druhy, roky a obce citovaných událostí).
     pub inferred: SourceScope,
     /// Strana poslední citace (předvyplnění strany u další citace).
@@ -119,6 +121,10 @@ pub struct SourceUse {
     pub images: Vec<i64>,
     /// Přepis zápisu nebo poznámka k citaci.
     pub note: String,
+    /// Id citace (pro odpojení ze sdíleného zápisu).
+    pub citation: i64,
+    /// Sdílený zápis, do kterého citace patří; `None` = samostatný zápis.
+    pub share: Option<i64>,
 }
 
 /// Osoba zapsaná u cizí události v roli (kmotr, svědek …), pro kartu osoby.
@@ -490,6 +496,7 @@ type UseRow = (
     i64,
     String,
     Option<i64>,
+    Option<i64>,
 );
 
 impl Store {
@@ -498,7 +505,9 @@ impl Store {
         let mut stmt = self.conn.prepare(
             "SELECT s.id, s.title, s.author, s.repository, s.call_number, s.url, s.note,
                     (SELECT count(*) FROM citation c WHERE c.source_id = s.id),
-                    s.scope_kinds, s.scope_from, s.scope_to, s.scope_places
+                    s.scope_kinds, s.scope_from, s.scope_to, s.scope_places,
+                    (SELECT count(DISTINCT coalesce('s' || c.share_id, 'c' || c.id))
+                     FROM citation c WHERE c.source_id = s.id)
              FROM source s",
         )?;
         let usage = scope::usages(&self.conn)?;
@@ -521,6 +530,7 @@ impl Store {
                         ),
                     },
                     citations: r.get::<_, i64>(7)? as usize,
+                    records: r.get::<_, i64>(12)? as usize,
                     inferred: SourceScope::default(),
                     last_page: String::new(),
                 })
@@ -723,7 +733,7 @@ impl Store {
         let rows: Vec<UseRow> = {
             let mut stmt = self.conn.prepare(
                 "SELECT c.event_id, c.person_id, c.page, e.kind, coalesce(e.date_text, ''),
-                        c.id, c.note, c.media_id
+                        c.id, c.note, c.media_id, c.share_id
                  FROM citation c LEFT JOIN event e ON e.id = c.event_id
                  WHERE c.source_id = ?1
                  ORDER BY e.sort_key IS NULL, e.sort_key, c.id",
@@ -738,6 +748,7 @@ impl Store {
                     r.get(5)?,
                     r.get(6)?,
                     r.get(7)?,
+                    r.get(8)?,
                 ))
             })?
             .collect::<Result<_, _>>()?
@@ -746,7 +757,7 @@ impl Store {
             "SELECT media_id FROM citation_image WHERE citation_id = ?1 ORDER BY position, id",
         )?;
         let mut out = Vec::new();
-        for (event, person, page, kind, date, cid, note, first) in rows {
+        for (event, person, page, kind, date, cid, note, first, share) in rows {
             let mut images: Vec<i64> = images_of
                 .query_map([cid], |r| r.get(0))?
                 .collect::<Result<_, _>>()?;
@@ -765,9 +776,46 @@ impl Store {
                 page,
                 images,
                 note,
+                citation: cid,
+                share,
             });
         }
         Ok(out)
+    }
+
+    /// Odpojí citaci ze sdíleného zápisu: dál bude mít vlastní kopii obsahu.
+    /// Zůstane-li ve skupině jediná citace, přestane být sdílená i ona.
+    pub fn detach_citation(&mut self, citation: i64) -> Result<(), StoreError> {
+        let (share, title): (Option<i64>, String) = self
+            .conn
+            .query_row(
+                "SELECT c.share_id, s.title FROM citation c JOIN source s ON s.id = c.source_id
+                 WHERE c.id = ?1",
+                [citation],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .map_err(|_| StoreError::Invalid(tr!("sources.no_citation")))?;
+        let Some(share) = share else {
+            return Ok(());
+        };
+        self.edit(&tr!("history.citation_detach", name = title), |c| {
+            c.execute(
+                "UPDATE citation SET share_id = NULL WHERE id = ?1",
+                [citation],
+            )?;
+            let left: i64 = c.query_row(
+                "SELECT count(*) FROM citation WHERE share_id = ?1",
+                [share],
+                |r| r.get(0),
+            )?;
+            if left < 2 {
+                c.execute(
+                    "UPDATE citation SET share_id = NULL WHERE share_id = ?1",
+                    [share],
+                )?;
+            }
+            Ok(())
+        })
     }
 
     /// Události jiných osob, u kterých je osoba zapsaná v roli (kmotr, svědek …).

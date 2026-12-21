@@ -1018,3 +1018,83 @@ fn shared_citation_edit_wins_within_one_form() {
             .all(|e| e.citations[0].note == "opraveno")
     );
 }
+
+#[test]
+fn source_manager_counts_shared_record_once_and_detaches() {
+    let mut s = Store::in_memory().unwrap();
+    let src = s.create_source(&matrika()).unwrap();
+    let birth = |citations: Vec<Citation>| EventData {
+        kind: "birth".into(),
+        date: "3.2.1860".into(),
+        citations: Some(citations),
+        ..Default::default()
+    };
+    let jan = s
+        .create_person(&person(
+            "Jan",
+            "Doležal",
+            Sex::Male,
+            vec![birth(vec![citation(src, "pag. 75")])],
+        ))
+        .unwrap();
+    let jan_cit = s.person_card(jan).unwrap().unwrap().events[0].citations[0].clone();
+    let shared = |c: &Citation| Citation {
+        id: None,
+        share: None,
+        shared: 0,
+        share_with: c.id,
+        ..c.clone()
+    };
+    for name in ["Josef", "Anna"] {
+        s.create_person(&person(
+            name,
+            "Doležal",
+            Sex::Unknown,
+            vec![birth(vec![shared(&jan_cit)])],
+        ))
+        .unwrap();
+    }
+    // a jeden samostatný zápis
+    s.create_person(&person(
+        "Marie",
+        "Doležalová",
+        Sex::Female,
+        vec![birth(vec![citation(src, "pag. 80")])],
+    ))
+    .unwrap();
+    let info = |s: &Store| {
+        s.sources()
+            .unwrap()
+            .into_iter()
+            .find(|i| i.id == src)
+            .unwrap()
+    };
+    assert_eq!((info(&s).records, info(&s).citations), (2, 4));
+    let uses = s.source_uses(src).unwrap();
+    let share = uses[0].share;
+    assert!(share.is_some());
+    assert_eq!(uses.iter().filter(|u| u.share == share).count(), 3);
+
+    // odpojení ve správě pramenů: zápis se stane samostatným
+    s.detach_citation(uses[0].citation).unwrap();
+    assert_eq!(info(&s).records, 3);
+    // po odpojení dalšího zbude ve skupině jediná citace, ani ta už není sdílená
+    let still: Vec<_> = s
+        .source_uses(src)
+        .unwrap()
+        .into_iter()
+        .filter(|u| u.share.is_some())
+        .collect();
+    assert_eq!(still.len(), 2);
+    s.detach_citation(still[0].citation).unwrap();
+    assert!(
+        s.source_uses(src)
+            .unwrap()
+            .iter()
+            .all(|u| u.share.is_none())
+    );
+    assert_eq!(info(&s).records, 4);
+    // krok jde vrátit
+    s.undo().unwrap();
+    assert_eq!(info(&s).records, 3);
+}
