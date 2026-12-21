@@ -1,1 +1,0 @@
-Vylepšení: Podržením myši na malém náhledu (výřez z matriky, fotka, portrét příbuzného) se obrázek ukáže zvětšený přímo u náhledu a po odjetí myší zmizí.
