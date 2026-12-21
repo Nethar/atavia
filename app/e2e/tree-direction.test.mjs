@@ -97,8 +97,10 @@ test("směr stromu: starší dole nebo vpravo a zpět, volba se pamatuje", async
   b = await boxes();
   assert.ok(b.Tomáš.y < b.Petr.y, "děti jsou nad osobou");
 
-  // na šířku se staršími vpravo
+  // na šířku má příbuzenstvo svůj výchozí směr (starší vlevo), volba se pak nastaví zvlášť
   await click(By.xpath("//button[normalize-space(.)='Na šířku']"));
+  await driver.wait(async () => { const x = await boxes(); return x.Jan.x < x.Petr.x; }, 5000);
+  await direction("last");
   await driver.wait(async () => { const x = await boxes(); return x.Jan.x > x.Petr.x; }, 5000);
   b = await boxes();
   assert.ok(b.Tomáš.x < b.Petr.x);
