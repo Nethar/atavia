@@ -1,5 +1,6 @@
 <script lang="ts">
   import { weekdayOf } from "./weekday";
+  import Silhouette from "./Silhouette.svelte";
   import { nameMode } from "./nameDisplay.svelte";
   import { locale, t } from "$lib/i18n";
   // Karta osoby: nahoře rodiče a sourozenci, uprostřed osoba a její údaje,
@@ -427,6 +428,7 @@
         {#if p.portrait}
           <img src={mediaUrl(p.portrait)} alt={t().card.portrait} />
         {:else}
+          <span class="silhouette-bg"><Silhouette sex={p.sex} /></span>
           <span class="initials">{(primary?.given?.[0] ?? "") + (primary?.surname?.[0] ?? "")}</span>
         {/if}
       </PortraitMenu>
@@ -857,7 +859,15 @@
     display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 12%, var(--panel));
   }
   .portrait img { width: 100%; height: 100%; object-fit: cover; }
-  .initials { font-size: 2rem; font-weight: 600; color: var(--accent); font-family: var(--font-name); }
+  /* bez portrétu: menší silueta v barvě pohlaví nahoře a pod ní iniciály */
+  .portrait { position: relative; color: var(--unknown); }
+  .person.Male .portrait { color: var(--male); }
+  .person.Female .portrait { color: var(--female); }
+  .silhouette-bg { position: absolute; top: 6%; left: 12%; width: 76%; height: 62%; opacity: 0.32; }
+  .initials {
+    position: relative; align-self: end; margin-bottom: 0.4rem;
+    font-size: 1.25rem; font-weight: 600; color: var(--accent); font-family: var(--font-name);
+  }
   .name-line { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.6rem; }
   .name-line .years { font-size: 1.15rem; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
   h1 { margin: 0.2rem 0 0.25rem; font-size: 1.75rem; font-weight: 600; font-family: var(--font-name); letter-spacing: -0.01em; }

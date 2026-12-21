@@ -239,8 +239,11 @@ test("přejmenování na název jiného místa nabídne sloučení a okno se nik
   await openTab("Údaje a názvy");
   await typeName("Bratislava");
   await (await inModal(By.css(".taken button.primary"))).click();
-  // nadpis se po sloučení překreslí: starý prvek může zmizet mezi nalezením a čtením textu
-  await driver.wait(async () => (await (await inModal(By.css("h2.title"))).getText().catch(() => "")) === "Bratislava", 5000);
+  // nadpis se po sloučení překreslí: chvíli nemusí být vůbec, nebo zmizí mezi nalezením a čtením textu
+  await driver.wait(async () => {
+    const [title] = await driver.findElements(By.css("[aria-modal] h2.title"));
+    return ((await title?.getText().catch(() => "")) ?? "") === "Bratislava";
+  }, 5000);
   const names = await driver.executeScript(
     `return [...document.querySelectorAll('[aria-modal] ul[role="listbox"] .name')].map((e) => e.textContent.trim());`,
   );

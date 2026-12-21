@@ -5,6 +5,7 @@
   import { displayName, lifespan, mediaUrl, secondSurname } from "./labels";
   import { nameMode } from "./nameDisplay.svelte";
   import type { PersonRef } from "./types";
+  import Silhouette from "./Silhouette.svelte";
   import { openPersonMenu } from "./personMenu.svelte";
   import { isDirectAncestor, youngDeathAge } from "./features/marks/marks.svelte";
   import { tx as marksTx } from "./features/marks/texts";
@@ -34,7 +35,7 @@
 <button class="chip {person.sex}" class:large class:ancestor class:young={!!youngAge} onclick={() => onselect(person.id)} oncontextmenu={(e) => openPersonMenu(e, person.id)} title={[ancestor ? marksTx().ancestorTitle : "", youngAge ? marksTx().young(youngAge, person.sex) : "", t().dialogs.goToCard].filter(Boolean).join("\n")}>
   {#if large}
     <span class="avatar">
-      {#if person.portrait}<img src={mediaUrl(person.portrait)} alt="" use:hoverPreview={mediaUrl(person.portrait)} />{/if}
+      {#if person.portrait}<img src={mediaUrl(person.portrait)} alt="" use:hoverPreview={mediaUrl(person.portrait)} />{:else}<Silhouette sex={person.sex} />{/if}
     </span>
   {/if}
   <span class="text">
@@ -72,8 +73,10 @@
   .chip.large { width: 100%; padding: 0.5rem 0.7rem; }
   .avatar {
     flex: none; width: 2.4rem; height: 2.4rem; border-radius: 50%; overflow: hidden;
-    background: color-mix(in srgb, var(--muted) 25%, transparent);
+    background: color-mix(in srgb, var(--muted) 18%, var(--panel)); color: var(--unknown);
   }
+  .chip.Male .avatar { color: var(--male); background: color-mix(in srgb, var(--male) 14%, var(--panel)); }
+  .chip.Female .avatar { color: var(--female); background: color-mix(in srgb, var(--female) 14%, var(--panel)); }
   .avatar img { width: 100%; height: 100%; object-fit: cover; }
   .text { display: flex; flex-direction: column; min-width: 0; }
   .second { font-weight: 400; font-size: 0.85em; color: var(--muted); }

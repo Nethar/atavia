@@ -1,7 +1,14 @@
 // Úpravy přímo na kartě osoby (jako v Ancestry 1): bez tlačítka Upravit, změna
 // se uloží po opuštění políčka a jde vrátit tlačítkem Zpět. Syntetická data.
-import { test } from "node:test";
+import { after, test } from "node:test";
 import { assert, By, byText, click, containing, driver, el, gone, inModal, Key, newTreeWithPerson, settingsField, useApp } from "./helpers.mjs";
+
+// rozložení karty zůstává v úložišti programu; zápis se při ukončení programu nesmí ztratit,
+// jinak by další soubory testů měly kartu ve třech sloupcích
+after(async () => {
+  await driver?.executeScript("localStorage.setItem('cardLayout', 'auto')").catch(() => {});
+  await new Promise((r) => setTimeout(r, 2500));
+});
 
 useApp({ inlineCard: true });
 
