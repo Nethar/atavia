@@ -92,7 +92,16 @@ jobs:
           - name: Windows
             platform: windows-latest
             args: ""
-            assets: '(\.msi|-setup\.exe)(\.sig)?$'
+            arch: x64
+            assets: '_x64(_[^_]+\.msi|-setup\.exe)(\.sig)?$'
+          # Starší počítače s 32bitovými Windows 10 (i Windows 10 na ARM, kde 64bitové programy neběží).
+          # Instalačka …_x86-setup.exe; aktualizace dostává pod vlastním klíčem windows-i686 (latest-json.mjs),
+          # takže 64bitová instalace 32bitovou verzi nikdy nedostane.
+          - name: Windows (32bit)
+            platform: windows-latest
+            args: --target i686-pc-windows-msvc
+            arch: x86
+            assets: '_x86(_[^_]+\.msi|-setup\.exe)(\.sig)?$'
     runs-on: ${{ matrix.platform }}
     steps:
       - uses: actions/checkout@v5
@@ -107,7 +116,7 @@ jobs:
           sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libayatana-appindicator3-dev libxdo-dev
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ startsWith(matrix.platform, 'macos') && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+          targets: ${{ startsWith(matrix.platform, 'macos') && 'aarch64-apple-darwin,x86_64-apple-darwin' || matrix.arch == 'x86' && 'i686-pc-windows-msvc' || '' }}
       - uses: Swatinem/rust-cache@v2
         with:
           # Obě sestavení pro Mac běží na stejném stroji (stejný klíč), každé ale pro jiný cíl:
