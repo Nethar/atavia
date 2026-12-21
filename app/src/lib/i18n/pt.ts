@@ -685,7 +685,7 @@ const messages: Translation = {
     addLine: "+ Linha",
     customTitle: "Campo personalizado (Árvore › Nomes dos campos próprios)",
     example: (value: string) => `Exemplo: ${value}`,
-    tokensHint: "Clique para inserir o dado na linha selecionada. Uma linha sem nenhum dado preenchido fica vazia. Nas mulheres, o apelido segue Definições › Aparência › Nomes das mulheres; o apelido de solteira e o de casada são fixos.",
+    tokensHint: "Clique para inserir o dado na linha selecionada. Uma linha sem nenhum dado preenchido fica vazia. Nas mulheres, o apelido segue Definições › Aparência › Nomes das mulheres; o apelido de solteira e o de casada são fixos. O texto antes de um dado pertence-lhe: se a pessoa não tiver o dado, o texto também não aparece (p. ex. “† ” nos vivos). O texto com parênteses fica sempre.",
     wide: "Caixas largas",
     auto: "Largura variável",
     autoTitle: "Cada caixa tem a largura do seu texto, os nomes longos não são abreviados",

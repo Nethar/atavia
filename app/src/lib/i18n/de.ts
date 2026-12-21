@@ -685,7 +685,7 @@ const messages: Translation = {
     addLine: "+ Zeile",
     customTitle: "Eigene Personenangabe (Stammbaum › Namen der eigenen Angaben)",
     example: (value: string) => `Beispiel: ${value}`,
-    tokensHint: "Ein Klick fügt die Angabe in die gewählte Zeile ein. Eine Zeile, in der keine Angabe ausgefüllt ist, bleibt leer. Bei Frauen richtet sich der Nachname nach Einstellungen › Darstellung › Frauennamen; Geburtsname und Ehename sind fest.",
+    tokensHint: "Ein Klick fügt die Angabe in die gewählte Zeile ein. Eine Zeile, in der keine Angabe ausgefüllt ist, bleibt leer. Bei Frauen richtet sich der Nachname nach Einstellungen › Darstellung › Frauennamen; Geburtsname und Ehename sind fest. Text vor einer Angabe gehört zu ihr: Fehlt die Angabe, entfällt auch der Text (z. B. „† “ bei Lebenden). Text mit Klammern bleibt immer.",
     wide: "Breite Kästchen",
     auto: "Variable Breite",
     autoTitle: "Jedes Kästchen ist so breit wie sein Text, lange Namen werden nicht gekürzt",

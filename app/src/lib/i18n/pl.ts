@@ -692,7 +692,7 @@ const messages: Translation = {
     addLine: "+ Wiersz",
     customTitle: "Własne pole osoby (Drzewo › Nazwy własnych pól)",
     example: (value: string) => `Przykład: ${value}`,
-    tokensHint: "Kliknięcie wstawia dane do wybranego wiersza. Wiersz, w którym żadne dane nie są wypełnione, pozostanie pusty. U kobiet nazwisko zależy od ustawienia Ustawienia › Wygląd › Nazwiska kobiet; nazwisko rodowe i po ślubie są stałe.",
+    tokensHint: "Kliknięcie wstawia dane do wybranego wiersza. Wiersz, w którym żadne dane nie są wypełnione, pozostanie pusty. U kobiet nazwisko zależy od ustawienia Ustawienia › Wygląd › Nazwiska kobiet; nazwisko rodowe i po ślubie są stałe. Tekst przed danymi należy do nich: gdy osoba ich nie ma, tekst też się nie wypisze (np. „† ” u żyjących). Tekst z nawiasami zostaje zawsze.",
     wide: "Szerokie ramki",
     auto: "Zmienna szerokość",
     autoTitle: "Każda ramka jest tak szeroka jak jej tekst, długie imiona nie są skracane",

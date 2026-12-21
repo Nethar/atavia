@@ -685,7 +685,7 @@ const messages: Translation = {
     addLine: "+ Ligne",
     customTitle: "Champ personnalisé (Arbre › Noms des informations personnalisées)",
     example: (value: string) => `Exemple: ${value}`,
-    tokensHint: "Un clic insère l’information dans la ligne choisie. Une ligne dont aucune information n’est remplie reste vide. Pour les femmes, le nom suit Paramètres › Apparence › Noms des femmes ; le nom de naissance et le nom d’usage sont fixes.",
+    tokensHint: "Un clic insère l’information dans la ligne choisie. Une ligne dont aucune information n’est remplie reste vide. Pour les femmes, le nom suit Paramètres › Apparence › Noms des femmes ; le nom de naissance et le nom d’usage sont fixes. Le texte avant une information lui appartient : si la personne ne l’a pas, le texte disparaît aussi (p. ex. « † » pour les vivants). Le texte entre parenthèses reste toujours.",
     wide: "Cases larges",
     auto: "Largeur variable",
     autoTitle: "Chaque case est aussi large que son texte, les noms longs ne sont pas abrégés",
