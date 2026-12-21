@@ -36,7 +36,7 @@
   import SettingsButton from "./tree/SettingsButton.svelte";
   import SettingsPanel from "./tree/SettingsPanel.svelte";
   import BoxOptions from "./tree/BoxOptions.svelte";
-  import { settingsPanel } from "./tree/settingsPanel.svelte";
+  import { settingsPanel } from "./tree/settingsPanelState.svelte";
   import { treeRequest } from "./tree/treeRequest.svelte";
   import type { AddAction } from "./addRelative";
   import FanChart from "./features/fan-chart/FanChart.svelte";

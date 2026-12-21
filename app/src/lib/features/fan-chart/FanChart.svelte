@@ -13,7 +13,7 @@
   import GenStepper from "$lib/tree/GenStepper.svelte";
   import SettingsButton from "$lib/tree/SettingsButton.svelte";
   import SettingsPanel from "$lib/tree/SettingsPanel.svelte";
-  import { settingsPanel } from "$lib/tree/settingsPanel.svelte";
+  import { settingsPanel } from "$lib/tree/settingsPanelState.svelte";
   import ZoomCorner from "$lib/tree/ZoomCorner.svelte";
   import { treeRequest } from "$lib/tree/treeRequest.svelte";
   import { tx } from "./texts";

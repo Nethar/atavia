@@ -3,7 +3,7 @@
   // Obsah (oddíly s nadpisem <h3>) dodá volající podle druhu stromu.
   import type { Snippet } from "svelte";
   import { t } from "$lib/i18n";
-  import { settingsPanel } from "./settingsPanel.svelte";
+  import { settingsPanel } from "./settingsPanelState.svelte";
 
   let { children }: { children: Snippet } = $props();
 </script>
