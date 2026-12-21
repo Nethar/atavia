@@ -822,7 +822,7 @@ export const cs = {
     addLine: "+ Řádek",
     customTitle: "Vlastní údaj osoby (Rodokmen › Názvy vlastních údajů)",
     example: (value: string) => `Ukázka: ${value}`,
-    tokensHint: "Kliknutím vložíte údaj do vybraného řádku. Řádek, ve kterém není žádný údaj vyplněný, zůstane prázdný. Příjmení se u žen řídí volbou Nastavení › Vzhled › Jména žen; rodné příjmení a příjmení po sňatku jsou pevná.",
+    tokensHint: "Kliknutím vložíte údaj do vybraného řádku. Řádek, ve kterém není žádný údaj vyplněný, zůstane prázdný. Příjmení se u žen řídí volbou Nastavení › Vzhled › Jména žen; rodné příjmení a příjmení po sňatku jsou pevná. Text před údajem k němu patří: když osoba údaj nemá, nevypíše se ani on (např. ‚† ‘ u žijících). Text se závorkami zůstává.",
     wide: "Široké boxy",
     auto: "Proměnná šířka",
     autoTitle: "Každý box je široký podle svého textu, dlouhá jména se nezkracují",

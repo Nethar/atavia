@@ -691,7 +691,7 @@ const messages: Translation = {
     addLine: "+ Riadok",
     customTitle: "Vlastný údaj osoby (Rodokmeň › Názvy vlastných údajov)",
     example: (value: string) => `Ukážka: ${value}`,
-    tokensHint: "Kliknutím vložíte údaj do vybraného riadku. Riadok, v ktorom nie je vyplnený žiadny údaj, zostane prázdny. Priezvisko sa u žien riadi voľbou Nastavenia › Vzhľad › Mená žien; rodné priezvisko a priezvisko po sobáši sú pevné.",
+    tokensHint: "Kliknutím vložíte údaj do vybraného riadku. Riadok, v ktorom nie je vyplnený žiadny údaj, zostane prázdny. Priezvisko sa u žien riadi voľbou Nastavenia › Vzhľad › Mená žien; rodné priezvisko a priezvisko po sobáši sú pevné. Text pred údajom k nemu patrí: keď osoba údaj nemá, nevypíše sa ani on (napr. ‚† ‘ pri žijúcich). Text so zátvorkami zostáva.",
     wide: "Široké boxy",
     auto: "Premenlivá šírka",
     autoTitle: "Každý box je široký podľa svojho textu, dlhé mená sa neskracujú",
