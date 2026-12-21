@@ -28,6 +28,20 @@ test("video z karty osoby: koncepty, náhled a formát", async () => {
   await (
     await inModal(By.xpath(".//label[contains(., 'Rodokmen roste')]/input"))
   ).click();
+  // směr se pamatuje mezi spuštěními, proto se nastaví výslovně
+  const direction = (value) =>
+    driver.executeScript(
+      "const s = document.querySelector(\"[aria-modal] select[data-option='video-direction']\"); s.value = arguments[0]; s.dispatchEvent(new Event('change', { bubbles: true }));",
+      value,
+    );
+  await el(By.css("[aria-modal] select[data-option='video-direction']"));
+  await direction("up");
+  await el(containing("Osoba nemá v rodokmenu žádné předky."));
+  // k potomkům: osoba bez dětí to řekne, popisek počtu generací se změní
+  await direction("down");
+  await el(containing("Osoba nemá v rodokmenu žádné potomky."));
+  await el(containing("Generace potomků"));
+  await direction("up");
   await el(containing("Osoba nemá v rodokmenu žádné předky."));
   await (
     await inModal(By.xpath(".//label[contains(., 'Cesta rodiny')]/input"))
