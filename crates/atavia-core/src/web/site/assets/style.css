@@ -136,9 +136,13 @@ table.sortable tbody tr:hover { background: color-mix(in srgb, var(--accent) 6%,
 .subtitle, .life { margin: 0.2rem 0; color: var(--muted); }
 .portrait { width: 7rem; height: 7rem; border-radius: 50%; object-fit: cover; flex: none; border: 3px solid var(--panel); box-shadow: 0 0.2rem 0.8rem rgb(0 0 0 / 0.15); }
 .portrait.small { width: 4rem; height: 4rem; }
-.portrait.none { display: inline-block; background: color-mix(in srgb, var(--unknown) 25%, var(--panel)); }
-.portrait.none.m { background: color-mix(in srgb, var(--male) 25%, var(--panel)); }
-.portrait.none.f { background: color-mix(in srgb, var(--female) 25%, var(--panel)); }
+/* osoba bez portrétu: silueta v barvě pohlaví (muž, žena, neznámé) */
+.portrait.none { display: inline-block; position: relative; overflow: hidden; color: var(--unknown); background: color-mix(in srgb, var(--unknown) 18%, var(--panel)); }
+.portrait.none.m { color: var(--male); background: color-mix(in srgb, var(--male) 14%, var(--panel)); }
+.portrait.none.f { color: var(--female); background: color-mix(in srgb, var(--female) 14%, var(--panel)); }
+.portrait.none::before { content: ""; position: absolute; inset: 0; background: currentColor;
+  -webkit-mask: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="40" r="18"/><path d="M14 100C14 75 30 64 50 64S86 75 86 100Z"/></svg>') center bottom / 100% no-repeat; mask: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="40" r="18"/><path d="M14 100C14 75 30 64 50 64S86 75 86 100Z"/></svg>') center bottom / 100% no-repeat; }
+.portrait.none.f::before { -webkit-mask-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M29 44C27 18 73 18 71 44L74 70H26Z"/><circle cx="50" cy="40" r="18"/><path d="M14 100C14 75 30 64 50 64S86 75 86 100Z"/></svg>'); mask-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M29 44C27 18 73 18 71 44L74 70H26Z"/><circle cx="50" cy="40" r="18"/><path d="M14 100C14 75 30 64 50 64S86 75 86 100Z"/></svg>'); }
 .person-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1rem; }
 table.events { border-collapse: collapse; width: 100%; }
 table.events th { text-align: left; vertical-align: top; color: var(--muted); font-weight: normal; padding: 0.3rem 1rem 0.3rem 0; white-space: nowrap; width: 1%; }
