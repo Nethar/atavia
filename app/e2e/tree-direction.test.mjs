@@ -1,10 +1,10 @@
 // Směr stromu ve Vzhledu: starší generace vlevo/vpravo (na šířku) nebo nahoře/dole (na výšku),
-// jedna volba pro všechny druhy stromů. Data jsou syntetická.
+// každý druh stromu si směr pamatuje zvlášť. Data jsou syntetická.
 import { after, test } from "node:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { assert, By, click, containing, driver, el, useApp } from "./helpers.mjs";
+import { ancestorsTree, assert, By, click, containing, driver, el, useApp } from "./helpers.mjs";
 
 const dir = mkdtempSync(path.join(os.tmpdir(), "atavia-e2e-smer-"));
 const ged = path.join(dir, "smer.ged");
@@ -93,18 +93,29 @@ test("směr stromu: starší dole nebo vpravo a zpět, volba se pamatuje", async
     await driver.executeScript("arguments[0].value = arguments[1]; arguments[0].dispatchEvent(new Event('change'))", select, value);
   };
   await direction("last");
-  await driver.wait(async () => { const x = await boxes(); return x.Jan.y > x.Petr.y; }, 5000);
+  await driver.wait(async () => { const x = await boxes(); return x.Jan.y > x.Petr.y; }, 5000, "krok 1");
   b = await boxes();
   assert.ok(b.Tomáš.y < b.Petr.y, "děti jsou nad osobou");
 
-  // na šířku se staršími vpravo
+  // na šířku má příbuzenstvo svůj výchozí směr (starší vlevo), volba se pak nastaví zvlášť
   await click(By.xpath("//button[normalize-space(.)='Na šířku']"));
-  await driver.wait(async () => { const x = await boxes(); return x.Jan.x > x.Petr.x; }, 5000);
+  await driver.wait(async () => { const x = await boxes(); return x.Jan.x < x.Petr.x; }, 5000, "krok 2");
+  await direction("last");
+  await driver.wait(async () => { const x = await boxes(); return x.Jan.x > x.Petr.x; }, 5000, "krok 3");
   b = await boxes();
   assert.ok(b.Tomáš.x < b.Petr.x);
   await direction("first");
-  await driver.wait(async () => { const x = await boxes(); return x.Jan.x < x.Petr.x; }, 5000);
-  assert.equal(JSON.parse(await driver.executeScript("return localStorage.getItem('treeLook')")).older, "first");
-  await direction("auto");
-  await click(By.xpath("//button[normalize-space(.)='Na výšku']"));
+  await driver.wait(async () => { const x = await boxes(); return x.Jan.x < x.Petr.x; }, 5000, "krok 4");
+  const savedOlder = () => driver.executeScript("return JSON.parse(localStorage.getItem('treeLook')).olderBy");
+  assert.deepEqual(await savedOlder(), { "relatives|vertical": "last", "relatives|horizontal": "first" });
+
+  // jiný druh stromu má svůj výchozí směr: vývod na šířku má předky vpravo
+  await ancestorsTree();
+  await driver.wait(async () => { const x = await boxes(); return x.Jan && x.Jan.x > x.Petr.x; }, 5000, "krok 5");
+  assert.equal(await driver.executeScript("return document.querySelector(\"select[data-option='direction']\")?.value ?? null") ?? "last", "last");
+  await click(By.css('button[data-mode="relatives"]'));
+  await driver.wait(async () => { const x = await boxes(); return x.Jan.x < x.Petr.x; }, 5000, "krok 6");
+  const vertical = By.xpath("//button[normalize-space(.)='Na výšku']");
+  if (!(await driver.findElements(vertical)).length) await click(By.xpath("//button[contains(normalize-space(.),'Vzhled')]"));
+  await click(vertical);
 });

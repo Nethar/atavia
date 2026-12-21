@@ -533,7 +533,6 @@ const messages: Translation = {
     horizontalTitle: "Generácie vedľa seba zľava doprava",
     direction: "Smer",
     directionTitle: "Kde sú staršie generácie",
-    olderAuto: "Podľa druhu stromu",
     olderLeft: "Starší vľavo",
     olderRight: "Starší vpravo",
     olderTop: "Starší hore",

@@ -125,12 +125,20 @@
   });
   let orientation = $state<Orientation>(look.orientation === "horizontal" ? "horizontal" : "vertical");
   let connectors = $state<Connectors>(look.connectors === "slanted" ? "slanted" : "square");
-  /** Směr generací, společný pro všechny druhy stromů: podle druhu, starší vlevo/nahoře, nebo vpravo/dole. */
-  let older = $state<"auto" | "first" | "last">(["first", "last"].includes(look.older) ? look.older : "auto");
+  /**
+   * Směr generací zvlášť pro každý druh stromu a otočení (klíč „druh|otočení“): starší vlevo/nahoře
+   * („first“) nebo vpravo/dole („last“). Dokud ho uživatel nezmění, platí výchozí směr druhu.
+   */
+  type Older = "first" | "last";
+  let olderBy = $state<Record<string, Older>>(
+    look.olderBy && typeof look.olderBy === "object"
+      ? Object.fromEntries(Object.entries(look.olderBy).filter(([, v]) => v === "first" || v === "last")) as Record<string, Older>
+      : {},
+  );
   /** Potomci: partner pod osobou (jako „Rozrod rodu“ v Ancestry 1), jinak vedle ní. */
   let partnerBelow = $state(look.partnerBelow === true);
   $effect(() => {
-    localStorage.setItem("treeLook", JSON.stringify({ mode, orientation, connectors, partnerBelow, older }));
+    localStorage.setItem("treeLook", JSON.stringify({ mode, orientation, connectors, partnerBelow, olderBy }));
   });
   let siblings = $state(true);
   const isFamily = $derived(mode === "family");
@@ -139,10 +147,16 @@
   const showDown = $derived(mode === "relatives" || mode === "descendants");
   const below = $derived(mode === "descendants" && partnerBelow);
   /**
-   * Obrácený směr generací. Výchozí: vývod na šířku začíná vlevo osobou a předci pokračují
-   * doprava, ostatní stromy mají starší vlevo a na výšku nahoře.
+   * Výchozí směr druhu: vývod na šířku začíná vlevo osobou a předci pokračují doprava,
+   * ostatní stromy mají starší vlevo a na výšku nahoře.
    */
-  const flip = $derived(older === "auto" ? orientation === "horizontal" && ANCESTORS.includes(mode) : older === "last");
+  const defaultOlder = (m: Mode, o: Orientation): Older => (o === "horizontal" && ANCESTORS.includes(m) ? "last" : "first");
+  const older = $derived<Older>(olderBy[`${mode}|${orientation}`] ?? defaultOlder(mode, orientation));
+  function setOlder(value: Older) {
+    olderBy = { ...olderBy, [`${mode}|${orientation}`]: value };
+  }
+  /** Obrácený směr generací (starší vpravo nebo dole). */
+  const flip = $derived(older === "last");
   /** Strom na výšku se staršími dole: přidání rodiče je pod boxem, dítěte nad ním. */
   const upsideDown = $derived(flip && orientation === "vertical");
   const line = $derived<TreeLine>(mode === "agnatic" ? "agnatic" : mode === "cognatic" ? "cognatic" : "all");
@@ -638,8 +652,7 @@
         <button class:on={orientation === "horizontal"} onclick={() => (orientation = "horizontal")} title={t().tree.horizontalTitle}>{t().tree.horizontal}</button>
       </div>
       <label title={t().tree.directionTitle}>{t().tree.direction}
-        <select bind:value={older} data-option="direction">
-          <option value="auto">{t().tree.olderAuto}</option>
+        <select bind:value={() => older, (v: Older) => setOlder(v)} data-option="direction">
           <option value="first">{orientation === "horizontal" ? t().tree.olderLeft : t().tree.olderTop}</option>
           <option value="last">{orientation === "horizontal" ? t().tree.olderRight : t().tree.olderBottom}</option>
         </select>
