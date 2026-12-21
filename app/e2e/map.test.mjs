@@ -13,7 +13,8 @@ async function addResidence(place, from) {
   const rows = await section.findElements(By.css(".row:not(.second)"));
   const row = rows[rows.length - 1];
   await (await row.findElement(By.css("input.main"))).sendKeys(place);
-  await (await row.findElement(By.css('input[aria-label="Od"]'))).sendKeys(from);
+  const dates = await section.findElements(By.css(".row.dates"));
+  await (await dates[dates.length - 1].findElement(By.css('input[aria-label="Datum"]'))).sendKeys(from);
   const save = await inModal(byText("Zavřít", "button"));
   await driver.executeScript("arguments[0].scrollIntoView({ block: 'center' }); arguments[0].click()", save);
   await gone(By.css("[aria-modal]"));
