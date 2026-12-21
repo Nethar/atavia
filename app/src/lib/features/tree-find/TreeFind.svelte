@@ -4,7 +4,7 @@
   import { onMount } from "svelte";
   import { years, type NodeBox } from "$lib/treeLayout";
   import { withKeys } from "$lib/keys";
-  import { findNodes } from "./find";
+  import { findLabel, findNodes } from "./find";
   import { tx } from "./texts";
 
   let {
@@ -78,7 +78,7 @@
         {#each found as n, i (n.key)}
           <li role="option" aria-selected={i === active}>
             <button class:on={i === active} onmousedown={(e) => e.preventDefault()} onclick={() => pick(n)} onpointerenter={() => (active = i)}>
-              <span class="name">{n.person.name}</span>
+              <span class="name">{findLabel(n)}</span>
               <span class="years">{years(n.person)}</span>
             </button>
           </li>

@@ -23,6 +23,8 @@ const people = [
 const lines = ["0 HEAD", "1 GEDC", "2 VERS 5.5.1", "1 CHAR UTF-8"];
 for (const [id, given, surname, sex, year] of people) {
   lines.push(`0 @I${id}@ INDI`, `1 NAME ${given} /${surname}/`, `1 SEX ${sex}`, "1 BIRT", `2 DATE ${year}`);
+  // Běla má rodné příjmení Rodná (hledá se i podle něj)
+  if (id === 2) lines.push("1 NAME Běla /Rodná/", "2 TYPE birth");
   if (id <= 2) lines.push("1 FAMS @F1@");
   if (id >= 3 && id <= 5) lines.push("1 FAMC @F1@");
 }
@@ -86,6 +88,12 @@ test("strom: Ctrl+F nabízí jen osoby ze stromu, výběr posune plochu a box za
   await el(By.css("[data-tree-find] .none"));
   await input.sendKeys(Key.BACK_SPACE, Key.BACK_SPACE, Key.BACK_SPACE, Key.BACK_SPACE);
   await gone(By.css("[data-tree-find] .none"));
+  // podle rodného příjmení, i když box ukazuje příjmení po sňatku
+  await input.sendKeys("rodn");
+  await driver.wait(async () => (await options()).length === 1, 5000);
+  assert.ok((await options())[0].includes("Běla"), JSON.stringify(await options()));
+  for (let i = 0; i < 4; i++) await input.sendKeys(Key.BACK_SPACE);
+  await driver.wait(async () => (await options()).length === 0, 5000);
   await input.sendKeys("hledan");
   await driver.wait(async () => (await options()).length === 5, 5000);
   // každé slovo musí sedět („hledan cyril“ najde jen Cyrila)
