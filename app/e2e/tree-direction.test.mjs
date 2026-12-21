@@ -115,5 +115,7 @@ test("směr stromu: starší dole nebo vpravo a zpět, volba se pamatuje", async
   assert.equal(await driver.executeScript("return document.querySelector(\"select[data-option='direction']\")?.value ?? null") ?? "last", "last");
   await click(By.css('button[data-mode="relatives"]'));
   await driver.wait(async () => { const x = await boxes(); return x.Jan.x < x.Petr.x; }, 5000, "krok 6");
-  await click(By.xpath("//button[normalize-space(.)='Na výšku']"));
+  const vertical = By.xpath("//button[normalize-space(.)='Na výšku']");
+  if (!(await driver.findElements(vertical)).length) await click(By.xpath("//button[contains(normalize-space(.),'Vzhled')]"));
+  await click(vertical);
 });

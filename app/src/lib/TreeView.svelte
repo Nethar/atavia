@@ -652,7 +652,7 @@
         <button class:on={orientation === "horizontal"} onclick={() => (orientation = "horizontal")} title={t().tree.horizontalTitle}>{t().tree.horizontal}</button>
       </div>
       <label title={t().tree.directionTitle}>{t().tree.direction}
-        <select value={older} onchange={(e) => setOlder((e.currentTarget as HTMLSelectElement).value as Older)} data-option="direction">
+        <select bind:value={() => older, (v: Older) => setOlder(v)} data-option="direction">
           <option value="first">{orientation === "horizontal" ? t().tree.olderLeft : t().tree.olderTop}</option>
           <option value="last">{orientation === "horizontal" ? t().tree.olderRight : t().tree.olderBottom}</option>
         </select>
