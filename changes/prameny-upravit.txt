@@ -1,3 +1,0 @@
-Vylepšení: Vybraný pramen u události jde hned opravit odkazem „upravit“ vedle něj, u všech druhů událostí stejně.
-Vylepšení: Nový pramen jde uložit, jakmile je cokoli vyplněné; bez názvu ho Atavia složí z druhu, období, obcí nebo signatury a u políčka Název je napsané, co do něj patří.
-Vylepšení: Políčko Strana u pramene radí, co do něj napsat (strana nebo folio zápisu, např. fol. 23).

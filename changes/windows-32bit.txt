@@ -1,1 +1,0 @@
-Nová funkce: Atavia 2 jde nainstalovat i na starší počítače s 32bitovými Windows 10; instalátor je na stránce Stažení v seznamu u Windows.
