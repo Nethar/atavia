@@ -311,6 +311,9 @@
           />
           <span>{t().boxStyle.youngDeadAfter}</span>
         </div>
+        <div class="row" title={t().boxStyle.altGenTitle}>
+          <label class="check"><input type="checkbox" data-option="alt-gen" bind:checked={draft.altGen} /> {t().boxStyle.altGen}</label>
+        </div>
 
       </div>
       <div id="box-panel-wedding" class="form" role="tabpanel" aria-labelledby="box-tab-wedding" hidden={tab !== "wedding"}>

@@ -40,7 +40,7 @@
 </script>
 
 <g>
-<rect width={w} height={h} rx="8" class="box" class:repeat={node.repeat} class:young={node.young && !node.color} style:fill={node.color} style:stroke={node.border} />
+<rect width={w} height={h} rx="8" class="box" class:repeat={node.repeat} class:young={node.young && !node.color} class:alt={node.alt && !node.color && !node.young} style:fill={node.color} style:stroke={node.border} />
 <rect width="4" height={h - 16} x="0" y="8" class="bar" />
 {#if geo.image}
   {@const im = geo.image}
@@ -92,6 +92,8 @@
   .box.repeat { stroke-dasharray: 5 3; }
   /* dítě zemřelé v útlém věku (Vzhled boxů) */
   .box.young { fill: color-mix(in srgb, var(--muted) 10%, var(--panel)); stroke: var(--muted); stroke-width: 2; }
+  /* každá druhá generace (Vzhled boxů): jemný odstín, ve světlém i tmavém motivu */
+  .box.alt { fill: color-mix(in srgb, var(--accent) 7%, var(--panel)); }
   text.small { font-size: 10.5px; }
   text.bold.small { font-size: 12px; }
   .dup circle { fill: var(--dup); stroke: var(--panel); stroke-width: 1.5; }

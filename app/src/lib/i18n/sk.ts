@@ -705,6 +705,8 @@ const messages: Translation = {
     youngDead: "Deti zomreté do",
     youngDeadAfter: "rokov menšie a sivo",
     youngDeadTitle: "V strome, v Mojich stromoch aj pri tlači majú deti zomreté v útlom veku menšie písmo a sivý rámček",
+    altGen: "Striedať pozadie boxov podľa generácie",
+    altGenTitle: "Boxy každej druhej generácie majú jemne odlišné pozadie. Farba boxu nastavená v Upraviť rozloženie má prednosť.",
     portraitPlace: "Umiestnenie portrétu:",
     portraitLeft: "vľavo vedľa mena",
     portraitTopTitle: "Portrét nad menom: boxy sú užšie a vyššie, strom s mnohými osobami sa toľko neroztiahne do šírky",

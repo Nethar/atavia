@@ -259,6 +259,12 @@ export function viewLayout(data: ViewData, graph: TreeGraph | null, style?: BoxS
     nodes.push(n);
     at.set(b.person, n);
   }
+  // generace pro střídání pozadí boxů (Vzhled boxů)
+  if (graph && style?.altGen) {
+    const order = [...nodes].sort((p, q) => p.y - q.y || p.x - q.x).map((n) => n.person.id);
+    const { level } = viewGenerations(order, graph);
+    for (const n of nodes) n.gen = level.get(n.person.id);
+  }
   const edges: Edge[] = [];
   const straight = data.options.lines === "straight";
   const badges = unionBadges(graph?.families ?? [], (id) => at.has(id));
@@ -472,21 +478,12 @@ export function snap(v: number): number {
 const GAP_UNIT = 2 * GAP_X;
 
 /**
- * Nové rozmístění zobrazení (jako „znovuvytvoření“ pohledu v Ancestry 1): stejné osoby
- * po generacích v řádcích, partneři vedle sebe s místem na popisek svatby, rodiče
- * nad dětmi, nic se nepřekrývá. Pořadí osob v řádku vychází z dosavadního rozmístění,
- * barvy, komentáře a ručně přidané čáry zůstanou.
+ * Generace osob zobrazení (0 = nejstarší generace každé souvislé skupiny): rodiče o řádek
+ * výš, partneři v řádku, děti níž. `ids` jsou osoby v pořadí, ve kterém se skupiny začínají
+ * počítat (při novém rozmístění od osoby nejvýš na ploše).
  */
-export function rearrangeView(
-  data: ViewData,
-  graph: TreeGraph,
-  width: (person: number) => number,
-  boxH: number,
-  unionGap = GAP_X,
-): ViewData {
-  const boxes = new Map(data.boxes.map((b) => [b.person, b]));
-  if (boxes.size < 2) return data;
-  const ids = [...boxes.keys()];
+export function viewGenerations(ids: number[], graph: TreeGraph) {
+  const shown = new Set(ids);
   const parentsOf = new Map<number, number[]>();
   const childrenOf = new Map<number, number[]>();
   const partnersOf = new Map<number, number[]>();
@@ -495,13 +492,13 @@ export function rearrangeView(
     if (!m.get(k)!.includes(v)) m.get(k)!.push(v);
   };
   for (const f of graph.families) {
-    const ps = [f.partner1, f.partner2].filter((p): p is number => p !== null && boxes.has(p));
+    const ps = [f.partner1, f.partner2].filter((p): p is number => p !== null && shown.has(p));
     if (ps.length === 2) {
       push(partnersOf, ps[0], ps[1]);
       push(partnersOf, ps[1], ps[0]);
     }
     for (const c of f.children) {
-      if (!boxes.has(c)) continue;
+      if (!shown.has(c)) continue;
       for (const p of ps) {
         push(parentsOf, c, p);
         push(childrenOf, p, c);
@@ -512,7 +509,7 @@ export function rearrangeView(
   // generace: od osoby nejvýš na ploše, rodiče o řádek výš, partneři v řádku, děti níž
   const level = new Map<number, number>();
   const comps: number[][] = [];
-  for (const start of [...ids].sort((a, b) => boxes.get(a)!.y - boxes.get(b)!.y || boxes.get(a)!.x - boxes.get(b)!.x)) {
+  for (const start of ids) {
     if (level.has(start)) continue;
     const comp: number[] = [];
     level.set(start, 0);
@@ -538,6 +535,29 @@ export function rearrangeView(
     for (const c of comp) level.set(c, level.get(c)! - min);
     comps.push(comp);
   }
+  return { parentsOf, childrenOf, partnersOf, level, comps };
+}
+
+/**
+ * Nové rozmístění zobrazení (jako „znovuvytvoření“ pohledu v Ancestry 1): stejné osoby
+ * po generacích v řádcích, partneři vedle sebe s místem na popisek svatby, rodiče
+ * nad dětmi, nic se nepřekrývá. Pořadí osob v řádku vychází z dosavadního rozmístění,
+ * barvy, komentáře a ručně přidané čáry zůstanou.
+ */
+export function rearrangeView(
+  data: ViewData,
+  graph: TreeGraph,
+  width: (person: number) => number,
+  boxH: number,
+  unionGap = GAP_X,
+): ViewData {
+  const boxes = new Map(data.boxes.map((b) => [b.person, b]));
+  if (boxes.size < 2) return data;
+  const ids = [...boxes.keys()];
+  const { parentsOf, childrenOf, partnersOf, level, comps } = viewGenerations(
+    [...ids].sort((a, b) => boxes.get(a)!.y - boxes.get(b)!.y || boxes.get(a)!.x - boxes.get(b)!.x),
+    graph,
+  );
 
   const cx = (id: number) => boxes.get(id)!.x + width(id) / 2;
   /**

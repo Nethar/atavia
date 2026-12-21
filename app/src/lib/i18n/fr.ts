@@ -699,6 +699,8 @@ const messages: Translation = {
     youngDead: "Enfants morts avant",
     youngDeadAfter: "ans plus petits et en gris",
     youngDeadTitle: "Dans les arbres, Mes arbres et l’impression, les enfants morts jeunes ont un texte plus petit et un cadre gris",
+    altGen: "Alterner le fond des cases par génération",
+    altGenTitle: "Les cases d’une génération sur deux ont un fond légèrement différent. Une couleur définie dans Modifier la disposition reste prioritaire.",
     portraitPlace: "Position du portrait :",
     portraitLeft: "à gauche du nom",
     portraitTopTitle: "Portrait au-dessus du nom : cases plus étroites et plus hautes, un grand arbre s’étale moins en largeur",

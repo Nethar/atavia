@@ -1,11 +1,13 @@
 // Osoba s více svazky: 1. partner vpravo, 2. vlevo, 3. dál vpravo se spojnicí pod boxy;
 // každý svazek má číslo a barvu, děti stojí pod svým svazkem. Totéž v uloženém zobrazení.
-// Osoba s jedním svazkem zůstává beze změny (bez čísel). Data jsou syntetická.
+// Osoba s jedním svazkem zůstává beze změny (bez čísel). Na šířku má datum svatby místo
+// mezi osobou a partnerem i s číslem svazku. Střídání pozadí boxů podle generace.
+// Data jsou syntetická.
 import { after, test } from "node:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { assert, By, byText, click, containing, driver, el, settled, useApp } from "./helpers.mjs";
+import { assert, By, byText, click, containing, driver, el, gone, inModal, settled, treeLook, useApp } from "./helpers.mjs";
 
 const dir = mkdtempSync(path.join(os.tmpdir(), "atavia-e2e-unions-"));
 const ged = path.join(dir, "svazky.ged");
@@ -35,7 +37,7 @@ for (const [id, given, surname, sex, year] of people) {
   }
 }
 for (const [f, h, w, kids] of families) {
-  lines.push(`0 @F${f}@ FAM`, `1 HUSB @I${h}@`, `1 WIFE @I${w}@`, ...kids.map((k) => `1 CHIL @I${k}@`));
+  lines.push(`0 @F${f}@ FAM`, `1 HUSB @I${h}@`, `1 WIFE @I${w}@`, "1 MARR", `2 DATE ${10 + f} OCT 197${f}`, ...kids.map((k) => `1 CHIL @I${k}@`));
 }
 lines.push("0 TRLR");
 writeFileSync(ged, lines.join("\n") + "\n");
@@ -104,6 +106,55 @@ test("strom: svazky střídavě vpravo a vlevo, s čísly a barvami", async () =
   assert.deepEqual(badges.map((x) => x.n).sort(), [1, 2, 3]);
   assert.equal(new Set(badges.map((x) => x.fill)).size, 3, "každý svazek má jinou barvu");
   assert.ok(tones.length >= 6, "spojnice svazků i čáry k dětem jsou barevné");
+});
+
+/** Obdélníky boxů (podle křestního jména) a popisků svateb na obrazovce. */
+const rects = () =>
+  driver.executeScript(`
+    const svg = [...document.querySelectorAll("svg")].find((s) => s.querySelector("g.node"));
+    const r = (e) => { const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom }; };
+    const boxes = {};
+    for (const g of svg.querySelectorAll("g.node")) {
+      const name = [...g.querySelectorAll("text")].map((t) => t.textContent).join(" ");
+      const first = ["Jan", "Klára", "Gabriela", "Kateřina", "Petr", "Tobiáš", "Emil"].find((n) => name.includes(n));
+      if (first) boxes[first] = { ...r(g.querySelector("rect.box")), alt: g.querySelector("rect.box").classList.contains("alt") };
+    }
+    const labels = [...svg.querySelectorAll("text.label")].map((t) => ({ text: t.textContent, ...r(t) }));
+    return { boxes, labels };
+  `);
+const overlap = (a, b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
+
+test("strom na šířku: datum svatby u více svazků nepřekrývá box partnera", async () => {
+  await treeLook();
+  await click(By.xpath("//div[@role='dialog'][@aria-label='Vzhled']//button[normalize-space(.)='Na šířku']"));
+  await settled();
+  const { boxes, labels } = await rects();
+  assert.equal(labels.length, 3, JSON.stringify(labels));
+  for (const l of labels) {
+    for (const [name, b] of Object.entries(boxes)) assert.ok(!overlap(l, b), `popisek ${l.text} leží přes box ${name}`);
+  }
+  await click(By.xpath("//div[@role='dialog'][@aria-label='Vzhled']//button[normalize-space(.)='Na výšku']"));
+  await settled();
+});
+
+test("vzhled boxů: střídání pozadí podle generace (výchozí vypnuto)", async () => {
+  let { boxes } = await rects();
+  assert.ok(Object.values(boxes).every((b) => !b.alt), "výchozí vzhled je beze změny");
+  await treeLook();
+  await click(By.xpath("//button[contains(normalize-space(.),'Vzhled boxů')]"));
+  await click(By.id("box-tab-look"));
+  await click(By.css("[aria-modal] input[data-option='alt-gen']"));
+  await (await inModal(byText("Zavřít", "button"))).click();
+  await gone(By.css("[aria-modal]"));
+  await driver.wait(async () => (await rects()).boxes.Petr?.alt, 10000);
+  ({ boxes } = await rects());
+  // Jan a jeho partnerky jedna generace (výchozí pozadí), děti druhá (jemný odstín)
+  assert.deepEqual(
+    Object.fromEntries(Object.entries(boxes).map(([n, b]) => [n, b.alt])),
+    { Jan: false, Klára: false, Gabriela: false, Kateřina: false, Petr: true, Tobiáš: true, Emil: true },
+  );
+  assert.equal(JSON.parse(await driver.executeScript("return localStorage.getItem('treeBox')")).altGen, true);
+  await driver.executeScript("localStorage.removeItem('treeBox')");
 });
 
 const cardTab = () => click(By.xpath("//div[contains(@class,'tabs')]/button[normalize-space(.)='Karta osoby']"));
