@@ -73,11 +73,15 @@ test("po pádu při otevírání se poslední rodokmen sám znovu neotevře", as
   );
   // jako by minulé spuštění spadlo uprostřed samočinného otevírání
   await driver.executeAsyncScript(
-    "const done = arguments[arguments.length - 1]; window.__TAURI_INTERNALS__.invoke('opening_mark', { path: '/neexistuje/Padající.atavia' }).then(() => done(), () => done());",
+    "const done = arguments[arguments.length - 1]; window.__TAURI_INTERNALS__.invoke('opening_mark', { path: '/neexistuje/Padající.atavia', simulateCrash: true }).then(() => done(), () => done());",
   );
   await driver.navigate().refresh();
   await el(containing("Minule se program při otevírání rodokmenu „Padající.atavia“ ukončil"), 20000);
-  // značka se spotřebovala: další spuštění už nic nehlásí
+  // značka se spotřebovala: další spuštění už nic nehlásí; znovu načtené okno téhož
+  // běžícího programu (značka s vlastním číslem procesu) se za pád nepovažuje
+  await driver.executeAsyncScript(
+    "const done = arguments[arguments.length - 1]; window.__TAURI_INTERNALS__.invoke('opening_mark', { path: '/neexistuje/Padající.atavia' }).then(() => done(), () => done());",
+  );
   await driver.navigate().refresh();
   await el(byText("Nový rodokmen", "button"));
   await new Promise((r) => setTimeout(r, 1000));

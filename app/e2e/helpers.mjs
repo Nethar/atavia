@@ -280,6 +280,9 @@ export async function newTreeWithPerson() {
     await el(By.xpath(`${card}//input[@placeholder='Jméno']`));
     await driver.wait(async () => (await driver.switchTo().activeElement().getAttribute("placeholder")) === "Jméno", 5000, "kurzor není ve jméně");
     await driver.switchTo().activeElement().sendKeys("Jan", Key.TAB);
+    // Po uložení jména se karta překreslí; příjmení napsané do ještě starého políčka
+    // by se (hlavně na pomalejším Windows) ztratilo. Píše se až po uložení jména.
+    await el(containing("Jan", "h1"));
     await (await el(By.xpath(`${card}//input[@placeholder='Příjmení']`))).sendKeys("Testovací", Key.TAB);
     await (await el(By.xpath(`${card}//label[contains(., 'muž')]/input`))).click();
     await el(containing("Jan Testovací", "h1"));

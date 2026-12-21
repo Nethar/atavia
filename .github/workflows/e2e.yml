@@ -19,8 +19,9 @@ concurrency:
 
 jobs:
   e2e:
-    # Soubory testů se dělí do několika souběžných částí (node --test-shard),
-    # na Windows do tří, na Linuxu do dvou: PR tak nečeká na jeden dlouhý běh.
+    # Soubory testů se dělí do několika souběžných částí, na Windows do tří, na Linuxu do dvou:
+    # PR tak nečeká na jeden dlouhý běh. Dělí je e2e/shard.mjs podle naměřené délky
+    # (e2e/durations.json), aby všechny části skončily zhruba současně.
     name: Ovládání (${{ matrix.name }} ${{ matrix.shard }}/${{ matrix.shards }})
     strategy:
       fail-fast: false
@@ -75,19 +76,19 @@ jobs:
         run: |
           npm ci
           npm run e2e:build
-      # Totéž co npm run e2e, jen s částí souborů (volba --test-shard musí být před vzorem souborů).
+      # Totéž co npm run e2e, jen s částí souborů.
       - name: Testy ovládání (Linux)
         if: runner.os == 'Linux'
         # zaseknutá aplikace nesmí držet job do limitu celé úlohy
         timeout-minutes: 20
         working-directory: app
         # D-Bus kvůli jednomu oknu programu (druhé spuštění předá soubor prvnímu)
-        run: dbus-run-session -- xvfb-run -a -s "-screen 0 1440x900x24" node --test --test-shard=${{ matrix.shard }}/${{ matrix.shards }} --test-concurrency=1 --test-timeout=120000 "e2e/*.test.mjs"
+        run: dbus-run-session -- xvfb-run -a -s "-screen 0 1440x900x24" node e2e/shard.mjs ${{ matrix.shard }}/${{ matrix.shards }}
       - name: Testy ovládání (Windows)
         if: runner.os == 'Windows'
         timeout-minutes: 20
         working-directory: app
-        run: node --test --test-shard=${{ matrix.shard }}/${{ matrix.shards }} --test-concurrency=1 --test-timeout=120000 "e2e/*.test.mjs"
+        run: node e2e/shard.mjs ${{ matrix.shard }}/${{ matrix.shards }}
 
   safety:
     # Testy jádra jinak běží jen na Linuxu; zápis souborů se na Windows chová jinak.
