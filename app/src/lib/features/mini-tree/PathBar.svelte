@@ -4,6 +4,7 @@
   import { invoke } from "@tauri-apps/api/core";
   import { t } from "$lib/i18n";
   import Icon from "$lib/Icon.svelte";
+  import { withKeys } from "$lib/keys";
   import { displayName } from "$lib/labels";
   import type { PersonRef, PersonSummary } from "$lib/types";
   import { tx } from "./texts";
@@ -83,8 +84,8 @@
 </script>
 
 <div class="pathbar" data-path-bar>
-  <button class="glyph" onclick={trail.back} disabled={trail.pos <= 0} title={t().toolbar.backTitle} aria-label={t().toolbar.backTitle}><Icon name="back" /></button>
-  <button class="glyph" onclick={trail.forward} disabled={trail.pos >= trail.ids.length - 1} title={t().toolbar.forwardTitle} aria-label={t().toolbar.forwardTitle}><Icon name="forward" /></button>
+  <button class="glyph" onclick={trail.back} disabled={trail.pos <= 0} title={withKeys(t().toolbar.backTitle)} aria-label={withKeys(t().toolbar.backTitle)}><Icon name="back" /></button>
+  <button class="glyph" onclick={trail.forward} disabled={trail.pos >= trail.ids.length - 1} title={withKeys(t().toolbar.forwardTitle)} aria-label={withKeys(t().toolbar.forwardTitle)}><Icon name="forward" /></button>
   <span class="crumbs" title={tx().pathTitle}>
     <span class="muted">{tx().path}</span>
     {#if trail.pos - SHOWN > 0}<span class="muted">… ›</span>{/if}
