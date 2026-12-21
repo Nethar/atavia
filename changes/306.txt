@@ -1,5 +1,0 @@
-Vylepšení: Ve stromu je nově ve výchozím vzhledu u spojnice partnerů datum svatby (⚭), jako v Ancestry 1; vlastní uložený vzhled zůstává beze změny.
-Nová funkce: Do boxů ve stromu jde ve Vzhledu boxů vložit i vlastní údaje osoby pod jejich názvem, třeba {Doklady}.
-Vylepšení: Časová osa má sloupec jmen tak široký, aby se vešla celá jména s příjmením, a novou volbu ID u jmen.
-Nová funkce: K narození jde zapsat porodní bábu, k úmrtí kdo zaopatřil a k pohřbu kdo pohřbil, jménem nebo propojením s osobou z rodokmenu; najdete je i v životopisu, shrnutí, formulářích, hledání a v GEDCOM.
-Oprava: U křtu a pohřbu se kněz nejmenuje „oddávající“, ale „křtil“ a „pohřbil“.
