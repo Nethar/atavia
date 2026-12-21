@@ -580,14 +580,15 @@ const messages: Translation = {
     posterSize: (w, h) => `Plakat będzie miał wymiary ${w} × ${h} mm.`,
     pdfFilter: "Dokument PDF",
     pngDpi: "Rozdzielczość obrazu PNG",
-    pngReduced: (w, h, dpi) =>
-      `Drzewo jest za duże na tę rozdzielczość: obraz zostanie zmniejszony do ${w} × ${h} pikseli, czyli tylko około ${dpi} DPI, a drobny tekst będzie rozmazany. Duże drzewo lepiej zapisz jako PDF lub SVG – pozostają ostre przy każdym powiększeniu.`,
+    pngReduced: (dpi) =>
+      `Drzewo jest za duże na ten obraz: zostanie zmniejszone do najwyżej 32 768 pikseli, czyli tylko około ${dpi} DPI, a drobny tekst będzie rozmazany. Lepiej zapisz je jako PDF lub SVG – pozostają ostre przy każdym powiększeniu.`,
+    pngResult: (w, h) => `Obraz PNG: ${w} × ${h} pikseli`,
+    pngHint: "Duże drzewo lepiej oglądać jako PDF lub SVG: SVG otworzysz też w przeglądarce internetowej i powiększa się bez rozmycia.",
     tooSmallText: (pt, paper) =>
       `Na jednej stronie ${paper} pismo miałoby tylko około ${pt} pt i nie dałoby się go przeczytać. Wydrukuj drzewo jako plakat (np. w punkcie ksero) albo na kilku stronach do sklejenia.`,
     switchPoster: "Drukuj jako plakat",
     switchTiled: "Na kilku stronach do sklejenia",
-    pngLarge: (w, h) =>
-      `Obraz będzie miał ${w} × ${h} pikseli, plik może mieć kilkadziesiąt MB. Do zwykłego wydruku wystarczy 300 DPI.`,
+    pngLarge: "Plik może mieć kilkadziesiąt MB. Do zwykłego wydruku wystarczy 300 DPI.",
     pngFilter: "Obraz PNG",
     svgFilter: "Obraz wektorowy SVG",
     png: "Obraz PNG…",

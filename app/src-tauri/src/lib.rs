@@ -9,7 +9,7 @@ use std::sync::{Mutex, OnceLock};
 static APP: OnceLock<tauri::AppHandle> = OnceLock::new();
 
 use atavia_core::legacy::LegacyError;
-use atavia_core::render::{PdfOptions, RenderError, svg_to_pdf, svg_to_png};
+use atavia_core::render::{PdfOptions, RenderError, svg_to_pdf, write_png};
 use atavia_core::{
     EventData, HistoryState, ImportError, ImportReport, PersonCard, PersonData, PersonSummary,
     Relative, RelativeSource, Store, Suggestions, TreeGraph, TreeOptions, TreeStats, UnionKind,
@@ -946,33 +946,61 @@ fn render(
     svg: &str,
     format: ExportFormat,
     options: &PdfOptions,
-    png_scale: f32,
     state: &State<AppState>,
 ) -> Result<Vec<u8>, UiError> {
     let images = svg_images(svg, state);
     let get = |id: i64| images.get(&id).cloned();
     Ok(match format {
         ExportFormat::Pdf => svg_to_pdf(svg, options, &get)?,
-        ExportFormat::Png => svg_to_png(svg, png_scale, &get)?,
+        // PNG se zapisuje rovnou do souboru (export_svg), tady jen pro úplnost
+        ExportFormat::Png => {
+            let mut out = Vec::new();
+            write_png(svg, 1.0, 96.0, &get, &mut out)?;
+            out
+        }
         ExportFormat::Svg => svg.as_bytes().to_vec(),
     })
 }
 
-/// Uloží SVG (strom) jako PDF, PNG nebo SVG.
+/// Uloží SVG (strom) jako PDF, PNG nebo SVG. U PNG je `png_scale` počet bodů obrázku
+/// na bod obrazovky (velikost × DPI / 96) a `png_dpi` rozlišení zapsané do souboru.
 #[tauri::command]
+#[allow(clippy::too_many_arguments)]
 async fn export_svg(
     svg: String,
     format: ExportFormat,
     options: PdfOptions,
     png_scale: f32,
+    png_dpi: Option<f32>,
     path: String,
     state: State<'_, AppState>,
 ) -> Result<(), UiError> {
-    let data = render(&svg, format, &options, png_scale, &state)?;
-    atavia_core::safety::write_bytes_atomic(Path::new(&path), &data).map_err(|e| UiError {
+    let failed = |e: atavia_core::StoreError| UiError {
         code: "error",
         message: atavia_core::tr!("app.save_failed", detail = e),
-    })
+    };
+    if let ExportFormat::Png = format {
+        // velký obrázek se kreslí po pásech a zapisuje proudově, celý se do paměti nevejde
+        let images = svg_images(&svg, &state);
+        let get = |id: i64| images.get(&id).cloned();
+        let dpi = png_dpi.unwrap_or(96.0 * png_scale);
+        let mut render_error = None;
+        let written = atavia_core::safety::write_atomic(Path::new(&path), |tmp| {
+            let file = std::io::BufWriter::new(std::fs::File::create(tmp)?);
+            if let Err(e) = write_png(&svg, png_scale, dpi, &get, file) {
+                let io = std::io::Error::other(e.to_string());
+                render_error = Some(e);
+                return Err(io.into());
+            }
+            Ok(())
+        });
+        if let Some(e) = render_error {
+            return Err(e.into());
+        }
+        return written.map_err(failed);
+    }
+    let data = render(&svg, format, &options, &state)?;
+    atavia_core::safety::write_bytes_atomic(Path::new(&path), &data).map_err(failed)
 }
 
 /// Vytvoří PDF do dočasné složky a otevře ho v prohlížeči PDF, odkud se vytiskne.
@@ -983,7 +1011,7 @@ async fn print_svg(
     app: tauri::AppHandle,
     state: State<'_, AppState>,
 ) -> Result<(), UiError> {
-    let data = render(&svg, ExportFormat::Pdf, &options, 1.0, &state)?;
+    let data = render(&svg, ExportFormat::Pdf, &options, &state)?;
     let io = |e: std::io::Error| UiError {
         code: "error",
         message: atavia_core::tr!("app.print_failed", detail = e),

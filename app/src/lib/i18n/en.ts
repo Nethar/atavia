@@ -580,14 +580,15 @@ const messages: Translation = {
     posterSize: (w, h) => `The poster will be ${w} × ${h} mm.`,
     pdfFilter: "PDF document",
     pngDpi: "PNG image resolution",
-    pngReduced: (w, h, dpi) =>
-      `The tree is too large for this resolution: the image will be reduced to ${w} × ${h} pixels, only about ${dpi} DPI, and small text will be blurry. For a large tree, save a PDF or SVG instead; they stay sharp at any zoom.`,
+    pngReduced: (dpi) =>
+      `The tree is too large for this image: it will be reduced to at most 32,768 pixels, only about ${dpi} DPI, and small text will be blurry. Save it as PDF or SVG instead; they stay sharp at any zoom.`,
+    pngResult: (w, h) => `PNG image: ${w} × ${h} pixels`,
+    pngHint: "A large tree is better viewed as PDF or SVG: SVG opens in a web browser too and zooms without blurring.",
     tooSmallText: (pt, paper) =>
       `On a single ${paper} page the text would be only about ${pt} pt and unreadable. Print the tree as a poster (e.g. at a print shop), or across several pages to tape together.`,
     switchPoster: "Print as a poster",
     switchTiled: "Several pages to tape together",
-    pngLarge: (w, h) =>
-      `The image will be ${w} × ${h} pixels and the file may be tens of MB. 300 DPI is enough for normal printing.`,
+    pngLarge: "The file may be tens of MB. 300 DPI is enough for normal printing.",
     pngFilter: "PNG image",
     svgFilter: "SVG vector image",
     png: "PNG image…",

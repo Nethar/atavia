@@ -573,14 +573,15 @@ const messages: Translation = {
     posterSize: (w, h) => `Das Poster wird ${w} × ${h} mm groß.`,
     pdfFilter: "PDF-Dokument",
     pngDpi: "Auflösung des PNG-Bildes",
-    pngReduced: (w, h, dpi) =>
-      `Der Baum ist für diese Auflösung zu groß: Das Bild wird auf ${w} × ${h} Pixel verkleinert, also nur etwa ${dpi} DPI, und kleine Schrift wird unscharf. Speichern Sie einen großen Baum besser als PDF oder SVG; diese bleiben bei jeder Vergrößerung scharf.`,
+    pngReduced: (dpi) =>
+      `Der Baum ist für dieses Bild zu groß: Es wird auf höchstens 32.768 Pixel verkleinert, also nur etwa ${dpi} DPI, und kleine Schrift wird unscharf. Speichern Sie ihn besser als PDF oder SVG; diese bleiben bei jeder Vergrößerung scharf.`,
+    pngResult: (w, h) => `PNG-Bild: ${w} × ${h} Pixel`,
+    pngHint: "Einen großen Baum betrachtet man besser als PDF oder SVG: SVG öffnet sich auch im Webbrowser und lässt sich ohne Unschärfe vergrößern.",
     tooSmallText: (pt, paper) =>
       `Auf einer einzigen ${paper}-Seite wäre die Schrift nur etwa ${pt} pt groß und nicht lesbar. Drucken Sie den Baum als Poster (etwa im Copyshop) oder auf mehrere Seiten zum Zusammenkleben.`,
     switchPoster: "Als Poster drucken",
     switchTiled: "Auf mehrere Seiten zum Zusammenkleben",
-    pngLarge: (w, h) =>
-      `Das Bild wird ${w} × ${h} Pixel groß, die Datei kann mehrere Dutzend MB haben. Für normalen Druck reichen 300 DPI.`,
+    pngLarge: "Die Datei kann mehrere Dutzend MB haben. Für normalen Druck reichen 300 DPI.",
     pngFilter: "PNG-Bild",
     svgFilter: "SVG-Vektorgrafik",
     png: "PNG-Bild…",

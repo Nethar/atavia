@@ -8,7 +8,7 @@
 </script>
 
 <script lang="ts">
-  import { t } from "$lib/i18n";
+  import { locale, t } from "$lib/i18n";
   // Tisk a export stromu: PDF na jednu stránku, na více stránek k slepení
   // nebo jako plakát; obrázek PNG nebo vektorové SVG.
   import { invoke } from "@tauri-apps/api/core";
@@ -84,18 +84,21 @@
     return [mm(size.width + 48), mm(size.height + 48 + (title.trim() ? 40 : 0))];
   });
 
-  /** Rozměry obrázku PNG v bodech; jádro větší obrázek zmenší na 16 384 bodů na delší straně. */
-  const MAX_PNG_SIDE = 16384;
+  /** Rozměry obrázku PNG v bodech; jádro větší obrázek zmenší na 32 768 bodů na delší straně
+   *  (MAX_PNG_SIDE v render.rs). Velikost v procentech platí i pro PNG, na jednu stránku 100 %. */
+  const MAX_PNG_SIDE = 32768;
+  const pngSize = $derived(mode === "fit" ? 1 : Math.max(5, scalePct) / 100);
   const pngPixels = $derived.by(() => {
     const w = size.width + 48;
     const h = size.height + 48 + (title.trim() ? 40 : 0);
-    const scale = Math.min(dpi / 96, MAX_PNG_SIDE / Math.max(w, h));
+    const wanted = (pngSize * dpi) / 96;
+    const scale = Math.min(wanted, MAX_PNG_SIDE / Math.max(w, h));
     return {
       w: Math.ceil(w * scale),
       h: Math.ceil(h * scale),
-      reduced: dpi / 96 > MAX_PNG_SIDE / Math.max(w, h),
+      reduced: wanted > scale,
       // skutečné rozlišení zmenšeného obrázku
-      dpi: Math.round(scale * 96),
+      dpi: Math.round((dpi * scale) / wanted),
     };
   });
 
@@ -172,7 +175,8 @@
         svg: svg(format === "svg"),
         format,
         options: options(),
-        pngScale: dpi / 96,
+        pngScale: (pngSize * dpi) / 96,
+        pngDpi: dpi,
         path,
       });
       onclose();
@@ -223,10 +227,13 @@
         {#each DPIS as d (d)}<option value={d}>{d} DPI</option>{/each}
       </select>
     </label>
+    <p class="note" data-png-size>
+      {t().tree.pngResult(pngPixels.w.toLocaleString(locale()), pngPixels.h.toLocaleString(locale()))}{#if !pngPixels.reduced && dpi >= 600}. {t().tree.pngLarge}{:else}.{/if}
+    </p>
     {#if pngPixels.reduced}
-      <p class="note warn alert" data-png-reduced>{t().tree.pngReduced(pngPixels.w, pngPixels.h, pngPixels.dpi)}</p>
-    {:else if dpi >= 600}
-      <p class="note warn">{t().tree.pngLarge(pngPixels.w, pngPixels.h)}</p>
+      <p class="note warn alert" data-png-reduced>{t().tree.pngReduced(pngPixels.dpi)}</p>
+    {:else}
+      <p class="note">{t().tree.pngHint}</p>
     {/if}
 
     {#if tooSmall && fitTextPt !== null}

@@ -702,15 +702,16 @@ export const cs = {
     posterSize: (w: number, h: number) => `Plakát bude velký ${w} × ${h} mm.`,
     pdfFilter: "Dokument PDF",
     pngDpi: "Rozlišení obrázku PNG",
-    pngReduced: (w: number, h: number, dpi: number) =>
-      `Strom je na toto rozlišení příliš velký: obrázek se zmenší na ${w} × ${h} bodů, tedy jen asi ${dpi} DPI, a malé písmo bude rozmazané. Velký strom raději uložte jako PDF nebo SVG, ty zůstanou ostré při jakémkoli zvětšení.`,
+    pngReduced: (dpi: number) =>
+      `Strom je na tento obrázek příliš velký: zmenší se na nejvýš 32 768 bodů, tedy jen asi ${dpi} DPI, a malé písmo bude rozmazané. Uložte ho raději jako PDF nebo SVG, ty zůstanou ostré při jakémkoli zvětšení.`,
+    pngResult: (w: string, h: string) => `Obrázek PNG: ${w} × ${h} bodů`,
+    pngHint: "Velký strom je na prohlížení lepší jako PDF nebo SVG: SVG otevřete i v prohlížeči webu a zvětšuje se bez rozmazání.",
     // tisk na jednu stránku, když by písmo bylo nečitelně malé
     tooSmallText: (pt: string, paper: string) =>
       `Na jednu stránku ${paper} by písmo vyšlo jen asi ${pt} pt a nedalo by se přečíst. Vytiskněte strom jako plakát (třeba v copy centru), nebo na více stránek k slepení.`,
     switchPoster: "Tisknout jako plakát",
     switchTiled: "Na více stránek k slepení",
-    pngLarge: (w: number, h: number) =>
-      `Obrázek bude mít ${w} × ${h} bodů, soubor může mít desítky MB. Pro běžný tisk stačí 300 DPI.`,
+    pngLarge: "Soubor může mít desítky MB. Pro běžný tisk stačí 300 DPI.",
     pngFilter: "Obrázek PNG",
     svgFilter: "Vektorový obrázek SVG",
     png: "Obrázek PNG…",
