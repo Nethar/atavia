@@ -383,3 +383,52 @@ fn lineages_show_all_with_main_person_first() {
     let (a, b) = (page.find("Václav Vzorový"), page.find("Josef Jiný"));
     assert!(a.is_some() && b.is_some() && a < b, "{page}");
 }
+
+#[test]
+fn places_page_letters_and_towns_only() {
+    let mut s = Store::in_memory().unwrap();
+    s.create_person(&person(
+        "Antonín",
+        "Místní",
+        Sex::Male,
+        false,
+        vec![
+            event("birth", "1880", "Bratrouchov, č. 41"),
+            event("death", "1950", "Adamov"),
+        ],
+    ))
+    .unwrap();
+    s.create_person(&person(
+        "Bohumil",
+        "Místní",
+        Sex::Male,
+        false,
+        vec![event("birth", "1882", "Bratrouchov, č. 71")],
+    ))
+    .unwrap();
+
+    // celé adresy: každá adresa svým oddílem, písmena s vlastními sloupci
+    let page = text(
+        &generate(&s, &SiteOptions::default()).unwrap(),
+        "mista.html",
+    );
+    assert!(
+        page.contains(r##"<nav class="letters"><a href="#m-A">A</a><a href="#m-B">B</a></nav>"##)
+    );
+    assert!(
+        page.contains(r#"<h2 class="letter" id="m-B">B</h2><div class="columns letter-group">"#)
+    );
+    assert!(page.contains("<h3>Bratrouchov, č. 41"));
+    assert!(page.contains("<h3>Bratrouchov, č. 71"));
+
+    // jen obce: obě adresy pod jedním oddílem, u osob celá adresa
+    let options = SiteOptions {
+        places_towns: true,
+        ..Default::default()
+    };
+    let page = text(&generate(&s, &options).unwrap(), "mista.html");
+    assert_eq!(page.matches("<h3>Bratrouchov").count(), 1);
+    assert!(page.contains("narození, Bratrouchov, č. 41"));
+    assert!(page.contains("narození, Bratrouchov, č. 71"));
+    assert!(page.contains("<h3>Adamov"));
+}

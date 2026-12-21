@@ -101,6 +101,20 @@ impl Store {
             .collect())
     }
 
+    /// Obec podle názvu místa (pro web: stránka Místa „jen obce“).
+    pub fn place_town_names(&self) -> Result<HashMap<String, String>, StoreError> {
+        let names: HashMap<i64, String> = self
+            .conn
+            .prepare("SELECT id, name FROM place")?
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
+            .collect::<Result<_, _>>()?;
+        Ok(self
+            .place_towns()?
+            .into_iter()
+            .filter_map(|t| Some((names.get(&t.place)?.clone(), t.town)))
+            .collect())
+    }
+
     /// Náhled přejmenování obce `town` na `new`: místa, jejichž název obsahuje obec,
     /// dostanou nový název („Husova 5, Hořice v Podkrkonoší“ → „Husova 5, Hořice“).
     /// Místa pod obcí jen podle nadřazeného místa se nemění (změní se to nadřazené).

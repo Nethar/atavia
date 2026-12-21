@@ -70,6 +70,8 @@ export interface SiteOptions {
   sections: Sections;
   person_tree: boolean;
   birth_surnames: boolean;
+  /** Stránka Místa jen s obcemi (adresy pod svou obcí). */
+  places_towns: boolean;
 }
 
 export interface WebExportChoices {

@@ -1,0 +1,2 @@
+Nová funkce: Webový export má volbu Místa: celé adresy nebo jen obce (adresy pod svou obcí, na mapě jeden bod na obec).
+Vylepšení: Stránka Místa na webu má nahoře řádek písmen jako seznam osob a místa jsou řazená po písmenech.

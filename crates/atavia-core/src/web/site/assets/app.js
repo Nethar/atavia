@@ -102,6 +102,10 @@
       document.querySelectorAll(".surname").forEach(function (s) {
         s.hidden = !s.querySelector("li:not([hidden])");
       });
+      // stránka Místa: sloupce písmena bez výsledků
+      document.querySelectorAll(".letter-group").forEach(function (g) {
+        g.hidden = !g.querySelector("section:not([hidden])");
+      });
       document.querySelectorAll(".letter").forEach(function (h) {
         var n = h.nextElementSibling, any = false;
         while (n && !n.classList.contains("letter")) { if (!n.hidden) any = true; n = n.nextElementSibling; }

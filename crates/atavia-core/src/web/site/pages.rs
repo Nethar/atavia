@@ -1,6 +1,6 @@
 //! Stránky webu.
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt::Write;
 
 use crate::card::{CardEvent, PersonRef};
@@ -736,12 +736,41 @@ fn tree_page(c: &Ctx) -> SiteFile {
 // ── místa ──
 
 fn places(c: &Ctx) -> SiteFile {
+    // s volbou „jen obce“ jsou adresy pod svou obcí („Bratrouchov, č. 41“ → Bratrouchov)
+    let towns = c.o.places_towns;
+    let key_of = |place: &str| -> String {
+        if towns {
+            c.m.towns
+                .get(place)
+                .cloned()
+                .unwrap_or_else(|| place.to_owned())
+        } else {
+            place.to_owned()
+        }
+    };
     let mut map: BTreeMap<String, Vec<(String, String)>> = BTreeMap::new();
+    // souřadnice oddílu: obce samotné, jinak první adresy v ní, která je má
+    let mut coords: HashMap<String, (f64, f64)> = HashMap::new();
     let mut add = |place: &str, link: String, role: String| {
         let place = place.trim();
-        if !place.is_empty() {
-            map.entry(place.to_string()).or_default().push((link, role));
+        if place.is_empty() {
+            return;
         }
+        let key = key_of(place);
+        // u adresy pod obcí zůstane vidět celá adresa
+        let role = if key != place {
+            format!("{role}, {place}")
+        } else {
+            role
+        };
+        if let Some(&xy) =
+            c.m.coords
+                .get(key.as_str())
+                .or_else(|| c.m.coords.get(place))
+        {
+            coords.entry(key.clone()).or_insert(xy);
+        }
+        map.entry(key).or_default().push((link, role));
     };
     for p in &c.m.people {
         for e in &p.card.events {
@@ -787,7 +816,7 @@ fn places(c: &Ctx) -> SiteFile {
         .iter()
         .enumerate()
         .filter_map(|(i, name)| {
-            let (lat, lon) = c.m.coords.get(name.as_str())?;
+            let (lat, lon) = coords.get(name.as_str())?;
             Some(serde_json::json!([
                 name,
                 (lat * 1e5).round() / 1e5,
@@ -812,14 +841,42 @@ fn places(c: &Ctx) -> SiteFile {
             file_note = l10n("web.map.file_note"),
         );
     }
-    s.push_str(r#"<div id="mista" class="columns">"#);
+    // rejstřík písmen jako na stránce Osoby; sloupce jen v rámci písmena
+    let mut letters: Vec<String> = Vec::new();
+    for name in &names {
+        let l = initial_cs(name);
+        if letters.last() != Some(&l) {
+            letters.push(l);
+        }
+    }
+    if letters.len() > 1 {
+        s.push_str(r#"<nav class="letters">"#);
+        for l in &letters {
+            let _ = write!(s, r##"<a href="#m-{0}">{0}</a>"##, h(l));
+        }
+        s.push_str("</nav>");
+    }
+    s.push_str(r#"<div id="mista">"#);
+    let mut letter: Option<String> = None;
     for (i, name) in names.into_iter().enumerate() {
+        let l = initial_cs(name);
+        if letter.as_deref() != Some(l.as_str()) {
+            if letter.is_some() {
+                s.push_str("</div>");
+            }
+            let _ = write!(
+                s,
+                r#"<h2 class="letter" id="m-{0}">{0}</h2><div class="columns letter-group">"#,
+                h(&l)
+            );
+            letter = Some(l);
+        }
         let _ = write!(
             s,
-            r#"<section class="place" id="misto-{}"><h2>{}{}</h2><ul>"#,
+            r#"<section class="place" id="misto-{}"><h3>{}{}</h3><ul>"#,
             i + 1,
             h(name),
-            map_link(name, c.m.coords.get(name.as_str()).copied(), c.o.maps)
+            map_link(name, coords.get(name.as_str()).copied(), c.o.maps)
         );
         let mut items = map[name].clone();
         items.dedup();
@@ -831,6 +888,9 @@ fn places(c: &Ctx) -> SiteFile {
             );
         }
         s.push_str("</ul></section>");
+    }
+    if letter.is_some() {
+        s.push_str("</div>");
     }
     s.push_str("</div>");
     c.page(
