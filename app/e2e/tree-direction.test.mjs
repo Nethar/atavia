@@ -4,7 +4,7 @@ import { after, test } from "node:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { assert, By, click, containing, driver, el, useApp } from "./helpers.mjs";
+import { ancestorsTree, assert, By, click, containing, driver, el, useApp } from "./helpers.mjs";
 
 const dir = mkdtempSync(path.join(os.tmpdir(), "atavia-e2e-smer-"));
 const ged = path.join(dir, "smer.ged");
@@ -108,7 +108,7 @@ test("směr stromu: starší dole nebo vpravo a zpět, volba se pamatuje", async
   assert.deepEqual(await savedOlder(), { "relatives|vertical": "last", "relatives|horizontal": "first" });
 
   // jiný druh stromu má svůj výchozí směr: vývod na šířku má předky vpravo
-  await click(By.css('button[data-mode="ancestors"]'));
+  await ancestorsTree();
   await driver.wait(async () => { const x = await boxes(); return x.Jan && x.Jan.x > x.Petr.x; }, 5000);
   assert.equal(await driver.executeScript("return document.querySelector(\"select[data-option='direction']\")?.value ?? null") ?? "last", "last");
   await click(By.css('button[data-mode="relatives"]'));
