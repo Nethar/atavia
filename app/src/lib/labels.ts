@@ -76,6 +76,13 @@ export const PERSON_EVENT_KINDS = [
   "education",
 ];
 
+/**
+ * Události, které má osoba nejvýš jednou; druhá se v nabídce nenabídne.
+ * Sňatek ani rozvod mezi nimi nejsou: dvojice má v rodokmenu jen jeden svazek,
+ * a když se rozvede a znovu vezme, zapisuje se obojí do něj.
+ */
+export const SINGLE_EVENT_KINDS = ["birth", "baptism", "death", "burial"];
+
 /** Druhy událostí svazku. */
 export const FAMILY_EVENT_KINDS = ["marriage", "divorce"];
 

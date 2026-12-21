@@ -1,0 +1,1 @@
+Oprava: Narození, křest, úmrtí a pohřeb už nejde osobě omylem přidat podruhé.
