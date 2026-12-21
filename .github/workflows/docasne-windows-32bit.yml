@@ -20,7 +20,10 @@ jobs:
         run: npm ci
       - name: Sestavit (bez podpisu aktualizací)
         working-directory: app
-        run: npm run tauri build -- --target i686-pc-windows-msvc --bundles nsis --config '{\"bundle\":{\"createUpdaterArtifacts\":false}}'
+        shell: bash
+        run: |
+          echo '{"bundle":{"createUpdaterArtifacts":false}}' > "$RUNNER_TEMP/bez-podpisu.json"
+          npm run tauri build -- --target i686-pc-windows-msvc --bundles nsis --config "$RUNNER_TEMP/bez-podpisu.json"
       - name: Soubory
         shell: bash
         run: ls -la target/i686-pc-windows-msvc/release/ target/i686-pc-windows-msvc/release/bundle/nsis/
