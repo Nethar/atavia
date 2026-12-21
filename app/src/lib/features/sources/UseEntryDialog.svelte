@@ -1,7 +1,7 @@
 <script lang="ts">
   // „Použít zápis, který už máte“: zápisy z matrik (pramen, strana, výřezy, přepis), které
   // už jsou v rodokmenu u jiných událostí. Nahoře zápisy u příbuzných osoby (tentýž zápis
-  // o narození vnuka uvádí i bydliště a zaměstnání otce a děda), pod nimi ostatní od
+  // o narození vnuka uvádí i bydliště a povolání otce a děda), pod nimi ostatní od
   // naposledy přidaných. Hledá se podle osoby, pramene, strany, data i textu přepisu.
   import { invoke } from "@tauri-apps/api/core";
   import { untrack } from "svelte";

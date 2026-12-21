@@ -1,6 +1,6 @@
 <script lang="ts">
   import { tx } from "./texts";
-  // Seznam období jednoho druhu (bydliště, vzdělání, zaměstnání): text, datum, hlavní
+  // Seznam období jednoho druhu (bydliště, vzdělání, povolání): text, datum, hlavní
   // položka, ruční pořadí, přidání a odebrání. Datum je jedno pole (z matriky bývá znám jen
   // jeden rok); tlačítkem „od–do“ se rozdělí na začátek a konec období.
   import { emptyEvent } from "../../edit";

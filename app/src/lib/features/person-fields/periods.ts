@@ -1,4 +1,4 @@
-// Bydliště, vzdělání a zaměstnání mají jedno datum (jako v GEDCOM: „1860“), nebo období
+// Bydliště, vzdělání a povolání mají jedno datum (jako v GEDCOM: „1860“), nebo období
 // „od – do“. Tady je rozdělení období na „od“ a „do“
 // a práce s pořadím a hlavní položkou v seznamu událostí osoby.
 import type { EventData } from "../../types";

@@ -200,7 +200,7 @@ test("rozložení karty jde v Nastavení zvolit: vždy jeden nebo vždy dva slou
           "return [x('[data-pane=\"person\"]'), x('[data-pane=\"events\"]'), x('.col-side')];",
       );
       assert.ok(xs[0] < xs[1] && xs[1] < xs[2], `tři sloupce: ${xs}`);
-      // Bydliště, vzdělání a zaměstnání hned pod Událostmi, Další údaje hned pod Osobou
+      // Bydliště, vzdělání a povolání hned pod Událostmi, Další údaje hned pod Osobou
       const gaps = await driver.executeScript(
         "const r = (n) => document.querySelector(`[data-pane=\"${n}\"]`).getBoundingClientRect();" +
           "const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);" +

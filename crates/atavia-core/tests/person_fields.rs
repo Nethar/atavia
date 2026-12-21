@@ -1,4 +1,4 @@
-//! Období na kartě osoby (bydliště, vzdělání, zaměstnání): ruční pořadí
+//! Období na kartě osoby (bydliště, vzdělání, povolání): ruční pořadí
 //! a hlavní položka, převod starších souborů. Data jsou syntetická.
 
 use atavia_core::gedcom::{self, GedcomExportOptions, GedcomImportOptions, GedcomVersion};

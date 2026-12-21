@@ -428,7 +428,7 @@ export const cs = {
     /** Před rodným příjmením ženy pod příjmením (Marie Nováková, rozená Adamová). */
     bornAs: "rozená",
     personPane: "Osoba",
-    periodsPane: "Bydliště, vzdělání a zaměstnání",
+    periodsPane: "Bydliště, vzdělání a povolání",
     /** Druhy jmen osoby. */
     namePrimary: "Jméno",
     nameBirth: "Rodné příjmení",

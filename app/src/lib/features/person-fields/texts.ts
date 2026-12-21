@@ -10,7 +10,7 @@ export const tx = localized({
     customField: (n: number) => `Vlastní údaj ${n}`,
     unnamed: "bez názvu",
     /** Nadpisy seznamů období ve formuláři osoby. */
-    periods: { residence: "Bydliště", education: "Vzdělání", occupation: "Zaměstnání" } as Record<string, string>,
+    periods: { residence: "Bydliště", education: "Vzdělání", occupation: "Povolání" } as Record<string, string>,
     /** Hlavní pole řádku období. */
     mainPlaceholder: { residence: "Místo", education: "Škola, obor", occupation: "Povolání, zaměstnavatel" } as Record<string, string>,
     /** Druhé pole řádku období. */
@@ -20,7 +20,7 @@ export const tx = localized({
       occupation: "Místo",
     } as Record<string, string>,
     add: "+ Přidat",
-    /** Datum bydliště, vzdělání nebo zaměstnání v okně přidání osoby (pod hlavním polem). */
+    /** Datum bydliště, vzdělání nebo povolání v okně přidání osoby (pod hlavním polem). */
     whenPlaceholder: "Kdy (např. 1890, 1880 – 1895)",
     primaryTitle: "Hlavní položka (zobrazí se na kartě a ve stromech)",
     primary: "Hlavní",
@@ -31,7 +31,7 @@ export const tx = localized({
     to: "do",
     fromLabel: "Od",
     toLabel: "Do",
-    /** Jedno datum řádku (bydliště, vzdělání, zaměstnání) a rozšíření na období. */
+    /** Jedno datum řádku (bydliště, vzdělání, povolání) a rozšíření na období. */
     whenLabel: "Datum",
     when: "kdy",
     expand: "od–do",
@@ -56,7 +56,7 @@ export const tx = localized({
     hint: "Vlastné údaje si môžete pomenovať podľa seba (napr. Výška, Číslo hrobu). Názov platí pre všetky osoby rodokmeňa.",
     customField: (n: number) => `Vlastný údaj ${n}`,
     unnamed: "bez názvu",
-    periods: { residence: "Bydlisko", education: "Vzdelanie", occupation: "Zamestnanie" } as Record<string, string>,
+    periods: { residence: "Bydlisko", education: "Vzdelanie", occupation: "Povolanie" } as Record<string, string>,
     mainPlaceholder: { residence: "Miesto", education: "Škola, odbor", occupation: "Povolanie, zamestnávateľ" } as Record<string, string>,
     secondPlaceholder: {
       residence: "Poznámka (ulica, č. d.)",
@@ -208,7 +208,7 @@ export const tx = localized({
     hint: "Własne pola możesz nazwać według potrzeb (np. Wzrost, Numer grobu). Nazwa obowiązuje dla wszystkich osób w drzewie.",
     customField: (n) => `Własne pole ${n}`,
     unnamed: "bez nazwy",
-    periods: { residence: "Miejsca zamieszkania", education: "Wykształcenie", occupation: "Zatrudnienie" },
+    periods: { residence: "Miejsca zamieszkania", education: "Wykształcenie", occupation: "Zawód" },
     mainPlaceholder: { residence: "Miejsce", education: "Szkoła, kierunek", occupation: "Zawód, pracodawca" },
     secondPlaceholder: {
       residence: "Uwagi (ulica, numer domu)",
@@ -246,7 +246,7 @@ export const tx = localized({
     hint: "Pode dar aos campos próprios o nome que quiser (p. ex. Altura, Número da sepultura). O nome vale para todas as pessoas da árvore.",
     customField: (n) => `Campo próprio ${n}`,
     unnamed: "sem nome",
-    periods: { residence: "Residências", education: "Habilitações", occupation: "Atividade profissional" },
+    periods: { residence: "Residências", education: "Habilitações", occupation: "Profissão" },
     mainPlaceholder: { residence: "Local", education: "Escola, curso", occupation: "Profissão, entidade patronal" },
     secondPlaceholder: {
       residence: "Nota (rua, número de porta)",

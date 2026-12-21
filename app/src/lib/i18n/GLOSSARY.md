@@ -50,7 +50,7 @@ sloupec níže; jinde v textu se slovo nemění.
 | pohřeb, místo pohřbení | pohreb, miesto pochovania | burial, place of burial | Beerdigung, Begräbnisort | inhumation, lieu d’inhumation | pochówek, miejsce pochówku | sepultamento, local de sepultura |  |
 | bydliště | bydlisko | residence | Wohnort | résidence | miejsce zamieszkania | residência |  |
 | vzdělání | vzdelanie | education | Ausbildung | études | wykształcenie | habilitações |  |
-| zaměstnání / povolání | zamestnanie / povolanie | occupation | Beruf | profession | zawód | profissão |  |
+| povolání (ne „zaměstnání“) | povolanie | occupation | Beruf | profession | zawód | profissão |  |
 | hlavní (položka) | hlavné | primary | Haupt- | principal | główny | principal |  |
 | vyznání | vierovyznanie | religion | Konfession | religion | wyznanie | religião |  |
 | národnost | národnosť | nationality | Nationalität | nationalité | narodowość | nacionalidade |  |
