@@ -1,4 +1,4 @@
-Nová funkce: U rodičů na kartě osoby jde pravým tlačítkem označit, že jsou adoptivní, nevlastní nebo pěstounští.
+Nová funkce: U otce i u matky zvlášť jde na kartě osoby pravým tlačítkem označit, že jsou adoptivní, nevlastní nebo pěstounští.
 Nová funkce: Zná-li se vlastní i adoptivní pár rodičů, jde druhý přidat položkou „Přidat další rodiče“ ve stejné nabídce.
 Vylepšení: Stromy předků a vějíř kreslí jen vlastní rodiče, ne adoptivní, nevlastní ani pěstounské.
 Oprava: Nevlastní rodiče se už po exportu do GEDCOM a zpětném načtení nezmění na vlastní.

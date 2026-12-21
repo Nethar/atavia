@@ -45,6 +45,8 @@ const invoke = (cmd, args) =>
 const listItem = (name) => By.xpath(`//ul[contains(@class,'people')]//button[contains(normalize-space(.), ${JSON.stringify(name)})]`);
 const parent = (name) => By.xpath(`//section[contains(@class,'parents')]//button[contains(@class,'chip')][contains(., ${JSON.stringify(name)})]`);
 const label = (text) => By.xpath(`//div[contains(@class,'parent-family')]/div[contains(@class,'label')][normalize-space(.)=${JSON.stringify(text)}]`);
+const note = (name, text) =>
+  By.xpath(`//button[contains(@class,'chip')][contains(., ${JSON.stringify(name)})]//span[contains(@class,'meta')][normalize-space(.)=${JSON.stringify(text)}]`);
 const item = (text) => By.xpath(`//div[@role='menu']/button[normalize-space(.)=${JSON.stringify(text)}]`);
 async function parentMenu(name) {
   // ne přes actions(): po pravém tlačítku by WebKitWebDriver psal velká písmena jako malá
@@ -55,7 +57,7 @@ async function parentMenu(name) {
   );
 }
 
-test("rodiče jde označit jako adoptivní", async () => {
+test("otce a matku jde označit zvlášť", async () => {
   assert.equal(await invoke("gedcom_import", { path: ged, options: {}, saveTo: saved }), null);
   await driver.executeScript(
     "localStorage.setItem('recentFiles', JSON.stringify([{ path: arguments[0], name: 'Osvojeni' }])); localStorage.setItem('openLastOnStart', 'true');",
@@ -67,11 +69,20 @@ test("rodiče jde označit jako adoptivní", async () => {
   await parentMenu("Jan Zkušební");
   assert.equal(await (await el(item("vlastní"))).getAttribute("aria-checked"), "true");
   await click(item("adoptivní"));
+  // jen otec: matka zůstane vlastní a nadpis rodiny se neukáže
+  await el(note("Jan Zkušební", "adoptivní otec"));
+  await el(note("Marie Zkušební", "matka"));
+  assert.equal((await driver.findElements(label("Adoptivní rodina"))).length, 0);
+  await parentMenu("Marie Zkušební");
+  assert.equal(await (await el(item("vlastní"))).getAttribute("aria-checked"), "true");
+  await click(item("adoptivní"));
   await el(label("Adoptivní rodina"));
   await parentMenu("Marie Zkušební");
-  assert.equal(await (await el(item("adoptivní"))).getAttribute("aria-checked"), "true");
   await click(item("vlastní"));
   await gone(label("Adoptivní rodina"));
+  await parentMenu("Jan Zkušební");
+  await click(item("vlastní"));
+  await el(note("Jan Zkušební", "otec"));
 });
 
 test("další rodiče: k vlastním přibudou adoptivní", async () => {

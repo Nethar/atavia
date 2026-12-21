@@ -646,7 +646,7 @@ fn lineage_root(m: &Model, main: PersonId, roots: &[PersonId]) -> Option<usize> 
     let mut seen = HashSet::from([main]);
     while let Some(parent) = m.person(top).and_then(|p| {
         own_parents(p).and_then(|f| {
-            [&f.father, &f.mother]
+            [f.own_father(), f.own_mother()]
                 .into_iter()
                 .flatten()
                 .map(|q| q.id)
@@ -1234,7 +1234,7 @@ fn pedigree(c: &Ctx, p: &Person) -> String {
     fn parents_of(m: &Model, id: PersonId) -> (Option<PersonRef>, Option<PersonRef>) {
         m.person(id)
             .and_then(own_parents)
-            .map(|f| (f.father.clone(), f.mother.clone()))
+            .map(|f| (f.own_father().cloned(), f.own_mother().cloned()))
             .unwrap_or((None, None))
     }
     let mut gens: Vec<Vec<Option<PersonRef>>> = vec![vec![Some(p.card.person.clone())]];
@@ -1476,13 +1476,18 @@ fn person_page(c: &Ctx, p: &Person, i: usize) -> SiteFile {
         let _ = write!(
             family,
             "<h3>{}</h3><ul class=\"people\">",
-            capitalize_first(relation_label(&f.relation))
+            capitalize_first(relation_label(f.common_relation().unwrap_or("birth")))
         );
-        for (role, r) in [
-            (l10n("web.role.father"), &f.father),
-            (l10n("web.role.mother"), &f.mother),
+        for (role, relation, r) in [
+            (l10n("web.role.father"), &f.father_relation, &f.father),
+            (l10n("web.role.mother"), &f.mother_relation, &f.mother),
         ] {
             if let Some(r) = r {
+                // liší-li se vztah k otci a k matce, je u toho, kdo není vlastní
+                let role = match (f.common_relation(), parent_label(relation, r.sex)) {
+                    (None, Some(label)) => h(label).to_string(),
+                    _ => role.to_string(),
+                };
                 let _ = write!(
                     family,
                     r#"<li><span class="role">{role}</span> {}</li>"#,

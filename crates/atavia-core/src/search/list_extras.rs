@@ -28,7 +28,8 @@ impl Store {
                  SELECT fc.person_id,
                         CASE WHEN m1.sex = 'M' THEN f.partner1 ELSE f.partner2 END AS id,
                         row_number() OVER (PARTITION BY fc.person_id
-                                           ORDER BY fc.relation <> 'birth', f.id) AS rn
+                                           ORDER BY CASE WHEN fc.other_parent = CASE WHEN m1.sex = 'M' THEN f.partner1 ELSE f.partner2 END
+                                                         THEN fc.other_relation ELSE fc.relation END <> 'birth', f.id) AS rn
                  FROM family_child fc JOIN family f ON f.id = fc.family_id
                  LEFT JOIN person m1 ON m1.id = f.partner1
                  LEFT JOIN person m2 ON m2.id = f.partner2

@@ -1623,11 +1623,31 @@ fn apply(
         let add_children = |fam: FamilyId, skip: &[PersonId]| -> Result<(), StoreError> {
             for (child, relation) in of.children.iter().filter(|c| !skip.contains(&c.0)) {
                 let c = ids[child];
-                conn.execute(
+                let added = conn.execute(
                     "INSERT OR IGNORE INTO family_child (family_id, person_id, relation, position)
                      VALUES (?1, ?2, ?3, (SELECT coalesce(max(position) + 1, 0) FROM family_child WHERE family_id = ?1))",
                     params![fam, c, relation],
                 )?;
+                // jiný vztah k jednomu z rodičů (vlastní matka, adoptivní otec)
+                let other: Option<(PersonId, String)> = other_conn
+                    .query_row(
+                        "SELECT other_parent, other_relation FROM family_child
+                         WHERE family_id = ?1 AND person_id = ?2
+                           AND other_parent IS NOT NULL AND other_relation IS NOT NULL",
+                        [of_id, *child],
+                        |r| Ok((r.get(0)?, r.get(1)?)),
+                    )
+                    .optional()?;
+                if let Some((parent, relation)) = other
+                    && added > 0
+                    && let Some(parent) = ids.get(&parent)
+                {
+                    conn.execute(
+                        "UPDATE family_child SET other_parent = ?3, other_relation = ?4
+                         WHERE family_id = ?1 AND person_id = ?2",
+                        params![fam, c, parent, relation],
+                    )?;
+                }
             }
             Ok(())
         };

@@ -13,6 +13,7 @@ use serde::{Deserialize, Serialize};
 use crate::card::{CardNote, EventDetail};
 use crate::date::GenDate;
 use crate::model::{ChildRelation, FamilyId, Name, PersonId, Sex, UnionKind};
+use crate::relation;
 use crate::store::{Store, StoreError, insert_names};
 
 /// Kolik kroků zpět si program pamatuje.
@@ -443,7 +444,8 @@ pub(crate) fn clear_known_fathers(conn: &Connection) -> Result<(), StoreError> {
         "UPDATE person SET father_unknown = 0 WHERE father_unknown = 1 AND EXISTS (
            SELECT 1 FROM family_child fc JOIN family f ON f.id = fc.family_id
              JOIN person p ON p.id IN (f.partner1, f.partner2)
-           WHERE fc.person_id = person.id AND fc.relation = 'birth' AND p.sex = 'M')",
+           WHERE fc.person_id = person.id AND p.sex = 'M'
+             AND CASE WHEN fc.other_parent = p.id THEN fc.other_relation ELSE fc.relation END = 'birth')",
         [],
     )?;
     Ok(())
@@ -695,36 +697,85 @@ fn detach_child(
         params![kind, p1, p2, pos1.unwrap_or(0), pos2.unwrap_or(0)],
     )?;
     let new = conn.last_insert_rowid();
-    let relation: String = conn.query_row(
-        "SELECT relation FROM family_child WHERE family_id = ?1 AND person_id = ?2",
-        [family, child],
-        |r| r.get(0),
-    )?;
-    conn.execute(
-        "DELETE FROM family_child WHERE family_id = ?1 AND person_id = ?2",
-        [family, child],
-    )?;
-    conn.execute(
-        "INSERT INTO family_child (family_id, person_id, relation, position) VALUES (?1, ?2, ?3, 0)",
-        params![new, child, relation],
-    )?;
+    relink_child(conn, family, new, child)?;
     reorder_children(conn, family)?;
     Ok(new)
 }
 
-/// Vztah dítěte k rodině; `None`, když v ní dítětem není.
-fn relation_in(
+/// Přepíše dítě z rodiny do rodiny i se vztahem k rodičům (na konec, pořadí se doplní).
+fn relink_child(
     conn: &Connection,
-    family: FamilyId,
+    from: FamilyId,
+    to: FamilyId,
     child: PersonId,
-) -> Result<Option<String>, StoreError> {
-    Ok(conn
-        .query_row(
-            "SELECT relation FROM family_child WHERE family_id = ?1 AND person_id = ?2",
-            [family, child],
-            |r| r.get(0),
-        )
-        .optional()?)
+) -> Result<(), StoreError> {
+    conn.execute(
+        "UPDATE OR IGNORE family_child SET family_id = ?2, position = 9999
+         WHERE family_id = ?1 AND person_id = ?3",
+        [from, to, child],
+    )?;
+    conn.execute(
+        "DELETE FROM family_child WHERE family_id = ?1 AND person_id = ?2",
+        [from, child],
+    )?;
+    Ok(())
+}
+
+/// Doplní k právě určenému vlastnímu rodiči druhého vlastního rodiče, který je zatím
+/// zapsaný jen v jiné rodině (vedle otčíma), aby předci vedli přes oba.
+fn join_own_parents(
+    conn: &Connection,
+    child: PersonId,
+    family: FamilyId,
+    parent: PersonId,
+) -> Result<(), StoreError> {
+    let all = relation::links(conn, child)?;
+    if all
+        .iter()
+        .any(|l| l.family == family && l.partners().count() > 1)
+    {
+        return Ok(());
+    }
+    let sex = sex_of(conn, parent)?;
+    for l in all.iter().filter(|l| l.family != family) {
+        for p in l.partners().filter(|&p| p != parent && l.is_own(p)) {
+            let other = sex_of(conn, p)?;
+            if sex != Sex::Unknown && other != Sex::Unknown && other != sex {
+                return add_parent_to(conn, family, child, p);
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Vlastní rodiče dítěte jsou jen v jedné rodině: v té, kde jich je víc, při shodě v té
+/// s rodičem `parent`. Ostatní rodiny ztratí přednost, vlastní rodič v nich vlastním zůstane.
+fn settle_own_family(
+    conn: &Connection,
+    child: PersonId,
+    parent: PersonId,
+) -> Result<(), StoreError> {
+    let all = relation::links(conn, child)?;
+    let Some(best) = all
+        .iter()
+        .filter(|l| l.own_count() > 0)
+        .max_by_key(|l| (l.own_count(), l.partners().any(|p| p == parent)))
+    else {
+        return Ok(());
+    };
+    best.save(conn, child, true)?;
+    for l in all.iter().filter(|l| l.family != best.family) {
+        if l.own_count() > 0 && l.partners().all(|p| best.partners().any(|b| b == p)) {
+            // tatáž rodina jen s jedním z rodičů už nic neříká
+            conn.execute(
+                "DELETE FROM family_child WHERE family_id = ?1 AND person_id = ?2",
+                [l.family, child],
+            )?;
+        } else {
+            l.save(conn, child, false)?;
+        }
+    }
+    prune_families(conn)
 }
 
 /// Přesune dítě z rodiny `from` do rodiny `to` (se stejným vztahem k rodině).
@@ -734,23 +785,11 @@ fn move_child(
     to: FamilyId,
     child: PersonId,
 ) -> Result<(), StoreError> {
-    let relation: String = conn.query_row(
-        "SELECT relation FROM family_child WHERE family_id = ?1 AND person_id = ?2",
-        [from, child],
-        |r| r.get(0),
-    )?;
     let (p1, p2) = partners(conn, to)?;
     if p1 == Some(child) || p2 == Some(child) {
         return Err(err(tr!("edit.own_child")));
     }
-    conn.execute(
-        "DELETE FROM family_child WHERE family_id = ?1 AND person_id = ?2",
-        [from, child],
-    )?;
-    conn.execute(
-        "INSERT OR IGNORE INTO family_child (family_id, person_id, relation, position) VALUES (?1, ?2, ?3, 9999)",
-        params![to, child, relation],
-    )?;
+    relink_child(conn, from, to, child)?;
     reorder_children(conn, to)?;
     prune_families(conn)
 }
@@ -839,19 +878,7 @@ fn add_parent_to(
     if let Some(other) = other
         && let Some(union) = find_union(conn, other, parent)?
     {
-        let relation: String = conn.query_row(
-            "SELECT relation FROM family_child WHERE family_id = ?1 AND person_id = ?2",
-            [family, child],
-            |r| r.get(0),
-        )?;
-        conn.execute(
-            "DELETE FROM family_child WHERE family_id = ?1 AND person_id = ?2",
-            [family, child],
-        )?;
-        conn.execute(
-            "INSERT OR IGNORE INTO family_child (family_id, person_id, relation, position) VALUES (?1, ?2, ?3, 9999)",
-            params![union, child, relation],
-        )?;
+        relink_child(conn, family, union, child)?;
         reorder_children(conn, union)?;
         return prune_families(conn);
     }
@@ -1225,7 +1252,7 @@ impl Store {
                     add_parent(c, anchor, other)?
                 }
                 Relative::ParentIn { family } => {
-                    if relation_in(c, family, anchor)?.is_none() {
+                    if relation::link_in(c, family, anchor)?.is_none() {
                         return Err(err(tr!("edit.not_partners_child")));
                     }
                     let family = if alone {
@@ -1236,13 +1263,33 @@ impl Store {
                     add_parent_to(c, family, anchor, other)?
                 }
                 Relative::OtherParents => {
-                    let relation = if own_family(c, anchor)?.is_some() {
-                        ChildRelation::Adopted
-                    } else {
-                        ChildRelation::Birth
+                    // Vedle vlastní matky je jen otčím (nebo naopak): nový rodič je ten
+                    // vlastní a patří k ní.
+                    let mate = match relation::own_link(c, anchor)?.filter(|l| l.is_mixed()) {
+                        Some(l) => {
+                            let (a, b) = l.own_parents();
+                            let mate = a.or(b).filter(|&m| m != other);
+                            match mate {
+                                Some(m) if sex_of(c, m)? != sex_of(c, other)? => Some(m),
+                                _ => None,
+                            }
+                        }
+                        None => None,
                     };
-                    let family = create_family(c, Some(other), None, UnionKind::Partners)?;
+                    let relation = if mate.is_some() || own_family(c, anchor)?.is_none() {
+                        ChildRelation::Birth
+                    } else {
+                        ChildRelation::Adopted
+                    };
+                    let family = match mate.map(|m| find_union(c, other, m)).transpose()?.flatten()
+                    {
+                        Some(union) => union,
+                        None => create_family(c, Some(other), mate, UnionKind::Partners)?,
+                    };
                     add_child(c, family, anchor, relation)?;
+                    if mate.is_some() {
+                        settle_own_family(c, anchor, other)?;
+                    }
                 }
                 Relative::Partner => {
                     if find_union(c, anchor, other)?.is_some() {
@@ -1342,34 +1389,48 @@ impl Store {
         })
     }
 
-    /// Změní vztah dítěte k rodičům (vlastní, adoptivní, nevlastní, pěstounský). Platí jen
-    /// pro toto dítě, ne pro sourozence. Vlastní rodiče jsou jen jedni: stanou-li se jimi
-    /// tito, dosavadní vlastní rodina dostane vztah, který měla tato.
+    /// Změní vztah dítěte k jednomu z rodičů (vlastní, adoptivní, nevlastní, pěstounský);
+    /// druhého rodiče ani sourozenců se netýká. Vlastní otec i matka jsou jen jedni: stane-li
+    /// se jím tento rodič, dosavadní vlastní rodič téhož pohlaví dostane vztah, který měl on.
     pub fn set_child_relation(
         &mut self,
         child: PersonId,
         family: FamilyId,
+        parent: PersonId,
         relation: ChildRelation,
     ) -> Result<(), StoreError> {
         self.ensure_unlocked(&[child])?;
         let label = with_name(&tr!("history.child_relation"), &self.stored_name(child));
         self.edit(&label, |c| {
-            let Some(old) = relation_in(c, family, child)? else {
+            let Some(mut link) = relation::link_in(c, family, child)? else {
                 return Err(err(tr!("edit.not_partners_child")));
             };
+            if !link.partners().any(|p| p == parent) {
+                return Err(err(tr!("edit.union_not_person")));
+            }
+            let old = link.of(parent).to_owned();
             if old == relation.code() {
                 return Ok(());
             }
+            link.set(parent, relation.code());
+            link.save(c, child, true)?;
             if relation == ChildRelation::Birth {
-                c.execute(
-                    "UPDATE family_child SET relation = ?2 WHERE person_id = ?1 AND relation = 'birth'",
-                    params![child, old],
-                )?;
+                let sex = sex_of(c, parent)?;
+                for mut l in relation::links(c, child)? {
+                    if l.family == family || sex == Sex::Unknown {
+                        continue;
+                    }
+                    let was_own = l.is_primary();
+                    for p in l.partners() {
+                        if p != parent && l.is_own(p) && sex_of(c, p)? == sex {
+                            l.set(p, &old);
+                        }
+                    }
+                    l.save(c, child, was_own)?;
+                }
+                join_own_parents(c, child, family, parent)?;
             }
-            c.execute(
-                "UPDATE family_child SET relation = ?3 WHERE family_id = ?1 AND person_id = ?2",
-                params![family, child, relation.code()],
-            )?;
+            settle_own_family(c, child, parent)?;
             clear_known_fathers(c)
         })
     }
@@ -1527,7 +1588,8 @@ impl Store {
                 let has_father: bool = c.query_row(
                     "SELECT EXISTS (SELECT 1 FROM family_child fc JOIN family f ON f.id = fc.family_id
                        JOIN person p ON p.id IN (f.partner1, f.partner2)
-                     WHERE fc.person_id = ?1 AND fc.relation = 'birth' AND p.sex = 'M')",
+                     WHERE fc.person_id = ?1 AND p.sex = 'M'
+                       AND CASE WHEN fc.other_parent = p.id THEN fc.other_relation ELSE fc.relation END = 'birth')",
                     [person],
                     |r| r.get(0),
                 )?;

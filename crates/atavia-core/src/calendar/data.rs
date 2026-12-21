@@ -1,7 +1,7 @@
 //! Údaje celého rodokmenu potřebné pro výročí, statistiku a výpisy, načtené
 //! najednou několika dotazy (rychlé i pro desetitisíce osob).
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use crate::date::{DateQualifier, GenDate, PartialDate};
 use crate::model::{FamilyId, PersonId, Sex, UnionKind};
@@ -165,6 +165,8 @@ pub(crate) struct FamilyInfo {
     pub divorced: bool,
     /// Děti a zda jde o vlastní dítě (ne adoptované, nevlastní …).
     pub children: Vec<(PersonId, bool)>,
+    /// Dvojice (dítě, rodič), kde rodič není vlastní.
+    pub not_own: HashSet<(PersonId, PersonId)>,
 }
 
 impl FamilyInfo {
@@ -321,6 +323,7 @@ impl Store {
                     marriage: Fact::default(),
                     divorced: false,
                     children: Vec::new(),
+                    not_own: HashSet::new(),
                 })
             })?;
             for f in rows {
@@ -363,12 +366,27 @@ impl Store {
         {
             let mut stmt = self
                 .conn
-                .prepare("SELECT family_id, person_id, relation FROM family_child ORDER BY family_id, position")?;
+                .prepare("SELECT family_id, person_id, relation, other_parent, coalesce(other_relation, '') FROM family_child ORDER BY family_id, position")?;
             let mut rows = stmt.query([])?;
             while let Some(r) = rows.next()? {
                 if let Some(&i) = findex.get(&r.get::<_, i64>(0)?) {
                     let relation: String = r.get(2)?;
-                    families[i].children.push((r.get(1)?, relation == "birth"));
+                    let child: PersonId = r.get(1)?;
+                    let other: Option<PersonId> = r.get(3)?;
+                    let other_relation: String = r.get(4)?;
+                    let parents: Vec<PersonId> = families[i].partners().collect();
+                    for p in parents {
+                        let to_parent = if other == Some(p) {
+                            &other_relation
+                        } else {
+                            &relation
+                        };
+                        if to_parent != "birth" {
+                            families[i].not_own.insert((child, p));
+                        }
+                    }
+                    let own = relation == "birth" || (other.is_some() && other_relation == "birth");
+                    families[i].children.push((child, own));
                 }
             }
         }

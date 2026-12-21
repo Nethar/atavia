@@ -283,8 +283,12 @@ impl Store {
             unions
                 .get(&p.id)?
                 .iter()
-                .flat_map(|&i| data.families[i].children.iter())
-                .filter(|(_, own)| *own)
+                .flat_map(|&i| {
+                    let f = &data.families[i];
+                    f.children
+                        .iter()
+                        .filter(|(c, own)| *own && !f.not_own.contains(&(*c, p.id)))
+                })
                 .filter_map(|(c, _)| data.person(*c)?.birth.point())
                 .min_by_key(|d| approx_days(*d))
         };
@@ -473,10 +477,13 @@ impl Store {
                         else {
                             continue;
                         };
-                        if !own2 {
+                        if !own2 || data.families[ui].not_own.contains(&(*grandchild, *child)) {
                             continue;
                         }
-                        for p in &partners {
+                        for p in partners
+                            .iter()
+                            .filter(|p| !f.not_own.contains(&(*child, p.id)))
+                        {
                             let alive = p
                                 .death
                                 .point()
@@ -502,7 +509,10 @@ impl Store {
                 let Some(cb) = data.person(*child).and_then(|c| c.birth.point()) else {
                     continue;
                 };
-                for p in &partners {
+                for p in partners
+                    .iter()
+                    .filter(|p| !f.not_own.contains(&(*child, p.id)))
+                {
                     if let Some(b) = birth(p)
                         && let Some(age) = age_between(b, cb)
                     {

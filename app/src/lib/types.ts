@@ -137,6 +137,9 @@ export interface CardNote {
 export interface ParentFamily {
   family_id: number;
   relation: string;
+  /** Vztah k otci a k matce zvlášť. */
+  father_relation: string;
+  mother_relation: string;
   father: PersonRef | null;
   mother: PersonRef | null;
   siblings: PersonRef[];

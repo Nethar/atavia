@@ -97,6 +97,17 @@ pub(crate) fn union_label(kind: &str) -> &'static str {
     })
 }
 
+/// „adoptivní otec“, „nevlastní matka“ …; `None` u vlastního rodiče.
+pub(crate) fn parent_label(relation: &str, sex: crate::model::Sex) -> Option<&'static str> {
+    let key = match relation {
+        "adopted" => "parent.adopted",
+        "step" => "parent.step",
+        "foster" => "parent.foster",
+        _ => return None,
+    };
+    Some(crate::i18n::text_sex(key, Some(sex)))
+}
+
 pub(crate) fn relation_label(kind: &str) -> &'static str {
     crate::i18n::text(match kind {
         "adopted" => "parents.adopted",

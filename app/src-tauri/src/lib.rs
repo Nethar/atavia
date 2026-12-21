@@ -705,18 +705,19 @@ fn add_relative(
     })
 }
 
-/// Vztah dítěte k rodičům: `birth`, `adopted`, `step`, nebo `foster`.
+/// Vztah dítěte k jednomu z rodičů: `birth`, `adopted`, `step`, nebo `foster`.
 #[tauri::command]
 fn set_child_relation(
     child: i64,
     family: i64,
+    parent: i64,
     relation: String,
     state: State<AppState>,
 ) -> Result<Edited<()>, UiError> {
     mutate(&state, |s| {
         let relation = ChildRelation::from_code(&relation)
             .ok_or_else(|| atavia_core::StoreError::Invalid(relation.clone()))?;
-        s.set_child_relation(child, family, relation)
+        s.set_child_relation(child, family, parent, relation)
     })
 }
 
