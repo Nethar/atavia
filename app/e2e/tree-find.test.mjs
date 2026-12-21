@@ -88,18 +88,20 @@ test("strom: Ctrl+F nabízí jen osoby ze stromu, výběr posune plochu a box za
   await gone(By.css("[data-tree-find] .none"));
   await input.sendKeys("hledan");
   await driver.wait(async () => (await options()).length === 5, 5000);
-  await input.sendKeys(" dana");
+  // každé slovo musí sedět („hledan cyril“ najde jen Cyrila)
+  await input.sendKeys(" cyril");
   await driver.wait(async () => (await options()).length === 1, 5000);
-  assert.deepEqual(await options(), ["Dana Hledaná"]);
+  assert.deepEqual(await options(), ["Cyril Hledaný"]);
   await input.sendKeys(Key.ENTER);
   await gone(findInput);
-  await driver.wait(async () => (await flashed()).some((t) => t.includes("Dana")), 5000);
+  await driver.wait(async () => (await flashed()).some((t) => t.includes("Cyril")), 5000);
   await settled();
   const afterPick = await plane();
   assert.equal(afterPick.nodes, 5, "strom se nepřekreslil");
   assert.notEqual(afterPick.transform, before.transform, "plocha se posunula k boxu");
   // výchozí osoba stromu se nezměnila
-  await el(containing("Adam Hledaný", "h1"));
+  const root = await driver.executeScript("return document.querySelector('.canvas g.node.root')?.textContent ?? ''");
+  assert.ok(root.includes("Adam"), root);
 });
 
 test("strom: tlačítko 🔍 Najít a nabídka na pravém tlačítku", async () => {
