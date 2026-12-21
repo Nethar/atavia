@@ -81,8 +81,12 @@ test("pramen se smazaným názvem se uloží s názvem složeným z rozsahu", as
   await (await inModal(By.xpath(".//button[.//span[normalize-space(.)='Matrika N 1900 Třebíč']]"))).click();
   await (await inModal(button("Upravit"))).click();
   const title = await inModal(By.css('input[placeholder^="např. Matrika"]'));
+  // jako u člověka: rozsah se s názvem porovná už po otevření úpravy
+  await new Promise((r) => setTimeout(r, 700));
   // clear() nevyvolá událost input, název se smaže klávesami
   await title.sendKeys(Key.chord(Key.CONTROL, "a"), Key.BACK_SPACE);
+  // odhad rozsahu z názvu (0,25 s) nesmí se smazaným názvem smazat i rozsah
+  await new Promise((r) => setTimeout(r, 700));
   await (await inModal(button("Zavřít"))).click();
   await gone(By.css("[aria-modal]"));
   // název složila Atavia z druhu, obce a roku

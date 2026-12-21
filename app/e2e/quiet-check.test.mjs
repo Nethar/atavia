@@ -9,7 +9,10 @@ const editor = "//div[contains(@class,'card-editor')]";
 const event = (kind) => `${editor}//div[contains(concat(' ',@class,' '),' event ')][.//*[contains(@class,'kind')][normalize-space(.)='${kind}']]`;
 const open = async (kind) => {
   const summary = await driver.findElements(By.xpath(`${editor}//button[contains(@class,'summary')][.//span[normalize-space(.)='${kind}']]`));
-  if (summary.length) await summary[0].click();
+  if (!summary.length) return;
+  // v nízkém okně by řádek mohl zůstat pod přilepeným záhlavím karty
+  await driver.executeScript("arguments[0].scrollIntoView({ block: 'center' })", summary[0]);
+  await summary[0].click();
 };
 const count = async (css) => (await driver.findElements(By.css(css))).length;
 const WARNINGS = ".card-editor .warnings, .card-editor .warning, .card-editor .problem, .card-editor input.bad";

@@ -36,6 +36,8 @@
     const title = data.title;
     if (title === ownTitle) return;
     clearTimeout(timer);
+    // smazaný název o rozsahu nic neříká: vyplněný rozsah zůstane a složí se z něj nový název
+    if (!title.trim()) return;
     timer = setTimeout(async () => {
       let g: SourceScope;
       try {

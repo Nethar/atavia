@@ -68,7 +68,8 @@ test("nastavení příjmení, mezí kontroly a řazení ID se uloží a použij�
   await el(By.css("[aria-modal]"));
   const dates = await driver.findElements(By.css("[aria-modal] input.date"));
   await dates[0].sendKeys("1800");
-  await dates[1].sendKeys("1895");
+  // upozornění se ukáže až po opuštění políčka
+  await dates[1].sendKeys("1895", Key.TAB);
   await el(containing("dožila víc než 90 let", "*"));
   await (await inModal(byText("Zrušit", "button"))).click();
   await gone(By.css("[aria-modal]"));
