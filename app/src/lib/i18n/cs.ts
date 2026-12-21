@@ -645,6 +645,8 @@ export const cs = {
     siblings: "Sourozenci",
     partnerBelow: "Partner pod osobou",
     partnerBelowTitle: "Partner každého potomka je pod ním a mezi nimi údaje o svatbě, děti pod partnerem",
+    blanks: "Místo i pro neznámé předky",
+    blanksTitle: "Pravidelný vývod: každý předek má své místo až do zvoleného počtu generací, neznámí jako prázdný rámeček na vpisování",
     union: "Svazek",
     orientation: "Orientace stromu",
     vertical: "Na výšku",

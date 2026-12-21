@@ -37,8 +37,10 @@
   let generations = $state<number>(GENERATIONS.includes(saved.generations) ? saved.generations : 5);
   let span = $state<FanSpan>([180, 270, 360].includes(saved.span) ? saved.span : 180);
   let colors = $state<FanColors>(["line", "country", "none"].includes(saved.colors) ? saved.colors : "line");
+  /** Prázdné výseče pro neznámé předky až do zvolené generace (na vpisování), výchozí vypnuto. */
+  let blanks = $state(saved.blanks === true);
   $effect(() => {
-    localStorage.setItem("fanLook", JSON.stringify({ generations, span, colors }));
+    localStorage.setItem("fanLook", JSON.stringify({ generations, span, colors, blanks }));
   });
 
   let data = $state<FanChartData | null>(null);
@@ -58,6 +60,7 @@
           unknownCountry: tx().unknownCountry,
           paternal: tx().paternal,
           maternal: tx().maternal,
+          blanks,
         })
       : null,
   );
@@ -191,6 +194,7 @@
           <option value="none">{tx().noColor}</option>
         </select>
       </label>
+      <label class="check" title={t().tree.blanksTitle}><input type="checkbox" data-option="blanks" bind:checked={blanks} /> {t().tree.blanks}</label>
     </DropPanel>
     <button onclick={() => (printing = true)} disabled={!layout}>{t().tree.printExport}</button>
   </div>
@@ -245,7 +249,7 @@
         {/each}
       </div>
     {/if}
-    {#if data && data.slots.length === 1}
+    {#if data && data.slots.length === 1 && !blanks}
       <p class="empty-note">{tx().empty}</p>
     {/if}
     <ZoomCorner {scale} onzoom={zoomCenter} onreset={() => zoomCenter(1 / scale)} onfit={fitAll} help={tx().hint} tip="fan" />
@@ -256,6 +260,8 @@
   .fan { display: flex; flex-direction: column; height: 100%; min-height: 0; }
   .toolbar { display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--border); background: var(--panel); flex-wrap: wrap; }
   label { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; font-size: 0.85rem; color: var(--muted); }
+  label.check { justify-content: flex-start; gap: 0.4rem; }
+  label.check input { width: auto; }
   .spacer { flex: 1; }
   label select { width: 11rem; }
   .canvas { position: relative; flex: 1; min-height: 0; display: flex; }

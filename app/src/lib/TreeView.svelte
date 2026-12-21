@@ -141,8 +141,10 @@
   );
   /** Potomci: partner pod osobou (jako „Rozrod rodu“ v Ancestry 1), jinak vedle ní. */
   let partnerBelow = $state(look.partnerBelow === true);
+  /** Předci: místo i pro neznámé předky (pravidelný vývod na vpisování), výchozí vypnuto. */
+  let blanksOn = $state(look.blanks === true);
   $effect(() => {
-    localStorage.setItem("treeLook", JSON.stringify({ mode, orientation, connectors, partnerBelow, olderBy }));
+    localStorage.setItem("treeLook", JSON.stringify({ mode, orientation, connectors, partnerBelow, blanks: blanksOn, olderBy }));
   });
   let siblings = $state(true);
   const isFamily = $derived(mode === "family");
@@ -277,6 +279,7 @@
             siblings: mode === "relatives" && siblings,
             line,
             partnerBelow: below,
+            blanks: mode === "ancestors" && blanksOn ? generations(up) : 0,
             collapsedUp,
             collapsedDown,
             ...geometry,
@@ -710,6 +713,9 @@
       {#if mode === "descendants"}
         <label class="check" title={t().tree.partnerBelowTitle}><input type="checkbox" data-option="partner-below" bind:checked={partnerBelow} /> {t().tree.partnerBelow}</label>
       {/if}
+      {#if mode === "ancestors"}
+        <label class="check" title={t().tree.blanksTitle}><input type="checkbox" data-option="blanks" bind:checked={blanksOn} /> {t().tree.blanks}</label>
+      {/if}
       <button onclick={() => { close(); editingStyle = true; }} title={t().tree.boxStyleTitle}>{t().tree.boxStyle}</button>
       {/snippet}
     </DropPanel>
@@ -773,6 +779,12 @@
               <text y="3.5">{e.badge}</text>
             </g>
           {/if}
+        {/each}
+        {#each layout.blanks ?? [] as b (b.key)}
+          <g class="blank" transform="translate({b.x} {b.y})">
+            <rect width={b.w} height={boxH} rx="8" />
+            <rect class="bar {b.sex}" y="8" width="4" height={boxH - 16} />
+          </g>
         {/each}
         {#each layout.nodes as n (n.key)}
           <!-- svelte-ignore a11y_click_events_have_key_events -->
@@ -890,6 +902,11 @@
   .union-badge circle { stroke: var(--canvas, #fff); stroke-width: 1.5; }
   .union-badge text { font-size: 10px; font-weight: bold; fill: #fff; text-anchor: middle; pointer-events: none; }
   .node { cursor: pointer; }
+  /* prázdné místo pro neznámého předka */
+  .blank rect:first-child { fill: var(--panel); stroke: var(--border-strong); stroke-dasharray: 5 4; }
+  .blank .bar { opacity: 0.35; fill: var(--unknown); }
+  .blank .bar.Male { fill: var(--male); }
+  .blank .bar.Female { fill: var(--female); }
   text { fill: currentColor; font-size: 13px; }
   .label { font-size: 10.5px; fill: var(--muted); text-anchor: middle; }
   .label-bg { fill: var(--canvas); }

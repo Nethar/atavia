@@ -526,6 +526,8 @@ const messages: Translation = {
     siblings: "Súrodenci",
     partnerBelow: "Partner pod osobou",
     partnerBelowTitle: "Partner každého potomka je pod ním a medzi nimi údaje o sobáši, deti pod partnerom",
+    blanks: "Miesto aj pre neznámych predkov",
+    blanksTitle: "Pravidelný vývod: každý predok má svoje miesto až po zvolený počet generácií, neznámi ako prázdny rámček na vpisovanie",
     union: "Zväzok",
     orientation: "Orientácia stromu",
     vertical: "Na výšku",

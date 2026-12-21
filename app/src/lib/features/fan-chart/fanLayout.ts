@@ -66,6 +66,9 @@ export interface FanLayout {
   legend: FanLegendItem[];
 }
 
+/** Výplň výseče bez osoby (neznámý předek). */
+const EMPTY = "#f6f6f7";
+
 /** Poloměr kruhu s osobou uprostřed. */
 const CENTER_R = 72;
 
@@ -165,7 +168,7 @@ function generationOf(n: number): number {
 
 export function fanLayout(
   data: FanChartData,
-  opt: { span: FanSpan; colors: FanColors; unknownCountry: string; paternal: string; maternal: string },
+  opt: { span: FanSpan; colors: FanColors; unknownCountry: string; paternal: string; maternal: string; blanks?: boolean },
 ): FanLayout {
   const span = opt.span;
   const start = -90 - span / 2;
@@ -179,7 +182,7 @@ export function fanLayout(
   const countryColor = new Map(order.map((c, i) => [c, COUNTRY_COLORS[i % COUNTRY_COLORS.length]]));
 
   function fill(n: number, slot: FanSlot | null): string {
-    if (!slot) return "#f6f6f7";
+    if (!slot) return EMPTY;
     if (opt.colors === "none") return n === 1 ? "#fff4cc" : "#ffffff";
     if (opt.colors === "country") return slot.country ? countryColor.get(slot.country)! : UNKNOWN;
     if (n === 1) return "#fff4cc";
@@ -216,16 +219,20 @@ export function fanLayout(
     });
   }
   // Kreslí se jen známí předkové; mezikruží končí generací, ve které už nikdo není.
+  // S volbou „Místo i pro neznámé předky“ jsou všechny výseče až do zvolené generace
+  // (prázdné na vpisování rukou).
   let r1 = CENTER_R;
   for (let g = 1; g <= G; g++) {
     const count = 2 ** g;
     const step = span / count;
     const known: [number, FanSlot][] = [];
+    const empty: number[] = [];
     for (let i = 0; i < count; i++) {
       const slot = slots.get(count + i);
       if (slot) known.push([i, slot]);
+      else if (opt.blanks) empty.push(i);
     }
-    if (!known.length) break;
+    if (!known.length && !empty.length) break;
     // text napříč výsečí, dokud je oblouk dost dlouhý; pak podél poloměru
     const radial = g > 3 && rad(step) * (r1 + RADIAL_RING / 2) < RADIAL_RING * 1.05;
     let w = g <= 3 ? ARC_RING : RADIAL_RING;
@@ -270,6 +277,27 @@ export function fanLayout(
         y: f(y),
         angle: f(angle),
         lines,
+        stroke: f(Math.min(1.5, rad(step) * r1 * 0.15)),
+        r1,
+        r2,
+        a1,
+        a2,
+      });
+    }
+    for (const i of empty) {
+      const a1 = start + i * step;
+      const a2 = a1 + step;
+      segments.push({
+        key: String(count + i),
+        number: count + i,
+        generation: g,
+        slot: null,
+        d: sector(r1, r2, a1, a2),
+        fill: EMPTY,
+        x: 0,
+        y: 0,
+        angle: 0,
+        lines: [],
         stroke: f(Math.min(1.5, rad(step) * r1 * 0.15)),
         r1,
         r2,

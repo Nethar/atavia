@@ -520,6 +520,8 @@ const messages: Translation = {
     siblings: "Geschwister",
     partnerBelow: "Partner unter der Person",
     partnerBelowTitle: "Der Partner jedes Nachkommen steht unter ihm, dazwischen die Heiratsangaben, die Kinder unter dem Partner",
+    blanks: "Platz auch für unbekannte Vorfahren",
+    blanksTitle: "Gleichmäßige Ahnentafel: jeder Vorfahr hat bis zur gewählten Generation seinen Platz, unbekannte als leeres Feld zum Eintragen",
     union: "Verbindung",
     orientation: "Ausrichtung des Baums",
     vertical: "Hochformat",
