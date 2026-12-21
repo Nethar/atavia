@@ -74,8 +74,8 @@
         {/if}
         {#if e.citations?.length}<span class="badge" title={t().editor.eventSources(e.citations.length)}>📎 {e.citations.length}</span>{/if}
         <!-- obrázek u pramene (výřez z matriky) už v zavřeném řádku; zvětší se po rozbalení -->
-        {#each (e.citations ?? []).filter((c) => c.media != null).slice(0, 3) as c, k (k)}
-          <img class="cite-thumb" src={imageUrl(c.media!)} alt="" onerror={(ev) => ((ev.currentTarget as HTMLElement).style.display = "none")} />
+        {#each (e.citations ?? []).flatMap((c) => c.images ?? []).slice(0, 3) as m, k (k)}
+          <img class="cite-thumb" src={imageUrl(m)} alt="" onerror={(ev) => ((ev.currentTarget as HTMLElement).style.display = "none")} />
         {/each}
         {#if e.details.length}<span class="badge">+{e.details.length}</span>{/if}
         <span class="chev" aria-hidden="true">›</span>
@@ -111,7 +111,7 @@
         </div>
       {/each}
       <div class="indent citations">
-        <CitationsEditor bind:citations={e.citations} />
+        <CitationsEditor bind:citations={e.citations} event={e} />
       </div>
       {#if detailKinds(e).length}
         <div class="row indent add-detail">

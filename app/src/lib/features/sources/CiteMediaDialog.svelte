@@ -10,7 +10,8 @@
   import type { Edited, PersonCard, PersonRef, PersonSummary, UiError } from "$lib/types";
   import { imageUrl } from "../media/api";
   import NewSourceDialog from "./NewSourceDialog.svelte";
-  import { reloadSources, sourceLabel, sourcesState } from "./state.svelte";
+  import SourceSelect from "./SourceSelect.svelte";
+  import { pagePrefix, reloadSources, sourceById, sourcesState, type Suggestions } from "./state.svelte";
   import { tx } from "./texts";
   import { errorText } from "$lib/util";
 
@@ -51,10 +52,11 @@
   /** Události osoby i jejích svazků (sňatek …), s datem pro rozlišení. */
   const events = $derived.by(() => {
     if (!card) return [];
-    const own = card.events.map((e) => ({ id: e.id, label: [eventLabel(e.kind), e.date].filter(Boolean).join(" ") }));
+    const own = card.events.map((e) => ({ id: e.id, query: { kind: e.kind, date: e.date, place: e.place }, label: [eventLabel(e.kind), e.date].filter(Boolean).join(" ") }));
     const unions = card.unions.flatMap((u) =>
       u.events.map((e) => ({
         id: e.id,
+        query: { kind: e.kind, date: e.date, place: e.place },
         label: [eventLabel(e.kind), e.date, u.partner ? `(${u.partner.name})` : ""].filter(Boolean).join(" "),
       })),
     );
@@ -101,9 +103,20 @@
     }
   }
 
-  function pickSource(value: string) {
-    if (value === "__new") creating = true;
-    else source = Number(value);
+  /** Vybraná událost pro nabídku pramenů, které k ní sedí. */
+  const query = $derived(events.find((e) => String(e.id) === target)?.query ?? null);
+
+  function pickSource(id: number) {
+    const before = pagePrefix(sourceById(source ?? -1)?.last_page ?? "");
+    source = id;
+    if (!page.trim() || page === before) page = pagePrefix(sourceById(id)?.last_page ?? "");
+  }
+
+  /** Dokud uživatel pramen nevybral sám, předvybere ten, který k události sedí. */
+  let chosenByUser = false;
+  function suggested(s: Suggestions) {
+    const best = s.fits[0] ?? s.recent[0];
+    if (!chosenByUser && best !== undefined && best !== source) pickSource(best);
   }
 </script>
 
@@ -136,11 +149,16 @@
         </select>
       </label>
       <label>{tx().citeSource}
-        <select value={String(source ?? "")} onchange={(e) => pickSource(e.currentTarget.value)}>
-          {#if source === null}<option value="">{tx().choose}</option>{/if}
-          {#each sourcesState.list as s (s.id)}<option value={String(s.id)}>{sourceLabel(s)}</option>{/each}
-          <option value="__new">{tx().newSource}</option>
-        </select>
+        <SourceSelect
+          value={source}
+          event={query}
+          onpick={(id) => {
+            chosenByUser = true;
+            pickSource(id);
+          }}
+          onnew={() => (creating = true)}
+          onsuggest={suggested}
+        />
       </label>
       <label>{tx().citePage} <input bind:value={page} placeholder={tx().page} /></label>
       {#if error}<p class="error">{error}</p>{/if}
@@ -154,7 +172,10 @@
 
 {#if creating}
   <NewSourceDialog
-    oncreated={(id) => (source = id)}
+    oncreated={(id) => {
+      chosenByUser = true;
+      pickSource(id);
+    }}
     onclose={() => (creating = false)}
   />
 {/if}

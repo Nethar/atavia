@@ -18,6 +18,7 @@
   import PersonEditor from "./PersonEditor.svelte";
   import PersonMedia from "./features/media/PersonMedia.svelte";
   import CardCitations from "./features/sources/CardCitations.svelte";
+  import LookIn from "./features/sources/LookIn.svelte";
   import CardRoles from "./features/sources/CardRoles.svelte";
   import { tx as sourcesTx } from "./features/sources/texts";
   import { tx as placesTx } from "./features/places/texts";
@@ -377,7 +378,7 @@
         {#each e.details as d}
           <span class="detail">{detailLabel(d.kind)}: {#if d.person}<button class="link" onclick={() => onselect(d.person!)}>{d.value}</button>{:else}{d.value}{/if}</span>
         {/each}
-        {#if e.citations?.length}<CardCitations citations={e.citations} {onerror} />{/if}
+        {#if e.citations?.length}<CardCitations citations={e.citations} {onerror} />{:else}<LookIn event={e} {locked} {onerror} onadd={(source) => run("source_cite_event", { event: e.id, source })} />{/if}
       </dd>
     {/each}
   </dl>

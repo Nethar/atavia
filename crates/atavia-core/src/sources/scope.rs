@@ -127,9 +127,17 @@ pub fn guess_scope(title: &str) -> SourceScope {
         None => (title, ""),
     };
     // písmena N, O, Z jako samostatné slovo („N“, „NOZ“, „N-O-Z“, „N+Z“)
-    for word in head.split(|c: char| c.is_whitespace() || c == ',' || c == ';' || c == '(' || c == ')') {
-        let letters: Vec<char> = word.chars().filter(|c| !matches!(c, '-' | '+' | '/' | '.' | '–')).collect();
-        if letters.is_empty() || letters.len() > 3 || !letters.iter().all(|c| matches!(c, 'N' | 'O' | 'Z')) {
+    for word in
+        head.split(|c: char| c.is_whitespace() || c == ',' || c == ';' || c == '(' || c == ')')
+    {
+        let letters: Vec<char> = word
+            .chars()
+            .filter(|c| !matches!(c, '-' | '+' | '/' | '.' | '–'))
+            .collect();
+        if letters.is_empty()
+            || letters.len() > 3
+            || !letters.iter().all(|c| matches!(c, 'N' | 'O' | 'Z'))
+        {
             continue;
         }
         for c in letters {
@@ -444,21 +452,30 @@ mod tests {
             scope(&[], Some(1921), Some(1921), &["Obory"])
         );
         // „O“ uprostřed slova ani signatura s číslem nejsou rozsah
-        assert_eq!(guess_scope("Obecní kronika, sv. 12"), SourceScope::default());
+        assert_eq!(
+            guess_scope("Obecní kronika, sv. 12"),
+            SourceScope::default()
+        );
     }
 
     #[test]
     fn fit_needs_two_matches_when_scope_has_more() {
         let n = scope(&["birth"], Some(1784), Some(1830), &["Mirotice", "Obory"]);
         let none = SourceScope::default();
-        assert_eq!(fit(&n, &none, &q("birth", "12. 3. 1801", "Obory, Písek")), Some(3));
+        assert_eq!(
+            fit(&n, &none, &q("birth", "12. 3. 1801", "Obory, Písek")),
+            Some(3)
+        );
         assert_eq!(fit(&n, &none, &q("baptism", "1801", "")), Some(2));
         // jen druh: bez data a místa se nenabídne
         assert_eq!(fit(&n, &none, &q("birth", "", "")), None);
         assert_eq!(fit(&n, &none, &q("death", "1801", "Obory")), None);
         assert_eq!(fit(&n, &none, &q("birth", "1850", "Obory")), None);
         assert_eq!(fit(&n, &none, &q("birth", "1801", "Čimelice")), None);
-        assert_eq!(fit(&n, &none, &q("birth", "1801", "Obory u Mirotic")), Some(3));
+        assert_eq!(
+            fit(&n, &none, &q("birth", "1801", "Obory u Mirotic")),
+            Some(3)
+        );
         assert_eq!(fit(&none, &none, &q("birth", "1801", "Obory")), None);
     }
 
@@ -466,7 +483,13 @@ mod tests {
     fn inferred_scope_fills_missing_and_allows_slack() {
         let explicit = scope(&["death"], None, None, &[]);
         let inferred = scope(&["death"], Some(1840), Some(1850), &["Mirotice"]);
-        assert_eq!(fit(&explicit, &inferred, &q("burial", "1854", "Mirotice")), Some(3));
-        assert_eq!(fit(&explicit, &inferred, &q("death", "1860", "Mirotice")), None);
+        assert_eq!(
+            fit(&explicit, &inferred, &q("burial", "1854", "Mirotice")),
+            Some(3)
+        );
+        assert_eq!(
+            fit(&explicit, &inferred, &q("death", "1860", "Mirotice")),
+            None
+        );
     }
 }

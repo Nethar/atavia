@@ -1,75 +1,156 @@
 <script lang="ts">
-  // Prameny u události nebo osoby ve formuláři: pramen, strana a odkaz na snímek.
+  // Prameny u události nebo osoby ve formuláři: pramen, strana, odkaz na snímek, výřezy
+  // z matriky (vložené ⌘V / Ctrl+V) a přepis zápisu. U události se nahoře nabídnou prameny,
+  // které k ní sedí, strana se předvyplní začátkem z minulé citace („fol. “) a z prvního
+  // řádku přepisu jde vyplnit pramen i stranu.
+  import { invoke } from "@tauri-apps/api/core";
   import type { Citation } from "$lib/types";
   import NewSourceDialog from "./NewSourceDialog.svelte";
-  import CitationImage from "./CitationImage.svelte";
+  import CitationImages from "./CitationImages.svelte";
   import OpenLink from "./OpenLink.svelte";
-  import { sourceLabel, sourcesState } from "./state.svelte";
+  import SourceSelect from "./SourceSelect.svelte";
+  import {
+    clipboardImages,
+    fold,
+    pagePrefix,
+    sourceById,
+    sourcesState,
+    suggest,
+    type CitationHeader,
+    type EventQuery,
+  } from "./state.svelte";
   import { tx } from "./texts";
 
   let {
     citations = $bindable(),
     compact = false,
+    event = null,
+    onerror = () => {},
   }: {
     citations: Citation[] | null | undefined;
     /** Jen odkaz „+ Pramen“ bez vlastního řádku (pod událostí). */
     compact?: boolean;
+    /** Událost, ke které citace patří (nabídka pramenů, které k ní sedí). */
+    event?: EventQuery | null;
+    onerror?: (message: string) => void;
   } = $props();
 
-  /** Citace, pro kterou se zakládá nový pramen. */
-  let creatingFor: Citation | null = $state(null);
+  /** Citace, pro kterou se zakládá nový pramen (případně s předvyplněným názvem). */
+  let creating: { citation: Citation; initial: { title: string; call_number: string } | null } | null = $state(null);
+  /** Citace s otevřeným přepisem. */
+  let transcriptOpen = $state(new Set<Citation>());
+  /** Rozbor prvního řádku přepisu u citace. */
+  let headers = $state(new Map<Citation, CitationHeader | null>());
+  let imageBoxes: (CitationImages | undefined)[] = $state([]);
 
-  function add() {
+  async function add() {
     if (!citations) citations = [];
-    const last = citations.at(-1)?.source ?? sourcesState.list[0]?.id ?? 0;
-    citations.push({ source: last, page: "", url: "", note: "" });
-    if (!sourcesState.list.length) creatingFor = citations.at(-1)!;
+    const [s] = event ? await suggest([event]) : [{ fits: [], recent: [] }];
+    const source = s.fits[0] ?? s.recent[0] ?? citations.at(-1)?.source ?? sourcesState.list[0]?.id ?? 0;
+    citations.push({ source, page: pagePrefix(sourceById(source)?.last_page ?? ""), url: "", note: "", images: [] });
+    if (!sourcesState.list.length) creating = { citation: citations.at(-1)!, initial: null };
   }
 
-  function pick(c: Citation, value: string) {
-    if (value === "__new") creatingFor = c;
-    else c.source = Number(value);
+  function setSource(c: Citation, id: number) {
+    const before = pagePrefix(sourceById(c.source)?.last_page ?? "");
+    c.source = id;
+    // prázdnou nebo jen předvyplněnou stranu nahradí začátek z minulé citace nového pramene
+    if (!c.page.trim() || c.page === before) c.page = pagePrefix(sourceById(id)?.last_page ?? "");
+  }
+
+  /** Obrázek vložený s kurzorem ve Straně nebo v Odkazu (když ve schránce není text). */
+  function pasteInRow(e: ClipboardEvent, i: number) {
+    const files = clipboardImages(e);
+    if (!files.length || e.clipboardData?.getData("text/plain")) return;
+    e.preventDefault();
+    imageBoxes[i]?.pasteFiles(files);
+  }
+
+  let headerTimer: ReturnType<typeof setTimeout> | undefined;
+  function transcriptChanged(c: Citation) {
+    clearTimeout(headerTimer);
+    headerTimer = setTimeout(async () => {
+      const h = await invoke<CitationHeader | null>("citation_header", { text: c.note }).catch(() => null);
+      headers = new Map(headers).set(c, h);
+    }, 300);
+  }
+
+  /** Najde pramen podle názvu z přepisu. */
+  function sourceByTitle(title: string): number | null {
+    const t = fold(title);
+    return sourcesState.list.find((s) => fold(s.title) === t)?.id ?? null;
+  }
+
+  /** Nabídka z přepisu má smysl, jen když by se něco změnilo. */
+  function headerUseful(c: Citation, h: CitationHeader | null | undefined): h is CitationHeader {
+    if (!h) return false;
+    const pageDiffers = !!h.page && h.page !== c.page.trim();
+    const sourceDiffers = sourceByTitle(h.title) !== c.source;
+    return pageDiffers || sourceDiffers;
+  }
+
+  function fillFromHeader(c: Citation, h: CitationHeader) {
+    if (h.page) c.page = h.page;
+    const found = sourceByTitle(h.title);
+    if (found !== null) c.source = found;
+    else creating = { citation: c, initial: { title: h.title, call_number: h.call_number } };
+    headers = new Map(headers).set(c, null);
+  }
+
+  function imageName(c: Citation): string {
+    return [sourceById(c.source)?.title, c.page.trim()].filter(Boolean).join(", ");
   }
 </script>
 
 {#each citations ?? [] as c, i (i)}
+  {@const h = headers.get(c)}
   <div class="citation">
-    {#if c.media != null}
-      <CitationImage media={c.media} onerror={() => {}} onremove={() => (c.media = null)} />
+    <div class="row">
+      <SourceSelect value={c.source} {event} onpick={(id) => setSource(c, id)} onnew={() => (creating = { citation: c, initial: null })} />
+      <input class="page" bind:value={c.page} placeholder={tx().page} onpaste={(e) => pasteInRow(e, i)} />
+      <input class="url" bind:value={c.url} placeholder={tx().scan} onpaste={(e) => pasteInRow(e, i)} />
+      <OpenLink url={c.url} />
+      <button class="icon" title={tx().removeCitation} onclick={() => citations?.splice(i, 1)}>✕</button>
+    </div>
+    <CitationImages bind:this={imageBoxes[i]} bind:images={c.images} editable name={imageName(c)} {onerror} />
+    {#if c.note || transcriptOpen.has(c)}
+      <label class="transcript">{tx().transcript}
+        <textarea rows={Math.min(8, Math.max(2, c.note.split("\n").length))} bind:value={c.note} placeholder={tx().transcriptPlaceholder} oninput={() => transcriptChanged(c)}></textarea>
+      </label>
+      {#if headerUseful(c, h)}
+        <p class="header">{tx().headerFound(h.title, h.call_number, h.page)} <button class="link" onclick={() => fillFromHeader(c, h)}>{tx().headerFill}</button></p>
+      {/if}
+    {:else}
+      <button class="link" onclick={() => (transcriptOpen = new Set(transcriptOpen).add(c))}>{tx().addTranscript}</button>
     {/if}
-    <select value={String(c.source)} onchange={(e) => pick(c, e.currentTarget.value)} title={tx().sources}>
-      {#if !sourcesState.list.some((s) => s.id === c.source)}<option value={String(c.source)}>{tx().choose}</option>{/if}
-      {#each sourcesState.list as s (s.id)}<option value={String(s.id)}>{sourceLabel(s)}</option>{/each}
-      <option value="__new">{tx().newSource}</option>
-    </select>
-    <input class="page" bind:value={c.page} placeholder={tx().page} />
-    <input class="url" bind:value={c.url} placeholder={tx().scan} />
-    <OpenLink url={c.url} />
-    <button class="icon" title={tx().removeCitation} onclick={() => citations?.splice(i, 1)}>✕</button>
   </div>
 {/each}
 <button class="link" class:compact onclick={add}>{tx().addCitation}</button>
 
-{#if creatingFor}
-  {@const target = creatingFor}
+{#if creating}
+  {@const target = creating.citation}
   <NewSourceDialog
-    oncreated={(id) => (target.source = id)}
+    initial={creating.initial}
+    oncreated={(id) => setSource(target, id)}
     onclose={() => {
       // pramen se nezaložil: prázdnou citaci bez pramene zahodit
       if (citations && !sourcesState.list.some((s) => s.id === target.source)) {
         const i = citations.indexOf(target);
         if (i >= 0) citations.splice(i, 1);
       }
-      creatingFor = null;
+      creating = null;
     }}
   />
 {/if}
 
 <style>
-  .citation { display: flex; gap: 0.4rem; align-items: center; }
-  select { flex: 2; min-width: 0; }
+  .citation { display: flex; flex-direction: column; gap: 0.3rem; padding-bottom: 0.3rem; }
+  .row { display: flex; gap: 0.4rem; align-items: center; }
   .page { flex: 1; min-width: 0; }
   .url { flex: 1.3; min-width: 0; }
   .icon { border: none; background: transparent; color: var(--muted); padding: 0.2rem 0.4rem; }
   .link { border: none; background: transparent; color: var(--accent); padding: 0; font-size: 0.85rem; align-self: flex-start; }
+  .transcript { display: flex; flex-direction: column; gap: 0.15rem; font-size: 0.8rem; color: var(--muted); }
+  .transcript textarea { color: var(--fg); font-size: 0.9rem; resize: vertical; }
+  .header { margin: 0; font-size: 0.8rem; color: var(--fg); }
 </style>

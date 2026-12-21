@@ -1113,7 +1113,15 @@ fn write_source_scope(out: &mut Out, scope: &crate::sources::SourceScope) {
     };
     for place in places {
         // bez určených druhů obecná událost (`EVEN` je v seznamu druhů GEDCOM 7 i 5.5.1)
-        out.raw(2, "EVEN", &if tags.is_empty() { "EVEN".to_string() } else { tags.join(", ") });
+        out.raw(
+            2,
+            "EVEN",
+            &if tags.is_empty() {
+                "EVEN".to_string()
+            } else {
+                tags.join(", ")
+            },
+        );
         if !date.is_empty() {
             out.raw(3, "DATE", &date);
         }

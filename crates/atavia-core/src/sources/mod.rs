@@ -45,10 +45,10 @@ use rusqlite::{Connection, params};
 use serde::{Deserialize, Serialize};
 
 use crate::card::PersonRef;
-pub use header::{CitationHeader, parse_header};
-pub use scope::{EventQuery, SourceScope, Suggestions, guess_scope};
 use crate::model::PersonId;
 use crate::store::{Store, StoreError};
+pub use header::{CitationHeader, parse_header};
+pub use scope::{EventQuery, SourceScope, Suggestions, guess_scope};
 
 pub type SourceId = i64;
 
@@ -105,6 +105,10 @@ pub struct SourceUse {
     pub event_kind: Option<String>,
     pub date: String,
     pub page: String,
+    /// Obrázky u citace (výřezy z matriky).
+    pub images: Vec<i64>,
+    /// Přepis zápisu nebo poznámka k citaci.
+    pub note: String,
 }
 
 /// Osoba zapsaná u cizí události v roli (kmotr, svědek …), pro kartu osoby.
@@ -312,6 +316,9 @@ type UseRow = (
     String,
     Option<String>,
     String,
+    i64,
+    String,
+    Option<i64>,
 );
 
 impl Store {
@@ -402,6 +409,32 @@ impl Store {
             Some(e) => add_citation(c, "event_id", e, &citation),
             None => add_citation(c, "person_id", person, &citation),
         })
+    }
+
+    /// Přidá k události pramen („Hledej v…“ na kartě osoby). Strana zůstane prázdná,
+    /// doplní se při úpravě události.
+    pub fn cite_event(&mut self, event: i64, source: SourceId) -> Result<(), StoreError> {
+        let title: String = self
+            .conn
+            .query_row("SELECT title FROM source WHERE id = ?1", [source], |r| {
+                r.get(0)
+            })
+            .map_err(|_| StoreError::Invalid(tr!("sources.no_source")))?;
+        let people = event_people(self, event)?;
+        if people.is_empty() {
+            return Err(StoreError::Invalid(tr!("sources.no_event")));
+        }
+        let name = people
+            .iter()
+            .map(|p| p.name.as_str())
+            .collect::<Vec<_>>()
+            .join(", ");
+        let label = tr!("history.source_cite", source = title, name = name);
+        let citation = Citation {
+            source,
+            ..Default::default()
+        };
+        self.edit(&label, |c| add_citation(c, "event_id", event, &citation))
     }
 
     /// Vloží obrázek ze schránky nebo přetažený soubor (výřez z matriky) do rodokmenu
@@ -518,18 +551,37 @@ impl Store {
     pub fn source_uses(&self, id: SourceId) -> Result<Vec<SourceUse>, StoreError> {
         let rows: Vec<UseRow> = {
             let mut stmt = self.conn.prepare(
-                "SELECT c.event_id, c.person_id, c.page, e.kind, coalesce(e.date_text, '')
+                "SELECT c.event_id, c.person_id, c.page, e.kind, coalesce(e.date_text, ''),
+                        c.id, c.note, c.media_id
                  FROM citation c LEFT JOIN event e ON e.id = c.event_id
                  WHERE c.source_id = ?1
                  ORDER BY e.sort_key IS NULL, e.sort_key, c.id",
             )?;
             stmt.query_map([id], |r| {
-                Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?))
+                Ok((
+                    r.get(0)?,
+                    r.get(1)?,
+                    r.get(2)?,
+                    r.get(3)?,
+                    r.get(4)?,
+                    r.get(5)?,
+                    r.get(6)?,
+                    r.get(7)?,
+                ))
             })?
             .collect::<Result<_, _>>()?
         };
+        let mut images_of = self.conn.prepare_cached(
+            "SELECT media_id FROM citation_image WHERE citation_id = ?1 ORDER BY position, id",
+        )?;
         let mut out = Vec::new();
-        for (event, person, page, kind, date) in rows {
+        for (event, person, page, kind, date, cid, note, first) in rows {
+            let mut images: Vec<i64> = images_of
+                .query_map([cid], |r| r.get(0))?
+                .collect::<Result<_, _>>()?;
+            if images.is_empty() {
+                images.extend(first);
+            }
             let people = match (event, person) {
                 (Some(e), _) => event_people(self, e)?,
                 (None, Some(p)) => self.person_ref(p)?.into_iter().collect(),
@@ -540,6 +592,8 @@ impl Store {
                 event_kind: kind,
                 date,
                 page,
+                images,
+                note,
             });
         }
         Ok(out)

@@ -391,7 +391,11 @@ fn citation_with_image_from_photos() {
     assert_eq!(cites.len(), 2);
     assert_eq!(cites[1].page, "fol. 99");
     assert_eq!(cites[1].images, vec![media]);
-    assert_eq!(cites[0].images, Vec::<i64>::new(), "starší citace zůstane bez obrázku");
+    assert_eq!(
+        cites[0].images,
+        Vec::<i64>::new(),
+        "starší citace zůstane bez obrázku"
+    );
 
     // ke stejné citaci (pramen a strana) se obrázek jen doplní
     s.cite_with_media(jan, Some(baptism), src, "fol. 12", media)
@@ -685,11 +689,8 @@ fn source_scope_keeps_file_readable_by_older_versions() {
         .unwrap();
     assert_eq!(v, atavia_core::store::SCHEMA_VERSION);
     // zápis, jak ho dělá starší verze (bez nových sloupců), projde
-    conn.execute(
-        "UPDATE source SET title = 'Matrika N' WHERE id = ?1",
-        [src],
-    )
-    .unwrap();
+    conn.execute("UPDATE source SET title = 'Matrika N' WHERE id = ?1", [src])
+        .unwrap();
     std::fs::remove_dir_all(dir).ok();
 }
 
@@ -698,7 +699,9 @@ fn source_scope_keeps_file_readable_by_older_versions() {
 #[test]
 fn citation_keeps_several_images_in_order() {
     let (mut s, _, _, src) = sample();
-    let a = s.add_citation_image("", "PNG", b"\x89PNG strana 1").unwrap();
+    let a = s
+        .add_citation_image("", "PNG", b"\x89PNG strana 1")
+        .unwrap();
     let b = s
         .add_citation_image("Strana 2", "png", b"\x89PNG strana 2")
         .unwrap();
@@ -725,7 +728,9 @@ fn citation_keeps_several_images_in_order() {
     assert_eq!(title(a), "Výřez z pramene");
     assert_eq!(title(b), "Strana 2");
     // další obrázek ke stejné citaci (pramen a strana) se připojí na konec
-    let c = s.add_citation_image("", "png", b"\x89PNG strana 3").unwrap();
+    let c = s
+        .add_citation_image("", "png", b"\x89PNG strana 3")
+        .unwrap();
     s.cite_with_media(petr, Some(card.events[0].id), src, "pag. 75", c)
         .unwrap();
     let card = s.person_card(petr).unwrap().unwrap();
@@ -747,4 +752,19 @@ fn citation_keeps_several_images_in_order() {
     let card = s.person_card(petr).unwrap().unwrap();
     assert_eq!(card.events[0].citations[0].images, vec![a, c]);
     std::fs::remove_dir_all(dir).ok();
+}
+
+/// „Hledej v…“: pramen se přidá k události bez strany, podruhé se nezdvojí.
+#[test]
+fn cite_event_adds_source_once() {
+    let (mut s, jan, _, src) = sample();
+    let card = s.person_card(jan).unwrap().unwrap();
+    let ev = card.events[0].id;
+    let before = card.events[0].citations.len();
+    s.cite_event(ev, src).unwrap();
+    s.cite_event(ev, src).unwrap();
+    let card = s.person_card(jan).unwrap().unwrap();
+    assert_eq!(card.events[0].citations.len(), before + 1);
+    assert!(s.cite_event(ev, src + 100).is_err());
+    assert!(s.cite_event(ev + 1000, src).is_err());
 }
