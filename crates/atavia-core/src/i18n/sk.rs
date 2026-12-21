@@ -80,6 +80,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("history.place_edit", "úprava miesta {name}"),
     ("history.place_add", "pridanie miesta {name}"),
     ("history.place_merge", "zlúčenie miest do {name}"),
+    ("history.town_rename", "premenovanie obce {name} na {new}"),
     ("history.place_delete", "zmazanie miesta {name}"),
     ("history.place_coords#one", "doplnenie súradníc {n} miesta"),
     ("history.place_coords#few", "doplnenie súradníc {n} miest"),

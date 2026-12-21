@@ -105,6 +105,10 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("history.place_edit", "Bearbeiten des Ortes {name}"),
     ("history.place_add", "Anlegen des Ortes {name}"),
     ("history.place_merge", "Zusammenführen von Orten zu {name}"),
+    (
+        "history.town_rename",
+        "Umbenennung des Ortes {name} in {new}",
+    ),
     ("history.place_delete", "Löschen des Ortes {name}"),
     (
         "history.place_coords#one",

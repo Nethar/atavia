@@ -55,6 +55,8 @@ test("motiv se vybírá v Nastavení a zavřením okna se zapamatuje", async () 
     assert.equal(await current(), theme);
     await noOverflow(`${theme}, karta osoby`);
     await click(byText("Strom", "button"));
+    // vlastní druh stromu (ne vějíř, který boxy nemá), nezávisle na předchozích testech
+    await click(By.css('button[data-mode="relatives"]'));
     await el(By.css("svg g.node"));
     await noOverflow(`${theme}, strom`);
     await click(byText("Karta osoby", "button"));

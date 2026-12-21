@@ -1312,6 +1312,10 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("history.place_edit", "edycja miejsca {name}"),
     ("history.place_add", "dodanie miejsca {name}"),
     ("history.place_merge", "scalenie miejsc w {name}"),
+    (
+        "history.town_rename",
+        "zmiana nazwy miejscowości {name} na {new}",
+    ),
     ("history.place_delete", "usunięcie miejsca {name}"),
     ("places.no_place", "Miejsce nie istnieje."),
     ("places.empty_name", "Nazwa miejsca nie może być pusta."),

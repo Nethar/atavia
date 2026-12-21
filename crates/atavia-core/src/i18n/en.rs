@@ -89,6 +89,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("history.place_edit", "edit place {name}"),
     ("history.place_add", "add place {name}"),
     ("history.place_merge", "merge places into {name}"),
+    ("history.town_rename", "rename town {name} to {new}"),
     ("history.place_delete", "delete place {name}"),
     ("history.place_coords#one", "add coordinates to {n} place"),
     (
