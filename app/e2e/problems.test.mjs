@@ -20,6 +20,9 @@ test("nepovedená záloha se oznámí jen jednou", async () => {
 });
 
 test("nezachycená chyba v okně se ukáže v pruhu", async () => {
-  await driver.executeScript("Promise.reject(new Error('zkušební chyba'))");
+  // událost vyvolaná přímo: odmítnutí ze skriptu testu WebView2 na Windows okně nepředá
+  await driver.executeScript(
+    "const p = Promise.reject(new Error('zkušební chyba')); p.catch(() => {}); window.dispatchEvent(new PromiseRejectionEvent('unhandledrejection', { promise: p, reason: new Error('zkušební chyba') }));",
+  );
   await el(containing("Něco se nepovedlo: zkušební chyba"));
 });
