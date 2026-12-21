@@ -141,7 +141,7 @@ Sérgio Ricardo Rafael Tiago Diogo Gonçalo Vasco Afonso Duarte Giuseppe Giovann
 Marco Alessandro Lorenzo Matteo Juan Pablo Diego Alejandro Javier Sergio Mohamed Muhammad Ahmed Ali
 Kuba Honza Jarda Pepa Pepík Láďa Ferda Vašek Venca Tonda Toník Jirka Jeník Jenda Mirek Franta Fanda
 Vojta Péťa Kája Ota Mikeš Matýsek Bohouš Lojza Kryšpín Kliment Jakoubek Ilja Nikita Luca Joshua Mustafa Marián Tony Noah
-Mahmud Mehmet Elia
+Mahmud Mehmet Elia Bonaventura Kosma Juda Jona Ezra Barnaba Mykola Nikolaj Jiljí
 `;
 
 export const FEMALE = `

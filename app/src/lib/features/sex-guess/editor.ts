@@ -3,7 +3,7 @@
 // už nic nemění. U nové osoby s předvyplněným příjmením upraví i jeho tvar (Doležal →
 // Doležalová), pokud to dovolují pravidla příjmení v Nastavení a příjmení nikdo nepřepsal.
 import { invoke } from "@tauri-apps/api/core";
-import { femaleSurname, maleSurname } from "$lib/labels";
+import { femaleSurname } from "$lib/labels";
 import type { Name, PersonData } from "$lib/types";
 import { loadSurnameRules } from "../surname-rules/rules";
 import { guessSex, type TreeSexes } from "./guess";
@@ -19,8 +19,8 @@ export function createSexGuess() {
   let guessed = false;
   /** Uživatel příjmení upravil: jeho tvar se už nemění. */
   let surnameTouched = false;
-  /** Tvar příjmení změnil odhad (pro další odhad se bere mužský tvar). */
-  let converted = false;
+  /** Předvyplněné příjmení před převodem na ženský tvar (null = nepřevedeno). */
+  let original: string | null = null;
 
   return {
     chosen() {
@@ -28,24 +28,26 @@ export function createSexGuess() {
     },
     surnameEdited() {
       surnameTouched = true;
-      converted = false;
+      original = null;
     },
     apply(data: PersonData, n: Name) {
       if (chosen || (data.sex !== null && !guessed)) return;
-      const surname = converted ? maleSurname(n.surname) : n.surname;
+      const surname = original ?? n.surname;
       const sex = guessSex(n.given, surname, tree);
       if (sex === data.sex) return;
       data.sex = sex;
       guessed = sex !== null;
-      if (!sex && converted) {
-        n.surname = surname;
-        converted = false;
+      if (original !== null && sex !== "Female") {
+        // odhad už není žena: vrátí se předvyplněný tvar
+        n.surname = original;
+        original = null;
+        return;
       }
-      if (!sex || surnameTouched || data.person || !surname.trim() || !loadSurnameRules().genderForms) return;
-      const formed = sex === "Female" ? femaleSurname(surname) : maleSurname(surname);
+      if (sex !== "Female" || surnameTouched || data.person || !surname.trim() || !loadSurnameRules().genderForms) return;
+      const formed = femaleSurname(surname);
       if (formed !== n.surname) {
+        original = n.surname;
         n.surname = formed;
-        converted = sex === "Female";
       }
     },
   };
