@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { hoverPreview } from "$lib/features/media/hoverPreview";
   import { t } from "$lib/i18n";
   // Odkaz na příbuzného: kliknutím se přejde na jeho kartu.
   import { displayName, lifespan, mediaUrl, secondSurname } from "./labels";
@@ -32,7 +33,7 @@
 <button class="chip {person.sex}" class:large class:ancestor class:young={!!youngAge} onclick={() => onselect(person.id)} oncontextmenu={(e) => openPersonMenu(e, person.id)} title={[ancestor ? marksTx().ancestorTitle : "", youngAge ? marksTx().young(youngAge, person.sex) : "", t().dialogs.goToCard].filter(Boolean).join("\n")}>
   {#if large}
     <span class="avatar">
-      {#if person.portrait}<img src={mediaUrl(person.portrait)} alt="" />{/if}
+      {#if person.portrait}<img src={mediaUrl(person.portrait)} alt="" use:hoverPreview={mediaUrl(person.portrait)} />{/if}
     </span>
   {/if}
   <span class="text">

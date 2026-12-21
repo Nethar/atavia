@@ -78,7 +78,12 @@ test("výřezy z matriky, přepis a nabídka pramene", async () => {
   const zone = await inTop(By.css('[data-drop-target="citation"]'));
   assert.match(await zone.getText(), /Sem vložte výřez z matriky/);
   await pasteImage(zone);
-  await inTop(By.css('[data-drop-target="citation"] button.img img'));
+  const thumb = await inTop(By.css('[data-drop-target="citation"] button.img img'));
+  // podržení myši nad náhledem ukáže obrázek zvětšený, odjetí myší ho schová
+  await driver.actions().move({ origin: thumb }).perform();
+  await el(By.css(".hover-preview img"));
+  await driver.actions().move({ origin: zone, x: 0, y: 0 }).move({ x: 5, y: 5 }).perform();
+  await gone(By.css(".hover-preview"));
   await driver.executeScript("window.__mediaPick = arguments[0]", [second]);
   await (await inTop(By.css('[data-drop-target="citation"] button.more'))).click();
   await driver.wait(

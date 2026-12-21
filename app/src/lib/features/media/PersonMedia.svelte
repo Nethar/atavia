@@ -184,7 +184,7 @@
         {#each g.items as m (m.id)}
           <div class="tile">
             <button class="thumb" onclick={() => (detail = m.id)} title={m.comment || caption(m)}>
-              <span class="img"><MediaThumb item={m} {version} /></span>
+              <span class="img"><MediaThumb item={m} {version} preview /></span>
               <span class="caption">{caption(m)}</span>
               {#if m.persons > 1}<span class="count" title={tx().personsWithPhoto}>👥 {m.persons}</span>{/if}
             </button>
