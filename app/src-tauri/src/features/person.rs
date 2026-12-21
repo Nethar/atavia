@@ -22,3 +22,11 @@ pub(crate) fn set_custom_label(
 pub(crate) fn custom_labels(state: State<AppState>) -> Result<Vec<String>, UiError> {
     crate::read_tree(&state, |s| s.custom_labels())
 }
+
+/// Křestní jména z rodokmenu s pohlavím jejich nositelů (odhad pohlaví nové osoby).
+#[tauri::command]
+pub(crate) fn given_name_sexes(
+    state: State<AppState>,
+) -> Result<std::collections::BTreeMap<String, atavia_core::Sex>, UiError> {
+    crate::read_tree(&state, |s| s.given_name_sexes())
+}

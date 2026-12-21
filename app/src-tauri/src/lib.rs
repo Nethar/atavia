@@ -1330,6 +1330,7 @@ pub fn run() {
             // ── Karta osoby a ovládání (features/person.rs) ──
             features::person::set_custom_label,
             features::person::custom_labels,
+            features::person::given_name_sexes,
             // ── Domovská osoba (features/home.rs) ──
             features::home::set_home_person,
             features::home::lineage_marks,
