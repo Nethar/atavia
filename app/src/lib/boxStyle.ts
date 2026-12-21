@@ -29,6 +29,21 @@ export interface BoxStyle {
   youngDead?: number;
   /** Boxy každé druhé generace s jemně odlišným pozadím (výchozí vypnuto). */
   altGen?: boolean;
+  /**
+   * Vlastní barvy střídaných generací: [generace výchozí osoby, další generace].
+   * Chybí = výchozí barvy podle motivu (a ve tmavém motivu tmavé).
+   */
+  altColors?: [string, string];
+}
+
+/** Přednastavené barvy střídání generací (jak vypadají ve světlém výchozím motivu). */
+export const ALT_DEFAULTS: [string, string] = ["#ffffff", "#f0f4fc"];
+const HEX = /^#[0-9a-f]{6}$/i;
+/** Vlastní barvy generací, jen pokud se aspoň jedna liší od přednastavené. */
+function altColors(v: unknown): [string, string] | undefined {
+  if (!Array.isArray(v) || v.length !== 2 || !v.every((c) => typeof c === "string" && HEX.test(c))) return undefined;
+  const c = [v[0].toLowerCase(), v[1].toLowerCase()] as [string, string];
+  return c[0] === ALT_DEFAULTS[0] && c[1] === ALT_DEFAULTS[1] ? undefined : c;
 }
 
 export const DEFAULT_BOX: BoxStyle = {
@@ -137,6 +152,7 @@ export function normalizeStyle(raw: unknown): BoxStyle {
     wedding: Array.isArray(s.wedding) ? s.wedding.filter((l) => typeof l === "string").slice(0, 2) : [...DEFAULT_BOX.wedding],
     ...(youngLimit(s.youngDead) ? { youngDead: youngLimit(s.youngDead) } : {}),
     ...(s.altGen ? { altGen: true } : {}),
+    ...(altColors(s.altColors) ? { altColors: altColors(s.altColors) } : {}),
   };
 }
 
@@ -462,6 +478,17 @@ export function needsDetails(style: BoxStyle): boolean {
 }
 
 /** Doplní do rozvržení řádky boxů, popisky svateb a způsob zobrazení portrétů. */
+/**
+ * Pozadí boxu při střídání generací: `alt` = druhá barva (výchozí odstín podle motivu),
+ * `genFill` = vlastní barva, liší-li se od přednastavené.
+ */
+function genLook(style: BoxStyle, gen: number | undefined): { alt?: boolean; genFill?: string } {
+  if (!style.altGen || gen === undefined) return {};
+  const i = Math.abs(gen) % 2;
+  const own = style.altColors && style.altColors[i] !== ALT_DEFAULTS[i] ? style.altColors[i] : undefined;
+  return { ...(i === 1 ? { alt: true } : {}), ...(own ? { genFill: own } : {}) };
+}
+
 export function decorate(layout: Layout, style: BoxStyle, d: Details): Layout {
   const horizontal = layout.orientation === "horizontal";
   const maxChars = horizontal ? 30 : 18;
@@ -472,7 +499,7 @@ export function decorate(layout: Layout, style: BoxStyle, d: Details): Layout {
     nodes: layout.nodes.map((n) => ({
       ...n,
       young: !!style.youngDead && !!diedYoung(n.person.id, style.youngDead),
-      alt: !!style.altGen && n.gen !== undefined && Math.abs(n.gen) % 2 === 1,
+      ...genLook(style, n.gen),
       lines: personLines(n.person, d.people.get(n.person.id), style, n.w ?? layout.boxW),
     })),
     edges: layout.edges.map((e) =>

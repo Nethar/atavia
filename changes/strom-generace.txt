@@ -1,2 +1,2 @@
-Nová funkce: Ve Vzhledu boxů lze zapnout střídání pozadí boxů podle generace, každá druhá generace má jemně odlišné pozadí ve světlém i tmavém vzhledu i v tisku.
+Nová funkce: Ve Vzhledu boxů lze zapnout střídání pozadí boxů podle generace, každá druhá generace má jemně odlišné pozadí ve světlém i tmavém vzhledu i v tisku, a obě barvy si můžete vybrat sami.
 Oprava: Ve stromu na šířku u osoby s více svazky už datum svatby neleží pod boxem partnera.

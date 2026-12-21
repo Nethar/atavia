@@ -23,6 +23,7 @@
     UNION_TOKENS,
     type BoxStyle,
     portraitOnTop,
+    ALT_DEFAULTS,
   } from "./boxStyle";
   import type { NodeBox } from "./treeLayout";
 
@@ -313,6 +314,25 @@
         </div>
         <div class="row" title={t().boxStyle.altGenTitle}>
           <label class="check"><input type="checkbox" data-option="alt-gen" bind:checked={draft.altGen} /> {t().boxStyle.altGen}</label>
+          {#each [0, 1] as i (i)}
+            <input
+              type="color"
+              class="swatch"
+              data-option="alt-color-{i}"
+              value={draft.altColors?.[i] ?? ALT_DEFAULTS[i]}
+              disabled={!draft.altGen}
+              title={i === 0 ? t().boxStyle.altColorRoot : t().boxStyle.altColorNext}
+              aria-label={i === 0 ? t().boxStyle.altColorRoot : t().boxStyle.altColorNext}
+              oninput={(e) => {
+                const c = [...(draft.altColors ?? ALT_DEFAULTS)] as [string, string];
+                c[i] = (e.currentTarget as HTMLInputElement).value;
+                draft.altColors = c;
+              }}
+            />
+          {/each}
+          {#if draft.altColors}
+            <button data-option="alt-colors-reset" disabled={!draft.altGen} onclick={() => (draft.altColors = undefined)}>{t().boxStyle.altColorsReset}</button>
+          {/if}
         </div>
 
       </div>
@@ -414,4 +434,6 @@
   .preview .sep { margin-top: 0.8rem; padding-top: 0.6rem; border-top: 1px solid var(--border); }
   .wlabel { font-size: 10.5px; fill: var(--muted); text-anchor: middle; }
   .age { width: 4rem; }
+  .swatch { width: 2.2rem; height: 1.7rem; padding: 0.1rem; cursor: pointer; }
+  .swatch:disabled { opacity: 0.45; cursor: default; }
 </style>
