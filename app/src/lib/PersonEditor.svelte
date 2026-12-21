@@ -236,12 +236,12 @@
       <!-- Matriky (volný text z Ancestry 1) jen u osob, které je mají; jinak malý odkaz,
            doporučená cesta jsou prameny u událostí -->
       {#if registryOpen || registryText.trim()}
-        <h3>{t().editor.registry}</h3>
+        <h3 class="sub">{t().editor.registry}</h3>
         <textarea rows="2" bind:value={registryText} oninput={syncNotes} placeholder={t().editor.registryPlaceholder}></textarea>
       {:else}
         <button class="link add-registry" title={t().editor.addRegistryTitle} onclick={() => (registryOpen = true)}>{t().editor.addRegistry}</button>
       {/if}
-      <h3>{sourcesTx().personSources}</h3>
+      <h3 class="sub">{sourcesTx().personSources}</h3>
       <div class="citations"><CitationsEditor bind:citations={data.citations} /></div>
 {/snippet}
 
@@ -360,6 +360,8 @@
   textarea { width: 100%; box-sizing: border-box; resize: vertical; margin-bottom: 0.5rem; }
   .icon { border: none; background: transparent; color: var(--muted); padding: 0.2rem 0.4rem; }
   .link { border: none; background: transparent; color: var(--accent); padding: 0 0.5rem; font-size: 0.85rem; }
-  .add-registry { align-self: flex-start; padding: 0.2rem 0; font-size: 0.8rem; }
+  .add-registry { display: block; padding: 0; margin-bottom: 0.9rem; font-size: 0.85rem; }
+  /* podnadpisy v Poznámkách stejně jako popisky Pohlaví a Jméno v rámečku Osoba */
+  h3.sub { margin: 0.4rem 0 0.3rem; font-size: 1rem; font-weight: 400; color: var(--muted); }
   .rename { font-size: 0.8rem; padding: 0 0.2rem; }
 </style>
