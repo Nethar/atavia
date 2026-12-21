@@ -55,8 +55,17 @@ test("panel Nastavení stromu vedle stromu i vějíře", async () => {
   // zpět na strom: Upravit rozložení z nabídky Moje stromy
   await click(byText("Příbuzenstvo", "button"));
   await driver.wait(async () => (await count("svg g.node")) === 2, 10000);
+  // šikmé spojnice zůstanou šikmé i po Upravit rozložení
+  await driver.executeScript(
+    "arguments[0].value = 'slanted'; arguments[0].dispatchEvent(new Event('change', { bubbles: true }))",
+    await el(By.css("select[data-option='connectors']")),
+  );
   await editLayout();
   await el(byText("Hotovo", "button"));
+  const edges = () => driver.executeScript("return [...document.querySelectorAll('svg path.edge')].map((p) => p.getAttribute('d'))");
+  await driver.wait(async () => (await edges()).length > 0, 10000, "spojnice se nevykreslily");
+  const d = await edges();
+  assert.ok(d.every((x) => x.includes("L") && !x.includes("V")), JSON.stringify(d));
   await click(byText("Hotovo", "button"));
   await el(By.css("[data-tree-settings]"));
 });

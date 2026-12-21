@@ -414,8 +414,10 @@ function manualEdges(data: ViewData, nodes: NodeBox[], comments: LayoutComment[]
 }
 
 /** Zobrazení z hotového stromu: každá osoba jednou, na svém místě. */
-export function viewFromLayout(layout: Layout): ViewData {
+export function viewFromLayout(layout: Layout, lines: LineStyle = "square"): ViewData {
   const data = emptyView();
+  // šikmé spojnice stromu zůstanou i v upraveném rozložení
+  data.options.lines = lines;
   const seen = new Set<number>();
   for (const n of layout.nodes) {
     if (seen.has(n.person.id)) continue;

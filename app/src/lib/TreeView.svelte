@@ -664,7 +664,7 @@
       {version}
       onopen={onopenview}
       onnew={onnewview}
-      lead={onsaveview && layout && !isFan ? [{ label: `✎ ${t().tree.saveView}…`, action: () => layout && onsaveview(viewFromLayout(layout), viewName) }] : []}
+      lead={onsaveview && layout && !isFan ? [{ label: `✎ ${t().tree.saveView}…`, action: () => layout && onsaveview(viewFromLayout(layout, connectors === "slanted" ? "straight" : "square"), viewName) }] : []}
     />
   {/if}
 {/snippet}
@@ -857,7 +857,7 @@
         </select>
       </label>
       <label>{t().tree.connectors}
-        <select bind:value={connectors}>
+        <select bind:value={connectors} data-option="connectors">
           <option value="square">{t().tree.square}</option>
           <option value="slanted">{t().tree.slanted}</option>
         </select>
