@@ -7,6 +7,7 @@
   import { withKeys } from "$lib/keys";
   import { displayName } from "$lib/labels";
   import type { PersonRef, PersonSummary } from "$lib/types";
+  import { personTitle } from "$lib/personTitle";
   import { tx } from "./texts";
   import type { Trail } from "./trail";
 
@@ -94,9 +95,9 @@
       {#if p}
         {#if i > 0}<span class="muted">›</span>{/if}
         {#if c.index === trail.pos}
-          <strong data-crumb={c.id}>{displayName(p)}</strong>
+          <strong data-crumb={c.id} title={personTitle(p)}>{displayName(p)}</strong>
         {:else}
-          <button class="link" data-crumb={c.id} onclick={() => trail.jump(c.index)}>{displayName(p)}</button>
+          <button class="link" data-crumb={c.id} title={personTitle(p, t().dialogs.goToCard)} onclick={() => trail.jump(c.index)}>{displayName(p)}</button>
         {/if}
         {#if linkOf(c.prev, c.id)}<span class="muted small">({linkOf(c.prev, c.id)})</span>{/if}
       {/if}
@@ -112,8 +113,8 @@
         {#each homePath as p, i}
           {#if i > 0}<span class="muted">›</span>{/if}
           {#if p === null}<span class="muted">…</span>
-          {:else if p.id === current.id}<span>{given(p)}</span>
-          {:else}<button class="link" onclick={() => onselect(p.id)} title={p.name}>{given(p)}</button>{/if}
+          {:else if p.id === current.id}<span title={personTitle(p)}>{given(p)}</span>
+          {:else}<button class="link" onclick={() => onselect(p.id)} title={personTitle(p, t().dialogs.goToCard)}>{given(p)}</button>{/if}
         {/each}
       {/if}
     </span>
