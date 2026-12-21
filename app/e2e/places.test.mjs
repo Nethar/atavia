@@ -158,6 +158,38 @@ test("číslo domu: potvrzení obce jedním klepnutím", async () => {
   await closeModal();
 });
 
+test("po změně názvu se poloha hledá podle nového názvu", async () => {
+  const rename = async (name) => {
+    await openTab("Údaje a názvy");
+    const input = await inModal(By.id("place-name"));
+    await input.clear();
+    await input.sendKeys(name);
+    await openTab("Poloha");
+    await driver.wait(async () => (await (await inModal(By.css("h2.title"))).getText().catch(() => "")) === name, 5000);
+  };
+  const coords = async () => (await inModal(By.id("place-coords"))).getAttribute("value");
+  await addResidence("Mýto Vysoké");
+  await openTool("Správa míst…");
+  await selectPlace("Mýto Vysoké");
+  // místo bez souřadnic: návrh podle nového názvu
+  await rename("Choceň");
+  await (await el(byText("✓ Ano, je to Choceň", "button"))).click();
+  await el(containing("Hotovo: Choceň"));
+  const old = await coords();
+  assert.match(old, /^50\.0/);
+  // místo se souřadnicemi: poloha se nabídne znovu, dosavadní platí do potvrzení
+  await rename("Vysoké Mýto");
+  await el(containing("Je to obec Vysoké Mýto?"));
+  await gone(containing("Hotovo: Choceň"));
+  await inModal(byText("Nechat nynější polohu", "button"));
+  assert.equal(await coords(), old);
+  await (await inModal(byText("✓ Ano, je to Vysoké Mýto", "button"))).click();
+  await el(containing("Hotovo: Vysoké Mýto"));
+  await gone(containing("Je to obec Vysoké Mýto?"));
+  assert.match(await coords(), /^49\.9/);
+  await closeModal();
+});
+
 test("na nízké obrazovce se celé okno nevejde jen posouváním, seznam i detail se posouvají zvlášť", async () => {
   const rect = await driver.manage().window().getRect();
   try {

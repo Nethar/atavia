@@ -64,6 +64,9 @@
   let suggestions = $state<CoordinateProposal[]>([]);
   /** Místa, u kterých uživatel kartu odmítl („nechat bez polohy“). */
   let dismissed = $state<Set<number>>(new Set());
+  /** Místa se souřadnicemi, která dostala nový název: poloha se nabídne znovu podle něj
+   *  (`null` = seznam obcí nový název nezná). */
+  let renamed = $state<Map<number, CoordinateProposal | null>>(new Map());
   let error = $state("");
 
   // formulář vybraného místa
@@ -132,14 +135,16 @@
       .map(([town, list]) => ({ town, list, single: list.length === 1 && list[0].data.name === town }));
   });
   const suggestionOf = $derived(new Map(suggestions.map((p) => [p.place, p])));
-  const suggestion = $derived(current === null ? null : (suggestionOf.get(current) ?? null));
+  const suggestion = $derived(current === null ? null : (suggestionOf.get(current) ?? renamed.get(current) ?? null));
   /** Možnosti v kartě: ruční hledání, jinak návrh (u víc obcí všechny). */
   const cardHits = $derived<GazetteerHit[]>(
     searching ? (hits ?? []) : suggestion ? (suggestion.ambiguous ? suggestion.options : [suggestion.hit]) : [],
   );
   /** Číslo domu v názvu vybraného místa (i když ho seznam obcí nezná). */
   const house = $derived(suggestion?.house ?? (place ? houseOf(place.data.name) : null));
-  const showCard = $derived(!!place && place.data.lat === null && !dismissed.has(place.id));
+  const showCard = $derived(
+    !!place && (place.data.lat === null || renamed.has(place.id)) && !dismissed.has(place.id),
+  );
   const pending = $derived(suggestions.length);
   const coords = $derived(parseCoords(coordsText));
   const coordsBad = $derived(coordsText.trim() !== "" && coords === null);
@@ -383,9 +388,40 @@
       names: form.names.filter((n) => n.name.trim()),
     };
     const id = current;
+    const before = place?.data;
     if (!(await run("place_update", { id, data }, tx().saved))) return false;
+    if (before) await afterUpdate(id, before);
     if (reselect) await select(id);
     return true;
+  }
+
+  /** Po uložení místa: s novým názvem se poloha hledá znovu, ručně změněná poloha platí. */
+  async function afterUpdate(id: number, before: PlaceData) {
+    const now = byId.get(id)?.data;
+    if (!now) return;
+    const next = new Map(renamed);
+    if (now.lat !== before.lat || now.lon !== before.lon) next.delete(id);
+    else if (now.name !== before.name && now.lat !== null) {
+      const [found] = await invoke<CoordinateProposal[]>("place_coord_proposals", { place: id }).catch(() => []);
+      // poloha, která novému názvu odpovídá, zůstane bez ptaní
+      const same = (h: GazetteerHit) => Math.abs(h.lat - now.lat!) < 0.0005 && Math.abs(h.lon - now.lon!) < 0.0005;
+      if (found && [found.hit, ...found.options].some(same)) next.delete(id);
+      else next.set(id, found ?? null);
+    }
+    renamed = next;
+    if (now.name !== before.name) {
+      dismissed = new Set([...dismissed].filter((x) => x !== id));
+      lastDone = "";
+    }
+  }
+
+  /** Přepne kartu detailu. Před Polohou se uloží nový název, aby se hledalo podle něj;
+   *  když uložit nejde (prázdný název, název jiného místa), zůstane karta s názvem. */
+  async function openTab(next: typeof tab) {
+    if (next === "location" && place && normName(form.name) !== place.data.name && !coordsBad) {
+      if (!(await save())) return;
+    }
+    tab = next;
   }
 
   async function addPlace() {
@@ -470,6 +506,7 @@
         : { place: id, lat: exact!.lat, lon: exact!.lon, kind: "address", municipality: null },
     ];
     if (await run("place_set_coords", { items }, tx().coordsAdded)) {
+      renamed = new Map([...renamed].filter(([x]) => x !== id));
       lastDone = tx().done(name, exact ? exact.label : `${hit!.name} (${hitArea(hit!)})`);
       select(id);
     }
@@ -713,16 +750,16 @@
         {#if lastDone}<p class="done">✔ {lastDone}</p>{/if}
 
         <div class="tabs" role="tablist" aria-label={tx().title}>
-          <button role="tab" aria-selected={tab === "location"} class:active={tab === "location"} onclick={() => (tab = "location")}>
+          <button role="tab" aria-selected={tab === "location"} class:active={tab === "location"} onclick={() => openTab("location")}>
             {tx().tabLocation}{#if place.data.lat === null} <span class="dot" class:wait={!!suggestion}></span>{/if}
           </button>
-          <button role="tab" aria-selected={tab === "details"} class:active={tab === "details"} onclick={() => (tab = "details")}>
+          <button role="tab" aria-selected={tab === "details"} class:active={tab === "details"} onclick={() => openTab("details")}>
             {tx().tabDetails}{#if form.names.length} <span class="n">{form.names.length}</span>{/if}
           </button>
-          <button role="tab" aria-selected={tab === "merge"} class:active={tab === "merge"} onclick={() => (tab = "merge")}>
+          <button role="tab" aria-selected={tab === "merge"} class:active={tab === "merge"} onclick={() => openTab("merge")}>
             {tx().tabMerge}{#if ownVariants.length} <span class="badge">{ownVariants.length}</span>{/if}
           </button>
-          <button role="tab" aria-selected={tab === "uses"} class:active={tab === "uses"} onclick={() => (tab = "uses")}>
+          <button role="tab" aria-selected={tab === "uses"} class:active={tab === "uses"} onclick={() => openTab("uses")}>
             {tx().tabUses} <span class="n">{uses.length}</span>
           </button>
         </div>
@@ -768,7 +805,7 @@
               {/if}
               {#if !searching}<button onclick={startSearch}>{cardHits.length ? tx().otherTown : tx().searchTown}</button>{/if}
               <button title={tx().mapy} onclick={openMapy}>mapy.com</button>
-              <button class="quiet" onclick={dismiss}>{tx().leave}</button>
+              <button class="quiet" onclick={dismiss}>{place.data.lat === null ? tx().leave : tx().keepLocation}</button>
             </div>
             {#if house && place.data.parent === null && cardHits.length}
               <label class="check">
