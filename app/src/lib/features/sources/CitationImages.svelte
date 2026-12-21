@@ -6,12 +6,11 @@
   // se přepíná mezi stránkami.
   import { invoke } from "@tauri-apps/api/core";
   import { getCurrentWebview } from "@tauri-apps/api/webview";
-  import { open as openDialog } from "@tauri-apps/plugin-dialog";
   import { onMount } from "svelte";
   import type { Edited } from "$lib/types";
   import { errorText } from "$lib/util";
   import ImageViewer from "../media/ImageViewer.svelte";
-  import { imageUrl } from "../media/api";
+  import { imageUrl, pickFiles } from "../media/api";
   import { clipboardImages } from "./state.svelte";
   import { tx } from "./texts";
 
@@ -88,11 +87,7 @@
   }
 
   async function pick() {
-    const chosen = await openDialog({
-      multiple: true,
-      filters: [{ name: tx().imagesTitle, extensions: ["png", "jpg", "jpeg", "gif", "webp", "bmp", "tif", "tiff"] }],
-    }).catch(() => null);
-    const paths = Array.isArray(chosen) ? chosen : chosen ? [chosen] : [];
+    const paths = await pickFiles(true).catch(() => [] as string[]);
     for (const p of paths) await addFile(p);
   }
 
