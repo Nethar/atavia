@@ -1,1 +1,0 @@
-Nová funkce: Ve Správě míst jde seznam seskupit podle obce (adresy a části obce pod svou obcí) a obec přejmenovat u všech jejích míst najednou, s náhledem změn a sloučením stejných míst.

@@ -1,1 +1,0 @@
-Vylepšení: Na Macu ukazují popisky tlačítek, nabídky, tipy a nápověda v programu zkratky se symboly ⌘, ⌥, ⇧ a ⌃, ve Windows a Linuxu s Ctrl a Alt.

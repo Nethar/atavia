@@ -1,1 +1,0 @@
-Vylepšení: Karta osoby se na velmi širokém monitoru rozdělí do tří sloupců (osoba, události, rodina s poznámkami a médii); v Nastavení přibyla volba Vždy tři sloupce.

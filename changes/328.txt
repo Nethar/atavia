@@ -1,1 +1,0 @@
-Vylepšení: Video a obrázek Rodokmen roste ukážou až 12 generací předků; vzdálené generace rostou rychleji jako barevné tečky bez jmen.

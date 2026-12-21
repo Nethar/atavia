@@ -1,1 +1,0 @@
-Nová funkce: Ve Vzhledu stromu je volba Směr: starší generace vlevo nebo vpravo (na šířku), nahoře nebo dole (na výšku). Každý druh stromu si směr pamatuje zvlášť a platí i pro tisk.

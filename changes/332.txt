@@ -1,1 +1,0 @@
-Oprava: Na Macu po kliknutí na osobu v seznamu vybírají šipky nahoru a dolů předchozí a další osobu, místo aby posouvaly celý seznam.
