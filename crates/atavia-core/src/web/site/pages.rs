@@ -605,19 +605,29 @@ fn generations_view(c: &Ctx, center: Option<PersonId>, s: &mut String) {
             people.len()
         );
         for p in people {
-            let birth = first_event(p, "birth")
-                .or_else(|| first_event(p, "baptism"))
-                .map(|e| {
-                    [e.date.trim(), e.place.trim()]
-                        .into_iter()
-                        .filter(|t| !t.is_empty())
-                        .collect::<Vec<_>>()
-                        .join(", ")
-                })
-                .filter(|t| !t.is_empty())
-                .map(|t| format!(r#" <span class="years">* {}</span>"#, h(&t)))
-                .unwrap_or_default();
-            let _ = write!(s, "<li>{}{birth}</li>", person_link(&p.card.person));
+            // jméno s roky jednou (person_link), pod ním jen data a místa narození a úmrtí
+            let fact = |sign: &str, kinds: [&str; 2]| -> Option<String> {
+                let e = first_event(p, kinds[0]).or_else(|| first_event(p, kinds[1]))?;
+                let t = [e.date.trim(), e.place.trim()]
+                    .into_iter()
+                    .filter(|t| !t.is_empty())
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                (!t.is_empty()).then(|| format!("<span>{sign} {}</span>", h(&t)))
+            };
+            let facts: Vec<String> = [
+                fact("*", ["birth", "baptism"]),
+                fact("†", ["death", "burial"]),
+            ]
+            .into_iter()
+            .flatten()
+            .collect();
+            let facts = if facts.is_empty() {
+                String::new()
+            } else {
+                format!(r#"<span class="facts">{}</span>"#, facts.join(" "))
+            };
+            let _ = write!(s, "<li>{}{facts}</li>", person_link(&p.card.person));
         }
         s.push_str("</ul></section>");
     }
@@ -855,7 +865,10 @@ fn places(c: &Ctx) -> SiteFile {
             place.to_owned()
         }
     };
-    let mut map: BTreeMap<String, Vec<(String, String)>> = BTreeMap::new();
+    // každá osoba (svazek) je u místa jednou: odkaz a výčet výskytů
+    // [(druh, [adresy pod obcí])] v pořadí, v jakém se objevily
+    type Uses = Vec<(String, Vec<String>)>;
+    let mut map: BTreeMap<String, Vec<(String, Uses)>> = BTreeMap::new();
     // souřadnice oddílu: obce samotné, jinak první adresy v ní, která je má
     let mut coords: HashMap<String, (f64, f64)> = HashMap::new();
     let mut add = |place: &str, link: String, role: String| {
@@ -864,11 +877,16 @@ fn places(c: &Ctx) -> SiteFile {
             return;
         }
         let key = key_of(place);
-        // u adresy pod obcí zůstane vidět celá adresa
-        let role = if key != place {
-            format!("{role}, {place}")
+        // u adresy pod obcí zůstane vidět její zbytek („Bratrouchov, č. 41“ → „č. 41“)
+        let address = if key != place {
+            place
+                .strip_prefix(key.as_str())
+                .map(|rest| rest.trim_start_matches([',', ' ']))
+                .filter(|rest| !rest.is_empty())
+                .unwrap_or(place)
+                .to_owned()
         } else {
-            role
+            String::new()
         };
         if let Some(&xy) =
             c.m.coords
@@ -877,7 +895,24 @@ fn places(c: &Ctx) -> SiteFile {
         {
             coords.entry(key.clone()).or_insert(xy);
         }
-        map.entry(key).or_default().push((link, role));
+        let entries = map.entry(key).or_default();
+        let uses = match entries.iter().position(|(l, _)| *l == link) {
+            Some(i) => &mut entries[i].1,
+            None => {
+                entries.push((link, Vec::new()));
+                &mut entries.last_mut().expect("právě vloženo").1
+            }
+        };
+        let addresses = match uses.iter().position(|(r, _)| *r == role) {
+            Some(i) => &mut uses[i].1,
+            None => {
+                uses.push((role, Vec::new()));
+                &mut uses.last_mut().expect("právě vloženo").1
+            }
+        };
+        if !address.is_empty() && !addresses.contains(&address) {
+            addresses.push(address);
+        }
     };
     for p in &c.m.people {
         for e in &p.card.events {
@@ -985,13 +1020,22 @@ fn places(c: &Ctx) -> SiteFile {
             h(name),
             map_link(name, coords.get(name.as_str()).copied(), c.o.maps)
         );
-        let mut items = map[name].clone();
-        items.dedup();
-        for (link, role) in items {
+        for (link, uses) in &map[name] {
+            let text = uses
+                .iter()
+                .map(|(role, addresses)| {
+                    if addresses.is_empty() {
+                        role.clone()
+                    } else {
+                        format!("{role} {}", crate::i18n::join_and(addresses.clone()))
+                    }
+                })
+                .collect::<Vec<_>>()
+                .join(", ");
             let _ = write!(
                 s,
-                r#"<li>{link} <span class="role">{}</span></li>"#,
-                h(&role)
+                r#"<li>{link} <span class="role">· {}</span></li>"#,
+                h(&text)
             );
         }
         s.push_str("</ul></section>");
