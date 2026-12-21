@@ -1,1 +1,0 @@
-Nová funkce: Když je rodokmen právě otevřený na jiném počítači (sdílená složka, flashka), program na to před otevřením upozorní, aby se změny navzájem nepřepsaly.
