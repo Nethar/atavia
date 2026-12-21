@@ -1,5 +1,0 @@
-Oprava: Poškozený soubor rodokmenu se už nevydává za rodokmen chráněný heslem, program nabídne obnovu ze zálohy.
-Vylepšení: U zadání hesla je tlačítko Obnovit ze zálohy.
-Vylepšení: Rodokmen ze souboru, do kterého nejde zapisovat, program pozná hned při otevření a nabídne uložit ho jinam.
-Vylepšení: Hlášky o souboru jen pro čtení, plném disku a zaneprázdněném souboru jsou srozumitelné.
-Oprava: Když program spadne při otevírání posledního rodokmenu, příště ho sám neotevře a nespadne tak při každém spuštění.
