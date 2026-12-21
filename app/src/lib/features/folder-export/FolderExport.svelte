@@ -76,6 +76,13 @@
     }
   }
 
+  /** Cesta pro zobrazení: iCloud Drive a domovská složka zkráceně (celá je v bublině). */
+  function shortPath(p: string): string {
+    return p
+      .replace(/^\/Users\/[^/]+\/Library\/Mobile Documents\/com~apple~CloudDocs/, "iCloud Drive")
+      .replace(/^\/(Users|home)\/[^/]+(?=\/|$)/, "~");
+  }
+
   const openFolder = () => invoke("folder_export_open", { dir: report?.dir ?? target }).catch((e) => (failed = errorText(e)));
 </script>
 
@@ -87,10 +94,10 @@
   <p class="muted small">{tx().again}</p>
   <div class="folder">
     <span>{tx().folder}:</span>
-    <code class="path" data-testid="folder-export-dir">{dir || tx().noFolder}</code>
+    <code class="path" data-testid="folder-export-dir" title={dir}>{dir ? shortPath(dir) : tx().noFolder}</code>
     <button onclick={choose} disabled={busy}>{tx().choose}</button>
   </div>
-  {#if target && target !== dir}<p class="muted small">{tx().subfolder(target)}</p>{/if}
+  {#if target && target !== dir}<p class="muted small">{tx().subfolder(shortPath(target))}</p>{/if}
   {#if report}
     <p class="ok" data-testid="folder-export-done">
       {tx().done(report.media_files, report.written)}{report.removed ? tx().removed(report.removed) : ""}
@@ -113,8 +120,10 @@
 
 <style>
   ul { margin: 0.2rem 0 0.5rem 1.2rem; padding: 0; }
-  .folder { display: flex; align-items: center; gap: 0.5rem; margin: 0.6rem 0; }
-  .path { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .folder { display: flex; align-items: baseline; gap: 0.5rem; margin: 0.6rem 0; }
+  .folder button { flex: none; align-self: center; }
+  /* celá cesta, dlouhá se zalomí kdekoli */
+  .path { flex: 1; min-width: 0; overflow-wrap: anywhere; }
   .ok { color: var(--ok, inherit); }
   .missing { max-height: 8rem; overflow: auto; }
   .error-text { color: var(--danger); }
