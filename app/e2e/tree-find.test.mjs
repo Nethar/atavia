@@ -5,7 +5,7 @@ import { after, test } from "node:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { assert, By, byText, click, containing, driver, el, gone, Key, settled, useApp } from "./helpers.mjs";
+import { assert, By, byText, click, containing, driver, el, gone, Key, settled, editLayout, useApp } from "./helpers.mjs";
 
 const dir = mkdtempSync(path.join(os.tmpdir(), "atavia-e2e-find-"));
 const ged = path.join(dir, "hledani.ged");
@@ -128,7 +128,7 @@ test("strom: tlačítko 🔍 Najít a nabídka na pravém tlačítku", async () 
 });
 
 test("Moje stromy: Ctrl+F najde osobu v upraveném stromu", async () => {
-  await click(byText("Upravit rozložení", "button"));
+  await editLayout();
   await el(byText("+ Komentář…", "button"));
   await driver.wait(async () => (await driver.findElements(By.css("svg g.node"))).length === 5, 10000);
   await settled();

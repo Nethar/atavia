@@ -4,7 +4,7 @@ import { after, test } from "node:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { ancestorsTree, assert, By, byText, click, containing, driver, el, inModal, settled, useApp } from "./helpers.mjs";
+import { ancestorsTree, assert, By, byText, click, containing, driver, el, inModal, settled, editLayout, useApp } from "./helpers.mjs";
 
 const dir = mkdtempSync(path.join(os.tmpdir(), "atavia-e2e-arrange-"));
 const ged = path.join(dir, "vyvod.ged");
@@ -86,7 +86,7 @@ test("Znovu rozmístit: každý pod svými rodiči, svazek se natáhne", async (
   await click(By.xpath("//div[contains(@class,'tabs')]/button[normalize-space(.)='Strom']"));
   await ancestorsTree();
   await settled();
-  await click(byText("Upravit rozložení", "button"));
+  await editLayout();
   await el(byText("+ Komentář…", "button"));
   await driver.wait(async () => (await driver.findElements(By.css("svg g.node"))).length === 7, 10000);
   await click(byText("Znovu rozmístit", "button"));

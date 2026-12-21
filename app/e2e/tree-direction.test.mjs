@@ -4,7 +4,7 @@ import { after, test } from "node:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { ancestorsTree, assert, By, click, containing, driver, el, useApp } from "./helpers.mjs";
+import { ancestorsTree, assert, By, click, containing, driver, el, treeLook, useApp } from "./helpers.mjs";
 
 const dir = mkdtempSync(path.join(os.tmpdir(), "atavia-e2e-smer-"));
 const ged = path.join(dir, "smer.ged");
@@ -88,7 +88,7 @@ test("směr stromu: starší dole nebo vpravo a zpět, volba se pamatuje", async
 
   const direction = async (value) => {
     if (!(await driver.findElements(By.css("select[data-option='direction']"))).length)
-      await click(By.xpath("//button[contains(normalize-space(.),'Vzhled')]"));
+      await treeLook();
     const select = await el(By.css("select[data-option='direction']"));
     await driver.executeScript("arguments[0].value = arguments[1]; arguments[0].dispatchEvent(new Event('change'))", select, value);
   };
@@ -116,6 +116,6 @@ test("směr stromu: starší dole nebo vpravo a zpět, volba se pamatuje", async
   await click(By.css('button[data-mode="relatives"]'));
   await driver.wait(async () => { const x = await boxes(); return x.Jan.x < x.Petr.x; }, 5000, "krok 6");
   const vertical = By.xpath("//button[normalize-space(.)='Na výšku']");
-  if (!(await driver.findElements(vertical)).length) await click(By.xpath("//button[contains(normalize-space(.),'Vzhled')]"));
+  await treeLook();
   await click(vertical);
 });

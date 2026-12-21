@@ -650,7 +650,7 @@
       <h2 id="stromy">Stromy</h2>
       <p>Záložka <strong>Strom</strong> (nebo tlačítko <strong>Strom</strong> na kartě osoby) nakreslí strom
         vybrané osoby. Všechna nastavení jsou v liště nad stromem:</p>
-      <figure class="fig"><a href="img/napoveda/strom-vyvod.webp"><img src="img/napoveda/strom-vyvod.webp" width="800" height="630" alt="Záložka Strom s příbuzenstvem a vyznačenými tlačítky" loading="lazy" decoding="async" /></a></figure>
+      <figure class="fig"><a href="img/napoveda/strom-vyvod.webp"><img src="img/napoveda/strom-vyvod.webp" width="800" height="630" alt="Záložka Strom s příbuzenstvem, panelem Nastavení stromu a vyznačenými tlačítky" loading="lazy" decoding="async" /></a></figure>
       <ol class="legend">
         <li>Druh stromu: <strong>Rodina</strong> jednoho svazku, <strong>Příbuzenstvo</strong> (předci,
           sourozenci a potomci), <strong>Potomci</strong> (rozrod) a <strong>Vějíř</strong> (vějířový graf).
@@ -665,19 +665,23 @@
           předek ve stromu víckrát (ztráta předků, třeba když si vzali bratranec a sestřenici), mají
           všechny jeho boxy v rohu barevné kolečko se stejným číslem. Jeho předci jsou jen u prvního
           výskytu, další boxy mají čárkovaný rámeček a větev se neopakuje. Platí to i v tisku.</li>
-        <li><strong>Moje stromy ▾</strong>: stromy, které jste si upravili podle sebe
-          (viz <a href="#zobrazeni">Moje stromy</a>).</li>
         <li>Počet generací: <strong>▲</strong> předků a <strong>▼</strong> potomků. Tlačítky
           <strong>−</strong> a <strong>+</strong> ubíráte a přidáváte po jedné generaci. Pohled na strom
-          se přitom nemění, jen přibudou nebo ubudou další osoby.</li>
-        <li><strong>Vzhled ▾</strong>: strom <strong>na výšku</strong> nebo <strong>na šířku</strong>,
+          se přitom nemění, jen přibudou nebo ubudou další osoby. Vějíř má stejné <strong>▲</strong> (4 až 15 generací).</li>
+        <li><strong>⚙ Nastavení</strong> otevře vpravo vedle stromu panel <strong>Nastavení stromu</strong>;
+          stejným tlačítkem nebo křížkem ho zavřete a program si pamatuje, jestli je otevřený. Změny se
+          projeví hned a strom zůstává vidět. Panel má oddíly podle druhu stromu: nahoře volby druhu
+          (u příbuzenstva <strong>Sourozenci</strong>, u potomků <a href="#partner-pod"><strong>Partner pod osobou</strong></a>,
+          u předků <a href="#prazdna-mista"><strong>Místo i pro neznámé předky</strong></a>, u vějíře tvar, barvy
+          a místo pro neznámé předky), pak <strong>Rozložení</strong> a <strong>Boxy</strong>.
+          <strong>Rozložení</strong>: strom <strong>na výšku</strong> nebo <strong>na šířku</strong>,
           <strong>Směr</strong> (kde jsou starší generace: <strong>Starší vlevo</strong> či <strong>vpravo</strong>,
           na výšku <strong>Starší nahoře</strong> či <strong>dole</strong>; každý druh stromu má svůj směr,
           na začátku na výšku předky nahoře a na šířku vývod osobou vlevo a předky vpravo, ostatní stromy předky vlevo;
-          změněný směr si druh stromu pamatuje a platí i pro tisk a export), kolmé
-          nebo šikmé spojnice, u příbuzenstva sourozenci, u potomků <a href="#partner-pod"><strong>Partner pod osobou</strong></a>, u předků
-          <a href="#prazdna-mista"><strong>Místo i pro neznámé předky</strong></a>, a tlačítko <strong>Vzhled boxů…</strong>, kterým
-          zvolíte, které údaje se v boxech ukazují. Okno má vlevo tři záložky: <strong>Obsah</strong> (předlohy,
+          změněný směr si druh stromu pamatuje a platí i pro tisk a export) a kolmé nebo šikmé spojnice.
+          <strong>Boxy</strong>: šířka boxů, portrét, střídání pozadí podle generace a děti zemřelé v útlém věku
+          rovnou v panelu, ostatní (řádky boxu, popisek svatby, barvy generací, umístění portrétu) v okně
+          <strong>Vzhled boxů…</strong>, kterým zvolíte, které údaje se v boxech ukazují. Okno má vlevo tři záložky: <strong>Obsah</strong> (předlohy,
           řádky boxu a údaje, které do nich vkládáte), <strong>Vzhled</strong> (šířka boxů, portrét a děti zemřelé
           v útlém věku) a <strong>Svatba</strong> (řádky popisku svatby, ve výchozím vzhledu „⚭ datum svatby“
           na spojnici partnerů); náhled boxu je stále vpravo. Takto nastavený vzhled platí pro všechny automatické stromy
@@ -712,9 +716,11 @@
           Kdo nemá rodné příjmení vyplněné, má ho stejné jako příjmení, pokud je to muž nebo žena bez
           partnera; u ženy s partnerem zůstane prázdné, protože její příjmení může být po sňatku. Platí to ve stromu,
           příbuzenstvu, Moje stromy i při tisku a exportu do PDF, PNG a SVG.</li>
+        <li><strong>🔍</strong> najde osobu ve zobrazeném stromu (také <kbd>Ctrl</kbd>+<kbd>F</kbd>, na Macu <kbd>⌘</kbd>+<kbd>F</kbd>).</li>
         <li><strong>Tisk a export…</strong> (viz <a href="#tisk">Tisk a PDF</a>).</li>
-        <li><strong>Upravit rozložení</strong> udělá ze stromu váš vlastní strom, ve kterém boxy přesouváte
-          a barvíte (viz <a href="#zobrazeni">Moje stromy</a>).</li>
+        <li><strong>Moje stromy ▾</strong>: stromy, které jste si upravili podle sebe
+          (viz <a href="#zobrazeni">Moje stromy</a>). Položka <strong>✎ Upravit rozložení…</strong> na začátku
+          nabídky udělá ze zobrazeného stromu váš vlastní strom, ve kterém boxy přesouváte a barvíte.</li>
         <li>Lupa v rohu jako v mapách: <strong>−</strong> a <strong>+</strong> zmenší a zvětší strom,
           procento vrátí skutečnou velikost, <strong>Celý strom</strong> ho vejde do okna (celý strom je pak
           vidět, posuvníky se neukážou),
@@ -737,14 +743,14 @@
         zmizí s ním, takže u žijící osoby zůstane jen „* 9.12.1981“ a „roz. {rodné příjmení}“ se bez rodného
         příjmení nevypíše vůbec. Vlastní údaje osoby se mezi čipy ukážou pod názvem, který jim dáte
         v <strong>Rodokmen → Názvy vlastních údajů</strong>.</p>
-      <p id="partner-pod">Ve stromu <strong>Potomci</strong> zaškrtněte ve <strong>Vzhled ▾</strong> volbu
+      <p id="partner-pod">Ve stromu <strong>Potomci</strong> zaškrtněte v panelu <strong>⚙ Nastavení</strong> volbu
         <strong>Partner pod osobou</strong> a strom se nakreslí jako klasický rozrod rodu: partner každého potomka
         stojí pod ním, na spojnici mezi nimi jsou údaje o svatbě (podle <strong>Vzhledu boxů</strong>) a děti
         jsou pod partnerem, se kterým je osoba má. Má-li osoba víc svazků, stojí partneři pod ní vedle sebe,
         každý nad svými dětmi, s číslem a barvou svazku. Volba platí i pro tisk a export a pro strom, který
-        z ní uděláte tlačítkem <strong>Upravit rozložení</strong>; program si ji pamatuje.</p>
+        z ní uděláte položkou <strong>Upravit rozložení…</strong> v <strong>Moje stromy ▾</strong>; program si ji pamatuje.</p>
       <p id="prazdna-mista">Chcete-li si vývod vytisknout a vpisovat do něj, koho jste našli, zaškrtněte ve stromu
-        <strong>Předci</strong> ve <strong>Vzhled ▾</strong> volbu <strong>Místo i pro neznámé předky</strong>.
+        <strong>Předci</strong> v panelu <strong>⚙ Nastavení</strong> volbu <strong>Místo i pro neznámé předky</strong>.
         Každý předek pak má své pevné místo až do generace nastavené šipkou ▲ a neznámí předkové dostanou
         prázdný čárkovaný rámeček (se slabým modrým proužkem pro otce a růžovým pro matku). Strom se tak
         nesmrskne podle známých údajů a je pravidelně rozložený. Pro tisk se nejlépe hodí strom
@@ -760,7 +766,8 @@
         Příbuzné přidáte přímo ve stromu (viz <a href="#pribuzni">Přidání příbuzných</a>).
         Stejný strom otevře i <strong>Tisk a export → Tisk stromu…</strong>, rovnou s oknem tisku.</p>
       <p><strong>Vějíř</strong> (také <strong>Tisk a export → Vějířový graf…</strong>) ukáže předky v mezikružích
-        kolem osoby. V jeho nabídce <strong>Vzhled ▾</strong> zvolíte počet generací (4 až 15), tvar (půlkruh, tři čtvrtě
+        kolem osoby. Počet generací (4 až 15) nastavíte šipkou <strong>▲</strong> na liště, v panelu
+        <strong>⚙ Nastavení</strong> tvar (půlkruh, tři čtvrtě
         kruhu nebo celý kruh) a barvy podle linie (otcova a matčina) nebo podle země narození.
         Kreslí se jen známí předkové, takže tam, kde linie končí, vějíř končí také a vnější generace tvoří
         paprsky. Volba <a href="#prazdna-mista"><strong>Místo i pro neznámé předky</strong></a> naopak dokreslí
@@ -771,7 +778,7 @@
 
       <h2 id="zobrazeni">Moje stromy</h2>
       <p>Automatický strom si můžete upravit podle sebe: rozmístit boxy, obarvit je, doplnit komentáře
-        a vlastní čáry. Nad stromem klikněte na <strong>Upravit rozložení</strong>. Strom se hned uloží
+        a vlastní čáry. Nad stromem otevřete <strong>Moje stromy ▾</strong> a zvolte <strong>✎ Upravit rozložení…</strong>. Strom se hned uloží
         do <strong>Moje stromy</strong> pod jménem osoby a druhem stromu (třeba „Jindřich Dvořák, příbuzenstvo“)
         a otevře se k úpravám:</p>
       <figure class="fig"><a href="img/napoveda/zobrazeni.webp"><img src="img/napoveda/zobrazeni.webp" width="800" height="630" alt="Upravený strom s vybraným boxem a plovoucí lištou s příbuznými, barvou a spojením čárou" loading="lazy" decoding="async" /></a></figure>
@@ -799,7 +806,7 @@
         se stisknutou klávesou <kbd>Shift</kbd>. Pravé tlačítko myši na prázdné ploše nabídne další
         výběry (třeba všechny ženy, žijící nebo komentáře) a styl spojnic (pravoúhlé nebo přímé). Upravené stromy otevřete kdykoli z <strong>Moje stromy ▾</strong>
         nad stromem. Zobrazení z Ancestry 1 se převedou s rodokmenem a najdete je tam také.
-        Vějíř upravit nejde, má jen svá nastavení ve <strong>Vzhled ▾</strong>.</p>
+        Vějíř upravit nejde, má jen svá nastavení v panelu <strong>⚙ Nastavení</strong>.</p>
 
       <h2 id="tisk">Tisk a PDF</h2>
       <p>Strom, vějíř, upravený strom z Moje stromy i formulář osoby vytisknete nebo uložíte do PDF. Nad stromem

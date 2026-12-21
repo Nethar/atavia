@@ -4,7 +4,7 @@ import { after, test } from "node:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { assert, By, byText, click, containing, driver, el, gone, inModal, settingsField, useApp } from "./helpers.mjs";
+import { assert, By, byText, click, containing, driver, el, gone, inModal, settingsField, treeLook, useApp } from "./helpers.mjs";
 
 const dir = mkdtempSync(path.join(os.tmpdir(), "atavia-e2e-marks-"));
 const ged = path.join(dir, "predci.ged");
@@ -132,7 +132,7 @@ test("přímí předci domovské osoby a zemřelé děti: vypnuto, zapnutí v Na
   await driver.wait(async () => (await boxes()).Karel !== undefined, 10000);
   let b = await boxes();
   assert.deepEqual([b.Karel, b.Jan, b.Anna], ["", "", ""]);
-  await click(By.xpath("//button[contains(normalize-space(.),'Vzhled')]"));
+  await treeLook();
   await click(By.xpath("//button[contains(normalize-space(.),'Vzhled boxů')]"));
   await click(By.id("box-tab-look"));
   await click(By.css("[aria-modal] input[data-option='young-dead']"));

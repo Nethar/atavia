@@ -7,7 +7,7 @@ import { after, test } from "node:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { assert, By, byText, click, containing, driver, el, gone, inModal, settled, treeLook, useApp } from "./helpers.mjs";
+import { assert, By, byText, click, containing, driver, el, gone, inModal, settled, treeLook, editLayout, useApp } from "./helpers.mjs";
 
 const dir = mkdtempSync(path.join(os.tmpdir(), "atavia-e2e-unions-"));
 const ged = path.join(dir, "svazky.ged");
@@ -126,14 +126,14 @@ const overlap = (a, b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
 
 test("strom na šířku: datum svatby u více svazků nepřekrývá box partnera", async () => {
   await treeLook();
-  await click(By.xpath("//div[@role='dialog'][@aria-label='Vzhled']//button[normalize-space(.)='Na šířku']"));
+  await click(By.xpath("//aside[contains(@class,'tree-settings')]//button[normalize-space(.)='Na šířku']"));
   await settled();
   const { boxes, labels } = await rects();
   assert.equal(labels.length, 3, JSON.stringify(labels));
   for (const l of labels) {
     for (const [name, b] of Object.entries(boxes)) assert.ok(!overlap(l, b), `popisek ${l.text} leží přes box ${name}`);
   }
-  await click(By.xpath("//div[@role='dialog'][@aria-label='Vzhled']//button[normalize-space(.)='Na výšku']"));
+  await click(By.xpath("//aside[contains(@class,'tree-settings')]//button[normalize-space(.)='Na výšku']"));
   await settled();
 });
 
@@ -195,7 +195,7 @@ test("uložený strom: stejné rozmístění, čísla a spojnice pod boxy", asyn
   await click(By.xpath("//div[contains(@class,'tabs')]/button[normalize-space(.)='Strom']"));
   await click(By.css('button[data-mode="descendants"]'));
   await settled();
-  await click(byText("Upravit rozložení", "button"));
+  await editLayout();
   await el(byText("+ Komentář…", "button"));
   await driver.wait(async () => (await driver.findElements(By.css("svg g.node"))).length === 7, 10000);
   await settled();

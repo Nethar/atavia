@@ -4,7 +4,7 @@ import { after, test } from "node:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { assert, By, click, containing, driver, el, useApp } from "./helpers.mjs";
+import { assert, By, click, containing, driver, el, treeLook, useApp } from "./helpers.mjs";
 
 const dir = mkdtempSync(path.join(os.tmpdir(), "atavia-e2e-rozrod-"));
 const ged = path.join(dir, "rozrod.ged");
@@ -86,7 +86,7 @@ test("potomci: partner pod osobou, děti pod partnerem, volba se pamatuje", asyn
   let b = await boxes();
   assert.equal(b.Marie.y, b.Jan.y);
 
-  await click(By.xpath("//button[contains(normalize-space(.),'Vzhled')]"));
+  await treeLook();
   await click(By.css("input[data-option='partner-below']"));
   await driver.wait(async () => (await boxes()).Marie.y > (await boxes()).Jan.y, 5000);
   b = await boxes();

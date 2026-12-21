@@ -305,10 +305,16 @@ export async function newTreeWithPerson() {
   await el(containing("Jan Testovací", "h1"));
 }
 
-/** Otevře nad stromem panel „Vzhled ▾“ (orientace, spojnice, vzhled boxů …), není-li otevřený. */
+/** Otevře vedle stromu panel „Nastavení stromu“ (orientace, spojnice, boxy …), není-li otevřený. */
 export async function treeLook() {
-  if (!(await driver.findElements(By.css('[role="dialog"][aria-label="Vzhled"]'))).length) await click(byText("Vzhled", "button"));
-  await el(By.css('[role="dialog"][aria-label="Vzhled"]'));
+  if (!(await driver.findElements(By.css("aside.tree-settings"))).length) await click(By.css("[data-tree-settings]"));
+  await el(By.css("aside.tree-settings"));
+}
+
+/** „Upravit rozložení“ zobrazeného stromu z nabídky Moje stromy ▾. */
+export async function editLayout() {
+  await click(By.css("button.my-trees"));
+  await click(By.xpath('//button[@role="menuitem"][contains(., "Upravit rozložení")]'));
 }
 
 /** Strom předků z tlačítka „Předci ▾“: všichni, po meči, nebo po přeslici. */

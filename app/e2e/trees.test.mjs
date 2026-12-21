@@ -55,8 +55,6 @@ test("vzhled boxů: šablona řádků a popisek svatby", async () => {
   await treeLook();
   await click(byText("Vzhled boxů…", "button"));
   await modal();
-  // panel Vzhled ▾ se s oknem zavře, aby ho nepřekrýval; náhled nemá bublinu s údaji
-  assert.equal((await driver.findElements(By.css('[role="dialog"][aria-label="Vzhled"]'))).length, 0);
   // okno má stálou velikost: šablona ani záložka ji nemění, náhled se vejde dovnitř a pět šablon je ve dvou řádcích po třech
   const size = () =>
     driver.executeScript(

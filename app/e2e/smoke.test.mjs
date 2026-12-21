@@ -29,7 +29,7 @@ test("nabídky Soubor a Úpravy a všechny stromy nad vygenerovaným rodokmenem 
     await buttons[0].click();
     await settled();
     found.push(...(await problems(`strom ${kind}`)));
-    // nabídka předků se zavře, orientace je v panelu Vzhled
+    // nabídka předků se zavře, orientace je v panelu Nastavení stromu
     await driver.actions().sendKeys(Key.ESCAPE).perform();
     await treeLook();
     for (const dirLabel of ["Na šířku", "Na výšku"]) {

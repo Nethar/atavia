@@ -1,0 +1,2 @@
+Vylepšení: Nastavení stromu je v panelu vpravo vedle stromu: volby druhu stromu, rozložení a nejčastější volby boxů se projeví hned a strom zůstává vidět.
+Vylepšení: Lišta nad stromem je přehlednější a vejde se na jeden řádek: Upravit rozložení je v nabídce Moje stromy, hledání ve stromu je tlačítko 🔍 a vějíř má počet generací na liště jako ostatní stromy.
