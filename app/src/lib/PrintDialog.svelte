@@ -90,8 +90,37 @@
     const w = size.width + 48;
     const h = size.height + 48 + (title.trim() ? 40 : 0);
     const scale = Math.min(dpi / 96, MAX_PNG_SIDE / Math.max(w, h));
-    return { w: Math.ceil(w * scale), h: Math.ceil(h * scale), reduced: dpi / 96 > MAX_PNG_SIDE / Math.max(w, h) };
+    return {
+      w: Math.ceil(w * scale),
+      h: Math.ceil(h * scale),
+      reduced: dpi / 96 > MAX_PNG_SIDE / Math.max(w, h),
+      // skutečné rozlišení zmenšeného obrázku
+      dpi: Math.round(scale * 96),
+    };
   });
+
+  /** Písmo údajů v boxu (12 bodů obrazovky) pod touto velikostí v pt už se nedá přečíst. */
+  const MIN_READABLE_PT = 5;
+  const TEXT_PX = 12;
+  /** Velikost písma v pt při tisku na jednu stránku; počítá stejně jako jádro (PageLayout::Fit). */
+  const fitTextPt = $derived.by(() => {
+    if (mode !== "fit") return null;
+    const cw = (size.width + 48) * PT_PER_PX;
+    const ch = (size.height + 48 + (title.trim() ? 40 : 0)) * PT_PER_PX;
+    let [pw, ph] = PAPER_MM[paper].map((v) => v * PT_PER_MM);
+    const landscape = orientation === "auto" ? cw > ch : orientation === "landscape";
+    if (landscape) [pw, ph] = [ph, pw];
+    const m = 2 * marginMm * PT_PER_MM;
+    const scale = Math.min((pw - m) / cw, (ph - m) / ch);
+    return TEXT_PX * PT_PER_PX * scale;
+  });
+  const tooSmall = $derived(fitTextPt !== null && fitTextPt < MIN_READABLE_PT);
+
+  function switchMode(to: Mode) {
+    mode = to;
+    // na plakátu i na více stránkách ať je písmo aspoň 60 % velikosti na obrazovce
+    if (scalePct < 60) scalePct = 60;
+  }
 
   function options() {
     const scale = Math.max(5, scalePct) / 100;
@@ -195,11 +224,20 @@
       </select>
     </label>
     {#if pngPixels.reduced}
-      <p class="note warn">{t().tree.pngReduced(pngPixels.w, pngPixels.h)}</p>
+      <p class="note warn alert" data-png-reduced>{t().tree.pngReduced(pngPixels.w, pngPixels.h, pngPixels.dpi)}</p>
     {:else if dpi >= 600}
       <p class="note warn">{t().tree.pngLarge(pngPixels.w, pngPixels.h)}</p>
     {/if}
 
+    {#if tooSmall && fitTextPt !== null}
+      <div class="note warn alert" data-small-text>
+        <p>{t().tree.tooSmallText(fitTextPt.toLocaleString(undefined, { maximumFractionDigits: 1 }), paper)}</p>
+        <div class="switch">
+          <button type="button" onclick={() => switchMode("poster")}>{t().tree.switchPoster}</button>
+          <button type="button" onclick={() => switchMode("tiled")}>{t().tree.switchTiled}</button>
+        </div>
+      </div>
+    {/if}
     {#if pages}
       <p class="note">{t().tree.pages(pages[0] * pages[1], pages[0], pages[1])}</p>
     {:else if posterSize}
@@ -227,6 +265,13 @@
   .num { display: inline-flex; align-items: center; gap: 0.3rem; color: inherit; }
   .num input { width: 4.5rem; }
   .note { margin: 0; font-size: 0.85rem; color: var(--muted); }
+  /* výrazné upozornění: nečitelné písmo, zmenšený obrázek */
+  .note.alert {
+    padding: 0.5rem 0.7rem; border: 1px solid var(--warn-border); border-radius: var(--radius-chip);
+    background: var(--warn-bg); color: var(--warn-ink);
+  }
+  .note.alert p { margin: 0; }
+  .switch { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem; }
   .error { margin: 0; color: var(--danger); }
   label.row-inline { flex-direction: row; align-items: center; gap: 0.5rem; color: inherit; font-size: 0.95rem; }
   .warn { color: var(--warn-ink); }
