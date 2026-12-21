@@ -32,6 +32,7 @@
   let zoom = $state<number>(ZOOMS.includes(saved.zoom) ? saved.zoom : 6);
   let rowH = $state<number>(Number(saved.rowH) >= 10 && Number(saved.rowH) <= 32 ? Number(saved.rowH) : 18);
   let showHistory = $state<boolean>(saved.history ?? true);
+  let showId = $state<boolean>(!!saved.ids);
   let mode = $state<Mode>(saved.mode ?? "tiled");
   let groups = $state<{ id: number; name: string }[]>([]);
   let data = $state<TimelineData | null>(null);
@@ -41,7 +42,7 @@
   let eventsKey = $state(0);
 
   $effect(() => {
-    localStorage.setItem("timeline", JSON.stringify({ zoom, rowH, history: showHistory, mode }));
+    localStorage.setItem("timeline", JSON.stringify({ zoom, rowH, history: showHistory, mode, ids: showId }));
   });
 
   invoke<{ id: number; name: string }[]>("list_groups").then((g) => (groups = g)).catch(() => {});
@@ -107,8 +108,13 @@
       title,
       marriageLabel: tx().marriage,
       estimated: tx().estimated,
+      ident: showId ? identOf : undefined,
     });
   }
+
+  // identifikátory osob (ID) ze seznamu osob otevřeného rodokmenu
+  const idents = $derived(new Map((app.tree?.people ?? []).map((p) => [p.id, p.ident])));
+  const identOf = (id: number) => idents.get(id) ?? String(id);
 
   const view = $derived(render());
 
@@ -214,6 +220,7 @@
       {tx().rows}
       <input type="range" min="10" max="32" bind:value={rowH} aria-label={tx().rows} />
     </label>
+    <label class="check" title={tx().idsTitle}><input type="checkbox" bind:checked={showId} /> {tx().ids}</label>
     <label class="check" title={tx().historyTitle}><input type="checkbox" bind:checked={showHistory} /> {tx().history}</label>
     <button onclick={() => (editing = true)}>{tx().editHistory}</button>
   </div>

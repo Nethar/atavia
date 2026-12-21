@@ -69,8 +69,10 @@ pub(crate) fn event_label(kind: &str) -> String {
     }
 }
 
-pub(crate) fn detail_label(kind: &str) -> String {
-    crate::i18n::text_opt(&format!("detail.{kind}"))
+/// Název údaje u události; oddávající se u křtu a pohřbu jmenuje jinak (křtil, pohřbil).
+pub(crate) fn detail_label(kind: &str, event: &str) -> String {
+    crate::i18n::text_opt(&format!("detail.{kind}.{event}"))
+        .or_else(|| crate::i18n::text_opt(&format!("detail.{kind}")))
         .map_or_else(|| kind.to_string(), str::to_string)
 }
 

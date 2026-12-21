@@ -629,6 +629,7 @@ const messages: Translation = {
     boldTitle: "Fett und größer",
     removeLine: "Zeile entfernen",
     addLine: "+ Zeile",
+    customTitle: "Eigene Personenangabe (Stammbaum › Namen der eigenen Angaben)",
     tokensHint: "Ein Klick fügt die Angabe in die gewählte Zeile ein. Eine Zeile, in der keine Angabe ausgefüllt ist, bleibt leer. Bei Frauen richtet sich der Nachname nach Einstellungen › Darstellung › Frauennamen; Geburtsname und Ehename sind fest.",
     wide: "Breite Kästchen",
     auto: "Variable Breite",
@@ -825,6 +826,10 @@ const messages: Translation = {
     details: {
       cause: "Ursache",
       officiant: "Geistlicher",
+      "officiant.baptism": "getauft von",
+      "officiant.burial": "beerdigt von",
+      midwife: "Hebamme",
+      last_rites: "versehen von",
       witnesses: "Zeugen",
       witness: "Zeuge",
       godparent: "Taufpate",

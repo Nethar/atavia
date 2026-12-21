@@ -629,6 +629,7 @@ const messages: Translation = {
     boldTitle: "Negrito e letra maior",
     removeLine: "Remover linha",
     addLine: "+ Linha",
+    customTitle: "Campo personalizado (Árvore › Nomes dos campos próprios)",
     tokensHint: "Clique para inserir o dado na linha selecionada. Uma linha sem nenhum dado preenchido fica vazia. Nas mulheres, o apelido segue Definições › Aparência › Nomes das mulheres; o apelido de solteira e o de casada são fixos.",
     wide: "Caixas largas",
     auto: "Largura variável",
@@ -824,6 +825,10 @@ const messages: Translation = {
     details: {
       cause: "causa",
       officiant: "celebrante",
+      "officiant.baptism": "batizado por",
+      "officiant.burial": "sepultado por",
+      midwife: "parteira",
+      last_rites: "últimos sacramentos por",
       witnesses: "testemunhas",
       witness: "testemunha",
       godparent: "padrinho",

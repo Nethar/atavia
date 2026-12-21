@@ -390,6 +390,23 @@ fn person_text(card: &PersonCard) -> String {
             other.push(tr!("summary.godparents", names = godparents.join(", ")));
         }
     }
+    // osoby u narození, křtu, úmrtí a pohřbu (porodní bába, kdo křtil, zaopatřil, pohřbil)
+    for (event, role, key) in [
+        ("birth", "midwife", "summary.midwife"),
+        ("baptism", "officiant", "summary.baptized_by"),
+        ("death", "last_rites", "summary.last_rites"),
+        ("burial", "officiant", "summary.buried_by"),
+    ] {
+        if let Some(e) = first(&card.events, event) {
+            let names = detail(e, role);
+            if !names.is_empty() {
+                other.push(crate::i18n::fill(
+                    crate::i18n::text(key),
+                    &[("names", &names.join(", "))],
+                ));
+            }
+        }
+    }
     if !other.is_empty() {
         out.extend(other);
         out.push(String::new());

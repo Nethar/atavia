@@ -636,6 +636,7 @@ const messages: Translation = {
     boldTitle: "Pogrubiona i większa czcionka",
     removeLine: "Usuń wiersz",
     addLine: "+ Wiersz",
+    customTitle: "Własne pole osoby (Drzewo › Nazwy własnych pól)",
     tokensHint: "Kliknięcie wstawia dane do wybranego wiersza. Wiersz, w którym żadne dane nie są wypełnione, pozostanie pusty. U kobiet nazwisko zależy od ustawienia Ustawienia › Wygląd › Nazwiska kobiet; nazwisko rodowe i po ślubie są stałe.",
     wide: "Szerokie ramki",
     auto: "Zmienna szerokość",
@@ -831,6 +832,10 @@ const messages: Translation = {
     details: {
       cause: "przyczyna",
       officiant: "udzielający ślubu",
+      "officiant.baptism": "ochrzcił",
+      "officiant.burial": "pochował",
+      midwife: "akuszerka",
+      last_rites: "opatrzył sakramentami",
       witnesses: "świadkowie",
       witness: "świadek",
       godparent: "chrzestny",

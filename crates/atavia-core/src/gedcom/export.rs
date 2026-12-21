@@ -191,9 +191,20 @@ impl Out {
         if self.v7 {
             self.raw(level, "ASSO", "@VOID@");
             self.line(level + 1, "PHRASE", name);
-            self.raw(level + 1, "ROLE", role);
+            self.role(level + 1, role);
         } else {
             self.line(level, legacy_tag, name);
+        }
+    }
+
+    /// Role ve verzi 7: `ROLE GODP`, nebo `ROLE OTHER` s upřesněním (`OTHER:midwife`).
+    fn role(&mut self, level: usize, role: &str) {
+        match role.strip_prefix("OTHER:") {
+            Some(phrase) => {
+                self.raw(level, "ROLE", "OTHER");
+                self.line(level + 1, "PHRASE", phrase);
+            }
+            None => self.raw(level, "ROLE", role),
         }
     }
 }
@@ -613,13 +624,15 @@ impl Store {
                         "godparent" => Some(("GODP", "godparent")),
                         "officiant" => Some(("OFFICIATOR", "officiant")),
                         "witness" | "witnesses" => Some(("WITN", "witness")),
+                        "midwife" => Some(("OTHER:midwife", "midwife")),
+                        "last_rites" => Some(("OTHER:last rites", "last rites")),
                         _ => None,
                     };
                     if let Some((role7, rela)) = role {
                         out.raw(2, "ASSO", &format!("@I{p}@"));
                         if out.v7 {
                             out.line(3, "PHRASE", v);
-                            out.raw(3, "ROLE", role7);
+                            out.role(3, role7);
                         } else {
                             out.line(3, "RELA", rela);
                             // jméno tak, jak je zapsané v matrice (může se lišit od záznamu osoby)
@@ -632,6 +645,8 @@ impl Store {
                     "cause" => out.line(2, "CAUS", v),
                     "godparent" => out.assoc(2, v, "GODP", "_GODP"),
                     "officiant" => out.assoc(2, v, "OFFICIATOR", "_OFFI"),
+                    "midwife" => out.assoc(2, v, "OTHER:midwife", "_MIDW"),
+                    "last_rites" => out.assoc(2, v, "OTHER:last rites", "_LRIT"),
                     "witnesses" | "witness" => witnesses.push(v.clone()),
                     "source" => {
                         if out.v7 {

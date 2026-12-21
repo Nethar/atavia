@@ -349,8 +349,11 @@
         <li><strong>Události</strong>: každá je na jednom řádku (druh, datum, místo). Kliknutím na řádek
           událost rozbalíte a upravíte datum, místo, popis a další údaje; kliknutím na šipku ▾ u názvu události ji zase
           sbalíte. Událost s upozorněním je rozbalená sama. Datum napíšete, nebo ho tlačítkem s kalendářem
-          vyberete z kalendáře (viz <a href="#datum">Zápis dat</a>). Ke křtu zapíšete kmotry, k úmrtí příčinu,
-          ke každé události pramen. Další události přidáte tlačítkem <strong>+ Přidat událost…</strong>,
+          vyberete z kalendáře (viz <a href="#datum">Zápis dat</a>). Odkazy pod rozbalenou událostí přidáte
+          další údaje: k narození <strong>+ porodní bába</strong>, ke křtu <strong>+ kmotr</strong> a
+          <strong>+ křtil</strong>, k úmrtí <strong>+ příčina</strong> a <strong>+ zaopatřil</strong>,
+          k pohřbu <strong>+ pohřbil</strong> a ke sňatku <strong>+ oddávající</strong> a <strong>+ svědek</strong>.
+          Osobu zapíšete jménem, nebo ji propojíte s osobou z rodokmenu. Ke každé události přidáte pramen. Další události přidáte tlačítkem <strong>+ Přidat událost…</strong>,
           bydliště, vzdělání a zaměstnání odkazem <strong>+ Přidat</strong> pod událostmi.</li>
       </ol>
       <p>Každá změna se <strong>uloží sama</strong>, jakmile políčko opustíte. Vrátit ji jde tlačítkem
@@ -588,7 +591,8 @@
           nebo šikmé spojnice, u příbuzenstva sourozenci, u potomků <a href="#partner-pod"><strong>Partner pod osobou</strong></a>, a tlačítko <strong>Vzhled boxů…</strong>, kterým
           zvolíte, které údaje se v boxech ukazují. Okno má vlevo tři záložky: <strong>Obsah</strong> (předlohy,
           řádky boxu a údaje, které do nich vkládáte), <strong>Vzhled</strong> (šířka boxů, portrét a děti zemřelé
-          v útlém věku) a <strong>Svatba</strong> (řádky popisku svatby); náhled boxu je stále vpravo. Takto nastavený vzhled platí pro všechny automatické stromy
+          v útlém věku) a <strong>Svatba</strong> (řádky popisku svatby, ve výchozím vzhledu „⚭ datum svatby“
+          na spojnici partnerů); náhled boxu je stále vpravo. Takto nastavený vzhled platí pro všechny automatické stromy
           i pro další rodokmeny a dostane ho i každý nově upravený strom v Moje stromy. Upravený strom si pak
           drží svůj vzhled, který změníte jen v něm (tlačítkem <strong>Vzhled…</strong> nad ním). Okno vzhledu
           vždy dole napíše, jestli měníte výchozí vzhled, nebo jen jeden upravený strom. U upraveného stromu
@@ -606,6 +610,9 @@
           (příjmení po sňatku, nebo rodné), <em>{rodné příjmení}</em> a <em>{příjmení po sňatku}</em> jsou pevná
           a <em>{rodné (po sňatku)}</em> a <em>{po sňatku (rodné)}</em> ukážou obě, druhé v závorce, třeba
           „Adamová (Nováková)“; když jsou příjmení stejná nebo druhé chybí, závorka se nepíše.
+          Mezi údaji na záložce Obsah jsou i vlastní údaje osoby, které jste pojmenovali v
+          <strong>Rodokmen › Názvy vlastních údajů</strong>: vkládají se pod svým názvem, třeba <em>{Doklady}</em>,
+          a v boxu se ukáže to, co má osoba v tomto údaji vyplněné.
           Kdo nemá rodné příjmení vyplněné, má ho stejné jako příjmení, pokud je to muž nebo žena bez
           partnera; u ženy s partnerem zůstane prázdné, protože její příjmení může být po sňatku. Platí to ve stromu,
           příbuzenstvu, Moje stromy i při tisku a exportu do PDF, PNG a SVG.</li>
@@ -843,7 +850,9 @@
       <figure class="fig"><a href="img/napoveda/casova-osa.webp"><img src="img/napoveda/casova-osa.webp" width="800" height="779" alt="Časová osa s životy předků a potomků a historickými událostmi" loading="lazy" decoding="async" /></a></figure>
       <ol class="legend">
         <li>Které osoby ukázat: celý rodokmen, vybranou osobu s předky nebo potomky, nebo skupinu.</li>
-        <li>Tlačítky <strong>−</strong> a <strong>+</strong> osu zúžíte nebo roztáhnete, vedle nastavíte výšku řádků.</li>
+        <li>Tlačítky <strong>−</strong> a <strong>+</strong> osu zúžíte nebo roztáhnete, vedle nastavíte výšku řádků.
+          Volba <strong>ID u jmen</strong> ukáže před jménem identifikátor osoby, jako v seznamu osob.
+          Sloupec jmen je tak široký, aby se vešlo i nejdelší jméno s příjmením.</li>
         <li><strong>Události…</strong>: historické události zapnete nebo vypnete a přidáte vlastní
           (třeba požár obce nebo stavbu kostela). Vlastní události si pamatuje počítač a ukáže je u každého
           rodokmenu. Zaškrtnete-li u události <strong>jen pro tento rodokmen</strong>, uloží se do souboru
@@ -859,7 +868,7 @@
         načtete soubor <code>.ged</code> z jiného programu (verze 5.5, 5.5.1 i 7.0, také zabalený
         do zipu nebo GEDZIP). GEDZIP (<code>.gdz</code>) je balíček z verze 7.0, ve kterém je
         rodokmen i s fotkami a dokumenty v jednom souboru. Program si poradí i se staršími kódováními,
-        kmotry a svědky převezme i se spojením na osoby, další vztahy (třeba poručníka) zapíše
+        kmotry, svědky, porodní báby a kněze převezme i se spojením na osoby, další vztahy (třeba poručníka) zapíše
         do poznámky a na konci ukáže, co případně nepřevedl. Když soubor neoznačí hlavní fotku osoby
         (třeba z programu Gramps), stane se portrétem její první fotka. Načtený rodokmen se hned uloží
         ve formátu Atavia: program se zeptá kam a navrhne název podle souboru GEDCOM.</p>

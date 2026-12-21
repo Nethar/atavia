@@ -376,7 +376,7 @@
         {#if e.place}<button class="pin" title={placesTx().mapy} aria-label={placesTx().mapy} onclick={() => openPlaceMap(e.place)}><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12s-8-7-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg></button>{/if}
         {#if e.primary && list.filter((x) => x.kind === e.kind).length > 1}<span class="main-tag">{t().card.primary}</span>{/if}
         {#each e.details as d}
-          <span class="detail">{detailLabel(d.kind)}: {#if d.person}<button class="link" onclick={() => onselect(d.person!)}>{d.value}</button>{:else}{d.value}{/if}</span>
+          <span class="detail">{detailLabel(d.kind, e.kind)}: {#if d.person}<button class="link" onclick={() => onselect(d.person!)}>{d.value}</button>{:else}{d.value}{/if}</span>
         {/each}
         {#if e.citations?.length}<CardCitations citations={e.citations} {onerror} />{:else}<LookIn event={e} {locked} {onerror} onadd={(source) => run("source_cite_event", { event: e.id, source })} />{/if}
       </dd>

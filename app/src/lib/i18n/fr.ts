@@ -629,6 +629,7 @@ const messages: Translation = {
     boldTitle: "En gras et plus grand",
     removeLine: "Retirer la ligne",
     addLine: "+ Ligne",
+    customTitle: "Champ personnalisé (Arbre › Noms des informations personnalisées)",
     tokensHint: "Un clic insère l’information dans la ligne choisie. Une ligne dont aucune information n’est remplie reste vide. Pour les femmes, le nom suit Paramètres › Apparence › Noms des femmes ; le nom de naissance et le nom d’usage sont fixes.",
     wide: "Cases larges",
     auto: "Largeur variable",
@@ -825,6 +826,10 @@ const messages: Translation = {
     details: {
       cause: "cause",
       officiant: "célébrant",
+      "officiant.baptism": "baptisé par",
+      "officiant.burial": "inhumé par",
+      midwife: "sage-femme",
+      last_rites: "derniers sacrements par",
       witnesses: "témoins",
       witness: "témoin",
       godparent: "parrain",

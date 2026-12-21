@@ -636,6 +636,7 @@ const messages: Translation = {
     boldTitle: "Bold and larger",
     removeLine: "Remove line",
     addLine: "+ Line",
+    customTitle: "Custom person field (Family tree › Custom field names)",
     tokensHint: "Click a detail to insert it into the selected line. A line with no details filled in stays empty. For women, the surname follows Settings › Appearance › Women’s names; birth surname and married surname are fixed.",
     wide: "Wide boxes",
     auto: "Variable width",
@@ -831,6 +832,10 @@ const messages: Translation = {
     details: {
       cause: "cause",
       officiant: "officiant",
+      "officiant.baptism": "baptized by",
+      "officiant.burial": "buried by",
+      midwife: "midwife",
+      last_rites: "last rites by",
       witnesses: "witnesses",
       witness: "witness",
       godparent: "godparent",

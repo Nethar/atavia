@@ -22,10 +22,14 @@ export interface TimelineOptions {
   marriageLabel: (year: number | null) => string;
   /** Text odhadnutého data v titulku. */
   estimated: string;
+  /** Identifikátor (ID) před jménem osoby, jako v seznamu osob (chybí = bez ID). */
+  ident?: (id: number) => string | undefined;
 }
 
 const PAD = 16;
-const NAME_W = 200;
+/** Nejmenší a největší šířka sloupce jmen (podle nejdelšího jména). */
+const NAME_MIN = 120;
+const NAME_MAX = 380;
 const AXIS_H = 22;
 const LANE_H = 14;
 const MAX_LANES = 4;
@@ -71,7 +75,13 @@ export function timelineSvg(data: TimelineData, opt: TimelineOptions): TimelineS
   const end = Math.ceil(maxY / s) * s + s;
   const ppy = opt.pxPerYear;
   const titleH = opt.title ? 34 : 0;
-  const x0 = PAD + NAME_W;
+  const font = Math.min(13, Math.max(9, opt.rowH - 6));
+  const indentOf = (p: TimelinePerson) => Math.min(p.depth, 8) * 8;
+  const idOf = (p: TimelinePerson) => opt.ident?.(p.id)?.trim() || "";
+  const label = (p: TimelinePerson) => `${idOf(p) ? `${idOf(p)}  ` : ""}${p.name || "?"}`;
+  // sloupec jmen tak široký, aby se vešlo nejdelší jméno (i s odsazením potomků), nejvýš NAME_MAX
+  const nameW = Math.ceil(Math.min(NAME_MAX, Math.max(NAME_MIN, ...ps.map((p) => indentOf(p) + textW(label(p), font) + 12))));
+  const x0 = PAD + nameW;
   const x = (year: number) => x0 + (year - start) * ppy;
 
   // popisky událostí v pruzích nad osou, aby se nepřekrývaly
@@ -109,7 +119,6 @@ export function timelineSvg(data: TimelineData, opt: TimelineOptions): TimelineS
   const height = Math.ceil(bottom + PAD);
   const mid = (id: number) => (rowY.get(id) ?? 0) + opt.rowH / 2;
   const barH = Math.max(6, opt.rowH - 6);
-  const font = Math.min(13, Math.max(9, opt.rowH - 6));
 
   const out: string[] = [];
   // ukotvené záhlaví a sloupec jmen pro obrazovku (stejné prvky jako v celém SVG)
@@ -198,13 +207,14 @@ export function timelineSvg(data: TimelineData, opt: TimelineOptions): TimelineS
     const color = COLORS[p.sex] ?? "#9aa0a6";
     const years = yearText(p);
     const tip = `<title>${escapeXml(p.name)}: ${escapeXml(years)}${p.from_estimated || p.to_estimated ? ` (${escapeXml(opt.estimated)})` : ""}</title>`;
-    const indent = Math.min(p.depth, 8) * 8;
+    const indent = indentOf(p);
+    const ident = idOf(p);
     let name = p.name || "?";
-    const maxChars = Math.floor((NAME_W - indent - 8) / (font * 0.56));
+    const maxChars = Math.floor((nameW - indent - 8) / (font * 0.56)) - (ident ? ident.length + 2 : 0);
     if (name.length > maxChars) name = name.slice(0, Math.max(1, maxChars - 1)) + "…";
     out.push(`<g class="person" data-id="${p.id}">${tip}`);
     out.push(`<rect x="${PAD}" y="${ry}" width="${x(end) - PAD}" height="${opt.rowH}" fill="#000" fill-opacity="0"/>`);
-    const nameText = `<text x="${PAD + indent}" y="${ry + opt.rowH / 2 + font * 0.35}" font-size="${font}" fill="#1f2937">${escapeXml(name)}</text>`;
+    const nameText = `<text x="${PAD + indent}" y="${ry + opt.rowH / 2 + font * 0.35}" font-size="${font}" fill="#1f2937">${ident ? `<tspan fill="#6b7280">${escapeXml(ident)}</tspan>  ` : ""}${escapeXml(name)}</text>`;
     out.push(nameText);
     side.push(
       `<g class="person" data-id="${p.id}">${tip}<rect x="0" y="${ry}" width="${x0}" height="${opt.rowH}" fill="#000" fill-opacity="0"/>${nameText}</g>`,

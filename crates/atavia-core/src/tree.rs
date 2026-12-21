@@ -419,6 +419,13 @@ impl Store {
              FROM event e LEFT JOIN place pl ON pl.id = e.place_id
              WHERE e.person_id = ?1 ORDER BY e.is_primary DESC, e.sort_key, e.id",
         )?;
+        let mut attrs = self.conn.prepare_cached(
+            "SELECT kind, group_concat(value, ', ') FROM person_attribute
+             WHERE person_id = ?1 AND kind LIKE 'custom%' AND trim(value) <> ''
+             GROUP BY kind",
+        )?;
+        // vlastní údaje jdou do šablony pod svým názvem: {Doklady} → `custom:Doklady`
+        let labels = self.custom_labels()?;
         let mut out = Vec::new();
         for &id in ids {
             let Some((living, ident, sex)) = person
@@ -520,6 +527,22 @@ impl Store {
                     && let Some(age) = age_between(&birth, death.as_deref())
                 {
                     put(&mut f, "age", &age.to_string());
+                }
+            }
+            let rows = attrs
+                .query_map([id], |r| {
+                    Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
+                })?
+                .collect::<Result<Vec<_>, _>>()?;
+            for (kind, value) in rows {
+                let label = kind
+                    .strip_prefix("custom")
+                    .and_then(|n| n.parse::<usize>().ok())
+                    .and_then(|n| labels.get(n.wrapping_sub(1)))
+                    .map(|l| l.trim())
+                    .filter(|l| !l.is_empty());
+                if let Some(label) = label {
+                    put(&mut f, &format!("custom:{label}"), &value);
                 }
             }
             out.push(BoxDetails { id, fields: f });

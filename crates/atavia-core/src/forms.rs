@@ -184,6 +184,16 @@ fn rows(card: Option<&PersonCard>) -> (String, Vec<Row>) {
         tr!("form.place"),
         place(baptism),
     ));
+    // porodní bába a kdo křtil jen vyplněné, aby se formulář vešel na stránku
+    let (midwife, baptized_by) = (detail(birth, "midwife"), detail(baptism, "officiant"));
+    if !midwife.is_empty() || !baptized_by.is_empty() {
+        r.push(Row::Pair(
+            tr!("form.midwife"),
+            midwife,
+            tr!("form.baptized_by"),
+            baptized_by,
+        ));
+    }
     let living = card.is_some_and(|c| c.person.living) && death.is_none();
     if !living {
         let cause = {
@@ -207,6 +217,15 @@ fn rows(card: Option<&PersonCard>) -> (String, Vec<Row>) {
             tr!("form.place"),
             place(burial),
         ));
+        let (last_rites, buried_by) = (detail(death, "last_rites"), detail(burial, "officiant"));
+        if !last_rites.is_empty() || !buried_by.is_empty() {
+            r.push(Row::Pair(
+                tr!("form.last_rites"),
+                last_rites,
+                tr!("form.buried_by"),
+                buried_by,
+            ));
+        }
     }
 
     r.push(Row::Section(tr!("form.parents")));
