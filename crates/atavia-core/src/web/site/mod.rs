@@ -136,6 +136,8 @@ pub struct SiteOptions {
     pub person_tree: bool,
     /// V seznamech řadit podle rodného příjmení (ženy pod rodem, ze kterého pocházejí).
     pub birth_surnames: bool,
+    /// Stránka Místa jen s obcemi (adresy pod svou obcí), jinak s celými adresami.
+    pub places_towns: bool,
     /// Text „stav k …“ v patičce (doplní se sám).
     #[serde(skip)]
     pub date_text: String,
@@ -156,6 +158,7 @@ impl Default for SiteOptions {
             sections: Sections::default(),
             person_tree: true,
             birth_surnames: false,
+            places_towns: false,
             date_text: String::new(),
         }
     }

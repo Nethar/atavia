@@ -40,6 +40,7 @@
     sections: { hierarchy: true, table: true, places: true, map: true, statistics: true, photos: true, documents: true, files: true, tree: true },
     person_tree: true,
     birth_surnames: false,
+    places_towns: false,
   };
   const options = $state<SiteOptions>(loadSettings(KEY, defaults));
   if (options.main_person !== null && !start.ids.has(options.main_person)) {
@@ -209,6 +210,12 @@
               {/each}
               <label class="check"><input type="checkbox" bind:checked={options.person_tree} /> {tx().personTree}</label>
               <label class="check"><input type="checkbox" bind:checked={options.birth_surnames} /> {tx().birthSurnames}</label>
+              <label class="row-select" title={tx().placesModeTitle}>{tx().placesMode}
+                <select bind:value={options.places_towns} data-option="places-towns" disabled={!options.sections.places}>
+                  <option value={false}>{tx().placesFull}</option>
+                  <option value={true}>{tx().placesTowns}</option>
+                </select>
+              </label>
             </fieldset>
             <GroupFilter bind:selection={options.selection} />
           </div>
@@ -286,6 +293,7 @@
 </Modal>
 
 <style>
+  .row-select { display: flex; align-items: center; gap: 0.5rem; font-size: 0.9rem; }
   .tabs { display: flex; gap: 0.25rem; margin-bottom: 0.75rem; border-bottom: 1px solid var(--border); }
   .tabs button { border: none; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; }
   .tabs button.active { border-bottom-color: var(--accent); font-weight: 600; }

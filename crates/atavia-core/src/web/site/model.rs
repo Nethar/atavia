@@ -59,6 +59,8 @@ pub(crate) struct Model {
     pub exts: HashMap<MediaId, String>,
     /// Souřadnice míst podle názvu (pro mapu a odkazy do map).
     pub coords: HashMap<String, (f64, f64)>,
+    /// Obec místa podle názvu (pro stránku Místa s volbou „jen obce“).
+    pub towns: HashMap<String, String>,
     pub today: PartialDate,
 }
 
@@ -367,6 +369,7 @@ impl Model {
             portraits,
             exts,
             coords: store.place_coordinates()?,
+            towns: store.place_town_names()?,
             today,
         })
     }
