@@ -649,6 +649,14 @@ export const cs = {
     verticalTitle: "Generace pod sebou",
     horizontal: "Na šířku",
     horizontalTitle: "Generace vedle sebe zleva doprava",
+    /** Volba směru stromu ve Vzhledu: kam jdou starší generace. */
+    direction: "Směr",
+    directionTitle: "Kde jsou starší generace",
+    olderAuto: "Podle druhu stromu",
+    olderLeft: "Starší vlevo",
+    olderRight: "Starší vpravo",
+    olderTop: "Starší nahoře",
+    olderBottom: "Starší dole",
     connectors: "Spojnice",
     /** Tvar čar mezi boxy. */
     square: "kolmé",

@@ -125,10 +125,12 @@
   });
   let orientation = $state<Orientation>(look.orientation === "horizontal" ? "horizontal" : "vertical");
   let connectors = $state<Connectors>(look.connectors === "slanted" ? "slanted" : "square");
+  /** Směr generací, společný pro všechny druhy stromů: podle druhu, starší vlevo/nahoře, nebo vpravo/dole. */
+  let older = $state<"auto" | "first" | "last">(["first", "last"].includes(look.older) ? look.older : "auto");
   /** Potomci: partner pod osobou (jako „Rozrod rodu“ v Ancestry 1), jinak vedle ní. */
   let partnerBelow = $state(look.partnerBelow === true);
   $effect(() => {
-    localStorage.setItem("treeLook", JSON.stringify({ mode, orientation, connectors, partnerBelow }));
+    localStorage.setItem("treeLook", JSON.stringify({ mode, orientation, connectors, partnerBelow, older }));
   });
   let siblings = $state(true);
   const isFamily = $derived(mode === "family");
@@ -136,8 +138,13 @@
   const showUp = $derived(mode !== "descendants" && !isFamily);
   const showDown = $derived(mode === "relatives" || mode === "descendants");
   const below = $derived(mode === "descendants" && partnerBelow);
-  /** Vývod na šířku začíná vlevo osobou, předci pokračují doprava. */
-  const flip = $derived(mode === "ancestors" || mode === "agnatic" || mode === "cognatic");
+  /**
+   * Obrácený směr generací. Výchozí: vývod na šířku začíná vlevo osobou a předci pokračují
+   * doprava, ostatní stromy mají starší vlevo a na výšku nahoře.
+   */
+  const flip = $derived(older === "auto" ? orientation === "horizontal" && ANCESTORS.includes(mode) : older === "last");
+  /** Strom na výšku se staršími dole: přidání rodiče je pod boxem, dítěte nad ním. */
+  const upsideDown = $derived(flip && orientation === "vertical");
   const line = $derived<TreeLine>(mode === "agnatic" ? "agnatic" : mode === "cognatic" ? "cognatic" : "all");
   let up = $state(4);
   let down = $state(3);
@@ -237,6 +244,7 @@
     // partner pod osobou: popisek svatby je na spojnici do hloubky, mezera se počítá naopak
     unionGap: unionGap(boxStyle, (orientation === "horizontal") !== below, weddingLabels),
     widths,
+    flip,
   });
 
   const rawLayout = $derived(
@@ -254,7 +262,6 @@
             collapsedUp,
             collapsedDown,
             ...geometry,
-            flip,
           })
       : null,
   );
@@ -362,7 +369,7 @@
   // po změně druhu nebo vzhledu stromu zpět na osobu
   let lookKey = "";
   $effect(() => {
-    const k = `${mode}|${orientation}|${connectors}`;
+    const k = `${mode}|${orientation}|${connectors}|${flip}`;
     if (k !== lookKey) {
       if (lookKey) fitPending = true;
       lookKey = k;
@@ -630,6 +637,13 @@
         <button class:on={orientation === "vertical"} onclick={() => (orientation = "vertical")} title={t().tree.verticalTitle}>{t().tree.vertical}</button>
         <button class:on={orientation === "horizontal"} onclick={() => (orientation = "horizontal")} title={t().tree.horizontalTitle}>{t().tree.horizontal}</button>
       </div>
+      <label title={t().tree.directionTitle}>{t().tree.direction}
+        <select bind:value={older} data-option="direction">
+          <option value="auto">{t().tree.olderAuto}</option>
+          <option value="first">{orientation === "horizontal" ? t().tree.olderLeft : t().tree.olderTop}</option>
+          <option value="last">{orientation === "horizontal" ? t().tree.olderRight : t().tree.olderBottom}</option>
+        </select>
+      </label>
       <label>{t().tree.connectors}
         <select bind:value={connectors}>
           <option value="square">{t().tree.square}</option>
@@ -741,7 +755,7 @@
           {@const n = layout.nodes.find((m) => m.root)}
           {#if n}
             {@const w = n.w ?? boxW}
-            {#each [...(n.hasParents ? [] : [{ action: "parent" as AddAction, x: n.x + w / 2, y: n.y, title: t().personMenu.addParent }]), { action: "partner" as AddAction, x: n.x + w, y: n.y, title: t().personMenu.addPartner }, { action: "child" as AddAction, x: n.x + w, y: n.y + boxH, title: t().personMenu.addChild }] as h (h.action)}
+            {#each [...(n.hasParents ? [] : [{ action: "parent" as AddAction, x: n.x + w / 2, y: n.y + (upsideDown ? boxH : 0), title: t().personMenu.addParent }]), { action: "partner" as AddAction, x: n.x + w, y: n.y, title: t().personMenu.addPartner }, { action: "child" as AddAction, x: n.x + w, y: n.y + (upsideDown ? 0 : boxH), title: t().personMenu.addChild }] as h (h.action)}
               <!-- svelte-ignore a11y_click_events_have_key_events -->
               <g class="add" transform="translate({h.x} {h.y})" role="button" tabindex="-1" data-add={h.action} onclick={(e) => { e.stopPropagation(); adding = { id: n.person.id, action: h.action }; }}>
                 <circle r="9" /><text y="4">+</text>
@@ -752,7 +766,7 @@
           {@const hn = hovered !== null ? layout.nodes.find((m) => m.key === hovered && !m.root) : undefined}
           {#if hn}
             {@const w = hn.w ?? boxW}
-            {#each [...(hn.hasParents ? [] : [{ action: "parent" as AddAction, x: hn.x + w / 2, y: hn.y, title: t().personMenu.addParent }]), { action: "partner" as AddAction, x: hn.x + w, y: hn.y, title: t().personMenu.addPartner }, { action: "child" as AddAction, x: hn.x + w, y: hn.y + boxH, title: t().personMenu.addChild }] as h (h.action)}
+            {#each [...(hn.hasParents ? [] : [{ action: "parent" as AddAction, x: hn.x + w / 2, y: hn.y + (upsideDown ? boxH : 0), title: t().personMenu.addParent }]), { action: "partner" as AddAction, x: hn.x + w, y: hn.y, title: t().personMenu.addPartner }, { action: "child" as AddAction, x: hn.x + w, y: hn.y + (upsideDown ? 0 : boxH), title: t().personMenu.addChild }] as h (h.action)}
               <!-- svelte-ignore a11y_click_events_have_key_events -->
               <g class="add" transform="translate({h.x} {h.y})" role="button" tabindex="-1" data-hover-add={h.action} onpointerenter={() => hoverOn(hn.key)} onpointerleave={hoverOff} onclick={(e) => { e.stopPropagation(); adding = { id: hn.person.id, action: h.action }; }}>
                 <circle r="9" /><text y="4">+</text>
