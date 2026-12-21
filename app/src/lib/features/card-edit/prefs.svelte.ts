@@ -22,14 +22,14 @@ function loadYears(): boolean {
   }
 }
 
-// Rozložení karty: podle šířky okna, nebo vždy jeden či vždy dva sloupce.
-export type CardLayout = "auto" | "one" | "two";
+// Rozložení karty: podle šířky okna, nebo vždy jeden, dva či tři sloupce.
+export type CardLayout = "auto" | "one" | "two" | "three";
 const LAYOUT_KEY = "cardLayout";
 
 function loadLayout(): CardLayout {
   try {
     const raw = localStorage.getItem(LAYOUT_KEY);
-    return raw === "one" || raw === "two" ? raw : "auto";
+    return raw === "one" || raw === "two" || raw === "three" ? raw : "auto";
   } catch {
     return "auto";
   }
