@@ -360,6 +360,8 @@ const messages: Translation = {
     customNames: "Názvy vlastných údajov…",
     notes: "Poznámky",
     registry: "Matriky",
+    addRegistry: "+ Matriky (voľný text)",
+    addRegistryTitle: "Voľný text o matrikách ako v Ancestry 1. Odporúčame zapisovať pramene priamo k udalostiam (+ Prameň).",
     registryPlaceholder: "Odkiaľ údaje pochádzajú (matrika, kniha, strana)…",
     eventKind: "Druh udalosti",
     datePlaceholder: "Dátum (napr. 12.3.1890, okolo 1900)",

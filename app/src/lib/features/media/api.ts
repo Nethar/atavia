@@ -2,7 +2,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { mediaUrl } from "$lib/labels";
-import type { Edited, PersonRef } from "$lib/types";
+import type { Edited, PersonRef, PortraitChange } from "$lib/types";
 import { locale } from "$lib/i18n";
 import { tx } from "./texts";
 import { errorText } from "$lib/util";
@@ -196,6 +196,8 @@ export const api = {
     invoke<Edited<null>>("media_update", { id, data }),
   assign: (media: number[], persons: number[]) => invoke<Edited<null>>("media_assign", { media, persons }),
   unassign: (media: number, person: number) => invoke<Edited<null>>("media_unassign", { media, person }),
+  /** Portrét osoby přímo z karty (změna jde vrátit Zpět). */
+  setPortrait: (person: number, change: PortraitChange) => invoke<Edited<null>>("media_set_portrait", { person, change }),
   remove: (ids: number[]) => invoke<Edited<null>>("media_delete", { ids }),
   reorder: (person: number, order: number[]) => invoke<Edited<null>>("media_reorder", { person, order }),
   relink: (id: number, path: string) => invoke<Edited<PathFix | null>>("media_relink", { id, path }),

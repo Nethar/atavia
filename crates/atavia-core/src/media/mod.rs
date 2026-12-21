@@ -535,6 +535,16 @@ impl Store {
         })
     }
 
+    /// Změní portrét osoby (z karty osoby, bez ukládání ostatních údajů); jde vrátit Zpět.
+    pub fn set_portrait(
+        &mut self,
+        person: PersonId,
+        change: &PortraitChange,
+    ) -> Result<(), StoreError> {
+        let label = tr!("history.portrait", name = self.person_label(person));
+        self.edit(&label, |c| apply_portrait(c, person, change))
+    }
+
     /// Odebere médium osobě; v rodokmenu zůstane (i když ho už nikdo nemá).
     pub fn unassign_media(&mut self, media: MediaId, person: PersonId) -> Result<(), StoreError> {
         let (kind, title) = self.media_label(media)?;

@@ -119,3 +119,15 @@ test("událost na kartě se sbalí na jeden řádek a klikem zase rozbalí", asy
   await click(summary);
   await el(By.xpath(`${death}//input[contains(@class,'date')]`));
 });
+
+test("Matriky jsou jen odkazem, dokud nejsou vyplněné", async () => {
+  const area = By.xpath(`${editor}//textarea[starts-with(@placeholder,'Odkud údaje')]`);
+  assert.equal((await driver.findElements(area)).length, 0, "prázdné Matriky nejsou vidět");
+  await click(By.xpath(`${editor}//button[normalize-space(.)='+ Matriky (volný text)']`));
+  const text = await el(area);
+  await text.sendKeys("Matrika N 1890, fol. 12", Key.TAB);
+  await driver.sleep(1000);
+  // vyplněné zůstanou vidět i po novém načtení karty
+  await el(area);
+  assert.equal((await driver.findElements(By.xpath(`${editor}//button[normalize-space(.)='+ Matriky (volný text)']`))).length, 0);
+});

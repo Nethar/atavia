@@ -1,0 +1,2 @@
+Vylepšení: Portrét je na kartě osoby jen nahoře; kliknutím na něj ho změníte, vyberete z fotek v rodokmenu, odeberete nebo uložíte na disk.
+Vylepšení: Volné pole Matriky se na kartě ukazuje jen u osob, které ho mají vyplněné; ostatní ho přidají malým odkazem, prameny se zapisují přímo k událostem.

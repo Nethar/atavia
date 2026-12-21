@@ -354,6 +354,8 @@ const messages: Translation = {
     customNames: "Nomes dos campos próprios…",
     notes: "Notas",
     registry: "Registos paroquiais",
+    addRegistry: "+ Registos (texto livre)",
+    addRegistryTitle: "Texto livre sobre registos paroquiais, como no Ancestry 1. Recomendamos adicionar as fontes diretamente aos acontecimentos (+ Fonte).",
     registryPlaceholder: "De onde vêm os dados (registo paroquial, livro, folha)…",
     eventKind: "Tipo de acontecimento",
     datePlaceholder: "Data (p. ex. 12.3.1890, cerca de 1900)",

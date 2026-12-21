@@ -194,6 +194,29 @@ fn portrait_from_file_photo_and_removal() {
     assert_eq!(s.media_content(portrait).unwrap().unwrap().data, b"PNGDATA");
 }
 
+/// Portrét z karty osoby (nabídka v záhlaví) jako samostatný krok, který jde vrátit.
+#[test]
+fn set_portrait_from_card_is_one_undoable_step() {
+    let dir = TempDir::new("set-portrait");
+    let img = dir.file("hlava.png", b"PNGDATA");
+    let mut s = Store::in_memory().unwrap();
+    let jan = s.create_person(&person("Jan")).unwrap();
+    s.set_portrait(
+        jan,
+        &PortraitChange::File {
+            path: img,
+            link: false,
+        },
+    )
+    .unwrap();
+    let portrait = s.person_ref(jan).unwrap().unwrap().portrait;
+    assert!(portrait.is_some());
+    s.set_portrait(jan, &PortraitChange::Remove).unwrap();
+    assert_eq!(s.person_ref(jan).unwrap().unwrap().portrait, None);
+    s.undo().unwrap();
+    assert_eq!(s.person_ref(jan).unwrap().unwrap().portrait, portrait);
+}
+
 #[test]
 fn relink_missing_files_and_bulk_replace() {
     let dir = TempDir::new("relink");

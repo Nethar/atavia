@@ -660,6 +660,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("history.media_insert_n#few", "vloženie {n} súborov"),
     ("history.media_insert_n#many", "vloženie {n} súborov"),
     ("history.media_edit", "úprava {what}"),
+    ("history.portrait", "zmena portrétu osoby {name}"),
     ("history.media_assign", "priradenie {what} osobe {name}"),
     (
         "history.media_assign_n#one",

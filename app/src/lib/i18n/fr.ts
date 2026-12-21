@@ -353,6 +353,8 @@ const messages: Translation = {
     customNames: "Noms des informations personnalisées…",
     notes: "Notes",
     registry: "Registres",
+    addRegistry: "+ Registres (texte libre)",
+    addRegistryTitle: "Texte libre sur les registres, comme dans Ancestry 1. Il est préférable d’ajouter les sources directement aux événements (+ Source).",
     registryPlaceholder: "D’où viennent les informations (registre, volume, page)…",
     eventKind: "Type d’événement",
     datePlaceholder: "Date (p. ex. 12.3.1890, vers 1900)",

@@ -61,6 +61,8 @@
   } from "./types";
   import { featuresIn } from "./features/registry";
   import CardEditor from "./features/card-edit/CardEditor.svelte";
+  import PortraitMenu from "./features/media/PortraitMenu.svelte";
+  import { tx as mediaTx } from "./features/media/texts";
   import { inlineCardEditing } from "./features/card-edit/prefs.svelte";
   import { isDirectAncestor, youngDeathAge } from "./features/marks/marks.svelte";
   import { tx as marksTx } from "./features/marks/texts";
@@ -417,12 +419,15 @@
 </div>
 <div class="card">
   <section class="person o2 {p.sex}" class:direct-ancestor={isDirectAncestor(p.id)} bind:this={head}>
+    <!-- portrét nebo iniciály: kliknutím nabídka Změnit / Z fotek v rodokmenu / Odebrat / Uložit na disk -->
     <div class="portrait">
-      {#if p.portrait}
-        <img src={mediaUrl(p.portrait)} alt={t().card.portrait} />
-      {:else}
-        <span class="initials">{(primary?.given?.[0] ?? "") + (primary?.surname?.[0] ?? "")}</span>
-      {/if}
+      <PortraitMenu person={p.id} portrait={p.portrait ?? null} disabled={locked} title={lockTitle ?? mediaTx().portraitMenuTitle} {onchanged} {onerror}>
+        {#if p.portrait}
+          <img src={mediaUrl(p.portrait)} alt={t().card.portrait} />
+        {:else}
+          <span class="initials">{(primary?.given?.[0] ?? "") + (primary?.surname?.[0] ?? "")}</span>
+        {/if}
+      </PortraitMenu>
     </div>
     <div class="heading">
       <h1 oncontextmenu={nameMenu}>{titledName || t().common.noName}</h1>
