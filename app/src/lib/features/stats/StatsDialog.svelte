@@ -4,6 +4,9 @@
   // Statistika rodokmenu a tabulky četností jmen a příjmení s grafy.
   import { invoke } from "@tauri-apps/api/core";
   import Modal from "$lib/Modal.svelte";
+  import YearGrid from "./YearGrid.svelte";
+  import Rankings from "./Rankings.svelte";
+  import { calendarBlocks } from "./highlights";
   import type { FeatureProps } from "../types";
   import { errorText, months, printPdf, savePdf, saveText, today, weekdays, type Block, type PdfDocument } from "../anniversaries/calendar";
   import {
@@ -23,7 +26,8 @@
 
   let { app, onclose }: FeatureProps = $props();
 
-  let tab = $state<"overview" | "calendar" | "names">((localStorage.getItem("statsTab") as "overview") ?? "overview");
+  type Tab = "overview" | "year" | "calendar" | "rankings" | "names";
+  let tab = $state<Tab>((localStorage.getItem("statsTab") as Tab) ?? "overview");
   $effect(() => localStorage.setItem("statsTab", tab));
   let error = $state("");
 
@@ -83,7 +87,10 @@
   }
   function currentDoc(): PdfDocument | null {
     if (tab === "names") return names ? { title: namesTitle(), blocks: namesBlocks() } : null;
-    return stats ? { title, subtitle: tx().stateAt(t().dates.numeric(today().day, today().month, today().year)), blocks: statsBlocks(stats) } : null;
+    if (!stats) return null;
+    const subtitle = tx().stateAt(t().dates.numeric(today().day, today().month, today().year));
+    if (tab === "year") return { title: tx().yearTitle(app.tree?.name ?? ""), subtitle, landscape: true, blocks: calendarBlocks(stats.highlights) };
+    return { title, subtitle, blocks: statsBlocks(stats) };
   }
   function exportPdf(print: boolean) {
     const doc = currentDoc();
@@ -120,7 +127,9 @@
 <Modal title={tx().title} {onclose} wide>
   <div class="tabs" role="tablist">
     <button role="tab" class:active={tab === "overview"} onclick={() => (tab = "overview")}>{tx().tabOverview}</button>
+    <button role="tab" class:active={tab === "year"} onclick={() => (tab = "year")}>{tx().tabYear}</button>
     <button role="tab" class:active={tab === "calendar"} onclick={() => (tab = "calendar")}>{tx().tabCalendar}</button>
+    <button role="tab" class:active={tab === "rankings"} onclick={() => (tab = "rankings")}>{tx().tabRankings}</button>
     <button role="tab" class:active={tab === "names"} onclick={() => (tab = "names")}>{tx().tabNames}</button>
   </div>
   {#if error}<p class="error">{error}</p>{/if}
@@ -162,7 +171,7 @@
             <tr>
               <th>{r.label}</th>
               <td>{r.value}</td>
-              <td>{#each r.persons as p, i (p.id)}{#if i > 0}, {/if}<button class="person" onclick={() => go(p.id)}>{p.name}</button>{/each}</td>
+              <td>{#each r.persons as p, i (p.id)}{#if i > 0}{", "}{/if}<button class="person" onclick={() => go(p.id)}>{p.name}</button>{/each}</td>
             </tr>
           {/each}
         </tbody>
@@ -183,6 +192,10 @@
         {tx().ignoredOld(stats.ignored_old_living)}
       {/if}
     </p>
+  {:else if tab === "year" && stats}
+    <YearGrid data={stats.highlights} {go} />
+  {:else if tab === "rankings" && stats}
+    <Rankings data={stats.highlights} {go} />
   {:else if tab === "calendar" && stats}
     {#if stats.trivia.length}
       <ul class="trivia">{#each stats.trivia as t (t)}<li>{t}</li>{/each}</ul>
@@ -250,7 +263,7 @@
 <style>
   h3 { margin: 1rem 0 0.4rem; font-size: 0.95rem; }
   h4 { margin: 0 0 0.3rem; font-size: 0.85rem; font-weight: 600; }
-  .tabs { display: flex; gap: 0.25rem; margin-bottom: 0.75rem; border-bottom: 1px solid var(--border); }
+  .tabs { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-bottom: 0.75rem; border-bottom: 1px solid var(--border); }
   .tabs button { border: none; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; }
   .tabs button.active { border-bottom-color: var(--accent); font-weight: 600; }
   .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: 0.5rem; margin-bottom: 0.75rem; }

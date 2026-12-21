@@ -142,21 +142,26 @@ pub(crate) fn ref_years(r: &PersonRef) -> String {
 /// Odkaz na osobu se jménem a roky.
 pub(crate) fn person_link(r: &PersonRef) -> String {
     let y = ref_years(r);
+    let link = person_name_link(r);
+    if y.is_empty() {
+        link
+    } else {
+        format!(r#"{link} <span class="years">{}</span>"#, h(&y))
+    }
+}
+
+/// Odkaz na osobu jen se jménem.
+pub(crate) fn person_name_link(r: &PersonRef) -> String {
     let name = if r.name.trim().is_empty() {
         crate::i18n::text("common.no_name")
     } else {
         &r.name
     };
     format!(
-        r#"<a class="person {}" href="{}">{}</a>{}"#,
+        r#"<a class="person {}" href="{}">{}</a>"#,
         sex_class(r.sex),
         person_url(r.id),
-        h(name),
-        if y.is_empty() {
-            String::new()
-        } else {
-            format!(r#" <span class="years">{}</span>"#, h(&y))
-        }
+        h(name)
     )
 }
 

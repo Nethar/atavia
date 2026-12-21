@@ -64,6 +64,12 @@ test("statistika a četnosti jmen", async () => {
   await el(containing("osob (1 žijících)"));
   await (await inModal(byText("Jména a příjmení", "button"))).click();
   await el(byText("Alois", "td"));
+  // kalendář roku: po klepnutí na den se pod mřížkou ukážou jména
+  await (await inModal(byText("Kalendář roku", "button"))).click();
+  await (await inModal(By.css("button.day"))).click();
+  await el(By.xpath("//section[contains(@class,'names')]//button[normalize-space()='Alois Kalendářní']"));
+  await (await inModal(byText("Žebříčky a místa", "button"))).click();
+  await el(byText("Krajní místa", "h3"));
   await close();
 });
 

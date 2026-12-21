@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::store::{Store, StoreError};
 
+pub(crate) mod area;
 pub mod gazetteer;
 pub(crate) mod gedcom;
 pub mod map;

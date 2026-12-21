@@ -1,6 +1,7 @@
 // Typy statistiky rodokmenu a četností jmen (atavia_core::calendar::stats, names).
 import { locale } from "$lib/i18n";
 import { months, weekdays, type Block } from "../anniversaries/calendar";
+import { highlightBlocks, type Highlights } from "./highlights";
 import { tx } from "./texts";
 
 export interface StatPerson {
@@ -56,6 +57,7 @@ export interface TreeStatistics {
   centuries: { label: string; births: number; avg_lifespan: number | null }[];
   trivia: string[];
   ignored_old_living: number;
+  highlights: Highlights;
 }
 
 export type NameField = "given" | "surname" | "birth_surname";
@@ -142,6 +144,7 @@ export function statsBlocks(s: TreeStatistics): Block[] {
     blocks.push({ type: "heading", text: x.trivia });
     for (const line of s.trivia) blocks.push({ type: "text", text: line });
   }
+  blocks.push(...highlightBlocks(s.highlights));
   blocks.push({ type: "heading", text: x.months });
   blocks.push({
     type: "table",

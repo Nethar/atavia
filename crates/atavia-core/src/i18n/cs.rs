@@ -348,6 +348,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("date.short", "{day}. {month}. {year}"),
     // datum slovy: „5. března 1950“, {month} je month_of.N
     ("date.long", "{day}. {month} {year}"),
+    ("date.day_month", "{day}. {month}"),
     ("month.1", "leden"),
     ("month.2", "únor"),
     ("month.3", "březen"),
@@ -896,7 +897,38 @@ pub const TEXTS: &[(&str, &str)] = &[
     // věk rodiče, když se mu narodilo první dítě
     ("web.stats.avg_first_child", "Průměrný věk při 1. dítěti"),
     // křestní jména
-    ("web.stats.common_given", "Nejčastější jména"),
+    ("web.stats.common_male", "Nejčastější mužská jména"),
+    ("web.stats.common_female", "Nejčastější ženská jména"),
+    ("web.stats.common_occupations", "Nejčastější povolání"),
+    ("web.stats.large_families", "Nejvíc dětí v jedné rodině"),
+    ("web.stats.extremes", "Krajní místa"),
+    ("web.stats.northernmost", "Nejsevernější"),
+    ("web.stats.southernmost", "Nejjižnější"),
+    ("web.stats.easternmost", "Nejvýchodnější"),
+    ("web.stats.westernmost", "Nejzápadnější"),
+    ("web.stats.year_calendar", "Kalendář roku"),
+    (
+        "web.stats.year_calendar_note",
+        "Ve který den roku se lidé narodili, měli svatbu a zemřeli, bez ohledu na rok. U osob bez data narození se počítá křest, u osob bez data úmrtí pohřeb. Po najetí myší na políčko nebo po klepnutí se ukážou jména.",
+    ),
+    ("web.stats.births", "Narození"),
+    ("web.stats.weddings", "Svatby"),
+    ("web.stats.deaths", "Úmrtí"),
+    ("web.stats.more#one", "a {n} další"),
+    ("web.stats.more#few", "a {n} další"),
+    ("web.stats.more#many", "a {n} dalších"),
+    (
+        "web.stats.days_filled#one",
+        "Vyplněn {n} den z 366 ({percent} %).",
+    ),
+    (
+        "web.stats.days_filled#few",
+        "Vyplněny {n} dny z 366 ({percent} %).",
+    ),
+    (
+        "web.stats.days_filled#many",
+        "Vyplněno {n} dní z 366 ({percent} %).",
+    ),
     ("web.stats.common_surnames", "Nejčastější příjmení"),
     ("web.stats.births_by_month", "Narození podle měsíců"),
     ("web.stats.births_by_weekday", "Narození podle dnů v týdnu"),

@@ -169,7 +169,7 @@ pub(crate) fn render(m: &Model, o: &SiteOptions) -> Vec<SiteFile> {
             "statistika.html",
             crate::i18n::text("web.nav.stats"),
             "stats",
-            &stats::render(m),
+            &stats::render(m, c.o.maps),
         ));
     }
     for (kind, href, title) in [

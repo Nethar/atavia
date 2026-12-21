@@ -16,7 +16,7 @@ use super::{find_place, merge_into};
 use crate::store::{Store, StoreError};
 
 /// Druhy nadřazených míst, které obcí nejsou.
-const ABOVE_TOWN: [&str; 3] = ["country", "region", "district"];
+pub(super) const ABOVE_TOWN: [&str; 3] = ["country", "region", "district"];
 
 /// Obec z názvu místa (bez ohledu na nadřazené místo), nebo `None`, když se nepozná.
 pub fn town_of(name: &str) -> Option<String> {

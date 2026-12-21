@@ -4,6 +4,7 @@
 //!   nejbližší výročí pro připomenutí po otevření rodokmenu,
 //! - [`ics`]: kalendář výročí pro kalendářové aplikace,
 //! - [`stats`]: statistika rodokmenu a zajímavosti,
+//! - [`highlights`]: kalendář roku, žebříčky a krajní místa (i pro web),
 //! - [`names`]: četnosti jmen a příjmení,
 //! - [`person_list`]: seznam osob po generacích,
 //! - [`gregorian`]: počítání s daty (kalkulačka dat),
@@ -15,6 +16,7 @@ mod data;
 pub mod date_hint;
 pub mod doc;
 pub mod gregorian;
+pub mod highlights;
 pub mod ics;
 mod metrics;
 pub mod names;
@@ -27,7 +29,8 @@ pub use anniversaries::{
 pub(crate) use data::collate_key;
 pub use doc::{PdfDocument, document_pdf};
 pub use gregorian::{DateDifference, DateInfo, Ymd, add_span, difference};
+pub use highlights::{Highlights, YearCalendar};
 pub use ics::IcsOptions;
 pub use names::{FrequencyOptions, NameFrequencies};
 pub use person_list::{ListOrder, PersonList};
-pub use stats::TreeStatistics;
+pub use stats::{StatPerson, TreeStatistics};

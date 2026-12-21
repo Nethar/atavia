@@ -3,11 +3,15 @@
 use std::collections::{HashMap, HashSet};
 use std::fmt::Write;
 
+use crate::calendar::StatPerson;
+use crate::calendar::YearCalendar;
 use crate::calendar::gregorian::{month_name, weekday_name};
+use crate::calendar::highlights::{Ranked, Side, day_exists};
 use crate::date::PartialDate;
 use crate::model::{PersonId, Sex};
 
-use super::html::{h, person_link};
+use super::MapProvider;
+use super::html::{h, map_link, person_link, person_name_link};
 use super::model::{Model, Person, exact, point};
 
 /// Věk v celých letech mezi dvěma daty (bez měsíců se počítá jen z roků).
@@ -146,8 +150,203 @@ fn avg(v: &[i32]) -> Option<String> {
     })
 }
 
+/// Žebříček: text položky (už jako HTML) a počet.
+fn ranking(title: &str, rows: Vec<(String, String)>) -> String {
+    if rows.is_empty() {
+        return String::new();
+    }
+    let mut s = format!(
+        r#"<section class="card"><h2>{}</h2><ol class="names">"#,
+        h(title)
+    );
+    for (text, count) in rows {
+        let _ = write!(
+            s,
+            r#"<li>{text} <span class="years">{}</span></li>"#,
+            h(&count)
+        );
+    }
+    s.push_str("</ol></section>");
+    s
+}
+
+/// Odkazy na osoby se jménem bez roků.
+fn links(m: &Model, persons: &[StatPerson]) -> Vec<String> {
+    persons
+        .iter()
+        .filter_map(|p| m.person(p.id))
+        .map(|p| person_name_link(&p.card.person))
+        .collect()
+}
+
+/// Čtyři krajní místa s osobami, které tam mají událost.
+fn extremes(m: &Model, maps: MapProvider) -> String {
+    /// Kolik osob je vidět rovnou, ostatní se rozbalí.
+    const SHOWN: usize = 6;
+    if m.highlights.extremes.is_empty() {
+        return String::new();
+    }
+    let mut s = format!(
+        r#"<h2 class="section">{}</h2><div class="extremes">"#,
+        h(&tr!("web.stats.extremes"))
+    );
+    for e in &m.highlights.extremes {
+        let side = match e.side {
+            Side::North => tr!("web.stats.northernmost"),
+            Side::South => tr!("web.stats.southernmost"),
+            Side::East => tr!("web.stats.easternmost"),
+            Side::West => tr!("web.stats.westernmost"),
+        };
+        let people = links(m, &e.persons);
+        let (shown, rest) = people.split_at(people.len().min(SHOWN));
+        let _ = write!(
+            s,
+            r#"<section class="card"><p class="kicker">{}</p><h3>{}{}</h3><p class="note">{}</p><p>{}</p>"#,
+            h(&side),
+            h(&e.place),
+            map_link(&e.place, Some((e.lat, e.lon)), maps),
+            h(&e.area.join(" · ")),
+            shown.join(", ")
+        );
+        if !rest.is_empty() {
+            let unlisted = e.count - people.len();
+            let _ = write!(
+                s,
+                "<details><summary>{}</summary><p>{}{}</p></details>",
+                h(&trn!("web.stats.more", e.count - SHOWN)),
+                rest.join(", "),
+                if unlisted > 0 {
+                    format!(" {}", h(&trn!("web.stats.more", unlisted)))
+                } else {
+                    String::new()
+                }
+            );
+        }
+        s.push_str("</section>");
+    }
+    s.push_str("</div>");
+    s
+}
+
+/// Kalendář roku s přepínačem Narození / Svatby / Úmrtí. Přepínání i jména u políček
+/// (najetí myší, klepnutí) jsou jen v CSS, takže fungují i v jednom souboru bez skriptů.
+fn year_calendar(m: &Model) -> String {
+    let hl = &m.highlights;
+    let all = [
+        ("births", tr!("web.stats.births"), &hl.births),
+        ("weddings", tr!("web.stats.weddings"), &hl.weddings),
+        ("deaths", tr!("web.stats.deaths"), &hl.deaths),
+    ];
+    let Some(first) = all.iter().position(|(_, _, c)| c.total > 0) else {
+        return String::new();
+    };
+    let mut s = format!(
+        r#"<section class="card year-cal"><h2>{}</h2><p class="note">{}</p><p class="year-switch">"#,
+        h(&tr!("web.stats.year_calendar")),
+        h(&tr!("web.stats.year_calendar_note"))
+    );
+    for (i, (code, label, _)) in all.iter().enumerate() {
+        let _ = write!(
+            s,
+            r#"<label><input type="radio" name="year-calendar" value="{code}"{}> {}</label>"#,
+            if i == first { " checked" } else { "" },
+            h(label)
+        );
+    }
+    s.push_str("</p>");
+    for (code, label, calendar) in all {
+        let _ = write!(
+            s,
+            r#"<div class="year-panel {code}">{}</div>"#,
+            year_table(m, &label, calendar)
+        );
+    }
+    s.push_str("</section>");
+    s
+}
+
+fn year_table(m: &Model, label: &str, c: &YearCalendar) -> String {
+    /// Kolik záznamů ukáže bublina u políčka (další jen počtem).
+    const SHOWN: usize = 20;
+    // nejplnější měsíc a den v měsíci se zvýrazní
+    let total = |n: usize, all: &[usize]| {
+        let max = n > 0 && all.iter().all(|o| *o <= n);
+        format!(
+            r#"<td class="sum{}">{n}</td>"#,
+            if max { " max" } else { "" }
+        )
+    };
+    let mut s = format!(
+        r#"<div class="year-scroll"><table class="year"><caption>{}</caption><thead><tr><th></th>"#,
+        h(label)
+    );
+    for day in 1..=31 {
+        let _ = write!(s, r#"<th scope="col">{day}</th>"#);
+    }
+    s.push_str(r#"<th scope="col">Σ</th></tr></thead><tbody>"#);
+    for month in 1..=12u8 {
+        let _ = write!(s, r#"<tr><th scope="row">{}</th>"#, h(&month_name(month)));
+        for day in 1..=31u8 {
+            if !day_exists(month, day) {
+                s.push_str(r#"<td class="no">×</td>"#);
+                continue;
+            }
+            let Some(d) = c.day(month, day) else {
+                s.push_str("<td></td>");
+                continue;
+            };
+            let _ = write!(
+                s,
+                r#"<td class="l{}" tabindex="0">{}<span class="tip"><b>{}</b>"#,
+                d.level,
+                d.count,
+                h(&tr!(
+                    "date.day_month",
+                    day = day,
+                    month = crate::i18n::indexed("month_of", month as usize)
+                ))
+            );
+            for e in d.entries.iter().take(SHOWN) {
+                let _ = write!(
+                    s,
+                    "<span>{} ({})</span>",
+                    links(m, &e.persons).join(", "),
+                    e.year
+                );
+            }
+            if d.count > SHOWN {
+                let _ = write!(
+                    s,
+                    "<span>{}</span>",
+                    h(&trn!("web.stats.more", d.count - SHOWN))
+                );
+            }
+            s.push_str("</span></td>");
+        }
+        s.push_str(&total(c.months[month as usize - 1], &c.months));
+        s.push_str("</tr>");
+    }
+    s.push_str(r#"</tbody><tfoot><tr><th scope="row">Σ</th>"#);
+    for n in &c.month_days {
+        s.push_str(&total(*n, &c.month_days));
+    }
+    let percent = format!("{:.1}", c.days.len() as f64 * 100.0 / 366.0)
+        .replace('.', crate::i18n::text("common.decimal_point"));
+    let _ = write!(
+        s,
+        r#"<td class="sum">{}</td></tr></tfoot></table></div><p class="note filled">{}</p>"#,
+        c.total,
+        h(&trn!(
+            "web.stats.days_filled",
+            c.days.len(),
+            percent = percent
+        ))
+    );
+    s
+}
+
 /// Obsah stránky statistiky.
-pub(crate) fn render(m: &Model) -> String {
+pub(crate) fn render(m: &Model, maps: MapProvider) -> String {
     let mut s = format!(
         r#"<h1>{}</h1><div class="grid">"#,
         h(&tr!("web.stats.title"))
@@ -270,23 +469,6 @@ pub(crate) fn render(m: &Model) -> String {
         if let Some(e) = &most_children {
             row(&tr!("stats.most_children"), who(e, e.value.to_string()));
         }
-        let names = top_names(
-            m.people
-                .iter()
-                .filter(|p| p.summary.sex == sex)
-                .map(|p| p.summary.given.as_str()),
-            5,
-        );
-        if !names.is_empty() {
-            row(
-                &tr!("web.stats.common_given"),
-                names
-                    .iter()
-                    .map(|(n, c)| format!("{} ({c}×)", h(n)))
-                    .collect::<Vec<_>>()
-                    .join(", "),
-            );
-        }
         if !rows.is_empty() {
             let _ = write!(
                 s,
@@ -296,18 +478,38 @@ pub(crate) fn render(m: &Model) -> String {
         }
     }
 
-    let surnames = top_names(m.people.iter().map(|p| p.surname()), 10);
-    if !surnames.is_empty() {
-        let _ = write!(
-            s,
-            r#"<section class="card"><h2>{}</h2><ol class="names">"#,
-            h(&tr!("web.stats.common_surnames"))
-        );
-        for (n, c) in surnames {
-            let _ = write!(s, "<li>{} <span class=\"years\">{c}×</span></li>", h(&n));
-        }
-        s.push_str("</ol></section>");
+    let hl = &m.highlights;
+    let surnames: Vec<Ranked> = top_names(m.people.iter().map(|p| p.surname()), 10)
+        .into_iter()
+        .map(|(name, count)| Ranked { name, count })
+        .collect();
+    for (title, rows) in [
+        (tr!("web.stats.common_surnames"), &surnames),
+        (tr!("web.stats.common_male"), &hl.male_names),
+        (tr!("web.stats.common_female"), &hl.female_names),
+        (tr!("web.stats.common_occupations"), &hl.occupations),
+    ] {
+        let items = rows
+            .iter()
+            .map(|r| (h(&r.name), format!("{}×", r.count)))
+            .collect();
+        s.push_str(&ranking(&title, items));
     }
+    let families = hl
+        .large_families
+        .iter()
+        .map(|f| {
+            (
+                links(m, &f.partners).join(", "),
+                trn!("stats.children", f.children),
+            )
+        })
+        .collect();
+    s.push_str(&ranking(&tr!("web.stats.large_families"), families));
+    s.push_str("</div>");
+    s.push_str(&extremes(m, maps));
+    s.push_str(&year_calendar(m));
+    s.push_str(r#"<div class="grid">"#);
 
     // měsíce a dny v týdnu
     let mut by_month = [[0usize; 12]; 3];
