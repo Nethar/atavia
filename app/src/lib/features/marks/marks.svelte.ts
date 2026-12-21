@@ -1,4 +1,4 @@
-// Zvýraznění osob na kartě a ve stromech (volby v Nastavení › Karta a strom, výchozí vypnuté):
+// Zvýraznění osob na kartě a ve stromech (volby v Nastavení › Karta osoby, výchozí vypnuté):
 // přímí předci domovské osoby (🏠) a děti zemřelé v útlém věku.
 // Volby si pamatuje počítač; seznam osob počítá jádro (příkaz lineage_marks).
 const STORAGE_KEY = "lineageMarks";

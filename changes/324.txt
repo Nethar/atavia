@@ -1,0 +1,1 @@
+Vylepšení: Záložka Nastavení → Karta a strom se jmenuje Karta osoby, protože všechny její volby se týkají karty osoby.

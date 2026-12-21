@@ -25,7 +25,7 @@
     onremove?: () => void;
     removeTitle?: string;
   } = $props();
-  // zvýraznění (Nastavení › Karta a strom): přímý předek domovské osoby, dítě zemřelé v útlém věku
+  // zvýraznění (Nastavení › Karta osoby): přímý předek domovské osoby, dítě zemřelé v útlém věku
   const ancestor = $derived(isDirectAncestor(person.id));
   const youngAge = $derived(youngDeathAge(person.id));
 </script>
@@ -39,7 +39,7 @@
   {/if}
   <span class="text">
     <span class="name">{displayName(person)}{#if nameMode.birth && secondSurname(person)}{" "}<span class="second">{secondSurname(person)}</span>{/if}{#if youngAge}<span class="age" data-mark="young">{` (${youngAge})`}</span>{/if}</span>
-    <!-- data narození a úmrtí lze vypnout (Nastavení › Karta a strom › Karta osoby) -->
+    <!-- data narození a úmrtí lze vypnout (Nastavení › Karta osoby) -->
     {#if (cardYears() && lifespan(person)) || note}
       <span class="meta">{[note, cardYears() ? lifespan(person) : ""].filter(Boolean).join(" · ")}</span>
     {/if}

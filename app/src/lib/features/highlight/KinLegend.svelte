@@ -5,7 +5,7 @@
   import { marks, markPrefs } from "../marks/marks.svelte";
   import { tx as marksTx } from "../marks/texts";
 
-  // značka ▲ přímých předků domovské osoby (Nastavení › Karta a strom)
+  // značka ▲ přímých předků domovské osoby (Nastavení › Karta osoby)
   const ancestors = $derived(markPrefs.ancestors && marks.ancestors.size > 0);
 </script>
 

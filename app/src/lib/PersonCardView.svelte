@@ -867,7 +867,7 @@
     background: color-mix(in srgb, var(--muted) 16%, transparent);
   }
   .flag.group { background: color-mix(in srgb, var(--accent) 16%, transparent); }
-  /* přímý předek domovské osoby (Nastavení › Karta a strom › Zvýraznění) */
+  /* přímý předek domovské osoby (Nastavení › Karta osoby › Zvýraznění) */
   .card > .person.direct-ancestor { background: color-mix(in srgb, var(--ancestor-mark, #c0392b) 7%, var(--panel)); }
   .flag.ancestor { background: color-mix(in srgb, var(--ancestor-mark, #c0392b) 18%, transparent); color: color-mix(in srgb, var(--ancestor-mark, #c0392b) 70%, var(--ink)); }
   .edit { display: flex; flex-wrap: wrap; gap: 0.4rem; align-self: end; }
