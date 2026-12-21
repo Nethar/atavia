@@ -137,7 +137,13 @@ test("okna, kde jména skládá jádro, se řídí volbou Jména žen a po přep
 
   // vějíř otevřený při přepnutí se načte znovu
   await click(byText("Vějíř", "button"));
-  const inFan = (name) => el(By.xpath(`//*[local-name()='svg']//*[local-name()='title'][normalize-space(.)='${name}']`));
+// (bublina výseče není viditelný prvek, čte se skriptem)
+  const inFan = (name) =>
+    driver.wait(
+      () => driver.executeScript("return [...document.querySelectorAll('svg title')].some((x) => x.textContent.trim() === arguments[0]);", name),
+      10000,
+      `ve vějíři není ${name}`,
+    );
   await inFan("Marie Adamová");
   await click(By.css(".sort-button"));
   await click(By.xpath("(//input[@name='name-mode'])[1]"));
