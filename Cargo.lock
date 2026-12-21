@@ -233,6 +233,7 @@ dependencies = [
  "encoding_rs",
  "krilla",
  "krilla-svg",
+ "png",
  "qrcode",
  "quick-xml",
  "resvg",

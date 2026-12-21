@@ -20,6 +20,7 @@ krilla.workspace = true
 krilla-svg.workspace = true
 usvg.workspace = true
 resvg.workspace = true
+png.workspace = true
 qrcode.workspace = true
 
 [dev-dependencies]

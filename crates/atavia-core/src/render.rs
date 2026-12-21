@@ -29,7 +29,10 @@ const PT_PER_MM: f32 = 72.0 / 25.4;
 /// SVG pixel (1/96 palce) v bodech; měřítko 100 % odpovídá velikosti na obrazovce.
 const PT_PER_PX: f32 = 0.75;
 /// Největší strana PNG v pixelech, aby export nevyčerpal paměť.
-const MAX_PNG_SIDE: f32 = 16_384.0;
+/// Nejdelší strana obrázku PNG v bodech. Kreslí se po pásech, takže v paměti není celý obrázek.
+pub const MAX_PNG_SIDE: f32 = 32_768.0;
+/// Bodů v jednom pásu při kreslení PNG (asi 48 MB paměti na pás).
+const PNG_BAND_PIXELS: u32 = 16 * 1024 * 1024;
 
 #[derive(Debug, thiserror::Error)]
 pub enum RenderError {
@@ -39,6 +42,8 @@ pub enum RenderError {
     Pdf(String),
     #[error("Obrázek se nepodařilo vytvořit.")]
     Png,
+    #[error("Obrázek se nepodařilo uložit: {0}")]
+    Io(String),
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -348,68 +353,91 @@ fn crop_marks(surface: &mut krilla::surface::Surface, x: f32, y: f32, w: f32, h:
     }
 }
 
-/// Převede SVG do PNG; `scale` 1.0 = velikost na obrazovce, tj. 96 DPI (zmenší se, je-li
-/// obrázek příliš velký). Rozlišení se zapíše do souboru, aby se obrázek tiskl ve správné velikosti.
+/// Převede SVG do PNG v paměti; viz [`write_png`].
 pub fn svg_to_png(
     svg: &str,
     scale: f32,
+    dpi: f32,
     images: &(dyn Fn(i64) -> Option<Vec<u8>> + Sync),
 ) -> Result<Vec<u8>, RenderError> {
+    let mut out = Vec::new();
+    write_png(svg, scale, dpi, images, &mut out)?;
+    Ok(out)
+}
+
+/// Převede SVG do PNG a zapíše ho do `out`. `scale` je počet bodů obrázku na bod obrazovky
+/// (1.0 = velikost na obrazovce), `dpi` rozlišení zapsané do souboru, aby se obrázek tiskl
+/// ve správné velikosti. Větší obrázek než [`MAX_PNG_SIDE`] se zmenší (i rozlišení v souboru).
+/// Kreslí se po vodorovných pásech a řádky se hned zapisují, takže i obrázek 32 768 bodů
+/// potřebuje jen pár desítek MB paměti. Vrátí šířku a výšku obrázku.
+pub fn write_png(
+    svg: &str,
+    scale: f32,
+    dpi: f32,
+    images: &(dyn Fn(i64) -> Option<Vec<u8>> + Sync),
+    out: impl std::io::Write,
+) -> Result<(u32, u32), RenderError> {
+    write_png_bands(svg, scale, dpi, images, out, PNG_BAND_PIXELS)
+}
+
+fn write_png_bands(
+    svg: &str,
+    scale: f32,
+    dpi: f32,
+    images: &(dyn Fn(i64) -> Option<Vec<u8>> + Sync),
+    out: impl std::io::Write,
+    band_pixels: u32,
+) -> Result<(u32, u32), RenderError> {
     let tree = parse_svg(svg, images)?;
     let size = tree.size();
-    let scale = scale
-        .clamp(0.05, 8.0)
-        .min(MAX_PNG_SIDE / size.width().max(size.height()));
-    let w = (size.width() * scale).ceil() as u32;
-    let h = (size.height() * scale).ceil() as u32;
-    let mut pixmap = resvg::tiny_skia::Pixmap::new(w.max(1), h.max(1)).ok_or(RenderError::Png)?;
-    pixmap.fill(resvg::tiny_skia::Color::WHITE);
-    resvg::render(
-        &tree,
-        resvg::tiny_skia::Transform::from_scale(scale, scale),
-        &mut pixmap.as_mut(),
-    );
-    let png = pixmap.encode_png().map_err(|_| RenderError::Png)?;
-    Ok(with_dpi(png, 96.0 * scale))
-}
+    let wanted = scale.clamp(0.01, 64.0);
+    let scale = wanted.min(MAX_PNG_SIDE / size.width().max(size.height()));
+    let dpi = dpi * scale / wanted;
+    let w = ((size.width() * scale).ceil() as u32).max(1);
+    let h = ((size.height() * scale).ceil() as u32).max(1);
 
-/// Vloží do PNG blok pHYs s rozlišením (hned za hlavičku IHDR).
-fn with_dpi(png: Vec<u8>, dpi: f32) -> Vec<u8> {
-    // podpis (8 bajtů) + IHDR (délka 4, typ 4, data 13, CRC 4)
-    const AFTER_IHDR: usize = 8 + 25;
-    if png.len() < AFTER_IHDR || &png[12..16] != b"IHDR" {
-        return png;
-    }
+    let io = |e: png::EncodingError| RenderError::Io(e.to_string());
+    let mut encoder = png::Encoder::new(out, w, h);
+    // bílé pozadí: průhlednost není potřeba, RGB je o čtvrtinu menší
+    encoder.set_color(png::ColorType::Rgb);
+    encoder.set_depth(png::BitDepth::Eight);
     let per_metre = (f64::from(dpi) / 0.0254).round() as u32;
-    let mut chunk = Vec::with_capacity(21);
-    chunk.extend_from_slice(&9u32.to_be_bytes());
-    chunk.extend_from_slice(b"pHYs");
-    chunk.extend_from_slice(&per_metre.to_be_bytes());
-    chunk.extend_from_slice(&per_metre.to_be_bytes());
-    chunk.push(1); // jednotka: metr
-    let crc = crc32(&chunk[4..]);
-    chunk.extend_from_slice(&crc.to_be_bytes());
-    let mut out = Vec::with_capacity(png.len() + chunk.len());
-    out.extend_from_slice(&png[..AFTER_IHDR]);
-    out.extend_from_slice(&chunk);
-    out.extend_from_slice(&png[AFTER_IHDR..]);
-    out
-}
+    encoder.set_pixel_dims(Some(png::PixelDimensions {
+        xppu: per_metre,
+        yppu: per_metre,
+        unit: png::Unit::Meter,
+    }));
+    let mut writer = encoder.write_header().map_err(io)?;
+    let mut stream = writer.stream_writer().map_err(io)?;
 
-/// CRC-32 podle specifikace PNG.
-fn crc32(data: &[u8]) -> u32 {
-    let mut crc = 0xFFFF_FFFFu32;
-    for &b in data {
-        crc ^= u32::from(b);
-        for _ in 0..8 {
-            crc = if crc & 1 != 0 {
-                (crc >> 1) ^ 0xEDB8_8320
-            } else {
-                crc >> 1
-            };
+    let band = (band_pixels / w).clamp(1, h);
+    let mut pixmap = resvg::tiny_skia::Pixmap::new(w, band).ok_or(RenderError::Png)?;
+    let mut row = vec![0u8; w as usize * 3];
+    let mut y0 = 0;
+    while y0 < h {
+        let rows = band.min(h - y0);
+        pixmap.fill(resvg::tiny_skia::Color::WHITE);
+        resvg::render(
+            &tree,
+            resvg::tiny_skia::Transform::from_row(scale, 0.0, 0.0, scale, 0.0, -(y0 as f32)),
+            &mut pixmap.as_mut(),
+        );
+        // pozadí je neprůhledné, takže barvy v pixmapě (předem násobené alfou) platí beze změny
+        for line in pixmap
+            .data()
+            .chunks_exact(w as usize * 4)
+            .take(rows as usize)
+        {
+            for (dst, src) in row.chunks_exact_mut(3).zip(line.chunks_exact(4)) {
+                dst.copy_from_slice(&src[..3]);
+            }
+            std::io::Write::write_all(&mut stream, &row)
+                .map_err(|e| RenderError::Io(e.to_string()))?;
         }
+        y0 += rows;
     }
-    !crc
+    stream.finish().map_err(io)?;
+    Ok((w, h))
 }
 
 #[cfg(test)]
@@ -520,19 +548,50 @@ mod tests {
 
     #[test]
     fn png_export() {
-        let png = svg_to_png(SVG, 1.0, &no_images).unwrap();
+        let png = svg_to_png(SVG, 1.0, 96.0, &no_images).unwrap();
         assert!(png.starts_with(b"\x89PNG"));
         // 300 DPI: 2000 px na obrazovce = 6250 bodů, rozlišení zapsané v souboru
-        let png = svg_to_png(SVG, 300.0 / 96.0, &no_images).unwrap();
+        let png = svg_to_png(SVG, 300.0 / 96.0, 300.0, &no_images).unwrap();
         let img = resvg::tiny_skia::Pixmap::decode_png(&png).unwrap();
         assert_eq!((img.width(), img.height()), (6250, 1875));
-        let at = png.windows(4).position(|w| w == b"pHYs").unwrap();
-        let ppm = u32::from_be_bytes(png[at + 4..at + 8].try_into().unwrap());
-        assert_eq!(ppm, 11811); // 300 DPI
-        assert_eq!(crc32(b"IEND"), 0xAE42_6082);
+        assert_eq!(ppm(&png), 11811); // 300 DPI
+        // obsah je nakreslený i v dalších pásech (box vlevo nahoře je šedě orámovaný)
+        assert_ne!(img.pixel(10 * 6250 / 2000, 40 * 3).unwrap().red(), 255);
+        // velikost 50 % při 300 DPI: poloviční obrázek, rozlišení v souboru stále 300 DPI
+        let png = svg_to_png(SVG, 0.5 * 300.0 / 96.0, 300.0, &no_images).unwrap();
+        let img = resvg::tiny_skia::Pixmap::decode_png(&png).unwrap();
+        assert_eq!((img.width(), img.height()), (3125, 938));
+        assert_eq!(ppm(&png), 11811);
         assert!(matches!(
             svg_to_pdf("nesmysl", &PdfOptions::default(), &no_images),
             Err(RenderError::Svg(_))
         ));
+    }
+
+    #[test]
+    fn png_limit_and_bands() {
+        // příliš velký obrázek se zmenší na MAX_PNG_SIDE a sníží se i rozlišení v souboru
+        let tall = r##"<svg xmlns="http://www.w3.org/2000/svg" width="20" height="4000" viewBox="0 0 20 4000">
+            <rect x="0" y="3900" width="20" height="100" fill="#000"/></svg>"##;
+        let mut out = Vec::new();
+        let (w, h) = write_png(tall, 64.0, 6144.0, &no_images, &mut out).unwrap();
+        assert_eq!((w, h), (164, MAX_PNG_SIDE as u32));
+        let dpi = f64::from(ppm(&out)) * 0.0254;
+        assert!(
+            (dpi - 6144.0 * f64::from(MAX_PNG_SIDE) / 4000.0 / 64.0).abs() < 1.0,
+            "{dpi}"
+        );
+        // vysoký úzký obrázek se kreslí po mnoha pásech: spodní box musí být vidět
+        let mut png = Vec::new();
+        write_png_bands(tall, 8.0, 768.0, &no_images, &mut png, 160 * 100).unwrap();
+        let img = resvg::tiny_skia::Pixmap::decode_png(&png).unwrap();
+        assert_eq!((img.width(), img.height()), (160, 32000));
+        assert_eq!(img.pixel(80, 31_990).unwrap().red(), 0);
+        assert_eq!(img.pixel(80, 10).unwrap().red(), 255);
+    }
+
+    fn ppm(png: &[u8]) -> u32 {
+        let at = png.windows(4).position(|w| w == b"pHYs").unwrap();
+        u32::from_be_bytes(png[at + 4..at + 8].try_into().unwrap())
     }
 }

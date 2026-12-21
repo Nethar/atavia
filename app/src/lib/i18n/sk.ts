@@ -580,14 +580,15 @@ const messages: Translation = {
     posterSize: (w, h) => `Plagát bude mať rozmer ${w} × ${h} mm.`,
     pdfFilter: "Dokument PDF",
     pngDpi: "Rozlíšenie obrázka PNG",
-    pngReduced: (w, h, dpi) =>
-      `Strom je na toto rozlíšenie príliš veľký: obrázok sa zmenší na ${w} × ${h} bodov, teda len asi na ${dpi} DPI, a malé písmo bude rozmazané. Veľký strom radšej uložte ako PDF alebo SVG, tie zostanú ostré pri akomkoľvek zväčšení.`,
+    pngReduced: (dpi) =>
+      `Strom je na tento obrázok príliš veľký: zmenší sa na najviac 32 768 bodov, teda len asi na ${dpi} DPI, a malé písmo bude rozmazané. Uložte ho radšej ako PDF alebo SVG, tie zostanú ostré pri akomkoľvek zväčšení.`,
+    pngResult: (w, h) => `Obrázok PNG: ${w} × ${h} bodov`,
+    pngHint: "Veľký strom je na prezeranie lepší ako PDF alebo SVG: SVG otvoríte aj vo webovom prehliadači a zväčšuje sa bez rozmazania.",
     tooSmallText: (pt, paper) =>
       `Na jednu stranu ${paper} by písmo vyšlo len asi ${pt} pt a nedalo by sa prečítať. Vytlačte strom ako plagát (napríklad v copy centre), alebo na viac strán na zlepenie.`,
     switchPoster: "Tlačiť ako plagát",
     switchTiled: "Na viac strán na zlepenie",
-    pngLarge: (w, h) =>
-      `Obrázok bude mať ${w} × ${h} bodov, súbor môže mať desiatky MB. Na bežnú tlač stačí 300 DPI.`,
+    pngLarge: "Súbor môže mať desiatky MB. Na bežnú tlač stačí 300 DPI.",
     pngFilter: "Obrázok PNG",
     svgFilter: "Vektorový obrázok SVG",
     png: "Obrázok PNG…",
