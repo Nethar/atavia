@@ -6,6 +6,8 @@
     disabled?: boolean;
     /** Oddělovač před položkou. */
     separator?: boolean;
+    /** Klávesová zkratka vpravo v položce (už v podobě pro tuto platformu). */
+    shortcut?: string;
   }
 
   let { x, y, items, onclose }: { x: number; y: number; items: MenuItem[]; onclose: () => void } = $props();
@@ -35,7 +37,7 @@
       onclick={() => {
         onclose();
         item.action();
-      }}>{item.label}</button
+      }}>{item.label}{#if item.shortcut}<span class="key">{item.shortcut}</span>{/if}</button
     >
   {/each}
 </div>
@@ -49,5 +51,6 @@
   }
   button { border: none; background: transparent; text-align: left; padding: 0.35rem 0.7rem; border-radius: 0.3rem; }
   button:not(:disabled):hover { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+  .key { float: right; margin-left: 1.5rem; color: var(--muted); }
   hr { border: none; border-top: 1px solid var(--border); margin: 0.25rem 0.3rem; }
 </style>
