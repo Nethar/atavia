@@ -42,6 +42,8 @@
   let source = $state<number | null>(untrack(() => sourcesState.list[0]?.id ?? null));
   let page = $state("");
   let creating = $state(false);
+  /** Pramen otevřený k úpravě odkazem „upravit“. */
+  let editing = $state<number | null>(null);
   let error = $state("");
   let busy = $state(false);
 
@@ -159,6 +161,9 @@
           onnew={() => (creating = true)}
           onsuggest={suggested}
         />
+        {#if source !== null && sourceById(source)}
+          <button type="button" class="link" title={tx().editSourceTitle} onclick={() => (editing = source)}>{tx().editSource}</button>
+        {/if}
       </label>
       <label>{tx().citePage} <input bind:value={page} placeholder={tx().page} /></label>
       {#if error}<p class="error">{error}</p>{/if}
@@ -169,6 +174,10 @@
     <button class="primary" disabled={busy || who === null || source === null} onclick={save}>{tx().citeAdd}</button>
   {/snippet}
 </Modal>
+
+{#if editing !== null}
+  <NewSourceDialog id={editing} onclose={() => (editing = null)} />
+{/if}
 
 {#if creating}
   <NewSourceDialog
@@ -181,6 +190,7 @@
 {/if}
 
 <style>
+  .link { border: none; background: transparent; color: var(--accent); padding: 0; font-size: 0.85rem; align-self: flex-start; }
   .layout { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 1rem; align-items: start; min-width: min(32rem, 80vw); }
   .preview { width: 9rem; max-height: 12rem; object-fit: contain; border-radius: 0.3rem; background: #0001; }
   .fields { display: flex; flex-direction: column; gap: 0.6rem; }

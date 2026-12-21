@@ -124,6 +124,7 @@
   <label>{tx().sourceTitle}
     <!-- svelte-ignore a11y_autofocus -->
     <input bind:value={data.title} placeholder={tx().titlePlaceholder} autofocus />
+    <span class="title-hint">{tx().titleHint}</span>
   </label>
   <label>{tx().author}<input bind:value={data.author} placeholder={tx().authorPlaceholder} /></label>
   <div class="two">
@@ -174,6 +175,7 @@
   input, textarea { color: var(--fg); font-size: 0.95rem; }
   /* nápověda v prázdném políčku se nesmí plést s vyplněnou hodnotou */
   input::placeholder, textarea::placeholder { color: var(--muted); opacity: 0.6; font-style: italic; }
+  .title-hint { font-size: 0.75rem; color: var(--muted); }
   .url { display: flex; align-items: center; gap: 0.25rem; }
   .url input { flex: 1; min-width: 0; }
   .two { display: grid; grid-template-columns: 2fr 1fr; gap: 0.5rem; }

@@ -75,3 +75,40 @@ export function patchTitle(
   }
   return tidy(t);
 }
+
+/** Název pro pramen, kterému uživatel název nevyplnil: z rozsahu, signatury nebo jiného údaje. */
+export function fallbackTitle(
+  data: { title: string; author: string; repository: string; call_number: string; url: string; note: string; scope: SourceScope },
+  short: Record<string, string>,
+  register: string,
+  sign: (s: string) => string,
+  untitled: string,
+): string {
+  if (data.title.trim()) return data.title.trim();
+  const fromScope = composeTitle(data.scope, short, register);
+  const call = data.call_number.trim();
+  if (fromScope) return call ? `${fromScope}, ${sign(call)}` : fromScope;
+  if (call) return [data.repository.trim(), sign(call)].filter(Boolean).join(", ");
+  const other = [data.author, data.repository, data.note.split("\n")[0], data.url].map((x) => x.trim()).find(Boolean);
+  return other || untitled;
+}
+
+/** Je ve formuláři pramene vůbec něco vyplněné? */
+export function anythingFilled(data: {
+  title: string;
+  author: string;
+  repository: string;
+  call_number: string;
+  url: string;
+  note: string;
+  scope: SourceScope;
+}): boolean {
+  const s = data.scope;
+  return (
+    [data.title, data.author, data.repository, data.call_number, data.url, data.note].some((x) => x.trim()) ||
+    s.kinds.length > 0 ||
+    s.from != null ||
+    s.to != null ||
+    s.places.length > 0
+  );
+}
