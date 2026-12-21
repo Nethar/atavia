@@ -1,0 +1,1 @@
+Vylepšení: U ženy je na kartě osoby i v okně Přidat matku nebo manželku vždy pod příjmením řádek „rozená“ pro rodné příjmení, není ho třeba přidávat přes Další jméno.

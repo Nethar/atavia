@@ -46,15 +46,13 @@ test("rodokmen s vdanou ženou", async () => {
   // rodné příjmení Adamová
   await click(byText("Upravit", "button"));
   await modal();
-  // výběr skriptem: psaní do <select> přidává ve WebView2 jméno při každém písmenu
+  // u ženy je rodné příjmení vždy pod příjmením, v nabídce Další jméno už není
   const more = await inModal(By.xpath(".//select[option[.='+ Další jméno…']]"));
-  await driver.executeScript(
-    "const s = arguments[0]; s.value = [...s.options].find((o) => o.text === 'Rodné příjmení').value; s.dispatchEvent(new Event('change', { bubbles: true }))",
-    more,
-  );
-  const surnames = await driver.findElements(By.css('[aria-modal] input[placeholder="Příjmení"]'));
-  assert.equal(surnames.length, 2);
-  await surnames[1].sendKeys("Adamová");
+  const options = await driver.executeScript("return [...arguments[0].options].map((o) => o.text)", more);
+  assert.ok(!options.includes("Rodné příjmení"), options.join(", "));
+  const born = await inModal(By.css('[data-birth-surname] input[placeholder="Rodné příjmení"]'));
+  assert.match(await (await inModal(By.css("[data-birth-surname] .born"))).getText(), /rozená/);
+  await born.sendKeys("Adamová");
   // poznámka s odkazem
   const notes = await inModal(By.xpath(".//h3[.='Poznámky']/following-sibling::textarea[1]"));
   await notes.sendKeys("Matrika: https://example.org/matrika/12.", Key.ENTER, "Viz [sčítání](https://example.org/scitani)");

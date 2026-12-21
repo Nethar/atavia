@@ -425,7 +425,9 @@ export const cs = {
     /** Zaškrtávátko: osoba je chráněná před hromadnými úpravami. */
     locked: "uzamčeno",
     lockedNote: "Osoba je uzamčená, její údaje nejde měnit. Pro úpravy zrušte zaškrtnutí Uzamčeno.",
-    surnameHint: "Současné nebo poslední známé příjmení. Rodné příjmení se přidá zvlášť („Další jméno…“). Neznámé příjmení nechte prázdné.",
+    surnameHint: "Současné nebo poslední známé příjmení, u vdané ženy příjmení po sňatku. Rodné příjmení se u ženy píše do řádku „rozená“ pod ním, u muže se přidá přes „Další jméno…“. Neznámé příjmení nechte prázdné.",
+    /** Před rodným příjmením ženy pod příjmením (Marie Nováková, rozená Adamová). */
+    bornAs: "rozená",
     personPane: "Osoba",
     periodsPane: "Bydliště, vzdělání a zaměstnání",
     /** Druhy jmen osoby. */

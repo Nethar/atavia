@@ -91,6 +91,20 @@
     return !n.prefix_title.trim() && !n.suffix_title.trim() && (!given || given === data.names[0]?.given.trim());
   }
 
+  /** U ženy je rodné příjmení vždy pod příjmením („rozená …“), bez přidávání přes Další jméno.
+   *  Patří k němu první rodné příjmení bez vlastního křestního jména a titulů; dokud není
+   *  vyplněné, v datech není (prázdná jména jádro při uložení vynechá). */
+  const female = $derived(data.sex === "Female");
+  const inlineBirth = $derived(female ? data.names.findIndex((n, i) => i > 0 && n.kind === "Birth" && surnameOnly(n)) : -1);
+  function getBirthSurname(): string {
+    return inlineBirth >= 0 ? data.names[inlineBirth].surname : "";
+  }
+  function setBirthSurname(v: string) {
+    if (inlineBirth >= 0) data.names[inlineBirth].surname = v;
+    else if (v) data.names.push({ ...emptyName("Birth"), surname: v });
+  }
+  const addableNames = $derived(NAME_KINDS.slice(1).filter((k) => !(female && k.kind === "Birth")));
+
   // muži nedostanou v nabídce příjmení ženské tvary na -ová (seznam je v hlavním okně)
   const surnameList = $derived(data.sex === "Male" ? "sg-surname-male" : data.sex === "Female" ? "sg-surname-female" : "sg-surname");
 
@@ -163,6 +177,7 @@
 {/snippet}
 {#snippet namesBlock()}
     {#each data.names as n, i (i)}
+      {#if i !== inlineBirth}
       <div class="name-head">
         <span class="label">{NAME_KINDS.find((k) => k.kind === n.kind)?.label}</span>
         {#if i === 0}
@@ -184,6 +199,14 @@
           <input class="title" bind:value={n.suffix_title} placeholder={t().editor.suffixTitle} list="sg-suffix" />
         </div>
       {/if}
+      {#if i === 0 && female}
+        <!-- žena: rodné příjmení hned pod příjmením, jako „Marie Nováková, rozená Adamová“ -->
+        <div class="name single birth" data-birth-surname>
+          <span class="label born" title={t().editor.nameBirth}>{t().editor.bornAs}</span>
+          <input bind:value={getBirthSurname, setBirthSurname} placeholder={t().editor.nameBirth} list={surnameList} aria-label={t().editor.nameBirth} />
+        </div>
+      {/if}
+      {/if}
     {/each}
     {#if !compact}
       <select
@@ -194,7 +217,7 @@
         }}
       >
         <option value="">{t().editor.addName}</option>
-        {#each NAME_KINDS.slice(1) as k}<option value={k.kind}>{k.label}</option>{/each}
+        {#each addableNames as k}<option value={k.kind}>{k.label}</option>{/each}
       </select>
     {/if}
 {/snippet}
@@ -356,6 +379,9 @@
   .name input { min-width: 0; }
   /* rodné příjmení a příjmení po sňatku: jediné pole pod příjmením, stejně široké jako příjmení s titulem za */
   .name.single input { grid-column: 3 / 5; }
+  /* „rozená“ u rodného příjmení ženy: zarovnané doprava pod křestním jménem */
+  .name.birth { align-items: center; margin-top: -0.1rem; }
+  .born { grid-column: 2; justify-self: end; padding-right: 0.2rem; }
   .attr { display: grid; grid-template-columns: 9rem 1fr auto; gap: 0.4rem; align-items: center; margin-bottom: 0.3rem; }
   textarea { width: 100%; box-sizing: border-box; resize: vertical; margin-bottom: 0.5rem; }
   .icon { border: none; background: transparent; color: var(--muted); padding: 0.2rem 0.4rem; }
