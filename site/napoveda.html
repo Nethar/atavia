@@ -736,15 +736,18 @@
       <h2 id="tisk">Tisk a PDF</h2>
       <p>Strom, vějíř, upravený strom z Moje stromy i formulář osoby vytisknete nebo uložíte do PDF. Nad stromem
         k tomu slouží tlačítko <strong>Tisk a export…</strong>, v nabídce <strong>Tisk a export → Tisk stromu…</strong>:</p>
-      <figure class="fig"><a href="img/napoveda/tisk.webp"><img src="img/napoveda/tisk.webp" width="546" height="486" alt="Okno Tisk a export stromu s volbou rozložení, papíru, orientace a rozlišení obrázku PNG" loading="lazy" decoding="async" /></a></figure>
+      <figure class="fig"><a href="img/napoveda/tisk.webp"><img src="img/napoveda/tisk.webp" width="546" height="560" alt="Okno Tisk a export stromu s volbou rozložení, papíru, orientace a rozlišení obrázku PNG a s velikostí obrázku pod volbami" loading="lazy" decoding="async" /></a></figure>
       <p>Strom se vejde na jednu stránku, rozdělí se na více listů ke slepení, nebo se vytiskne jako
         plakát na jednu velkou stránku. Uložit ho jde i jako obrázek PNG nebo SVG. U PNG zvolíte
         <strong>Rozlišení obrázku PNG</strong>: 150 DPI pro obrazovku a e-mail, 300 DPI (výchozí) pro běžný tisk,
-        600 DPI pro velmi ostrý tisk; u 600 DPI okno upozorní, jak velký obrázek bude. Rozlišení se uloží
+        600 DPI pro velmi ostrý tisk. Při rozložení <strong>Na více stránek</strong> nebo <strong>Plakát</strong>
+        platí pro PNG i <strong>Velikost</strong> v procentech, takže obrázek odpovídá vytištěnému stromu
+        (na jednu stránku má strom velikost jako na obrazovce). Pod volbami okno ukáže, jak velký obrázek
+        vyjde, například <strong>Obrázek PNG: 24&nbsp;000 × 9&nbsp;000 bodů</strong>. Rozlišení se uloží
         i do souboru, takže se obrázek vytiskne ve správné velikosti. Obrázek PNG může mít na delší straně
-        nejvýš 16&nbsp;384 bodů; větší strom se zmenší a okno upozorní, na jaké rozlišení vyjde. Malé písmo pak
-        bývá rozmazané, proto velký strom uložte raději jako PDF nebo SVG, ty zůstanou ostré při jakémkoli
-        zvětšení.</p>
+        nejvýš 32&nbsp;768 bodů; větší strom se zmenší a okno upozorní, na jaké rozlišení vyjde. Malé písmo pak
+        bývá rozmazané. Velký strom je proto na prohlížení lepší jako PDF nebo SVG: SVG otevřete i v prohlížeči
+        webu (Chrome, Edge, Safari) a zvětšuje se bez rozmazání.</p>
       <p>Velký strom se <strong>Na jednu stránku</strong> vejde jen hodně zmenšený. Vyšlo-li by písmo menší
         než asi 5&nbsp;pt, okno upozorní, že by se nedalo přečíst, a nabídne tlačítka
         <strong>Tisknout jako plakát</strong> (velký list třeba z copy centra) a
@@ -1027,7 +1030,8 @@
         na sociálních sítích. Nahoře zvolíte <strong>Video</strong>, nebo <strong>Obrázek</strong>:</p>
       <figure class="fig"><a href="img/napoveda/video.webp"><img src="img/napoveda/video.webp" width="800" height="670" alt="Okno Pro sociální sítě s náhledem rostoucího stromu" loading="lazy" decoding="async" /></a></figure>
       <ol class="legend">
-        <li>Co video ukáže: <strong>Rodokmen roste</strong> (od osoby vyrůstají větve k předkům),
+        <li>Co video ukáže: <strong>Rodokmen roste</strong> (od osoby vyrůstají větve k předkům; volbou <strong>Směr</strong>
+          <em>Potomci</em> je osoba nahoře a pod ní postupně přibývají děti, vnoučata a další potomci, letopočet běží k dnešku),
           <strong>Životní příběh</strong> (narození, svatba, děti a fotky na časové ose),
           <strong>Cesta rodiny</strong> (místa předků na mapě a stěhování),
           <strong>Rodina v číslech</strong> nebo <strong>Výročí</strong> (letošní kulaté výročí narození
@@ -1185,12 +1189,17 @@
       <figure class="fig"><a href="img/napoveda/citelny.webp"><img src="img/napoveda/citelny.webp" width="800" height="500" alt="Karta osoby v motivu Čitelný s větším písmem a výrazným kontrastem" loading="lazy" decoding="async" /></a></figure>
 
       <h2 id="zkratky">Klávesové zkratky</h2>
+      <p>Před lomítkem je zkratka pro Mac, za ním pro Windows a Linux (⌘ = Cmd, ⌥ = Option, ⇧ = Shift,
+        ⌃ = Control). Program sám ukazuje v popiscích a nabídkách jen zkratky pro váš počítač.</p>
       <ul>
         <li><kbd>⌘ Z</kbd> / <kbd>Ctrl Z</kbd> zpět, <kbd>⇧ ⌘ Z</kbd> / <kbd>Ctrl Y</kbd> znovu</li>
-        <li><kbd>Alt ←</kbd> a <kbd>Alt →</kbd> předchozí a další prohlížená osoba</li>
+        <li><kbd>⌥ ←</kbd> a <kbd>⌥ →</kbd> / <kbd>Alt ←</kbd> a <kbd>Alt →</kbd> předchozí a další prohlížená osoba</li>
         <li><kbd>⌘ K</kbd> / <kbd>Ctrl K</kbd> <a href="#rychly-skok">rychlý skok</a> na osobu nebo funkci,
           v jeho okénku <kbd>Enter</kbd> otevře kartu a <kbd>⌘ Enter</kbd> / <kbd>Ctrl Enter</kbd> strom od osoby</li>
         <li><kbd>⌘ F</kbd> / <kbd>Ctrl F</kbd> hledání v seznamu osob</li>
+        <li>V seznamu osob (po kliknutí na osobu) <kbd>↑</kbd> a <kbd>↓</kbd> vyberou předchozí a další osobu,
+          <kbd>PageUp</kbd> a <kbd>PageDown</kbd> skočí o stránku, <kbd>Home</kbd> a <kbd>End</kbd> na začátek
+          a konec; napsáním začátku jména skočíte na osobu</li>
         <li><kbd>⌘ N</kbd> / <kbd>Ctrl N</kbd> nový rodokmen, <kbd>⌘ O</kbd> / <kbd>Ctrl O</kbd> otevřít rodokmen,
           <kbd>⌘ ,</kbd> / <kbd>Ctrl ,</kbd> Nastavení</li>
         <li><kbd>Ctrl W</kbd> (i na Macu) nebo <kbd>Alt X</kbd> jako v Ancestry 1 zavře rodokmen,

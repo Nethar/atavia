@@ -167,6 +167,15 @@ test("seznam osob klávesnicí", async () => {
   await driver.switchTo().activeElement().sendKeys(Key.ARROW_DOWN);
   assert.equal(await focusedActive(), true);
   await el(containing("Ludmila Bydlíková", "h1"));
+  // Safari na Macu kliknuté tlačítko nezaměří (stejně jako klik ze skriptu):
+  // šipky musí i tak vybírat osoby, ne posouvat seznam
+  await driver.executeScript(
+    "document.activeElement?.blur(); [...document.querySelectorAll('ul.people button[data-id]')].find((b) => b.textContent.includes('Cibulka')).click();",
+  );
+  await driver.wait(async () => (await active())?.startsWith("Cibulka"), 5000);
+  assert.equal(await focusedActive(), true, "kliknutá osoba má fokus");
+  await send(Key.ARROW_DOWN);
+  await driver.wait(async () => (await active())?.startsWith("Dýňová"), 5000);
 });
 
 test("šířka seznamu osob", async () => {

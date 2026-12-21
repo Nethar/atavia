@@ -1,0 +1,3 @@
+Vylepšení: Obrázek PNG stromu může být dvakrát větší (až 32 768 bodů na delší straně), takže i velký strom zůstane ostrý, a uloží se bez velkých nároků na paměť.
+Vylepšení: Velikost v procentech v okně Tisk a export platí i pro obrázek PNG a pod volbami je vidět, jak velký obrázek vyjde.
+Vylepšení: Okno Tisk a export radí, že velký strom je na prohlížení lepší jako PDF nebo SVG, které se zvětšují bez rozmazání.

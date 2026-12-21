@@ -26,6 +26,8 @@ usvg = { version = "0.47", default-features = false, features = ["text"] }
 # QR platba v okně Podpořte Atavii
 qrcode = { version = "0.15", default-features = false, features = ["std", "svg"] }
 resvg = { version = "0.47", default-features = false, features = ["text", "raster-images"] }
+# velký obrázek PNG se zapisuje proudově po řádcích (stejná verze, jakou používá tiny-skia)
+png = "0.18"
 
 # SQLite (C) i v ladicím sestavení a testech optimalizovaný: dotazy rodokmenu jsou jinak
 # několikrát pomalejší a pomalé testy výkonu (tests/generated.rs) měří spíš ladicí sestavení.

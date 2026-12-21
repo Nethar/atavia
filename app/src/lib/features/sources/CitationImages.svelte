@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isMac, withKeys } from "$lib/keys";
   // Obrázky u citace (výřezy z matriky, zápis přes víc stránek). V editoru je pod citací
   // rámeček „Sem vlož výřez z matriky“: klik a ⌘V / Ctrl+V, přetažení souboru nebo výběr
   // souboru. Každé vložení přidá další obrázek; křížkem se obrázek od citace odebere
@@ -29,7 +30,6 @@
     onerror: (message: string) => void;
   } = $props();
 
-  const isMac = typeof navigator !== "undefined" && /Mac/.test(navigator.platform);
   const keys = isMac ? ["⌘", "V"] : ["Ctrl", "V"];
 
   let zone = $state<HTMLDivElement | null>(null);
@@ -81,7 +81,7 @@
     const files = clipboardImages(e);
     e.preventDefault();
     if (!files.length) {
-      message = tx().pasteNoImage;
+      message = withKeys(tx().pasteNoImage);
       return;
     }
     for (const f of files) await upload(f);

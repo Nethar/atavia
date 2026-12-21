@@ -24,6 +24,8 @@ export interface SceneInput {
   signature: boolean;
   /** Smí se stáhnout mapové dlaždice (nastavení mapy). */
   online: boolean;
+  /** Rodokmen roste k potomkům (osoba nahoře, děti pod ní). */
+  descendants?: boolean;
 }
 
 const C = {
@@ -48,7 +50,8 @@ const lerp = (a: number, b: number, x: number) => a + (b - a) * x;
 const sexColor = (p: { sex: string }) => (p.sex === "Male" ? C.male : p.sex === "Female" ? C.female : C.unknown);
 
 /** Proč koncept nejde vytvořit (nebo null). */
-export function emptyReason(d: VideoData, concept: Concept): string | null {
+export function emptyReason(d: VideoData, concept: Concept, descendants = false): string | null {
+  if (concept === "tree" && descendants) return d.descendant_count === 0 ? tx().emptyDescendants : null;
   if (concept === "tree" && d.ancestor_count === 0) return tx().emptyTree;
   if (concept === "life" && d.life.length === 0) return tx().emptyLife;
   if (concept === "journey" && d.journey.length === 0) return tx().emptyJourney;
@@ -57,8 +60,8 @@ export function emptyReason(d: VideoData, concept: Concept): string | null {
 }
 
 /** Výchozí nadpis videa. */
-export function defaultTitle(d: VideoData, concept: Concept): string {
-  if (concept === "tree") return tx().treeTitle;
+export function defaultTitle(d: VideoData, concept: Concept, descendants = false): string {
+  if (concept === "tree") return descendants ? tx().descTitle : tx().treeTitle;
   if (concept === "life") return d.person.name;
   if (concept === "journey") return tx().journeyTitle;
   if (concept === "anniversary") {
@@ -355,6 +358,168 @@ async function treeScene(i: SceneInput): Promise<Scene> {
       }
       intro(g, W, H, u, t, i.title, tx().ancestorsOf(d.person.name));
       outro(g, W, H, u, t, D, tx().treeOutro(G, d.ancestor_count), minYear !== null ? tx().oldestRecord(minYear) : "", i.signature);
+  }
+}
+
+/** Rodokmen roste k potomkům: osoba nahoře, pod ní postupně děti, vnoučata …, letopočet běží k dnešku. */
+async function descendantsScene(i: SceneInput): Promise<Scene> {
+  const [W, H] = SIZES[i.format];
+  const u = Math.min(W, H) / 100;
+  const d = i.data;
+  type Node = { p: VideoPerson; parent: number };
+  const rows: Node[][] = [[{ p: d.person, parent: -1 }], ...d.descendants.map((r) => r.map((x) => ({ p: x.person, parent: x.parent })))];
+  const G = rows.length - 1;
+  const per = G > 5 ? 1.5 : 1.9;
+  const dur = (k: number) => (k <= 6 ? per : 0.75);
+  const starts = [0, 2.6];
+  for (let k = 2; k <= G + 1; k++) starts.push(starts[k - 1] + dur(k - 1));
+  const start = (k: number) => starts[k];
+  const growEnd = start(G) + 1.6;
+  const D = growEnd + 4.2;
+  const land = W > H;
+  const m = W * 0.04;
+  const radius = [3.2, 2.6, 2.1, 1.5, 1.05, 0.8, 0.6, 0.5, 0.4, 0.34, 0.28, 0.24, 0.2];
+  const sizes = [3.6, 3.0, 2.4, 1.95, 1.6, 1.4];
+
+  // šířka větve podle počtu potomků na jejím konci, ať se větve nekříží
+  const weight: number[][] = rows.map((r) => r.map(() => 1));
+  for (let k = G - 1; k >= 0; k--) {
+    const sum = rows[k].map(() => 0);
+    rows[k + 1].forEach((n, j) => (sum[n.parent] += weight[k + 1][j]));
+    weight[k] = sum.map((x) => Math.max(1, x));
+  }
+  const span: [number, number][][] = [[[m, W - m]]];
+  for (let k = 1; k <= G; k++) {
+    const used = rows[k - 1].map(() => 0);
+    span.push(
+      rows[k].map((n, j) => {
+        const [a, b] = span[k - 1][n.parent];
+        const total = weight[k - 1][n.parent];
+        const x0 = a + ((b - a) * used[n.parent]) / total;
+        used[n.parent] += weight[k][j];
+        return [x0, a + ((b - a) * used[n.parent]) / total] as [number, number];
+      }),
+    );
+  }
+  const r0 = u * radius[0];
+  const rootY = H * (land ? 0.19 : 0.2) + r0 * 2.4;
+  const firstY = rootY + r0 * 1.6 + sizes[0] * u * 4.4;
+  const bot = H * 0.86;
+  const step = G > 1 ? (bot - firstY) / (G - 1) : 0;
+  const pos = rows.map((row, k) => row.map((_, j) => [(span[k][j][0] + span[k][j][1]) / 2, k === 0 ? rootY : firstY + (k - 1) * step]));
+  const rad = (k: number, j: number) => Math.min(u * (radius[k] ?? 0.2), (span[k][j][1] - span[k][j][0]) * 0.4);
+  const portrait = d.person.portrait ? await loadImage(mediaUrl(d.person.portrait)) : null;
+
+  const births = rows.flat().filter((n) => n.p.birth !== null).map((n) => n.p.birth!);
+  const maxYear = births.length ? Math.max(...births) : null;
+  // nejmladší rok narození do každé generace (pro letopočet nahoře)
+  const rowYear: number[] = [];
+  rows.forEach((row, k) => {
+    const ys = row.filter((n) => n.p.birth !== null).map((n) => n.p.birth!);
+    const prev = k ? rowYear[k - 1] : (d.person.birth ?? (births.length ? Math.min(...births) : 0));
+    rowYear.push(Math.max(prev, ...ys));
+  });
+
+  type Label = { lines: string[]; year: string; size: number } | null;
+  let labels: Label[][] | null = null;
+  const makeLabels = (g: G) =>
+    rows.map((row, k) => {
+      const out: Label[] = row.map((n, j) => {
+        const p = n.p;
+        const size = sizes[k] !== undefined ? sizes[k] * u : 0;
+        if (!size) return null;
+        const slot = span[k][j][1] - span[k][j][0] - 0.6 * u;
+        const year = p.birth !== null ? String(p.birth) : "";
+        const fam = k < 2 ? SERIF : SANS;
+        const wgt = k < 2 ? 700 : 600;
+        const parts = p.name.split(" ");
+        const surname = parts.length > 1 ? parts[parts.length - 1] : p.name;
+        const given = parts.slice(0, -1).join(" ") || p.name;
+        // u potomků se příjmení opakuje, vzdálenější generace proto jen křestním jménem
+        if (k >= 2) return fits(g, given, size, wgt, fam, slot) ? { lines: [given], year, size } : null;
+        if (fits(g, p.name, size, wgt, fam, slot)) return { lines: [p.name], year, size };
+        if (given !== p.name && fits(g, given, size, wgt, fam, slot) && fits(g, surname, size, wgt, fam, slot))
+          return { lines: [given, surname], year, size };
+        return fits(g, given, size, wgt, fam, slot) ? { lines: [given], year, size } : null;
+      });
+      return out.filter(Boolean).length < row.length * 0.7 ? out.map(() => null) : out;
+    });
+
+  return {
+    duration: D,
+    width: W,
+    height: H,
+    draw: (g, t) => paint(g, t, false),
+    still: (g) => paint(g, growEnd + 0.4, true),
+  };
+
+  function paint(g: G, t: number, still: boolean) {
+    ground(g, W, H);
+    labels ??= makeLabels(g);
+    if (!still && maxYear !== null && t > 2.6 && G > 0) {
+      let k = 1;
+      while (k < G && t >= start(k + 1)) k++;
+      const p = ease((t - start(k)) / (dur(k) * 0.9));
+      const yr = Math.round(lerp(rowYear[k - 1], rowYear[k], p));
+      text(g, String(yr), W / 2, H * 0.08, 7.5 * u, { f: SERIF, w: 700, c: C.acc, a: (t - 2.6) / 0.4 });
+    }
+    // větve od rodiče dolů k dětem
+    for (let k = 1; k <= G; k++) {
+      const p = ease((t - start(k)) / Math.min(1.1, dur(k) * 1.2));
+      if (p <= 0) continue;
+      g.strokeStyle = C.branch;
+      g.lineWidth = k > 8 ? 1 : Math.max(1.5, u * (0.75 - k * 0.08));
+      g.globalAlpha = k > 4 ? 0.55 : 0.85;
+      rows[k].forEach((n, j) => {
+        const [x, y] = pos[k][j];
+        const [cx, cy0] = pos[k - 1][n.parent];
+        // od osoby větve vycházejí až pod jejím jménem a rokem
+        const cy = k === 1 ? cy0 + r0 * 1.6 + sizes[0] * u * 2.9 : cy0;
+        const ex = lerp(cx, x, p);
+        const ey = lerp(cy, y, p);
+        g.beginPath();
+        g.moveTo(cx, cy);
+        g.bezierCurveTo(cx, lerp(cy, ey, 0.55), ex, lerp(cy, ey, 0.45), ex, ey);
+        g.stroke();
+      });
+      g.globalAlpha = 1;
+    }
+    // osoby
+    rows.forEach((row, k) => {
+      const a = clamp((t - (k ? start(k) + Math.min(0.9, dur(k)) : 0.8)) / 0.5);
+      if (a <= 0) return;
+      row.forEach((n, j) => {
+        const p = n.p;
+        const [x, y] = pos[k][j];
+        const r = rad(k, j);
+        if (k === 0) {
+          silhouette(g, x, y - r * 1.2, r * 2.4 * (0.7 + 0.3 * a), portrait, sexColor(p));
+        } else {
+          g.globalAlpha = a;
+          g.fillStyle = sexColor(p);
+          g.beginPath();
+          g.arc(x, y, r * (0.6 + 0.4 * a), 0, Math.PI * 2);
+          g.fill();
+          g.globalAlpha = 1;
+        }
+        const l = labels![k][j];
+        if (!l) return;
+        let ly = k === 0 ? y + r * 1.6 + l.size : y + r + l.size * 0.85;
+        for (const line of l.lines) {
+          text(g, line, x, ly, l.size, { a, f: k < 2 ? SERIF : SANS, w: k < 2 ? 700 : 600 });
+          ly += l.size * 1.12;
+        }
+        text(g, l.year, x, ly, l.size * 0.85, { a, c: C.mute, w: 400 });
+      });
+    });
+    const count = d.descendant_count;
+    if (still) {
+      intro(g, W, H, u, 1, i.title, tx().descOutro(G, count));
+      signatureLine(g, W, H, u, i.signature);
+      return;
+    }
+    intro(g, W, H, u, t, i.title, tx().descendantsOf(d.person.name));
+    outro(g, W, H, u, t, D, tx().descOutro(G, count), maxYear !== null ? tx().newestRecord(maxYear) : "", i.signature);
   }
 }
 
@@ -913,7 +1078,7 @@ async function anniversaryScene(i: SceneInput): Promise<Scene> {
 export function prepare(i: SceneInput): Promise<Scene> {
   switch (i.concept) {
     case "tree":
-      return treeScene(i);
+      return i.descendants ? descendantsScene(i) : treeScene(i);
     case "life":
       return lifeScene(i);
     case "journey":

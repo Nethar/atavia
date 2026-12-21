@@ -96,15 +96,15 @@ export const cs = {
     open: "Otevřít…",
     // tlačítko v horní liště: zavře otevřený rodokmen
     close: "Zavřít",
-    closeTitle: "Zavřít rodokmen a vrátit se na úvodní obrazovku (Ctrl+W)",
+    closeTitle: "Zavřít rodokmen a vrátit se na úvodní obrazovku ({{Ctrl+W}})",
     /** Nabídka s importy (GEDCOM, spojení rodokmenů …). */
     importMenu: "Import",
     exportMenu: "Export",
     toolsMenu: "Nástroje",
     /** Bublina tlačítka ↶; parametr je popis kroku, např. „úprava osoby Jan Novák“. */
-    undoStep: (step: string) => `Zpět: ${step} (⌘Z)`,
+    undoStep: (step: string) => `Zpět: ${step} ({{Mod+Z}})`,
     undo: "Zpět",
-    redoStep: (step: string) => `Znovu: ${step} (⇧⌘Z)`,
+    redoStep: (step: string) => `Znovu: ${step} ({{Redo}})`,
     redo: "Znovu",
     /** Tlačítko: seznam všech kroků úprav s možností vrátit se o více kroků. */
     history: "Historie",
@@ -115,12 +115,12 @@ export const cs = {
     addWoman: "+ Žena",
     addWomanTitle: "Přidat novou ženu bez vazeb",
     search: "Hledat",
-    searchTitle: "Hledat osobu v seznamu (⌘F)",
+    searchTitle: "Hledat osobu v seznamu ({{Mod+F}})",
     find: "Najít",
-    findTitle: "Najít osobu nebo funkci (Ctrl+K, na Macu ⌘K)",
+    findTitle: "Najít osobu nebo funkci ({{Mod+K}})",
     /** Procházení naposledy zobrazených osob (jako v prohlížeči). */
-    backTitle: "Zpět (Alt+←)",
-    forwardTitle: "Vpřed (Alt+→)",
+    backTitle: "Zpět ({{Alt+←}})",
+    forwardTitle: "Vpřed ({{Alt+→}})",
     saved: "✓ Uloženo",
     savedTitle: (path: string) => `Každá změna se hned ukládá do souboru ${path}`,
     /** Tlačítko se stránkou s údaji o rodokmenu. */
@@ -639,7 +639,7 @@ export const cs = {
     zoomReset: "Skutečná velikost",
     moreUp: "+ další generace předků",
     moreDown: "+ další generace potomků",
-    help: "Klik vybere osobu a strom se na ni přenese, dvojklik otevře kartu. Kolečka +/− rozbalí nebo sbalí předky či potomky. Posun tažením, zoom s ⌘/Ctrl a kolečkem.",
+    help: "Klik vybere osobu a strom se na ni přenese, dvojklik otevře kartu. Kolečka +/− rozbalí nebo sbalí předky či potomky. Posun tažením, zoom s {{Mod}} a kolečkem.",
     siblings: "Sourozenci",
     partnerBelow: "Partner pod osobou",
     partnerBelowTitle: "Partner každého potomka je pod ním a mezi nimi údaje o svatbě, děti pod partnerem",
@@ -702,15 +702,16 @@ export const cs = {
     posterSize: (w: number, h: number) => `Plakát bude velký ${w} × ${h} mm.`,
     pdfFilter: "Dokument PDF",
     pngDpi: "Rozlišení obrázku PNG",
-    pngReduced: (w: number, h: number, dpi: number) =>
-      `Strom je na toto rozlišení příliš velký: obrázek se zmenší na ${w} × ${h} bodů, tedy jen asi ${dpi} DPI, a malé písmo bude rozmazané. Velký strom raději uložte jako PDF nebo SVG, ty zůstanou ostré při jakémkoli zvětšení.`,
+    pngReduced: (dpi: number) =>
+      `Strom je na tento obrázek příliš velký: zmenší se na nejvýš 32 768 bodů, tedy jen asi ${dpi} DPI, a malé písmo bude rozmazané. Uložte ho raději jako PDF nebo SVG, ty zůstanou ostré při jakémkoli zvětšení.`,
+    pngResult: (w: string, h: string) => `Obrázek PNG: ${w} × ${h} bodů`,
+    pngHint: "Velký strom je na prohlížení lepší jako PDF nebo SVG: SVG otevřete i v prohlížeči webu a zvětšuje se bez rozmazání.",
     // tisk na jednu stránku, když by písmo bylo nečitelně malé
     tooSmallText: (pt: string, paper: string) =>
       `Na jednu stránku ${paper} by písmo vyšlo jen asi ${pt} pt a nedalo by se přečíst. Vytiskněte strom jako plakát (třeba v copy centru), nebo na více stránek k slepení.`,
     switchPoster: "Tisknout jako plakát",
     switchTiled: "Na více stránek k slepení",
-    pngLarge: (w: number, h: number) =>
-      `Obrázek bude mít ${w} × ${h} bodů, soubor může mít desítky MB. Pro běžný tisk stačí 300 DPI.`,
+    pngLarge: "Soubor může mít desítky MB. Pro běžný tisk stačí 300 DPI.",
     pngFilter: "Obrázek PNG",
     svgFilter: "Vektorový obrázek SVG",
     png: "Obrázek PNG…",
@@ -908,7 +909,7 @@ export const cs = {
     emptyHint: "Zobrazení je prázdné. Přidejte první osobu, nebo ji přetáhněte ze seznamu vlevo.",
     help:
       "Osobu přidáte přetažením ze seznamu vlevo. Boxy přesunete tažením, Shift+klik nebo Shift+tažení vybere víc boxů, šipky posouvají vybrané. " +
-      "Dvojklik otevře kartu osoby nebo upraví komentář. Delete odebere ze zobrazení. Pravé tlačítko na prázdné ploše nabídne výběry a styl čar. Každá změna se hned ukládá a jde vrátit (⌘Z).",
+      "Dvojklik otevře kartu osoby nebo upraví komentář. Delete odebere ze zobrazení. Pravé tlačítko na prázdné ploše nabídne výběry a styl čar. Každá změna se hned ukládá a jde vrátit ({{Mod+Z}}).",
     intro: "Uložené zobrazení je strom, který si sami rozmístíte: přesunete boxy, přidáte komentáře, obarvíte větve a pak ho vytisknete.",
     introHint: "Začněte prázdným zobrazením, nebo na záložce Strom použijte „Uložit jako zobrazení…“.",
     newView: "Nové zobrazení…",

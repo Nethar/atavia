@@ -61,10 +61,19 @@ export interface TreeFacts {
   most_children: NamedNumber | null;
 }
 
+/** Potomek a pořadí jeho rodiče v předchozí generaci (u dětí osoby 0 = osoba sama). */
+export interface VideoDescendant {
+  person: VideoPerson;
+  parent: number;
+}
+
 export interface VideoData {
   person: VideoPerson;
   ancestors: (VideoPerson | null)[][];
   ancestor_count: number;
+  /** Potomci po generacích (jen když se o ně okno řekne). */
+  descendants: VideoDescendant[][];
+  descendant_count: number;
   life: LifeItem[];
   photos: LifePhoto[];
   journey: JourneyStop[];
@@ -95,6 +104,8 @@ export interface VideoOptions {
   concept: Concept;
   format: Format;
   generations: number;
+  /** Rodokmen roste k potomkům místo k předkům. */
+  descendants: boolean;
   living: LivingMode;
   signature: boolean;
   music: Music;
@@ -103,7 +114,7 @@ export interface VideoOptions {
 const KEY = "atavia.video";
 
 export function loadOptions(): VideoOptions {
-  const d: VideoOptions = { output: "video", concept: "tree", format: "916", generations: 5, living: "first_name", signature: true, music: "none" };
+  const d: VideoOptions = { output: "video", concept: "tree", format: "916", generations: 5, descendants: false, living: "first_name", signature: true, music: "none" };
   try {
     const s = JSON.parse(localStorage.getItem(KEY) ?? "{}");
     return {
@@ -111,6 +122,7 @@ export function loadOptions(): VideoOptions {
       concept: CONCEPTS.includes(s.concept) ? s.concept : d.concept,
       format: FORMATS.includes(s.format) ? s.format : d.format,
       generations: Number.isInteger(s.generations) && s.generations >= 1 && s.generations <= 12 ? s.generations : d.generations,
+      descendants: s.descendants === true,
       living: LIVING_MODES.includes(s.living) ? s.living : d.living,
       signature: typeof s.signature === "boolean" ? s.signature : d.signature,
       music: MUSIC.includes(s.music) ? s.music : d.music,
