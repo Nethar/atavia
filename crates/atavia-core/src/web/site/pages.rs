@@ -1,6 +1,6 @@
 //! Stránky webu.
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt::Write;
 
 use crate::card::{CardEvent, PersonRef};
@@ -506,15 +506,122 @@ fn hierarchy_page(c: &Ctx) -> SiteFile {
             None => roots.insert(0, main),
         }
     }
+    // přepínač Podle rodů / Podle generací (obojí na stejné stránce)
+    let center =
+        c.o.main_person
+            .filter(|id| m.index.contains_key(id))
+            .or_else(|| roots.first().copied());
     let mut s = String::from(
-        r#"<h1>Rody</h1><p class="note">Potomci po generacích. Větve lze sbalit a rozbalit kliknutím na šipku.</p><div class="toolbar"><button data-details="open">Rozbalit vše</button><button data-details="close">Sbalit vše</button></div><div class="hierarchy">"#,
+        r#"<h1>Rody</h1><div class="view-switch" role="tablist"><button role="tab" data-view="rody" aria-selected="true">Podle rodů</button><button role="tab" data-view="generace" aria-selected="false">Podle generací</button></div><div class="view" id="rody"><p class="note">Potomci po generacích. Větve lze sbalit a rozbalit kliknutím na šipku.</p><div class="toolbar"><button data-details="open">Rozbalit vše</button><button data-details="close">Sbalit vše</button></div><div class="hierarchy">"#,
     );
     let mut seen = HashSet::new();
     for id in roots {
         hierarchy_node(c, id, 1, &mut seen, &mut s);
     }
-    s.push_str("</div>");
+    s.push_str("</div></div>");
+    generations_view(c, center, &mut s);
     c.page("rody.html", "rody.html", "Rody", "hierarchy-page", &s)
+}
+
+/// Generace osob webu vůči hlavní osobě: 0 = generace hlavní osoby (i sourozenci,
+/// bratranci a partneři), 1 = rodiče, -1 = děti … Kdo s ní není spojený, chybí.
+fn generations(m: &Model, center: PersonId) -> HashMap<PersonId, i32> {
+    let mut level = HashMap::from([(center, 0)]);
+    let mut queue = std::collections::VecDeque::from([center]);
+    while let Some(id) = queue.pop_front() {
+        let Some(p) = m.person(id) else { continue };
+        let g = level[&id];
+        let parents = p
+            .card
+            .parents
+            .iter()
+            .flat_map(|f| [&f.father, &f.mother])
+            .flatten()
+            .map(|q| (q.id, g + 1));
+        let unions = p.card.unions.iter().flat_map(|u| {
+            u.partner
+                .iter()
+                .map(move |q| (q.id, g))
+                .chain(u.children.iter().map(move |ch| (ch.id, g - 1)))
+        });
+        for (next, ng) in parents.chain(unions) {
+            if m.person(next).is_some() && !level.contains_key(&next) {
+                level.insert(next, ng);
+                queue.push_back(next);
+            }
+        }
+    }
+    level
+}
+
+/// Název generace: hlavní osoba je v 1. generaci, rodiče ve 2. …; potomci zvlášť.
+fn generation_label(g: i32) -> (String, String) {
+    if g >= 0 {
+        (format!("{}. generace", g + 1), format!("{}", g + 1))
+    } else {
+        (format!("{}. generace potomků", -g), format!("+{}", -g))
+    }
+}
+
+/// Seznam osob po generacích (jako hierarchický seznam z Ancestry 1): od nejstarší
+/// generace po nejmladší, u osoby narození a místo; nahoře čísla generací pro skok a výběr.
+fn generations_view(c: &Ctx, center: Option<PersonId>, s: &mut String) {
+    s.push_str(r#"<div class="view" id="generace" hidden>"#);
+    let Some(center) = center else {
+        s.push_str(r#"<p class="note">Na webu nejsou žádné osoby.</p></div>"#);
+        return;
+    };
+    let level = generations(c.m, center);
+    let mut by_gen: BTreeMap<i32, Vec<&Person>> = BTreeMap::new();
+    for p in &c.m.people {
+        if let Some(g) = level.get(&p.id()) {
+            by_gen.entry(*g).or_default().push(p);
+        }
+    }
+    let name =
+        c.m.person(center)
+            .map(|p| person_link(&p.card.person))
+            .unwrap_or_default();
+    let _ = write!(
+        s,
+        r#"<p class="note">Všechny osoby podle generace vůči osobě {name} (1. generace); příbuzní mimo přímou linii jsou ve stejné generaci jako jejich vrstevníci v ní. Číslem generace ji vyberete, dalším klepnutím ukážete zase všechny.</p><nav class="letters gen-nav">"#
+    );
+    for g in by_gen.keys().rev() {
+        let (title, short) = generation_label(*g);
+        let _ = write!(
+            s,
+            r##"<a href="#g-{g}" data-gen="g-{g}" title="{}">{}</a>"##,
+            h(&title),
+            h(&short)
+        );
+    }
+    s.push_str("</nav>");
+    for (g, people) in by_gen.iter().rev() {
+        let (title, _) = generation_label(*g);
+        let _ = write!(
+            s,
+            r#"<section class="generation" id="g-{g}"><h2 class="letter">{} <span class="count">({})</span></h2><ul class="columns">"#,
+            h(&title),
+            people.len()
+        );
+        for p in people {
+            let birth = first_event(p, "birth")
+                .or_else(|| first_event(p, "baptism"))
+                .map(|e| {
+                    [e.date.trim(), e.place.trim()]
+                        .into_iter()
+                        .filter(|t| !t.is_empty())
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                })
+                .filter(|t| !t.is_empty())
+                .map(|t| format!(r#" <span class="years">* {}</span>"#, h(&t)))
+                .unwrap_or_default();
+            let _ = write!(s, "<li>{}{birth}</li>", person_link(&p.card.person));
+        }
+        s.push_str("</ul></section>");
+    }
+    s.push_str("</div>");
 }
 
 /// Který zakladatel z `roots` je rodem hlavní osoby: předek po otci (není-li otec, po matce),

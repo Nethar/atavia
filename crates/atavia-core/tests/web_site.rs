@@ -383,3 +383,48 @@ fn lineages_show_all_with_main_person_first() {
     let (a, b) = (page.find("Václav Vzorový"), page.find("Josef Jiný"));
     assert!(a.is_some() && b.is_some() && a < b, "{page}");
 }
+
+#[test]
+fn lineages_page_by_generations() {
+    let mut s = Store::in_memory().unwrap();
+    let me = s
+        .create_person(&person(
+            "Petr",
+            "Generační",
+            Sex::Male,
+            false,
+            vec![event("birth", "1950", "Brno")],
+        ))
+        .unwrap();
+    let rel = |s: &mut Store, of: PersonId, r: Relative, given: &str| {
+        s.add_relative(
+            of,
+            r,
+            &RelativeSource::New(person(given, "Generační", Sex::Male, false, vec![])),
+        )
+        .unwrap()
+    };
+    let father = rel(&mut s, me, Relative::Parent, "Otakar");
+    let grandpa = rel(&mut s, father, Relative::Parent, "Děda");
+    let uncle = rel(&mut s, grandpa, Relative::Child { family: None }, "Strýc");
+    rel(&mut s, uncle, Relative::Child { family: None }, "Bratranec");
+    rel(&mut s, me, Relative::Child { family: None }, "Syn");
+    let options = SiteOptions {
+        main_person: Some(me),
+        ..Default::default()
+    };
+    let page = text(&generate(&s, &options).unwrap(), "rody.html");
+    assert!(page.contains(r#"data-view="generace""#));
+    // od nejstarší generace po nejmladší, bratranec v generaci hlavní osoby
+    let at = |t: &str| page.find(t).unwrap_or_else(|| panic!("{t} chybí: {page}"));
+    let gens = &page[at(r#"id="generace""#)..];
+    let pos = |t: &str| gens.find(t).unwrap_or_else(|| panic!("{t} chybí"));
+    assert!(pos(r#"id="g-2""#) < pos(r#"id="g-1""#));
+    assert!(pos(r#"id="g-1""#) < pos(r#"id="g-0""#));
+    assert!(pos(r#"id="g-0""#) < pos(r#"id="g--1""#));
+    assert!(gens.contains("3. generace") && gens.contains("1. generace potomků"));
+    let first = &gens[pos(r#"id="g-0""#)..pos(r#"id="g--1""#)];
+    assert!(first.contains("Bratranec") && first.contains("Petr"));
+    assert!(first.contains("* 1950, Brno"));
+    assert!(gens[pos(r#"id="g-1""#)..pos(r#"id="g-0""#)].contains("Strýc"));
+}
