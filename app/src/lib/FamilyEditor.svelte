@@ -6,6 +6,7 @@
   import EventsEditor from "./EventsEditor.svelte";
   import Modal from "./Modal.svelte";
   import { emptyEvent, eventData } from "./edit";
+  import { createQuietCheck } from "./quietCheck.svelte";
   import { FAMILY_EVENT_KINDS, UNION_KINDS, unionLabel } from "./labels";
   import { invoke } from "@tauri-apps/api/core";
   import type { EventData, Union, Warning } from "./types";
@@ -44,14 +45,10 @@
     }
   }
 
-  let warnings = $state<Warning[]>([]);
-  $effect(() => {
-    const snapshot = $state.snapshot(events);
-    const timer = setTimeout(async () => {
-      warnings = await invoke<Warning[]>("check_family", { family: union.family_id, events: snapshot }).catch(() => []);
-    }, 300);
-    return () => clearTimeout(timer);
-  });
+  const quiet = createQuietCheck(
+    () => $state.snapshot(events) as EventData[],
+    (e) => invoke<Warning[]>("check_family", { family: union.family_id, events: e }),
+  );
 </script>
 
 <Modal title={t().editor.union} onclose={close} wide>
@@ -61,7 +58,7 @@
       {#each UNION_KINDS as k}<option value={k}>{unionLabel(k)}</option>{/each}
     </select>
   </label>
-  <EventsEditor bind:events kinds={FAMILY_EVENT_KINDS} {warnings} />
+  <div use:quiet.watch><EventsEditor bind:events kinds={FAMILY_EVENT_KINDS} warnings={quiet.warnings} /></div>
   {#snippet footer()}
     <button class="primary" onclick={close}>{t().common.close}</button>
   {/snippet}

@@ -46,6 +46,13 @@
     open = next;
   }
 
+  /** Událost rozbalená jen kvůli upozornění se po opravě nesbalí uživateli pod rukama. */
+  function keepOpen(i: number) {
+    if (collapsible && !open.has(i)) open = new Set(open).add(i);
+  }
+  /** Den v týdnu až u roku se čtyřmi číslicemi, aby se při psaní letopočtu neměnil. */
+  const weekday = (date: string) => (/\d{4}/.test(date) ? (weekdayOf(date) ?? "") : "");
+
   function add(kind: string) {
     if (!kind) return;
     events.push(emptyEvent(kind === "__custom" ? "" : kind));
@@ -88,7 +95,7 @@
         {#if e.details.length}<span class="badge">+{e.details.length}</span>{/if}
       </button>
     {:else}
-    <div class="event">
+    <div class="event" onfocusin={() => keepOpen(i)}>
       <div class="row">
         <!-- šipka vlevo u názvu: rozbalí i sbalí na stejném místě, křížek zůstává vpravo -->
         {#if collapsible && !warnings.some((w) => w.event === i)}
@@ -110,7 +117,7 @@
           {#if main === "place" && e.place.trim()}<MapPin place={e.place} />{/if}
         {:else}
           <DateField bind:value={e.date} bad={warnings.some((w) => w.event === i)} placeholder={t().editor.datePlaceholder} />
-          <span class="weekday">{weekdayOf(e.date) ?? ""}</span>
+          <span class="weekday">{weekday(e.date)}</span>
         {/if}
         <button class="icon" title={t().editor.removeEvent} onclick={() => remove(i)}>✕</button>
       </div>
@@ -198,6 +205,6 @@
   .main { flex: 1; min-width: 0; }
   .period-date { flex: 1; min-width: 0; display: flex; }
   .period-date :global(> *) { flex: 1; min-width: 0; }
+  /* místo má i prázdný, aby se pole data při psaní neměnilo */
   .weekday { width: 4.5rem; flex: none; color: var(--muted); font-size: 0.8rem; }
-  .weekday:empty { display: none; }
 </style>

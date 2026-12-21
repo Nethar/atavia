@@ -13,6 +13,7 @@
   import CustomLabelsDialog from "./features/person-fields/CustomLabelsDialog.svelte";
   import { PERIOD_KINDS } from "./features/person-fields/periods";
   import { emptyName } from "./edit";
+  import { createQuietCheck } from "./quietCheck.svelte";
   import { loadLimits } from "./features/check-limits/limits";
   import { createSexGuess } from "./features/sex-guess/editor";
   import { ATTRIBUTE_KINDS, PERSON_EVENT_KINDS, attributeLabel } from "./labels";
@@ -59,17 +60,12 @@
   const wasLocked = $derived(loaded.locked);
   const frozen = $derived((wasLocked || lockFreezes) && data.locked);
 
-  let warnings = $state<Warning[]>([]);
-  let checkTimer: ReturnType<typeof setTimeout> | undefined;
-  $effect(() => {
-    const snapshot = $state.snapshot(data) as PersonData;
-    if (!check) return;
-    clearTimeout(checkTimer);
-    checkTimer = setTimeout(async () => {
-      warnings = await check(snapshot).catch(() => []);
-    }, 300);
-    return () => clearTimeout(checkTimer);
-  });
+  // Rozepsaný údaj se nekontroluje, až po opuštění políčka (viz quietCheck.svelte.ts).
+  const quiet = createQuietCheck(
+    () => $state.snapshot(data) as PersonData,
+    (d) => check?.(d),
+  );
+  const warnings = $derived(quiet.warnings);
   const general = $derived(warnings.filter((w) => w.event === null));
 
   const NAME_KINDS: { kind: Name["kind"]; label: string }[] = [
@@ -271,7 +267,7 @@
       <div class="citations"><CitationsEditor bind:citations={data.citations} /></div>
 {/snippet}
 
-<div class="form" use:enterNext>
+<div class="form" use:enterNext use:quiet.watch>
   {#if general.length}
     <ul class="warnings">
       {#each general as w}<li>⚠ {w.message}</li>{/each}
