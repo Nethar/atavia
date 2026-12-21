@@ -1,7 +1,9 @@
 //! Příbuzní a pojmenování vztahů na vymyšlené rodině.
 
 use atavia_core::kin::Kin;
-use atavia_core::{Name, NameKind, PersonData, PersonId, Relative, RelativeSource, Sex, Store};
+use atavia_core::{
+    Name, NameKind, PersonData, PersonId, Relative, RelativeSource, Sex, Store, UnionKind,
+};
 
 fn data(given: &str, sex: Sex) -> PersonData {
     PersonData {
@@ -41,6 +43,9 @@ impl T {
                 &RelativeSource::New(data(given, sex)),
             )
             .unwrap()
+    }
+    fn set_kind(&mut self, family: i64, kind: UnionKind) {
+        self.0.update_family(family, kind, &[]).unwrap();
     }
     fn names(&self, of: PersonId, kind: Kin) -> Vec<String> {
         let mut v: Vec<String> = self
@@ -101,7 +106,7 @@ fn relatives_and_relationship_names() {
     // seznamy příbuzných
     assert_eq!(t.names(a, Kin::Cousins), ["Bratranec", "Sestřenice"]);
     assert_eq!(t.names(a, Kin::Uncles), ["Strýc"]);
-    assert_eq!(t.names(a, Kin::Aunts), ["Teta"]);
+    assert_eq!(t.names(a, Kin::Aunts), ["Strýcová", "Teta"]);
     assert_eq!(t.names(a, Kin::Siblings), ["Nevlastní", "Sestra"]);
     assert_eq!(t.names(a, Kin::Nephews), ["Synovec"]);
     assert_eq!(t.names(a, Kin::BrothersInLaw), ["Bratr", "Švagr"]);
@@ -141,6 +146,83 @@ fn relatives_and_relationship_names() {
     // nespojené osoby
     let alone = t.person("Cizí", M);
     assert!(t.0.relationship(a, alone).unwrap().is_none());
+}
+
+/// Přiženění příbuzní se počítají jako v Ancestry 1: jen přes sňatek.
+#[test]
+fn relatives_by_marriage() {
+    use Sex::{Female as F, Male as M};
+    let mut t = T(Store::in_memory().unwrap());
+    let g1 = t.person("Děd", M);
+    let father = t.child(g1, None, "Otec", M);
+    let uncle = t.child(g1, None, "Strýc", M);
+    let aunt = t.child(g1, None, "Teta", F);
+    let mother = t.person("Matka", F);
+    let ff = t.marry(father, mother);
+    let ego = t.child(father, Some(ff), "Já", M);
+    let brother = t.child(father, Some(ff), "Bratr", M);
+    let sister = t.child(father, Some(ff), "Sestra", F);
+
+    // strýc: manželka, bývalá manželka a družka; teta: manžel
+    let aunt2 = t.person("Strýcová", F);
+    let fu = t.marry(uncle, aunt2);
+    t.child(uncle, Some(fu), "Bratranec", M);
+    for (name, kind) in [
+        ("Rozvedená", UnionKind::Divorced),
+        ("Družka", UnionKind::Partners),
+    ] {
+        let p = t.person(name, F);
+        let f = t.marry(uncle, p);
+        t.set_kind(f, kind);
+    }
+    let uncle2 = t.person("Tetin", M);
+    t.marry(aunt, uncle2);
+    // dítě přiženěné tety z jiného svazku není bratranec
+    t.child(aunt2, None, "Cizí", M);
+    // matka si po otci vzala jeho bratra, tetou se tím nestala
+    t.marry(uncle, mother);
+
+    // manželka se sourozenci, jejich protějšky a dětmi
+    let wf = t.person("Tchán", M);
+    let wife = t.child(wf, None, "Manželka", F);
+    let fw = t.marry(ego, wife);
+    t.child(ego, Some(fw), "Syn", M);
+    let wb = t.child(wf, None, "Ženin", M);
+    let ws = t.child(wf, None, "Ženina", F);
+    let wbw = t.person("Ženina2", F);
+    t.marry(wb, wbw);
+    let wsh = t.person("Ženin2", M);
+    t.marry(ws, wsh);
+    t.child(wb, None, "Synovec2", M);
+    t.child(ws, None, "Neteř2", F);
+
+    // protějšky vlastních sourozenců a jejich děti
+    let bw = t.person("Bratrova", F);
+    t.marry(brother, bw);
+    let sp = t.person("Druh", M);
+    let fs = t.marry(sister, sp);
+    t.set_kind(fs, UnionKind::Partners);
+    t.child(sister, Some(fs), "Neteř", F);
+
+    assert_eq!(t.names(ego, Kin::Uncles), ["Strýc", "Tetin"]);
+    assert_eq!(t.names(ego, Kin::Aunts), ["Strýcová", "Teta"]);
+    assert_eq!(
+        t.names(ego, Kin::UnclesAndAunts),
+        ["Strýc", "Strýcová", "Teta", "Tetin"]
+    );
+    assert_eq!(t.names(ego, Kin::Cousins), ["Bratranec"]);
+    assert_eq!(t.names(ego, Kin::Nephews), ["Synovec2"]);
+    assert_eq!(t.names(ego, Kin::Nieces), ["Neteř", "Neteř2"]);
+    assert_eq!(t.names(ego, Kin::BrothersInLaw), ["Ženin", "Ženin2"]);
+    assert_eq!(
+        t.names(ego, Kin::SistersInLaw),
+        ["Bratrova", "Ženina", "Ženina2"]
+    );
+
+    // sourozenci družky ani jejich děti přiženění nejsou
+    t.set_kind(fw, UnionKind::Partners);
+    assert!(t.names(ego, Kin::BrothersInLaw).is_empty());
+    assert_eq!(t.names(ego, Kin::Nephews), Vec::<String>::new());
 }
 
 #[test]

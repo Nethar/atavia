@@ -7,7 +7,7 @@ use std::collections::{BTreeSet, HashMap, VecDeque};
 use serde::{Deserialize, Serialize};
 
 use crate::card::PersonRef;
-use crate::model::{PersonId, Sex};
+use crate::model::{PersonId, Sex, UnionKind};
 use crate::store::{Store, StoreError};
 
 pub use parents::ParentsKinship;
@@ -157,6 +157,20 @@ impl Graph {
             .flatten()
             .map(|(p, _)| *p)
     }
+    /// Manželé a manželky (bez rozvedených a bez druhů a družek).
+    fn spouses(&self, id: PersonId) -> impl Iterator<Item = PersonId> + '_ {
+        self.partners
+            .get(&id)
+            .into_iter()
+            .flatten()
+            .filter(|(_, kind)| kind == UnionKind::Married.code())
+            .map(|(p, _)| *p)
+    }
+    /// Osoby a za nimi jejich manželé a manželky.
+    fn with_spouses(&self, ids: Vec<PersonId>) -> Vec<PersonId> {
+        let spouses: Vec<PersonId> = ids.iter().flat_map(|&i| self.spouses(i)).collect();
+        ids.into_iter().chain(spouses).collect()
+    }
     fn union_kind(&self, a: PersonId, b: PersonId) -> &str {
         self.partners
             .get(&a)
@@ -174,6 +188,14 @@ impl Graph {
             }
         }
         out
+    }
+
+    /// Sourozenci rodičů (pokrevní strýcové a tety).
+    fn parents_siblings(&self, id: PersonId) -> Vec<PersonId> {
+        self.parents(id)
+            .iter()
+            .flat_map(|&p| self.siblings(p))
+            .collect()
     }
 
     /// Osoby o `n` generací výš (rodiče = 1).
@@ -270,16 +292,19 @@ impl Graph {
             Grandfathers => self.of_sex(self.up(id, 2), m),
             Grandmothers => self.of_sex(self.up(id, 2), f),
             Grandparents => self.up(id, 2),
+            // sourozenci rodičů a jejich manželé a manželky; rodič sám strýcem ani tetou není,
+            // ani když si vzal sourozence druhého rodiče
             UnclesAndAunts => uniq(
-                self.parents(id)
-                    .iter()
-                    .flat_map(|&p| self.siblings(p))
+                self.with_spouses(self.parents_siblings(id))
+                    .into_iter()
+                    .filter(|u| !self.parents(id).contains(u))
                     .collect(),
             ),
             Uncles => self.of_sex(self.kin(id, UnclesAndAunts), m),
             Aunts => self.of_sex(self.kin(id, UnclesAndAunts), f),
+            // jen děti pokrevních strýců a tet, ne děti přiženěných z jiných svazků
             Cousins => uniq(
-                self.kin(id, UnclesAndAunts)
+                self.parents_siblings(id)
                     .into_iter()
                     .flat_map(|u| self.children(u).to_vec())
                     .filter(|c| !self.siblings(id).contains(c))
@@ -287,10 +312,13 @@ impl Graph {
             ),
             MaleCousins => self.of_sex(self.kin(id, Cousins), m),
             FemaleCousins => self.of_sex(self.kin(id, Cousins), f),
+            // děti vlastních sourozenců a sourozenců manžela nebo manželky
             NephewsAndNieces => uniq(
                 self.siblings(id)
                     .into_iter()
+                    .chain(self.spouses(id).flat_map(|p| self.siblings(p)))
                     .flat_map(|s| self.children(s).to_vec())
+                    .filter(|c| !self.children(id).contains(c))
                     .collect(),
             ),
             Nephews => self.of_sex(self.kin(id, NephewsAndNieces), m),
@@ -320,14 +348,10 @@ impl Graph {
             ),
             BrothersInLaw | SistersInLaw => {
                 let sex = if kind == BrothersInLaw { m } else { f };
-                // sourozenci partnerů a partneři sourozenců
-                let mut v: Vec<PersonId> =
-                    self.partners(id).flat_map(|p| self.siblings(p)).collect();
-                v.extend(
-                    self.siblings(id)
-                        .into_iter()
-                        .flat_map(|s| self.partners(s).collect::<Vec<_>>()),
-                );
+                // sourozenci manžela nebo manželky se svými protějšky a protějšky vlastních sourozenců
+                let mut v =
+                    self.with_spouses(self.spouses(id).flat_map(|p| self.siblings(p)).collect());
+                v.extend(self.siblings(id).into_iter().flat_map(|s| self.spouses(s)));
                 self.of_sex(uniq(v), sex)
             }
             Ancestors => {
