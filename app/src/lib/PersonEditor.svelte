@@ -151,20 +151,12 @@
     return year > 0 && year < new Date().getFullYear() - maxAge;
   });
 
-  /** Příjmení na „-á“ (Nováková, Malá) je ženské: pohlaví se samo přepne jako v Ancestry 1. */
-  function surnameDone(n: Name) {
-    const s = n.surname.trim();
-    if (n.kind !== "Primary" || s.length < 2 || !s.endsWith("á") || data.sex === "Female") return;
-    if (frozen || sexLocked) return;
-    data.sex = "Female";
-  }
   // Neurčené pohlaví se odhadne z dopsaného jména, dokud ho uživatel nezvolí sám.
   const sexGuess = createSexGuess();
   function nameDone(n: Name, i: number, field: "given" | "surname") {
-    if (field === "surname") {
-      sexGuess.surnameEdited();
-      surnameDone(n);
-    }
+    // příjmení na -á (Nováková) určí ženu jen u neurčeného pohlaví (odhad v guess.ts);
+    // otci nebo synovi, kterému se vybere ženský tvar, pohlaví nezmění
+    if (field === "surname") sexGuess.surnameEdited();
     if (i !== 0 || frozen || sexLocked) return;
     sexGuess.apply(data, n);
   }
