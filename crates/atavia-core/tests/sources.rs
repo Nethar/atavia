@@ -1098,3 +1098,73 @@ fn source_manager_counts_shared_record_once_and_detaches() {
     s.undo().unwrap();
     assert_eq!(info(&s).records, 3);
 }
+
+#[test]
+fn registry_notes_convert_to_one_source_per_book() {
+    use atavia_core::card::CardNote;
+    let mut s = Store::in_memory().unwrap();
+    let birth = EventData {
+        kind: "birth".into(),
+        date: "3.2.1860".into(),
+        ..Default::default()
+    };
+    let with_note = |given: &str, events: Vec<EventData>, text: &str| PersonData {
+        notes: vec![CardNote {
+            kind: "registry".into(),
+            text: text.into(),
+        }],
+        ..person(given, "Doležal", Sex::Male, events)
+    };
+    let jan = s
+        .create_person(&with_note(
+            "Jan",
+            vec![birth.clone()],
+            "Narození: Matrika N Zhoř 1843–1890, fol. 75\nbratr dědečka",
+        ))
+        .unwrap();
+    let josef = s
+        .create_person(&with_note(
+            "Josef",
+            vec![],
+            "N: matrika N Zhoř 1843-1890, fol. 12 https://example.org/sken/12",
+        ))
+        .unwrap();
+    assert_eq!(s.registry_note_count().unwrap(), 2);
+    let plan = s.registry_plan().unwrap();
+    // jedna kniha pro oba, nepoznaný řádek zvlášť na konci
+    assert_eq!(plan.len(), 2);
+    assert!(plan[0].recognized && plan[0].source.is_none());
+    assert_eq!(plan[0].lines.len(), 2);
+    assert!(!plan[1].recognized);
+    assert_eq!(plan[1].lines[0].text, "bratr dědečka");
+    let jan_line = plan[0].lines.iter().find(|l| l.person == jan).unwrap();
+    assert!(jan_line.event.is_some());
+
+    // převede se jen poznaná kniha, převedené řádky z poznámky zmizí
+    let n = s.apply_registry(&plan[..1], true).unwrap();
+    assert_eq!(n, 2);
+    let sources = s.sources().unwrap();
+    assert_eq!(sources.len(), 1);
+    assert_eq!(sources[0].data.title, "Matrika N Zhoř 1843–1890");
+    let jan_card = s.person_card(jan).unwrap().unwrap();
+    let c = &jan_card.events[0].citations[0];
+    assert_eq!(c.page, "fol. 75");
+    assert_eq!(c.note, "Narození: Matrika N Zhoř 1843–1890, fol. 75");
+    assert_eq!(
+        jan_card
+            .notes
+            .iter()
+            .find(|n| n.kind == "registry")
+            .unwrap()
+            .text,
+        "bratr dědečka"
+    );
+    let josef_card = s.person_card(josef).unwrap().unwrap();
+    assert_eq!(josef_card.citations[0].url, "https://example.org/sken/12");
+    assert!(josef_card.notes.iter().all(|n| n.kind != "registry"));
+
+    // druhý převod najde existující pramen; celý převod jde vrátit
+    s.undo().unwrap();
+    assert!(s.sources().unwrap().is_empty());
+    assert_eq!(s.registry_note_count().unwrap(), 2);
+}

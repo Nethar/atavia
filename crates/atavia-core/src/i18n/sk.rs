@@ -1585,6 +1585,14 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("sources.no_source", "Prameň neexistuje."),
     ("sources.no_citation", "Zápis v prameni už neexistuje."),
     (
+        "sources.registry_unknown",
+        "Informácie o matrikách (Ancestry 1)",
+    ),
+    (
+        "history.registry_convert",
+        "prevod poznámok Matriky na pramene",
+    ),
+    (
         "history.citation_detach",
         "odpojenie zdieľaného zápisu z prameňa {name}",
     ),
