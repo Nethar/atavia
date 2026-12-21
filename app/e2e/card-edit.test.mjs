@@ -128,6 +128,26 @@ test("+ příčina u úmrtí přidá políčko, karta neposkočí a příčina s
   assert.equal(await saved.getAttribute("value"), "tuberkulóza");
 });
 
+test("narození, křest, úmrtí a pohřeb jdou přidat jen jednou", async () => {
+  // pokračuje na téže osobě: řádky Narození a Úmrtí na kartě už jsou
+  const select = `${editor}//select[option[normalize-space(.)='+ Přidat událost…']]`;
+  const offered = () =>
+    driver.executeScript("return [...arguments[0].options].map((o) => o.textContent.trim())", driver.findElement(By.xpath(select)));
+  assert.deepEqual(await offered(), ["+ Přidat událost…", "Křest", "Pohřeb", "Jiná událost…"]);
+
+  await driver.executeScript(
+    "const s = arguments[0]; s.value = 'burial'; s.dispatchEvent(new Event('change', { bubbles: true }))",
+    await el(By.xpath(select)),
+  );
+  const burial = `${editor}//div[contains(concat(' ',@class,' '),' event ')][.//*[contains(@class,'kind')][normalize-space(.)='Pohřeb']]`;
+  await el(By.xpath(burial));
+  await driver.wait(async () => !(await offered()).includes("Pohřeb"), 5000, "druhý pohřeb se dál nabízí");
+
+  // po odebrání se druh zase nabídne
+  await click(By.xpath(`${burial}//button[normalize-space(.)='✕']`));
+  await driver.wait(async () => (await offered()).includes("Pohřeb"), 5000, "odebraný pohřeb se nenabízí");
+});
+
 test("událost na kartě se sbalí na jeden řádek a klikem zase rozbalí", async () => {
   const death = `${editor}//div[contains(concat(' ',@class,' '),' event ')][.//*[contains(@class,'kind')][normalize-space(.)='Úmrtí']]`;
   await openEvent("Úmrtí");

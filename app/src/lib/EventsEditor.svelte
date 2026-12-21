@@ -9,7 +9,7 @@
   import CitationsEditor from "./features/sources/CitationsEditor.svelte";
   import PersonLink from "./features/sources/PersonLink.svelte";
   import { imageUrl } from "./features/media/api";
-  import { EVENT_DETAILS, detailLabel, eventLabel } from "./labels";
+  import { EVENT_DETAILS, SINGLE_EVENT_KINDS, detailLabel, eventLabel } from "./labels";
   import type { EventData, Warning } from "./types";
   import { MAIN_FIELD } from "./features/person-fields/periods";
   import MapPin from "./features/places/MapPin.svelte";
@@ -32,6 +32,10 @@
   } = $props();
 
   let adding = $state("");
+  /** Druhy v nabídce: bez upravovaných jinde a bez těch, které mohou být jen jednou a už tu jsou. */
+  const addable = $derived(
+    kinds.filter((k) => !exclude.includes(k) && !(SINGLE_EVENT_KINDS.includes(k) && events.some((e) => e.kind === k))),
+  );
   /** Rozbalené události (pořadí v seznamu). */
   let open = $state(new Set<number>());
   const isOpen = (i: number) => !collapsible || open.has(i) || warnings.some((w) => w.event === i);
@@ -151,7 +155,7 @@
   {/each}
   <select bind:value={adding} onchange={() => add(adding)}>
     <option value="">{t().editor.addEvent}</option>
-    {#each kinds.filter((k) => !exclude.includes(k)) as k}<option value={k}>{eventLabel(k)}</option>{/each}
+    {#each addable as k}<option value={k}>{eventLabel(k)}</option>{/each}
     <option value="__custom">{t().editor.otherEvent}</option>
   </select>
 </div>
