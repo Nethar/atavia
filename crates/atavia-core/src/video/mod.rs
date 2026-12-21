@@ -17,8 +17,8 @@ use crate::store::{Store, StoreError};
 #[cfg(test)]
 mod tests;
 
-/// Nejvíc generací předků ve videu (víc se do obrazu nevejde).
-pub const MAX_GENERATIONS: u32 = 8;
+/// Nejvíc generací předků ve videu; vzdálené generace jsou už jen tečky bez jmen.
+pub const MAX_GENERATIONS: u32 = 12;
 
 /// Jak ukázat žijící osoby.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
