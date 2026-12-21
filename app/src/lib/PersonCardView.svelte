@@ -784,7 +784,7 @@
   .layout-two .col { display: flex; flex-direction: column; gap: 1rem; min-width: 0; grid-row: 2; }
   .layout-two .col-main { grid-column: 1; }
   .layout-two .col-side { grid-column: 2; }
-  /* tři sloupce (Osoba | Události | Rodina, poznámky a média): volba „Vždy tři sloupce“,
+  /* tři sloupce (Osoba, další údaje a poznámky | Události a bydliště | Rodina a média): volba „Vždy tři sloupce“,
      automaticky na velmi široké kartě (od 112rem, zhruba 1 800 px) */
   @container (min-width: 112rem) {
     .layout-auto .card {
@@ -793,7 +793,7 @@
     }
     .layout-auto .card > .person { grid-column: 1 / -1; grid-row: 1; }
     .layout-auto .col { display: flex; flex-direction: column; gap: 1rem; min-width: 0; grid-row: 2; }
-    /* údaje osoby ve dvou sloupcích: vlevo Osoba a ostatní rámečky, vpravo Události přes všechny
+    /* údaje osoby ve dvou sloupcích: vlevo Osoba a ostatní rámečky, vpravo Události a Bydliště … přes všechny
        řádky (mezery okrajem, ne mezerou mřížky, aby prázdné řádky nic nepřidaly) */
     .layout-auto .col-main {
       display: grid; grid-column: 1 / 3; grid-template-columns: minmax(0, var(--col-1, 1fr)) minmax(0, var(--col-2, 1fr));
@@ -801,7 +801,8 @@
     }
     .layout-auto .col-main > *, .layout-auto .col-main :global(.form > *) { grid-column: 1; min-width: 0; margin-bottom: 1rem; }
     .layout-auto .col-main > section.panes, .layout-auto .col-main :global(.card-editor), .layout-auto .col-main :global(.form) { display: contents; }
-    .layout-auto .col-main :global([data-pane="events"]), .layout-auto .col-main > section.o3:not(.panes) { grid-column: 2; grid-row: 1 / span 20; }
+    .layout-auto .col-main :global([data-pane-group="life"]), .layout-auto .col-main > section.o3:not(.panes) { grid-column: 2; grid-row: 1 / span 20; }
+    .layout-auto .col-main :global([data-pane-group="life"]) { display: flex; flex-direction: column; gap: 1rem; }
     .layout-auto .col-main :global(.card-editor > .status) { right: calc((100% - 1rem) * var(--col-2-share, 0.5) + 2.25rem); }
     .layout-auto .col-side { grid-column: 3; }
   }
@@ -818,7 +819,8 @@
   }
   .layout-three .col-main > *, .layout-three .col-main :global(.form > *) { grid-column: 1; min-width: 0; margin-bottom: 1rem; }
   .layout-three .col-main > section.panes, .layout-three .col-main :global(.card-editor), .layout-three .col-main :global(.form) { display: contents; }
-  .layout-three .col-main :global([data-pane="events"]), .layout-three .col-main > section.o3:not(.panes) { grid-column: 2; grid-row: 1 / span 20; }
+  .layout-three .col-main :global([data-pane-group="life"]), .layout-three .col-main > section.o3:not(.panes) { grid-column: 2; grid-row: 1 / span 20; }
+  .layout-three .col-main :global([data-pane-group="life"]) { display: flex; flex-direction: column; gap: 1rem; }
   .layout-three .col-main :global(.card-editor > .status) { right: calc((100% - 1rem) * var(--col-2-share, 0.5) + 2.25rem); }
   .layout-three .col-side { grid-column: 3; }
   /* oddíly karty jako panely */

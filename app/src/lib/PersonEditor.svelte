@@ -289,15 +289,20 @@
       <!-- portrét se na kartě mění kliknutím na něj v záhlaví (PortraitMenu) -->
     </fieldset>
   </section>
-  <section class="pane" data-pane="events">
-    <h2 class="pane-title">{t().editor.events}</h2>
-    <fieldset class="body" disabled={frozen}>{@render eventsBlock()}</fieldset>
-  </section>
-  {#if !compact}
-    <section class="pane" data-pane="periods">
-      <h2 class="pane-title">{t().editor.periodsPane}</h2>
-      <fieldset class="body" disabled={frozen}><div>{@render periodsBlock()}</div></fieldset>
+  <!-- ve třech sloupcích karty jsou Události a Bydliště … pod sebou v prostředním; jinak obal nic nedělá -->
+  <div class="life" data-pane-group="life">
+    <section class="pane" data-pane="events">
+      <h2 class="pane-title">{t().editor.events}</h2>
+      <fieldset class="body" disabled={frozen}>{@render eventsBlock()}</fieldset>
     </section>
+    {#if !compact}
+      <section class="pane" data-pane="periods">
+        <h2 class="pane-title">{t().editor.periodsPane}</h2>
+        <fieldset class="body" disabled={frozen}><div>{@render periodsBlock()}</div></fieldset>
+      </section>
+    {/if}
+  </div>
+  {#if !compact}
     <section class="pane" data-pane="details">
       <h2 class="pane-title">{t().editor.otherDetails}</h2>
       <fieldset class="body" disabled={frozen}><div>{@render attrsBlock()}</div></fieldset>
@@ -354,6 +359,7 @@
     background: var(--warn-bg); color: var(--warn-ink); border: 1px solid var(--warn-border);
   }
   .form { display: flex; flex-direction: column; gap: 1rem; }
+  .life { display: contents; }
   /* rámečky na kartě osoby (stejné jako ostatní oddíly karty) */
   .pane {
     display: flex; flex-direction: column; gap: 0.75rem; min-width: 0;
