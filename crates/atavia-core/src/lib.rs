@@ -41,6 +41,7 @@ pub mod places;
 pub mod questionnaire;
 pub mod research;
 pub mod search;
+pub mod sex_guess;
 pub mod sources;
 pub mod support;
 pub mod timeline;

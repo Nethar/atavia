@@ -14,6 +14,7 @@
   import { PERIOD_KINDS } from "./features/person-fields/periods";
   import { emptyName } from "./edit";
   import { loadLimits } from "./features/check-limits/limits";
+  import { createSexGuess } from "./features/sex-guess/editor";
   import { ATTRIBUTE_KINDS, PERSON_EVENT_KINDS, attributeLabel } from "./labels";
   import type { Edited, Name, PersonData, Warning } from "./types";
 
@@ -157,6 +158,16 @@
     if (frozen || sexLocked) return;
     data.sex = "Female";
   }
+  // Neurčené pohlaví se odhadne z dopsaného jména, dokud ho uživatel nezvolí sám.
+  const sexGuess = createSexGuess();
+  function nameDone(n: Name, i: number, field: "given" | "surname") {
+    if (field === "surname") {
+      sexGuess.surnameEdited();
+      surnameDone(n);
+    }
+    if (i !== 0 || frozen || sexLocked) return;
+    sexGuess.apply(data, n);
+  }
   $effect(() => {
     if (hasDeath || longAgo) data.living = false;
   });
@@ -165,9 +176,9 @@
 {#snippet sexRow()}
   <fieldset class="row sex">
     <legend>{t().editor.sex}</legend>
-    <label title={sexLocked ? sexLock : undefined}><input type="radio" bind:group={data.sex} value="Male" disabled={frozen || (sexLocked && original !== "Male")} /> {t().editor.male}</label>
-    <label title={sexLocked ? sexLock : undefined}><input type="radio" bind:group={data.sex} value="Female" disabled={frozen || (sexLocked && original !== "Female")} /> {t().editor.female}</label>
-    <label title={sexLocked ? sexLock : undefined}><input type="radio" bind:group={data.sex} value={null} disabled={frozen || sexLocked} /> {t().editor.unknownSex}</label>
+    <label title={sexLocked ? sexLock : undefined}><input type="radio" onchange={sexGuess.chosen} bind:group={data.sex} value="Male" disabled={frozen || (sexLocked && original !== "Male")} /> {t().editor.male}</label>
+    <label title={sexLocked ? sexLock : undefined}><input type="radio" onchange={sexGuess.chosen} bind:group={data.sex} value="Female" disabled={frozen || (sexLocked && original !== "Female")} /> {t().editor.female}</label>
+    <label title={sexLocked ? sexLock : undefined}><input type="radio" onchange={sexGuess.chosen} bind:group={data.sex} value={null} disabled={frozen || sexLocked} /> {t().editor.unknownSex}</label>
     <!-- pohlaví nejde změnit kvůli partnerovi nebo dětem; ne zámek osoby, proto ⓘ místo zámku -->
     {#if sexLocked}<InfoTip text={sexLock ?? ""} data-sex-info />{/if}
     <span class="spacer"></span>
@@ -194,8 +205,8 @@
       {:else}
         <div class="name">
           <input class="title" bind:value={n.prefix_title} placeholder={t().editor.prefixTitle} list="sg-prefix" />
-          <input bind:value={n.given} placeholder={t().editor.given} list="sg-given" />
-          <input class="surname" bind:value={n.surname} placeholder={t().editor.surname} list={surnameList} onchange={() => surnameDone(n)} />
+          <input bind:value={n.given} placeholder={t().editor.given} list="sg-given" onchange={() => nameDone(n, i, "given")} />
+          <input class="surname" bind:value={n.surname} placeholder={t().editor.surname} list={surnameList} onchange={() => nameDone(n, i, "surname")} />
           <input class="title" bind:value={n.suffix_title} placeholder={t().editor.suffixTitle} list="sg-suffix" />
         </div>
       {/if}
