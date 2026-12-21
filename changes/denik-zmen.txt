@@ -1,0 +1,1 @@
+Nová funkce: Historie změn ukáže i dřívější změny z minulých dnů s datem a časem (posledních 500); deník se ukládá do souboru rodokmenu a kliknutím na záznam přejdete na kartu osoby.

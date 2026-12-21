@@ -406,6 +406,8 @@ const messages: Translation = {
       "Vrátené úpravy zostanú v zozname sivé, kým neurobíte novú zmenu, a dajú sa znova obnoviť. Staršie stavy nájdete v zálohách.",
     historyStart: "Stav pri otvorení",
     historyNow: "teraz",
+    historyEarlier: "Staršie zmeny (nedajú sa vrátiť)",
+    historyEarlierHint: "Úpravy z predchádzajúcej práce s rodokmeňom, posledných 500. Kliknutím na riadok sa ukáže karta osoby.",
     historyBack: (n) => `Rodokmeň je vrátený o ${n} ${pluralCs(n, "krok", "kroky", "krokov")}`,
     historyForward: (n) => `Znova vykonané ${n} ${pluralCs(n, "krok", "kroky", "krokov")}`,
     damagedTitle: "Rodokmeň je poškodený",

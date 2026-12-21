@@ -400,6 +400,8 @@ const messages: Translation = {
       "As alterações anuladas ficam na lista a cinzento até fazer uma nova alteração e podem ser refeitas. Estados mais antigos estão nas cópias de segurança.",
     historyStart: "Estado ao abrir",
     historyNow: "agora",
+    historyEarlier: "Alterações anteriores (não podem ser anuladas)",
+    historyEarlierHint: "Alterações de sessões anteriores com esta árvore, as últimas 500. Clicar numa linha mostra a ficha da pessoa.",
     historyBack: (n) => `A árvore recuou ${n} ${n === 1 ? "passo" : "passos"}`,
     historyForward: (n) => `${n} ${n === 1 ? "passo refeito" : "passos refeitos"}`,
     damagedTitle: "A árvore está danificada",

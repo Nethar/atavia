@@ -1,0 +1,153 @@
+//! Deník změn uložený v souboru rodokmenu.
+//!
+//! Kroky Zpět/Znovu platí jen do zavření rodokmenu. Aby bylo vidět i to, co se
+//! v rodokmenu měnilo dřív, zapíše každá úprava do tabulky `change_log` krátký
+//! záznam: čas, popis kroku (stejný jako v Historii změn) a osobu, které se týká.
+//! Záznamy se nedají vrátit, jen přečíst. Drží se jich posledních [`LOG_LIMIT`].
+//!
+//! Tabulka je doplněk schématu (`ensure_additions`): starší verze programu ji
+//! nečtou ani nemění, soubor tedy dál otevřou.
+
+use rusqlite::{Connection, params};
+use serde::{Deserialize, Serialize};
+
+use crate::model::PersonId;
+use crate::store::{Store, StoreError};
+
+/// Kolik záznamů deník drží.
+pub const LOG_LIMIT: i64 = 500;
+
+/// Sady změn větší než tato (hromadné úpravy) se nezkoumají, kterých osob se týkaly.
+const ANALYSE_LIMIT: usize = 256 * 1024;
+
+/// Záznam deníku změn.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LogEntry {
+    pub id: i64,
+    /// Čas úpravy (UTC, ISO 8601).
+    pub at: String,
+    pub label: String,
+    /// Osoba, které se úprava týkala, pokud v rodokmenu pořád je.
+    pub person: Option<PersonId>,
+}
+
+pub(crate) fn ensure_schema(conn: &Connection) -> Result<(), StoreError> {
+    conn.execute_batch(
+        "CREATE TABLE IF NOT EXISTS change_log (
+             id        INTEGER PRIMARY KEY,
+             at        TEXT NOT NULL,
+             label     TEXT NOT NULL,
+             person_id INTEGER
+         );",
+    )?;
+    Ok(())
+}
+
+/// Uložený záznam pro Znovu po Zpět (vrátí se pod stejným číslem).
+#[derive(Clone)]
+pub(crate) struct Logged {
+    pub(crate) id: i64,
+    at: String,
+    label: String,
+    person: Option<PersonId>,
+}
+
+impl Store {
+    /// Zapíše úpravu do deníku. Chyba zápisu úpravu nezastaví (deník je jen pro přehled).
+    pub(crate) fn log_change(&self, at: &str, label: &str, changes: &[u8]) -> Option<Logged> {
+        let person = self.subject_person(label, changes);
+        let conn = &self.conn;
+        let id = (|| -> Result<i64, StoreError> {
+            conn.execute(
+                "INSERT INTO change_log (at, label, person_id) VALUES (?1, ?2, ?3)",
+                params![at, label, person],
+            )?;
+            let id = conn.last_insert_rowid();
+            conn.execute(
+                "DELETE FROM change_log WHERE id <= ?1",
+                params![id - LOG_LIMIT],
+            )?;
+            Ok(id)
+        })()
+        .ok()?;
+        Some(Logged {
+            id,
+            at: at.to_string(),
+            label: label.to_string(),
+            person,
+        })
+    }
+
+    /// Odebere záznam vrácené úpravy.
+    pub(crate) fn unlog(&self, logged: &Logged) {
+        self.conn
+            .execute("DELETE FROM change_log WHERE id = ?1", [logged.id])
+            .ok();
+    }
+
+    /// Vrátí záznam znovu provedené úpravy.
+    pub(crate) fn relog(&self, logged: &Logged) {
+        self.conn
+            .execute(
+                "INSERT OR REPLACE INTO change_log (id, at, label, person_id) VALUES (?1, ?2, ?3, ?4)",
+                params![logged.id, logged.at, logged.label, logged.person],
+            )
+            .ok();
+    }
+
+    /// Posledních [`LOG_LIMIT`] záznamů deníku od nejnovějšího, bez záznamů `skip`
+    /// (úpravy od otevření, které Historie změn ukazuje jako kroky Zpět).
+    pub(crate) fn earlier_changes(&self, skip: &[i64]) -> Vec<LogEntry> {
+        let result = (|| -> Result<Vec<LogEntry>, StoreError> {
+            let mut stmt = self.conn.prepare(
+                "SELECT l.id, l.at, l.label, p.id FROM change_log l
+                 LEFT JOIN person p ON p.id = l.person_id
+                 ORDER BY l.id DESC LIMIT ?1",
+            )?;
+            let rows = stmt
+                .query_map([LOG_LIMIT + skip.len() as i64], |r| {
+                    Ok(LogEntry {
+                        id: r.get(0)?,
+                        at: r.get(1)?,
+                        label: r.get(2)?,
+                        person: r.get(3)?,
+                    })
+                })?
+                .collect::<Result<Vec<_>, _>>()?;
+            Ok(rows
+                .into_iter()
+                .filter(|e| !skip.contains(&e.id))
+                .take(LOG_LIMIT as usize)
+                .collect())
+        })();
+        result.unwrap_or_default()
+    }
+
+    /// Osoba, které se úprava týkala: jediná dotčená osoba, nebo ta dotčená,
+    /// jejíž jméno je v popisu kroku nejdřív. Jinak žádná.
+    fn subject_person(&self, label: &str, changes: &[u8]) -> Option<PersonId> {
+        if changes.len() > ANALYSE_LIMIT {
+            return None;
+        }
+        let touched = crate::changes::touched_by(&self.conn, changes).ok()??;
+        let people: Vec<PersonId> = touched.people.into_iter().collect();
+        if people.len() == 1 {
+            return people.first().copied();
+        }
+        let label = label.to_lowercase();
+        // víc dotčených osob (např. nový partner a osoba, ke které se přidal):
+        // ta, jejíž jméno je v popisu první
+        people
+            .into_iter()
+            .take(50)
+            .filter_map(|id| {
+                let name = self.person_ref(id).ok().flatten()?.name.to_lowercase();
+                (!name.is_empty())
+                    .then(|| label.find(&name))
+                    .flatten()
+                    .map(|pos| (pos, id))
+            })
+            .min()
+            .map(|(_, id)| id)
+    }
+}

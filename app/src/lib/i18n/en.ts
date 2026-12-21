@@ -407,6 +407,8 @@ const messages: Translation = {
       "Undone changes stay greyed out in the list until you make a new change, and can be redone. Older states are in the backups.",
     historyStart: "As opened",
     historyNow: "now",
+    historyEarlier: "Earlier changes (cannot be undone)",
+    historyEarlierHint: "Changes from earlier sessions with this tree, the last 500. Click a row to show the person’s card.",
     historyBack: (n) => `The tree has been taken back ${n} ${n === 1 ? "step" : "steps"}`,
     historyForward: (n) => `Redone ${n} ${n === 1 ? "step" : "steps"}`,
     damagedTitle: "The family tree is damaged",

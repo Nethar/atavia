@@ -407,6 +407,8 @@ const messages: Translation = {
       "Cofnięte zmiany pozostają na liście na szaro, dopóki nie wprowadzisz nowej zmiany, i można je ponowić. Starsze stany znajdziesz w kopiach zapasowych.",
     historyStart: "Stan przy otwarciu",
     historyNow: "teraz",
+    historyEarlier: "Wcześniejsze zmiany (nie można cofnąć)",
+    historyEarlierHint: "Zmiany z wcześniejszej pracy z drzewem, ostatnie 500. Kliknięcie wiersza pokazuje kartę osoby.",
     historyBack: (n) => `Drzewo cofnięto o ${n} ${plural(n, "krok", "kroki", "kroków")}`,
     historyForward: (n) => `Ponowiono ${n} ${plural(n, "krok", "kroki", "kroków")}`,
     damagedTitle: "Drzewo jest uszkodzone",

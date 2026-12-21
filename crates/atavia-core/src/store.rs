@@ -325,6 +325,9 @@ fn ensure_additions(conn: &Connection) -> Result<(), StoreError> {
          CREATE INDEX IF NOT EXISTS person_portrait_media ON person(portrait_media_id);
          CREATE INDEX IF NOT EXISTS citation_media ON citation(media_id);",
     )?;
+    // Deník změn: krátký záznam o každé úpravě, který zůstane i po zavření rodokmenu
+    // (Historie změn ukáže dřívější změny). Starší verze tabulku nečtou ani nemění.
+    crate::changelog::ensure_schema(conn)?;
     Ok(())
 }
 

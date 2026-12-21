@@ -29,6 +29,8 @@ struct Step {
     /// Čas úpravy (UTC, ISO 8601).
     at: String,
     changes: Vec<u8>,
+    /// Záznam v deníku změn uloženém v souboru.
+    logged: Option<crate::changelog::Logged>,
 }
 
 /// Krok v historii úprav.
@@ -43,6 +45,9 @@ pub struct HistoryEntry {
 pub struct HistoryList {
     pub done: Vec<HistoryEntry>,
     pub undone: Vec<HistoryEntry>,
+    /// Dřívější změny z deníku v souboru (už nejdou vrátit), od nejnovější.
+    #[serde(default)]
+    pub earlier: Vec<crate::changelog::LogEntry>,
 }
 
 /// Jméno z formuláře pro popis kroku v historii.
@@ -823,6 +828,13 @@ impl Store {
             }
             Ok(value)
         })();
+        // Záznam do deníku až po uzavření sady změn, aby ho Zpět nevracel spolu s úpravou;
+        // je ale ve stejném celku, takže se uloží jen s ní.
+        let at = now_iso();
+        let logged = match &result {
+            Ok(_) if !changes.is_empty() => self.log_change(&at, label, &changes),
+            _ => None,
+        };
         match result {
             Ok(value) => {
                 conn.execute_batch("RELEASE edit")?;
@@ -832,8 +844,9 @@ impl Store {
                     history.redo.clear();
                     history.undo.push(Step {
                         label: label.to_string(),
-                        at: now_iso(),
+                        at,
                         changes,
+                        logged,
                     });
                     if history.undo.len() > HISTORY_LIMIT {
                         history.undo.remove(0);
@@ -898,6 +911,9 @@ impl Store {
             return Err(e);
         }
         self.record_changes(&inverted);
+        if let Some(l) = &step.logged {
+            self.unlog(l);
+        }
         let label = step.label.clone();
         self.history.redo.push(step);
         Ok(Some(label))
@@ -913,6 +929,9 @@ impl Store {
             return Err(e);
         }
         self.record_changes(&step.changes);
+        if let Some(l) = &step.logged {
+            self.relog(l);
+        }
         let label = step.label.clone();
         self.history.undo.push(step);
         Ok(Some(label))
@@ -940,7 +959,17 @@ impl Store {
         HistoryList {
             done: self.history.undo.iter().map(entry).collect(),
             undone: self.history.redo.iter().rev().map(entry).collect(),
+            earlier: self.earlier_changes(&self.logged_ids()),
         }
+    }
+
+    /// Záznamy deníku patřící ke krokům Zpět od otevření.
+    fn logged_ids(&self) -> Vec<i64> {
+        self.history
+            .undo
+            .iter()
+            .filter_map(|s| s.logged.as_ref().map(|l| l.id))
+            .collect()
     }
 
     /// Posun v historii o `steps` kroků (záporně zpět, kladně znovu).
