@@ -62,6 +62,7 @@
   import { compareIdent } from "$lib/features/other-settings/prefs.svelte";
   import { homeOf, setHome } from "$lib/features/home-person/home";
   import { flushEdits, handleClose, switchTree } from "$lib/leave";
+  import { watchProblems } from "$lib/problems";
   import { tx as homeTx } from "$lib/features/home-person/texts";
   import type {
     Edited,
@@ -175,9 +176,15 @@
     }
     // zavření okna a konec programu nejdřív uloží rozepsané
     const stopClose = handleClose();
+    // nepovedená záloha a nezachycená chyba se ukážou v chybovém pruhu
+    const stopProblems = watchProblems(
+      (detail) => (error = t().app.backupFailed(detail)),
+      (detail) => (error = t().app.unexpected(detail)),
+    );
     return () => {
       stopHourly();
       stopClose();
+      stopProblems();
     };
   });
 

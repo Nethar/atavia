@@ -123,6 +123,9 @@ const messages: Translation = {
     readOnly: "This file cannot be written to (it is read-only or in a folder without write access), so changes would not be saved.",
     readOnlySave: "Save elsewhere…",
     restoreFromBackup: "Restore from backup…",
+    backupFailed: (detail: string) =>
+      `The family tree backup could not be made (${detail}). The tree is saved, but without a fresh backup; check the free disk space.`,
+    unexpected: (detail: string) => `Something went wrong: ${detail}`,
     crashedLast: (name: string) =>
       `Last time the program quit while opening the family tree “${name}”, so it was not opened automatically this time. Open it yourself or restore it from a backup.`,
     newPerson: "New person",
