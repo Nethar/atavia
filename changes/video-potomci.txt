@@ -1,0 +1,1 @@
+Nová funkce: Video a obrázek Rodokmen roste umí kromě předků ukázat i potomky: osoba je nahoře a pod ní postupně přibývají děti, vnoučata a další generace.

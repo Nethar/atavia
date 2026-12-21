@@ -33,7 +33,7 @@ export const tx = localized({
       anniversary: "Výročí",
     } as Record<string, string>,
     conceptHints: {
-      tree: "Od osoby vyrůstají větve k předkům, běží letopočet.",
+      tree: "Od osoby vyrůstají větve k předkům nebo k potomkům, běží letopočet.",
       life: "Časová osa života: narození, svatba, děti, úmrtí, fotky.",
       journey: "Mapa s místy předků a oblouky stěhování.",
       facts: "Rychlé karty: počet lidí, generací, nejstarší záznam …",
@@ -147,7 +147,7 @@ export const tx = localized({
     concept: "Čo video ukáže",
     concepts: { tree: "Rodokmeň rastie", life: "Životný príbeh", journey: "Cesta rodiny", facts: "Rodina v číslach", anniversary: "Výročie" },
     conceptHints: {
-      tree: "Od osoby vyrastajú vetvy k predkom, beží letopočet.",
+      tree: "Od osoby vyrastajú vetvy k predkom alebo k potomkom, beží letopočet.",
       life: "Časová os života: narodenie, svadba, deti, úmrtie, fotky.",
       journey: "Mapa s miestami predkov a oblúkmi sťahovania.",
       facts: "Rýchle karty: počet ľudí, generácií, najstarší záznam …",
@@ -241,7 +241,7 @@ export const tx = localized({
     concept: "What the video shows",
     concepts: { tree: "Growing tree", life: "Life story", journey: "Family journey", facts: "Family in numbers", anniversary: "Anniversary" },
     conceptHints: {
-      tree: "Branches grow from the person to their ancestors while the years roll back.",
+      tree: "Branches grow from the person to their ancestors or descendants while the years roll by.",
       life: "A life on a timeline: birth, marriage, children, death, photos.",
       journey: "A map with the ancestors' places and arcs of their moves.",
       facts: "Quick cards: number of people, generations, oldest record …",
@@ -333,7 +333,7 @@ export const tx = localized({
     concept: "Was das Video zeigt",
     concepts: { tree: "Wachsender Stammbaum", life: "Lebensgeschichte", journey: "Weg der Familie", facts: "Familie in Zahlen", anniversary: "Jahrestag" },
     conceptHints: {
-      tree: "Von der Person wachsen Zweige zu ihren Vorfahren, während die Jahre zurücklaufen.",
+      tree: "Von der Person wachsen Zweige zu ihren Vorfahren oder Nachkommen, während die Jahre laufen.",
       life: "Ein Leben auf der Zeitachse: Geburt, Heirat, Kinder, Tod, Fotos.",
       journey: "Eine Karte mit den Orten der Vorfahren und Bögen ihrer Umzüge.",
       facts: "Kurze Karten: Zahl der Personen, Generationen, ältester Eintrag …",
@@ -427,7 +427,7 @@ export const tx = localized({
     concept: "Co pokazuje film",
     concepts: { tree: "Rosnące drzewo", life: "Historia życia", journey: "Wędrówka rodziny", facts: "Rodzina w liczbach", anniversary: "Rocznica" },
     conceptHints: {
-      tree: "Od osoby rosną gałęzie do jej przodków, a lata cofają się.",
+      tree: "Od osoby rosną gałęzie do jej przodków lub potomków, a lata płyną.",
       life: "Życie na osi czasu: urodzenie, ślub, dzieci, zgon, zdjęcia.",
       journey: "Mapa z miejscami przodków i łukami ich przeprowadzek.",
       facts: "Krótkie karty: liczba osób, pokolenia, najstarszy zapis …",
@@ -523,7 +523,7 @@ export const tx = localized({
     concept: "Ce que montre la vidéo",
     concepts: { tree: "Arbre qui pousse", life: "Récit de vie", journey: "Parcours de la famille", facts: "La famille en chiffres", anniversary: "Anniversaire" },
     conceptHints: {
-      tree: "Des branches poussent de la personne vers ses ascendants pendant que les années remontent.",
+      tree: "Des branches poussent de la personne vers ses ascendants ou ses descendants pendant que les années défilent.",
       life: "Une vie sur une frise : naissance, mariage, enfants, décès, photos.",
       journey: "Une carte avec les lieux des ancêtres et les arcs de leurs déménagements.",
       facts: "Des cartes rapides : nombre de personnes, générations, plus ancien acte …",
@@ -615,7 +615,7 @@ export const tx = localized({
     concept: "O que o vídeo mostra",
     concepts: { tree: "Árvore a crescer", life: "História de vida", journey: "Percurso da família", facts: "Família em números", anniversary: "Aniversário" },
     conceptHints: {
-      tree: "Da pessoa crescem ramos até aos antepassados enquanto os anos recuam.",
+      tree: "Da pessoa crescem ramos até aos antepassados ou descendentes enquanto os anos passam.",
       life: "Uma vida numa cronologia: nascimento, casamento, filhos, óbito, fotografias.",
       journey: "Um mapa com os locais dos antepassados e arcos das suas mudanças.",
       facts: "Cartões rápidos: número de pessoas, gerações, registo mais antigo …",

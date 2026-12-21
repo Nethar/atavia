@@ -403,7 +403,7 @@ async function descendantsScene(i: SceneInput): Promise<Scene> {
   }
   const r0 = u * radius[0];
   const rootY = H * (land ? 0.19 : 0.2) + r0 * 2.4;
-  const firstY = rootY + r0 * 1.6 + sizes[0] * u * 3.4;
+  const firstY = rootY + r0 * 1.6 + sizes[0] * u * 4.4;
   const bot = H * 0.86;
   const step = G > 1 ? (bot - firstY) / (G - 1) : 0;
   const pos = rows.map((row, k) => row.map((_, j) => [(span[k][j][0] + span[k][j][1]) / 2, k === 0 ? rootY : firstY + (k - 1) * step]));
@@ -469,11 +469,12 @@ async function descendantsScene(i: SceneInput): Promise<Scene> {
       if (p <= 0) continue;
       g.strokeStyle = C.branch;
       g.lineWidth = k > 8 ? 1 : Math.max(1.5, u * (0.75 - k * 0.08));
-      g.globalAlpha = 0.85;
+      g.globalAlpha = k > 4 ? 0.55 : 0.85;
       rows[k].forEach((n, j) => {
         const [x, y] = pos[k][j];
         const [cx, cy0] = pos[k - 1][n.parent];
-        const cy = k === 1 ? cy0 + r0 * 1.6 + sizes[0] * u * 2.2 : cy0;
+        // od osoby větve vycházejí až pod jejím jménem a rokem
+        const cy = k === 1 ? cy0 + r0 * 1.6 + sizes[0] * u * 2.9 : cy0;
         const ex = lerp(cx, x, p);
         const ey = lerp(cy, y, p);
         g.beginPath();
