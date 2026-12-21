@@ -45,7 +45,8 @@ export function newPersonData(sex: Sex | null = null, surname = ""): PersonData 
     living: true,
     locked: false,
     names: [name],
-    events: [emptyEvent("birth"), emptyEvent("death")],
+    // bydliště je při zakládání osoby otevřené hned: z matriky se o osobě obvykle ví narození a bydliště
+    events: [emptyEvent("birth"), emptyEvent("death"), emptyEvent("residence")],
     attributes: [],
     notes: [],
   };

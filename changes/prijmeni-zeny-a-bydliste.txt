@@ -1,1 +1,2 @@
 Vylepšení: U ženy je na kartě osoby i v okně Přidat matku nebo manželku vždy pod příjmením řádek „rozená“ pro rodné příjmení, není ho třeba přidávat přes Další jméno.
+Vylepšení: V okně přidání osoby (i otce, matky, partnera nebo dítěte) je hned otevřené Bydliště a jeho prvním polem je místo, datum je nepovinné pod ním.
