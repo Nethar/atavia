@@ -159,6 +159,8 @@ export function fold(s: string): string {
 
 /** Zápis (citace) k převzetí, viz `citation_entries` v jádře. */
 export interface CitationEntry {
+  /** Citace, ke které se nový údaj připojí jako ke sdílenému zápisu. */
+  citation: number;
   source: number;
   page: string;
   url: string;

@@ -48,10 +48,18 @@
   let reusing = $state(false);
   const person = citePerson();
 
-  /** Převezme celý zápis: pramen, stranu, odkaz, výřezy (tytéž, nezdvojí se) i přepis. */
+  /** Připojí sdílený zápis: pramen, strana, odkaz, výřezy i přepis jsou společné a oprava
+   *  kdekoli se projeví u všech údajů, které ho používají. */
   function reuse(e: CitationEntry) {
     if (!citations) citations = [];
-    citations.push({ source: e.source, page: e.page, url: e.url, note: e.note, images: [...e.images] });
+    citations.push({ source: e.source, page: e.page, url: e.url, note: e.note, images: [...e.images], share_with: e.citation });
+  }
+
+  /** Zápis přestane být sdílený: oprava pak platí jen tady. */
+  function detach(c: Citation) {
+    c.share = null;
+    c.share_with = null;
+    c.shared = 0;
   }
 
   /** Pramen otevřený k úpravě odkazem „upravit“. */
@@ -130,6 +138,12 @@
       <OpenLink url={c.url} />
       <button class="icon" title={tx().removeCitation} onclick={() => citations?.splice(i, 1)}>✕</button>
     </div>
+    {#if c.share_with || (c.share != null && (c.shared ?? 0) > 0)}
+      <p class="shared">
+        🔗 {c.share_with ? tx().sharedNew : tx().sharedWith((c.shared ?? 0) + 1)}
+        <button class="link" title={tx().detachTitle} onclick={() => detach(c)}>{tx().detach}</button>
+      </p>
+    {/if}
     <CitationImages bind:this={imageBoxes[i]} bind:images={c.images} editable name={imageName(c)} {onerror} />
     {#if c.note || transcriptOpen.has(c)}
       <label class="transcript">{tx().transcript}
@@ -182,6 +196,7 @@
   .url { flex: 1.3; min-width: 0; }
   .icon { border: none; background: transparent; color: var(--muted); padding: 0.2rem 0.4rem; }
   .link { border: none; background: transparent; color: var(--accent); padding: 0; font-size: 0.85rem; align-self: flex-start; }
+  .shared { margin: 0; font-size: 0.8rem; color: var(--muted); display: flex; gap: 0.6rem; align-items: baseline; }
   .adds { display: flex; gap: 1.2rem; flex-wrap: wrap; align-self: flex-start; }
   .transcript { display: flex; flex-direction: column; gap: 0.15rem; font-size: 0.8rem; color: var(--muted); }
   .transcript textarea { color: var(--fg); font-size: 0.9rem; resize: vertical; }

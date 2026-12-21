@@ -96,6 +96,14 @@ pub struct Citation {
     pub note: String,
     /// Obrázky z fotek rodokmenu (výřezy z matriky, rodný list …), v pořadí stránek.
     pub images: Vec<i64>,
+    /// Sdílený zápis: citace se stejným číslem jsou tentýž zápis u víc údajů a oprava
+    /// jedné se přenese do ostatních. `None` = samostatná citace (i po odpojení).
+    pub share: Option<i64>,
+    /// Kolik dalších údajů zápis sdílí (jen pro zobrazení, při zápisu se nečte).
+    pub shared: usize,
+    /// Připojit ke sdílenému zápisu citace s tímto id („Použít zápis, který už máte“).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub share_with: Option<i64>,
 }
 
 /// Kde je pramen citovaný (seznam ve správě pramenů).
@@ -137,8 +145,10 @@ pub(crate) fn read_citations(
         ""
     };
     let mut stmt = conn.prepare_cached(&format!(
-        "SELECT id, source_id, page, url, note, media_id FROM citation WHERE {column} = ?1{extra}
-         ORDER BY position, id"
+        "SELECT c.id, c.source_id, c.page, c.url, c.note, c.media_id, c.share_id,
+                (SELECT count(*) FROM citation x WHERE x.share_id = c.share_id AND x.id <> c.id)
+         FROM citation c WHERE c.{column} = ?1{extra}
+         ORDER BY c.position, c.id"
     ))?;
     let out = stmt
         .query_map([id], |r| {
@@ -150,6 +160,9 @@ pub(crate) fn read_citations(
                     url: r.get(3)?,
                     note: r.get(4)?,
                     images: Vec::new(),
+                    share: r.get(6)?,
+                    shared: r.get::<_, i64>(7)? as usize,
+                    share_with: None,
                 },
                 r.get::<_, Option<i64>>(5)?,
             ))
@@ -200,7 +213,72 @@ fn write_images(conn: &Connection, citation: i64, images: &[i64]) -> Result<(), 
     Ok(())
 }
 
+/// Obsah zápisu, který sdílené citace mají společný.
+type ShareContent = (SourceId, String, String, String, Vec<i64>);
+
+fn share_content(conn: &Connection, citation: i64) -> Result<ShareContent, StoreError> {
+    let (source, page, url, note, first): (SourceId, String, String, String, Option<i64>) = conn
+        .query_row(
+            "SELECT source_id, page, url, note, media_id FROM citation WHERE id = ?1",
+            [citation],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
+        )?;
+    let mut images: Vec<i64> = conn
+        .prepare_cached(
+            "SELECT media_id FROM citation_image WHERE citation_id = ?1 ORDER BY position, id",
+        )?
+        .query_map([citation], |r| r.get(0))?
+        .collect::<Result<_, _>>()?;
+    if images.is_empty() {
+        images.extend(first);
+    }
+    Ok((source, page, url, note, images))
+}
+
+thread_local! {
+    /// Sdílené zápisy, jejichž oprava se v probíhající úpravě už přenesla. Další citace
+    /// téhož zápisu ve stejném formuláři (s původním obsahem) ji pak nepřepíšou zpět.
+    static SHARE_DONE: std::cell::RefCell<std::collections::HashSet<i64>> =
+        std::cell::RefCell::new(std::collections::HashSet::new());
+}
+
+/// Začátek úpravy: žádná oprava sdíleného zápisu se zatím nepřenesla.
+pub(crate) fn reset_share_propagation() {
+    SHARE_DONE.with(|d| d.borrow_mut().clear());
+}
+
+/// Číslo sdíleného zápisu citace `with`; když ho ještě nemá, dostane nové.
+fn share_of(conn: &Connection, with: i64) -> Result<Option<i64>, StoreError> {
+    let current: Option<Option<i64>> = conn
+        .query_row("SELECT share_id FROM citation WHERE id = ?1", [with], |r| {
+            r.get(0)
+        })
+        .map(Some)
+        .or_else(|e| match e {
+            rusqlite::Error::QueryReturnedNoRows => Ok(None),
+            e => Err(e),
+        })?;
+    match current {
+        None => Ok(None),
+        Some(Some(g)) => Ok(Some(g)),
+        Some(None) => {
+            let g: i64 = conn.query_row(
+                "SELECT coalesce(max(share_id), 0) + 1 FROM citation",
+                [],
+                |r| r.get(0),
+            )?;
+            conn.execute(
+                "UPDATE citation SET share_id = ?2 WHERE id = ?1",
+                params![with, g],
+            )?;
+            Ok(Some(g))
+        }
+    }
+}
+
 /// Nahradí citace události nebo osoby. Citace s neexistujícím pramenem se přeskočí.
+/// Změna sdíleného zápisu (pramen, strana, odkaz, přepis, výřezy) se přenese do všech
+/// citací téhož zápisu u jiných údajů.
 pub(crate) fn write_citations(
     conn: &Connection,
     column: &str,
@@ -212,11 +290,32 @@ pub(crate) fn write_citations(
     } else {
         ""
     };
+    // připojení ke sdílenému zápisu a dosavadní obsah sdílených zápisů (před smazáním)
+    let mut joined: Vec<Option<i64>> = Vec::with_capacity(citations.len());
+    for c in citations {
+        joined.push(match c.share_with {
+            // citace, ke které se připojuje, mohla být mezitím přepsaná (nové id)
+            Some(with) => share_of(conn, with)?.or(c.share),
+            None => c.share,
+        });
+    }
+    let mut before: std::collections::HashMap<i64, ShareContent> = std::collections::HashMap::new();
+    {
+        let old: Vec<(i64, i64)> = conn
+            .prepare(&format!(
+                "SELECT id, share_id FROM citation WHERE {column} = ?1{extra} AND share_id IS NOT NULL"
+            ))?
+            .query_map([id], |r| Ok((r.get(0)?, r.get(1)?)))?
+            .collect::<Result<_, _>>()?;
+        for (cid, g) in old {
+            before.entry(g).or_insert(share_content(conn, cid)?);
+        }
+    }
     conn.execute(
         &format!("DELETE FROM citation WHERE {column} = ?1{extra}"),
         [id],
     )?;
-    for (pos, c) in citations.iter().enumerate() {
+    for (pos, (c, share)) in citations.iter().zip(joined).enumerate() {
         let exists: bool = conn.query_row(
             "SELECT EXISTS (SELECT 1 FROM source WHERE id = ?1)",
             [c.source],
@@ -225,10 +324,20 @@ pub(crate) fn write_citations(
         if !exists {
             continue;
         }
+        // citace si nechá své id (pokud je volné), aby na ni šlo dál odkazovat
+        // (připojení sdíleného zápisu z jiného údaje v téže úpravě)
+        let keep_id = match c.id {
+            Some(old) => !conn.query_row(
+                "SELECT EXISTS (SELECT 1 FROM citation WHERE id = ?1)",
+                [old],
+                |r| r.get::<_, bool>(0),
+            )?,
+            None => false,
+        };
         conn.execute(
             &format!(
-                "INSERT INTO citation (source_id, {column}, position, page, url, note)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6)"
+                "INSERT INTO citation (id, source_id, {column}, position, page, url, note, share_id)
+                 VALUES (?8, ?1, ?2, ?3, ?4, ?5, ?6, ?7)"
             ),
             params![
                 c.source,
@@ -236,10 +345,70 @@ pub(crate) fn write_citations(
                 pos as i64,
                 c.page.trim(),
                 c.url.trim(),
-                c.note.trim()
+                c.note.trim(),
+                share,
+                if keep_id { c.id } else { None }
             ],
         )?;
-        write_images(conn, conn.last_insert_rowid(), &c.images)?;
+        let new_id = conn.last_insert_rowid();
+        write_images(conn, new_id, &c.images)?;
+        // oprava sdíleného zápisu platí všude (jen když se opravdu změnil)
+        if let Some(g) = share {
+            let old = match before.remove(&g) {
+                Some(old) => old,
+                // nově připojená citace: porovná se s ostatními citacemi zápisu
+                None => match conn
+                    .query_row(
+                        "SELECT id FROM citation WHERE share_id = ?1 AND id <> ?2 LIMIT 1",
+                        params![g, new_id],
+                        |r| r.get::<_, i64>(0),
+                    )
+                    .map(Some)
+                    .or_else(|e| match e {
+                        rusqlite::Error::QueryReturnedNoRows => Ok(None),
+                        e => Err(e),
+                    })? {
+                    Some(other) => share_content(conn, other)?,
+                    None => continue,
+                },
+            };
+            let now = share_content(conn, new_id)?;
+            if now != old && SHARE_DONE.with(|d| d.borrow().contains(&g)) {
+                // oprava už přišla z jiné citace téhož zápisu v této úpravě: platí ta
+                let other: Option<i64> = conn
+                    .query_row(
+                        "SELECT id FROM citation WHERE share_id = ?1 AND id <> ?2 LIMIT 1",
+                        params![g, new_id],
+                        |r| r.get(0),
+                    )
+                    .map(Some)
+                    .or_else(|e| match e {
+                        rusqlite::Error::QueryReturnedNoRows => Ok(None),
+                        e => Err(e),
+                    })?;
+                if let Some(other) = other {
+                    let group = share_content(conn, other)?;
+                    conn.execute(
+                        "UPDATE citation SET source_id = ?2, page = ?3, url = ?4, note = ?5 WHERE id = ?1",
+                        params![new_id, group.0, group.1, group.2, group.3],
+                    )?;
+                    write_images(conn, new_id, &group.4)?;
+                }
+            } else if now != old {
+                SHARE_DONE.with(|d| d.borrow_mut().insert(g));
+                let others: Vec<i64> = conn
+                    .prepare_cached("SELECT id FROM citation WHERE share_id = ?1 AND id <> ?2")?
+                    .query_map(params![g, new_id], |r| r.get(0))?
+                    .collect::<Result<_, _>>()?;
+                for other in others {
+                    conn.execute(
+                        "UPDATE citation SET source_id = ?2, page = ?3, url = ?4, note = ?5 WHERE id = ?1",
+                        params![other, now.0, now.1, now.2, now.3],
+                    )?;
+                    write_images(conn, other, &now.4)?;
+                }
+            }
+        }
     }
     Ok(())
 }

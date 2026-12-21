@@ -333,6 +333,7 @@ impl<'a> Ctx<'a> {
             url: Self::url_of(n),
             note: notes.join("\n"),
             images,
+            ..Default::default()
         };
         crate::sources::add_citation(&w.tx, column, owner, &c)
     }

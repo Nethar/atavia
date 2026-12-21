@@ -817,6 +817,7 @@ impl Store {
         f: impl FnOnce(&Connection) -> Result<T, StoreError>,
     ) -> Result<T, StoreError> {
         let conn = &self.conn;
+        crate::sources::reset_share_propagation();
         conn.execute_batch("SAVEPOINT edit")?;
         let mut changes = Vec::new();
         let result = (|| {

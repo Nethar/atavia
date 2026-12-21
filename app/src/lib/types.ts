@@ -96,6 +96,12 @@ export interface Citation {
   note: string;
   /** Obrázky z fotek rodokmenu (výřezy z matriky, zápis přes víc stránek …). */
   images?: number[];
+  /** Sdílený zápis: oprava se přenese do všech citací se stejným číslem; null = samostatná. */
+  share?: number | null;
+  /** U kolika dalších údajů je tentýž sdílený zápis (jen ke čtení). */
+  shared?: number;
+  /** Připojit ke sdílenému zápisu citace s tímto id („Použít zápis, který už máte“). */
+  share_with?: number | null;
 }
 
 /** Osoba zapsaná u cizí události v roli (kmotr, svědek …). */
