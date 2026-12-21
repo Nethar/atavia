@@ -1,7 +1,7 @@
 // Úpravy přímo na kartě osoby (jako v Ancestry 1): bez tlačítka Upravit, změna
 // se uloží po opuštění políčka a jde vrátit tlačítkem Zpět. Syntetická data.
 import { test } from "node:test";
-import { assert, By, byText, click, containing, driver, el, gone, Key, newTreeWithPerson, useApp } from "./helpers.mjs";
+import { assert, By, byText, click, containing, driver, el, gone, inModal, Key, newTreeWithPerson, settingsField, useApp } from "./helpers.mjs";
 
 useApp({ inlineCard: true });
 
@@ -31,10 +31,23 @@ test("údaje osoby se upravují přímo na kartě a ukládají samy", async () =
   );
   await death.sendKeys("5.11.1975", Key.TAB);
   await gone(By.xpath("//span[contains(@class,'flag') and normalize-space(.)='žije']"));
+  // roky života hned za jménem v záhlaví
+  await el(By.xpath("//span[@data-name='years'][contains(.,'1975)')]"));
+  // volba v Nastavení › Karta a strom roky schová, zapnutím se vrátí
+  for (const on of [false, true]) {
+    await click(By.css("header button[title='Nastavení']"));
+    await el(By.css("[aria-modal]"));
+    await (await settingsField("card-years")).click();
+    await (await inModal(byText("Zavřít", "button"))).click();
+    await gone(By.css("[aria-modal]"));
+    if (on) await el(By.xpath("//span[@data-name='years'][contains(.,'1975)')]"));
+    else await gone(By.css("[data-name='years']"));
+  }
 
   // Zpět vrátí úmrtí i ve formuláři na kartě
   await click(By.css('button[title^="Zpět:"]'));
   await el(By.xpath("//span[contains(@class,'flag') and normalize-space(.)='žije']"));
+  await gone(By.xpath("//span[@data-name='years'][contains(.,'1975')]"));
   const again = await el(
     By.xpath(`${editor}//div[contains(concat(' ',@class,' '),' event ')][.//*[contains(@class,'kind')][normalize-space(.)='Úmrtí']]//input[contains(@class,'date')]`),
   );

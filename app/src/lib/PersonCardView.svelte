@@ -39,6 +39,7 @@
     bySex,
     detailLabel,
     eventLabel,
+    headYears,
     lifespan,
     mediaUrl,
     relationLabel,
@@ -63,7 +64,7 @@
   import CardEditor from "./features/card-edit/CardEditor.svelte";
   import PortraitMenu from "./features/media/PortraitMenu.svelte";
   import { tx as mediaTx } from "./features/media/texts";
-  import { inlineCardEditing } from "./features/card-edit/prefs.svelte";
+  import { cardYears, inlineCardEditing } from "./features/card-edit/prefs.svelte";
   import { isDirectAncestor, youngDeathAge } from "./features/marks/marks.svelte";
   import { tx as marksTx } from "./features/marks/texts";
   import type { Feature } from "./features/types";
@@ -413,7 +414,7 @@
   {#if headGone}
     <button class="sticky-name {p.sex}" onclick={backToTop} title={t().card.backToTop} data-sticky-name>
       <strong>{titledName || t().common.noName}</strong>
-      {#if lifespan(p)}<span class="muted">{lifespan(p)}</span>{/if}
+      {#if cardYears() && lifespan(p)}<span class="muted">{lifespan(p)}</span>{/if}
     </button>
   {/if}
 </div>
@@ -430,7 +431,11 @@
       </PortraitMenu>
     </div>
     <div class="heading">
-      <h1 oncontextmenu={nameMenu}>{titledName || t().common.noName}</h1>
+      <!-- roky života hned u jména pro rychlou orientaci: (*1860), (1860–1920), (†1920) -->
+      <div class="name-line">
+        <h1 oncontextmenu={nameMenu}>{titledName || t().common.noName}</h1>
+        {#if cardYears() && headYears(p)}<span class="years" title={lifespan(p)} data-name="years">{headYears(p)}</span>{/if}
+      </div>
       {#if birthFirst}
         <div class="muted" data-name="married">{p.sex === "Male" ? t().list.later : t().list.married} {primary.surname}</div>
       {/if}
@@ -806,6 +811,8 @@
   }
   .portrait img { width: 100%; height: 100%; object-fit: cover; }
   .initials { font-size: 2rem; font-weight: 600; color: var(--accent); font-family: var(--font-name); }
+  .name-line { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.6rem; }
+  .name-line .years { font-size: 1.15rem; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
   h1 { margin: 0.2rem 0 0.25rem; font-size: 1.75rem; font-weight: 600; font-family: var(--font-name); letter-spacing: -0.01em; }
   .flags { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.4rem; }
   .flag {

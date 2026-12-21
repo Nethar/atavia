@@ -1,0 +1,2 @@
+Vylepšení: Záhlaví karty osoby ukazuje hned za jménem roky života, například (1860–1920) nebo (*1860).
+Nová funkce: Roky života u jmen na kartě osoby jde vypnout v Nastavení › Karta a strom.
