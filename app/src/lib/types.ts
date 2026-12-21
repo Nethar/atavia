@@ -227,8 +227,12 @@ export interface PersonData {
   person?: { id: number; portrait: number | null };
 }
 
-/** Nový portrét: odebrat, už vložená fotka, nebo soubor z disku. */
-export type PortraitChange = "remove" | { media: number } | { file: { path: string; link: boolean } };
+/** Nový portrét: odebrat, už vložená fotka, soubor z disku, nebo výřez z fotky (JPG v base64). */
+export type PortraitChange =
+  | "remove"
+  | { media: number }
+  | { file: { path: string; link: boolean } }
+  | { image: { data: string; title: string } };
 
 export type Relative =
   | "parent"

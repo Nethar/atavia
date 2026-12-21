@@ -424,7 +424,7 @@
 </div>
 <div class="card">
   <section class="person o2 {p.sex}" class:direct-ancestor={isDirectAncestor(p.id)} bind:this={head}>
-    <!-- portrét nebo iniciály: kliknutím nabídka Změnit / Z fotek v rodokmenu / Odebrat / Uložit na disk -->
+    <!-- portrét nebo iniciály: kliknutím nabídka Změnit / Z fotek v rodokmenu / Udělat výřez / Odebrat / Uložit na disk -->
     <div class="portrait">
       <PortraitMenu person={p.id} portrait={p.portrait ?? null} disabled={locked} title={lockTitle ?? mediaTx().portraitMenuTitle} {onchanged} {onerror}>
         {#if p.portrait}
