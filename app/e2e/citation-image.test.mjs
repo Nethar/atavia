@@ -74,11 +74,11 @@ test("obrázek z fotek jako pramen k narození", async () => {
 
   // na kartě u narození: pramen se stranou a náhled obrázku
   await el(containing("Matrika N 1880–1900, fol. 12"));
-  const thumb = await el(By.css(".citation button.thumb img"));
+  const thumb = await el(By.css(".citation button.img img"));
   await driver.wait(async () => (await driver.executeScript("return arguments[0].naturalWidth", thumb)) > 0, 5000);
-  await click(By.css(".citation button.thumb"));
-  await modal();
-  await el(By.css("[aria-modal] img.full"));
-  await (await inTop(By.xpath(".//button[normalize-space(.)='Zavřít']"))).click();
-  await gone(By.css("[aria-modal]"));
+  await click(By.css(".citation button.img"));
+  // zvětšení v prohlížeči fotek (Esc zavře)
+  await el(By.css(".stage img"));
+  await click(By.css(".viewer button.close"));
+  await gone(By.css(".stage img"));
 });

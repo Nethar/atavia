@@ -27,7 +27,7 @@ test("údaje osoby se upravují přímo na kartě a ukládají samy", async () =
   // datum úmrtí do připraveného řádku: osoba už nežije
   await openEvent("Úmrtí");
   const death = await el(
-    By.xpath(`${editor}//div[contains(concat(' ',@class,' '),' event ')][.//span[normalize-space(.)='Úmrtí']]//input[contains(@class,'date')]`),
+    By.xpath(`${editor}//div[contains(concat(' ',@class,' '),' event ')][.//*[contains(@class,'kind')][normalize-space(.)='Úmrtí']]//input[contains(@class,'date')]`),
   );
   await death.sendKeys("5.11.1975", Key.TAB);
   await gone(By.xpath("//span[contains(@class,'flag') and normalize-space(.)='žije']"));
@@ -36,7 +36,7 @@ test("údaje osoby se upravují přímo na kartě a ukládají samy", async () =
   await click(By.css('button[title^="Zpět:"]'));
   await el(By.xpath("//span[contains(@class,'flag') and normalize-space(.)='žije']"));
   const again = await el(
-    By.xpath(`${editor}//div[contains(concat(' ',@class,' '),' event ')][.//span[normalize-space(.)='Úmrtí']]//input[contains(@class,'date')]`),
+    By.xpath(`${editor}//div[contains(concat(' ',@class,' '),' event ')][.//*[contains(@class,'kind')][normalize-space(.)='Úmrtí']]//input[contains(@class,'date')]`),
   );
   await driver.wait(async () => (await again.getAttribute("value")) === "", 5000, "datum úmrtí se po Zpět nevymazalo");
   await el(containing("Josef Testovací", "h1"));
@@ -86,7 +86,7 @@ test("zaškrtnutí Uzamčeno na kartě hned zamkne údaje, bez chybové hlášky
 test("+ příčina u úmrtí přidá políčko, karta neposkočí a příčina se uloží", async () => {
   // pokračuje na osobě z předchozích testů (odemčená, bez úmrtí)
   await driver.manage().window().setRect({ width: 1000, height: 500 });
-  const death = `${editor}//div[contains(concat(' ',@class,' '),' event ')][.//span[normalize-space(.)='Úmrtí']]`;
+  const death = `${editor}//div[contains(concat(' ',@class,' '),' event ')][.//*[contains(@class,'kind')][normalize-space(.)='Úmrtí']]`;
   await openEvent("Úmrtí");
   const add = await el(By.xpath(`${death}//button[normalize-space(.)='+ příčina']`));
   await driver.executeScript("arguments[0].scrollIntoView({block:'center'})", add);
@@ -109,7 +109,7 @@ test("+ příčina u úmrtí přidá políčko, karta neposkočí a příčina s
 });
 
 test("událost na kartě se sbalí na jeden řádek a klikem zase rozbalí", async () => {
-  const death = `${editor}//div[contains(concat(' ',@class,' '),' event ')][.//span[normalize-space(.)='Úmrtí']]`;
+  const death = `${editor}//div[contains(concat(' ',@class,' '),' event ')][.//*[contains(@class,'kind')][normalize-space(.)='Úmrtí']]`;
   await openEvent("Úmrtí");
   await click(By.xpath(`${death}//button[@title='Sbalit na jeden řádek']`));
   const summary = By.xpath(`${editor}//button[contains(@class,'summary')][.//span[normalize-space(.)='Úmrtí']]`);

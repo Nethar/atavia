@@ -11,9 +11,12 @@
   import ConfirmButton from "../groups/ConfirmButton.svelte";
   import type { FeatureProps } from "../types";
   import SourceForm from "./SourceForm.svelte";
+  import CitationImages from "./CitationImages.svelte";
   import {
     emptySource,
+    isEmptyScope,
     reloadSources,
+    scopeText,
     safeUrl,
     sourceLabel,
     sourcesState,
@@ -44,7 +47,7 @@
     const q = fold(query.trim());
     if (!q) return sourcesState.list;
     return sourcesState.list.filter((s) =>
-      fold([s.title, s.author, s.repository, s.call_number, s.note].join(" ")).includes(q),
+      fold([s.title, s.author, s.repository, s.call_number, s.note, ...s.scope.places].join(" ")).includes(q),
     );
   });
 
@@ -79,7 +82,7 @@
     const data = $state.snapshot(form.data);
     if (form.id !== null) {
       const old = sourcesState.list.find((s) => s.id === form!.id);
-      const { id: _id, citations: _c, ...before } = old ? $state.snapshot(old) : ({} as SourceInfo);
+      const { id: _id, citations: _c, inferred: _i, last_page: _p, ...before } = old ? $state.snapshot(old) : ({} as SourceInfo);
       if (old && JSON.stringify(before) === JSON.stringify(data)) {
         form = null;
         return true;
@@ -148,7 +151,7 @@
   }
 
   function startEdit(s: SourceInfo) {
-    const { id: _id, citations: _c, ...data } = $state.snapshot(s);
+    const { id: _id, citations: _c, inferred: _i, last_page: _p, ...data } = $state.snapshot(s);
     form = { id: s.id, data };
   }
 </script>
@@ -175,7 +178,7 @@
 
     <div class="detail">
       {#if form}
-        <SourceForm bind:data={form.data} />
+        <SourceForm bind:data={form.data} inferred={form.id === null ? null : (sourcesState.list.find((s) => s.id === form!.id)?.inferred ?? null)} />
         <div class="actions">
           {#if form.id === null}
             <button onclick={() => (form = null)}>{tx().cancel}</button>
@@ -196,6 +199,11 @@
             <dd>{#if url}<button class="link" title={tx().openLink} onclick={() => openUrl(url).catch((e) => app.error(String(e)))}>{selected.url}</button>{:else}{selected.url}{/if}</dd>
           {/if}
           {#if selected.note}<dt>{tx().note}</dt><dd class="note">{selected.note}</dd>{/if}
+          {#if !isEmptyScope(selected.scope)}
+            <dt>{tx().scopeLegend}</dt><dd>{scopeText(selected.scope)}</dd>
+          {:else if !isEmptyScope(selected.inferred)}
+            <dt>{tx().scopeLegend}</dt><dd class="muted-dd">{tx().fromCitations(scopeText(selected.inferred))}</dd>
+          {/if}
         </dl>
         <div class="actions">
           <button onclick={() => startEdit(selected)}>{tx().edit}</button>
@@ -217,8 +225,12 @@
           <ul class="uses">
             {#each uses as u, i (i)}
               <li>
-                {#each u.people as p, j (p.id)}{#if j}, {/if}<button class="link" onclick={() => (app.go(p.id), close())}>{p.name}</button>{/each}
-                – {u.event_kind ? eventLabel(u.event_kind) : tx().personGeneral}{#if u.date} {u.date}{/if}{#if u.page}, {u.page}{/if}
+                <span>
+                  {#each u.people as p, j (p.id)}{#if j}, {/if}<button class="link" onclick={() => (app.go(p.id), close())}>{p.name}</button>{/each}
+                  – {[u.event_kind ? eventLabel(u.event_kind) : tx().personGeneral, u.date].filter(Boolean).join(" ")}{u.page ? `, ${u.page}` : ""}
+                </span>
+                <CitationImages images={u.images} onerror={(m) => app.error(m)} />
+                {#if u.note.trim()}<span class="use-note">{u.note.trim().split("\n")[0]}</span>{/if}
               </li>
             {/each}
           </ul>
@@ -252,7 +264,9 @@
   .note { white-space: pre-wrap; }
   .actions, .merge { display: flex; gap: 0.5rem; margin-top: 0.75rem; align-items: center; flex-wrap: wrap; }
   .merge select { max-width: 100%; }
-  .uses li { padding: 0.15rem 0; }
+  .uses li { padding: 0.2rem 0; display: flex; flex-direction: column; gap: 0.1rem; }
+  .use-note { font-size: 0.82rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .muted-dd { color: var(--muted); }
   .link { border: none; background: transparent; color: var(--accent); padding: 0; text-align: left; }
   .error { color: var(--danger); }
 </style>

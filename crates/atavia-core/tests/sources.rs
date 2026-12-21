@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use atavia_core::card::EventDetail;
 use atavia_core::gedcom::{GedcomExportOptions, GedcomImportOptions, GedcomVersion};
 use atavia_core::media::merge::MergeChoices;
-use atavia_core::sources::{Citation, SourceData};
+use atavia_core::sources::{Citation, EventQuery, SourceData, SourceScope};
 use atavia_core::{EventData, Name, NameKind, PersonData, Sex, Store};
 
 fn temp_dir(name: &str) -> std::path::PathBuf {
@@ -98,6 +98,12 @@ fn matrika() -> SourceData {
         call_number: "Mirotice 12".into(),
         url: "https://example.org/matrika/12".into(),
         note: "Latinsky".into(),
+        scope: SourceScope {
+            kinds: vec!["birth".into()],
+            from: Some(1784),
+            to: Some(1830),
+            places: vec!["Mirotice".into(), "Obory".into()],
+        },
     }
 }
 
@@ -384,29 +390,33 @@ fn citation_with_image_from_photos() {
     let cites = &card.events[0].citations;
     assert_eq!(cites.len(), 2);
     assert_eq!(cites[1].page, "fol. 99");
-    assert_eq!(cites[1].media, Some(media));
-    assert_eq!(cites[0].media, None, "starší citace zůstane bez obrázku");
+    assert_eq!(cites[1].images, vec![media]);
+    assert_eq!(
+        cites[0].images,
+        Vec::<i64>::new(),
+        "starší citace zůstane bez obrázku"
+    );
 
     // ke stejné citaci (pramen a strana) se obrázek jen doplní
     s.cite_with_media(jan, Some(baptism), src, "fol. 12", media)
         .unwrap();
     let card = s.person_card(jan).unwrap().unwrap();
     assert_eq!(card.events[0].citations.len(), 2);
-    assert_eq!(card.events[0].citations[0].media, Some(media));
+    assert_eq!(card.events[0].citations[0].images, vec![media]);
 
     // k osobě obecně
     s.cite_with_media(jan, None, src, "", media).unwrap();
     let card = s.person_card(jan).unwrap().unwrap();
-    assert_eq!(card.citations.last().unwrap().media, Some(media));
+    assert_eq!(card.citations.last().unwrap().images, vec![media]);
 
     // Zpět vrátí poslední krok
     s.undo().unwrap();
     let card = s.person_card(jan).unwrap().unwrap();
-    assert!(card.citations.iter().all(|c| c.media.is_none()));
+    assert!(card.citations.iter().all(|c| c.images.is_empty()));
 
     // citace z formuláře (osoba, události) obrázek uloží
     let mut cited = citation(src, "fol. 7");
-    cited.media = Some(media);
+    cited.images = vec![media];
     let mut petr = person(
         "Petr",
         "Novák",
@@ -421,8 +431,8 @@ fn citation_with_image_from_photos() {
     petr.citations = Some(vec![cited]);
     let petr = s.create_person(&petr).unwrap();
     let card = s.person_card(petr).unwrap().unwrap();
-    assert_eq!(card.events[0].citations[0].media, Some(media));
-    assert_eq!(card.citations[0].media, Some(media));
+    assert_eq!(card.events[0].citations[0].images, vec![media]);
+    assert_eq!(card.citations[0].images, vec![media]);
 
     // cizí událost ani neexistující obrázek nejdou
     let other = s
@@ -448,7 +458,7 @@ fn citation_with_image_from_photos() {
     s.delete_media(&[media]).unwrap();
     let card = s.person_card(jan).unwrap().unwrap();
     assert_eq!(card.events[0].citations.len(), 2);
-    assert!(card.events[0].citations.iter().all(|c| c.media.is_none()));
+    assert!(card.events[0].citations.iter().all(|c| c.images.is_empty()));
 }
 
 /// Obrázek u citace přežije export a import GEDCOM (OBJE pod SOUR).
@@ -495,7 +505,7 @@ fn gedcom_keeps_citation_image() {
         let people = copy.person_summaries().unwrap();
         let id = people.iter().find(|p| p.given == "Jan").unwrap().id;
         let card = copy.person_card(id).unwrap().unwrap();
-        let m = card.events[0].citations[0].media;
+        let m = card.events[0].citations[0].images.first().copied();
         assert!(m.is_some(), "{version:?}");
         let title: String = copy
             .all_media()
@@ -523,6 +533,7 @@ fn citation_image_keeps_file_readable_by_older_versions() {
         let conn = rusqlite::Connection::open(&path).unwrap();
         conn.execute_batch(
             "PRAGMA foreign_keys = OFF;
+             DROP TABLE citation_image;
              ALTER TABLE citation RENAME TO citation_new;
              CREATE TABLE citation (
                  id        INTEGER PRIMARY KEY,
@@ -584,4 +595,176 @@ fn citation_image_keeps_file_readable_by_older_versions() {
         rusqlite::params![src, jan],
     )
     .unwrap();
+}
+
+fn query(kind: &str, date: &str, place: &str) -> EventQuery {
+    EventQuery {
+        kind: kind.into(),
+        date: date.into(),
+        place: place.into(),
+    }
+}
+
+/// K události se nabídnou prameny, které sedí (druh, rok, obec), i podle rozsahu
+/// odhadnutého z citací; ostatní citované prameny jako naposledy použité.
+#[test]
+fn suggests_fitting_and_recent_sources() {
+    let (mut s, _, _, matrika) = sample();
+    // pramen bez rozsahu, citovaný u úmrtí v Mirotících 1845
+    let zemreli = s
+        .create_source(&SourceData {
+            title: "Kniha Z".into(),
+            ..Default::default()
+        })
+        .unwrap();
+    let mut petr = person(
+        "Petr",
+        "Novák",
+        Sex::Male,
+        vec![EventData {
+            kind: "death".into(),
+            date: "1845".into(),
+            place: "Mirotice".into(),
+            citations: Some(vec![citation(zemreli, "5")]),
+            ..Default::default()
+        }],
+    );
+    petr.living = false;
+    s.create_person(&petr).unwrap();
+    let out = s
+        .suggest_sources(&[
+            query("baptism", "1801", "Obory, Písek"),
+            query("burial", "12. 1. 1848", "Mirotice"),
+            query("residence", "1801", "Obory"),
+        ])
+        .unwrap();
+    assert_eq!(out[0].fits, vec![matrika]);
+    assert_eq!(out[0].recent, vec![zemreli]);
+    assert_eq!(out[1].fits, vec![zemreli]);
+    assert!(out[2].fits.is_empty());
+    assert_eq!(out[2].recent, vec![zemreli, matrika]);
+    let list = s.sources().unwrap();
+    let z = list.iter().find(|x| x.id == zemreli).unwrap();
+    assert_eq!(z.inferred.kinds, vec!["death".to_string()]);
+    assert_eq!((z.inferred.from, z.inferred.to), (Some(1845), Some(1845)));
+    assert_eq!(z.last_page, "5");
+}
+
+/// Rozsah pramene je v nových sloupcích bez zvýšení verze: soubor bez nich se otevře
+/// (sloupce přibudou) a starší verze, která je nezná, soubor dál otevře a zapisuje.
+#[test]
+fn source_scope_keeps_file_readable_by_older_versions() {
+    let dir = temp_dir("scope-compat");
+    let path = dir.join("strom.atavia");
+    let (s, _, _, src) = sample();
+    s.save_as(&path).unwrap();
+    drop(s);
+    {
+        let conn = rusqlite::Connection::open(&path).unwrap();
+        conn.execute_batch(
+            "ALTER TABLE source DROP COLUMN scope_kinds;
+             ALTER TABLE source DROP COLUMN scope_from;
+             ALTER TABLE source DROP COLUMN scope_to;
+             ALTER TABLE source DROP COLUMN scope_places;",
+        )
+        .unwrap();
+        // starší verze zakládá pramen jen se svými sloupci
+        conn.execute(
+            "INSERT INTO source (title, author, repository, call_number, url, note)
+             VALUES ('Sčítání 1921', '', '', '', '', '')",
+            [],
+        )
+        .unwrap();
+    }
+    let s = Store::open(&path).unwrap();
+    let list = s.sources().unwrap();
+    assert_eq!(list.len(), 2);
+    let m = list.iter().find(|x| x.id == src).unwrap();
+    assert!(m.data.scope.is_empty());
+    assert_eq!(m.inferred.kinds, vec!["birth".to_string()]);
+    drop(s);
+    let conn = rusqlite::Connection::open(&path).unwrap();
+    let v: i64 = conn
+        .pragma_query_value(None, "user_version", |r| r.get(0))
+        .unwrap();
+    assert_eq!(v, atavia_core::store::SCHEMA_VERSION);
+    // zápis, jak ho dělá starší verze (bez nových sloupců), projde
+    conn.execute("UPDATE source SET title = 'Matrika N' WHERE id = ?1", [src])
+        .unwrap();
+    std::fs::remove_dir_all(dir).ok();
+}
+
+/// Zápis přes dvě stránky: citace má víc obrázků v pořadí; první zůstane i ve sloupci,
+/// který čtou starší verze. Smazaný obrázek z citace zmizí, ostatní zůstanou.
+#[test]
+fn citation_keeps_several_images_in_order() {
+    let (mut s, _, _, src) = sample();
+    let a = s
+        .add_citation_image("", "PNG", b"\x89PNG strana 1")
+        .unwrap();
+    let b = s
+        .add_citation_image("Strana 2", "png", b"\x89PNG strana 2")
+        .unwrap();
+    assert!(s.add_citation_image("", "png", b"").is_err());
+    let mut cited = citation(src, "pag. 75");
+    cited.images = vec![b, a];
+    let petr = s
+        .create_person(&person(
+            "Petr",
+            "Novák",
+            Sex::Male,
+            vec![EventData {
+                kind: "birth".into(),
+                date: "1860".into(),
+                citations: Some(vec![cited]),
+                ..Default::default()
+            }],
+        ))
+        .unwrap();
+    let card = s.person_card(petr).unwrap().unwrap();
+    assert_eq!(card.events[0].citations[0].images, vec![b, a]);
+    let media = s.all_media().unwrap();
+    let title = |id: i64| media.iter().find(|m| m.id == id).unwrap().title.clone();
+    assert_eq!(title(a), "Výřez z pramene");
+    assert_eq!(title(b), "Strana 2");
+    // další obrázek ke stejné citaci (pramen a strana) se připojí na konec
+    let c = s
+        .add_citation_image("", "png", b"\x89PNG strana 3")
+        .unwrap();
+    s.cite_with_media(petr, Some(card.events[0].id), src, "pag. 75", c)
+        .unwrap();
+    let card = s.person_card(petr).unwrap().unwrap();
+    assert_eq!(card.events[0].citations[0].images, vec![b, a, c]);
+    // starší verze čte jen první obrázek
+    let dir = temp_dir("images");
+    let path = dir.join("strom.atavia");
+    s.save_as(&path).unwrap();
+    let first: Option<i64> = rusqlite::Connection::open(&path)
+        .unwrap()
+        .query_row(
+            "SELECT media_id FROM citation WHERE id = ?1",
+            [card.events[0].citations[0].id.unwrap()],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(first, Some(b));
+    s.delete_media(&[b]).unwrap();
+    let card = s.person_card(petr).unwrap().unwrap();
+    assert_eq!(card.events[0].citations[0].images, vec![a, c]);
+    std::fs::remove_dir_all(dir).ok();
+}
+
+/// „Hledej v…“: pramen se přidá k události bez strany, podruhé se nezdvojí.
+#[test]
+fn cite_event_adds_source_once() {
+    let (mut s, jan, _, src) = sample();
+    let card = s.person_card(jan).unwrap().unwrap();
+    let ev = card.events[0].id;
+    let before = card.events[0].citations.len();
+    s.cite_event(ev, src).unwrap();
+    s.cite_event(ev, src).unwrap();
+    let card = s.person_card(jan).unwrap().unwrap();
+    assert_eq!(card.events[0].citations.len(), before + 1);
+    assert!(s.cite_event(ev, src + 100).is_err());
+    assert!(s.cite_event(ev + 1000, src).is_err());
 }

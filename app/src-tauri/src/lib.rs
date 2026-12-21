@@ -1311,6 +1311,12 @@ pub fn run() {
             features::sources::source_merge,
             features::sources::source_uses,
             features::sources::source_cite_media,
+            features::sources::sources_suggest,
+            features::sources::source_guess_scope,
+            features::sources::citation_header,
+            features::sources::source_add_image,
+            features::sources::source_add_image_file,
+            features::sources::source_cite_event,
             // ── Místa a mapa (features/places.rs) ──
             features::places::places_overview,
             features::places::place_uses,

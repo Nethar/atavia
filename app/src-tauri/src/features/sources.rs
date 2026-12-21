@@ -1,9 +1,12 @@
 //! Prameny a citace: správa pramenů rodokmenu.
 
-use atavia_core::sources::{SourceData, SourceId, SourceInfo, SourceUse};
+use atavia_core::sources::{
+    EventQuery, SourceData, SourceId, SourceInfo, SourceScope, SourceUse, Suggestions,
+};
 use tauri::State;
+use tauri::ipc::{InvokeBody, Request};
 
-use crate::{AppState, Edited, UiError, mutate, read_tree};
+use crate::{AppState, Edited, UiError, mutate, read_tree, ui_error};
 
 /// Všechny prameny rodokmenu.
 #[tauri::command]
@@ -63,4 +66,98 @@ pub(crate) fn source_cite_media(
     mutate(&state, |s| {
         s.cite_with_media(person, event, source, &page, media)
     })
+}
+
+/// Prameny k událostem: které sedí (druh, rok, obec) a které byly naposledy použité.
+#[tauri::command]
+pub(crate) fn sources_suggest(
+    events: Vec<EventQuery>,
+    state: State<AppState>,
+) -> Result<Vec<Suggestions>, UiError> {
+    read_tree(&state, |s| s.suggest_sources(&events))
+}
+
+/// Odhad rozsahu pramene z názvu („Matrika N 1784–1830, Mirotice“).
+#[tauri::command]
+pub(crate) fn source_guess_scope(title: String) -> SourceScope {
+    atavia_core::sources::guess_scope(&title)
+}
+
+/// Rozbor prvního řádku přepisu („Matrika N Zhoř 1843–1890, sign. 3095, pag. 75“).
+#[tauri::command]
+pub(crate) fn citation_header(text: String) -> Option<atavia_core::sources::CitationHeader> {
+    atavia_core::sources::parse_header(&text)
+}
+
+/// Vloží obrázek ze schránky nebo přetažený soubor (výřez z matriky) jako dokument
+/// rodokmenu. Tělo požadavku jsou bajty obrázku, hlavičky `file-type` a `title`
+/// (název zakódovaný jako v adrese). Vrátí číslo obrázku.
+#[tauri::command]
+pub(crate) fn source_add_image(
+    request: Request<'_>,
+    state: State<AppState>,
+) -> Result<Edited<i64>, UiError> {
+    let header = |name: &str| -> String {
+        request
+            .headers()
+            .get(name)
+            .and_then(|v| v.to_str().ok())
+            .map(percent_decode)
+            .unwrap_or_default()
+    };
+    let (file_type, title) = (header("file-type"), header("title"));
+    let data = match request.body() {
+        InvokeBody::Raw(data) => data,
+        InvokeBody::Json(_) => return Err(ui_error(atavia_core::tr!("sources.no_media"))),
+    };
+    mutate(&state, |s| s.add_citation_image(&title, &file_type, data))
+}
+
+/// Text zakódovaný `encodeURIComponent` (hlavička smí mít jen ASCII).
+fn percent_decode(s: &str) -> String {
+    let bytes = s.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%'
+            && i + 2 < bytes.len()
+            && let Some(Ok(b)) = s.get(i + 1..i + 3).map(|h| u8::from_str_radix(h, 16))
+        {
+            out.push(b);
+            i += 3;
+        } else {
+            out.push(bytes[i]);
+            i += 1;
+        }
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+/// Vloží obrázek ze souboru (přetažený nebo vybraný) jako výřez k citaci.
+#[tauri::command]
+pub(crate) fn source_add_image_file(
+    path: String,
+    title: String,
+    state: State<AppState>,
+) -> Result<Edited<i64>, UiError> {
+    let ext = atavia_core::media::extension(&path);
+    if !atavia_core::media::is_image(&ext) {
+        return Err(ui_error(atavia_core::tr!(
+            "app.not_image",
+            name = atavia_core::media::paths::file_name(&path)
+        )));
+    }
+    let data = std::fs::read(&path)
+        .map_err(|e| ui_error(atavia_core::tr!("app.file_read_failed", detail = e)))?;
+    mutate(&state, |s| s.add_citation_image(&title, &ext, &data))
+}
+
+/// Přidá k události pramen („Hledej v…“ na kartě osoby).
+#[tauri::command]
+pub(crate) fn source_cite_event(
+    event: i64,
+    source: SourceId,
+    state: State<AppState>,
+) -> Result<Edited<()>, UiError> {
+    mutate(&state, |s| s.cite_event(event, source))
 }

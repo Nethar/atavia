@@ -1,0 +1,123 @@
+// Prameny bez opisování: nový pramen si rozsah (N, období) doplní z názvu, výřezy z matriky
+// se vloží ⌘V / Ctrl+V do rámečku pod pramenem (víc stránek), z prvního řádku přepisu se
+// vyplní strana a událost bez pramene na kartě nabídne „Hledej v…“.
+// Schránku WebDriver neovládá: vložení se napodobí událostí paste s obrázkem.
+import { test } from "node:test";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { assert, By, byText, click, containing, driver, el, gone, modal, newTreeWithPerson, useApp } from "./helpers.mjs";
+
+useApp();
+
+// Nejmenší platný obrázek PNG 1×1 (syntetická data).
+const PNG_BASE64 =
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+const dir = mkdtempSync(path.join(os.tmpdir(), "atavia-e2e-paste-"));
+const second = path.join(dir, "strana 2.png");
+writeFileSync(second, Buffer.from(PNG_BASE64, "base64"));
+
+const top = async () => (await driver.findElements(By.css("[aria-modal]"))).at(-1);
+async function inTop(locator, timeout = 10000) {
+  return driver.wait(async () => {
+    try {
+      return await (await top()).findElement(locator);
+    } catch (e) {
+      if (e.name === "NoSuchElementError" || e.name === "StaleElementReferenceError") return false;
+      throw e;
+    }
+  }, timeout);
+}
+
+/** Vloží do prvku obrázek jako ze schránky (událost paste s obrázkem PNG). */
+async function pasteImage(target) {
+  await driver.executeScript(
+    `const bytes = Uint8Array.from(atob(arguments[1]), (c) => c.charCodeAt(0));
+     const dt = new DataTransfer();
+     dt.items.add(new File([bytes], "vyrez.png", { type: "image/png" }));
+     arguments[0].focus();
+     arguments[0].dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));`,
+    target,
+    PNG_BASE64,
+  );
+}
+
+test("výřezy z matriky, přepis a nabídka pramene", async () => {
+  await newTreeWithPerson();
+  await click(byText("Upravit", "button"));
+  await modal();
+  await (await inTop(By.xpath(".//select[option[normalize-space(.)='+ Přidat událost…']]"))).sendKeys("Narození");
+  await (await inTop(By.css("input.date"))).sendKeys("3.2.1860");
+  await (await inTop(By.css('input[placeholder="Místo"]'))).sendKeys("Zhoř");
+
+  // první pramen: rozsah se doplní z názvu
+  await (await inTop(By.xpath(".//button[normalize-space(.)='+ Pramen']"))).click();
+  await el(containing("Nový pramen", "h2"));
+  await (await inTop(By.css('input[placeholder^="např. Matrika"]'))).sendKeys("Matrika N Zhoř 1843–1890");
+  await inTop(By.xpath(".//button[@aria-pressed='true' and contains(., 'narození')]"));
+  const from = await inTop(By.css('input[placeholder="od roku"]'));
+  await driver.wait(async () => (await from.getAttribute("value")) === "1843", 5000, "období se z názvu nedoplnilo");
+  await el(containing("Atavia doplnila políčka z názvu"));
+  const placesField = await inTop(By.css('input[placeholder^="např. Mirotice"]'));
+  assert.equal(await placesField.getAttribute("value"), "Zhoř");
+  // naopak: změna roku dole upraví název nahoře
+  const title = await inTop(By.css('input[placeholder^="např. Matrika"]'));
+  const to = await inTop(By.css('input[placeholder="do roku"]'));
+  const setTo = async (y) => {
+    await to.clear();
+    await to.sendKeys(y);
+  };
+  await setTo("1892");
+  await driver.wait(async () => (await title.getAttribute("value")) === "Matrika N Zhoř 1843–1892", 5000, "název se nepřizpůsobil roku");
+  await setTo("1890");
+  await driver.wait(async () => (await title.getAttribute("value")) === "Matrika N Zhoř 1843–1890", 5000, "název se nevrátil");
+  await (await inTop(By.xpath(".//button[normalize-space(.)='Uložit']"))).click();
+  await gone(containing("Nový pramen", "h2"));
+
+  // rámeček pro výřez: vložení ze schránky a druhá stránka ze souboru
+  const zone = await inTop(By.css('[data-drop-target="citation"]'));
+  assert.match(await zone.getText(), /Sem vložte výřez z matriky/);
+  await pasteImage(zone);
+  await inTop(By.css('[data-drop-target="citation"] button.img img'));
+  await driver.executeScript("window.__mediaPick = arguments[0]", [second]);
+  await (await inTop(By.css('[data-drop-target="citation"] button.more'))).click();
+  await driver.wait(
+    async () => (await (await top()).findElements(By.css('[data-drop-target="citation"] button.img'))).length === 2,
+    10000,
+    "druhý výřez se nevložil",
+  );
+  await inTop(By.xpath(".//span[@class and contains(@class,'no') and normalize-space(.)='2']"));
+
+  // přepis: z prvního řádku se vyplní strana
+  await (await inTop(By.xpath(".//button[normalize-space(.)='+ Přepis']"))).click();
+  await (await inTop(By.css("textarea[placeholder^='Sem vložte nebo napište přepis']"))).sendKeys(
+    "Matrika N Zhoř 1843–1890, sign. 3095, pag. 75, snímek 79, rok 1860\nJméno dítěte: Jan",
+  );
+  await (await inTop(By.xpath(".//p[contains(., 'Z prvního řádku')]/button[normalize-space(.)='Vyplnit']"))).click();
+  const page = await inTop(By.css('input[placeholder="Strana, folio, zápis"]'));
+  assert.equal(await page.getAttribute("value"), "pag. 75, snímek 79");
+
+  // křest bez pramene, aby bylo co nabídnout
+  await (await inTop(By.xpath(".//select[option[normalize-space(.)='+ Přidat událost…']]"))).sendKeys("Křest");
+  const dates = await (await top()).findElements(By.css("input.date"));
+  await dates.at(-1).sendKeys("4.2.1860");
+  const places = await (await top()).findElements(By.css('input[placeholder="Místo"]'));
+  await places.at(-1).sendKeys("Zhoř");
+  await (await inTop(By.xpath(".//footer//button[normalize-space(.)='Zavřít']"))).click();
+  await gone(By.css("[aria-modal]"));
+
+  // karta: pramen se stranou, dva náhledy a první řádek přepisu
+  await el(containing("Matrika N Zhoř 1843–1890, pag. 75, snímek 79"));
+  assert.equal((await driver.findElements(By.css(".citation .thumbs button.img"))).length, 2);
+  await el(containing("sign. 3095, pag. 75"));
+
+  // u křtu: Hledej v… a přidání pramene jedním kliknutím
+  await el(containing("Hledej v:"));
+  await click(byText("Přidat jako pramen", "button"));
+  await gone(containing("Hledej v:"));
+  await driver.wait(
+    async () => (await driver.findElements(containing("📜 Matrika N Zhoř 1843–1890", "span"))).length >= 2,
+    10000,
+    "pramen se ke křtu nepřidal",
+  );
+});

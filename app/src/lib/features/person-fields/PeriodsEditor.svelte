@@ -5,7 +5,7 @@
   import { emptyEvent } from "../../edit";
   import type { EventData, Warning } from "../../types";
   import CitationsEditor from "../sources/CitationsEditor.svelte";
-  import CitationImage from "../sources/CitationImage.svelte";
+  import CitationImages from "../sources/CitationImages.svelte";
   import {
     MAIN_FIELD,
     indexesOf,
@@ -114,11 +114,9 @@
       <div class="second citations">
         <CitationsEditor bind:citations={events[i].citations} />
       </div>
-    {:else if events[i].citations?.some((c) => c.media != null)}
+    {:else if events[i].citations?.some((c) => c.images?.length)}
       <div class="row second thumbs">
-        {#each events[i].citations.filter((c) => c.media != null) as c, k (k)}
-          <CitationImage media={c.media!} onerror={() => {}} />
-        {/each}
+        <CitationImages images={events[i].citations.flatMap((c) => c.images ?? [])} onerror={() => {}} />
       </div>
     {/if}
     {#each warnings.filter((w) => w.event === i) as w}

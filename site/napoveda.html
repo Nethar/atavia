@@ -38,6 +38,7 @@
       <a href="#pribuzni">Přidání příbuzných</a>
       <a href="#vazby">Odpojení a smazání</a>
       <a href="#fotky">Fotky a dokumenty</a>
+      <a href="#prameny">Prameny a matriky</a>
       <a href="#datum">Zápis dat</a>
       <a href="#kontrola">Kontrola údajů</a>
       <a href="#vztahy">Příbuzní a vztahy</a>
@@ -333,7 +334,7 @@
           (Novák a Novotný mužům, Nováková a Novotná ženám).</li>
         <li><strong>Portrét</strong> vyberete ze souboru na disku nebo z fotek, které už v rodokmenu jsou.</li>
         <li><strong>Události</strong>: každá je na jednom řádku (druh, datum, místo). Kliknutím na řádek
-          událost rozbalíte a upravíte datum, místo, popis a další údaje; dalším kliknutím na šipku ji zase
+          událost rozbalíte a upravíte datum, místo, popis a další údaje; kliknutím na šipku ▾ u názvu události ji zase
           sbalíte. Událost s upozorněním je rozbalená sama. Datum napíšete, nebo ho tlačítkem s kalendářem
           vyberete z kalendáře (viz <a href="#datum">Zápis dat</a>). Ke křtu zapíšete kmotry, k úmrtí příčinu,
           ke každé události pramen. Další události přidáte tlačítkem <strong>+ Přidat událost…</strong>,
@@ -433,17 +434,6 @@
         takže vzpomínky babičky pustíte přímo v programu. Když program některý soubor přehrát neumí,
         řekne to a tlačítkem <strong>Otevřít</strong> ho pustíte v jiném programu.</p>
 
-      <h3 id="pramen-z-fotky">Výřez z matriky jako pramen</h3>
-      <p>Výřez z matriky, rodný list nebo jiný doklad, který máte mezi fotkami, připojíte rovnou k prameni.
-        V okně fotky klikněte na <strong>+ Pramen</strong>, vyberte osobu, událost, ke které doklad patří
-        (narození, křest, sňatek, úmrtí …, nebo údaje o osobě obecně), pramen (případně založte nový)
-        a stranu či folio. Obrázek je pak uložený v rodokmenu, takže nezávisí na odkazu na web ani na
-        cestě na disku. Na kartě osoby je u pramene malý náhled; kliknutím ho zvětšíte. V úpravách
-        události jde obrázek od pramene zase odebrat (v jeho zvětšeném okně). U bydliště, vzdělání
-        a zaměstnání otevřete prameny tlačítkem 📎 na konci řádku. Obrázky u pramenů se
-        přenesou i do GEDCOM a při spojení rodokmenů.</p>
-      <figure class="fig"><a href="img/napoveda/pramen-z-fotky.webp"><img src="img/napoveda/pramen-z-fotky.webp" width="550" height="400" alt="Okno Obrázek jako pramen: osoba, událost Narození, pramen Matrika N a strana" loading="lazy" decoding="async" /></a></figure>
-
       <h3 id="obliceje">Lidé na fotkách</h3>
       <p>Na společné fotce můžete označit, kdo je kdo. V okně fotky klikněte na
         <strong>Označit obličeje</strong>, myší zakreslete rámeček kolem obličeje a vyberte osobu
@@ -453,6 +443,63 @@
       <p>Program po otevření sám vyhledá obličeje a ukáže je žlutými čárkovanými rámečky. Je to jen
         návrh: klikněte na rámeček a vyberte, kdo to je, teprve pak se označení uloží. Rámečky, které
         nesedí, prostě nechte být. Obličeje se hledají přímo v počítači, fotka se nikam neposílá.</p>
+
+      <h2 id="prameny">Prameny a matriky</h2>
+      <p>Pramen říká, odkud údaj máte: matrika, sčítání lidu, kniha, web. Zapíšete ho jednou a pak ho
+        jen připojujete k událostem s upřesněním (strana, folio, snímek). Všechny prameny najdete
+        v <strong>Rodokmen → Prameny…</strong>: hledání (i podle obce), úprava, sloučení dvou stejných,
+        smazání a seznam, kde je pramen citovaný, s náhledy výřezů a prvním řádkem přepisu.</p>
+
+      <h3 id="pramen-u-udalosti">Pramen u události</h3>
+      <p>V úpravách osoby klikněte u události na <strong>+ Pramen</strong>. V seznamu pramenů jsou
+        nahoře ty, které k události sedí (označené ✓, podle druhu události, roku a obce), pod nimi
+        naposledy použité a pak ostatní. Nový pramen založíte volbou <strong>Nový pramen…</strong>.
+        Strana se předvyplní začátkem z minulé citace téhož pramene (třeba „fol. “), stačí dopsat číslo.
+        Odkaz na snímek otevřete tlačítkem <strong>↗</strong>.</p>
+
+      <h3 id="vyrez">Výřez z matriky (⌘V / Ctrl+V)</h3>
+      <p>Pod každým pramenem u události je čárkovaný rámeček <strong>Sem vložte výřez z matriky</strong>.
+        Udělejte výřez obrazovky se zápisem (na Macu <kbd>⌃</kbd><kbd>⌘</kbd><kbd>⇧</kbd><kbd>4</kbd>,
+        ve Windows <kbd>Win</kbd><kbd>Shift</kbd><kbd>S</kbd>), klikněte do rámečku a stiskněte
+        <kbd>⌘</kbd><kbd>V</kbd> (ve Windows a Linuxu <kbd>Ctrl</kbd><kbd>V</kbd>). Jde to i s kurzorem
+        v políčku Strana. Zápis přes dvě stránky? Vložte další výřez stejně, obrázky se seřadí vedle sebe
+        (1, 2 …). Obrázek můžete do rámečku také přetáhnout nebo vybrat ze souboru. Křížkem obrázek od
+        pramene odeberete (v rodokmenu zůstane mezi fotkami). Výřezy jsou uložené přímo v rodokmenu,
+        takže zůstanou, i když odkaz na web přestane fungovat. Na kartě osoby jsou u pramene náhledy;
+        kliknutím je zvětšíte a šipkami přepnete na další stránku.</p>
+      <figure class="fig"><a href="img/napoveda/pramen-vyrez.webp"><img src="img/napoveda/pramen-vyrez.webp" width="800" height="371" alt="Pramen u narození: výběr pramene, strana, dva vložené výřezy z matriky a přepis zápisu" loading="lazy" decoding="async" /></a></figure>
+
+      <h3 id="prepis">Přepis zápisu</h3>
+      <p>Pod pramenem klikněte na <strong>+ Přepis</strong> a vložte nebo napište přepis zápisu. Když
+        první řádek popisuje pramen, třeba „Matrika N Zhoř 1843–1890, sign. 3095, pag. 75, snímek 79“,
+        Atavia nabídne <strong>Vyplnit</strong>: vybere pramen se stejným názvem (nebo ho rovnou založí
+        i se signaturou) a doplní stranu. Na kartě osoby je u pramene první řádek přepisu,
+        šipkou ▸ před ním ho rozbalíte a ▾ zase sbalíte. Přepis se přenese i do GEDCOM.</p>
+
+      <h3 id="hledej-v">Co v knize je a „Hledej v…“</h3>
+      <p>U pramene je oddíl <strong>Co v knize je</strong>: druhy zápisů (N narození, O oddaní,
+        Z zemřelí), období a obce. Název a tato políčka se doplňují navzájem: z názvu „Matrika N Zhoř
+        1843–1892“ Atavia vyplní narození, období i obec, a když naopak vyplníte políčka, složí
+        z nich název (změna roku nebo obce v políčku se promítne i do názvu). Smíšená kniha (NOZ) má
+        zapnuté všechny tři druhy; u sčítání lidu, kroniky a podobných pramenů nechte druh prázdný,
+        nabízejí se pak podle roku a obce. U pramene, který tyto údaje nemá, je odhadne
+        z událostí, u kterých je pramen citovaný („Podle citací: …“, tlačítko <strong>Převzít</strong>).
+        Podle toho program nabízí prameny u událostí a u události bez pramene ukáže na kartě osoby
+        <strong>🔎 Hledej v: …</strong>, tedy knihu, ve které zápis nejspíš najdete. Tlačítkem
+        <strong>Přidat jako pramen</strong> ho k události hned připojíte. Rozsah pramene se ukládá
+        i do GEDCOM (5.5.1 i 7).</p>
+
+      <h3 id="pramen-z-fotky">Obrázek z fotek jako pramen</h3>
+      <p>Výřez z matriky, rodný list nebo jiný doklad, který už máte mezi fotkami, připojíte k prameni
+        z okna fotky.
+        V okně fotky klikněte na <strong>+ Pramen</strong>, vyberte osobu, událost, ke které doklad patří
+        (narození, křest, sňatek, úmrtí …, nebo údaje o osobě obecně), pramen (nahoře jsou ty, které k události sedí, případně založte nový)
+        a stranu či folio. Obrázek je pak uložený v rodokmenu, takže nezávisí na odkazu na web ani na
+        cestě na disku. Na kartě osoby je u pramene malý náhled; kliknutím ho zvětšíte. V úpravách
+        události jde obrázek od pramene zase odebrat křížkem u náhledu. U bydliště, vzdělání
+        a zaměstnání otevřete prameny tlačítkem 📎 na konci řádku. Obrázky u pramenů se
+        přenesou i do GEDCOM a při spojení rodokmenů.</p>
+      <figure class="fig"><a href="img/napoveda/pramen-z-fotky.webp"><img src="img/napoveda/pramen-z-fotky.webp" width="550" height="400" alt="Okno Obrázek jako pramen: osoba, událost Narození, pramen Matrika N a strana" loading="lazy" decoding="async" /></a></figure>
 
       <h2 id="datum">Zápis dat</h2>
       <p>Program rozumí těmto zápisům:</p>
@@ -1001,6 +1048,8 @@
           <kbd>⌘ Q</kbd> / <kbd>Ctrl Q</kbd> ukončí program</li>
         <li><kbd>⌘ +</kbd> / <kbd>Ctrl +</kbd> větší písmo, <kbd>⌘ −</kbd> / <kbd>Ctrl −</kbd> menší,
           <kbd>⌘ 0</kbd> / <kbd>Ctrl 0</kbd> normální velikost (<a href="#nastaveni">Nastavení</a>)</li>
+        <li><kbd>⌘ V</kbd> / <kbd>Ctrl V</kbd> v rámečku pod pramenem (nebo v políčku Strana) vloží
+          <a href="#vyrez">výřez z matriky</a> ze schránky</li>
         <li><kbd>F1</kbd> nápověda k otevřenému oknu</li>
         <li><kbd>F9</kbd> až <kbd>F12</kbd> vloží do pole vlastní text nastavený v Nastavení</li>
         <li>Šipky na klávesnici posouvají strom (po kliknutí do něj) a vybrané boxy v Moje stromy,

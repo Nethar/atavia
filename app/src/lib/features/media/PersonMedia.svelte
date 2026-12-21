@@ -114,6 +114,15 @@
     getCurrentWebview()
       .onDragDropEvent((e) => {
         const t = e.payload.type;
+        // nad rámečkem pro výřez u pramene si soubor převezme pramen
+        if (t !== "leave") {
+          const ratio = window.devicePixelRatio || 1;
+          const at = document.elementFromPoint(e.payload.position.x / ratio, e.payload.position.y / ratio);
+          if (at?.closest('[data-drop-target="citation"]')) {
+            dropping = false;
+            return;
+          }
+        }
         if (t === "enter" || t === "over") dropping = true;
         else if (t === "leave") dropping = false;
         else if (t === "drop") {

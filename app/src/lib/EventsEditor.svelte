@@ -59,11 +59,11 @@
   const PERSON_DETAILS = ["godparent", "officiant", "witness", "witnesses"];
 </script>
 
-<div class="events" use:enterNext>
+<div class="events" class:collapsible use:enterNext>
   {#each events as e, i (i)}
     {#if !exclude.includes(e.kind)}
     {#if !isOpen(i)}
-      <button class="event summary" title={t().editor.expandEvent} onclick={() => toggle(i)}>
+      <button class="event summary" title={t().editor.expandEvent} aria-expanded="false" onclick={() => toggle(i)}>
         <span class="kind">{eventLabel(e.kind) || e.kind}</span>
         {#if e.date || e.place}
           <span class="when">{e.date}</span>
@@ -74,25 +74,29 @@
         {/if}
         {#if e.citations?.length}<span class="badge" title={t().editor.eventSources(e.citations.length)}>📎 {e.citations.length}</span>{/if}
         <!-- obrázek u pramene (výřez z matriky) už v zavřeném řádku; zvětší se po rozbalení -->
-        {#each (e.citations ?? []).filter((c) => c.media != null).slice(0, 3) as c, k (k)}
-          <img class="cite-thumb" src={imageUrl(c.media!)} alt="" onerror={(ev) => ((ev.currentTarget as HTMLElement).style.display = "none")} />
+        {#each (e.citations ?? []).flatMap((c) => c.images ?? []).slice(0, 3) as m, k (k)}
+          <img class="cite-thumb" src={imageUrl(m)} alt="" onerror={(ev) => ((ev.currentTarget as HTMLElement).style.display = "none")} />
         {/each}
         {#if e.details.length}<span class="badge">+{e.details.length}</span>{/if}
-        <span class="chev" aria-hidden="true">›</span>
       </button>
     {:else}
     <div class="event">
       <div class="row">
-        {#if kinds.includes(e.kind)}
-          <span class="kind">{eventLabel(e.kind)}</span>
+        <!-- šipka vlevo u názvu: rozbalí i sbalí na stejném místě, křížek zůstává vpravo -->
+        {#if collapsible && !warnings.some((w) => w.event === i)}
+          {#if kinds.includes(e.kind)}
+            <button class="kind toggle" aria-expanded="true" title={t().editor.collapseEvent} onclick={() => toggle(i)}>{eventLabel(e.kind)}</button>
+          {:else}
+            <button class="arrow-only" aria-expanded="true" title={t().editor.collapseEvent} aria-label={t().editor.collapseEvent} onclick={() => toggle(i)}>▾</button>
+            <input class="kind short" bind:value={e.kind} placeholder={t().editor.eventKind} />
+          {/if}
+        {:else if kinds.includes(e.kind)}
+          <span class="kind" class:pad={collapsible}>{eventLabel(e.kind)}</span>
         {:else}
           <input class="kind" bind:value={e.kind} placeholder={t().editor.eventKind} />
         {/if}
         <DateField bind:value={e.date} bad={warnings.some((w) => w.event === i)} placeholder={t().editor.datePlaceholder} />
         <span class="weekday">{weekdayOf(e.date) ?? ""}</span>
-        {#if collapsible && !warnings.some((w) => w.event === i)}
-          <button class="icon" title={t().editor.collapseEvent} aria-label={t().editor.collapseEvent} onclick={() => toggle(i)}>⌃</button>
-        {/if}
         <button class="icon" title={t().editor.removeEvent} onclick={() => remove(i)}>✕</button>
       </div>
       <div class="row indent">
@@ -111,7 +115,7 @@
         </div>
       {/each}
       <div class="indent citations">
-        <CitationsEditor bind:citations={e.citations} />
+        <CitationsEditor bind:citations={e.citations} event={e} />
       </div>
       {#if detailKinds(e).length}
         <div class="row indent add-detail">
@@ -139,16 +143,25 @@
     border: none; border-bottom: 1px solid var(--border); border-radius: 0; background: transparent;
     padding: 0.15rem 0 0.55rem; flex-direction: row;
   }
-  .summary:hover .chev, .summary:focus-visible .chev { color: var(--accent); }
+  .summary:hover .kind::before, .summary:focus-visible .kind::before, .toggle:hover::before, .arrow-only:hover { color: var(--accent); }
   .summary .when { white-space: nowrap; }
   .summary .where { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .summary .more, .summary .empty { color: var(--muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .summary .badge { font-size: 0.75rem; color: var(--muted); white-space: nowrap; }
-  .summary .chev { margin-left: auto; color: var(--muted); }
   .row { display: flex; gap: 0.4rem; align-items: center; }
   .row > input { flex: 1; min-width: 0; }
   .indent { margin-left: 7rem; }
   .kind { width: 6.5rem; flex: none !important; font-weight: 500; }
+  /* šipka je jen v CSS, aby text názvu zůstal „Narození“ */
+  .summary .kind::before, .toggle::before, .kind.pad::before { display: inline-block; width: 1rem; color: var(--muted); font-weight: normal; }
+  .summary .kind::before { content: "▸"; }
+  .toggle::before { content: "▾"; }
+  .kind.pad::before { content: ""; }
+  .events.collapsible .kind { width: 7.5rem; }
+  .events.collapsible .indent { margin-left: 8rem; }
+  .toggle { border: none; background: transparent; padding: 0; text-align: left; color: inherit; font: inherit; font-weight: 500; }
+  .arrow-only { border: none; background: transparent; padding: 0; width: 1rem; color: var(--muted); flex: none; }
+  .events.collapsible .kind.short { width: 6.5rem; }
   .detail-label { width: 6rem; color: var(--muted); font-size: 0.85rem; }
   .add-detail { gap: 0.75rem; }
   .citations { display: flex; flex-direction: column; gap: 0.3rem; }

@@ -296,6 +296,28 @@ fn ensure_additions(conn: &Connection) -> Result<(), StoreError> {
             "ALTER TABLE citation ADD COLUMN media_id INTEGER REFERENCES media(id) ON DELETE SET NULL",
         )?;
     }
+    // Víc obrázků u citace (zápis přes dvě stránky); první je i v citation.media_id,
+    // který čtou starší verze
+    conn.execute_batch(
+        "CREATE TABLE IF NOT EXISTS citation_image (
+             id          INTEGER PRIMARY KEY,
+             citation_id INTEGER NOT NULL REFERENCES citation(id) ON DELETE CASCADE,
+             media_id    INTEGER NOT NULL REFERENCES media(id) ON DELETE CASCADE,
+             position    INTEGER NOT NULL DEFAULT 0
+         );
+         CREATE INDEX IF NOT EXISTS citation_image_citation ON citation_image(citation_id);
+         CREATE INDEX IF NOT EXISTS citation_image_media ON citation_image(media_id);",
+    )?;
+    // Co pramen zaznamenává (druhy zápisů, období, obce); starší verze sloupce nečtou
+    // a při zápisu nechají výchozí hodnoty
+    if !has_column(conn, "source", "scope_kinds")? {
+        conn.execute_batch(
+            "ALTER TABLE source ADD COLUMN scope_kinds TEXT NOT NULL DEFAULT '';
+             ALTER TABLE source ADD COLUMN scope_from INTEGER;
+             ALTER TABLE source ADD COLUMN scope_to INTEGER;
+             ALTER TABLE source ADD COLUMN scope_places TEXT NOT NULL DEFAULT '';",
+        )?;
+    }
     // Indexy pro hledání podle osoby nebo fotky (skupiny osoby na kartě; smazání fotky
     // nastavuje odkazy na NULL). Starší verze programu je nepotřebují, ale nevadí jim.
     conn.execute_batch(

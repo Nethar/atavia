@@ -1,6 +1,7 @@
 <script lang="ts">
   // Okno pro nový pramen (z formuláře osoby). Vrátí číslo založeného pramene.
   import { invoke } from "@tauri-apps/api/core";
+  import { untrack } from "svelte";
   import Modal from "$lib/Modal.svelte";
   import type { Edited, UiError } from "$lib/types";
   import SourceForm from "./SourceForm.svelte";
@@ -8,9 +9,18 @@
   import { tx } from "./texts";
   import { errorText } from "$lib/util";
 
-  let { oncreated, onclose }: { oncreated: (id: number) => void; onclose: () => void } = $props();
+  let {
+    oncreated,
+    onclose,
+    initial = null,
+  }: {
+    oncreated: (id: number) => void;
+    onclose: () => void;
+    /** Předvyplněný název a signatura (z prvního řádku přepisu). */
+    initial?: { title: string; call_number: string } | null;
+  } = $props();
 
-  let data = $state(emptySource());
+  let data = $state({ ...emptySource(), ...untrack(() => initial ?? {}) });
   let error = $state("");
   let busy = $state(false);
 

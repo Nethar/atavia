@@ -2,7 +2,16 @@ import { shownSurname } from "$lib/nameDisplay.svelte";
 // Prameny otevřeného rodokmenu a osoby pro propojení kmotrů a svědků.
 // Sdílí je formulář osoby, karta osoby a správa pramenů; obnovuje je SourcesSync.
 import { invoke } from "@tauri-apps/api/core";
+import { tx } from "./texts";
 import type { PersonSummary } from "$lib/types";
+
+/** Co pramen zaznamenává: druhy zápisů (`birth`, `marriage`, `death`), roky a obce. */
+export interface SourceScope {
+  kinds: string[];
+  from: number | null;
+  to: number | null;
+  places: string[];
+}
 
 export interface SourceData {
   title: string;
@@ -11,12 +20,64 @@ export interface SourceData {
   call_number: string;
   url: string;
   note: string;
+  scope: SourceScope;
 }
 
 export interface SourceInfo extends SourceData {
   id: number;
   /** Kolikrát je pramen citovaný. */
   citations: number;
+  /** Rozsah odhadnutý z citací. */
+  inferred: SourceScope;
+  /** Strana poslední citace. */
+  last_page: string;
+}
+
+/** Pramen a strana z prvního řádku přepisu zápisu. */
+export interface CitationHeader {
+  title: string;
+  call_number: string;
+  page: string;
+}
+
+/** Událost, ke které se hledá pramen (i neuložená z formuláře). */
+export interface EventQuery {
+  kind: string;
+  date: string;
+  place: string;
+}
+
+/** Prameny k události: které sedí a které byly naposledy použité. */
+export interface Suggestions {
+  fits: number[];
+  recent: number[];
+}
+
+export const SCOPE_KINDS = ["birth", "marriage", "death"] as const;
+
+export function emptyScope(): SourceScope {
+  return { kinds: [], from: null, to: null, places: [] };
+}
+
+export function isEmptyScope(s: SourceScope | undefined): boolean {
+  return !s || (!s.kinds.length && s.from == null && s.to == null && !s.places.length);
+}
+
+/** Prameny vhodné k události. Při chybě (třeba zavřený rodokmen) nic nenabídne. */
+export async function suggest(events: EventQuery[]): Promise<Suggestions[]> {
+  try {
+    return await invoke<Suggestions[]>("sources_suggest", { events });
+  } catch {
+    return events.map(() => ({ fits: [], recent: [] }));
+  }
+}
+
+/** Začátek strany z minulé citace pramene, ke kterému se dopíše jen číslo
+ *  („fol. 23“ → „fol. “, „pag. 75, snímek 79“ → „pag. “). Bez čísla nic. */
+export function pagePrefix(page: string): string {
+  const m = /^\s*([^\d]*?)\s*\d/.exec(page);
+  if (!m || !m[1].trim()) return "";
+  return m[1].trimEnd() + " ";
 }
 
 export interface SourceUse {
@@ -24,6 +85,10 @@ export interface SourceUse {
   event_kind: string | null;
   date: string;
   page: string;
+  /** Výřezy z matriky u citace. */
+  images: number[];
+  /** Přepis zápisu nebo poznámka k citaci. */
+  note: string;
 }
 
 export const sourcesState = $state({
@@ -32,7 +97,7 @@ export const sourcesState = $state({
 });
 
 export function emptySource(): SourceData {
-  return { title: "", author: "", repository: "", call_number: "", url: "", note: "" };
+  return { title: "", author: "", repository: "", call_number: "", url: "", note: "", scope: emptyScope() };
 }
 
 /** Znovu načte seznam pramenů (po úpravě rodokmenu). */
@@ -69,4 +134,22 @@ export function safeUrl(url: string): string | null {
   if (/^https?:\/\/\S+$/i.test(u)) return u;
   if (/^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}(:\d+)?([/?#]\S*)?$/i.test(u)) return `https://${u}`;
   return null;
+}
+
+/** Krátký popis rozsahu: „N, Z · 1784–1830 · Mirotice, Obory“. */
+export function scopeText(s: SourceScope | undefined): string {
+  if (!s) return "";
+  const kinds = s.kinds.map((k) => tx().kindShort[k] ?? k).join(", ");
+  const years = s.from != null || s.to != null ? `${s.from ?? "…"}–${s.to ?? "…"}` : "";
+  return [kinds, years === `${s.from}–${s.from}` ? String(s.from) : years, s.places.join(", ")].filter(Boolean).join(" · ");
+}
+
+/** Obrázky ve schránce při vložení (snímek obrazovky, zkopírovaný obrázek). */
+export function clipboardImages(e: ClipboardEvent): File[] {
+  return [...(e.clipboardData?.files ?? [])].filter((f) => f.type.startsWith("image/"));
+}
+
+/** Text bez diakritiky a velkých písmen (porovnání názvů pramenů). */
+export function fold(s: string): string {
+  return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 }
