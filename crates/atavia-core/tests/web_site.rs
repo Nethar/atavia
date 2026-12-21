@@ -403,7 +403,12 @@ fn places_page_letters_and_towns_only() {
         "Místní",
         Sex::Male,
         false,
-        vec![event("birth", "1882", "Bratrouchov, č. 71")],
+        vec![
+            event("birth", "1882", "Bratrouchov, č. 71"),
+            event("residence", "1900", "Bratrouchov, č. 71"),
+            event("residence", "1920", "Bratrouchov, č. 13"),
+            event("death", "1940", "Bratrouchov, č. 13"),
+        ],
     ))
     .unwrap();
 
@@ -428,8 +433,13 @@ fn places_page_letters_and_towns_only() {
     };
     let page = text(&generate(&s, &options).unwrap(), "mista.html");
     assert_eq!(page.matches("<h3>Bratrouchov").count(), 1);
-    assert!(page.contains("narození, Bratrouchov, č. 41"));
-    assert!(page.contains("narození, Bratrouchov, č. 71"));
+    // každá osoba u obce jednou, za ní výčet výskytů se zbytkem adresy
+    assert_eq!(page.matches(">Bohumil Místní</a>").count(), 1, "{page}");
+    assert!(page.contains("· narození č. 41"), "{page}");
+    assert!(
+        page.contains("· narození č. 71, bydliště č. 71 a č. 13, úmrtí č. 13"),
+        "{page}"
+    );
     assert!(page.contains("<h3>Adamov"));
 }
 
@@ -442,7 +452,10 @@ fn lineages_page_by_generations() {
             "Generační",
             Sex::Male,
             false,
-            vec![event("birth", "1950", "Brno")],
+            vec![
+                event("birth", "1950", "Brno"),
+                event("death", "2020", "Praha"),
+            ],
         ))
         .unwrap();
     let rel = |s: &mut Store, of: PersonId, r: Relative, given: &str| {
@@ -474,6 +487,14 @@ fn lineages_page_by_generations() {
     assert!(gens.contains("3. generace") && gens.contains("1. generace potomků"));
     let first = &gens[pos(r#"id="g-0""#)..pos(r#"id="g--1""#)];
     assert!(first.contains("Bratranec") && first.contains("Petr"));
-    assert!(first.contains("* 1950, Brno"));
+    // jméno s roky jednou, pod ním narození a úmrtí bez opakování roku
+    assert!(first.contains("1950–2020"), "{first}");
+    assert!(
+        first.contains(
+            r#"<span class="facts"><span>* 1950, Brno</span> <span>† 2020, Praha</span></span>"#
+        ),
+        "{first}"
+    );
+    assert_eq!(first.matches("1950").count(), 2, "{first}");
     assert!(gens[pos(r#"id="g-1""#)..pos(r#"id="g-0""#)].contains("Strýc"));
 }

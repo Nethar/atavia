@@ -116,7 +116,10 @@ ul.people li { padding: 0.12rem 0; }
 .view-switch button { border: none; border-radius: 0; padding: 0.35rem 0.9rem; background: var(--panel); color: inherit; font: inherit; cursor: pointer; }
 .view-switch button[aria-selected="true"] { background: var(--accent); color: #fff; }
 .generation ul { list-style: none; margin: 0; padding: 0; }
-.generation li { break-inside: avoid; padding: 0.1rem 0; }
+.generation li { break-inside: avoid; padding: 0.15rem 0; overflow-wrap: anywhere; }
+.generation .facts { display: block; color: var(--muted); font-size: 0.85em; }
+.generation .facts span { margin-right: 0.6rem; }
+.place li { overflow-wrap: anywhere; }
 .generation .count { color: var(--muted); font-weight: normal; font-size: 0.8em; }
 .gen-nav a.on { background: var(--accent); color: #fff; }
 .hierarchy .node { padding: 0.15rem 0; }
