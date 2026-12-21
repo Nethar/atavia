@@ -87,6 +87,8 @@ test("pramen se smazaným názvem se uloží s názvem složeným z rozsahu", as
   await gone(By.css("[aria-modal]"));
   // název složila Atavia z druhu, obce a roku
   await openTool("Prameny…");
-  await inModal(By.xpath(".//span[normalize-space(.)='Matrika N Třebíč 1900']"));
+  // seznam pramenů se načte až po otevření okna (na pomalejším Windows chvíli trvá)
+  const renamed = By.xpath(".//span[normalize-space(.)='Matrika N Třebíč 1900']");
+  await driver.wait(async () => (await (await modal()).findElements(renamed)).length > 0, 10000, "pramen s novým názvem chybí");
   await closeModal();
 });

@@ -71,6 +71,8 @@ test("bydliště: pořadí a hlavní položka", async () => {
     const dates = await section.findElements(By.css(".row.dates"));
     await (await dates[dates.length - 1].findElement(By.css('input[aria-label="Datum"]'))).sendKeys(from);
   }
+  // za vyplněným místem je špendlík na mapu (u obou bydlišť)
+  assert.equal((await section.findElements(By.css("button.pin"))).length, 2);
   // Brno nahoru, hlavní bude Praha (druhá)
   let rows = await section.findElements(By.css(".row:not(.second)"));
   await (await rows[1].findElement(By.css('button[title="Posunout výš"]'))).click();

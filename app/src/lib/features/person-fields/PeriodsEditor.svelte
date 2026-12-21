@@ -5,6 +5,7 @@
   // jeden rok); tlačítkem „od–do“ se rozdělí na začátek a konec období.
   import { emptyEvent } from "../../edit";
   import DateField from "../date-input/DateField.svelte";
+  import MapPin from "../places/MapPin.svelte";
   import type { EventData, Warning } from "../../types";
   import CitationsEditor from "../sources/CitationsEditor.svelte";
   import CitationImages from "../sources/CitationImages.svelte";
@@ -111,6 +112,7 @@
         list={mainList}
         use:focusOnMount={i}
       />
+      {#if main === "place" && events[i].place.trim()}<MapPin place={events[i].place} />{/if}
       <button
         class="icon cite"
         class:on={citing.has(i)}
@@ -154,6 +156,7 @@
         <button class="span" title={tx().expandTitle} aria-pressed="false" onclick={() => expand(i)}>{tx().expand}</button>
       {/if}
       <input bind:value={events[i][second]} placeholder={tx().secondPlaceholder[kind]} list={secondList} />
+      {#if second === "place" && events[i].place.trim()}<MapPin place={events[i].place} />{/if}
     </div>
     {#if citing.has(i)}
       <div class="second citations">

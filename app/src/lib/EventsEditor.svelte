@@ -12,6 +12,7 @@
   import { EVENT_DETAILS, detailLabel, eventLabel } from "./labels";
   import type { EventData, Warning } from "./types";
   import { MAIN_FIELD } from "./features/person-fields/periods";
+  import MapPin from "./features/places/MapPin.svelte";
   import { tx as periodsTx } from "./features/person-fields/texts";
 
   let {
@@ -102,6 +103,7 @@
           <!-- bydliště, vzdělání, zaměstnání: hlavní je místo nebo text, datum (období) je až pod ním -->
           {@const main = MAIN_FIELD[e.kind]}
           <input class="main" data-main={main} bind:value={e[main]} placeholder={periodsTx().mainPlaceholder[e.kind]} list={main === "place" ? "places" : `sg-desc-${e.kind}`} />
+          {#if main === "place" && e.place.trim()}<MapPin place={e.place} />{/if}
         {:else}
           <DateField bind:value={e.date} bad={warnings.some((w) => w.event === i)} placeholder={t().editor.datePlaceholder} />
           <span class="weekday">{weekdayOf(e.date) ?? ""}</span>
@@ -113,10 +115,12 @@
         <div class="row indent">
           <span class="period-date"><DateField bind:value={e.date} bad={warnings.some((w) => w.event === i)} placeholder={periodsTx().whenPlaceholder} /></span>
           <input bind:value={e[second]} placeholder={periodsTx().secondPlaceholder[e.kind]} list={second === "place" ? "places" : `sg-desc-${e.kind}`} />
+          {#if second === "place" && e.place.trim()}<MapPin place={e.place} />{/if}
         </div>
       {:else}
       <div class="row indent">
         <input bind:value={e.place} placeholder={t().editor.place} list="places" />
+        {#if e.place.trim()}<MapPin place={e.place} />{/if}
         <input bind:value={e.description} placeholder={e.kind === "occupation" ? t().editor.occupation : e.kind === "education" ? t().editor.school : t().editor.description} list="sg-desc-{e.kind}" />
       </div>
       {/if}
