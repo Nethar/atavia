@@ -176,7 +176,7 @@ const messages: Translation = {
     media: "Fotos, Dokumente und Porträts",
     groups: "Gruppen",
     file: "Datei",
-    saveCopy: "Kopie speichern unter…",
+    saveAs: "Speichern unter…",
     backups: "Sicherungen…",
     historyDialog: "Änderungsverlauf…",
     fromGedcom: "Aus GEDCOM eingelesen",

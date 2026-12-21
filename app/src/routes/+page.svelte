@@ -1168,7 +1168,7 @@
             {#if tree.path}
               <tr>
                 <td>{t().info.file}</td>
-                <td class="small">{tree.path}<br /><button class="copy" onclick={saveAs} disabled={busy}>{t().info.saveCopy}</button>
+                <td class="small">{tree.path}<br /><button class="copy" onclick={saveAs} disabled={busy}>{t().info.saveAs}</button>
                   <button class="copy" onclick={() => (backupsFor = { path: tree!.path!, damaged: false })}>{t().info.backups}</button>
                   <button class="copy" onclick={() => (historyOpen = true)}>{t().info.historyDialog}</button></td>
               </tr>

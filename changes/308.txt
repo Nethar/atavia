@@ -1,0 +1,1 @@
+Vylepšení: Tlačítko v Údajích o rodokmenu se jmenuje „Uložit jako…“ jako v nabídce Soubor, protože rodokmen uloží do nového souboru a dál se pracuje v něm.

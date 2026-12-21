@@ -1,19 +1,16 @@
 name: Vydání
 
-# Po každé změně v main sestaví aplikaci pro Windows, macOS a Linux
-# a nahradí jimi vydání „nightly“ (tag i adresy aktualizací zůstávají).
+# Spouští se jen ručně (Actions → Vydání → Run workflow, nebo
+# `gh api -X POST repos/nethar/atavia/actions/workflows/nightly.yml/dispatches -f ref=main`).
+# Spojení PR do main samo nic nevydá: změny se v main sbírají a ruční vydání sestaví
+# aplikaci pro Windows, macOS a Linux z posledního stavu main se vším, co od minulé
+# verze přibylo, a nahradí jimi vydání „nightly“ (tag i adresy aktualizací zůstávají).
 # Předchozí verze zůstává ke stažení, dokud nejsou nahrané všechny nové soubory;
 # job „finish“ pak smaže staré soubory, posune tag a sestaví latest.json.
 on:
-  push:
-    branches: [main]
-    # Změny jen webu, dokumentace, seznamu změn nebo úklidu větví aplikaci nemění (řádky changes/ vyjdou s další verzí).
-    paths-ignore: ["site/**", "**.md", "changes/**", ".github/workflows/smazat-vetve.yml"]
   workflow_dispatch:
 
-# Rozběhnuté sestavení se dokončí a vydá; další spojení mezitím počká (čekající běh
-# GitHub nahradí nejnovějším, takže se po něm sestaví rovnou poslední stav main).
-# Se zrušením by při několika spojeních po sobě nevyšla žádná verze.
+# Rozběhnuté sestavení se dokončí a vydá; další spuštění mezitím počká.
 concurrency:
   group: nightly
   cancel-in-progress: false
@@ -25,7 +22,7 @@ permissions:
 
 jobs:
   version:
-    # Číslo verze zvyšuje automat po každém spojení PR (PR samy verzi nemění, takže
+    # Číslo verze zvyšuje automat jednou při každém vydání (PR samy verzi nemění, takže
     # se kvůli ní nemusí znovu začleňovat main a znovu testovat). Commit „Verze …“
     # pushnutý s GITHUB_TOKEN další workflow nespouští. Nové x nastavené v PR (2.1.0)
     # se nezvyšuje, dokud nevyjde: porovnává se s poslední vydanou verzí z latest(-hourly).json
@@ -265,8 +262,8 @@ jobs:
       - name: Seznam změn a latest.json na webu
         # Řádky ze souborů changes/ a z oddílu „Připravuje se“ v site/zmeny.html, které byly
         # v sestaveném stavu, přesune pod číslo právě vydané verze a ty soubory changes/ smaže
-        # (pozdější zůstanou pro další verzi). Push s GITHUB_TOKEN workflow Web nespustí,
-        # proto se spustí ručně. Chyba vydání nezastaví.
+        # (pozdější zůstanou pro další verzi). Pak nasadí web (workflow Web se jinak
+        # nespouští, nápověda na webu tak odpovídá vydané verzi). Chyba vydání nezastaví.
         continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -289,9 +286,8 @@ jobs:
             mkdir -p site/update
             cp "$RUNNER_TEMP/latest-hourly.json" site/update/latest.json
             git add -A site/zmeny.html site/update changes
-            if git diff --cached --quiet; then exit 0; fi
-            git commit -qm "Web: verze $version"
-            if git push origin HEAD:main; then
+            # web se nasazuje jen s vydáním: i beze změny seznamu změn (nápověda z main)
+            if git diff --cached --quiet || { git commit -qm "Web: verze $version" && git push origin HEAD:main; }; then
               gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main
               exit 0
             fi

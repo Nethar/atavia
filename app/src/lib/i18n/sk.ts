@@ -184,7 +184,7 @@ const messages: Translation = {
     media: "Fotografie, dokumenty a portréty",
     groups: "Skupiny",
     file: "Súbor",
-    saveCopy: "Uložiť kópiu ako…",
+    saveAs: "Uložiť ako…",
     backups: "Zálohy…",
     historyDialog: "História zmien…",
     fromGedcom: "Načítané z GEDCOM",
