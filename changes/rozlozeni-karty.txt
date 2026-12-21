@@ -1,0 +1,1 @@
+Vylepšení: V Nastavení → Karta a strom jde zvolit rozložení karty osoby: automaticky podle šířky okna, vždy jeden sloupec (širší políčka na menším notebooku), nebo vždy dva sloupce.
