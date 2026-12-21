@@ -1,7 +1,13 @@
 // Správa míst: seznam seskupený podle obce a přejmenování obce s náhledem. Data jsou syntetická.
-import { test } from "node:test";
+import { after, test } from "node:test";
 import { assert, By, byText, click, containing, driver, el, gone, inModal, modal, useApp, newTree } from "./helpers.mjs";
 import { closeModal, openTool } from "./search-data.mjs";
+
+// volba zůstává v úložišti programu; zápis se při ukončení programu nesmí ztratit
+after(async () => {
+  await driver?.executeScript("localStorage.setItem('placesByTown', '0')").catch(() => {});
+  await new Promise((r) => setTimeout(r, 2500));
+});
 
 useApp();
 
@@ -53,6 +59,7 @@ test("místa seskupená podle obce a přejmenování obce", async () => {
   await el(By.css('[aria-modal] li.town[data-town="Hořice"]'));
   await el(By.xpath(`${LIST}//li[contains(., "Komenského 2, Hořice")]`));
   assert.equal((await listItems("Podkrkonoší")).length, 0);
-  await driver.executeScript("localStorage.removeItem('placesByTown')");
+  // vypnout seskupení v okně, aby další soubory testů měly plochý seznam míst
+  await (await inModal(By.css("input[data-option='by-town']"))).click();
   await closeModal();
 });
