@@ -33,9 +33,17 @@
     if (!card) return;
     void cardLayout(); // jiné rozložení změní sloupce i bez změny velikosti
     measure(card);
-    const observer = new ResizeObserver(() => measure(card));
+    // až v dalším snímku: změna sloupců změní výšku karty a pozorovatel by hlásil smyčku
+    let frame = 0;
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => measure(card));
+    });
     observer.observe(card);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
   });
 
   /** Skutečné šířky sloupců (px): uložené podíly omezené nejmenší šířkou. */
