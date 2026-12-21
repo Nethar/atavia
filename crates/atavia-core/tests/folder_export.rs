@@ -1,0 +1,195 @@
+//! Záloha do složky: soubory srovnané po pramenech a osobách, GEDCOM s odkazy na ně,
+//! opakovaná záloha přepíše jen změny a smaže jen své staré soubory.
+//! Data jsou syntetická, soubory vznikají v kódu.
+
+use std::path::{Path, PathBuf};
+
+use atavia_core::gedcom::{self, GedcomExportOptions, GedcomImportOptions};
+use atavia_core::media::NewMedia;
+use atavia_core::sources::SourceData;
+use atavia_core::{EventData, Name, NameKind, PersonData, Sex, Store};
+
+fn temp_dir(name: &str) -> PathBuf {
+    let d = std::env::temp_dir().join(format!("atavia-folder-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&d);
+    std::fs::create_dir_all(&d).unwrap();
+    d
+}
+
+fn person(given: &str, surname: &str, birth: &str, death: &str) -> PersonData {
+    let mut events = vec![EventData {
+        kind: "birth".into(),
+        date: birth.into(),
+        place: "Mirotice".into(),
+        ..Default::default()
+    }];
+    if !death.is_empty() {
+        events.push(EventData {
+            kind: "death".into(),
+            date: death.into(),
+            ..Default::default()
+        });
+    }
+    PersonData {
+        sex: Some(Sex::Male),
+        living: false,
+        names: vec![Name {
+            kind: NameKind::Primary,
+            given: given.into(),
+            surname: surname.into(),
+            prefix_title: String::new(),
+            suffix_title: String::new(),
+        }],
+        events,
+        ..Default::default()
+    }
+}
+
+fn media(s: &mut Store, dir: &Path, who: Option<i64>, file: &str, title: &str) -> i64 {
+    let path = dir.join(file);
+    std::fs::write(&path, format!("\u{FF}obsah {file}")).unwrap();
+    s.add_media(
+        who,
+        &[NewMedia {
+            path: path.to_string_lossy().into(),
+            kind: "photo".into(),
+            title: title.into(),
+            year: String::new(),
+            comment: String::new(),
+            link: false,
+        }],
+    )
+    .unwrap()[0]
+}
+
+/// Jan s fotkou a výřezem z matriky u narození, Josef na společné fotce, soubor bez osoby.
+fn sample(files: &Path) -> (Store, i64) {
+    let mut s = Store::in_memory().unwrap();
+    let jan = s
+        .create_person(&person("Jan", "Novák", "3.3.1850", "1920"))
+        .unwrap();
+    let josef = s
+        .create_person(&person("Josef", "Novák", "1852", ""))
+        .unwrap();
+    let src = s
+        .create_source(&SourceData {
+            title: "Matrika N Mirotice 1840–1860".into(),
+            ..Default::default()
+        })
+        .unwrap();
+    let birth = s.person_card(jan).unwrap().unwrap().events[0].id;
+    let cut = media(&mut s, files, None, "vyrez.png", "Výřez");
+    s.cite_with_media(jan, Some(birth), src, "fol. 12", cut)
+        .unwrap();
+    media(&mut s, files, Some(jan), "jan.jpg", "Portrét Jana");
+    let group = media(&mut s, files, Some(jan), "spolu.jpg", "Bratři");
+    s.assign_media(&[group], &[josef]).unwrap();
+    media(&mut s, files, None, "nic.pdf", "Nevím čí");
+    (s, jan)
+}
+
+fn read(dir: &Path, rel: &str) -> String {
+    String::from_utf8_lossy(&std::fs::read(dir.join(rel)).unwrap_or_default()).into_owned()
+}
+
+#[test]
+fn backup_folder_layout_and_reexport() {
+    let files = temp_dir("src");
+    let out = temp_dir("out");
+    let (mut s, jan) = sample(&files);
+
+    let r = s.export_folder(&out, "Novákovi").unwrap();
+    assert_eq!(r.people, 2);
+    assert!(r.missing.is_empty());
+    // výřez z matriky po pramenech, pojmenovaný podle osoby, události a strany
+    let cut = "Prameny/Matrika N Mirotice 1840–1860/Novák Jan – narození 1850 – fol. 12.png";
+    assert!(read(&out, cut).contains("vyrez.png"), "{cut}");
+    // fotky po osobách, společná fotka u obou
+    assert!(read(&out, "Osoby/Novák Jan (1850–1920)/Portrét Jana.jpg").contains("jan.jpg"));
+    assert!(read(&out, "Osoby/Novák Jan (1850–1920)/Bratři.jpg").contains("spolu.jpg"));
+    assert!(read(&out, "Osoby/Novák Josef (1852–)/Bratři.jpg").contains("spolu.jpg"));
+    assert!(read(&out, "Ostatní soubory/Nevím čí.pdf").contains("nic.pdf"));
+    assert_eq!(r.media_files, 5);
+    // GEDCOM odkazuje na uložené soubory, tabulky a popis jsou vedle
+    let ged = read(&out, "Novákovi.ged");
+    assert!(ged.contains(&format!("1 FILE {cut}")), "{ged}");
+    assert!(read(&out, "osoby.csv").contains("Josef"));
+    assert!(read(&out, "citace pramenů.csv").contains("fol. 12"));
+    assert!(read(&out, "soubory.csv").contains("Nevím čí"));
+    assert!(read(&out, "Co je v této složce.txt").contains("Novákovi.ged"));
+    let copy = Store::open(out.join("Novákovi.atavia")).unwrap();
+    assert_eq!(copy.stats().unwrap().people, 2);
+    drop(copy);
+
+    // GEDCOM ze zálohy jde načíst i se všemi soubory
+    let (back, _) =
+        gedcom::import_file(out.join("Novákovi.ged"), &GedcomImportOptions::default()).unwrap();
+    assert_eq!(back.stats().unwrap().media, 4);
+
+    // cizí soubor ve složce zůstane; beze změn se přepíše jen kopie rodokmenu
+    std::fs::write(out.join("moje poznámky.txt"), "nechat").unwrap();
+    let r = s.export_folder(&out, "Novákovi").unwrap();
+    assert_eq!((r.written, r.removed), (1, 0));
+
+    // přejmenovaná osoba: nová složka, stará zmizí
+    s.update_person(jan, &person("Johann", "Novák", "3.3.1850", "1920"))
+        .unwrap();
+    let r = s.export_folder(&out, "Novákovi").unwrap();
+    assert!(r.removed >= 2, "{r:?}");
+    assert!(!out.join("Osoby/Novák Jan (1850–1920)").exists());
+    assert!(
+        out.join("Osoby/Novák Johann (1850–1920)/Bratři.jpg")
+            .is_file()
+    );
+    assert_eq!(read(&out, "moje poznámky.txt"), "nechat");
+
+    // do složky s cizími soubory (bez dřívější zálohy) jde záloha do podsložky
+    let busy = temp_dir("busy");
+    std::fs::write(busy.join("dokument.txt"), "x").unwrap();
+    let target = atavia_core::folder_export::target_dir(&busy, "Novákovi");
+    assert_eq!(target, busy.join("Novákovi – záloha"));
+    assert_eq!(
+        atavia_core::folder_export::target_dir(&out, "Novákovi"),
+        out
+    );
+    let empty = temp_dir("empty");
+    assert_eq!(atavia_core::folder_export::target_dir(&empty, "x"), empty);
+
+    for d in [files, out, busy, empty] {
+        std::fs::remove_dir_all(d).ok();
+    }
+}
+
+/// Běžný export GEDCOM ukládá soubory také srovnané (každý jen jednou), u ochrany
+/// soukromí žijících ale bez jmen v cestách.
+#[test]
+fn gedcom_export_sorts_files_into_folders() {
+    let files = temp_dir("ged");
+    let (s, _) = sample(&files);
+    let export = s
+        .export_gedcom(&GedcomExportOptions {
+            media_dir: "soubory".into(),
+            ..Default::default()
+        })
+        .unwrap();
+    let mut paths: Vec<&str> = export.files.iter().map(|(p, _)| p.as_str()).collect();
+    paths.sort();
+    assert_eq!(
+        paths,
+        [
+            "soubory/Osoby/Novák Jan (1850–1920)/Bratři.jpg",
+            "soubory/Osoby/Novák Jan (1850–1920)/Portrét Jana.jpg",
+            "soubory/Ostatní soubory/Nevím čí.pdf",
+            "soubory/Prameny/Matrika N Mirotice 1840–1860/Novák Jan – narození 1850 – fol. 12.png",
+        ]
+    );
+    let private = s
+        .export_gedcom(&GedcomExportOptions {
+            media_dir: "soubory".into(),
+            private_living: true,
+            ..Default::default()
+        })
+        .unwrap();
+    assert!(private.files.iter().all(|(p, _)| !p.contains("Osoby")));
+    std::fs::remove_dir_all(files).ok();
+}

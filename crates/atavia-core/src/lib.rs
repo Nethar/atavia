@@ -33,6 +33,7 @@ pub mod views;
 pub mod biography;
 pub mod calendar;
 pub mod fan;
+pub mod folder_export;
 pub mod gedcom;
 pub mod media;
 pub mod person_fields;

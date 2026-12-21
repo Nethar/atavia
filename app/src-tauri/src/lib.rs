@@ -1210,6 +1210,10 @@ pub fn run() {
             // ── GEDCOM (features/gedcom.rs) ──
             features::gedcom::gedcom_import,
             features::gedcom::gedcom_export,
+            // ── Záloha do složky (features/folder_export.rs) ──
+            features::folder_export::folder_export_target,
+            features::folder_export::folder_export_save,
+            features::folder_export::folder_export_open,
             // ── Webové stránky (features/web.rs) ──
             features::web::export_groups,
             features::web::table_export_columns,

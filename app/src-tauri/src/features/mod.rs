@@ -10,6 +10,7 @@ pub mod calendar;
 pub mod date_input;
 pub mod faces;
 pub mod fan;
+pub mod folder_export;
 pub mod gedcom;
 pub mod home;
 pub mod media;

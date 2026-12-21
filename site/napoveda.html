@@ -62,6 +62,7 @@
       <span class="toc-group">Bezpečí dat</span>
       <a href="#ukladani">Ukládání</a>
       <a href="#zalohy">Zálohy</a>
+      <a href="#zaloha-slozka">Záloha do složky</a>
       <a href="#heslo">Heslo k rodokmenu</a>
       <a href="#zpet">Zpět a znovu</a>
       <span class="toc-group">Ostatní</span>
@@ -905,6 +906,13 @@
         jen jméno a vazby. Pro přenos do jiného programu (třeba Gramps) je nejjistější verze 5.5.1;
         soubor verze 7.0 začíná značkou kódování UTF-8, aby se v programech, které ji umí, nerozbila
         diakritika.</p>
+      <p>Fotky a dokumenty uložené v rodokmenu se ve složce vedle souboru GEDCOM (i v balíčku GEDZIP)
+        rovnou srovnají: výřezy z matrik do složky <strong>Prameny</strong> po pramenech, pojmenované podle
+        osoby, události a strany, fotky do složky <strong>Osoby</strong> po osobách a ostatní soubory do
+        <strong>Ostatní soubory</strong>. Jiné programy je načtou i s obrázky. Při volbě
+        <em>u žijících osob jen jméno a vazby</em> zůstanou soubory pojmenované jen číslem, aby se jména
+        žijících neobjevila v názvech souborů. Celý rodokmen i s tabulkami a kopií uloží
+        <a href="#zaloha-slozka">záloha do složky</a>.</p>
 
       <h2 id="web">Webové stránky</h2>
       <p><strong>Tisk a export → Webové stránky…</strong> vytvoří z rodokmenu hotový web: stránky osob,
@@ -1035,6 +1043,29 @@
         místa na disku, smí zabrat nejvýš trojnásobek velikosti rodokmenu (malé rodokmeny až 100 MB);
         nad tím program maže nejstarší zálohy. Tři nejnovější zůstanou vždy. Když se záloha
         nepovede (třeba na plném disku), program to hned oznámí v pruhu nahoře.</p>
+
+      <h2 id="zaloha-slozka">Záloha do složky</h2>
+      <p>Pro jistotu si můžete celý rodokmen uložit jako obyčejné soubory, které přečtete i bez Atavie.
+        V nabídce <strong>Tisk a export → Záloha do složky…</strong> vyberete složku (třeba na externím
+        disku nebo v iCloudu) a zvolíte <strong>Uložit zálohu</strong>. Do složky se uloží:</p>
+      <ul>
+        <li>kopie rodokmenu (<code>.atavia</code>), kterou Atavia rovnou otevře,</li>
+        <li>rodokmen ve formátu GEDCOM 5.5.1 pro jiné programy, s odkazy na fotky a dokumenty ve složce,</li>
+        <li>tabulky pro Excel, Numbers nebo LibreOffice: <strong>osoby.csv</strong> (všechny osoby a jejich údaje),
+          <strong>citace pramenů.csv</strong> (kde je který pramen citovaný, strana, přepis a soubory)
+          a <strong>soubory.csv</strong> (fotky a dokumenty s názvy, roky a osobami),</li>
+        <li>složka <strong>Prameny</strong>: výřezy z matrik a jiné obrázky u citací, pro každý pramen
+          zvlášť, pojmenované podle osoby, události a strany (např. <em>Novák Jan – narození 1850 – fol. 12.jpg</em>),</li>
+        <li>složka <strong>Osoby</strong>: fotky a dokumenty, každá osoba má svou složku
+          (např. <em>Novák Jan (1850–1920)</em>); společná fotka je u každého, kdo je na ní,</li>
+        <li>složka <strong>Ostatní soubory</strong> pro soubory bez osoby i citace a krátký popis
+          <strong>Co je v této složce.txt</strong>.</li>
+      </ul>
+      <p>Program si složku pro každý rodokmen pamatuje, takže další zálohu uděláte jedním tlačítkem.
+        Přepíšou se jen soubory, které se změnily, a smažou se jen soubory, které do zálohy dřív uložil
+        program sám a už do ní nepatří (třeba po přejmenování osoby). Vaše vlastní soubory ve složce
+        zůstanou. Když vyberete složku, ve které už jsou jiné soubory, uloží se záloha do nové podsložky
+        <em>„název rodokmenu – záloha“</em>. Odkazované soubory, které na disku chybí, okno po uložení vypíše.</p>
 
       <h2 id="heslo">Heslo k rodokmenu</h2>
       <p>V nabídce <strong>Soubor → Heslo k rodokmenu…</strong> rodokmen ochráníte heslem.
