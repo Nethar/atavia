@@ -93,27 +93,27 @@ test("směr stromu: starší dole nebo vpravo a zpět, volba se pamatuje", async
     await driver.executeScript("arguments[0].value = arguments[1]; arguments[0].dispatchEvent(new Event('change'))", select, value);
   };
   await direction("last");
-  await driver.wait(async () => { const x = await boxes(); return x.Jan.y > x.Petr.y; }, 5000);
+  await driver.wait(async () => { const x = await boxes(); return x.Jan.y > x.Petr.y; }, 5000, "krok 1");
   b = await boxes();
   assert.ok(b.Tomáš.y < b.Petr.y, "děti jsou nad osobou");
 
   // na šířku má příbuzenstvo svůj výchozí směr (starší vlevo), volba se pak nastaví zvlášť
   await click(By.xpath("//button[normalize-space(.)='Na šířku']"));
-  await driver.wait(async () => { const x = await boxes(); return x.Jan.x < x.Petr.x; }, 5000);
+  await driver.wait(async () => { const x = await boxes(); return x.Jan.x < x.Petr.x; }, 5000, "krok 2");
   await direction("last");
-  await driver.wait(async () => { const x = await boxes(); return x.Jan.x > x.Petr.x; }, 5000);
+  await driver.wait(async () => { const x = await boxes(); return x.Jan.x > x.Petr.x; }, 5000, "krok 3");
   b = await boxes();
   assert.ok(b.Tomáš.x < b.Petr.x);
   await direction("first");
-  await driver.wait(async () => { const x = await boxes(); return x.Jan.x < x.Petr.x; }, 5000);
+  await driver.wait(async () => { const x = await boxes(); return x.Jan.x < x.Petr.x; }, 5000, "krok 4");
   const savedOlder = () => driver.executeScript("return JSON.parse(localStorage.getItem('treeLook')).olderBy");
   assert.deepEqual(await savedOlder(), { "relatives|vertical": "last", "relatives|horizontal": "first" });
 
   // jiný druh stromu má svůj výchozí směr: vývod na šířku má předky vpravo
   await ancestorsTree();
-  await driver.wait(async () => { const x = await boxes(); return x.Jan && x.Jan.x > x.Petr.x; }, 5000);
+  await driver.wait(async () => { const x = await boxes(); return x.Jan && x.Jan.x > x.Petr.x; }, 5000, "krok 5");
   assert.equal(await driver.executeScript("return document.querySelector(\"select[data-option='direction']\")?.value ?? null") ?? "last", "last");
   await click(By.css('button[data-mode="relatives"]'));
-  await driver.wait(async () => { const x = await boxes(); return x.Jan.x < x.Petr.x; }, 5000);
+  await driver.wait(async () => { const x = await boxes(); return x.Jan.x < x.Petr.x; }, 5000, "krok 6");
   await click(By.xpath("//button[normalize-space(.)='Na výšku']"));
 });
