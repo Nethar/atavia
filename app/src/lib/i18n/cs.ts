@@ -239,7 +239,7 @@ export const cs = {
     media: "Fotky, dokumenty a portréty",
     groups: "Skupiny",
     file: "Soubor",
-    saveCopy: "Uložit kopii jako…",
+    saveAs: "Uložit jako…",
     backups: "Zálohy…",
     historyDialog: "Historie změn…",
     fromGedcom: "Načteno z GEDCOM",

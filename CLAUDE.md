@@ -56,14 +56,16 @@ Na programu pracuje souběžně víc větví. Aby se nepotkávaly, platí:
   začlenění spustí znovu celé CI. Spojuje se squash merge, až projde CI. Konflikt ve sdíleném
   souboru se řeší ve prospěch obou změn, nikdy zahozením cizí.
 - **Číslo verze** má tvar `2.x.y`: `2` navazuje na Ancestry 2 (dřívější název), `x` se zvyšuje jen při velkých změnách
-  (zatím `0`), `y` roste s každým spojeným PR a s novým `x` začíná znovu od `0`. `y` zvyšuje
-  automat po spojení do `main` (job `version` ve workflow Vydání, `nightly.yml`, commit „Verze …“),
+  (zatím `0`), `y` roste s každým vydáním a s novým `x` začíná znovu od `0`. `y` zvyšuje
+  automat při vydání (job `version` ve workflow Vydání, `nightly.yml`, commit „Verze …“),
   **PR číslo verze nemění**, takže se kvůli verzi nemusí znovu začleňovat `main`. Verze je ve všech
   souborech najednou (`Cargo.toml`, `Cargo.lock`, `app/package.json`, `app/package-lock.json`,
   `tauri.conf.json`); nové `x` se nastaví v PR `node .github/scripts/version.mjs 2.1.0` a vyjde
-  přesně jako 2.1.0 (automat nové `x` nezvyšuje, dokud nevyjde; další PR pak 2.1.1 …).
+  přesně jako 2.1.0 (automat nové `x` nezvyšuje, dokud nevyjde; další vydání pak 2.1.1 …).
   Ručně čísla verzí neupravovat. CI ověří, že všude souhlasí. Vydání, web i program ukazují
-  stejné číslo. Každé spojení do `main` vydá novou verzi (vydání `nightly`), jiná vydání nejsou.
+  stejné číslo. **Spojení do `main` nic nevydává.** Workflow Vydání se spouští jen ručně
+  (`workflow_dispatch`) a jen na výslovný pokyn správce; vydání pak obsahuje všechno, co se
+  v `main` nasbíralo od minulé verze (vydání `nightly`), jiná vydání nejsou.
 - **Seznam změn**: PR, který přináší něco nového pro uživatele (funkce, viditelná oprava, změna
   chování), přidá vlastní soubor `changes/<číslo PR>.txt` (nebo jiný krátký název bez lomítek):
   každý neprázdný řádek je jedna věta česky pro uživatele, bez technických podrobností

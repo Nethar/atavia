@@ -44,10 +44,12 @@ Testy jádra: `cargo test --workspace` v kořeni repozitáře.
 
 ## Vydání
 
-Po každé změně ve větvi `main` workflow Vydání (`nightly.yml`) sestaví aplikaci pro všechny
-systémy a nahraje ji do vydání `nightly` v GitHub Releases. Jiná vydání nejsou.
+Workflow Vydání (`nightly.yml`) se spouští ručně (Actions → „Vydání“ → „Run workflow“).
+Sestaví aplikaci pro všechny systémy z posledního stavu větve `main`, tedy se vším,
+co se od minulé verze spojilo, a nahraje ji do vydání `nightly` v GitHub Releases.
+Samotné spojení do `main` nic nevydává. Jiná vydání nejsou.
 
-Číslo verze má tvar `2.x.y`; `y` zvyšuje automat po každém spojení do `main`
+Číslo verze má tvar `2.x.y`; `y` zvyšuje automat při každém vydání
 (`node .github/scripts/version.mjs bump` v `nightly.yml`). Vydání, web i program
 ukazují totéž číslo, takže každou změnu jde dohledat podle verze.
 
@@ -59,17 +61,6 @@ soukromý klíč a heslo jsou v secrets repozitáře (`TAURI_SIGNING_PRIVATE_KEY
 `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`), veřejný klíč v `tauri.conf.json`.
 Lokální `npm run tauri build` proto potřebuje tyto proměnné prostředí;
 `npm run tauri dev` je nepotřebuje.
-
-## Vydání
-
-Plný build pro Windows, macOS a Linux spustí tag verze:
-
-```sh
-git tag v2.0.0 && git push origin v2.0.0
-```
-
-Instalačky se nahrají jako koncept vydání do GitHub Releases. Build jde
-spustit i ručně v záložce Actions („Vydání“ → „Run workflow“).
 
 ## Licence
 
