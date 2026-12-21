@@ -428,7 +428,12 @@ fn write_png_bands(
             .chunks_exact(w as usize * 4)
             .take(rows as usize)
         {
-            for (dst, src) in row.chunks_exact_mut(3).zip(line.chunks_exact(4)) {
+            for (dst, src) in row
+                .as_chunks_mut::<3>()
+                .0
+                .iter_mut()
+                .zip(line.as_chunks::<4>().0)
+            {
                 dst.copy_from_slice(&src[..3]);
             }
             std::io::Write::write_all(&mut stream, &row)
