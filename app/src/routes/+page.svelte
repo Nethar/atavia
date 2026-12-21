@@ -1,5 +1,6 @@
 <script lang="ts">
   import { focusList, listKeys } from "$lib/features/person-fields/listKeys";
+  import { shortcut, withKeys } from "$lib/keys";
   import { VirtualRows } from "$lib/virtualRows.svelte";
   import Splitter from "$lib/features/person-fields/Splitter.svelte";
   import { LIST_WIDTH, loadLayout, saveLayout } from "$lib/features/person-fields/layout";
@@ -626,7 +627,7 @@
     ),
   );
   let jumpOpen = $state(false);
-  const jumpKey = /Mac/.test(navigator.platform) ? "⌘K" : "Ctrl K";
+  const jumpKey = shortcut("Mod+K");
   /** Nabídka u „+ Osoba ▾“: muž, nebo žena (jako + Muž a + Žena v Ancestry 1). */
   let addMenu = $state<{ x: number; y: number } | null>(null);
   /** Nabídka Tisk a export: strom vybrané osoby s tiskem, nebo vějíř (vyřídí TreeView). */
@@ -863,11 +864,11 @@
     {#if !nativeMenus}<MenuBar menus={menus} />{/if}
     {#if tree}
       {#if !nativeMenus}<span class="sep"></span>{/if}
-      <button onclick={() => historyStep("undo")} disabled={!tree.history.undo} title={tree.history.undo ? t().toolbar.undoStep(tree.history.undo) : t().toolbar.undo} aria-label={t().toolbar.undo} class="glyph"><Icon name="undo" /></button>
-      <button onclick={() => historyStep("redo")} disabled={!tree.history.redo} title={tree.history.redo ? t().toolbar.redoStep(tree.history.redo) : t().toolbar.redo} aria-label={t().toolbar.redo} class="glyph"><Icon name="redo" /></button>
+      <button onclick={() => historyStep("undo")} disabled={!tree.history.undo} title={tree.history.undo ? withKeys(t().toolbar.undoStep(tree.history.undo)) : t().toolbar.undo} aria-label={t().toolbar.undo} class="glyph"><Icon name="undo" /></button>
+      <button onclick={() => historyStep("redo")} disabled={!tree.history.redo} title={tree.history.redo ? withKeys(t().toolbar.redoStep(tree.history.redo)) : t().toolbar.redo} aria-label={t().toolbar.redo} class="glyph"><Icon name="redo" /></button>
       <span class="sep"></span>
-      <button onclick={back} disabled={historyPos <= 0} title={t().toolbar.backTitle} aria-label={t().toolbar.backTitle} class="glyph"><Icon name="back" /></button>
-      <button onclick={forward} disabled={historyPos >= history.length - 1} title={t().toolbar.forwardTitle} aria-label={t().toolbar.forwardTitle} class="glyph"><Icon name="forward" /></button>
+      <button onclick={back} disabled={historyPos <= 0} title={withKeys(t().toolbar.backTitle)} aria-label={withKeys(t().toolbar.backTitle)} class="glyph"><Icon name="back" /></button>
+      <button onclick={forward} disabled={historyPos >= history.length - 1} title={withKeys(t().toolbar.forwardTitle)} aria-label={withKeys(t().toolbar.forwardTitle)} class="glyph"><Icon name="forward" /></button>
       <button onclick={goHome} title={homePerson ? homeTx().goHome(fullName(homePerson)) : homeTx().noHome} aria-label={homeTx().home} class="glyph home" class:unset={!homePerson}><Icon name="home" /></button>
       <span class="title">
         {tree.name}
@@ -882,7 +883,7 @@
       </button>
     {/if}
     {#if tree}
-      <button class="find" onclick={() => (jumpOpen = true)} title={t().toolbar.findTitle}><Icon name="search" /> {t().toolbar.find} <kbd>{jumpKey}</kbd></button>
+      <button class="find" onclick={() => (jumpOpen = true)} title={withKeys(t().toolbar.findTitle)}><Icon name="search" /> {t().toolbar.find} <kbd>{jumpKey}</kbd></button>
     {/if}
     <button onclick={() => (settingsOpen = true)} title={t().toolbar.settings} class="settings-btn"><Icon name="settings" /> {t().toolbar.settings}</button>
     </div>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { withKeys } from "$lib/keys";
   // Oddíl okna Nastavení: výběr motivu. Kliknutí motiv hned ukáže,
   // uloží se při zavření okna Nastavení.
   import { onDestroy, untrack } from "svelte";
@@ -74,7 +75,7 @@
     </button>
   {/each}
 </div>
-<p class="muted small">{tx().fontHint}</p>
+<p class="muted small">{withKeys(tx().fontHint)}</p>
 
 <h4 class="fs-title">{tx().densityTitle}</h4>
 <div class="sizes" role="radiogroup" aria-label={tx().densityTitle}>

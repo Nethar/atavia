@@ -9,6 +9,7 @@ import type { Feature } from "$lib/features/types";
 import { font } from "$lib/features/theme/fontSize.svelte";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { t } from "$lib/i18n";
+import { isMac, shortcut } from "$lib/keys";
 import { fileName, folderHint } from "$lib/recent";
 import { tidy, type MenuEntry, type TopMenu } from "./types";
 
@@ -73,9 +74,8 @@ const LAYOUT: Record<"file" | "edit" | "tree" | "create" | "views" | "help", (Sl
   help: ["help-link", "help", "-", "update-check", "support", "-", "about"],
 };
 
-const isMac = typeof navigator !== "undefined" && /Mac/.test(navigator.platform);
-/** Zkratka s Ctrl, na Macu s ⌘. */
-const mod = (key: string) => (isMac ? `⌘${key}` : `Ctrl+${key}`);
+/** Zkratka s Ctrl, na Macu s ⌘ (sdílené zobrazení zkratek v $lib/keys). */
+const mod = (key: string) => shortcut("Mod+" + ({ "+": "Plus", "−": "Minus" }[key] ?? key));
 
 export function buildMenus(s: MenuState, a: MenuActions): TopMenu[] {
   const m = t().menu;
@@ -124,7 +124,7 @@ export function buildMenus(s: MenuState, a: MenuActions): TopMenu[] {
             id: "redo",
             label: m.redo,
             title: s.redo ?? undefined,
-            shortcut: isMac ? "⇧⌘Z" : "Ctrl+Y",
+            shortcut: shortcut("Redo"),
             accel: isMac ? "Shift+CmdOrCtrl+Z" : "Ctrl+Y",
             disabled: !s.hasTree || !s.redo,
             action: a.redo,
@@ -138,7 +138,7 @@ export function buildMenus(s: MenuState, a: MenuActions): TopMenu[] {
           ),
         ];
       case "#close":
-        return [{ id: "close", label: m.close, shortcut: isMac ? "⌃W" : "Ctrl+W", accel: "Ctrl+W", disabled: !s.hasTree || s.busy, action: a.close }];
+        return [{ id: "close", label: m.close, shortcut: shortcut("Ctrl+W"), accel: "Ctrl+W", disabled: !s.hasTree || s.busy, action: a.close }];
       case "#import":
         return [sub(m.import, unplaced("file"))];
       case "#export":

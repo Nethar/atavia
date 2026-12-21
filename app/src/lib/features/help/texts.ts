@@ -1,5 +1,6 @@
 // Texty nápovědy a tipů (čeština je zdroj, ostatní jazyky viz CLAUDE.md, Překlady).
 import { language, localized, type Lang } from "$lib/i18n";
+import { withKeys } from "$lib/keys";
 
 export const tx = localized({
   cs: {
@@ -113,10 +114,10 @@ export const tx = localized({
 const tipsCs: string[] = [
   "Klávesa F1 otevře nápovědu k oknu, se kterým právě pracujete.",
   "Rodokmen ve formátu Atavia 2 se ukládá sám: každá změna se hned zapíše. Značka ✓ Uloženo v liště to potvrzuje.",
-  "Každou úpravu vrátíte tlačítkem ↶ nebo zkratkou Ctrl Z (na Macu ⌘ Z), i smazání osoby. Celý seznam kroků ukáže Rodokmen → Historie změn.",
+  "Každou úpravu vrátíte tlačítkem ↶ nebo zkratkou {{Mod+Z}}, i smazání osoby. Celý seznam kroků ukáže Rodokmen → Historie změn.",
   "Program rodokmen průběžně zálohuje. Zálohy najdete v Rodokmen → Údaje o rodokmenu a z kterékoli se dá rodokmen obnovit.",
-  "Při hledání osoby nezáleží na diakritice: „dolezal“ najde i Doležala. Do hledání skočíte zkratkou Ctrl F (⌘ F).",
-  "Klávesami Alt ← a Alt → se vracíte po osobách, které jste prošli, jako v prohlížeči.",
+  "Při hledání osoby nezáleží na diakritice: „dolezal“ najde i Doležala. Do hledání skočíte zkratkou {{Mod+F}}.",
+  "Klávesami {{Alt+←}} a {{Alt+→}} se vracíte po osobách, které jste prošli, jako v prohlížeči.",
   "Datum můžete zapsat i přibližně: „okolo 1890“, „před 1890“, „mezi 1880 a 1890“ nebo jen „3.1890“.",
   "Při psaní místa program nabízí místa, která už v rodokmenu jsou, takže se stejné místo nepíše pokaždé jinak.",
   "Přidáte-li dítě nebo manželku, příjmení se předvyplní podle rodiny (Novák → Nováková).",
@@ -131,9 +132,9 @@ const tipsCs: string[] = [
   "Tisk a export → Webové stránky vytvoří stránky rodokmenu, které fungují i bez internetu. Žijícím osobám skryje údaje podle zvolené ochrany soukromí.",
   "Tisk a export → Tabulka uloží osoby do Excelu nebo CSV a sloupce si vyberete sami.",
   "GEDCOM je společný formát programů pro rodokmeny. Atavia 2 ho umí načíst i uložit (verze 5.5.1 i 7.0).",
-  "Ctrl K (na Macu ⌘ K) otevře rychlý skok: napište pár písmen jména nebo funkce (třeba „mapa“) a Enter vás tam přenese.",
+  "{{Mod+K}} otevře rychlý skok: napište pár písmen jména nebo funkce (třeba „mapa“) a Enter vás tam přenese.",
   "Výřez z matriky nebo rodný list mezi fotkami připojíte k prameni: v okně fotky klikněte na + Pramen a vyberte osobu a událost.",
-  "Výřez z matriky vložíte k prameni u události zkratkou ⌘ V (Ctrl V): udělejte výřez obrazovky, klikněte do rámečku pod pramenem a vložte. Zápis přes dvě stránky? Vložte druhý výřez stejně.",
+  "Výřez z matriky vložíte k prameni u události zkratkou {{Mod+V}}: udělejte výřez obrazovky, klikněte do rámečku pod pramenem a vložte. Zápis přes dvě stránky? Vložte druhý výřez stejně.",
   "Napište u pramene, co v knize je (N, O, Z), období a obce. Atavia pak u události bez pramene na kartě poradí: Hledej v…",
   "Pravým tlačítkem na osobě ji nastavíte jako domovskou osobu: rodokmen se pak otevře na ní a tlačítko s domečkem v liště vás na ni kdykoli vrátí.",
   "Nastavení → Karta osoby umí označit přímé předky domovské osoby na kartě i v seznamu (▲). Děti, které zemřely malé, zmenšíte ve stromu volbou ve Vzhledu boxů.",
@@ -143,10 +144,10 @@ const tipsCs: string[] = [
 const tipsDe: string[] = [
   "Die Taste F1 öffnet die Hilfe zu dem Fenster, in dem Sie gerade arbeiten.",
   "Ein Stammbaum im Format von Atavia 2 speichert sich selbst: Jede Änderung wird sofort geschrieben. Das Zeichen ✓ Gespeichert in der Leiste bestätigt es.",
-  "Jede Änderung nehmen Sie mit ↶ oder Strg Z (auf dem Mac ⌘ Z) zurück, auch das Löschen einer Person. Die ganze Liste der Schritte zeigt Stammbaum → Änderungsverlauf.",
+  "Jede Änderung nehmen Sie mit ↶ oder {{Mod+Z}} zurück, auch das Löschen einer Person. Die ganze Liste der Schritte zeigt Stammbaum → Änderungsverlauf.",
   "Das Programm sichert den Stammbaum laufend. Die Sicherungen finden Sie unter Stammbaum → Angaben zum Stammbaum, und aus jeder lässt sich der Stammbaum wiederherstellen.",
-  "Bei der Personensuche spielen Umlaute und Akzente keine Rolle: „muller“ findet auch Müller. Zur Suche springen Sie mit Strg F (⌘ F).",
-  "Mit Alt ← und Alt → gehen Sie wie im Browser durch die zuletzt angesehenen Personen.",
+  "Bei der Personensuche spielen Umlaute und Akzente keine Rolle: „muller“ findet auch Müller. Zur Suche springen Sie mit {{Mod+F}}.",
+  "Mit {{Alt+←}} und {{Alt+→}} gehen Sie wie im Browser durch die zuletzt angesehenen Personen.",
   "Ein Datum dürfen Sie auch ungefähr eingeben: „um 1890“, „vor 1890“, „zwischen 1880 und 1890“ oder nur „3.1890“.",
   "Beim Eintippen eines Ortes schlägt das Programm Orte vor, die schon im Stammbaum stehen, damit derselbe Ort nicht jedes Mal anders geschrieben wird.",
   "Fügen Sie ein Kind oder eine Ehefrau hinzu, wird der Nachname aus der Familie vorgeschlagen. Die Regeln dafür finden Sie in den Einstellungen.",
@@ -161,7 +162,7 @@ const tipsDe: string[] = [
   "Drucken & Exportieren → Webseiten erstellt Seiten des Stammbaums, die auch ohne Internet funktionieren. Bei lebenden Personen blendet es Angaben nach dem gewählten Datenschutz aus.",
   "Drucken & Exportieren → Tabelle speichert die Personen für Excel oder als CSV, die Spalten wählen Sie selbst.",
   "GEDCOM ist das gemeinsame Format der Genealogieprogramme. Atavia 2 kann es lesen und schreiben (Version 5.5.1 und 7.0).",
-  "Strg K (auf dem Mac ⌘ K) öffnet die Schnellsuche: ein paar Buchstaben eines Namens oder einer Funktion (etwa „Karte“) eintippen, Enter bringt Sie hin.",
+  "{{Mod+K}} öffnet die Schnellsuche: ein paar Buchstaben eines Namens oder einer Funktion (etwa „Karte“) eintippen, Enter bringt Sie hin.",
   "Einen Kirchenbuchauszug oder eine Urkunde unter den Fotos verbinden Sie mit einer Quelle: im Fotofenster auf + Quelle klicken und Person und Ereignis wählen.",
   "Mit einem Rechtsklick auf eine Person legen Sie sie als Stammperson fest: Der Stammbaum öffnet sich dann bei ihr, und die Schaltfläche mit dem Haus bringt Sie jederzeit zu ihr zurück.",
 ];
@@ -170,10 +171,10 @@ const tipsDe: string[] = [
 const tipsFr: string[] = [
   "La touche F1 ouvre l’aide de la fenêtre dans laquelle vous travaillez.",
   "Un arbre au format Atavia 2 s’enregistre tout seul : chaque modification est écrite aussitôt. La mention ✓ Enregistré dans la barre le confirme.",
-  "Toute modification s’annule avec ↶ ou Ctrl Z (⌘ Z sur Mac), même la suppression d’une personne. Arbre → Historique des modifications affiche la liste complète des étapes.",
+  "Toute modification s’annule avec ↶ ou {{Mod+Z}}, même la suppression d’une personne. Arbre → Historique des modifications affiche la liste complète des étapes.",
   "Le programme sauvegarde l’arbre régulièrement. Les sauvegardes se trouvent dans Arbre → Informations sur l’arbre et chacune permet de restaurer l’arbre.",
-  "La recherche ignore les accents : « helene » trouve aussi Hélène. Ctrl F (⌘ F) place le curseur dans la recherche.",
-  "Alt ← et Alt → permettent de revenir sur les personnes déjà consultées, comme dans un navigateur.",
+  "La recherche ignore les accents : « helene » trouve aussi Hélène. {{Mod+F}} place le curseur dans la recherche.",
+  "{{Alt+←}} et {{Alt+→}} permettent de revenir sur les personnes déjà consultées, comme dans un navigateur.",
   "Une date peut être approximative : « vers 1890 », « avant 1890 », « entre 1880 et 1890 » ou simplement « 3.1890 ».",
   "Quand vous saisissez un lieu, le programme propose les lieux déjà présents dans l’arbre, pour qu’un même lieu ne soit pas écrit de plusieurs façons.",
   "Quand vous ajoutez un enfant ou une épouse, le nom de famille est proposé d’après la famille. Les règles se trouvent dans les Préférences.",
@@ -188,7 +189,7 @@ const tipsFr: string[] = [
   "Impression et export → Site web crée des pages de l’arbre qui fonctionnent aussi sans Internet. Les informations des personnes vivantes sont masquées selon la protection choisie.",
   "Impression et export → Tableau enregistre les personnes pour Excel ou en CSV, avec les colonnes de votre choix.",
   "GEDCOM est le format commun des logiciels de généalogie. Atavia 2 sait le lire et l’écrire (versions 5.5.1 et 7.0).",
-  "Ctrl K (⌘ K sur Mac) ouvre l’accès rapide : tapez quelques lettres d’un nom ou d’une fonction (par exemple « carte ») et Entrée vous y emmène.",
+  "{{Mod+K}} ouvre l’accès rapide : tapez quelques lettres d’un nom ou d’une fonction (par exemple « carte ») et Entrée vous y emmène.",
   "Un extrait de registre ou un acte parmi les photos se joint à une source : dans la fenêtre de la photo, cliquez sur + Source et choisissez la personne et l’événement.",
   "Clic droit sur une personne pour la définir comme personne de référence : l’arbre s’ouvre alors sur elle et le bouton en forme de maison vous y ramène à tout moment.",
 ];
@@ -197,10 +198,10 @@ const tipsFr: string[] = [
 const tipsPl: string[] = [
   "Klawisz F1 otwiera pomoc do okna, w którym właśnie pracujesz.",
   "Drzewo w formacie Atavia 2 zapisuje się samo: każda zmiana jest od razu zapisywana. Potwierdza to znak ✓ Zapisano na pasku.",
-  "Każdą zmianę cofniesz przyciskiem ↶ lub skrótem Ctrl Z (na Macu ⌘ Z), nawet usunięcie osoby. Pełną listę kroków pokazuje Drzewo → Historia zmian.",
+  "Każdą zmianę cofniesz przyciskiem ↶ lub skrótem {{Mod+Z}}, nawet usunięcie osoby. Pełną listę kroków pokazuje Drzewo → Historia zmian.",
   "Program na bieżąco tworzy kopie zapasowe drzewa. Znajdziesz je w Drzewo → Informacje o drzewie i z każdej można drzewo przywrócić.",
-  "Przy wyszukiwaniu osoby polskie znaki nie mają znaczenia: „wojcik” znajdzie też Wójcika. Do wyszukiwania przejdziesz skrótem Ctrl F (⌘ F).",
-  "Klawiszami Alt ← i Alt → wracasz do przeglądanych osób, jak w przeglądarce.",
+  "Przy wyszukiwaniu osoby polskie znaki nie mają znaczenia: „wojcik” znajdzie też Wójcika. Do wyszukiwania przejdziesz skrótem {{Mod+F}}.",
+  "Klawiszami {{Alt+←}} i {{Alt+→}} wracasz do przeglądanych osób, jak w przeglądarce.",
   "Datę można wpisać także w przybliżeniu: „około 1890”, „przed 1890”, „między 1880 a 1890” albo tylko „3.1890”.",
   "Przy wpisywaniu miejsca program podpowiada miejsca, które już są w drzewie, więc ta sama miejscowość nie jest za każdym razem zapisana inaczej.",
   "Gdy dodasz dziecko lub żonę, nazwisko zostanie podpowiedziane według rodziny; zasady ustawisz w Ustawieniach.",
@@ -215,7 +216,7 @@ const tipsPl: string[] = [
   "Druk i eksport → Strona internetowa tworzy strony drzewa działające także bez internetu. Dane osób żyjących ukrywa zgodnie z wybraną ochroną prywatności.",
   "Druk i eksport → Tabela zapisuje osoby do Excela lub CSV, a kolumny wybierasz sam.",
   "GEDCOM to wspólny format programów genealogicznych. Atavia 2 potrafi go wczytać i zapisać (wersje 5.5.1 i 7.0).",
-  "Ctrl K (na Macu ⌘ K) otwiera szybki skok: wpisz kilka liter imienia lub funkcji (np. „mapa”), a Enter cię tam przeniesie.",
+  "{{Mod+K}} otwiera szybki skok: wpisz kilka liter imienia lub funkcji (np. „mapa”), a Enter cię tam przeniesie.",
   "Wycinek z księgi metrykalnej lub akt wśród zdjęć dołączysz do źródła: w oknie zdjęcia kliknij + Źródło i wybierz osobę i wydarzenie.",
   "Kliknij osobę prawym przyciskiem, aby ustawić ją jako osobę startową: drzewo otworzy się na niej, a przycisk z domkiem w każdej chwili do niej wróci.",
 ];
@@ -224,10 +225,10 @@ const tipsPl: string[] = [
 const tipsPt: string[] = [
   "A tecla F1 abre a ajuda da janela com que está a trabalhar.",
   "Uma árvore no formato Atavia 2 guarda-se sozinha: cada alteração é gravada de imediato. O sinal ✓ Guardado na barra confirma-o.",
-  "Qualquer alteração pode ser anulada com o botão ↶ ou com Ctrl Z (no Mac ⌘ Z), até a eliminação de uma pessoa. Árvore → Histórico de alterações mostra a lista completa de passos.",
+  "Qualquer alteração pode ser anulada com o botão ↶ ou com {{Mod+Z}}, até a eliminação de uma pessoa. Árvore → Histórico de alterações mostra a lista completa de passos.",
   "O programa faz cópias de segurança da árvore à medida que trabalha. Estão em Árvore → Dados da árvore e a árvore pode ser reposta a partir de qualquer uma.",
-  "Ao procurar uma pessoa, os acentos não contam: «goncalves» encontra também Gonçalves. Vá para a pesquisa com Ctrl F (⌘ F).",
-  "Com Alt ← e Alt → volta às pessoas que já consultou, como num navegador.",
+  "Ao procurar uma pessoa, os acentos não contam: «goncalves» encontra também Gonçalves. Vá para a pesquisa com {{Mod+F}}.",
+  "Com {{Alt+←}} e {{Alt+→}} volta às pessoas que já consultou, como num navegador.",
   "A data pode ser aproximada: «cerca de 1890», «antes de 1890», «entre 1880 e 1890» ou só «3.1890».",
   "Ao escrever um local, o programa sugere os locais que já existem na árvore, para que o mesmo local não seja escrito de formas diferentes.",
   "Ao adicionar um filho ou cônjuge, o apelido é sugerido conforme a família; as regras ajustam-se nas Definições.",
@@ -242,7 +243,7 @@ const tipsPt: string[] = [
   "Imprimir e exportar → Páginas web cria páginas da árvore que funcionam também sem Internet. Oculta os dados das pessoas vivas conforme a proteção de privacidade escolhida.",
   "Imprimir e exportar → Tabela guarda as pessoas em Excel ou CSV, com as colunas que escolher.",
   "O GEDCOM é o formato comum dos programas de genealogia. A Atavia 2 sabe importá-lo e exportá-lo (versões 5.5.1 e 7.0).",
-  "Ctrl K (⌘ K no Mac) abre o salto rápido: escreva algumas letras de um nome ou de uma função (por exemplo «mapa») e Enter leva-o lá.",
+  "{{Mod+K}} abre o salto rápido: escreva algumas letras de um nome ou de uma função (por exemplo «mapa») e Enter leva-o lá.",
   "Um extrato de registo ou uma certidão entre as fotos junta-se a uma fonte: na janela da foto clique em + Fonte e escolha a pessoa e o evento.",
   "Clique com o botão direito numa pessoa para a definir como pessoa inicial: a árvore abre nela e o botão com a casa leva-o de volta a qualquer momento.",
 ];
@@ -257,10 +258,10 @@ const tipsByLang: Partial<Record<Lang, string[]>> = {
   sk: [
     "Kláves F1 otvorí pomocníka k oknu, s ktorým práve pracujete.",
     "Rodokmeň vo formáte Atavia 2 sa ukladá sám: každá zmena sa hneď zapíše. Značka ✓ Uložené na lište to potvrdzuje.",
-    "Každú úpravu vrátite tlačidlom ↶ alebo skratkou Ctrl Z (na Macu ⌘ Z), aj zmazanie osoby. Celý zoznam krokov ukáže Rodokmeň → História zmien.",
+    "Každú úpravu vrátite tlačidlom ↶ alebo skratkou {{Mod+Z}}, aj zmazanie osoby. Celý zoznam krokov ukáže Rodokmeň → História zmien.",
     "Program rodokmeň priebežne zálohuje. Zálohy nájdete v Rodokmeň → Údaje o rodokmeni a z ktorejkoľvek sa dá rodokmeň obnoviť.",
-    "Pri hľadaní osoby nezáleží na diakritike: „dolezal“ nájde aj Doležala. Do hľadania skočíte skratkou Ctrl F (⌘ F).",
-    "Klávesmi Alt ← a Alt → sa vraciate po osobách, ktorými ste prešli, ako v prehliadači.",
+    "Pri hľadaní osoby nezáleží na diakritike: „dolezal“ nájde aj Doležala. Do hľadania skočíte skratkou {{Mod+F}}.",
+    "Klávesmi {{Alt+←}} a {{Alt+→}} sa vraciate po osobách, ktorými ste prešli, ako v prehliadači.",
     "Dátum môžete zapísať aj približne: „okolo 1890“, „pred 1890“, „medzi 1880 a 1890“ alebo len „3.1890“.",
     "Pri písaní miesta program ponúka miesta, ktoré už v rodokmeni sú, takže sa rovnaké miesto nepíše zakaždým inak.",
     "Ak pridáte dieťa alebo manželku, priezvisko sa predvyplní podľa rodiny (Novák → Nováková).",
@@ -275,7 +276,7 @@ const tipsByLang: Partial<Record<Lang, string[]>> = {
     "Tlač a export → Webové stránky vytvorí stránky rodokmeňa, ktoré fungujú aj bez internetu. Žijúcim osobám skryje údaje podľa zvolenej ochrany súkromia.",
     "Tlač a export → Tabuľka uloží osoby do Excelu alebo CSV a stĺpce si vyberiete sami.",
     "GEDCOM je spoločný formát programov na rodokmene. Atavia 2 ho vie načítať aj uložiť (verzie 5.5.1 aj 7.0).",
-    "Ctrl K (na Macu ⌘ K) otvorí rýchly skok: napíšte pár písmen mena alebo funkcie (napríklad „mapa“) a Enter vás tam prenesie.",
+    "{{Mod+K}} otvorí rýchly skok: napíšte pár písmen mena alebo funkcie (napríklad „mapa“) a Enter vás tam prenesie.",
     "Výrez z matriky alebo rodný list medzi fotkami pripojíte k prameňu: v okne fotky kliknite na + Prameň a vyberte osobu a udalosť.",
     "Pravým tlačidlom na osobe ju nastavíte ako domovskú osobu: rodokmeň sa potom otvorí na nej a tlačidlo s domčekom na lište vás na ňu kedykoľvek vráti.",
     "Nastavenia → Karta osoby vedia označiť priamych predkov domovskej osoby na karte aj v zozname (▲). Deti, ktoré zomreli malé, zmenšíte v strome voľbou vo Vzhľade boxov.",
@@ -283,10 +284,10 @@ const tipsByLang: Partial<Record<Lang, string[]>> = {
   en: [
     "F1 opens help for the window you are working in.",
     "A family tree in Atavia 2 format saves itself: every change is written straight away. The ✓ Saved mark in the toolbar confirms it.",
-    "You can undo any change with the ↶ button or Ctrl Z (⌘ Z on a Mac), even deleting a person. Tree → Change history shows the full list of steps.",
+    "You can undo any change with the ↶ button or {{Mod+Z}}, even deleting a person. Tree → Change history shows the full list of steps.",
     "The program backs up your family tree as you work. You will find the backups in Tree → Tree details and can restore the tree from any of them.",
-    "Accents do not matter when searching: “dolezal” also finds Doležal. Jump to the search box with Ctrl F (⌘ F).",
-    "Alt ← and Alt → take you back and forth through the people you have visited, just like in a web browser.",
+    "Accents do not matter when searching: “dolezal” also finds Doležal. Jump to the search box with {{Mod+F}}.",
+    "{{Alt+←}} and {{Alt+→}} take you back and forth through the people you have visited, just like in a web browser.",
     "Dates can be approximate: “about 1890”, “before 1890”, “between 1880 and 1890” or just “3.1890”.",
     "When you type a place, the program suggests places already in the family tree, so the same place is not spelled differently each time.",
     "When you add a child or a wife, the surname is filled in from the family, including Czech and Slovak female forms (Novák → Nováková).",
@@ -301,9 +302,9 @@ const tipsByLang: Partial<Record<Lang, string[]>> = {
     "Print & export → Website creates family tree pages that also work offline. Details of living people are hidden according to the privacy settings you choose.",
     "Print & export → Spreadsheet saves people to Excel or CSV with the columns of your choice.",
     "GEDCOM is the common file format of genealogy programs. Atavia 2 can both import and export it (versions 5.5.1 and 7.0).",
-    "Ctrl K (⌘ K on a Mac) opens Quick jump: type a few letters of a name or a feature (such as “map”) and Enter takes you there.",
+    "{{Mod+K}} opens Quick jump: type a few letters of a name or a feature (such as “map”) and Enter takes you there.",
     "A register extract or birth certificate among your photos can be attached to a source: in the photo window click + Source and choose the person and event.",
-    "Paste a clipping of a register entry into a source with ⌘ V (Ctrl V): take a screenshot of the area, click the box under the source and paste. An entry over two pages? Paste the second clipping the same way.",
+    "Paste a clipping of a register entry into a source with {{Mod+V}}: take a screenshot of the area, click the box under the source and paste. An entry over two pages? Paste the second clipping the same way.",
     "Right-click a person to set them as the home person: the family tree then opens on them and the house button in the toolbar takes you back to them at any time.",
   ],
   pl: tipsPl,
@@ -312,7 +313,7 @@ const tipsByLang: Partial<Record<Lang, string[]>> = {
 
 /** Tipy dne v jazyce rozhraní. */
 export function tips(): string[] {
-  return tipsByLang[language()] ?? tipsCs;
+  return (tipsByLang[language()] ?? tipsCs).map((tip) => withKeys(tip));
 }
 
 /**
