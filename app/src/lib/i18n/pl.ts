@@ -527,6 +527,8 @@ const messages: Translation = {
     siblings: "Rodzeństwo",
     partnerBelow: "Małżonek pod osobą",
     partnerBelowTitle: "Małżonek każdego potomka jest pod nim, między nimi dane o ślubie, dzieci pod małżonkiem",
+    blanks: "Miejsce także dla nieznanych przodków",
+    blanksTitle: "Regularne drzewo przodków: każdy przodek ma swoje miejsce do wybranego pokolenia, nieznani jako puste pole do wpisania",
     union: "Związek",
     orientation: "Orientacja drzewa",
     vertical: "Pionowo",

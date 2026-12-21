@@ -60,6 +60,20 @@ export interface NodeBox {
   genFill?: string;
 }
 
+/**
+ * Prázdné místo pro neznámého předka (volba „Místo i pro neznámé předky“): rámeček
+ * na vpisování rukou. `sex` je pohlaví místa (otec, matka), podle něj barva proužku.
+ */
+export interface BlankBox {
+  key: string;
+  x: number;
+  y: number;
+  w: number;
+  sex: "Male" | "Female";
+  /** Generace vůči výchozí osobě (záporná). */
+  gen: number;
+}
+
 export interface Edge {
   key: string;
   d: string;
@@ -131,6 +145,8 @@ export interface Layout {
   nodes: NodeBox[];
   edges: Edge[];
   comments?: LayoutComment[];
+  /** Prázdná místa pro neznámé předky. */
+  blanks?: BlankBox[];
   width: number;
   height: number;
   minX: number;
@@ -180,6 +196,12 @@ export interface LayoutOptions extends Geometry {
   partnerBelow?: boolean;
   collapsedUp: Set<number>;
   collapsedDown: Set<number>;
+  /**
+   * Místo i pro neznámé předky: chybějící rodiče až do tolika generací nad osobou
+   * dostanou prázdný rámeček, takže vývod je pravidelný a jde do něj vpisovat.
+   * Jen u všech předků (ne u jedné linie).
+   */
+  blanks?: number;
 }
 
 type P = [number, number];
@@ -278,7 +300,7 @@ function round(n: number): number {
   return Math.round(n * 10) / 10;
 }
 
-function bounds(nodes: NodeBox[], f: { boxW: number; boxH: number }) {
+function bounds(nodes: { x: number; y: number; w?: number }[], f: { boxW: number; boxH: number }) {
   let minX = Infinity;
   let minY = Infinity;
   let maxX = -Infinity;
@@ -317,12 +339,14 @@ function uniqueKeys(edges: Edge[]) {
   }
 }
 
-function finish(nodes: NodeBox[], edges: Edge[], f: Frame): Layout {
+function finish(nodes: NodeBox[], edges: Edge[], f: Frame, blanks: BlankBox[] = []): Layout {
   uniqueKeys(edges);
+  const all = blanks.length ? [...nodes, ...blanks] : nodes;
   return {
     nodes,
     edges,
-    ...bounds(nodes, f),
+    ...(blanks.length ? { blanks } : {}),
+    ...bounds(all, f),
     boxW: f.boxW,
     boxH: f.boxH,
     orientation: f.hor ? "horizontal" : "vertical",
@@ -673,7 +697,6 @@ export function layoutTree(g: TreeGraph, opt: LayoutOptions): Layout {
     if (!opt.ancestors || opt.collapsedUp.has(id)) return null;
     const f = parentFamily.get(id);
     if (!f) return null;
-    const line = opt.line ?? "all";
     if (line !== "all") {
       const ps = [f.partner1, f.partner2].map((p) => (p !== null && people.has(p) ? p : null));
       const sex = (p: number | null) => (p === null ? null : people.get(p)!.sex);
@@ -692,16 +715,30 @@ export function layoutTree(g: TreeGraph, opt: LayoutOptions): Layout {
    * pořadí, v jakém se pak kreslí (otec, jeho předci, matka …), takže při ztrátě předků
    * se větev rozvine jen u prvního výskytu osoby a další výskyty jsou jen odkaz.
    */
-  type Occ = { id: number; width: number; repeat: boolean; par: { ps: Occ[]; family: TreeFamily } | null };
+  type Occ = { id: number | null; width: number; repeat: boolean; par: { ps: Occ[]; family: TreeFamily | null } | null };
+  const line = opt.line ?? "all";
+  /** Kolik generací nad osobou dostanou neznámí předci prázdné místo (0 = žádné). */
+  const blankGens = line === "all" && opt.ancestors ? (opt.blanks ?? 0) : 0;
+  const blanks: BlankBox[] = [];
+  const blankOcc = (depth: number): Occ => {
+    const par = depth < blankGens ? { ps: [blankOcc(depth + 1), blankOcc(depth + 1)], family: null } : null;
+    const width = par ? Math.max(F.B, 2 * par.ps[0].width + GU) : F.B;
+    return { id: null, width, repeat: false, par };
+  };
   const expanded = new Set<number>();
-  function measure(id: number, stack: Set<number>): Occ {
+  function measure(id: number, stack: Set<number>, depth: number): Occ {
     const par = stack.has(id) ? null : parentsOf(id);
+    // neznámí rodiče: prázdná místa (ne u sbalené větve a ne u dalšího výskytu téže osoby)
+    if (!par && depth < blankGens && !stack.has(id) && !opt.collapsedUp.has(id) && !expanded.has(id)) {
+      const b = blankOcc(depth);
+      return { id, width: Math.max(F.b(id), b.width), repeat: false, par: b.par };
+    }
     if (!par) return { id, width: F.b(id), repeat: false, par: null };
     if (expanded.has(id)) return { id, width: F.b(id), repeat: true, par: null };
     expanded.add(id);
     stack.add(id);
-    // chybějícímu rodiči se místo nedrží: jediný rodič je přímo nad dítětem
-    const ps = par.ps.filter((p): p is number => p !== null).map((p) => measure(p, stack));
+    // chybějícímu rodiči se místo nedrží: jediný rodič je přímo nad dítětem (s prázdnými místy ano)
+    const ps = par.ps.flatMap((p) => (p !== null ? [measure(p, stack, depth + 1)] : depth < blankGens ? [blankOcc(depth + 1)] : []));
     stack.delete(id);
     const sum = ps.reduce((a, o) => a + o.width, 0) + GU * (ps.length - 1);
     return { id, width: Math.max(F.b(id), sum), repeat: false, par: { ps, family: par.family } };
@@ -710,18 +747,21 @@ export function layoutTree(g: TreeGraph, opt: LayoutOptions): Layout {
   /**
    * Umístí předky osoby (výskyt `occ`), jejíž box je v generaci na u, v hloubce v. `kids`
    * jsou středy boxů, ke kterým vedou spojnice od rodičů (osoba a případně její sourozenci).
+   * `node` je box osoby, u prázdného místa null (pak `gen` je jeho generace).
    */
-  function placeUp(occ: Occ, u: number, v: number, node: NodeBox, kids?: number[], slot?: number) {
+  function placeUp(occ: Occ, u: number, v: number, node: NodeBox | null, kids?: number[], slot?: number, gen = 0) {
     const par = occ.par;
     if (!par) return;
     const { family, ps } = par;
-    node.parentsShown = true;
+    if (node) node.parentsShown = true;
+    const key = node ? node.key : `b${blanks.length}-${u}`;
     const centersOfKids = kids ?? [u + F.b(occ.id) / 2];
     const anchor = (Math.min(...centersOfKids) + Math.max(...centersOfKids)) / 2;
     const total = ps.reduce((a, o) => a + o.width, 0) + GU * (ps.length - 1);
     // předci zabírají místo vyhrazené větvi (box osoby může být na jejím kraji)
     let u0 = slot !== undefined ? slot + (occ.width - total) / 2 : anchor - total / 2;
     const pv = v - D - GD;
+    const pgen = (node ? (node.gen ?? 0) : gen) - 1;
     const starts: number[] = [];
     ps.forEach((o, i) => {
       // Partneři stojí těsně u sebe (otec na konci své větve, matka na začátku své),
@@ -730,7 +770,13 @@ export function layoutTree(g: TreeGraph, opt: LayoutOptions): Layout {
       const start = u0;
       u0 += o.width + GU;
       starts.push(bu);
-      const n = addNode(o.id, bu, pv, { ancestor: true, gen: (node.gen ?? 0) - 1 });
+      if (o.id === null) {
+        const [x, y] = F.box(bu, pv);
+        blanks.push({ key: `b${blanks.length}`, x, y, w: F.boxW, sex: i === 0 ? "Male" : "Female", gen: pgen });
+        placeUp(o, bu, pv, null, undefined, start, pgen);
+        return;
+      }
+      const n = addNode(o.id, bu, pv, { ancestor: true, gen: pgen });
       placeUp(o, bu, pv, n, undefined, start);
     });
     const midV = pv + D / 2;
@@ -739,12 +785,18 @@ export function layoutTree(g: TreeGraph, opt: LayoutOptions): Layout {
       // spojnice rodičů (svazek), z jejího středu spojnice k dětem
       const a = starts[0] + F.b(ps[0].id);
       const b = starts[1];
-      edges.push({ key: `pu${node.key}`, d: F.path([[a, midV], [b, midV]]), union: true, family: family.id, mid: F.pt((a + b) / 2, midV) });
+      const both = ps[0].id !== null && ps[1].id !== null;
+      edges.push({
+        key: `pu${key}`,
+        d: F.path([[a, midV], [b, midV]]),
+        union: true,
+        ...(family && both ? { family: family.id, mid: F.pt((a + b) / 2, midV) } : {}),
+      });
       from = [(a + b) / 2, midV];
     } else {
       from = [starts[0] + F.b(ps[0].id) / 2, pv + D];
     }
-    edges.push({ key: `p${node.key}`, d: F.fork(from, pv + D, centersOfKids.map((k) => [k, v])) });
+    edges.push({ key: `p${key}`, d: F.fork(from, pv + D, centersOfKids.map((k) => [k, v])) });
   }
 
   // sourozenci v generaci osoby (v pořadí z rodiny, tj. podle narození)
@@ -762,14 +814,14 @@ export function layoutTree(g: TreeGraph, opt: LayoutOptions): Layout {
       u += downWidth(c, new Set()) + GB;
     }
     rootNode = found ?? placeDown(g.root, u, 0, true, 0);
-    placeUp(measure(g.root, new Set()), uOf.get(rootNode)!, 0, rootNode, centers);
+    placeUp(measure(g.root, new Set(), 0), uOf.get(rootNode)!, 0, rootNode, centers);
   } else {
     rootNode = placeDown(g.root, 0, 0, true, 0);
-    placeUp(measure(g.root, new Set()), uOf.get(rootNode)!, 0, rootNode);
+    placeUp(measure(g.root, new Set(), 0), uOf.get(rootNode)!, 0, rootNode);
   }
   markDuplicates(nodes.filter((n) => n.root || n.ancestor));
 
-  return finish(nodes, edges, F);
+  return finish(nodes, edges, F, blanks);
 }
 
 /**

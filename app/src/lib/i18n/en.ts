@@ -527,6 +527,8 @@ const messages: Translation = {
     siblings: "Siblings",
     partnerBelow: "Spouse below person",
     partnerBelowTitle: "Each descendant's spouse is placed below them with the marriage details in between, and their children below the spouse",
+    blanks: "Space for unknown ancestors",
+    blanksTitle: "Even pedigree chart: every ancestor has a place up to the chosen number of generations, unknown ones as an empty box to fill in by hand",
     union: "Relationship",
     orientation: "Chart orientation",
     vertical: "Vertical",

@@ -76,6 +76,13 @@ export function treeSvg(layout: Layout, opt: TreeSvgOptions = {}): string {
       `<g transform="translate(${e.mid[0]} ${e.mid[1]})"><circle r="${BADGE_R}" fill="${e.tone ?? "#8a8f98"}" stroke="#ffffff" stroke-width="1.5"/><text y="3.5" text-anchor="middle" font-size="10" font-weight="bold" fill="#ffffff">${e.badge}</text></g>`,
     );
   }
+  // prázdná místa pro neznámé předky: čárkovaný rámeček na vpisování a slabý proužek otec/matka
+  for (const b of layout.blanks ?? []) {
+    const bar = b.sex === "Male" ? "#4a86e8" : "#e06c9f";
+    out.push(
+      `<g transform="translate(${b.x} ${b.y})"><rect width="${b.w}" height="${BOX_H}" rx="8" fill="#ffffff" stroke="#9aa1ab" stroke-dasharray="5 4"/><rect x="0" y="8" width="4" height="${BOX_H - 16}" fill="${bar}" opacity="0.35"/></g>`,
+    );
+  }
   for (const n of layout.nodes) {
     const p = n.person;
     const portrait = photo !== "none" && p.portrait !== null;

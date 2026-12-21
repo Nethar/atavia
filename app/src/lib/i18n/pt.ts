@@ -520,6 +520,8 @@ const messages: Translation = {
     siblings: "Irmãos",
     partnerBelow: "Cônjuge abaixo da pessoa",
     partnerBelowTitle: "O cônjuge de cada descendente fica abaixo dele, com os dados do casamento entre ambos, e os filhos abaixo do cônjuge",
+    blanks: "Espaço também para antepassados desconhecidos",
+    blanksTitle: "Árvore de costados regular: cada antepassado tem o seu lugar até à geração escolhida, os desconhecidos como caixa vazia para preencher à mão",
     union: "União",
     orientation: "Orientação da árvore",
     vertical: "Vertical",
