@@ -398,6 +398,8 @@ const messages: Translation = {
       "Les modifications annulées restent en gris dans la liste jusqu’à la prochaine modification et peuvent être rétablies. Les états plus anciens se trouvent dans les sauvegardes.",
     historyStart: "État à l’ouverture",
     historyNow: "maintenant",
+    historyEarlier: "Modifications antérieures (impossible de les annuler)",
+    historyEarlierHint: "Modifications des séances précédentes sur cet arbre, les 500 dernières. Un clic sur une ligne affiche la fiche de la personne.",
     historyBack: (n) => `L’arbre est revenu ${n} ${n > 1 ? "étapes" : "étape"} en arrière`,
     historyForward: (n) => `${n} ${n > 1 ? "étapes rétablies" : "étape rétablie"}`,
     damagedTitle: "L’arbre est endommagé",

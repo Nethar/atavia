@@ -903,6 +903,7 @@
         applyEdited(edited);
         if (message) notify(message);
       }}
+      onperson={go}
     />
   {/if}
   {#if jumpOpen}

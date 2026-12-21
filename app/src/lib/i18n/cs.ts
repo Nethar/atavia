@@ -507,6 +507,9 @@ export const cs = {
     historyStart: "Stav při otevření",
     /** Štítek u aktuálního stavu v historii. */
     historyNow: "teď",
+    /** Nadpis oddílu pod kroky Zpět: záznamy z deníku změn v souboru, z dřívějších otevření. */
+    historyEarlier: "Dřívější změny (nelze vrátit)",
+    historyEarlierHint: "Úpravy z dřívější práce s rodokmenem, posledních 500. Kliknutím na řádek se ukáže karta osoby.",
     historyBack: (n: number) => `Rodokmen je vrácený o ${n} ${pluralCs(n, "krok", "kroky", "kroků")}`,
     historyForward: (n: number) => `Znovu provedeno ${n} ${pluralCs(n, "krok", "kroky", "kroků")}`,
     /** Zálohy. */

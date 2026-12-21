@@ -98,6 +98,13 @@ impl Store {
     }
 }
 
+/// Dopad jedné sady změn (pro deník změn).
+pub(crate) fn touched_by(conn: &Connection, changes: &[u8]) -> Result<Option<Touched>, StoreError> {
+    let mut an = Analysis::new(conn)?;
+    an.add(changes)?;
+    an.finish()
+}
+
 /// Postupné vyhodnocení sad změn.
 struct Analysis<'c> {
     conn: &'c Connection,
