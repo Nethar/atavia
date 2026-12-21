@@ -142,7 +142,6 @@ export const cs = {
     undone: (step: string) => `Vráceno: ${step}`,
     redone: (step: string) => `Znovu provedeno: ${step}`,
     savedAsView: "Strom je uložený v Moje stromy. Boxy teď můžete přesouvat, barvit a přidávat komentáře.",
-    updateFailed: (e: string) => `Aktualizace se nepodařila: ${e}`,
     /** Filtry v dialogu pro otevření a uložení souboru. */
     filterTrees: "Rodokmeny",
     filterAll: "Všechny soubory",

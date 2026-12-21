@@ -12,6 +12,8 @@
   import { startHourlyCheck } from "$lib/features/update-check/hourly";
   import { checkUpdate } from "$lib/features/update-check/offers";
   import { installNewest } from "$lib/features/update-check/latest";
+  import { describeFailure, reportFailure } from "$lib/features/update-check/failure";
+  import { feature as updateCheckFeature } from "$lib/features/update-check";
   import { onMount, tick, untrack } from "svelte";
   import Modal from "$lib/Modal.svelte";
   import Icon from "$lib/Icon.svelte";
@@ -138,7 +140,9 @@
       await relaunch();
     } catch (e) {
       updating = null;
-      error = t().app.updateFailed(String(e));
+      // srozumitelná hláška s Podrobnostmi a odkazem na stránku Stažení je v okně Aktualizace
+      reportFailure(describeFailure("install", e));
+      openFeature = updateCheckFeature;
     }
   }
 

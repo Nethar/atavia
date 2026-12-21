@@ -107,7 +107,6 @@ const messages: Translation = {
     undone: (step) => `Rückgängig gemacht: ${step}`,
     redone: (step) => `Wiederholt: ${step}`,
     savedAsView: "Der Baum ist unter „Meine Bäume“ gespeichert. Sie können jetzt Kästchen verschieben, einfärben und Kommentare hinzufügen.",
-    updateFailed: (e) => `Die Aktualisierung ist fehlgeschlagen: ${e}`,
     filterTrees: "Stammbäume",
     filterAll: "Alle Dateien",
     filterAtavia: "Atavia-2-Stammbaum",

@@ -7,6 +7,8 @@
   import type { Update } from "@tauri-apps/plugin-updater";
   import { checkUpdate } from "./offers";
   import { installNewest } from "./latest";
+  import { describeFailure, takeReportedFailure, type UpdateFailure } from "./failure";
+  import FailureNotice from "./FailureNotice.svelte";
   import { flushEdits } from "$lib/leave";
   import { relaunch } from "@tauri-apps/plugin-process";
   import Modal from "$lib/Modal.svelte";
@@ -18,19 +20,26 @@
   let current = $state("");
   let status = $state<"checking" | "latest" | "available" | "failed">("checking");
   let update = $state<Update | null>(null);
-  let failure = $state("");
+  let failure = $state<UpdateFailure | null>(null);
   let progress = $state<string | null>(null);
 
   invoke<AppInfo>("app_info").then((i) => (current = i.app_version)).catch(() => null);
-  checkUpdate()
-    .then((u) => {
-      update = u;
-      status = u ? "available" : "latest";
-    })
-    .catch((e) => {
-      failure = String(e);
-      status = "failed";
-    });
+  // okno otevřelo hlavní okno kvůli chybě tlačítka Aktualizovat v horní liště
+  const reported = takeReportedFailure();
+  if (reported) {
+    failure = reported;
+    status = "failed";
+  } else {
+    checkUpdate()
+      .then((u) => {
+        update = u;
+        status = u ? "available" : "latest";
+      })
+      .catch((e) => {
+        failure = describeFailure("check", e);
+        status = "failed";
+      });
+  }
 
   async function install() {
     if (!update) return;
@@ -53,7 +62,7 @@
       await relaunch();
     } catch (e) {
       progress = null;
-      failure = String(e);
+      failure = describeFailure("install", e);
       status = "failed";
     }
   }
@@ -69,9 +78,8 @@
     <p>{tx().available} <strong>{update.version}</strong>.</p>
     {#if update.body}<p class="notes small">{update.body}</p>{/if}
     <p class="small">{tx().installHint}</p>
-  {:else}
-    <p>{tx().failed}</p>
-    {#if failure}<p class="muted small">{failure}</p>{/if}
+  {:else if failure}
+    <FailureNotice {failure} />
   {/if}
   {#snippet footer()}
     {#if status === "available"}

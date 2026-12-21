@@ -116,7 +116,6 @@ const messages: Translation = {
     undone: (step) => `Cofnięto: ${step}`,
     redone: (step) => `Ponowiono: ${step}`,
     savedAsView: "Drzewo zapisano w „Moje drzewa”. Możesz teraz przesuwać pola, kolorować je i dodawać komentarze.",
-    updateFailed: (e) => `Aktualizacja nie powiodła się: ${e}`,
     filterTrees: "Drzewa genealogiczne",
     filterAll: "Wszystkie pliki",
     filterAtavia: "Drzewo genealogiczne Atavia 2",
