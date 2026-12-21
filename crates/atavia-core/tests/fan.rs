@@ -101,3 +101,26 @@ fn fan_numbers_ancestors_and_finds_birth_country() {
     assert_eq!(oto.person.id, great);
     assert!(s.fan_chart(9999, 4).unwrap().is_none());
 }
+
+#[test]
+fn fan_reaches_fifteen_generations() {
+    let mut s = Store::in_memory().unwrap();
+    let me = s.create_person(&person("Petr", Sex::Male)).unwrap();
+    // linie samých otců přes 16 generací
+    let mut child = me;
+    for g in 1..=16 {
+        child = s
+            .add_relative(
+                child,
+                Relative::Parent,
+                &RelativeSource::New(person(&format!("Otec {g}"), Sex::Male)),
+            )
+            .unwrap();
+    }
+    let fan = s.fan_chart(me, 99).unwrap().unwrap();
+    assert_eq!(fan.generations, 15);
+    let numbers: Vec<u32> = fan.slots.iter().map(|x| x.number).collect();
+    // jen známí předkové: osoba a otcové 2, 4, 8 … 2^15
+    assert_eq!(numbers, (0..=15).map(|g| 1u32 << g).collect::<Vec<_>>());
+    assert!(fan.slots.last().unwrap().has_parents);
+}

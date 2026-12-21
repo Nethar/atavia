@@ -10,7 +10,7 @@ use crate::model::{PersonId, Sex};
 use crate::store::{Store, StoreError};
 
 /// Nejvíc generací předků, které vějíř ukáže.
-pub const MAX_GENERATIONS: u32 = 12;
+pub const MAX_GENERATIONS: u32 = 15;
 
 /// Jedna výseč vějíře.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

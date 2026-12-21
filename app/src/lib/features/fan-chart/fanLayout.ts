@@ -42,6 +42,13 @@ export interface FanSegment {
   y: number;
   angle: number;
   lines: FanLine[];
+  /** Šířka bílého okraje: u úzkých výsečí vnějších generací tenčí, aby výseč nezmizela. */
+  stroke: number;
+  /** Poloměry a úhly výseče (pro rozměry grafu). */
+  r1: number;
+  r2: number;
+  a1: number;
+  a2: number;
 }
 
 export interface FanLegendItem {
@@ -62,16 +69,12 @@ export interface FanLayout {
 /** Poloměr kruhu s osobou uprostřed. */
 const CENTER_R = 72;
 
-/** Šířka mezikruží generace: vnitřní mají text napříč, vnější podél poloměru. */
-export function ringWidth(generation: number): number {
-  return generation <= 3 ? 84 : 124;
-}
-
-function innerRadius(generation: number): number {
-  let r = CENTER_R;
-  for (let g = 1; g < generation; g++) r += ringWidth(g);
-  return r;
-}
+/** Šířka vnitřních mezikruží s textem napříč výsečí. */
+const ARC_RING = 84;
+/** Nejmenší šířka mezikruží s textem podél poloměru. */
+const RADIAL_RING = 124;
+/** Nejvíc, o kolik se mezikruží s textem podél poloměru prodlouží, aby se vešla jména. */
+const MAX_RING = 300;
 
 const rad = (deg: number) => (deg * Math.PI) / 180;
 const pt = (r: number, deg: number): [number, number] => [r * Math.cos(rad(deg)), r * Math.sin(rad(deg))];
@@ -122,6 +125,8 @@ function fitLines(slot: FanSlot, length: number, height: number, maxSize: number
       { text: full, bold: true, scale: 1 },
       { text: life, bold: false, scale: 0.85 },
     ].filter((l) => l.text),
+    // vnější generace: jméno a roky na jednom řádku podél poloměru
+    [{ text: [full, life].filter(Boolean).join(" "), bold: true, scale: 1 }].filter((l) => l.text),
     [{ text: full, bold: true, scale: 1 }].filter((l) => l.text),
   ];
   for (const [i, lines] of variants.entries()) {
@@ -129,7 +134,7 @@ function fitLines(slot: FanSlot, length: number, height: number, maxSize: number
     const byHeight = height / lines.reduce((s, l) => s + l.scale * 1.22, 0);
     const byLength = Math.min(...lines.map((l) => length / (textWidth(l.text, 1, l.bold) * l.scale || 1)));
     const size = Math.min(maxSize, byHeight, byLength);
-    const min = i === variants.length - 1 ? 0 : i === 0 ? 8 : 7;
+    const min = [8, 7, 4][i] ?? 0;
     if (size >= min) return place(lines, Math.max(size, Math.min(4, byHeight)), length);
   }
   return [];
@@ -180,8 +185,8 @@ export function fanLayout(
     if (n === 1) return "#fff4cc";
     const g = generationOf(n);
     const paternal = n >> (g - 1) === 2;
-    // vnitřní generace sytější, vnější světlejší
-    const light = Math.min(93, 70 + (g - 1) * (23 / Math.max(1, G - 1)));
+    // vnitřní generace sytější, vnější světlejší; od 10. generace už stejně (aby tenké paprsky nezbledly)
+    const light = 70 + (Math.min(g, 10) - 1) * (18 / Math.max(1, Math.min(G, 10) - 1));
     return paternal ? `hsl(212 62% ${light}%)` : `hsl(342 58% ${light}%)`;
   }
 
@@ -203,35 +208,55 @@ export function fanLayout(
       y: f(y),
       angle: 0,
       lines,
+      stroke: 1.5,
+      r1: 0,
+      r2: CENTER_R,
+      a1: start,
+      a2: start + span,
     });
   }
+  // Kreslí se jen známí předkové; mezikruží končí generací, ve které už nikdo není.
+  let r1 = CENTER_R;
   for (let g = 1; g <= G; g++) {
-    const r1 = innerRadius(g);
-    const w = ringWidth(g);
-    const r2 = r1 + w;
     const count = 2 ** g;
     const step = span / count;
+    const known: [number, FanSlot][] = [];
     for (let i = 0; i < count; i++) {
+      const slot = slots.get(count + i);
+      if (slot) known.push([i, slot]);
+    }
+    if (!known.length) break;
+    // text napříč výsečí, dokud je oblouk dost dlouhý; pak podél poloměru
+    const radial = g > 3 && rad(step) * (r1 + RADIAL_RING / 2) < RADIAL_RING * 1.05;
+    let w = g <= 3 ? ARC_RING : RADIAL_RING;
+    if (radial) {
+      // mezikruží se prodlouží, aby se jméno s roky vešlo na řádek písmem, jaké dovolí šířka výseče
+      const size = Math.min(13, (rad(step) * (r1 + w * 0.3) * 0.88) / 1.22);
+      for (const [, slot] of known) {
+        const given = slot.given || (slot.surname ? "" : slot.person.name);
+        const text = [given, slot.surname, years(slot.person)].filter(Boolean).join(" ");
+        w = Math.max(w, Math.min(MAX_RING, textWidth(text, size, true) + 12));
+      }
+    }
+    const r2 = r1 + w;
+    const rm = r1 + w / 2;
+    for (const [i, slot] of known) {
       const n = count + i;
-      const slot = slots.get(n) ?? null;
-      // prázdná výseč jen tam, kde je dítě (chybějící předek)
-      if (!slot && !slots.has(n >> 1)) continue;
       const a1 = start + i * step;
       const a2 = a1 + step;
       const mid = (a1 + a2) / 2;
-      const rm = r1 + w / 2;
       const arc = rad(step) * rm;
-      let angle: number;
-      let lines: FanLine[] = [];
       const norm = ((mid % 360) + 360) % 360;
-      if (arc >= w * 1.05) {
+      let angle: number;
+      let lines: FanLine[];
+      if (!radial) {
         // text napříč výsečí (podél oblouku); dole otočený, aby nebyl vzhůru nohama
         angle = norm > 0 && norm < 180 ? mid - 90 : mid + 90;
-        if (slot) lines = fitLines(slot, Math.min(arc, rad(step) * r1 + 20) * 0.9, w * 0.82, 14);
+        lines = fitLines(slot, Math.min(arc, rad(step) * r1 + 20) * 0.9, w * 0.82, 14);
       } else {
         // text podél poloměru; vlevo otočený o 180°, aby se četl zleva doprava
         angle = norm > 90 && norm < 270 ? mid + 180 : mid;
-        if (slot) lines = fitLines(slot, w - 10, rad(step) * (r1 + w * 0.3) * 0.88, 13);
+        lines = fitLines(slot, w - 10, rad(step) * (r1 + w * 0.3) * 0.88, 13);
       }
       const [x, y] = pt(rm, mid);
       segments.push({
@@ -245,14 +270,22 @@ export function fanLayout(
         y: f(y),
         angle: f(angle),
         lines,
+        stroke: f(Math.min(1.5, rad(step) * r1 * 0.15)),
+        r1,
+        r2,
+        a1,
+        a2,
       });
     }
+    r1 = r2;
   }
 
-  // rozměry: střed, okraje osoby uprostřed a body na vnějším oblouku
-  const R = innerRadius(Math.max(0, ...segments.map((s) => s.generation)) + 1);
-  const points: [number, number][] = [[0, 0], pt(CENTER_R, start), pt(CENTER_R, start + span), pt(R, start + span)];
-  for (let a = start; a < start + span; a += 2) points.push(pt(R, a));
+  // rozměry: osoba uprostřed a rohy a krajní body výsečí
+  const points: [number, number][] = [[0, 0]];
+  for (const s of segments) {
+    points.push(pt(s.r2, s.a1), pt(s.r2, s.a2), pt(s.r1, s.a1), pt(s.r1, s.a2));
+    for (let a = -360; a <= 360; a += 90) if (a > s.a1 && a < s.a2) points.push(pt(s.r2, a));
+  }
   const xs = points.map((p) => p[0]);
   const ys = points.map((p) => p[1]);
   const minX = Math.min(...xs);

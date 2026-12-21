@@ -31,7 +31,7 @@
     lead?: Snippet;
   } = $props();
 
-  const GENERATIONS = [4, 5, 6, 7, 8, 9, 10];
+  const GENERATIONS = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
   // vzhled si okno pamatuje
   const saved = JSON.parse(localStorage.getItem("fanLook") ?? "{}");
   let generations = $state<number>(GENERATIONS.includes(saved.generations) ? saved.generations : 5);
@@ -80,7 +80,7 @@
   function fitAll() {
     if (!layout || !svg) return;
     const r = svg.getBoundingClientRect();
-    scale = Math.min(1.5, Math.max(0.05, Math.min(r.width / (layout.width + 40), r.height / (layout.height + 40))));
+    scale = Math.min(1.5, Math.max(0.01, Math.min(r.width / (layout.width + 40), r.height / (layout.height + 40))));
     px = r.width / 2 - (layout.minX + layout.width / 2) * scale;
     py = r.height / 2 - (layout.minY + layout.height / 2) * scale;
   }
@@ -96,7 +96,8 @@
   });
 
   function zoomAt(factor: number, x: number, y: number) {
-    const s = Math.min(4, Math.max(0.05, scale * factor));
+    // hluboké generace mají drobné písmo, proto velké přiblížení
+    const s = Math.min(40, Math.max(0.01, scale * factor));
     const f = s / scale;
     px = x - (x - px) * f;
     py = y - (y - py) * f;
@@ -215,7 +216,6 @@
             <!-- svelte-ignore a11y_click_events_have_key_events -->
             <g
               class="segment"
-              class:empty={!s.slot}
               class:root={s.number === 1}
               data-number={s.number}
               role="button"
@@ -224,7 +224,7 @@
               ondblclick={() => s.slot && onopen(s.slot.person.id)}
               oncontextmenu={(e) => segmentMenu(e, s)}
             >
-              <path d={s.d} fill={s.fill} />
+              <path d={s.d} fill={s.fill} style:stroke-width={s.number === 1 ? undefined : s.stroke} />
               {#if s.lines.length}
                 <g transform="translate({s.x} {s.y}) rotate({s.angle})">
                   {#each s.lines as l, i (i)}
@@ -262,11 +262,9 @@
   svg { flex: 1; width: 100%; min-height: 0; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; background: var(--canvas) radial-gradient(var(--canvas-dots) 1px, transparent 1px) 0 0 / 22px 22px; }
   svg.dragging { cursor: grabbing; }
   .segment { cursor: pointer; }
-  .segment.empty { cursor: default; }
   .segment path { stroke: #ffffff; stroke-width: 1.5; }
-  .segment:not(.empty):hover path { filter: brightness(0.93); }
+  .segment:hover path { filter: brightness(0.93); }
   .segment.root path { stroke: #c9a227; stroke-width: 2; }
-  .segment.empty path { stroke-dasharray: 3 3; stroke: #c7cbd1; }
   text { text-anchor: middle; fill: #3f444b; }
   text.bold { font-weight: 600; fill: #1d2025; }
   .legend { position: absolute; left: 0.75rem; bottom: 0.6rem; display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; max-width: 60%; padding: 0.35rem 0.6rem; font-size: 0.8rem; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); }

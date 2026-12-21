@@ -30,7 +30,7 @@ export function fanSvg(layout: FanLayout, opt: { title?: string } = {}): string 
   }
   out.push(`<g transform="translate(${dx} ${dy})">`);
   for (const s of layout.segments) {
-    out.push(`<path d="${s.d}" fill="${s.fill}" stroke="#ffffff" stroke-width="1.5"/>`);
+    out.push(`<path d="${s.d}" fill="${s.fill}" stroke="#ffffff" stroke-width="${s.stroke}"/>`);
   }
   for (const s of layout.segments) {
     if (!s.lines.length) continue;
