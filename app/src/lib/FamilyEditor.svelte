@@ -6,6 +6,7 @@
   import EventsEditor from "./EventsEditor.svelte";
   import Modal from "./Modal.svelte";
   import { emptyEvent, eventData } from "./edit";
+  import { hasWedding, unionKind } from "./features/union-kind/unionKind";
   import { createQuietCheck } from "./quietCheck.svelte";
   import { FAMILY_EVENT_KINDS, UNION_KINDS, unionLabel } from "./labels";
   import { invoke } from "@tauri-apps/api/core";
@@ -22,12 +23,18 @@
     onclose: () => void;
   } = $props();
 
+  /** Události svazku; pole pro svatbu jsou připravená vždy (nevyplněná se neuloží). */
+  function initialEvents(): EventData[] {
+    const list = union.events.map(eventData);
+    return list.some((e) => e.kind === "marriage") ? list : [emptyEvent("marriage"), ...list];
+  }
+  let events = $state<EventData[]>(initialEvents());
+
   // svelte-ignore state_referenced_locally
-  let kind = $state(union.kind);
-  // svelte-ignore state_referenced_locally
-  let events = $state<EventData[]>(
-    union.events.length ? union.events.map(eventData) : [emptyEvent("marriage")],
-  );
+  const hadWedding = hasWedding(union.events.map(eventData));
+  /** Druh, který uživatel vybral sám; ten už se podle svatby nemění. */
+  let chosen = $state<string | null>(null);
+  const kind = $derived(chosen ?? unionKind(union.kind, hadWedding, events));
 
   // svelte-ignore state_referenced_locally
   const start = JSON.stringify({ kind, events: $state.snapshot(events) });
@@ -54,7 +61,7 @@
 <Modal title={t().editor.union} onclose={close} wide>
   <label class="kind">
     {t().editor.unionKind}
-    <select bind:value={kind}>
+    <select bind:value={() => kind, (v) => (chosen = v)}>
       {#each UNION_KINDS as k}<option value={k}>{unionLabel(k)}</option>{/each}
     </select>
   </label>
