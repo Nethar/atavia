@@ -5,7 +5,7 @@
   // takže se dá vložit do libovolného okna stromů (vlevo nástrojové lišty je místo `lead`).
   import type { Snippet } from "svelte";
   import { invoke } from "@tauri-apps/api/core";
-  import { personClicked } from "$lib/doubleClick";
+  import { clickOrDouble } from "$lib/doubleClick";
   import { t } from "$lib/i18n";
   import ContextMenu, { type MenuItem } from "$lib/ContextMenu.svelte";
   import PrintDialog, { type PrintSource } from "$lib/PrintDialog.svelte";
@@ -32,7 +32,8 @@
     /** Mění se po úpravě rodokmenu, aby se graf načetl znovu. */
     version?: number;
     onselect: (id: number) => void;
-    onopen: (id: number) => void;
+    /** Otevře kartu; vějíř zůstane od osoby `keep` (bez udání od té, od které je teď). */
+    onopen: (id: number, keep?: number) => void;
     /** Další položky nabídky pravého tlačítka na osobě: domovská osoba a smazání. */
     personItems?: (id: number) => MenuItem[];
     /** Ovládání vložené na začátek lišty (např. přepínač druhu stromu). */
@@ -89,6 +90,7 @@
   let px = $state(0);
   let py = $state(0);
   let scale = $state(1);
+  let canvasW = $state(0);
   let fitKey = "";
 
   /** Celý graf do okna. */
@@ -102,7 +104,8 @@
 
   // po změně osoby, počtu generací nebo tvaru celý graf do okna
   $effect(() => {
-    if (!layout || !svg) return;
+    // skrytý vějíř (otevřená je karta) nemá rozměry, do okna se vejde, až bude vidět
+    if (!layout || !svg || !canvasW || !svg.getBoundingClientRect().width) return;
     const k = `${data?.root}|${data?.generations}|${span}`;
     if (k !== fitKey) {
       fitKey = k;
@@ -154,10 +157,17 @@
   function click(e: MouseEvent, s: FanSegment) {
     if (drag?.moved || !s.slot) return;
     const id = s.slot.person.id;
-    // vějíř se hned překreslí; druhý klik dvojkliku otevře kartu téhle osoby
-    personClicked(e, () => onopen(id));
-    onselect(id);
+    const before = root;
+    // výseč se označí hned, vějíř se přenese, až je jasné, že nejde o dvojklik (ten ho nechá být)
+    picked = id;
+    clickOrDouble(e, () => onselect(id), () => onopen(id, before));
   }
+  /** Osoba, na kterou se kliklo naposledy, než se na ni vějíř přenese. */
+  let picked = $state<number | null>(null);
+  $effect(() => {
+    void root;
+    picked = null;
+  });
 
   let menu = $state<{ x: number; y: number; items: MenuItem[] } | null>(null);
   function segmentMenu(e: MouseEvent, s: FanSegment) {
@@ -201,7 +211,7 @@
   {/if}
 
   <div class="body">
-  <div class="canvas">
+  <div class="canvas" bind:clientWidth={canvasW}>
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <svg
       bind:this={svg}
@@ -219,6 +229,7 @@
             <g
               class="segment"
               class:root={s.number === 1}
+              class:picked={!!s.slot && s.slot.person.id === picked}
               data-number={s.number}
               role="button"
               tabindex="-1"
@@ -290,6 +301,7 @@
   .segment path { stroke: #ffffff; stroke-width: 1.5; }
   .segment:hover path { filter: brightness(0.93); }
   .segment.root path { stroke: #c9a227; stroke-width: 2; }
+  .segment.picked path { stroke: var(--accent); stroke-width: 2.5 !important; }
   text { text-anchor: middle; fill: #3f444b; }
   text.bold { font-weight: 600; fill: #1d2025; }
   .legend { position: absolute; left: 0.75rem; bottom: 0.6rem; display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; max-width: 60%; padding: 0.35rem 0.6rem; font-size: 0.8rem; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); }
