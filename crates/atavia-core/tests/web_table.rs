@@ -2,8 +2,9 @@
 
 use std::io::Read;
 
-use atavia_core::card::EventDetail;
+use atavia_core::card::{CardNote, EventDetail};
 use atavia_core::places::PlaceData;
+use atavia_core::sources::{Citation, SourceData};
 use atavia_core::web::{
     Column, Delimiter, Selection, TableOptions, build_table, columns, table_preview,
 };
@@ -317,4 +318,148 @@ fn preview_respects_groups() {
     let (t, total) = table_preview(&s, &hide, Some(1)).unwrap();
     assert_eq!(total, 2);
     assert_eq!(t.rows, [vec!["Čeněk".to_string()]]);
+}
+
+/// Sloupce pro všechno ostatní, co se o osobě zapisuje: lidé u událostí, popisy, další
+/// jména, děti, jiné události, matriky a prameny.
+#[test]
+fn table_covers_people_at_events_notes_and_sources() {
+    let mut s = Store::in_memory().unwrap();
+    let source = s
+        .create_source(&SourceData {
+            title: "Matrika Zkušebního".into(),
+            ..Default::default()
+        })
+        .unwrap();
+    let with = |mut e: EventData, details: &[(&str, &str)]| {
+        e.details = details
+            .iter()
+            .map(|(k, v)| EventDetail {
+                kind: (*k).into(),
+                value: (*v).into(),
+                person: None,
+            })
+            .collect();
+        e
+    };
+    let mut p = person("Josef", "Zkušební", Sex::Male, false);
+    p.names.push(Name {
+        given: "Pepa".into(),
+        kind: NameKind::Nickname,
+        ..Default::default()
+    });
+    p.notes = vec![CardNote {
+        kind: "registry".into(),
+        text: "kniha 5".into(),
+    }];
+    let mut birth = with(
+        event("birth", "1.2.1850", "Tábor", "doma"),
+        &[("midwife", "Anna")],
+    );
+    birth.citations = Some(vec![Citation {
+        source,
+        page: "s. 12".into(),
+        ..Default::default()
+    }]);
+    p.events = vec![
+        birth,
+        with(
+            event("baptism", "2.2.1850", "Tábor", "Josef Jan"),
+            &[
+                ("officiant", "P. Hála"),
+                ("godparent", "Eva"),
+                ("godparent", "Petr"),
+            ],
+        ),
+        with(
+            event("confirmation", "3.5.1864", "Praha", "Václav"),
+            &[("officiant", "biskup Vlk"), ("godparent", "Karel")],
+        ),
+        with(
+            event("death", "1.1.1910", "", "náhle"),
+            &[("last_rites", "P. Bílek")],
+        ),
+        with(
+            event("burial", "4.1.1910", "", "hrob 7"),
+            &[("officiant", "P. Kubát")],
+        ),
+        event("Emigrace", "1905", "Vídeň", ""),
+    ];
+    let id = s.create_person(&p).unwrap();
+    s.add_relative(
+        id,
+        Relative::Partner,
+        &RelativeSource::New(person("Marie", "Zkušební", Sex::Female, false)),
+    )
+    .unwrap();
+    let family = s.person_card(id).unwrap().unwrap().unions[0].family_id;
+    s.update_family(
+        family,
+        UnionKind::Divorced,
+        &[
+            with(
+                event("marriage", "5.6.1875", "Praha", "tichá svatba"),
+                &[
+                    ("officiant", "P. Mareš"),
+                    ("witness", "Jan"),
+                    ("witness", "Ota"),
+                ],
+            ),
+            event("divorce", "7.8.1880", "Brno", "u soudu"),
+        ],
+    )
+    .unwrap();
+    s.add_relative(
+        id,
+        Relative::Child {
+            family: Some(family),
+        },
+        &RelativeSource::New(person("Čeněk", "Zkušební", Sex::Male, false)),
+    )
+    .unwrap();
+
+    let expected = [
+        (Column::Nickname, "Pepa"),
+        (Column::BirthNote, "doma"),
+        (Column::Midwife, "Anna"),
+        (Column::BaptismNote, "Josef Jan"),
+        (Column::BaptizedBy, "P. Hála"),
+        (Column::Godparents, "Eva, Petr"),
+        (Column::ConfirmationDate, "1864-05-03"),
+        (Column::ConfirmationPlace, "Praha"),
+        (Column::ConfirmationNote, "Václav"),
+        (Column::ConfirmedBy, "biskup Vlk"),
+        (Column::ConfirmationGodparents, "Karel"),
+        (Column::DeathNote, "náhle"),
+        (Column::LastRites, "P. Bílek"),
+        (Column::BurialNote, "hrob 7"),
+        (Column::BuriedBy, "P. Kubát"),
+        (Column::MarriageNote, "tichá svatba"),
+        (Column::Officiant, "P. Mareš"),
+        (Column::Witnesses, "Jan, Ota"),
+        (Column::UnionKinds, "Rozvedené manželství"),
+        (Column::DivorceDate, "1880-08-07"),
+        (Column::DivorcePlace, "Brno"),
+        (Column::DivorceNote, "u soudu"),
+        (Column::ChildrenNames, "Čeněk Zkušební"),
+        (Column::OtherEvents, "Emigrace: Vídeň (1905)"),
+        (Column::Registry, "kniha 5"),
+        (Column::Sources, "Narození: Matrika Zkušebního, s. 12"),
+    ];
+    let options = TableOptions {
+        columns: expected.iter().map(|(c, _)| *c).collect(),
+        header: true,
+        iso_dates: true,
+        ..Default::default()
+    };
+    let t = build_table(&s, &options, None).unwrap();
+    let row = t.rows.iter().find(|r| r[0] == "Pepa").unwrap();
+    for (i, (column, value)) in expected.iter().enumerate() {
+        assert_eq!(row[i], *value, "{column:?}");
+    }
+    // nové sloupce jsou v nabídce, ale výchozí tabulku nemění
+    let all = columns(&s).unwrap();
+    for (column, _) in expected {
+        assert!(all.iter().any(|c| c.column == column && !c.default));
+    }
 }
