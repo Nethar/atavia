@@ -112,9 +112,8 @@ test("předci: dítě přesně pod rodiči na výšku i na šířku", async () =
   await el(containing("Petr Rodový", "h1"));
   await click(By.xpath("//div[contains(@class,'tabs')]/button[normalize-space(.)='Strom']"));
   await ancestorsTree();
-  await driver.executeScript(
-    "const i = document.querySelector('.toolbar .gens input'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, '5'); i.dispatchEvent(new Event('input', { bubbles: true }));",
-  );
+  // klik na počet generací ukáže všechny
+  await click(By.css(".toolbar .gens .count"));
   await driver.wait(async () => Object.keys(await boxes()).length === NAMES.length, 10000);
   await treeLook();
   await click(By.xpath("//button[normalize-space(.)='Na výšku']"));
