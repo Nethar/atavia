@@ -1,1 +1,0 @@
-Vylepšení: Program všude používá „Povolání“ (dřív se na kartě střídalo se „Zaměstnání“).

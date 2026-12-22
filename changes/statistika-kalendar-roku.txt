@@ -1,4 +1,0 @@
-Nová funkce: Statistika má kalendář roku: ve který den se lidé narodili, měli svatbu a zemřeli, i se jmény.
-Nová funkce: Statistika ukáže nejsevernější, nejjižnější, nejvýchodnější a nejzápadnější místo rodokmenu a osoby, které tam mají událost.
-Nová funkce: Statistika má žebříčky nejčastějších mužských a ženských jmen, povolání a rodin s nejvíc dětmi.
-Vylepšení: Kalendář roku, žebříčky i krajní místa jsou také na stránce Statistika ve webových stránkách.

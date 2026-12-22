@@ -1,1 +1,0 @@
-Oprava: Když ve Správě míst změníte název místa a vrátíte se na kartu Poloha, hledá se obec podle nového názvu.

@@ -1,1 +1,0 @@
-Oprava: Strom se šikmými spojnicemi si je po „Upravit rozložení“ ponechá a nezmění je na lomené.

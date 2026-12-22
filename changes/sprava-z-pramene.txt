@@ -1,3 +1,0 @@
-Vylepšení: Malé tlačítko 🗂 u pramene na kartě osoby i v úpravách otevře správu pramenů rovnou s tímto pramenem.
-Vylepšení: V okně Prameny je každý zápis z pramene jen jednou i se seznamem údajů, u kterých je použitý, sdílený zápis jde odpojit přímo tam a u pramene je vidět, kolik má zápisů a u kolika údajů jsou použité.
-Vylepšení: Nápověda podrobně a s příklady vysvětluje prameny, zápisy a sdílení zápisů.

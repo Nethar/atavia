@@ -1,1 +1,0 @@
-Vylepšení: U zaměstnání se zaměstnavatel píše k povolání („Povolání, zaměstnavatel“) a druhé políčko je jen „Místo“, aby se z názvu firmy nestalo místo v rodokmenu.

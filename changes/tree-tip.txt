@@ -1,1 +1,0 @@
-Vylepšení: Bublina po najetí myší na box ve stromu a v Mých stromech ukazuje celé jméno i s rodným příjmením, stejně jako mini strom na kartě osoby.

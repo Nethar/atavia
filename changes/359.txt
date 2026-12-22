@@ -1,2 +1,0 @@
-Oprava: Na webu v Rodech podle generací se u osob už neopakuje rok narození; pod jménem s roky je datum a místo narození a úmrtí a dlouhý text se zalomí ve svém sloupci.
-Vylepšení: Na webu na stránce Místa je každá osoba u místa jen jednou a za jménem je výčet, co se tam stalo (narození, bydliště, úmrtí i s čísly domů).

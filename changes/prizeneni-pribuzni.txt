@@ -1,1 +1,0 @@
-Oprava: Okno Příbuzní a vztahy počítá mezi strýce, tety, synovce, neteře, švagry a švagrové i přiženěné a přivdané příbuzné, třeba manželku strýce.

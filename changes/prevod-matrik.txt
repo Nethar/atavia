@@ -1,1 +1,0 @@
-Nová funkce: Poznámky „Informace o matrikách“ z Ancestry 1 jde v okně Prameny hromadně převést na prameny a zápisy, s náhledem, ve kterém skupiny upravíte, sloučíte nebo napojíte na existující prameny.
