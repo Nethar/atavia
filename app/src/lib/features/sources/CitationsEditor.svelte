@@ -107,6 +107,8 @@
 
   /** Co se z názvu souboru vyplnilo nebo co má uživatel doplnit. */
   let notice = $state("");
+  /** Kniha z adresy, kterou rodokmen nezná: vedle hlášky je tlačítko na založení. */
+  let missing = $state<{ found: ImageName; index: number } | null>(null);
   let filing = $state(false);
   let dropping = $state(false);
   let addsRow = $state<HTMLSpanElement | null>(null);
@@ -129,6 +131,13 @@
     return edited.value;
   }
 
+  /** Strana je prázdná nebo jen předvyplněný začátek („fol.“, „snímek“). Začátek může být i od
+   *  jiného pramene (řádek ho mezitím změnil) a uložení karty z něj ořízne mezeru na konci. */
+  function pageUntouched(c: Citation): boolean {
+    const page = c.page.trim();
+    return !page || page === tx().imagePage("").trim() || sourcesState.list.some((s) => pagePrefix(s.last_page).trim() === page);
+  }
+
   /** „snímek 63“, k dalšímu snímku téhož zápisu „snímek 63, 64“. */
   function withImage(page: string, image: number | null): string {
     if (image === null) return page;
@@ -140,6 +149,7 @@
 
   /** Neúplný název: okno nového pramene s archivem a signaturou. */
   function askForSource(found: ImageName, index: number | null, file?: PendingFile) {
+    missing = null;
     notice = tx().fileUnknownBook(found.data.call_number);
     creating = { index, initial: { repository: found.data.repository, call_number: found.data.call_number }, file };
   }
@@ -154,14 +164,44 @@
       if (found.existing === c.source) c.page = withImage(c.page, found.image);
       return;
     }
+    missing = null;
     notice = "";
-    const untouched = !c.page.trim() || c.page === pagePrefix(sourceById(c.source)?.last_page ?? "");
+    const untouched = pageUntouched(c);
     const id = await sourceFor(found);
     c = citations?.[i];
     if (!c) return;
     if (id !== null) c.source = id;
     if (untouched) c.page = withImage("", found.image);
     if (id === null) askForSource(found, i);
+  }
+
+  // adresa snímku v Acta Publica: kniha a číslo snímku
+
+  let addressTimer: ReturnType<typeof setTimeout> | undefined;
+  function addressChanged(i: number) {
+    clearTimeout(addressTimer);
+    addressTimer = setTimeout(async () => {
+      const url = citations?.[i]?.url ?? "";
+      if (!url.includes("actapublica")) return;
+      const found = await readName(url.trim());
+      const c = citations?.[i];
+      if (!found || !c || c.url !== url || c.share_with || (c.shared ?? 0) > 0) return;
+      // prázdná strana, předvyplněný začátek nebo číslo snímku z předchozí adresy
+      const lead = tx().imagePage("");
+      const own = !pageUntouched(c) && !(c.page.startsWith(lead) && /^\d+$/.test(c.page.slice(lead.length)));
+      if (found.existing !== null) c.source = found.existing;
+      if (!own && found.image !== null) c.page = tx().imagePage(String(found.image));
+      missing = found.existing === null ? { found, index: i } : null;
+      notice = found.existing === null
+        ? tx().addressUnknownBook(found.data.call_number)
+        : tx().addressFound(sourceById(found.existing)?.title ?? "", !own && found.image !== null);
+    }, 300);
+  }
+
+  function createMissing() {
+    if (!missing) return;
+    const { found, index } = missing;
+    creating = { index, initial: { repository: found.data.repository, call_number: found.data.call_number } };
   }
 
   async function upload(path: string, source: number, page: string): Promise<number> {
@@ -173,6 +213,7 @@
   async function addFiles(paths: string[]) {
     if (!paths.length || filing) return;
     filing = true;
+    missing = null;
     notice = "";
     try {
       const records: (Citation & { images: number[] })[] = [];
@@ -230,6 +271,7 @@
 
   /** Založený pramen dostane citace, u které se zakládal, nebo nová citace. */
   async function created(id: number) {
+    missing = null;
     notice = "";
     const file = creating?.file;
     if (file) {
@@ -249,13 +291,17 @@
   }
 
   function setSource(c: Citation, id: number) {
-    const before = pagePrefix(sourceById(c.source)?.last_page ?? "");
+    const untouched = pageUntouched(c);
     c.source = id;
     // prázdnou nebo jen předvyplněnou stranu nahradí začátek z minulé citace nového pramene
-    if (!c.page.trim() || c.page === before) c.page = pagePrefix(sourceById(id)?.last_page ?? "");
+    if (untouched) c.page = pagePrefix(sourceById(id)?.last_page ?? "");
   }
 
   function remove(i: number) {
+    if (missing) {
+      missing = null;
+      notice = "";
+    }
     citations?.splice(i, 1);
     const shift = (k: number) => (k > i ? k - 1 : k);
     transcriptOpen = new Set([...transcriptOpen].filter((k) => k !== i).map(shift));
@@ -317,7 +363,7 @@
       {/if}
       <span class="break"></span>
       <input class="page" bind:value={c.page} placeholder={tx().page} onpaste={(e) => pasteInRow(e, i)} />
-      <input class="url" bind:value={c.url} placeholder={tx().scan} onpaste={(e) => pasteInRow(e, i)} />
+      <input class="url" bind:value={c.url} placeholder={tx().scan} oninput={() => addressChanged(i)} onpaste={(e) => pasteInRow(e, i)} />
       <OpenLink url={c.url} />
       <button class="icon remove" title={tx().removeCitation} onclick={() => remove(i)}>✕</button>
     </div>
@@ -340,7 +386,7 @@
     {/if}
   </div>
 {/each}
-{#if notice}<p class="notice" role="status">{notice}</p>{/if}
+{#if notice}<p class="notice" role="status">{notice}{#if missing}{" "}<button class="link" onclick={createMissing}>{tx().addressCreate}</button>{/if}</p>{/if}
 <span class="adds" class:compact class:dropping bind:this={addsRow} data-drop-target="citation-file">
   <button class="link" onclick={add}>{tx().addCitation}</button>
   <button class="link" onclick={() => (reusing = true)}>{tx().useEntry}</button>

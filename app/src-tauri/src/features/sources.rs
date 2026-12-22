@@ -210,7 +210,7 @@ pub(crate) fn source_from_archive(
     read_tree(&state, |s| s.archive_record(&text))
 }
 
-/// Pramen a snímek z názvu souboru staženého z webu archivu; `None` = název nic neříká.
+/// Pramen a snímek z názvu souboru staženého z webu archivu nebo z adresy snímku; `None` = název nic neříká.
 #[tauri::command]
 pub(crate) fn source_from_image_name(
     path: String,
