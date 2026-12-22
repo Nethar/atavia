@@ -6,7 +6,9 @@
   // a každá změna je samostatný krok, který jde vrátit tlačítkem Zpět.
   import { invoke } from "@tauri-apps/api/core";
   import Modal from "../../Modal.svelte";
-  import type { Edited, UiError } from "../../types";
+  import type { Edited } from "../../types";
+  import type { MoveReport } from "./customMove";
+  import MoveCustomDialog from "./MoveCustomDialog.svelte";
   import { errorText } from "$lib/util";
 
   let {
@@ -14,16 +16,32 @@
     apply,
     onclose,
     focus = null,
+    canMove = false,
   }: {
     labels: string[];
     apply: (edited: Edited<unknown>) => void;
     onclose: () => void;
     /** Číslo údaje (1–5), jehož pole dostane kurzor. */
     focus?: number | null;
+    /** Nabídnout převod údaje k události. Ne nad formulářem, který celou osobu ukládá až
+     *  při zavření: převedený údaj by do ní vrátil. */
+    canMove?: boolean;
   } = $props();
 
   let values = $state(Array.from({ length: 5 }, (_, i) => labels[i] ?? ""));
   let error = $state("");
+  /** Převáděný údaj (1–5) a zpráva o posledním převodu. */
+  let moving = $state<number | null>(null);
+  let done = $state("");
+
+  function moved(index: number, edited: Edited<MoveReport>) {
+    const r = edited.value;
+    // údaj, který už nikdo nemá, přišel i o název
+    if (r.empties_field) values[index - 1] = "";
+    done = tx().move.done(r.items.filter((i) => ["move", "move_new_event", "same"].includes(i.status)).length);
+    moving = null;
+    apply(edited);
+  }
 
   let closing = false;
   /** Uložení selhalo: další pokus o zavření okno zavře bez uložení (okno se nesmí zaseknout). */
@@ -55,7 +73,7 @@
 
 <Modal title={tx().title} onclose={save}>
   <p class="hint">{tx().hint}</p>
-  <div class="grid">
+  <div class="grid" class:can-move={canMove}>
     {#each values as _, i}
       <label for="custom-label-{i + 1}">{tx().customField(i + 1)}</label>
       <input
@@ -65,17 +83,29 @@
         use:autofocus={i}
         onkeydown={(e) => e.key === "Enter" && save()}
       />
+      {#if canMove}
+        <button class="link" title={tx().move.linkTitle} onclick={() => ((done = ""), (moving = i + 1))}>{tx().move.link}</button>
+      {/if}
     {/each}
   </div>
+  {#if done}<p class="done" role="status">{done}</p>{/if}
   {#if error}<p class="error">{error}</p>{/if}
   {#snippet footer()}
     <button class="primary" onclick={save}>{t().common.close}</button>
   {/snippet}
 </Modal>
 
+{#if moving !== null}
+  {@const index = moving}
+  <MoveCustomDialog {index} name={values[index - 1].trim()} onmoved={(e) => moved(index, e)} onclose={() => (moving = null)} />
+{/if}
+
 <style>
   .hint { margin: 0 0 0.75rem; color: var(--muted); font-size: 0.85rem; max-width: 28rem; }
   .grid { display: grid; grid-template-columns: auto 1fr; gap: 0.4rem 0.75rem; align-items: center; }
+  .grid.can-move { grid-template-columns: auto 1fr auto; }
+  .link { border: none; background: transparent; color: var(--accent); padding: 0; font-size: 0.85rem; white-space: nowrap; }
+  .done { margin: 0.75rem 0 0; font-size: 0.9rem; }
   label { color: var(--muted); font-size: 0.9rem; }
   .error { color: var(--danger); }
 </style>

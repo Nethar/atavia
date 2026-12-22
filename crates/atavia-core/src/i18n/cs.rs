@@ -116,6 +116,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     // ── názvy událostí a údajů (stejné jako v rozhraní) ──
     ("event.birth", "Narození"),
     ("event.baptism", "Křest"),
+    ("event.confirmation", "Biřmování"),
     ("event.death", "Úmrtí"),
     ("event.burial", "Pohřeb"),
     ("event.marriage", "Sňatek"),
@@ -341,6 +342,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("summary.officiant", "oddávající: {names}"),
     ("summary.midwife", "porodní bába: {names}"),
     ("summary.baptized_by", "křtil: {names}"),
+    ("summary.confirmed_by", "biřmoval: {names}"),
     ("summary.last_rites", "zaopatřil: {names}"),
     ("summary.buried_by", "pohřbil: {names}"),
     ("summary.witnesses", "svědci: {names}"),
@@ -649,6 +651,15 @@ pub const TEXTS: &[(&str, &str)] = &[
         "history.bulk_fill",
         "hromadné vyplnění: {field} „{value}“ {target}",
     ),
+    (
+        "history.custom_move",
+        "převod vlastního údaje {name}: {target}",
+    ),
+    ("custom_move.description", "popis"),
+    (
+        "custom_move.invalid",
+        "Tento převod vlastního údaje není možný.",
+    ),
     ("history.bulk_delete", "hromadné smazání {people}"),
     // „hromadné smazání osoby (Jan Novák)“
     ("history.people#one", "osoby ({names})"),
@@ -844,6 +855,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     // kmotr nebo kmotra u křtu
     ("detail.godparent", "kmotr"),
     ("detail.officiant.baptism", "křtil"),
+    ("detail.officiant.confirmation", "biřmoval"),
     ("detail.officiant.burial", "pohřbil"),
     ("detail.midwife", "porodní bába"),
     ("detail.last_rites", "zaopatřil"),
@@ -1574,6 +1586,9 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("bio.baptized_by@m", "Pokřtil {name}."),
     ("bio.baptized_by@f", "Pokřtila {name}."),
     ("bio.baptized_by@u", "Křtil(a) {name}."),
+    ("bio.confirmed_by@m", "Biřmoval {name}."),
+    ("bio.confirmed_by@f", "Biřmovala {name}."),
+    ("bio.confirmed_by@u", "Biřmoval(a) {name}."),
     ("bio.last_rites@m", "Zaopatřil {name}."),
     ("bio.last_rites@f", "Zaopatřila {name}."),
     ("bio.last_rites@u", "Zaopatřil(a) {name}."),

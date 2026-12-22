@@ -1,5 +1,6 @@
 //! Karta osoby a ovládání: názvy vlastních údajů.
 
+use atavia_core::person_fields::{CustomTarget, MoveReport};
 use tauri::State;
 
 use crate::{AppState, Edited, UiError, mutate};
@@ -15,6 +16,26 @@ pub(crate) fn set_custom_label(
         s.set_custom_label(index, &label)?;
         s.custom_labels()
     })
+}
+
+/// Co by převod vlastního údaje 1–5 k události udělal (náhled, nic nemění).
+#[tauri::command]
+pub(crate) fn custom_move_preview(
+    index: usize,
+    target: CustomTarget,
+    state: State<AppState>,
+) -> Result<MoveReport, UiError> {
+    crate::read_tree(&state, |s| s.custom_move_preview(index, &target))
+}
+
+/// Převede vlastní údaj 1–5 všech osob k události (jeden krok Zpět).
+#[tauri::command]
+pub(crate) fn move_custom_field(
+    index: usize,
+    target: CustomTarget,
+    state: State<AppState>,
+) -> Result<Edited<MoveReport>, UiError> {
+    mutate(&state, |s| s.move_custom_field(index, &target))
 }
 
 /// Názvy vlastních údajů 1–5 otevřeného rodokmenu (do šablony boxů ve stromu).

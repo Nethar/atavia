@@ -1,0 +1,4 @@
+Nová funkce: Vlastní údaje jde hromadně převést k události, třeba „Pokřtil“ ke křtu nebo „Bába“ k narození (Rodokmen → Názvy vlastních údajů → Převést na…).
+Nová funkce: Biřmování je v nabídce událostí a dá se k němu zapsat, kdo biřmoval, a kmotr.
+Vylepšení: Další údaje mají na kartě, v Životopise i na webu stálé pořadí: osobní, vlastní a nakonec kontakty.
+Vylepšení: Hledání najde i popisy událostí a kdo biřmoval.

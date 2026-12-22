@@ -725,8 +725,15 @@ pub struct MergeReport {
     pub same_media: usize,
 }
 
-pub(crate) const SINGLE_EVENTS: &[&str] =
-    &["birth", "baptism", "death", "burial", "marriage", "divorce"];
+pub(crate) const SINGLE_EVENTS: &[&str] = &[
+    "birth",
+    "baptism",
+    "confirmation",
+    "death",
+    "burial",
+    "marriage",
+    "divorce",
+];
 const SINGLE_ATTRIBUTES: &[&str] = &[
     "religion",
     "nationality",

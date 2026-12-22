@@ -901,6 +901,7 @@ const messages: Translation = {
       cause: "przyczyna",
       officiant: "udzielający ślubu",
       "officiant.baptism": "ochrzcił",
+      "officiant.confirmation": "bierzmował",
       "officiant.burial": "pochował",
       midwife: "akuszerka",
       last_rites: "opatrzył sakramentami",

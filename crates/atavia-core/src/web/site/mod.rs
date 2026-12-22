@@ -22,7 +22,7 @@ use crate::model::PersonId;
 use crate::store::{Store, StoreError};
 use crate::web::data::Selection;
 
-pub(crate) use html::{parent_label, relation_label};
+pub(crate) use html::{detail_label, parent_label, relation_label};
 pub(crate) use pages::capitalize_first;
 pub use privacy::{Field, FieldRule, Hide, Privacy, Profile};
 

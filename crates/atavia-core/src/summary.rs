@@ -399,10 +399,29 @@ fn person_text(card: &PersonCard) -> String {
             other.push(tr!("summary.godparents", names = godparents.join(", ")));
         }
     }
-    // osoby u narození, křtu, úmrtí a pohřbu (porodní bába, kdo křtil, zaopatřil, pohřbil)
+    // biřmování a popisy událostí („Křest: Josef“), které v přehledu života nahoře nejsou
+    for kind in ["birth", "baptism", "confirmation", "death", "burial"] {
+        if let Some(e) = first(&card.events, kind) {
+            let when = if kind == "confirmation" {
+                date_place(e)
+            } else {
+                String::new()
+            };
+            let what: Vec<&str> = [when.as_str(), e.description.trim()]
+                .into_iter()
+                .filter(|s| !s.is_empty())
+                .collect();
+            if !what.is_empty() {
+                let label = crate::i18n::event_label(kind);
+                other.push(format!("{label}: {}", what.join(", ")));
+            }
+        }
+    }
+    // osoby u narození, křtu, biřmování, úmrtí a pohřbu (porodní bába, kdo křtil, biřmoval …)
     for (event, role, key) in [
         ("birth", "midwife", "summary.midwife"),
         ("baptism", "officiant", "summary.baptized_by"),
+        ("confirmation", "officiant", "summary.confirmed_by"),
         ("death", "last_rites", "summary.last_rites"),
         ("burial", "officiant", "summary.buried_by"),
     ] {

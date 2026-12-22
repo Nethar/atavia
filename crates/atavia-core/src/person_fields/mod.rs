@@ -1,11 +1,29 @@
 //! Údaje na kartě osoby: názvy vlastních údajů (v Ancestry 1 tlačítko „Definuj“).
 
+mod custom_move;
+
+pub use custom_move::{CustomTarget, MoveItem, MoveReport, MoveStatus};
+
 use rusqlite::params;
 
 use crate::store::{Store, StoreError};
 
 /// Počet vlastních údajů osoby (`custom1` až `custom5`).
 pub const CUSTOM_FIELDS: usize = 5;
+
+/// Pevné pořadí dalších údajů osoby (SQL výraz nad sloupcem `kind`): osobní, vlastní 1–5
+/// a nakonec kontakty. Stejné druhy se řadí podle `position`. Totéž pořadí má formulář
+/// (`ATTRIBUTE_ORDER` v `app/src/lib/labels.ts`).
+pub(crate) const ATTRIBUTE_ORDER: &str = "CASE
+    WHEN a.kind = 'citizenship' THEN 0
+    WHEN a.kind = 'nationality' THEN 1
+    WHEN a.kind = 'religion' THEN 2
+    WHEN a.kind LIKE 'custom%' THEN 4
+    WHEN a.kind = 'email' THEN 5
+    WHEN a.kind = 'phone' THEN 6
+    WHEN a.kind = 'web' THEN 7
+    WHEN a.kind = 'address' THEN 8
+    ELSE 3 END, a.kind, a.position, a.id";
 
 /// Výchozí popisky nepojmenovaných polí z Ancestry 1 („Uživ.def.:“ ve všech jeho jazycích).
 /// Rodokmeny převedené dřív je mají uložené jako název; znamenají, že údaj pojmenovaný není.

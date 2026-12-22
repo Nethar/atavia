@@ -629,6 +629,7 @@ impl<'a> Writer<'a> {
         for o in of("officiant") {
             out.push(match event.kind.as_str() {
                 "baptism" => trs!("bio.baptized_by", Some(o.sex), name = o.name),
+                "confirmation" => trs!("bio.confirmed_by", Some(o.sex), name = o.name),
                 "burial" => trs!("bio.buried_by", Some(o.sex), name = o.name),
                 _ => trs!("bio.officiant", Some(o.sex), name = o.name),
             });
@@ -816,12 +817,18 @@ impl<'a> Writer<'a> {
                 "" => label,
                 d => format!("{label} ({d})"),
             };
-            if date.is_empty() && place.is_empty() && e.description.trim().is_empty() {
+            // jen osoby bez data a místa: „Biřmování. Biřmoval …“
+            let people = self.roles_sentences(e);
+            if date.is_empty()
+                && place.is_empty()
+                && e.description.trim().is_empty()
+                && people.is_empty()
+            {
                 continue;
             }
             let s = tr!("bio.event", label = label, date = date, place = place);
             para.push(self.sentence(s, Some(e.id)));
-            para.extend(self.roles_sentences(e));
+            para.extend(people);
         }
         if !para.is_empty() {
             self.paragraphs.push(para.join(" "));

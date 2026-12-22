@@ -1,6 +1,6 @@
 <script lang="ts">
   import InfoTip from "./InfoTip.svelte";
-  import { untrack } from "svelte";
+  import { tick, untrack } from "svelte";
   import { enterNext } from "./enterNext";
   import { t } from "$lib/i18n";
   // Formulář úprav osoby: pohlaví, jména, události, další údaje a poznámky.
@@ -16,7 +16,7 @@
   import { createQuietCheck } from "./quietCheck.svelte";
   import { loadLimits } from "./features/check-limits/limits";
   import { createSexGuess } from "./features/sex-guess/editor";
-  import { ATTRIBUTE_KINDS, PERSON_EVENT_KINDS, attributeLabel } from "./labels";
+  import { PERSON_EVENT_KINDS, attributeKinds, attributeLabel, attributePosition } from "./labels";
   import type { Edited, Name, PersonData, Warning } from "./types";
 
   let {
@@ -78,10 +78,7 @@
     { kind: "Nickname", get label() { return t().editor.nameNickname; } },
   ];
 
-  const attributeKinds = $derived([
-    ...ATTRIBUTE_KINDS,
-    ...customLabels.map((_, i) => `custom${i + 1}`),
-  ]);
+  const kinds = $derived(attributeKinds(customLabels.length));
 
   /** Rodné příjmení a příjmení po sňatku mají jen pole pro příjmení. Celé jméno se ukáže jen
    *  u starších dat, kde je v nich jiné křestní jméno nebo titul, aby se nic neschovalo. */
@@ -133,6 +130,15 @@
 
   let addingName = $state("");
   let addingAttribute = $state("");
+  let attributeRows = $state<HTMLDivElement>();
+
+  /** Nový údaj se zařadí na své místo mezi ostatní, proto do něj hned skočí kurzor. */
+  async function addAttribute(kind: string) {
+    const at = attributePosition(data.attributes, kind);
+    data.attributes.splice(at, 0, { kind, value: "" });
+    await tick();
+    attributeRows?.querySelectorAll<HTMLInputElement>(".attr > input")[at]?.focus();
+  }
 
   // Zemřelá osoba nežije: s vyplněným úmrtím nebo pohřbem se zaškrtnutí zruší samo
   // a znovu zaškrtnout nejde (jádro to při uložení hlídá také).
@@ -231,6 +237,7 @@
       {#each PERIOD_KINDS as kind}<PeriodsEditor bind:events={data.events} {kind} {warnings} />{/each}
 {/snippet}
 {#snippet attrsBlock()}
+      <div class="attrs" bind:this={attributeRows}>
       {#each data.attributes as a, i (i)}
         <div class="attr">
           <span class="label">
@@ -243,15 +250,16 @@
           <button class="icon" title={t().editor.removeDetail} onclick={() => data.attributes.splice(i, 1)}>✕</button>
         </div>
       {/each}
+      </div>
       <select
         bind:value={addingAttribute}
         onchange={() => {
-          if (addingAttribute) data.attributes.push({ kind: addingAttribute, value: "" });
+          if (addingAttribute) addAttribute(addingAttribute);
           addingAttribute = "";
         }}
       >
         <option value="">{t().editor.addDetail}</option>
-        {#each attributeKinds as k}<option value={k}>{attributeLabel(k, customLabel(k))}</option>{/each}
+        {#each kinds as k}<option value={k}>{attributeLabel(k, customLabel(k))}</option>{/each}
       </select>
       {#if onedited}
         <button class="link" onclick={() => (naming = null)}>{t().editor.customNames}</button>
@@ -350,7 +358,7 @@
 </div>
 
 {#if naming !== false && onedited}
-  <CustomLabelsDialog labels={customLabels} apply={onedited} focus={naming} onclose={() => (naming = false)} />
+  <CustomLabelsDialog labels={customLabels} apply={onedited} canMove={lockFreezes} focus={naming} onclose={() => (naming = false)} />
 {/if}
 
 <style>
