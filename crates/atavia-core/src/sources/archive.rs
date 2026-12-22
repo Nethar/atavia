@@ -129,7 +129,12 @@ fn parse_opava(text: &str) -> Option<(SourceData, bool)> {
     let one = |label: &str| all(label).first().copied().unwrap_or("");
 
     let archive = one("Archiv");
-    let stored = one("Místo uložení");
+    // „Zemský archiv v Opavě, pobočka Olomouc“: archiv je pro všechny knihy stejný, pobočka
+    // patří do poznámky
+    let (stored, branch) = match one("Místo uložení").split_once(',') {
+        Some((name, branch)) => (name.trim(), branch.trim()),
+        None => (one("Místo uložení"), ""),
+    };
     if !fold(&format!("{archive} {stored}")).contains("opav") {
         return None;
     }
@@ -171,6 +176,7 @@ fn parse_opava(text: &str) -> Option<(SourceData, bool)> {
         } else {
             format!("inv. č. {inventory}")
         },
+        branch.to_string(),
         indexed,
     ];
     let data = SourceData {
@@ -697,9 +703,10 @@ R. 1938 farnost tvoří: Křižanovice, Rašovice.\n";
     fn opava_data() -> SourceData {
         SourceData {
             author: "Farní úřad Kokory".into(),
-            repository: "Zemský archiv v Opavě, pobočka Olomouc".into(),
+            repository: "Zemský archiv v Opavě".into(),
             call_number: "Př VIII 18".into(),
-            note: "165 Sbírka matrik Severomoravského kraje I, inv. č. 9942".into(),
+            note: "165 Sbírka matrik Severomoravského kraje I, inv. č. 9942, pobočka Olomouc"
+                .into(),
             scope: SourceScope {
                 kinds: vec!["birth".into()],
                 from: Some(1860),

@@ -14,7 +14,9 @@ test("nový pramen ve správě pramenů", async () => {
   await el(containing("Zatím žádné prameny"));
   await (await inModal(button("+ Nový pramen"))).click();
   await (await inModal(By.css('input[placeholder^="např. Matrika"]'))).sendKeys("Matrika N 1900 Třebíč");
-  await (await inModal(By.css('input[placeholder^="např. SOA"]'))).sendKeys("MZA Brno");
+  await (await inModal(By.css('input[placeholder^="vyberte nebo"]'))).sendKeys("MZA Brno");
+  // odkaz je pod sbalenými Dalšími údaji
+  await (await inModal(By.css("button.more[aria-expanded='false']"))).click();
   // ↗ u odkazu je aktivní jen u platné adresy
   const open = await inModal(By.css("button.open-link"));
   assert.equal(await open.isEnabled(), false);

@@ -82,9 +82,9 @@ test("text z archivu vyplní nový pramen a známou knihu nabídne", async () =>
   await closed(1);
   assert.equal(await field("Název"), "Matrika N Rokytnice 1860–1904");
   assert.equal(await field("Původce"), "Farní úřad Kokory");
-  assert.equal(await field("Archiv"), "Zemský archiv v Opavě, pobočka Olomouc");
+  assert.equal(await field("Archiv"), "Zemský archiv v Opavě");
   assert.equal(await field("Signatura"), "Př VIII 18");
-  assert.equal(await field("Poznámka"), "inv. č. 9942");
+  assert.equal(await field("Poznámka"), "inv. č. 9942, pobočka Olomouc");
   assert.equal(await field("Obce"), "Rokytnice");
   await inTop(By.xpath(".//button[@aria-pressed='true' and contains(., 'narození')]"));
   await press("Přidat");
