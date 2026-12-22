@@ -14,6 +14,7 @@
     customLabels,
     check,
     checkLink,
+    livedLongAgo,
     onsave,
     onclose,
   }: {
@@ -25,6 +26,8 @@
     check?: (data: PersonData) => Promise<Warning[]>;
     /** Kontrola připojení osoby z rodokmenu (časové rozpory, zacyklení), jako v Ancestry 1. */
     checkLink?: (other: number) => Promise<string[]>;
+    /** Je nová osoba podle dat příbuzných tak stará, že už nežije? (předvyplnění „žijící“) */
+    livedLongAgo: () => Promise<boolean>;
     onsave: (source: RelativeSource) => void;
     onclose: () => void;
   } = $props();
@@ -55,7 +58,15 @@
   });
   // Rozepsaná nová osoba se zavřením okna bez dotazu neztratí.
   let start = "";
-  setTimeout(() => (start = JSON.stringify($state.snapshot(data))));
+  // Okno se ukáže až s odhadem „žijící“ (pár milisekund), aby zaškrtnutí nepřeblikávalo.
+  let longAgo = $state<boolean | null>(null);
+  // svelte-ignore state_referenced_locally
+  livedLongAgo()
+    .catch(() => false)
+    .then((v) => {
+      longAgo = v;
+      setTimeout(() => (start = JSON.stringify($state.snapshot(data))));
+    });
   const dirty = () => mode === "new" && !!start && JSON.stringify($state.snapshot(data)) !== start;
 
   function save() {
@@ -64,13 +75,14 @@
   }
 </script>
 
+{#if longAgo !== null}
 <Modal {title} {onclose} {dirty} wide={mode === "new"}>
   <div class="tabs">
     <button class:on={mode === "new"} onclick={() => (mode = "new")}>{t().editor.newPerson}</button>
     <button class:on={mode === "existing"} onclick={() => (mode = "existing")}>{t().editor.existingPerson}</button>
   </div>
   {#if mode === "new"}
-    <PersonEditor bind:data {customLabels} {check} compact />
+    <PersonEditor bind:data {customLabels} {check} compact relativeLongAgo={longAgo} />
   {:else}
     {#if linkWarnings.length}
       <ul class="warnings">
@@ -84,6 +96,7 @@
     <button class="primary" onclick={save} disabled={!canSave}>{t().common.add}</button>
   {/snippet}
 </Modal>
+{/if}
 
 <style>
   .warnings { margin: 0 0 0.75rem; padding: 0.5rem 0.75rem; list-style: none; border-radius: var(--radius); background: var(--danger-bg); color: var(--danger-ink); }

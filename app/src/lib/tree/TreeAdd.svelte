@@ -73,6 +73,7 @@
     {customLabels}
     check={(data: PersonData) => invoke<Warning[]>("check_person", { id: null, data, anchor: person, relative: request!.relative })}
     checkLink={(other) => invoke<string[]>("check_link", { anchor: person, relative: request!.relative, other })}
+    livedLongAgo={() => invoke<boolean>("relative_lived_long_ago", { anchor: person, relative: request!.relative, family: null })}
     onsave={save}
     {onclose}
   />

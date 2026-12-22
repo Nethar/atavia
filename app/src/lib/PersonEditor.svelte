@@ -30,6 +30,7 @@
     lockFreezes = false,
     collapsibleEvents = false,
     panels = false,
+    relativeLongAgo = null,
   }: {
     data: PersonData;
     customLabels?: string[];
@@ -48,6 +49,8 @@
     collapsibleEvents?: boolean;
     /** Na kartě osoby: části formuláře v samostatných rámečcích s nadpisy. */
     panels?: boolean;
+    /** Nový příbuzný: podle dat rodiny už nežije (předvyplní „žijící“); null = nepředvyplňovat. */
+    relativeLongAgo?: boolean | null;
   } = $props();
   let naming = $state<number | null | false>(false);
   // Pohlaví a zámek tak, jak jsou uložené. Na kartě se po každém uložení naplní formulář novými
@@ -151,10 +154,18 @@
   );
   // Narození před víc lety, než je nejvyšší věk v mezích kontrol, znamená, že osoba už nežije.
   const maxAge = loadLimits().max_age;
-  const longAgo = $derived.by(() => {
-    const birth = data.events.find((e) => e.kind === "birth" || e.kind === "baptism");
+  const birthAge = $derived.by(() => {
+    const birth = data.events.find((e) => (e.kind === "birth" || e.kind === "baptism") && e.date.trim());
     const year = Number(/\b(\d{4})\b/.exec(birth?.date ?? "")?.[1]);
-    return year > 0 && year < new Date().getFullYear() - maxAge;
+    return year > 0 ? new Date().getFullYear() - year : null;
+  });
+  const longAgo = $derived(birthAge !== null && birthAge > maxAge);
+  // Nový příbuzný: „žijící“ podle dat rodiny, po zapsání narození podle něj (stejná mez jako
+  // living_limit v jádře). Jakmile ho uživatel zaškrtne nebo odškrtne sám, už se nemění.
+  let livingChosen = $state(false);
+  $effect(() => {
+    if (relativeLongAgo === null || livingChosen || hasDeath || longAgo) return;
+    data.living = birthAge === null ? !relativeLongAgo : birthAge <= Math.max(1, maxAge - 10);
   });
 
   // Neurčené pohlaví se odhadne z dopsaného jména, dokud ho uživatel nezvolí sám.
@@ -180,7 +191,7 @@
     <!-- pohlaví nejde změnit kvůli partnerovi nebo dětem; ne zámek osoby, proto ⓘ místo zámku -->
     {#if sexLocked}<InfoTip text={sexLock ?? ""} data-sex-info />{/if}
     <span class="spacer"></span>
-    <label title={hasDeath || longAgo ? t().editor.livingDead : undefined}><input type="checkbox" bind:checked={data.living} disabled={frozen || hasDeath || longAgo} /> {t().editor.living}</label>
+    <label title={hasDeath || longAgo ? t().editor.livingDead : undefined}><input type="checkbox" bind:checked={data.living} onchange={() => (livingChosen = true)} disabled={frozen || hasDeath || longAgo} /> {t().editor.living}</label>
     {#if !compact}<label><input type="checkbox" bind:checked={data.locked} /> {t().editor.locked}</label>{/if}
   </fieldset>
 {/snippet}
