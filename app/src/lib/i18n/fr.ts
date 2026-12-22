@@ -362,6 +362,7 @@ const messages: Translation = {
     expandEvent: "Cliquer pour afficher tous les détails de l’événement",
     collapseEvent: "Réduire à une ligne",
     fillEvent: "compléter",
+    deathLiving: "en vie",
     eventSources: (n: number) => (n === 1 ? "1 source" : `${n} sources`),
     place: "Lieu",
     occupation: "Profession",

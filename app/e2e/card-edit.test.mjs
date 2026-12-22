@@ -14,6 +14,10 @@ useApp({ inlineCard: true });
 
 const editor = "//div[contains(@class,'card-editor')]";
 
+/** Šedý text v prázdném řádku úmrtí: „žije“, nebo „doplnit“. */
+const emptyDeath = (text) =>
+  By.xpath(`${editor}//button[contains(@class,'summary')][.//span[normalize-space(.)='Úmrtí']]/span[contains(@class,'empty')][normalize-space(.)='${text}']`);
+
 /** Rozbalí událost na kartě (sbalená je jeden řádek: druh · datum · místo). */
 async function openEvent(kind) {
   const summary = await driver.findElements(By.xpath(`${editor}//button[contains(@class,'summary')][.//span[normalize-space(.)='${kind}']]`));
@@ -31,12 +35,22 @@ test("údaje osoby se upravují přímo na kartě a ukládají samy", async () =
   await given.sendKeys("Josef", Key.TAB);
   await el(containing("Josef Testovací", "h1"));
 
+  // prázdné úmrtí: u žijící osoby „žije“, po odškrtnutí „doplnit“
+  const living = By.xpath(`${editor}//label[normalize-space(.)='žijící']/input`);
+  await el(emptyDeath("žije"));
+  await click(living);
+  await el(emptyDeath("doplnit"));
+  await click(living);
+  await el(emptyDeath("žije"));
+  await el(By.xpath("//span[contains(@class,'flag') and normalize-space(.)='žije']"));
+
   // datum úmrtí do připraveného řádku: osoba už nežije
   await openEvent("Úmrtí");
   const death = await el(
     By.xpath(`${editor}//div[contains(concat(' ',@class,' '),' event ')][.//*[contains(@class,'kind')][normalize-space(.)='Úmrtí']]//input[contains(@class,'date')]`),
   );
   await death.sendKeys("5.11.1975", Key.TAB);
+  assert.equal(await (await el(living)).isSelected(), false, "vyplněné úmrtí odškrtne žijící samo");
   await gone(By.xpath("//span[contains(@class,'flag') and normalize-space(.)='žije']"));
   // roky života hned za jménem v záhlaví
   await el(By.xpath("//span[@data-name='years'][contains(.,'1975)')]"));

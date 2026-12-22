@@ -1,0 +1,1 @@
+Vylepšení: U žijících osob je na kartě v prázdném řádku Úmrtí „žije“ místo „doplnit“; úmrtí se zapisuje stejně jako dřív.

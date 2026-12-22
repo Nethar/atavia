@@ -369,6 +369,7 @@ const messages: Translation = {
     expandEvent: "Klik ukáže všetky údaje udalosti",
     collapseEvent: "Zbaliť na jeden riadok",
     fillEvent: "doplniť",
+    deathLiving: "žije",
     eventSources: (n: number) => `${n} ${pluralCs(n, "prameň", "pramene", "prameňov")}`,
     place: "Miesto",
     occupation: "Povolanie",
