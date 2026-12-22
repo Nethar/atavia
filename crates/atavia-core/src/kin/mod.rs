@@ -10,6 +10,7 @@ use crate::card::PersonRef;
 use crate::model::{PersonId, Sex, UnionKind};
 use crate::store::{Store, StoreError};
 
+pub(crate) use home::HomeRelations;
 pub use parents::ParentsKinship;
 
 /// Druh příbuzných (nabídka Příbuzní z Ancestry 1).
@@ -115,8 +116,7 @@ impl Graph {
             let (id, kind, p1, p2) = row?;
             families.insert(id, (p1, p2));
             if let (Some(a), Some(b)) = (p1, p2) {
-                g.partners.entry(a).or_default().push((b, kind.clone()));
-                g.partners.entry(b).or_default().push((a, kind));
+                g.add_partners(a, b, &kind);
             }
         }
         let mut stmt = conn.prepare(
@@ -128,17 +128,26 @@ impl Graph {
                 continue;
             };
             for p in [p1, p2].into_iter().flatten() {
-                let ps = g.parents.entry(child).or_default();
-                if !ps.contains(&p) {
-                    ps.push(p);
-                }
-                let cs = g.children.entry(p).or_default();
-                if !cs.contains(&child) {
-                    cs.push(child);
-                }
+                g.add_child(p, child);
             }
         }
         Ok(g)
+    }
+
+    fn add_child(&mut self, parent: PersonId, child: PersonId) {
+        let ps = self.parents.entry(child).or_default();
+        if !ps.contains(&parent) {
+            ps.push(parent);
+        }
+        let cs = self.children.entry(parent).or_default();
+        if !cs.contains(&child) {
+            cs.push(child);
+        }
+    }
+
+    fn add_partners(&mut self, a: PersonId, b: PersonId, kind: &str) {
+        self.partners.entry(a).or_default().push((b, kind.into()));
+        self.partners.entry(b).or_default().push((a, kind.into()));
     }
 
     fn sex(&self, id: PersonId) -> Sex {
@@ -367,42 +376,74 @@ impl Graph {
         }
     }
 
-    /// Nejkratší cesta po vazbách rodič – dítě – partner (BFS).
-    fn path(
-        &self,
-        from: PersonId,
-        to: PersonId,
-        allow_partner: bool,
-    ) -> Option<Vec<(PersonId, Edge)>> {
-        let mut prev: HashMap<PersonId, (PersonId, Edge)> = HashMap::new();
-        let mut queue = VecDeque::from([from]);
-        let mut seen = BTreeSet::from([from]);
-        while let Some(p) = queue.pop_front() {
-            if p == to {
-                let mut out = vec![];
-                let mut cur = to;
-                while cur != from {
-                    let (before, edge) = prev[&cur];
-                    out.push((cur, edge));
-                    cur = before;
-                }
-                out.reverse();
-                return Some(out);
+    /// Nejkratší cesty z osoby `from` ke všem ostatním (BFS), nebo jen k `target`.
+    fn paths(&self, from: PersonId, route: Route, target: Option<PersonId>) -> Paths {
+        let start = (from, false);
+        let mut paths = Paths {
+            start,
+            prev: HashMap::new(),
+            first: HashMap::from([(from, start)]),
+        };
+        let mut queue = VecDeque::from([start]);
+        while let Some(at @ (p, descending)) = queue.pop_front() {
+            if target == Some(p) {
+                break;
             }
             let mut next: Vec<(PersonId, Edge)> = Vec::new();
-            next.extend(self.parents(p).iter().map(|&q| (q, Edge::Parent)));
+            if !descending {
+                next.extend(self.parents(p).iter().map(|&q| (q, Edge::Parent)));
+            }
             next.extend(self.children(p).iter().map(|&q| (q, Edge::Child)));
-            if allow_partner {
+            if route == Route::Any {
                 next.extend(self.partners(p).map(|q| (q, Edge::Partner)));
             }
-            for (q, e) in next {
-                if seen.insert(q) {
-                    prev.insert(q, (p, e));
-                    queue.push_back(q);
+            for (q, edge) in next {
+                let to = (q, route == Route::Blood && edge == Edge::Child);
+                if to != start
+                    && let std::collections::hash_map::Entry::Vacant(e) = paths.prev.entry(to)
+                {
+                    e.insert((at, edge));
+                    paths.first.entry(q).or_insert(to);
+                    queue.push_back(to);
                 }
             }
         }
-        None
+        paths
+    }
+}
+
+/// Kudy smí cesta mezi osobami vést.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Route {
+    /// Přes společného předka: nejdřív jen k rodičům, pak jen k dětem.
+    Blood,
+    /// Po všech vazbách včetně partnerů.
+    Any,
+}
+
+/// Osoba a zda už cesta k ní vede dolů (jen u [`Route::Blood`]).
+type Stop = (PersonId, bool);
+
+/// Nejkratší cesty z jedné osoby.
+struct Paths {
+    start: Stop,
+    prev: HashMap<Stop, (Stop, Edge)>,
+    /// Kterým způsobem se k osobě přišlo nejdřív (nejkratší cestou).
+    first: HashMap<PersonId, Stop>,
+}
+
+impl Paths {
+    /// Kroky za výchozí osobou až k osobě `to`.
+    fn to(&self, to: PersonId) -> Option<Vec<(PersonId, Edge)>> {
+        let mut at = *self.first.get(&to)?;
+        let mut out = Vec::new();
+        while at != self.start {
+            let (before, edge) = self.prev[&at];
+            out.push((at.0, edge));
+            at = before;
+        }
+        out.reverse();
+        Some(out)
     }
 }
 
@@ -412,10 +453,60 @@ impl Graph {
 // pak se pojmenuje v jazyce programu (`cs.rs`, `en.rs` …), protože každý jazyk
 // tvoří názvy jinak (prastrýc, great-uncle, Großonkel …).
 
+/// Kolikrát se nejvýš opakuje předpona („prapraprapraděd“); dál se píše číslo generace.
+const MAX_REPEAT: u32 = 4;
+
+/// Vzdálený příbuzný, u kterého by se předpona opakovala víc než [`MAX_REPEAT`]krát.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum FarKin {
+    Ancestor,
+    Descendant,
+    /// Prastrýcové a pratety.
+    SiblingOfAncestor,
+    /// Prasynovci a praneteře.
+    DescendantOfSibling,
+}
+
+/// Druh vzdáleného příbuzného a číslo generace (rodiče a děti jsou první).
+/// `plain` je, o kolik generací dál je první prastrýc nebo prasynovec, který v daném
+/// jazyce ještě předponu nemá (strýc 2; francouzsky grand-oncle 3).
+fn far_kin(ga: u32, gb: u32, plain: u32) -> Option<(FarKin, u32)> {
+    match (ga, gb) {
+        (0, g) if g > MAX_REPEAT + 2 => Some((FarKin::Descendant, g)),
+        (g, 0) if g > MAX_REPEAT + 2 => Some((FarKin::Ancestor, g)),
+        (1, g) if g > MAX_REPEAT + plain => Some((FarKin::DescendantOfSibling, g - 1)),
+        (g, 1) if g > MAX_REPEAT + plain => Some((FarKin::SiblingOfAncestor, g - 1)),
+        _ => None,
+    }
+}
+
+/// Pojmenování vzdáleného příbuzného: „předek“ + „ v 7. generaci“.
+struct FarName {
+    head: String,
+    /// Tvar za partnerem: „předka“, „de l'ancêtre“.
+    genitive: String,
+    tail: String,
+}
+
+impl FarName {
+    fn nominative(&self) -> String {
+        format!("{}{}", self.head, self.tail)
+    }
+    /// Příbuzný partnera: „předek manželky v 7. generaci z otcovy strany“.
+    fn of_partner(&self, partner: &str, side: &str) -> String {
+        format!("{} {partner}{}{side}", self.head, self.tail)
+    }
+    /// Partner příbuzného: „manželka předka v 7. generaci z otcovy strany“.
+    fn partner_of(&self, partner: &str, side: &str) -> String {
+        format!("{partner} {}{}{side}", self.genitive, self.tail)
+    }
+}
+
 mod cs;
 mod de;
 mod en;
 mod fr;
+mod home;
 mod parents;
 mod pl;
 mod pt;
@@ -496,6 +587,21 @@ pub fn link_label(link: Link) -> String {
     }
 }
 
+/// Krok na cestě s přivlastněním předchozí osobě („jeho matka“, „její syn“).
+/// `owner` je pohlaví předchozí osoby, `sex` té, o které se mluví.
+fn owned_label(label: &str, owner: Sex, sex: Sex) -> String {
+    use crate::i18n::Lang;
+    match crate::i18n::language() {
+        Lang::Cs => cs::owned(label, owner),
+        Lang::Sk => sk::owned(label, owner),
+        Lang::De => de::owned(label, owner, sex),
+        Lang::Fr => fr::owned(label, sex),
+        Lang::Pl => pl::owned(label, owner),
+        Lang::Pt => pt::owned(label, owner),
+        _ => en::owned(label, owner),
+    }
+}
+
 /// Pokrevní vztah `to` k `from`, je-li, se společnými předky.
 struct Blood {
     rel: BloodRel,
@@ -503,7 +609,16 @@ struct Blood {
 }
 
 fn blood(g: &Graph, from: PersonId, to: PersonId) -> Option<Blood> {
-    let a = g.ancestors(from);
+    blood_from(g, from, &g.ancestors(from), to)
+}
+
+/// Jako [`blood`], s předem spočítanými předky `a` osoby `from`.
+fn blood_from(
+    g: &Graph,
+    from: PersonId,
+    a: &HashMap<PersonId, u32>,
+    to: PersonId,
+) -> Option<Blood> {
     let b = g.ancestors(to);
     let best = a
         .iter()
@@ -546,7 +661,25 @@ fn blood(g: &Graph, from: PersonId, to: PersonId) -> Option<Blood> {
     })
 }
 
-fn affinal(g: &Graph, from: PersonId, to: PersonId) -> Option<RelName> {
+/// Osoba, vůči které se vztahy počítají, s předky jejími i jejích partnerů.
+struct Origin {
+    id: PersonId,
+    ancestors: HashMap<PersonId, u32>,
+    partners: Vec<(PersonId, HashMap<PersonId, u32>)>,
+}
+
+impl Origin {
+    fn new(g: &Graph, id: PersonId) -> Self {
+        Origin {
+            id,
+            ancestors: g.ancestors(id),
+            partners: g.partners(id).map(|p| (p, g.ancestors(p))).collect(),
+        }
+    }
+}
+
+fn affinal(g: &Graph, origin: &Origin, to: PersonId) -> Option<RelName> {
+    let from = origin.id;
     // přímo partneři
     if g.partners(from).any(|p| p == to) {
         return Some(RelName::Partner {
@@ -556,8 +689,9 @@ fn affinal(g: &Graph, from: PersonId, to: PersonId) -> Option<RelName> {
     }
     let mut options: Vec<(u32, RelName)> = Vec::new();
     // `to` je pokrevní příbuzný partnera osoby `from`
-    for p in g.partners(from) {
-        if let Some(b) = blood(g, p, to) {
+    for (p, ancestors) in &origin.partners {
+        let p = *p;
+        if let Some(b) = blood_from(g, p, ancestors, to) {
             options.push((
                 b.rel.ga + 1,
                 RelName::PartnersRelative {
@@ -570,7 +704,7 @@ fn affinal(g: &Graph, from: PersonId, to: PersonId) -> Option<RelName> {
     }
     // `to` je partner pokrevního příbuzného osoby `from`
     for q in g.partners(to) {
-        if let Some(b) = blood(g, from, q) {
+        if let Some(b) = blood_from(g, from, &origin.ancestors, q) {
             options.push((
                 b.rel.ga + 1,
                 RelName::RelativesPartner {
@@ -612,19 +746,15 @@ impl Store {
         let g = Graph::load(self)?;
         let (rel, is_blood, common) = match blood(&g, from, to) {
             Some(b) => (RelName::Blood(b.rel), true, b.common),
-            None => match affinal(&g, from, to) {
+            None => match affinal(&g, &Origin::new(&g, from), to) {
                 Some(n) => (n, false, Vec::new()),
                 None => (RelName::Distant, false, Vec::new()),
             },
         };
         let name = relationship_name(&rel);
-        // cesta: u pokrevních jen přes rodiče a děti, jinak i přes partnery
-        let path = if is_blood {
-            g.path(from, to, false)
-        } else {
-            None
-        }
-        .or_else(|| g.path(from, to, true));
+        // cesta: u pokrevních přes společného předka, jinak i přes partnery
+        let route = if is_blood { Route::Blood } else { Route::Any };
+        let path = g.paths(from, route, Some(to)).to(to);
         let Some(path) = path else {
             return Ok(None);
         };

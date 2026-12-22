@@ -1,7 +1,7 @@
 //! Pojmenování příbuzenských vztahů francouzsky (père, grand-oncle, cousin issu
 //! de germain, épouse de l'oncle …).
 
-use super::{BloodRel, Link, RelName};
+use super::{BloodRel, FarKin, FarName, Link, RelName, far_kin};
 use crate::model::Sex;
 
 fn pick(sex: Sex, male: &str, female: &str, unknown: &str) -> String {
@@ -27,7 +27,31 @@ fn prefixed(prefix: &str, sex: Sex, male: &str, female: &str) -> String {
     )
 }
 
+/// Vzdálení příbuzní, u kterých by se „arrière-“ opakovalo víc než čtyřikrát
+/// („ancêtre à la 7e génération“).
+fn far(ga: u32, gb: u32, sex: Sex) -> Option<FarName> {
+    let (kind, n) = far_kin(ga, gb, 3)?;
+    let descendant = pick(sex, "descendant", "descendante", "descendant");
+    let head = match kind {
+        FarKin::Ancestor => "ancêtre".to_string(),
+        FarKin::Descendant => descendant,
+        FarKin::SiblingOfAncestor => format!(
+            "{} d'un ancêtre",
+            pick(sex, "frère", "sœur", "frère ou sœur")
+        ),
+        FarKin::DescendantOfSibling => format!("{descendant} d'un frère ou d'une sœur"),
+    };
+    Some(FarName {
+        genitive: of(&head, sex),
+        head,
+        tail: format!(" à la {n}e génération"),
+    })
+}
+
 fn blood_name(ga: u32, gb: u32, sex: Sex, half: bool) -> String {
+    if let Some(f) = far(ga, gb, sex) {
+        return f.nominative();
+    }
     match (ga, gb) {
         (0, 0) => "même personne".into(),
         (0, 1) => pick(sex, "fils", "fille", "enfant"),
@@ -143,12 +167,17 @@ pub(super) fn name(rel: &RelName) -> String {
             (1, 0) => pick(b.sex, "beau-père", "belle-mère", "beau-parent"),
             (1, 1) => prefixed("", b.sex, "beau-frère", "belle-sœur"),
             (0, 1) => pick(b.sex, "beau-fils", "belle-fille", "enfant du conjoint"),
-            _ => format!(
-                "{} {}{}",
-                blood_name(b.ga, b.gb, b.sex, b.half),
-                of(&partner_name(partner_kind, *partner_sex), *partner_sex),
-                side(b)
-            ),
+            _ => {
+                let partner = of(&partner_name(partner_kind, *partner_sex), *partner_sex);
+                match far(b.ga, b.gb, b.sex) {
+                    Some(f) => f.of_partner(&partner, side(b)),
+                    None => format!(
+                        "{} {partner}{}",
+                        blood_name(b.ga, b.gb, b.sex, b.half),
+                        side(b)
+                    ),
+                }
+            }
         },
         RelName::RelativesPartner { rel: b, kind, sex } => match (b.ga, b.gb) {
             (0, 1) => pick(*sex, "gendre", "belle-fille", "conjoint de l'enfant"),
@@ -171,6 +200,17 @@ pub(super) fn link(link: Link) -> String {
         Link::Child(sex) => pick(sex, "fils", "fille", "enfant"),
         Link::Partner(kind, sex) => partner_name(kind, sex),
     }
+}
+
+/// „son père“, „sa mère“, „son épouse“: krok na cestě s přivlastněním předchozí osobě
+/// (francouzština se řídí rodem toho, o kom se mluví, ne pohlavím předchozí osoby).
+pub(super) fn owned(label: &str, sex: Sex) -> String {
+    let word = if sex == Sex::Female && !starts_with_vowel(label) {
+        "sa"
+    } else {
+        "son"
+    };
+    format!("{word} {label}")
 }
 
 #[cfg(test)]
@@ -227,5 +267,58 @@ mod tests {
             }),
             "cousin germain du mari"
         );
+    }
+
+    #[test]
+    fn far_generations() {
+        use Sex::{Female as F, Male as M};
+        let rel = |ga, gb, sex, side| BloodRel {
+            ga,
+            gb,
+            sex,
+            half: false,
+            side,
+        };
+        let blood = |r| name(&RelName::Blood(r));
+        assert_eq!(
+            blood(rel(6, 0, M, None)),
+            "arrière-arrière-arrière-arrière-grand-père"
+        );
+        assert_eq!(
+            blood(rel(7, 0, F, Some(F))),
+            "ancêtre à la 7e génération du côté maternel"
+        );
+        assert_eq!(blood(rel(0, 7, F, None)), "descendante à la 7e génération");
+        assert_eq!(
+            blood(rel(8, 1, F, Some(M))),
+            "sœur d'un ancêtre à la 7e génération du côté paternel"
+        );
+        assert_eq!(
+            blood(rel(1, 8, M, None)),
+            "descendant d'un frère ou d'une sœur à la 7e génération"
+        );
+        assert_eq!(
+            name(&RelName::PartnersRelative {
+                rel: rel(7, 0, F, Some(F)),
+                partner_kind: "married".into(),
+                partner_sex: F
+            }),
+            "ancêtre de l'épouse à la 7e génération du côté maternel"
+        );
+        assert_eq!(
+            name(&RelName::RelativesPartner {
+                rel: rel(7, 0, M, Some(M)),
+                kind: "married".into(),
+                sex: F
+            }),
+            "épouse de l'ancêtre à la 7e génération du côté paternel"
+        );
+    }
+
+    #[test]
+    fn owned_links() {
+        assert_eq!(owned("père", Sex::Male), "son père");
+        assert_eq!(owned("mère", Sex::Female), "sa mère");
+        assert_eq!(owned("épouse", Sex::Female), "son épouse");
     }
 }

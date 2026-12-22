@@ -1,7 +1,7 @@
 //! Pojmenování příbuzenských vztahů anglicky (father, great-uncle,
 //! second cousin once removed, wife's cousin …).
 
-use super::{BloodRel, Link, RelName};
+use super::{BloodRel, Link, MAX_REPEAT, RelName};
 use crate::model::Sex;
 
 fn pick(sex: Sex, male: &str, female: &str, unknown: &str) -> String {
@@ -13,8 +13,24 @@ fn pick(sex: Sex, male: &str, female: &str, unknown: &str) -> String {
     .to_string()
 }
 
+/// „great-great-“; od pátého se počítá, jak je v rodopise zvykem („5th great-grandfather“).
 fn greats(n: u32) -> String {
-    "great-".repeat(n as usize)
+    if n > MAX_REPEAT {
+        format!("{} great-", numeral(n))
+    } else {
+        "great-".repeat(n as usize)
+    }
+}
+
+/// „5th“, „12th“, „21st“.
+fn numeral(n: u32) -> String {
+    let suffix = match (n % 10, n % 100) {
+        (1, x) if x != 11 => "st",
+        (2, x) if x != 12 => "nd",
+        (3, x) if x != 13 => "rd",
+        _ => "th",
+    };
+    format!("{n}{suffix}")
 }
 
 fn ordinal(n: u32) -> String {
@@ -28,15 +44,7 @@ fn ordinal(n: u32) -> String {
         7 => "seventh".into(),
         8 => "eighth".into(),
         9 => "ninth".into(),
-        _ => {
-            let suffix = match (n % 10, n % 100) {
-                (1, x) if x != 11 => "st",
-                (2, x) if x != 12 => "nd",
-                (3, x) if x != 13 => "rd",
-                _ => "th",
-            };
-            format!("{n}{suffix}")
-        }
+        _ => numeral(n),
     }
 }
 
@@ -186,6 +194,15 @@ pub(super) fn link(link: Link) -> String {
     }
 }
 
+/// „his mother“, „her son“: krok na cestě s přivlastněním předchozí osobě.
+pub(super) fn owned(label: &str, owner: Sex) -> String {
+    match owner {
+        Sex::Male => format!("his {label}"),
+        Sex::Female => format!("her {label}"),
+        Sex::Unknown => format!("their {label}"),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -215,6 +232,38 @@ mod tests {
                 sex: Sex::Female
             }),
             "aunt by marriage on the father's side"
+        );
+    }
+
+    #[test]
+    fn far_generations() {
+        use Sex::{Female as F, Male as M};
+        let rel = |ga, gb, sex, side| BloodRel {
+            ga,
+            gb,
+            sex,
+            half: false,
+            side,
+        };
+        let blood = |r| name(&RelName::Blood(r));
+        assert_eq!(
+            blood(rel(6, 0, M, None)),
+            "great-great-great-great-grandfather"
+        );
+        assert_eq!(
+            blood(rel(7, 0, F, Some(F))),
+            "5th great-grandmother on the mother's side"
+        );
+        assert_eq!(blood(rel(0, 23, M, None)), "21st great-grandson");
+        assert_eq!(blood(rel(7, 1, M, None)), "5th great-uncle");
+        assert_eq!(blood(rel(1, 7, F, None)), "5th great-niece");
+        assert_eq!(
+            name(&RelName::RelativesPartner {
+                rel: rel(7, 0, M, None),
+                kind: "married".into(),
+                sex: F
+            }),
+            "5th great-grandfather's wife"
         );
     }
 }

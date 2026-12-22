@@ -31,7 +31,10 @@ fn ancestor(g: u32, sex: Sex) -> String {
             &format!("{p}avó"),
             &format!("{p}avô/{p}avó"),
         ),
-        None => format!("antepassado da {g}.ª geração"),
+        None => format!(
+            "{} da {g}.ª geração",
+            pick(sex, "antepassado", "antepassada", "antepassado")
+        ),
     }
 }
 
@@ -79,6 +82,10 @@ fn blood_name(ga: u32, gb: u32, sex: Sex, half: bool) -> String {
             }
         }
         (1, 2) => pick(sex, "sobrinho", "sobrinha", "sobrinho/sobrinha"),
+        // dál už předpony nejsou: „descendente de um irmão ou irmã na 11.ª geração“
+        (1, g) if g as usize > DESCENDANT.len() + 2 => {
+            format!("descendente de um irmão ou irmã na {}.ª geração", g - 1)
+        }
         // sobrinho-neto, sobrinha-bisneta …
         (1, g) => match sex {
             Sex::Male => format!("sobrinho-{}", descendant(g - 1, Sex::Male)),
@@ -90,6 +97,10 @@ fn blood_name(ga: u32, gb: u32, sex: Sex, half: bool) -> String {
             ),
         },
         (2, 1) => pick(sex, "tio", "tia", "tio/tia"),
+        (g, 1) if g as usize > ANCESTOR.len() + 2 => {
+            let sibling = pick(sex, "irmão", "irmã", "irmão/irmã");
+            format!("{sibling} de um antepassado da {}.ª geração", g - 1)
+        }
         // tio-avô, tia-bisavó …
         (g, 1) => match sex {
             Sex::Male => format!("tio-{}", ancestor(g - 1, Sex::Male)),
@@ -195,6 +206,15 @@ pub(super) fn link(link: Link) -> String {
     }
 }
 
+/// „mãe dele“, „filho dela“: krok na cestě s přivlastněním předchozí osobě.
+pub(super) fn owned(label: &str, owner: Sex) -> String {
+    match owner {
+        Sex::Male => format!("{label} dele"),
+        Sex::Female => format!("{label} dela"),
+        Sex::Unknown => label.to_string(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -246,6 +266,33 @@ mod tests {
                 partner_sex: Sex::Male
             }),
             "prima direita do marido"
+        );
+    }
+
+    #[test]
+    fn far_generations() {
+        use Sex::{Female as F, Male as M};
+        let rel = |ga, gb, sex, side| BloodRel {
+            ga,
+            gb,
+            sex,
+            half: false,
+            side,
+        };
+        let blood = |r| name(&RelName::Blood(r));
+        assert_eq!(blood(rel(10, 0, M, None)), "eneavô");
+        assert_eq!(
+            blood(rel(11, 0, F, Some(F))),
+            "antepassada da 11.ª geração do lado materno"
+        );
+        assert_eq!(blood(rel(11, 1, M, None)), "tio-eneavô");
+        assert_eq!(
+            blood(rel(12, 1, M, None)),
+            "irmão de um antepassado da 11.ª geração"
+        );
+        assert_eq!(
+            blood(rel(1, 12, F, None)),
+            "descendente de um irmão ou irmã na 11.ª geração"
         );
     }
 }

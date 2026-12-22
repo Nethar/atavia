@@ -9,6 +9,7 @@ use crate::calendar::highlights::{self, Input, InputEvent, InputFamily, InputPer
 use crate::card::{CardEvent, MediaInfo, PersonCard, PersonRef};
 use crate::date::{GenDate, PartialDate};
 use crate::edit::now_iso;
+use crate::kin::HomeRelations;
 use crate::model::{FamilyId, PersonId, PersonSummary, Sex};
 use crate::store::{Store, StoreError};
 use crate::web::data::{Dataset, cmp_cs, surname_of};
@@ -71,6 +72,22 @@ pub(crate) struct Model {
 impl Model {
     pub fn person(&self, id: PersonId) -> Option<&Person> {
         self.index.get(&id).map(|&i| &self.people[i])
+    }
+
+    /// Vztahy k hlavní osobě, je-li na webu. Počítají se jen z osob a svazků na webu, takže
+    /// cesta nemůže vést přes nikoho, kdo je z něj vynechaný.
+    pub fn home_relations(&self, main: Option<PersonId>) -> Option<HomeRelations> {
+        let main = self.person(main?)?.id();
+        let sex = self
+            .people
+            .iter()
+            .map(|p| (p.id(), p.summary.sex))
+            .collect();
+        let families = self
+            .families
+            .values()
+            .map(|f| (f.kind.as_str(), &f.partners[..], &f.children[..]));
+        Some(HomeRelations::new(main, sex, families))
     }
 }
 

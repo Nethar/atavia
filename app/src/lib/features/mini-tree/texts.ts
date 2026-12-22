@@ -11,6 +11,7 @@ export const tx = localized({
     pathTitle: "Kudy jste se ke kartě proklikali; kliknutím se vrátíte",
     homeIs: "toto je domovská osoba 🏠",
     homeRel: "k domovské osobě:",
+    homeRelTitle: "Ukázat celou cestu k domovské osobě v okně Příbuzní a vztahy",
   },
   sk: {
     family: "Najbližšia rodina",
@@ -21,6 +22,7 @@ export const tx = localized({
     pathTitle: "Kadiaľ ste sa ku karte preklikali; kliknutím sa vrátite",
     homeIs: "toto je domovská osoba 🏠",
     homeRel: "k domovskej osobe:",
+    homeRelTitle: "Ukázať celú cestu k domovskej osobe v okne Príbuzní a vzťahy",
   },
   en: {
     family: "Closest family",
@@ -31,6 +33,7 @@ export const tx = localized({
     pathTitle: "How you got to this card; click to go back",
     homeIs: "this is the home person 🏠",
     homeRel: "to the home person:",
+    homeRelTitle: "Show the full path to the home person in the Relatives window",
   },
   de: {
     family: "Engste Familie",
@@ -41,6 +44,7 @@ export const tx = localized({
     pathTitle: "Wie Sie zu dieser Karte gekommen sind; zum Zurückgehen klicken",
     homeIs: "dies ist die Stammperson 🏠",
     homeRel: "zur Stammperson:",
+    homeRelTitle: "Den ganzen Weg zur Stammperson im Fenster „Verwandte und Beziehungen“ zeigen",
   },
   pl: {
     family: "Najbliższa rodzina",
@@ -51,6 +55,7 @@ export const tx = localized({
     pathTitle: "Jak doszli Państwo do tej karty; kliknięcie wraca",
     homeIs: "to jest osoba startowa 🏠",
     homeRel: "dla osoby startowej:",
+    homeRelTitle: "Pokaż całą ścieżkę do osoby startowej w oknie „Krewni i pokrewieństwo”",
   },
   fr: {
     family: "Famille proche",
@@ -61,6 +66,7 @@ export const tx = localized({
     pathTitle: "Comment vous êtes arrivé à cette fiche ; cliquez pour revenir",
     homeIs: "c’est la personne de référence 🏠",
     homeRel: "pour la personne de référence :",
+    homeRelTitle: "Afficher tout le chemin jusqu’à la personne de référence dans la fenêtre « Parenté et liens »",
   },
   pt: {
     family: "Família próxima",
@@ -71,5 +77,6 @@ export const tx = localized({
     pathTitle: "Como chegou a esta ficha; clique para voltar",
     homeIs: "esta é a pessoa inicial 🏠",
     homeRel: "para a pessoa inicial:",
+    homeRelTitle: "Mostrar todo o caminho até à pessoa inicial na janela «Parentes e parentesco»",
   },
 });

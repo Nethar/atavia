@@ -1,7 +1,7 @@
 //! Pojmenování příbuzenských vztahů česky (otec, prastrýc, sestřenice 2. stupně,
 //! manželka bratrance z otcovy strany …).
 
-use super::{BloodRel, Link, RelName};
+use super::{BloodRel, FarKin, FarName, Link, RelName, far_kin};
 use crate::model::Sex;
 
 fn pra(n: u32) -> String {
@@ -17,8 +17,33 @@ fn pick(sex: Sex, male: &str, female: &str, unknown: &str) -> String {
     .to_string()
 }
 
+/// Vzdálení příbuzní, u kterých by se „pra“ opakovalo víc než čtyřikrát („předek v 7. generaci“).
+fn far(ga: u32, gb: u32, sex: Sex) -> Option<FarName> {
+    let (kind, n) = far_kin(ga, gb, 2)?;
+    let (head, genitive) = match kind {
+        FarKin::Ancestor => ("předek".to_string(), "předka".to_string()),
+        FarKin::Descendant => ("potomek".to_string(), "potomka".to_string()),
+        FarKin::SiblingOfAncestor => (
+            pick(sex, "bratr předka", "sestra předka", "sourozenec předka"),
+            pick(sex, "bratra předka", "sestry předka", "sourozence předka"),
+        ),
+        FarKin::DescendantOfSibling => (
+            "potomek sourozence".to_string(),
+            "potomka sourozence".to_string(),
+        ),
+    };
+    Some(FarName {
+        head,
+        genitive,
+        tail: format!(" v {n}. generaci"),
+    })
+}
+
 /// Pokrevní vztah bez strany („bratranec“, „prababička“).
 fn blood_name(ga: u32, gb: u32, sex: Sex, half: bool) -> String {
+    if let Some(f) = far(ga, gb, sex) {
+        return f.nominative();
+    }
     match (ga, gb) {
         (0, 0) => "táž osoba".into(),
         (0, 1) => pick(sex, "syn", "dcera", "dítě"),
@@ -173,9 +198,11 @@ pub(super) fn name(rel: &RelName) -> String {
             (0, 1, Sex::Female) => "nevlastní dcera".into(),
             _ => {
                 let full = name(&RelName::Blood(*b));
-                match genitive(&partner_name(partner_kind, *partner_sex)) {
-                    Some(gp) => format!("{full} {gp}"),
-                    None => format!("{full} (příbuzný partnera)"),
+                let gp = genitive(&partner_name(partner_kind, *partner_sex));
+                match (gp, far(b.ga, b.gb, b.sex)) {
+                    (Some(gp), Some(f)) => f.of_partner(&gp, side(b)),
+                    (Some(gp), None) => format!("{full} {gp}"),
+                    (None, _) => format!("{full} (příbuzný partnera)"),
                 }
             }
         },
@@ -190,6 +217,9 @@ pub(super) fn name(rel: &RelName) -> String {
                 (1, 0, Sex::Male | Sex::Female, Sex::Female) => "nevlastní matka".into(),
                 _ => {
                     let partner = partner_name(kind, *sex);
+                    if let Some(f) = far(b.ga, b.gb, q) {
+                        return f.partner_of(&partner, side(b));
+                    }
                     let base = blood_name(b.ga, b.gb, q, b.half);
                     match genitive(&base) {
                         Some(gb) => format!("{partner} {gb}{}", side(b)),
@@ -207,6 +237,15 @@ pub(super) fn link(link: Link) -> String {
         Link::Parent(sex) => pick(sex, "otec", "matka", "rodič"),
         Link::Child(sex) => pick(sex, "syn", "dcera", "dítě"),
         Link::Partner(kind, sex) => partner_name(kind, sex),
+    }
+}
+
+/// „jeho matka“, „její syn“: krok na cestě s přivlastněním předchozí osobě.
+pub(super) fn owned(label: &str, owner: Sex) -> String {
+    match owner {
+        Sex::Male => format!("jeho {label}"),
+        Sex::Female => format!("její {label}"),
+        Sex::Unknown => label.to_string(),
     }
 }
 
@@ -231,5 +270,69 @@ mod tests {
             genitive("nevlastní bratr").as_deref(),
             Some("nevlastního bratra")
         );
+    }
+
+    #[test]
+    fn far_generations() {
+        use Sex::{Female as F, Male as M};
+        let rel = |ga, gb, sex, side| BloodRel {
+            ga,
+            gb,
+            sex,
+            half: false,
+            side,
+        };
+        let blood = |r| name(&RelName::Blood(r));
+        assert_eq!(blood(rel(6, 0, M, None)), "prapraprapraděd");
+        assert_eq!(
+            blood(rel(7, 0, F, Some(F))),
+            "předek v 7. generaci z matčiny strany"
+        );
+        assert_eq!(
+            blood(rel(10, 0, M, Some(M))),
+            "předek v 10. generaci z otcovy strany"
+        );
+        assert_eq!(blood(rel(0, 6, F, None)), "prapraprapravnučka");
+        assert_eq!(blood(rel(0, 7, F, None)), "potomek v 7. generaci");
+        assert_eq!(blood(rel(6, 1, M, None)), "praprapraprastrýc");
+        assert_eq!(
+            blood(rel(7, 1, F, Some(M))),
+            "sestra předka v 6. generaci z otcovy strany"
+        );
+        assert_eq!(
+            blood(rel(1, 7, M, None)),
+            "potomek sourozence v 6. generaci"
+        );
+        assert_eq!(
+            name(&RelName::PartnersRelative {
+                rel: rel(7, 0, F, Some(F)),
+                partner_kind: "married".into(),
+                partner_sex: F
+            }),
+            "předek manželky v 7. generaci z matčiny strany"
+        );
+        assert_eq!(
+            name(&RelName::RelativesPartner {
+                rel: rel(7, 0, M, Some(M)),
+                kind: "married".into(),
+                sex: F
+            }),
+            "manželka předka v 7. generaci z otcovy strany"
+        );
+        assert_eq!(
+            name(&RelName::RelativesPartner {
+                rel: rel(7, 1, M, None),
+                kind: "married".into(),
+                sex: F
+            }),
+            "manželka bratra předka v 6. generaci"
+        );
+    }
+
+    #[test]
+    fn owned_links() {
+        assert_eq!(owned("matka", Sex::Male), "jeho matka");
+        assert_eq!(owned("syn", Sex::Female), "její syn");
+        assert_eq!(owned("syn", Sex::Unknown), "syn");
     }
 }

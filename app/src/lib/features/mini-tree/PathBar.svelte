@@ -17,12 +17,15 @@
     trail,
     home,
     onselect,
+    onrelation,
   }: {
     current: PersonRef;
     people: PersonSummary[];
     trail: Trail;
     home: number | null;
     onselect: (id: number) => void;
+    /** Otevře Příbuzní a vztahy na vztahu k domovské osobě. */
+    onrelation: () => void;
   } = $props();
 
   interface Step { person: PersonRef; link: string; edge: string }
@@ -108,7 +111,7 @@
       {#if home === current.id}
         <span class="muted">{tx().homeIs}</span>
       {:else if toHome}
-        <span class="muted">🏠 {tx().homeRel}</span> <strong>{toHome.name}</strong>
+        <span class="muted">🏠 {tx().homeRel}</span> <button class="link rel" data-home-relation onclick={onrelation} title={tx().homeRelTitle}>{toHome.name}</button>
         <span class="muted">·</span>
         {#each homePath as p, i}
           {#if i > 0}<span class="muted">›</span>{/if}
@@ -133,6 +136,7 @@
     border: none; background: transparent; color: var(--accent); padding: 0; font: inherit; cursor: pointer;
     text-decoration: var(--link-decoration);
   }
+  .rel { font-weight: 600; text-align: left; }
   .link:hover { background: transparent; text-decoration: underline; }
   .muted { color: var(--muted); }
   .small { font-size: 0.8rem; }

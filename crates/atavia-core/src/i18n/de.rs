@@ -932,6 +932,8 @@ pub const TEXTS: &[(&str, &str)] = &[
     ),
     ("web.person_list", "Personenliste"),
     ("web.main_person", "Hauptperson"),
+    ("web.relation.title", "Verwandtschaft zur Hauptperson"),
+    ("web.relation.main", "Hauptperson"),
     ("web.show_in_tree", "Im Baum anzeigen"),
     (
         "web.tile.people",
