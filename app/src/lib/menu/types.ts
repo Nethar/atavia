@@ -1,8 +1,8 @@
 // Položky horní lišty s nabídkami (Soubor, Rodokmen, Přehledy, Nápověda).
 
-/** Položka nabídky: příkaz, podnabídka, nebo oddělovač. */
+/** Položka nabídky: příkaz, podnabídka, nebo oddělovač (s `heading` nadpis skupiny pod čarou). */
 export type MenuEntry =
-  | { separator: true }
+  | { separator: true; heading?: string }
   | {
       separator?: false;
       label: string;
@@ -45,11 +45,14 @@ export interface TopMenu {
   items: MenuEntry[];
 }
 
-/** Odstraní oddělovače na začátku, na konci a zdvojené. */
+/** Odstraní oddělovače na začátku, na konci a zdvojené; nadpis skupiny na začátku zůstane. */
 export function tidy(items: MenuEntry[]): MenuEntry[] {
   const out: MenuEntry[] = [];
   for (const i of items) {
-    if (i.separator && (!out.length || out[out.length - 1].separator)) continue;
+    const last = out[out.length - 1];
+    // nadpis nahradí čáru (nebo nadpis prázdné skupiny) těsně před sebou
+    if (i.separator && i.heading && last?.separator) out.pop();
+    else if (i.separator && !i.heading && (!last || last.separator)) continue;
     out.push(i);
   }
   while (out.length && out[out.length - 1].separator) out.pop();

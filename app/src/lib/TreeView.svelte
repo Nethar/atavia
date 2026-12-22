@@ -67,6 +67,7 @@
     customLabels = [],
     onedited,
     onerror,
+    personItems,
   }: {
     root: number;
     /** Mění se po úpravě rodokmenu, aby se strom načetl znovu. */
@@ -83,6 +84,8 @@
     customLabels?: string[];
     onedited?: (edited: Edited<unknown>) => void;
     onerror?: (message: string) => void;
+    /** Další položky nabídky pravého tlačítka na osobě: domovská osoba a smazání. */
+    personItems?: (id: number) => MenuItem[];
   } = $props();
 
   /** Přidávání příbuzného ze stromu: komu a koho. */
@@ -536,6 +539,7 @@
             ]
           : []),
         { label: t().tree.fitWindow, separator: canAdd, action: fitAll },
+        ...(personItems?.(id) ?? []),
       ],
     };
   }
@@ -670,7 +674,7 @@
 {/snippet}
 
 {#if isFan}
-<FanChart {root} {version} {onselect} {onopen} lead={modeSwitch} tail={myTrees} />
+<FanChart {root} {version} {onselect} {onopen} {personItems} lead={modeSwitch} tail={myTrees} />
 {:else}
 <div class="tree" bind:this={treeEl}>
   <div class="toolbar">

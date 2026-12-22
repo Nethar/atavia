@@ -1,14 +1,12 @@
-// Texty okna Pro sociální sítě (video a obrázky) a nápisy ve videu.
+// Texty okna Video a obrázky (pro sociální sítě) a nápisy ve videu.
 import { localized, pluralCs, pluralPl } from "$lib/i18n";
 
 export const tx = localized({
   cs: {
-    /** Tlačítko na kartě osoby. */
-    menu: "Sdílet",
+    /** Položka nabídky ⋯ Další na kartě osoby a nabídky Tisk a export. */
+    menu: "Video a obrázky…",
     menuTitle: "Video nebo obrázek pro sociální sítě: rostoucí strom, životní příběh, cesta rodiny po mapě, rodina v číslech nebo výročí",
-    /** Položka nabídky Export. */
-    exportMenu: "Pro sociální sítě…",
-    title: "Pro sociální sítě",
+    title: "Video a obrázky",
     output: "Vytvořit",
     outputs: { video: "Video", image: "Obrázek" } as Record<string, string>,
     saveImage: "Uložit obrázek…",
@@ -125,10 +123,9 @@ export const tx = localized({
     madeWith: "Vytvořeno v Atavia 2",
   },
   sk: {
-    menu: "Zdieľať",
+    menu: "Video a obrázky…",
     menuTitle: "Video alebo obrázok pre sociálne siete: rastúci strom, životný príbeh, cesta rodiny po mape, rodina v číslach alebo výročie",
-    exportMenu: "Pre sociálne siete…",
-    title: "Pre sociálne siete",
+    title: "Video a obrázky",
     output: "Vytvoriť",
     outputs: { video: "Video", image: "Obrázok" },
     saveImage: "Uložiť obrázok…",
@@ -222,10 +219,9 @@ export const tx = localized({
     madeWith: "Vytvorené v Atavia 2",
   },
   en: {
-    menu: "Share",
+    menu: "Video and images…",
     menuTitle: "A video or image for social media: a growing tree, a life story, the family's journey on a map, the family in numbers or an anniversary",
-    exportMenu: "For social media…",
-    title: "For social media",
+    title: "Video and images",
     output: "Create",
     outputs: { video: "Video", image: "Image" },
     saveImage: "Save image…",
@@ -314,10 +310,9 @@ export const tx = localized({
     madeWith: "Made with Atavia 2",
   },
   de: {
-    menu: "Teilen",
+    menu: "Video und Bilder…",
     menuTitle: "Ein Video oder Bild für soziale Netzwerke: wachsender Stammbaum, Lebensgeschichte, Weg der Familie auf der Karte, Familie in Zahlen oder ein Jahrestag",
-    exportMenu: "Für soziale Netzwerke…",
-    title: "Für soziale Netzwerke",
+    title: "Video und Bilder",
     output: "Erstellen",
     outputs: { video: "Video", image: "Bild" },
     saveImage: "Bild speichern…",
@@ -404,10 +399,9 @@ export const tx = localized({
     madeWith: "Erstellt mit Atavia 2",
   },
   pl: {
-    menu: "Udostępnij",
+    menu: "Film i obrazy…",
     menuTitle: "Film lub obraz do mediów społecznościowych: rosnące drzewo, historia życia, wędrówka rodziny na mapie, rodzina w liczbach lub rocznica",
-    exportMenu: "Do mediów społecznościowych…",
-    title: "Do mediów społecznościowych",
+    title: "Film i obrazy",
     output: "Utwórz",
     outputs: { video: "Film", image: "Obraz" },
     saveImage: "Zapisz obraz…",
@@ -501,10 +495,9 @@ export const tx = localized({
     madeWith: "Utworzono w Atavia 2",
   },
   fr: {
-    menu: "Partager",
+    menu: "Vidéo et images…",
     menuTitle: "Une vidéo ou une image pour les réseaux sociaux : arbre qui pousse, récit de vie, parcours de la famille sur une carte, famille en chiffres ou anniversaire",
-    exportMenu: "Pour les réseaux sociaux…",
-    title: "Pour les réseaux sociaux",
+    title: "Vidéo et images",
     output: "Créer",
     outputs: { video: "Vidéo", image: "Image" },
     saveImage: "Enregistrer l’image…",
@@ -596,10 +589,9 @@ export const tx = localized({
     madeWith: "Créé avec Atavia 2",
   },
   pt: {
-    menu: "Partilhar",
+    menu: "Vídeo e imagens…",
     menuTitle: "Um vídeo ou imagem para as redes sociais: árvore a crescer, história de vida, percurso da família no mapa, família em números ou um aniversário",
-    exportMenu: "Para as redes sociais…",
-    title: "Para as redes sociais",
+    title: "Vídeo e imagens",
     output: "Criar",
     outputs: { video: "Vídeo", image: "Imagem" },
     saveImage: "Guardar imagem…",

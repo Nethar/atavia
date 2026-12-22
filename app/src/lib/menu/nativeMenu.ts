@@ -4,7 +4,7 @@
 import { Menu, type MenuItemOptions, type PredefinedMenuItemOptions, type SubmenuOptions } from "@tauri-apps/api/menu";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { t } from "$lib/i18n";
-import { plainText, type MenuEntry, type MenuItem, type TopMenu } from "./types";
+import { plainText, tidy, type MenuEntry, type MenuItem, type TopMenu } from "./types";
 
 type Item = MenuItemOptions | SubmenuOptions | PredefinedMenuItemOptions;
 
@@ -47,11 +47,16 @@ const FIELDS: { [K in keyof MenuItem]-?: string } = {
 };
 void FIELDS;
 
+/** Položky jedné nabídky. Nadpis skupiny je zašedlá položka pod čarou (na začátku bez čáry). */
+function convertAll(entries: MenuEntry[]): Item[] {
+  return entries.flatMap((e, i) => (e.separator && e.heading ? [...(i ? [sep] : []), { text: e.heading, enabled: false }] : [convert(e)]));
+}
+
 function convert(entry: MenuEntry): Item {
   if (entry.separator) return sep;
   // systémová nabídka neumí šedý text, doplněk (např. složka rodokmenu) jde za pomlčku
   const text = plainText(entry);
-  if (entry.submenu) return { text, enabled: !entry.disabled, items: entry.submenu.map(convert) };
+  if (entry.submenu) return { text, enabled: !entry.disabled, items: convertAll(entry.submenu) };
   let action = entry.action;
   let enabled = !entry.disabled;
   // ⌘Z v textovém poli vrací psaní, jinak krok v rodokmenu
@@ -75,16 +80,7 @@ function build(menus: TopMenu[]): Item[] {
   // Nastavení a O programu patří na Macu do nabídky programu,
   // Ukončit (Soubor › Ukončit v okně) je na Macu poslední v nabídce programu
   const moved = new Set([settings, about, quit]);
-  const strip = (items: MenuEntry[]): MenuEntry[] => {
-    const out: MenuEntry[] = [];
-    for (const i of items) {
-      if (moved.has(i)) continue;
-      if (i.separator && (!out.length || out[out.length - 1].separator)) continue;
-      out.push(i);
-    }
-    while (out.length && out[out.length - 1].separator) out.pop();
-    return out;
-  };
+  const strip = (items: MenuEntry[]): MenuEntry[] => tidy(items.filter((i) => !moved.has(i)));
   const appMenu: SubmenuOptions = {
     text: "Atavia 2",
     items: [
@@ -127,7 +123,7 @@ function build(menus: TopMenu[]): Item[] {
   };
   const top = menus.map((x): SubmenuOptions => ({
     text: x.badge ? `${x.label} (${x.badge})` : x.label,
-    items: x.id === "edit" ? withClipboard(strip(x.items)) : strip(x.items).map(convert),
+    items: x.id === "edit" ? withClipboard(strip(x.items)) : convertAll(strip(x.items)),
   }));
   // pořadí jako v mac programech: program, Soubor, Úpravy, ostatní, Okno, Nápověda
   const help = top.pop()!;

@@ -37,6 +37,7 @@
   import { tx as jumpTx } from "$lib/palette/texts";
   import { nativeMenus, nativeOutline, nativeShortcut, setNativeMenus } from "$lib/menu/nativeMenu";
   import ContextMenu from "$lib/ContextMenu.svelte";
+  import { deleteCardPerson } from "$lib/deletePerson";
   import ScopeChoice from "$lib/ScopeChoice.svelte";
   import { confirmOpenElsewhere } from "$lib/openElsewhere";
   import { openPersonMenu, personMenu, type CardAction } from "$lib/personMenu.svelte";
@@ -783,6 +784,20 @@
       ...(personMenu.open?.extra ?? []),
     ];
   });
+  /** Konec nabídky pravého tlačítka ve stromu; smazání nechá otevřený strom. */
+  const treePersonItems = (id: number) => [
+    { label: id === home ? homeTx().unset : homeTx().set, separator: true, action: () => toggleHome(id) },
+    { label: t().personMenu.delete, separator: true, action: () => deleteInTree(id) },
+  ];
+  async function deleteInTree(id: number) {
+    try {
+      const target = await invoke<PersonCard | null>("person_card", { id });
+      // strom zůstane od téže osoby, jen po smazání hlavní osoby přejde na jejího příbuzného
+      if (target) await deleteCardPerson(target, (edited, next) => applyEdited(edited, id === selected ? next : undefined));
+    } catch (e) {
+      error = (e as UiError).message ?? String(e);
+    }
+  }
   /** Domovská osoba (🏠), na kterou se rodokmen otevře. */
   const home = $derived(tree ? homeOf(tree) : null);
   const homePerson = $derived(home === null ? null : (tree?.people.find((p) => p.id === home) ?? null));
@@ -1171,6 +1186,7 @@
           customLabels={tree.custom_labels}
           onedited={(e) => applyEdited(e)}
           onerror={(m) => (error = m)}
+          personItems={treePersonItems}
         />
       {:else}
       <section class="detail">
@@ -1231,6 +1247,7 @@
             onsaveview={saveTreeAsView}
             onfeature={(f) => (openFeature = f)}
             onshowtree={() => (view = "tree")}
+            ontogglehome={() => selected !== null && toggleHome(selected)}
             trail={{ ids: history, pos: historyPos, back, forward, jump }}
             {home}
           />

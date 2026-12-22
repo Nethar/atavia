@@ -23,6 +23,7 @@
     version = 0,
     onselect,
     onopen,
+    personItems,
     lead,
     tail,
   }: {
@@ -31,6 +32,8 @@
     version?: number;
     onselect: (id: number) => void;
     onopen: (id: number) => void;
+    /** Další položky nabídky pravého tlačítka na osobě: domovská osoba a smazání. */
+    personItems?: (id: number) => MenuItem[];
     /** Ovládání vložené na začátek lišty (např. přepínač druhu stromu). */
     lead?: Snippet;
     /** Vpravo na konci lišty (Moje stromy). */
@@ -164,6 +167,7 @@
         { label: t().tree.openCard, action: () => onopen(id) },
         { label: t().tree.treeFrom, action: () => onselect(id), disabled: s.number === 1 },
         { label: t().tree.fitWindow, action: fitAll },
+        ...(personItems?.(id) ?? []),
       ],
     };
   }
