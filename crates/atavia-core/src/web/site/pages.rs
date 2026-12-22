@@ -9,6 +9,7 @@ use crate::model::{NameKind, PersonId, Sex};
 use crate::web::data::{cmp_cs, initial_cs};
 
 use super::html::*;
+use super::lifespan::lifespan;
 use super::model::{Model, Person, point};
 use super::stats::age;
 use super::{SiteFile, SiteOptions, stats};
@@ -1565,9 +1566,15 @@ fn person_page(c: &Ctx, p: &Person, i: usize) -> SiteFile {
     if !card.events.is_empty() {
         let _ = write!(
             s,
-            r#"<section class="card"><h2>{}</h2>{}</section>"#,
+            r#"<section class="card"><h2>{}</h2>{}{}</section>"#,
             l10n("web.person.events"),
-            events_table(&card.events, c)
+            events_table(&card.events, c),
+            lifespan(
+                birth.map(|e| e.date.as_str()),
+                death.map(|e| e.date.as_str()),
+                p.living,
+                c.m.today
+            )
         );
     }
 

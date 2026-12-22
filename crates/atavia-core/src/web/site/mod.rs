@@ -7,6 +7,7 @@
 //! u žijících, nebo vždy).
 
 mod html;
+mod lifespan;
 mod model;
 mod pages;
 pub mod privacy;
