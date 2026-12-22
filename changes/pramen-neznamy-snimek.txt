@@ -1,0 +1,1 @@
+Vylepšení: Když se u snímku z archivu podle názvu souboru nepozná kniha, Atavia se zeptá, ke kterému prameni patří, a sama žádný nevybere.

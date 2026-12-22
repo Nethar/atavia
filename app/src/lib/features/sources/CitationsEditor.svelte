@@ -15,6 +15,7 @@
   import OpenLink from "./OpenLink.svelte";
   import SourceSelect from "./SourceSelect.svelte";
   import UseEntryDialog from "./UseEntryDialog.svelte";
+  import WhichSourceDialog from "./WhichSourceDialog.svelte";
   import {
     citePerson,
     manageSource,
@@ -89,6 +90,9 @@
     c.share_with = null;
     c.shared = 0;
   }
+
+  /** Soubory, z jejichž názvu se kniha nepoznala: pramen vybere uživatel v okně. */
+  let asking: string[] | null = $state(null);
 
   /** Pramen otevřený k úpravě odkazem „upravit“. */
   let editing: number | null = $state(null);
@@ -223,7 +227,8 @@
     return (await invoke<Edited<number>>("source_add_image_file", { path, title })).value;
   }
 
-  /** Snímky bez řádku pramene: každá kniha dostane jeden zápis, snímky téže knihy jsou jeho stránky. */
+  /** Snímky bez řádku pramene: každá kniha dostane jeden zápis, snímky téže knihy jsou jeho stránky.
+   *  Na pramen snímků s neznámým názvem se zeptá, sám ho nevybírá. */
   async function addFiles(paths: string[]) {
     if (!paths.length || filing) return;
     filing = true;
@@ -231,24 +236,21 @@
     notice = "";
     try {
       const records: (Citation & { images: number[] })[] = [];
+      const unknown: string[] = [];
       for (const [n, path] of paths.entries()) {
-        const rest = paths.slice(n + 1);
         const found = await readName(path);
-        let source = found ? await sourceFor(found) : null;
-        if (found && source === null) {
-          askForSource(found, null, { path, page: withImage("", found.image), rest });
+        if (!found) {
+          unknown.push(path);
+          continue;
+        }
+        const source = await sourceFor(found);
+        if (source === null) {
+          // neznámé soubory se vrátí mezi zbylé, zeptá se na ně po založení pramene
+          askForSource(found, null, { path, page: withImage("", found.image), rest: [...unknown, ...paths.slice(n + 1)] });
           break;
         }
-        if (source === null) {
-          notice = tx().fileUnknownName;
-          source = records.at(-1)?.source ?? (await bestSource());
-          if (!source) {
-            creating = { index: null, initial: null, file: { path, page: "", rest } };
-            break;
-          }
-        }
         let record = records.find((r) => r.source === source);
-        const page = withImage(record?.page ?? "", found?.image ?? null);
+        const page = withImage(record?.page ?? "", found.image);
         const image = await upload(path, source, page);
         if (!record) records.push((record = { source, page, url: "", note: "", images: [] }));
         record.page = page;
@@ -256,6 +258,22 @@
       }
       // až nakonec: karta osoby se mezitím může uložit a načíst znovu
       if (records.length) citations = [...(citations ?? []), ...records];
+      if (unknown.length && !creating) asking = unknown;
+    } catch (e) {
+      onerror(errorText(e));
+    } finally {
+      filing = false;
+    }
+  }
+
+  /** Snímky z okna s dotazem připojí jako jeden zápis k vybranému prameni. */
+  async function attach(paths: string[], source: number) {
+    filing = true;
+    try {
+      const images: number[] = [];
+      for (const path of paths) images.push(await upload(path, source, ""));
+      citations = [...(citations ?? []), { source, page: "", url: "", note: "", images }];
+      notice = tx().fileAddPage;
     } catch (e) {
       onerror(errorText(e));
     } finally {
@@ -429,6 +447,11 @@
 
 {#if reusing}
   <UseEntryDialog person={person()} onpick={reuse} onclose={() => (reusing = false)} />
+{/if}
+
+{#if asking}
+  {@const paths = asking}
+  <WhichSourceDialog {paths} {event} onpick={(id) => attach(paths, id)} onclose={() => (asking = null)} />
 {/if}
 
 {#if editing !== null}

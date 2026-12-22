@@ -446,6 +446,7 @@ export const helpAnchors: [string, string][] = [
   ["Obrázek jako pramen", "pramen-z-fotky"],
   ["Nový pramen", "hledej-v"],
   ["Vyplnit pramen z archivu", "vyplnit-z-archivu"],
+  ["Ke kterému prameni", "snimek-z-archivu"],
   ["Prameny", "prameny"],
   ["Převést poznámky Matriky na prameny", "prevod-matrik"],
   ["Přidat osobu do zobrazení", "zobrazeni"],
