@@ -31,6 +31,8 @@
   let ownTitle: string | null = null;
   /** Rozsah, který formulář sám odhadl z názvu; údaje z archivu mají před odhadem přednost. */
   let titleGuess: SourceScope | null = $state(null);
+  /** Rejstřík z archivu: složený název začíná „Index“, ne „Matrika“. */
+  let isIndex = false;
   let first = true;
   let guessed = $state(false);
   let placesText = $state(untrack(() => data.scope.places.join(", ")));
@@ -88,7 +90,7 @@
     const current = data.title.trim();
     const compose = !current || current === generated;
     const next = compose
-      ? composeTitle(after, tx().kindShort, tx().registerWord)
+      ? composeTitle(after, tx().kindShort, isIndex ? tx().indexWord : tx().registerWord)
       : patchTitle(data.title, synced, after, tx().kindShort);
     if (compose) generated = next;
     synced = after;
@@ -142,7 +144,8 @@
   }
 
   /** Údaje z průvodce. Název se složí z rozsahu, jen když ho uživatel nenapsal. */
-  function fillFromArchive(next: SourceData) {
+  function fillFromArchive(next: SourceData, index: boolean) {
+    isIndex = index;
     clearTimeout(timer);
     first = false;
     const compose = !data.title.trim() || data.title.trim() === generated;
@@ -152,7 +155,7 @@
     titleGuess = null;
     if (compose) {
       synced = $state.snapshot(data.scope) as SourceScope;
-      generated = composeTitle(synced, tx().kindShort, tx().registerWord);
+      generated = composeTitle(synced, tx().kindShort, isIndex ? tx().indexWord : tx().registerWord);
       ownTitle = generated;
       data.title = generated;
     } else {

@@ -41,6 +41,7 @@ CREATE INDEX IF NOT EXISTS citation_person ON citation(person_id);
 pub mod archive;
 pub mod entries;
 pub mod header;
+pub mod image_name;
 pub mod registry;
 pub mod scope;
 
@@ -53,6 +54,7 @@ use crate::store::{Store, StoreError};
 pub use archive::{ArchiveRecord, parse_archive};
 pub use entries::CitationEntry;
 pub use header::{CitationHeader, parse_header};
+pub use image_name::{ImageName, parse_image_name};
 pub use registry::{RegistryGroup, RegistryLine};
 pub use scope::{EventQuery, SourceScope, Suggestions, guess_scope};
 

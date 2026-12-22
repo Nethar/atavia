@@ -2,7 +2,7 @@
 //! Nic se nestahuje: uživatel text zkopíruje v prohlížeči a vloží ho do Atavie.
 //!
 //! Každý archiv má svůj rozbor. Co se nepozná jistě, zůstane prázdné. Nový archiv =
-//! funkce `Fn(&str) -> Option<SourceData>` a řádek v [`ARCHIVES`].
+//! funkce [`Parser`] a řádek v [`ARCHIVES`].
 
 use serde::{Deserialize, Serialize};
 
@@ -11,7 +11,8 @@ use super::{SourceData, SourceId};
 use crate::search::fold;
 use crate::store::{Store, StoreError};
 
-type Parser = fn(&str) -> Option<SourceData>;
+/// Údaje knihy a jestli je to rejstřík (index).
+type Parser = fn(&str) -> Option<(SourceData, bool)>;
 
 /// Podporované archivy (klíč používá i rozhraní).
 const ARCHIVES: [(&str, Parser); 2] = [("opava", parse_opava), ("hradec", parse_hradec)];
@@ -24,18 +25,21 @@ pub struct ArchiveRecord {
     pub data: SourceData,
     /// Pramen se stejnou signaturou a archivem, který už v rodokmenu je.
     pub existing: Option<SourceId>,
+    /// Kniha je rejstřík (index), ne matrika.
+    pub index: bool,
 }
 
 /// Rozebere vložený text. `None`, když neodpovídá žádnému podporovanému archivu.
 pub fn parse_archive(text: &str) -> Option<ArchiveRecord> {
     let text = text.replace('\u{a0}', " ");
     ARCHIVES.iter().find_map(|(id, parse)| {
-        let mut data = parse(&text)?;
+        let (mut data, index) = parse(&text)?;
         data.scope = data.scope.cleaned();
         Some(ArchiveRecord {
             archive: id.to_string(),
             data,
             existing: None,
+            index,
         })
     })
 }
@@ -46,12 +50,17 @@ impl Store {
         let Some(mut rec) = parse_archive(text) else {
             return Ok(None);
         };
-        rec.existing = self
+        rec.existing = self.same_source(&rec.data)?;
+        Ok(Some(rec))
+    }
+
+    /// Pramen, který je nejspíš tatáž kniha.
+    pub(super) fn same_source(&self, data: &SourceData) -> Result<Option<SourceId>, StoreError> {
+        Ok(self
             .sources()?
             .into_iter()
-            .find(|s| same_book(&s.data, &rec.data))
-            .map(|s| s.id);
-        Ok(Some(rec))
+            .find(|s| same_book(&s.data, data))
+            .map(|s| s.id))
     }
 }
 
@@ -95,7 +104,7 @@ fn opava_label(line: &str) -> Option<(&'static str, &str)> {
     Some((label, rest.trim_start_matches([':', ' ', '\t']).trim()))
 }
 
-fn parse_opava(text: &str) -> Option<SourceData> {
+fn parse_opava(text: &str) -> Option<(SourceData, bool)> {
     let mut fields: Vec<(&str, Vec<&str>)> = Vec::new();
     for line in text.lines().map(str::trim).filter(|l| !l.is_empty()) {
         if let Some((label, value)) = opava_label(line) {
@@ -125,6 +134,11 @@ fn parse_opava(text: &str) -> Option<SourceData> {
     if content.is_empty() && call_number.is_empty() {
         return None;
     }
+    // rejstřík: „I-N • 1784-1835“
+    let (index, letters) = match content.strip_prefix("I-").or(content.strip_prefix('i')) {
+        Some(rest) => (true, rest),
+        None => (false, content),
+    };
     let mut years = years_in(content);
     if years.is_empty() {
         years = years_in(one("Datace vzniku"));
@@ -146,7 +160,7 @@ fn parse_opava(text: &str) -> Option<SourceData> {
             format!("inv. č. {inventory}")
         },
     ];
-    Some(SourceData {
+    let data = SourceData {
         author: one("Původce matriky").to_string(),
         repository: if stored.is_empty() {
             "Zemský archiv v Opavě".to_string()
@@ -156,25 +170,26 @@ fn parse_opava(text: &str) -> Option<SourceData> {
         call_number: call_number.to_string(),
         note: join_filled(&note),
         scope: SourceScope {
-            kinds: letter_kinds(content),
+            kinds: letter_kinds(letters),
             from: years.iter().min().copied(),
             to: years.iter().max().copied(),
             places,
         },
         ..Default::default()
-    })
+    };
+    Some((data, index))
 }
 
 /// Web Státního oblastního archivu v Hradci Králové: celá zkopírovaná stránka, nebo citace.
-fn parse_hradec(text: &str) -> Option<SourceData> {
+fn parse_hradec(text: &str) -> Option<(SourceData, bool)> {
     let line = text.lines().find(|l| is_hradec_citation(l));
     if let Some((_, _, years)) = hradec_heading(text) {
-        let mut data = line
+        let (mut data, index) = line
             .and_then(parse_hradec_citation)
             .or_else(|| parse_hradec_page(text))?;
         // období celé knihy je jen na stránce
         set_years(&mut data.scope, &years);
-        return Some(data);
+        return Some((data, index));
     }
     // citace bývá na jednom řádku, zalomená se spojí
     let joined = text.split_whitespace().collect::<Vec<_>>().join(" ");
@@ -210,7 +225,7 @@ fn hradec_heading(text: &str) -> Option<(usize, &str, Vec<i32>)> {
     Some((i, line, years_in(period)))
 }
 
-fn parse_hradec_page(text: &str) -> Option<SourceData> {
+fn parse_hradec_page(text: &str) -> Option<(SourceData, bool)> {
     let (i, line, _) = hradec_heading(text)?;
     let (_, tail) = line.rsplit_once("sign.:")?;
     let (head, _) = line.rsplit_once("sign.:")?;
@@ -241,7 +256,7 @@ fn parse_hradec_page(text: &str) -> Option<SourceData> {
 /// Citace, kterou vytvoří web Státního oblastního archivu v Hradci Králové:
 /// „Státní oblastní archiv v Hradci Králové; Sbírka matrik … (NAD 190); sign. 3095
 /// (poř.č. 1314); …; římskokatolická matrika NAROZENÝCH, Zhoř (5.1843-10.1883), …“.
-fn parse_hradec_citation(line: &str) -> Option<SourceData> {
+fn parse_hradec_citation(line: &str) -> Option<(SourceData, bool)> {
     if !is_hradec_citation(line) {
         return None;
     }
@@ -281,7 +296,9 @@ fn parse_hradec_citation(line: &str) -> Option<SourceData> {
     let kinds_text: Vec<&str> = items.iter().copied().filter(|s| is_kind(s)).collect();
     data.scope.kinds = stem_kinds(&kinds_text.join(" "));
     let kinds_note = kinds_text.join(", ");
-    if fold(&kinds_note).contains("index") {
+    let folded_kinds = fold(&kinds_note);
+    let index = folded_kinds.contains("index") && !folded_kinds.contains("matrika");
+    if folded_kinds.contains("index") {
         note.push(kinds_note);
     }
     items.retain(|s| !is_kind(s));
@@ -324,7 +341,7 @@ fn parse_hradec_citation(line: &str) -> Option<SourceData> {
     // „Svinná (od 1866)“: kniha pokračuje a její konec citace neuvádí
     data.scope.to = if open { None } else { to.into_iter().max() };
     data.note = join_filled(&note);
-    (!data.call_number.is_empty() || !data.scope.is_empty()).then_some(data)
+    (!data.call_number.is_empty() || !data.scope.is_empty()).then_some((data, index))
 }
 
 fn join_filled(parts: &[String]) -> String {
@@ -372,28 +389,60 @@ const ARCHIVE_WORDS: [&str; 9] = [
     "archiv", "statni", "oblastni", "zemsky", "pobocka", "sbirka", "matrik", "kraje", "okresni",
 ];
 
-/// Jde nejspíš o tutéž knihu: stejná signatura a archiv se společným vlastním jménem
-/// („SOA v Hradci Králové“ a „Státní oblastní archiv v Hradci Králové“).
+/// Jde nejspíš o tutéž knihu: stejná signatura (když u některé chybí, inventární číslo),
+/// archiv se společným vlastním jménem („SOA v Hradci Králové“ a „Státní oblastní archiv
+/// v Hradci Králové“) a období, která se nevylučují.
 fn same_book(a: &SourceData, b: &SourceData) -> bool {
-    let sign = |s: &SourceData| {
+    // jen písmena a číslice: v názvu souboru je z „L 183/5“ „l1835“
+    let sign = |s: &SourceData| -> String {
         fold(s.call_number.split('(').next().unwrap_or(""))
             .replace("sign.", "")
-            .split_whitespace()
-            .collect::<String>()
+            .chars()
+            .filter(|c| c.is_alphanumeric())
+            .collect()
     };
-    let sa = sign(a);
-    if sa.is_empty() || sa != sign(b) {
+    let (sa, sb) = (sign(a), sign(b));
+    let same = if sa.is_empty() || sb.is_empty() {
+        let (ia, ib) = (inventory_number(a), inventory_number(b));
+        ia.is_some() && ia == ib
+    } else {
+        sa == sb
+    };
+    if !same {
         return false;
     }
-    let words = |s: &SourceData| -> Vec<String> {
+    let ends_before = |x: &SourceData, y: &SourceData| matches!((x.scope.to, y.scope.from), (Some(to), Some(from)) if to < from);
+    if ends_before(a, b) || ends_before(b, a) {
+        return false;
+    }
+    let words = |s: &SourceData| -> Vec<Vec<char>> {
         fold(&s.repository)
             .split(|c: char| !c.is_alphanumeric())
             .filter(|w| w.len() >= 4 && !ARCHIVE_WORDS.contains(w))
-            .map(String::from)
+            .map(|w| w.chars().collect())
             .collect()
     };
     let (wa, wb) = (words(a), words(b));
-    wa.is_empty() || wb.is_empty() || wa.iter().any(|w| wb.contains(w))
+    // „Litoměřice“ a „v Litoměřicích“: stačí společný začátek slova
+    let alike = |x: &[char], y: &[char]| {
+        let common = x.iter().zip(y).take_while(|(p, q)| p == q).count();
+        common >= x.len().min(y.len()).saturating_sub(2).max(4)
+    };
+    wa.is_empty() || wb.is_empty() || wa.iter().any(|x| wb.iter().any(|y| alike(x, y)))
+}
+
+/// Inventární číslo z poznámky nebo signatury („inv. č. 8903“).
+fn inventory_number(s: &SourceData) -> Option<String> {
+    [&s.note, &s.call_number].into_iter().find_map(|text| {
+        let folded = fold(text);
+        let rest = &folded[folded.find("inv.")? + 4..];
+        let digits: String = rest
+            .chars()
+            .skip_while(|c| matches!(c, ' ' | '.' | 'c' | ':'))
+            .take_while(char::is_ascii_digit)
+            .collect();
+        (!digits.is_empty()).then_some(digits)
+    })
 }
 
 #[cfg(test)]
@@ -556,6 +605,17 @@ dodatečný zápis 6.1724, O 10.1684-7.1723, farnost Česká Třebová (Česká 
             scope.places,
             ["Helvíkov", "Třebovice", "Česká Třebová", "Lhotka"]
         );
+    }
+
+    #[test]
+    fn index_books() {
+        let rec = parse_archive(&OPAVA.replace("Popis obsahuN •", "Popis obsahuI-N •")).unwrap();
+        assert!(rec.index);
+        assert_eq!(rec.data.scope.kinds, ["birth"]);
+        let rec = parse_archive(&HRADEC.replace("matrika NAROZENÝCH", "index ZEMŘELÝCH")).unwrap();
+        assert!(rec.index);
+        assert_eq!(rec.data.scope.kinds, ["death"]);
+        assert!(!parse_archive(HRADEC).unwrap().index);
     }
 
     #[test]

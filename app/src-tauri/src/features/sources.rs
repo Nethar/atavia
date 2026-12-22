@@ -1,8 +1,8 @@
 //! Prameny a citace: správa pramenů rodokmenu.
 
 use atavia_core::sources::{
-    ArchiveRecord, CitationEntry, EventQuery, RegistryGroup, SourceData, SourceId, SourceInfo,
-    SourceScope, SourceUse, Suggestions,
+    ArchiveRecord, CitationEntry, EventQuery, ImageName, RegistryGroup, SourceData, SourceId,
+    SourceInfo, SourceScope, SourceUse, Suggestions,
 };
 use tauri::State;
 use tauri::ipc::{InvokeBody, Request};
@@ -208,4 +208,14 @@ pub(crate) fn source_from_archive(
     state: State<AppState>,
 ) -> Result<Option<ArchiveRecord>, UiError> {
     read_tree(&state, |s| s.archive_record(&text))
+}
+
+/// Pramen a snímek z názvu souboru staženého z webu archivu; `None` = název nic neříká.
+#[tauri::command]
+pub(crate) fn source_from_image_name(
+    path: String,
+    state: State<AppState>,
+) -> Result<Option<ImageName>, UiError> {
+    let name = atavia_core::media::paths::file_name(&path);
+    read_tree(&state, |s| s.source_from_image_name(name))
 }
