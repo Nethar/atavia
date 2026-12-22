@@ -20,6 +20,11 @@ test("Náhled tabulky a volba sloupců", async () => {
   await (await inModal(By.xpath(".//label[normalize-space(.)='Žije']/input"))).click();
   await el(By.xpath("//th[normalize-space(.)='Žije']"));
 
+  // lidé u událostí jsou v nabídce, ale bez zaškrtnutí v tabulce nejsou
+  await gone(By.xpath("//th[normalize-space(.)='Křtil']"));
+  await (await inModal(By.xpath(".//label[normalize-space(.)='Křtil']/input"))).click();
+  await el(By.xpath("//th[normalize-space(.)='Křtil']"));
+
   // CSV nabízí oddělovač
   const format = await inModal(By.xpath(".//label[contains(., 'Formát')]/select"));
   await format.sendKeys("CSV");

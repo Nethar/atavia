@@ -6,7 +6,8 @@ use std::collections::HashMap;
 use serde::{Deserialize, Serialize};
 
 use crate::card::{CardEvent, PersonCard};
-use crate::model::{NameKind, Sex};
+use crate::model::{Name, NameKind, Sex};
+use crate::sources::Citation;
 use crate::store::{Store, StoreError};
 
 use super::data::{Dataset, Entry, Selection};
@@ -19,6 +20,8 @@ pub enum Column {
     Given,
     Surname,
     BirthSurname,
+    MarriedName,
+    Nickname,
     TitleBefore,
     TitleAfter,
     Sex,
@@ -26,15 +29,29 @@ pub enum Column {
     BirthDate,
     BirthPlace,
     BirthCoords,
+    BirthNote,
+    Midwife,
     BaptismDate,
     BaptismPlace,
+    BaptismNote,
+    BaptizedBy,
+    Godparents,
+    ConfirmationDate,
+    ConfirmationPlace,
+    ConfirmationNote,
+    ConfirmedBy,
+    ConfirmationGodparents,
     DeathDate,
     DeathPlace,
     DeathCoords,
     DeathCause,
+    DeathNote,
+    LastRites,
     Age,
     BurialDate,
     BurialPlace,
+    BurialNote,
+    BuriedBy,
     FatherIdent,
     FatherName,
     MotherIdent,
@@ -44,10 +61,19 @@ pub enum Column {
     MarriageDate,
     MarriagePlace,
     MarriageCoords,
+    MarriageNote,
+    Officiant,
+    Witnesses,
+    UnionKinds,
+    DivorceDate,
+    DivorcePlace,
+    DivorceNote,
     Children,
+    ChildrenNames,
     Residence,
     Education,
     Occupation,
+    OtherEvents,
     Religion,
     Nationality,
     Citizenship,
@@ -61,15 +87,19 @@ pub enum Column {
     Custom5,
     Groups,
     Note,
+    Registry,
+    Sources,
 }
 
 impl Column {
     /// Všechny sloupce v pořadí nabídky.
-    pub const ALL: [Column; 46] = [
+    pub const ALL: [Column; 73] = [
         Column::Ident,
         Column::Given,
         Column::Surname,
         Column::BirthSurname,
+        Column::MarriedName,
+        Column::Nickname,
         Column::TitleBefore,
         Column::TitleAfter,
         Column::Sex,
@@ -77,15 +107,29 @@ impl Column {
         Column::BirthDate,
         Column::BirthPlace,
         Column::BirthCoords,
+        Column::BirthNote,
+        Column::Midwife,
         Column::BaptismDate,
         Column::BaptismPlace,
+        Column::BaptismNote,
+        Column::BaptizedBy,
+        Column::Godparents,
+        Column::ConfirmationDate,
+        Column::ConfirmationPlace,
+        Column::ConfirmationNote,
+        Column::ConfirmedBy,
+        Column::ConfirmationGodparents,
         Column::DeathDate,
         Column::DeathPlace,
         Column::DeathCoords,
         Column::DeathCause,
+        Column::DeathNote,
+        Column::LastRites,
         Column::Age,
         Column::BurialDate,
         Column::BurialPlace,
+        Column::BurialNote,
+        Column::BuriedBy,
         Column::FatherIdent,
         Column::FatherName,
         Column::MotherIdent,
@@ -95,10 +139,19 @@ impl Column {
         Column::MarriageDate,
         Column::MarriagePlace,
         Column::MarriageCoords,
+        Column::MarriageNote,
+        Column::Officiant,
+        Column::Witnesses,
+        Column::UnionKinds,
+        Column::DivorceDate,
+        Column::DivorcePlace,
+        Column::DivorceNote,
         Column::Children,
+        Column::ChildrenNames,
         Column::Residence,
         Column::Education,
         Column::Occupation,
+        Column::OtherEvents,
         Column::Religion,
         Column::Nationality,
         Column::Citizenship,
@@ -112,6 +165,8 @@ impl Column {
         Column::Custom5,
         Column::Groups,
         Column::Note,
+        Column::Registry,
+        Column::Sources,
     ];
 
     /// Výchozí výběr sloupců (jako zaškrtnuté položky v Ancestry 1).
@@ -134,6 +189,8 @@ impl Column {
             Column::Given => "table.given",
             Column::Surname => "table.surname",
             Column::BirthSurname => "table.birth_surname",
+            Column::MarriedName => "table.married_name",
+            Column::Nickname => "table.nickname",
             Column::TitleBefore => "table.title_before",
             Column::TitleAfter => "table.title_after",
             Column::Sex => "table.sex",
@@ -141,15 +198,29 @@ impl Column {
             Column::BirthDate => "table.birth_date",
             Column::BirthPlace => "table.birth_place",
             Column::BirthCoords => "table.birth_coords",
+            Column::BirthNote => "table.birth_note",
+            Column::Midwife => "table.midwife",
             Column::BaptismDate => "table.baptism_date",
             Column::BaptismPlace => "table.baptism_place",
+            Column::BaptismNote => "table.baptism_note",
+            Column::BaptizedBy => "table.baptized_by",
+            Column::Godparents => "table.godparents",
+            Column::ConfirmationDate => "table.confirmation_date",
+            Column::ConfirmationPlace => "table.confirmation_place",
+            Column::ConfirmationNote => "table.confirmation_note",
+            Column::ConfirmedBy => "table.confirmed_by",
+            Column::ConfirmationGodparents => "table.confirmation_godparents",
             Column::DeathDate => "table.death_date",
             Column::DeathPlace => "table.death_place",
             Column::DeathCoords => "table.death_coords",
             Column::Age => "table.age",
             Column::DeathCause => "table.death_cause",
+            Column::DeathNote => "table.death_note",
+            Column::LastRites => "table.last_rites",
             Column::BurialDate => "table.burial_date",
             Column::BurialPlace => "table.burial_place",
+            Column::BurialNote => "table.burial_note",
+            Column::BuriedBy => "table.buried_by",
             Column::FatherIdent => "table.father_ident",
             Column::FatherName => "table.father_name",
             Column::MotherIdent => "table.mother_ident",
@@ -159,10 +230,19 @@ impl Column {
             Column::MarriageDate => "table.marriage_date",
             Column::MarriagePlace => "table.marriage_place",
             Column::MarriageCoords => "table.marriage_coords",
+            Column::MarriageNote => "table.marriage_note",
+            Column::Officiant => "table.officiant",
+            Column::Witnesses => "table.witnesses",
+            Column::UnionKinds => "table.union_kinds",
+            Column::DivorceDate => "table.divorce_date",
+            Column::DivorcePlace => "table.divorce_place",
+            Column::DivorceNote => "table.divorce_note",
             Column::Children => "table.children",
+            Column::ChildrenNames => "table.children_names",
             Column::Residence => "table.residence",
             Column::Education => "table.education",
             Column::Occupation => "table.occupation",
+            Column::OtherEvents => "table.other_events",
             Column::Religion => "table.religion",
             Column::Nationality => "table.nationality",
             Column::Citizenship => "table.citizenship",
@@ -176,6 +256,8 @@ impl Column {
             Column::Custom5 => "table.custom_5",
             Column::Groups => "table.groups",
             Column::Note => "table.note",
+            Column::Registry => "table.registry",
+            Column::Sources => "table.sources",
         })
         .to_string()
     }
@@ -337,7 +419,101 @@ fn age(entry: &Entry, birth: &str, death: &str) -> String {
         .unwrap_or_default()
 }
 
-fn cell(entry: &Entry, data: &Dataset, coords: &HashMap<i64, String>, column: Column) -> String {
+/// Názvy pramenů (číslo pramene → název) pro sloupec Prameny.
+fn source_titles(store: &Store) -> Result<HashMap<i64, String>, StoreError> {
+    let mut stmt = store.conn.prepare("SELECT id, title FROM source")?;
+    let titles = stmt
+        .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
+        .collect::<Result<_, _>>()?;
+    Ok(titles)
+}
+
+/// Prameny osoby: obecné a pak u jednotlivých událostí („Narození: Matrika Telč, s. 12“).
+fn sources_text(card: &PersonCard, titles: &HashMap<i64, String>) -> String {
+    let cite = |c: &Citation| {
+        [
+            titles.get(&c.source).map_or("", |t| t.trim()),
+            c.page.trim(),
+            c.note.trim(),
+            c.url.trim(),
+        ]
+        .into_iter()
+        .filter(|t| !t.is_empty())
+        .collect::<Vec<_>>()
+        .join(", ")
+    };
+    let general = card.citations.iter().map(cite);
+    let of_events = card
+        .events
+        .iter()
+        .chain(card.unions.iter().flat_map(|u| u.events.iter()))
+        .flat_map(|e| {
+            let label = crate::i18n::event_label(&e.kind);
+            e.citations.iter().map(move |c| match cite(c) {
+                t if t.is_empty() => t,
+                t => format!("{label}: {t}"),
+            })
+        });
+    general
+        .chain(of_events)
+        .filter(|t| !t.is_empty())
+        .collect::<Vec<_>>()
+        .join("; ")
+}
+
+/// Události bez vlastního sloupce, i s lidmi u nich („Emigrace: Vídeň (1905), svědek: …“).
+fn other_events(card: &PersonCard) -> String {
+    const PERSON: [&str; 8] = [
+        "birth",
+        "baptism",
+        "confirmation",
+        "death",
+        "burial",
+        "residence",
+        "education",
+        "occupation",
+    ];
+    let own = card
+        .events
+        .iter()
+        .filter(|e| !PERSON.contains(&e.kind.as_str()));
+    let of_unions = card
+        .unions
+        .iter()
+        .flat_map(|u| u.events.iter())
+        .filter(|e| !matches!(e.kind.as_str(), "marriage" | "divorce"));
+    own.chain(of_unions)
+        .map(|e| {
+            let label = crate::i18n::event_label(&e.kind);
+            let text: Vec<String> = std::iter::once(event_text(e))
+                .chain(
+                    e.details
+                        .iter()
+                        .filter(|d| !d.value.trim().is_empty())
+                        .map(|d| {
+                            let kind = super::site::detail_label(&d.kind, &e.kind);
+                            format!("{kind}: {}", d.value.trim())
+                        }),
+                )
+                .filter(|t| !t.is_empty())
+                .collect();
+            if text.is_empty() {
+                label
+            } else {
+                format!("{label}: {}", text.join(", "))
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("; ")
+}
+
+/// Údaje, které se načtou jednou pro celou tabulku.
+struct Lookup {
+    coords: HashMap<i64, String>,
+    titles: HashMap<i64, String>,
+}
+
+fn cell(entry: &Entry, data: &Dataset, lookup: &Lookup, column: Column) -> String {
     let card = &entry.card;
     let s = &entry.summary;
     let ev = |kind| first(&card.events, kind);
@@ -359,15 +535,40 @@ fn cell(entry: &Entry, data: &Dataset, coords: &HashMap<i64, String>, column: Co
         .or(card.names.first());
     let parents = card.parents.first();
     let coords_of = |e: Option<&CardEvent>| {
-        e.and_then(|e| coords.get(&e.id).cloned())
+        e.and_then(|e| lookup.coords.get(&e.id).cloned())
             .unwrap_or_default()
     };
-    // sňatky ze všech svazků (víc sňatků oddělí středník)
-    let marriages = || {
+    let note = |kind| {
+        ev(kind)
+            .map(|e| e.description.trim().to_string())
+            .unwrap_or_default()
+    };
+    // sňatky a rozvody ze všech svazků (víc jich oddělí středník)
+    let of_unions = |kind: &str| {
         card.unions
             .iter()
-            .filter_map(|u| first(&u.events, "marriage"))
+            .filter_map(|u| first(&u.events, kind))
             .collect::<Vec<_>>()
+    };
+    let marriages = || of_unions("marriage");
+    let divorces = || of_unions("divorce");
+    let names = |kind: NameKind, text: fn(&Name) -> String| {
+        card.names
+            .iter()
+            .filter(|n| n.kind == kind)
+            .map(text)
+            .filter(|t| !t.is_empty())
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+    let notes = |kind: &str| {
+        card.notes
+            .iter()
+            .filter(|n| n.kind == kind)
+            .map(|n| n.text.trim())
+            .filter(|t| !t.is_empty())
+            .collect::<Vec<_>>()
+            .join("\n")
     };
     let join = |items: Vec<String>| {
         if items.iter().all(|i| i.trim().is_empty()) {
@@ -469,14 +670,75 @@ fn cell(entry: &Entry, data: &Dataset, coords: &HashMap<i64, String>, column: Co
             )
         }
         Column::Groups => card.groups.join("; "),
-        Column::Note => card
-            .notes
+        Column::Note => notes("note"),
+        Column::Registry => notes("registry"),
+        Column::Sources => sources_text(card, &lookup.titles),
+        Column::MarriedName => names(NameKind::Married, |n| n.surname.trim().to_string()),
+        Column::Nickname => names(NameKind::Nickname, |n| {
+            format!("{} {}", n.given.trim(), n.surname.trim())
+                .trim()
+                .to_string()
+        }),
+        Column::BirthNote => note("birth"),
+        Column::Midwife => detail(ev("birth"), "midwife"),
+        Column::BaptismNote => note("baptism"),
+        Column::BaptizedBy => detail(ev("baptism"), "officiant"),
+        Column::Godparents => detail(ev("baptism"), "godparent"),
+        Column::ConfirmationDate => date("confirmation"),
+        Column::ConfirmationPlace => place("confirmation"),
+        Column::ConfirmationNote => note("confirmation"),
+        Column::ConfirmedBy => detail(ev("confirmation"), "officiant"),
+        Column::ConfirmationGodparents => detail(ev("confirmation"), "godparent"),
+        Column::DeathNote => note("death"),
+        Column::LastRites => detail(ev("death"), "last_rites"),
+        Column::BurialNote => note("burial"),
+        Column::BuriedBy => detail(ev("burial"), "officiant"),
+        Column::MarriageNote => join(
+            marriages()
+                .iter()
+                .map(|e| e.description.trim().to_string())
+                .collect(),
+        ),
+        Column::Officiant => join(
+            marriages()
+                .into_iter()
+                .map(|e| detail(Some(e), "officiant"))
+                .collect(),
+        ),
+        // svědci z Ancestry 1 jsou jedním textem („witnesses“), jinak každý zvlášť
+        Column::Witnesses => join(
+            marriages()
+                .into_iter()
+                .map(|e| {
+                    [detail(Some(e), "witnesses"), detail(Some(e), "witness")]
+                        .into_iter()
+                        .filter(|t| !t.is_empty())
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                })
+                .collect(),
+        ),
+        Column::UnionKinds => card
+            .unions
             .iter()
-            .filter(|n| n.kind == "note")
-            .map(|n| n.text.trim())
-            .filter(|t| !t.is_empty())
+            .map(|u| crate::i18n::text_opt(&format!("union.{}", u.kind)).unwrap_or(&u.kind))
             .collect::<Vec<_>>()
-            .join("\n"),
+            .join("; "),
+        Column::DivorceDate => join(divorces().iter().map(|e| e.date.clone()).collect()),
+        Column::DivorcePlace => join(divorces().iter().map(|e| e.place.clone()).collect()),
+        Column::DivorceNote => join(
+            divorces()
+                .iter()
+                .map(|e| e.description.trim().to_string())
+                .collect(),
+        ),
+        Column::ChildrenNames => card
+            .unions
+            .iter()
+            .flat_map(|u| u.children.iter().map(|c| c.name.clone()))
+            .collect::<Vec<_>>()
+            .join(", "),
+        Column::OtherEvents => other_events(card),
     }
 }
 
@@ -490,6 +752,8 @@ impl Column {
                 | Column::DeathDate
                 | Column::BurialDate
                 | Column::MarriageDate
+                | Column::ConfirmationDate
+                | Column::DivorceDate
         )
     }
 }
@@ -563,7 +827,10 @@ pub fn table_preview(
 ) -> Result<(Table, usize), StoreError> {
     let (data, total) = Dataset::load_first(store, &options.selection, limit)?;
     let labels = columns(store)?;
-    let coords = event_coords(store)?;
+    let lookup = Lookup {
+        coords: event_coords(store)?,
+        titles: source_titles(store)?,
+    };
     let header = options
         .columns
         .iter()
@@ -583,7 +850,7 @@ pub fn table_preview(
                 .columns
                 .iter()
                 .map(|&c| {
-                    let v = cell(e, &data, &coords, c);
+                    let v = cell(e, &data, &lookup, c);
                     if options.iso_dates && c.is_date() {
                         iso_dates(&v)
                     } else {
