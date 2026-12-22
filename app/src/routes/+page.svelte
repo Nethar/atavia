@@ -513,40 +513,51 @@
     if (other) document.querySelector(".detail")?.scrollTo({ top: 0 });
   }
 
-  /** Karta otevřená ze stromu: strom zůstane od osoby `root`, dokud je vybraná `person`. */
+  /** Osoba vybraná ve stromu: strom zůstane od osoby `root`, dokud je vybraná `person`. */
   let treeKept = $state<{ person: number; root: number } | null>(null);
   /** Od koho je strom: obvykle od vybrané osoby. */
   const treeRoot = $derived(
     treeKept && treeKept.person === selected && tree?.people.some((p) => p.id === treeKept!.root) ? treeKept.root : selected,
   );
   const treeShown = $derived(view === "tree" && selected !== null && !showInfo);
-  function openFromTree(id: number, keep = treeRoot) {
+  /** Od koho byl strom u jednotlivých kroků historie, aby ho Zpět a Vpřed vrátily. */
+  let historyRoots: number[] = [];
+  /** Klik na osobu ve stromu ji jen vybere, strom zůstane stát. */
+  function markInTree(id: number, keep = treeRoot) {
     go(id);
-    if (keep !== null) treeKept = { person: id, root: keep };
+    if (keep === null) return;
+    treeKept = { person: id, root: keep };
+    historyRoots[historyPos] = keep;
+  }
+  function openFromTree(id: number, keep = treeRoot) {
+    markInTree(id, keep);
     view = "card";
   }
 
   /** Přejde na osobu a zapíše ji do historie. */
   function go(id: number) {
     treeKept = null;
-    if (id === selected) return;
-    history = [...history.slice(0, historyPos + 1), id];
-    historyPos = history.length - 1;
-    showPerson(id);
+    if (id !== selected) {
+      history = [...history.slice(0, historyPos + 1), id];
+      historyPos = history.length - 1;
+      showPerson(id);
+    }
+    historyRoots[historyPos] = id;
   }
 
   function back() {
-    if (historyPos > 0) showPerson(history[--historyPos]);
+    jump(historyPos - 1);
   }
 
   function forward() {
-    if (historyPos < history.length - 1) showPerson(history[++historyPos]);
+    jump(historyPos + 1);
   }
 
   /** Skok na osobu z pruhu s cestou na kartě. */
   function jump(index: number) {
     if (index < 0 || index >= history.length) return;
     historyPos = index;
+    treeKept = { person: history[index], root: historyRoots[index] ?? history[index] };
     showPerson(history[index]);
   }
 
@@ -1176,6 +1187,8 @@
         <div class="tree-slot" hidden={!treeShown}>
           <TreeView
             root={treeRoot}
+            marked={selected}
+            onmark={markInTree}
             version={treeVersion}
             onselect={go}
             onopen={openFromTree}

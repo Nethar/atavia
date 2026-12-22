@@ -1,11 +1,12 @@
 <script lang="ts">
   // Vějířový graf předků: osoba uprostřed, rodiče v prvním mezikruží, prarodiče ve druhém …
-  // Klik na výseč přenese graf na osobu, dvojklik otevře kartu, pravé tlačítko nabídku.
+  // Klik na výseč osobu označí, dvojklik otevře kartu, pravé tlačítko nabídku.
   // Součást nezávisí na ovládání ostatních stromů: dostane osobu a vrací volby přes props,
   // takže se dá vložit do libovolného okna stromů (vlevo nástrojové lišty je místo `lead`).
   import type { Snippet } from "svelte";
   import { invoke } from "@tauri-apps/api/core";
-  import { clickOrDouble } from "$lib/doubleClick";
+  import { personClicked } from "$lib/doubleClick";
+  import TreeFromHere from "$lib/tree/TreeFromHere.svelte";
   import { t } from "$lib/i18n";
   import ContextMenu, { type MenuItem } from "$lib/ContextMenu.svelte";
   import PrintDialog, { type PrintSource } from "$lib/PrintDialog.svelte";
@@ -22,7 +23,9 @@
 
   let {
     root,
+    marked = null,
     version = 0,
+    onmark,
     onselect,
     onopen,
     personItems,
@@ -32,6 +35,11 @@
     root: number;
     /** Mění se po úpravě rodokmenu, aby se graf načetl znovu. */
     version?: number;
+    /** Vybraná osoba (rámeček); vějíř může být od jiné. */
+    marked?: number | null;
+    /** Klik na výseč: osobu vybere a vějíř nechá stát. */
+    onmark: (id: number) => void;
+    /** Přestaví vějíř na osobu. */
     onselect: (id: number) => void;
     /** Otevře kartu; vějíř zůstane od osoby `keep` (bez udání od té, od které je teď). */
     onopen: (id: number, keep?: number) => void;
@@ -164,16 +172,25 @@
     if (drag?.moved || !s.slot) return;
     const id = s.slot.person.id;
     const before = root;
-    // výseč se označí hned, vějíř se přenese, až je jasné, že nejde o dvojklik (ten ho nechá být)
-    picked = id;
-    clickOrDouble(e, () => onselect(id), () => onopen(id, before));
+    markedKey = s.key;
+    personClicked(e, () => onopen(id, before));
+    onmark(id);
   }
-  /** Osoba, na kterou se kliklo naposledy, než se na ni vějíř přenese. */
-  let picked = $state<number | null>(null);
-  $effect(() => {
-    void root;
-    picked = null;
+  /** Výseč, na kterou se kliklo (osoba může být ve vějíři víckrát). */
+  let markedKey = $state<string | null>(null);
+  /** Výseč označené osoby, není-li to ta uprostřed. */
+  const markedSegment = $derived.by(() => {
+    if (marked === root) return undefined;
+    const own = layout?.segments.filter((s) => s.slot?.person.id === marked) ?? [];
+    return own.find((s) => s.key === markedKey) ?? own[0];
   });
+  /** O kolik px pod středem textu výseče text končí (text bývá natočený). */
+  function textReach(s: FanSegment): number {
+    const a = (s.angle * Math.PI) / 180;
+    const half = Math.max(0, ...s.lines.map((l) => (l.text.length * l.size * 0.55) / 2));
+    const height = s.lines.reduce((sum, l) => sum + l.size * 1.22, 0) / 2;
+    return Math.abs(Math.sin(a)) * half + Math.abs(Math.cos(a)) * height;
+  }
 
   let menu = $state<{ x: number; y: number; items: MenuItem[] } | null>(null);
   function segmentMenu(e: MouseEvent, s: FanSegment) {
@@ -235,7 +252,7 @@
             <g
               class="segment"
               class:root={s.number === 1}
-              class:picked={!!s.slot && s.slot.person.id === picked}
+              class:picked={!!markedSegment && s.slot?.person.id === marked}
               data-number={s.number}
               role="button"
               tabindex="-1"
@@ -253,9 +270,15 @@
               {#if s.slot}<title>{s.slot.person.name}</title>{/if}
             </g>
           {/each}
+          <!-- rámeček označené osoby až nad výsečemi, sousední by ho překryly -->
+          {#if markedSegment}<path class="mark" d={markedSegment.d} />{/if}
         </g>
       {/if}
     </svg>
+    {#if markedSegment}
+      {@const s = markedSegment}
+      <TreeFromHere x={px + s.x * scale} y={py + (s.y + textReach(s)) * scale + 6} onclick={() => onselect(s.slot!.person.id)} />
+    {/if}
     {#if layout?.legend.length}
       <div class="legend">
         {#each layout.legend as item (item.label)}
@@ -300,14 +323,14 @@
   label.check input { width: auto; }
   .spacer { flex: 1; }
   label select { width: 11rem; }
-  .canvas { position: relative; flex: 1; min-height: 0; min-width: 0; display: flex; }
+  .canvas { position: relative; flex: 1; min-height: 0; min-width: 0; display: flex; overflow: hidden; }
   svg { flex: 1; width: 100%; min-height: 0; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; background: var(--canvas) radial-gradient(var(--canvas-dots) 1px, transparent 1px) 0 0 / 22px 22px; }
   svg.dragging { cursor: grabbing; }
   .segment { cursor: pointer; }
   .segment path { stroke: #ffffff; stroke-width: 1.5; }
   .segment:hover path { filter: brightness(0.93); }
   .segment.root path { stroke: #c9a227; stroke-width: 2; }
-  .segment.picked path { stroke: var(--accent); stroke-width: 2.5 !important; }
+  .mark { fill: none; stroke: var(--accent); stroke-width: 3; pointer-events: none; }
   text { text-anchor: middle; fill: #3f444b; }
   text.bold { font-weight: 600; fill: #1d2025; }
   .legend { position: absolute; left: 0.75rem; bottom: 0.6rem; display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; max-width: 60%; padding: 0.35rem 0.6rem; font-size: 0.8rem; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); }

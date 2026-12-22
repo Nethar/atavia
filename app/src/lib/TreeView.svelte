@@ -28,7 +28,8 @@
   import Scrollbars, { SCROLL_PAD } from "./tree/Scrollbars.svelte";
   import ZoomCorner from "./tree/ZoomCorner.svelte";
   import { withKeys } from "./keys";
-  import { cancelWaiting, clickOrDouble } from "./doubleClick";
+  import { personClicked } from "./doubleClick";
+  import TreeFromHere from "./tree/TreeFromHere.svelte";
   import TreeFind from "./features/tree-find/TreeFind.svelte";
   import { findShortcut, viewOf } from "./features/tree-find/find";
   import { tx as findTx } from "./features/tree-find/texts";
@@ -64,7 +65,9 @@
 
   let {
     root,
+    marked = null,
     version = 0,
+    onmark,
     onselect,
     onopen,
     onsaveview,
@@ -79,6 +82,11 @@
     root: number;
     /** Mění se po úpravě rodokmenu, aby se strom načetl znovu. */
     version?: number;
+    /** Vybraná osoba (rámeček); strom může být od jiné. */
+    marked?: number | null;
+    /** Klik na osobu: vybere ji a strom nechá stát. */
+    onmark: (id: number) => void;
+    /** Přestaví strom na osobu. */
     onselect: (id: number) => void;
     /** Otevře kartu; strom zůstane od osoby `keep` (bez udání od té, od které je teď). */
     onopen: (id: number, keep?: number) => void;
@@ -441,9 +449,8 @@
   }
   $effect(() => () => flight?.stop());
 
-  /** Vybraná osoba uprostřed v běžné velikosti. */
-  function rootView(): View | null {
-    const r = layout?.nodes.find((n) => n.root);
+  /** Osoba (bez udání hlavní) uprostřed v běžné velikosti. */
+  function rootView(r = layout?.nodes.find((n) => n.root)): View | null {
     if (!r || !svg) return null;
     const rect = svg.getBoundingClientRect();
     return {
@@ -453,7 +460,14 @@
     };
   }
   function centerOnRoot() {
-    const v = rootView();
+    centerOn();
+  }
+  /** Na osobu: na označenou, jinak na hlavní. */
+  function centerOnMarked() {
+    centerOn(markedNode);
+  }
+  function centerOn(n?: NodeBox) {
+    const v = rootView(n);
     if (!v) return;
     stopFlight();
     setView(v);
@@ -614,18 +628,18 @@
     if (drag?.moved) return;
     const id = n.person.id;
     const before = root;
-    // osoba se označí hned, strom se na ni přenese, až je jasné, že nejde o dvojklik; ten otevře
-    // její kartu a strom zůstane (i když přišel pozdě a strom se už stihl přenést)
-    picked = id;
-    clickOrDouble(e, () => onselect(id), () => onopen(id, before));
+    // klik osobu jen označí, dvojklik otevře její kartu; strom v obou případech zůstane
+    markedKey = n.key;
+    personClicked(e, () => onopen(id, before));
+    onmark(id);
   }
-  /** Osoba, na kterou se kliklo naposledy (rámeček), než se na ni strom přenese. */
-  let picked = $state<number | null>(null);
-  $effect(() => {
-    void root;
-    picked = null;
+  /** Box, na který se kliklo: osoba může být ve stromu víckrát, tlačítko patří k tomuto boxu. */
+  let markedKey = $state<string | null>(null);
+  /** Box označené osoby; bez označení (nebo když v tomto stromu není) box hlavní osoby. */
+  const markedNode = $derived.by(() => {
+    const own = layout?.nodes.filter((n) => n.person.id === marked) ?? [];
+    return own.find((n) => n.key === markedKey) ?? own.find((n) => !n.repeat) ?? own[0] ?? layout?.nodes.find((n) => n.root);
   });
-  $effect(() => cancelWaiting);
 
   function toggle(set: Set<number>, id: number): Set<number> {
     const next = new Set(set);
@@ -840,7 +854,7 @@
 {/snippet}
 
 {#if isFan}
-<FanChart {root} {version} {onselect} {onopen} {personItems} lead={modeSwitch} tail={myTrees} />
+<FanChart {root} {marked} {version} {onmark} {onselect} {onopen} {personItems} lead={modeSwitch} tail={myTrees} />
 {:else}
 <div class="tree" bind:this={treeEl}>
   <div class="toolbar">
@@ -937,7 +951,8 @@
             class="node {n.person.sex}"
             class:root={n.root}
             class:flash={flash === n.key}
-            class:selected={picked === n.person.id}
+            class:origin={n.root && markedNode && !markedNode.root}
+            class:selected={marked === n.person.id}
             transform="translate({n.x} {n.y})"
             role="button"
             tabindex="-1"
@@ -965,7 +980,7 @@
           {/if}
         {/each}
         {#if canAdd}
-          {@const n = layout.nodes.find((m) => m.root)}
+          {@const n = markedNode}
           {#if n}
             {@const w = n.w ?? boxW}
             {#each [...(n.hasParents ? [] : [{ action: "parent" as AddAction, x: n.x + w / 2, y: n.y + (upsideDown ? boxH : 0), title: t().personMenu.addParent }]), { action: "partner" as AddAction, x: n.x + w, y: n.y, title: t().personMenu.addPartner }, { action: "child" as AddAction, x: n.x + w, y: n.y + (upsideDown ? 0 : boxH), title: t().personMenu.addChild }] as h (h.action)}
@@ -976,7 +991,7 @@
               </g>
             {/each}
           {/if}
-          {@const hn = hovered !== null ? layout.nodes.find((m) => m.key === hovered && !m.root) : undefined}
+          {@const hn = hovered !== null ? layout.nodes.find((m) => m.key === hovered && m !== markedNode) : undefined}
           {#if hn}
             {@const w = hn.w ?? boxW}
             {#each [...(hn.hasParents ? [] : [{ action: "parent" as AddAction, x: hn.x + w / 2, y: hn.y + (upsideDown ? boxH : 0), title: t().personMenu.addParent }]), { action: "partner" as AddAction, x: hn.x + w, y: hn.y, title: t().personMenu.addPartner }, { action: "child" as AddAction, x: hn.x + w, y: hn.y + (upsideDown ? 0 : boxH), title: t().personMenu.addChild }] as h (h.action)}
@@ -997,9 +1012,14 @@
   {#if moreDown}
     {@render moreGenerations("down", t().tree.moreDown, downRange.shown, depth?.down ?? 0, setDown)}
   {/if}
+  {#if layout && markedNode && !markedNode.root}
+    {@const n = markedNode}
+    <!-- pod boxem, níž o kolečko „−“ potomků -->
+    <TreeFromHere x={tx + (n.x + (n.w ?? boxW) / 2) * scale} y={ty + (n.y + boxH + 11) * scale + 3} onclick={() => onselect(n.person.id)} />
+  {/if}
   <Scrollbars bounds={layout} {scale} bind:tx bind:ty width={canvasW} height={canvasH} />
   {#if finding && layout}<TreeFind nodes={layout.nodes} onpick={focusNode} onclose={() => { finding = false; canvas?.focus(); }} />{/if}
-  <ZoomCorner {scale} onzoom={zoomCenter} onreset={zoomReset} onfit={fitAll} oncenter={centerOnRoot} help={t().tree.help} tip="tree" />
+  <ZoomCorner {scale} onzoom={zoomCenter} onreset={zoomReset} onfit={fitAll} oncenter={centerOnMarked} help={t().tree.help} tip="tree" />
   </div>
   {#if settingsPanel.open}
     <SettingsPanel>

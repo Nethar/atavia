@@ -86,6 +86,8 @@
   :global(.node:hover) .box { stroke: var(--accent); }
   :global(.node.root) .box,
   :global(.node.selected) .box { stroke: var(--accent); stroke-width: 2.5; }
+  /* označená je jiná osoba: ta, od které strom je, má jen tenký rámeček a podbarvení */
+  :global(.node.origin) .box { stroke-width: 1.25; fill: color-mix(in srgb, var(--accent) 14%, var(--panel)); }
   .bar { fill: var(--unknown); }
   :global(.node.Male) .bar { fill: var(--male); }
   :global(.node.Female) .bar { fill: var(--female); }

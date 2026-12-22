@@ -1,0 +1,2 @@
+Vylepšení: Kliknutí na osobu ve stromu nebo ve vějíři ji jen označí a strom zůstane stát; přestaví ho až tlačítko Strom odsud u označené osoby.
+Vylepšení: Zpět a Vpřed vrátí ve stromu nejen osobu, ale i strom, který u ní byl zobrazený.

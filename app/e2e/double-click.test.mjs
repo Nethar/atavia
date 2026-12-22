@@ -1,5 +1,5 @@
 // Dvojklik na osobu tam, kde se po prvním kliku obsah překreslí (strom, vějíř, mini strom na kartě):
-// druhý klik patří osobě z prvního kliku, ať je pod myší mezitím kdokoli.
+// druhý klik patří osobě z prvního kliku, ať je pod myší mezitím kdokoli. Jeden klik ve stromu osobu jen označí.
 import { after, test } from "node:test";
 import { assert, By, byText, click, containing, driver, el, gone, inModal, modal, newTreeWithPerson, settled, useApp } from "./helpers.mjs";
 
@@ -72,8 +72,7 @@ test("dvojklik ve stromu otevře kartu a strom se nezmění", async () => {
   assert.deepEqual(await driver.executeScript("return window.__roots"), []);
 });
 
-test("pomalejší dvojklik otevře správnou kartu a strom se vrátí", async () => {
-  // druhý klik přijde, až když se strom přenesl na Josefa a pod myší je někdo jiný
+test("pomalejší dvojklik otevře správnou kartu a strom zůstane", async () => {
   await clickTwice(await center(box("Josef")), 380);
   await el(containing("Josef Testovací", "h1"));
   await settled();
@@ -82,27 +81,47 @@ test("pomalejší dvojklik otevře správnou kartu a strom se vrátí", async ()
   await el(rootBox("Jan"));
 });
 
-test("jeden klik osobu hned označí a strom se na ni přenese", async () => {
-  await settled();
-  await clickAt(await center(box("Josef")));
-  // Josefova karta už byla otevřená, strom se na něj přesto přenese
-  await el(rootBox("Josef"));
-  await driver.sleep(700);
-  await settled();
-  await clickAt(await center(box("Jan")));
+const selectedBox = (given) => By.xpath(`//*[local-name()='g' and contains(@class,'node') and contains(@class,'selected')][contains(., '${given}')]`);
+const FROM_HERE = By.css("[data-tree-from]");
+
+test("jeden klik osobu jen označí, strom přestaví až Strom odsud", async () => {
+  // z karty Jana vede strom od Jana a tlačítko u boxu není
+  await click(By.xpath("//ul[contains(@class,'people')]//button[contains(., 'Jan')]"));
   await el(rootBox("Jan"));
-  await driver.sleep(700);
+  await gone(FROM_HERE);
   await settled();
-  // označení je vidět dřív, než se strom přenese
-  const marked = await driver.executeScript(`
-    const b = [...document.querySelectorAll('svg g.node')].find((g) => g.textContent.includes('Karel'));
-    const o = { bubbles: true, detail: 1, clientX: 5, clientY: 5 };
-    b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' }));
-    b.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerType: 'mouse' }));
-    b.dispatchEvent(new MouseEvent('click', o));
-    return new Promise((r) => setTimeout(() => r([b.classList.contains('selected'), b.classList.contains('root')]), 60));
-  `);
-  assert.deepEqual(marked, [true, false]);
+  const before = await place();
+  await clickAt(await center(box("Josef")));
+  await el(selectedBox("Josef"));
+  await el(FROM_HERE);
+  await driver.sleep(700);
+  await el(rootBox("Jan"));
+  assert.equal(await place(), before);
+  // klik na hlavní osobu označení vrátí
+  await clickAt(await center(box("Jan")));
+  await gone(FROM_HERE);
+  await driver.sleep(600);
+
+  await clickAt(await center(box("Josef")));
+  await click(FROM_HERE);
+  await el(rootBox("Josef"));
+  await gone(FROM_HERE);
+  await settled();
+
+  // označení Marie a Zpět: znovu Josef a strom od něj; další Zpět vrátí strom od Jana
+  await clickAt(await center(box("Marie")));
+  await el(selectedBox("Marie"));
+  await click(By.css('header button[title^="Zpět ("]'));
+  await el(selectedBox("Josef"));
+  await el(rootBox("Josef"));
+  await click(By.css('header button[title^="Zpět ("]'));
+  await el(rootBox("Jan"));
+  await gone(FROM_HERE);
+
+  // dál se pokračuje od Karla
+  await settled();
+  await clickAt(await center(box("Karel")));
+  await click(FROM_HERE);
   await el(rootBox("Karel"));
 });
 

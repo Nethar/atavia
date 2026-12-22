@@ -33,8 +33,11 @@ test("vějířový graf ukáže předky a přenese se na ně", async () => {
   // prarodiče chybí: kreslí se jen známí předkové, prázdné výseče ne
   assert.equal((await driver.findElements(By.css("svg g.segment"))).length, 3);
 
-  // klik na otce: vějíř se přenese na něj (rodiče nemá)
+  // klik na otce ho jen označí, Strom odsud přestaví vějíř na něj (rodiče nemá)
   await clickSvg(await father.findElement(By.css("path")));
+  await el(By.css("svg g.segment.picked"));
+  assert.equal(await filled(), 3);
+  await click(By.css("[data-tree-from]"));
   await driver.wait(async () => (await filled()) === 1, 10000);
   assert.match(await (await el(By.css('svg g.segment[data-number="1"]'))).getText(), /Josef/);
   await el(containing("nemá zapsané žádné předky"));

@@ -14,7 +14,7 @@ test("tip u stromu se ukáže jednou a jde znovu zapnout", async () => {
   // druh stromu si program pamatuje z předchozích testů
   await click(By.css('button[data-mode="family"]'));
   const bubble = await el(tip);
-  assert.match(await driver.executeScript("return arguments[0].textContent", bubble), /Tip.*Klik vybere osobu/s);
+  assert.match(await driver.executeScript("return arguments[0].textContent", bubble), /Tip.*Klik osobu označí/s);
   await click(By.css('[data-tip="tree"] button'));
   await gone(tip);
   // po přepnutí jinam a zpět už se neukáže
