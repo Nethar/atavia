@@ -1,4 +1,4 @@
-// Pro sociální sítě: video a obrázky (tlačítko Sdílet na kartě osoby a nabídka Export).
+// Video a obrázky (⋯ Další na kartě osoby a nabídka Tisk a export).
 import { test } from "node:test";
 import {
   By,
@@ -20,7 +20,7 @@ useApp();
 
 test("video z karty osoby: koncepty, náhled a formát", async () => {
   await newTreeWithPerson();
-  await cardMore("Sdílet");
+  await cardMore("Video a obrázky…");
   // okno pamatuje volbu video/obrázek, proto se video zvolí výslovně
   await (await inModal(By.xpath(".//label[contains(@class, 'seg') and contains(., 'Video')]"))).click();
   await modal();
@@ -96,7 +96,7 @@ test("video z karty osoby: koncepty, náhled a formát", async () => {
   await (await inModal(byText("Zavřít", "button"))).click();
   await gone(By.css("[aria-modal]"));
 
-  await menu("Tisk a export", "Pro sociální sítě…");
+  await menu("Tisk a export", "Video a obrázky…");
   await modal();
   await el(By.css("[aria-modal] canvas"));
   await (await inModal(byText("Zavřít", "button"))).click();

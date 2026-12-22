@@ -1,4 +1,4 @@
-// Pro sociální sítě (video a obrázky): tlačítko Sdílet na kartě osoby a položka v nabídce Export.
+// Video a obrázky (pro sociální sítě): položka v ⋯ Další na kartě osoby a v nabídce Tisk a export.
 import type { Feature } from "../types";
 import { tx } from "./texts";
 
@@ -19,7 +19,7 @@ export const moreFeatures: Feature[] = [
   {
     id: "video-export",
     get label() {
-      return tx().exportMenu;
+      return tx().menu;
     },
     get title() {
       return tx().menuTitle;

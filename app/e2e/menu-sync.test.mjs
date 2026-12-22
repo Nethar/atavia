@@ -22,8 +22,13 @@ const READ_WINDOW_MENUS = `
   for (const top of tops) {
     top.click();
     await new Promise((r) => setTimeout(r, 50));
-    const items = [...document.querySelectorAll('.drop > button[role=menuitem]')];
+    const items = [...document.querySelectorAll('.drop > button[role=menuitem], .drop > .heading')];
     for (const b of items) {
+      // nadpis skupiny je v systémové liště zašedlá položka
+      if (b.classList.contains('heading')) {
+        out.push({ path: b.textContent.trim(), enabled: false });
+        continue;
+      }
       if (!b.classList.contains('has-sub')) {
         out.push({ path: text(b), enabled: !b.disabled });
         continue;
@@ -80,6 +85,10 @@ test("lišta v okně a systémová lišta na Macu mají stejné položky", async
   assert.ok(recent.some((i) => i.path.includes(" — ")), `u naposledy otevřených chybí složka: ${JSON.stringify(recent)}`);
   await newTreeWithPerson();
   await compare("s rodokmenem");
+  const paths = (await driver.executeScript("return window.__ataviaNativeMenu()")).map((i) => i.path);
+  assert.ok(paths.indexOf("Vybraná osoba") < paths.indexOf("Životopis osoby…"), paths.join(", "));
+  assert.ok(paths.indexOf("Video a obrázky…") < paths.indexOf("Celý rodokmen"), paths.join(", "));
+  assert.ok(paths.indexOf("Celý rodokmen") < paths.indexOf("GEDCOM…"), paths.join(", "));
 });
 
 test("Ukončit (⌘Q na Macu) smí zavřít okno", async () => {

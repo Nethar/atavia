@@ -51,9 +51,9 @@ export interface MenuState {
 }
 
 /** Zvláštní místa v rozložení. */
-type Slot = "-" | "#jump" | "#printTree" | "#fanChart" | "#textSize" | "#biography" | "#new" | "#open" | "#recent" | "#saveAs" | "#close" | "#undo" | "#redo" | "#import" | "#export" | "#treeInfo" | "#history" | "#settings" | "#quit" | "#tools";
+type Slot = "-" | "#person" | "#wholeTree" | "#jump" | "#printTree" | "#fanChart" | "#textSize" | "#biography" | "#new" | "#open" | "#recent" | "#saveAs" | "#close" | "#undo" | "#redo" | "#import" | "#export" | "#treeInfo" | "#history" | "#settings" | "#quit" | "#tools";
 
-/** Pořadí položek; "-" je oddělovač, ostatní řetězce jsou id funkcí. */
+/** Pořadí položek; "-" je oddělovač, "#person" a "#wholeTree" nadpisy skupin, ostatní řetězce jsou id funkcí. */
 const LAYOUT: Record<"file" | "edit" | "tree" | "create" | "views" | "help", (Slot | string)[]> = {
   file: ["#new", "#open", "#recent", "-", "#saveAs", "#close", "-", "#import", "split", "-", "password", "#settings", "-", "#quit"],
   // na Macu doplní systémová lišta Vyjmout, Kopírovat, Vložit a Vybrat vše (nativeMenu.ts)
@@ -63,12 +63,11 @@ const LAYOUT: Record<"file" | "edit" | "tree" | "create" | "views" | "help", (Sl
     "sources", "places", "media", "groups", "person-fields", "-",
     "audit", "duplicates", "bulk",
   ],
-  // vše, co z rodokmenu vyrobí soubor nebo papír: tisk, PDF, web, obrázky, GEDCOM, tabulka
+  // vše, co z rodokmenu vyrobí soubor nebo papír; nadpisy oddělují výstupy, které vycházejí
+  // z vybrané osoby, od výstupů z celého rodokmenu
   create: [
-    "#printTree", "#fanChart", "-",
-    "family-book", "#biography", "person-forms", "-",
-    "web-export", "video-export", "questionnaire", "-",
-    "#export",
+    "#person", "#printTree", "#fanChart", "#biography", "family-book", "person-forms", "questionnaire", "video-export",
+    "#wholeTree", "web-export", "#export",
   ],
   views: ["map", "timeline", "stats", "gaps", "anniversaries", "person-list", "#tools", "-", "date-calculator", "-", "#textSize"],
   help: ["help-link", "help", "-", "update-check", "support", "-", "about"],
@@ -100,6 +99,10 @@ export function buildMenus(s: MenuState, a: MenuActions): TopMenu[] {
     switch (id) {
       case "-":
         return [{ separator: true }];
+      case "#person":
+        return [{ separator: true, heading: m.forPerson }];
+      case "#wholeTree":
+        return [{ separator: true, heading: m.forTree }];
       case "#new":
         return [{ id: "new", label: m.newTree, shortcut: mod("N"), accel: "CmdOrCtrl+N", disabled: s.busy, action: a.newTree }];
       case "#open":
