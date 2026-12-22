@@ -38,6 +38,8 @@
   const fits = $derived(byId(groups.fits));
   const recent = $derived(byId(groups.recent));
   const others = $derived(sourcesState.list.filter((s) => !groups.fits.includes(s.id) && !groups.recent.includes(s.id)));
+  /** Celý název v bublině: ve výběru se dlouhý název nevejde. */
+  const chosen = $derived(sourcesState.list.find((s) => s.id === value));
   const grouped = $derived(fits.length + recent.length > 0);
 </script>
 
@@ -51,7 +53,7 @@
       onnew();
     } else if (v) onpick(Number(v));
   }}
-  title={tx().sources}
+  title={chosen ? sourceLabel(chosen) : tx().sources}
 >
   {#if value === null || !sourcesState.list.some((s) => s.id === value)}<option value={String(value ?? "")}>{tx().choose}</option>{/if}
   {#if fits.length}

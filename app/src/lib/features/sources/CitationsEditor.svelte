@@ -69,6 +69,12 @@
   let editing: number | null = $state(null);
   let imageBoxes: (CitationImages | undefined)[] = $state([]);
 
+  /** Šířka řádku v bodech (všechny citace jsou stejně široké). */
+  let rowWidth = $state(0);
+  /** V úzkém sloupci karty jsou strana a odkaz na druhém řádku, aby byl vidět název knihy.
+   *  Mez je v rem, takže platí i s větším písmem. */
+  const narrow = $derived(rowWidth > 0 && rowWidth < 38 * parseFloat(getComputedStyle(document.documentElement).fontSize));
+
   async function add() {
     // první pramen v rodokmenu: citace bez pramene by se s kartou uložila jako prázdná a zmizela
     if (!sourcesState.list.length) {
@@ -150,16 +156,17 @@
 {#each citations ?? [] as c, i (i)}
   {@const h = headers.get(i)}
   <div class="citation">
-    <div class="row">
+    <div class="row" class:narrow bind:clientWidth={rowWidth}>
       <SourceSelect value={c.source} {event} onpick={(id) => setSource(c, id)} onnew={() => (creating = { index: i, initial: null })} />
       {#if sourceById(c.source)}
         <button class="link edit" title={tx().editSourceTitle} onclick={() => (editing = c.source)}>{tx().editSource}</button>
         <button class="icon manage" title={tx().manageSource} aria-label={tx().manageSource} onclick={() => manageSource(c.source)}>🗂</button>
       {/if}
+      <span class="break"></span>
       <input class="page" bind:value={c.page} placeholder={tx().page} onpaste={(e) => pasteInRow(e, i)} />
       <input class="url" bind:value={c.url} placeholder={tx().scan} onpaste={(e) => pasteInRow(e, i)} />
       <OpenLink url={c.url} />
-      <button class="icon" title={tx().removeCitation} onclick={() => remove(i)}>✕</button>
+      <button class="icon remove" title={tx().removeCitation} onclick={() => remove(i)}>✕</button>
     </div>
     {#if c.share_with || (c.share != null && (c.shared ?? 0) > 0)}
       <p class="shared">
@@ -202,8 +209,13 @@
   .manage:hover { opacity: 1; }
   .citation { display: flex; flex-direction: column; gap: 0.3rem; padding-bottom: 0.3rem; }
   .row { display: flex; gap: 0.4rem; align-items: center; }
+  .break { display: none; }
+  .narrow { flex-wrap: wrap; row-gap: 0.15rem; }
+  .narrow .remove { order: 1; }
+  .narrow .break { display: block; order: 2; flex-basis: 100%; height: 0; }
+  .narrow .break ~ :global(:not(.remove)) { order: 3; }
   .page { flex: 1; min-width: 0; }
-  .edit { flex: none; align-self: center; }
+  .row .edit { flex: none; align-self: center; }
   /* nápověda v prázdném políčku se nesmí plést s vyplněnou hodnotou */
   input::placeholder, textarea::placeholder { color: var(--muted); opacity: 0.6; font-style: italic; }
   .url { flex: 1.3; min-width: 0; }
