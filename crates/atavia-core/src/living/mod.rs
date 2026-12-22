@@ -18,6 +18,8 @@ use crate::store::{Store, StoreError};
 
 /// O kolik let bývá partner nebo sourozenec nejvýš mladší.
 const PEER_GAP: i64 = 25;
+/// O kolik let nižší věk stačí u rodiče někoho, kdo už nežije.
+const DEAD_CHILD: i64 = 10;
 /// Kolik potomků se nejvýš projde (u dávných předků jich mohou být tisíce).
 const MAX_VISITED: usize = 500;
 
@@ -52,7 +54,26 @@ impl Store {
         let limits = check_limits();
         let this_year: i64 = crate::edit::now_iso()[..4].parse().unwrap_or(0);
         let born = self.relative_born_by(anchor, relative, family, &limits)?;
-        Ok(born.is_some_and(|y| this_year - y > living_limit(&limits)))
+        // rodič zemřelého: odhad narození je o hodně opatrnější než skutečnost (rodič ve 12
+        // letech), proto stačí nižší věk
+        let parent = matches!(
+            relative,
+            Relative::Parent | Relative::ParentIn { .. } | Relative::OtherParents
+        );
+        let limit = if parent && !self.is_living(anchor)? {
+            living_limit(&limits) - DEAD_CHILD
+        } else {
+            living_limit(&limits)
+        };
+        Ok(born.is_some_and(|y| this_year - y > limit))
+    }
+
+    fn is_living(&self, id: PersonId) -> Result<bool, StoreError> {
+        Ok(self
+            .conn
+            .query_row("SELECT living FROM person WHERE id = ?1", [id], |r| {
+                r.get(0)
+            })?)
     }
 
     /// Nejpozdější rok narození nové osoby; `None` = z dat příbuzných nejde určit.

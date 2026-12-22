@@ -130,3 +130,20 @@ fn partner_added_to_union_follows_its_children() {
     };
     assert_eq!(born_by(&s, mother, child), Some(1895));
 }
+
+#[test]
+fn parent_of_a_dead_person_needs_less_age() {
+    let this_year: i64 = crate::edit::now_iso()[..4].parse().unwrap();
+    let mut s = Store::in_memory().unwrap();
+    // rodiči vychází nejméně 105 let
+    let birth = (this_year - 93).to_string();
+    let mut ask = |living: bool| {
+        let mut data = person(Sex::Male, &[("birth", &birth)]);
+        data.living = living;
+        let id = s.create_person(&data).unwrap();
+        s.relative_lived_long_ago(id, Relative::Parent, None)
+            .unwrap()
+    };
+    assert!(ask(false));
+    assert!(!ask(true));
+}

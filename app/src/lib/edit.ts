@@ -46,9 +46,9 @@ export function newPersonData(sex: Sex | null = null, surname = ""): PersonData 
     living: true,
     locked: false,
     names: [name],
-    // povolání a bydliště jsou při zakládání osoby otevřené hned: matrika je uvádí skoro vždy
-    // (u rodičů dítěte i snoubenců), úmrtí jen úmrtní zápis, proto je poslední
-    events: [emptyEvent("birth"), emptyEvent("occupation"), emptyEvent("residence"), emptyEvent("death")],
+    // bydliště a povolání jsou při zakládání osoby otevřené hned, matrika je uvádí skoro vždy;
+    // pořadí je stejné jako na kartě osoby
+    events: [emptyEvent("birth"), emptyEvent("death"), emptyEvent("residence"), emptyEvent("occupation")],
     attributes: [],
     notes: [],
   };
