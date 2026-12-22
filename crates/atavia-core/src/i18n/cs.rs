@@ -1182,6 +1182,12 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("web.person.died_aged@f", "zemřela ve věku {age}"),
     ("web.person.died_aged", "zemřel(a) ve věku {age}"),
     ("web.person.events", "Životní události"),
+    // řádek pod životními událostmi; {time} je třeba „68 let 4 měsíce 6 dní (24 964 dní)“
+    ("web.person.lifespan", "Délka života: {time}"),
+    (
+        "web.person.lifespan_so_far",
+        "Dosavadní délka života: {time}",
+    ),
     ("web.person.facts", "Údaje"),
     ("web.person.other_names", "Další jména"),
     // druh dalšího jména v závorce
