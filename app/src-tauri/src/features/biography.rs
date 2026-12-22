@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use atavia_core::biography::{Biography, BiographyOptions, BookOptions};
+use atavia_core::biography::{Biography, BiographyOptions, BookDirection, BookOptions};
 use tauri::State;
 use tauri_plugin_opener::OpenerExt;
 
@@ -23,12 +23,10 @@ pub fn biography(
 pub fn family_book_count(
     person: i64,
     generations: u32,
-    ancestors: Option<bool>,
+    direction: BookDirection,
     state: State<AppState>,
 ) -> Result<usize, UiError> {
-    read_tree(&state, |s| {
-        s.book_count(person, generations, ancestors.unwrap_or(false))
-    })
+    read_tree(&state, |s| s.book_count(person, generations, direction))
 }
 
 /// Životopis nebo kniha rodu jako PDF: uloží do `path`, nebo bez cesty otevře

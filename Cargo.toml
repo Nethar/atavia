@@ -28,6 +28,8 @@ qrcode = { version = "0.15", default-features = false, features = ["std", "svg"]
 resvg = { version = "0.47", default-features = false, features = ["text", "raster-images"] }
 # velký obrázek PNG se zapisuje proudově po řádcích (stejná verze, jakou používá tiny-skia)
 png = "0.18"
+# rozměry portrétů v knize rodu (stejná verze, jakou už používá usvg)
+imagesize = "0.14"
 
 # SQLite (C) i v ladicím sestavení a testech optimalizovaný: dotazy rodokmenu jsou jinak
 # několikrát pomalejší a pomalé testy výkonu (tests/generated.rs) měří spíš ladicí sestavení.

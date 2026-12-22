@@ -1517,6 +1517,10 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("bio.see", "{item}, voir {number}"),
     ("bio.see_paren", "{item} (voir {number})"),
     ("bio.ancestors_title", "Ascendance de {name}"),
+    ("bio.both_title", "Ascendance et descendance de {name}"),
+    ("bio.root_heading", "Personne de départ"),
+    ("bio.ancestors_generation", "Ascendants – génération {n}"),
+    ("bio.descendants_generation", "Descendants – génération {n}"),
     (
         "bio.same_as",
         "{number}  {name} – même personne que {first} (mariage entre parents)",

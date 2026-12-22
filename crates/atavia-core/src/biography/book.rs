@@ -1,6 +1,7 @@
 //! Kniha rodu: životopisy osoby a jejích potomků (nebo předků) po generacích v jednom PDF.
 //! Potomci mají čísla podle d'Abovilla (1, 1.2, 1.2.3 …), předkové podle Kekuleho
-//! (1 osoba, 2 otec, 3 matka, 4–7 prarodiče …); u dětí a rodičů v textu stojí odkaz
+//! (1 osoba, 2 otec, 3 matka, 4–7 prarodiče …). Kniha předků i potomků má obojí čísla
+//! najednou: výchozí osoba je 1 a čísla potomků poznáte podle tečky. U dětí a rodičů v textu stojí odkaz
 //! na jejich číslo, takže se v knize dá listovat po rodech.
 
 use std::collections::{HashMap, HashSet};
@@ -9,8 +10,28 @@ use serde::{Deserialize, Serialize};
 
 use super::{Biography, BiographyOptions};
 use crate::calendar::doc::{Block, Column, PdfDocument};
+use crate::card::MediaId;
 use crate::model::PersonId;
 use crate::store::{Store, StoreError};
+
+/// Koho kniha obsahuje kromě výchozí osoby.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BookDirection {
+    /// Potomci s čísly podle d'Abovilla.
+    #[default]
+    Descendants,
+    /// Předci s čísly podle Kekuleho.
+    Ancestors,
+    /// Předci i potomci, každý se svým číslováním.
+    Both,
+}
+
+/// Generace v knize: nadpis a osoby s čísly.
+struct Level {
+    heading: String,
+    people: Vec<(PersonId, String)>,
+}
 
 /// Nastavení knihy rodu (a PDF životopisu jedné osoby, kde `generations` = 1).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -18,10 +39,10 @@ use crate::store::{Store, StoreError};
 pub struct BookOptions {
     /// Název na první straně; prázdný = podle výchozí osoby.
     pub title: String,
-    /// Počet generací včetně výchozí osoby (1 = jen ona).
+    /// Počet generací včetně výchozí osoby (1 = jen ona); u předků i potomků na každou stranu.
     pub generations: u32,
-    /// Předkové místo potomků (vývod předků s čísly podle Kekuleho).
-    pub ancestors: bool,
+    /// Potomci, předci, nebo obojí.
+    pub direction: BookDirection,
     /// Portrét a další fotografie osob.
     pub photos: bool,
     /// Tabulka časové osy u každé osoby.
@@ -39,7 +60,7 @@ impl Default for BookOptions {
         Self {
             title: String::new(),
             generations: 10,
-            ancestors: false,
+            direction: BookDirection::default(),
             photos: true,
             timeline: false,
             generation_pages: true,
@@ -51,6 +72,9 @@ impl Default for BookOptions {
 
 /// Nejvýše tolik dalších fotek u jedné osoby (kromě portrétu).
 const MAX_PHOTOS: usize = 8;
+
+/// Do jak velkého místa se vejde portrét (šířka, výška v px).
+const PORTRAIT: (f32, f32) = (130.0, 165.0);
 
 impl Store {
     /// Osoby knihy po generacích s čísly: potomci podle d'Abovilla, každý jen jednou;
@@ -130,17 +154,56 @@ impl Store {
             .collect())
     }
 
+    /// Generace knihy v pořadí, v jakém jdou za sebou. U předků i potomků je první
+    /// výchozí osoba, pak její předci od rodičů a nakonec potomci od dětí.
+    fn book_levels(
+        &self,
+        root: PersonId,
+        generations: u32,
+        direction: BookDirection,
+    ) -> Result<Vec<Level>, StoreError> {
+        let numbered = |levels: Vec<Vec<(PersonId, String)>>| {
+            levels
+                .into_iter()
+                .enumerate()
+                .map(|(g, people)| Level {
+                    heading: tr!("bio.generation", n = g + 1),
+                    people,
+                })
+                .collect::<Vec<_>>()
+        };
+        if direction != BookDirection::Both {
+            let ancestors = direction == BookDirection::Ancestors;
+            return Ok(numbered(self.book_people(root, generations, ancestors)?));
+        }
+        let mut levels = numbered(self.book_people(root, generations, true)?);
+        for (g, level) in levels.iter_mut().enumerate() {
+            level.heading = match g {
+                0 => tr!("bio.root_heading"),
+                _ => tr!("bio.ancestors_generation", n = g + 1),
+            };
+        }
+        let descendants = self.book_people(root, generations, false)?;
+        for (g, people) in descendants.into_iter().enumerate().skip(1) {
+            levels.push(Level {
+                heading: tr!("bio.descendants_generation", n = g + 1),
+                people,
+            });
+        }
+        Ok(levels)
+    }
+
     /// Počet osob v knize rodu (pro okno před vytvořením); opakovaný předek jen jednou.
     pub fn book_count(
         &self,
         root: PersonId,
         generations: u32,
-        ancestors: bool,
+        direction: BookDirection,
     ) -> Result<usize, StoreError> {
         Ok(self
-            .book_people(root, generations, ancestors)?
+            .book_levels(root, generations, direction)?
             .iter()
-            .flatten()
+            .flat_map(|l| &l.people)
             .map(|(id, _)| *id)
             .collect::<HashSet<_>>()
             .len())
@@ -156,12 +219,12 @@ impl Store {
         let Some(root_ref) = self.bio_ref(root, birth)? else {
             return Ok(None);
         };
-        let levels = self.book_people(root, options.generations, options.ancestors)?;
-        let single = levels.iter().map(Vec::len).sum::<usize>() == 1;
+        let levels = self.book_levels(root, options.generations, options.direction)?;
+        let single = levels.iter().map(|l| l.people.len()).sum::<usize>() == 1;
         // číslo prvního výskytu osoby (na něj odkazují texty i opakovaný předek)
         let mut refs: HashMap<PersonId, String> = HashMap::new();
         if !single {
-            for (id, number) in levels.iter().flatten() {
+            for (id, number) in levels.iter().flat_map(|l| &l.people) {
                 refs.entry(*id).or_insert_with(|| number.clone());
             }
         }
@@ -172,10 +235,10 @@ impl Store {
                     blocks.push(Block::PageBreak);
                 }
                 blocks.push(Block::Heading {
-                    text: tr!("bio.generation", n = g + 1),
+                    text: level.heading.clone(),
                 });
             }
-            for (id, number) in level {
+            for (id, number) in &level.people {
                 if let Some(first) = refs.get(id).filter(|first| *first != number) {
                     let name = self
                         .bio_ref(*id, birth)?
@@ -195,8 +258,13 @@ impl Store {
                 } else {
                     None
                 };
+                let portrait = match bio.portrait.filter(|_| options.photos) {
+                    Some(media) => self.portrait_block(media)?,
+                    None => None,
+                };
                 person_blocks(
                     &bio,
+                    portrait,
                     (!single).then_some(number.as_str()),
                     ident.as_deref(),
                     options,
@@ -206,8 +274,11 @@ impl Store {
         }
         let title = match options.title.trim() {
             "" if single => super::with_years(&root_ref),
-            "" if options.ancestors => tr!("bio.ancestors_title", name = root_ref.name),
-            "" => tr!("bio.book_title", name = root_ref.name),
+            "" => match options.direction {
+                BookDirection::Descendants => tr!("bio.book_title", name = root_ref.name),
+                BookDirection::Ancestors => tr!("bio.ancestors_title", name = root_ref.name),
+                BookDirection::Both => tr!("bio.both_title", name = root_ref.name),
+            },
             t => t.to_string(),
         };
         let count = refs.len().max(1);
@@ -226,6 +297,25 @@ impl Store {
 }
 
 impl Store {
+    /// Portrét do knihy ve skutečném poměru stran, aby text začínal hned vedle něj;
+    /// `None`, když soubor chybí nebo ho PDF neumí nakreslit.
+    fn portrait_block(&self, media: MediaId) -> Result<Option<Block>, StoreError> {
+        let data = match self.media_content(media)? {
+            Some(c) => Some(c.data),
+            None => self
+                .media_linked_path(media)?
+                .and_then(|path| std::fs::read(path).ok()),
+        };
+        Ok(data
+            .as_deref()
+            .and_then(portrait_size)
+            .map(|(width, height)| Block::Portrait {
+                media,
+                width,
+                height,
+            }))
+    }
+
     /// ID osoby, jak ho ukazuje seznam osob (vlastní, nebo číslo osoby).
     fn person_ident(&self, id: PersonId) -> Result<Option<String>, StoreError> {
         use rusqlite::OptionalExtension;
@@ -248,8 +338,26 @@ fn book_parents(card: &crate::card::PersonCard) -> (Option<PersonId>, Option<Per
     }
 }
 
+/// Rozměry, ve kterých se obrázek vejde do místa pro portrét.
+fn portrait_size(data: &[u8]) -> Option<(f32, f32)> {
+    use imagesize::ImageType;
+    // jiné formáty (HEIC, TIFF …) se do PDF nenakreslí a zbylo by po nich prázdné místo
+    match imagesize::image_type(data).ok()? {
+        ImageType::Jpeg | ImageType::Png | ImageType::Gif | ImageType::Webp => {}
+        _ => return None,
+    }
+    let size = imagesize::blob_size(data).ok()?;
+    if size.width == 0 || size.height == 0 {
+        return None;
+    }
+    let (w, h) = (size.width as f32, size.height as f32);
+    let scale = (PORTRAIT.0 / w).min(PORTRAIT.1 / h);
+    Some((w * scale, h * scale))
+}
+
 fn person_blocks(
     bio: &Biography,
+    portrait: Option<Block>,
     number: Option<&str>,
     ident: Option<&str>,
     options: &BookOptions,
@@ -265,14 +373,7 @@ fn person_blocks(
     if number.is_some() {
         blocks.push(Block::Heading { text: heading });
     }
-    if options.photos
-        && let Some(p) = bio.portrait
-    {
-        blocks.push(Block::Photos {
-            media: vec![p],
-            size: 130.0,
-        });
-    }
+    blocks.extend(portrait);
     for p in &bio.paragraphs {
         blocks.push(Block::Text { text: p.clone() });
         blocks.push(Block::Gap);

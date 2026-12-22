@@ -1579,6 +1579,10 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("bio.see", "{item}, viz {number}"),
     ("bio.see_paren", "{item} (viz {number})"),
     ("bio.ancestors_title", "Kniha předků – {name}"),
+    ("bio.both_title", "Kniha předků a potomků – {name}"),
+    ("bio.root_heading", "Výchozí osoba"),
+    ("bio.ancestors_generation", "Předci – {n}. generace"),
+    ("bio.descendants_generation", "Potomci – {n}. generace"),
     (
         "bio.same_as",
         "{number}  {name} – tatáž osoba jako {first} (sňatek mezi příbuznými)",

@@ -10,7 +10,7 @@ export const tx = localized({
     title: "Životopis",
     /** Položka nabídky Export. */
     bookMenu: "Kniha rodu (PDF)…",
-    bookMenuTitle: "Životopisy osoby a všech jejích potomků po generacích v jednom PDF, s fotkami a odkazy mezi rodiči a dětmi",
+    bookMenuTitle: "Životopisy osoby a jejích potomků, předků nebo obojích po generacích v jednom PDF, s fotkami a odkazy mezi rodiči a dětmi",
     bookTitle: "Kniha rodu",
     bookIntro:
       "Kniha shrne životopisy vybrané osoby a jejích potomků po generacích. Každá osoba má číslo (1.2.3) a u dětí je odkaz, kde se o nich v knize píše dál.",
@@ -22,6 +22,9 @@ export const tx = localized({
     ancestors: "Předci",
     ancestorsIntro:
       "Kniha shrne životopisy vybrané osoby a jejích předků po generacích. Čísla jsou podle Kekuleho (1 osoba, 2 otec, 3 matka, 4–7 prarodiče …) a u rodičů je odkaz na jejich číslo. Kdo se ve vývodu opakuje (sňatek mezi příbuznými), je v knize jen jednou a na ostatních místech je odkaz.",
+    both: "Předci i potomci",
+    bothIntro:
+      "Kniha shrne životopisy vybrané osoby, jejích předků i potomků; počet generací platí na každou stranu. Vybraná osoba je první a má číslo 1, za ní jsou předci s čísly podle Kekuleho (2 otec, 3 matka, 4–7 prarodiče …) a pak potomci s čísly s tečkou (1.1, 1.2, 1.1.1 …).",
     bookName: "Název knihy",
     bookNameHint: "prázdné = podle výchozí osoby",
     photos: "Portréty a fotografie",
@@ -49,6 +52,8 @@ export const tx = localized({
     textFilter: "Text",
     fileBio: (name: string) => `Životopis – ${name}`,
     fileBook: (name: string) => `Kniha rodu – ${name}`,
+    fileAncestors: (name: string) => `Kniha předků – ${name}`,
+    fileBoth: (name: string) => `Kniha předků a potomků – ${name}`,
     noPerson: "Vyberte osobu.",
   },
   sk: {
@@ -56,7 +61,7 @@ export const tx = localized({
     menuTitle: "Súvislý text o živote osoby zostavený z údajov rodokmeňa, s časovou osou a prameňmi",
     title: "Životopis",
     bookMenu: "Kniha rodu (PDF)…",
-    bookMenuTitle: "Životopisy osoby a všetkých jej potomkov po generáciách v jednom PDF, s fotkami a odkazmi medzi rodičmi a deťmi",
+    bookMenuTitle: "Životopisy osoby a jej potomkov, predkov alebo oboch po generáciách v jednom PDF, s fotkami a odkazmi medzi rodičmi a deťmi",
     bookTitle: "Kniha rodu",
     bookIntro:
       "Kniha zhrnie životopisy vybranej osoby a jej potomkov po generáciách. Každá osoba má číslo (1.2.3) a pri deťoch je odkaz, kde sa o nich v knihe píše ďalej.",
@@ -68,6 +73,9 @@ export const tx = localized({
     ancestors: "Predkovia",
     ancestorsIntro:
       "Kniha zhrnie životopisy vybranej osoby a jej predkov po generáciách. Čísla sú podľa Kekuleho (1 osoba, 2 otec, 3 matka, 4–7 starí rodičia …) a pri rodičoch je odkaz na ich číslo. Kto sa vo vývode opakuje (sobáš medzi príbuznými), je v knihe len raz a na ostatných miestach je odkaz.",
+    both: "Predkovia aj potomkovia",
+    bothIntro:
+      "Kniha zhrnie životopisy vybranej osoby, jej predkov aj potomkov; počet generácií platí na každú stranu. Vybraná osoba je prvá a má číslo 1, za ňou sú predkovia s číslami podľa Kekuleho (2 otec, 3 matka, 4–7 starí rodičia …) a potom potomkovia s číslami s bodkou (1.1, 1.2, 1.1.1 …).",
     bookName: "Názov knihy",
     bookNameHint: "prázdne = podľa východiskovej osoby",
     photos: "Portréty a fotografie",
@@ -95,6 +103,8 @@ export const tx = localized({
     textFilter: "Text",
     fileBio: (name) => `Životopis – ${name}`,
     fileBook: (name) => `Kniha rodu – ${name}`,
+    fileAncestors: (name) => `Kniha predkov – ${name}`,
+    fileBoth: (name) => `Kniha predkov a potomkov – ${name}`,
     noPerson: "Vyberte osobu.",
   },
   en: {
@@ -102,7 +112,7 @@ export const tx = localized({
     menuTitle: "A narrative of the person's life written from the family tree, with a timeline and sources",
     title: "Life story",
     bookMenu: "Descendants book (PDF)…",
-    bookMenuTitle: "Life stories of a person and all their descendants, generation by generation, in one PDF with photos and cross-references",
+    bookMenuTitle: "Life stories of a person and their descendants, ancestors or both, generation by generation, in one PDF with photos and cross-references",
     bookTitle: "Descendants book",
     bookIntro:
       "The book collects the life stories of the selected person and their descendants, generation by generation. Everyone gets a number (1.2.3), and each child is followed by a reference to where their own story continues.",
@@ -114,6 +124,9 @@ export const tx = localized({
     ancestors: "Ancestors",
     ancestorsIntro:
       "The book collects the life stories of the selected person and their ancestors, generation by generation. Numbers follow the Ahnentafel system (1 the person, 2 father, 3 mother, 4–7 grandparents …), and each parent is referred to by number. An ancestor who appears more than once (marriage between relatives) is described only once, with references elsewhere.",
+    both: "Ancestors and descendants",
+    bothIntro:
+      "The book collects the life stories of the selected person, their ancestors and their descendants; the number of generations applies in each direction. The selected person comes first as number 1, followed by the ancestors with Ahnentafel numbers (2 father, 3 mother, 4–7 grandparents …) and then the descendants, whose numbers contain a dot (1.1, 1.2, 1.1.1 …).",
     bookName: "Book title",
     bookNameHint: "empty = based on the starting person",
     photos: "Portraits and photos",
@@ -141,6 +154,8 @@ export const tx = localized({
     textFilter: "Text",
     fileBio: (name) => `Life story – ${name}`,
     fileBook: (name) => `Descendants of ${name}`,
+    fileAncestors: (name) => `Ancestors of ${name}`,
+    fileBoth: (name) => `Ancestors and descendants of ${name}`,
     noPerson: "Select a person.",
   },
   de: {
@@ -148,7 +163,7 @@ export const tx = localized({
     menuTitle: "Ein zusammenhängender Text über das Leben der Person aus den Angaben des Stammbaums, mit Zeitleiste und Quellen",
     title: "Lebenslauf",
     bookMenu: "Nachfahrenbuch (PDF)…",
-    bookMenuTitle: "Lebensläufe einer Person und aller ihrer Nachkommen nach Generationen in einem PDF, mit Fotos und Verweisen zwischen Eltern und Kindern",
+    bookMenuTitle: "Lebensläufe einer Person und ihrer Nachkommen, Vorfahren oder beider nach Generationen in einem PDF, mit Fotos und Verweisen zwischen Eltern und Kindern",
     bookTitle: "Nachfahrenbuch",
     bookIntro:
       "Das Buch fasst die Lebensläufe der gewählten Person und ihrer Nachkommen nach Generationen zusammen. Jede Person hat eine Nummer (1.2.3), und bei den Kindern steht, wo es im Buch mit ihnen weitergeht.",
@@ -160,6 +175,9 @@ export const tx = localized({
     ancestors: "Vorfahren",
     ancestorsIntro:
       "Das Buch fasst die Lebensläufe der gewählten Person und ihrer Vorfahren nach Generationen zusammen. Die Nummern folgen der Kekule-Zählung (1 die Person, 2 Vater, 3 Mutter, 4–7 Großeltern …), bei den Eltern steht ein Verweis auf ihre Nummer. Wer in der Ahnenliste mehrfach vorkommt (Verwandtenehe), steht nur einmal im Buch, an den anderen Stellen mit Verweis.",
+    both: "Vorfahren und Nachkommen",
+    bothIntro:
+      "Das Buch fasst die Lebensläufe der gewählten Person, ihrer Vorfahren und ihrer Nachkommen zusammen; die Anzahl der Generationen gilt für jede Richtung. Die gewählte Person steht mit der Nummer 1 am Anfang, danach folgen die Vorfahren mit Kekule-Nummern (2 Vater, 3 Mutter, 4–7 Großeltern …) und dann die Nachkommen, deren Nummern einen Punkt enthalten (1.1, 1.2, 1.1.1 …).",
     bookName: "Titel des Buches",
     bookNameHint: "leer = nach der Ausgangsperson",
     photos: "Porträts und Fotos",
@@ -187,6 +205,8 @@ export const tx = localized({
     textFilter: "Text",
     fileBio: (name) => `Lebenslauf – ${name}`,
     fileBook: (name) => `Nachkommen von ${name}`,
+    fileAncestors: (name) => `Vorfahren von ${name}`,
+    fileBoth: (name) => `Vorfahren und Nachkommen von ${name}`,
     noPerson: "Wählen Sie eine Person.",
   },
   fr: {
@@ -194,7 +214,7 @@ export const tx = localized({
     menuTitle: "Un récit de la vie de la personne rédigé à partir des données de l’arbre, avec chronologie et sources",
     title: "Biographie",
     bookMenu: "Livre de descendance (PDF)…",
-    bookMenuTitle: "Les biographies d’une personne et de tous ses descendants, génération par génération, dans un seul PDF avec photos et renvois",
+    bookMenuTitle: "Les biographies d’une personne et de ses descendants, de ses ascendants ou des deux, génération par génération, dans un seul PDF avec photos et renvois",
     bookTitle: "Livre de descendance",
     bookIntro:
       "Le livre réunit les biographies de la personne choisie et de ses descendants, génération par génération. Chaque personne reçoit un numéro (1.2.3) et chaque enfant est suivi d’un renvoi vers la suite de son histoire.",
@@ -206,6 +226,9 @@ export const tx = localized({
     ancestors: "Ascendants",
     ancestorsIntro:
       "Le livre réunit les biographies de la personne choisie et de ses ascendants, génération par génération. Les numéros suivent la numérotation Sosa (1 la personne, 2 le père, 3 la mère, 4–7 les grands-parents …) et chaque parent est indiqué par son numéro. Un ancêtre qui revient plusieurs fois (mariage entre parents) n’est décrit qu’une fois, avec un renvoi ailleurs.",
+    both: "Ascendants et descendants",
+    bothIntro:
+      "Le livre réunit les biographies de la personne choisie, de ses ascendants et de ses descendants ; le nombre de générations vaut dans chaque sens. La personne choisie vient en premier avec le numéro 1, puis les ascendants avec leur numéro Sosa (2 le père, 3 la mère, 4–7 les grands-parents …) et enfin les descendants, dont les numéros comportent un point (1.1, 1.2, 1.1.1 …).",
     bookName: "Titre du livre",
     bookNameHint: "vide = d’après la personne de départ",
     photos: "Portraits et photos",
@@ -233,6 +256,8 @@ export const tx = localized({
     textFilter: "Texte",
     fileBio: (name) => `Biographie – ${name}`,
     fileBook: (name) => `Descendance de ${name}`,
+    fileAncestors: (name) => `Ascendance de ${name}`,
+    fileBoth: (name) => `Ascendance et descendance de ${name}`,
     noPerson: "Choisissez une personne.",
   },
   pl: {
@@ -240,7 +265,7 @@ export const tx = localized({
     menuTitle: "Spójny tekst o życiu osoby sporządzony na podstawie danych drzewa, z osią czasu i źródłami",
     title: "Życiorys",
     bookMenu: "Księga rodu (PDF)…",
-    bookMenuTitle: "Życiorysy osoby i wszystkich jej potomków według pokoleń w jednym pliku PDF, ze zdjęciami i odsyłaczami między rodzicami a dziećmi",
+    bookMenuTitle: "Życiorysy osoby i jej potomków, przodków lub jednych i drugich według pokoleń w jednym pliku PDF, ze zdjęciami i odsyłaczami między rodzicami a dziećmi",
     bookTitle: "Księga rodu",
     bookIntro:
       "Księga zbiera życiorysy wybranej osoby i jej potomków według pokoleń. Każda osoba ma numer (1.2.3), a przy dzieciach jest odsyłacz do miejsca, gdzie księga opisuje je dalej.",
@@ -252,6 +277,9 @@ export const tx = localized({
     ancestors: "Przodkowie",
     ancestorsIntro:
       "Księga zbiera życiorysy wybranej osoby i jej przodków pokolenie po pokoleniu. Numery są według Kekulego (1 osoba, 2 ojciec, 3 matka, 4–7 dziadkowie …), a przy rodzicach jest odsyłacz do ich numeru. Przodek, który powtarza się w wywodzie (małżeństwo między krewnymi), jest opisany tylko raz, w innych miejscach jest odsyłacz.",
+    both: "Przodkowie i potomkowie",
+    bothIntro:
+      "Księga zbiera życiorysy wybranej osoby, jej przodków i potomków; liczba pokoleń dotyczy każdej strony. Wybrana osoba jest pierwsza i ma numer 1, po niej są przodkowie z numerami według Kekulego (2 ojciec, 3 matka, 4–7 dziadkowie …), a potem potomkowie z numerami z kropką (1.1, 1.2, 1.1.1 …).",
     bookName: "Tytuł księgi",
     bookNameHint: "puste = według osoby wyjściowej",
     photos: "Portrety i zdjęcia",
@@ -279,6 +307,8 @@ export const tx = localized({
     textFilter: "Tekst",
     fileBio: (name) => `Życiorys – ${name}`,
     fileBook: (name) => `Księga rodu – ${name}`,
+    fileAncestors: (name) => `Księga przodków – ${name}`,
+    fileBoth: (name) => `Księga przodków i potomków – ${name}`,
     noPerson: "Wybierz osobę.",
   },
   pt: {
@@ -286,7 +316,7 @@ export const tx = localized({
     menuTitle: "Um texto contínuo sobre a vida da pessoa, elaborado a partir dos dados da árvore, com cronologia e fontes",
     title: "Biografia",
     bookMenu: "Livro de descendentes (PDF)…",
-    bookMenuTitle: "As biografias de uma pessoa e de todos os seus descendentes, geração a geração, num único PDF com fotografias e remissões",
+    bookMenuTitle: "As biografias de uma pessoa e dos seus descendentes, ascendentes ou ambos, geração a geração, num único PDF com fotografias e remissões",
     bookTitle: "Livro de descendentes",
     bookIntro:
       "O livro reúne as biografias da pessoa escolhida e dos seus descendentes, geração a geração. Cada pessoa recebe um número (1.2.3) e cada filho tem uma remissão para o sítio do livro onde a sua história continua.",
@@ -298,6 +328,9 @@ export const tx = localized({
     ancestors: "Ascendentes",
     ancestorsIntro:
       "O livro reúne as biografias da pessoa escolhida e dos seus ascendentes, geração a geração. Os números seguem o sistema Ahnentafel (1 a pessoa, 2 o pai, 3 a mãe, 4–7 os avós …) e cada progenitor é referido pelo seu número. Um antepassado que se repete (casamento entre parentes) é descrito só uma vez, com remissões nos outros lugares.",
+    both: "Ascendentes e descendentes",
+    bothIntro:
+      "O livro reúne as biografias da pessoa escolhida, dos seus ascendentes e dos seus descendentes; o número de gerações vale para cada lado. A pessoa escolhida vem primeiro com o número 1, seguem-se os ascendentes com números Ahnentafel (2 o pai, 3 a mãe, 4–7 os avós …) e depois os descendentes, cujos números têm um ponto (1.1, 1.2, 1.1.1 …).",
     bookName: "Título do livro",
     bookNameHint: "vazio = conforme a pessoa inicial",
     photos: "Retratos e fotografias",
@@ -325,6 +358,8 @@ export const tx = localized({
     textFilter: "Texto",
     fileBio: (name) => `Biografia – ${name}`,
     fileBook: (name) => `Descendentes de ${name}`,
+    fileAncestors: (name) => `Ascendentes de ${name}`,
+    fileBoth: (name) => `Ascendentes e descendentes de ${name}`,
     noPerson: "Escolha uma pessoa.",
   },
 });
