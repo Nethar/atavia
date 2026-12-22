@@ -13,6 +13,7 @@
     layoutTree,
     layoutWideFamily,
     withoutSpareLines,
+    type Ancestry,
     mergeGraphs,
     type Connectors,
     type NodeBox,
@@ -166,14 +167,15 @@
   let partnerBelow = $state(look.partnerBelow === true);
   /** Předci: místo i pro neznámé předky (pravidelný vývod na vpisování), výchozí vypnuto. */
   let blanksOn = $state(look.blanks === true);
-  /** Předci a příbuzenstvo: větve co nejblíž k sobě, jinak má každá svůj pruh (výchozí). */
-  let compact = $state(look.compact === true);
+  /** Předci a příbuzenstvo: partneři vedle sebe (výchozí), dítě pod středem rodičů, nebo co nejužší strom. */
+  const ANCESTRY: Ancestry[] = ["couples", "centered", "compact"];
+  let ancestry = $state<Ancestry>(ANCESTRY.includes(look.ancestry) ? look.ancestry : "couples");
   /** Rodina: i prarodiče, strýcové, tety, bratranci a sestřenice, výchozí vypnuto. */
   let wideFamily = $state(look.wideFamily === true);
   /** Rodina, příbuzenstvo a potomci: i adoptivní, nevlastní a svěřené děti, výchozí zapnuto. */
   let otherChildren = $state(look.otherChildren !== false);
   $effect(() => {
-    localStorage.setItem("treeLook", JSON.stringify({ mode, orientation, connectors, partnerBelow, blanks: blanksOn, compact, coupleLines, wideFamily, otherChildren, olderBy }));
+    localStorage.setItem("treeLook", JSON.stringify({ mode, orientation, connectors, partnerBelow, blanks: blanksOn, ancestry, coupleLines, wideFamily, otherChildren, olderBy }));
   });
   /** Šikmé spojnice: čárkovaná čára i mezi partnery, od kterých vede k dítěti čára od každého zvlášť. */
   let coupleLines = $state(look.coupleLines !== false);
@@ -338,7 +340,7 @@
             line,
             partnerBelow: below,
             blanks: withBlanks ? Math.min(upRange.shown, BLANK_GENERATIONS) : 0,
-            compact,
+            ancestry,
             collapsedUp,
             collapsedDown,
             ...geometry,
@@ -1062,10 +1064,11 @@
         <label class="check" title={t().tree.coupleLinesTitle}><input type="checkbox" data-option="couple-lines" bind:checked={coupleLines} /> {t().tree.coupleLines}</label>
       {/if}
       {#if mode === "relatives" || mode === "ancestors"}
-        <label title={t().tree.branchesTitle}>{t().tree.branches}
-          <select bind:value={() => (compact ? "compact" : "apart"), (v) => (compact = v === "compact")} data-option="branches">
-            <option value="apart">{t().tree.branchesApart}</option>
-            <option value="compact">{t().tree.branchesCompact}</option>
+        <label title={t().tree.ancestryTitle}>{t().tree.ancestry}
+          <select bind:value={ancestry} data-option="ancestry">
+            <option value="couples">{t().tree.ancestryCouples}</option>
+            <option value="centered">{t().tree.ancestryCentered}</option>
+            <option value="compact">{t().tree.ancestryCompact}</option>
           </select>
         </label>
       {/if}

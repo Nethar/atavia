@@ -1,1 +1,1 @@
-Nová funkce: V Nastavení stromu si vyberete, jestli mají větve předků stát vedle sebe, každá ve svém pruhu, nebo být co nejužší.
+Vylepšení: Partneři stojí ve stromu předků a příbuzenstva zase vedle sebe; v Nastavení stromu jde místo toho zvolit dítě přesně pod rodiči nebo co nejužší strom.
