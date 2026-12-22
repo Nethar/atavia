@@ -96,8 +96,9 @@ const ZAO: Archive = Archive {
     url: "https://digi.archives.cz/",
 };
 
-/// Archiv s matrikami podle kraje a okresu. Matriky leží podle historických
-/// hranic, takže okresy Vysočiny a Prostějov se řídí výjimkami.
+/// Archiv s matrikami podle kraje a okresu. Matriky leží podle hranic krajů
+/// z let 1960–2000, takže okresy Vysočiny, Prostějov, Vsetín a Semily patří
+/// jinam než zbytek dnešního kraje.
 pub fn archive_for(region: &str, district: &str) -> Option<Archive> {
     let district = crate::search::fold(district);
     let in_district = |name: &str| district.contains(name);
@@ -111,8 +112,14 @@ pub fn archive_for(region: &str, district: &str) -> Option<Archive> {
         SOA_TREBON
     } else if in_region("plzen") || in_region("karlovar") {
         SOA_PLZEN
-    } else if in_region("ustec") || in_region("liberec") {
+    } else if in_region("ustec") {
         SOA_LITOMERICE
+    } else if in_region("liberec") {
+        if in_district("semily") {
+            SOA_HK
+        } else {
+            SOA_LITOMERICE
+        }
     } else if in_region("kralovehradec") || in_region("pardubic") {
         SOA_HK
     } else if in_region("vysocin") {
@@ -127,7 +134,9 @@ pub fn archive_for(region: &str, district: &str) -> Option<Archive> {
         if in_district("prostejov") { MZA } else { ZAO }
     } else if in_region("moravskoslez") {
         ZAO
-    } else if in_region("jihomorav") || in_region("zlin") {
+    } else if in_region("zlin") {
+        if in_district("vsetin") { ZAO } else { MZA }
+    } else if in_region("jihomorav") {
         MZA
     } else {
         return None;
@@ -438,9 +447,34 @@ mod tests {
         assert_eq!(a("Kraj Vysočina", "okres Pelhřimov"), Some("soatrebon"));
         assert_eq!(a("Kraj Vysočina", "okres Havlíčkův Brod"), Some("soahk"));
         assert_eq!(a("Kraj Vysočina", "okres Třebíč"), Some("mza"));
+        assert_eq!(a("Zlínský kraj", "okres Vsetín"), Some("zao"));
+        assert_eq!(a("Zlínský kraj", "okres Zlín"), Some("mza"));
+        assert_eq!(a("Zlínský kraj", "okres Kroměříž"), Some("mza"));
+        assert_eq!(a("Zlínský kraj", "okres Uherské Hradiště"), Some("mza"));
+        assert_eq!(a("Jihomoravský kraj", "okres Znojmo"), Some("mza"));
+        assert_eq!(a("Liberecký kraj", "okres Semily"), Some("soahk"));
+        assert_eq!(a("Liberecký kraj", "okres Liberec"), Some("soalitomerice"));
+        assert_eq!(a("Pardubický kraj", "okres Svitavy"), Some("soahk"));
+        assert_eq!(
+            a("Jihočeský kraj", "okres Jindřichův Hradec"),
+            Some("soatrebon")
+        );
         assert_eq!(a("Hlavní město Praha", ""), Some("ahmp"));
         assert_eq!(a("Středočeský kraj", "okres Kladno"), Some("soapraha"));
         assert_eq!(a("Žilinský kraj", "okres Žilina"), None);
+    }
+
+    #[test]
+    fn archive_for_border_towns() {
+        // názvy krajů a okresů bere ze seznamu obcí, tak jako okno Hledat online
+        let a = |place: &str| {
+            let hit = municipality(place, &[], None).expect(place);
+            archive_for(&hit.region, &hit.district).map(|a| a.id)
+        };
+        assert_eq!(a("Valašské Meziříčí"), Some("zao"));
+        assert_eq!(a("Holešov"), Some("mza"));
+        assert_eq!(a("Jilemnice"), Some("soahk"));
+        assert_eq!(a("Moravská Třebová"), Some("soahk"));
     }
 
     #[test]
