@@ -649,7 +649,7 @@ export const cs = {
     genBack: "Vrátit původní počet generací",
     /** Tlačítko na ploše vedle „+ další generace …“, v závorce počet všech generací. */
     moreAll: (total: number) => `všechny (${total})`,
-    help: "Klik vybere osobu a strom se na ni přenese, dvojklik otevře kartu. Kolečka +/− rozbalí nebo sbalí předky či potomky. Posun tažením, zoom s {{Mod}} a kolečkem.",
+    help: "Klik osobu označí, tlačítko Strom odsud na ni strom přestaví, dvojklik otevře kartu. Kolečka +/− rozbalí nebo sbalí předky či potomky. Posun tažením, zoom s {{Mod}} a kolečkem.",
     siblings: "Sourozenci",
     partnerBelow: "Partner pod osobou",
     partnerBelowTitle: "Partner každého potomka je pod ním a mezi nimi údaje o svatbě, děti pod partnerem",
@@ -700,6 +700,8 @@ export const cs = {
     /** Místní nabídka boxu. */
     openCard: "Otevřít kartu osoby",
     treeFrom: "Strom od této osoby",
+    /** Tlačítko u označené osoby ve stromu a vějíři: přestaví strom na ni. */
+    treeFromHere: "Strom odsud",
     collapseAncestors: "Sbalit předky",
     showAncestors: "Zobrazit předky",
     repeatedAncestor: (n: number) => `Opakovaný předek č. ${n} (ztráta předků): jeho předci jsou u prvního boxu s tímto číslem`,
