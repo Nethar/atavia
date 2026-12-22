@@ -7,6 +7,7 @@
   import { tick } from "svelte";
   import DatePicker from "./DatePicker.svelte";
   import { tx } from "./texts";
+  import { tx as verifyTx } from "../unverified/texts";
   import type { DateHint, DateKind } from "./types";
 
   let {
@@ -15,6 +16,7 @@
     bad = false,
     label = undefined,
     chips = true,
+    unverified = $bindable(),
     onfocusout = undefined,
   }: {
     value?: string;
@@ -23,6 +25,8 @@
     label?: string;
     /** Štítky upřesnění (okolo, před …); u začátku a konce období se nenabízejí. */
     chips?: boolean;
+    /** Údaj ještě není ověřený v prameni; bez hodnoty se štítek „neověřené“ nenabízí. */
+    unverified?: boolean;
     /** Kurzor opustil pole i jeho kalendář. */
     onfocusout?: () => void;
     /** Datum nedává smysl (kontrola rodokmenu ho zvýrazní). */
@@ -103,7 +107,7 @@
 </script>
 
 <span class="datefield" bind:this={field} onfocusin={focusIn} onfocusout={focusOut}>
-  <input class="date" class:bad {placeholder} aria-label={label} bind:value bind:this={input} />
+  <input class="date" class:bad class:unverified title={unverified ? verifyTx().markTitle : undefined} {placeholder} aria-label={label} bind:value bind:this={input} />
   <button
     type="button"
     class="date-pick"
@@ -126,9 +130,9 @@
       onclose={() => (open = false)}
     />
   {/if}
-  {#if focused && !open && hint && (variants.length || hint.meaning || (hint.problem && !unfinished))}
+  {#if focused && !open && hint && (variants.length || unverified !== undefined || hint.meaning || (hint.problem && !unfinished))}
     <span class="hint" role="group" aria-label={tx().chips}>
-      {#if variants.length}
+      {#if variants.length || unverified !== undefined}
         <span class="chips">
           {#each variants as v (v.kind)}
             <button
@@ -141,6 +145,19 @@
               onclick={() => setText(v.text)}>{(tx().kind as Record<string, string>)[v.kind]}</button
             >
           {/each}
+          {#if unverified !== undefined}
+            <!-- samostatný přepínač: jde spojit s každým upřesněním -->
+            <button
+              type="button"
+              tabindex="-1"
+              class="chip verify"
+              class:on={unverified}
+              title={verifyTx().hint}
+              aria-pressed={unverified}
+              onmousedown={(e) => e.preventDefault()}
+              onclick={() => (unverified = !unverified)}>{verifyTx().mark}</button
+            >
+          {/if}
         </span>
       {/if}
       {#if unfinished}
@@ -148,7 +165,7 @@
       {:else if hint.problem}
         <span class="problem">{hint.problem}</span>
       {:else if hint.meaning}
-        <span class="meaning"><span class="ok">✓</span> {tx().understood} {hint.meaning}</span>
+        <span class="meaning"><span class="ok">✓</span> {tx().understood} {hint.meaning}{#if unverified}, {verifyTx().mark}{/if}</span>
       {/if}
     </span>
   {/if}
@@ -157,6 +174,7 @@
 <style>
   .datefield { position: relative; display: flex; align-items: center; flex: 1; min-width: 0; }
   .datefield input { flex: 1; min-width: 0; width: 100%; }
+  .datefield input.unverified { background: var(--warn-bg); color: var(--warn-ink); }
   .bad { border-color: #d4a72c !important; }
   .date-pick {
     flex: none;
@@ -198,6 +216,9 @@
   }
   .chip:hover { border-color: var(--accent); }
   .chip.on { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .chip.verify { margin-left: 0.4rem; }
+  .chip.verify:first-child { margin-left: 0; }
+  .chip.verify.on { background: var(--warn-bg); border-color: var(--warn-ink); color: var(--warn-ink); }
   .meaning { color: var(--muted); }
   .ok { color: var(--ok); }
   .problem { color: var(--danger); }

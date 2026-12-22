@@ -84,3 +84,8 @@ export function applyPeopleDelta(
   }
   return out;
 }
+
+/** Stav štítku „neověřené“ pro pole data; u zatím prázdné události se štítek nenabízí. */
+export function unverifiedState(e: EventData): boolean | undefined {
+  return e.unverified || e.date.trim() || e.place.trim() || e.description.trim() ? !!e.unverified : undefined;
+}
