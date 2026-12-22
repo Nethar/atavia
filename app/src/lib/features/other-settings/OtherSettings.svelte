@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Oddíl okna Nastavení: jiná nastavení (poslední rodokmen po spuštění, řazení ID,
+  // Oddíl okna Nastavení: jiná nastavení (poslední rodokmen po spuštění, osoba po otevření, řazení ID,
   // způsob vkládání souborů).
   import { prefs, savePrefs } from "../media/api";
   import { untrack } from "svelte";
@@ -11,11 +11,12 @@
 
   let { onsave }: SettingsProps = $props();
   let idAlphabetical = $state(otherSettings().idAlphabetical);
+  let openOnHome = $state(otherSettings().openOnHome);
   let link = $state(prefs().link ? "link" : "embed");
   let openLast = $state(openLastOnStart());
 
   untrack(() => onsave)(() => {
-    saveOtherSettings({ idAlphabetical });
+    saveOtherSettings({ idAlphabetical, openOnHome });
     savePrefs({ link: link === "link" });
     setOpenLastOnStart(openLast);
   });
@@ -25,6 +26,10 @@
 <label class="check">
   <input id="other-open-last" type="checkbox" bind:checked={openLast} />
   {t().start.openLast}
+</label>
+<label class="check">
+  <input id="other-open-on-home" type="checkbox" bind:checked={openOnHome} />
+  {tx().openOnHome}
 </label>
 <label class="check">
   <input id="other-id-alphabetical" type="checkbox" bind:checked={idAlphabetical} />

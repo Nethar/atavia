@@ -4,6 +4,7 @@ import { localized } from "$lib/i18n";
 export const tx = localized({
   cs: {
     title: "Další nastavení",
+    openOnHome: "Otevírat rodokmen na domovské osobě 🏠, ne na naposledy prohlížené",
     idAlphabetical: "Řadit ID podle abecedy, i když jsou to čísla (10 před 9)",
     // výběr způsobu, jak se fotky a dokumenty vkládají do rodokmenu
     mediaLink: "Fotky a dokumenty vkládat",
@@ -13,6 +14,7 @@ export const tx = localized({
   },
   sk: {
     title: "Ďalšie nastavenia",
+    openOnHome: "Otvárať rodokmeň na domovskej osobe 🏠, nie na naposledy prezeranej",
     idAlphabetical: "Radiť ID podľa abecedy, aj keď sú to čísla (10 pred 9)",
     mediaLink: "Fotky a dokumenty vkladať",
     mediaEmbedOption: "priamo do rodokmeňa",
@@ -21,6 +23,7 @@ export const tx = localized({
   },
   en: {
     title: "Other settings",
+    openOnHome: "Open family trees on the home person 🏠 instead of the last person viewed",
     idAlphabetical: "Sort IDs alphabetically even when they are numbers (10 before 9)",
     mediaLink: "Add photos and documents",
     mediaEmbedOption: "into the family tree file",
@@ -29,6 +32,7 @@ export const tx = localized({
   },
   de: {
     title: "Weitere Einstellungen",
+    openOnHome: "Stammbaum bei der Stammperson 🏠 öffnen statt bei der zuletzt angesehenen Person",
     idAlphabetical: "IDs alphabetisch sortieren, auch wenn es Zahlen sind (10 vor 9)",
     mediaLink: "Fotos und Dokumente",
     mediaEmbedOption: "in die Stammbaumdatei übernehmen",
@@ -37,6 +41,7 @@ export const tx = localized({
   },
   pl: {
     title: "Inne ustawienia",
+    openOnHome: "Otwieraj drzewo na osobie startowej 🏠, a nie na ostatnio oglądanej",
     idAlphabetical: "Sortuj ID alfabetycznie, nawet gdy są liczbami (10 przed 9)",
     mediaLink: "Zdjęcia i dokumenty dodawaj",
     mediaEmbedOption: "bezpośrednio do pliku drzewa",
@@ -45,6 +50,7 @@ export const tx = localized({
   },
   fr: {
     title: "Autres paramètres",
+    openOnHome: "Ouvrir l’arbre sur la personne de référence 🏠 plutôt que sur la dernière consultée",
     idAlphabetical: "Trier les identifiants par ordre alphabétique, même numériques (10 avant 9)",
     mediaLink: "Ajouter les photos et documents",
     mediaEmbedOption: "dans le fichier de l’arbre",
@@ -53,6 +59,7 @@ export const tx = localized({
   },
   pt: {
     title: "Outras definições",
+    openOnHome: "Abrir a árvore na pessoa inicial 🏠 em vez da última pessoa vista",
     idAlphabetical: "Ordenar os ID alfabeticamente, mesmo que sejam números (10 antes de 9)",
     mediaLink: "Adicionar fotografias e documentos",
     mediaEmbedOption: "no ficheiro da árvore",

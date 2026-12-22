@@ -1,10 +1,10 @@
 // Domovská osoba: nastaví se pravým tlačítkem u osoby, tlačítko 🏠 v horní liště na ni
-// vrátí a rodokmen se při příštím otevření otevře na ní. Data jsou syntetická.
+// vrátí. Rodokmen se otevře na naposledy prohlížené osobě, s volbou v Nastavení na domovské. Data jsou syntetická.
 import { after, test } from "node:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { assert, By, click, containing, driver, el, useApp } from "./helpers.mjs";
+import { assert, By, byText, click, containing, driver, el, gone, inModal, settingsField, useApp } from "./helpers.mjs";
 
 const dir = mkdtempSync(path.join(os.tmpdir(), "atavia-e2e-home-"));
 const ged = path.join(dir, "domov.ged");
@@ -21,7 +21,7 @@ writeFileSync(
   ].join("\n") + "\n",
 );
 
-const CLEAR = "localStorage.removeItem('openLastOnStart'); localStorage.removeItem('recentFiles');";
+const CLEAR = "localStorage.removeItem('openLastOnStart'); localStorage.removeItem('recentFiles'); localStorage.removeItem('otherSettings');";
 after(async () => {
   await driver?.executeScript(CLEAR).catch(() => {});
   await (driver ? invoke("close_tree", {}) : null)?.catch(() => {});
@@ -60,7 +60,7 @@ async function reopen() {
   await el(listItem("Domácí Adam"), 20000);
 }
 
-test("domovská osoba: nastavení, tlačítko 🏠 a otevření rodokmenu na ní", async () => {
+test("domovská osoba: nastavení, tlačítko 🏠 a osoba po otevření rodokmenu", async () => {
   assert.equal(await invoke("gedcom_import", { path: ged, options: {}, saveTo: saved }), null);
   await reopen();
 
@@ -77,13 +77,23 @@ test("domovská osoba: nastavení, tlačítko 🏠 a otevření rodokmenu na ní
   await click(homeButton);
   await el(containing("Eva Domácí", "h1"));
 
-  // příště se rodokmen otevře na domovské osobě, i když byla naposledy vidět jiná
+  // příště se rodokmen otevře na naposledy prohlížené osobě, i když je domovská jiná
   await click(listItem("Domácí Cyril"));
   await el(containing("Cyril Domácí", "h1"));
   await reopen();
+  await el(containing("Cyril Domácí", "h1"));
+
+  // s volbou v Nastavení se otevře na domovské
+  await click(By.css("header button[title='Nastavení']"));
+  const option = await settingsField("other-open-on-home");
+  assert.equal(await option.isSelected(), false);
+  await option.click();
+  await (await inModal(byText("Zavřít", "button"))).click();
+  await gone(By.css("[aria-modal]"));
+  await reopen();
   await el(containing("Eva Domácí", "h1"));
 
-  // zrušení: rodokmen se pak otevře na naposledy zobrazené osobě
+  // bez domovské osoby se i se zapnutou volbou otevře na naposledy prohlížené
   await personMenu("Domácí Eva", "Zrušit domovskou osobu");
   await click(listItem("Domácí Cyril"));
   await el(containing("Cyril Domácí", "h1"));
