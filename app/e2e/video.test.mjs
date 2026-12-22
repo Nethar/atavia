@@ -1,5 +1,9 @@
 // Video a obrázky (⋯ Další na kartě osoby a nabídka Tisk a export).
 import { test } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import {
   By,
   byText,
@@ -7,6 +11,7 @@ import {
   containing,
   driver,
   el,
+  footerButtons,
   gone,
   inModal,
   menu,
@@ -88,6 +93,20 @@ test("video z karty osoby: koncepty, náhled a formát", async () => {
   await (await inModal(By.xpath(".//label[contains(@class, 'seg') and contains(., 'Obrázek')]"))).click();
   await el(byText("Uložit obrázek…", "button"));
   await el(byText("Kopírovat obrázek", "button"));
+  // po uložení je hlavní „Zavřít“ (na svém místě), po změně nastavení zase „Uložit obrázek…“
+  const file = path.join(os.tmpdir(), `atavia-obrazek-${process.pid}.png`);
+  await driver.executeScript("window.__videoSave = arguments[0]", file);
+  const before = await footerButtons();
+  assert.ok(before["Uložit obrázek…"].main && !before["Zavřít"].main, JSON.stringify(before));
+  await driver.wait(async () => (await inModal(byText("Uložit obrázek…", "button"))).isEnabled(), 10000);
+  await (await inModal(byText("Uložit obrázek…", "button"))).click();
+  await driver.wait(async () => (await footerButtons())["Zavřít"].main, 20000, "po uložení není hlavní Zavřít");
+  const after = await footerButtons();
+  for (const name of Object.keys(before)) assert.equal(after[name].place, before[name].place, name);
+  assert.ok(fs.statSync(file).size > 0);
+  fs.rmSync(file);
+  await format("916");
+  await driver.wait(async () => (await footerButtons())["Uložit obrázek…"].main, 5000, "po změně není hlavní Uložit");
   await (await inModal(By.xpath(".//label[contains(., 'Výročí')]/input"))).click();
   await el(containing("nemá známý rok narození ani úmrtí"));
   await (await inModal(By.xpath(".//label[contains(@class, 'seg') and contains(., 'Video')]"))).click();

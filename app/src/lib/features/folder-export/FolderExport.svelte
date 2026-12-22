@@ -3,7 +3,7 @@
   import { invoke } from "@tauri-apps/api/core";
   import { open } from "@tauri-apps/plugin-dialog";
   import { untrack } from "svelte";
-  import { t } from "$lib/i18n";
+  import CloseSave from "$lib/CloseSave.svelte";
   import Modal from "$lib/Modal.svelte";
   import { errorText } from "$lib/util";
   import type { FeatureProps } from "../types";
@@ -98,7 +98,9 @@
     <button onclick={choose} disabled={busy}>{tx().choose}</button>
   </div>
   {#if target && target !== dir}<p class="muted small">{tx().subfolder(shortPath(target))}</p>{/if}
-  {#if report}
+  {#if busy}
+    <p class="muted" role="status">{tx().saving}</p>
+  {:else if report}
     <p class="ok" data-testid="folder-export-done">
       {tx().done(report.media_files, report.written)}{report.removed ? tx().removed(report.removed) : ""}
     </p>
@@ -109,12 +111,14 @@
         {#if report.missing.length > 20}<li>…</li>{/if}
       </ul>
     {/if}
+  {:else if !failed}
+    <!-- místo pro výsledek, ať se tlačítka po uložení neposunou -->
+    <p aria-hidden="true">&nbsp;</p>
   {/if}
   {#if failed}<p class="error-text">{failed}</p>{/if}
   {#snippet footer()}
     {#if report}<button onclick={openFolder}>{tx().open}</button>{/if}
-    <button onclick={onclose}>{report ? t().common.close : t().common.cancel}</button>
-    <button class="primary" onclick={run} disabled={busy}>{busy ? tx().saving : tx().save}</button>
+    <CloseSave done={!!report} save={tx().save} onsave={run} {onclose} disabled={busy} />
   {/snippet}
 </Modal>
 
