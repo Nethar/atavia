@@ -16,8 +16,13 @@
   o Ancestry 1 a jeho formáty, a u přípony `.ancestry`, která je týž formát jako `.atavia`
   a musí se dál otevírat. Převod ze starého identifikátoru (`src-tauri/src/rename.rs`,
   `app/src/lib/renameBridge.ts`) je dočasný.
-- Před commitem: `cargo fmt --all`, `cargo clippy --workspace --all-targets -- -D warnings`,
-  `cargo test --workspace`, v `app/`: `npm run check`.
+- Před commitem jen kontroly, kterých se změna týká; všechno ostatní ověří CI v PR:
+  - změna v `crates/`, `app/src-tauri/` nebo `Cargo.*`: `cargo fmt --all`,
+    `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`,
+  - změna v `app/` mimo `src-tauri`: v `app/` `npm run check` a `node --test "src/**/*.test.mjs"`,
+  - změna ovládání: z testů `app/e2e` jen soubory, kterých se týká (ne celá sada),
+  - jen texty, nápověda nebo web: nic z toho není potřeba.
+  Kontroly Rustu se bez změny Rustu lokálně nepouštějí. PR se spojuje, až projde celé CI.
 
 ## Paralelní vývoj
 
