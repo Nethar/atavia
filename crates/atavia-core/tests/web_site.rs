@@ -669,3 +669,138 @@ fn relation_through_adoptive_parent_is_named_so() {
     assert!(row.contains("(její adoptivní otec)"), "{row}");
     assert!(!row.contains("<strong>otec</strong>"), "{row}");
 }
+
+/// Přidá dítě do prvního svazku osoby.
+fn child(s: &mut Store, parent: PersonId, given: &str, surname: &str, sex: Sex) -> PersonId {
+    let family = s.person_card(parent).unwrap().unwrap().unions[0].family_id;
+    s.add_relative(
+        parent,
+        Relative::Child {
+            family: Some(family),
+        },
+        &RelativeSource::New(person(given, surname, sex, false, vec![])),
+    )
+    .unwrap()
+}
+
+fn marry(s: &mut Store, a: PersonId, b: RelativeSource) -> PersonId {
+    s.add_relative(a, Relative::Partner, &b).unwrap()
+}
+
+fn new_person(given: &str, surname: &str, sex: Sex) -> RelativeSource {
+    RelativeSource::New(person(given, surname, sex, false, vec![]))
+}
+
+fn lineages(s: &Store, main: PersonId) -> String {
+    let options = SiteOptions {
+        main_person: Some(main),
+        ..Default::default()
+    };
+    let page = text(&generate(s, &options).unwrap(), "rody.html");
+    let end = page.find(r#"id="generace""#).unwrap();
+    page[..end].to_string()
+}
+
+#[test]
+fn lineages_repeat_married_daughters_branch_folded() {
+    let mut s = Store::in_memory().unwrap();
+    // rod Horů: Adam, syn Karel, vnuk Petr, pravnučka Iva
+    let adam = s
+        .create_person(&person("Adam", "Hora", Sex::Male, false, vec![]))
+        .unwrap();
+    marry(&mut s, adam, new_person("Běta", "Horová", Sex::Female));
+    let karel = child(&mut s, adam, "Karel", "Hora", Sex::Male);
+    // rod Lípů: Cyril a dcera Dana, provdaná za Karla
+    let cyril = s
+        .create_person(&person("Cyril", "Lípa", Sex::Male, false, vec![]))
+        .unwrap();
+    marry(&mut s, cyril, new_person("Ema", "Lípová", Sex::Female));
+    let dana = child(&mut s, cyril, "Dana", "Lípová", Sex::Female);
+    marry(&mut s, karel, RelativeSource::Existing(dana));
+    let petr = child(&mut s, karel, "Petr", "Hora", Sex::Male);
+    marry(&mut s, petr, new_person("Olga", "Horová", Sex::Female));
+    child(&mut s, petr, "Iva", "Horová", Sex::Female);
+
+    let page = lineages(&s, adam);
+    let second = page
+        .find(&format!(r#"href="osoba-{cyril}.html""#))
+        .expect("rod Lípů");
+    let (first, second) = page.split_at(second);
+    assert!(first.contains("Iva Horová"), "{first}");
+    assert!(!first.contains("again"), "{first}");
+    // v rodu matky je celá větev znovu, jen sbalená; hlouběji už se rozbalí s ní
+    assert!(second.contains("Iva Horová"), "{second}");
+    let again = second
+        .find(r#"<details class="node again"><summary>"#)
+        .expect("sbalená větev");
+    assert!(second[again..].contains("Petr Hora"), "{second}");
+    assert!(!page.contains("see-above"), "{page}");
+}
+
+#[test]
+fn lineages_cousin_marriage_links_to_first_place() {
+    let mut s = Store::in_memory().unwrap();
+    let adam = s
+        .create_person(&person("Adam", "Hora", Sex::Male, false, vec![]))
+        .unwrap();
+    marry(&mut s, adam, new_person("Běta", "Horová", Sex::Female));
+    let karel = child(&mut s, adam, "Karel", "Hora", Sex::Male);
+    let hana = child(&mut s, adam, "Hana", "Horová", Sex::Female);
+    marry(&mut s, karel, new_person("Ida", "Horová", Sex::Female));
+    marry(&mut s, hana, new_person("Jan", "Dub", Sex::Male));
+    let groom = child(&mut s, karel, "Petr", "Hora", Sex::Male);
+    let bride = child(&mut s, hana, "Lenka", "Dubová", Sex::Female);
+    marry(&mut s, groom, RelativeSource::Existing(bride));
+    let kid = child(&mut s, groom, "Iva", "Horová", Sex::Female);
+
+    let page = lineages(&s, adam);
+    let anchor = format!("rod-{adam}-{kid}");
+    let target = page.find(&format!(r#"id="{anchor}""#)).expect("cíl odkazu");
+    let link = page
+        .find(&format!(r##"<a class="see-above" href="#{anchor}">"##))
+        .expect("odkaz viz výše");
+    assert!(target < link, "{page}");
+    // každý odkaz „viz výše“ na stránce má právě jeden cíl
+    for part in page.split(r##"class="see-above" href="#"##).skip(1) {
+        let id = part.split('"').next().unwrap();
+        assert_eq!(page.matches(&format!(r#"id="{id}""#)).count(), 1, "{id}");
+    }
+
+    // v jediném souboru vede odkaz na stejné místo
+    let options = SiteOptions {
+        main_person: Some(adam),
+        ..Default::default()
+    };
+    let single = generate(&s, &options).unwrap().to_single_html(&options);
+    let single = String::from_utf8(single).unwrap();
+    assert!(single.contains(&format!(r##"href="#rody--{anchor}""##)));
+    assert!(single.contains(&format!(r#"id="rody--{anchor}""#)));
+}
+
+/// Řada rodů, které se v každé generaci přižení do téže rodiny: opakovaných větví
+/// přibývá se čtvercem počtu generací, stránka proto musí mít strop.
+#[test]
+fn lineages_page_size_has_limit() {
+    let mut s = Store::in_memory().unwrap();
+    let founder = s
+        .create_person(&person("Adam", "Hora", Sex::Male, false, vec![]))
+        .unwrap();
+    let mut last = founder;
+    for i in 0..400 {
+        marry(
+            &mut s,
+            last,
+            new_person(&format!("Žena{i}"), "Nová", Sex::Female),
+        );
+        last = child(&mut s, last, &format!("Syn{i}"), "Hora", Sex::Male);
+    }
+    let page = lineages(&s, founder);
+    // bez stropu by se zopakovalo 399 + 398 + … = 79 800 osob
+    let nodes = page.matches(r#"<span class="gen">"#).count();
+    assert!((50_000..52_000).contains(&nodes), "{nodes}");
+    // nad strop zůstane odkaz a poslední rod na něj má kam vést
+    let last_link = page.rfind(r##"class="see-above" href="#"##).unwrap();
+    let id = page[last_link..].split('#').nth(1).unwrap();
+    let id = id.split('"').next().unwrap();
+    assert!(page.contains(&format!(r#"id="{id}""#)), "{id}");
+}

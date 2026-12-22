@@ -520,12 +520,13 @@ fn hierarchy_page(c: &Ctx) -> SiteFile {
             .filter(|id| m.index.contains_key(id))
             .or_else(|| roots.first().copied());
     let mut s = String::from(
-        r#"<h1>Rody</h1><div class="view-switch" role="tablist"><button role="tab" data-view="rody" aria-selected="true">Podle rodů</button><button role="tab" data-view="generace" aria-selected="false">Podle generací</button></div><div class="view" id="rody"><p class="note">Potomci po generacích. Větve lze sbalit a rozbalit kliknutím na šipku.</p><div class="toolbar"><button data-details="open">Rozbalit vše</button><button data-details="close">Sbalit vše</button></div><div class="hierarchy">"#,
+        r#"<h1>Rody</h1><div class="view-switch" role="tablist"><button role="tab" data-view="rody" aria-selected="true">Podle rodů</button><button role="tab" data-view="generace" aria-selected="false">Podle generací</button></div><div class="view" id="rody"><p class="note">Potomci po generacích. Větve lze sbalit a rozbalit kliknutím na šipku; větev, která už je v jiném rodu, je zpočátku sbalená.</p><div class="toolbar"><button data-details="open">Rozbalit vše</button><button data-details="close">Sbalit vše</button></div><div class="hierarchy">"#,
     );
-    let mut seen = HashSet::new();
+    let mut lineages = Lineages::new(c, REPEATED_LIMIT);
     for id in roots {
-        hierarchy_node(c, id, 1, &mut seen, &mut s);
+        lineages.add(id);
     }
+    s.push_str(&lineages.finish());
     s.push_str("</div></div>");
     generations_view(c, center, &mut s);
     c.page("rody.html", "rody.html", "Rody", "hierarchy-page", &s)
@@ -716,51 +717,130 @@ fn descendants(m: &Model, id: PersonId) -> usize {
     seen.len()
 }
 
-fn hierarchy_node(
-    c: &Ctx,
-    id: PersonId,
-    generation: usize,
-    seen: &mut HashSet<PersonId>,
-    s: &mut String,
-) {
-    let Some(p) = c.m.person(id) else { return };
-    if !seen.insert(id) {
+/// Kolik osob navíc se na stránce Rody smí zopakovat ve větvích, které už ukázal jiný rod.
+/// I rodokmen s tisíci osob se vejde celý; u obřích (desítky tisíc) by stránka jinak narostla
+/// o desítky megabajtů, tam je dál místo větve odkaz na její první výskyt.
+const REPEATED_LIMIT: usize = 50_000;
+
+/// Výpis rodů: každý rod je úplný, opakované větve jsou sbalené.
+struct Lineages<'a> {
+    c: &'a Ctx<'a>,
+    s: String,
+    root: PersonId,
+    /// Osoby vypsané v tomto rodu a kde v `s` začínají atributy jejich prvku.
+    here: HashMap<PersonId, usize>,
+    /// Osoby vypsané v dřívějších rodech: rod prvního výskytu a místo v `s`.
+    before: HashMap<PersonId, (PersonId, usize)>,
+    /// Prvky, na které vede odkaz „viz výše“ (místo v `s` → id).
+    anchors: BTreeMap<usize, String>,
+    repeated: usize,
+    limit: usize,
+}
+
+impl<'a> Lineages<'a> {
+    fn new(c: &'a Ctx<'a>, limit: usize) -> Self {
+        Lineages {
+            c,
+            s: String::new(),
+            root: 0,
+            here: HashMap::new(),
+            before: HashMap::new(),
+            anchors: BTreeMap::new(),
+            repeated: 0,
+            limit,
+        }
+    }
+
+    fn add(&mut self, root: PersonId) {
+        self.root = root;
+        self.node(root, 1, false);
+        for (id, at) in self.here.drain() {
+            self.before.entry(id).or_insert((root, at));
+        }
+    }
+
+    /// HTML všech rodů; id dostanou jen prvky, na které vede odkaz.
+    fn finish(self) -> String {
+        let mut out = String::with_capacity(self.s.len() + self.anchors.len() * 24);
+        let mut from = 0;
+        for (at, id) in &self.anchors {
+            out.push_str(&self.s[from..*at]);
+            let _ = write!(out, r#" id="{id}""#);
+            from = *at;
+        }
+        out.push_str(&self.s[from..]);
+        out
+    }
+
+    /// Osoba, která už je výš: jméno a odkaz na její první výskyt.
+    fn see_above(&mut self, p: &Person, generation: usize, root: PersonId, at: usize) {
+        let anchor = format!("rod-{root}-{}", p.id());
         let _ = write!(
-            s,
-            r#"<div class="node repeat"><span class="gen">{generation}.</span> {} <span class="years">({})</span></div>"#,
+            self.s,
+            r##"<div class="node repeat"><span class="gen">{generation}.</span> {} <span class="years">(<a class="see-above" href="#{anchor}">{}</a>)</span></div>"##,
             person_link(&p.card.person),
             l10n("web.see_above")
         );
-        return;
+        self.anchors.insert(at, anchor);
     }
-    let has_children = p.card.unions.iter().any(|u| !u.children.is_empty());
-    let partners: Vec<String> = p
-        .card
-        .unions
-        .iter()
-        .filter_map(|u| u.partner.as_ref())
-        .map(|q| format!(r#"<span class="partner">⚭ {}</span>"#, person_link(q)))
-        .collect();
-    let head = format!(
-        r#"<span class="gen">{generation}.</span> {} {}"#,
-        person_link(&p.card.person),
-        partners.join(" ")
-    );
-    if !has_children {
-        let _ = write!(s, r#"<div class="node">{head}</div>"#);
-        return;
-    }
-    let _ = write!(
-        s,
-        r#"<details class="node"{}><summary>{head}</summary><div class="children">"#,
-        if generation < 4 { " open" } else { "" }
-    );
-    for u in &p.card.unions {
-        for ch in &u.children {
-            hierarchy_node(c, ch.id, generation + 1, seen, s);
+
+    /// `again`: jsme uvnitř větve, kterou už ukázal jiný rod (sbalený je jen její začátek).
+    fn node(&mut self, id: PersonId, generation: usize, again: bool) {
+        let c = self.c;
+        let Some(p) = c.m.person(id) else { return };
+        // opakování uvnitř rodu (sňatek příbuzných): jen odkaz, jinak by se výpis mohl zacyklit
+        if let Some(at) = self.here.get(&id).copied() {
+            self.see_above(p, generation, self.root, at);
+            return;
         }
+        let has_children = p.card.unions.iter().any(|u| !u.children.is_empty());
+        let before = self.before.get(&id).copied();
+        if let (Some((root, at)), true, false) = (before, has_children, again) {
+            let size = descendants(c.m, id);
+            if self.repeated + size > self.limit {
+                self.see_above(p, generation, root, at);
+                return;
+            }
+            self.repeated += size;
+        }
+        let partners: Vec<String> = p
+            .card
+            .unions
+            .iter()
+            .filter_map(|u| u.partner.as_ref())
+            .map(|q| format!(r#"<span class="partner">⚭ {}</span>"#, person_link(q)))
+            .collect();
+        let head = format!(
+            r#"<span class="gen">{generation}.</span> {} {}"#,
+            person_link(&p.card.person),
+            partners.join(" ")
+        );
+        if !has_children {
+            self.s.push_str("<div");
+            self.here.insert(id, self.s.len());
+            let _ = write!(self.s, r#" class="node">{head}</div>"#);
+            return;
+        }
+        let folded = before.is_some() && !again;
+        self.s.push_str("<details");
+        self.here.insert(id, self.s.len());
+        let _ = write!(
+            self.s,
+            r#" class="node{}"{}><summary>{head}</summary><div class="children">"#,
+            if folded { " again" } else { "" },
+            if generation < 4 && !folded {
+                " open"
+            } else {
+                ""
+            }
+        );
+        for u in &p.card.unions {
+            for ch in &u.children {
+                self.node(ch.id, generation + 1, again || folded);
+            }
+        }
+        self.s.push_str("</div></details>");
     }
-    s.push_str("</div></details>");
 }
 
 // ── tabulka ──

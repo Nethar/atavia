@@ -1,0 +1,2 @@
+Vylepšení: Na webu je na stránce Rody každý rod úplný: větev, která už je v jiném rodu, třeba potomci provdané dcery, se ukáže znovu, jen sbalená.
+Vylepšení: Odkaz „viz výše“ u osoby, která se v rodu opakuje kvůli sňatku příbuzných, skočí na její první výskyt a krátce ho zvýrazní.
