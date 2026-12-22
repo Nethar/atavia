@@ -982,9 +982,9 @@
   .edit button { white-space: nowrap; font-size: 0.9rem; padding-inline: 0.5rem; background: var(--panel-2); }
   .edit button.more::before { content: "⋯ "; }
   .edit button.main { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-  .events { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 1rem; margin: 0.25rem 0; }
+  .events { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.25rem 1rem; margin: 0.25rem 0; }
   dt { color: var(--muted); }
-  dd { margin: 0; }
+  dd { margin: 0; overflow-wrap: anywhere; }
   .detail { display: block; font-size: 0.85rem; color: var(--muted); }
   .union { padding: 0.5rem 0 0.75rem; border-bottom: 1px solid var(--border); }
   .union:last-child { border-bottom: none; }
