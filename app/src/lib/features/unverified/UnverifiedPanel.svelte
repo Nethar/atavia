@@ -42,7 +42,7 @@
   {:else if events}
     {#if events.length === 0}
       <p class="ok">{tx().empty}</p>
-      <p class="muted">{tx().hint}</p>
+      <p class="muted">{tx().emptyHow}</p>
     {:else}
       <p>{tx().count(events.length)}</p>
       <ul class="items">

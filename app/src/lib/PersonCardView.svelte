@@ -415,7 +415,7 @@
     const day = weekdayOf(e.date);
     return [day ? `${e.date} (${day})` : e.date, e.place, e.description].filter(Boolean).join(", ");
   }
-  /** Řádek události k ověření: otazník patří hned za datum (bez data za celý text). */
+  /** Řádek neověřené události: slovo „neověřené“ patří hned za datum (bez data za celý text). */
   function verifyParts(e: CardEvent): [string, string] {
     const line = eventLine(e);
     const head = e.date ? eventLine({ ...e, place: "", description: "" }) : line;

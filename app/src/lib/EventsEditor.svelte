@@ -4,7 +4,7 @@
   import { weekdayOf } from "./weekday";
   import { t } from "$lib/i18n";
   // Seznam událostí ve formuláři: druh, datum, místo, popis a doplňující údaje.
-  import { emptyEvent } from "./edit";
+  import { emptyEvent, unverifiedState } from "./edit";
   import DateField from "./features/date-input/DateField.svelte";
   import CitationsEditor from "./features/sources/CitationsEditor.svelte";
   import PersonLink from "./features/sources/PersonLink.svelte";
@@ -13,7 +13,6 @@
   import type { EventData, Warning } from "./types";
   import { MAIN_FIELD } from "./features/person-fields/periods";
   import MapPin from "./features/places/MapPin.svelte";
-  import { tx as verifyTx } from "./features/unverified/texts";
   import VerifyMark from "./features/unverified/VerifyMark.svelte";
   import { tx as periodsTx } from "./features/person-fields/texts";
 
@@ -118,7 +117,7 @@
           <input class="main" data-main={main} bind:value={e[main]} placeholder={periodsTx().mainPlaceholder[e.kind]} list={main === "place" ? "places" : `sg-desc-${e.kind}`} />
           {#if main === "place" && e.place.trim()}<MapPin place={e.place} />{/if}
         {:else}
-          <DateField bind:value={e.date} bad={warnings.some((w) => w.event === i)} placeholder={t().editor.datePlaceholder} />
+          <DateField bind:value={e.date} bind:unverified={() => unverifiedState(e), (v) => (e.unverified = !!v)} bad={warnings.some((w) => w.event === i)} placeholder={t().editor.datePlaceholder} />
           <span class="weekday">{weekday(e.date)}</span>
         {/if}
         <button class="icon" title={t().editor.removeEvent} onclick={() => remove(i)}>✕</button>
@@ -126,7 +125,7 @@
       {#if MAIN_FIELD[e.kind]}
         {@const second = MAIN_FIELD[e.kind] === "place" ? "description" : "place"}
         <div class="row indent">
-          <span class="period-date"><DateField bind:value={e.date} bad={warnings.some((w) => w.event === i)} placeholder={periodsTx().whenPlaceholder} /></span>
+          <span class="period-date"><DateField bind:value={e.date} bind:unverified={() => unverifiedState(e), (v) => (e.unverified = !!v)} bad={warnings.some((w) => w.event === i)} placeholder={periodsTx().whenPlaceholder} /></span>
           <input bind:value={e[second]} placeholder={periodsTx().secondPlaceholder[e.kind]} list={second === "place" ? "places" : `sg-desc-${e.kind}`} />
           {#if second === "place" && e.place.trim()}<MapPin place={e.place} />{/if}
         </div>
@@ -155,7 +154,6 @@
         {#each detailKinds(e) as k}
           <button class="link" onclick={() => e.details.push({ kind: k, value: "" })}>+ {detailLabel(k, e.kind)}</button>
         {/each}
-        <label class="verify" title={verifyTx().hint}><input type="checkbox" bind:checked={e.unverified} /> {verifyTx().mark}</label>
       </div>
     </div>
     {/if}
@@ -197,7 +195,6 @@
   .events.collapsible .kind.short { width: 6.5rem; }
   .detail-label { width: 6rem; color: var(--muted); font-size: 0.85rem; }
   .add-detail { gap: 0.75rem; flex-wrap: wrap; }
-  .verify { display: flex; align-items: center; gap: 0.3rem; color: var(--muted); font-size: 0.85rem; white-space: nowrap; }
   .citations { display: flex; flex-direction: column; gap: 0.3rem; }
   .cite-thumb { align-self: center; width: 1.9rem; height: 1.4rem; object-fit: cover; border-radius: 0.2rem; border: 1px solid var(--border); flex: none; }
   .icon { border: none; background: transparent; color: var(--muted); padding: 0.2rem 0.4rem; }

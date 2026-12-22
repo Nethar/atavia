@@ -1,10 +1,9 @@
 <script lang="ts">
   import { tx } from "./texts";
-  import { tx as verifyTx } from "../unverified/texts";
   // Seznam období jednoho druhu (bydliště, vzdělání, povolání): text, datum, hlavní
   // položka, ruční pořadí, přidání a odebrání. Datum je jedno pole (z matriky bývá znám jen
   // jeden rok); tlačítkem „od–do“ se rozdělí na začátek a konec období.
-  import { emptyEvent } from "../../edit";
+  import { emptyEvent, unverifiedState } from "../../edit";
   import DateField from "../date-input/DateField.svelte";
   import MapPin from "../places/MapPin.svelte";
   import type { EventData, Warning } from "../../types";
@@ -121,14 +120,6 @@
         aria-expanded={citing.has(i)}
         onclick={() => toggleCiting(i)}>📎{#if events[i].citations?.length}&nbsp;{events[i].citations.length}{/if}</button
       >
-      <button
-        class="icon verify"
-        class:on={events[i].unverified}
-        title={verifyTx().hint}
-        aria-label={verifyTx().mark}
-        aria-pressed={!!events[i].unverified}
-        onclick={() => (events[i].unverified = !events[i].unverified)}>?</button
-      >
       <button class="icon" title={tx().moveUp} disabled={n === 0} onclick={() => move(events, i, -1)}>▲</button>
       <button class="icon" title={tx().moveDown} disabled={n === rows.length - 1} onclick={() => move(events, i, 1)}>▼</button>
       <button class="icon" title={tx().remove} onclick={() => events.splice(i, 1)}>✕</button>
@@ -138,6 +129,7 @@
         <span class="date">
           <DateField
             bind:value={() => p.from, (v) => setPeriod(i, "from", v)}
+            bind:unverified={() => unverifiedState(events[i]), (v) => (events[i].unverified = !!v)}
             placeholder={tx().from}
             label={tx().fromLabel}
             chips={false}
@@ -147,6 +139,7 @@
         <span class="date">
           <DateField
             bind:value={() => p.to, (v) => setPeriod(i, "to", v)}
+            bind:unverified={() => unverifiedState(events[i]), (v) => (events[i].unverified = !!v)}
             placeholder={tx().to}
             label={tx().toLabel}
             chips={false}
@@ -157,6 +150,7 @@
         <span class="date when" onfocusin={() => (typing = i)}>
           <DateField
             bind:value={events[i].date}
+            bind:unverified={() => unverifiedState(events[i]), (v) => (events[i].unverified = !!v)}
             placeholder={tx().when}
             label={tx().whenLabel}
             onfocusout={() => (typing = null)}
@@ -217,7 +211,6 @@
   .icon:disabled { opacity: 0.3; }
   .warning { color: #9a6700; font-size: 0.85rem; }
   .cite { font-size: 0.8rem; white-space: nowrap; }
-  .verify.on { color: var(--warn-ink); background: var(--warn-bg); border-radius: 0.3rem; font-weight: 600; }
   .cite.on { color: var(--accent); }
   .citations { display: flex; flex-direction: column; gap: 0.3rem; }
   .thumbs { flex-wrap: wrap; }

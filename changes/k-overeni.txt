@@ -1,2 +1,1 @@
-Nová funkce: Údaj, který ještě nemáte potvrzený v matrice, označíte jako „k ověření“: ukáže se u něj otazník a všechny takové údaje najdete v nabídce Přehledy → K ověření.
-Oprava: Zaškrtnutí na kartě osoby se uloží i tehdy, když na něj kliknete hned po automatickém uložení.
+Nová funkce: Údaj, který ještě nemáte potvrzený v matrice, označíte u data štítkem „neověřené“ a všechny takové údaje najdete v nabídce Přehledy → K ověření.
