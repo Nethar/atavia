@@ -1,0 +1,121 @@
+name: Zkouška sestavení macOS (dočasné)
+# Dočasná zkouška úlohy macOS z nightly.yml (oba Macy po sobě), nic nenahrává. Před spojením se smaže.
+on:
+  pull_request:
+    paths: [".github/workflows/zkouska-mac.yml"]
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - platform: macos-latest
+            args: --target aarch64-apple-darwin
+            arch: mac
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+      - name: Systémové knihovny pro Tauri (Linux)
+        if: matrix.platform == 'ubuntu-22.04'
+        run: |
+          # Repozitář Microsoftu na runnerech občas vrací 403 a shodí apt-get update; nepotřebujeme ho.
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libayatana-appindicator3-dev libxdo-dev
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ startsWith(matrix.platform, 'macos') && 'aarch64-apple-darwin,x86_64-apple-darwin' || matrix.arch == 'x86' && 'i686-pc-windows-msvc' || '' }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          # Každá úloha má vlastní klíč (Windows x64 a x86 běží na stejném druhu stroje, ale pro jiný
+          # cíl). Úloha macOS ukládá obě architektury najednou (target/aarch64-… a target/x86_64-…).
+          # Za pomlčkou je číslo nastavení [profile.release] v Cargo.toml: při jeho změně se musí
+          # zvýšit, jinak rust-cache (změnu profilu nepozná) obnovuje knihovny sestavené
+          # se starým nastavením a sestavují se pokaždé znovu. Otisk celého Cargo.toml nejde,
+          # mění se s každým číslem verze (a na Windows i konci řádků).
+          key: ${{ matrix.arch }}-profil2
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: Číslo verze
+        # Verze ze souborů (zvýšená v jobu version), takže aplikace,
+        # web i názvy instalaček ukazují totéž číslo jako vývojová verze.
+        run: node .github/scripts/version.mjs
+      - name: Závislosti frontendu
+        working-directory: app
+        run: npm ci
+      - uses: tauri-apps/tauri-action@v0
+        id: tauri
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # podpis aktualizací (klíč z `tauri signer generate`)
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          projectPath: app
+          # macOS jen sestaví a soubory nahraje další krok s číslem verze i v názvu souborů
+          # pro aktualizaci (tauri je pojmenuje bez verze, Atavia.2_x64.app.tar.gz, a nový
+          # by přepsal soubor, na který ještě ukazuje latest.json předchozí verze)
+          tagName: ${{ !startsWith(matrix.platform, 'macos') && 'nightly' || '' }}
+          releaseCommitish: ${{ github.sha }}
+          releaseName: "Atavia 2"
+          releaseBody: |
+            Automaticky sestavená verze z posledního stavu větve main (${{ needs.version.outputs.sha }}).
+            Není podepsaná: Windows může zobrazit upozornění SmartScreen („Další informace“ → „Přesto spustit“),
+            macOS hlášku o neověřeném vývojáři (pravým tlačítkem → Otevřít).
+          releaseDraft: false
+          prerelease: false
+          args: ${{ matrix.args }}
+          # latest.json sestaví až job „updater“ po všech sestaveních
+          includeUpdaterJson: false
+          retryAttempts: 3
+      - uses: tauri-apps/tauri-action@v0
+        id: tauri_intel
+        # druhý Mac (Intel) na tomtéž stroji, po Apple Silicon
+        if: startsWith(matrix.platform, 'macos')
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          projectPath: app
+          args: --target x86_64-apple-darwin
+          includeUpdaterJson: false
+          retryAttempts: 3
+      - name: Nahrát soubory pro macOS
+        if: startsWith(matrix.platform, 'macos')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PATHS_ARM: ${{ steps.tauri.outputs.artifactPaths }}
+          PATHS_INTEL: ${{ steps.tauri_intel.outputs.artifactPaths }}
+        run: |
+          version="$(node -p 'require("./app/src-tauri/tauri.conf.json").version')"
+          dir="$RUNNER_TEMP/upload"
+          mkdir -p "$dir"
+          node -e 'for (const v of ["PATHS_ARM", "PATHS_INTEL"]) for (const p of JSON.parse(process.env[v])) console.log(p)' |
+            while read -r path; do
+              [ -f "$path" ] || continue # složka .app se nenahrává
+              # architektura podle složky sestavení (target/aarch64-apple-darwin/…, target/x86_64-apple-darwin/…)
+              case "$path" in
+                */aarch64-apple-darwin/*) ARCH=aarch64 ;;
+                */x86_64-apple-darwin/*) ARCH=x64 ;;
+                *) echo "::error::Neznámá architektura: $path"; exit 1 ;;
+              esac
+              base="$(basename "$path")"
+              case "$base" in
+                # Atavia 2.app.tar.gz(.sig) → Atavia 2_2.0.110_x64.app.tar.gz(.sig)
+                *.app.tar.gz | *.app.tar.gz.sig) name="${base%%.app.tar.gz*}_${version}_${ARCH}.app.tar.gz${base#*.app.tar.gz}" ;;
+                *) name="$base" ;;
+              esac
+              # mezery v názvu GitHub stejně mění na tečky (Atavia.2_…)
+              cp "$path" "$dir/${name// /.}"
+            done
+          ls -l "$dir"
+          echo "Zkouška: soubory by se nahrály takto"
+
