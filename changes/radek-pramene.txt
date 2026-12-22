@@ -1,1 +1,0 @@
-Vylepšení: Na kartě osoby je u události vidět název pramene i v užším sloupci: strana a odkaz na snímek jsou pod ním a celý název ukáže bublina.

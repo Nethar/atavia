@@ -1,1 +1,0 @@
-Vylepšení: Když má v rodokmenu aspoň jedna osoba vyplněné Matriky, je toto pole v Poznámkách u všech osob, i u nově přidaných.

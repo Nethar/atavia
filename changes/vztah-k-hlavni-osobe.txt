@@ -1,3 +1,0 @@
-Nová funkce: Na webových stránkách z rodokmenu ukáže stránka osoby, čím je hlavní osobě, a celou cestu k ní s odkazy; cesta vede jen přes osoby, které na webu jsou.
-Vylepšení: Hodně vzdálení předci a potomci mají místo dlouhé řady „pra“ číslo generace, třeba „předek v 7. generaci z matčiny strany“.
-Vylepšení: Kliknutí na vztah k domovské osobě na kartě osoby otevře okno Příbuzní a vztahy s celou cestou.
