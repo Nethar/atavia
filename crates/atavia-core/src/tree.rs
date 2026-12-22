@@ -53,6 +53,8 @@ pub struct TreeOptions {
     /// Sourozenci osoby a jejich potomci (strom příbuzenstva).
     pub siblings: bool,
     pub line: TreeLine,
+    /// Jen vlastní děti; adoptivní, nevlastní a svěřené se vynechají i se svými potomky.
+    pub own_children_only: bool,
 }
 
 struct Builder<'a> {
@@ -62,6 +64,7 @@ struct Builder<'a> {
     more_ancestors: HashSet<PersonId>,
     more_descendants: HashSet<PersonId>,
     line: TreeLine,
+    own_only: bool,
     /// Rodiny ukázané kvůli předkům a rodiny ukázané kvůli partnerům a potomkům.
     up: HashSet<FamilyId>,
     down: HashSet<FamilyId>,
@@ -213,6 +216,51 @@ impl Builder<'_> {
         Ok(ids)
     }
 
+    /// Děti rodiny, které do stromu patří. Bez adoptivních, nevlastních a svěřených dětí
+    /// (`own_only`) jen ty, které jsou vlastní aspoň jednomu z `parents`; nejsou-li rodiče
+    /// známí, rozhoduje vztah k celé rodině.
+    fn shown_children(
+        &self,
+        family: FamilyId,
+        parents: &[PersonId],
+    ) -> Result<Vec<PersonId>, StoreError> {
+        let mut children = self.children(family)?;
+        if self.own_only {
+            let mut own = HashSet::new();
+            for &c in &children {
+                if let Some(link) = link_in(&self.store.conn, family, c)?
+                    && (parents.iter().any(|&p| link.is_own(p))
+                        || (parents.is_empty() && link.is_primary()))
+                {
+                    own.insert(c);
+                }
+            }
+            children.retain(|c| own.contains(c));
+        }
+        Ok(children)
+    }
+
+    /// Svazky osoby s dětmi, které do stromu patří. Svazek bez partnera, ve kterém
+    /// po vynechání dětí nikdo nezbyl, se neukáže.
+    fn shown_unions(&self, person: PersonId) -> Result<Vec<(FamilyId, Vec<PersonId>)>, StoreError> {
+        let mut shown = Vec::new();
+        for family in self.unions(person)? {
+            let children = self.shown_children(family, &[person])?;
+            if self.own_only && children.is_empty() {
+                let alone: bool = self.store.conn.query_row(
+                    "SELECT partner1 IS NULL OR partner2 IS NULL FROM family WHERE id = ?1",
+                    [family],
+                    |r| r.get(0),
+                )?;
+                if alone && !self.children(family)?.is_empty() {
+                    continue;
+                }
+            }
+            shown.push((family, children));
+        }
+        Ok(shown)
+    }
+
     fn ancestors(
         &mut self,
         person: PersonId,
@@ -255,14 +303,27 @@ impl Builder<'_> {
         Ok(())
     }
 
-    /// Všechny děti rodiny ve výřezu v pořadí, v jakém je rodina má.
-    fn all_children(&mut self, family: FamilyId) -> Result<Vec<PersonId>, StoreError> {
-        let children = self.children(family)?;
-        for &c in &children {
+    /// Dá do výřezu rodinu s těmito dětmi v pořadí, v jakém je rodina má.
+    fn set_children(&mut self, family: FamilyId, children: &[PersonId]) -> Result<(), StoreError> {
+        for &c in children {
             self.person(c)?;
         }
-        self.family(family)?.children.clone_from(&children);
+        self.family(family)?.children = children.to_vec();
+        Ok(())
+    }
+
+    /// Všechny sourozence osoby (i s ní) z rodiny jejích vlastních rodičů dá do výřezu.
+    fn all_siblings(&mut self, link: &ChildLink) -> Result<Vec<PersonId>, StoreError> {
+        let children = self.siblings(link)?;
+        self.set_children(link.family, &children)?;
         Ok(children)
+    }
+
+    /// Děti rodiny, ze které osoba pochází, i s ní samotnou.
+    fn siblings(&self, link: &ChildLink) -> Result<Vec<PersonId>, StoreError> {
+        let (p1, p2) = link.own_parents();
+        let parents: Vec<PersonId> = p1.into_iter().chain(p2).collect();
+        self.shown_children(link.family, &parents)
     }
 
     /// Širší rodina nad rodičem partnera: jeho rodiče, sourozenci s partnery a jejich děti.
@@ -277,13 +338,13 @@ impl Builder<'_> {
         };
         self.parents_above(link.family, parent)?;
         direct.push((parent, link.family));
-        for sibling in self.all_children(link.family)? {
+        for sibling in self.all_siblings(&link)? {
             if sibling == parent {
                 continue;
             }
-            for union in self.unions(sibling)? {
+            for (union, children) in self.shown_unions(sibling)? {
                 self.down.insert(union);
-                self.all_children(union)?;
+                self.set_children(union, &children)?;
             }
         }
         Ok(())
@@ -298,7 +359,7 @@ impl Builder<'_> {
         if !seen.insert(person) {
             return Ok(());
         }
-        let unions = self.unions(person)?;
+        let unions = self.shown_unions(person)?;
         if unions.is_empty() {
             return Ok(());
         }
@@ -306,10 +367,10 @@ impl Builder<'_> {
             self.more_descendants.insert(person);
             return Ok(());
         }
-        for family in unions {
+        for (family, children) in unions {
             self.down.insert(family);
             self.family(family)?;
-            for child in self.children(family)? {
+            for child in children {
                 self.add_child(family, child)?;
                 self.descendants(child, generations - 1, seen)?;
             }
@@ -341,11 +402,13 @@ impl Store {
     /// oba partneři, rodiče obou partnerů a děti svazku. Bez svazku jen
     /// osoba a její rodiče. `wide` (širší rodina) přidá sourozence a prarodiče obou partnerů,
     /// děti prarodičů s partnery (strýce a tety) a bratrance a sestřenice.
+    /// `own_children_only` vynechá adoptivní, nevlastní a svěřené děti.
     pub fn family_tree(
         &self,
         person: PersonId,
         family: Option<FamilyId>,
         wide: bool,
+        own_children_only: bool,
     ) -> Result<Option<FamilyTree>, StoreError> {
         let mut b = Builder {
             store: self,
@@ -354,6 +417,7 @@ impl Store {
             more_ancestors: HashSet::new(),
             more_descendants: HashSet::new(),
             line: TreeLine::All,
+            own_only: own_children_only,
             up: HashSet::new(),
             down: HashSet::new(),
         };
@@ -386,7 +450,7 @@ impl Store {
                     let fam = b.family(f)?;
                     (fam.partner1, fam.partner2)
                 };
-                for child in b.children(f)? {
+                for child in b.shown_children(f, &[person])? {
                     b.add_child(f, child)?;
                 }
                 [p1, p2].into_iter().flatten().collect()
@@ -399,7 +463,7 @@ impl Store {
                 b.parents_above(link.family, p)?;
                 direct.push((p, link.family));
                 if wide {
-                    b.all_children(link.family)?;
+                    b.all_siblings(&link)?;
                     let (p1, p2) = link.own_parents();
                     for parent in [p1, p2].into_iter().flatten() {
                         b.parent_kin(parent, &mut direct)?;
@@ -448,6 +512,7 @@ impl Store {
             more_ancestors: HashSet::new(),
             more_descendants: HashSet::new(),
             line: options.line,
+            own_only: options.own_children_only,
             up: HashSet::new(),
             down: HashSet::new(),
         };
@@ -459,9 +524,10 @@ impl Store {
         let mut seen = HashSet::new();
         b.descendants(root, down, &mut seen)?;
         if options.siblings
-            && let Some(ChildLink { family, .. }) = b.own_family(root)?
+            && let Some(link) = b.own_family(root)?
         {
-            for sibling in b.children(family)? {
+            let family = link.family;
+            for sibling in b.siblings(&link)? {
                 if sibling != root {
                     b.add_child(family, sibling)?;
                     b.descendants(sibling, down, &mut seen)?;

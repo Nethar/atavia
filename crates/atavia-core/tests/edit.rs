@@ -429,6 +429,7 @@ fn tree_graph_collects_ancestors_and_descendants() {
                 &TreeOptions {
                     siblings: false,
                     line,
+                    ..Default::default()
                 },
             )
             .unwrap()

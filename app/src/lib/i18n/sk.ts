@@ -530,6 +530,8 @@ const messages: Translation = {
     blanksTitle: "Pravidelný vývod: každý predok má svoje miesto až po zvolený počet generácií, neznámi ako prázdny rámček na vpisovanie",
     wideFamily: "Širšia rodina",
     wideFamilyTitle: "Pridá súrodencov a starých rodičov oboch partnerov, strýkov a tety a bratrancov a sesternice",
+    otherChildren: "Adoptívne, nevlastné a zverené deti",
+    otherChildrenTitle: "Vypnuté: strom ukáže len vlastné deti. Vzťah dieťaťa k rodičom sa nastavuje na jeho karte",
     settings: "Nastavenia",
     settingsTitle: "Druh stromu, rozloženie a vzhľad boxov v paneli vedľa stromu",
     settingsHeading: "Nastavenia stromu",

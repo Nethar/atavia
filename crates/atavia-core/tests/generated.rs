@@ -332,6 +332,7 @@ fn large_tree_is_fast() {
                     &TreeOptions {
                         siblings: true,
                         line,
+                        ..Default::default()
                     },
                 )
                 .unwrap()

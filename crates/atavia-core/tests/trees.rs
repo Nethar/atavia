@@ -62,7 +62,7 @@ fn family_tree_shows_one_union_with_both_sets_of_parents() {
         .add_relative(me, Relative::Partner, &new("Jana", Sex::Female))
         .unwrap();
 
-    let t = s.family_tree(me, None, false).unwrap().unwrap();
+    let t = s.family_tree(me, None, false, false).unwrap().unwrap();
     assert_eq!(t.family, Some(first));
     assert_eq!(t.unions.len(), 2);
     assert_eq!(t.unions[0].partner.as_ref().unwrap().id, wife);
@@ -81,23 +81,29 @@ fn family_tree_shows_one_union_with_both_sets_of_parents() {
 
     // druhý svazek
     let second = t.unions[1].id;
-    let t2 = s.family_tree(me, Some(second), false).unwrap().unwrap();
+    let t2 = s
+        .family_tree(me, Some(second), false, false)
+        .unwrap()
+        .unwrap();
     assert_eq!(t2.family, Some(second));
     let ids: Vec<_> = t2.graph.people.iter().map(|p| p.id).collect();
     assert!(ids.contains(&second_wife) && !ids.contains(&wife));
 
     // svazek jiné osoby se nepoužije, osoba bez svazku má jen rodiče
-    let t3 = s.family_tree(me, Some(9999), false).unwrap().unwrap();
+    let t3 = s
+        .family_tree(me, Some(9999), false, false)
+        .unwrap()
+        .unwrap();
     assert_eq!(t3.family, Some(first));
     let alone = s.create_person(&person("Sám", Sex::Male)).unwrap();
-    let single = s.family_tree(alone, None, false).unwrap().unwrap();
+    let single = s.family_tree(alone, None, false, false).unwrap().unwrap();
     assert_eq!(single.family, None);
     assert_eq!(single.graph.people.len(), 1);
     // otcův svazek s rodiči otce (dědeček) i matky (bez rodičů)
-    let up = s.family_tree(father, None, false).unwrap().unwrap();
+    let up = s.family_tree(father, None, false, false).unwrap().unwrap();
     let ids: Vec<_> = up.graph.people.iter().map(|p| p.id).collect();
     assert!(ids.contains(&grandpa) && ids.contains(&mother) && ids.contains(&me));
-    assert!(s.family_tree(9999, None, false).unwrap().is_none());
+    assert!(s.family_tree(9999, None, false, false).unwrap().is_none());
 }
 
 #[test]
@@ -133,7 +139,7 @@ fn wide_family_adds_grandparents_uncles_and_cousins() {
         .unwrap();
 
     let ids = |wide: bool| -> Vec<i64> {
-        let t = s.family_tree(me, None, wide).unwrap().unwrap();
+        let t = s.family_tree(me, None, wide, false).unwrap().unwrap();
         t.graph.people.iter().map(|p| p.id).collect()
     };
     let mut narrow = ids(false);
@@ -178,7 +184,7 @@ fn wide_family_handles_marriage_of_cousins() {
     s.add_relative(me, Relative::Partner, &RelativeSource::Existing(wife))
         .unwrap();
 
-    let g = s.family_tree(me, None, true).unwrap().unwrap().graph;
+    let g = s.family_tree(me, None, true, false).unwrap().unwrap().graph;
     let with_wife: Vec<_> = g
         .families
         .iter()
