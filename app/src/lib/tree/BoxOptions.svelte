@@ -1,8 +1,8 @@
 <script lang="ts">
   // Oddíl „Boxy“ v panelu Nastavení stromu: nejčastější volby vzhledu boxů rovnou u stromu.
-  // Řádky boxu, popisky svateb a barvy generací jsou v okně Vzhled boxů (tlačítko dole).
+  // Řádky boxu, znění popisku svatby a barvy generací jsou v okně Vzhled boxů (tlačítko dole).
   import { t } from "$lib/i18n";
-  import { canonicalStyle, normalizeStyle, type BoxStyle } from "$lib/boxStyle";
+  import { canonicalStyle, DEFAULT_BOX, normalizeStyle, weddingShown, type BoxStyle } from "$lib/boxStyle";
   import { setTreeStyle, treeStyle } from "./treeStyle.svelte";
 
   let { onmore }: { onmore: () => void } = $props();
@@ -14,6 +14,12 @@
   const width = $derived(style.auto ? "auto" : style.wide ? "wide" : "normal");
   /** Věková hranice dětí zemřelých v útlém věku, když se volba zapne. */
   const YOUNG_AGE = 15;
+  /** Vlastní popisek svatby, aby se po vypnutí a zapnutí vrátil. */
+  let lastWedding: string[] | null = null;
+  function setWedding(on: boolean) {
+    if (!on) lastWedding = [...style.wedding];
+    change({ wedding: on ? (lastWedding ?? [...DEFAULT_BOX.wedding]) : [] });
+  }
   const plain = (s: string) => s.replace(/:\s*$/, "");
 </script>
 
@@ -33,6 +39,10 @@
     <option value="gray">{t().boxStyle.gray}</option>
     <option value="none">{t().boxStyle.none}</option>
   </select>
+</label>
+<label class="check" title={t().boxStyle.weddingTitle}>
+  <input type="checkbox" data-option="panel-wedding" checked={weddingShown(style)} onchange={(e) => setWedding((e.currentTarget as HTMLInputElement).checked)} />
+  {t().boxStyle.wedding}
 </label>
 <label class="check" title={t().boxStyle.altGenTitle}>
   <input type="checkbox" data-option="panel-alt-gen" checked={!!style.altGen} onchange={(e) => change({ altGen: (e.currentTarget as HTMLInputElement).checked })} />

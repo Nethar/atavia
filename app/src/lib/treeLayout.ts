@@ -79,6 +79,8 @@ export interface Edge {
   d: string;
   /** Spojnice partnerů (svazek), jinak rodič – dítě. */
   union?: boolean;
+  /** Spojnice partnerů, od kterých vede k dítěti čára od každého zvlášť (jde ji vynechat). */
+  spare?: boolean;
   /** Svazek, ke kterému spojnice patří (pro údaje o svatbě). */
   family?: number;
   /** Střed spojnice partnerů (místo pro údaje o svatbě). */
@@ -307,6 +309,20 @@ class Frame {
     for (const k of kids) parts.push(this.path([[k[0], bar], k]));
     return parts.join(" ");
   }
+
+  /**
+   * Šikmé spojnice k jedinému dítěti vedou od každého rodiče zvlášť: dítě stojí pod středem
+   * spojnice rodičů, takže čára z ní by byla svislá. `parents` jsou středy spodních hran.
+   */
+  vee(parents: P[], kids: P[]): string | null {
+    if (!this.slanted || parents.length !== 2 || kids.length !== 1) return null;
+    return parents.map((p) => this.path([p, kids[0]])).join(" ");
+  }
+}
+
+/** Vynechá spojnice partnerů, které nejsou potřeba (u šikmých spojnic), pokud nenesou popisek svatby. */
+export function withoutSpareLines(layout: Layout): Layout {
+  return { ...layout, edges: layout.edges.filter((e) => !e.spare || e.label?.length) };
 }
 
 function round(n: number): number {
@@ -443,7 +459,7 @@ export function layoutTree(g: TreeGraph, opt: LayoutOptions): Layout {
   const unionGapOf = (us: TreeFamily[]) => {
     if (us.length < 2 || !F.hor) return GU;
     const labels = GU > GB;
-    return Math.max(GU, labels ? 4 * BADGE_R + 24 : 2 * BADGE_R + 6);
+    return Math.max(GU, labels ? GU + 4 * BADGE_R - 8 : 2 * BADGE_R + 6);
   };
   /** Šířka řádku osoby s partnery jejích svazků. */
   const rowWidth = (id: number, us: TreeFamily[]) => {
@@ -818,6 +834,8 @@ export function layoutTree(g: TreeGraph, opt: LayoutOptions): Layout {
       placeUp(o, bu, pv, n);
     });
     const midV = pv + D / 2;
+    const tops = centersOfKids.map((k): P => [k, v]);
+    const vee = F.vee(starts.map((s, i): P => [s + F.b(ps[i].id) / 2, pv + D]), tops);
     let from: P;
     if (ps.length === 2) {
       // spojnice rodičů (svazek), z jejího středu spojnice k dětem
@@ -828,13 +846,14 @@ export function layoutTree(g: TreeGraph, opt: LayoutOptions): Layout {
         key: `pu${key}`,
         d: F.path([[a, midV], [b, midV]]),
         union: true,
+        ...(vee ? { spare: true } : {}),
         ...(family && both ? { family: family.id, mid: F.pt((a + b) / 2, midV) } : {}),
       });
       from = [(a + b) / 2, midV];
     } else {
       from = [starts[0] + F.b(ps[0].id) / 2, pv + D];
     }
-    edges.push({ key: `p${key}`, d: F.fork(from, pv + D, centersOfKids.map((k) => [k, v])) });
+    edges.push({ key: `p${key}`, d: vee ?? F.fork(from, pv + D, tops) });
   }
 
   // sourozenci v generaci osoby (v pořadí z rodiny, tj. podle narození)
@@ -931,18 +950,20 @@ export function layoutFamily(g: TreeGraph, family: number | null, geo: Geometry 
       const starts = [u, u + B + GU];
       c.ps.forEach((pp, j) => pp !== null && add(pp, starts[j], vParents, { ancestor: true, gen: -1 }));
       const midV = vParents + D / 2;
+      const top: P[] = [[pu + B / 2, vPartners]];
+      const vee = F.vee(starts.filter((_, j) => c.ps[j] !== null).map((s): P => [s + B / 2, vParents + D]), top);
       let from: P;
       if (c.ps[0] !== null && c.ps[1] !== null) {
         const a = starts[0] + B;
         const b = starts[1];
         const pf = parentFamily.get(c.p!)!;
-        edges.push({ key: `pu${c.p}`, d: F.path([[a, midV], [b, midV]]), union: true, family: pf.id, mid: F.pt((a + b) / 2, midV) });
+        edges.push({ key: `pu${c.p}`, d: F.path([[a, midV], [b, midV]]), union: true, ...(vee ? { spare: true } : {}), family: pf.id, mid: F.pt((a + b) / 2, midV) });
         from = [(a + b) / 2, midV];
       } else {
         const j = c.ps[0] !== null ? 0 : 1;
         from = [starts[j] + B / 2, vParents + D];
       }
-      edges.push({ key: `p${c.p}`, d: F.fork(from, vParents + D, [[pu + B / 2, vPartners]]) });
+      edges.push({ key: `p${c.p}`, d: vee ?? F.fork(from, vParents + D, top) });
     }
     u += c.w + colGap;
   });
@@ -1033,16 +1054,18 @@ export function layoutWideFamily(g: TreeGraph, family: number | null, geo: Geome
     const v = row(gen);
     const midV = v + D / 2;
     ps.forEach((p, i) => p !== null && add(p, at[i]!, gen, { ancestor: true }));
+    const tops = kids.map((k): P => [k, v + step]);
+    const vee = F.vee(at.flatMap((a, i): P[] => (ps[i] !== null ? [[a! + B / 2, v + D]] : [])), tops);
     let from: P;
     if (ps[0] !== null && ps[1] !== null) {
       const a = at[0]! + B;
       const b = at[1]!;
-      edges.push({ key: `pu${f.id}`, d: F.path([[a, midV], [b, midV]]), union: true, family: f.id, mid: F.pt((a + b) / 2, midV) });
+      edges.push({ key: `pu${f.id}`, d: F.path([[a, midV], [b, midV]]), union: true, ...(vee ? { spare: true } : {}), family: f.id, mid: F.pt((a + b) / 2, midV) });
       from = [(a + b) / 2, midV];
     } else {
       from = [at[ps[0] !== null ? 0 : 1]! + B / 2, v + D];
     }
-    edges.push({ key: `p${f.id}`, d: F.fork(from, v + D, kids.map((k) => [k, v + step])) });
+    edges.push({ key: `p${f.id}`, d: vee ?? F.fork(from, v + D, tops) });
   };
 
   /** Strýc nebo teta s partnery a dětmi: rozvržení potomků jen s jejich svazky. */

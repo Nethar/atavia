@@ -12,6 +12,7 @@
     layoutFamily,
     layoutTree,
     layoutWideFamily,
+    withoutSpareLines,
     mergeGraphs,
     type Connectors,
     type NodeBox,
@@ -51,7 +52,9 @@
     emptyDetails,
     loadDetails,
     needsDetails,
-    LABEL_LINE,
+    labelChars,
+    labelY,
+    weddingShown,
     unionGap,
     unionLines,
     autoWidths,
@@ -162,8 +165,10 @@
   /** Rodina, příbuzenstvo a potomci: i adoptivní, nevlastní a svěřené děti, výchozí zapnuto. */
   let otherChildren = $state(look.otherChildren !== false);
   $effect(() => {
-    localStorage.setItem("treeLook", JSON.stringify({ mode, orientation, connectors, partnerBelow, blanks: blanksOn, compact, wideFamily, otherChildren, olderBy }));
+    localStorage.setItem("treeLook", JSON.stringify({ mode, orientation, connectors, partnerBelow, blanks: blanksOn, compact, coupleLines, wideFamily, otherChildren, olderBy }));
   });
+  /** Šikmé spojnice: čárkovaná čára i mezi partnery, od kterých vede k dítěti čára od každého zvlášť. */
+  let coupleLines = $state(look.coupleLines !== false);
   let siblings = $state(true);
   const isFamily = $derived(mode === "family");
   const isFan = $derived(mode === "fan");
@@ -299,7 +304,7 @@
   let details = $state<Details>(emptyDetails());
   /** Popisky svateb podle načtených údajů (mezera mezi partnery jen tak velká, jak je třeba). */
   const weddingLabels = $derived(
-    boxStyle.wedding.some((x) => x.trim()) ? [...details.unions.values()].map((f) => unionLines(f, boxStyle, 18)) : undefined,
+    weddingShown(boxStyle) ? [...details.unions.values()].map((f) => unionLines(f, boxStyle, labelChars(orientation === "horizontal"))) : undefined,
   );
   const widths = $derived(graph ? autoWidths(graph.people, details, boxStyle) : undefined);
   const geometry = $derived({
@@ -360,7 +365,7 @@
     if (!l) return;
     const base = v !== detailsVersion ? emptyDetails() : details;
     detailsVersion = v;
-    const wedding = boxStyle.wedding.some((x) => x.trim());
+    const wedding = weddingShown(boxStyle);
     const people = needsDetails(boxStyle) ? l.nodes.map((n) => n.person.id) : [];
     const unions = wedding ? l.edges.filter((e) => e.union && e.family !== undefined).map((e) => e.family!) : [];
     loadDetails(base, people, unions)
@@ -369,7 +374,11 @@
       })
       .catch(() => {});
   });
-  const layout = $derived(rawLayout ? decorate(rawLayout, boxStyle, details) : null);
+  const layout = $derived.by(() => {
+    if (!rawLayout) return null;
+    const l = decorate(rawLayout, boxStyle, details);
+    return coupleLines ? l : withoutSpareLines(l);
+  });
 
   function applyStyle(style: BoxStyle) {
     setTreeStyle(style);
@@ -900,11 +909,10 @@
         {/each}
         {#each layout.edges as e (e.key)}
           {#if e.label?.length && e.mid}
-            {@const two = e.label.length > 1 && (layout.orientation === "horizontal") === !!e.depthwise}
-            {@const bo = e.badge ? BADGE_R + 1 : 0}
+            {@const across = (layout.orientation === "horizontal") === !!e.depthwise}
             {#each e.label as line, i}
               {#if line}
-                {@const y = two ? (i === 0 ? e.mid[1] - 5 - bo : e.mid[1] + 13 + bo) : e.mid[1] + 4 + 2 * bo + (i - (e.label.length - 1) / 2) * LABEL_LINE}
+                {@const y = e.mid[1] + labelY(e, i, across, BADGE_R)}
                 <rect class="label-bg" x={e.mid[0] - (line.length * 5.6 + 8) / 2} y={y - 10} width={line.length * 5.6 + 8} height="13" />
                 <text class="label" x={e.mid[0]} {y}>{line}</text>
               {/if}
@@ -1030,6 +1038,9 @@
           <option value="slanted">{t().tree.slanted}</option>
         </select>
       </label>
+      {#if connectors === "slanted" && mode !== "descendants"}
+        <label class="check" title={t().tree.coupleLinesTitle}><input type="checkbox" data-option="couple-lines" bind:checked={coupleLines} /> {t().tree.coupleLines}</label>
+      {/if}
       {#if mode === "relatives" || mode === "ancestors"}
         <label title={t().tree.branchesTitle}>{t().tree.branches}
           <select bind:value={() => (compact ? "compact" : "apart"), (v) => (compact = v === "compact")} data-option="branches">

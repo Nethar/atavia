@@ -682,6 +682,8 @@ export const cs = {
     square: "kolmé",
     slanted: "šikmé",
     /** Nastavení stromu: jak stojí otcova a matčina větev předků (popisek, bublina, dvě možnosti). */
+    coupleLines: "Čára mezi partnery",
+    coupleLinesTitle: "U šikmých spojnic vede k dítěti čára od každého rodiče. Bez této volby zmizí čárkovaná čára mezi rodiči, zůstane jen tam, kde je u ní popisek svatby.",
     branches: "Větve předků",
     branchesTitle: "Vedle sebe: nad otcovou a matčinou větví nikdy není nikdo z té druhé. Co nejužší: kratší větev se zasune pod sousední a strom zabere méně místa.",
     branchesApart: "vedle sebe",
@@ -870,6 +872,7 @@ export const cs = {
     portraitLeft: "vlevo vedle jména",
     portraitTopTitle: "Portrét nad jménem: boxy jsou užší a vyšší, strom s mnoha osobami se tolik neroztáhne do šířky",
     wedding: "Popisek svatby u partnerů",
+    weddingTitle: "Datum svatby na spojnici partnerů (celé znění popisku je v okně Vzhled boxů)",
     weddingLine: (n: number) => `Popisek svatby, řádek ${n}`,
     preview: "Náhled",
     /** Smyšlená osoba v náhledu. */

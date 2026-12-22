@@ -130,6 +130,9 @@ export const PRESETS: { label: string; style: Partial<BoxStyle> }[] = [
   { get label() { return t().boxStyle.presetName; }, style: { lines: [{ text: "{jméno}" }, { text: "{příjmení}", bold: true }] } },
 ];
 
+/** Ukazuje vzhled popisek svatby u partnerů? */
+export const weddingShown = (style: Pick<BoxStyle, "wedding">) => style.wedding.some((l) => l.trim());
+
 /** Věková hranice dětí zemřelých v útlém věku (1–30 let), jinak undefined. */
 function youngLimit(v: unknown): number | undefined {
   const n = Math.round(Number(v));
@@ -158,15 +161,21 @@ export function normalizeStyle(raw: unknown): BoxStyle {
 
 /**
  * Vzhled boxů všech stromů a Mých stromů (pamatuje si ho počítač, platí pro každý rodokmen).
- * Uložené vzhledy z doby, kdy proměnná šířka nebyla výchozí, ji jednou zapnou.
+ * Uložené vzhledy z doby, kdy proměnná šířka a popisek svatby nebyly výchozí, je jednou zapnou.
  */
 export function savedTreeStyle(): BoxStyle {
   try {
     const style = normalizeStyle(JSON.parse(localStorage.getItem("treeBox") ?? "{}"));
+    const stored = !!localStorage.getItem("treeBox");
     if (!localStorage.getItem("treeBoxAuto")) {
       localStorage.setItem("treeBoxAuto", "1");
       style.auto = true;
-      if (localStorage.getItem("treeBox")) saveTreeStyle(style);
+      if (stored) saveTreeStyle(style);
+    }
+    if (!localStorage.getItem("treeBoxWedding")) {
+      localStorage.setItem("treeBoxWedding", "1");
+      if (!weddingShown(style)) style.wedding = [...DEFAULT_BOX.wedding];
+      if (stored) saveTreeStyle(style);
     }
     return style;
   } catch {
@@ -201,16 +210,21 @@ export function boxSize(style: BoxStyle): { boxW: number; boxH: number } {
 /** Šířka znaku popisku svatby (odhad pro rozvržení, písmo 10,5 bodu). */
 const LABEL_CHAR = 5.6;
 
+/** Nejdelší řádek popisku svatby (znaků), delší text se zalomí: strom na výšku a na šířku. */
+export const labelChars = (horizontal: boolean) => (horizontal ? 30 : 18);
+/** Víc řádků popisku se k boxu nevejde, místo dalšího řádku se popisek rozšíří. */
+const LABEL_LINES = 4;
+
 /**
- * Mezera mezi partnery, aby se vešel popisek svatby. Na výšku jen tak široká,
- * jak je potřeba pro nejdelší popisek (`labels`), nejvýš pro 18 znaků.
+ * Mezera mezi partnery, aby se vešel celý popisek svatby. Na výšku tak široká, jak je
+ * potřeba pro nejdelší řádek (`labels`), na šířku podle počtu řádků.
  */
 export function unionGap(style: BoxStyle, horizontal: boolean, labels?: string[][]): number | undefined {
   if (!style.wedding.some((l) => l.trim())) return undefined;
-  if (horizontal) return 18 + 14 * style.wedding.filter((l) => l.trim()).length;
+  if (horizontal) return 18 + 14 * Math.max(style.wedding.filter((l) => l.trim()).length, ...(labels ?? []).map((l) => l.length));
   if (!labels) return 120;
   const longest = Math.max(0, ...labels.flat().map((l) => l.length));
-  return longest ? Math.min(120, Math.ceil(longest * LABEL_CHAR) + 16) : undefined;
+  return longest ? Math.ceil(longest * LABEL_CHAR) + 16 : undefined;
 }
 
 /** Nejmenší a největší šířka boxu při proměnné šířce. */
@@ -439,10 +453,30 @@ export function personLines(p: PersonRef, f: Fields | undefined, style: BoxStyle
   });
 }
 
+/**
+ * Zalomí text na řádky nejvýš `max` znaků, nejdřív za čárkou (datum, místo, okres), a teprve
+ * delší část mezi slovy. Slovo delší než řádek zůstane celé; čárka na konci řádku se vynechá.
+ */
+function wrap(text: string, max: number): string[] {
+  const join = (parts: string[], sep: string) => {
+    const lines: string[] = [];
+    for (const part of parts) {
+      const last = lines[lines.length - 1];
+      if (last !== undefined && (last + sep + part).length <= max) lines[lines.length - 1] = last + sep + part;
+      else lines.push(part);
+    }
+    return lines;
+  };
+  return join(text.split(", "), ", ").flatMap((l) => join(l.split(" "), " "));
+}
+
+/** Řádky popisku svatby, celé: dlouhé se zalomí po `maxChars` znacích. */
 export function unionLines(f: Fields | undefined, style: BoxStyle, maxChars: number): string[] {
-  return style.wedding
-    .filter((l) => l.trim())
-    .map((l) => cut(fillLine(l, (t) => f?.[unionKey.get(t) ?? ""] ?? ""), maxChars));
+  const full = style.wedding.map((l) => fillLine(l, (t) => f?.[unionKey.get(t) ?? ""] ?? "")).filter((l) => l);
+  const longest = Math.max(0, ...full.map((l) => l.length));
+  let lines = full.flatMap((l) => wrap(l, maxChars));
+  for (let max = maxChars + 4; lines.length > LABEL_LINES && max < longest + 4; max += 4) lines = full.flatMap((l) => wrap(l, max));
+  return lines;
 }
 
 /** Načtené údaje osob a svazků (podle čísla), sdílené mezi vykresleními. */
@@ -491,7 +525,6 @@ function genLook(style: BoxStyle, gen: number | undefined): { alt?: boolean; gen
 
 export function decorate(layout: Layout, style: BoxStyle, d: Details): Layout {
   const horizontal = layout.orientation === "horizontal";
-  const maxChars = horizontal ? 30 : 18;
   return {
     ...layout,
     photo: style.photo,
@@ -503,13 +536,25 @@ export function decorate(layout: Layout, style: BoxStyle, d: Details): Layout {
       lines: personLines(n.person, d.people.get(n.person.id), style, n.w ?? layout.boxW),
     })),
     edges: layout.edges.map((e) =>
-      e.union && e.family !== undefined && e.mid ? { ...e, label: unionLines(d.unions.get(e.family), style, maxChars).filter((l) => l) } : e,
+      e.union && e.family !== undefined && e.mid ? { ...e, label: unionLines(d.unions.get(e.family), style, labelChars(horizontal)) } : e,
     ),
   };
 }
 
 /** Počet bodů na řádek popisku svatby (pro rozvržení na obrazovce i v SVG). */
-export const LABEL_LINE = 13;
+const LABEL_LINE = 13;
+
+/**
+ * Výška řádku `i` popisku svatby vůči bodu `mid` spojnice. Přes spojnici vedoucí napříč
+ * (`across`, partneři vedle sebe) je víc řádků napůl nad a pod ní, jinak pod sebou.
+ */
+export function labelY(e: { label?: string[]; badge?: number }, i: number, across: boolean, badgeR: number): number {
+  const n = e.label?.length ?? 0;
+  const bo = e.badge ? badgeR + 1 : 0;
+  if (!across || n < 2) return 4 + 2 * bo + (i - (n - 1) / 2) * LABEL_LINE;
+  const above = Math.ceil(n / 2);
+  return i < above ? -5 - bo - (above - 1 - i) * LABEL_LINE : 13 + bo + (i - above) * LABEL_LINE;
+}
 
 /** Rozmístění portrétu a řádků v boxu osoby (obrazovka i tisk/export SVG). */
 export interface BoxGeometry {

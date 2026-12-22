@@ -1,0 +1,3 @@
+Vylepšení: Šikmé spojnice ve stromu vedou k dítěti od každého rodiče zvlášť; čáru mezi partnery jde v Nastavení stromu vypnout.
+Vylepšení: Popisek svatby je ve stromu vidět i u dříve uloženého vzhledu boxů a zapíná se přímo v panelu Nastavení stromu.
+Oprava: Dlouhé datum a místo svatby se ve stromu, v tisku ani v exportu už nezkracuje, popisek se zalomí na víc řádků.
