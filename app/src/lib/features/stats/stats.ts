@@ -3,7 +3,7 @@ import { locale } from "$lib/i18n";
 import { tx as gapsTx } from "../gaps/texts";
 import type { GenerationStat } from "../gaps/types";
 import { months, weekdays, type Block } from "../anniversaries/calendar";
-import { highlightBlocks, type Highlights } from "./highlights";
+import { highlightBlocks, type ChildDeath, type ChildMortality, type Highlights } from "./highlights";
 import { tx } from "./texts";
 
 export interface StatPerson {
@@ -150,6 +150,40 @@ export function fillBlocks(f: PedigreeFill): Block[] {
   ];
 }
 
+/** Řádky dětské úmrtnosti: popisek, „12 (8,5 %)“ a zemřelé děti. */
+export function mortalityRows(m: ChildMortality): { label: string; value: string; dead: ChildDeath[] }[] {
+  const x = tx();
+  return [
+    { label: x.diedInfant, dead: m.infants },
+    { label: x.diedChild, dead: m.children },
+  ].map((r) => ({ ...r, value: `${r.dead.length} (${fillPercent(r.dead.length, m.total)})` }));
+}
+
+/** „1850–1851, 3 měsíce a 5 dní“ */
+export const childDeathText = (c: ChildDeath): string => `${c.born === c.died ? c.born : `${c.born}–${c.died}`}, ${c.age}`;
+
+function mortalityBlocks(m: ChildMortality): Block[] {
+  if (!m.total) return [];
+  const rows = mortalityRows(m);
+  const blocks: Block[] = [
+    { type: "heading", text: tx().childMortality },
+    {
+      type: "table",
+      columns: [{ title: "", width: 2 }, { title: "", width: 1, right: true }],
+      rows: rows.map((r) => [r.label, r.value]),
+    },
+    { type: "note", text: tx().childMortalityNote(m.total) },
+  ];
+  for (const r of rows.filter((r) => r.dead.length)) {
+    blocks.push({
+      type: "table",
+      columns: [{ title: r.label, width: 1 }, { title: "", width: 1 }],
+      rows: r.dead.map((c) => [c.person.name, childDeathText(c)]),
+    });
+  }
+  return blocks;
+}
+
 const COLS = () => [tx().births, tx().deaths, tx().weddings];
 
 /** Statistika jako dokument do PDF (i jako prostý text). */
@@ -197,6 +231,7 @@ export function statsBlocks(s: TreeStatistics): Block[] {
       rows: s.records.map((r) => [r.label, r.value, r.persons.map((p) => p.name).join("; ")]),
     });
   }
+  blocks.push(...mortalityBlocks(s.highlights.child_mortality));
   if (s.trivia.length) {
     blocks.push({ type: "heading", text: x.trivia });
     for (const line of s.trivia) blocks.push({ type: "text", text: line });

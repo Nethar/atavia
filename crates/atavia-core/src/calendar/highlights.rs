@@ -1,4 +1,4 @@
-//! Kalendář roku, žebříčky a krajní místa: společný výpočet pro okno Statistika
+//! Kalendář roku, žebříčky, krajní místa a dětská úmrtnost: společný výpočet pro okno Statistika
 //! i pro stránku Statistika na webu.
 //!
 //! Výpočet pracuje jen s [`Input`]. Program ho naplní celým rodokmenem, web údaji
@@ -13,8 +13,9 @@ use crate::model::{PersonId, Sex};
 use crate::places::area::PlaceIndex;
 use crate::store::{Store, StoreError};
 
+use super::child_mortality::{self, ChildMortality};
 use super::data::{collate_key, parse_date};
-use super::gregorian::days_in_month;
+use super::gregorian::{Ymd, days_in_month};
 use super::stats::StatPerson;
 
 /// Kolik řádků mají žebříčky.
@@ -115,6 +116,7 @@ pub struct Highlights {
     pub large_families: Vec<LargeFamily>,
     /// Sever, jih, východ, západ; prázdné, když mají souřadnice míň než dvě místa.
     pub extremes: Vec<ExtremePlace>,
+    pub child_mortality: ChildMortality,
 }
 
 /// Událost osoby nebo svazku. Hlavní události patří v seznamu před ostatní téhož druhu.
@@ -387,6 +389,14 @@ pub(crate) fn compute(input: &Input, places: &PlaceIndex) -> Highlights {
         occupations: ranking(occupations),
         large_families,
         extremes: extremes(input, places, &person),
+        // jen narození a úmrtí: křest v dospělosti nebo pohřeb by věk zkreslily
+        child_mortality: child_mortality::compute(input.persons.iter().filter_map(|p| {
+            let day = |kind| {
+                let (month, day, year) = full_day(first_date(&p.events, kind)?)?;
+                Ymd::new(year, month, day)
+            };
+            Some((person(p.id)?, day("birth")?, day("death")?))
+        })),
     }
 }
 

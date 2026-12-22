@@ -3,7 +3,7 @@
 use atavia_core::calendar::highlights::{ExtremePlace, Side};
 use atavia_core::calendar::{Highlights, Ymd};
 use atavia_core::places::PlaceData;
-use atavia_core::web::site::Profile;
+use atavia_core::web::site::{Field, FieldRule, Hide, Profile};
 use atavia_core::web::{SiteOptions, generate};
 use atavia_core::{
     EventData, Name, NameKind, PersonData, PersonId, Relative, RelativeSource, Sex, Store,
@@ -322,4 +322,60 @@ fn empty_tree() {
     assert_eq!(h.births.total, 0);
     assert_eq!(h.births.months.len(), 12);
     assert!(h.extremes.is_empty() && h.male_names.is_empty());
+}
+
+#[test]
+fn child_mortality_in_app_and_on_web() {
+    let mut s = Store::in_memory().unwrap();
+    let mut add = |given: &str, events: &[(&str, &str)]| {
+        let events = events.iter().map(|(k, d)| event(k, d, "", "")).collect();
+        s.create_person(&person(given, Sex::Female, false, events))
+            .unwrap()
+    };
+    let infant = add("Anna", &[("birth", "5.3.1850"), ("death", "10.6.1850")]);
+    let child = add("Berta", &[("birth", "1.1.1840"), ("death", "2.1.1849")]);
+    add("Cecílie", &[("birth", "1.1.1840"), ("death", "1.1.1850")]);
+    add("Dora", &[("birth", "1.1.1840"), ("death", "1.1.1910")]);
+    // neúplná a přibližná data, křest a pohřeb se nepočítají
+    add("Eva", &[("birth", "1850"), ("death", "1850")]);
+    add(
+        "Františka",
+        &[("birth", "asi 1.1.1850"), ("death", "3.1.1850")],
+    );
+    add("Gita", &[("baptism", "1.1.1850"), ("burial", "3.1.1850")]);
+
+    let m = highlights(&s).child_mortality;
+    assert_eq!(m.total, 4);
+    assert_eq!(m.infants.len(), 1);
+    assert_eq!(m.infants[0].person.id, infant);
+    assert_eq!(m.infants[0].age, "3 měsíce a 5 dní");
+    assert_eq!(m.children.len(), 1);
+    assert_eq!(m.children[0].person.id, child);
+
+    let page = |options: &SiteOptions| {
+        let site = generate(&s, options).unwrap();
+        let file = site.files.iter().find(|f| f.path == "statistika.html");
+        String::from_utf8(file.unwrap().data.clone()).unwrap()
+    };
+    let html = page(&SiteOptions::default());
+    assert!(html.contains("Zemřelí do 1 roku: <strong>1</strong> (25 %)"));
+    assert!(html.contains("Zemřelí od 1 do 10 let: <strong>1</strong> (25 %)"));
+    let section = html.split("child-mortality").nth(1).unwrap();
+    let section = section.split("</section>").next().unwrap();
+    assert!(section.contains(&format!(r#"href="osoba-{infant}.html""#)));
+    assert!(section.contains("3 měsíce a 5 dní"));
+    assert!(!section.contains("Dora"));
+
+    // skrytá data úmrtí a narození se na web nedostanou ani tudy
+    let mut privacy = Profile::Public.privacy();
+    privacy.rules.retain(|r| r.field != Field::Death);
+    privacy.rules.push(FieldRule {
+        field: Field::Death,
+        hide: Hide::Always,
+    });
+    let html = page(&SiteOptions {
+        privacy,
+        ..Default::default()
+    });
+    assert!(!html.contains("child-mortality"));
 }

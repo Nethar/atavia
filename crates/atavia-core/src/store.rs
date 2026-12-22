@@ -345,6 +345,11 @@ fn ensure_additions(conn: &Connection) -> Result<(), StoreError> {
     conn.execute_batch(
         "CREATE INDEX IF NOT EXISTS family_child_other_parent ON family_child(other_parent)",
     )?;
+    // Údaj k ověření (třeba datum z přípisu v cizím zápisu, které ještě není potvrzené
+    // v matrice). Starší verze sloupec nečtou a při úpravě události ho nechají být.
+    if !has_column(conn, "event", "unverified")? {
+        conn.execute_batch("ALTER TABLE event ADD COLUMN unverified INTEGER NOT NULL DEFAULT 0")?;
+    }
     // Deník změn: krátký záznam o každé úpravě, který zůstane i po zavření rodokmenu
     // (Historie změn ukáže dřívější změny). Starší verze tabulku nečtou ani nemění.
     crate::changelog::ensure_schema(conn)?;

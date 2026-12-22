@@ -1,0 +1,1 @@
+Nová funkce: Statistika v programu i na webu ukáže dětskou úmrtnost, tedy kolik lidí zemřelo do 1 roku a od 1 do 10 let, s procenty a rozbalovacím seznamem těchto dětí.

@@ -898,6 +898,17 @@ pub const TEXTS: &[(&str, &str)] = &[
         "web.stats.pedigree_repeated#other",
         "{n} posições são ocupadas por antepassados que já constam da árvore de costados (implexo).",
     ),
+    ("web.stats.child_mortality", "Mortalidade infantil"),
+    ("web.stats.died_infant", "Falecidos antes de 1 ano"),
+    ("web.stats.died_child", "Falecidos entre 1 e 9 anos"),
+    (
+        "web.stats.child_mortality_note#one",
+        "Percentagem calculada sobre {n} pessoa com datas exatas de nascimento e óbito.",
+    ),
+    (
+        "web.stats.child_mortality_note#other",
+        "Percentagem calculada sobre {n} pessoas com datas exatas de nascimento e óbito.",
+    ),
     ("web.stats.by_decade", "Por décadas"),
     ("web.stats.by_century", "Por séculos"),
     ("web.person.created", "registado em {date}"),

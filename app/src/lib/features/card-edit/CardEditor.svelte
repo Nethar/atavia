@@ -6,7 +6,7 @@
   // Karta tuto součást vytváří znovu pro každou osobu ({#key}), takže
   // rozepsanou změnu při přechodu na jinou osobu uloží onDestroy.
   import { invoke } from "@tauri-apps/api/core";
-  import { onDestroy, untrack } from "svelte";
+  import { onDestroy, tick, untrack } from "svelte";
   import PersonEditor from "$lib/PersonEditor.svelte";
   import { cardToData, emptyEvent } from "$lib/edit";
   import type { Edited, PersonCard, PersonData, UiError, Warning } from "$lib/types";
@@ -145,7 +145,9 @@
     untrack(() => {
       if (c.person.id !== id || dirty()) return;
       data = fromCard(c);
-      baseline();
+      // hned po promítnutí do formuláře: změna, kterou uživatel stihne těsně po uložení,
+      // by se s odloženým výchozím stavem brala jako uložená a ztratila by se
+      tick().then(() => (saved = json()));
     });
   });
 

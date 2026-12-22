@@ -964,6 +964,21 @@ pub const TEXTS: &[(&str, &str)] = &[
         "web.stats.pedigree_repeated#many",
         "{n} míst obsadili předci, kteří už ve vývodu jsou (sňatky příbuzných).",
     ),
+    ("web.stats.child_mortality", "Dětská úmrtnost"),
+    ("web.stats.died_infant", "Zemřelí do 1 roku"),
+    ("web.stats.died_child", "Zemřelí od 1 do 10 let"),
+    (
+        "web.stats.child_mortality_note#one",
+        "Procento z {n} osoby s přesným datem narození i úmrtí.",
+    ),
+    (
+        "web.stats.child_mortality_note#few",
+        "Procento z {n} osob s přesným datem narození i úmrtí.",
+    ),
+    (
+        "web.stats.child_mortality_note#many",
+        "Procento z {n} osob s přesným datem narození i úmrtí.",
+    ),
     ("web.stats.by_decade", "Po desetiletích"),
     ("web.stats.by_century", "Po stoletích"),
     // řádek dole na stránce osoby: „Vloženo … · naposledy upraveno …“, první písmeno se zvětší samo

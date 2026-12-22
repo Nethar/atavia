@@ -121,6 +121,8 @@ export interface CardEvent {
   place: string;
   description: string;
   primary: boolean;
+  /** Údaj čeká na ověření v prameni. */
+  unverified: boolean;
   details: EventDetail[];
   citations: Citation[];
 }
@@ -218,6 +220,8 @@ export interface EventData {
   details: EventDetail[];
   /** Hlavní položka svého druhu (hlavní bydliště …); jinak je hlavní první. */
   primary?: boolean;
+  /** Údaj čeká na ověření v prameni. */
+  unverified?: boolean;
   /** Prameny události; null nebo chybí = beze změny. */
   citations?: Citation[] | null;
 }
