@@ -21,7 +21,8 @@ test("zdroje nápovědy jsou v pořádku", () => {
 });
 
 test("každá stará kotva otevře stránku, na které je", () => {
-  assert.equal(src.old.platne.length >= 64, true);
+  assert.ok(src.old.platne.length + Object.keys(src.old.zrusene).length >= 65);
+  for (const [id, to] of Object.entries(src.old.zrusene)) if (to) assert.equal(open(`#${id}`), open(`#${to}`), id);
   for (const id of src.old.platne) {
     const to = open(`#${id}`);
     assert.ok(to, id);

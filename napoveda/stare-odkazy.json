@@ -4,7 +4,6 @@
     "adoptivni",
     "casova-osa",
     "co-chybi",
-    "dalsi-nastroje",
     "datum",
     "domovska-osoba",
     "dotaznik",
@@ -67,6 +66,7 @@
     "zvyrazneni"
   ],
   "zrusene": {
+    "dalsi-nastroje": "hromadne-upravy",
     "vyvoj": ""
   }
 }

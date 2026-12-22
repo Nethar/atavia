@@ -1,28 +1,49 @@
-<p><strong>Tisk a export → Webové stránky…</strong> vytvoří z rodokmenu hotový web: stránky osob,
-  rody, interaktivní strom, místa s mapou, fotky, statistiku a hledání.</p>
+<p class="lead">Z rodokmenu uděláte hotový web se stránkami osob, stromem, mapou, fotkami a hledáním. Příbuzní ho otevřou v prohlížeči
+  a nic neinstalují.</p>
+<h2 id="web-obsah">1. Vyberte, co na webu bude</h2>
+<p>Otevřete <strong>Tisk a export → Webové stránky…</strong> Na kartě <strong>Obsah</strong> napište nadpis a vyberte hlavní osobu,
+  od které začíná strom. Pod nimi zaškrtnete části webu a případně skupiny osob.</p>
 <figure class="fig"><a href="img/napoveda/web.webp"><img src="img/napoveda/web.webp" width="800" height="526" alt="Okno Webové stránky, karta Obsah s nadpisem, hlavní osobou a částmi webu" loading="lazy" decoding="async" /></a></figure>
-<p>Okno má tři karty:</p>
+<h2 id="web-soukromi">2. Rozhodněte, co skrýt</h2>
+<p>Na kartě <strong>Soukromí</strong> stačí vybrat profil podle toho, kdo web uvidí:</p>
+<table>
+  <tr><th>Profil</th><th>Co skryje</th></tr>
+  <tr><td>Pro příbuzné (bez ochrany soukromí)</td><td>nic</td></tr>
+  <tr><td>Pro známé (mírná ochrana)</td><td>kontakty, u žijících matriky a doklady</td></tr>
+  <tr><td>Pro veřejnost (střední ochrana)</td><td>kontakty, u žijících i narození, bydliště, povolání, poznámky, fotky a datum sňatku</td></tr>
+  <tr><td>Pro veřejnost (velká ochrana)</td><td>navíc všem matriky a doklady, žijícím portrét a místo sňatku</td></tr>
+</table>
+<p>Volbou <strong>Žijící osoby na web vůbec nedávat</strong> je vynecháte úplně. Dáváte-li web veřejně na internet, je to nejjistější.</p>
+<h2 id="web-ulozeni">3. Prohlédněte si ho a uložte</h2>
+<p>Na kartě <strong>Vzhled</strong> vyberte barevný motiv a mapy. <strong>Náhled v prohlížeči</strong> ukáže, jak bude web vypadat.
+  Potom klikněte na <strong>Uložit…</strong>:</p>
+<figure class="fig"><a href="img/napoveda/web-ulozit.webp"><img src="img/napoveda/web-ulozit.webp" width="800" height="561" alt="Karta Soukromí a otevřená nabídka tlačítka Uložit: do složky, jako ZIP a jeden soubor pro mobil" loading="lazy" decoding="async" /></a></figure>
+<table>
+  <tr><th>Volba</th><th>Kdy ji použít</th></tr>
+  <tr><td>Uložit do složky…</td><td>pro sebe, na flashku, nebo k nahrání přes FTP</td></tr>
+  <tr><td>Uložit jako ZIP…</td><td>k nahrání na webhosting</td></tr>
+  <tr><td>Jeden soubor pro mobil…</td><td>k poslání e-mailem nebo přes chat (viz <a href="#mobil">Rodokmen v mobilu</a>)</td></tr>
+</table>
+<p class="done"><strong>Hotovo.</strong> Takhle vypadá stránka osoby. Web funguje i bez internetu, stačí otevřít
+  <code>index.html</code>.</p>
+<figure class="fig"><a href="img/napoveda/web-osoba.webp"><img src="img/napoveda/web-osoba.webp" width="800" height="523" alt="Hotový web v prohlížeči: stránka Jindřicha Dvořáka s událostmi, rodinou a předky" loading="lazy" decoding="async" /></a></figure>
+<h2 id="web-podrobnosti">Podrobnosti</h2>
+<details><summary>Skrýt jen některé údaje</summary>
+<p>Rozbalte <strong>Podrobně: co skrýt u jednotlivých údajů</strong> a u každého údaje zvolte, zda ho skrýt nikdy, u žijících,
+  nebo vždy.</p></details>
+<details><summary>Stránka Místa: celé adresy, nebo jen obce</summary>
 <ul>
-  <li><strong>Obsah:</strong> nadpis, úvodní text, autor, hlavní osoba (od ní začíná strom; na stránce
-    Rody jsou vždy všechny rody a rod hlavní osoby je první),
-    části webu a případně výběr osob podle skupin. Volba <strong>Místa</strong>: <strong>celé adresy</strong>
-    (každá adresa svým oddílem) nebo <strong>jen obce</strong> (adresy pod svou obcí, třeba „Bratrouchov, č. 41“
-    a „č. 71“ v oddílu Bratrouchov, na mapě jeden bod na obec; u osob zůstane zbytek adresy). Stránka Místa má
-    nahoře řádek písmen jako seznam osob a místa jsou po písmenech. Každá osoba je u místa jen jednou
-    a za jménem je výčet, co se tam stalo, třeba „narození č. 13, bydliště č. 13 a č. 27, úmrtí č. 27“.</li>
-  <li><strong>Soukromí:</strong> stačí vybrat <strong>profil</strong> (od rodiny po veřejnost) a rozhodnout,
-    zda žijící osoby na web vůbec dávat. Kdo chce víc, rozbalí <strong>Podrobně: co skrýt u jednotlivých
-    údajů</strong> a u každého údaje nastaví, zda ho skrýt nikdy, jen u žijících, nebo vždy.</li>
-  <li><strong>Vzhled:</strong> jeden z pěti barevných motivů a odkazy do map.</li>
+  <li><strong>celé adresy</strong>: každá adresa má svůj oddíl.</li>
+  <li><strong>jen obce</strong>: adresy jsou pod svou obcí, třeba „Bratrouchov, č. 41“ v oddílu Bratrouchov, a na mapě je jeden bod
+    na obec.</li>
 </ul>
-<p>Stránka <strong>Rody</strong> má nahoře přepínač <strong>Podle rodů</strong> (potomci zakladatelů rodů,
-  větve jde sbalit) a <strong>Podle generací</strong>: všechny osoby webu po generacích vůči hlavní osobě,
-  od nejstarší generace po nejmladší, u každé jméno s roky a pod ním datum a místo narození (*) a úmrtí (†). Příbuzní mimo přímou linii jsou ve stejné
-  generaci jako jejich vrstevníci (bratranec v generaci hlavní osoby). Čísla generací nahoře na generaci
-  skočí a vyberou jen ji, dalším klepnutím se ukážou zase všechny.</p>
-<p>Tlačítkem <strong>Náhled v prohlížeči</strong> si web prohlédnete. Tlačítko <strong>Uložit…</strong>
-  nabídne, jak ho uložit: <strong>Uložit do složky…</strong>, <strong>Uložit jako ZIP…</strong> (pro nahrání
-  na libovolný webhosting) nebo <strong>Jeden soubor pro mobil…</strong>. Web funguje i bez internetu
-  přímo z disku nebo flashky. Jen podklad mapy na stránce Místa se z disku neukáže, protože ho
-  OpenStreetMap stránkám otevřeným ze souboru nepouští; místo něj je krátké vysvětlení, body míst
-  a seznam míst zůstanou. Po nahrání na web se mapa ukáže celá.</p>
+<p>Každá osoba je u místa jen jednou a za jménem je výčet, co se tam stalo, třeba „narození č. 13, úmrtí č. 27“.</p></details>
+<details><summary>Stránka Rody: podle rodů, nebo podle generací</summary>
+<ul>
+  <li><strong>Podle rodů</strong>: potomci zakladatelů rodů, rod hlavní osoby je první. Větve jde sbalit.</li>
+  <li><strong>Podle generací</strong>: všechny osoby po generacích vůči hlavní osobě, od nejstarší. Příbuzní mimo přímou linii jsou
+    v generaci svých vrstevníků. Číslo nahoře vybere jednu generaci, dalším klepnutím se ukážou zase všechny.</li>
+</ul></details>
+<details><summary>Mapa se z disku neukáže</summary>
+<p>OpenStreetMap nepouští podklad mapy stránkám otevřeným ze souboru. Místo něj je krátké vysvětlení, body a seznam míst
+  zůstanou. Po nahrání na web se mapa ukáže celá.</p></details>

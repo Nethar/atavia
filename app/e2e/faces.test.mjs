@@ -144,6 +144,12 @@ test("program navrhne obličej a po potvrzení ho označí", async () => {
   await modal();
   await click(byText("Označit obličeje", "button"));
   await el(containing("navrhl 1 obličej"), 30000);
+  // fotka má svůj poměr stran (320 × 240), není roztažená do čtverce
+  const shape = await driver.executeScript(
+    "const r = document.querySelector(arguments[0]).getBoundingClientRect(); return r.width / r.height;",
+    `${tagger} .frame img`,
+  );
+  assert.ok(Math.abs(shape - 4 / 3) < 0.02, `poměr stran ${shape}`);
   // návrh nic neoznačí, dokud ho uživatel nepotvrdí
   await el(containing("nikdo není označený"));
   const suggestion = await el(By.css(`${tagger} button.suggestion`));
