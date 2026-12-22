@@ -16,6 +16,10 @@
   o Ancestry 1 a jeho formáty, a u přípony `.ancestry`, která je týž formát jako `.atavia`
   a musí se dál otevírat. Převod ze starého identifikátoru (`src-tauri/src/rename.rs`,
   `app/src/lib/renameBridge.ts`) je dočasný.
+- V cloudovém vlákně se před první prací na programu pustí na pozadí příprava:
+  `nohup bash .github/scripts/cloud-setup.sh >/tmp/cloud-setup.log 2>&1 &`. Doinstaluje knihovny
+  a nástroje a obnoví zkompilované závislosti. Než se začne kompilovat nebo testovat, počká se na
+  `/tmp/cloud-setup.done`; kód se mezitím dá číst a psát. Pro texty, nápovědu a web není potřeba.
 - Před commitem jen kontroly, kterých se změna týká; všechno ostatní ověří CI v PR:
   - změna v `crates/`, `app/src-tauri/` nebo `Cargo.*`: `cargo fmt --all`,
     `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`,
