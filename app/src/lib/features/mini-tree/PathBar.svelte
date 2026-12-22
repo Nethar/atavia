@@ -4,6 +4,7 @@
   import { invoke } from "@tauri-apps/api/core";
   import { t } from "$lib/i18n";
   import Icon from "$lib/Icon.svelte";
+  import { personClicked } from "$lib/doubleClick";
   import { withKeys } from "$lib/keys";
   import { displayName } from "$lib/labels";
   import type { PersonRef, PersonSummary } from "$lib/types";
@@ -100,7 +101,7 @@
         {#if c.index === trail.pos}
           <strong data-crumb={c.id} title={personTitle(p)}>{displayName(p)}</strong>
         {:else}
-          <button class="link" data-crumb={c.id} title={personTitle(p, t().dialogs.goToCard)} onclick={() => trail.jump(c.index)}>{displayName(p)}</button>
+          <button class="link" data-crumb={c.id} title={personTitle(p, t().dialogs.goToCard)} onclick={(e) => (personClicked(e), trail.jump(c.index))}>{displayName(p)}</button>
         {/if}
         {#if linkOf(c.prev, c.id)}<span class="muted small">({linkOf(c.prev, c.id)})</span>{/if}
       {/if}
@@ -117,7 +118,7 @@
           {#if i > 0}<span class="muted">›</span>{/if}
           {#if p === null}<span class="muted">…</span>
           {:else if p.id === current.id}<span title={personTitle(p)}>{given(p)}</span>
-          {:else}<button class="link" onclick={() => onselect(p.id)} title={personTitle(p, t().dialogs.goToCard)}>{given(p)}</button>{/if}
+          {:else}<button class="link" onclick={(e) => (personClicked(e), onselect(p.id))} title={personTitle(p, t().dialogs.goToCard)}>{given(p)}</button>{/if}
         {/each}
       {/if}
     </span>

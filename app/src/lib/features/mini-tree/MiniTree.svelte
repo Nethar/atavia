@@ -2,6 +2,7 @@
   // Mini strom v záhlaví karty: rodiče (a tlačítko se sourozenci) nahoře, osoba s partnery uprostřed, děti dole.
   // Každé jméno je odkaz na kartu té osoby, aby bylo pořád vidět, kde v rodině jsem.
   import ContextMenu, { type MenuItem } from "$lib/ContextMenu.svelte";
+  import { personClicked } from "$lib/doubleClick";
   import { displayName } from "$lib/labels";
   import { openPersonMenu } from "$lib/personMenu.svelte";
   import type { PersonCard, PersonRef } from "$lib/types";
@@ -107,7 +108,11 @@
     class="mt-chip {p.sex}"
     data-mini={kind}
     data-person={p.id}
-    onclick={() => onselect(p.id)}
+    onclick={(e) => {
+      // druhý klik dvojkliku už patří nové kartě, nesmí na ní otevřít dalšího příbuzného
+      personClicked(e);
+      onselect(p.id);
+    }}
     oncontextmenu={(e) => openPersonMenu(e, p.id)}
     title={personTitle(p, isDirectAncestor(p.id) && marksTx().ancestorTitle, t().dialogs.goToCard)}
   >{label}{#if year(p)}<span class="yr">{year(p)}</span>{/if}</button>
