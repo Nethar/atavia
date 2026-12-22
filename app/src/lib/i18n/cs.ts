@@ -650,6 +650,8 @@ export const cs = {
     blanksTitle: "Pravidelný vývod: každý předek má své místo až do zvoleného počtu generací, neznámí jako prázdný rámeček na vpisování",
     wideFamily: "Širší rodina",
     wideFamilyTitle: "Přidá sourozence a prarodiče obou partnerů, strýce a tety a bratrance a sestřenice",
+    otherChildren: "Adoptivní, nevlastní a svěřené děti",
+    otherChildrenTitle: "Vypnuto: strom ukáže jen vlastní děti. Vztah dítěte k rodičům se nastavuje na jeho kartě",
     settings: "Nastavení",
     settingsTitle: "Druh stromu, rozložení a vzhled boxů v panelu vedle stromu",
     settingsHeading: "Nastavení stromu",

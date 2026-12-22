@@ -531,6 +531,8 @@ const messages: Translation = {
     blanksTitle: "Regularne drzewo przodków: każdy przodek ma swoje miejsce do wybranego pokolenia, nieznani jako puste pole do wpisania",
     wideFamily: "Dalsza rodzina",
     wideFamilyTitle: "Dodaje rodzeństwo i dziadków obojga partnerów, wujków, stryjów i ciotki oraz kuzynów i kuzynki",
+    otherChildren: "Dzieci adoptowane, przybrane i w pieczy zastępczej",
+    otherChildrenTitle: "Po wyłączeniu drzewo pokazuje tylko dzieci biologiczne. Relację dziecka z rodzicami ustawia się na jego karcie",
     settings: "Ustawienia",
     settingsTitle: "Opcje drzewa, układ i wygląd pól w panelu obok drzewa",
     settingsHeading: "Ustawienia drzewa",

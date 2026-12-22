@@ -353,7 +353,7 @@ fn adoptive_father_with_birth_mother() {
     let drawn: Vec<i64> = fan.slots.iter().map(|x| x.person.id).collect();
     assert!(drawn.contains(&mother) && !drawn.contains(&father) && !drawn.contains(&grandfather));
     let mut family_tree: Vec<i64> = s
-        .family_tree(child, None, false)
+        .family_tree(child, None, false, false)
         .unwrap()
         .unwrap()
         .graph
@@ -519,4 +519,123 @@ fn older_file_gets_the_columns() {
     assert_eq!(version(&c), before);
     drop(c);
     std::fs::remove_file(&path).unwrap();
+}
+
+/// Strom bez adoptivních, nevlastních a svěřených dětí: osoby ve stromu.
+fn own_only(s: &Store, root: i64, up: u32, down: u32, siblings: bool) -> Vec<i64> {
+    let options = TreeOptions {
+        siblings,
+        own_children_only: true,
+        ..Default::default()
+    };
+    let g = s.tree_graph(root, up, down, &options).unwrap().unwrap();
+    g.people.iter().map(|p| p.id).collect()
+}
+
+fn family_people(s: &Store, root: i64, wide: bool, own_children_only: bool) -> Vec<i64> {
+    let t = s
+        .family_tree(root, None, wide, own_children_only)
+        .unwrap()
+        .unwrap();
+    t.graph.people.iter().map(|p| p.id).collect()
+}
+
+#[test]
+fn trees_can_leave_out_adopted_children() {
+    let mut s = Store::in_memory().unwrap();
+    let (child, father, mother, _) = sample(&mut s);
+    let family = family_of(&s, child, "birth");
+    let in_family = Relative::Child {
+        family: Some(family),
+    };
+    let adopted = add(&mut s, father, in_family, "Eva", Sex::Female, "1955");
+    let grandkid = add(
+        &mut s,
+        adopted,
+        Relative::Child { family: None },
+        "Ivo",
+        Sex::Male,
+        "1980",
+    );
+    let grandson = add(
+        &mut s,
+        child,
+        Relative::Child { family: None },
+        "Ota",
+        Sex::Male,
+        "1975",
+    );
+    set_both(&mut s, adopted, family, ChildRelation::Adopted);
+
+    // výchozí stromy se nemění, bez adoptivních dětí zmizí i jejich potomci
+    let all = tree_people(&s, father, 0, 3);
+    assert!(all.contains(&adopted) && all.contains(&grandkid));
+    let own = own_only(&s, father, 0, 3, false);
+    assert!(own.contains(&child) && own.contains(&mother) && own.contains(&grandson));
+    assert!(!own.contains(&adopted) && !own.contains(&grandkid));
+
+    // příbuzenstvo: ani mezi sourozenci
+    assert!(!own_only(&s, child, 2, 2, true).contains(&adopted));
+
+    // Rodina: děti svazku, sourozenci osoby a děti prarodičů
+    assert!(family_people(&s, father, false, false).contains(&adopted));
+    assert!(!family_people(&s, father, false, true).contains(&adopted));
+    assert!(family_people(&s, child, true, false).contains(&adopted));
+    assert!(!family_people(&s, child, true, true).contains(&adopted));
+    let wide = family_people(&s, grandson, true, true);
+    assert!(wide.contains(&child) && wide.contains(&father));
+    assert!(!wide.contains(&adopted) && !wide.contains(&grandkid));
+
+    // strom samotného adoptovaného se nemění
+    assert!(own_only(&s, adopted, 2, 2, true).contains(&grandkid));
+}
+
+#[test]
+fn stepchild_stays_in_the_tree_of_its_own_parent() {
+    let mut s = Store::in_memory().unwrap();
+    let (child, father, mother, _) = sample(&mut s);
+    let family = family_of(&s, child, "birth");
+    let sibling = add(
+        &mut s,
+        father,
+        Relative::Child {
+            family: Some(family),
+        },
+        "Eva",
+        Sex::Female,
+        "1955",
+    );
+    s.set_child_relation(sibling, family, father, ChildRelation::Step)
+        .unwrap();
+    assert!(!own_only(&s, father, 0, 2, false).contains(&sibling));
+    assert!(own_only(&s, mother, 0, 2, false).contains(&sibling));
+    assert!(!family_people(&s, father, false, true).contains(&sibling));
+    assert!(family_people(&s, mother, false, true).contains(&sibling));
+    // společná vlastní matka: sourozenec zůstane
+    assert!(own_only(&s, child, 1, 1, true).contains(&sibling));
+}
+
+#[test]
+fn union_with_only_adopted_children_disappears() {
+    let mut s = Store::in_memory().unwrap();
+    let parent = s.create_person(&person("Jan", Sex::Male, "1920")).unwrap();
+    let child = add(
+        &mut s,
+        parent,
+        Relative::Child { family: None },
+        "Petr",
+        Sex::Male,
+        "1950",
+    );
+    let family = family_of(&s, child, "birth");
+    set_both(&mut s, child, family, ChildRelation::Adopted);
+    let options = TreeOptions {
+        own_children_only: true,
+        ..Default::default()
+    };
+    for down in [0, 2] {
+        let g = s.tree_graph(parent, 0, down, &options).unwrap().unwrap();
+        assert_eq!(g.people.len(), 1);
+        assert!(g.families.is_empty() && g.more_descendants.is_empty());
+    }
 }

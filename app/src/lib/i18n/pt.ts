@@ -524,6 +524,8 @@ const messages: Translation = {
     blanksTitle: "Árvore de costados regular: cada antepassado tem o seu lugar até à geração escolhida, os desconhecidos como caixa vazia para preencher à mão",
     wideFamily: "Família alargada",
     wideFamilyTitle: "Acrescenta os irmãos e os avós de ambos, os tios e tias e os primos e primas",
+    otherChildren: "Filhos adotivos, enteados e de acolhimento",
+    otherChildrenTitle: "Quando desligado, a árvore mostra só os filhos biológicos. A relação com os pais define-se na ficha da criança",
     settings: "Definições",
     settingsTitle: "Opções, disposição e aspeto das caixas num painel ao lado da árvore",
     settingsHeading: "Definições da árvore",

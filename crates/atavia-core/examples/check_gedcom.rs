@@ -92,6 +92,7 @@ fn check(path: &Path, tmp: &Path) -> Result<String, String> {
                 &TreeOptions {
                     siblings: true,
                     line: TreeLine::All,
+                    ..Default::default()
                 },
             )
             .map_err(|e| format!("strom {id}: {e}"))?;
