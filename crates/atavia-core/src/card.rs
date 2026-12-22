@@ -319,11 +319,12 @@ impl Store {
             })?
             .collect::<Result<Vec<_>, _>>()?;
 
-        let mut stmt = self.conn.prepare(
+        let mut stmt = self.conn.prepare(&format!(
             "SELECT a.kind, m.value, a.value FROM person_attribute a
              LEFT JOIN meta m ON m.key = a.kind || '_label'
-             WHERE a.person_id = ?1 ORDER BY a.kind, a.position",
-        )?;
+             WHERE a.person_id = ?1 ORDER BY {}",
+            crate::person_fields::ATTRIBUTE_ORDER
+        ))?;
         let attributes = stmt
             .query_map([id], |r| {
                 Ok(Attribute {

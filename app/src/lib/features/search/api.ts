@@ -7,7 +7,7 @@ import { errorText } from "$lib/util";
 export type TextField =
   | "given" | "surname" | "birth_surname" | "titles" | "ident"
   | "birth_place" | "baptism_place" | "godparents" | "death_place" | "burial_place" | "death_cause"
-  | "midwife" | "baptized_by" | "last_rites" | "buried_by"
+  | "midwife" | "baptized_by" | "confirmed_by" | "last_rites" | "buried_by" | "event_note"
   | "marriage_place" | "officiant" | "witnesses"
   | "residence" | "education" | "occupation"
   | "religion" | "nationality" | "citizenship" | "contacts" | "custom" | "notes" | "registry";
@@ -31,7 +31,7 @@ export interface SearchResult {
 /** Pole pro hledání slov po skupinách (jako ve formuláři Ancestry 1). */
 export const TEXT_FIELDS: { group: string; fields: TextField[] }[] = [
   { group: "name", fields: ["given", "surname", "birth_surname", "titles", "ident"] },
-  { group: "lifeEvents", fields: ["birth_place", "midwife", "baptism_place", "baptized_by", "godparents", "death_place", "death_cause", "last_rites", "burial_place", "buried_by"] },
+  { group: "lifeEvents", fields: ["birth_place", "midwife", "baptism_place", "baptized_by", "godparents", "confirmed_by", "death_place", "death_cause", "last_rites", "burial_place", "buried_by", "event_note"] },
   { group: "marriage", fields: ["marriage_place", "officiant", "witnesses"] },
   { group: "life", fields: ["residence", "education", "occupation", "religion", "nationality", "citizenship"] },
   { group: "other", fields: ["contacts", "custom", "notes", "registry"] },

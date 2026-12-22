@@ -31,6 +31,7 @@
         {"soubor": "jmeno-a-pohlavi", "nazev": "Jméno, příjmení a pohlaví"},
         {"soubor": "udalosti", "nazev": "Události"},
         {"soubor": "bydliste", "nazev": "Bydliště, vzdělání a povolání"},
+        {"soubor": "vlastni-udaje", "nazev": "Vlastní údaje"},
         {"soubor": "datum", "nazev": "Zápis dat"},
         {"soubor": "pribuzni", "nazev": "Přidání příbuzných"},
         {"soubor": "vazby", "nazev": "Odpojení a smazání"},

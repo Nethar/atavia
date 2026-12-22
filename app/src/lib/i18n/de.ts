@@ -897,6 +897,7 @@ const messages: Translation = {
       cause: "Ursache",
       officiant: "Geistlicher",
       "officiant.baptism": "getauft von",
+      "officiant.confirmation": "gefirmt von",
       "officiant.burial": "beerdigt von",
       midwife: "Hebamme",
       last_rites: "versehen von",

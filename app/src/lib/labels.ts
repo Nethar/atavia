@@ -8,7 +8,7 @@ import { t } from "./i18n";
 const L = () => t().labels;
 
 export const eventLabel = (kind: string) => L().events[kind] ?? kind;
-/** Název údaje u události; oddávající se u křtu a pohřbu jmenuje jinak (křtil, pohřbil). */
+/** Název údaje u události; oddávající se u křtu, biřmování a pohřbu jmenuje jinak (křtil, biřmoval, pohřbil). */
 export const detailLabel = (kind: string, event?: string) => (event && L().details[`${kind}.${event}`]) || L().details[kind] || kind;
 export const unionLabel = (kind: string) => L().unions[kind] ?? kind;
 /** Nadpis rodiny podle vztahu dítěte k rodičům (u vlastních rodičů prázdný). */
@@ -69,6 +69,7 @@ export function secondSurname(p: PersonRef | null): string {
 export const PERSON_EVENT_KINDS = [
   "birth",
   "baptism",
+  "confirmation",
   "death",
   "burial",
   "residence",
@@ -81,7 +82,7 @@ export const PERSON_EVENT_KINDS = [
  * Sňatek ani rozvod mezi nimi nejsou: dvojice má v rodokmenu jen jeden svazek,
  * a když se rozvede a znovu vezme, zapisuje se obojí do něj.
  */
-export const SINGLE_EVENT_KINDS = ["birth", "baptism", "death", "burial"];
+export const SINGLE_EVENT_KINDS = ["birth", "baptism", "confirmation", "death", "burial"];
 
 /** Druhy událostí svazku. */
 export const FAMILY_EVENT_KINDS = ["marriage", "divorce"];
@@ -90,12 +91,36 @@ export const FAMILY_EVENT_KINDS = ["marriage", "divorce"];
 export const EVENT_DETAILS: Record<string, string[]> = {
   birth: ["midwife"],
   baptism: ["godparent", "officiant"],
+  confirmation: ["godparent", "officiant"],
   death: ["cause", "last_rites"],
   burial: ["officiant"],
   marriage: ["officiant", "witness"],
 };
 
-export const ATTRIBUTE_KINDS = ["religion", "nationality", "citizenship", "email", "phone", "web"];
+/** Osobní údaje a kontakty; mezi nimi mají místo vlastní údaje 1–5. */
+const PERSONAL_ATTRIBUTES = ["citizenship", "nationality", "religion"];
+const CONTACT_ATTRIBUTES = ["email", "phone", "web"];
+
+/** Druhy dalších údajů v nabídce, v pořadí, v jakém jsou na kartě; `custom` = počet vlastních údajů. */
+export const attributeKinds = (custom: number): string[] => [
+  ...PERSONAL_ATTRIBUTES,
+  ...Array.from({ length: custom }, (_, i) => `custom${i + 1}`),
+  ...CONTACT_ATTRIBUTES,
+];
+
+/** Pevné pořadí dalších údajů, stejné jako v jádře (`ATTRIBUTE_ORDER` v `person_fields/mod.rs`). */
+const ATTRIBUTE_ORDER = [...PERSONAL_ATTRIBUTES, "*", "custom1", "custom2", "custom3", "custom4", "custom5", ...CONTACT_ATTRIBUTES, "address"];
+const attributeRank = (kind: string) => {
+  const i = ATTRIBUTE_ORDER.indexOf(kind);
+  return i >= 0 ? i : ATTRIBUTE_ORDER.indexOf("*");
+};
+
+/** Místo, na které se zařadí nový údaj: za poslední stejný, jinak podle pevného pořadí. */
+export function attributePosition(attributes: { kind: string }[], kind: string): number {
+  const rank = attributeRank(kind);
+  const next = attributes.findIndex((a) => attributeRank(a.kind) > rank);
+  return next < 0 ? attributes.length : next;
+}
 
 export const UNION_KINDS = ["married", "partners", "divorced"];
 

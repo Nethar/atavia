@@ -33,10 +33,14 @@ pub enum TextField {
     Midwife,
     /// Kdo křtil (oddávající u křtu).
     BaptizedBy,
+    /// Kdo biřmoval (oddávající u biřmování).
+    ConfirmedBy,
     /// Kdo zaopatřil umírajícího.
     LastRites,
     /// Kdo pohřbil (oddávající u pohřbu).
     BuriedBy,
+    /// Popis události osoby (bydliště, vzdělání a povolání mají vlastní pole).
+    EventNote,
     MarriagePlace,
     Officiant,
     Witnesses,
@@ -125,6 +129,11 @@ impl TextField {
             TextField::DeathCause => person_detail("cause"),
             TextField::Midwife => event_detail("birth", "midwife"),
             TextField::BaptizedBy => event_detail("baptism", "officiant"),
+            TextField::ConfirmedBy => event_detail("confirmation", "officiant"),
+            TextField::EventNote => "SELECT person_id, description FROM event
+                 WHERE person_id IS NOT NULL AND description <> ''
+                   AND kind NOT IN ('residence', 'education', 'occupation')"
+                .into(),
             TextField::LastRites => event_detail("death", "last_rites"),
             TextField::BuriedBy => event_detail("burial", "officiant"),
             TextField::MarriagePlace => format!(

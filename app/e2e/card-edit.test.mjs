@@ -128,12 +128,12 @@ test("+ příčina u úmrtí přidá políčko, karta neposkočí a příčina s
   assert.equal(await saved.getAttribute("value"), "tuberkulóza");
 });
 
-test("narození, křest, úmrtí a pohřeb jdou přidat jen jednou", async () => {
+test("narození, křest, biřmování, úmrtí a pohřeb jdou přidat jen jednou", async () => {
   // pokračuje na téže osobě: řádky Narození a Úmrtí na kartě už jsou
   const select = `${editor}//select[option[normalize-space(.)='+ Přidat událost…']]`;
   const offered = () =>
     driver.executeScript("return [...arguments[0].options].map((o) => o.textContent.trim())", driver.findElement(By.xpath(select)));
-  assert.deepEqual(await offered(), ["+ Přidat událost…", "Křest", "Pohřeb", "Jiná událost…"]);
+  assert.deepEqual(await offered(), ["+ Přidat událost…", "Křest", "Biřmování", "Pohřeb", "Jiná událost…"]);
 
   await driver.executeScript(
     "const s = arguments[0]; s.value = 'burial'; s.dispatchEvent(new Event('change', { bubbles: true }))",

@@ -902,6 +902,7 @@ const messages: Translation = {
       cause: "príčina",
       officiant: "sobášiaci",
       "officiant.baptism": "krstil",
+      "officiant.confirmation": "birmoval",
       "officiant.burial": "pochoval",
       midwife: "pôrodná baba",
       last_rites: "zaopatril",

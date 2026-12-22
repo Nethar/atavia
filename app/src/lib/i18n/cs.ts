@@ -1058,6 +1058,7 @@ export const cs = {
       officiant: "oddávající",
       /** Oddávající u křtu a pohřbu (stejný údaj, jiný název podle události). */
       "officiant.baptism": "křtil",
+      "officiant.confirmation": "biřmoval",
       "officiant.burial": "pohřbil",
       /** Porodní bába u narození. */
       midwife: "porodní bába",
