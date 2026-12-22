@@ -214,6 +214,36 @@ pub fn parse_registry_line(line: &str) -> RegistryLine {
     }
 }
 
+/// Rozdělí poznámku na zápisy. Řádek s knihou a stranou (nebo odkazem či signaturou)
+/// začíná zápis a řádky pod ním (přepis: datum, otec, matka, kmotři …) patří k němu až
+/// po další takový řádek nebo prázdný řádek. Text bez knihy zůstane pohromadě jako jeden
+/// zápis (každý si poznámku psal po svém, rozsekat ji po řádcích by ji rozházelo).
+pub fn split_entries(text: &str) -> Vec<RegistryLine> {
+    let mut out: Vec<RegistryLine> = Vec::new();
+    let mut current: Option<usize> = None;
+    for raw in text.lines() {
+        if raw.trim().is_empty() {
+            current = None;
+            continue;
+        }
+        let line = parse_registry_line(raw);
+        let head = !line.book.is_empty()
+            && (!line.page.is_empty() || !line.url.is_empty() || fold(&line.book).contains("sign"));
+        match current {
+            // přepis pod knihou nebo další řádek textu bez knihy: patří k předchozímu
+            Some(i) if !head => {
+                out[i].text.push('\n');
+                out[i].text.push_str(raw.trim());
+            }
+            _ => {
+                out.push(line);
+                current = Some(out.len() - 1);
+            }
+        }
+    }
+    out
+}
+
 /// Klíč pro seskupení stejných knih: bez diakritiky, velikosti písmen a rozdílů v pomlčkách.
 fn book_key(book: &str) -> String {
     fold(book)
@@ -308,8 +338,7 @@ impl Store {
                     n
                 }
             };
-            for raw in text.lines().filter(|l| !l.trim().is_empty()) {
-                let mut line = parse_registry_line(raw);
+            for mut line in split_entries(&text) {
                 line.person = person;
                 line.name = name.clone();
                 if let Some(kind) = &line.event_kind {
@@ -413,7 +442,9 @@ impl Store {
                         ),
                         params![source, owner, position, l.page.trim(), l.url.trim(), l.text.trim()],
                     )?;
-                    done.entry(l.person).or_default().push(l.text.trim().to_string());
+                    done.entry(l.person)
+                        .or_default()
+                        .extend(l.text.lines().map(|t| t.trim().to_string()));
                 }
             }
             if remove {
@@ -438,7 +469,7 @@ impl Store {
                                 }
                             })
                             .collect();
-                        let kept = kept.join("\n");
+                        let kept = kept.join("\n").trim().to_string();
                         if kept.trim().is_empty() {
                             c.execute("DELETE FROM note WHERE id = ?1", [id])?;
                         } else if kept != text {
@@ -494,6 +525,37 @@ mod tests {
         assert_eq!(p("Kniha zemřelých Svinná, s. 4").3, Some("death".into()));
         // nic se nepozná: celý řádek je kniha, bez strany
         assert_eq!(p("bratr dědečka").0, "bratr dědečka");
+    }
+
+    #[test]
+    fn transcript_lines_belong_to_the_book_line_above() {
+        let e = split_entries(
+            "Matrika N Zhoř 1845–1890, sign. 3095, pag. 75\nDatum: Dne 3. února narozen\nOtec: Doležal Jan, chalupník\n\nstrýc z Brna\nbydlel u tety\nZ: Svinná 1900-1950, fol. 4",
+        );
+        assert_eq!(e.len(), 3);
+        assert_eq!(e[0].book, "Matrika N Zhoř 1845–1890, sign. 3095");
+        assert!(e[0].text.ends_with("Otec: Doležal Jan, chalupník"));
+        assert_eq!(e[0].text.lines().count(), 3);
+        assert_eq!(e[1].text, "strýc z Brna\nbydlel u tety");
+        assert_eq!(e[2].event_kind.as_deref(), Some("death"));
+    }
+
+    #[test]
+    fn researcher_transcript_becomes_one_entry() {
+        // smyšlený zápis ve tvaru, jak ho badatelé přepisují
+        let e = split_entries(
+            "Matrika N Lhota 1845–1890, sign. 1234, pag. 12, snímek 15, rok 1861\n\
+             Datum: Dne 5. března narozen, 6. pokřtěn.\n\
+             Číslo domu: 7\n\
+             Otec: Novák Petr, chalupník v Lhotě č. d. 7, okresu Ústeckého.\n\
+             Kmotři: Novák Karel, syn Václava Nováka, sedláka v Lhotě č. d. 3; +++ t. j. Marie.\n\
+             Pozn.: +++ = kmotra se podepsala křížky.",
+        );
+        assert_eq!(e.len(), 1);
+        assert_eq!(e[0].book, "Matrika N Lhota 1845–1890, sign. 1234");
+        assert_eq!(e[0].page, "pag. 12, snímek 15");
+        assert_eq!(e[0].event_kind.as_deref(), Some("birth"));
+        assert_eq!(e[0].text.lines().count(), 6);
     }
 
     #[test]

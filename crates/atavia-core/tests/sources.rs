@@ -1119,7 +1119,7 @@ fn registry_notes_convert_to_one_source_per_book() {
         .create_person(&with_note(
             "Jan",
             vec![birth.clone()],
-            "Narození: Matrika N Zhoř 1843–1890, fol. 75\nbratr dědečka",
+            "Narození: Matrika N Zhoř 1843–1890, fol. 75\nOtec: Josef, chalupník\n\nbratr dědečka",
         ))
         .unwrap();
     let josef = s
@@ -1149,7 +1149,10 @@ fn registry_notes_convert_to_one_source_per_book() {
     let jan_card = s.person_card(jan).unwrap().unwrap();
     let c = &jan_card.events[0].citations[0];
     assert_eq!(c.page, "fol. 75");
-    assert_eq!(c.note, "Narození: Matrika N Zhoř 1843–1890, fol. 75");
+    assert_eq!(
+        c.note,
+        "Narození: Matrika N Zhoř 1843–1890, fol. 75\nOtec: Josef, chalupník"
+    );
     assert_eq!(
         jan_card
             .notes
