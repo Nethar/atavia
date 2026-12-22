@@ -105,7 +105,7 @@ fn run_everything(s: &Store) -> Vec<String> {
         );
         check(
             "rodina",
-            s.family_tree(id, None, false).map(|_| ()).map_err(e),
+            s.family_tree(id, None, false, false).map(|_| ()).map_err(e),
         );
         check("shrnutí", s.person_summary_text(id).map(|_| ()).map_err(e));
     }

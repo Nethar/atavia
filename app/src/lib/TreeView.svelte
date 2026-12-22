@@ -153,8 +153,10 @@
   let blanksOn = $state(look.blanks === true);
   /** Rodina: i prarodiče, strýcové, tety, bratranci a sestřenice, výchozí vypnuto. */
   let wideFamily = $state(look.wideFamily === true);
+  /** Rodina, příbuzenstvo a potomci: i adoptivní, nevlastní a svěřené děti, výchozí zapnuto. */
+  let otherChildren = $state(look.otherChildren !== false);
   $effect(() => {
-    localStorage.setItem("treeLook", JSON.stringify({ mode, orientation, connectors, partnerBelow, blanks: blanksOn, wideFamily, olderBy }));
+    localStorage.setItem("treeLook", JSON.stringify({ mode, orientation, connectors, partnerBelow, blanks: blanksOn, wideFamily, otherChildren, olderBy }));
   });
   let siblings = $state(true);
   const isFamily = $derived(mode === "family");
@@ -200,7 +202,7 @@
   const generations = (v: number) => Math.min(30, Math.max(0, Math.round(Number(v) || 0)));
 
   function fetchGraph(id: number, gUp: number, gDown: number, sib: boolean) {
-    return invoke<TreeGraph | null>("tree_graph", { root: id, up: generations(gUp), down: generations(gDown), options: { siblings: sib, line } });
+    return invoke<TreeGraph | null>("tree_graph", { root: id, up: generations(gUp), down: generations(gDown), options: { siblings: sib, line, own_children_only: !otherChildren } });
   }
   function fetchExtra(e: Extra) {
     return fetchGraph(e.id, e.dir === "up" ? Math.max(up, 1) : 0, e.dir === "down" ? Math.max(down, 1) : 0, false);
@@ -217,8 +219,9 @@
     }
     const want = family;
     const wide = wideFamily;
-    invoke<FamilyTree | null>("family_tree", { person: id, family: want, wide }).then((t) => {
-      if (root !== id || !isFamily || family !== want || wideFamily !== wide) return;
+    const ownChildrenOnly = !otherChildren;
+    invoke<FamilyTree | null>("family_tree", { person: id, family: want, wide, ownChildrenOnly }).then((t) => {
+      if (root !== id || !isFamily || family !== want || wideFamily !== wide || otherChildren === ownChildrenOnly) return;
       graph = t?.graph ?? null;
       familyShown = t?.family ?? null;
       unions = t?.unions ?? [];
@@ -236,6 +239,7 @@
       down: showDown ? down : 0,
       siblings: mode === "relatives" && siblings,
       line,
+      otherChildren: showDown ? otherChildren : true,
     };
     void version;
     const key = JSON.stringify(args);
@@ -851,6 +855,9 @@
         {/if}
         {#if mode === "descendants"}
           <label class="check" title={t().tree.partnerBelowTitle}><input type="checkbox" data-option="partner-below" bind:checked={partnerBelow} /> {t().tree.partnerBelow}</label>
+        {/if}
+        {#if mode !== "ancestors"}
+          <label class="check" title={t().tree.otherChildrenTitle}><input type="checkbox" data-option="other-children" bind:checked={otherChildren} /> {t().tree.otherChildren}</label>
         {/if}
         {#if mode === "ancestors"}
           <label class="check" title={t().tree.blanksTitle}><input type="checkbox" data-option="blanks" bind:checked={blanksOn} /> {t().tree.blanks}</label>

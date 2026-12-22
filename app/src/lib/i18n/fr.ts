@@ -524,6 +524,8 @@ const messages: Translation = {
     blanksTitle: "Arbre d’ascendance régulier : chaque ancêtre a sa place jusqu’à la génération choisie, les inconnus en case vide à remplir à la main",
     wideFamily: "Famille élargie",
     wideFamilyTitle: "Ajoute les frères et sœurs et les grands-parents des deux conjoints, les oncles et tantes ainsi que les cousins et cousines",
+    otherChildren: "Enfants adoptés, du conjoint et en placement",
+    otherChildrenTitle: "Si l’option est désactivée, l’arbre ne montre que les enfants biologiques. Le lien avec les parents se règle sur la fiche de l’enfant",
     settings: "Réglages",
     settingsTitle: "Options, disposition et apparence des cases dans un panneau à côté de l’arbre",
     settingsHeading: "Réglages de l’arbre",

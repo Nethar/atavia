@@ -11,7 +11,10 @@ import assert from "node:assert/strict";
 import { Builder, By, Capabilities, Key, until } from "selenium-webdriver";
 
 const root = path.resolve(import.meta.dirname, "../..");
-export const exe = path.join(root, "target", "debug", process.platform === "win32" ? "atavia.exe" : "atavia");
+// Adresář sestavení může nastavení Cargo umístit jinam než do target/ v repozitáři.
+const metadata = spawnSync("cargo", ["metadata", "--format-version", "1", "--no-deps", "--offline"], { cwd: root, encoding: "utf8" });
+const targetDir = metadata.status === 0 ? JSON.parse(metadata.stdout).target_directory : path.join(root, "target");
+export const exe = path.join(targetDir, "debug", process.platform === "win32" ? "atavia.exe" : "atavia");
 const driverBin = path.join(os.homedir(), ".cargo", "bin", process.platform === "win32" ? "tauri-driver.exe" : "tauri-driver");
 
 let driverProc;

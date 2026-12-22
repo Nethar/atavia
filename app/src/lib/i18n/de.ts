@@ -524,6 +524,8 @@ const messages: Translation = {
     blanksTitle: "Gleichmäßige Ahnentafel: jeder Vorfahr hat bis zur gewählten Generation seinen Platz, unbekannte als leeres Feld zum Eintragen",
     wideFamily: "Erweiterte Familie",
     wideFamilyTitle: "Ergänzt die Geschwister und Großeltern beider Partner, Onkel und Tanten sowie Cousins und Cousinen",
+    otherChildren: "Adoptiv-, Stief- und Pflegekinder",
+    otherChildrenTitle: "Ausgeschaltet zeigt der Baum nur leibliche Kinder. Das Verhältnis zu den Eltern wird auf der Karte des Kindes festgelegt",
     settings: "Einstellungen",
     settingsTitle: "Optionen, Anordnung und Kästchen in einem Bereich neben dem Baum",
     settingsHeading: "Baumeinstellungen",

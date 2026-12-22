@@ -1424,6 +1424,7 @@ pub fn run() {
             // ── Pátrání po předcích (features/research.rs) ──
             features::research::online_search,
             features::research::tree_gaps,
+            features::research::unverified_events,
             // ── Vějířový graf předků (features/fan.rs) ──
             features::fan::fan_chart,
             // ── Obličeje na fotkách (features/faces.rs) ──

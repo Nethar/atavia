@@ -69,7 +69,7 @@ const LAYOUT: Record<"file" | "edit" | "tree" | "create" | "views" | "help", (Sl
     "#person", "#printTree", "#fanChart", "#biography", "family-book", "person-forms", "questionnaire", "video-export",
     "#wholeTree", "web-export", "#export",
   ],
-  views: ["map", "timeline", "stats", "gaps", "anniversaries", "person-list", "#tools", "-", "date-calculator", "-", "#textSize"],
+  views: ["map", "timeline", "stats", "gaps", "unverified", "anniversaries", "person-list", "#tools", "-", "date-calculator", "-", "#textSize"],
   help: ["help-link", "help", "-", "update-check", "support", "-", "about"],
 };
 

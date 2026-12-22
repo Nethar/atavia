@@ -72,6 +72,7 @@ fn check(path: &Path, password: Option<&str>, tmp: &Path) -> Result<String, Stri
                 &TreeOptions {
                     siblings: true,
                     line: TreeLine::All,
+                    ..Default::default()
                 },
             )
             .map_err(|e| format!("strom {id}: {e}"))?;

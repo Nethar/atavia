@@ -8,15 +8,19 @@ use tauri_plugin_opener::OpenerExt;
 
 use crate::{AppState, UiError, read_tree, ui_error};
 
-/// Strom „Rodina“: jeden svazek osoby s rodiči obou partnerů a dětmi, s `wide` i širší rodina.
+/// Strom „Rodina“: jeden svazek osoby s rodiči obou partnerů a dětmi, s `wide` i širší rodina,
+/// s `own_children_only` bez adoptivních, nevlastních a svěřených dětí.
 #[tauri::command]
 pub fn family_tree(
     person: i64,
     family: Option<i64>,
     wide: bool,
+    own_children_only: bool,
     state: State<AppState>,
 ) -> Result<Option<atavia_core::FamilyTree>, UiError> {
-    read_tree(&state, |s| s.family_tree(person, family, wide))
+    read_tree(&state, |s| {
+        s.family_tree(person, family, wide, own_children_only)
+    })
 }
 
 /// Údaje osob pro šablonu řádků v boxech stromu.

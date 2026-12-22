@@ -151,6 +151,13 @@ impl Writer<'_> {
         Ok(self.tx.last_insert_rowid())
     }
 
+    /// Označí událost, že čeká na ověření v prameni.
+    pub(crate) fn unverified(&self, event: i64) -> Result<(), StoreError> {
+        self.tx
+            .execute("UPDATE event SET unverified = 1 WHERE id = ?1", [event])?;
+        Ok(())
+    }
+
     pub(crate) fn detail(&self, event: i64, kind: &str, value: &str) -> Result<(), StoreError> {
         if !value.trim().is_empty() {
             self.tx.execute(

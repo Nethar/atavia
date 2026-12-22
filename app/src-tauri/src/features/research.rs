@@ -22,3 +22,11 @@ pub(crate) fn tree_gaps(
 ) -> Result<Option<atavia_core::research::TreeGaps>, UiError> {
     read_tree(&state, |s| s.tree_gaps(person))
 }
+
+/// Události, které čekají na ověření v prameni.
+#[tauri::command]
+pub(crate) fn unverified_events(
+    state: State<AppState>,
+) -> Result<Vec<atavia_core::research::UnverifiedEvent>, UiError> {
+    read_tree(&state, |s| s.unverified_events())
+}

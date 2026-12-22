@@ -531,6 +531,8 @@ const messages: Translation = {
     blanksTitle: "Even pedigree chart: every ancestor has a place up to the chosen number of generations, unknown ones as an empty box to fill in by hand",
     wideFamily: "Extended family",
     wideFamilyTitle: "Adds both partners' siblings and grandparents, uncles, aunts and cousins",
+    otherChildren: "Adopted, step and foster children",
+    otherChildrenTitle: "When off, the tree shows birth children only. A child’s relationship to the parents is set on the child’s card",
     settings: "Settings",
     settingsTitle: "Tree type options, layout and box style in a panel beside the tree",
     settingsHeading: "Tree settings",
