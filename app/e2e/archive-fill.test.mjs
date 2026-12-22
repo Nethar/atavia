@@ -17,6 +17,24 @@ Místo uloženíZemský archiv v Opavě, pobočka Olomouc`;
 const CITATION =
   "Státní oblastní archiv v Hradci Králové; Sbírka matrik Východočeského kraje (NAD 190); sign. 3095 (poř.č. 1314); římskokatolická matrika NAROZENÝCH, Zhoř (5.1843-10.1883), Svinná (od 1866)";
 
+const BRNO = `ACTA PUBLICA
+Matrika
+Číslo knihy
+12756
+Původce
+Křižanovice
+Narození: 1784 - 1833
+Oddaní: -
+Zemřelí: -
+Index narození: -
+Index oddaní: -
+Index zemřelí: -
+`;
+const BRNO_DETAILS = `Obce a jiné lokality
+Rašovice (Raschowitz), okres: Vyškov
+Technické informace
+`;
+
 const dialogs = () => driver.findElements(By.css("[aria-modal]"));
 async function inTop(locator) {
   return driver.wait(async () => {
@@ -92,4 +110,20 @@ test("text z archivu vyplní nový pramen a známou knihu nabídne", async () =>
   assert.equal(await field("Název"), "Moje matrika");
   assert.equal(await field("Signatura"), "3095");
   assert.equal(await field("Obce"), "Zhoř, Svinná");
+  await press("Zrušit");
+  await closed(1);
+
+  // Acta Publica: bez záložky s podrobnostmi chybí obce, s ní je pramen celý
+  await newSource();
+  await paste(BRNO);
+  await inTop(By.xpath(".//button[@aria-pressed='true' and contains(., 'Acta Publica')]"));
+  await inTop(containing("Obce v textu nejsou"));
+  await paste(BRNO + BRNO_DETAILS);
+  await inTop(By.xpath(".//dd[contains(., 'Rašovice')]"));
+  assert.equal((await (await dialogs()).at(-1).findElements(containing("Obce v textu nejsou"))).length, 0);
+  await press("Vyplnit");
+  await closed(1);
+  assert.equal(await field("Název"), "Matrika N Rašovice 1784–1833");
+  assert.equal(await field("Původce"), "Křižanovice");
+  assert.equal(await field("Signatura"), "12756");
 });
