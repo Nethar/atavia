@@ -15,6 +15,8 @@ export interface FanSlot {
 export interface FanChartData {
   root: number;
   generations: number;
+  /** Kolik generací předků je zapsaných (nejvýš 15). */
+  total: number;
   slots: FanSlot[];
 }
 

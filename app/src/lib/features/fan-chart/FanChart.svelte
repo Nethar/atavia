@@ -12,6 +12,7 @@
   import { fanLayout, type FanChartData, type FanColors, type FanSegment, type FanSpan } from "./fanLayout";
   import { fanSvg, legendHeight } from "./fanSvg";
   import GenStepper from "$lib/tree/GenStepper.svelte";
+  import { ALL_GENERATIONS, generationRange } from "$lib/tree/generations";
   import SettingsButton from "$lib/tree/SettingsButton.svelte";
   import SettingsPanel from "$lib/tree/SettingsPanel.svelte";
   import { settingsPanel } from "$lib/tree/settingsPanelState.svelte";
@@ -42,7 +43,9 @@
     tail?: Snippet;
   } = $props();
 
-  const GENERATIONS = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
+  const MIN = 4;
+  const MAX = 15;
+  const GENERATIONS = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, ALL_GENERATIONS];
   // vzhled si okno pamatuje
   const saved = JSON.parse(localStorage.getItem("fanLook") ?? "{}");
   let generations = $state<number>(GENERATIONS.includes(saved.generations) ? saved.generations : 5);
@@ -54,8 +57,8 @@
     localStorage.setItem("fanLook", JSON.stringify({ generations, span, colors, blanks }));
   });
 
-  /** Počet generací z políčka (prázdné nebo mimo rozsah se nepoužije). */
-  const gens = $derived(Math.min(15, Math.max(4, Math.round(Number(generations) || 5))));
+  /** Počet generací, které se načtou („všechny“ jsou nejvýš patnáct). */
+  const gens = $derived(Math.min(MAX, Math.max(MIN, generations)));
   let data = $state<FanChartData | null>(null);
   $effect(() => {
     const args = { root, generations: gens };
@@ -65,9 +68,12 @@
     });
   });
 
+  const total = $derived(data?.total ?? null);
+  /** Počet ukázaných generací: nejvýš zapsané, s prázdnými místy i další. */
+  const shown = $derived(Math.min(MAX, generationRange(generations, total, MIN, blanks ? MAX : 0).shown));
   const layout = $derived(
     data
-      ? fanLayout(data, {
+      ? fanLayout({ ...data, generations: Math.min(shown, data.generations) }, {
           span: Number(span) as FanSpan,
           colors,
           unknownCountry: tx().unknownCountry,
@@ -106,7 +112,7 @@
   $effect(() => {
     // skrytý vějíř (otevřená je karta) nemá rozměry, do okna se vejde, až bude vidět
     if (!layout || !svg || !canvasW || !svg.getBoundingClientRect().width) return;
-    const k = `${data?.root}|${data?.generations}|${span}`;
+    const k = `${data?.root}|${Math.min(shown, data?.generations ?? 0)}|${span}`;
     if (k !== fitKey) {
       fitKey = k;
       fitAll();
@@ -199,7 +205,7 @@
 <div class="fan">
   <div class="toolbar">
     {@render lead?.()}
-    <GenStepper bind:value={generations} min={4} max={15} arrow="▲" title={tx().generations} fewer={t().tree.fewerUp} more={t().tree.moreUpGen} />
+    <GenStepper bind:value={generations} {total} min={MIN} blanks={blanks ? MAX : 0} arrow="▲" title={tx().generations} fewer={t().tree.fewerUp} more={t().tree.moreUpGen} />
     <SettingsButton />
     <span class="spacer"></span>
     <button onclick={() => (printing = true)} disabled={!layout}>{t().tree.printExport}</button>

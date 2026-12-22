@@ -642,6 +642,13 @@ export const cs = {
     zoomReset: "Skutečná velikost",
     moreUp: "+ další generace předků",
     moreDown: "+ další generace potomků",
+    /** Počítadlo generací na liště: ukázané z celkem zapsaných („4 z 11“). */
+    genOfTotal: (n: number, total: number) => `${n} z ${total}`,
+    /** Bublina čísla v počítadle: ukáže všechny generace, další klik vrátí původní počet. */
+    genAll: "Zobrazit všechny generace",
+    genBack: "Vrátit původní počet generací",
+    /** Tlačítko na ploše vedle „+ další generace …“, v závorce počet všech generací. */
+    moreAll: (total: number) => `všechny (${total})`,
     help: "Klik vybere osobu a strom se na ni přenese, dvojklik otevře kartu. Kolečka +/− rozbalí nebo sbalí předky či potomky. Posun tažením, zoom s {{Mod}} a kolečkem.",
     siblings: "Sourozenci",
     partnerBelow: "Partner pod osobou",

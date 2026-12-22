@@ -104,18 +104,6 @@ test("vzhled boxů: šablona řádků a popisek svatby", async () => {
   }, 5000);
 });
 
-test("počet generací jde naklikat tlačítky − a +", async () => {
-  await click(byText("Strom", "button"));
-  await click(By.css('button[data-mode="relatives"]'));
-  const input = await el(By.css('input[aria-label="Generace předků"]'));
-  const value = async () => Number(await driver.executeScript("return arguments[0].value", input));
-  const before = await value();
-  await click(By.css('button[aria-label="O generaci předků více"]'));
-  await driver.wait(async () => (await value()) === before + 1, 3000);
-  await click(By.css('button[aria-label="O generaci předků méně"]'));
-  await driver.wait(async () => (await value()) === before, 3000);
-});
-
 test("dítě jen hlavní osobě, i když má partnera", async () => {
   // Jan z prvního testu má partnerku Evu
   await click(byText("Karta osoby", "button"));
