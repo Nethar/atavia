@@ -5,6 +5,7 @@
   import { displayName, lifespan, mediaUrl, secondSurname } from "./labels";
   import { nameMode } from "./nameDisplay.svelte";
   import { personTitle } from "./personTitle";
+  import { personClicked } from "./doubleClick";
   import type { PersonRef } from "./types";
   import Silhouette from "./Silhouette.svelte";
   import type { MenuItem } from "./ContextMenu.svelte";
@@ -34,10 +35,16 @@
   // zvýraznění (Nastavení › Karta osoby): přímý předek domovské osoby, dítě zemřelé v útlém věku
   const ancestor = $derived(isDirectAncestor(person.id));
   const youngAge = $derived(youngDeathAge(person.id));
+
+  function click(e: MouseEvent) {
+    // po kliku se překreslí karta nebo zavře okno: druhý klik dvojkliku nesmí otevřít někoho jiného
+    personClicked(e);
+    onselect(person.id);
+  }
 </script>
 
 <span class="wrap" class:large>
-<button class="chip {person.sex}" class:large class:ancestor class:young={!!youngAge} onclick={() => onselect(person.id)} oncontextmenu={(e) => openPersonMenu(e, person.id, menuItems?.())} title={personTitle(person, note, ancestor && marksTx().ancestorTitle, youngAge && marksTx().young(youngAge, person.sex), t().dialogs.goToCard)}>
+<button class="chip {person.sex}" class:large class:ancestor class:young={!!youngAge} onclick={click} oncontextmenu={(e) => openPersonMenu(e, person.id, menuItems?.())} title={personTitle(person, note, ancestor && marksTx().ancestorTitle, youngAge && marksTx().young(youngAge, person.sex), t().dialogs.goToCard)}>
   {#if large}
     <span class="avatar">
       {#if person.portrait}<img src={mediaUrl(person.portrait)} alt="" use:hoverPreview={mediaUrl(person.portrait)} />{:else}<Silhouette sex={person.sex} />{/if}

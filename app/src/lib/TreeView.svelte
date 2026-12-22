@@ -27,6 +27,7 @@
   import Scrollbars, { SCROLL_PAD } from "./tree/Scrollbars.svelte";
   import ZoomCorner from "./tree/ZoomCorner.svelte";
   import { withKeys } from "./keys";
+  import { personClicked } from "./doubleClick";
   import TreeFind from "./features/tree-find/TreeFind.svelte";
   import { findShortcut, flyTo } from "./features/tree-find/find";
   import { tx as findTx } from "./features/tree-find/texts";
@@ -552,9 +553,12 @@
     };
   }
 
-  function clickNode(n: NodeBox) {
+  function clickNode(e: MouseEvent, n: NodeBox) {
     if (drag?.moved) return;
-    onselect(n.person.id);
+    const id = n.person.id;
+    // strom se hned překreslí; druhý klik dvojkliku otevře kartu téhle osoby, ne té, která je pak pod myší
+    personClicked(e, () => onopen(id));
+    onselect(id);
   }
 
   function toggle(set: Set<number>, id: number): Set<number> {
@@ -782,8 +786,7 @@
             transform="translate({n.x} {n.y})"
             role="button"
             tabindex="-1"
-            onclick={() => clickNode(n)}
-            ondblclick={() => onopen(n.person.id)}
+            onclick={(e) => clickNode(e, n)}
             oncontextmenu={(e) => nodeMenu(e, n)}
             onpointerenter={() => hoverOn(n.key)}
             onpointerleave={hoverOff}

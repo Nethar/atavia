@@ -5,6 +5,7 @@
   // takže se dá vložit do libovolného okna stromů (vlevo nástrojové lišty je místo `lead`).
   import type { Snippet } from "svelte";
   import { invoke } from "@tauri-apps/api/core";
+  import { personClicked } from "$lib/doubleClick";
   import { t } from "$lib/i18n";
   import ContextMenu, { type MenuItem } from "$lib/ContextMenu.svelte";
   import PrintDialog, { type PrintSource } from "$lib/PrintDialog.svelte";
@@ -150,9 +151,12 @@
     setTimeout(() => (drag = null));
   }
 
-  function click(s: FanSegment) {
+  function click(e: MouseEvent, s: FanSegment) {
     if (drag?.moved || !s.slot) return;
-    onselect(s.slot.person.id);
+    const id = s.slot.person.id;
+    // vějíř se hned překreslí; druhý klik dvojkliku otevře kartu téhle osoby
+    personClicked(e, () => onopen(id));
+    onselect(id);
   }
 
   let menu = $state<{ x: number; y: number; items: MenuItem[] } | null>(null);
@@ -218,8 +222,7 @@
               data-number={s.number}
               role="button"
               tabindex="-1"
-              onclick={() => click(s)}
-              ondblclick={() => s.slot && onopen(s.slot.person.id)}
+              onclick={(e) => click(e, s)}
               oncontextmenu={(e) => segmentMenu(e, s)}
             >
               <path d={s.d} fill={s.fill} style:stroke-width={s.number === 1 ? undefined : s.stroke} />
