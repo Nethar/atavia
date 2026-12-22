@@ -64,7 +64,7 @@
   import { tx as marksTx } from "$lib/features/marks/texts";
   import { locale, preferredLanguage, setLanguage, t } from "$lib/i18n";
   import { compareIdent } from "$lib/features/other-settings/prefs.svelte";
-  import { homeOf, setHome } from "$lib/features/home-person/home";
+  import { homeOf, openingPerson, setHome } from "$lib/features/home-person/home";
   import { flushEdits, handleClose, switchTree } from "$lib/leave";
   import { watchProblems } from "$lib/problems";
   import { tx as homeTx } from "$lib/features/home-person/texts";
@@ -694,7 +694,7 @@
       historyPos = -1;
       selected = null;
       showInfo = false;
-      const first = homeOf(tree) ?? tree.active_person ?? tree.people[0]?.id ?? null;
+      const first = openingPerson(tree);
       if (first !== null) go(first);
       else card = null;
       query = "";
@@ -799,7 +799,7 @@
       error = (e as UiError).message ?? String(e);
     }
   }
-  /** Domovská osoba (🏠), na kterou se rodokmen otevře. */
+  /** Domovská osoba (🏠), na kterou vrátí tlačítko v horní liště. */
   const home = $derived(tree ? homeOf(tree) : null);
   const homePerson = $derived(home === null ? null : (tree?.people.find((p) => p.id === home) ?? null));
   async function toggleHome(id: number) {
@@ -867,7 +867,7 @@
       selected = null;
       showInfo = false;
       query = "";
-      const first = homeOf(t) ?? t.active_person ?? t.people[0]?.id ?? null;
+      const first = openingPerson(t);
       if (first !== null) go(first);
       else card = null;
     },

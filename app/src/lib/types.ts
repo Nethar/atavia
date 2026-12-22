@@ -43,7 +43,7 @@ export interface TreeOverview {
   report: ImportReport | null;
   people: PersonSummary[];
   active_person: number | null;
-  /** Domovská osoba (🏠): rodokmen se otevře na ní. */
+  /** Domovská osoba (🏠), na kterou vrátí tlačítko v horní liště. */
   home_person: number | null;
   history: HistoryState;
   custom_labels: string[];

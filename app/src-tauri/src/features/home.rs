@@ -1,4 +1,4 @@
-//! Domovská osoba: osoba, na kterou se rodokmen otevře a na kterou vrátí tlačítko 🏠.
+//! Domovská osoba: osoba, na kterou vrátí tlačítko 🏠 (podle volby v Nastavení se na ní rodokmen i otevře).
 //! Je uložená v rodokmenu (meta `home_person`), takže platí na každém počítači.
 //! Starší verze programu tento údaj neznají a nevadí jim.
 

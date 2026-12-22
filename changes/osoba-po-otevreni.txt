@@ -1,0 +1,1 @@
+Vylepšení: Rodokmen se otevře vždy na naposledy prohlížené osobě, i když máte nastavenou domovskou. Otevírání na domovské osobě se zapne v Nastavení, na záložce Ostatní.
