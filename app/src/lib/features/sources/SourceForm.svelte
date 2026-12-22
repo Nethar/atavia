@@ -8,23 +8,29 @@
   import OpenLink from "./OpenLink.svelte";
   import { SCOPE_KINDS, isEmptyScope, scopeText, type SourceData, type SourceScope } from "./state.svelte";
   import { composeTitle, patchTitle } from "./titleSync";
+  import ArchiveDialog from "./ArchiveDialog.svelte";
 
   let {
     data = $bindable(),
     inferred = null,
+    onexisting,
   }: {
     data: SourceData;
     /** Rozsah odhadnutý z citací (jen u existujícího pramene). */
     inferred?: SourceScope | null;
+    /** Jen u nového pramene: průvodce našel knihu, kterou už rodokmen má, a uživatel ji chce použít. */
+    onexisting?: (id: number) => void;
   } = $props();
 
   /** Rozsah, který právě odpovídá názvu. Políčka, která se s ním shodují (nebo jsou prázdná),
    *  se při změně názvu doplní znovu; co uživatel nastavil jinak, zůstane. */
   let synced: SourceScope = untrack(() => $state.snapshot(data.scope));
   /** Název, který složila Atavia (dokud ho uživatel nepřepíše, skládá se celý znovu). */
-  let generated: string | null = null;
+  let generated: string | null = $state(null);
   /** Název, který jsme právě sami zapsali (ten se znovu neodhaduje). */
   let ownTitle: string | null = null;
+  /** Rozsah, který formulář sám odhadl z názvu; údaje z archivu mají před odhadem přednost. */
+  let titleGuess: SourceScope | null = $state(null);
   let first = true;
   let guessed = $state(false);
   let placesText = $state(untrack(() => data.scope.places.join(", ")));
@@ -68,6 +74,7 @@
         changed = true;
       }
       synced = g;
+      titleGuess = fill ? g : null;
       if (changed) guessed = !isEmptyScope(s);
     }, 250);
     return () => clearTimeout(timer);
@@ -76,6 +83,7 @@
   /** Po změně políček dole upraví název nahoře. */
   function syncTitle() {
     guessed = false;
+    titleGuess = null;
     const after = $state.snapshot(data.scope) as SourceScope;
     const current = data.title.trim();
     const compose = !current || current === generated;
@@ -114,6 +122,45 @@
     syncTitle();
   }
 
+  let archive = $state(false);
+
+  /** Co uživatel opravdu vyplnil: bez názvu složeného Atavií a bez rozsahu odhadnutého z názvu. */
+  function filledByUser(): SourceData {
+    const now = $state.snapshot(data) as SourceData;
+    const s = now.scope;
+    const g = titleGuess;
+    return {
+      ...now,
+      title: now.title.trim() === generated ? "" : now.title,
+      scope: {
+        kinds: g && same(s.kinds, g.kinds) ? [] : s.kinds,
+        from: g && s.from === g.from && s.to === g.to ? null : s.from,
+        to: g && s.from === g.from && s.to === g.to ? null : s.to,
+        places: g && same(s.places, g.places) ? [] : s.places,
+      },
+    };
+  }
+
+  /** Údaje z průvodce. Název se složí z rozsahu, jen když ho uživatel nenapsal. */
+  function fillFromArchive(next: SourceData) {
+    clearTimeout(timer);
+    first = false;
+    const compose = !data.title.trim() || data.title.trim() === generated;
+    data = { ...next, title: data.title };
+    placesText = next.scope.places.join(", ");
+    guessed = false;
+    titleGuess = null;
+    if (compose) {
+      synced = $state.snapshot(data.scope) as SourceScope;
+      generated = composeTitle(synced, tx().kindShort, tx().registerWord);
+      ownTitle = generated;
+      data.title = generated;
+    } else {
+      // název zůstává uživatelův, nesmí doplněný rozsah znovu přepsat
+      ownTitle = data.title;
+    }
+  }
+
   function useInferred() {
     if (!inferred) return;
     data.scope = $state.snapshot(inferred);
@@ -123,6 +170,7 @@
 </script>
 
 <div class="form">
+  <div><button type="button" title={tx().archiveOpenTitle} onclick={() => (archive = true)}>📋 {tx().archiveOpen}</button></div>
   <label>{tx().sourceTitle}
     <!-- svelte-ignore a11y_autofocus -->
     <input bind:value={data.title} placeholder={tx().titlePlaceholder} autofocus />
@@ -171,27 +219,33 @@
   </fieldset>
 </div>
 
+{#if archive}
+  <ArchiveDialog current={filledByUser()} {onexisting} onfill={fillFromArchive} onclose={() => (archive = false)} />
+{/if}
+
 <style>
   .form { display: flex; flex-direction: column; gap: 0.5rem; }
   label { display: flex; flex-direction: column; gap: 0.15rem; font-size: 0.85rem; color: var(--muted); }
-  input, textarea { color: var(--fg); font-size: 0.95rem; }
+  input, textarea { color: var(--ink); font-size: 0.95rem; }
   /* nápověda v prázdném políčku se nesmí plést s vyplněnou hodnotou */
   input::placeholder, textarea::placeholder { color: var(--muted); opacity: 0.6; font-style: italic; }
   .title-hint { font-size: 0.75rem; color: var(--muted); }
   .url { display: flex; align-items: center; gap: 0.25rem; }
   .url input { flex: 1; min-width: 0; }
   .two { display: grid; grid-template-columns: 2fr 1fr; gap: 0.5rem; }
-  .scope { border: 1px solid var(--border); border-radius: 0.4rem; padding: 0.4rem 0.6rem 0.5rem; margin: 0.2rem 0 0; display: flex; flex-direction: column; gap: 0.4rem; }
+  /* fieldset se jinak nezúží pod obsah a v užším okně přeteče */
+  .scope { min-width: 0; border: 1px solid var(--border); border-radius: 0.4rem; padding: 0.4rem 0.6rem 0.5rem; margin: 0.2rem 0 0; display: flex; flex-direction: column; gap: 0.4rem; }
   .scope.guessed { border-color: var(--accent); }
   legend { font-size: 0.85rem; color: var(--muted); padding: 0 0.3rem; }
   .kinds { display: flex; gap: 0.35rem; flex-wrap: wrap; }
   .chip { border-radius: 1rem; padding: 0.15rem 0.7rem; font-size: 0.85rem; }
   .chip.on { background: var(--accent); color: var(--accent-fg, #fff); border-color: var(--accent); }
-  .period { display: grid; grid-template-columns: auto 1fr; gap: 0.6rem; }
+  .period { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.6rem; }
+  .places input { width: 100%; min-width: 0; box-sizing: border-box; }
   .years { display: flex; align-items: center; gap: 0.3rem; color: var(--muted); }
-  .years input { width: 6.5rem; }
+  .years input { width: 5.5rem; }
   .hint, .muted { margin: 0; font-size: 0.8rem; }
-  .hint { color: var(--fg); }
+  .hint { color: var(--ink); }
   .muted { color: var(--muted); }
   .link { border: none; background: transparent; color: var(--accent); padding: 0; font-size: 0.8rem; }
 </style>

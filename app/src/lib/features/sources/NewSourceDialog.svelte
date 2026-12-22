@@ -63,7 +63,7 @@
 </script>
 
 <Modal title={id !== null ? tx().editSourceTitle : tx().add} {onclose}>
-  <SourceForm bind:data />
+  <SourceForm bind:data onexisting={id === null ? (found) => { oncreated(found); onclose(); } : undefined} />
   {#if error}<p class="error">{error}</p>{/if}
   {#snippet footer()}
     <button onclick={onclose}>{tx().cancel}</button>

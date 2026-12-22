@@ -209,7 +209,7 @@
 
     <div class="detail">
       {#if form}
-        <SourceForm bind:data={form.data} inferred={form.id === null ? null : (sourcesState.list.find((s) => s.id === form!.id)?.inferred ?? null)} />
+        <SourceForm bind:data={form.data} onexisting={form.id === null ? (id) => { form = null; selectedId = id; } : undefined} inferred={form.id === null ? null : (sourcesState.list.find((s) => s.id === form!.id)?.inferred ?? null)} />
         <div class="actions">
           {#if form.id === null}
             <button onclick={() => (form = null)}>{tx().cancel}</button>

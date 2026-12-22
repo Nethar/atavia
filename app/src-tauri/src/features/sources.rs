@@ -1,8 +1,8 @@
 //! Prameny a citace: správa pramenů rodokmenu.
 
 use atavia_core::sources::{
-    CitationEntry, EventQuery, RegistryGroup, SourceData, SourceId, SourceInfo, SourceScope,
-    SourceUse, Suggestions,
+    ArchiveRecord, CitationEntry, EventQuery, RegistryGroup, SourceData, SourceId, SourceInfo,
+    SourceScope, SourceUse, Suggestions,
 };
 use tauri::State;
 use tauri::ipc::{InvokeBody, Request};
@@ -199,4 +199,13 @@ pub(crate) fn source_cite_event(
     state: State<AppState>,
 ) -> Result<Edited<()>, UiError> {
     mutate(&state, |s| s.cite_event(event, source))
+}
+
+/// Rozbor textu zkopírovaného na webu archivu (průvodce „Vyplnit z archivu“).
+#[tauri::command]
+pub(crate) fn source_from_archive(
+    text: String,
+    state: State<AppState>,
+) -> Result<Option<ArchiveRecord>, UiError> {
+    read_tree(&state, |s| s.archive_record(&text))
 }

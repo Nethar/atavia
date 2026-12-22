@@ -111,24 +111,11 @@ pub fn kind_group(event_kind: &str) -> Option<&'static str> {
     }
 }
 
-/// Odhad rozsahu z názvu pramene: „Matrika N 1784–1830, Mirotice“ → narození,
-/// 1784–1830, Mirotice. Pozná písmena N, O, Z (i spojená „NOZ“ nebo „N-O-Z“),
-/// slova jako „narozených“, „oddaných“, „zemřelých“, „křtů“, „pohřbů“, rok nebo
-/// rozmezí let a obce za první čárkou.
-pub fn guess_scope(title: &str) -> SourceScope {
+/// Druhy zápisů z písmen N, O, Z jako samostatného slova („N“, „NOZ“, „N-O-Z“, „N+Z“).
+pub(crate) fn letter_kinds(text: &str) -> Vec<String> {
     let mut kinds: Vec<String> = Vec::new();
-    let mut add = |k: &str| {
-        if !kinds.iter().any(|x| x == k) {
-            kinds.push(k.to_string());
-        }
-    };
-    let (head, tail) = match title.split_once(',') {
-        Some((h, t)) => (h, t),
-        None => (title, ""),
-    };
-    // písmena N, O, Z jako samostatné slovo („N“, „NOZ“, „N-O-Z“, „N+Z“)
     for word in
-        head.split(|c: char| c.is_whitespace() || c == ',' || c == ';' || c == '(' || c == ')')
+        text.split(|c: char| c.is_whitespace() || c == ',' || c == ';' || c == '(' || c == ')')
     {
         let letters: Vec<char> = word
             .chars()
@@ -141,15 +128,23 @@ pub fn guess_scope(title: &str) -> SourceScope {
             continue;
         }
         for c in letters {
-            add(match c {
-                'N' => "birth",
-                'O' => "marriage",
-                _ => "death",
-            });
+            kinds.push(
+                match c {
+                    'N' => "birth",
+                    'O' => "marriage",
+                    _ => "death",
+                }
+                .to_string(),
+            );
         }
     }
-    let folded = fold(head);
-    for (stem, kind) in [
+    kinds
+}
+
+/// Druhy zápisů ze slov („narozených“, „oddaných“, „zemřelých“, „křtů“, „pohřbů“).
+pub(crate) fn stem_kinds(text: &str) -> Vec<String> {
+    let folded = fold(text);
+    [
         ("narozen", "birth"),
         ("krtu", "birth"),
         ("krtenych", "birth"),
@@ -158,11 +153,24 @@ pub fn guess_scope(title: &str) -> SourceScope {
         ("zemrel", "death"),
         ("umrt", "death"),
         ("pohrb", "death"),
-    ] {
-        if folded.contains(stem) {
-            add(kind);
-        }
-    }
+    ]
+    .into_iter()
+    .filter(|(stem, _)| folded.contains(stem))
+    .map(|(_, kind)| kind.to_string())
+    .collect()
+}
+
+/// Odhad rozsahu z názvu pramene: „Matrika N 1784–1830, Mirotice“ → narození,
+/// 1784–1830, Mirotice. Pozná písmena N, O, Z (i spojená „NOZ“ nebo „N-O-Z“),
+/// slova jako „narozených“, „oddaných“, „zemřelých“, „křtů“, „pohřbů“, rok nebo
+/// rozmezí let a obce za první čárkou.
+pub fn guess_scope(title: &str) -> SourceScope {
+    let (head, tail) = match title.split_once(',') {
+        Some((h, t)) => (h, t),
+        None => (title, ""),
+    };
+    let mut kinds = letter_kinds(head);
+    kinds.extend(stem_kinds(head));
     let mut years = years_in(head);
     if years.is_empty() {
         // „Matrika N Zhoř, Lhota 1843–1892“: roky až za čárkou
@@ -250,7 +258,7 @@ fn places_in_head(head: &str) -> Vec<String> {
 }
 
 /// Čtyřmístné roky v textu (1500–2100).
-fn years_in(text: &str) -> Vec<i32> {
+pub(crate) fn years_in(text: &str) -> Vec<i32> {
     let mut out = Vec::new();
     let mut digits = String::new();
     for c in text.chars().chain(std::iter::once(' ')) {

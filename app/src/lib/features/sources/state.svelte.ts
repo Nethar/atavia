@@ -36,6 +36,15 @@ export interface SourceInfo extends SourceData {
   last_page: string;
 }
 
+/** Údaje poznané v textu zkopírovaném z webu archivu (název se skládá z rozsahu). */
+export interface ArchiveRecord {
+  /** `opava`, `hradec` */
+  archive: string;
+  data: SourceData;
+  /** Pramen, který už v rodokmenu nejspíš je. */
+  existing: number | null;
+}
+
 /** Pramen a strana z prvního řádku přepisu zápisu. */
 export interface CitationHeader {
   title: string;
