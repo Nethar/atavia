@@ -47,6 +47,8 @@ export interface TreeOverview {
   home_person: number | null;
   history: HistoryState;
   custom_labels: string[];
+  /** Aspoň jedna osoba má vyplněné Matriky, pole se pak ukazuje u všech. */
+  uses_registry: boolean;
   places: string[];
   suggestions: Suggestions;
   /** Do souboru nejde zapisovat (jen pro čtení, složka bez práva zápisu). */
@@ -269,6 +271,7 @@ export interface Edited<T> {
   /** null = nabídky hodnot se nezměnily */
   suggestions: Suggestions | null;
   custom_labels?: string[];
+  uses_registry: boolean;
 }
 
 /** Nabídky hodnot při psaní (nejpoužívanější první). */

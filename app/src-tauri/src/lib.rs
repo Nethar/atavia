@@ -183,6 +183,8 @@ pub(crate) struct TreeOverview {
     history: HistoryState,
     /// Názvy uživatelských polí custom1–custom5 (prázdné, pokud nejsou pojmenovaná).
     custom_labels: Vec<String>,
+    /// Aspoň jedna osoba má vyplněné Matriky, pole se pak ukazuje u všech.
+    uses_registry: bool,
     /// Místa pro nabídku při psaní.
     places: Vec<String>,
     suggestions: Suggestions,
@@ -213,6 +215,7 @@ pub(crate) fn overview(
         home_person: store.meta("home_person")?.and_then(|s| s.parse().ok()),
         history: store.history_state(),
         custom_labels: store.custom_labels()?,
+        uses_registry: store.uses_registry_notes()?,
         places: store.place_names()?,
         suggestions: store.suggestions()?,
         read_only: tree
@@ -562,6 +565,8 @@ pub(crate) struct Edited<T> {
     suggestions: Option<Suggestions>,
     /// Názvy vlastních údajů custom1–custom5 (mění se i tlačítkem Zpět).
     custom_labels: Vec<String>,
+    /// Aspoň jedna osoba má vyplněné Matriky, pole se pak ukazuje u všech.
+    uses_registry: bool,
 }
 
 pub(crate) fn no_tree() -> UiError {
@@ -619,6 +624,7 @@ pub(crate) fn mutate<T>(
         places,
         suggestions,
         custom_labels: store.custom_labels()?,
+        uses_registry: store.uses_registry_notes()?,
     })
 }
 

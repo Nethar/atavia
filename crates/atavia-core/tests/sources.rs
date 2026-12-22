@@ -1171,3 +1171,29 @@ fn registry_notes_convert_to_one_source_per_book() {
     assert!(s.sources().unwrap().is_empty());
     assert_eq!(s.registry_note_count().unwrap(), 2);
 }
+
+#[test]
+fn registry_notes_in_use_follow_edits() {
+    use atavia_core::card::CardNote;
+    let mut s = Store::in_memory().unwrap();
+    let note = |kind: &str, text: &str| PersonData {
+        notes: vec![CardNote {
+            kind: kind.into(),
+            text: text.into(),
+        }],
+        ..person("Jan", "Doležal", Sex::Male, vec![])
+    };
+    assert!(!s.uses_registry_notes().unwrap());
+    let jan = s.create_person(&note("note", "chalupník")).unwrap();
+    assert!(!s.uses_registry_notes().unwrap());
+    s.update_person(jan, &note("registry", "N Zhoř, fol. 12"))
+        .unwrap();
+    assert!(s.uses_registry_notes().unwrap());
+    // poslední vyplněné Matriky zmizí a krokem zpět se vrátí
+    s.update_person(jan, &note("registry", "")).unwrap();
+    assert!(!s.uses_registry_notes().unwrap());
+    s.undo().unwrap();
+    assert!(s.uses_registry_notes().unwrap());
+    s.delete_person(jan).unwrap();
+    assert!(!s.uses_registry_notes().unwrap());
+}

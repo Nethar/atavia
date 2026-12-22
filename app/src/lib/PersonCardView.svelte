@@ -79,6 +79,7 @@
     card,
     people,
     customLabels,
+    usesRegistry,
     onselect,
     onchanged,
     onerror,
@@ -92,6 +93,8 @@
     card: PersonCard;
     people: PersonSummary[];
     customLabels: string[];
+    /** Rodokmen používá pole Matriky (viz PersonEditor). */
+    usesRegistry: boolean;
     onselect: (id: number) => void;
     /** Po úpravě: nové údaje rodokmenu a případně osoba, na kterou přejít. */
     onchanged: (edited: Edited<unknown>, goTo?: number) => void;
@@ -542,7 +545,7 @@
       <!-- údaje osoby: CardEditor má vlastní rámečky (Osoba, Události …), obal je bez rámečku -->
       <section class="o3 panes">
         {#key p.id}
-          <CardEditor {card} {customLabels} check={checkFor(p.id, null)} sexLock={card.unions.length ? t().card.sexLocked : null} {onchanged} {onerror} />
+          <CardEditor {card} {customLabels} {usesRegistry} check={checkFor(p.id, null)} sexLock={card.unions.length ? t().card.sexLocked : null} {onchanged} {onerror} />
         {/key}
       </section>
     {:else if card.events.length}
@@ -745,7 +748,7 @@
 
 {#if editing}
   <Modal title={t().card.editPerson} onclose={saveEdit} wide>
-    <PersonEditor bind:data={editing} {customLabels} onedited={(e) => onchanged(e)} check={checkFor(p.id, null)} sexLock={card.unions.length ? t().card.sexLocked : null} />
+    <PersonEditor bind:data={editing} {customLabels} {usesRegistry} onedited={(e) => onchanged(e)} check={checkFor(p.id, null)} sexLock={card.unions.length ? t().card.sexLocked : null} />
     {#snippet footer()}
       <button class="danger" onclick={deletePerson}>{t().card.deletePerson}</button>
       <span style="flex: 1"></span>

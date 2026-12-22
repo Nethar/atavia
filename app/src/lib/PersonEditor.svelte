@@ -22,6 +22,7 @@
   let {
     data = $bindable(),
     customLabels = [],
+    usesRegistry = false,
     compact = false,
     check,
     sexLock = null,
@@ -32,6 +33,8 @@
   }: {
     data: PersonData;
     customLabels?: string[];
+    /** Aspoň jedna osoba rodokmenu má vyplněné Matriky: pole se ukáže u každé. */
+    usesRegistry?: boolean;
     compact?: boolean;
     /** Kontrola údajů v jádře (data, časové rozpory s příbuznými). */
     check?: (data: PersonData) => Promise<Warning[]>;
@@ -112,7 +115,8 @@
 
   let noteText = $state("");
   let registryText = $state("");
-  /** Pole Matriky ukázané odkazem „+ Matriky“ (vyplněné se ukazuje vždy). */
+  /** Pole Matriky ukázané odkazem „+ Matriky“, nebo už upravované (smazáním textu nezmizí
+   *  pod rukama). Vyplněné se ukazuje vždy, a používá-li ho rodokmen, i prázdné. */
   let registryOpen = $state(false);
   $effect.pre(() => {
     // Poznámky se ve formuláři upravují jako jeden text na druh.
@@ -255,11 +259,11 @@
 {/snippet}
 {#snippet notesBlock()}
       <textarea rows="4" bind:value={noteText} oninput={syncNotes}></textarea>
-      <!-- Matriky (volný text z Ancestry 1) jen u osob, které je mají; jinak malý odkaz,
-           doporučená cesta jsou prameny u událostí -->
-      {#if registryOpen || registryText.trim()}
+      <!-- Matriky (volný text z Ancestry 1) u všech osob, jakmile je má v rodokmenu
+           vyplněné aspoň jedna; jinak malý odkaz, doporučená cesta jsou prameny u událostí -->
+      {#if usesRegistry || registryOpen || registryText.trim()}
         <h3 class="sub">{t().editor.registry}</h3>
-        <textarea rows="2" bind:value={registryText} oninput={syncNotes} placeholder={t().editor.registryPlaceholder}></textarea>
+        <textarea rows="2" bind:value={registryText} oninput={() => ((registryOpen = true), syncNotes())} placeholder={t().editor.registryPlaceholder}></textarea>
       {:else}
         <button class="link add-registry" title={t().editor.addRegistryTitle} onclick={() => (registryOpen = true)}>{t().editor.addRegistry}</button>
       {/if}
