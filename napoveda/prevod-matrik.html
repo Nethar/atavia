@@ -1,32 +1,39 @@
-<p>V Ancestry 1 se odkazy na matriky psaly volným textem do <strong>Informací o matrikách</strong>.
-  Atavia je při otevření starého rodokmenu převezme do poznámky <strong>Matriky</strong> u každé
-  osoby. Na skutečné prameny a zápisy je převedete najednou: v okně <strong>Rodokmen → Prameny…</strong>
-  klikněte na <strong>Převést poznámky Matriky…</strong> (tlačítko je vidět, jen když nějaká osoba
-  poznámku Matriky má).</p>
-<p>Atavia projde každý řádek poznámky a odhadne z něj knihu, stranu (fol., pag., str., s. nebo
-  poslední číslo za čárkou), odkaz na sken a údaj, ke kterému patří („Narození:“, „N:“, „Křest“,
-  „O:“ či „oddán“ ke sňatku, „Z:“ či „zemřel“ k úmrtí, případně písmeno N, O, Z v názvu knihy).
-  Řádky se stejnou knihou u různých osob seskupí do jednoho pramene, i když jsou napsané
-  trochu jinak (velká písmena, diakritika, pomlčky). Řádky pod řádkem s knihou a stranou
-  (přepis zápisu: datum, číslo domu, otec, matka, kmotři …) patří k tomuto zápisu až po další
-  knihu nebo prázdný řádek a uloží se s ním jako jeho přepis. Pak ukáže náhled:</p>
+<p class="lead">V Ancestry 1 se odkazy na matriky psaly volným textem. Atavia je převzala do poznámky
+  <strong>Matriky</strong> u každé osoby a umí z nich najednou udělat skutečné prameny.</p>
+<ol>
+  <li>Otevřete <strong>Rodokmen → Prameny…</strong> a klikněte na <strong>Převést poznámky Matriky…</strong>
+    Tlačítko je vidět, jen když nějaká osoba poznámku Matriky má.</li>
+  <li>Projděte náhled. Každá skupina je jedna kniha a v ní řádky, které do ní patří.</li>
+  <li>Opravte názvy knih a případně skupiny spojte nebo rozdělte.</li>
+  <li>Dole klikněte na <strong>Převést … zápisů</strong>.</li>
+</ol>
+<figure class="fig"><a href="img/napoveda/prevod-matrik.webp"><img src="img/napoveda/prevod-matrik.webp" width="800" height="759" alt="Náhled převodu poznámek Matriky: skupiny podle knih, rozbalené řádky zápisů a volba smazat převedené řádky" loading="lazy" decoding="async" /></a></figure>
+<ol class="legend">
+  <li>Vyberte <strong>Nový pramen</strong> a opravte jeho název, nebo vyberte pramen, který už v rodokmenu máte.</li>
+  <li><strong>Sloučit do…</strong> přesune všechny řádky do jiné skupiny, když Atavia jednu knihu rozdělila na dvě.</li>
+  <li>Šipkou ▸ skupinu rozbalíte. Volbou <strong>Přesunout…</strong> dáte jeden zápis do jiné nebo nové skupiny.</li>
+  <li><strong>Převedené řádky z poznámky Matriky smazat</strong>: zapnuté je z poznámky odebere, vypnuté ji nechá,
+    jak je.</li>
+</ol>
+<p class="done"><strong>Hotovo.</strong> Zápisy jsou připojené k narození, křtu, sňatku nebo úmrtí. Celý převod je jeden
+  krok, takže ho vrátíte přes <strong>Úpravy → Zpět</strong>.</p>
+<h2 id="prevod-kontrola">Když náhled nesedí</h2>
+<table>
+  <tr><th>Co vidíte</th><th>Co udělat</th></tr>
+  <tr><td>V jednom zápisu je víc, než k sobě patří</td><td>Najeďte myší na řádek textu a klikněte na <strong>✂</strong>
+    vlevo: od něj vznikne samostatný zápis.</td></tr>
+  <tr><td>Jeden zápis je rozdělený na dva</td><td>Klikněte na <strong>spojit s předchozím</strong>.</td></tr>
+  <tr><td>Text ve skupině s čárkovaným rámečkem</td><td>Atavia v něm knihu nepoznala. Převede ho pod pramen „Informace
+    o matrikách (Ancestry 1)“, nebo ho odškrtněte a zůstane v poznámce.</td></tr>
+  <tr><td>Něco převádět nechcete</td><td>Zrušte zaškrtnutí u skupiny nebo zápisu.</td></tr>
+</table>
+<details><summary>Podle čeho Atavia řádky rozpozná</summary>
 <ul>
-  <li>Nahoře je, kolik řádků poznala a kolik knih z nich vyšlo.</li>
-  <li>Každá skupina je jeden pramen. Vyberte <strong>Nový pramen</strong> a opravte jeho název,
-    nebo vyberte pramen, který už v rodokmenu máte.</li>
-  <li><strong>Sloučit do…</strong> přesune všechny řádky skupiny do jiné (když Atavia jednu knihu
-    rozdělila do dvou skupin). Šipkou ▸ skupinu rozbalíte a u řádku volbou
-    <strong>Přesunout…</strong> dáte zápis do jiné nebo do nové skupiny.</li>
-  <li>Když Atavia spojí do jednoho zápisu víc, než patří k sobě, najeďte myší na řádek jeho
-    textu a klikněte na <strong>✂</strong> vlevo: od toho řádku vznikne samostatný zápis. Opačně
-    <strong>spojit s předchozím</strong> připojí zápis k tomu nad ním (u téže osoby).</li>
-  <li>Zaškrtávátkem u skupiny nebo u zápisu určíte, co se převede.</li>
-  <li>Text, ve kterém knihu nepoznala, zůstane pohromadě jako jeden zápis ve skupině s čárkovaným rámečkem. Převede se jako
-    zápis u osoby obecně pod pramen „Informace o matrikách (Ancestry 1)“, nebo ho odškrtněte
-    a zůstane v poznámce.</li>
-  <li><strong>Převedené řádky z poznámky Matriky smazat</strong>: zapnuté převedené řádky
-    z poznámky odebere, vypnuté poznámku nechá, jak je.</li>
+  <li><strong>Strana</strong>: fol., pag., str., s. nebo poslední číslo za čárkou.</li>
+  <li><strong>Událost</strong>: „Narození:“, „N:“, „Křest“, „O:“ či „oddán“ ke sňatku, „Z:“ či „zemřel“ k úmrtí,
+    případně písmeno N, O, Z v názvu knihy. Nemá-li osoba takovou událost, zápis se připojí k osobě obecně.</li>
+  <li><strong>Stejná kniha</strong> u různých osob se seskupí, i když je napsaná trochu jinak (velká písmena, diakritika,
+    pomlčky).</li>
+  <li><strong>Přepis</strong>: řádky pod řádkem s knihou a stranou patří k němu až po další knihu nebo prázdný řádek.</li>
 </ul>
-<p>Každý převedený řádek se uloží doslovně do přepisu zápisu, takže se nic neztratí. Zápis
-  se připojí k události osoby (narození, křest, sňatek, úmrtí …), a když ji osoba nemá, k osobě
-  obecně. Celý převod je jeden krok, takže ho vrátíte přes <strong>Úpravy → Zpět</strong>.</p>
+<p>Každý převedený řádek se uloží doslovně do přepisu zápisu, takže se nic neztratí.</p></details>

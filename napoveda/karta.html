@@ -1,73 +1,34 @@
-      <figure class="fig"><a href="img/napoveda/okno.webp"><img src="img/napoveda/okno.webp" width="800" height="500" alt="Celé okno programu: hlavní lišta, seznam osob vlevo a karta vybrané osoby vpravo" loading="lazy" decoding="async" /></a></figure>
-      <ol class="legend">
-        <li><strong>Hlavní lišta</strong> s nabídkami a tlačítky pro celý rodokmen.</li>
-        <li><strong>Hledání v seznamu osob</strong> a tlačítko <strong>+ Osoba</strong> pro novou osobu.</li>
-        <li><strong>Řazení seznamu</strong> a zobrazované údaje (viz níže).</li>
-        <li><strong>Záložky</strong> Karta osoby a <a href="#stromy">Strom</a>.</li>
-        <li><strong>Tlačítka karty:</strong> Strom, Příbuzní a vztahy, Životopis a nabídka <strong>⋯ Další</strong>.</li>
-        <li><strong>Údaje osoby</strong> upravujete přímo na kartě, každá událost je na jednom řádku
-          (viz <a href="#upravy">Úpravy osoby</a>).</li>
-      </ol>
-      
-      <p>V záhlaví karty jsou hned za jménem roky života, například <strong>(1860–1920)</strong>, u žijících
-        nebo bez data úmrtí <strong>(*1860)</strong>, bez data narození <strong>(†1920)</strong>. Celá data
-        ukáže bublina po najetí myší. U rodičů, sourozenců, partnerů a dětí jsou pod jménem data narození
-        a úmrtí. Nevejde-li se jméno do rámečku a je useknuté, celé jméno (i s druhým příjmením) ukáže
-        bublina po najetí myší, stejně v mini stromu a v pruhu s cestou. Obojí jde vypnout v <strong>Nastavení → Karta osoby</strong> volbou
-        <strong>Ukazovat roky života u jmen</strong>.</p>
-      <p id="mini-strom">Vpravo v záhlaví karty je <strong>nejbližší rodina</strong> jako malý strom: nahoře rodiče,
-        uprostřed osoba s partnery (∞), dole děti, u každého rok narození. Kliknutím na jméno přejdete na kartu
-        té osoby, pravým tlačítkem otevřete nabídku osoby. Sourozenci jsou pod tlačítkem <strong>sourozenci ▾</strong> vedle rodičů,
-        a je-li dětí víc než šest, ostatní najdete pod <strong>+N</strong>. Na úzké kartě je strom pod tlačítky.</p>
-      <p>Pod záhlavím je pruh s <strong>cestou</strong>: šipky <strong>Zpět</strong> a <strong>Vpřed</strong> (stejné jako
-        v hlavní liště), posledních pár osob, přes které jste ke kartě došli, a v závorce čím je každá té předchozí
-        (třeba „Josef Dvořák (syn)“). Kliknutím na jméno v cestě se k té osobě vrátíte. Je-li nastavená
-        <a href="#domovska-osoba">domovská osoba</a> 🏠, ukáže pruh vpravo, čím jí osoba je (třeba „prapraděd“),
-        a celou linii od ní ke kartě, také klikací. Mini strom i pruh jde vypnout v
-        <strong>Nastavení → Karta osoby</strong> volbou <strong>Ukazovat v záhlaví karty nejbližší rodinu a cestu</strong>.</p>
-      <figure class="fig"><a href="img/napoveda/karta-rodina.webp"><img src="img/napoveda/karta-rodina.webp" width="800" height="186" alt="Záhlaví karty: vpravo malý strom s rodiči, sourozenci, manželkou a dětmi, pod ním pruh s cestou a vztahem k domovské osobě" loading="lazy" decoding="async" /></a></figure>
-      
-      <p>Když kartu odrolujete níž, zůstane nahoře úzký proužek se jménem a roky osoby, takže je pořád
-        vidět, čí karta to je. Kliknutím na proužek se vrátíte na začátek karty.</p>
-      <p>Kliknutím na kteréhokoli příbuzného na kartě přejdete na jeho kartu. Kliknutím na fotku ji zvětšíte.
-        Pod jménem jsou tři hlavní tlačítka a nabídka s dalšími akcemi:</p>
-      <figure class="fig"><a href="img/napoveda/karta-dalsi.webp"><img src="img/napoveda/karta-dalsi.webp" width="800" height="275" alt="Tlačítka pod jménem osoby a otevřená nabídka Další" loading="lazy" decoding="async" /></a></figure>
-      <ol class="legend">
-        <li><strong>Strom</strong> nakreslí strom od této osoby, <strong>Příbuzní a vztahy</strong> vypíše
-          její příbuzné (viz <a href="#vztahy">Příbuzní a vztahy</a>) a <strong>Životopis</strong> sestaví
-          souvislý text o jejím životě (viz <a href="#zivotopis">Životopis</a>).</li>
-        <li><strong>⋯ Další</strong>: <strong>Shrnutí</strong> (údaje osoby jako text k uložení nebo tisku),
-          <strong>Hledat online</strong> (viz <a href="#hledat-online">Hledat předka online</a>),
-          <strong>Sdílet</strong> (viz <a href="#video">Video a obrázky pro sítě</a>), <strong>Formulář</strong>
-          (k tisku a ručnímu doplnění), <strong>Sloučit s…</strong> (když je osoba v rodokmenu dvakrát)
-          a <strong>Smazat osobu</strong>. Stejná nabídka se otevře i pravým tlačítkem myši na jménu.</li>
-      </ol>
-      <p>Na osobu v seznamu, na příbuzného na kartě, na box ve stromu i na osobu ve výsledcích hledání můžete
-        klepnout <strong>pravým tlačítkem</strong> myši. Nabídka otevře její kartu, ukáže ji ve stromu, přidá jí
-        rodiče, partnera nebo dítě, nastaví ji jako domovskou osobu, nebo ji smaže. Ve stromu je položka
-        Přidat rodiče šedá, když už osoba otce i matku má:</p>
-      <figure class="fig"><a href="img/napoveda/nabidka-osoby.webp"><img src="img/napoveda/nabidka-osoby.webp" width="400" height="346" alt="Nabídka po klepnutí pravým tlačítkem na osobu v seznamu" loading="lazy" decoding="async" /></a></figure>
-      
-      
-      <p>Dole na kartě je <strong>ID</strong> osoby, krátké číslo, kterým se na ni můžete odkázat v poznámkách
-        nebo na papíře. Odkazem <strong>změnit</strong> mu dáte vlastní hodnotu; ID musí být v rodokmenu jedinečné.
-        Podle ID jde osobu i vyhledat.</p>
-
-      <h2 id="sloupce-karty">Karta v jednom, dvou nebo třech sloupcích</h2>
-<p>Je-li karta široká aspoň asi 830 bodů, sama se rozdělí do dvou sloupců: vlevo
-        jsou údaje osoby, události a poznámky, vpravo rodiče, sourozenci, partneři a děti a fotky. Stačí k tomu okno
-        široké 1280 bodů, jaké má třeba notebook s obrazovkou Full HD a zvětšením Windows 150&nbsp;%.
-        Celá karta se tak vejde na obrazovku s menším posouváním. V užším okně (nebo s větším písmem) jsou
-        oddíly pod sebou v jednom sloupci. Jsou-li vám na menším notebooku políčka na psaní ve dvou sloupcích
-        moc úzká, zvolte v <strong>Nastavení → Karta osoby</strong> u <strong>Rozložení karty</strong>
-        možnost <strong>Vždy jeden sloupec</strong>; naopak <strong>Vždy dva sloupce</strong> rozdělí kartu
-        i v užším okně. Na velmi širokém monitoru (karta zhruba od 1&nbsp;800 bodů) se karta sama rozdělí do tří
-        sloupců: <strong>Osoba</strong> (s dalšími údaji a poznámkami), <strong>Události</strong> (pod nimi bydliště,
-        vzdělání a povolání) a rodina
-        s prameny a médii. Tři sloupce i v užším okně zapne <strong>Vždy tři sloupce</strong>.
-        Šířku sloupců si upravíte tažením <strong>čáry v mezeře mezi nimi</strong> (ukáže se po najetí myší);
-        dvojklik na ni vrátí výchozí šířky. Program si je pamatuje zvlášť pro dva a pro tři sloupce a přepočítá je
-        podle šířky okna. Když by byl v úzkém okně některý sloupec příliš úzký, čára tam není.
-        Výchozí je <strong>Automaticky (podle šířky okna)</strong>. Víc se do okna vejde s volbou
-        <strong>Nastavení → Vzhled → Rozvržení: Kompaktní</strong> (viz <a href="#nastaveni">Nastavení</a>).</p>
-      <figure class="fig"><a href="img/napoveda/karta-sloupce.webp"><img src="img/napoveda/karta-sloupce.webp" width="800" height="450" alt="Karta osoby na širokém okně ve dvou sloupcích: vlevo údaje a události, vpravo rodiče, sourozenci, partneři, děti a fotky" loading="lazy" decoding="async" /></a></figure>
+<p class="lead">Karta osoby je hlavní místo programu: vidíte na ní všechno, co o člověku víte, a rovnou to tam i měníte.</p>
+<figure class="fig"><a href="img/napoveda/okno.webp"><img src="img/napoveda/okno.webp" width="800" height="500" alt="Celé okno programu: hlavní lišta, seznam osob vlevo a karta vybrané osoby vpravo" loading="lazy" decoding="async" /></a></figure>
+<ol class="legend">
+  <li><strong>Hlavní lišta</strong> s nabídkami a tlačítky pro celý rodokmen.</li>
+  <li><strong>Hledání v seznamu osob</strong> a tlačítko <strong>+ Osoba</strong> pro novou osobu.</li>
+  <li><strong>Řazení seznamu</strong> a zobrazované údaje (viz <a href="#seznam-osob">Seznam osob</a>).</li>
+  <li><strong>Záložky</strong> Karta osoby a <a href="#stromy">Strom</a>.</li>
+  <li><strong>Tlačítka karty:</strong> Strom, Příbuzní a vztahy, Životopis a nabídka <strong>⋯ Další</strong>.</li>
+  <li><strong>Údaje osoby</strong> upravujete přímo na kartě (viz <a href="#upravy">Úpravy osoby</a>).</li>
+</ol>
+<p>Kliknutím na kteréhokoli příbuzného přejdete na jeho kartu, kliknutím na fotku ji zvětšíte.</p>
+<h2 id="tlacitka-karty">Tlačítka pod jménem</h2>
+<figure class="fig"><a href="img/napoveda/karta-dalsi.webp"><img src="img/napoveda/karta-dalsi.webp" width="800" height="275" alt="Tlačítka pod jménem osoby a otevřená nabídka Další" loading="lazy" decoding="async" /></a></figure>
+<ol class="legend">
+  <li><strong>Strom</strong> osoby, <a href="#vztahy">Příbuzní a vztahy</a> a <a href="#zivotopis">Životopis</a>.</li>
+  <li><strong>⋯ Další</strong> nabízí méně časté akce:</li>
+</ol>
+<table>
+  <tr><th>Položka</th><th>Co udělá</th></tr>
+  <tr><td>Shrnutí</td><td>údaje osoby jako text k uložení nebo tisku</td></tr>
+  <tr><td>Hledat online</td><td>poradí, kde <a href="#hledat-online">hledat předka na internetu</a></td></tr>
+  <tr><td>Sdílet</td><td><a href="#video">video a obrázky pro sítě</a></td></tr>
+  <tr><td>Formulář</td><td>k tisku a ručnímu doplnění</td></tr>
+  <tr><td>Sloučit s…</td><td>když je osoba v rodokmenu <a href="#duplicity">dvakrát</a></td></tr>
+  <tr><td>Smazat osobu</td><td>smaže ji, vrátit jde tlačítkem <a href="#zpet">Zpět</a></td></tr>
+</table>
+<h2 id="prave-tlacitko">Pravé tlačítko myši</h2>
+<p>Na osobu v seznamu, na příbuzného na kartě, na box ve stromu i na výsledek hledání můžete klepnout
+  <strong>pravým tlačítkem</strong>. Nabídka otevře kartu, ukáže osobu ve stromu, přidá jí rodiče, partnera nebo dítě, nastaví ji jako
+  <a href="#domovska-osoba">domovskou osobu</a>, nebo ji smaže. Ve stromu je položka Přidat rodiče šedá, když už osoba otce i matku má.</p>
+<figure class="fig"><a href="img/napoveda/nabidka-osoby.webp"><img src="img/napoveda/nabidka-osoby.webp" width="400" height="346" alt="Nabídka po klepnutí pravým tlačítkem na osobu v seznamu" loading="lazy" decoding="async" /></a></figure>
+<details><summary>ID osoby</summary>
+<p>Dole na kartě je krátké číslo, kterým se na osobu můžete odkázat v poznámkách nebo na papíře a podle kterého ji i vyhledáte. Odkazem
+  <strong>změnit</strong> mu dáte vlastní hodnotu; v rodokmenu musí být jedinečné.</p></details>

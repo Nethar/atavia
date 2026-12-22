@@ -4,6 +4,8 @@
     {"odkaz": "pribuzni", "text": "Přidat rodiče, partnera nebo dítě"},
     {"odkaz": "prvni-zapis", "text": "Zapsat nález z matriky"},
     {"odkaz": "tisk", "text": "Vytisknout strom"},
+    {"odkaz": "dotaznik", "text": "Zeptat se příbuzných"},
+    {"odkaz": "spojeni", "text": "Připojit rodokmen od příbuzného"},
     {"odkaz": "web", "text": "Ukázat rodokmen příbuzným"},
     {"odkaz": "zalohy", "text": "Vrátit se ke starší záloze"}
   ],
@@ -23,7 +25,12 @@
       "stranky": [
         {"soubor": "seznam-osob", "nazev": "Seznam osob"},
         {"soubor": "karta", "nazev": "Karta osoby"},
+        {"soubor": "mini-strom", "nazev": "Záhlaví karty a cesta"},
+        {"soubor": "sloupce-karty", "nazev": "Karta ve sloupcích"},
         {"soubor": "upravy", "nazev": "Úpravy osoby"},
+        {"soubor": "jmeno-a-pohlavi", "nazev": "Jméno, příjmení a pohlaví"},
+        {"soubor": "udalosti", "nazev": "Události"},
+        {"soubor": "bydliste", "nazev": "Bydliště, vzdělání a povolání"},
         {"soubor": "datum", "nazev": "Zápis dat"},
         {"soubor": "pribuzni", "nazev": "Přidání příbuzných"},
         {"soubor": "vazby", "nazev": "Odpojení a smazání"},
@@ -47,7 +54,8 @@
         {"soubor": "prameny", "nazev": "Pramen, zápis a údaj"},
         {"soubor": "pouzit-zapis", "nazev": "Tentýž zápis u víc osob"},
         {"soubor": "pramen-z-fotky", "nazev": "Obrázek z fotek jako pramen"},
-        {"soubor": "sprava-pramenu", "nazev": "Správa pramenů a „Hledej v…“"},
+        {"soubor": "sprava-pramenu", "nazev": "Správa pramenů"},
+        {"soubor": "hledej-v", "nazev": "Kniha pro chybějící zápis"},
         {"soubor": "prevod-matrik", "nazev": "Převod matrik z Ancestry 1"}
       ]
     },
@@ -72,9 +80,27 @@
         {"soubor": "hledat-online", "nazev": "Hledat předka online"},
         {"soubor": "vyroci", "nazev": "Výročí a kalendář"},
         {"soubor": "statistika", "nazev": "Statistika"},
-        {"soubor": "casova-osa", "nazev": "Časová osa"},
-        {"soubor": "mista", "nazev": "Místa a mapa"},
-        {"soubor": "dalsi-nastroje", "nazev": "Skupiny, duplicity a hromadné úpravy"}
+        {"soubor": "casova-osa", "nazev": "Časová osa"}
+      ]
+    },
+    {
+      "nazev": "Místa a mapa",
+      "stranky": [
+        {"soubor": "mista", "nazev": "Správa míst"},
+        {"soubor": "mista-sloucit", "nazev": "Sloučení variant místa"},
+        {"soubor": "obce", "nazev": "Místa podle obce"},
+        {"soubor": "mista-souradnice", "nazev": "Souřadnice všem místům"},
+        {"soubor": "mapa", "nazev": "Mapa"}
+      ]
+    },
+    {
+      "nazev": "Velké úpravy rodokmenu",
+      "stranky": [
+        {"soubor": "skupiny", "nazev": "Skupiny osob"},
+        {"soubor": "hromadne-upravy", "nazev": "Hromadné úpravy"},
+        {"soubor": "duplicity", "nazev": "Osoba zapsaná dvakrát"},
+        {"soubor": "spojeni", "nazev": "Spojení dvou rodokmenů"},
+        {"soubor": "rodokmen-z-vyberu", "nazev": "Nový rodokmen z části osob"}
       ]
     },
     {

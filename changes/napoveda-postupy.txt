@@ -1,0 +1,3 @@
+Vylepšení: Nápověda má u složitějších věcí postupy krok za krokem s novými snímky: prameny a matriky, stromy, skupiny, hromadné úpravy, duplicity, spojení dvou rodokmenů, dotazník pro příbuzné, webové stránky a místa.
+Vylepšení: Klávesa F1 v oknech Skupiny, Možné duplicity, Spojit s jiným rodokmenem, Mapa a dalších otevře přímo stránku nápovědy k danému oknu.
+Oprava: Na Macu a Linuxu se fotka v okně Lidé na fotce mohla ukázat roztažená do čtverce.

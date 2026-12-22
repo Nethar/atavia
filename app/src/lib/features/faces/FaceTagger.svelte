@@ -254,7 +254,8 @@
   .layout { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(14rem, 1fr); gap: 1.25rem; align-items: start; }
   .side { display: flex; flex-direction: column; min-width: 0; }
   .hint { margin: 0; }
-  .stage { display: flex; justify-content: center; }
+  /* flex-start: roztažená položka by ve WebKitu nezměnila výšku po načtení fotky (fotka by byla čtvercová) */
+  .stage { display: flex; justify-content: center; align-items: flex-start; }
   .frame {
     position: relative; width: 100%; cursor: crosshair; user-select: none; touch-action: none;
     background: #0001; border-radius: 0.3rem; overflow: hidden;

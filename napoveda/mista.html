@@ -1,55 +1,30 @@
-<p><strong>Rodokmen → Správa míst…</strong> ukáže vlevo všechna místa v rodokmenu a kolikrát se
-  používají. Vybrané místo má vpravo čtyři karty:</p>
-<ul>
-  <li><strong>Poloha</strong>: kde místo leží a jeho souřadnice (popis níže).</li>
-  <li><strong>Údaje a názvy</strong>: název, druh místa, nadřazené místo (obec leží v okrese),
-    poznámka a historické nebo cizojazyčné názvy (Mährisch Ostrau, německy, do 1945).</li>
-  <li><strong>Sloučit</strong>: varianty téhož místa (Brandýs n. Labem a Brandýs nad Labem) sloučíte
-    do jednoho. Číslo u karty říká, kolik podobně psaných variant program našel. Zaškrtnete-li
-    vlevo <strong>Jen možné varianty</strong>, otevře se tato karta sama.</li>
-  <li><strong>Kde se používá</strong>: osoby a události s tímto místem; klepnutím na jméno
-    otevřete kartu osoby.</li>
-</ul>
-<p id="obce">Zaškrtnete-li vlevo <strong>Seskupit podle obce</strong>, seznam ukáže obce s počtem míst,
-  třeba „Hořice (12)“, a kliknutím je rozbalíte. Pod obec patří místo, které v ní podle
-  <strong>Leží v</strong> leží, nebo má obec v názvu („Dykova 946, Hradec Králové“ patří pod Hradec Králové,
-  „Bratrouchov, č. 41“ pod Bratrouchov). Místo, u kterého se obec nepozná, zůstane samo pod celým názvem.
-  Tlačítko <strong>✎</strong> u obce ji <strong>přejmenuje</strong> u všech jejích míst najednou: napíšete
-  nový název a program ukáže, jak se názvy změní („Husova 5, Hořice v Podkrkonoší“ → „Husova 5, Hořice“).
-  Vznikne-li název, který už jiné místo má, místa se sloučí. Celé přejmenování vrátíte jedním krokem Zpět.</p>
-<p>Okno se přizpůsobí výšce obrazovky; seznam míst vlevo i detail vpravo se posouvají každý zvlášť.</p>
-<p>Změny místa se uloží samy při přepnutí na jiné místo nebo zavření okna. Když místo přejmenujete
-  na název, který už má jiné místo (třeba „Bratislava,“ na „Bratislava“), program se u názvu zeptá,
-  jestli je <strong>Sloučit</strong>, nebo <strong>Vrátit původní název</strong>. Změnu, kterou uložit
-  nejde, okno při přepnutí nebo zavření zahodí a řekne, co se neuložilo.</p>
-<p>Na kartě <strong>Poloha</strong>:</p>
+<p class="lead">Správa míst ukazuje všechna místa v rodokmenu. Opravíte tu jejich názvy, sloučíte varianty a doplníte polohu na mapě.</p>
+<p>Otevřete ji přes <strong>Rodokmen → Správa míst…</strong> Vlevo je seznam míst s počtem použití, vpravo vybrané místo na čtyřech
+  kartách:</p>
+<table>
+  <tr><th>Karta</th><th>K čemu je</th></tr>
+  <tr><td><strong>Poloha</strong></td><td>kde místo leží a jeho souřadnice</td></tr>
+  <tr><td><strong>Údaje a názvy</strong></td><td>název, druh místa, nadřazené místo (obec leží v okrese), poznámka a historické nebo
+    cizojazyčné názvy (Mährisch Ostrau, německy, do 1945)</td></tr>
+  <tr><td><strong>Sloučit</strong></td><td>spojení <a href="#mista-sloucit">variant téhož místa</a></td></tr>
+  <tr><td><strong>Kde se používá</strong></td><td>osoby a události s tímto místem; klepnutím na jméno otevřete kartu osoby</td></tr>
+</table>
+<h2 id="poloha-mista">Určit polohu místa</h2>
 <figure class="fig"><a href="img/napoveda/mista.webp"><img src="img/napoveda/mista.webp" width="800" height="702" alt="Okno Správa míst: karta Poloha, u místa Telč č.p. 17 program navrhuje obec Telč" loading="lazy" decoding="async" /></a></figure>
 <ol class="legend">
-  <li><strong>Kde to je?</strong> Program podle seznamu obcí ČR a SR navrhne obec, ke které místo
-    patří. Stačí ji potvrdit tlačítkem <strong>Ano, je to …</strong>, vybrat jinou obec stejného jména,
-    nebo místo nechat bez polohy. Návrh jde ověřit na mapy.com. Když místu na kartě
-    <strong>Údaje a názvy</strong> změníte název a vrátíte se na kartu <strong>Poloha</strong>, hledá se
-    podle nového názvu. Dosavadní souřadnice platí, dokud novou obec nepotvrdíte; ponecháte je
-    tlačítkem <strong>Nechat nynější polohu</strong>.</li>
-  <li>Místo s číslem domu, například „Sloupnice 303“ nebo „Telč č.p. 17“, dostane souřadnice své
-    obce a jde ho rovnou zařadit pod ni. U názvu s čárkami, třeba „Šebestov 111, Stachy, CZ“, hledá
-    obec postupně po částech: osadu, kterou seznam obcí nezná, najde podle obce za čárkou.</li>
-  <li>Přesnou polohu domu v Česku najde na požádání registr adres ČÚZK přes internet.
-    Odešle se jen název místa.</li>
-  <li><strong>Doplnit souřadnice…</strong> navrhne souřadnice všem místům naráz. Jisté návrhy jsou
-    zaškrtnuté, u obcí stejného jména rozhodnete sami.</li>
+  <li><strong>Kde to je?</strong> Program navrhne obec ze seznamu obcí ČR a SR. Potvrďte ji tlačítkem <strong>Ano, je to …</strong>,
+    vyberte jinou obec stejného jména, nebo místo nechte bez polohy. Návrh jde ověřit na mapy.com.</li>
+  <li>Místo s číslem domu, třeba „Telč č.p. 17“, dostane souřadnice své obce a jde ho rovnou zařadit pod ni.</li>
+  <li>Přesnou polohu domu v Česku najde na požádání registr adres ČÚZK přes internet. Odešle se jen název místa.</li>
+  <li><strong>Doplnit souřadnice…</strong> navrhne polohu <a href="#mista-souradnice">všem místům naráz</a>.</li>
 </ol>
-<p>Rozepsané údaje místa se uloží samy. Místa se souřadnicemi pak ukáže
-  <strong>Přehledy → Mapa…</strong>, i se šipkami, kam se osoby stěhovaly. Klepnutím na místo
-  zobrazíte osoby a události, které se ho týkají; místo bez souřadnic otevře rovnou Správu míst.
-  Mapu přiblížíte a oddálíte tlačítky <strong>+</strong> a <strong>−</strong> vpravo nahoře, kolečkem myši
-  nebo klávesami + a −, posunete ji tažením myší nebo šipkami. Tlačítko <strong>⤢</strong> zase ukáže
-  všechna místa.</p>
-<figure class="fig"><a href="img/napoveda/mapa.webp"><img src="img/napoveda/mapa.webp" width="800" height="687" alt="Mapa s místy rodokmenu do roku 1930 a šipkami stěhování" loading="lazy" decoding="async" /></a></figure>
-<ol class="legend">
-  <li>Zaškrtnutím <strong>do roku</strong> a posuvníkem ukážete jen události a stěhování do zvoleného roku.</li>
-  <li>Vedle posuvníku zvolíte, jestli se mají ukázat <strong>i dřívější</strong> události, nebo
-    <strong>jen ± 10</strong> či <strong>± 25 let</strong> kolem zvoleného roku. Tak uvidíte, kde rodina
-    žila v jedné generaci.</li>
-  <li>Tlačítko <strong>▶</strong> přehraje vývoj rodiny po letech.</li>
-</ol>
+<p class="done"><strong>Hotovo.</strong> Místo se ukáže na <a href="#mapa">mapě</a>. Změny se uloží samy při přepnutí na jiné místo
+  nebo zavření okna.</p>
+<details><summary>Přejmenování na název, který už existuje</summary>
+<p>Přejmenujete-li místo třeba z „Bratislava,“ na „Bratislava“ a ta v rodokmenu už je, program se zeptá, jestli místa
+  <strong>Sloučit</strong>, nebo <strong>Vrátit původní název</strong>. Změnu, kterou uložit nejde, okno při přepnutí nebo zavření
+  zahodí a řekne, co se neuložilo.</p></details>
+<details><summary>Hledání obce u složitějších názvů</summary>
+<p>U názvu s čárkami, třeba „Šebestov 111, Stachy, CZ“, hledá program postupně po částech: osadu, kterou seznam obcí nezná, najde
+  podle obce za čárkou. Když název změníte, hledá se na kartě Poloha podle nového. Dosavadní souřadnice platí, dokud novou obec
+  nepotvrdíte; ponecháte je tlačítkem <strong>Nechat nynější polohu</strong>.</p></details>
