@@ -13,6 +13,8 @@
   import type { EventData, Warning } from "./types";
   import { MAIN_FIELD } from "./features/person-fields/periods";
   import MapPin from "./features/places/MapPin.svelte";
+  import { tx as verifyTx } from "./features/unverified/texts";
+  import VerifyMark from "./features/unverified/VerifyMark.svelte";
   import { tx as periodsTx } from "./features/person-fields/texts";
 
   let {
@@ -81,11 +83,11 @@
       <button class="event summary" title={t().editor.expandEvent} aria-expanded="false" onclick={() => toggle(i)}>
         <span class="kind">{eventLabel(e.kind) || e.kind}</span>
         {#if e.date || e.place}
-          <span class="when">{e.date}</span>
+          <span class="when">{e.date}{#if e.unverified}<VerifyMark />{/if}</span>
           {#if e.place}<span class="where">{e.place}</span>{/if}
           {#if e.description}<span class="more">· {e.description}</span>{/if}
         {:else}
-          <span class="empty">{e.description || t().editor.fillEvent}</span>
+          <span class="empty">{e.description || t().editor.fillEvent}{#if e.unverified}<VerifyMark />{/if}</span>
         {/if}
         {#if e.citations?.length}<span class="badge" title={t().editor.eventSources(e.citations.length)}>📎 {e.citations.length}</span>{/if}
         <!-- obrázek u pramene (výřez z matriky) už v zavřeném řádku; zvětší se po rozbalení -->
@@ -149,13 +151,12 @@
       <div class="indent citations">
         <CitationsEditor bind:citations={e.citations} event={e} />
       </div>
-      {#if detailKinds(e).length}
-        <div class="row indent add-detail">
-          {#each detailKinds(e) as k}
-            <button class="link" onclick={() => e.details.push({ kind: k, value: "" })}>+ {detailLabel(k, e.kind)}</button>
-          {/each}
-        </div>
-      {/if}
+      <div class="row indent add-detail">
+        {#each detailKinds(e) as k}
+          <button class="link" onclick={() => e.details.push({ kind: k, value: "" })}>+ {detailLabel(k, e.kind)}</button>
+        {/each}
+        <label class="verify" title={verifyTx().hint}><input type="checkbox" bind:checked={e.unverified} /> {verifyTx().mark}</label>
+      </div>
     </div>
     {/if}
     {/if}
@@ -195,7 +196,8 @@
   .arrow-only { border: none; background: transparent; padding: 0; width: 1rem; color: var(--muted); flex: none; }
   .events.collapsible .kind.short { width: 6.5rem; }
   .detail-label { width: 6rem; color: var(--muted); font-size: 0.85rem; }
-  .add-detail { gap: 0.75rem; }
+  .add-detail { gap: 0.75rem; flex-wrap: wrap; }
+  .verify { display: flex; align-items: center; gap: 0.3rem; color: var(--muted); font-size: 0.85rem; white-space: nowrap; }
   .citations { display: flex; flex-direction: column; gap: 0.3rem; }
   .cite-thumb { align-self: center; width: 1.9rem; height: 1.4rem; object-fit: cover; border-radius: 0.2rem; border: 1px solid var(--border); flex: none; }
   .icon { border: none; background: transparent; color: var(--muted); padding: 0.2rem 0.4rem; }

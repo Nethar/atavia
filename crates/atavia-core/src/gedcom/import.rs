@@ -121,7 +121,17 @@ fn split_name(value: &str) -> (String, String, String) {
     }
 }
 
-/// Události osoby podle značky GEDCOM.
+/// Událost čeká na ověření: vlastní značka (`2 _UNVERIFIED Y`), nebo má jen prameny,
+/// které jiný program označil za nespolehlivé (`3 QUAY 0`).
+fn marked_unverified(n: &Node) -> bool {
+    let mut quality = n
+        .children_with("SOUR")
+        .map(|s| s.value_of("QUAY").trim())
+        .peekable();
+    n.value_of("_UNVERIFIED").trim().eq_ignore_ascii_case("Y")
+        || (quality.peek().is_some() && quality.all(|q| q == "0"))
+}
+
 /// Událost označená jako hlavní svého druhu (`2 _PRIM Y`).
 fn marked_primary(n: &Node) -> bool {
     matches!(
@@ -130,6 +140,7 @@ fn marked_primary(n: &Node) -> bool {
     )
 }
 
+/// Události osoby podle značky GEDCOM.
 fn person_event_kind(tag: &str) -> Option<EventKind> {
     Some(match tag {
         "BIRT" => EventKind::Birth,
@@ -1018,6 +1029,9 @@ impl Store {
                             &desc.join("\n"),
                             marked_primary(c),
                         )?;
+                        if marked_unverified(c) {
+                            w.unverified(ev)?;
+                        }
                         if kind == EventKind::Baptism && baptism.is_none() {
                             baptism = Some(ev);
                         }
@@ -1352,6 +1366,9 @@ impl Store {
                             &desc.join("\n"),
                             marked_primary(c),
                         )?;
+                        if marked_unverified(c) {
+                            w.unverified(ev)?;
+                        }
                         w.detail(ev, "officiant", c.value_of("_OFFI"))?;
                         let witnesses: Vec<String> = c
                             .children_with("_WITN")

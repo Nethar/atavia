@@ -105,6 +105,9 @@ pub struct EventData {
     /// označena žádná, je hlavní první v pořadí.
     #[serde(default)]
     pub primary: bool,
+    /// Údaj čeká na ověření v prameni.
+    #[serde(default)]
+    pub unverified: bool,
     /// Prameny události; `None` ponechá dosavadní beze změny.
     #[serde(default)]
     pub citations: Option<Vec<crate::sources::Citation>>,
@@ -248,7 +251,7 @@ pub(crate) fn write_events(
             Some(id) => {
                 conn.execute(
                     "UPDATE event SET kind = ?2, date_text = ?3, date_json = ?4, sort_key = ?5,
-                        place_id = ?6, description = ?7, is_primary = ?8, position = ?9 WHERE id = ?1",
+                        place_id = ?6, description = ?7, is_primary = ?8, position = ?9, unverified = ?10 WHERE id = ?1",
                     params![
                         id,
                         kind,
@@ -258,7 +261,8 @@ pub(crate) fn write_events(
                         place,
                         e.description.trim(),
                         primary,
-                        position
+                        position,
+                        e.unverified
                     ],
                 )?;
                 conn.execute("DELETE FROM event_detail WHERE event_id = ?1", [id])?;
@@ -267,8 +271,8 @@ pub(crate) fn write_events(
             None => {
                 conn.execute(
                     &format!(
-                        "INSERT INTO event (kind, {owner}, date_text, date_json, sort_key, place_id, description, is_primary, position)
-                         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)"
+                        "INSERT INTO event (kind, {owner}, date_text, date_json, sort_key, place_id, description, is_primary, position, unverified)
+                         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)"
                     ),
                     params![
                         kind,
@@ -279,7 +283,8 @@ pub(crate) fn write_events(
                         place,
                         e.description.trim(),
                         primary,
-                        position
+                        position,
+                        e.unverified
                     ],
                 )?;
                 conn.last_insert_rowid()
