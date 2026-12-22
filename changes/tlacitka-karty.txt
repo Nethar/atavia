@@ -1,0 +1,3 @@
+Vylepšení: Na kartě osoby je hned po ruce Hledat online a nabídka ⋯ Další je přehlednější: akce s osobou, pod nimi Tisk a export a dole smazání.
+Vylepšení: Domovskou osobu nastavíte i v nabídce ⋯ Další na kartě a pravým tlačítkem na osobě ve stromu, kde jde osobu i smazat.
+Vylepšení: Nabídka Tisk a export ukazuje zvlášť výstupy pro vybranou osobu a pro celý rodokmen a video s obrázky pro sociální sítě se všude jmenuje Video a obrázky.

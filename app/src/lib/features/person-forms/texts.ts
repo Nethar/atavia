@@ -6,7 +6,7 @@ export const tx = localized({
     menu: "Formuláře osob (PDF)…",
     menuTitle: "Formulář s údaji osoby k tisku a ručnímu doplnění: pro vybranou osobu, pro všechny, pro málo vyplněné, nebo prázdný",
     /** Tlačítko na kartě osoby. */
-    cardButton: "Formulář",
+    cardButton: "Formulář (PDF)…",
     cardButtonTitle: "Formulář s údaji osoby k tisku a ručnímu doplnění",
     title: "Formuláře osob",
     intro: "Formulář shrne údaje osoby na stránku A4. Chybějící údaje mají linku, takže je jde dopsat rukou, třeba při návštěvě příbuzných nebo v archivu.",
@@ -33,7 +33,7 @@ export const tx = localized({
   sk: {
     menu: "Formuláre osôb (PDF)…",
     menuTitle: "Formulár s údajmi osoby na tlač a ručné doplnenie: pre vybranú osobu, pre všetky, pre málo vyplnené alebo prázdny",
-    cardButton: "Formulár",
+    cardButton: "Formulár (PDF)…",
     cardButtonTitle: "Formulár s údajmi osoby na tlač a ručné doplnenie",
     title: "Formuláre osôb",
     intro: "Formulár zhrnie údaje osoby na stranu A4. Chýbajúce údaje majú linku, takže sa dajú dopísať rukou, napríklad pri návšteve príbuzných alebo v archíve.",
@@ -58,7 +58,7 @@ export const tx = localized({
   en: {
     menu: "Person forms (PDF)…",
     menuTitle: "A form with a person's details to print and fill in by hand: for the selected person, for everyone, for people with few details, or blank",
-    cardButton: "Form",
+    cardButton: "Form (PDF)…",
     cardButtonTitle: "A form with this person's details to print and fill in by hand",
     title: "Person forms",
     intro: "A form puts a person's details on one A4 page. Missing details get a blank line so you can write them in by hand, for example when visiting relatives or in an archive.",
@@ -83,7 +83,7 @@ export const tx = localized({
   de: {
     menu: "Personenbögen (PDF)…",
     menuTitle: "Bogen mit den Angaben einer Person zum Drucken und handschriftlichen Ergänzen: für die gewählte Person, für alle, für wenig ausgefüllte oder leer",
-    cardButton: "Bogen",
+    cardButton: "Personenbogen (PDF)…",
     cardButtonTitle: "Bogen mit den Angaben der Person zum Drucken und handschriftlichen Ergänzen",
     title: "Personenbögen",
     intro: "Der Bogen fasst die Angaben einer Person auf einer A4-Seite zusammen. Fehlende Angaben haben eine Linie, so lassen sie sich von Hand nachtragen, etwa beim Besuch von Verwandten oder im Archiv.",
@@ -108,7 +108,7 @@ export const tx = localized({
   fr: {
     menu: "Fiches de collecte (PDF)…",
     menuTitle: "Fiche des informations d’une personne à imprimer et compléter à la main : pour la personne choisie, pour toutes, pour les moins renseignées ou vierge",
-    cardButton: "Fiche",
+    cardButton: "Fiche (PDF)…",
     cardButtonTitle: "Fiche des informations de la personne à imprimer et compléter à la main",
     title: "Fiches de collecte",
     intro: "La fiche réunit les informations d’une personne sur une page A4. Les informations manquantes ont une ligne pour être complétées à la main, par exemple chez des parents ou aux archives.",
@@ -133,7 +133,7 @@ export const tx = localized({
   pl: {
     menu: "Formularze osób (PDF)…",
     menuTitle: "Formularz z danymi osoby do wydruku i ręcznego uzupełnienia: dla zaznaczonej osoby, dla wszystkich, dla słabo uzupełnionych albo pusty",
-    cardButton: "Formularz",
+    cardButton: "Formularz (PDF)…",
     cardButtonTitle: "Formularz z danymi osoby do wydruku i ręcznego uzupełnienia",
     title: "Formularze osób",
     intro: "Formularz zbiera dane osoby na stronie A4. Brakujące dane mają linię, więc można je dopisać ręcznie, np. podczas wizyty u krewnych albo w archiwum.",
@@ -158,7 +158,7 @@ export const tx = localized({
   pt: {
     menu: "Fichas de pessoas (PDF)…",
     menuTitle: "Ficha com os dados da pessoa para imprimir e completar à mão: para a pessoa selecionada, para todas, para as pouco preenchidas ou em branco",
-    cardButton: "Ficha",
+    cardButton: "Ficha (PDF)…",
     cardButtonTitle: "Ficha com os dados da pessoa para imprimir e completar à mão",
     title: "Fichas de pessoas",
     intro: "A ficha reúne os dados da pessoa numa página A4. Os dados em falta têm uma linha, para os completar à mão, por exemplo numa visita a familiares ou no arquivo.",

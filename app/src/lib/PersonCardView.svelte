@@ -12,7 +12,6 @@
   import KinDialog from "./KinDialog.svelte";
   import ParentsKin from "./features/parents-kin/ParentsKin.svelte";
   import type { ViewData } from "./viewLayout";
-  import { ask } from "@tauri-apps/plugin-dialog";
   import FamilyEditor from "./FamilyEditor.svelte";
   import Modal from "./Modal.svelte";
   import PersonChip from "./PersonChip.svelte";
@@ -29,9 +28,10 @@
   import AssignChildrenDialog from "./AssignChildrenDialog.svelte";
   import { cardToData } from "./edit";
   import { personMenu } from "./personMenu.svelte";
+  import { tx as homeTx } from "./features/home-person/texts";
   import ContextMenu, { type MenuItem } from "./ContextMenu.svelte";
   import { addRequest, childSurname as childSurnameOf, familySurname as familySurnameOf, missingOwnParent, relativeRequest } from "./addRelative";
-  import { announceDeleted } from "./deleted.svelte";
+  import { deleteCardPerson } from "./deletePerson";
   import * as scope from "./familyScope";
   import { tick } from "svelte";
   import {
@@ -85,6 +85,7 @@
     onsaveview,
     onfeature,
     onshowtree,
+    ontogglehome,
     trail,
     home = null,
   }: {
@@ -104,6 +105,8 @@
     trail?: Trail;
     /** Domovská osoba 🏠 (vztah k ní v pruhu s cestou). */
     home?: number | null;
+    /** Nastaví osobu jako domovskou, nebo to zruší. */
+    ontogglehome?: () => void;
   } = $props();
   // formuláře pramenů nabídnou zápisy u příbuzných této osoby
   setCitePerson(() => card.person.id);
@@ -114,17 +117,31 @@
   /** Vztah mezi rodiči v okně Příbuzní a vztahy (z řádku „Rodiče jsou příbuzní“). */
   let parentsKin = $state<{ father: PersonRef; mother: number } | null>(null);
 
+  // Na kartě jsou tlačítka, kterými se o osobě něco dozvíte (příbuzní, životopis, hledání),
+  // v nabídce „⋯ Další“ je to, co se s osobou dá udělat.
   /** Funkce karty, které mají vlastní tlačítko; ostatní jsou v nabídce „⋯ Další“. */
-  const MAIN_FEATURES = ["biography"];
+  const MAIN_FEATURES = ["biography", "online-search"];
+  /** Funkce z nabídky „⋯ Další“, které patří pod nadpis Tisk a export (v tomto pořadí). */
+  const OUTPUT_FEATURES = ["person-form", "video"];
   let more = $state<{ x: number; y: number } | null>(null);
-  /** Nabídka „⋯ Další“ (i na pravém tlačítku na jménu): méně častá akce a dole smazání. */
-  const moreItems = (): MenuItem[] => [
-    { label: t().card.summary, action: () => (summary = { title: t().card.personSummary, family: null, file: card.person.name }) },
-    ...featuresIn("person", true)
-      .filter((f) => !MAIN_FEATURES.includes(f.id))
-      .map((f) => ({ label: f.label, action: () => onfeature?.(f) })),
-    { label: t().card.deletePerson, separator: true, action: deletePerson },
-  ];
+  /** Nabídka „⋯ Další“ (i na pravém tlačítku na jménu): akce s osobou, výstupy a dole smazání. */
+  const moreItems = (): MenuItem[] => {
+    const item = (f: Feature): MenuItem => ({ label: f.label, action: () => onfeature?.(f) });
+    const rest = featuresIn("person", true).filter((f) => !MAIN_FEATURES.includes(f.id));
+    return [
+      ...(onshowtree ? [{ label: t().personMenu.showTree, action: onshowtree }] : []),
+      ...(ontogglehome ? [{ label: home === card.person.id ? homeTx().unset : homeTx().set, action: ontogglehome }] : []),
+      ...rest.filter((f) => !OUTPUT_FEATURES.includes(f.id)).map(item),
+      {
+        label: t().card.summary,
+        separator: true,
+        heading: t().menu.create,
+        action: () => (summary = { title: t().card.personSummary, family: null, file: card.person.name }),
+      },
+      ...OUTPUT_FEATURES.flatMap((id) => rest.filter((f) => f.id === id)).map(item),
+      { label: t().card.deletePerson, separator: true, action: deletePerson },
+    ];
+  };
   function openMore(e: MouseEvent) {
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
     more = { x: r.left, y: r.bottom + 4 };
@@ -228,23 +245,11 @@
   }
 
   async function deletePerson() {
-    const name = p.name || t().common.noName;
-    // uzamčenou osobu chrání potvrzení; jinak se smaže hned a vrátí se tlačítkem Zpět v oznámení
-    if (card.locked) {
-      const ok = await ask(t().card.deleteLockedQuestion(name), {
-        title: t().card.deleteTitle,
-        kind: "warning",
-        okLabel: t().card.deleteOk,
-        cancelLabel: t().card.keep,
-      });
-      if (!ok) return;
-    }
-    const next = card.parents[0]?.father?.id ?? card.parents[0]?.mother?.id ?? card.unions[0]?.partner?.id;
     try {
-      const edited = await invoke<Edited<unknown>>("delete_person", { id: p.id });
-      editing = null;
-      onchanged(edited, next);
-      announceDeleted(name, edited);
+      await deleteCardPerson(card, (edited, next) => {
+        editing = null;
+        onchanged(edited, next);
+      });
     } catch (e) {
       onerror((e as UiError).message ?? String(e));
     }
@@ -519,7 +524,6 @@
     </div>
     <div class="edit">
       {#if !inline}<button class="main" onclick={openEditor}>{t().card.edit}</button>{/if}
-      {#if onshowtree}<button onclick={onshowtree} title={t().card.treeTitle}>{t().card.tree}</button>{/if}
       <button onclick={() => ((kinOther = null), (kinTab = "kin"))} title={t().card.kinTitle}>{t().card.kin}</button>
       {#each featuresIn("person", true).filter((f) => MAIN_FEATURES.includes(f.id)) as f (f.id)}
         <button onclick={() => onfeature?.(f)} title={f.title}>{f.label}</button>
@@ -962,8 +966,9 @@
   @container (max-width: 56rem) {
     .mini-tree { grid-column: 1 / -1; grid-row: auto; justify-self: center; }
   }
-  .edit { display: flex; flex-wrap: wrap; gap: 0.4rem; align-self: end; }
-  .edit button { white-space: nowrap; font-size: 0.9rem; background: var(--panel-2); }
+  /* úzká tlačítka, aby se vedle nich vešel malý strom i v okně širokém 1440 bodů */
+  .edit { display: flex; flex-wrap: wrap; gap: 0.3rem; align-self: end; }
+  .edit button { white-space: nowrap; font-size: 0.9rem; padding-inline: 0.5rem; background: var(--panel-2); }
   .edit button.more::before { content: "⋯ "; }
   .edit button.main { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
   .events { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 1rem; margin: 0.25rem 0; }

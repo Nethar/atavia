@@ -1,7 +1,7 @@
 // Jednotné ovládání: nová osoba rovnou na kartě, nabídka na pravém tlačítku u osoby,
 // Zpět v nabídce Rodokmen a mazání bez dotazu s tlačítkem Zpět v oznámení. Syntetická data.
 import { test } from "node:test";
-import { assert, By, byText, click, containing, driver, el, gone, Key, menu, newTreeWithPerson, useApp, addWoman } from "./helpers.mjs";
+import { assert, By, byText, click, containing, driver, el, gone, Key, menu, newTreeWithPerson, useApp, addWoman, settled } from "./helpers.mjs";
 
 useApp({ inlineCard: true });
 
@@ -39,6 +39,8 @@ test("pravé tlačítko u osoby v seznamu: strom a přidání příbuzného", as
 });
 
 test("Zpět je i v nabídce Rodokmen", async () => {
+  // předchozí test se vrátil ze stromu na kartu; pole se smí psát, až se karta vykreslí celá
+  await settled();
   const name = await el(By.xpath(`${editor}//input[@placeholder='Jméno']`));
   await name.sendKeys(Key.END, "na", Key.TAB);
   await el(containing("Mariena Zkušební", "h1"));

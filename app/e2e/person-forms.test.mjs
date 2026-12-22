@@ -6,7 +6,7 @@ useApp();
 
 test("formuláře osob: volba osob a počet formulářů", async () => {
   await newTreeWithPerson();
-  await cardMore("Formulář");
+  await cardMore("Formulář (PDF)…");
   await modal();
   await el(containing("Vybraná osoba: Jan Testovací"));
   await el(containing("Vytvoří se 1 formulář."));

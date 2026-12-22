@@ -91,7 +91,8 @@
 
 {#snippet entry(item: MenuEntry, idx: number, nested: boolean)}
   {#if item.separator}
-    <hr />
+    {#if idx > 0}<hr />{/if}
+    {#if item.heading}<div class="heading">{item.heading}</div>{/if}
   {:else}
     <button
       role="menuitem"
@@ -194,6 +195,7 @@
   .label { flex: 1; }
   .key { color: var(--muted); font-size: 0.85em; }
   .detail { color: var(--muted); font-size: 0.85em; margin-left: 0.5rem; }
+  .heading { padding: 0.25rem 0.7rem 0.1rem; font-size: 0.8em; color: var(--muted); }
   hr { border: 0; border-top: 1px solid var(--border); margin: 0.3rem 0.4rem; }
   .count-badge {
     margin-left: 0.35rem; font-size: 0.72rem; padding: 0 0.4rem; border-radius: 1rem;

@@ -42,7 +42,7 @@ test("Zpět a Znovu", async () => {
 
 test("shrnutí osoby", async () => {
   await click(containing("Testovací Jan", "button"));
-  await cardMore("Shrnutí");
+  await cardMore("Shrnutí (text)…");
   const area = await inModal(By.css("textarea"));
   await driver.wait(async () => (await area.getAttribute("value")).includes("otec: Josef Testovací"), 5000);
   await (await inModal(byText("Zavřít", "button"))).click();

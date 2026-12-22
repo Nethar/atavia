@@ -6,7 +6,7 @@ export const tx = localized({
     menu: "Možné duplicity…",
     menuTitle: "Najde osoby zapsané v rodokmenu dvakrát a pomůže je sloučit",
     /** Tlačítko na kartě osoby. */
-    cardButton: "Sloučit s…",
+    cardButton: "Sloučit s jinou osobou…",
     cardButtonTitle: "Sloučí tuto osobu s jinou osobou rodokmenu, která je ve skutečnosti tatáž",
     title: "Možné duplicity",
     searching: "Hledám…",
@@ -47,7 +47,7 @@ export const tx = localized({
   sk: {
     menu: "Možné duplicity…",
     menuTitle: "Nájde osoby zapísané v rodokmeni dvakrát a pomôže ich zlúčiť",
-    cardButton: "Zlúčiť s…",
+    cardButton: "Zlúčiť s inou osobou…",
     cardButtonTitle: "Zlúči túto osobu s inou osobou rodokmeňa, ktorá je v skutočnosti tá istá",
     title: "Možné duplicity",
     searching: "Hľadám…",
@@ -87,7 +87,7 @@ export const tx = localized({
   en: {
     menu: "Possible duplicates…",
     menuTitle: "Finds people entered twice in the tree and helps you merge them",
-    cardButton: "Merge with…",
+    cardButton: "Merge with another person…",
     cardButtonTitle: "Merges this person with another person in the tree who is actually the same individual",
     title: "Possible duplicates",
     searching: "Searching…",
@@ -127,7 +127,7 @@ export const tx = localized({
   de: {
     menu: "Mögliche Duplikate…",
     menuTitle: "Findet doppelt erfasste Personen im Stammbaum und hilft, sie zusammenzuführen",
-    cardButton: "Zusammenführen mit…",
+    cardButton: "Mit anderer Person zusammenführen…",
     cardButtonTitle: "Führt diese Person mit einer anderen Person des Stammbaums zusammen, die in Wirklichkeit dieselbe ist",
     title: "Mögliche Duplikate",
     searching: "Suche läuft…",
@@ -167,7 +167,7 @@ export const tx = localized({
   pl: {
     menu: "Możliwe duplikaty…",
     menuTitle: "Znajduje osoby wpisane do drzewa dwukrotnie i pomaga je scalić",
-    cardButton: "Scal z…",
+    cardButton: "Scal z inną osobą…",
     cardButtonTitle: "Scala tę osobę z inną osobą w drzewie, która w rzeczywistości jest tą samą",
     title: "Możliwe duplikaty",
     searching: "Szukam…",
@@ -207,7 +207,7 @@ export const tx = localized({
   fr: {
     menu: "Doublons possibles…",
     menuTitle: "Trouve les personnes saisies deux fois dans l’arbre et aide à les fusionner",
-    cardButton: "Fusionner avec…",
+    cardButton: "Fusionner avec une autre personne…",
     cardButtonTitle: "Fusionne cette personne avec une autre personne de l’arbre qui est en réalité la même",
     title: "Doublons possibles",
     searching: "Recherche…",
@@ -247,7 +247,7 @@ export const tx = localized({
   pt: {
     menu: "Possíveis duplicados…",
     menuTitle: "Encontra pessoas registadas duas vezes na árvore e ajuda a fundi-las",
-    cardButton: "Fundir com…",
+    cardButton: "Fundir com outra pessoa…",
     cardButtonTitle: "Funde esta pessoa com outra pessoa da árvore que é, na verdade, a mesma",
     title: "Possíveis duplicados",
     searching: "A procurar…",

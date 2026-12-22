@@ -1,12 +1,12 @@
 // Hledat předka online (tlačítko na kartě osoby).
 import { test } from "node:test";
-import { By, byText, containing, click, el, gone, inModal, modal, newTreeWithPerson, useApp, cardMore } from "./helpers.mjs";
+import { By, byText, containing, click, el, gone, inModal, modal, newTreeWithPerson, useApp } from "./helpers.mjs";
 
 useApp();
 
 test("hledat online z karty osoby", async () => {
   await newTreeWithPerson();
-  await cardMore("Hledat online");
+  await click(byText("Hledat online", "button"));
   await modal();
   await el(containing("Jan Testovací"));
   // bez místa narození nejde určit archiv, servery se nabídnou i tak
