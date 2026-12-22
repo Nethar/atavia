@@ -78,6 +78,13 @@ pub enum Block {
         #[serde(default = "photo_size")]
         size: f32,
     },
+    /// Obrázek z rodokmenu (`media:ID`) u pravého okraje; následující texty a poznámky
+    /// ho obtékají zleva, ostatní bloky začnou až pod ním.
+    Portrait {
+        media: i64,
+        width: f32,
+        height: f32,
+    },
 }
 
 fn photo_size() -> f32 {
@@ -113,6 +120,11 @@ pub fn text_width(s: &str, size: f32, bold: bool) -> f32 {
 
 /// Zalomí text do řádků široké nejvýše `max` (dlouhá slova rozdělí).
 pub fn wrap(text: &str, max: f32, size: f32, bold: bool) -> Vec<String> {
+    wrap_by(text, |_| max, size, bold)
+}
+
+/// Jako `wrap`, ale šířku každého řádku určí `width` podle jeho pořadí (od nuly).
+fn wrap_by(text: &str, width: impl Fn(usize) -> f32, size: f32, bold: bool) -> Vec<String> {
     let mut lines = Vec::new();
     for para in text.split('\n') {
         let mut line = String::new();
@@ -122,7 +134,7 @@ pub fn wrap(text: &str, max: f32, size: f32, bold: bool) -> Vec<String> {
             } else {
                 format!("{line} {word}")
             };
-            if text_width(&candidate, size, bold) <= max {
+            if text_width(&candidate, size, bold) <= width(lines.len()) {
                 line = candidate;
                 continue;
             }
@@ -133,7 +145,7 @@ pub fn wrap(text: &str, max: f32, size: f32, bold: bool) -> Vec<String> {
             let mut part = String::new();
             for c in word.chars() {
                 part.push(c);
-                if text_width(&part, size, bold) > max && part.chars().count() > 1 {
+                if text_width(&part, size, bold) > width(lines.len()) && part.chars().count() > 1 {
                     let last = part.pop().unwrap_or(c);
                     lines.push(std::mem::take(&mut part));
                     part.push(last);
@@ -162,6 +174,15 @@ struct Layout {
     h: f32,
     pages: Vec<Page>,
     y: f32,
+    /// Obrázek vpravo, který text obtéká.
+    float: Option<Float>,
+}
+
+struct Float {
+    /// O kolik je vedle obrázku řádek kratší (obrázek a mezera).
+    inset: f32,
+    /// Spodní okraj obrázku i s mezerou pod ním.
+    bottom: f32,
 }
 
 impl Layout {
@@ -176,6 +197,13 @@ impl Layout {
             body: String::new(),
         });
         self.y = MARGIN;
+        self.float = None;
+    }
+    /// Přejde pod obtékaný obrázek.
+    fn clear(&mut self) {
+        if let Some(f) = self.float.take() {
+            self.y = self.y.max(f.bottom);
+        }
     }
     /// Zajistí místo `need` pixelů; jinak začne novou stránku. Vrací, zda se stránkovalo.
     fn ensure(&mut self, need: f32) -> bool {
@@ -221,7 +249,18 @@ impl Layout {
     }
     fn paragraph(&mut self, text: &str, size: f32, bold: bool, color: &str) {
         let lh = size * LINE;
-        for line in wrap(text, self.content_w(), size, bold) {
+        let (full, y, page_bottom) = (self.content_w(), self.y, self.bottom());
+        let float = self.float.as_ref().map(|f| (f.inset, f.bottom));
+        let width = |i: usize| match float {
+            // řádek vedle obrázku; co se nevejde na stránku, bude na další už bez něj
+            Some((inset, bottom))
+                if y + i as f32 * lh < bottom && y + (i + 1) as f32 * lh <= page_bottom =>
+            {
+                full - inset
+            }
+            _ => full,
+        };
+        for line in wrap_by(text, width, size, bold) {
             self.ensure(lh);
             self.text(MARGIN, self.y, &line, size, bold, color, false);
             self.y += lh;
@@ -312,6 +351,21 @@ impl Layout {
         }
     }
 
+    fn portrait(&mut self, media: i64, width: f32, height: f32) {
+        const SPACE: f32 = 14.0;
+        self.ensure(height);
+        let x = self.w - MARGIN - width;
+        // první řádek textu má nad písmem mezeru, obrázek se zarovná s písmem
+        let y = self.y + 2.0;
+        self.push(&format!(
+            r#"<image href="media:{media}" x="{x:.1}" y="{y:.1}" width="{width:.1}" height="{height:.1}" preserveAspectRatio="xMaxYMin meet"/>"#
+        ));
+        self.float = Some(Float {
+            inset: width + SPACE,
+            bottom: y + height + 6.0,
+        });
+    }
+
     fn bars(&mut self, bars: &[Bar]) {
         const SIZE: f32 = 9.0;
         let h = SIZE * LINE + 3.0;
@@ -362,6 +416,7 @@ pub fn layout_pages(doc: &PdfDocument) -> Vec<String> {
         h,
         pages: Vec::new(),
         y: MARGIN,
+        float: None,
     };
     l.new_page();
     if !doc.title.is_empty() {
@@ -375,6 +430,9 @@ pub fn layout_pages(doc: &PdfDocument) -> Vec<String> {
     }
     let mut blocks = doc.blocks.iter().peekable();
     while let Some(b) = blocks.next() {
+        if !matches!(b, Block::Text { .. } | Block::Note { .. } | Block::Gap) {
+            l.clear();
+        }
         match b {
             Block::Heading { text } => {
                 // nadpis nezůstane sám na konci stránky
@@ -382,6 +440,7 @@ pub fn layout_pages(doc: &PdfDocument) -> Vec<String> {
                     Some(Block::Table { .. }) => 9.0 * LINE * 3.0 + 4.0 * PAD,
                     Some(Block::Bars { .. }) | Some(Block::Text { .. }) => 9.0 * LINE * 2.0,
                     Some(Block::Photos { size, .. }) => size + 8.0,
+                    Some(Block::Portrait { height, .. }) => *height,
                     _ => 0.0,
                 };
                 l.y += if l.y > MARGIN + 1.0 { 8.0 } else { 0.0 };
@@ -401,6 +460,11 @@ pub fn layout_pages(doc: &PdfDocument) -> Vec<String> {
                 l.y += 6.0;
             }
             Block::Photos { media, size } => l.photos(media, *size),
+            Block::Portrait {
+                media,
+                width,
+                height,
+            } => l.portrait(*media, *width, *height),
             Block::PageBreak => {
                 if l.y > MARGIN + 0.5 {
                     l.new_page();
@@ -477,6 +541,95 @@ mod tests {
         assert!(lines.len() > 1);
         for l in &lines {
             assert!(text_width(l, 10.0, false) <= 60.0 || !l.contains(' '));
+        }
+    }
+
+    /// Řádky stránky jako (x, y, text).
+    fn text_lines(page: &str) -> Vec<(f32, f32, String)> {
+        let number = |s: &str, key: &str| -> f32 {
+            let rest = s.split(&format!("{key}=\"")).nth(1).unwrap();
+            rest.split('"').next().unwrap().parse().unwrap()
+        };
+        page.split("<text ")
+            .skip(1)
+            .map(|t| {
+                let text = t.split('>').nth(1).unwrap().split('<').next().unwrap();
+                (number(t, "x"), number(t, "y"), text.to_string())
+            })
+            .collect()
+    }
+
+    #[test]
+    fn text_flows_around_portrait() {
+        let long = "slovo ".repeat(700);
+        let doc = PdfDocument {
+            blocks: vec![
+                Block::Portrait {
+                    media: 7,
+                    width: 100.0,
+                    height: 150.0,
+                },
+                Block::Text { text: long },
+            ],
+            ..Default::default()
+        };
+        let pages = layout_pages(&doc);
+        assert_eq!(pages.len(), 1);
+        assert!(
+            pages[0].contains(r#"href="media:7" x="645.7""#),
+            "{}",
+            pages[0]
+        );
+        let (mut beside, mut under) = (0, 0);
+        for (x, y, text) in text_lines(&pages[0]) {
+            if !text.starts_with("slovo") {
+                continue;
+            }
+            let right = x + text_width(&text, 10.0, false);
+            if y < MARGIN + 150.0 {
+                beside += 1;
+                assert!(right < 645.7 - 10.0, "{y}: {right}");
+            } else if right > 700.0 {
+                under += 1;
+            }
+        }
+        assert!(beside > 5 && under > 5, "{beside} {under}");
+    }
+
+    #[test]
+    fn next_heading_starts_below_portrait() {
+        let portrait = || Block::Portrait {
+            media: 7,
+            width: 100.0,
+            height: 150.0,
+        };
+        let heading = |t: &str| Block::Heading { text: t.into() };
+        let mut blocks = Vec::new();
+        for i in 0..20 {
+            blocks.extend([
+                heading(&format!("Osoba {i}")),
+                portrait(),
+                Block::Text {
+                    text: "Krátký text.".into(),
+                },
+            ]);
+        }
+        let pages = layout_pages(&PdfDocument {
+            blocks,
+            ..Default::default()
+        });
+        assert!(pages.len() >= 3);
+        for page in &pages {
+            let tops: Vec<f32> = text_lines(page)
+                .into_iter()
+                .filter(|(_, _, t)| t.starts_with("Osoba"))
+                .map(|(_, y, _)| y)
+                .collect();
+            assert!(!tops.is_empty());
+            // nadpis je vždy na stránce se svým portrétem a portréty se nepřekrývají
+            assert_eq!(page.matches("<image").count(), tops.len());
+            assert!(tops.windows(2).all(|w| w[1] - w[0] > 150.0), "{tops:?}");
+            assert!(tops.iter().all(|y| y + 150.0 < A4.1 - MARGIN), "{tops:?}");
         }
     }
 

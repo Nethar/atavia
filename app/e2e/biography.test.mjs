@@ -30,11 +30,14 @@ test("kniha předků s čísly podle Kekuleho", async () => {
   await modal();
   // výchozí je kniha potomků
   await el(containing("V knize bude 1 osoba."));
-  await (await inModal(By.xpath(".//label[contains(., 'Předci')]/input"))).click();
+  await (await inModal(By.xpath(".//label[normalize-space(.)='Předci']/input"))).click();
   await el(containing("Čísla jsou podle Kekuleho"));
   await el(containing("V knize budou 2 osoby."));
+  await (await inModal(By.xpath(".//label[contains(., 'Předci i potomci')]/input"))).click();
+  await el(containing("počet generací platí na každou stranu"));
+  await el(containing("V knize budou 2 osoby."));
   // volba se pamatuje; vrátit potomky, aby další okna začínala výchozím stavem
-  await (await inModal(By.xpath(".//label[contains(., 'Potomci')]/input"))).click();
+  await (await inModal(By.xpath(".//label[normalize-space(.)='Potomci']/input"))).click();
   await el(containing("V knize bude 1 osoba."));
   await (await inModal(byText("Zavřít", "button"))).click();
   await gone(By.css("[aria-modal]"));

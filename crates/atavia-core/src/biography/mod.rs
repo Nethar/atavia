@@ -9,7 +9,7 @@
 
 mod book;
 
-pub use book::BookOptions;
+pub use book::{BookDirection, BookOptions};
 
 use std::collections::HashMap;
 

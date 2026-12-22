@@ -135,7 +135,7 @@ fn biography_in_every_language() {
 #[test]
 fn ancestor_book_numbers_by_kekule_and_refers_repeated_ancestors() {
     use atavia_core::PersonId;
-    use atavia_core::biography::BookOptions;
+    use atavia_core::biography::{BookDirection, BookOptions};
     use atavia_core::calendar::doc::Block;
     let _lock = LANGUAGE.lock().unwrap_or_else(|e| e.into_inner());
     set_language(Lang::Cs);
@@ -195,16 +195,19 @@ fn ancestor_book_numbers_by_kekule_and_refers_repeated_ancestors() {
         ]
     );
     // opakovaní předkové se počítají jednou
-    assert_eq!(s.book_count(z, 10, true).unwrap(), 9);
-    assert_eq!(s.book_count(z, 2, true).unwrap(), 3);
+    assert_eq!(s.book_count(z, 10, BookDirection::Ancestors).unwrap(), 9);
+    assert_eq!(s.book_count(z, 2, BookDirection::Ancestors).unwrap(), 3);
     // výchozí kniha zůstává kniha potomků
-    assert_eq!(s.book_count(ded, 10, false).unwrap(), 6);
+    assert_eq!(
+        s.book_count(ded, 10, BookDirection::Descendants).unwrap(),
+        6
+    );
 
     let doc = s
         .family_book(
             z,
             &BookOptions {
-                ancestors: true,
+                direction: BookDirection::Ancestors,
                 ..Default::default()
             },
         )
@@ -234,6 +237,102 @@ fn ancestor_book_numbers_by_kekule_and_refers_repeated_ancestors() {
     assert!(all.contains("Sestřenice Zkušební (viz 3)"), "{all}");
     // každý životopis jen jednou
     assert_eq!(all.matches("\n8  Děd").count(), 1, "{all}");
+
+    // předci i potomci: výchozí osoba jen jednou, každá strana se svým číslováním
+    assert_eq!(s.book_count(x, 10, BookDirection::Both).unwrap(), 6);
+    assert_eq!(s.book_count(x, 2, BookDirection::Both).unwrap(), 4);
+    let doc = s
+        .family_book(
+            x,
+            &BookOptions {
+                direction: BookDirection::Both,
+                ..Default::default()
+            },
+        )
+        .unwrap()
+        .unwrap();
+    assert_eq!(doc.title, "Kniha předků a potomků – Bratranec Zkušební");
+    assert_eq!(doc.subtitle, "Osob: 6 · generací: 4");
+    let headings: Vec<&str> = doc
+        .blocks
+        .iter()
+        .filter_map(|b| match b {
+            Block::Heading { text } => Some(text.as_str()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        headings,
+        [
+            "Výchozí osoba",
+            "1  Bratranec Zkušební",
+            "Předci – 2. generace",
+            "2  Syn Zkušební",
+            "3  Snacha Zkušební",
+            "Předci – 3. generace",
+            "4  Děd Zkušební (* 1800)",
+            "5  Babička Zkušební",
+            "Potomci – 2. generace",
+            "1.1  Vnuk Zkušební",
+        ]
+    );
+    let text: Vec<&str> = doc
+        .blocks
+        .iter()
+        .filter_map(|b| match b {
+            Block::Text { text } => Some(text.as_str()),
+            _ => None,
+        })
+        .collect();
+    // výchozí osoba odkazuje na rodiče i na dítě
+    assert!(text[0].contains("Syn Zkušební (viz 2)"), "{}", text[0]);
+    let text = text.join("\n");
+    assert!(text.contains("Vnuk Zkušební, viz 1.1"), "{text}");
+}
+
+#[test]
+fn book_has_portrait_only_where_it_can_be_drawn() {
+    use atavia_core::biography::BookOptions;
+    use atavia_core::calendar::doc::Block;
+    use atavia_core::media::PortraitChange;
+    let _lock = LANGUAGE.lock().unwrap_or_else(|e| e.into_inner());
+    set_language(Lang::Cs);
+    let mut s = Store::in_memory().unwrap();
+    // PNG 2 × 4 body a poškozený soubor
+    let good = "iVBORw0KGgoAAAANSUhEUgAAAAIAAAAECAAAAACBhLHlAAAADUlEQVR4nGNoaGCAIQAYDAQBPLlW0wAAAABJRU5ErkJggg==";
+    let broken = "iVBORyBuaWM=";
+    let mut create = |given: &str, image: Option<&str>| {
+        let mut d = data(Sex::Male, given, "Zkušební", &[]);
+        d.portrait = image.map(|i| PortraitChange::Image {
+            data: i.into(),
+            title: String::new(),
+        });
+        s.create_person(&d).unwrap()
+    };
+    let people = [
+        create("Karel", Some(good)),
+        create("Emil", Some(broken)),
+        create("Otto", None),
+    ];
+    let portraits = |photos: bool| -> Vec<Option<(f32, f32)>> {
+        people
+            .iter()
+            .map(|p| {
+                let options = BookOptions {
+                    photos,
+                    ..Default::default()
+                };
+                let doc = s.family_book(*p, &options).unwrap().unwrap();
+                doc.blocks.iter().find_map(|b| match b {
+                    Block::Portrait { width, height, .. } => Some((*width, *height)),
+                    _ => None,
+                })
+            })
+            .collect()
+    };
+    // skutečný poměr stran; bez portrétu ani u nečitelného souboru nezbude prázdné místo
+    assert_eq!(portraits(true), [Some((82.5, 165.0)), None, None]);
+    assert_eq!(portraits(false), [None, None, None]);
 }
 
 #[test]

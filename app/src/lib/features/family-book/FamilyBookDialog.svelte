@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Kniha rodu: vybraná osoba a její potomci (nebo předkové) po generacích, každý se životopisem,
+  // Kniha rodu: vybraná osoba a její potomci, předci nebo obojí po generacích, každý se životopisem,
   // portrétem a fotkami; čísla osob (1.2.3, u předků 1, 2, 3 …) a odkazy. Výsledek je PDF.
   import { t } from "$lib/i18n";
   import { invoke } from "@tauri-apps/api/core";
@@ -20,6 +20,13 @@
   const person = $derived(app.people.find((p) => p.id === app.selected) ?? null);
   const personName = $derived(person ? `${person.given} ${person.surname}`.trim() || t().common.noName : "");
 
+  const directions = $derived([
+    { value: "descendants", label: tx().descendants, intro: tx().bookIntro, file: tx().fileBook },
+    { value: "ancestors", label: tx().ancestors, intro: tx().ancestorsIntro, file: tx().fileAncestors },
+    { value: "both", label: tx().both, intro: tx().bothIntro, file: tx().fileBoth },
+  ]);
+  const direction = $derived(directions.find((d) => d.value === options.direction) ?? directions[0]);
+
   $effect(() => {
     storeOptions(options);
     const generations = Math.max(1, Math.min(50, Math.round(options.generations || 1)));
@@ -28,7 +35,7 @@
       count = null;
       return;
     }
-    invoke<number>("family_book_count", { person: app.selected, generations, ancestors: options.ancestors })
+    invoke<number>("family_book_count", { person: app.selected, generations, direction: options.direction })
       .then((n) => (count = n))
       .catch(() => (count = null));
   });
@@ -56,7 +63,7 @@
   }
 
   async function savePdf() {
-    const name = options.title.trim() || tx().fileBook(personName);
+    const name = options.title.trim() || direction.file(personName);
     const path = await save({
       defaultPath: `${safeFileName(name)}.pdf`,
       filters: [{ name: tx().pdfFilter, extensions: ["pdf"] }],
@@ -68,10 +75,11 @@
 <Modal title={tx().bookTitle} {onclose}>
   <div class="form">
     <div class="seg" role="radiogroup" aria-label={tx().direction}>
-      <label class:on={!options.ancestors}><input type="radio" name="book-direction" checked={!options.ancestors} onchange={() => (options.ancestors = false)} /> {tx().descendants}</label>
-      <label class:on={options.ancestors}><input type="radio" name="book-direction" checked={options.ancestors} onchange={() => (options.ancestors = true)} /> {tx().ancestors}</label>
+      {#each directions as d (d.value)}
+        <label class:on={options.direction === d.value}><input type="radio" name="book-direction" value={d.value} bind:group={options.direction} /> {d.label}</label>
+      {/each}
     </div>
-    <p class="muted">{options.ancestors ? tx().ancestorsIntro : tx().bookIntro}</p>
+    <p class="muted">{direction.intro}</p>
     {#if person}
       <p><strong>{tx().root(personName)}</strong></p>
     {:else}
