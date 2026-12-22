@@ -1,18 +1,52 @@
 // Hledat předka online (tlačítko na kartě osoby).
 import { test } from "node:test";
-import { By, byText, containing, click, el, gone, inModal, modal, newTreeWithPerson, useApp } from "./helpers.mjs";
+import { assert, By, byText, containing, click, driver, el, gone, inModal, Key, modal, newTreeWithPerson, settled, useApp } from "./helpers.mjs";
 
-useApp();
+useApp({ inlineCard: true });
+
+/** Vyplní na kartě místo události (sbalenou událost nejdřív rozbalí). */
+async function place(kind, name) {
+  const editor = "//div[contains(@class,'card-editor')]";
+  const summary = await driver.findElements(By.xpath(`${editor}//button[contains(@class,'summary')][.//span[normalize-space(.)='${kind}']]`));
+  if (summary.length) await summary[0].click();
+  const row = `${editor}//div[contains(concat(' ',@class,' '),' event ')][.//*[contains(@class,'kind')][normalize-space(.)='${kind}']]`;
+  const input = await el(By.xpath(`${row}//input[@placeholder='Místo']`));
+  await input.clear();
+  await input.sendKeys(name, Key.TAB);
+  await settled();
+}
 
 test("hledat online z karty osoby", async () => {
   await newTreeWithPerson();
   await click(byText("Hledat online", "button"));
   await modal();
   await el(containing("Jan Testovací"));
-  // bez místa narození nejde určit archiv, servery se nabídnou i tak
-  await el(containing("Místo narození ani křtu není vyplněné"));
+  // bez jediného místa nejde určit archiv, servery se nabídnou i tak
+  await el(containing("Místo narození, sňatku ani úmrtí není vyplněné"));
   await el(byText("FamilySearch", "button"));
   await el(byText("Kde jsme", "button"));
   await (await inModal(byText("Zavřít", "button"))).click();
   await gone(By.css("[aria-modal]"));
+});
+
+test("archiv zvlášť pro místo narození a úmrtí", async () => {
+  await newTreeWithPerson();
+  await place("Narození", "Dukovany");
+  await place("Úmrtí", "Vsetín");
+  await click(byText("Hledat online", "button"));
+  await modal();
+  await inModal(byText("Narození – Dukovany", "h5"));
+  await inModal(containing("Moravský zemský archiv"));
+  await inModal(byText("Úmrtí – Vsetín", "h5"));
+  await inModal(containing("Zemský archiv v Opavě"));
+  await (await inModal(byText("Zavřít", "button"))).click();
+  await gone(By.css("[aria-modal]"));
+
+  // stejná obec: jen jeden archiv a okno bez nadpisů míst
+  await place("Úmrtí", "Dukovany");
+  await click(byText("Hledat online", "button"));
+  await modal();
+  await inModal(containing("a v nich narození, zemřelé."));
+  assert.equal((await driver.findElements(byText("Otevřít matriky", "button"))).length, 1);
+  assert.equal((await driver.findElements(By.css("[aria-modal] h5"))).length, 0);
 });

@@ -1,6 +1,6 @@
 <script lang="ts">
-  // Kde hledat osobu online: archiv s digitalizovanými matrikami podle místa
-  // narození a odkazy s vyplněným jménem a roky na rodopisné servery. Nic se
+  // Kde hledat osobu online: archiv s digitalizovanými matrikami pro každé
+  // místo narození, sňatku a úmrtí a odkazy s vyplněným jménem a roky na rodopisné servery. Nic se
   // neodesílá samo, odkaz se jen otevře v prohlížeči.
   import { t } from "$lib/i18n";
   import { invoke } from "@tauri-apps/api/core";
@@ -8,7 +8,8 @@
   import Modal from "$lib/Modal.svelte";
   import type { FeatureProps } from "../types";
   import { tx } from "./texts";
-  import { yearRange, type OnlineSearch } from "./types";
+  import { yearRange, type OnlineSearch, type RegisterPlace } from "./types";
+  import { eventLabel } from "$lib/labels";
   import { errorText } from "$lib/util";
 
   let { app, onclose }: FeatureProps = $props();
@@ -30,7 +31,25 @@
 
   const range = $derived(data ? yearRange(data) : null);
   const name = $derived(data ? `${data.given} ${data.birth_surname || data.surname}`.trim() : "");
-  const area = $derived(data ? [data.district, data.region].filter(Boolean).join(", ") : "");
+  // jediné místo s narozením nadpis nepotřebuje, je v prvním řádku okna
+  const headings = $derived(
+    !!data && (data.registers.length > 1 || !data.registers[0]?.events.some((e) => e.kind === "birth")),
+  );
+  const anyArchive = $derived(!!data?.registers.some((r) => r.archive));
+
+  const area = (r: RegisterPlace) => [r.district, r.region].filter(Boolean).join(", ");
+
+  /** Nadpis místa: „Úmrtí – Jesenec“, víc událostí „Sňatek · Úmrtí – Jesenec“. */
+  function heading(r: RegisterPlace) {
+    const kinds = [...new Set(r.events.map((e) => eventLabel(e.kind)))];
+    return `${kinds.join(" · ")} – ${r.municipality || r.place}`;
+  }
+
+  /** Co v knihách hledat; samotné narození bez roku není třeba připomínat. */
+  function records(r: RegisterPlace) {
+    if (r.events.length === 1 && r.events[0].kind === "birth" && !r.events[0].years) return [];
+    return [...new Set(r.events.map((e) => tx().records[e.kind](e.years)))];
+  }
 
   function open(url: string) {
     openUrl(url).catch((e) => (error = String(e)));
@@ -50,20 +69,26 @@
 
       <section>
         <h4>{tx().registers}</h4>
-        {#if data.archive}
-          <p>
-            {tx().archiveFor(data.municipality, area)}
-          </p>
-          <p class="archive"><strong>{data.archive.name}</strong></p>
-          <p class="hint">{tx().archiveHint(data.municipality, range)}</p>
-          <button class="primary" onclick={() => open(data!.archive!.url)}>{tx().openRegisters}</button>
-          <p class="muted small">{tx().borderHint}</p>
-        {:else if data.country === "SK"}
-          <p>{tx().slovakia(data.municipality)}</p>
-        {:else if !data.place}
-          <p class="muted">{tx().noPlace}</p>
+        {#each data.registers as r, i (i)}
+          <div class="place">
+            {#if headings}<h5>{heading(r)}</h5>{/if}
+            {#if r.archive}
+              {@const url = r.archive.url}
+              <p>{tx().archiveFor(r.municipality, area(r))}</p>
+              <p class="archive"><strong>{r.archive.name}</strong></p>
+              <p class="hint">{tx().archiveHint(r.municipality, records(r))}</p>
+              <button class="primary" onclick={() => open(url)}>{tx().openRegisters}</button>
+            {:else if r.country === "SK"}
+              <p>{tx().slovakia(r.municipality)}</p>
+            {:else}
+              <p class="muted">{tx().unknownPlace(r.place)}</p>
+            {/if}
+          </div>
         {:else}
-          <p class="muted">{tx().unknownPlace(data.place)}</p>
+          <p class="muted">{tx().noPlace}</p>
+        {/each}
+        {#if anyArchive}
+          <p class="muted small">{tx().viewingFree} {tx().borderHint}</p>
         {/if}
       </section>
 
@@ -96,6 +121,9 @@
   .online { display: flex; flex-direction: column; gap: 0.75rem; max-width: 36rem; }
   section { display: flex; flex-direction: column; gap: 0.35rem; align-items: flex-start; }
   h4 { margin: 0.25rem 0 0; font-size: 0.95rem; }
+  .place { display: flex; flex-direction: column; gap: 0.35rem; align-items: flex-start; }
+  .place + .place { margin-top: 0.6rem; }
+  h5 { margin: 0; font-size: 0.92rem; }
   p { margin: 0; line-height: 1.45; }
   .who { font-size: 1rem; }
   .hint { font-size: 0.92rem; }
