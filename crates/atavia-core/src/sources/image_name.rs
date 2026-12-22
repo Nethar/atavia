@@ -12,6 +12,7 @@ use std::collections::HashMap;
 
 use serde::{Deserialize, Serialize};
 
+use super::archive::{book_contents, join_filled};
 use super::scope::SourceScope;
 use super::{SourceData, SourceId};
 use crate::places::gazetteer::lookup;
@@ -134,7 +135,7 @@ fn parse_keyed(stem: &str, place: impl Fn(&str) -> Option<String>) -> Option<Ima
             Some(to) => (to, i + 2),
             None => (from, i + 1),
         };
-        book_kind(words.get(next)?).map(|_| (i, from, to, next))
+        book_kind(words.get(next..)?).map(|_| (i, from, to, next))
     });
     let keys = &words[..period.map_or(words.len(), |(i, ..)| i)];
     let (mut sign, mut inventory): (Vec<String>, &str) = (Vec::new(), "");
@@ -169,25 +170,31 @@ fn parse_keyed(stem: &str, place: impl Fn(&str) -> Option<String>) -> Option<Ima
 
     let mut scope = SourceScope::default();
     let mut index = false;
+    let mut indexed = String::new();
     if let Some((_, from, to, start)) = period {
         (scope.from, scope.to) = (Some(from), Some(to));
         let mut rest = &words[start..];
-        while let Some((is_index, kinds)) = rest.first().and_then(|w| book_kind(w)) {
-            index |= is_index;
-            scope.kinds.extend(kinds.iter().map(|k| k.to_string()));
-            rest = &rest[1..];
+        // „n_i_n_valasske_mezirici“: matrika i rejstřík, obce začínají až za všemi druhy
+        let mut parts = Vec::new();
+        while let Some((used, is_index, kinds)) = book_kind(rest) {
+            parts.push((is_index, kinds));
+            rest = &rest[used..];
         }
+        (index, scope.kinds, indexed) = book_contents(parts);
         scope.places = places(rest, place);
     }
     Some(ImageName {
         data: SourceData {
             repository: repository.into(),
             call_number: sign.join(" "),
-            note: if inventory.is_empty() {
-                String::new()
-            } else {
-                format!("inv. č. {inventory}")
-            },
+            note: join_filled(&[
+                if inventory.is_empty() {
+                    String::new()
+                } else {
+                    format!("inv. č. {inventory}")
+                },
+                indexed,
+            ]),
             scope: scope.cleaned(),
             ..Default::default()
         },
@@ -209,24 +216,27 @@ fn year(s: &str) -> Option<i32> {
     (1500..=2100).contains(&n).then_some(n)
 }
 
-/// Druh knihy: „n“, „noz“, u rejstříku „in“, „ioz“.
-fn book_kind(word: &str) -> Option<(bool, Vec<&'static str>)> {
-    let (index, letters) = match word.strip_prefix('i') {
-        Some(rest) => (true, rest),
-        None => (false, word),
+/// Druh knihy na začátku slov: „n“, „noz“, u rejstříku „in“, „ioz“ nebo „i_n“. Vrátí, kolik
+/// slov zabírá, jestli je to rejstřík, a druhy zápisů.
+fn book_kind(words: &[&str]) -> Option<(usize, bool, Vec<String>)> {
+    let word = *words.first()?;
+    let (used, index, letters) = match word.strip_prefix('i') {
+        Some("") => (2, true, *words.get(1)?),
+        Some(rest) => (1, true, rest),
+        None => (1, false, word),
     };
-    let kinds: Option<Vec<&str>> = letters
+    let kinds: Option<Vec<String>> = letters
         .chars()
         .map(|c| match c {
-            'n' => Some("birth"),
-            'o' => Some("marriage"),
-            'z' => Some("death"),
+            'n' => Some("birth".to_string()),
+            'o' => Some("marriage".to_string()),
+            'z' => Some("death".to_string()),
             _ => None,
         })
         .collect();
     kinds
         .filter(|k| (1..=3).contains(&k.len()))
-        .map(|k| (index, k))
+        .map(|k| (used, index, k))
 }
 
 /// Obce ze slov bez diakritiky a bez oddělení víceslovných názvů: nejdelší známý název
@@ -446,6 +456,46 @@ mod tests {
         ] {
             assert_eq!(parse_image_name(name, gazetteer_name), None, "{name}");
         }
+    }
+
+    #[test]
+    fn register_with_index_and_more_kinds() {
+        let book = |k: &str| {
+            let f = parse(&format!(
+                "zao165_inv_c_1_sign_vm_iv_3_1881_1905_{k}_valasske_mezirici_0012.jpg"
+            ));
+            assert_eq!(f.data.scope.places, ["Valašské Meziříčí"], "{k}");
+            assert_eq!(
+                (f.data.scope.from, f.data.scope.to),
+                (Some(1881), Some(1905))
+            );
+            (f.index, f.data.scope.kinds.join(" "), f.data.note)
+        };
+        let n = |index, kinds: &str, note: &str| (index, kinds.to_string(), note.to_string());
+        let births = n(false, "birth", "inv. č. 1, obsahuje rejstřík narozených");
+        for k in ["n_i_n", "i_n_n", "n_in"] {
+            assert_eq!(book(k), births, "{k}");
+        }
+        assert_eq!(book("n_o"), n(false, "birth marriage", "inv. č. 1"));
+        assert_eq!(
+            book("n_o_z_i_n_i_z"),
+            n(
+                false,
+                "birth marriage death",
+                "inv. č. 1, obsahuje rejstřík narozených a zemřelých"
+            )
+        );
+        assert_eq!(
+            book("z_i_n_i_o_i_z"),
+            n(
+                false,
+                "death",
+                "inv. č. 1, obsahuje rejstřík narozených, oddaných a zemřelých"
+            )
+        );
+        // jen rejstřík
+        assert_eq!(book("i_o"), n(true, "marriage", "inv. č. 1"));
+        assert_eq!(book("i_n_i_o"), n(true, "birth marriage", "inv. č. 1"));
     }
 
     /// Pramen založený z názvu souboru najde i zkopírovaná stránka a naopak, ať je signatura

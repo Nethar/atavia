@@ -138,11 +138,19 @@ fn parse_opava(text: &str) -> Option<(SourceData, bool)> {
     if content.is_empty() && call_number.is_empty() {
         return None;
     }
-    // rejstřík: „I-N • 1784-1835“
-    let (index, letters) = match content.strip_prefix("I-").or(content.strip_prefix('i')) {
-        Some(rest) => (true, rest),
-        None => (false, content),
-    };
+    // „N • 1860-1904“, rejstřík „I-N • 1784-1835“, matrika s rejstříkem „N, I-N • …“
+    let parts = content
+        .split([' ', ',', ';', '•'])
+        .filter_map(|word| {
+            let (is_index, letters) = match word.strip_prefix("I-").or(word.strip_prefix('i')) {
+                Some(rest) => (true, rest),
+                None => (false, word),
+            };
+            let kinds = letter_kinds(letters);
+            (!kinds.is_empty()).then_some((is_index, kinds))
+        })
+        .collect();
+    let (index, kinds, indexed) = book_contents(parts);
     let mut years = years_in(content);
     if years.is_empty() {
         years = years_in(one("Datace vzniku"));
@@ -163,6 +171,7 @@ fn parse_opava(text: &str) -> Option<(SourceData, bool)> {
         } else {
             format!("inv. č. {inventory}")
         },
+        indexed,
     ];
     let data = SourceData {
         author: one("Původce matriky").to_string(),
@@ -174,7 +183,7 @@ fn parse_opava(text: &str) -> Option<(SourceData, bool)> {
         call_number: call_number.to_string(),
         note: join_filled(&note),
         scope: SourceScope {
-            kinds: letter_kinds(letters),
+            kinds,
             from: years.iter().min().copied(),
             to: years.iter().max().copied(),
             places,
@@ -182,6 +191,34 @@ fn parse_opava(text: &str) -> Option<(SourceData, bool)> {
         ..Default::default()
     };
     Some((data, index))
+}
+
+/// Druhy zápisů knihy z jejích částí (rejstřík ano/ne, druhy). Je-li v knize matrika i rejstřík,
+/// platí druhy matriky a rejstřík se jen zapíše do poznámky.
+pub(super) fn book_contents(parts: Vec<(bool, Vec<String>)>) -> (bool, Vec<String>, String) {
+    let (indexes, books): (Vec<_>, Vec<_>) = parts.into_iter().partition(|(index, _)| *index);
+    let flat = |list: Vec<(bool, Vec<String>)>| -> Vec<String> {
+        list.into_iter().flat_map(|(_, kinds)| kinds).collect()
+    };
+    let (indexes, books) = (flat(indexes), flat(books));
+    if books.is_empty() {
+        return (!indexes.is_empty(), indexes, String::new());
+    }
+    let names: Vec<&str> = [
+        ("birth", "narozených"),
+        ("marriage", "oddaných"),
+        ("death", "zemřelých"),
+    ]
+    .into_iter()
+    .filter(|(kind, _)| indexes.iter().any(|k| k == kind))
+    .map(|(_, name)| name)
+    .collect();
+    let note = match names.as_slice() {
+        [] => String::new(),
+        [one] => format!("obsahuje rejstřík {one}"),
+        [first @ .., last] => format!("obsahuje rejstřík {} a {last}", first.join(", ")),
+    };
+    (false, books, note)
 }
 
 /// Web Státního oblastního archivu v Hradci Králové: celá zkopírovaná stránka, nebo citace.
@@ -435,7 +472,7 @@ fn parse_brno(text: &str) -> Option<(SourceData, bool)> {
     Some((data, index))
 }
 
-fn join_filled(parts: &[String]) -> String {
+pub(super) fn join_filled(parts: &[String]) -> String {
     parts
         .iter()
         .map(|p| p.trim())
@@ -803,6 +840,14 @@ dodatečný zápis 6.1724, O 10.1684-7.1723, farnost Česká Třebová (Česká 
         let rec = parse_archive(&OPAVA.replace("Popis obsahuN •", "Popis obsahuI-N •")).unwrap();
         assert!(rec.index);
         assert_eq!(rec.data.scope.kinds, ["birth"]);
+        // matrika svázaná s rejstříkem
+        for content in ["N, I-N", "I-N, N"] {
+            let text = OPAVA.replace("Popis obsahuN •", &format!("Popis obsahu{content} •"));
+            let rec = parse_archive(&text).unwrap();
+            assert!(!rec.index, "{content}");
+            assert_eq!(rec.data.scope.kinds, ["birth"]);
+            assert!(rec.data.note.ends_with(", obsahuje rejstřík narozených"));
+        }
         let rec = parse_archive(&HRADEC.replace("matrika NAROZENÝCH", "index ZEMŘELÝCH")).unwrap();
         assert!(rec.index);
         assert_eq!(rec.data.scope.kinds, ["death"]);
