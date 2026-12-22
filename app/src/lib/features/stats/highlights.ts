@@ -37,6 +37,20 @@ export interface ExtremePlace {
   count: number;
   persons: StatPerson[];
 }
+/** Zemřelé dítě (atavia_core::calendar::child_mortality). */
+export interface ChildDeath {
+  person: StatPerson;
+  born: number;
+  died: number;
+  /** „3 měsíce a 5 dní“ */
+  age: string;
+}
+export interface ChildMortality {
+  /** Osoby s přesným datem narození i úmrtí (základ procent). */
+  total: number;
+  infants: ChildDeath[];
+  children: ChildDeath[];
+}
 export type CalendarKind = "births" | "weddings" | "deaths";
 export interface Highlights extends Record<CalendarKind, YearCalendar> {
   male_names: Ranked[];
@@ -44,6 +58,7 @@ export interface Highlights extends Record<CalendarKind, YearCalendar> {
   occupations: Ranked[];
   large_families: { partners: StatPerson[]; children: number }[];
   extremes: ExtremePlace[];
+  child_mortality: ChildMortality;
 }
 
 export const CALENDARS: CalendarKind[] = ["births", "weddings", "deaths"];

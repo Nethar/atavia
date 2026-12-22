@@ -255,6 +255,10 @@ table.year td:hover { z-index: 5; }
   .pedigree-fill .bar { grid-template-columns: 7rem 1fr 3.6rem; }
   .pedigree-fill .known { grid-column: 2 / -1; }
 }
+.child-mortality { margin-top: 1rem; }
+.child-mortality summary { cursor: pointer; }
+.child-mortality ul { margin: 0.3rem 0 0.8rem; padding-left: 1.6rem; }
+.child-mortality p, .child-mortality details { margin: 0.4rem 0; }
 .filled { text-align: center; margin: 0.6rem 0 0; }
 
 /* strom */

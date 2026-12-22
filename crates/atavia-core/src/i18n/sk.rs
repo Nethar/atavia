@@ -900,6 +900,21 @@ pub const TEXTS: &[(&str, &str)] = &[
         "web.stats.pedigree_repeated#many",
         "{n} miest obsadili predkovia, ktorí už vo vývode sú (sobáše príbuzných).",
     ),
+    ("web.stats.child_mortality", "Detská úmrtnosť"),
+    ("web.stats.died_infant", "Zomrelí do 1 roka"),
+    ("web.stats.died_child", "Zomrelí od 1 do 10 rokov"),
+    (
+        "web.stats.child_mortality_note#one",
+        "Percento z {n} osoby s presným dátumom narodenia aj úmrtia.",
+    ),
+    (
+        "web.stats.child_mortality_note#few",
+        "Percento z {n} osôb s presným dátumom narodenia aj úmrtia.",
+    ),
+    (
+        "web.stats.child_mortality_note#many",
+        "Percento z {n} osôb s presným dátumom narodenia aj úmrtia.",
+    ),
     ("web.stats.by_decade", "Po desaťročiach"),
     ("web.stats.by_century", "Po storočiach"),
     ("web.person.created", "vložené {date}"),

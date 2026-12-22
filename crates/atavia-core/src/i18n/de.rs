@@ -896,6 +896,17 @@ pub const TEXTS: &[(&str, &str)] = &[
         "web.stats.pedigree_repeated#other",
         "{n} Plätze sind mit Vorfahren besetzt, die in der Ahnentafel schon vorkommen (Ahnenschwund).",
     ),
+    ("web.stats.child_mortality", "Kindersterblichkeit"),
+    ("web.stats.died_infant", "Im 1. Lebensjahr gestorben"),
+    ("web.stats.died_child", "Mit 1 bis 9 Jahren gestorben"),
+    (
+        "web.stats.child_mortality_note#one",
+        "Anteil an {n} Person mit genauem Geburts- und Sterbedatum.",
+    ),
+    (
+        "web.stats.child_mortality_note#other",
+        "Anteil an {n} Personen mit genauem Geburts- und Sterbedatum.",
+    ),
     ("web.stats.by_decade", "Nach Jahrzehnten"),
     ("web.stats.by_century", "Nach Jahrhunderten"),
     ("web.person.created", "erfasst am {date}"),

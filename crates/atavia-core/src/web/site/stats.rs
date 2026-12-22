@@ -6,6 +6,7 @@ use std::fmt::Write;
 use crate::calendar::StatPerson;
 use crate::calendar::YearCalendar;
 use crate::calendar::births::{BirthPeriod, Births, birth_year, compute as count_births};
+use crate::calendar::child_mortality::ChildDeath;
 use crate::calendar::gregorian::{month_name, weekday_name};
 use crate::calendar::highlights::{Ranked, Side, day_exists};
 use crate::calendar::pedigree;
@@ -358,6 +359,53 @@ fn percent_text(percent: f64) -> String {
     text.strip_suffix(".0").unwrap_or(&text).replace('.', point)
 }
 
+/// Dětská úmrtnost: počty s procenty, po rozbalení odkazy na zemřelé děti.
+fn child_mortality(m: &Model) -> String {
+    let data = &m.highlights.child_mortality;
+    if data.total == 0 {
+        return String::new();
+    }
+    let mut s = format!(
+        r#"<section class="card child-mortality"><h2>{}</h2>"#,
+        h(&tr!("web.stats.child_mortality"))
+    );
+    let groups: [(String, &[ChildDeath]); 2] = [
+        (tr!("web.stats.died_infant"), &data.infants),
+        (tr!("web.stats.died_child"), &data.children),
+    ];
+    for (label, dead) in groups {
+        let percent = percent_text(pedigree::percent(dead.len() as u64, data.total as u64));
+        let head = format!(
+            r#"{}: <strong>{}</strong> ({})"#,
+            h(&label),
+            dead.len(),
+            h(&tr!("web.stats.percent", n = percent))
+        );
+        if dead.is_empty() {
+            let _ = write!(s, "<p>{head}</p>");
+            continue;
+        }
+        let _ = write!(s, r#"<details><summary>{head}</summary><ul>"#);
+        for c in dead {
+            if let Some(p) = m.person(c.person.id) {
+                let _ = write!(
+                    s,
+                    r#"<li>{} <span class="years">· {}</span></li>"#,
+                    person_link(&p.card.person),
+                    h(&c.age)
+                );
+            }
+        }
+        s.push_str("</ul></details>");
+    }
+    let _ = write!(
+        s,
+        r#"<p class="note">{}</p></section>"#,
+        h(&trn!("web.stats.child_mortality_note", data.total))
+    );
+    s
+}
+
 /// Zaplněnost vývodu hlavní osoby. Počítá se jen z osob na webu.
 fn pedigree_fill(m: &Model, main: Option<PersonId>) -> String {
     let Some(root) = main.and_then(|id| m.person(id)) else {
@@ -650,6 +698,7 @@ pub(crate) fn render(m: &Model, maps: MapProvider, main: Option<PersonId>) -> St
     s.push_str("</div>");
     s.push_str(&pedigree_fill(m, main));
     s.push_str(&extremes(m, maps));
+    s.push_str(&child_mortality(m));
     s.push_str(&births_chart(m));
     s.push_str(&year_calendar(m));
     s.push_str(r#"<div class="grid">"#);

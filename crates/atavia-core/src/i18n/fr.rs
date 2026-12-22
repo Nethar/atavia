@@ -942,6 +942,20 @@ pub const TEXTS: &[(&str, &str)] = &[
         "web.stats.pedigree_repeated#other",
         "{n} places sont occupées par des ancêtres déjà présents dans l’ascendance (implexe).",
     ),
+    (
+        "web.stats.child_mortality",
+        "Mortalité infantile et juvénile",
+    ),
+    ("web.stats.died_infant", "Décédés avant 1 an"),
+    ("web.stats.died_child", "Décédés entre 1 et 9 ans"),
+    (
+        "web.stats.child_mortality_note#one",
+        "Pourcentage calculé sur {n} personne dont les dates exactes de naissance et de décès sont connues.",
+    ),
+    (
+        "web.stats.child_mortality_note#other",
+        "Pourcentage calculé sur {n} personnes dont les dates exactes de naissance et de décès sont connues.",
+    ),
     ("web.stats.by_decade", "Par décennie"),
     ("web.stats.by_century", "Par siècle"),
     ("web.person.created", "saisi le {date}"),

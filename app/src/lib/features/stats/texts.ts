@@ -112,6 +112,11 @@ export const tx = localized({
     /** Kolik dní v roce má aspoň jednu událost. */
     daysFilled: (n: number, percent: string) =>
       `${pluralCs(n, "Vyplněn", "Vyplněny", "Vyplněno")} ${n} ${pluralCs(n, "den", "dny", "dní")} z 366 (${percent} %).`,
+    /** Dětská úmrtnost: počty zemřelých do prvních a do desátých narozenin. */
+    childMortality: "Dětská úmrtnost",
+    diedInfant: "Zemřelí do 1 roku",
+    diedChild: "Zemřelí od 1 do 10 let",
+    childMortalityNote: (n: number) => `Procento z ${n} ${pluralCs(n, "osoby", "osob", "osob")} s přesným datem narození i úmrtí.`,
     /** Přepínač grafu narození. */
     byDecade: "Po desetiletích",
     byCentury: "Po stoletích",
@@ -230,6 +235,10 @@ export const tx = localized({
     children: (n: number) => `${n} ${pluralCs(n, "dieťa", "deti", "detí")}`,
     daysFilled: (n: number, percent: string) =>
       `${pluralCs(n, "Vyplnený", "Vyplnené", "Vyplnených")} ${n} ${pluralCs(n, "deň", "dni", "dní")} z 366 (${percent} %).`,
+    childMortality: "Detská úmrtnosť",
+    diedInfant: "Zomrelí do 1 roka",
+    diedChild: "Zomrelí od 1 do 10 rokov",
+    childMortalityNote: (n: number) => `Percento z ${n} ${pluralCs(n, "osoby", "osôb", "osôb")} s presným dátumom narodenia aj úmrtia.`,
     byDecade: "Po desaťročiach",
     byCentury: "Po storočiach",
     tabPedigree: "Zaplnenosť vývodu",
@@ -346,6 +355,10 @@ export const tx = localized({
     children: (n: number) => `${n} ${n === 1 ? "child" : "children"}`,
     daysFilled: (n: number, percent: string) =>
       `${n} ${n === 1 ? "day" : "days"} of 366 filled (${percent}%).`,
+    childMortality: "Child mortality",
+    diedInfant: "Died before age 1",
+    diedChild: "Died aged 1 to 9",
+    childMortalityNote: (n: number) => `Percentage of the ${n} ${n === 1 ? "person" : "people"} with exact birth and death dates.`,
     byDecade: "By decade",
     byCentury: "By century",
     tabPedigree: "Pedigree completeness",
@@ -461,6 +474,10 @@ export const tx = localized({
     children: (n: number) => `${n} ${n === 1 ? "Kind" : "Kinder"}`,
     daysFilled: (n: number, percent: string) =>
       `${n} von 366 Tagen belegt (${percent} %).`,
+    childMortality: "Kindersterblichkeit",
+    diedInfant: "Im 1. Lebensjahr gestorben",
+    diedChild: "Mit 1 bis 9 Jahren gestorben",
+    childMortalityNote: (n: number) => `Anteil an ${n} ${n === 1 ? "Person" : "Personen"} mit genauem Geburts- und Sterbedatum.`,
     byDecade: "Nach Jahrzehnten",
     byCentury: "Nach Jahrhunderten",
     tabPedigree: "Vollständigkeit der Ahnentafel",
@@ -576,6 +593,10 @@ export const tx = localized({
     children: (n: number) => `${n} ${n < 2 ? "enfant" : "enfants"}`,
     daysFilled: (n: number, percent: string) =>
       `${n} ${n < 2 ? "jour" : "jours"} sur 366 ${n < 2 ? "rempli" : "remplis"} (${percent} %).`,
+    childMortality: "Mortalité infantile et juvénile",
+    diedInfant: "Décédés avant 1 an",
+    diedChild: "Décédés entre 1 et 9 ans",
+    childMortalityNote: (n: number) => `Pourcentage calculé sur ${n} ${n > 1 ? "personnes" : "personne"} dont les dates exactes de naissance et de décès sont connues.`,
     byDecade: "Par décennie",
     byCentury: "Par siècle",
     tabPedigree: "Complétude de l’ascendance",
@@ -691,6 +712,10 @@ export const tx = localized({
     children: (n: number) => `${n} ${n === 1 ? "dziecko" : "dzieci"}`,
     daysFilled: (n: number, percent: string) =>
       `Wypełniono ${n} ${n === 1 ? "dzień" : "dni"} z 366 (${percent}%).`,
+    childMortality: "Śmiertelność dzieci",
+    diedInfant: "Zmarli przed ukończeniem 1 roku",
+    diedChild: "Zmarli w wieku od 1 do 9 lat",
+    childMortalityNote: (n: number) => `Odsetek z ${n} ${n === 1 ? "osoby" : "osób"} z dokładną datą urodzenia i śmierci.`,
     byDecade: "Według dekad",
     byCentury: "Według stuleci",
     tabPedigree: "Kompletność wywodu",
@@ -806,6 +831,10 @@ export const tx = localized({
     children: (n: number) => `${n} ${n === 1 ? "filho" : "filhos"}`,
     daysFilled: (n: number, percent: string) =>
       `${n} ${n === 1 ? "dia" : "dias"} de 366 ${n === 1 ? "preenchido" : "preenchidos"} (${percent}%).`,
+    childMortality: "Mortalidade infantil",
+    diedInfant: "Falecidos antes de 1 ano",
+    diedChild: "Falecidos entre 1 e 9 anos",
+    childMortalityNote: (n: number) => `Percentagem calculada sobre ${n} ${n === 1 ? "pessoa" : "pessoas"} com datas exatas de nascimento e óbito.`,
     byDecade: "Por décadas",
     byCentury: "Por séculos",
     tabPedigree: "Preenchimento dos costados",
