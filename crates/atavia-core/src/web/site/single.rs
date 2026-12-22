@@ -134,24 +134,34 @@ impl Rewriter<'_> {
 
     /// Přepíše odkazy, zdroje obrázků a id v obsahu stránky.
     fn rewrite(&mut self, page: &str, html: &str) -> String {
+        const ATTRS: [&str; 4] = [" href=\"", " src=\"", " id=\"", " action=\""];
         let mut out = String::with_capacity(html.len());
-        let mut rest = html;
+        let mut pos = 0;
+        // nejbližší výskyt každého atributu; hledá se znovu, až když ho mineme (jinak by se
+        // u vzácných atributů procházel celý zbytek velké stránky pokaždé znovu)
+        let mut found = ATTRS.map(|a| html.find(a));
         loop {
-            let next = [" href=\"", " src=\"", " id=\"", " action=\""]
+            for (f, a) in found.iter_mut().zip(ATTRS) {
+                if f.is_some_and(|i| i < pos) {
+                    *f = html[pos..].find(a).map(|i| i + pos);
+                }
+            }
+            let next = found
                 .iter()
-                .filter_map(|a| rest.find(a).map(|i| (i, *a)))
+                .zip(ATTRS)
+                .filter_map(|(f, a)| f.map(|i| (i, a)))
                 .min_by_key(|(i, _)| *i);
             let Some((i, attr)) = next else {
-                out.push_str(rest);
+                out.push_str(&html[pos..]);
                 break;
             };
             let start = i + attr.len();
-            let Some(len) = rest[start..].find('"') else {
-                out.push_str(rest);
+            let Some(len) = html[start..].find('"') else {
+                out.push_str(&html[pos..]);
                 break;
             };
-            let value = &rest[start..start + len];
-            out.push_str(&rest[..start]);
+            let value = &html[start..start + len];
+            out.push_str(&html[pos..start]);
             let new = match attr {
                 " href=\"" | " action=\"" => self.href(page, value),
                 " src=\"" if value.starts_with("media/") => {
@@ -161,7 +171,7 @@ impl Rewriter<'_> {
                 _ => format!("{page}--{value}"),
             };
             out.push_str(&new);
-            rest = &rest[start + len..];
+            pos = start + len;
         }
         out
     }
