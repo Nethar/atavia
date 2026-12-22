@@ -1,5 +1,6 @@
 // Zarovnání předků: dítě je přesně pod středem spojnice rodičů (nebo pod jediným rodičem),
-// i když je jedna větev širší než druhá, a boxy se nepřekrývají. Data jsou syntetická.
+// boxy se nepřekrývají a každá větev má svůj pruh, pokud uživatel nezvolí co nejužší větve.
+// Data jsou syntetická.
 import { after, test } from "node:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
@@ -18,9 +19,10 @@ const PARENTS = {
   Jan: ["Josef", "Anna"],
   Marie: [null, "Olga"],
   Anna: ["Emil", null],
+  Olga: ["Alois", "Klára"],
 };
-const MEN = ["Petr", "Pavel", "Jan", "Karel", "Josef", "Emil"];
-const NAMES = [...MEN, "Hana", "Marie", "Eva", "Anna", "Olga"];
+const MEN = ["Petr", "Pavel", "Jan", "Karel", "Josef", "Emil", "Alois"];
+const NAMES = [...MEN, "Hana", "Marie", "Eva", "Anna", "Olga", "Klára"];
 const id = (n) => `@I${NAMES.indexOf(n) + 1}@`;
 const children = Object.keys(PARENTS);
 const fam = (n) => `@F${children.indexOf(n) + 1}@`;
@@ -100,6 +102,23 @@ function check(b, axis) {
   }
 }
 
+/** Rozsah osoby a všech jejích předků. */
+function lane(b, name, axis) {
+  const size = axis === "x" ? "w" : "h";
+  const own = [b[name][axis], b[name][axis] + b[name][size]];
+  const up = (PARENTS[name] ?? []).filter(Boolean).map((p) => lane(b, p, axis));
+  return [Math.min(own[0], ...up.map((s) => s[0])), Math.max(own[1], ...up.map((s) => s[1]))];
+}
+
+/** Větve otce a matky se nikde nepřekrývají, ani v různých generacích. */
+const apart = (b, axis) =>
+  Object.values(PARENTS).every(([f, m]) => !f || !m || lane(b, f, axis)[1] <= lane(b, m, axis)[0]);
+
+const branches = async (value) => {
+  const select = await el(By.css("select[data-option='branches']"));
+  await driver.executeScript("arguments[0].value = arguments[1]; arguments[0].dispatchEvent(new Event('change', { bubbles: true }))", select, value);
+};
+
 test("předci: dítě přesně pod rodiči na výšku i na šířku", async () => {
   await driver.executeScript(CLEAR);
   assert.equal(await invoke("gedcom_import", { path: ged, options: {}, saveTo: saved }), null);
@@ -119,9 +138,25 @@ test("předci: dítě přesně pod rodiči na výšku i na šířku", async () =
   await treeLook();
   await click(By.xpath("//button[normalize-space(.)='Na výšku']"));
   await driver.wait(async () => { const x = await boxes(); return x.Pavel.y === x.Hana.y; }, 5000, "na výšku");
-  check(await boxes(), "x");
+  let b = await boxes();
+  check(b, "x");
+  assert.ok(apart(b, "x"), "každá větev má svůj pruh");
+
+  // co nejužší větve: strom je užší, dítě dál přesně pod rodiči, volba se pamatuje
+  const wide = lane(b, "Petr", "x");
+  await branches("compact");
+  await driver.wait(async () => !apart(await boxes(), "x"), 5000, "co nejužší");
+  b = await boxes();
+  check(b, "x");
+  const narrow = lane(b, "Petr", "x");
+  assert.ok(narrow[1] - narrow[0] < wide[1] - wide[0]);
+  assert.equal(await driver.executeScript("return JSON.parse(localStorage.getItem('treeLook')).compact"), true);
+  await branches("apart");
+  await driver.wait(async () => apart(await boxes(), "x"), 5000, "zpět vedle sebe");
   await click(By.xpath("//button[normalize-space(.)='Na šířku']"));
   await driver.wait(async () => { const x = await boxes(); return x.Pavel.x === x.Hana.x; }, 5000, "na šířku");
-  check(await boxes(), "y");
+  b = await boxes();
+  check(b, "y");
+  assert.ok(apart(b, "y"), "každá větev má svůj pruh i na šířku");
   await click(By.xpath("//button[normalize-space(.)='Na výšku']"));
 });

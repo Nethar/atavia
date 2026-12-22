@@ -674,6 +674,11 @@ export const cs = {
     /** Tvar čar mezi boxy. */
     square: "kolmé",
     slanted: "šikmé",
+    /** Nastavení stromu: jak stojí otcova a matčina větev předků (popisek, bublina, dvě možnosti). */
+    branches: "Větve předků",
+    branchesTitle: "Vedle sebe: nad otcovou a matčinou větví nikdy není nikdo z té druhé. Co nejužší: kratší větev se zasune pod sousední a strom zabere méně místa.",
+    branchesApart: "vedle sebe",
+    branchesCompact: "co nejužší",
     zoomOut: "Zmenšit",
     zoomIn: "Zvětšit",
     centerPerson: "Na osobu",

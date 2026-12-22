@@ -1,1 +1,2 @@
-Vylepšení: Ve stromu předků a příbuzenstva stojí dítě vždy přesně pod svými rodiči a stromy s nestejně dlouhými větvemi jsou užší.
+Vylepšení: Ve stromu předků a příbuzenstva stojí dítě vždy přesně pod svými rodiči.
+Nová funkce: V Nastavení stromu si vyberete, jestli mají větve předků stát vedle sebe, každá ve svém pruhu, nebo být co nejužší.

@@ -204,6 +204,11 @@ export interface LayoutOptions extends Geometry {
    * Jen u všech předků (ne u jedné linie).
    */
   blanks?: number;
+  /**
+   * Větve předků co nejblíž k sobě: kratší větev se zasune pod širší sousední. Jinak má
+   * otcova i matčina větev svůj pruh a cizí větve nikdy nejsou nad sebou.
+   */
+  compact?: boolean;
 }
 
 type P = [number, number];
@@ -737,7 +742,8 @@ export function layoutTree(g: TreeGraph, opt: LayoutOptions): Layout {
   const blanks: BlankBox[] = [];
   /**
    * Složí větev osoby z větví rodičů: osoba je přesně pod středem spojnice rodičů (nebo pod
-   * jediným rodičem) a rodiče stojí tak blízko, jak to jejich větve v každé generaci dovolí.
+   * jediným rodičem) a rodiče stojí tak blízko, jak to dovolí pruhy jejich větví, u `compact`
+   * jen boxy téže generace.
    */
   function branch(id: number | null, par: Occ["par"]): Occ {
     const half = F.b(id) / 2;
@@ -745,9 +751,12 @@ export function layoutTree(g: TreeGraph, opt: LayoutOptions): Layout {
     if (!par) return { id, spans: [own], par, at: [] };
     const [a, b] = par.ps;
     if (!b) return { id, spans: [own, ...a.spans], par, at: [0] };
-    let dist = 0;
-    for (let k = 0; k < Math.min(a.spans.length, b.spans.length); k++) {
-      dist = Math.max(dist, a.spans[k][1] - b.spans[k][0] + GU);
+    let dist: number;
+    if (opt.compact) {
+      const shared = Math.min(a.spans.length, b.spans.length);
+      dist = Math.max(...a.spans.slice(0, shared).map((s, k) => s[1] - b.spans[k][0])) + GU;
+    } else {
+      dist = Math.max(...a.spans.map((s) => s[1])) - Math.min(...b.spans.map((s) => s[0])) + GU;
     }
     // střed mezery mezi boxy rodičů je nad středem osoby (boxy mohou být různě široké)
     const ua = -(dist + F.b(a.id) / 2 - F.b(b.id) / 2) / 2;
