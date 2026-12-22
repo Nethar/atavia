@@ -189,6 +189,47 @@ pub const TEXTS: &[(&str, &str)] = &[
         "check.living_too_old",
         "Osoba jest oznaczona jako żyjąca, ale urodziła się ponad {age} lat temu.",
     ),
+    ("check.living_card", "Prawdopodobnie nie żyje: {message}"),
+    ("check.living_but@m", "Oznaczony jako żyjący, ale {reason}."),
+    ("check.living_but@f", "Oznaczona jako żyjąca, ale {reason}."),
+    (
+        "check.living_but",
+        "Osoba jest oznaczona jako żyjąca, ale {reason}.",
+    ),
+    ("check.living_reason.birth@m", "{who} urodził się {when}"),
+    ("check.living_reason.birth@f", "{who} urodziła się {when}"),
+    ("check.living_reason.birth", "{who}: urodzenie {when}"),
+    (
+        "check.living_reason.baptism@m",
+        "{who} został ochrzczony {when}",
+    ),
+    (
+        "check.living_reason.baptism@f",
+        "{who} została ochrzczona {when}",
+    ),
+    ("check.living_reason.baptism", "{who}: chrzest {when}"),
+    ("check.living_reason.death@m", "{who} zmarł {when}"),
+    ("check.living_reason.death@f", "{who} zmarła {when}"),
+    ("check.living_reason.death", "{who}: zgon {when}"),
+    (
+        "check.living_reason.event",
+        "{who} ma zdarzenie „{event}” ({when})",
+    ),
+    ("check.living_reason.own", "ma zdarzenie „{event}” ({when})"),
+    ("check.living_reason.year", "w {year}"),
+    ("history.not_living", "odznaczenie „żyjący”:"),
+    (
+        "history.not_living_n#one",
+        "odznaczenie „żyjący” u {n} osoby",
+    ),
+    (
+        "history.not_living_n#few",
+        "odznaczenie „żyjący” u {n} osób",
+    ),
+    (
+        "history.not_living_n#many",
+        "odznaczenie „żyjący” u {n} osób",
+    ),
     (
         "check.not_born_yet@m",
         "{name} jeszcze się wtedy nie urodził.",

@@ -204,6 +204,43 @@ pub const TEXTS: &[(&str, &str)] = &[
         "check.living_too_old",
         "Osoba je označena jako žijící, ale narodila se před více než {age} lety.",
     ),
+    // osoba označená jako žijící, která podle příbuzných už žít nemůže; {who} = „syn Josef Novák“,
+    // {when} = „1871“, „okolo 1871“
+    ("check.living_card", "Asi už nežije: {message}"),
+    ("check.living_but@m", "Označen jako žijící, ale {reason}."),
+    ("check.living_but@f", "Označena jako žijící, ale {reason}."),
+    (
+        "check.living_but",
+        "Osoba je označena jako žijící, ale {reason}.",
+    ),
+    ("check.living_reason.birth@m", "{who} se narodil {when}"),
+    ("check.living_reason.birth@f", "{who} se narodila {when}"),
+    ("check.living_reason.birth", "{who}: narození {when}"),
+    ("check.living_reason.baptism@m", "{who} byl pokřtěn {when}"),
+    (
+        "check.living_reason.baptism@f",
+        "{who} byla pokřtěna {when}",
+    ),
+    ("check.living_reason.baptism", "{who}: křest {when}"),
+    ("check.living_reason.death@m", "{who} zemřel {when}"),
+    ("check.living_reason.death@f", "{who} zemřela {when}"),
+    ("check.living_reason.death", "{who}: úmrtí {when}"),
+    (
+        "check.living_reason.event",
+        "{who} má událost „{event}“ ({when})",
+    ),
+    ("check.living_reason.own", "má událost „{event}“ ({when})"),
+    ("check.living_reason.year", "{year}"),
+    ("history.not_living", "odškrtnutí „žijící“:"),
+    (
+        "history.not_living_n#one",
+        "odškrtnutí „žijící“ u {n} osoby",
+    ),
+    ("history.not_living_n#few", "odškrtnutí „žijící“ u {n} osob"),
+    (
+        "history.not_living_n#many",
+        "odškrtnutí „žijící“ u {n} osob",
+    ),
     (
         "check.not_born_yet@m",
         "{name} se v té době ještě nenarodil.",

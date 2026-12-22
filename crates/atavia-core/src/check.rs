@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 use crate::card::PersonRef;
 use crate::date::{DateQualifier, GenDate, PartialDate};
 use crate::edit::{EventData, PersonData, Relative};
+use crate::living::Estimate;
 use crate::model::{FamilyId, PersonId, Sex};
 use crate::relation;
 use crate::store::{Store, StoreError};
@@ -259,6 +260,12 @@ fn name(r: &PersonRef) -> String {
     }
 }
 
+fn lower_first(s: &str) -> String {
+    let mut c = s.chars();
+    c.next()
+        .map_or_else(String::new, |f| f.to_lowercase().chain(c).collect())
+}
+
 /// Kontroly vztahu rodič – dítě.
 /// `who` je popis rodiče do hlášky („Otec Jan Novák“), `sex` jeho pohlaví (tvar slovesa).
 fn parent_child(parent: &Life, child: &Life, who: &str, sex: Sex, out: &mut Vec<String>) {
@@ -326,7 +333,7 @@ fn own_checks_with(data: &PersonData, limits: &CheckLimits) -> Vec<Warning> {
             });
         }
     }
-    let (life, [birth_ix, death_ix]) = life_from_events(&data.events);
+    let (life, [_, death_ix]) = life_from_events(&data.events);
     if surely_before(life.death, life.birth, 0) {
         out.push(Warning {
             event: death_ix,
@@ -375,23 +382,23 @@ fn own_checks_with(data: &PersonData, limits: &CheckLimits) -> Vec<Warning> {
             });
         }
     }
-    if life.death.is_none()
-        && data.living
-        && surely_before(
-            life.birth,
-            Some(Span {
-                min: today(),
-                max: today(),
-            }),
-            living_limit(limits),
-        )
-    {
-        out.push(Warning {
-            event: birth_ix,
-            message: tr!("check.living_too_old", age = living_limit(limits)),
-        });
-    }
     out
+}
+
+/// Osoba je označená jako žijící, ale podle vlastního data narození už by byla moc stará.
+fn living_too_old(data: &PersonData, limits: &CheckLimits) -> Option<Warning> {
+    let (life, [birth_ix, _]) = life_from_events(&data.events);
+    let now = Span {
+        min: today(),
+        max: today(),
+    };
+    let age = living_limit(limits);
+    (data.living && life.death.is_none() && surely_before(life.birth, Some(now), age)).then(|| {
+        Warning {
+            event: birth_ix,
+            message: tr!("check.living_too_old", age = age),
+        }
+    })
 }
 
 impl Store {
@@ -403,7 +410,9 @@ impl Store {
         data: &PersonData,
         relative: Option<(PersonId, Relative)>,
     ) -> Result<Vec<Warning>, StoreError> {
+        let limits = check_limits();
         let mut out = own_checks(data);
+        out.extend(living_too_old(data, &limits));
         let (life, _) = life_from_events(&data.events);
         let sex = data.sex.unwrap_or(Sex::Unknown);
         let mut rel = Vec::new();
@@ -485,6 +494,13 @@ impl Store {
                     Relative::Partner | Relative::Sibling => {}
                 }
             }
+        }
+        if let Some(id) = id.filter(|_| data.living) {
+            let est = Estimate::new(self, limits).with_events(id, &data.events);
+            rel.extend(
+                est.suspect(id, sex)?
+                    .map(|m| tr!("check.living_card", message = lower_first(&m))),
+            );
         }
         out.extend(rel.into_iter().map(|message| Warning {
             event: None,
@@ -686,9 +702,13 @@ pub struct TreeIssue {
     pub person: PersonRef,
     /// Druh problému: `date` (zápis data), `life` (údaje osoby), `parents` (rodiče a děti),
     /// `union` (svazek), `name` (jméno), `duplicate` (možná dvakrát zapsaná osoba),
-    /// `cycle` (osoba je sama sobě předkem).
+    /// `living` (označená jako žijící, ale nejspíš už nežije), `cycle` (osoba je sama
+    /// sobě předkem).
     pub kind: String,
     pub message: String,
+    /// Uzamčenou osobu nejde hromadně opravit.
+    #[serde(default)]
+    pub locked: bool,
 }
 
 fn event_label(kind: &str) -> String {
@@ -701,18 +721,21 @@ impl Store {
     pub fn check_tree(&self) -> Result<Vec<TreeIssue>, StoreError> {
         use std::collections::{BTreeMap, HashMap, HashSet};
 
-        let mut people: BTreeMap<PersonId, (crate::model::Sex, bool)> = BTreeMap::new();
+        let mut people: BTreeMap<PersonId, (crate::model::Sex, bool, bool)> = BTreeMap::new();
         {
-            let mut stmt = self.conn.prepare("SELECT id, sex, living FROM person")?;
+            let mut stmt = self
+                .conn
+                .prepare("SELECT id, sex, living, locked FROM person")?;
             for row in stmt.query_map([], |r| {
                 Ok((
                     r.get::<_, PersonId>(0)?,
                     r.get::<_, String>(1)?,
                     r.get::<_, bool>(2)?,
+                    r.get::<_, bool>(3)?,
                 ))
             })? {
-                let (id, sex, living) = row?;
-                people.insert(id, (crate::model::Sex::from_code(&sex), living));
+                let (id, sex, living, locked) = row?;
+                people.insert(id, (crate::model::Sex::from_code(&sex), living, locked));
             }
         }
         let mut names: HashMap<PersonId, String> = HashMap::new();
@@ -768,11 +791,13 @@ impl Store {
             }
         }
 
-        let min_age = check_limits().min_parent_age;
+        let limits = check_limits();
+        let min_age = limits.min_parent_age;
+        let est = Estimate::new(self, limits);
         let mut issues: Vec<(PersonId, &str, String)> = Vec::new();
         let mut lives: HashMap<PersonId, Life> = HashMap::new();
         let no_events = Vec::new();
-        for (&id, &(sex, living)) in &people {
+        for (&id, &(sex, living, _)) in &people {
             let evs = events.get(&id).unwrap_or(&no_events);
             let data = PersonData {
                 sex: Some(sex),
@@ -789,6 +814,13 @@ impl Store {
                     )),
                     _ => issues.push((id, "life", w.message)),
                 }
+            }
+            if living {
+                let message = match living_too_old(&data, &limits) {
+                    Some(w) => Some(w.message),
+                    None => est.suspect(id, sex)?,
+                };
+                issues.extend(message.map(|m| (id, "living", m)));
             }
             if !names.contains_key(&id) {
                 issues.push((id, "name", tr!("check.no_name")));
@@ -842,7 +874,7 @@ impl Store {
                     let (Some(pl), Some(cl)) = (lives.get(&p), lives.get(&child)) else {
                         continue;
                     };
-                    let (sex, _) = people[&p];
+                    let (sex, ..) = people[&p];
                     let who = match sex {
                         Sex::Male => tr!("check.father", name = name_of(p)),
                         Sex::Female => tr!("check.mother", name = name_of(p)),
@@ -967,6 +999,7 @@ impl Store {
                     person,
                     kind: kind.to_string(),
                     message,
+                    locked: people.get(&id).is_some_and(|p| p.2),
                 });
             }
         }

@@ -233,6 +233,49 @@ pub const TEXTS: &[(&str, &str)] = &[
         "check.living_too_old",
         "La personne est indiquée comme vivante, mais elle est née il y a plus de {age} ans.",
     ),
+    ("check.living_card", "Probablement décédé(e) : {message}"),
+    ("check.living_but@m", "Indiqué comme vivant, mais {reason}."),
+    (
+        "check.living_but@f",
+        "Indiquée comme vivante, mais {reason}.",
+    ),
+    (
+        "check.living_but",
+        "Personne indiquée comme vivante, mais {reason}.",
+    ),
+    ("check.living_reason.birth@m", "{who} est né {when}"),
+    ("check.living_reason.birth@f", "{who} est née {when}"),
+    ("check.living_reason.birth", "{who} : naissance {when}"),
+    (
+        "check.living_reason.baptism@m",
+        "{who} a été baptisé {when}",
+    ),
+    (
+        "check.living_reason.baptism@f",
+        "{who} a été baptisée {when}",
+    ),
+    ("check.living_reason.baptism", "{who} : baptême {when}"),
+    ("check.living_reason.death@m", "{who} est mort {when}"),
+    ("check.living_reason.death@f", "{who} est morte {when}"),
+    ("check.living_reason.death", "{who} : décès {when}"),
+    (
+        "check.living_reason.event",
+        "{who} a l’événement « {event} » ({when})",
+    ),
+    (
+        "check.living_reason.own",
+        "un événement « {event} » est indiqué ({when})",
+    ),
+    ("check.living_reason.year", "en {year}"),
+    ("history.not_living", "« vivant » décoché :"),
+    (
+        "history.not_living_n#one",
+        "« vivant » décoché pour {n} personne",
+    ),
+    (
+        "history.not_living_n#other",
+        "« vivant » décoché pour {n} personnes",
+    ),
     (
         "check.not_born_yet@m",
         "{name} n’était pas encore né à cette date.",

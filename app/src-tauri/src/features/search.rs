@@ -1,6 +1,7 @@
 //! Rozšířené hledání, skupiny, hromadné úpravy a mazání, kontrola rodokmenu.
 
 use atavia_core::check::TreeIssue;
+use atavia_core::living::suspect::NotLivingReport;
 use atavia_core::search::groups::FillReport;
 use atavia_core::search::{
     DateQuery, DuplicatePair, Expand, FillField, GroupFill, GroupId, GroupInfo, PersonMergePreview,
@@ -179,6 +180,15 @@ pub(crate) fn extract_tree(
 #[tauri::command]
 pub(crate) async fn check_tree(app: tauri::AppHandle) -> Result<Vec<TreeIssue>, UiError> {
     read_tree_bg(app, |s| s.check_tree()).await
+}
+
+/// Odškrtne „žijící“ u osob, které podle kontroly už nežijí (jeden krok historie).
+#[tauri::command]
+pub(crate) fn mark_not_living(
+    ids: Vec<i64>,
+    state: State<AppState>,
+) -> Result<Edited<NotLivingReport>, UiError> {
+    mutate(&state, |s| s.mark_not_living(&ids))
 }
 
 /// Možné duplicity v celém rodokmenu.
