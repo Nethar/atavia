@@ -263,8 +263,11 @@ impl Model {
                     card.person.portrait = None;
                 }
                 card.groups.clear();
-                card.created_at = None;
-                card.changed_at = None;
+                // kdy byla osoba vložena, může u malého dítěte prozradit skryté narození
+                if hide(Field::Birth) {
+                    card.created_at = None;
+                    card.changed_at = None;
+                }
                 card.person.living = l;
                 card.person.birth = first_date(&card.events, "birth");
                 card.person.death = first_date(&card.events, "death");

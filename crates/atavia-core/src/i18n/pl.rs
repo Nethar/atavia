@@ -848,6 +848,40 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("web.stats.southernmost", "Najdalej na południe"),
     ("web.stats.easternmost", "Najdalej na wschód"),
     ("web.stats.westernmost", "Najdalej na zachód"),
+    ("web.stats.pedigree", "Kompletność wywodu przodków"),
+    ("web.stats.parents", "Rodzice"),
+    ("web.stats.grandparents", "Dziadkowie"),
+    ("web.stats.great_grandparents", "Pradziadkowie"),
+    ("web.stats.percent", "{n}%"),
+    ("web.stats.pedigree_known", "znanych {known} z {expected}"),
+    (
+        "web.stats.pedigree_total#one",
+        "W {n} pokoleniu znanych jest {known} z {expected} miejsc ({percent}%).",
+    ),
+    (
+        "web.stats.pedigree_total#few",
+        "W {n} pokoleniach znanych jest {known} z {expected} miejsc ({percent}%).",
+    ),
+    (
+        "web.stats.pedigree_total#many",
+        "W {n} pokoleniach znanych jest {known} z {expected} miejsc ({percent}%).",
+    ),
+    (
+        "web.stats.pedigree_repeated#one",
+        "{n} miejsce zajmuje przodek, który już występuje w wywodzie (małżeństwo krewnych).",
+    ),
+    (
+        "web.stats.pedigree_repeated#few",
+        "{n} miejsca zajmują przodkowie, którzy już występują w wywodzie (małżeństwa krewnych).",
+    ),
+    (
+        "web.stats.pedigree_repeated#many",
+        "{n} miejsc zajmują przodkowie, którzy już występują w wywodzie (małżeństwa krewnych).",
+    ),
+    ("web.stats.by_decade", "Według dekad"),
+    ("web.stats.by_century", "Według stuleci"),
+    ("web.person.created", "wpisano {date}"),
+    ("web.person.changed", "ostatnia zmiana {date}"),
     ("web.stats.year_calendar", "Kalendarz roku"),
     (
         "web.stats.year_calendar_note",

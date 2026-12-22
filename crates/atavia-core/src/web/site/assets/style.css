@@ -173,6 +173,7 @@ table.events tr + tr > * { border-top: 1px solid var(--border); }
 .pedigree .slot.m { border-left-color: var(--male); }
 .pedigree .slot.f { border-left-color: var(--female); }
 .pedigree .slot.empty { background: none; }
+.record-dates { font-size: 0.8rem; margin: 1rem 0 0; }
 .pager { display: flex; justify-content: space-between; gap: 1rem; margin-top: 1rem; font-size: 0.9rem; }
 .couple { display: flex; gap: 1rem; flex-wrap: wrap; }
 .partner-card { display: flex; gap: 0.8rem; align-items: center; flex: 1; min-width: 15rem; }
@@ -234,6 +235,26 @@ table.year .tip > * { display: block; }
 table.year td[tabindex]:hover, table.year td:focus { outline: 2px solid var(--accent); }
 table.year td:hover .tip, table.year td:focus .tip, table.year td:focus-within .tip { display: block; }
 table.year td:hover { z-index: 5; }
+/* graf narození: sloupce stejně široké, při velkém počtu se graf posouvá do strany */
+.columns { display: flex; align-items: stretch; gap: 2px; height: 14rem; overflow-x: auto; font-size: 0.78rem; font-variant-numeric: tabular-nums; }
+.column { flex: 1 0 2.2rem; max-width: 7rem; display: flex; flex-direction: column; justify-content: flex-end; text-align: center; }
+/* místo nad nejvyšším sloupcem a pod ním zabírá počet a popisek */
+.column .fill { flex: none; height: calc((100% - 3rem) * var(--share)); border-radius: 0.25rem 0.25rem 0 0; margin: 0 12%; }
+.column .count { text-align: center; }
+.column .label { flex: none; border-top: 1px solid var(--border); color: var(--muted); padding-top: 0.2rem; }
+.column:hover .fill { filter: brightness(1.15); }
+@supports selector(:has(a)) {
+  .births-chart .columns { display: none; }
+  .births-chart:has(input[value="decades"]:checked) .decades,
+  .births-chart:has(input[value="centuries"]:checked) .centuries { display: flex; }
+}
+.pedigree-fill { margin-top: 1rem; }
+.pedigree-fill .bar { grid-template-columns: 8rem minmax(3rem, 24rem) 4rem auto; justify-content: start; }
+.pedigree-fill .known { color: var(--muted); }
+@media (max-width: 40rem) {
+  .pedigree-fill .bar { grid-template-columns: 7rem 1fr 3.6rem; }
+  .pedigree-fill .known { grid-column: 2 / -1; }
+}
 .filled { text-align: center; margin: 0.6rem 0 0; }
 
 /* strom */

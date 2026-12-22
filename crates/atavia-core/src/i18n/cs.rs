@@ -921,6 +921,42 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("web.stats.southernmost", "Nejjižnější"),
     ("web.stats.easternmost", "Nejvýchodnější"),
     ("web.stats.westernmost", "Nejzápadnější"),
+    // zaplněnost vývodu hlavní osoby; {expected} je počet míst (2, 4, 8 …)
+    ("web.stats.pedigree", "Zaplněnost vývodu"),
+    ("web.stats.parents", "Rodiče"),
+    ("web.stats.grandparents", "Prarodiče"),
+    ("web.stats.great_grandparents", "Praprarodiče"),
+    ("web.stats.percent", "{n} %"),
+    ("web.stats.pedigree_known", "známo {known} z {expected}"),
+    (
+        "web.stats.pedigree_total#one",
+        "Za {n} generaci je známo {known} z {expected} míst ({percent} %).",
+    ),
+    (
+        "web.stats.pedigree_total#few",
+        "Za {n} generace je známo {known} z {expected} míst ({percent} %).",
+    ),
+    (
+        "web.stats.pedigree_total#many",
+        "Za {n} generací je známo {known} z {expected} míst ({percent} %).",
+    ),
+    (
+        "web.stats.pedigree_repeated#one",
+        "{n} místo obsadil předek, který už ve vývodu je (sňatek příbuzných).",
+    ),
+    (
+        "web.stats.pedigree_repeated#few",
+        "{n} místa obsadili předci, kteří už ve vývodu jsou (sňatky příbuzných).",
+    ),
+    (
+        "web.stats.pedigree_repeated#many",
+        "{n} míst obsadili předci, kteří už ve vývodu jsou (sňatky příbuzných).",
+    ),
+    ("web.stats.by_decade", "Po desetiletích"),
+    ("web.stats.by_century", "Po stoletích"),
+    // řádek dole na stránce osoby: „Vloženo … · naposledy upraveno …“, první písmeno se zvětší samo
+    ("web.person.created", "vloženo {date}"),
+    ("web.person.changed", "naposledy upraveno {date}"),
     ("web.stats.year_calendar", "Kalendář roku"),
     (
         "web.stats.year_calendar_note",

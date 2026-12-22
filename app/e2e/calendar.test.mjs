@@ -62,6 +62,15 @@ test("statistika a četnosti jmen", async () => {
   // okno si pamatuje poslední záložku
   await (await inModal(byText("Přehled", "button"))).click();
   await el(containing("osob (1 žijících)"));
+  // graf narození: po desetiletích, po přepnutí po stoletích
+  const year = now.getFullYear() - 40;
+  const decade = Math.floor(year / 10) * 10;
+  await el(By.css(`.column[title="${decade}–${decade + 9}: 1"]`));
+  await (await inModal(byText("Po stoletích", "button"))).click();
+  await el(By.css(`.column[title="${Math.floor((year - 1) / 100) + 1}. století: 1"]`));
+  // osoba bez rodičů: vývod je prázdný
+  await (await inModal(byText("Zaplněnost vývodu", "button"))).click();
+  await el(containing("Tato osoba zatím nemá v rodokmenu žádné rodiče."));
   await (await inModal(byText("Jména a příjmení", "button"))).click();
   await el(byText("Alois", "td"));
   // kalendář roku: po klepnutí na den se pod mřížkou ukážou jména

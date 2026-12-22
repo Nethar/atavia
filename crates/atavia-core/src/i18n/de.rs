@@ -874,6 +874,32 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("web.stats.southernmost", "Südlichster Ort"),
     ("web.stats.easternmost", "Östlichster Ort"),
     ("web.stats.westernmost", "Westlichster Ort"),
+    ("web.stats.pedigree", "Vollständigkeit der Ahnentafel"),
+    ("web.stats.parents", "Eltern"),
+    ("web.stats.grandparents", "Großeltern"),
+    ("web.stats.great_grandparents", "Urgroßeltern"),
+    ("web.stats.percent", "{n} %"),
+    ("web.stats.pedigree_known", "{known} von {expected} bekannt"),
+    (
+        "web.stats.pedigree_total#one",
+        "In {n} Generation sind {known} von {expected} Ahnen bekannt ({percent} %).",
+    ),
+    (
+        "web.stats.pedigree_total#other",
+        "In {n} Generationen sind {known} von {expected} Ahnen bekannt ({percent} %).",
+    ),
+    (
+        "web.stats.pedigree_repeated#one",
+        "{n} Platz ist mit einem Vorfahren besetzt, der in der Ahnentafel schon vorkommt (Ahnenschwund).",
+    ),
+    (
+        "web.stats.pedigree_repeated#other",
+        "{n} Plätze sind mit Vorfahren besetzt, die in der Ahnentafel schon vorkommen (Ahnenschwund).",
+    ),
+    ("web.stats.by_decade", "Nach Jahrzehnten"),
+    ("web.stats.by_century", "Nach Jahrhunderten"),
+    ("web.person.created", "erfasst am {date}"),
+    ("web.person.changed", "zuletzt geändert am {date}"),
     ("web.stats.year_calendar", "Jahreskalender"),
     (
         "web.stats.year_calendar_note",

@@ -177,7 +177,7 @@ pub(crate) fn render(m: &Model, o: &SiteOptions) -> Vec<SiteFile> {
             "statistika.html",
             crate::i18n::text("web.nav.stats"),
             "stats",
-            &stats::render(m, c.o.maps),
+            &stats::render(m, c.o.maps, c.o.main_person),
         ));
     }
     for (kind, href, title) in [
@@ -644,7 +644,7 @@ fn generations_view(c: &Ctx, center: Option<PersonId>, s: &mut String) {
 }
 
 /// Rodina vlastních rodičů (adoptivní nejsou předci).
-fn own_parents(p: &Person) -> Option<&crate::card::ParentFamily> {
+pub(crate) fn own_parents(p: &Person) -> Option<&crate::card::ParentFamily> {
     p.card.parents.iter().find(|f| f.relation == "birth")
 }
 
@@ -1439,6 +1439,34 @@ fn home_relation(c: &Ctx, p: &Person) -> String {
     )
 }
 
+/// Den z časové značky („2026-12-22T10:00:00Z“) jako „22. 12. 2026“.
+fn stamp_day(stamp: Option<&str>) -> Option<String> {
+    let mut parts = stamp?.get(..10)?.split('-').map(|p| p.parse::<u32>().ok());
+    match (parts.next()??, parts.next()??, parts.next()??) {
+        (y, m @ 1..=12, d @ 1..=31) if y > 0 => Some(format!("{d}. {m}. {y}")),
+        _ => None,
+    }
+}
+
+/// Řádek „Vloženo … · naposledy upraveno …“ dole na stránce osoby.
+fn record_dates(card: &crate::card::PersonCard) -> String {
+    let created = stamp_day(card.created_at.as_deref());
+    // úpravy z téhož dne jsou ještě vkládání
+    let changed = stamp_day(card.changed_at.as_deref()).filter(|d| created.as_ref() != Some(d));
+    let parts: Vec<String> = created
+        .map(|d| tr!("web.person.created", date = d))
+        .into_iter()
+        .chain(changed.map(|d| tr!("web.person.changed", date = d)))
+        .collect();
+    if parts.is_empty() {
+        return String::new();
+    }
+    format!(
+        r#"<p class="note record-dates">{}</p>"#,
+        h(&capitalize_first(&parts.join(" · ")))
+    )
+}
+
 fn person_page(c: &Ctx, p: &Person, i: usize) -> SiteFile {
     let card = &p.card;
     let r = &card.person;
@@ -1718,6 +1746,7 @@ fn person_page(c: &Ctx, p: &Person, i: usize) -> SiteFile {
         s.push_str(&pedigree(c, p));
     }
     s.push_str("</div></div>");
+    s.push_str(&record_dates(card));
 
     // předchozí a další osoba v abecedním seznamu
     let prev = i.checked_sub(1).and_then(|j| c.m.people.get(j));

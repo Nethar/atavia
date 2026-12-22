@@ -68,6 +68,9 @@ pub enum Block {
     /// Vodorovný sloupcový graf.
     Bars {
         bars: Vec<Bar>,
+        /// Hodnota pruhu přes celou šířku; bez ní nejvyšší z hodnot.
+        #[serde(default)]
+        max: Option<f64>,
     },
     /// Konec stránky.
     PageBreak,
@@ -366,10 +369,10 @@ impl Layout {
         });
     }
 
-    fn bars(&mut self, bars: &[Bar]) {
+    fn bars(&mut self, bars: &[Bar], max: Option<f64>) {
         const SIZE: f32 = 9.0;
         let h = SIZE * LINE + 3.0;
-        let max = bars.iter().map(|b| b.value).fold(0.0, f64::max);
+        let max = max.unwrap_or_else(|| bars.iter().map(|b| b.value).fold(0.0, f64::max));
         let label_w = self.content_w() * 0.3;
         let value_w = 70.0;
         let bar_w = self.content_w() - label_w - value_w;
@@ -455,8 +458,8 @@ pub fn layout_pages(doc: &PdfDocument) -> Vec<String> {
                 l.table(columns, rows);
                 l.y += 6.0;
             }
-            Block::Bars { bars } => {
-                l.bars(bars);
+            Block::Bars { bars, max } => {
+                l.bars(bars, *max);
                 l.y += 6.0;
             }
             Block::Photos { media, size } => l.photos(media, *size),

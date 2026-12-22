@@ -5,9 +5,11 @@ use std::fmt::Write;
 
 use crate::calendar::StatPerson;
 use crate::calendar::YearCalendar;
+use crate::calendar::births::{BirthPeriod, Births, birth_year, compute as count_births};
 use crate::calendar::gregorian::{month_name, weekday_name};
 use crate::calendar::highlights::{Ranked, Side, day_exists};
-use crate::date::PartialDate;
+use crate::calendar::pedigree;
+use crate::date::{GenDate, PartialDate};
 use crate::model::{PersonId, Sex};
 
 use super::MapProvider;
@@ -345,8 +347,147 @@ fn year_table(m: &Model, label: &str, c: &YearCalendar) -> String {
     s
 }
 
+/// Procenta s jedním desetinným místem („61,3“); nepatrný podíl se nezaokrouhlí na nulu.
+fn percent_text(percent: f64) -> String {
+    let point = crate::i18n::text("common.decimal_point");
+    if percent > 0.0 && percent < 0.1 {
+        return format!("< 0{point}1");
+    }
+    // polovina se zaokrouhluje nahoru jako v programu
+    let text = format!("{:.1}", (percent * 10.0).round() / 10.0);
+    text.strip_suffix(".0").unwrap_or(&text).replace('.', point)
+}
+
+/// Zaplněnost vývodu hlavní osoby. Počítá se jen z osob na webu.
+fn pedigree_fill(m: &Model, main: Option<PersonId>) -> String {
+    let Some(root) = main.and_then(|id| m.person(id)) else {
+        return String::new();
+    };
+    let Ok(fill) = pedigree::compute(root.id(), |id| {
+        let family = m.person(id).and_then(super::pages::own_parents);
+        Ok::<_, std::convert::Infallible>([
+            family.and_then(|f| f.own_father()).map(|p| p.id),
+            family.and_then(|f| f.own_mother()).map(|p| p.id),
+        ])
+    });
+    if fill.generations.is_empty() {
+        return String::new();
+    }
+    let mut s = format!(
+        r#"<section class="card pedigree-fill"><h2>{}</h2><p>{}</p><div class="bars">"#,
+        h(&tr!("web.stats.pedigree")),
+        person_link(&root.card.person)
+    );
+    for g in &fill.generations {
+        let label = match g.generation {
+            1 => tr!("web.stats.parents"),
+            2 => tr!("web.stats.grandparents"),
+            3 => tr!("web.stats.great_grandparents"),
+            n => tr!("bio.generation", n = n),
+        };
+        let percent = pedigree::percent(g.known, g.expected);
+        let _ = write!(
+            s,
+            r#"<div class="bar"><span class="label">{}</span><span class="track"><span class="fill" style="width:{percent:.2}%"></span></span><span class="count">{}</span><span class="known">{}</span></div>"#,
+            h(&label),
+            h(&tr!("web.stats.percent", n = percent_text(percent))),
+            h(&tr!(
+                "web.stats.pedigree_known",
+                known = g.known,
+                expected = g.expected
+            )),
+        );
+    }
+    let _ = write!(
+        s,
+        "</div><p><strong>{}</strong></p>",
+        h(&trn!(
+            "web.stats.pedigree_total",
+            fill.generations.len(),
+            known = fill.known,
+            expected = fill.expected,
+            percent = percent_text(fill.percent())
+        ))
+    );
+    if fill.repeated > 0 {
+        let _ = write!(
+            s,
+            r#"<p class="note">{}</p>"#,
+            h(&trn!("web.stats.pedigree_repeated", fill.repeated as i64))
+        );
+    }
+    s.push_str("</section>");
+    s
+}
+
+/// Graf narození s přepínačem Po desetiletích / Po stoletích (jen v CSS jako kalendář roku).
+fn births_chart(m: &Model) -> String {
+    let years: Vec<i32> = m
+        .people
+        .iter()
+        .filter_map(|p| p.card.person.birth.as_deref())
+        .filter_map(|t| birth_year(GenDate::parse_legacy(t)?))
+        .collect();
+    let Births {
+        decades,
+        centuries,
+        total,
+    } = count_births(&years);
+    if total == 0 {
+        return String::new();
+    }
+    let mut s = format!(
+        r#"<section class="card births-chart"><h2>{}</h2><p class="year-switch">"#,
+        h(&tr!("web.stats.births"))
+    );
+    let all = [
+        ("decades", tr!("web.stats.by_decade"), decades),
+        ("centuries", tr!("web.stats.by_century"), centuries),
+    ];
+    for (i, (code, label, _)) in all.iter().enumerate() {
+        let _ = write!(
+            s,
+            r#"<label><input type="radio" name="births-chart" value="{code}"{}> {}</label>"#,
+            if i == 0 { " checked" } else { "" },
+            h(label)
+        );
+    }
+    s.push_str("</p>");
+    for (code, label, periods) in &all {
+        let _ = write!(
+            s,
+            r#"<div class="columns {code}" role="group" aria-label="{}" tabindex="0">{}</div>"#,
+            h(label),
+            columns(periods)
+        );
+    }
+    s.push_str("</section>");
+    s
+}
+
+fn columns(periods: &[BirthPeriod]) -> String {
+    let max = periods.iter().map(|p| p.count).max().unwrap_or(0).max(1);
+    let mut s = String::new();
+    for p in periods {
+        let _ = write!(
+            s,
+            r#"<div class="column" title="{}: {}"><span class="count">{}</span><span class="fill" style="--share:{:.3}"></span><span class="label">{}</span></div>"#,
+            h(&p.title),
+            p.count,
+            if p.count > 0 {
+                p.count.to_string()
+            } else {
+                String::new()
+            },
+            p.count as f64 / max as f64,
+            h(&p.label)
+        );
+    }
+    s
+}
+
 /// Obsah stránky statistiky.
-pub(crate) fn render(m: &Model, maps: MapProvider) -> String {
+pub(crate) fn render(m: &Model, maps: MapProvider, main: Option<PersonId>) -> String {
     let mut s = format!(
         r#"<h1>{}</h1><div class="grid">"#,
         h(&tr!("web.stats.title"))
@@ -507,7 +648,9 @@ pub(crate) fn render(m: &Model, maps: MapProvider) -> String {
         .collect();
     s.push_str(&ranking(&tr!("web.stats.large_families"), families));
     s.push_str("</div>");
+    s.push_str(&pedigree_fill(m, main));
     s.push_str(&extremes(m, maps));
+    s.push_str(&births_chart(m));
     s.push_str(&year_calendar(m));
     s.push_str(r#"<div class="grid">"#);
 

@@ -59,8 +59,14 @@ test("pravé tlačítko ve stromu nastaví domovskou osobu a smaže osobu, strom
     await click(By.xpath(`//button[@role="menuitem"][normalize-space(.)="${label}"]`));
   };
   // domovská osoba je zatím Jan, u Petra se nabídne nastavení
-  await onPerson("etr", "Nastavit jako domovskou osobu");
-  await onPerson("Jan", "Nastavit jako domovskou osobu");
+  // nastavení se ukládá na pozadí a nabídka má text podle stavu při otevření, proto se počká,
+  // až novou domovskou osobu ukáže tlačítko 🏠
+  const setHome = async (name) => {
+    await onPerson(name, "Nastavit jako domovskou osobu");
+    await el(By.xpath(`//button[contains(@class,'home')][starts-with(@title,'Domovská osoba: ')][contains(@title,'${name}')]`));
+  };
+  await setHome("etr");
+  await setHome("Jan");
   await onPerson("Jan", "Zrušit domovskou osobu");
 
   // smazání jiné osoby: strom zůstane otevřený a od téže osoby

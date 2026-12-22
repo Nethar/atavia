@@ -1,0 +1,3 @@
+Nová funkce: Statistika ukáže zaplněnost vývodu, tedy kolik předků domovské nebo vybrané osoby znáte v každé generaci i celkem a kolik míst obsadil tentýž předek kvůli sňatkům příbuzných; na webu je pro hlavní osobu webu.
+Vylepšení: Statistika v programu i na webu má sloupcový graf narození, který jde přepnout po desetiletích nebo po stoletích.
+Vylepšení: Na webu je dole na stránce osoby vidět, kdy byla vložena a naposledy upravena; u žijících se skrytým narozením se datum neukazuje.

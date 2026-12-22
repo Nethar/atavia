@@ -810,6 +810,32 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("web.stats.southernmost", "Southernmost"),
     ("web.stats.easternmost", "Easternmost"),
     ("web.stats.westernmost", "Westernmost"),
+    ("web.stats.pedigree", "Pedigree completeness"),
+    ("web.stats.parents", "Parents"),
+    ("web.stats.grandparents", "Grandparents"),
+    ("web.stats.great_grandparents", "Great-grandparents"),
+    ("web.stats.percent", "{n}%"),
+    ("web.stats.pedigree_known", "{known} of {expected} known"),
+    (
+        "web.stats.pedigree_total#one",
+        "In {n} generation, {known} of {expected} ancestors are known ({percent}%).",
+    ),
+    (
+        "web.stats.pedigree_total#other",
+        "Over {n} generations, {known} of {expected} ancestors are known ({percent}%).",
+    ),
+    (
+        "web.stats.pedigree_repeated#one",
+        "{n} position is filled by an ancestor who already appears in the pedigree (marriage between relatives).",
+    ),
+    (
+        "web.stats.pedigree_repeated#other",
+        "{n} positions are filled by ancestors who already appear in the pedigree (marriages between relatives).",
+    ),
+    ("web.stats.by_decade", "By decade"),
+    ("web.stats.by_century", "By century"),
+    ("web.person.created", "added {date}"),
+    ("web.person.changed", "last changed {date}"),
     ("web.stats.year_calendar", "Calendar of the year"),
     (
         "web.stats.year_calendar_note",
