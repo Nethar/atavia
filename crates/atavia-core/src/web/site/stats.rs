@@ -504,7 +504,7 @@ fn births_chart(m: &Model) -> String {
     for (code, label, periods) in &all {
         let _ = write!(
             s,
-            r#"<div class="columns {code}" role="group" aria-label="{}" tabindex="0">{}</div>"#,
+            r#"<div class="birth-columns {code}" role="group" aria-label="{}" tabindex="0">{}</div>"#,
             h(label),
             columns(periods)
         );
@@ -519,7 +519,7 @@ fn columns(periods: &[BirthPeriod]) -> String {
     for p in periods {
         let _ = write!(
             s,
-            r#"<div class="column" title="{}: {}"><span class="count">{}</span><span class="fill" style="--share:{:.3}"></span><span class="label">{}</span></div>"#,
+            r#"<div class="birth-column" title="{}: {}"><span class="count">{}</span><span class="fill" style="--share:{:.3}"></span><span class="label">{}</span></div>"#,
             h(&p.title),
             p.count,
             if p.count > 0 {
