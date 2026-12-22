@@ -53,7 +53,10 @@ test("vlastní údaj se převede ke křtu", async () => {
 
   await driver.wait(async () => (await kinds()).length === 2, 5000);
   assert.deepEqual(await kinds(), ["Vyznání", "Web"]);
-  await click(By.xpath("//button[contains(@class,'summary')][.//span[normalize-space(.)='Křest']]"));
+  // karta je odrolovaná dolů a řádek by mohla zakrývat přilepená lišta se jménem
+  const baptism = await el(By.xpath("//button[contains(@class,'summary')][.//span[normalize-space(.)='Křest']]"));
+  await driver.executeScript("arguments[0].scrollIntoView({ block: 'center' })", baptism);
+  await baptism.click();
   await el(byText("křtil", "span"));
   const value = await el(By.css('input[list="sg-detail-officiant"]'));
   assert.equal(await value.getAttribute("value"), "P. Jan Křtitel");
