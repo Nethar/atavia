@@ -5,10 +5,11 @@
   // řádku přepisu jde vyplnit pramen i stranu.
   import { invoke } from "@tauri-apps/api/core";
   import { getCurrentWebview } from "@tauri-apps/api/webview";
-  import { onMount } from "svelte";
+  import { onMount, untrack } from "svelte";
   import type { Citation, Edited } from "$lib/types";
   import { errorText } from "$lib/util";
-  import { pickFiles } from "../media/api";
+  import { imageUrl, pickFiles } from "../media/api";
+  import { hoverPreview } from "../media/hoverPreview";
   import NewSourceDialog from "./NewSourceDialog.svelte";
   import CitationImages from "./CitationImages.svelte";
   import OpenLink from "./OpenLink.svelte";
@@ -58,6 +59,19 @@
   let transcriptOpen = $state(new Set<number>());
   /** Rozbor prvního řádku přepisu podle pořadí citace. */
   let headers = $state(new Map<number, CitationHeader | null>());
+  /** Je u citace vyplněné něco víc než pramen? Rozepsaná zůstane otevřená, aby bylo vidět, co chybí. */
+  const filled = (c: Citation) => !!(c.images?.length || c.url.trim() || c.note.trim() || !pageUntouched(c));
+  /** Pořadí citací sbalených na jeden řádek: víc pramenů u jednoho údaje se otevře sbalených,
+   *  co uživatel právě přidal, zůstane otevřené. Jediný pramen se nesbaluje. */
+  let closed = $state(new Set(untrack(() => ((citations?.length ?? 0) > 1 ? citations!.flatMap((c, i) => (filled(c) ? [i] : [])) : []))));
+  const several = $derived((citations?.length ?? 0) > 1);
+
+  function toggle(i: number) {
+    const next = new Set(closed);
+    if (!next.delete(i)) next.add(i);
+    closed = next;
+  }
+
   /** Otevřené okno „Použít zápis, který už máte“. */
   let reusing = $state(false);
   const person = citePerson();
@@ -305,6 +319,8 @@
     citations?.splice(i, 1);
     const shift = (k: number) => (k > i ? k - 1 : k);
     transcriptOpen = new Set([...transcriptOpen].filter((k) => k !== i).map(shift));
+    // když zbude jediný pramen, je otevřený a otevřený zůstane i po přidání dalšího
+    closed = new Set(several ? [...closed].filter((k) => k !== i).map(shift) : []);
     headers = new Map([...headers].filter(([k]) => k !== i).map(([k, h]) => [shift(k), h]));
   }
 
@@ -354,8 +370,25 @@
 
 {#each citations ?? [] as c, i (i)}
   {@const h = headers.get(i)}
-  <div class="citation">
+  {#if several && closed.has(i)}
+  <div class="citation boxed folded">
+    <button class="fold summary" title={tx().expandCitation} aria-expanded="false" onclick={() => toggle(i)}>
+      <span class="arrow" aria-hidden="true">▸</span>
+      <span class="name">{sourceById(c.source)?.title ?? ""}</span>
+      {#if c.page.trim()}<span class="where">· {c.page.trim()}</span>{/if}
+      {#if c.share_with || (c.share != null && (c.shared ?? 0) > 0)}<span title={c.share_with ? tx().sharedNew : tx().sharedWith((c.shared ?? 0) + 1)}>🔗</span>{/if}
+      {#each (c.images ?? []).slice(0, 3) as id (id)}
+        <img src={imageUrl(id)} alt="" use:hoverPreview={imageUrl(id)} />
+      {/each}
+    </button>
+    <button class="icon remove" title={tx().removeCitation} onclick={() => remove(i)}>✕</button>
+  </div>
+  {:else}
+  <div class="citation" class:boxed={several}>
     <div class="row" class:narrow bind:clientWidth={rowWidth}>
+      {#if several}
+        <button class="fold" title={tx().collapseCitation} aria-label={tx().collapseCitation} aria-expanded="true" onclick={() => toggle(i)}><span class="arrow">▾</span></button>
+      {/if}
       <SourceSelect value={c.source} {event} onpick={(id) => setSource(c, id)} onnew={() => (creating = { index: i, initial: null })} />
       {#if sourceById(c.source)}
         <button class="link edit" title={tx().editSourceTitle} onclick={() => (editing = c.source)}>{tx().editSource}</button>
@@ -385,6 +418,7 @@
       <button class="link" onclick={() => (transcriptOpen = new Set(transcriptOpen).add(i))}>{tx().addTranscript}</button>
     {/if}
   </div>
+  {/if}
 {/each}
 {#if notice}<p class="notice" role="status">{notice}{#if missing}{" "}<button class="link" onclick={createMissing}>{tx().addressCreate}</button>{/if}</p>{/if}
 <span class="adds" class:compact class:dropping bind:this={addsRow} data-drop-target="citation-file">
@@ -409,6 +443,17 @@
   .manage { flex: none; font-size: 0.85rem; padding: 0 0.15rem; opacity: 0.75; }
   .manage:hover { opacity: 1; }
   .citation { display: flex; flex-direction: column; gap: 0.3rem; padding-bottom: 0.3rem; }
+  /* víc pramenů u jednoho údaje: každý ve vlastním rámečku, aby bylo vidět, co k němu patří */
+  .boxed { border: 1px solid var(--border); border-radius: 0.5rem; background: var(--panel-2); padding: 0.45rem 0.5rem; }
+  .folded { flex-direction: row; align-items: center; padding-block: 0.15rem; }
+  .fold { border: none; background: transparent; color: inherit; padding: 0; flex: none; text-align: left; font: inherit; }
+  .arrow { display: inline-block; width: 1rem; flex: none; color: var(--muted); }
+  .fold:hover .arrow, .fold:focus-visible .arrow { color: var(--accent); }
+  .summary { flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.4rem; min-height: 1.9rem; }
+  .summary .arrow { margin-right: -0.4rem; }
+  .summary .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .summary .where { flex: none; max-width: 45%; overflow: hidden; text-overflow: ellipsis; color: var(--muted); white-space: nowrap; }
+  .summary img { width: 1.9rem; height: 1.4rem; object-fit: cover; border-radius: 0.2rem; border: 1px solid var(--border); flex: none; }
   .row { display: flex; gap: 0.4rem; align-items: center; }
   .break { display: none; }
   .narrow { flex-wrap: wrap; row-gap: 0.15rem; }
