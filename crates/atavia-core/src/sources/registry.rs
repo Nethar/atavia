@@ -304,6 +304,17 @@ impl Store {
         Ok(n as usize)
     }
 
+    /// Má poznámku Matriky vyplněnou aspoň jedna osoba? Podle toho formulář ukazuje pole
+    /// Matriky u všech osob. Ptá se po každé úpravě, proto skončí u první nalezené.
+    pub fn uses_registry_notes(&self) -> Result<bool, StoreError> {
+        Ok(self.conn.query_row(
+            "SELECT EXISTS (SELECT 1 FROM note
+             WHERE kind = 'registry' AND person_id IS NOT NULL AND trim(text) <> '')",
+            [],
+            |r| r.get(0),
+        )?)
+    }
+
     /// Návrh převodu poznámek Matriky na prameny.
     pub fn registry_plan(&self) -> Result<Vec<RegistryGroup>, StoreError> {
         let notes: Vec<(PersonId, String)> = {

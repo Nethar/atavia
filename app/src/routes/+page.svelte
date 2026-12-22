@@ -214,6 +214,7 @@
     if (edited.places) tree.places = edited.places;
     if (edited.suggestions) tree.suggestions = edited.suggestions;
     if (edited.custom_labels) tree.custom_labels = edited.custom_labels;
+    tree.uses_registry = edited.uses_registry;
     treeVersion++;
     const target = goTo ?? (selected !== null && tree.people.some((p) => p.id === selected) ? selected : tree.people[0]?.id ?? null);
     if (target === null) {
@@ -1241,6 +1242,7 @@
             {card}
             people={tree.people}
             customLabels={tree.custom_labels}
+            usesRegistry={tree.uses_registry}
             onselect={go}
             onchanged={applyEdited}
             onerror={(m) => (error = m)}
@@ -1298,6 +1300,7 @@
     <PersonEditor
       bind:data={creating}
       customLabels={tree.custom_labels}
+      usesRegistry={tree.uses_registry}
       onedited={(e) => applyEdited(e)}
       check={(data) => invoke("check_person", { id: null, data, anchor: null, relative: null })}
     />

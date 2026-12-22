@@ -17,6 +17,7 @@
   let {
     card,
     customLabels,
+    usesRegistry,
     check,
     sexLock,
     onchanged,
@@ -24,6 +25,7 @@
   }: {
     card: PersonCard;
     customLabels: string[];
+    usesRegistry: boolean;
     check: (data: PersonData) => Promise<Warning[]>;
     sexLock: string | null;
     onchanged: (edited: Edited<unknown>) => void;
@@ -166,7 +168,7 @@
   <div class="status" aria-live="polite">
     {#if status === "saving"}{tx().saving}{:else if status === "saved"}✓ {tx().saved}{/if}
   </div>
-  <PersonEditor bind:data {customLabels} {check} {sexLock} lockFreezes collapsibleEvents panels onedited={(e) => onchanged(e)} />
+  <PersonEditor bind:data {customLabels} {usesRegistry} {check} {sexLock} lockFreezes collapsibleEvents panels onedited={(e) => onchanged(e)} />
 </div>
 
 <style>
