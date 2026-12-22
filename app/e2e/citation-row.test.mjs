@@ -38,3 +38,40 @@ test("název knihy má v úzkém sloupci místo a v širokém je vše na jednom 
   l = await layout();
   assert.ok(l.source.x < l.page.x && l.page.x < l.url.x && l.url.x < l.remove.x, "pořadí pramen, strana, odkaz, křížek");
 });
+
+test("víc pramenů má každý svůj rámeček a vyplněné se sbalí na jeden řádek", async () => {
+  await driver.executeScript(`document.querySelector(".citation").style.width = ""`);
+  const count = (css) => driver.executeScript("return document.querySelectorAll(arguments[0]).length", `.card-editor ${css}`);
+  const waitCount = (css, n, message) => driver.wait(async () => (await count(css)) === n, 10000, message);
+  const event = By.xpath(`${editor}//button[contains(@class,'toggle') or contains(@class,'summary')][starts-with(normalize-space(.),'Narození')]`);
+
+  // jediný pramen rámeček ani šipku nemá; po přidání druhého zůstanou oba otevřené
+  assert.equal(await count(".citation.boxed"), 0);
+  await (await el(By.css(".citation .page"))).sendKeys("pag. 75");
+  await click(By.xpath(`${editor}//button[normalize-space(.)='+ Pramen']`));
+  await waitCount(".citation.boxed", 2, "chybí rámečky");
+  assert.equal(await count(".citation.folded"), 0);
+
+  // sbalit a rozbalit šipkou vlevo
+  await click(By.css('.citation button[title="Sbalit pramen"]'));
+  await waitCount(".citation.folded", 1, "pramen se nesbalil");
+  // getText vynechá text zkrácený třemi tečkami, proto textContent
+  const folded = await driver.executeScript("return document.querySelector('.citation.folded').textContent");
+  assert.match(folded, /Matrika N Třebíč 1890–1910/);
+  assert.match(folded, /pag\. 75/);
+  await click(By.css('.citation button[title="Rozbalit pramen"]'));
+  await waitCount(".citation.folded", 0, "pramen se nerozbalil");
+
+  // znovu otevřená událost: vyplněný pramen je sbalený, prázdný čeká na doplnění
+  await click(event);
+  await waitCount(".citation", 0, "událost se nesbalila");
+  await click(event);
+  await waitCount(".citation.boxed", 2, "prameny se neukázaly");
+  assert.equal(await count(".citation.folded"), 1);
+
+  // odebráním druhého zbude jediný, otevřený a bez rámečku
+  await click(By.css(".citation.boxed:not(.folded) .remove"));
+  await waitCount(".citation", 1, "pramen se neodebral");
+  assert.equal(await count(".citation.boxed"), 0);
+  assert.equal(await (await el(By.css(".citation .page"))).getAttribute("value"), "pag. 75");
+});
