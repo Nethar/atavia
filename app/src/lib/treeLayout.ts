@@ -180,6 +180,8 @@ export interface Geometry {
    * ten nejširší (sloupce generací musí lícovat).
    */
   widths?: Map<number, number>;
+  /** Posun celého rozvržení (v generaci, do hloubky): větev, která je částí jiného stromu. */
+  origin?: [number, number];
 }
 
 export interface LayoutOptions extends Geometry {
@@ -222,8 +224,10 @@ class Frame {
   readonly GU: number;
   /** Šířky boxů jednotlivých osob (jen strom na výšku s proměnnou šířkou). */
   private readonly widths?: Map<number, number>;
+  private readonly origin: P;
 
   constructor(g: Geometry) {
+    this.origin = g.origin ?? [0, 0];
     this.hor = g.orientation === "horizontal";
     this.flip = !!g.flip;
     this.slanted = g.connectors === "slanted";
@@ -252,12 +256,16 @@ class Frame {
 
   /** Bod plochy. */
   pt(u: number, v: number): P {
+    u += this.origin[0];
+    v += this.origin[1];
     if (!this.hor) return [u, this.flip ? -v : v];
     return [this.flip ? -v : v, u];
   }
 
   /** Levý horní roh boxu, jehož logický roh je (u, v). */
   box(u: number, v: number): P {
+    u += this.origin[0];
+    v += this.origin[1];
     if (!this.hor) return [u, this.flip ? -(v + this.D) : v];
     return [this.flip ? -(v + this.D) : v, u];
   }
@@ -934,6 +942,246 @@ export function layoutFamily(g: TreeGraph, family: number | null, geo: Geometry 
       edges.push({ key: `c${union.id}`, d: F.fork(from, vPartners + D, centers) });
     }
   }
+  return finish(nodes, edges, F);
+}
+
+/**
+ * Širší „Rodina“: navíc prarodiče obou partnerů, jejich děti s partnery (strýcové a tety)
+ * a bratranci a sestřenice. Sourozenci otce jsou vlevo od něj a sourozenci matky vpravo
+ * od ní, takže rodiče stojí vedle sebe a čáry se nekříží.
+ */
+export function layoutWideFamily(g: TreeGraph, family: number | null, geo: Geometry = {}): Layout {
+  const F = new Frame({ ...geo, widths: undefined });
+  const { B, D, GB, GD, GU } = F;
+  const { people, parentFamily, unions } = indexGraph(g);
+  const nodes: NodeBox[] = [];
+  const edges: Edge[] = [];
+  const step = D + GD;
+  /** Hloubka řádku generace (prarodiče −2, rodiče −1, partneři 0, děti 1). */
+  const row = (gen: number) => (gen + 2) * step;
+  let counter = 0;
+
+  const add = (id: number, u: number, gen: number, flags: Partial<NodeBox> = {}) => {
+    const [x, y] = F.box(u, row(gen));
+    nodes.push({
+      key: `${id}-${counter++}`,
+      person: people.get(id)!,
+      x,
+      y,
+      root: false,
+      hasParents: parentFamily.has(id),
+      hasChildren: false,
+      parentsShown: false,
+      childrenShown: false,
+      gen,
+      ...flags,
+    });
+  };
+
+  const union = family === null ? undefined : g.families.find((f) => f.id === family);
+  let partners: (number | null)[] = [g.root];
+  if (union) {
+    partners = fatherMother(union, people);
+    // bez pohlaví nechá výchozí osobu vlevo
+    if (partners[1] === g.root && people.get(g.root)?.sex !== "Female") partners.reverse();
+  }
+
+  /** Rodiče osoby (otec, matka) a rodina, ze které pochází. */
+  const parentsOf = (id: number) => {
+    const f = parentFamily.get(id);
+    if (!f || f === union) return null;
+    const ps = fatherMother(f, people);
+    return ps[0] === null && ps[1] === null ? null : { f, ps };
+  };
+
+  /**
+   * Dvojice rodičů (levé okraje boxů `at`) v generaci `gen` a spojnice k dětem
+   * (středy jejich boxů).
+   */
+  const placeCouple = (f: TreeFamily, ps: (number | null)[], at: (number | null)[], gen: number, kids: number[]) => {
+    const v = row(gen);
+    const midV = v + D / 2;
+    ps.forEach((p, i) => p !== null && add(p, at[i]!, gen, { ancestor: true }));
+    let from: P;
+    if (ps[0] !== null && ps[1] !== null) {
+      const a = at[0]! + B;
+      const b = at[1]!;
+      edges.push({ key: `pu${f.id}`, d: F.path([[a, midV], [b, midV]]), union: true, family: f.id, mid: F.pt((a + b) / 2, midV) });
+      from = [(a + b) / 2, midV];
+    } else {
+      from = [at[ps[0] !== null ? 0 : 1]! + B / 2, v + D];
+    }
+    edges.push({ key: `p${f.id}`, d: F.fork(from, v + D, kids.map((k) => [k, v + step])) });
+  };
+
+  /** Strýc nebo teta s partnery a dětmi: rozvržení potomků jen s jejich svazky. */
+  const relativeGraph = (id: number): TreeGraph => ({ ...g, root: id, families: unions.get(id) ?? [], more_ancestors: [], more_descendants: [] });
+  const relativeLayout = (id: number, origin: P) =>
+    layoutTree(relativeGraph(id), {
+      ...geo,
+      widths: undefined,
+      origin,
+      ancestors: false,
+      descendants: true,
+      collapsedUp: new Set(),
+      collapsedDown: new Set(),
+    });
+  /** Levý okraj a šířka rozvržení v generaci. */
+  const span = (l: Layout): P => (F.hor ? [l.minY, l.height] : [l.minX, l.width]);
+
+  /**
+   * Větev rodiče: jeho sourozenci s rodinami na straně `side` (−1 vlevo, 1 vpravo) a jeho
+   * rodiče nad středem všech. Polohy jsou vůči levému okraji boxu rodiče.
+   */
+  type Branch = {
+    id: number;
+    siblings: { id: number; u: number }[];
+    couple: { f: TreeFamily; ps: (number | null)[]; at: (number | null)[]; kids: number[] } | null;
+    /** Rozsah řádku prarodičů a celé větve. */
+    top: P;
+    all: P;
+  };
+  const branchOf = (id: number, side: number): Branch => {
+    const par = parentsOf(id);
+    if (!par) return { id, siblings: [], couple: null, top: [0, B], all: [0, B] };
+    const ids = par.f.children.filter((c) => c !== id && people.has(c));
+    if (side < 0) ids.reverse();
+    const siblings: { id: number; u: number }[] = [];
+    const kids = [B / 2];
+    let lo = 0;
+    let hi = B;
+    for (const s of ids) {
+      const l = relativeLayout(s, [0, 0]);
+      const [start, width] = span(l);
+      const u = side < 0 ? lo - GB - width - start : hi + GB - start;
+      siblings.push({ id: s, u });
+      const own = l.nodes.find((n) => n.root)!;
+      kids.push(u + (F.hor ? own.y : own.x) + B / 2);
+      if (side < 0) lo -= GB + width;
+      else hi += GB + width;
+    }
+    const center = (Math.min(...kids) + Math.max(...kids)) / 2;
+    const two = par.ps[0] !== null && par.ps[1] !== null;
+    const half = two ? B + GU / 2 : B / 2;
+    const at = two ? [center - half, center + GU / 2] : par.ps.map((p) => (p === null ? null : center - half));
+    return {
+      id,
+      siblings,
+      couple: { f: par.f, ps: par.ps, at, kids },
+      top: [center - half, center + half],
+      all: [Math.min(lo, center - half), Math.max(hi, center + half)],
+    };
+  };
+
+  /** Sloupec partnera: větve jeho rodičů, poloha partnera a rozsah vůči boxu prvního rodiče. */
+  const columnOf = (id: number | null) => {
+    const par = id === null ? null : parentsOf(id);
+    if (id === null || !par) return { id, par: null, branches: [], at: [] as number[], pu: 0, lo: 0, hi: B };
+    const branches = par.ps.flatMap((p, i) => (p === null ? [] : [branchOf(p, i === 0 ? -1 : 1)]));
+    const at = [0];
+    if (branches.length > 1) {
+      // rodiče co nejblíž k sobě, prarodiče z obou stran se nesmí překrýt
+      at.push(Math.max(B + GU, branches[0].top[1] - branches[1].top[0] + 2 * GB));
+    }
+    const last = at.length - 1;
+    return {
+      id,
+      par,
+      branches,
+      at,
+      pu: at[last] / 2,
+      lo: Math.min(...branches.map((b, i) => at[i] + b.all[0])),
+      hi: Math.max(...branches.map((b, i) => at[i] + b.all[1])),
+    };
+  };
+
+  const colGap = Math.max(GU, GB * 2);
+  const partnerU: number[] = [];
+  /** Boxy strýců, tet a bratranců (mohou stát mezi partnery). */
+  const relatives: NodeBox[] = [];
+  let left = 0;
+  for (const c of partners.map(columnOf)) {
+    const u = left - c.lo;
+    partnerU.push(u + c.pu);
+    if (c.id !== null) add(c.id, u + c.pu, 0, { root: c.id === g.root, partner: c.id !== g.root });
+    if (c.par) {
+      const at = c.par.ps.map((p) => (p === null ? null : u + c.at[c.branches.findIndex((b) => b.id === p)]));
+      placeCouple(c.par.f, c.par.ps, at, -1, [u + c.pu + B / 2]);
+    }
+    c.branches.forEach((b, i) => {
+      const bu = u + c.at[i];
+      if (b.couple) {
+        placeCouple(b.couple.f, b.couple.ps, b.couple.at.map((x) => (x === null ? null : bu + x)), -2, b.couple.kids.map((k) => bu + k));
+      }
+      for (const s of b.siblings) {
+        const l = relativeLayout(s.id, [bu + s.u, row(-1)]);
+        for (const n of l.nodes) {
+          const node = { ...n, key: `${n.person.id}-${counter++}`, root: false, hasParents: parentFamily.has(n.person.id), gen: (n.gen ?? 0) - 1 };
+          nodes.push(node);
+          relatives.push(node);
+        }
+        edges.push(...l.edges);
+      }
+    });
+    left = u + c.hi + colGap;
+  }
+
+  if (union) {
+    const v = row(0);
+    const midV = v + D / 2;
+    let from: P;
+    let bottom = v + D;
+    let kidsV = row(1);
+    if (partners[0] !== null && partners[1] !== null) {
+      const a = partnerU[0] + B;
+      const b = partnerU[1];
+      const mu = (a + b) / 2;
+      const between = relatives.some((n) => {
+        const nu = F.hor ? n.y : n.x;
+        return n.gen === 0 && nu > partnerU[0] && nu < b;
+      });
+      if (between) {
+        // mezi partnery stojí bratranci: spojnice vede pod boxy. Na šířku je popisek svatby
+        // v mezeře mezi generacemi, takže musí být širší.
+        const labels = GU > GB;
+        const drop = F.hor && labels ? 62 : GD / 4;
+        if (F.hor && labels) kidsV += 90;
+        bottom = v + D + drop;
+        const [p, q] = [partnerU[0] + B / 2, partnerU[1] + B / 2];
+        edges.push({
+          key: `u${union.id}`,
+          d: F.path([[p, v + D], [p, bottom], [q, bottom], [q, v + D]]),
+          union: true,
+          family: union.id,
+          mid: F.pt(mu, bottom),
+        });
+        from = [mu, bottom];
+      } else {
+        edges.push({ key: `u${union.id}`, d: F.path([[a, midV], [b, midV]]), union: true, family: union.id, mid: F.pt(mu, midV) });
+        from = [mu, midV];
+      }
+    } else {
+      from = [partnerU[partners.findIndex((p) => p !== null)] + B / 2, v + D];
+    }
+    const kids = union.children.filter((c) => people.has(c));
+    if (kids.length) {
+      const shift = kidsV - row(1);
+      let ku = from[0] - (kids.length * B + (kids.length - 1) * GB) / 2;
+      const centers: P[] = [];
+      for (const k of kids) {
+        add(k, ku, 1);
+        if (shift) {
+          const n = nodes[nodes.length - 1];
+          [n.x, n.y] = F.box(ku, kidsV);
+        }
+        centers.push([ku + B / 2, kidsV]);
+        ku += B + GB;
+      }
+      edges.push({ key: `c${union.id}`, d: F.fork(from, bottom, centers) });
+    }
+  }
+  // sňatky mezi příbuznými: tatáž osoba může být ve stromu víckrát
+  markDuplicates(nodes);
   return finish(nodes, edges, F);
 }
 

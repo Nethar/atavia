@@ -529,6 +529,8 @@ const messages: Translation = {
     partnerBelowTitle: "Each descendant's spouse is placed below them with the marriage details in between, and their children below the spouse",
     blanks: "Space for unknown ancestors",
     blanksTitle: "Even pedigree chart: every ancestor has a place up to the chosen number of generations, unknown ones as an empty box to fill in by hand",
+    wideFamily: "Extended family",
+    wideFamilyTitle: "Adds both partners' grandparents, their children (uncles and aunts) and cousins",
     settings: "Settings",
     settingsTitle: "Tree type options, layout and box style in a panel beside the tree",
     settingsHeading: "Tree settings",

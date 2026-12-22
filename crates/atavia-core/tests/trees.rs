@@ -62,7 +62,7 @@ fn family_tree_shows_one_union_with_both_sets_of_parents() {
         .add_relative(me, Relative::Partner, &new("Jana", Sex::Female))
         .unwrap();
 
-    let t = s.family_tree(me, None).unwrap().unwrap();
+    let t = s.family_tree(me, None, false).unwrap().unwrap();
     assert_eq!(t.family, Some(first));
     assert_eq!(t.unions.len(), 2);
     assert_eq!(t.unions[0].partner.as_ref().unwrap().id, wife);
@@ -81,23 +81,108 @@ fn family_tree_shows_one_union_with_both_sets_of_parents() {
 
     // druhý svazek
     let second = t.unions[1].id;
-    let t2 = s.family_tree(me, Some(second)).unwrap().unwrap();
+    let t2 = s.family_tree(me, Some(second), false).unwrap().unwrap();
     assert_eq!(t2.family, Some(second));
     let ids: Vec<_> = t2.graph.people.iter().map(|p| p.id).collect();
     assert!(ids.contains(&second_wife) && !ids.contains(&wife));
 
     // svazek jiné osoby se nepoužije, osoba bez svazku má jen rodiče
-    let t3 = s.family_tree(me, Some(9999)).unwrap().unwrap();
+    let t3 = s.family_tree(me, Some(9999), false).unwrap().unwrap();
     assert_eq!(t3.family, Some(first));
     let alone = s.create_person(&person("Sám", Sex::Male)).unwrap();
-    let single = s.family_tree(alone, None).unwrap().unwrap();
+    let single = s.family_tree(alone, None, false).unwrap().unwrap();
     assert_eq!(single.family, None);
     assert_eq!(single.graph.people.len(), 1);
     // otcův svazek s rodiči otce (dědeček) i matky (bez rodičů)
-    let up = s.family_tree(father, None).unwrap().unwrap();
+    let up = s.family_tree(father, None, false).unwrap().unwrap();
     let ids: Vec<_> = up.graph.people.iter().map(|p| p.id).collect();
     assert!(ids.contains(&grandpa) && ids.contains(&mother) && ids.contains(&me));
-    assert!(s.family_tree(9999, None).unwrap().is_none());
+    assert!(s.family_tree(9999, None, false).unwrap().is_none());
+}
+
+#[test]
+fn wide_family_adds_grandparents_uncles_and_cousins() {
+    let mut s = Store::in_memory().unwrap();
+    let me = s.create_person(&person("Petr", Sex::Male)).unwrap();
+    let mut add = |to: i64, relative: Relative, name: &str, sex: Sex| {
+        s.add_relative(to, relative, &new(name, sex)).unwrap()
+    };
+    let child = Relative::Child { family: None };
+    let father = add(me, Relative::Parent, "Jan", Sex::Male);
+    let grandpa = add(father, Relative::Parent, "Karel", Sex::Male);
+    let great = add(grandpa, Relative::Parent, "Josef", Sex::Male);
+    let uncle = add(grandpa, child, "Emil", Sex::Male);
+    let aunt = add(uncle, Relative::Partner, "Olga", Sex::Female);
+    let cousin = add(uncle, child, "Alois", Sex::Male);
+    let cousin_kid = add(cousin, child, "Vít", Sex::Male);
+    let brother = add(father, child, "Pavel", Sex::Male);
+    let wife = add(me, Relative::Partner, "Eva", Sex::Female);
+    let wife_mother = add(wife, Relative::Parent, "Ida", Sex::Female);
+    let wife_grandma = add(wife_mother, Relative::Parent, "Anežka", Sex::Female);
+    let wife_uncle = add(wife_grandma, child, "Hugo", Sex::Male);
+    let union = s.person_card(me).unwrap().unwrap().unions[0].family_id;
+    let kid = s
+        .add_relative(
+            me,
+            Relative::Child {
+                family: Some(union),
+            },
+            &new("Adam", Sex::Male),
+        )
+        .unwrap();
+
+    let ids = |wide: bool| -> Vec<i64> {
+        let t = s.family_tree(me, None, wide).unwrap().unwrap();
+        t.graph.people.iter().map(|p| p.id).collect()
+    };
+    let mut narrow = ids(false);
+    narrow.sort_unstable();
+    let mut expected = vec![me, father, wife, wife_mother, kid];
+    expected.sort_unstable();
+    assert_eq!(narrow, expected);
+
+    let mut wide = ids(true);
+    wide.sort_unstable();
+    expected.extend([grandpa, uncle, aunt, cousin, wife_grandma, wife_uncle]);
+    expected.sort_unstable();
+    assert_eq!(wide, expected);
+    for id in [great, cousin_kid, brother] {
+        assert!(!wide.contains(&id), "navíc {id}");
+    }
+}
+
+/// Sňatek bratrance a sestřenice: žena je dcerou mužova strýce, rodina jejích rodičů
+/// je ve výřezu jednou a drží všechny jejich děti v pořadí.
+#[test]
+fn wide_family_handles_marriage_of_cousins() {
+    let mut s = Store::in_memory().unwrap();
+    let me = s.create_person(&person("Petr", Sex::Male)).unwrap();
+    let mut add = |to: i64, relative: Relative, name: &str, sex: Sex| {
+        s.add_relative(to, relative, &new(name, sex)).unwrap()
+    };
+    let child = Relative::Child { family: None };
+    let father = add(me, Relative::Parent, "Jan", Sex::Male);
+    let grandpa = add(father, Relative::Parent, "Karel", Sex::Male);
+    let uncle = add(grandpa, child, "Emil", Sex::Male);
+    let brother_in_law = add(uncle, child, "Alois", Sex::Male);
+    let wife = add(uncle, child, "Eva", Sex::Female);
+    s.add_relative(me, Relative::Partner, &RelativeSource::Existing(wife))
+        .unwrap();
+
+    let g = s.family_tree(me, None, true).unwrap().unwrap().graph;
+    let with_wife: Vec<_> = g
+        .families
+        .iter()
+        .filter(|f| f.children.contains(&wife))
+        .collect();
+    assert_eq!(with_wife.len(), 1);
+    assert_eq!(with_wife[0].children, [brother_in_law, wife]);
+    let top = g
+        .families
+        .iter()
+        .find(|f| f.partner1 == Some(grandpa) || f.partner2 == Some(grandpa))
+        .unwrap();
+    assert_eq!(top.children, [father, uncle]);
 }
 
 #[test]

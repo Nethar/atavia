@@ -522,6 +522,8 @@ const messages: Translation = {
     partnerBelowTitle: "Der Partner jedes Nachkommen steht unter ihm, dazwischen die Heiratsangaben, die Kinder unter dem Partner",
     blanks: "Platz auch für unbekannte Vorfahren",
     blanksTitle: "Gleichmäßige Ahnentafel: jeder Vorfahr hat bis zur gewählten Generation seinen Platz, unbekannte als leeres Feld zum Eintragen",
+    wideFamily: "Erweiterte Familie",
+    wideFamilyTitle: "Ergänzt die Großeltern beider Partner, deren Kinder (Onkel und Tanten) sowie Cousins und Cousinen",
     settings: "Einstellungen",
     settingsTitle: "Optionen, Anordnung und Kästchen in einem Bereich neben dem Baum",
     settingsHeading: "Baumeinstellungen",

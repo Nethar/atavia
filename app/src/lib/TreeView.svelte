@@ -11,6 +11,7 @@
     handles,
     layoutFamily,
     layoutTree,
+    layoutWideFamily,
     mergeGraphs,
     type Connectors,
     type NodeBox,
@@ -150,8 +151,10 @@
   let partnerBelow = $state(look.partnerBelow === true);
   /** Předci: místo i pro neznámé předky (pravidelný vývod na vpisování), výchozí vypnuto. */
   let blanksOn = $state(look.blanks === true);
+  /** Rodina: i prarodiče, strýcové, tety, bratranci a sestřenice, výchozí vypnuto. */
+  let wideFamily = $state(look.wideFamily === true);
   $effect(() => {
-    localStorage.setItem("treeLook", JSON.stringify({ mode, orientation, connectors, partnerBelow, blanks: blanksOn, olderBy }));
+    localStorage.setItem("treeLook", JSON.stringify({ mode, orientation, connectors, partnerBelow, blanks: blanksOn, wideFamily, olderBy }));
   });
   let siblings = $state(true);
   const isFamily = $derived(mode === "family");
@@ -213,8 +216,9 @@
       fitPending = true;
     }
     const want = family;
-    invoke<FamilyTree | null>("family_tree", { person: id, family: want }).then((t) => {
-      if (root !== id || !isFamily || family !== want) return;
+    const wide = wideFamily;
+    invoke<FamilyTree | null>("family_tree", { person: id, family: want, wide }).then((t) => {
+      if (root !== id || !isFamily || family !== want || wideFamily !== wide) return;
       graph = t?.graph ?? null;
       familyShown = t?.family ?? null;
       unions = t?.unions ?? [];
@@ -278,7 +282,7 @@
     graph
       ? isFamily
         ? graph.families.some((f) => f.id === familyShown) || familyShown === null
-          ? layoutFamily(graph, familyShown, { ...geometry, widths: undefined, boxW: widths?.size ? Math.max(...widths.values()) : geometry.boxW })
+          ? (wideFamily ? layoutWideFamily : layoutFamily)(graph, familyShown, { ...geometry, widths: undefined, boxW: widths?.size ? Math.max(...widths.values()) : geometry.boxW })
           : null
         : layoutTree(graph, {
             ancestors: showUp,
@@ -837,8 +841,11 @@
   </div>
   {#if settingsPanel.open}
     <SettingsPanel>
-      {#if mode === "relatives" || mode === "ancestors" || mode === "descendants"}
+      {#if mode === "family" || mode === "relatives" || mode === "ancestors" || mode === "descendants"}
         <h3>{info(mode).label}</h3>
+        {#if mode === "family"}
+          <label class="check" title={t().tree.wideFamilyTitle}><input type="checkbox" data-option="wide-family" bind:checked={wideFamily} /> {t().tree.wideFamily}</label>
+        {/if}
         {#if mode === "relatives"}
           <label class="check"><input type="checkbox" bind:checked={siblings} /> {t().tree.siblings}</label>
         {/if}

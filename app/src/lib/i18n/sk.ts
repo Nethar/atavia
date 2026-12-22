@@ -528,6 +528,8 @@ const messages: Translation = {
     partnerBelowTitle: "Partner každého potomka je pod ním a medzi nimi údaje o sobáši, deti pod partnerom",
     blanks: "Miesto aj pre neznámych predkov",
     blanksTitle: "Pravidelný vývod: každý predok má svoje miesto až po zvolený počet generácií, neznámi ako prázdny rámček na vpisovanie",
+    wideFamily: "Širšia rodina",
+    wideFamilyTitle: "Pridá starých rodičov oboch partnerov, ich deti (strýkov a tety) a bratrancov a sesternice",
     settings: "Nastavenia",
     settingsTitle: "Druh stromu, rozloženie a vzhľad boxov v paneli vedľa stromu",
     settingsHeading: "Nastavenia stromu",
