@@ -1,4 +1,4 @@
-// Rozvržení stromu: předci nad osobou (otec vlevo, matka vpravo),
+// Rozvržení stromu: předci nad osobou (otec vlevo, matka vpravo, dítě pod středem jejich spojnice),
 // potomci pod ní (partneři vedle osoby, děti pod svazkem), sourozenci
 // v řádku s osobou. U agnátního a kognátního vývodu jen jedna linie předků.
 //
@@ -719,37 +719,65 @@ export function layoutTree(g: TreeGraph, opt: LayoutOptions): Layout {
   }
 
   /**
-   * Výskyt osoby v části předků se změřenou šířkou celé její větve. Měří se ve stejném
-   * pořadí, v jakém se pak kreslí (otec, jeho předci, matka …), takže při ztrátě předků
-   * se větev rozvine jen u prvního výskytu osoby a další výskyty jsou jen odkaz.
+   * Výskyt osoby v části předků s obrysem celé její větve. Měří se ve stejném pořadí,
+   * v jakém se pak kreslí (otec, jeho předci, matka …), takže při ztrátě předků se větev
+   * rozvine jen u prvního výskytu osoby a další výskyty jsou jen odkaz.
    */
-  type Occ = { id: number | null; width: number; repeat: boolean; par: { ps: Occ[]; family: TreeFamily | null } | null };
+  type Occ = {
+    id: number | null;
+    /** Rozsah větve po generacích (první je box osoby) vůči středu boxu osoby. */
+    spans: P[];
+    par: { ps: Occ[]; family: TreeFamily | null } | null;
+    /** Středy boxů rodičů vůči středu boxu osoby. */
+    at: number[];
+  };
   const line = opt.line ?? "all";
   /** Kolik generací nad osobou dostanou neznámí předci prázdné místo (0 = žádné). */
   const blankGens = line === "all" && opt.ancestors ? (opt.blanks ?? 0) : 0;
   const blanks: BlankBox[] = [];
-  const blankOcc = (depth: number): Occ => {
-    const par = depth < blankGens ? { ps: [blankOcc(depth + 1), blankOcc(depth + 1)], family: null } : null;
-    const width = par ? Math.max(F.B, 2 * par.ps[0].width + GU) : F.B;
-    return { id: null, width, repeat: false, par };
-  };
+  /**
+   * Složí větev osoby z větví rodičů: osoba je přesně pod středem spojnice rodičů (nebo pod
+   * jediným rodičem) a rodiče stojí tak blízko, jak to jejich větve v každé generaci dovolí.
+   */
+  function branch(id: number | null, par: Occ["par"]): Occ {
+    const half = F.b(id) / 2;
+    const own: P = [-half, half];
+    if (!par) return { id, spans: [own], par, at: [] };
+    const [a, b] = par.ps;
+    if (!b) return { id, spans: [own, ...a.spans], par, at: [0] };
+    let dist = 0;
+    for (let k = 0; k < Math.min(a.spans.length, b.spans.length); k++) {
+      dist = Math.max(dist, a.spans[k][1] - b.spans[k][0] + GU);
+    }
+    // střed mezery mezi boxy rodičů je nad středem osoby (boxy mohou být různě široké)
+    const ua = -(dist + F.b(a.id) / 2 - F.b(b.id) / 2) / 2;
+    const ub = ua + dist;
+    const spans: P[] = [own];
+    for (let k = 0; k < Math.max(a.spans.length, b.spans.length); k++) {
+      const [sa, sb] = [a.spans[k], b.spans[k]];
+      spans.push([
+        Math.min(sa ? ua + sa[0] : Infinity, sb ? ub + sb[0] : Infinity),
+        Math.max(sa ? ua + sa[1] : -Infinity, sb ? ub + sb[1] : -Infinity),
+      ]);
+    }
+    return { id, spans, par, at: [ua, ub] };
+  }
+  const blankOcc = (depth: number): Occ =>
+    branch(null, depth < blankGens ? { ps: [blankOcc(depth + 1), blankOcc(depth + 1)], family: null } : null);
   const expanded = new Set<number>();
   function measure(id: number, stack: Set<number>, depth: number): Occ {
     const par = stack.has(id) ? null : parentsOf(id);
     // neznámí rodiče: prázdná místa (ne u sbalené větve a ne u dalšího výskytu téže osoby)
     if (!par && depth < blankGens && !stack.has(id) && !opt.collapsedUp.has(id) && !expanded.has(id)) {
-      const b = blankOcc(depth);
-      return { id, width: Math.max(F.b(id), b.width), repeat: false, par: b.par };
+      return branch(id, blankOcc(depth).par);
     }
-    if (!par) return { id, width: F.b(id), repeat: false, par: null };
-    if (expanded.has(id)) return { id, width: F.b(id), repeat: true, par: null };
+    if (!par || expanded.has(id)) return branch(id, null);
     expanded.add(id);
     stack.add(id);
     // chybějícímu rodiči se místo nedrží: jediný rodič je přímo nad dítětem (s prázdnými místy ano)
     const ps = par.ps.flatMap((p) => (p !== null ? [measure(p, stack, depth + 1)] : depth < blankGens ? [blankOcc(depth + 1)] : []));
     stack.delete(id);
-    const sum = ps.reduce((a, o) => a + o.width, 0) + GU * (ps.length - 1);
-    return { id, width: Math.max(F.b(id), sum), repeat: false, par: { ps, family: par.family } };
+    return branch(id, { ps, family: par.family });
   }
 
   /**
@@ -757,7 +785,7 @@ export function layoutTree(g: TreeGraph, opt: LayoutOptions): Layout {
    * jsou středy boxů, ke kterým vedou spojnice od rodičů (osoba a případně její sourozenci).
    * `node` je box osoby, u prázdného místa null (pak `gen` je jeho generace).
    */
-  function placeUp(occ: Occ, u: number, v: number, node: NodeBox | null, kids?: number[], slot?: number, gen = 0) {
+  function placeUp(occ: Occ, u: number, v: number, node: NodeBox | null, kids?: number[], gen = 0) {
     const par = occ.par;
     if (!par) return;
     const { family, ps } = par;
@@ -765,27 +793,20 @@ export function layoutTree(g: TreeGraph, opt: LayoutOptions): Layout {
     const key = node ? node.key : `b${blanks.length}-${u}`;
     const centersOfKids = kids ?? [u + F.b(occ.id) / 2];
     const anchor = (Math.min(...centersOfKids) + Math.max(...centersOfKids)) / 2;
-    const total = ps.reduce((a, o) => a + o.width, 0) + GU * (ps.length - 1);
-    // předci zabírají místo vyhrazené větvi (box osoby může být na jejím kraji)
-    let u0 = slot !== undefined ? slot + (occ.width - total) / 2 : anchor - total / 2;
     const pv = v - D - GD;
     const pgen = (node ? (node.gen ?? 0) : gen) - 1;
     const starts: number[] = [];
     ps.forEach((o, i) => {
-      // Partneři stojí těsně u sebe (otec na konci své větve, matka na začátku své),
-      // aby spojnice páru byla krátká a bylo vidět, kdo s kým tvoří pár.
-      const bu = ps.length === 2 ? (i === 0 ? u0 + o.width - F.b(o.id) : u0) : u0 + (o.width - F.b(o.id)) / 2;
-      const start = u0;
-      u0 += o.width + GU;
+      const bu = anchor + occ.at[i] - F.b(o.id) / 2;
       starts.push(bu);
       if (o.id === null) {
         const [x, y] = F.box(bu, pv);
         blanks.push({ key: `b${blanks.length}`, x, y, w: F.boxW, sex: i === 0 ? "Male" : "Female", gen: pgen });
-        placeUp(o, bu, pv, null, undefined, start, pgen);
+        placeUp(o, bu, pv, null, undefined, pgen);
         return;
       }
       const n = addNode(o.id, bu, pv, { ancestor: true, gen: pgen });
-      placeUp(o, bu, pv, n, undefined, start);
+      placeUp(o, bu, pv, n);
     });
     const midV = pv + D / 2;
     let from: P;
