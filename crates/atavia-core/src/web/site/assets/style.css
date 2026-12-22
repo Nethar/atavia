@@ -236,16 +236,16 @@ table.year .tip > * { display: block; }
 table.year td[tabindex]:hover, table.year td:focus { outline: 2px solid var(--accent); }
 table.year td:hover .tip, table.year td:focus .tip, table.year td:focus-within .tip { display: block; }
 table.year td:hover { z-index: 5; }
-/* graf narození: sloupce stejně široké, při velkém počtu se graf posouvá do strany */
-.columns { display: flex; align-items: stretch; gap: 2px; height: 14rem; overflow-x: auto; font-size: 0.78rem; font-variant-numeric: tabular-nums; }
-.column { flex: 1 0 2.2rem; max-width: 7rem; display: flex; flex-direction: column; justify-content: flex-end; text-align: center; }
+/* graf narození: popisek se neláme (jinak by počet nad nejvyšším sloupcem přetekl), při velkém počtu se graf posouvá do strany */
+.birth-columns { display: flex; align-items: stretch; gap: 2px; height: 14rem; overflow-x: auto; font-size: 0.78rem; font-variant-numeric: tabular-nums; }
+.birth-column { flex: 1 0 2.2rem; max-width: 7rem; display: flex; flex-direction: column; justify-content: flex-end; text-align: center; }
 /* místo nad nejvyšším sloupcem a pod ním zabírá počet a popisek */
-.column .fill { flex: none; height: calc((100% - 3rem) * var(--share)); border-radius: 0.25rem 0.25rem 0 0; margin: 0 12%; }
-.column .count { text-align: center; }
-.column .label { flex: none; border-top: 1px solid var(--border); color: var(--muted); padding-top: 0.2rem; }
-.column:hover .fill { filter: brightness(1.15); }
+.birth-column .fill { flex: none; height: calc((100% - 3rem) * var(--share)); border-radius: 0.25rem 0.25rem 0 0; margin: 0 12%; }
+.birth-column .count { text-align: center; }
+.birth-column .label { flex: none; border-top: 1px solid var(--border); color: var(--muted); padding: 0.2rem 0.25rem 0; white-space: nowrap; }
+.birth-column:hover .fill { filter: brightness(1.15); }
 @supports selector(:has(a)) {
-  .births-chart .columns { display: none; }
+  .births-chart .birth-columns { display: none; }
   .births-chart:has(input[value="decades"]:checked) .decades,
   .births-chart:has(input[value="centuries"]:checked) .centuries { display: flex; }
 }
