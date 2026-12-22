@@ -1,7 +1,7 @@
 // Samostatné SVG stromu pro tisk a export: stejné rozvržení jako na obrazovce,
 // světlé barvy pro papír, písmo Noto Sans (je součástí programu) a portréty
 // odkazované jako „media:ID“ (obsah doplní jádro při převodu do PDF/PNG).
-import { boxGeometry, dupColor, LABEL_LINE } from "./boxStyle";
+import { boxGeometry, dupColor, labelY } from "./boxStyle";
 import { YOUNG_PRINT } from "./features/marks/marks.svelte";
 import { BADGE_R, BOX_H as DEFAULT_H, BOX_W as DEFAULT_W, splitName, years, type Layout } from "./treeLayout";
 import { escapeXml } from "$lib/util";
@@ -58,12 +58,11 @@ export function treeSvg(layout: Layout, opt: TreeSvgOptions = {}): string {
     if (!e.label?.length || !e.mid) continue;
     const [mx, my] = e.mid;
     const lines = e.label;
-    // spojnice napříč (partneři vedle sebe): dva řádky nad a pod ní, podél ní (na šířku, partner pod osobou) pod sebou
-    const two = lines.length > 1 && (layout.orientation === "horizontal") === !!e.depthwise;
-    const bo = e.badge ? BADGE_R + 1 : 0;
+    // spojnice napříč (partneři vedle sebe): řádky nad a pod ní, podél ní (na šířku, partner pod osobou) pod sebou
+    const across = (layout.orientation === "horizontal") === !!e.depthwise;
     lines.forEach((line, i) => {
       if (!line) return;
-      const y = two ? (i === 0 ? my - 5 - bo : my + 13 + bo) : my + 4 + 2 * bo + (i - (lines.length - 1) / 2) * LABEL_LINE;
+      const y = my + labelY(e, i, across, BADGE_R);
       const w = line.length * 5.6 + 8;
       out.push(`<rect x="${mx - w / 2}" y="${y - 10}" width="${w}" height="13" fill="#ffffff"/>`);
       out.push(`<text x="${mx}" y="${y}" font-size="10.5" fill="#5f6670" text-anchor="middle">${escapeXml(line)}</text>`);

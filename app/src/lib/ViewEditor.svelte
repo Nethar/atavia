@@ -25,7 +25,9 @@
     boxSize,
     decorate,
     emptyDetails,
-    LABEL_LINE,
+    labelChars,
+    labelY,
+    weddingShown,
     loadDetails,
     needsDetails,
     autoWidths,
@@ -186,7 +188,7 @@
     const base = v !== detailsVersion ? emptyDetails() : details;
     detailsVersion = v;
     const people = needsDetails(boxStyle) ? l.nodes.map((n) => n.person.id) : [];
-    const unions = boxStyle.wedding.some((x) => x.trim()) ? l.edges.filter((e) => e.union && e.family !== undefined).map((e) => e.family!) : [];
+    const unions = weddingShown(boxStyle) ? l.edges.filter((e) => e.union && e.family !== undefined).map((e) => e.family!) : [];
     loadDetails(base, people, unions)
       .then((d) => {
         if (d !== details) details = d;
@@ -197,7 +199,7 @@
   /** Znovu rozmístí stejné osoby po generacích (jeden krok Zpět). */
   function rearrange() {
     if (!data || !graph) return;
-    const labels = boxStyle.wedding.some((x) => x.trim()) ? [...details.unions.values()].map((f) => unionLines(f, boxStyle, 18)) : undefined;
+    const labels = weddingShown(boxStyle) ? [...details.unions.values()].map((f) => unionLines(f, boxStyle, labelChars(false))) : undefined;
     commit(rearrangeView(data, graph, (id) => widths?.get(id) ?? BOX_W, BOX_H, unionGap(boxStyle, false, labels)));
     fitPending = true;
   }
@@ -973,10 +975,9 @@
           {/each}
           {#each layout.edges as e (e.key)}
             {#if e.label?.length && e.mid}
-              {@const bo = e.badge ? BADGE_R + 1 : 0}
               {#each e.label as line, i}
                 {#if line}
-                  {@const y = e.label.length > 1 && !e.depthwise ? (i === 0 ? e.mid[1] - 5 - bo : e.mid[1] + 13 + bo) : e.mid[1] + 4 + 2 * bo + (i - (e.label.length - 1) / 2) * LABEL_LINE}
+                  {@const y = e.mid[1] + labelY(e, i, !e.depthwise, BADGE_R)}
                   <rect class="label-bg" x={e.mid[0] - (line.length * 5.6 + 8) / 2} y={y - 10} width={line.length * 5.6 + 8} height="13" />
                   <text class="label" x={e.mid[0]} {y}>{line}</text>
                 {/if}
