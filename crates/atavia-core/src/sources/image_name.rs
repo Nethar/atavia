@@ -156,6 +156,13 @@ fn parse_keyed(stem: &str, place: impl Fn(&str) -> Option<String>) -> Option<Ima
             _ => i += 1,
         }
     }
+    // opavské signatury „Př VIII 18“ mají v názvu souboru „pr_viii_18“
+    if is_fund("zao")
+        && let Some(first) = sign.first_mut()
+        && first == "PR"
+    {
+        *first = "Př".into();
+    }
     if sign.is_empty() && inventory.is_empty() {
         return None;
     }
@@ -334,7 +341,16 @@ mod tests {
     fn opava_keys_in_other_order() {
         let f = parse(OPAVA);
         assert_eq!(f.data.repository, "Zemský archiv v Opavě");
-        assert_eq!(f.data.call_number, "PR VIII 18");
+        assert_eq!(f.data.call_number, "Př VIII 18");
+        // jiné předpony jsou velkými písmeny, „pr“ jinde než na začátku také
+        for (name, sign) in [
+            ("vm_iv_3", "VM IV 3"),
+            ("o_ii_12", "O II 12"),
+            ("n_pr_1", "N PR 1"),
+        ] {
+            let f = parse(&OPAVA.replace("pr_viii_18", name));
+            assert_eq!(f.data.call_number, sign);
+        }
         assert_eq!(f.data.note, "inv. č. 9942");
         assert_eq!(
             (f.data.scope.from, f.data.scope.to),
@@ -429,6 +445,29 @@ mod tests {
             "CZ_999_00190_X_00234_sign-6496.jpg",
         ] {
             assert_eq!(parse_image_name(name, gazetteer_name), None, "{name}");
+        }
+    }
+
+    /// Pramen založený z názvu souboru najde i zkopírovaná stránka a naopak, ať je signatura
+    /// zapsaná jakkoli.
+    #[test]
+    fn same_book_from_file_name_and_from_page() {
+        let page = "ArchivZA v Opavě\nInventární číslo9942\nSignaturaPř VIII 18\n\
+Popis obsahuN • 1860-1904\nMísto uloženíZemský archiv v Opavě, pobočka Olomouc";
+        for sign in ["PR VIII 18", "Př VIII 18", "př. viii/18", "PřVIII18"] {
+            let mut store = Store::in_memory().unwrap();
+            let id = store
+                .create_source(&SourceData {
+                    title: "Kniha".into(),
+                    repository: "Zemský archiv v Opavě".into(),
+                    call_number: sign.into(),
+                    ..Default::default()
+                })
+                .unwrap();
+            let by_name = store.source_from_image_name(OPAVA).unwrap().unwrap();
+            let by_page = store.archive_record(page).unwrap().unwrap();
+            assert_eq!(by_name.existing, Some(id), "{sign}");
+            assert_eq!(by_page.existing, Some(id), "{sign}");
         }
     }
 
