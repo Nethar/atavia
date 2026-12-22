@@ -1,0 +1,601 @@
+//! Údaje pramene z textu zkopírovaného na webu archivu (průvodce „Vyplnit z archivu“).
+//! Nic se nestahuje: uživatel text zkopíruje v prohlížeči a vloží ho do Atavie.
+//!
+//! Každý archiv má svůj rozbor. Co se nepozná jistě, zůstane prázdné. Nový archiv =
+//! funkce `Fn(&str) -> Option<SourceData>` a řádek v [`ARCHIVES`].
+
+use serde::{Deserialize, Serialize};
+
+use super::scope::{SourceScope, letter_kinds, stem_kinds, years_in};
+use super::{SourceData, SourceId};
+use crate::search::fold;
+use crate::store::{Store, StoreError};
+
+type Parser = fn(&str) -> Option<SourceData>;
+
+/// Podporované archivy (klíč používá i rozhraní).
+const ARCHIVES: [(&str, Parser); 2] = [("opava", parse_opava), ("hradec", parse_hradec)];
+
+/// Co se z vloženého textu poznalo. Název se nevyplňuje, skládá ho formulář z rozsahu.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ArchiveRecord {
+    /// Archiv, ze kterého text je (`opava`, `hradec`).
+    pub archive: String,
+    pub data: SourceData,
+    /// Pramen se stejnou signaturou a archivem, který už v rodokmenu je.
+    pub existing: Option<SourceId>,
+}
+
+/// Rozebere vložený text. `None`, když neodpovídá žádnému podporovanému archivu.
+pub fn parse_archive(text: &str) -> Option<ArchiveRecord> {
+    let text = text.replace('\u{a0}', " ");
+    ARCHIVES.iter().find_map(|(id, parse)| {
+        let mut data = parse(&text)?;
+        data.scope = data.scope.cleaned();
+        Some(ArchiveRecord {
+            archive: id.to_string(),
+            data,
+            existing: None,
+        })
+    })
+}
+
+impl Store {
+    /// Rozebere text z archivu a najde pramen, který už v rodokmenu nejspíš je.
+    pub fn archive_record(&self, text: &str) -> Result<Option<ArchiveRecord>, StoreError> {
+        let Some(mut rec) = parse_archive(text) else {
+            return Ok(None);
+        };
+        rec.existing = self
+            .sources()?
+            .into_iter()
+            .find(|s| same_book(&s.data, &rec.data))
+            .map(|s| s.id);
+        Ok(Some(rec))
+    }
+}
+
+/// Popisky na stránce Digitální badatelny (Zemský archiv v Opavě), delší před kratšími.
+/// I nepoužité jsou potřeba: končí jimi hodnota předchozího údaje.
+const OPAVA_LABELS: [&str; 21] = [
+    "Číslo a název archivního souboru",
+    "Číslo a název pomůcky",
+    "Územní rozsah (pův. text)",
+    "Evidenční jednotka + počet",
+    "Souhrnná identifikace",
+    "Sbírka matr. listin",
+    "Převzato do archivu",
+    "Existence kopií JP",
+    "Inventární číslo",
+    "Původce matriky",
+    "Typ (vyznání)",
+    "Místo uložení",
+    "Datace vzniku",
+    "Popis obsahu",
+    "Územní rozsah",
+    "Signatura",
+    "Poznámka",
+    "Mikrofilm",
+    "Indexy",
+    "Archiv",
+    "Opis",
+];
+
+/// Popisek na začátku řádku a hodnota za ním. Prohlížeče kopírují tabulku různě: hodnota
+/// je za tabulátorem, na dalším řádku, nebo nalepená hned za popiskem („ArchivZA v Opavě“).
+fn opava_label(line: &str) -> Option<(&'static str, &str)> {
+    let label = OPAVA_LABELS.into_iter().find(|l| line.starts_with(l))?;
+    let rest = &line[label.len()..];
+    // „Archivní pomůcky“ není popisek „Archiv“
+    if matches!(label, "Archiv" | "Signatura" | "Poznámka" | "Indexy")
+        && rest.starts_with(char::is_lowercase)
+    {
+        return None;
+    }
+    Some((label, rest.trim_start_matches([':', ' ', '\t']).trim()))
+}
+
+fn parse_opava(text: &str) -> Option<SourceData> {
+    let mut fields: Vec<(&str, Vec<&str>)> = Vec::new();
+    for line in text.lines().map(str::trim).filter(|l| !l.is_empty()) {
+        if let Some((label, value)) = opava_label(line) {
+            fields.push((label, Vec::new()));
+            if !value.is_empty() {
+                fields.last_mut()?.1.push(value);
+            }
+        } else if let Some((_, values)) = fields.last_mut() {
+            values.push(line);
+        }
+    }
+    let all = |label: &str| -> &[&str] {
+        fields
+            .iter()
+            .find(|(l, v)| *l == label && !v.is_empty())
+            .map_or(&[], |(_, v)| v.as_slice())
+    };
+    let one = |label: &str| all(label).first().copied().unwrap_or("");
+
+    let archive = one("Archiv");
+    let stored = one("Místo uložení");
+    if !fold(&format!("{archive} {stored}")).contains("opav") {
+        return None;
+    }
+    let content = one("Popis obsahu");
+    let call_number = one("Signatura");
+    if content.is_empty() && call_number.is_empty() {
+        return None;
+    }
+    let mut years = years_in(content);
+    if years.is_empty() {
+        years = years_in(one("Datace vzniku"));
+    }
+    let mut places = place_list(one("Územní rozsah (pův. text)"));
+    if places.is_empty() {
+        // „1860-1907“ a pod ním obce „Rokytnice (Přerov, Česko), obec v okrese Přerov“
+        places = all("Územní rozsah")
+            .iter()
+            .filter_map(|l| l.split_once(" (").map(|(name, _)| name.trim().to_string()))
+            .collect();
+    }
+    let inventory = one("Inventární číslo");
+    let note = [
+        one("Číslo a název archivního souboru").to_string(),
+        if inventory.is_empty() {
+            String::new()
+        } else {
+            format!("inv. č. {inventory}")
+        },
+    ];
+    Some(SourceData {
+        author: one("Původce matriky").to_string(),
+        repository: if stored.is_empty() {
+            "Zemský archiv v Opavě".to_string()
+        } else {
+            stored.to_string()
+        },
+        call_number: call_number.to_string(),
+        note: join_filled(&note),
+        scope: SourceScope {
+            kinds: letter_kinds(content),
+            from: years.iter().min().copied(),
+            to: years.iter().max().copied(),
+            places,
+        },
+        ..Default::default()
+    })
+}
+
+/// Web Státního oblastního archivu v Hradci Králové: celá zkopírovaná stránka, nebo citace.
+fn parse_hradec(text: &str) -> Option<SourceData> {
+    let line = text.lines().find(|l| is_hradec_citation(l));
+    if let Some((_, _, years)) = hradec_heading(text) {
+        let mut data = line
+            .and_then(parse_hradec_citation)
+            .or_else(|| parse_hradec_page(text))?;
+        // období celé knihy je jen na stránce
+        set_years(&mut data.scope, &years);
+        return Some(data);
+    }
+    // citace bývá na jednom řádku, zalomená se spojí
+    let joined = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    parse_hradec_citation(line.unwrap_or(&joined))
+}
+
+fn is_hradec_citation(line: &str) -> bool {
+    let f = fold(line);
+    f.contains("archiv v hradci kralove") && f.contains("sign") && line.matches(';').count() >= 2
+}
+
+fn set_years(scope: &mut SourceScope, years: &[i32]) {
+    if !years.is_empty() {
+        scope.from = years.iter().min().copied();
+        scope.to = years.iter().max().copied();
+    }
+}
+
+/// Nadpis stránky „Státní oblastní archiv v Hradci Králové: Sbírka matrik Východočeského
+/// kraje, sign.: 3095 (poř.č. 1314), 1843-1890“: pořadí řádku, řádek a roky. Bere se
+/// poslední takový řádek, první je v drobečkové navigaci.
+fn hradec_heading(text: &str) -> Option<(usize, &str, Vec<i32>)> {
+    let (i, line) = text
+        .lines()
+        .enumerate()
+        .filter(|(_, l)| {
+            let f = fold(l);
+            f.contains("archiv v hradci kralove:") && f.contains("sign.:")
+        })
+        .last()?;
+    let (_, tail) = line.rsplit_once("sign.:")?;
+    let period = tail.rsplit(')').next().unwrap_or(tail);
+    Some((i, line, years_in(period)))
+}
+
+fn parse_hradec_page(text: &str) -> Option<SourceData> {
+    let (i, line, _) = hradec_heading(text)?;
+    let (_, tail) = line.rsplit_once("sign.:")?;
+    let (head, _) = line.rsplit_once("sign.:")?;
+    let start = head.rfind("Státní oblastní archiv").unwrap_or(0);
+    let (repository, fund) = head[start..].split_once(':')?;
+    let sign = match tail.split_once(')') {
+        Some((s, _)) => s,
+        None => tail.split(',').next().unwrap_or(""),
+    };
+    // popis knihy je pod nadpisem; nad ním je strom s popisy jiných knih
+    let content = text
+        .lines()
+        .skip(i + 1)
+        .map(str::trim)
+        .find(|l| {
+            let f = fold(l);
+            !stem_kinds(l).is_empty() && (f.contains("matrika") || f.contains("index"))
+        })
+        .unwrap_or("");
+    let citation = format!(
+        "{}; {}; sign. {sign}; {content}",
+        repository.trim(),
+        fund.trim().trim_end_matches(','),
+    );
+    parse_hradec_citation(&citation)
+}
+
+/// Citace, kterou vytvoří web Státního oblastního archivu v Hradci Králové:
+/// „Státní oblastní archiv v Hradci Králové; Sbírka matrik … (NAD 190); sign. 3095
+/// (poř.č. 1314); …; římskokatolická matrika NAROZENÝCH, Zhoř (5.1843-10.1883), …“.
+fn parse_hradec_citation(line: &str) -> Option<SourceData> {
+    if !is_hradec_citation(line) {
+        return None;
+    }
+    // text před názvem archivu do citace nepatří
+    let start = line.find("Státní oblastní archiv").unwrap_or(0);
+    let mut parts = line[start..]
+        .split(';')
+        .map(str::trim)
+        .filter(|p| !p.is_empty());
+    let mut data = SourceData {
+        repository: parts.next()?.to_string(),
+        ..Default::default()
+    };
+    let mut note: Vec<String> = Vec::new();
+    let mut content: Vec<&str> = Vec::new();
+    for part in parts {
+        let folded = fold(part);
+        if !content.is_empty() || folded.contains("matrika") || folded.contains("index") {
+            content.push(part);
+        } else if data.call_number.is_empty()
+            && let Some(sign) = part.strip_prefix("sign.")
+            && !sign.trim_start().starts_with("pův")
+        {
+            // „3095 (poř.č. 1314)“: pořadové číslo patří do poznámky
+            let (number, extra) = sign.split_once('(').unwrap_or((sign, ""));
+            data.call_number = number.trim().to_string();
+            note.push(extra.trim().trim_end_matches(')').to_string());
+        } else {
+            note.push(part.to_string());
+        }
+    }
+    // „farnost Česká Třebová (…) + filiální obvod Třebovice (…)“
+    let content = content.join(", ").replace(" + ", ", ");
+    let mut items = split_outside_parens(&content);
+    // „římskokatolická matrika NAROZENÝCH“ a případně další druhy, pak obce
+    let is_kind = |s: &str| !stem_kinds(s).is_empty() || fold(s).contains("matrika");
+    let kinds_text: Vec<&str> = items.iter().copied().filter(|s| is_kind(s)).collect();
+    data.scope.kinds = stem_kinds(&kinds_text.join(" "));
+    let kinds_note = kinds_text.join(", ");
+    if fold(&kinds_note).contains("index") {
+        note.push(kinds_note);
+    }
+    items.retain(|s| !is_kind(s));
+    let mut from: Vec<i32> = Vec::new();
+    let mut to: Vec<i32> = Vec::new();
+    let mut open = false;
+    for item in items {
+        let (name, period) = item.split_once('(').unwrap_or((item, ""));
+        let name = name.trim();
+        let period = period.split(')').next().unwrap_or("");
+        if !period.is_empty() && !period.contains(|c: char| c.is_ascii_digit()) {
+            // „farnost Česká Třebová (Česká Třebová, Lhotka)“: v závorce jsou obce
+            data.scope.places.extend(place_list(period));
+            continue;
+        }
+        let name = name
+            .trim_start_matches("farnost ")
+            .trim_start_matches("filiální obvod ");
+        // „O 10.1684-7.1723“ není obec
+        if !name.starts_with(char::is_uppercase) || name.contains(|c: char| c.is_ascii_digit()) {
+            continue;
+        }
+        data.scope.places.push(name.to_string());
+        let years = years_in(period);
+        let folded = fold(period);
+        match years.as_slice() {
+            [] => {}
+            [y] if folded.starts_with("od") => {
+                from.push(*y);
+                open = true;
+            }
+            [y] if folded.starts_with("do") => to.push(*y),
+            _ => {
+                from.extend(years.iter().min());
+                to.extend(years.iter().max());
+            }
+        }
+    }
+    data.scope.from = from.into_iter().min();
+    // „Svinná (od 1866)“: kniha pokračuje a její konec citace neuvádí
+    data.scope.to = if open { None } else { to.into_iter().max() };
+    data.note = join_filled(&note);
+    (!data.call_number.is_empty() || !data.scope.is_empty()).then_some(data)
+}
+
+fn join_filled(parts: &[String]) -> String {
+    parts
+        .iter()
+        .map(|p| p.trim())
+        .filter(|p| !p.is_empty())
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+/// Části oddělené čárkou, ale ne čárkou v závorce.
+fn split_outside_parens(text: &str) -> Vec<&str> {
+    let mut out = Vec::new();
+    let (mut depth, mut start) = (0i32, 0);
+    for (i, c) in text.char_indices() {
+        match c {
+            '(' => depth += 1,
+            ')' => depth -= 1,
+            ',' if depth <= 0 => {
+                out.push(text[start..i].trim());
+                start = i + 1;
+            }
+            _ => {}
+        }
+    }
+    out.push(text[start..].trim());
+    out.retain(|p| !p.is_empty());
+    out
+}
+
+/// Obce ze seznamu odděleného čárkami, bez závorek a letopočtů za názvem.
+fn place_list(text: &str) -> Vec<String> {
+    split_outside_parens(text)
+        .into_iter()
+        .flat_map(|p| p.split(';'))
+        .map(|p| p.split(['(', ':']).next().unwrap_or("").trim())
+        .filter(|p| p.starts_with(char::is_uppercase))
+        .map(String::from)
+        .collect()
+}
+
+/// Obecná slova v názvu archivu, podle kterých se dva archivy neliší.
+const ARCHIVE_WORDS: [&str; 9] = [
+    "archiv", "statni", "oblastni", "zemsky", "pobocka", "sbirka", "matrik", "kraje", "okresni",
+];
+
+/// Jde nejspíš o tutéž knihu: stejná signatura a archiv se společným vlastním jménem
+/// („SOA v Hradci Králové“ a „Státní oblastní archiv v Hradci Králové“).
+fn same_book(a: &SourceData, b: &SourceData) -> bool {
+    let sign = |s: &SourceData| {
+        fold(s.call_number.split('(').next().unwrap_or(""))
+            .replace("sign.", "")
+            .split_whitespace()
+            .collect::<String>()
+    };
+    let sa = sign(a);
+    if sa.is_empty() || sa != sign(b) {
+        return false;
+    }
+    let words = |s: &SourceData| -> Vec<String> {
+        fold(&s.repository)
+            .split(|c: char| !c.is_alphanumeric())
+            .filter(|w| w.len() >= 4 && !ARCHIVE_WORDS.contains(w))
+            .map(String::from)
+            .collect()
+    };
+    let (wa, wb) = (words(a), words(b));
+    wa.is_empty() || wb.is_empty() || wa.iter().any(|w| wb.contains(w))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Stránka zkopírovaná celá (⌘A, ⌘C): popisek a hodnota jsou slepené.
+    const OPAVA: &str = "DIGITÁLNÍ BADATELNA\nÚvod\nNalezené záznamy\nVybrané záznamy\n1 / 19\n\
+Zobrazeno 181\n N • Rokytnice\n181\nArchivZA v Opavě \nSouhrnná identifikaceKategorie: Matriky • \
+Úroveň: Jednotlivost • zao//165 Sbírka matrik Severomoravského kraje I • • č. pom. • sign. Př VIII 18 • \
+inv.č. 9942 \nPůvodce matriky:\nFarní úřad Kokory \nČíslo a název archivního souboru165 Sbírka matrik \
+Severomoravského kraje I \nČíslo a název pomůckySbírka matrik Severomoravského kraje \nInventární \
+číslo9942\nSignaturaPř VIII 18\nPopis obsahuN • 1860-1904 \nÚzemní rozsah:1860-1907\nRokytnice \
+(Přerov, Česko), obec v okrese Přerov\nÚzemní rozsah (pův. text)Rokytnice\nIndexy161469496 zao//165 • \
+inv.č.7272 • sign.Př VIII 15 ● I-N • Čelechovice, Kokory, Lhotka, Rokytnice \nTyp \
+(vyznání)katolická \nDatace vzniku1860-1904\nEvidenční jednotka + početúřední kniha \nSbírka matr. \
+listinne \nPřevzato do archivuano \nOpisne \nMikrofilmne \nExistence kopií JPano \nPoznámka\n\
+Rokytnice: R: 1860 - 1904 \nMísto uloženíZemský archiv v Opavě, pobočka Olomouc";
+
+    const HRADEC: &str = "Státní oblastní archiv v Hradci Králové; Sbírka matrik Východočeského kraje \
+(NAD 190); sign. 3095 (poř.č. 1314); sign. pův. III.; ukl. j. 1155; římskokatolická matrika NAROZENÝCH, \
+Zhoř (5.1843-10.1883), Svinná (od 1866)";
+
+    fn opava_data() -> SourceData {
+        SourceData {
+            author: "Farní úřad Kokory".into(),
+            repository: "Zemský archiv v Opavě, pobočka Olomouc".into(),
+            call_number: "Př VIII 18".into(),
+            note: "165 Sbírka matrik Severomoravského kraje I, inv. č. 9942".into(),
+            scope: SourceScope {
+                kinds: vec!["birth".into()],
+                from: Some(1860),
+                to: Some(1904),
+                places: vec!["Rokytnice".into()],
+            },
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn opava_whole_page() {
+        let rec = parse_archive(OPAVA).unwrap();
+        assert_eq!(rec.archive, "opava");
+        assert_eq!(rec.data, opava_data());
+    }
+
+    #[test]
+    fn opava_other_browsers_separate_label_and_value() {
+        for sep in ["\t", "\n", "\n\n"] {
+            let mut text = OPAVA.to_string();
+            for (label, value) in [
+                ("Archiv", "ZA v"),
+                ("Inventární číslo", "9942"),
+                ("Signatura", "Př"),
+                ("Popis obsahu", "N •"),
+                ("Územní rozsah (pův. text)", "Rokytnice"),
+                ("Místo uložení", "Zemský"),
+            ] {
+                text = text.replace(&format!("{label}{value}"), &format!("{label}{sep}{value}"));
+            }
+            assert_eq!(parse_archive(&text).unwrap().data, opava_data(), "{sep:?}");
+        }
+    }
+
+    #[test]
+    fn opava_mixed_book_with_more_places() {
+        let text = OPAVA
+            .replace(
+                "Popis obsahuN • 1860-1904",
+                "Popis obsahuN, O, Z • 1784-1835",
+            )
+            .replace(
+                "(pův. text)Rokytnice",
+                "(pův. text)Kokory, Lhotka (část), Rokytnice",
+            );
+        let scope = parse_archive(&text).unwrap().data.scope;
+        assert_eq!(scope.kinds, ["birth", "marriage", "death"]);
+        assert_eq!((scope.from, scope.to), (Some(1784), Some(1835)));
+        assert_eq!(scope.places, ["Kokory", "Lhotka", "Rokytnice"]);
+    }
+
+    #[test]
+    fn hradec_citation() {
+        let expected = SourceData {
+            repository: "Státní oblastní archiv v Hradci Králové".into(),
+            call_number: "3095".into(),
+            note: "Sbírka matrik Východočeského kraje (NAD 190), poř.č. 1314, sign. pův. III., ukl. j. 1155"
+                .into(),
+            scope: SourceScope {
+                kinds: vec!["birth".into()],
+                from: Some(1843),
+                to: None,
+                places: vec!["Zhoř".into(), "Svinná".into()],
+            },
+            ..Default::default()
+        };
+        let rec = parse_archive(HRADEC).unwrap();
+        assert_eq!(rec.archive, "hradec");
+        assert_eq!(rec.data, expected);
+        // zalomená citace i citace uvnitř delšího textu
+        assert_eq!(
+            parse_archive(&HRADEC.replace("; ", ";\n")).unwrap().data,
+            expected
+        );
+        assert_eq!(
+            parse_archive(&format!("Citace\nZkopírovat\n{HRADEC}\nZavřít"))
+                .unwrap()
+                .data,
+            expected
+        );
+    }
+
+    #[test]
+    fn hradec_whole_page_uses_book_period() {
+        // nad popisem knihy je drobečková navigace a strom s popisy ostatních knih farnosti
+        let page = "ARchiv ONline\nÚvod\n   /   \nČeská Třebová\n   /   \n\
+Státní oblastní archiv v Hradci Králové: Sbírka matrik Východočeského kraje, sign.: 3095 (poř.č. 1314), 1843-1890\n\
+Státní oblastní archiv v Hradci Králové: Sbírka matrik Východočeského kraje\nŘímskokatolická církev\n\
+římskokatolická matrika NAROZENÝCH, ZEMŘELÝCH, ODDANÝCH, Dlouhá Třebová\n\
+římskokatolická matrika NAROZENÝCH, Zhoř\nřímskokatolický index ZEMŘELÝCH, Rybník, Skuhrov\n\
+fary D\n / 291\n1\n2\n;\n1/291 - \n\
+Státní oblastní archiv v Hradci Králové: Sbírka matrik Východočeského kraje, sign.: 3095 (poř.č. 1314), 1843-1890\n\
+NAJÍT SOUVISEJÍCÍ\nřímskokatolická matrika NAROZENÝCH, Zhoř (5.1843-10.1883), Svinná (od 1866)\n\
+VYTVOŘIT CITACI\nArchivní popis\nDRUH ARCHIVÁLIE\núřední knihamatrika\nDRUH ZÁZNAMU\nzáznamy narozených\n\
+DATACE VZNIKU\n1843 - 1890\nSIGNATURA PŘIDĚLENÁ PŮVODCEM\nIII.\nMATRIČNÍ MÍSTO\n\
+Zhoř (Němčice, Svitavy, Česko), část obce Němčice v okrese Svitavy\nINSTITUCE\nStátní oblastní archiv v Hradci Králové";
+        for text in [page.to_string(), format!("{page}\n{HRADEC}")] {
+            let data = parse_archive(&text).unwrap().data;
+            assert_eq!(data.repository, "Státní oblastní archiv v Hradci Králové");
+            assert_eq!(data.call_number, "3095");
+            assert!(data.note.starts_with("Sbírka matrik Východočeského kraje"));
+            assert!(data.note.contains("poř.č. 1314"));
+            assert_eq!(data.scope.kinds, ["birth"]);
+            assert_eq!((data.scope.from, data.scope.to), (Some(1843), Some(1890)));
+            assert_eq!(data.scope.places, ["Zhoř", "Svinná"]);
+        }
+    }
+
+    #[test]
+    fn hradec_mixed_book_and_open_period() {
+        let text = HRADEC
+            .replace("NAROZENÝCH", "NAROZENÝCH, ODDANÝCH, ZEMŘELÝCH")
+            .replace("Zhoř (5.1843-10.1883), Svinná", "Svinná");
+        let scope = parse_archive(&text).unwrap().data.scope;
+        assert_eq!(scope.kinds, ["birth", "marriage", "death"]);
+        assert_eq!((scope.from, scope.to), (Some(1866), None));
+        assert_eq!(scope.places, ["Svinná"]);
+    }
+
+    #[test]
+    fn hradec_parish_with_villages() {
+        let text = HRADEC.replace(
+            "NAROZENÝCH, Zhoř (5.1843-10.1883), Svinná (od 1866)",
+            "NAROZENÝCH, ODDANÝCH, filiální obvod Třebovice (Helvíkov, Třebovice) N do 11.1723 + \
+dodatečný zápis 6.1724, O 10.1684-7.1723, farnost Česká Třebová (Česká Třebová, Lhotka)",
+        );
+        let scope = parse_archive(&text).unwrap().data.scope;
+        assert_eq!(scope.kinds, ["birth", "marriage"]);
+        assert_eq!(
+            scope.places,
+            ["Helvíkov", "Třebovice", "Česká Třebová", "Lhotka"]
+        );
+    }
+
+    #[test]
+    fn unknown_text_is_not_recognized() {
+        for text in [
+            "",
+            "Rokytnice",
+            "Zemský archiv v Opavě",
+            "Matrika N Zhoř 1843–1890, sign. 3095, pag. 75",
+            "Archiv\tSOA Třeboň\nSignatura\t12",
+            "Státní oblastní archiv v Hradci Králové",
+        ] {
+            assert_eq!(parse_archive(text), None, "{text}");
+        }
+    }
+
+    #[test]
+    fn finds_book_already_in_tree() {
+        let mut store = Store::in_memory().unwrap();
+        let id = store
+            .create_source(&SourceData {
+                title: "Matrika N Zhoř 1843–1890".into(),
+                repository: "SOA v Hradci Králové, Sbírka matrik".into(),
+                call_number: "3095 (poř. č. 1314)".into(),
+                ..Default::default()
+            })
+            .unwrap();
+        let found = |s: &Store, t: &str| s.archive_record(t).unwrap().unwrap().existing;
+        assert_eq!(found(&store, HRADEC), Some(id));
+        assert_eq!(found(&store, OPAVA), None);
+        // stejná signatura v jiném archivu je jiná kniha
+        assert_eq!(found(&store, &HRADEC.replace("3095", "3096")), None);
+        store
+            .create_source(&SourceData {
+                title: "Jiná".into(),
+                repository: "SOA Třeboň".into(),
+                call_number: "Př VIII 18".into(),
+                ..Default::default()
+            })
+            .unwrap();
+        assert_eq!(found(&store, OPAVA), None);
+    }
+}

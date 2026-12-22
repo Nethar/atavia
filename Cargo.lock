@@ -231,6 +231,7 @@ name = "atavia-core"
 version = "2.1.16"
 dependencies = [
  "encoding_rs",
+ "imagesize",
  "krilla",
  "krilla-svg",
  "png",

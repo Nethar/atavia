@@ -1,0 +1,1 @@
+Nová funkce: Strom Rodina umí i širší rodinu: v ⚙ Nastavení nad stromem zaškrtněte Širší rodina a přibudou prarodiče obou partnerů, strýcové, tety, bratranci a sestřenice.

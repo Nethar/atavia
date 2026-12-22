@@ -12,11 +12,14 @@ export interface BiographyOptions {
   birth_surnames?: boolean;
 }
 
+/** Koho kniha rodu obsahuje kromě výchozí osoby. */
+export type BookDirection = "descendants" | "ancestors" | "both";
+
 export interface BookOptions extends BiographyOptions {
   title: string;
   generations: number;
-  /** Předkové místo potomků (čísla podle Kekuleho). */
-  ancestors: boolean;
+  /** Potomci (čísla podle d'Abovilla), předci (podle Kekuleho), nebo obojí. */
+  direction: BookDirection;
   photos: boolean;
   timeline: boolean;
   /** Každá generace na novou stránku. */
@@ -55,7 +58,7 @@ export function loadOptions(): BookOptions {
   const defaults: BookOptions = {
     title: "",
     generations: 10,
-    ancestors: false,
+    direction: "descendants",
     photos: true,
     timeline: false,
     generation_pages: true,
@@ -65,7 +68,9 @@ export function loadOptions(): BookOptions {
     hide_living: false,
   };
   try {
-    return { ...defaults, ...JSON.parse(localStorage.getItem("biography") ?? "{}"), title: "" };
+    // dřívější verze ukládaly místo směru jen volbu předků (`ancestors`)
+    const { ancestors, ...saved } = JSON.parse(localStorage.getItem("biography") ?? "{}");
+    return { ...defaults, ...(ancestors ? { direction: "ancestors" } : {}), ...saved, title: "" };
   } catch {
     return defaults;
   }

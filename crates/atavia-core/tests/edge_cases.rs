@@ -103,7 +103,10 @@ fn run_everything(s: &Store) -> Vec<String> {
                 .map(|_| ())
                 .map_err(e),
         );
-        check("rodina", s.family_tree(id, None).map(|_| ()).map_err(e));
+        check(
+            "rodina",
+            s.family_tree(id, None, false).map(|_| ()).map_err(e),
+        );
         check("shrnutí", s.person_summary_text(id).map(|_| ()).map_err(e));
     }
     errors

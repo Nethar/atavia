@@ -279,7 +279,7 @@ fn family_book_numbers_descendants_and_links_children() {
         .map(|l| l.iter().map(|(_, n)| n.clone()).collect())
         .collect();
     assert_eq!(numbers, vec![vec!["1"], vec!["1.1", "1.2"], vec!["1.1.1"]]);
-    assert_eq!(s.book_count(jan, 2, false).unwrap(), 3);
+    assert_eq!(s.book_count(jan, 2, BookDirection::Descendants).unwrap(), 3);
     let doc = s
         .family_book(jan, &BookOptions::default())
         .unwrap()

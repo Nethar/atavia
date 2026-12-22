@@ -255,6 +255,40 @@ impl Builder<'_> {
         Ok(())
     }
 
+    /// Všechny děti rodiny ve výřezu v pořadí, v jakém je rodina má.
+    fn all_children(&mut self, family: FamilyId) -> Result<Vec<PersonId>, StoreError> {
+        let children = self.children(family)?;
+        for &c in &children {
+            self.person(c)?;
+        }
+        self.family(family)?.children.clone_from(&children);
+        Ok(children)
+    }
+
+    /// Širší rodina nad rodičem partnera: jeho rodiče, sourozenci s partnery a jejich děti.
+    /// Do `direct` přidá rodiče a rodinu, ze které pochází.
+    fn parent_kin(
+        &mut self,
+        parent: PersonId,
+        direct: &mut Vec<(PersonId, FamilyId)>,
+    ) -> Result<(), StoreError> {
+        let Some(link) = self.own_family(parent)? else {
+            return Ok(());
+        };
+        self.parents_above(link.family, parent)?;
+        direct.push((parent, link.family));
+        for sibling in self.all_children(link.family)? {
+            if sibling == parent {
+                continue;
+            }
+            for union in self.unions(sibling)? {
+                self.down.insert(union);
+                self.all_children(union)?;
+            }
+        }
+        Ok(())
+    }
+
     fn descendants(
         &mut self,
         person: PersonId,
@@ -291,7 +325,8 @@ pub struct UnionChoice {
     pub partner: Option<PersonRef>,
 }
 
-/// Strom „Rodina“: jeden svazek osoby s partnery, jejich rodiči a dětmi.
+/// Strom „Rodina“: jeden svazek osoby s partnery, jejich rodiči a dětmi, u širší
+/// rodiny i s prarodiči, strýci, tetami, bratranci a sestřenicemi.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct FamilyTree {
     pub graph: TreeGraph,
@@ -304,11 +339,13 @@ pub struct FamilyTree {
 impl Store {
     /// Strom „Rodina“ pro osobu: svazek `family` (nebo první svazek osoby),
     /// oba partneři, rodiče obou partnerů a děti svazku. Bez svazku jen
-    /// osoba a její rodiče.
+    /// osoba a její rodiče. `wide` (širší rodina) přidá prarodiče obou partnerů,
+    /// jejich děti s partnery (strýce a tety) a bratrance a sestřenice.
     pub fn family_tree(
         &self,
         person: PersonId,
         family: Option<FamilyId>,
+        wide: bool,
     ) -> Result<Option<FamilyTree>, StoreError> {
         let mut b = Builder {
             store: self,
@@ -356,9 +393,28 @@ impl Store {
             }
             None => vec![person],
         };
+        let mut direct = Vec::new();
         for p in partners {
             if let Some(link) = b.own_family(p)? {
                 b.parents_above(link.family, p)?;
+                direct.push((p, link.family));
+                if wide {
+                    let (p1, p2) = link.own_parents();
+                    for parent in [p1, p2].into_iter().flatten() {
+                        b.parent_kin(parent, &mut direct)?;
+                    }
+                }
+            }
+        }
+        if wide {
+            // partneři a jejich rodiče jsou jen u vlastních rodičů (ne třeba i u strýce,
+            // který je adoptoval), jinak by nebylo jasné, kde ve stromu stojí
+            for (child, own) in direct {
+                for f in b.families.values_mut() {
+                    if f.id != own && Some(f.id) != chosen {
+                        f.children.retain(|c| *c != child);
+                    }
+                }
             }
         }
         b.hide_other_parents(person)?;

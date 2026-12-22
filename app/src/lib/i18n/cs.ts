@@ -648,6 +648,8 @@ export const cs = {
     partnerBelowTitle: "Partner každého potomka je pod ním a mezi nimi údaje o svatbě, děti pod partnerem",
     blanks: "Místo i pro neznámé předky",
     blanksTitle: "Pravidelný vývod: každý předek má své místo až do zvoleného počtu generací, neznámí jako prázdný rámeček na vpisování",
+    wideFamily: "Širší rodina",
+    wideFamilyTitle: "Přidá prarodiče obou partnerů, jejich děti (strýce a tety) a bratrance a sestřenice",
     settings: "Nastavení",
     settingsTitle: "Druh stromu, rozložení a vzhled boxů v panelu vedle stromu",
     settingsHeading: "Nastavení stromu",
