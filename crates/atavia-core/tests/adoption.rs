@@ -353,7 +353,7 @@ fn adoptive_father_with_birth_mother() {
     let drawn: Vec<i64> = fan.slots.iter().map(|x| x.person.id).collect();
     assert!(drawn.contains(&mother) && !drawn.contains(&father) && !drawn.contains(&grandfather));
     let mut family_tree: Vec<i64> = s
-        .family_tree(child, None)
+        .family_tree(child, None, false)
         .unwrap()
         .unwrap()
         .graph
