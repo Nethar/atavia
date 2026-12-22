@@ -1,1 +1,2 @@
 Oprava: První pramen založený v rodokmenu přímo na kartě osoby se připojí k události, u které jste ho zakládali.
+Oprava: Políčko Přepis u pramene na kartě osoby už se nezavře, když se karta mezitím sama uloží.

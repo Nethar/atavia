@@ -43,10 +43,10 @@
    *  čísla se citace přidá, až pramen vznikne. Pořadí, ne sama citace: karta osoby se mezitím
    *  může uložit a načíst znovu, takže objekt citace je pak jiný. */
   let creating: { index: number | null; initial: { title: string; call_number: string } | null } | null = $state(null);
-  /** Citace s otevřeným přepisem. */
-  let transcriptOpen = $state(new Set<Citation>());
-  /** Rozbor prvního řádku přepisu u citace. */
-  let headers = $state(new Map<Citation, CitationHeader | null>());
+  /** Pořadí citací s otevřeným přepisem (pořadí ze stejného důvodu jako u `creating`). */
+  let transcriptOpen = $state(new Set<number>());
+  /** Rozbor prvního řádku přepisu podle pořadí citace. */
+  let headers = $state(new Map<number, CitationHeader | null>());
   /** Otevřené okno „Použít zápis, který už máte“. */
   let reusing = $state(false);
   const person = citePerson();
@@ -96,6 +96,13 @@
     if (!c.page.trim() || c.page === before) c.page = pagePrefix(sourceById(id)?.last_page ?? "");
   }
 
+  function remove(i: number) {
+    citations?.splice(i, 1);
+    const shift = (k: number) => (k > i ? k - 1 : k);
+    transcriptOpen = new Set([...transcriptOpen].filter((k) => k !== i).map(shift));
+    headers = new Map([...headers].filter(([k]) => k !== i).map(([k, h]) => [shift(k), h]));
+  }
+
   /** Obrázek vložený s kurzorem ve Straně nebo v Odkazu (když ve schránce není text). */
   function pasteInRow(e: ClipboardEvent, i: number) {
     const files = clipboardImages(e);
@@ -105,11 +112,11 @@
   }
 
   let headerTimer: ReturnType<typeof setTimeout> | undefined;
-  function transcriptChanged(c: Citation) {
+  function transcriptChanged(c: Citation, i: number) {
     clearTimeout(headerTimer);
     headerTimer = setTimeout(async () => {
       const h = await invoke<CitationHeader | null>("citation_header", { text: c.note }).catch(() => null);
-      headers = new Map(headers).set(c, h);
+      headers = new Map(headers).set(i, h);
     }, 300);
   }
 
@@ -132,7 +139,7 @@
     const found = sourceByTitle(h.title);
     if (found !== null) c.source = found;
     else creating = { index: i, initial: { title: h.title, call_number: h.call_number } };
-    headers = new Map(headers).set(c, null);
+    headers = new Map(headers).set(i, null);
   }
 
   function imageName(c: Citation): string {
@@ -141,7 +148,7 @@
 </script>
 
 {#each citations ?? [] as c, i (i)}
-  {@const h = headers.get(c)}
+  {@const h = headers.get(i)}
   <div class="citation">
     <div class="row">
       <SourceSelect value={c.source} {event} onpick={(id) => setSource(c, id)} onnew={() => (creating = { index: i, initial: null })} />
@@ -152,7 +159,7 @@
       <input class="page" bind:value={c.page} placeholder={tx().page} onpaste={(e) => pasteInRow(e, i)} />
       <input class="url" bind:value={c.url} placeholder={tx().scan} onpaste={(e) => pasteInRow(e, i)} />
       <OpenLink url={c.url} />
-      <button class="icon" title={tx().removeCitation} onclick={() => citations?.splice(i, 1)}>✕</button>
+      <button class="icon" title={tx().removeCitation} onclick={() => remove(i)}>✕</button>
     </div>
     {#if c.share_with || (c.share != null && (c.shared ?? 0) > 0)}
       <p class="shared">
@@ -161,15 +168,15 @@
       </p>
     {/if}
     <CitationImages bind:this={imageBoxes[i]} bind:images={c.images} editable name={imageName(c)} {onerror} />
-    {#if c.note || transcriptOpen.has(c)}
+    {#if c.note || transcriptOpen.has(i)}
       <label class="transcript">{tx().transcript}
-        <textarea rows={Math.min(8, Math.max(2, c.note.split("\n").length))} bind:value={c.note} placeholder={tx().transcriptPlaceholder} oninput={() => transcriptChanged(c)}></textarea>
+        <textarea rows={Math.min(8, Math.max(2, c.note.split("\n").length))} bind:value={c.note} placeholder={tx().transcriptPlaceholder} oninput={() => transcriptChanged(c, i)}></textarea>
       </label>
       {#if headerUseful(c, h)}
         <p class="header">{tx().headerFound(h.title, h.call_number, h.page)} <button class="link" onclick={() => fillFromHeader(c, i, h)}>{tx().headerFill}</button></p>
       {/if}
     {:else}
-      <button class="link" onclick={() => (transcriptOpen = new Set(transcriptOpen).add(c))}>{tx().addTranscript}</button>
+      <button class="link" onclick={() => (transcriptOpen = new Set(transcriptOpen).add(i))}>{tx().addTranscript}</button>
     {/if}
   </div>
 {/each}
