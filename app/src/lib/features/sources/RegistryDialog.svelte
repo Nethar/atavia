@@ -83,6 +83,27 @@
     if (!from.lines.length) groups = groups.filter((g) => g !== from);
   }
 
+  /** Rozdělí zápis před řádkem `at` jeho textu: zbytek bude samostatný zápis u téže osoby. */
+  function splitAt(g: Group, line: Line, at: number) {
+    const rows = line.text.split("\n");
+    const rest: Line = { ...line, text: rows.slice(at).join("\n"), book: "", page: "", url: "", event_kind: null, event: null };
+    line.text = rows.slice(0, at).join("\n");
+    g.lines.splice(g.lines.indexOf(line) + 1, 0, rest);
+  }
+
+  /** Předchozí zápis téže osoby ve skupině (ke spojení). */
+  function previousOf(g: Group, line: Line): Line | undefined {
+    const i = g.lines.indexOf(line);
+    return i > 0 && g.lines[i - 1].person === line.person ? g.lines[i - 1] : undefined;
+  }
+
+  function joinPrevious(g: Group, line: Line) {
+    const prev = previousOf(g, line);
+    if (!prev) return;
+    prev.text = `${prev.text}\n${line.text}`;
+    g.lines = g.lines.filter((l) => l !== line);
+  }
+
   function setGroupSkip(g: Group, skip: boolean) {
     for (const l of g.lines) l.skip = skip;
   }
@@ -148,7 +169,12 @@
                   <tr class:off={l.skip}>
                     <td><input type="checkbox" checked={!l.skip} onchange={(e) => (l.skip = !e.currentTarget.checked)} /></td>
                     <td class="name">{l.name}</td>
-                    <td class="text">{l.text}</td>
+                    <td class="text">
+                      {#each l.text.split("\n") as row, k (k)}
+                        <div class="row">{#if k}<button class="link split" title={tx().regSplitTitle} onclick={() => splitAt(g, l, k)}>✂</button>{/if}{row}</div>
+                      {/each}
+                      {#if previousOf(g, l)}<button class="link join" onclick={() => joinPrevious(g, l)}>{tx().regJoin}</button>{/if}
+                    </td>
                     <td class="muted">{l.event_kind && l.event ? eventLabel(l.event_kind) : tx().personGeneral}{l.page ? ` · ${l.page}` : ""}</td>
                     <td>
                       <select value="" title={tx().regMoveTitle} onchange={(e) => moveLine(g, l, e.currentTarget.value)}>
@@ -191,6 +217,10 @@
   .lines td { padding: 0.15rem 0.3rem; vertical-align: top; border-top: 1px solid var(--border, rgb(0 0 0 / 0.08)); }
   .lines .name { white-space: nowrap; }
   .lines .text { width: 50%; word-break: break-word; }
+  .lines .row { position: relative; }
+  .split { position: absolute; left: -1.1rem; font-size: 0.8em; opacity: 0.4; }
+  .row:hover .split, .split:focus { opacity: 1; }
+  .join { font-size: 0.85em; }
   .lines select { max-width: 10rem; }
   tr.off td { opacity: 0.5; }
   .remove { margin-right: auto; display: flex; gap: 0.3rem; align-items: center; }

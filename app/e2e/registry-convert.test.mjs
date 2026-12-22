@@ -18,18 +18,18 @@ test("poznámky Matriky se převedou na pramen se zápisem u narození", async (
   await driver.executeScript(
     "const t = arguments[0]; t.value = arguments[1]; t.dispatchEvent(new Event('input', { bubbles: true }));",
     note,
-    "Narození: Matrika N Třebíč 1890–1910, fol. 12\nstrýc z Brna",
+    "Narození: Matrika N Třebíč 1890–1910, fol. 12\n\nstrýc z Brna",
   );
   await (await inModal(By.xpath(".//footer//button[normalize-space(.)='Zavřít']"))).click();
   await gone(By.css("[aria-modal]"));
 
   await openTool("Prameny…");
   await (await inModal(button("Převést poznámky Matriky…"))).click();
-  await el(containing("Poznáno 1 z 2 řádků, 1 kniha"));
+  await el(containing("Poznáno 1 z 2 zápisů, 1 kniha"));
   const title = await el(By.css('input[placeholder="Název nového pramene"]'));
   assert.equal(await title.getAttribute("value"), "Matrika N Třebíč 1890–1910");
   await el(containing("Tady Atavia knihu nepoznala"));
-  await click(button("Převést 2 řádky"));
+  await click(button("Převést 2 zápisy"));
   await gone(containing("Převést poznámky Matriky na prameny", "h2"));
   await el(By.xpath("//button[.//span[normalize-space(.)='Matrika N Třebíč 1890–1910']]"));
   await el(By.xpath("//button[.//span[normalize-space(.)='Informace o matrikách (Ancestry 1)']]"));
