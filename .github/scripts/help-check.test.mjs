@@ -7,7 +7,7 @@ test("změna rozhraní bez nápovědy neprojde", () => {
 });
 
 test("změna rozhraní s nápovědou projde", () => {
-  assert.equal(check(["app/src/lib/TreeView.svelte", "site/napoveda.html"], ""), null);
+  assert.equal(check(["app/src/lib/TreeView.svelte", "napoveda/stromy.html"], ""), null);
   assert.equal(check(["app/src/lib/TreeView.svelte", "site/img/napoveda/strom.webp"], ""), null);
 });
 

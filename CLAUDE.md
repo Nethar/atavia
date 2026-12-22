@@ -78,12 +78,19 @@ Na programu pracuje souběžně víc větví. Aby se nepotkávaly, platí:
   refaktoring) soubor nemají. V popisu PR dál „Pro uživatele: …“.
 - **Nápověda je vždy aktuální.** PR, který mění cokoli, co uživatel v programu vidí nebo jak
   program ovládá (nová funkce, jiné tlačítko, nabídka, text, postup), v témže PR upraví nápovědu:
-  text v `site/napoveda.html` (kapitola, obsah vlevo, klávesové zkratky), obrázky v
+  text příslušné stránky v `napoveda/` (nová stránka se zapíše do `napoveda/obsah.json`; klávesové zkratky
+  jsou v `zkratky.html`), obrázky v
   `site/img/napoveda/` (přefotit, ukazují-li starý stav; smyšlená rodina, žádná osobní data),
   tipy dne a kotvy F1 v `app/src/lib/features/help/texts.ts` (titulek nového okna → kapitola).
   Cesty v nabídkách se píšou přesně podle `menu/layout.ts`. Kontrolu hlídá workflow Nápověda
   (`.github/scripts/help-check.mjs`): změna v `app/src` bez změny nápovědy neprojde, leda popis
   PR obsahuje řádek `Nápověda: beze změny, <důvod>` (jen u změn, které uživatel nepozná).
+- **Stránky nápovědy**: jedna stránka = jeden úkol nebo jedno okno. Začíná tím, k čemu to je, pak kroky
+  se snímky a „Hotovo“; méně časté případy patří do `<details>`. Odstavec má nejvýš asi 80 slov, víc možností
+  se píše jako seznam nebo tabulka. Nadpisy jsou `h2` s `id`, na jinou kapitolu se odkazuje jen `#kotva`.
+  `site/napoveda.html` a `site/napoveda/` sestavuje `node .github/scripts/help-build.mjs` (pro náhled spustit
+  ručně, necommitují se). **Kotva, která jednou existovala, musí fungovat dál**: odkazují na ni starší verze
+  programu a e-maily přes `napoveda.html#kotva`. Zrušená se zapíše do `napoveda/stare-odkazy.json` s náhradou.
 - **Web a seznam funkcí** (`site/`, sekce „Co je nového“) jinak upravuje jen správce `main`.
 
 ## Překlady

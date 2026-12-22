@@ -1,0 +1,48 @@
+<p><strong>Co je digitální podpis.</strong> Je to něco jako ověřený podpis výrobce na programu.
+  Vývojář si koupí certifikát od certifikační autority, ta ověří jeho totožnost, a programy
+  podepsané tímto certifikátem pak Windows a macOS poznají. U programu bez podpisu systém neví,
+  kdo ho vydal, a proto varuje. Neznamená to, že je program nebezpečný.</p>
+<p><strong>Proč Atavia podpis nemá.</strong> Certifikát pro Windows stojí několik tisíc korun
+  a podpis pro Mac u Applu dalších 99 dolarů, a to každý rok znovu. Atavia je zdarma a chci, aby
+  taková zůstala. Nechci, aby uživatelé museli za program platit, a proto se snažím co nejvíc
+  využívat řešení zdarma. Placené podpisy si tak dovolit nemůžu. Aktualizace jsou ale podepsané
+  vlastním klíčem: program před instalací ověří, že nová verze pochází od autora, a jinou
+  nenainstaluje.</p>
+<p><strong>Prohlížeč: „se běžně nestahuje“.</strong> Edge nebo Chrome může instalátor
+  při stažení zadržet s hláškou, že se soubor běžně nestahuje. Ve složce Stažené soubory pak
+  zůstane jen nedokončený soubor „Nepotvrzeno … .crdownload“. V Edgi otevřete vpravo nahoře
+  Stažené soubory, najeďte myší na instalátor, klikněte na tři tečky „…“ a „Ponechat“, v dalším
+  okně na „Zobrazit více“ a „Přesto ponechat“. V Chromu klikněte u stahování na „Ponechat“
+  (případně „Přesto stáhnout“). Nedokončené soubory .crdownload můžete smazat.</p>
+<p><strong>Windows: modré okno SmartScreen.</strong> Klikněte na „Další informace“ a pak
+  „Přesto spustit“. Stačí jednou při první instalaci.</p>
+<p><strong>Windows 11: Inteligentní řízení aplikací.</strong> Pokud se objeví hláška
+  „Inteligentní řízení aplikací zablokovalo aplikaci, která může být nebezpečná“ a tlačítko
+  pro spuštění chybí, je v počítači zapnutá tato funkce. Pouští jen podepsané programy a výjimku
+  pro jeden program povolit nedovoluje. Dá se jen vypnout:
+  <strong>Start → Nastavení → Ochrana osobních údajů a zabezpečení → Zabezpečení Windows →
+  Řízení aplikací a prohlížeče → Nastavení inteligentního řízení aplikací → Vypnuto</strong>.
+  Vypnutí platí pro celý počítač, ostatní ochrana Windows (antivirus, SmartScreen) dál funguje.
+  Na většině počítačů s Windows 11 je tato funkce vypnutá a Atavia na nich běží bez potíží;
+  zapnutá bývá hlavně na nově koupených nebo čistě nainstalovaných počítačích.</p>
+<p><strong>Antivirus.</strong> Některé antiviry (třeba Avast) nepodepsaný program při instalaci
+  nebo aktualizaci důkladněji prověřují. Může to trvat několik minut, výjimečně i hodiny,
+  než program zase pustí. Je to jen opatrnost antiviru vůči programu bez podpisu; po dokončení
+  kontroly program normálně funguje. Stačí počkat, případně v antiviru program označit jako důvěryhodný.</p>
+<p id="macos"><strong>macOS.</strong> Při prvním spuštění klikněte na aplikaci ve složce Aplikace pravým
+  tlačítkem a zvolte „Otevřít“. V novějších macOS se místo toho objeví jen upozornění; aplikaci pak
+  povolíte v <strong>Nastavení systému → Soukromí a zabezpečení</strong> tlačítkem
+  <strong>Přesto otevřít</strong>.</p>
+<p>Hlásí-li macOS, že <strong>„Atavia 2“ je poškozena a nelze ji otevřít</strong> a měla by se
+  přesunout do koše, aplikace poškozená není. Tak macOS označuje program stažený z internetu, který
+  nemá podpis od Apple. Pomůže tento postup:</p>
+<ol>
+  <li>Otevřete stažený soubor .dmg a přetáhněte Atavia 2 do složky Aplikace (pokud tam už je, nechte ji tam).
+    Na „Přesunout do koše“ neklikejte.</li>
+  <li>Otevřete Terminál (<strong>Aplikace → Utility → Terminál</strong>).</li>
+  <li>Vložte do něj tento řádek a stiskněte Enter:<br /><code>xattr -cr "/Applications/Atavia 2.app"</code></li>
+  <li>Spusťte Atavii ze složky Aplikace obvyklým způsobem.</li>
+</ol>
+<p>Příkaz jen odebere značku „staženo z internetu“, nic jiného nemění. Stačí to udělat jednou,
+  další verze si program nainstaluje sám.</p>
+<p><strong>Linux</strong> nic takového nehlásí.</p>

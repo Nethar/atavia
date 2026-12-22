@@ -9,3 +9,7 @@
 *.ancestry
 *.atavia
 /test-data/
+
+# Nápověda na webu se sestavuje z napoveda/ (.github/scripts/help-build.mjs)
+/site/napoveda.html
+/site/napoveda/

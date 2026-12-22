@@ -1,0 +1,60 @@
+<p class="lead">V boxech stromu může být jen jméno, nebo třeba i místa, povolání a vaše vlastní údaje.</p>
+<p>Otevřete strom, klikněte na <strong>⚙ Nastavení</strong> a v oddílu Boxy na <strong>Vzhled boxů…</strong>
+  Okno má vlevo tři záložky: <strong>Obsah</strong> (co je v boxu), <strong>Vzhled</strong> (šířka, portrét, barvy)
+  a <strong>Svatba</strong> (popisek na spojnici partnerů, na začátku „⚭ datum svatby“). Náhled vpravo ukazuje každou
+  změnu hned.</p>
+<figure class="fig"><a href="img/napoveda/vzhled-boxu.webp"><img src="img/napoveda/vzhled-boxu.webp" width="800" height="710" alt="Okno Vzhled boxů se záložkami Obsah, Vzhled a Svatba a náhledem boxu vpravo" loading="lazy" decoding="async" /></a></figure>
+<h2 id="udaje-boxu">Které údaje jsou v boxu</h2>
+<ol>
+  <li>Zkuste nejdřív <strong>hotovou šablonu</strong> nahoře, třeba <strong>Data a místa</strong>.</li>
+  <li>Chcete-li údaj přidat, klikněte do řádku a pak na údaj pod ním. Po najetí myší se ukáže, co údaj znamená,
+    i s ukázkou.</li>
+  <li>Nový řádek přidá <strong>+ Řádek</strong>, křížek ho odebere.</li>
+</ol>
+<table>
+  <tr><th>V řádku je</th><th>V boxu bude</th></tr>
+  <tr><td><code>{roky}</code></td><td>* 1901 † 1975, u žijící osoby jen * 1901</td></tr>
+  <tr><td><code>* {narození} † {úmrtí}</code></td><td>celá data, u žijící osoby jen * 9.12.1981 (šablona <strong>Jméno a data</strong>)</td></tr>
+  <tr><td><code>roz. {rodné příjmení}</code></td><td>roz. Adamová; když rodné příjmení chybí, nevypíše se nic</td></tr>
+</table>
+<p>Značka nebo slovo těsně před údajem, který osoba nemá, totiž zmizí s ním.</p>
+<h2 id="prijmeni-v-boxu">Příjmení po sňatku, nebo rodné</h2>
+<table>
+  <tr><th>Údaj</th><th>Co ukáže</th></tr>
+  <tr><td><code>{příjmení}</code></td><td>u žen podle volby <strong>Jména žen</strong> v <a href="#nastaveni">Nastavení</a></td></tr>
+  <tr><td><code>{rodné příjmení}</code></td><td>vždy rodné</td></tr>
+  <tr><td><code>{příjmení po sňatku}</code></td><td>vždy po sňatku</td></tr>
+  <tr><td><code>{po sňatku (rodné)}</code></td><td>obě, třeba Nováková (Adamová)</td></tr>
+  <tr><td><code>{rodné (po sňatku)}</code></td><td>obě, třeba Adamová (Nováková)</td></tr>
+</table>
+<p>Když jsou příjmení stejná nebo druhé chybí, závorka se nepíše. Kdo nemá rodné příjmení vyplněné, má ho stejné jako
+  příjmení, pokud je to muž nebo žena bez partnera. U ženy s partnerem zůstane prázdné, protože její příjmení může být
+  po sňatku.</p>
+<h2 id="portret-v-boxu">Šířka, portrét a barvy</h2>
+<ul>
+  <li><strong>Šířka boxů</strong>: <em>podle textu</em> (výchozí) ukáže vždy celý text, <em>základní</em> a <em>široké</em>
+    dají všem boxům stejnou šířku a delší text zkrátí.</li>
+  <li><strong>Portrét</strong> může být barevně, černobíle, nebo žádný. Umístění <em>nahoře nad jménem</em> udělá boxy užší
+    a vyšší, takže se strom s mnoha osobami tolik neroztáhne do šířky, ani při tisku.</li>
+  <li><strong>Děti zemřelé do 15 let menší a šedě</strong>: věk jde změnit, děti pak mají menší písmo a šedý rámeček.</li>
+  <li><strong>Střídat pozadí boxů podle generace</strong> dá každé druhé generaci jemně odlišné pozadí, partneři mají
+    pozadí jako jejich generace.</li>
+</ul>
+<details><summary>Vlastní barvy generací</summary>
+<p>Vedle volby jsou dvě políčka s barvami: generace výchozí osoby a další generace. Kliknutím vyberete vlastní,
+  <strong>Výchozí barvy</strong> vrátí přednastavené. Ve světlém vzhledu a v tisku má box přesně vybranou barvu, v tmavém
+  se barva ztlumí, aby text zůstal čitelný. Barva, kterou boxu nastavíte v <strong>Upravit rozložení</strong>
+  (Barva ▾), má přednost.</p></details>
+<h2 id="pro-ktere-stromy">Pro které stromy vzhled platí</h2>
+<p>Výchozí vzhled platí pro všechny automatické stromy, i v dalších rodokmenech, a dostane ho každý nově upravený strom.
+  Strom uložený v <a href="#zobrazeni">Moje stromy</a> má vzhled vlastní, který změníte tlačítkem <strong>Vzhled…</strong>
+  nad ním, a sám se nikdy nezmění. Okno vždy dole napíše, který z nich právě měníte.</p>
+<details><summary>Přenesení vzhledu mezi stromy</summary>
+<p>U upraveného stromu jsou vpravo dva náhledy, <strong>Vzhled tohoto stromu</strong> a <strong>Výchozí vzhled</strong>.
+  Tlačítkem <strong>Použít jako výchozí pro všechny stromy</strong> dostanou vzhled tohoto stromu automatické stromy a každý
+  nově upravený strom. Tlačítkem <strong>Převzít výchozí vzhled</strong> dostane tento strom výchozí vzhled. Ostatní stromy
+  uložené v Moje stromy se nezmění.</p></details>
+<h2 id="vlastni-udaje-v-boxu">Vaše vlastní údaje v boxu</h2>
+<p>Údaje, které jste pojmenovali v <strong>Rodokmen → Názvy vlastních údajů</strong>, se nabízejí pod svým názvem,
+  třeba <code>{Doklady}</code>. V boxu se ukáže to, co má osoba v údaji vyplněné. Po přejmenování údaje šablona funguje
+  dál; stejně pojmenované údaje mají za názvem číslo, třeba <code>{Doklady (2)}</code>.</p>
