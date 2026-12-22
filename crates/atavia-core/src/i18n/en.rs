@@ -192,6 +192,26 @@ pub const TEXTS: &[(&str, &str)] = &[
         "check.living_too_old",
         "The person is marked as living but was born more than {age} years ago.",
     ),
+    ("check.living_card", "Probably deceased: {message}"),
+    ("check.living_but", "Marked as living, but {reason}."),
+    ("check.living_reason.birth", "{who} was born {when}"),
+    ("check.living_reason.baptism", "{who} was baptised {when}"),
+    ("check.living_reason.death", "{who} died {when}"),
+    (
+        "check.living_reason.event",
+        "{who} has the event “{event}” ({when})",
+    ),
+    (
+        "check.living_reason.own",
+        "has the event “{event}” ({when})",
+    ),
+    ("check.living_reason.year", "in {year}"),
+    ("history.not_living", "untick “living”:"),
+    ("history.not_living_n#one", "untick “living” for {n} person"),
+    (
+        "history.not_living_n#other",
+        "untick “living” for {n} people",
+    ),
     (
         "check.not_born_yet",
         "{name} had not been born yet at that time.",

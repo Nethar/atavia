@@ -15,7 +15,12 @@ export const tx = localized({
     showCard: "Zobrazit kartu osoby",
     hint:
       "Kontrolují se data událostí, věk při narození dětí a sňatku, úmrtí před narozením, osoby bez jména, " +
-      "možné duplicity a chybné propojení předků. Přibližná data se berou v úvahu.",
+      "předci chybně označení jako žijící, možné duplicity a chybné propojení předků. Přibližná data se berou v úvahu.",
+    livingFound: (n: number) =>
+      `${n} ${pluralCs(n, "osoba je označená", "osoby jsou označené", "osob je označených")} jako žijící, ale podle dat už nejspíš ${pluralCs(n, "nežije", "nežijí", "nežije")}.`,
+    livingFix: (n: number) => (n === 1 ? "Odškrtnout „žijící“" : `Odškrtnout „žijící“ u všech\u00a0${n}`),
+    livingDone: (n: number) => `Odškrtnuto „žijící“ u ${n} ${pluralCs(n, "osoby", "osob", "osob")}`,
+    livingLocked: (n: number) => `Uzamčené osoby se nezmění (${n}).`,
     again: "Zkontrolovat znovu",
   },
   sk: {
@@ -30,7 +35,12 @@ export const tx = localized({
     showCard: "Zobraziť kartu osoby",
     hint:
       "Kontrolujú sa dátumy udalostí, vek pri narodení detí a pri sobáši, úmrtie pred narodením, osoby bez mena, " +
-      "možné duplicity a chybné prepojenie predkov. Približné dátumy sa berú do úvahy.",
+      "predkovia omylom označení ako žijúci, možné duplicity a chybné prepojenie predkov. Približné dátumy sa berú do úvahy.",
+    livingFound: (n) =>
+      `${n} ${pluralCs(n, "osoba je označená", "osoby sú označené", "osôb je označených")} ako ${pluralCs(n, "žijúca", "žijúce", "žijúce")}, ale podľa údajov už zrejme ${pluralCs(n, "nežije", "nežijú", "nežije")}.`,
+    livingFix: (n) => (n === 1 ? "Zrušiť „žijúci“" : `Zrušiť „žijúci“ pri všetkých\u00a0${n}`),
+    livingDone: (n) => `Zrušené „žijúci“ pri ${n} ${pluralCs(n, "osobe", "osobách", "osobách")}`,
+    livingLocked: (n) => `Uzamknuté osoby sa nezmenia (${n}).`,
     again: "Skontrolovať znova",
   },
   en: {
@@ -45,7 +55,12 @@ export const tx = localized({
     showCard: "Show person",
     hint:
       "Checks event dates, age at the birth of children and at marriage, death before birth, people without a name, " +
-      "possible duplicates and ancestors linked in a loop. Approximate dates are taken into account.",
+      "ancestors marked as living by mistake, possible duplicates and ancestors linked in a loop. Approximate dates are taken into account.",
+    livingFound: (n) =>
+      `${n} ${n === 1 ? "person is" : "people are"} marked as living, but the data suggest they are no longer alive.`,
+    livingFix: (n) => (n === 1 ? "Untick “living”" : `Untick “living” for all\u00a0${n}`),
+    livingDone: (n) => `“Living” unticked for ${n} ${n === 1 ? "person" : "people"}`,
+    livingLocked: (n) => `Locked people will not be changed (${n}).`,
     again: "Check again",
   },
   de: {
@@ -60,7 +75,12 @@ export const tx = localized({
     showCard: "Personenblatt anzeigen",
     hint:
       "Geprüft werden die Daten der Ereignisse, das Alter bei der Geburt der Kinder und bei der Heirat, Tod vor der Geburt, Personen ohne Namen, " +
-      "mögliche Doppeleinträge und fehlerhafte Verknüpfungen der Vorfahren. Ungefähre Daten werden berücksichtigt.",
+      "irrtümlich als lebend markierte Vorfahren, mögliche Doppeleinträge und fehlerhafte Verknüpfungen der Vorfahren. Ungefähre Daten werden berücksichtigt.",
+    livingFound: (n) =>
+      `${n} ${n === 1 ? "Person ist" : "Personen sind"} als lebend markiert, ${n === 1 ? "lebt" : "leben"} den Daten nach aber vermutlich nicht mehr.`,
+    livingFix: (n) => (n === 1 ? "„Lebend“ entfernen" : `„Lebend“ bei allen\u00a0${n} entfernen`),
+    livingDone: (n) => `„Lebend“ bei ${n} ${n === 1 ? "Person" : "Personen"} entfernt`,
+    livingLocked: (n) => `Gesperrte Personen werden nicht geändert (${n}).`,
     again: "Erneut prüfen",
   },
   fr: {
@@ -75,7 +95,12 @@ export const tx = localized({
     showCard: "Afficher la fiche",
     hint:
       "Sont vérifiés : les dates des événements, l’âge à la naissance des enfants et au mariage, un décès avant la naissance, les personnes sans nom, " +
-      "les doublons possibles et les liens erronés entre ancêtres. Les dates approximatives sont prises en compte.",
+      "les ancêtres indiqués à tort comme vivants, les doublons possibles et les liens erronés entre ancêtres. Les dates approximatives sont prises en compte.",
+    livingFound: (n) =>
+      `${n} ${n > 1 ? "personnes sont indiquées comme vivantes, mais sont" : "personne est indiquée comme vivante, mais est"} probablement ${n > 1 ? "décédées" : "décédée"} d’après les données.`,
+    livingFix: (n) => (n === 1 ? "Décocher « vivant »" : `Décocher « vivant » pour les\u00a0${n}`),
+    livingDone: (n) => `« Vivant » décoché pour ${n} ${n > 1 ? "personnes" : "personne"}`,
+    livingLocked: (n) => `Les personnes verrouillées ne seront pas modifiées (${n}).`,
     again: "Vérifier à nouveau",
   },
   pl: {
@@ -90,7 +115,12 @@ export const tx = localized({
     showCard: "Pokaż kartę osoby",
     hint:
       "Sprawdzane są daty zdarzeń, wiek przy narodzinach dzieci i ślubie, zgon przed urodzeniem, osoby bez imienia, " +
-      "możliwe duplikaty i błędne powiązania przodków. Daty przybliżone są brane pod uwagę.",
+      "przodkowie błędnie oznaczeni jako żyjący, możliwe duplikaty i błędne powiązania przodków. Daty przybliżone są brane pod uwagę.",
+    livingFound: (n) =>
+      `${n} ${pluralPl(n, "osoba jest oznaczona", "osoby są oznaczone", "osób jest oznaczonych")} jako ${pluralPl(n, "żyjąca", "żyjące", "żyjące")}, ale według danych prawdopodobnie już ${pluralPl(n, "nie żyje", "nie żyją", "nie żyje")}.`,
+    livingFix: (n) => (n === 1 ? "Odznacz „żyjący”" : `Odznacz „żyjący” u wszystkich\u00a0${n}`),
+    livingDone: (n) => `Odznaczono „żyjący” u ${n} ${pluralPl(n, "osoby", "osób", "osób")}`,
+    livingLocked: (n) => `Zablokowane osoby nie zostaną zmienione (${n}).`,
     again: "Sprawdź ponownie",
   },
   pt: {
@@ -105,7 +135,12 @@ export const tx = localized({
     showCard: "Mostrar a ficha da pessoa",
     hint:
       "São verificadas as datas dos acontecimentos, a idade ao nascimento dos filhos e ao casamento, óbitos antes do nascimento, pessoas sem nome, " +
-      "possíveis duplicados e ligações erradas entre ascendentes. As datas aproximadas são tidas em conta.",
+      "ascendentes marcados por engano como vivos, possíveis duplicados e ligações erradas entre ascendentes. As datas aproximadas são tidas em conta.",
+    livingFound: (n) =>
+      `${n} ${n === 1 ? "pessoa está marcada como viva, mas, segundo os dados, provavelmente já faleceu" : "pessoas estão marcadas como vivas, mas, segundo os dados, provavelmente já faleceram"}.`,
+    livingFix: (n) => (n === 1 ? "Desmarcar «vivo»" : `Desmarcar «vivo» em todas as\u00a0${n}`),
+    livingDone: (n) => `«Vivo» desmarcado em ${n} ${n === 1 ? "pessoa" : "pessoas"}`,
+    livingLocked: (n) => `As pessoas bloqueadas não serão alteradas (${n}).`,
     again: "Verificar novamente",
   },
 });

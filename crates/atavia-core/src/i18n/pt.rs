@@ -189,6 +189,36 @@ pub const TEXTS: &[(&str, &str)] = &[
         "check.living_too_old",
         "A pessoa está marcada como viva, mas nasceu há mais de {age} anos.",
     ),
+    ("check.living_card", "Provavelmente já faleceu: {message}"),
+    ("check.living_but@m", "Marcado como vivo, mas {reason}."),
+    ("check.living_but@f", "Marcada como viva, mas {reason}."),
+    (
+        "check.living_but",
+        "Pessoa marcada como viva, mas {reason}.",
+    ),
+    ("check.living_reason.birth", "{who} nasceu {when}"),
+    ("check.living_reason.baptism@m", "{who} foi batizado {when}"),
+    ("check.living_reason.baptism@f", "{who} foi batizada {when}"),
+    ("check.living_reason.baptism", "{who}: batismo {when}"),
+    ("check.living_reason.death", "{who} faleceu {when}"),
+    (
+        "check.living_reason.event",
+        "{who} tem o acontecimento «{event}» ({when})",
+    ),
+    (
+        "check.living_reason.own",
+        "tem o acontecimento «{event}» ({when})",
+    ),
+    ("check.living_reason.year", "em {year}"),
+    ("history.not_living", "«vivo» desmarcado:"),
+    (
+        "history.not_living_n#one",
+        "«vivo» desmarcado em {n} pessoa",
+    ),
+    (
+        "history.not_living_n#other",
+        "«vivo» desmarcado em {n} pessoas",
+    ),
     (
         "check.not_born_yet@m",
         "{name} ainda não tinha nascido nessa altura.",

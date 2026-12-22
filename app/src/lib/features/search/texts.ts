@@ -119,6 +119,7 @@ export const tx = localized({
     issues: {
       date: "Zápis data",
       life: "Údaje osoby",
+      living: "Asi už nežije",
       parents: "Rodiče a děti",
       union: "Svazky",
       name: "Jméno",
@@ -231,6 +232,7 @@ export const tx = localized({
     issues: {
       date: "Zápis dátumu",
       life: "Údaje osoby",
+      living: "Asi už nežije",
       parents: "Rodičia a deti",
       union: "Zväzky",
       name: "Meno",
@@ -343,6 +345,7 @@ export const tx = localized({
     issues: {
       date: "Date entry",
       life: "Personal details",
+      living: "Probably deceased",
       parents: "Parents and children",
       union: "Unions",
       name: "Name",
@@ -455,6 +458,7 @@ export const tx = localized({
     issues: {
       date: "Schreibweise des Datums",
       life: "Angaben zur Person",
+      living: "Vermutlich verstorben",
       parents: "Eltern und Kinder",
       union: "Verbindungen",
       name: "Name",
@@ -567,6 +571,7 @@ export const tx = localized({
     issues: {
       date: "Écriture de la date",
       life: "Informations de la personne",
+      living: "Probablement décédé",
       parents: "Parents et enfants",
       union: "Unions",
       name: "Nom",
@@ -679,6 +684,7 @@ export const tx = localized({
     issues: {
       date: "Zapis daty",
       life: "Dane osoby",
+      living: "Prawdopodobnie nie żyje",
       parents: "Rodzice i dzieci",
       union: "Związki",
       name: "Imię i nazwisko",
@@ -791,6 +797,7 @@ export const tx = localized({
     issues: {
       date: "Escrita da data",
       life: "Dados da pessoa",
+      living: "Provavelmente já faleceu",
       parents: "Pais e filhos",
       union: "Uniões",
       name: "Nome",

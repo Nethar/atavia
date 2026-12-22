@@ -77,11 +77,19 @@ export interface FillReport {
 
 export interface TreeIssue {
   person: PersonRef;
-  kind: "date" | "life" | "parents" | "union" | "name" | "duplicate" | "cycle";
+  kind: "date" | "life" | "parents" | "union" | "name" | "duplicate" | "living" | "cycle";
   message: string;
+  /** Uzamčenou osobu nejde hromadně opravit. */
+  locked: boolean;
 }
 
-export const ISSUE_KINDS: TreeIssue["kind"][] = ["date", "life", "parents", "union", "name", "duplicate", "cycle"];
+/** Výsledek hromadného odškrtnutí „žijící“. */
+export interface NotLivingReport {
+  changed: number;
+  skipped_locked: number;
+}
+
+export const ISSUE_KINDS: TreeIssue["kind"][] = ["date", "life", "living", "parents", "union", "name", "duplicate", "cycle"];
 
 export { errorText };
 

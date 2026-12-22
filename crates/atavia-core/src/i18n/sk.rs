@@ -208,6 +208,47 @@ pub const TEXTS: &[(&str, &str)] = &[
         "check.living_too_old",
         "Osoba je označená ako žijúca, ale narodila sa pred viac ako {age} rokmi.",
     ),
+    ("check.living_card", "Asi už nežije: {message}"),
+    ("check.living_but@m", "Označený ako žijúci, ale {reason}."),
+    ("check.living_but@f", "Označená ako žijúca, ale {reason}."),
+    (
+        "check.living_but",
+        "Osoba je označená ako žijúca, ale {reason}.",
+    ),
+    ("check.living_reason.birth@m", "{who} sa narodil {when}"),
+    ("check.living_reason.birth@f", "{who} sa narodila {when}"),
+    ("check.living_reason.birth", "{who}: narodenie {when}"),
+    (
+        "check.living_reason.baptism@m",
+        "{who} bol pokrstený {when}",
+    ),
+    (
+        "check.living_reason.baptism@f",
+        "{who} bola pokrstená {when}",
+    ),
+    ("check.living_reason.baptism", "{who}: krst {when}"),
+    ("check.living_reason.death@m", "{who} zomrel {when}"),
+    ("check.living_reason.death@f", "{who} zomrela {when}"),
+    ("check.living_reason.death", "{who}: úmrtie {when}"),
+    (
+        "check.living_reason.event",
+        "{who} má udalosť „{event}“ ({when})",
+    ),
+    ("check.living_reason.own", "má udalosť „{event}“ ({when})"),
+    ("check.living_reason.year", "{year}"),
+    ("history.not_living", "zrušenie „žijúci“:"),
+    (
+        "history.not_living_n#one",
+        "zrušenie „žijúci“ pri {n} osobe",
+    ),
+    (
+        "history.not_living_n#few",
+        "zrušenie „žijúci“ pri {n} osobách",
+    ),
+    (
+        "history.not_living_n#many",
+        "zrušenie „žijúci“ pri {n} osobách",
+    ),
     (
         "check.not_born_yet@m",
         "{name} sa v tom čase ešte nenarodil.",

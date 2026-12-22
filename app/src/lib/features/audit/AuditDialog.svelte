@@ -9,7 +9,9 @@
   import Panel from "$lib/Panel.svelte";
   import { displayName, lifespan } from "$lib/labels";
   import type { FeatureProps } from "../types";
-  import { ISSUE_KINDS, errorText, type TreeIssue } from "../search/api";
+  import { ISSUE_KINDS, errorText, type NotLivingReport, type TreeIssue } from "../search/api";
+  import { announceDeleted } from "$lib/deleted.svelte";
+  import type { Edited } from "$lib/types";
   import { lastCheck } from "./state.svelte";
 
   let { app, onclose }: FeatureProps = $props();
@@ -40,6 +42,27 @@
   const shown = $derived((lastCheck.issues ?? []).filter((i) => !lastCheck.kind || i.kind === lastCheck.kind));
   const people = $derived(new Set((lastCheck.issues ?? []).map((i) => i.person.id)).size);
 
+  // „asi už nežije“: odškrtnout „žijící“ jde všem najednou (uzamčené se nemění)
+  const living = $derived((lastCheck.issues ?? []).filter((i) => i.kind === "living"));
+  const fixable = $derived(living.filter((i) => !i.locked));
+  const showFix = $derived(fixable.length > 0 && (!lastCheck.kind || lastCheck.kind === "living"));
+
+  async function markNotLiving() {
+    busy = true;
+    error = "";
+    try {
+      const edited = await invoke<Edited<NotLivingReport>>("mark_not_living", { ids: fixable.map((i) => i.person.id) });
+      app.applyEdited(edited);
+      announceDeleted(tx().livingDone(edited.value.changed), edited, true);
+      if (living.length === fixable.length) lastCheck.kind = "";
+      await run();
+    } catch (e) {
+      error = errorText(e);
+    } finally {
+      busy = false;
+    }
+  }
+
   // přehled zůstává v levém sloupci, vpravo se jen ukáže karta
   function open(id: number) {
     app.go(id);
@@ -65,6 +88,15 @@
           {/each}
         </select>
       </div>
+      {#if showFix}
+        <div class="fix">
+          <span>
+            {tx().livingFound(living.length)}
+            {#if living.length > fixable.length}{tx().livingLocked(living.length - fixable.length)}{/if}
+          </span>
+          <button class="primary" onclick={markNotLiving} disabled={busy}>{tx().livingFix(fixable.length)}</button>
+        </div>
+      {/if}
       <ul class="issues">
         {#each shown as i, n (n)}
           <li>
@@ -90,6 +122,12 @@
 <style>
   .row { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; }
   .spacer { flex: 1; }
+  .fix {
+    display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.5rem; padding: 0.5rem 0.6rem;
+    border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); border-radius: 0.4rem;
+    background: color-mix(in srgb, var(--accent) 8%, transparent);
+  }
+  .fix button { flex: none; max-width: 50%; }
   .issues { list-style: none; margin: 0; padding: 0; max-height: 26rem; overflow-y: auto; border: 1px solid var(--border); border-radius: 0.4rem; }
   .issues button {
     width: 100%; text-align: left; border: none; border-radius: 0; background: transparent; padding: 0.4rem 0.6rem;

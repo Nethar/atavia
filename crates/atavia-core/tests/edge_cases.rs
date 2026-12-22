@@ -250,7 +250,10 @@ fn damaged_v1_links_are_skipped_with_warnings() {
     assert!(card.parents.is_empty(), "vlastní ani chybějící rodič");
     assert_eq!(card.unions.len(), 1, "svazek se sebou samým vynechán");
     assert_eq!(card.unions[0].partner.as_ref().unwrap().id, ids[1]);
-    assert!(s.check_tree().unwrap().is_empty());
+    // „žijící“ manželé se svatbou v roce 1900, jinak nic
+    let issues = s.check_tree().unwrap();
+    assert!(issues.iter().all(|i| i.kind == "living"), "{issues:?}");
+    assert_eq!(issues.len(), 2);
 }
 
 #[test]
