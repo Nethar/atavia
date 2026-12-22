@@ -27,7 +27,7 @@
   import Scrollbars, { SCROLL_PAD } from "./tree/Scrollbars.svelte";
   import ZoomCorner from "./tree/ZoomCorner.svelte";
   import { withKeys } from "./keys";
-  import { personClicked } from "./doubleClick";
+  import { cancelWaiting, clickOrDouble } from "./doubleClick";
   import TreeFind from "./features/tree-find/TreeFind.svelte";
   import { findShortcut, flyTo } from "./features/tree-find/find";
   import { tx as findTx } from "./features/tree-find/texts";
@@ -75,7 +75,8 @@
     /** Mění se po úpravě rodokmenu, aby se strom načetl znovu. */
     version?: number;
     onselect: (id: number) => void;
-    onopen: (id: number) => void;
+    /** Otevře kartu; strom zůstane od osoby `keep` (bez udání od té, od které je teď). */
+    onopen: (id: number, keep?: number) => void;
     /** Uloží strom, jak je právě rozvinutý, jako zobrazení k úpravám. */
     onsaveview?: (data: ViewData, name: string) => void;
     /** „Moje stromy ▾“: otevře ručně upravený strom, nebo založí prázdný. */
@@ -378,6 +379,8 @@
   let tx = $state(0);
   let ty = $state(0);
   let scale = $state(1);
+  let canvasW = $state(0);
+  let canvasH = $state(0);
   let fitPending = false;
 
   /** Vybraná osoba uprostřed v běžné velikosti. */
@@ -414,7 +417,8 @@
   });
 
   $effect(() => {
-    if (layout && svg && fitPending) {
+    // skrytý strom (otevřená je karta) nemá rozměry, na osobu se vrátí, až bude vidět
+    if (layout && svg && canvasW && fitPending && svg.getBoundingClientRect().width) {
       fitPending = false;
       centerOnRoot();
     }
@@ -465,8 +469,6 @@
   }
 
   let canvas = $state<HTMLElement | null>(null);
-  let canvasW = $state(0);
-  let canvasH = $state(0);
   /** Šipky posouvají strom (se Shiftem o víc), PageUp/PageDown o stránku, Home na osobu. */
   function onCanvasKey(e: KeyboardEvent) {
     if (e.target !== e.currentTarget || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -556,10 +558,19 @@
   function clickNode(e: MouseEvent, n: NodeBox) {
     if (drag?.moved) return;
     const id = n.person.id;
-    // strom se hned překreslí; druhý klik dvojkliku otevře kartu téhle osoby, ne té, která je pak pod myší
-    personClicked(e, () => onopen(id));
-    onselect(id);
+    const before = root;
+    // osoba se označí hned, strom se na ni přenese, až je jasné, že nejde o dvojklik; ten otevře
+    // její kartu a strom zůstane (i když přišel pozdě a strom se už stihl přenést)
+    picked = id;
+    clickOrDouble(e, () => onselect(id), () => onopen(id, before));
   }
+  /** Osoba, na kterou se kliklo naposledy (rámeček), než se na ni strom přenese. */
+  let picked = $state<number | null>(null);
+  $effect(() => {
+    void root;
+    picked = null;
+  });
+  $effect(() => cancelWaiting);
 
   function toggle(set: Set<number>, id: number): Set<number> {
     const next = new Set(set);
@@ -783,6 +794,7 @@
             class="node {n.person.sex}"
             class:root={n.root}
             class:flash={flash === n.key}
+            class:selected={picked === n.person.id}
             transform="translate({n.x} {n.y})"
             role="button"
             tabindex="-1"

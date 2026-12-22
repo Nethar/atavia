@@ -513,8 +513,22 @@
     if (other) document.querySelector(".detail")?.scrollTo({ top: 0 });
   }
 
+  /** Karta otevřená ze stromu: strom zůstane od osoby `root`, dokud je vybraná `person`. */
+  let treeKept = $state<{ person: number; root: number } | null>(null);
+  /** Od koho je strom: obvykle od vybrané osoby. */
+  const treeRoot = $derived(
+    treeKept && treeKept.person === selected && tree?.people.some((p) => p.id === treeKept!.root) ? treeKept.root : selected,
+  );
+  const treeShown = $derived(view === "tree" && selected !== null && !showInfo);
+  function openFromTree(id: number, keep = treeRoot) {
+    go(id);
+    if (keep !== null) treeKept = { person: id, root: keep };
+    view = "card";
+  }
+
   /** Přejde na osobu a zapíše ji do historie. */
   function go(id: number) {
+    treeKept = null;
     if (id === selected) return;
     history = [...history.slice(0, historyPos + 1), id];
     historyPos = history.length - 1;
@@ -658,6 +672,7 @@
   function showTreeFor(what: "print" | "fan") {
     if (!openFeature?.panel) openFeature = null;
     showInfo = false;
+    treeKept = null;
     view = "tree";
     treeRequest[what] = true;
   }
@@ -1156,6 +1171,25 @@
           <button class:on={(view === "tree" || view === "views") && !showInfo} onclick={() => ((view = lastTreeView), (showInfo = false))}>{t().tabs.tree}</button>
         </div>
       {/if}
+      {#if treeRoot !== null && (treeShown || treeKept?.person === selected)}
+        <!-- po otevření karty ze stromu zůstane strom skrytý, aby se vrátil přesně tak, jak byl -->
+        <div class="tree-slot" hidden={!treeShown}>
+          <TreeView
+            root={treeRoot}
+            version={treeVersion}
+            onselect={go}
+            onopen={openFromTree}
+            onsaveview={saveTreeAsView}
+            onopenview={(id) => ((currentView = id), (view = "views"))}
+            onnewview={() => ((newViewRequest = true), (view = "views"))}
+            people={tree.people}
+            customLabels={tree.custom_labels}
+            onedited={(e) => applyEdited(e)}
+            onerror={(m) => (error = m)}
+            personItems={treePersonItems}
+          />
+        </div>
+      {/if}
       {#if view === "views" && tree.people.length && !showInfo}
         <ViewEditor
           bind:current={currentView}
@@ -1171,25 +1205,7 @@
           bind:requestNew={newViewRequest}
           onautotree={autoTree}
         />
-      {:else if view === "tree" && selected !== null && !showInfo}
-        <TreeView
-          root={selected}
-          version={treeVersion}
-          onselect={go}
-          onopen={(id) => {
-            go(id);
-            view = "card";
-          }}
-          onsaveview={saveTreeAsView}
-          onopenview={(id) => ((currentView = id), (view = "views"))}
-          onnewview={() => ((newViewRequest = true), (view = "views"))}
-          people={tree.people}
-          customLabels={tree.custom_labels}
-          onedited={(e) => applyEdited(e)}
-          onerror={(m) => (error = m)}
-          personItems={treePersonItems}
-        />
-      {:else}
+      {:else if !treeShown}
       <section class="detail">
         {#if showInfo}
           <div class="info">
@@ -1248,7 +1264,7 @@
             onerror={(m) => (error = m)}
             onsaveview={saveTreeAsView}
             onfeature={(f) => (openFeature = f)}
-            onshowtree={() => (view = "tree")}
+            onshowtree={() => ((treeKept = null), (view = "tree"))}
             ontogglehome={() => selected !== null && toggleHome(selected)}
             trail={{ ids: history, pos: historyPos, back, forward, jump }}
             {home}
@@ -1448,6 +1464,8 @@
   ul.compact .sex { grid-row: 1; align-self: center; margin-top: 0; }
   ul.compact .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   ul.compact .dates { grid-column: 4; grid-row: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 12rem; text-align: right; }
+  .tree-slot { display: contents; }
+  .tree-slot[hidden] { display: none; }
   .right { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
   .tabs { display: flex; gap: 0.2rem; padding: 0 1rem; border-bottom: 1px solid var(--border); background: var(--panel); }
   .tabs button {
