@@ -29,6 +29,16 @@ test("široký strom se oddálí jen na čitelnou velikost a osoba zůstane vid�
   assert.ok(x1 >= 0 && x2 <= 1000);
 });
 
+test("kvůli generacím se strom oddálí i pod čitelnou velikost", () => {
+  const added = { x: -20000, y: -1430, w: 40000, h: 66 };
+  const v = revealView({ tx: 400, ty: 300, scale: 0.9 }, 0.9, added, keep, 700, 540);
+  assert.ok(v.scale < READABLE);
+  for (const r of [added, keep]) {
+    const [, y1, , y2] = on(v, r);
+    assert.ok(y1 >= 0 && y2 <= 540);
+  }
+});
+
 test("oddálený pohled se nepřiblíží", () => {
   assert.equal(revealView({ tx: 0, ty: 0, scale: 0.2 }, 0.2, { x: 0, y: -130, w: 176, h: 66 }, keep, 1000, 800).scale, 0.2);
 });

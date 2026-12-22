@@ -46,22 +46,29 @@ export function fly(from: View, to: View, set: (v: View) => void): Flight {
   };
 }
 
-/** Okraj kolem ukázaných osob a nejmenší přiblížení, při kterém jdou boxy ještě číst. */
+/**
+ * Okraj kolem ukázaných osob a nejmenší přiblížení, při kterém jdou boxy ještě číst. Aby se vešly
+ * všechny generace nad sebou (nebo vedle sebe), smí se pohled oddálit ještě víc, až na `SMALLEST`.
+ */
 const PAD = 48;
 export const READABLE = 0.35;
+const SMALLEST = 0.2;
 
 /**
  * Pohled, ve kterém jsou vidět `added` (přidané osoby) i osoba `keep`. Osoba zůstane na svém
  * místě, dokud to jde; pohled se jen oddálí (nejvýš z `base`, nejméně na čitelnou velikost)
  * a posune o tolik, kolik je potřeba. Co se nevejde ani tak, zůstane za okrajem.
+ * `horizontal` je strom na šířku (generace vedle sebe).
  */
-export function revealView(view: View, base: number, added: Rect, keep: Rect, width: number, height: number): View {
+export function revealView(view: View, base: number, added: Rect, keep: Rect, width: number, height: number, horizontal = false): View {
   const x1 = Math.min(added.x, keep.x);
   const y1 = Math.min(added.y, keep.y);
   const x2 = Math.max(added.x + added.w, keep.x + keep.w);
   const y2 = Math.max(added.y + added.h, keep.y + keep.h);
-  const fit = Math.min((width - 2 * PAD) / (x2 - x1), (height - 2 * PAD) / (y2 - y1));
-  const scale = Math.min(base, Math.max(fit, READABLE));
+  const fitX = (width - 2 * PAD) / (x2 - x1);
+  const fitY = (height - 2 * PAD) / (y2 - y1);
+  const generations = Math.max(SMALLEST, horizontal ? fitX : fitY);
+  const scale = Math.min(base, Math.max(Math.min(fitX, fitY), Math.min(READABLE, generations)));
   const axis = (t: number, lo: number, hi: number, kLo: number, kHi: number, size: number) => {
     const middle = (kLo + kHi) / 2;
     // osoba na stejném místě obrazovky

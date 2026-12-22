@@ -680,19 +680,19 @@
       x2 = Math.max(x2, n.x + n.w);
       y2 = Math.max(y2, n.y + n.h);
     }
-    flyTo(revealView(view(), r.base, { x: x1, y: y1, w: x2 - x1, h: y2 - y1 }, rectOf(keep), width, height));
+    flyTo(revealView(view(), r.base, { x: x1, y: y1, w: x2 - x1, h: y2 - y1 }, rectOf(keep), width, height, orientation === "horizontal"));
   }
 
   /**
    * Nová hlavní osoba doprostřed. Když už ve stromu byla, zůstane nejdřív na místě, kde na ni
-   * uživatel klikl, a pohled k ní plynule dojede; jinak se ukáže rovnou.
+   * uživatel klikl, a pohled k ní plynule dojede. Jinak (i po změně druhu stromu) se ukáže rovnou.
    */
   function goToRoot(before: typeof layout) {
     const to = rootView();
     const r = layout?.nodes.find((n) => n.root);
     if (!to || !r) return;
     const old = before?.nodes.find((n) => n.person.id === r.person.id && !n.repeat);
-    if (!old) return centerOnRoot();
+    if (!old || old.root) return centerOnRoot();
     stopFlight();
     tx += (old.x - r.x) * scale;
     ty += (old.y - r.y) * scale;
