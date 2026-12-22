@@ -530,7 +530,7 @@ const messages: Translation = {
     blanks: "Miejsce także dla nieznanych przodków",
     blanksTitle: "Regularne drzewo przodków: każdy przodek ma swoje miejsce do wybranego pokolenia, nieznani jako puste pole do wpisania",
     wideFamily: "Dalsza rodzina",
-    wideFamilyTitle: "Dodaje dziadków obojga partnerów, ich dzieci (wujków, stryjów i ciotki) oraz kuzynów i kuzynki",
+    wideFamilyTitle: "Dodaje rodzeństwo i dziadków obojga partnerów, wujków, stryjów i ciotki oraz kuzynów i kuzynki",
     settings: "Ustawienia",
     settingsTitle: "Opcje drzewa, układ i wygląd pól w panelu obok drzewa",
     settingsHeading: "Ustawienia drzewa",

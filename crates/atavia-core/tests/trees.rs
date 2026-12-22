@@ -115,6 +115,7 @@ fn wide_family_adds_grandparents_uncles_and_cousins() {
     let aunt = add(uncle, Relative::Partner, "Olga", Sex::Female);
     let cousin = add(uncle, child, "Alois", Sex::Male);
     let cousin_kid = add(cousin, child, "Vít", Sex::Male);
+    let great_uncle = add(great, child, "Matouš", Sex::Male);
     let brother = add(father, child, "Pavel", Sex::Male);
     let wife = add(me, Relative::Partner, "Eva", Sex::Female);
     let wife_mother = add(wife, Relative::Parent, "Ida", Sex::Female);
@@ -143,10 +144,18 @@ fn wide_family_adds_grandparents_uncles_and_cousins() {
 
     let mut wide = ids(true);
     wide.sort_unstable();
-    expected.extend([grandpa, uncle, aunt, cousin, wife_grandma, wife_uncle]);
+    expected.extend([
+        brother,
+        grandpa,
+        uncle,
+        aunt,
+        cousin,
+        wife_grandma,
+        wife_uncle,
+    ]);
     expected.sort_unstable();
     assert_eq!(wide, expected);
-    for id in [great, cousin_kid, brother] {
+    for id in [great, great_uncle, cousin_kid] {
         assert!(!wide.contains(&id), "navíc {id}");
     }
 }

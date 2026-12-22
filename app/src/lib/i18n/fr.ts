@@ -523,7 +523,7 @@ const messages: Translation = {
     blanks: "Place aussi pour les ancêtres inconnus",
     blanksTitle: "Arbre d’ascendance régulier : chaque ancêtre a sa place jusqu’à la génération choisie, les inconnus en case vide à remplir à la main",
     wideFamily: "Famille élargie",
-    wideFamilyTitle: "Ajoute les grands-parents des deux conjoints, leurs enfants (oncles et tantes) ainsi que les cousins et cousines",
+    wideFamilyTitle: "Ajoute les frères et sœurs et les grands-parents des deux conjoints, les oncles et tantes ainsi que les cousins et cousines",
     settings: "Réglages",
     settingsTitle: "Options, disposition et apparence des cases dans un panneau à côté de l’arbre",
     settingsHeading: "Réglages de l’arbre",
