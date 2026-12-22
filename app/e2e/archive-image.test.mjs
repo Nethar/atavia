@@ -70,4 +70,32 @@ test("snímek z archivu založí nebo najde pramen podle názvu souboru", async 
   await driver.executeScript("window.__mediaPick = arguments[0]", [hradec]);
   await click(By.xpath(`(${editor}//div[@data-drop-target='citation'])[4]//button[normalize-space(.)='vybrat soubor…']`));
   await waitRows((r) => r[3][0].includes("Matrika Z Zhoř") && r[3][1] === "snímek 234" && r[3][2] === 1, "řádek podle názvu nesedí");
+
+  // adresa snímku z Acta Publica: neznámou knihu nabídne založit, známou příště najde
+  const address = (n) => `https://www.mza.cz/actapublica/matrika/detail/8871?image=216000010-000253-003374-000000-007858-000000-VR-B08346-00${n}.jp2`;
+  const row = (n) => `(${editor}//div[@class='citation' or contains(@class,'citation ')])[${n}]`;
+  const setUrl = async (n, value) => {
+    const input = await el(By.xpath(`${row(n)}//input[contains(@class,'url')]`));
+    await input.clear();
+    await input.sendKeys(value);
+  };
+  await click(By.xpath(`${editor}//button[normalize-space(.)='+ Pramen']`));
+  await waitRows((r) => r.length === 5, "nový řádek chybí");
+  await setUrl(5, address(690));
+  await click(By.xpath(`${editor}//button[normalize-space(.)='Založit pramen…']`));
+  await (await inModal(By.css('input[placeholder^="např. Matrika"]'))).sendKeys("Matrika N Kostelec 1837–1881");
+  assert.equal(await (await inModal(By.xpath(".//label[starts-with(normalize-space(.),'Signatura')]/input"))).getAttribute("value"), "7858");
+  await (await inModal(button("Uložit"))).click();
+  await gone(By.css("[aria-modal]"));
+  await waitRows((r) => r[4][0].includes("Matrika N Kostelec") && r[4][1] === "snímek 69", "pramen podle adresy nesedí");
+  await click(By.xpath(`${editor}//button[normalize-space(.)='+ Pramen']`));
+  await waitRows((r) => r.length === 6, "nový řádek chybí");
+  await driver.executeScript(
+    "const s = arguments[0]; s.value = [...s.options].find((o) => o.text.includes('Rokytnice')).value; s.dispatchEvent(new Event('change', { bubbles: true }));",
+    await el(By.xpath(`${row(6)}//select`)),
+  );
+  await setUrl(6, address(700));
+  await waitRows((r) => r[5][0].includes("Matrika N Kostelec") && r[5][1] === "snímek 70", "známá kniha podle adresy nesedí");
+  await setUrl(6, address(710));
+  await waitRows((r) => r[5][1] === "snímek 71", "strana se nezměnila s adresou");
 });

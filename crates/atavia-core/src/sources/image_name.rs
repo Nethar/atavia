@@ -3,8 +3,10 @@
 //! - `soa856_sign_l1835_inv_c_8903_1763_1784_n_deber_donin_0063.jpg` (SOA v Litoměřicích)
 //! - `zao165_inv_c_9942_sign_pr_viii_18_1860_1904_n_rokytnice_0141.jpg` (ZA v Opavě)
 //! - `CZ_215000010_00190_HDLW6HCN_00234_sign-6496.jpg` (SOA v Hradci Králové)
+//! - `…/actapublica/matrika/detail/8871?image=216000010-000253-003374-000000-007858-000000-VR-B08346-00690.jp2`
+//!   (Acta Publica, MZA v Brně): snímek nejde stáhnout, ale jeho adresa říká číslo knihy a snímku
 //!
-//! První dva stačí i na založení pramene, z třetího se pozná jen signatura a číslo snímku.
+//! První dva stačí i na založení pramene, z ostatních se pozná jen signatura a číslo snímku.
 
 use std::collections::HashMap;
 
@@ -45,7 +47,38 @@ pub fn parse_image_name(
     };
     // druhé stažení téhož souboru: „… (1)“
     let stem = stem.split(" (").next().unwrap_or(stem).trim();
-    parse_hradec(stem).or_else(|| parse_keyed(&stem.to_lowercase(), place))
+    parse_brno(stem)
+        .or_else(|| parse_hradec(stem))
+        .or_else(|| parse_keyed(&stem.to_lowercase(), place))
+}
+
+/// Adresa snímku v Acta Publica: `216000010-<fond>-…-<číslo knihy>-…-<snímek * 10>.jp2`.
+fn parse_brno(text: &str) -> Option<ImageName> {
+    let code = &text[text.find("216000010-000253-")?..];
+    let code = code.split(['.', '&', '#', ' ']).next()?;
+    let parts: Vec<&str> = code.split('-').collect();
+    if parts.len() != 9 {
+        return None;
+    }
+    // „007858“, „10757a“
+    let book = parts[4].trim_start_matches('0');
+    if !book.starts_with(|c: char| c.is_ascii_digit()) || !book.chars().all(char::is_alphanumeric) {
+        return None;
+    }
+    // snímky se číslují po desítkách (00690 = 69. snímek), jiné číslo pořadí neříká; některé
+    // knihy začínají od 00000, proto rozhraní radí číslo porovnat s webem
+    let image = number(parts[8]).filter(|n| *n > 0 && n % 10 == 0);
+    Some(ImageName {
+        data: SourceData {
+            repository: "Moravský zemský archiv v Brně".into(),
+            call_number: book.to_string(),
+            ..Default::default()
+        },
+        index: false,
+        image: image.map(|n| n / 10),
+        complete: false,
+        existing: None,
+    })
 }
 
 /// `CZ_<archiv>_<fond>_<kniha>_<snímek>_sign-<signatura>`
@@ -322,6 +355,36 @@ mod tests {
             parse("CZ_215000010_00190_M2GBEAHE_sign-3095.jpg").image,
             None
         );
+    }
+
+    #[test]
+    fn brno_address_of_image() {
+        let url = "https://www.mza.cz/actapublica/matrika/detail/8871?image=216000010-000253-003374-000000-007858-000000-VR-B08346-00690.jp2";
+        for text in [url.to_string(), format!("{url}&lang=cs"), format!("{url}#")] {
+            let f = parse(&text);
+            assert_eq!(f.data.repository, "Moravský zemský archiv v Brně");
+            assert_eq!(f.data.call_number, "7858");
+            assert_eq!((f.image, f.complete), (Some(69), false));
+        }
+        let f = parse(&url.replace("007858", "10757a").replace("00690", "00695"));
+        assert_eq!((f.data.call_number.as_str(), f.image), ("10757a", None));
+        for bad in [
+            "…/detail/8871",
+            "216000010-000253-003374-000000-000000-000000-VR-B-00690",
+        ] {
+            assert_eq!(parse_image_name(bad, |_| None), None);
+        }
+        let mut store = Store::in_memory().unwrap();
+        let id = store
+            .create_source(&SourceData {
+                title: "Kniha".into(),
+                repository: "MZA Brno".into(),
+                call_number: "7858".into(),
+                ..Default::default()
+            })
+            .unwrap();
+        let found = store.source_from_image_name(url).unwrap().unwrap();
+        assert_eq!(found.existing, Some(id));
     }
 
     #[test]
