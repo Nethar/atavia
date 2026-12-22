@@ -22,6 +22,7 @@
     warnings = [],
     exclude = [],
     collapsible = false,
+    living = false,
   }: {
     events: EventData[];
     kinds: string[];
@@ -30,6 +31,8 @@
     exclude?: readonly string[];
     /** Karta osoby: každá událost jeden řádek (druh · datum · místo), klik ji rozbalí. */
     collapsible?: boolean;
+    /** Žijící osoba: prázdné úmrtí v řádku ukáže „žije“ místo „doplnit“. */
+    living?: boolean;
   } = $props();
 
   let adding = $state("");
@@ -86,7 +89,7 @@
           {#if e.place}<span class="where">{e.place}</span>{/if}
           {#if e.description}<span class="more">· {e.description}</span>{/if}
         {:else}
-          <span class="empty">{e.description || t().editor.fillEvent}{#if e.unverified}<VerifyMark />{/if}</span>
+          <span class="empty">{e.description || (living && e.kind === "death" ? t().editor.deathLiving : t().editor.fillEvent)}{#if e.unverified}<VerifyMark />{/if}</span>
         {/if}
         {#if e.citations?.length}<span class="badge" title={t().editor.eventSources(e.citations.length)}>📎 {e.citations.length}</span>{/if}
         <!-- obrázek u pramene (výřez z matriky) už v zavřeném řádku; zvětší se po rozbalení -->

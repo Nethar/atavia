@@ -370,6 +370,7 @@ const messages: Translation = {
     expandEvent: "Click to show all details of the event",
     collapseEvent: "Collapse to one line",
     fillEvent: "add details",
+    deathLiving: "living",
     eventSources: (n: number) => (n === 1 ? "1 source" : `${n} sources`),
     place: "Place",
     occupation: "Occupation",

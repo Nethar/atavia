@@ -460,6 +460,8 @@ export const cs = {
     expandEvent: "Klik ukáže všechny údaje události",
     collapseEvent: "Sbalit na jeden řádek",
     fillEvent: "doplnit",
+    /** Prázdný řádek Úmrtí u osoby se zaškrtnutým „žijící“ (místo „doplnit“). */
+    deathLiving: "žije",
     eventSources: (n: number) => `${n} ${pluralCs(n, "pramen", "prameny", "pramenů")}`,
     place: "Místo",
     /** Popis události podle druhu: u povolání název povolání, u vzdělání škola. */
