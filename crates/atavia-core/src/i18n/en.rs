@@ -832,6 +832,17 @@ pub const TEXTS: &[(&str, &str)] = &[
         "web.stats.pedigree_repeated#other",
         "{n} positions are filled by ancestors who already appear in the pedigree (marriages between relatives).",
     ),
+    ("web.stats.child_mortality", "Child mortality"),
+    ("web.stats.died_infant", "Died before age 1"),
+    ("web.stats.died_child", "Died aged 1 to 9"),
+    (
+        "web.stats.child_mortality_note#one",
+        "Percentage of the {n} person with exact birth and death dates.",
+    ),
+    (
+        "web.stats.child_mortality_note#other",
+        "Percentage of the {n} people with exact birth and death dates.",
+    ),
     ("web.stats.by_decade", "By decade"),
     ("web.stats.by_century", "By century"),
     ("web.person.created", "added {date}"),

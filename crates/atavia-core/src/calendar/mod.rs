@@ -6,6 +6,7 @@
 //! - [`stats`]: statistika rodokmenu a zajímavosti,
 //! - [`highlights`]: kalendář roku, žebříčky a krajní místa (i pro web),
 //! - [`births`]: graf narození po desetiletích a stoletích (i pro web),
+//! - [`child_mortality`]: zemřelí do 1 roku a do 10 let (i pro web),
 //! - [`pedigree`]: zaplněnost vývodu po generacích (i pro web),
 //! - [`names`]: četnosti jmen a příjmení,
 //! - [`person_list`]: seznam osob po generacích,
@@ -15,6 +16,7 @@
 
 pub mod anniversaries;
 pub mod births;
+pub mod child_mortality;
 mod data;
 pub mod date_hint;
 pub mod doc;
