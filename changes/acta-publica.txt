@@ -1,0 +1,1 @@
+Nová funkce: Vyplnit z archivu nově pozná i matriky z Acta Publica (Moravský zemský archiv v Brně).

@@ -15,12 +15,16 @@ use crate::store::{Store, StoreError};
 type Parser = fn(&str) -> Option<(SourceData, bool)>;
 
 /// Podporované archivy (klíč používá i rozhraní).
-const ARCHIVES: [(&str, Parser); 2] = [("opava", parse_opava), ("hradec", parse_hradec)];
+const ARCHIVES: [(&str, Parser); 3] = [
+    ("opava", parse_opava),
+    ("hradec", parse_hradec),
+    ("brno", parse_brno),
+];
 
 /// Co se z vloženého textu poznalo. Název se nevyplňuje, skládá ho formulář z rozsahu.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ArchiveRecord {
-    /// Archiv, ze kterého text je (`opava`, `hradec`).
+    /// Archiv, ze kterého text je (`opava`, `hradec`, `brno`).
     pub archive: String,
     pub data: SourceData,
     /// Pramen se stejnou signaturou a archivem, který už v rodokmenu je.
@@ -344,6 +348,93 @@ fn parse_hradec_citation(line: &str) -> Option<(SourceData, bool)> {
     (!data.call_number.is_empty() || !data.scope.is_empty()).then_some((data, index))
 }
 
+/// Acta Publica (Moravský zemský archiv v Brně): záhlaví matriky a záložka „Podrobnosti
+/// o matrice“. Obce jsou jen v záložce, původce (farnost) za ně nejde zaměnit: kniha bývá
+/// vedená jen pro některou obec farnosti.
+fn parse_brno(text: &str) -> Option<(SourceData, bool)> {
+    let folded = fold(text);
+    if !folded.contains("acta publica") && !folded.contains("moravsky zemsky archiv v brne") {
+        return None;
+    }
+    // kopie s formátováním má před položkami seznamu hvězdičky
+    let cells: Vec<&str> = text
+        .split(['\n', '\t'])
+        .map(|c| c.trim().trim_start_matches("* ").trim())
+        .filter(|c| !c.is_empty() && *c != "*")
+        .collect();
+    let position = |label: &str| cells.iter().position(|c| *c == label);
+    // „Číslo knihy“ / „7858“, i „Číslo knihy 7858“
+    let after = |label: &str, skip: &str| {
+        cells.iter().enumerate().find_map(|(i, c)| {
+            let rest = c.strip_prefix(label)?.trim_start_matches(':').trim();
+            if !rest.is_empty() {
+                return Some(rest);
+            }
+            cells[i + 1..].iter().copied().find(|v| *v != skip)
+        })
+    };
+    let number = after("Číslo knihy", "Původní číslo knihy")
+        .filter(|n| n.starts_with(|c: char| c.is_ascii_digit()))?;
+
+    // záhlaví „Narození: 1837 - 1881“, „Index narození: -“; v tabulce podrobností
+    // „Narození od-do“, „index narození“ a pod sebou obě hodnoty
+    let years = |header: &str, table: &str, nth: usize| {
+        let value = after(header, "").or_else(|| {
+            let i = position(table)?;
+            cells.get(i + 2 + nth).copied()
+        });
+        years_in(value.unwrap_or(""))
+    };
+    let (mut books, mut indexes) = (Vec::new(), Vec::new());
+    for (kind, header, index, table) in [
+        ("birth", "Narození:", "Index narození:", "Narození od-do"),
+        ("marriage", "Oddaní:", "Index oddaní:", "Oddaní od-do"),
+        ("death", "Zemřelí:", "Index zemřelí:", "Zemřelí od-do"),
+    ] {
+        books.push((kind, years(header, table, 0)));
+        indexes.push((kind, years(index, table, 1)));
+    }
+    books.retain(|(_, y)| !y.is_empty());
+    indexes.retain(|(_, y)| !y.is_empty());
+    // rejstřík bývá svázaný s matrikou; samostatná kniha je rejstřík, jen když nic jiného nemá
+    let index = books.is_empty() && !indexes.is_empty();
+    let parts = if index { indexes } else { books };
+
+    let mut scope = SourceScope {
+        kinds: parts.iter().map(|(k, _)| k.to_string()).collect(),
+        ..Default::default()
+    };
+    let all: Vec<i32> = parts.into_iter().flat_map(|(_, y)| y).collect();
+    set_years(&mut scope, &all);
+    if let Some(i) = position("Obce a jiné lokality") {
+        // „Rašovice (Raschowitz), okres: Vyškov“
+        scope.places = cells[i + 1..]
+            .iter()
+            .take_while(|c| **c != "Technické informace")
+            .flat_map(|c| place_list(c))
+            .collect();
+    }
+
+    let mut note = vec!["Sbírka matrik (fond E 67)".to_string()];
+    if let Some(i) = position("Původní číslo knihy")
+        && let Some(old) = cells.get(i + 2).filter(|c| **c != "Číslo svazku")
+    {
+        note.push(format!("původní č. {old}"));
+    }
+    if let Some(volume) = after("Číslo svazku", "").filter(|v| *v != "Původce") {
+        note.push(format!("svazek {volume}"));
+    }
+    let data = SourceData {
+        author: after("Původce", "Typ původce").unwrap_or("").to_string(),
+        repository: "Moravský zemský archiv v Brně".into(),
+        call_number: number.to_string(),
+        note: join_filled(&note),
+        scope,
+        ..Default::default()
+    };
+    Some((data, index))
+}
+
 fn join_filled(parts: &[String]) -> String {
     parts
         .iter()
@@ -426,7 +517,9 @@ fn same_book(a: &SourceData, b: &SourceData) -> bool {
     // „Litoměřice“ a „v Litoměřicích“: stačí společný začátek slova
     let alike = |x: &[char], y: &[char]| {
         let common = x.iter().zip(y).take_while(|(p, q)| p == q).count();
-        common >= x.len().min(y.len()).saturating_sub(2).max(4)
+        let shorter = x.len().min(y.len());
+        // „Brno“ a „v Brně“ mají společná jen tři písmena
+        common >= shorter.saturating_sub(2).max(4.min(shorter - 1))
     };
     wa.is_empty() || wb.is_empty() || wa.iter().any(|x| wb.iter().any(|y| alike(x, y)))
 }
@@ -465,6 +558,104 @@ Rokytnice: R: 1860 - 1904 \nMísto uloženíZemský archiv v Opavě, pobočka Ol
     const HRADEC: &str = "Státní oblastní archiv v Hradci Králové; Sbírka matrik Východočeského kraje \
 (NAD 190); sign. 3095 (poř.č. 1314); sign. pův. III.; ukl. j. 1155; římskokatolická matrika NAROZENÝCH, \
 Zhoř (5.1843-10.1883), Svinná (od 1866)";
+
+    /// Záhlaví, jak ho zkopíruje prohlížeč, a záložka Podrobnosti o matrice.
+    const BRNO: &str = "ACTA PUBLICA\n Vyhledávání\nVyhledávání podle čísla knihy\nNápověda\nMatrika\n\
+Číslo knihy\n12756\nPůvodce\nKřižanovice\n\n\nNarození: 1784 - 1833\nOddaní: 1784 - 1832\nZemřelí: -\n\
+Index narození: -\nIndex oddaní: -\nIndex zemřelí: -\n";
+    const BRNO_DETAILS: &str = "Základní údaje\nČíslo knihy\nPůvodní číslo knihy\t12756\n728\n\
+Číslo svazku\tIII\nPůvodce\nTyp původce\tKřižanovice\nřímskokatolická církev\n\
+Narození od-do\nindex narození\t1784 - 1833\n-\nOddaní od-do\nindex oddaní\t1784 - 1832\n-\n\
+Zemřelí od-do\nindex zemřelí\t-\n-\nObce a jiné lokality\nRašovice (Raschowitz, Rassowitz), okres: Vyškov\n\
+Jalový dvůr, okres: Vyškov\nTechnické informace\nVazba\tpoloplátěná\nPoznámka o původci\tBrněnské biskupství\n\
+R. 1938 farnost tvoří: Křižanovice, Rašovice.\n";
+    const BRNO_FOOT: &str = "Provozovatel: Moravský zemský archiv v Brně. Všechna práva vyhrazena.";
+
+    #[test]
+    fn brno_header_and_details() {
+        let header = parse_archive(&format!("{BRNO}Snímek:\nz 133\n{BRNO_FOOT}")).unwrap();
+        assert_eq!((header.archive.as_str(), header.index), ("brno", false));
+        let d = &header.data;
+        assert_eq!(d.repository, "Moravský zemský archiv v Brně");
+        assert_eq!(
+            (d.call_number.as_str(), d.author.as_str()),
+            ("12756", "Křižanovice")
+        );
+        assert_eq!(d.note, "Sbírka matrik (fond E 67)");
+        assert_eq!(d.scope.kinds, ["birth", "marriage"]);
+        assert_eq!((d.scope.from, d.scope.to), (Some(1784), Some(1833)));
+        // farnost není obec, kterou kniha zapisuje
+        assert!(d.scope.places.is_empty());
+
+        // se záložkou i jen záložka sama
+        for text in [
+            format!("{BRNO}{BRNO_DETAILS}{BRNO_FOOT}"),
+            format!("{BRNO_DETAILS}{BRNO_FOOT}"),
+        ] {
+            let full = parse_archive(&text).unwrap().data;
+            assert_eq!(full.scope.places, ["Rašovice", "Jalový dvůr"]);
+            assert_eq!(
+                full.note,
+                "Sbírka matrik (fond E 67), původní č. 728, svazek III"
+            );
+            assert_eq!(
+                (&full.author, &full.call_number),
+                (&d.author, &d.call_number)
+            );
+            assert_eq!(full.scope.kinds, d.scope.kinds);
+            assert_eq!((full.scope.from, full.scope.to), (Some(1784), Some(1833)));
+        }
+    }
+
+    #[test]
+    fn brno_formatted_copy_index_and_missing_values() {
+        let text = "ACTA PUBLICA\n* Matrika \n* Číslo knihy\n10757a\n* Původce\nOpatov\n* \n* \n   * \n\
+   * Narození: - \n   * Oddaní: - \n   * Zemřelí: - \n   * Index narození: 1837 - 1881 \n   * Index oddaní: - \n\
+   * Index zemřelí: 1840 - 1890 \n";
+        let rec = parse_archive(text).unwrap();
+        assert!(rec.index);
+        assert_eq!(rec.data.call_number, "10757a");
+        assert_eq!(rec.data.author, "Opatov");
+        assert_eq!(rec.data.scope.kinds, ["birth", "death"]);
+        assert_eq!(
+            (rec.data.scope.from, rec.data.scope.to),
+            (Some(1837), Some(1890))
+        );
+        // kniha bez původního čísla
+        let text = format!("{BRNO_DETAILS}{BRNO_FOOT}").replace("12756\n728\n", "12756\n");
+        assert_eq!(
+            parse_archive(&text).unwrap().data.note,
+            "Sbírka matrik (fond E 67), svazek III"
+        );
+        // stránka hledání žádnou knihu nepopisuje
+        assert_eq!(
+            parse_archive(&format!(
+                "ACTA PUBLICA\nČíslo knihy\nPůvodce\nNarození\n{BRNO_FOOT}"
+            )),
+            None
+        );
+    }
+
+    #[test]
+    fn brno_book_already_in_tree() {
+        let mut store = Store::in_memory().unwrap();
+        let mut book = |repository: &str| {
+            store
+                .create_source(&SourceData {
+                    title: "Kniha".into(),
+                    repository: repository.into(),
+                    call_number: "12756".into(),
+                    ..Default::default()
+                })
+                .unwrap()
+        };
+        book("SOA Plzeň");
+        let id = book("MZA Brno");
+        assert_eq!(
+            store.archive_record(BRNO).unwrap().unwrap().existing,
+            Some(id)
+        );
+    }
 
     fn opava_data() -> SourceData {
         SourceData {

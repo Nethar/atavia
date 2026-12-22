@@ -11,6 +11,7 @@
   import { tx } from "./texts";
   import opava from "./ukazky/opava.webp";
   import hradec from "./ukazky/hradec.webp";
+  import brno from "./ukazky/brno.webp";
 
   let {
     current,
@@ -25,7 +26,7 @@
     onclose: () => void;
   } = $props();
 
-  const SAMPLES: Record<string, string> = { opava, hradec };
+  const SAMPLES: Record<string, string> = { opava, hradec, brno };
   let archive = $state("opava");
   let text = $state("");
   let record = $state<ArchiveRecord | null>(null);
@@ -102,6 +103,8 @@
   });
 
   const noEnd = $derived(!!merged && (merged.scope.from == null || merged.scope.to == null));
+  /** Acta Publica: obce jsou jen v záložce s podrobnostmi. */
+  const noPlaces = $derived(record?.archive === "brno" && !merged?.scope.places.length);
   const existing = $derived(onexisting && record?.existing != null ? sourceById(record.existing) : undefined);
 
   function fill() {
@@ -155,6 +158,7 @@
               </dd>
             {/each}
           </dl>
+          {#if noPlaces}<p class="warn">{tx().archiveNoPlaces}</p>{/if}
           {#if noEnd}<p class="warn">{tx().archiveNoEnd}</p>{/if}
         {/if}
       </div>

@@ -53,7 +53,7 @@ export const tx = localized({
     archiveTitle: "Vyplnit pramen z archivu",
     archiveWhich: "Archiv",
     archiveMore: "Další archivy se připravují.",
-    archiveNames: { opava: "Zemský archiv v Opavě", hradec: "SOA v Hradci Králové" } as Record<string, string>,
+    archiveNames: { opava: "Zemský archiv v Opavě", hradec: "SOA v Hradci Králové", brno: "MZA v Brně (Acta Publica)" } as Record<string, string>,
     archiveSteps: {
       opava: [
         "V prohlížeči otevřete v Digitální badatelně (digi.archives.cz) podrobnosti matriky, jako na obrázku.",
@@ -65,6 +65,11 @@ export const tx = localized({
         "Klikněte do popisu, označte celou stránku {{Mod+A}} a zkopírujte {{Mod+C}}. Stačí i text z tlačítka Vytvořit citaci, ale nebývá v něm celé období knihy.",
         "Vraťte se sem, klikněte do políčka a vložte {{Mod+V}}.",
       ],
+      brno: [
+        "V prohlížeči otevřete matriku na webu Acta Publica (mza.cz/actapublica) a klikněte nahoře na „Podrobnosti o matrice“, jako na obrázku. Jen tam jsou obce.",
+        "Klikněte do stránky, označte ji celou {{Mod+A}} a zkopírujte {{Mod+C}}.",
+        "Vraťte se sem, klikněte do políčka a vložte {{Mod+V}}.",
+      ],
     } as Record<string, string[]>,
     archiveSample: "Ukázka stránky, ze které se kopíruje",
     archivePaste: "Zkopírovaný text",
@@ -74,6 +79,7 @@ export const tx = localized({
     archiveFound: "Atavia poznala",
     archiveKept: "ponechá se to, co už máte vyplněné",
     archiveNoEnd: "Celé období knihy v textu není. Doplňte ho podle archivu.",
+    archiveNoPlaces: "Obce v textu nejsou. Na webu klikněte na „Podrobnosti o matrice“ a stránku zkopírujte znovu, nebo obce doplňte ručně.",
     archiveExisting: (title: string) => `Tuhle knihu už v rodokmenu nejspíš máte: ${title}`,
     archiveUseExisting: "Použít ji",
     archiveFill: "Vyplnit",
@@ -263,7 +269,7 @@ export const tx = localized({
     archiveTitle: "Vyplniť prameň z archívu",
     archiveWhich: "Archív",
     archiveMore: "Ďalšie archívy sa pripravujú.",
-    archiveNames: { opava: "Zemský archiv v Opavě", hradec: "SOA v Hradci Králové" },
+    archiveNames: { opava: "Zemský archiv v Opavě", hradec: "SOA v Hradci Králové", brno: "MZA v Brně (Acta Publica)" },
     archiveSteps: {
       opava: [
         "V prehliadači otvorte v Digitální badatelně (digi.archives.cz) podrobnosti matriky, ako na obrázku.",
@@ -275,6 +281,11 @@ export const tx = localized({
         "Kliknite do popisu, označte celú stránku {{Mod+A}} a skopírujte {{Mod+C}}. Stačí aj text z tlačidla Vytvořit citaci, ale nebýva v ňom celé obdobie knihy.",
         "Vráťte sa sem, kliknite do políčka a vložte {{Mod+V}}.",
       ],
+      brno: [
+        "V prehliadači otvorte matriku na webe Acta Publica (mza.cz/actapublica) a kliknite hore na „Podrobnosti o matrice“, ako na obrázku. Iba tam sú obce.",
+        "Kliknite do stránky, označte ju celú {{Mod+A}} a skopírujte {{Mod+C}}.",
+        "Vráťte sa sem, kliknite do políčka a vložte {{Mod+V}}.",
+      ],
     },
     archiveSample: "Ukážka stránky, z ktorej sa kopíruje",
     archivePaste: "Skopírovaný text",
@@ -284,6 +295,7 @@ export const tx = localized({
     archiveFound: "Atavia rozpoznala",
     archiveKept: "ponechá sa to, čo už máte vyplnené",
     archiveNoEnd: "Celé obdobie knihy v texte nie je. Doplňte ho podľa archívu.",
+    archiveNoPlaces: "Obce v texte nie sú. Na webe kliknite na „Podrobnosti o matrice“ a stránku skopírujte znova, alebo obce doplňte ručne.",
     archiveExisting: (title) => `Túto knihu už v rodokmeni pravdepodobne máte: ${title}`,
     archiveUseExisting: "Použiť ju",
     archiveFill: "Vyplniť",
@@ -436,7 +448,7 @@ export const tx = localized({
     archiveTitle: "Fill in a source from an archive",
     archiveWhich: "Archive",
     archiveMore: "More archives are on the way.",
-    archiveNames: { opava: "Zemský archiv v Opavě", hradec: "SOA v Hradci Králové" },
+    archiveNames: { opava: "Zemský archiv v Opavě", hradec: "SOA v Hradci Králové", brno: "MZA v Brně (Acta Publica)" },
     archiveSteps: {
       opava: [
         "In your browser, open the register’s details in Digitální badatelna (digi.archives.cz), as in the picture.",
@@ -448,6 +460,11 @@ export const tx = localized({
         "Click the description, select the whole page with {{Mod+A}} and copy it with {{Mod+C}}. The text from the Vytvořit citaci button works too, but it usually lacks the full period of the register.",
         "Come back here, click the box and paste with {{Mod+V}}.",
       ],
+      brno: [
+        "In your browser, open the register on Acta Publica (mza.cz/actapublica) in Czech and click “Podrobnosti o matrice” at the top, as in the picture. Only that tab lists the villages.",
+        "Click the page, select all of it with {{Mod+A}} and copy it with {{Mod+C}}.",
+        "Come back here, click the box and paste with {{Mod+V}}.",
+      ],
     },
     archiveSample: "Sample of the page to copy",
     archivePaste: "Copied text",
@@ -457,6 +474,7 @@ export const tx = localized({
     archiveFound: "Atavia recognized",
     archiveKept: "what you have already filled in stays",
     archiveNoEnd: "The text does not give the full period of the register. Add it from the archive website.",
+    archiveNoPlaces: "The text does not list the villages. On the website, click “Podrobnosti o matrice” and copy the page again, or add the villages yourself.",
     archiveExisting: (title) => `You probably already have this register in the tree: ${title}`,
     archiveUseExisting: "Use it",
     archiveFill: "Fill in",
