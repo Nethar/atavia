@@ -1288,6 +1288,7 @@ pub fn run() {
             features::calendar::calendar_upcoming,
             features::calendar::calendar_save_ics,
             features::calendar::calendar_statistics,
+            features::calendar::calendar_pedigree_fill,
             features::calendar::calendar_name_frequencies,
             features::calendar::calendar_person_list,
             features::calendar::calendar_save_pdf,

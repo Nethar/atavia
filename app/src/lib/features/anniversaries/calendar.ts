@@ -159,7 +159,7 @@ export type Block =
   | { type: "note"; text: string }
   | { type: "gap" }
   | { type: "table"; columns: Column[]; rows: string[][] }
-  | { type: "bars"; bars: { label: string; value: number; text: string }[] }
+  | { type: "bars"; bars: { label: string; value: number; text: string }[]; max?: number }
   | { type: "page_break" };
 
 export interface PdfDocument {

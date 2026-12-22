@@ -5,6 +5,8 @@
 //! - [`ics`]: kalendář výročí pro kalendářové aplikace,
 //! - [`stats`]: statistika rodokmenu a zajímavosti,
 //! - [`highlights`]: kalendář roku, žebříčky a krajní místa (i pro web),
+//! - [`births`]: graf narození po desetiletích a stoletích (i pro web),
+//! - [`pedigree`]: zaplněnost vývodu po generacích (i pro web),
 //! - [`names`]: četnosti jmen a příjmení,
 //! - [`person_list`]: seznam osob po generacích,
 //! - [`gregorian`]: počítání s daty (kalkulačka dat),
@@ -12,6 +14,7 @@
 //! - [`doc`]: vícestránkové PDF (seznamy, tabulky, grafy).
 
 pub mod anniversaries;
+pub mod births;
 mod data;
 pub mod date_hint;
 pub mod doc;
@@ -20,6 +23,7 @@ pub mod highlights;
 pub mod ics;
 mod metrics;
 pub mod names;
+pub mod pedigree;
 pub mod person_list;
 pub mod stats;
 
@@ -32,5 +36,6 @@ pub use gregorian::{DateDifference, DateInfo, Ymd, add_span, difference};
 pub use highlights::{Highlights, YearCalendar};
 pub use ics::IcsOptions;
 pub use names::{FrequencyOptions, NameFrequencies};
+pub use pedigree::PedigreeFill;
 pub use person_list::{ListOrder, PersonList};
 pub use stats::{StatPerson, TreeStatistics};

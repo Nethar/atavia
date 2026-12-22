@@ -6,12 +6,17 @@
   import Modal from "$lib/Modal.svelte";
   import YearGrid from "./YearGrid.svelte";
   import Rankings from "./Rankings.svelte";
+  import BirthsChart from "./BirthsChart.svelte";
+  import PedigreeFillView from "./PedigreeFill.svelte";
+  import { homeOf } from "../home-person/home";
+  import { shownSurname } from "$lib/nameDisplay.svelte";
   import { calendarBlocks } from "./highlights";
   import type { FeatureProps } from "../types";
   import { errorText, months, printPdf, savePdf, saveText, today, weekdays, type Block, type PdfDocument } from "../anniversaries/calendar";
   import {
     ageText,
     blocksToText,
+    fillBlocks,
     NAME_FIELDS,
     percent,
     SEXES,
@@ -19,6 +24,7 @@
     years,
     type NameField,
     type NameFrequencies,
+    type PedigreeFill,
     type PersonAge,
     type SexFilter,
     type TreeStatistics,
@@ -26,7 +32,7 @@
 
   let { app, onclose }: FeatureProps = $props();
 
-  type Tab = "overview" | "year" | "calendar" | "rankings" | "names";
+  type Tab = "overview" | "year" | "calendar" | "rankings" | "pedigree" | "names";
   let tab = $state<Tab>((localStorage.getItem("statsTab") as Tab) ?? "overview");
   $effect(() => localStorage.setItem("statsTab", tab));
   let error = $state("");
@@ -36,6 +42,27 @@
     void app.version;
     invoke<TreeStatistics>("calendar_statistics", { today: today() })
       .then((s) => (stats = s))
+      .catch((e) => (error = errorText(e)));
+  });
+
+  // zaplněnost vývodu: hlavní osoba, nebo osoba vybraná v seznamu
+  const home = $derived(homeOf(app.tree));
+  let useSelected = $state(false);
+  const root = $derived(useSelected ? (app.selected ?? home) : (home ?? app.selected));
+  const nameOf = (id: number | null) => {
+    const p = app.people.find((x) => x.id === id);
+    return p ? [p.given, shownSurname(p)].filter(Boolean).join(" ") || t().common.noName : "";
+  };
+  let fill = $state<PedigreeFill | null>(null);
+  $effect(() => {
+    void app.version;
+    const person = root;
+    fill = null;
+    if (tab !== "pedigree" || person === null) return;
+    invoke<PedigreeFill>("calendar_pedigree_fill", { person })
+      .then((f) => {
+        if (person === root) fill = f;
+      })
       .catch((e) => (error = errorText(e)));
   });
 
@@ -87,6 +114,7 @@
   }
   function currentDoc(): PdfDocument | null {
     if (tab === "names") return names ? { title: namesTitle(), blocks: namesBlocks() } : null;
+    if (tab === "pedigree") return fill ? { title: tx().fillTitle(nameOf(root)), blocks: fillBlocks(fill) } : null;
     if (!stats) return null;
     const subtitle = tx().stateAt(t().dates.numeric(today().day, today().month, today().year));
     if (tab === "year") return { title: tx().yearTitle(app.tree?.name ?? ""), subtitle, landscape: true, blocks: calendarBlocks(stats.highlights) };
@@ -130,11 +158,12 @@
     <button role="tab" class:active={tab === "year"} onclick={() => (tab = "year")}>{tx().tabYear}</button>
     <button role="tab" class:active={tab === "calendar"} onclick={() => (tab = "calendar")}>{tx().tabCalendar}</button>
     <button role="tab" class:active={tab === "rankings"} onclick={() => (tab = "rankings")}>{tx().tabRankings}</button>
+    <button role="tab" class:active={tab === "pedigree"} onclick={() => (tab = "pedigree")}>{tx().tabPedigree}</button>
     <button role="tab" class:active={tab === "names"} onclick={() => (tab = "names")}>{tx().tabNames}</button>
   </div>
   {#if error}<p class="error">{error}</p>{/if}
 
-  {#if tab !== "names" && !stats}
+  {#if tab !== "names" && tab !== "pedigree" && !stats}
     <p class="muted">{tx().computing}</p>
   {:else if tab === "overview" && stats}
     <div class="tiles">
@@ -177,6 +206,9 @@
         </tbody>
       </table>
     {/if}
+    {#if stats.births.total}
+      <BirthsChart data={stats.births} />
+    {/if}
     {#if stats.centuries.length > 1}
       <h3>{tx().centuries}</h3>
       <table class="grid narrow">
@@ -196,6 +228,20 @@
     <YearGrid data={stats.highlights} {go} />
   {:else if tab === "rankings" && stats}
     <Rankings data={stats.highlights} {go} />
+  {:else if tab === "pedigree"}
+    {#if root === null}
+      <p class="muted">{tx().fillNoPerson}</p>
+    {:else}
+      {#if home !== null && app.selected !== null && app.selected !== home}
+        <div class="controls" role="radiogroup" aria-label={tx().tabPedigree}>
+          <label><input type="radio" bind:group={useSelected} value={false} /> {tx().fillHome(nameOf(home))}</label>
+          <label><input type="radio" bind:group={useSelected} value={true} /> {tx().fillSelected(nameOf(app.selected))}</label>
+        </div>
+      {:else}
+        <p><strong>{nameOf(root)}</strong></p>
+      {/if}
+      {#if fill}<PedigreeFillView data={fill} />{:else}<p class="muted">{tx().computing}</p>{/if}
+    {/if}
   {:else if tab === "calendar" && stats}
     {#if stats.trivia.length}
       <ul class="trivia">{#each stats.trivia as t (t)}<li>{t}</li>{/each}</ul>

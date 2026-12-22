@@ -8,8 +8,8 @@ use atavia_core::calendar::anniversaries::AnniversaryScope;
 use atavia_core::calendar::gregorian::{DateDifference, DateInfo};
 use atavia_core::calendar::names::{FrequencyOptions, NameFrequencies};
 use atavia_core::calendar::{
-    Anniversary, AnniversaryFilter, IcsOptions, ListOrder, PdfDocument, PersonList, TreeStatistics,
-    Ymd, add_span, difference, document_pdf,
+    Anniversary, AnniversaryFilter, IcsOptions, ListOrder, PdfDocument, PedigreeFill, PersonList,
+    TreeStatistics, Ymd, add_span, difference, document_pdf,
 };
 use tauri::State;
 use tauri_plugin_opener::OpenerExt;
@@ -87,6 +87,15 @@ pub fn calendar_save_ics(
 pub fn calendar_statistics(today: Ymd, state: State<AppState>) -> Result<TreeStatistics, UiError> {
     let today = valid(today)?;
     read_tree(&state, |s| s.tree_statistics(today))
+}
+
+/// Zaplněnost vývodu osoby po generacích.
+#[tauri::command]
+pub fn calendar_pedigree_fill(
+    person: i64,
+    state: State<AppState>,
+) -> Result<PedigreeFill, UiError> {
+    read_tree(&state, |s| s.pedigree_fill(person))
 }
 
 #[tauri::command]

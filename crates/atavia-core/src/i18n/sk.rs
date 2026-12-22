@@ -870,6 +870,40 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("web.stats.southernmost", "Najjužnejšie"),
     ("web.stats.easternmost", "Najvýchodnejšie"),
     ("web.stats.westernmost", "Najzápadnejšie"),
+    ("web.stats.pedigree", "Zaplnenosť vývodu"),
+    ("web.stats.parents", "Rodičia"),
+    ("web.stats.grandparents", "Starí rodičia"),
+    ("web.stats.great_grandparents", "Prastarí rodičia"),
+    ("web.stats.percent", "{n} %"),
+    ("web.stats.pedigree_known", "známych {known} z {expected}"),
+    (
+        "web.stats.pedigree_total#one",
+        "Za {n} generáciu je známych {known} z {expected} miest ({percent} %).",
+    ),
+    (
+        "web.stats.pedigree_total#few",
+        "Za {n} generácie je známych {known} z {expected} miest ({percent} %).",
+    ),
+    (
+        "web.stats.pedigree_total#many",
+        "Za {n} generácií je známych {known} z {expected} miest ({percent} %).",
+    ),
+    (
+        "web.stats.pedigree_repeated#one",
+        "{n} miesto obsadil predok, ktorý už vo vývode je (sobáš príbuzných).",
+    ),
+    (
+        "web.stats.pedigree_repeated#few",
+        "{n} miesta obsadili predkovia, ktorí už vo vývode sú (sobáše príbuzných).",
+    ),
+    (
+        "web.stats.pedigree_repeated#many",
+        "{n} miest obsadili predkovia, ktorí už vo vývode sú (sobáše príbuzných).",
+    ),
+    ("web.stats.by_decade", "Po desaťročiach"),
+    ("web.stats.by_century", "Po storočiach"),
+    ("web.person.created", "vložené {date}"),
+    ("web.person.changed", "naposledy upravené {date}"),
     ("web.stats.year_calendar", "Kalendár roka"),
     (
         "web.stats.year_calendar_note",

@@ -10,6 +10,7 @@ use crate::model::{PersonId, Sex};
 use crate::store::{Store, StoreError};
 use crate::summary::duration;
 
+use super::births::{self, Births};
 use super::data::{Fact, PersonInfo, TreeData};
 use super::gregorian::{Ymd, month_locative, weekday_locative};
 use super::highlights::Highlights;
@@ -95,6 +96,8 @@ pub struct TreeStatistics {
     /// Po dnech v týdnu od pondělí: [narození, úmrtí, svatby].
     pub weekdays: Vec<[usize; 3]>,
     pub centuries: Vec<CenturyStats>,
+    /// Graf narození po desetiletích a stoletích.
+    pub births: Births,
     /// Zajímavosti větami („Nejvíce lidí se narodilo v březnu (12).“).
     pub trivia: Vec<String>,
     /// Osoby bez údaje o úmrtí, které by byly starší než [`MAX_LIVING_AGE`].
@@ -158,7 +161,7 @@ fn avg(sum: f64, n: usize) -> Option<f64> {
     (n > 0).then(|| sum / n as f64)
 }
 
-fn century_label(year: i32) -> String {
+pub(crate) fn century_label(year: i32) -> String {
     if year > 0 {
         tr!("stats.century", n = (year - 1) / 100 + 1)
     } else {
@@ -652,6 +655,7 @@ impl Store {
             .iter()
             .filter_map(|p| Some((p, birth(p)?)))
             .collect();
+        let birth_years: Vec<i32> = with_birth.iter().map(|(_, d)| d.year).collect();
         let earliest = with_birth.iter().min_by_key(|(_, d)| approx_days(*d));
         let latest = with_birth.iter().max_by_key(|(_, d)| approx_days(*d));
         let born = |e: Option<&(&PersonInfo, PartialDate)>| {
@@ -692,6 +696,7 @@ impl Store {
             months,
             weekdays,
             centuries,
+            births: births::compute(&birth_years),
             trivia,
             ignored_old_living,
             highlights: self.highlights(&data)?,

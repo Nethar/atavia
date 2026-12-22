@@ -920,6 +920,32 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("web.stats.southernmost", "Le plus au sud"),
     ("web.stats.easternmost", "Le plus à l’est"),
     ("web.stats.westernmost", "Le plus à l’ouest"),
+    ("web.stats.pedigree", "Complétude de l’ascendance"),
+    ("web.stats.parents", "Parents"),
+    ("web.stats.grandparents", "Grands-parents"),
+    ("web.stats.great_grandparents", "Arrière-grands-parents"),
+    ("web.stats.percent", "{n} %"),
+    ("web.stats.pedigree_known", "{known} sur {expected} connus"),
+    (
+        "web.stats.pedigree_total#one",
+        "Sur {n} génération, {known} ancêtres sur {expected} sont connus ({percent} %).",
+    ),
+    (
+        "web.stats.pedigree_total#other",
+        "Sur {n} générations, {known} ancêtres sur {expected} sont connus ({percent} %).",
+    ),
+    (
+        "web.stats.pedigree_repeated#one",
+        "{n} place est occupée par un ancêtre déjà présent dans l’ascendance (implexe).",
+    ),
+    (
+        "web.stats.pedigree_repeated#other",
+        "{n} places sont occupées par des ancêtres déjà présents dans l’ascendance (implexe).",
+    ),
+    ("web.stats.by_decade", "Par décennie"),
+    ("web.stats.by_century", "Par siècle"),
+    ("web.person.created", "saisi le {date}"),
+    ("web.person.changed", "dernière modification le {date}"),
     ("web.stats.year_calendar", "Calendrier de l’année"),
     (
         "web.stats.year_calendar_note",

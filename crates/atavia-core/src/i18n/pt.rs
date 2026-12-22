@@ -861,6 +861,35 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("web.stats.southernmost", "Mais a sul"),
     ("web.stats.easternmost", "Mais a leste"),
     ("web.stats.westernmost", "Mais a oeste"),
+    ("web.stats.pedigree", "Preenchimento da árvore de costados"),
+    ("web.stats.parents", "Pais"),
+    ("web.stats.grandparents", "Avós"),
+    ("web.stats.great_grandparents", "Bisavós"),
+    ("web.stats.percent", "{n}%"),
+    (
+        "web.stats.pedigree_known",
+        "{known} de {expected} conhecidos",
+    ),
+    (
+        "web.stats.pedigree_total#one",
+        "Em {n} geração, são conhecidos {known} de {expected} antepassados ({percent}%).",
+    ),
+    (
+        "web.stats.pedigree_total#other",
+        "Em {n} gerações, são conhecidos {known} de {expected} antepassados ({percent}%).",
+    ),
+    (
+        "web.stats.pedigree_repeated#one",
+        "{n} posição é ocupada por um antepassado que já consta da árvore de costados (implexo).",
+    ),
+    (
+        "web.stats.pedigree_repeated#other",
+        "{n} posições são ocupadas por antepassados que já constam da árvore de costados (implexo).",
+    ),
+    ("web.stats.by_decade", "Por décadas"),
+    ("web.stats.by_century", "Por séculos"),
+    ("web.person.created", "registado em {date}"),
+    ("web.person.changed", "última alteração em {date}"),
     ("web.stats.year_calendar", "Calendário do ano"),
     (
         "web.stats.year_calendar_note",

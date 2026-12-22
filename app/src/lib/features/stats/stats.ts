@@ -1,5 +1,7 @@
 // Typy statistiky rodokmenu a četností jmen (atavia_core::calendar::stats, names).
 import { locale } from "$lib/i18n";
+import { tx as gapsTx } from "../gaps/texts";
+import type { GenerationStat } from "../gaps/types";
 import { months, weekdays, type Block } from "../anniversaries/calendar";
 import { highlightBlocks, type Highlights } from "./highlights";
 import { tx } from "./texts";
@@ -35,6 +37,27 @@ export interface Record {
   value: string;
   persons: StatPerson[];
 }
+/** Sloupec grafu narození (atavia_core::calendar::births). */
+export interface BirthPeriod {
+  /** „1850“, „19. století“, u vynechané mezery „…“ */
+  label: string;
+  /** „1850–1859“ */
+  title: string;
+  count: number;
+  gap: boolean;
+}
+export type BirthsBy = "decades" | "centuries";
+export interface Births extends globalThis.Record<BirthsBy, BirthPeriod[]> {
+  total: number;
+}
+/** Zaplněnost vývodu (atavia_core::calendar::pedigree). */
+export interface PedigreeFill {
+  generations: GenerationStat[];
+  known: number;
+  expected: number;
+  /** Kolik míst obsadil předek, který už ve vývodu je. */
+  repeated: number;
+}
 export interface TreeStatistics {
   people: number;
   living: number;
@@ -55,6 +78,7 @@ export interface TreeStatistics {
   months: [number, number, number][];
   weekdays: [number, number, number][];
   centuries: { label: string; births: number; avg_lifespan: number | null }[];
+  births: Births;
   trivia: string[];
   ignored_old_living: number;
   highlights: Highlights;
@@ -91,6 +115,39 @@ export function ageText(a: PersonAge | null): string {
 
 export function percent(p: number): string {
   return `${p.toLocaleString(locale(), { maximumFractionDigits: 1 })} %`;
+}
+
+/** Bublina sloupce: „1850–1859: 12“. */
+export const bornIn = (p: BirthPeriod): string => `${p.title}: ${p.count}`;
+
+export const share = (known: number, expected: number): number => (expected ? (known * 100) / expected : 0);
+
+/** Podíl známých míst; nepatrný se nezaokrouhlí na nulu. */
+export function fillPercent(known: number, expected: number): string {
+  const p = share(known, expected);
+  return p > 0 && p < 0.1 ? `< ${percent(0.1)}` : percent(p);
+}
+
+/** Zaplněnost vývodu jako dokument do PDF i textu. */
+export function fillBlocks(f: PedigreeFill): Block[] {
+  const x = tx();
+  const n = (v: number) => v.toLocaleString(locale());
+  if (!f.generations.length) return [{ type: "text", text: x.fillNone }];
+  return [
+    {
+      type: "bars",
+      // pruh ukazuje podíl z celé generace, proto má graf pevné maximum 100 %
+      max: 100,
+      bars: f.generations.map((g) => ({
+        label: `${gapsTx().generation(g.generation)}: ${x.fillKnown(n(g.known), n(g.expected))}`,
+        value: share(g.known, g.expected),
+        text: fillPercent(g.known, g.expected),
+      })),
+    },
+    { type: "text", text: x.fillTotal(f.generations.length, n(f.known), n(f.expected), fillPercent(f.known, f.expected)) },
+    ...(f.repeated ? [{ type: "text", text: x.fillRepeated(f.repeated) } as Block] : []),
+    { type: "note", text: x.fillNote },
+  ];
 }
 
 const COLS = () => [tx().births, tx().deaths, tx().weddings];
@@ -157,6 +214,13 @@ export function statsBlocks(s: TreeStatistics): Block[] {
     columns: [{ title: x.day, width: 2 }, ...COLS().map((c) => ({ title: c, width: 1, right: true }))],
     rows: s.weekdays.map((r, i) => [weekdays()[i], ...r.map(String)]),
   });
+  if (s.births.total) {
+    blocks.push({ type: "heading", text: `${x.births} – ${x.byDecade.toLocaleLowerCase(locale())}` });
+    blocks.push({
+      type: "bars",
+      bars: s.births.decades.map((p) => ({ label: p.gap ? p.label : p.title, value: p.count, text: p.gap ? "" : `${p.count}` })),
+    });
+  }
   if (s.centuries.length) {
     blocks.push({ type: "heading", text: x.centuries });
     blocks.push({

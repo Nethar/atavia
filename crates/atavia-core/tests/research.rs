@@ -202,6 +202,10 @@ fn pedigree_collapse_of_cousin_marriage() {
     assert_eq!(stats[0], (1, 2, 0));
     assert_eq!(stats[1], (2, 4, 0));
     assert_eq!(stats[2], (3, 4, 2));
+    // Statistika počítá totéž, jen bez poslední prázdné generace
+    let fill = s.pedigree_fill(z).unwrap();
+    assert_eq!(fill.generations[..], g.generations[..3]);
+    assert_eq!((fill.known, fill.expected, fill.repeated), (10, 14, 2));
     let mut rep: Vec<(i64, u32, u32)> = g
         .repeated
         .iter()

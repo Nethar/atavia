@@ -112,6 +112,23 @@ export const tx = localized({
     /** Kolik dní v roce má aspoň jednu událost. */
     daysFilled: (n: number, percent: string) =>
       `${pluralCs(n, "Vyplněn", "Vyplněny", "Vyplněno")} ${n} ${pluralCs(n, "den", "dny", "dní")} z 366 (${percent} %).`,
+    /** Přepínač grafu narození. */
+    byDecade: "Po desetiletích",
+    byCentury: "Po stoletích",
+    tabPedigree: "Zaplněnost vývodu",
+    fillTitle: (name: string) => `Zaplněnost vývodu – ${name}`,
+    fillNone: "Tato osoba zatím nemá v rodokmenu žádné rodiče.",
+    fillNoPerson: "Nejdřív vyberte v seznamu osobu, nebo nastavte domovskou osobu.",
+    /** Přepínač, pro koho se vývod počítá. */
+    fillHome: (name: string) => `domovská osoba: ${name}`,
+    fillSelected: (name: string) => `vybraná osoba: ${name}`,
+    /** U pruhu generace: „známo 6 z 8“. */
+    fillKnown: (known: string, expected: string) => `známo ${known} z ${expected}`,
+    fillTotal: (g: number, known: string, expected: string, pct: string) =>
+      `Za ${g} ${pluralCs(g, "generaci", "generace", "generací")} znáte ${known} z ${expected} míst (${pct}).`,
+    fillRepeated: (n: number) =>
+      `${n} ${pluralCs(n, "místo obsadil předek, který už ve vývodu je (sňatek příbuzných)", "místa obsadili předci, kteří už ve vývodu jsou (sňatky příbuzných)", "míst obsadili předci, kteří už ve vývodu jsou (sňatky příbuzných)")}.`,
+    fillNote: "Počítají se jen vlastní rodiče, až po nejvzdálenější generaci, ve které někoho znáte.",
   },
   sk: {
     menu: "Štatistika",
@@ -213,6 +230,20 @@ export const tx = localized({
     children: (n: number) => `${n} ${pluralCs(n, "dieťa", "deti", "detí")}`,
     daysFilled: (n: number, percent: string) =>
       `${pluralCs(n, "Vyplnený", "Vyplnené", "Vyplnených")} ${n} ${pluralCs(n, "deň", "dni", "dní")} z 366 (${percent} %).`,
+    byDecade: "Po desaťročiach",
+    byCentury: "Po storočiach",
+    tabPedigree: "Zaplnenosť vývodu",
+    fillTitle: (name: string) => `Zaplnenosť vývodu – ${name}`,
+    fillNone: "Táto osoba zatiaľ nemá v rodokmeni žiadnych rodičov.",
+    fillNoPerson: "Najprv vyberte v zozname osobu alebo nastavte domovskú osobu.",
+    fillHome: (name: string) => `domovská osoba: ${name}`,
+    fillSelected: (name: string) => `vybraná osoba: ${name}`,
+    fillKnown: (known: string, expected: string) => `známych ${known} z ${expected}`,
+    fillTotal: (g: number, known: string, expected: string, pct: string) =>
+      `Za ${g} ${pluralCs(g, "generáciu", "generácie", "generácií")} poznáte ${known} z ${expected} miest (${pct}).`,
+    fillRepeated: (n: number) =>
+      `${n} ${pluralCs(n, "miesto obsadil predok, ktorý už vo vývode je (sobáš príbuzných)", "miesta obsadili predkovia, ktorí už vo vývode sú (sobáše príbuzných)", "miest obsadili predkovia, ktorí už vo vývode sú (sobáše príbuzných)")}.`,
+    fillNote: "Počítajú sa len vlastní rodičia, až po najvzdialenejšiu generáciu, v ktorej niekoho poznáte.",
   },
   en: {
     menu: "Statistics",
@@ -315,6 +346,20 @@ export const tx = localized({
     children: (n: number) => `${n} ${n === 1 ? "child" : "children"}`,
     daysFilled: (n: number, percent: string) =>
       `${n} ${n === 1 ? "day" : "days"} of 366 filled (${percent}%).`,
+    byDecade: "By decade",
+    byCentury: "By century",
+    tabPedigree: "Pedigree completeness",
+    fillTitle: (name: string) => `Pedigree completeness – ${name}`,
+    fillNone: "This person has no parents in the tree yet.",
+    fillNoPerson: "First select a person in the list or set the home person.",
+    fillHome: (name: string) => `home person: ${name}`,
+    fillSelected: (name: string) => `selected person: ${name}`,
+    fillKnown: (known: string, expected: string) => `${known} of ${expected} known`,
+    fillTotal: (g: number, known: string, expected: string, pct: string) =>
+      `Over ${g} ${g === 1 ? "generation" : "generations"} you know ${known} of ${expected} ancestors (${pct}).`,
+    fillRepeated: (n: number) =>
+      `${n} ${n === 1 ? "position is filled by an ancestor who already appears in the pedigree (marriage between relatives)" : "positions are filled by ancestors who already appear in the pedigree (marriages between relatives)"}.`,
+    fillNote: "Only birth parents are counted, up to the most distant generation in which you know someone.",
   },
   de: {
     menu: "Statistik",
@@ -416,6 +461,20 @@ export const tx = localized({
     children: (n: number) => `${n} ${n === 1 ? "Kind" : "Kinder"}`,
     daysFilled: (n: number, percent: string) =>
       `${n} von 366 Tagen belegt (${percent} %).`,
+    byDecade: "Nach Jahrzehnten",
+    byCentury: "Nach Jahrhunderten",
+    tabPedigree: "Vollständigkeit der Ahnentafel",
+    fillTitle: (name: string) => `Vollständigkeit der Ahnentafel – ${name}`,
+    fillNone: "Diese Person hat im Stammbaum noch keine Eltern.",
+    fillNoPerson: "Wählen Sie zuerst eine Person in der Liste oder legen Sie die Stammperson fest.",
+    fillHome: (name: string) => `Stammperson: ${name}`,
+    fillSelected: (name: string) => `gewählte Person: ${name}`,
+    fillKnown: (known: string, expected: string) => `${known} von ${expected} bekannt`,
+    fillTotal: (g: number, known: string, expected: string, pct: string) =>
+      `In ${g} ${g === 1 ? "Generation" : "Generationen"} kennen Sie ${known} von ${expected} Ahnen (${pct}).`,
+    fillRepeated: (n: number) =>
+      `${n} ${n === 1 ? "Platz ist mit einem Vorfahren besetzt, der in der Ahnentafel schon vorkommt (Ahnenschwund)" : "Plätze sind mit Vorfahren besetzt, die in der Ahnentafel schon vorkommen (Ahnenschwund)"}.`,
+    fillNote: "Gezählt werden nur leibliche Eltern, bis zur entferntesten Generation, in der Sie jemanden kennen.",
   },
   fr: {
     menu: "Statistiques",
@@ -517,6 +576,20 @@ export const tx = localized({
     children: (n: number) => `${n} ${n < 2 ? "enfant" : "enfants"}`,
     daysFilled: (n: number, percent: string) =>
       `${n} ${n < 2 ? "jour" : "jours"} sur 366 ${n < 2 ? "rempli" : "remplis"} (${percent} %).`,
+    byDecade: "Par décennie",
+    byCentury: "Par siècle",
+    tabPedigree: "Complétude de l’ascendance",
+    fillTitle: (name: string) => `Complétude de l’ascendance – ${name}`,
+    fillNone: "Cette personne n’a pas encore de parents dans l’arbre.",
+    fillNoPerson: "Sélectionnez d’abord une personne dans la liste ou définissez la personne de référence.",
+    fillHome: (name: string) => `personne de référence : ${name}`,
+    fillSelected: (name: string) => `personne sélectionnée : ${name}`,
+    fillKnown: (known: string, expected: string) => `${known} sur ${expected} connus`,
+    fillTotal: (g: number, known: string, expected: string, pct: string) =>
+      `Sur ${g} ${g === 1 ? "génération" : "générations"}, vous connaissez ${known} ancêtres sur ${expected} (${pct}).`,
+    fillRepeated: (n: number) =>
+      `${n} ${n === 1 ? "place est occupée par un ancêtre déjà présent dans l’ascendance (implexe)" : "places sont occupées par des ancêtres déjà présents dans l’ascendance (implexe)"}.`,
+    fillNote: "Seuls les parents biologiques sont comptés, jusqu’à la génération la plus lointaine où vous connaissez quelqu’un.",
   },
   pl: {
     menu: "Statystyka",
@@ -618,6 +691,20 @@ export const tx = localized({
     children: (n: number) => `${n} ${n === 1 ? "dziecko" : "dzieci"}`,
     daysFilled: (n: number, percent: string) =>
       `Wypełniono ${n} ${n === 1 ? "dzień" : "dni"} z 366 (${percent}%).`,
+    byDecade: "Według dekad",
+    byCentury: "Według stuleci",
+    tabPedigree: "Kompletność wywodu",
+    fillTitle: (name: string) => `Kompletność wywodu przodków – ${name}`,
+    fillNone: "Ta osoba nie ma jeszcze w drzewie żadnych rodziców.",
+    fillNoPerson: "Najpierw wybierz osobę na liście albo ustaw osobę startową.",
+    fillHome: (name: string) => `osoba startowa: ${name}`,
+    fillSelected: (name: string) => `wybrana osoba: ${name}`,
+    fillKnown: (known: string, expected: string) => `znanych ${known} z ${expected}`,
+    fillTotal: (g: number, known: string, expected: string, pct: string) =>
+      `W ${g} ${g === 1 ? "pokoleniu" : "pokoleniach"} znasz ${known} z ${expected} miejsc (${pct}).`,
+    fillRepeated: (n: number) =>
+      `${n} ${pluralPl(n, "miejsce zajmuje przodek, który już występuje w wywodzie (małżeństwo krewnych)", "miejsca zajmują przodkowie, którzy już występują w wywodzie (małżeństwa krewnych)", "miejsc zajmują przodkowie, którzy już występują w wywodzie (małżeństwa krewnych)")}.`,
+    fillNote: "Liczeni są tylko rodzice biologiczni, aż do najdalszego pokolenia, w którym kogoś znasz.",
   },
   pt: {
     menu: "Estatística",
@@ -719,5 +806,19 @@ export const tx = localized({
     children: (n: number) => `${n} ${n === 1 ? "filho" : "filhos"}`,
     daysFilled: (n: number, percent: string) =>
       `${n} ${n === 1 ? "dia" : "dias"} de 366 ${n === 1 ? "preenchido" : "preenchidos"} (${percent}%).`,
+    byDecade: "Por décadas",
+    byCentury: "Por séculos",
+    tabPedigree: "Preenchimento dos costados",
+    fillTitle: (name: string) => `Preenchimento da árvore de costados – ${name}`,
+    fillNone: "Esta pessoa ainda não tem pais na árvore.",
+    fillNoPerson: "Selecione primeiro uma pessoa na lista ou defina a pessoa inicial.",
+    fillHome: (name: string) => `pessoa inicial: ${name}`,
+    fillSelected: (name: string) => `pessoa selecionada: ${name}`,
+    fillKnown: (known: string, expected: string) => `${known} de ${expected} conhecidos`,
+    fillTotal: (g: number, known: string, expected: string, pct: string) =>
+      `Em ${g} ${g === 1 ? "geração" : "gerações"}, conhece ${known} de ${expected} antepassados (${pct}).`,
+    fillRepeated: (n: number) =>
+      `${n} ${n === 1 ? "posição é ocupada por um antepassado que já consta da árvore de costados (implexo)" : "posições são ocupadas por antepassados que já constam da árvore de costados (implexo)"}.`,
+    fillNote: "Só contam os pais biológicos, até à geração mais distante em que conhece alguém.",
   },
 });

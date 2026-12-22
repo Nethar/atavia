@@ -804,3 +804,69 @@ fn lineages_page_size_has_limit() {
     let id = id.split('"').next().unwrap();
     assert!(page.contains(&format!(r#"id="{id}""#)), "{id}");
 }
+
+#[test]
+fn statistics_births_and_pedigree_fill() {
+    let f = family();
+    let options = SiteOptions {
+        main_person: Some(f.living),
+        ..Default::default()
+    };
+    let page = text(&generate(&f.store, &options).unwrap(), "statistika.html");
+    assert!(page.contains(r#"title="1880–1889: 2""#), "{page}");
+    assert!(page.contains(r#"title="1890–1899: 0""#));
+    assert!(page.contains(r#"title="19. století: 2""#));
+    // Žofie: otec (matku nezná), jeho rodiče
+    assert!(page.contains("Zaplněnost vývodu"));
+    assert!(page.contains("známo 1 z 2") && page.contains("známo 2 z 4"));
+    assert!(page.contains("Za 2 generace je známo 3 z 6 míst (50 %)."));
+    assert!(!page.contains("sňatek příbuzných"));
+
+    // skryté narození se do grafu nepočítá; bez hlavní osoby na webu není ani vývod
+    let options = SiteOptions {
+        privacy: atavia_core::web::site::Privacy {
+            omit_living: true,
+            ..Profile::Public.privacy()
+        },
+        ..options
+    };
+    let page = text(&generate(&f.store, &options).unwrap(), "statistika.html");
+    assert!(!page.contains("1990–1999"));
+    assert!(!page.contains("Zaplněnost vývodu"));
+    let options = SiteOptions {
+        privacy: Profile::Public.privacy(),
+        ..Default::default()
+    };
+    let page = text(&generate(&f.store, &options).unwrap(), "statistika.html");
+    assert!(page.contains("1910–1919") && !page.contains("1990–1999"));
+}
+
+#[test]
+fn person_page_shows_when_it_was_recorded() {
+    let f = family();
+    // smyšlený GEDCOM s časy vložení a úpravy
+    let gedcom = "0 HEAD\n1 GEDC\n2 VERS 7.0\n0 @I1@ INDI\n1 NAME Jan /Vzorný/\n1 DEAT Y\n\
+        1 CHAN\n2 DATE 5 MAR 2021\n1 CREA\n2 DATE 1 FEB 2020\n0 TRLR\n";
+    let path = std::env::temp_dir().join(format!("atavia-vlozeno-{}.ged", std::process::id()));
+    std::fs::write(&path, gedcom).unwrap();
+    let (store, _) = atavia_core::gedcom::import_file(&path, &Default::default()).unwrap();
+    std::fs::remove_file(&path).ok();
+    let id = store.person_summaries().unwrap()[0].id;
+    let page = text(
+        &generate(&store, &SiteOptions::default()).unwrap(),
+        &format!("osoba-{id}.html"),
+    );
+    assert!(
+        page.contains("Vloženo 1. 2. 2020 · naposledy upraveno 5. 3. 2021"),
+        "{page}"
+    );
+
+    // u žijící osoby se skrytým narozením řádek není, u zemřelé zůstává
+    let options = SiteOptions {
+        privacy: Profile::Public.privacy(),
+        ..Default::default()
+    };
+    let site = generate(&f.store, &options).unwrap();
+    assert!(!text(&site, &format!("osoba-{}.html", f.living)).contains("record-dates"));
+    assert!(text(&site, &format!("osoba-{}.html", f.grandpa)).contains("Vloženo "));
+}
