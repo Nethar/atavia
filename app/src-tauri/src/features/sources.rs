@@ -1,8 +1,8 @@
 //! Prameny a citace: správa pramenů rodokmenu.
 
 use atavia_core::sources::{
-    CitationEntry, EventQuery, SourceData, SourceId, SourceInfo, SourceScope, SourceUse,
-    Suggestions,
+    CitationEntry, EventQuery, RegistryGroup, SourceData, SourceId, SourceInfo, SourceScope,
+    SourceUse, Suggestions,
 };
 use tauri::State;
 use tauri::ipc::{InvokeBody, Request};
@@ -52,6 +52,28 @@ pub(crate) fn source_merge(
 #[tauri::command]
 pub(crate) fn source_uses(id: SourceId, state: State<AppState>) -> Result<Vec<SourceUse>, UiError> {
     read_tree(&state, |s| s.source_uses(id))
+}
+
+/// Kolik osob má poznámku Matriky z Ancestry 1 (nabídka převodu na prameny).
+#[tauri::command]
+pub(crate) fn registry_note_count(state: State<AppState>) -> Result<usize, UiError> {
+    read_tree(&state, |s| s.registry_note_count())
+}
+
+/// Návrh převodu poznámek Matriky na prameny.
+#[tauri::command]
+pub(crate) fn registry_plan(state: State<AppState>) -> Result<Vec<RegistryGroup>, UiError> {
+    read_tree(&state, |s| s.registry_plan())
+}
+
+/// Převede poznámky Matriky podle upraveného náhledu.
+#[tauri::command]
+pub(crate) fn registry_apply(
+    groups: Vec<RegistryGroup>,
+    remove: bool,
+    state: State<AppState>,
+) -> Result<Edited<usize>, UiError> {
+    mutate(&state, |s| s.apply_registry(&groups, remove))
 }
 
 /// Odpojí citaci ze sdíleného zápisu (ze správy pramenů).

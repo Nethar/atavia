@@ -1419,6 +1419,14 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("sources.no_source", "A fonte não existe."),
     ("sources.no_citation", "A citação já não existe."),
     (
+        "sources.registry_unknown",
+        "Notas sobre registos paroquiais (Ancestry 1)",
+    ),
+    (
+        "history.registry_convert",
+        "conversão das notas de registos em fontes",
+    ),
+    (
         "history.citation_detach",
         "desligar a citação partilhada da fonte {name}",
     ),

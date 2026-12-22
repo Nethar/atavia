@@ -40,6 +40,7 @@ CREATE INDEX IF NOT EXISTS citation_person ON citation(person_id);
 
 pub mod entries;
 pub mod header;
+pub mod registry;
 pub mod scope;
 
 use rusqlite::{Connection, params};
@@ -50,6 +51,7 @@ use crate::model::PersonId;
 use crate::store::{Store, StoreError};
 pub use entries::CitationEntry;
 pub use header::{CitationHeader, parse_header};
+pub use registry::{RegistryGroup, RegistryLine};
 pub use scope::{EventQuery, SourceScope, Suggestions, guess_scope};
 
 pub type SourceId = i64;

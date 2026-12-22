@@ -1563,6 +1563,14 @@ pub const TEXTS: &[(&str, &str)] = &[
         "Der Quellenverweis existiert nicht mehr.",
     ),
     (
+        "sources.registry_unknown",
+        "Angaben zu Kirchenbüchern (Ancestry 1)",
+    ),
+    (
+        "history.registry_convert",
+        "Umwandlung der Kirchenbuch-Notizen in Quellen",
+    ),
+    (
         "history.citation_detach",
         "Trennen des gemeinsamen Eintrags aus der Quelle {name}",
     ),

@@ -26,11 +26,19 @@
   } from "./state.svelte";
   import { anythingFilled, fallbackTitle } from "./titleSync";
   import { tx } from "./texts";
+  import RegistryDialog from "./RegistryDialog.svelte";
   import { errorText } from "$lib/util";
 
   let { app, onclose, initial = null }: FeatureProps & { initial?: number | null } = $props();
 
   let query = $state("");
+  /** Kolik osob má poznámku Matriky z Ancestry 1 (nabídka převodu). */
+  let registryNotes = $state(0);
+  let converting = $state(false);
+  $effect(() => {
+    void app.version;
+    invoke<number>("registry_note_count").then((n) => (registryNotes = n)).catch(() => {});
+  });
   // svelte-ignore state_referenced_locally
   let selectedId: number | null = $state(initial);
   /** Rozpracovaný formulář: nový pramen (id null) nebo úprava vybraného. */
@@ -194,6 +202,9 @@
         {/each}
       </ul>
       <button onclick={async () => { await leaveOrDrop(); form = { id: null, data: emptySource() }; selectedId = null; }}>+ {tx().add}</button>
+      {#if registryNotes}
+        <button class="registry" title={tx().regOpenTitle} onclick={async () => { await leaveOrDrop(); converting = true; }}>{tx().regOpen}</button>
+      {/if}
     </div>
 
     <div class="detail">
@@ -275,6 +286,8 @@
     <button onclick={close}>{t().common.close}</button>
   {/snippet}
 </Modal>
+
+{#if converting}<RegistryDialog {app} onclose={() => (converting = false)} />{/if}
 
 <style>
   .layout { display: grid; grid-template-columns: minmax(14rem, 1fr) 1.4fr; gap: 1rem; min-height: 22rem; }

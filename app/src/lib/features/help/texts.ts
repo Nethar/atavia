@@ -362,6 +362,7 @@ export const helpAnchors: [string, string][] = [
   ["Obrázek jako pramen", "pramen-z-fotky"],
   ["Nový pramen", "hledej-v"],
   ["Prameny", "prameny"],
+  ["Převést poznámky Matriky na prameny", "prevod-matrik"],
   ["Přidat osobu do zobrazení", "zobrazeni"],
   ["Aktualizace", "instalace"],
   ["Změna identifikátoru", "karta"],
