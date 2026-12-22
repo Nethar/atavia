@@ -3,7 +3,7 @@
   // Vlevo se video rovnou přehrává (u obrázku je tam hotový snímek), vpravo se
   // volí video/obrázek, koncept, formát a soukromí; „Uložit video…“ vykreslí
   // stejné snímky v plném rozlišení do MP4, „Uložit obrázek…“ jeden snímek do PNG.
-  import { t } from "$lib/i18n";
+  import CloseSave from "$lib/CloseSave.svelte";
   import { invoke } from "@tauri-apps/api/core";
   import { save } from "@tauri-apps/plugin-dialog";
   import Modal from "$lib/Modal.svelte";
@@ -43,6 +43,9 @@
   let copied = $state(false);
   const image = $derived(options.output === "image");
   let cancel = false;
+  /** Všechno, co mění výsledek; po uložení je hlavní tlačítko „Zavřít“, dokud se něco z toho nezmění. */
+  const current = $derived(JSON.stringify([app.selected, app.version, reload, title, options]));
+  let savedAs = $state("");
   let canvas = $state<HTMLCanvasElement | null>(null);
   let started = performance.now();
 
@@ -180,16 +183,20 @@
   async function saveImage() {
     if (!scene || !data) return;
     error = "";
-    const path = await save({
+    // Testy ovládání podstrčí cestu, nativní okno uložení se v nich ovládat nedá.
+    const hook = window as unknown as { __videoSave?: string };
+    const path = hook.__videoSave ?? (await save({
       defaultPath: `${safeFileName(tx().fileName(data.person.name, tx().concepts[options.concept]))}.png`,
       filters: [{ name: tx().imageFilter, extensions: ["png"] }],
-    });
+    }));
     if (!path) return;
+    const saving = current;
     try {
       const blob = await stillPng();
       if (!blob) throw new Error("PNG");
       await invoke("video_save", new Uint8Array(await blob.arrayBuffer()), { headers: { path: encodeURIComponent(path) } });
       app.notify(tx().imageSaved(path.split(/[\\/]/).pop() ?? path));
+      savedAs = saving;
     } catch (e) {
       error = errorText(e);
     }
@@ -224,9 +231,13 @@
     if (!path) return;
     cancel = false;
     progress = 0;
+    const saving = current;
     try {
       const done = await render(scene, path, how, (p) => (progress = p), () => cancel, options.music);
-      if (done) app.notify(tx().saved(path.split(/[\\/]/).pop() ?? path));
+      if (done) {
+        app.notify(tx().saved(path.split(/[\\/]/).pop() ?? path));
+        savedAs = saving;
+      }
     } catch (e) {
       error = (e as { message?: string })?.message === noAudioEncoder ? tx().noAudio : (errorText(e));
     } finally {
@@ -323,13 +334,13 @@
       <span class="saving">{tx().saving(Math.round(progress * 100))}</span>
       <button onclick={() => (cancel = true)}>{tx().cancel}</button>
     {:else if image}
-      <button onclick={onclose}>{t().common.close}</button>
-      <button onclick={copyImage} disabled={!scene}>{copied ? tx().copied : tx().copyImage}</button>
-      <button class="primary" onclick={saveImage} disabled={!scene}>{tx().saveImage}</button>
+      <CloseSave done={savedAs === current} save={tx().saveImage} onsave={saveImage} {onclose} disabled={!scene}>
+        <button onclick={copyImage} disabled={!scene}>{copied ? tx().copied : tx().copyImage}</button>
+      </CloseSave>
     {:else}
-      <button onclick={onclose}>{t().common.close}</button>
-      <button onclick={() => (started = performance.now())} disabled={!scene}>{tx().play}</button>
-      <button class="primary" onclick={saveVideo} disabled={!scene}>{tx().save}</button>
+      <CloseSave done={savedAs === current} save={tx().save} onsave={saveVideo} {onclose} disabled={!scene}>
+        <button onclick={() => (started = performance.now())} disabled={!scene}>{tx().play}</button>
+      </CloseSave>
     {/if}
   {/snippet}
 </Modal>

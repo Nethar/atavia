@@ -80,6 +80,17 @@ export async function inModal(locator) {
   }
   return m.findElement(locator);
 }
+/** Tlačítka v patičce okna: text, hlavní (barevné) tlačítko a místo na obrazovce (vodorovně i svisle). */
+export const footerButtons = () =>
+  driver.executeScript(`
+    const windows = document.querySelectorAll('[aria-modal]');
+    return Object.fromEntries([...windows[windows.length - 1].querySelectorAll('footer button')].map((b) => {
+      const r = b.getBoundingClientRect();
+      return [b.textContent.trim(), {
+        main: b.classList.contains('primary'), focused: b === document.activeElement,
+        place: [r.left, r.top, r.width, r.height].map((v) => Math.round(v * 10) / 10).join(' '),
+      }];
+    }));`);
 /** Klik na prvek grafu (SVG); při překrytí vypíše, co je nad ním, a klikne myší na jeho místo. */
 export async function clickSvg(element) {
   try {
