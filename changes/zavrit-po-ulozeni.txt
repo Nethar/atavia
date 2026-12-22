@@ -1,1 +1,0 @@
-Vylepšení: Po uložení zálohy do složky, videa nebo obrázku se zvýrazní tlačítko Zavřít místo tlačítka pro uložení; tlačítka zůstávají na svých místech.

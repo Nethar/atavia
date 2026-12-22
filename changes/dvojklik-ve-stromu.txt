@@ -1,2 +1,0 @@
-Oprava: Dvojklik ve stromu a vějíři otevře vždy kartu osoby, na kterou jste klikli. Dvojklik na příbuzného na kartě už neotevře další osobu.
-Vylepšení: Dvojklik na osobu strom ani vějíř nepřekreslí a po návratu z karty je najdete tak, jak byly.

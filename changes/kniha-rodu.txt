@@ -1,2 +1,0 @@
-Nová funkce: Kniha rodu může mít v jednom PDF předky i potomky vybrané osoby, každé se svým číslováním.
-Vylepšení: V knize rodu a v PDF životopisu je portrét vpravo a text ho obtéká.

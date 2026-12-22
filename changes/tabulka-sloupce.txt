@@ -1,1 +1,0 @@
-Vylepšení: Do tabulky pro Excel a CSV jde přidat i lidi u událostí (křtil, kmotři, svědci a další), popisy událostí, biřmování, rozvod, přezdívku, jména dětí, jiné události, matriky a prameny.
