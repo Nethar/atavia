@@ -1,13 +1,15 @@
 <script lang="ts">
-  // Údaje pramene: název, původce, archiv, signatura, odkaz a poznámka. Pod nimi rozsah:
-  // co v knize je (narození, oddaní, zemřelí), období a obce. Název a rozsah se doplňují
-  // navzájem („Matrika N Zhoř 1843–1892“), u citovaného pramene jde rozsah převzít z citací.
+  // Údaje pramene. Nahoře název, pod ním co v knize je (narození, oddaní, zemřelí), období a obce,
+  // pak archiv se signaturou a sbalené Další údaje (původce, odkaz, poznámka).
+  // Název skládá Atavia z rozsahu („Matrika N Zhoř 1843–1892“, šedě), dokud ho uživatel nepřepíše;
+  // vymazaný se složí znovu. Naopak z napsaného názvu se odhadne rozsah.
   import { invoke } from "@tauri-apps/api/core";
-  import { untrack } from "svelte";
+  import { onMount, untrack } from "svelte";
   import { tx } from "./texts";
   import OpenLink from "./OpenLink.svelte";
-  import { SCOPE_KINDS, isEmptyScope, scopeText, type SourceData, type SourceScope } from "./state.svelte";
-  import { composeTitle, patchTitle } from "./titleSync";
+  import { SCOPE_KINDS, isEmptyScope, scopeText, sourcesState, type SourceData, type SourceScope } from "./state.svelte";
+  import { archiveOptions } from "./archives";
+  import { composeTitle } from "./titleSync";
   import ArchiveDialog from "./ArchiveDialog.svelte";
 
   let {
@@ -22,17 +24,20 @@
     onexisting?: (id: number) => void;
   } = $props();
 
-  /** Rozsah, který právě odpovídá názvu. Políčka, která se s ním shodují (nebo jsou prázdná),
-   *  se při změně názvu doplní znovu; co uživatel nastavil jinak, zůstane. */
+  const NO_SCOPE: SourceScope = { kinds: [], from: null, to: null, places: [] };
+  /** Rozsah odhadnutý z názvu. Políčka, která se s ním shodují (nebo jsou prázdná), se při změně
+   *  názvu doplní znovu; co uživatel nastavil sám, zůstane. */
   let synced: SourceScope = untrack(() => $state.snapshot(data.scope));
-  /** Název, který složila Atavia (dokud ho uživatel nepřepíše, skládá se celý znovu). */
-  let generated: string | null = $state(null);
+  const compose = (scope: SourceScope, index: boolean) =>
+    composeTitle(scope, tx().kindShort, index ? tx().indexWord : tx().registerWord);
+  /** Rejstřík: složený název začíná „Index“, ne „Matrika“. */
+  let isIndex = untrack(() => !!data.title.trim() && data.title.trim() === compose(data.scope, true));
+  /** Název napsal uživatel (jinak ho skládá Atavia a po každé změně rozsahu složí znovu). */
+  let ownTitled = $state(untrack(() => !!data.title.trim() && data.title.trim() !== compose(data.scope, isIndex)));
   /** Název, který jsme právě sami zapsali (ten se znovu neodhaduje). */
   let ownTitle: string | null = null;
   /** Rozsah, který formulář sám odhadl z názvu; údaje z archivu mají před odhadem přednost. */
   let titleGuess: SourceScope | null = $state(null);
-  /** Rejstřík z archivu: složený název začíná „Index“, ne „Matrika“. */
-  let isIndex = false;
   let first = true;
   let guessed = $state(false);
   let placesText = $state(untrack(() => data.scope.places.join(", ")));
@@ -59,45 +64,59 @@
       const fill = !(first && !isEmptyScope(s));
       first = false;
       const prev = synced;
+      // uložený rozsah název jen upřesní, nikdy nesmaže; smazat jde jen to, co z něj právě vzešlo
+      const erase = titleGuess != null;
       let changed = false;
-      if (fill && (same(s.kinds, prev.kinds) || !s.kinds.length) && !same(s.kinds, g.kinds)) {
+      if (fill && (erase || g.kinds.length) && (same(s.kinds, prev.kinds) || !s.kinds.length) && !same(s.kinds, g.kinds)) {
         s.kinds = g.kinds;
         changed = true;
       }
       const noYears = s.from == null && s.to == null;
-      if (fill && ((s.from === prev.from && s.to === prev.to) || noYears) && (s.from !== g.from || s.to !== g.to)) {
+      const years = g.from != null || g.to != null;
+      if (fill && (erase || years) && ((s.from === prev.from && s.to === prev.to) || noYears) && (s.from !== g.from || s.to !== g.to)) {
         s.from = g.from;
         s.to = g.to;
         changed = true;
       }
-      if (fill && (same(s.places, prev.places) || !s.places.length) && !same(s.places, g.places)) {
+      if (fill && (erase || g.places.length) && (same(s.places, prev.places) || !s.places.length) && !same(s.places, g.places)) {
         s.places = g.places;
         placesText = g.places.join(", ");
         changed = true;
       }
-      synced = g;
+      synced = ownTitled ? g : NO_SCOPE;
       titleGuess = fill ? g : null;
       if (changed) guessed = !isEmptyScope(s);
     }, 250);
     return () => clearTimeout(timer);
   });
 
-  /** Po změně políček dole upraví název nahoře. */
+  /** Zapíše složený název. */
+  function writeTitle() {
+    const next = compose($state.snapshot(data.scope) as SourceScope, isIndex);
+    if (next === data.title) return;
+    ownTitle = next;
+    data.title = next;
+  }
+
+  /** Po změně rozsahu složí název znovu; název napsaný uživatelem zůstane, jak je. */
   function syncTitle() {
     guessed = false;
     titleGuess = null;
-    const after = $state.snapshot(data.scope) as SourceScope;
-    const current = data.title.trim();
-    const compose = !current || current === generated;
-    const next = compose
-      ? composeTitle(after, tx().kindShort, isIndex ? tx().indexWord : tx().registerWord)
-      : patchTitle(data.title, synced, after, tx().kindShort);
-    if (compose) generated = next;
-    synced = after;
-    if (next !== data.title) {
-      ownTitle = next;
-      data.title = next;
-    }
+    if (ownTitled) return;
+    synced = NO_SCOPE;
+    writeTitle();
+  }
+
+  /** První klepnutí do složeného názvu ho celý označí, takže se rovnou přepíše. */
+  let freshFocus = false;
+  function titleClicked(e: MouseEvent & { currentTarget: HTMLInputElement }) {
+    if (freshFocus && !ownTitled) e.currentTarget.select();
+    freshFocus = false;
+  }
+
+  /** Opuštěný prázdný název se složí znovu. */
+  function titleLeft() {
+    if (!data.title.trim()) writeTitle();
   }
 
   function toggleKind(k: string) {
@@ -133,7 +152,7 @@
     const g = titleGuess;
     return {
       ...now,
-      title: now.title.trim() === generated ? "" : now.title,
+      title: ownTitled ? now.title : "",
       scope: {
         kinds: g && same(s.kinds, g.kinds) ? [] : s.kinds,
         from: g && s.from === g.from && s.to === g.to ? null : s.from,
@@ -148,16 +167,13 @@
     isIndex = index;
     clearTimeout(timer);
     first = false;
-    const compose = !data.title.trim() || data.title.trim() === generated;
     data = { ...next, title: data.title };
     placesText = next.scope.places.join(", ");
     guessed = false;
     titleGuess = null;
-    if (compose) {
-      synced = $state.snapshot(data.scope) as SourceScope;
-      generated = composeTitle(synced, tx().kindShort, isIndex ? tx().indexWord : tx().registerWord);
-      ownTitle = generated;
-      data.title = generated;
+    if (!ownTitled) {
+      synced = NO_SCOPE;
+      writeTitle();
     } else {
       // název zůstává uživatelův, nesmí doplněný rozsah znovu přepsat
       ownTitle = data.title;
@@ -170,22 +186,37 @@
     placesText = inferred.places.join(", ");
     syncTitle();
   }
+
+  /** Další údaje se otevřou, jakmile je v nich něco vyplněné (i z archivu). */
+  const moreFilled = $derived([data.author, data.url, data.note].some((x) => x.trim()));
+  let more = $state(false);
+  $effect(() => {
+    if (moreFilled) more = true;
+  });
+
+  const repositories = $derived(archiveOptions(sourcesState.list));
+  const uid = $props.id();
+
+  /** Po otevření není vybrané žádné pole; klávesa Tab pokračuje od začátku formuláře. */
+  let root: HTMLDivElement;
+  onMount(() => root.focus({ preventScroll: true }));
 </script>
 
-<div class="form">
+<div class="form" tabindex="-1" bind:this={root}>
   <div><button type="button" title={tx().archiveOpenTitle} onclick={() => (archive = true)}>📋 {tx().archiveOpen}</button></div>
   <label>{tx().sourceTitle}
-    <!-- svelte-ignore a11y_autofocus -->
-    <input bind:value={data.title} placeholder={tx().titlePlaceholder} autofocus />
+    <input
+      class="title"
+      class:auto={!ownTitled}
+      bind:value={data.title}
+      placeholder={tx().titlePlaceholder}
+      oninput={(e) => (ownTitled = !!e.currentTarget.value.trim())}
+      onfocus={() => (freshFocus = true)}
+      onclick={titleClicked}
+      onblur={titleLeft}
+    />
     <span class="title-hint">{tx().titleHint}</span>
   </label>
-  <label>{tx().author}<input bind:value={data.author} placeholder={tx().authorPlaceholder} /></label>
-  <div class="two">
-    <label>{tx().repository}<input bind:value={data.repository} placeholder={tx().repositoryPlaceholder} list="source-repos" /></label>
-    <label>{tx().callNumber}<input bind:value={data.call_number} /></label>
-  </div>
-  <label>{tx().url}<span class="url"><input bind:value={data.url} placeholder="https://…" /><OpenLink url={data.url} /></span></label>
-  <label>{tx().note}<textarea rows="2" bind:value={data.note}></textarea></label>
 
   <fieldset class="scope" class:guessed>
     <legend>{tx().scopeLegend}</legend>
@@ -220,6 +251,19 @@
       <p class="muted">{tx().scopeHint}</p>
     {/if}
   </fieldset>
+
+  <div class="two">
+    <label>{tx().repository}<input bind:value={data.repository} placeholder={tx().repositoryPlaceholder} list="{uid}-archives" /></label>
+    <label>{tx().callNumber}<input bind:value={data.call_number} /></label>
+  </div>
+  <datalist id="{uid}-archives">{#each repositories as r (r)}<option value={r}></option>{/each}</datalist>
+
+  <button type="button" class="more" aria-expanded={more} onclick={() => (more = !more)}><span aria-hidden="true">{more ? "▾" : "▸"}</span> {tx().moreFields}</button>
+  {#if more}
+    <label>{tx().author}<input bind:value={data.author} placeholder={tx().authorPlaceholder} /></label>
+    <label>{tx().url}<span class="url"><input bind:value={data.url} placeholder="https://…" /><OpenLink url={data.url} /></span></label>
+    <label>{tx().note}<textarea rows="2" bind:value={data.note}></textarea></label>
+  {/if}
 </div>
 
 {#if archive}
@@ -229,9 +273,15 @@
 <style>
   .form { display: flex; flex-direction: column; gap: 0.5rem; }
   label { display: flex; flex-direction: column; gap: 0.15rem; font-size: 0.85rem; color: var(--muted); }
-  input, textarea { color: var(--ink); font-size: 0.95rem; }
+  input, textarea { font-size: 0.95rem; }
   /* nápověda v prázdném políčku se nesmí plést s vyplněnou hodnotou */
   input::placeholder, textarea::placeholder { color: var(--muted); opacity: 0.6; font-style: italic; }
+  /* vyplněné údaje normální barvou, název složený Atavií šedě: je to jen návrh
+     (`.form label`: silnější než společné pravidlo políček v theme.css) */
+  .form label input, .form label textarea { color: var(--ink); }
+  .form label .title.auto { color: var(--muted); }
+  .form:focus { outline: none; }
+  .more { align-self: flex-start; border: none; background: transparent; color: var(--accent); padding: 0.1rem 0; font-size: 0.85rem; }
   .title-hint { font-size: 0.75rem; color: var(--muted); }
   .url { display: flex; align-items: center; gap: 0.25rem; }
   .url input { flex: 1; min-width: 0; }

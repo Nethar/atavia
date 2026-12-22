@@ -61,8 +61,6 @@
     );
   });
 
-  const repositories = $derived([...new Set(sourcesState.list.map((s) => s.repository).filter(Boolean))].sort());
-
   $effect(() => {
     const id = selectedId;
     void app.version;
@@ -185,7 +183,6 @@
 </script>
 
 <Modal title={tx().title} onclose={close} wide>
-  <datalist id="source-repos">{#each repositories as r}<option value={r}></option>{/each}</datalist>
   <div class="layout">
     <div class="list">
       <input type="search" bind:value={query} placeholder={tx().search} />
