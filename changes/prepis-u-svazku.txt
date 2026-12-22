@@ -1,0 +1,1 @@
+Oprava: Dlouhý přepis zápisu u sňatku nepřetéká přes okraj karty osoby a je u něj vidět šipka pro rozbalení.
