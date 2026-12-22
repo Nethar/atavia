@@ -1,0 +1,1 @@
+Oprava: Údaje pramene se vyplní i z označené části stránky matriky na webu Acta Publica, nejen z celé zkopírované stránky.
