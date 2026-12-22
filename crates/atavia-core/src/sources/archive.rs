@@ -396,7 +396,12 @@ fn parse_hradec_citation(line: &str) -> Option<(SourceData, bool)> {
 /// vedená jen pro některou obec farnosti.
 fn parse_brno(text: &str) -> Option<(SourceData, bool)> {
     let folded = fold(text);
-    if !folded.contains("acta publica") && !folded.contains("moravsky zemsky archiv v brne") {
+    // označená jen část stránky nemá záhlaví ani patičku webu, pozná se podle vlastních popisků
+    let own_labels = ["cislo knihy", "puvodce", "index narozeni", "index oddani"];
+    if !folded.contains("acta publica")
+        && !folded.contains("moravsky zemsky archiv v brne")
+        && !own_labels.iter().all(|l| folded.contains(l))
+    {
         return None;
     }
     // kopie s formátováním má před položkami seznamu hvězdičky
@@ -647,6 +652,33 @@ R. 1938 farnost tvoří: Křižanovice, Rašovice.\n";
             );
             assert_eq!(full.scope.kinds, d.scope.kinds);
             assert_eq!((full.scope.from, full.scope.to), (Some(1784), Some(1833)));
+        }
+    }
+
+    #[test]
+    fn brno_part_of_page_without_site_header_and_footer() {
+        let text = "Matrika\nČíslo knihy\n17035\nPůvodce\nBrno – sv. Tomáš\nNarození: -\n\
+Oddaní: 1909 - 1913\nZemřelí: -\nIndex narození: -\nIndex oddaní: -\nIndex zemřelí: -\n\
+Základní údaje\nČíslo knihy\nPůvodní číslo knihy\t17035\nČíslo svazku\tXI\nPůvodce\n\
+Typ původce\tBrno – sv. Tomáš\nřímskokatolická církev\nNarození od-do\nindex narození\t-\n-\n\
+Oddaní od-do\nindex oddaní\t1909 - 1913\n-\nZemřelí od-do\nindex zemřelí\t-\n-\n\
+Obce a jiné lokality\nBrno (Brünn), okres: Brno-město\nTechnické informace\nVazba\tpolokožená\n\
+Jazyk\tněm.čes.\nTexty\nPoznámka\t\nPoznámka o původci\tBrněnské biskupství\n\
+děk. Brno-město č.3\nFara vznikla 1.9. 1784 vyfařením ze sv. Jakuba.";
+        let details = &text[text.find("Základní").unwrap()..];
+        let header = &text[..text.find("Základní").unwrap()];
+        for part in [text, details, header] {
+            let rec = parse_archive(part).unwrap();
+            assert_eq!((rec.archive.as_str(), rec.index), ("brno", false));
+            let d = rec.data;
+            assert_eq!(d.call_number, "17035");
+            assert_eq!(d.author, "Brno – sv. Tomáš");
+            assert_eq!(d.scope.kinds, ["marriage"]);
+            assert_eq!((d.scope.from, d.scope.to), (Some(1909), Some(1913)));
+            if part != header {
+                assert_eq!(d.scope.places, ["Brno"]);
+                assert_eq!(d.note, "Sbírka matrik (fond E 67), svazek XI");
+            }
         }
     }
 
