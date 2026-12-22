@@ -3,8 +3,8 @@
 use atavia_core::web::site::{Field, FieldRule, Hide, Profile};
 use atavia_core::web::{SiteOptions, generate, summary};
 use atavia_core::{
-    AttributeData, EventData, Name, NameKind, PersonData, PersonId, Relative, RelativeSource, Sex,
-    Store,
+    AttributeData, ChildRelation, EventData, Name, NameKind, PersonData, PersonId, Relative,
+    RelativeSource, Sex, Store,
 };
 
 fn person(
@@ -497,4 +497,175 @@ fn lineages_page_by_generations() {
     );
     assert_eq!(first.matches("1950").count(), 2, "{first}");
     assert!(gens[pos(r#"id="g-1""#)..pos(r#"id="g-0""#)].contains("Strýc"));
+}
+
+/// Hlavní osoba Eva, její rodiče a dál po přímce matky: babička a prababička.
+/// Matka žije, ostatní předci ne. Eva má bratra Petra, matka sestru Olgu.
+struct Line {
+    store: Store,
+    eva: PersonId,
+    father: PersonId,
+    mother: PersonId,
+    grandma: PersonId,
+    great: PersonId,
+    brother: PersonId,
+    aunt: PersonId,
+}
+
+fn line(eva_living: bool) -> Line {
+    let mut s = Store::in_memory().unwrap();
+    let birth = |year: &str| vec![event("birth", year, "Tajemnov")];
+    let mut add = |given: &str, sex, living, year: &str| {
+        s.create_person(&person(given, "Cestová", sex, living, birth(year)))
+            .unwrap()
+    };
+    let eva = add("Eva", Sex::Female, eva_living, "1990");
+    let brother = add("Petr", Sex::Male, false, "1992");
+    let father = add("Adam", Sex::Male, false, "1960");
+    let mother = add("Marie", Sex::Female, true, "1962");
+    let aunt = add("Olga", Sex::Female, false, "1964");
+    let grandma = add("Jana", Sex::Female, false, "1930");
+    let great = add("Barbora", Sex::Female, false, "1900");
+    s.add_relative(eva, Relative::Parent, &RelativeSource::Existing(father))
+        .unwrap();
+    s.add_relative(eva, Relative::Parent, &RelativeSource::Existing(mother))
+        .unwrap();
+    let family = s.person_card(eva).unwrap().unwrap().parents[0].family_id;
+    s.add_relative(
+        father,
+        Relative::Child {
+            family: Some(family),
+        },
+        &RelativeSource::Existing(brother),
+    )
+    .unwrap();
+    s.add_relative(mother, Relative::Parent, &RelativeSource::Existing(grandma))
+        .unwrap();
+    s.add_relative(aunt, Relative::Parent, &RelativeSource::Existing(grandma))
+        .unwrap();
+    s.add_relative(grandma, Relative::Parent, &RelativeSource::Existing(great))
+        .unwrap();
+    Line {
+        store: s,
+        eva,
+        father,
+        mother,
+        grandma,
+        great,
+        brother,
+        aunt,
+    }
+}
+
+/// Část stránky osoby se vztahem k hlavní osobě.
+fn relation_of(site: &atavia_core::web::Site, id: PersonId) -> Option<String> {
+    let page = text(site, &format!("osoba-{id}.html"));
+    let start = page.find("home-relation")?;
+    Some(page[start..].split("</section>").next()?.to_string())
+}
+
+#[test]
+fn relation_to_main_person_has_whole_path() {
+    let l = line(true);
+    let options = SiteOptions {
+        main_person: Some(l.eva),
+        ..Default::default()
+    };
+    let site = generate(&l.store, &options).unwrap();
+    let row = relation_of(&site, l.great).unwrap();
+    assert!(row.contains("Vztah k hlavní osobě"));
+    assert!(row.contains("prababička z matčiny strany"));
+    let link = |id: PersonId, name: &str| {
+        format!(r#"<a class="person f" href="osoba-{id}.html">{name} Cestová</a>"#)
+    };
+    let expected = [
+        link(l.eva, "Eva") + r#" <span class="role">(hlavní osoba)</span>"#,
+        link(l.mother, "Marie") + r#" <span class="role">(její matka)</span>"#,
+        link(l.grandma, "Jana") + r#" <span class="role">(její matka)</span>"#,
+        r#"<strong>Barbora Cestová</strong> <span class="role">(její matka)</span>"#.into(),
+    ]
+    .join(" — ");
+    assert!(row.contains(&expected), "{row}");
+    // hlavní osoba řádek nemá, bez hlavní osoby ho nemá nikdo
+    assert!(relation_of(&site, l.eva).is_none());
+    let site = generate(&l.store, &SiteOptions::default()).unwrap();
+    assert!(!all_text(&site).contains("card home-relation"));
+}
+
+#[test]
+fn relation_row_only_for_connected_people() {
+    let mut l = line(true);
+    let stranger = l
+        .store
+        .create_person(&person("Cizí", "Osoba", Sex::Male, false, vec![]))
+        .unwrap();
+    let options = SiteOptions {
+        main_person: Some(l.eva),
+        ..Default::default()
+    };
+    let site = generate(&l.store, &options).unwrap();
+    assert!(relation_of(&site, stranger).is_none());
+    assert!(relation_of(&site, l.father).unwrap().contains("otec"));
+}
+
+#[test]
+fn relation_row_respects_privacy() {
+    // žijící matka na webu je, ale její údaje jsou skryté: v řádku je jen jméno
+    let l = line(false);
+    let mut privacy = Profile::PublicStrict.privacy();
+    let mut options = SiteOptions {
+        main_person: Some(l.eva),
+        privacy: privacy.clone(),
+        ..Default::default()
+    };
+    let site = generate(&l.store, &options).unwrap();
+    let row = relation_of(&site, l.great).unwrap();
+    assert!(row.contains("Marie"));
+    for year in ["1962", "1990", "1930", "Tajemnov"] {
+        assert!(!row.contains(year), "{row}");
+    }
+
+    // žijící vynechaní: cesta přes matku se neukáže ani náznakem
+    privacy.omit_living = true;
+    options.privacy = privacy;
+    let site = generate(&l.store, &options).unwrap();
+    assert!(
+        !site
+            .files
+            .iter()
+            .any(|f| f.path.contains(&format!("osoba-{}.", l.mother)))
+    );
+    assert!(!all_text(&site).contains("Marie"));
+    for id in [l.grandma, l.great, l.aunt] {
+        assert!(relation_of(&site, id).is_none());
+    }
+    // cesta, která vede jen přes osoby na webu, zůstane; vlastní bratr není nevlastní
+    let row = relation_of(&site, l.brother).unwrap();
+    assert!(row.contains("<strong>bratr</strong>"), "{row}");
+    assert!(row.contains("Adam"));
+
+    // vynechaná je sama hlavní osoba: řádek nemá nikdo
+    let l = line(true);
+    options.main_person = Some(l.eva);
+    let site = generate(&l.store, &options).unwrap();
+    let all = all_text(&site);
+    assert!(!all.contains("card home-relation"));
+    assert!(!all.contains("Eva"));
+}
+
+#[test]
+fn relation_through_adoptive_parent_is_named_so() {
+    let mut l = line(true);
+    let family = l.store.person_card(l.eva).unwrap().unwrap().parents[0].family_id;
+    l.store
+        .set_child_relation(l.eva, family, l.father, ChildRelation::Adopted)
+        .unwrap();
+    let options = SiteOptions {
+        main_person: Some(l.eva),
+        ..Default::default()
+    };
+    let site = generate(&l.store, &options).unwrap();
+    let row = relation_of(&site, l.father).unwrap();
+    assert!(row.contains("(její adoptivní otec)"), "{row}");
+    assert!(!row.contains("<strong>otec</strong>"), "{row}");
 }

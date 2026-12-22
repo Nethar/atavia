@@ -951,6 +951,8 @@ pub const TEXTS: &[(&str, &str)] = &[
     ),
     ("web.person_list", "Zoznam osôb"),
     ("web.main_person", "Hlavná osoba"),
+    ("web.relation.title", "Vzťah k hlavnej osobe"),
+    ("web.relation.main", "hlavná osoba"),
     ("web.show_in_tree", "Zobraziť v strome"),
     (
         "web.tile.people",

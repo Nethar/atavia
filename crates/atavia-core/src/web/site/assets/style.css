@@ -143,6 +143,10 @@ table.sortable tbody tr:hover { background: color-mix(in srgb, var(--accent) 6%,
 /* osoba */
 .person-head { display: flex; gap: 1.2rem; align-items: center; margin-bottom: 1.2rem; }
 .person-head h1 { margin: 0; }
+.home-relation { padding: 0.7rem 1.2rem; }
+.home-relation h2 { font-size: 1rem; font-weight: 400; color: var(--muted); margin: 0 0 0.2rem; }
+.home-relation h2 strong { color: var(--text); }
+.home-relation p { margin: 0; }
 .subtitle, .life { margin: 0.2rem 0; color: var(--muted); }
 .portrait { width: 7rem; height: 7rem; border-radius: 50%; object-fit: cover; flex: none; border: 3px solid var(--panel); box-shadow: 0 0.2rem 0.8rem rgb(0 0 0 / 0.15); }
 .portrait.small { width: 4rem; height: 4rem; }

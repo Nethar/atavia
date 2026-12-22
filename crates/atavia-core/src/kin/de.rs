@@ -189,6 +189,18 @@ pub(super) fn link(link: Link) -> String {
     }
 }
 
+/// „seine Mutter“, „ihr Sohn“: krok na cestě s přivlastněním předchozí osobě
+/// (koncovka podle pohlaví osoby `sex`, o které se mluví).
+pub(super) fn owned(label: &str, owner: Sex, sex: Sex) -> String {
+    let stem = match owner {
+        Sex::Male => "sein",
+        Sex::Female => "ihr",
+        Sex::Unknown => return label.to_string(),
+    };
+    let ending = if sex == Sex::Female { "e" } else { "" };
+    format!("{stem}{ending} {label}")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -254,5 +266,12 @@ mod tests {
             }),
             "Cousine der Ehefrau"
         );
+    }
+
+    #[test]
+    fn owned_links() {
+        assert_eq!(owned("Mutter", Sex::Male, Sex::Female), "seine Mutter");
+        assert_eq!(owned("Sohn", Sex::Female, Sex::Male), "ihr Sohn");
+        assert_eq!(owned("Kind", Sex::Male, Sex::Unknown), "sein Kind");
     }
 }

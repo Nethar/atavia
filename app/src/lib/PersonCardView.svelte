@@ -109,6 +109,8 @@
   setCitePerson(() => card.person.id);
 
   let kinTab = $state<"kin" | "relation" | null>(null);
+  /** Osoba předvybraná na záložce Vztah k jiné osobě (klik na vztah v pruhu s cestou). */
+  let kinOther = $state<number | null>(null);
   /** Vztah mezi rodiči v okně Příbuzní a vztahy (z řádku „Rodiče jsou příbuzní“). */
   let parentsKin = $state<{ father: PersonRef; mother: number } | null>(null);
 
@@ -518,7 +520,7 @@
     <div class="edit">
       {#if !inline}<button class="main" onclick={openEditor}>{t().card.edit}</button>{/if}
       {#if onshowtree}<button onclick={onshowtree} title={t().card.treeTitle}>{t().card.tree}</button>{/if}
-      <button onclick={() => (kinTab = "kin")} title={t().card.kinTitle}>{t().card.kin}</button>
+      <button onclick={() => ((kinOther = null), (kinTab = "kin"))} title={t().card.kinTitle}>{t().card.kin}</button>
       {#each featuresIn("person", true).filter((f) => MAIN_FEATURES.includes(f.id)) as f (f.id)}
         <button onclick={() => onfeature?.(f)} title={f.title}>{f.label}</button>
       {/each}
@@ -528,7 +530,7 @@
     {#if cardMiniTree()}
       <div class="mini-tree"><MiniTree {card} {onselect} /></div>
     {/if}
-    {#if trail && cardMiniTree()}<div class="path-bar"><PathBar current={p} {people} {trail} {home} {onselect} /></div>{/if}
+    {#if trail && cardMiniTree()}<div class="path-bar"><PathBar current={p} {people} {trail} {home} {onselect} onrelation={() => ((kinOther = home), (kinTab = "relation"))} /></div>{/if}
   </section>
   {#if more}<ContextMenu {...more} items={moreItems()} onclose={() => (more = null)} />{/if}
   <div class="col col-main">
@@ -789,7 +791,7 @@
 {/if}
 
 {#if kinTab}
-  <KinDialog person={p} {people} tab={kinTab} {onselect} {onsaveview} onclose={() => (kinTab = null)} />
+  <KinDialog person={p} {people} tab={kinTab} initialOther={kinOther} {onselect} {onsaveview} onclose={() => (kinTab = null)} />
 {/if}
 {#if parentsKin}
   <KinDialog person={parentsKin.father} {people} tab="relation" initialOther={parentsKin.mother} {onselect} {onsaveview} onclose={() => (parentsKin = null)} />

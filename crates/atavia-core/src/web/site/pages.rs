@@ -4,6 +4,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt::Write;
 
 use crate::card::{CardEvent, PersonRef};
+use crate::kin::HomeRelations;
 use crate::model::{NameKind, PersonId, Sex};
 use crate::web::data::{cmp_cs, initial_cs};
 
@@ -44,6 +45,8 @@ struct Ctx<'a> {
     m: &'a Model,
     o: &'a SiteOptions,
     nav: Vec<NavItem>,
+    /// Vztahy k hlavní osobě (je-li vybraná a na webu).
+    home: Option<HomeRelations>,
 }
 
 impl Ctx<'_> {
@@ -132,7 +135,12 @@ fn navigation(m: &Model, o: &SiteOptions) -> Vec<NavItem> {
 
 pub(crate) fn render(m: &Model, o: &SiteOptions) -> Vec<SiteFile> {
     let nav = navigation(m, o);
-    let c = Ctx { m, o, nav };
+    let c = Ctx {
+        m,
+        o,
+        nav,
+        home: m.home_relations(o.main_person),
+    };
     let mut files = vec![
         SiteFile {
             path: "assets/style.css".into(),
@@ -1291,6 +1299,66 @@ fn pedigree(c: &Ctx, p: &Person) -> String {
     s
 }
 
+/// Řádek „Vztah k hlavní osobě“: čím jí osoba je a celá cesta od ní s odkazy.
+fn home_relation(c: &Ctx, p: &Person) -> String {
+    let parent_name = |child: PersonId, parent: PersonId| {
+        c.m.person(child)?.card.parents.iter().find_map(|f| {
+            [
+                (&f.father, &f.father_relation),
+                (&f.mother, &f.mother_relation),
+            ]
+            .into_iter()
+            .find_map(|(r, relation)| {
+                let r = r.as_ref().filter(|r| r.id == parent)?;
+                parent_label(relation, r.sex).map(str::to_string)
+            })
+        })
+    };
+    let full_siblings = |a: PersonId, b: PersonId| {
+        c.m.person(a).is_some_and(|a| {
+            let mut families = a.card.parents.iter();
+            families.any(|f| f.siblings.iter().any(|s| s.id == b))
+        })
+    };
+    let Some((name, steps)) = c
+        .home
+        .as_ref()
+        .and_then(|home| home.to(p.id(), parent_name, full_siblings))
+    else {
+        return String::new();
+    };
+    let path: Vec<String> = steps
+        .iter()
+        .filter_map(|step| {
+            let r = &c.m.person(step.person)?.card.person;
+            let who = if step.person == p.id() {
+                let name = if r.name.trim().is_empty() {
+                    crate::i18n::text("common.no_name")
+                } else {
+                    &r.name
+                };
+                format!("<strong>{}</strong>", h(name))
+            } else {
+                person_name_link(r)
+            };
+            let link = if step.link.is_empty() {
+                l10n("web.relation.main")
+            } else {
+                h(&step.link)
+            };
+            Some(format!(r#"{who} <span class="role">({link})</span>"#))
+        })
+        .collect();
+    let name = name
+        .map(|n| format!(": <strong>{}</strong>", h(&n)))
+        .unwrap_or_default();
+    format!(
+        r#"<section class="card home-relation"><h2>{}{name}</h2><p>{}</p></section>"#,
+        l10n("web.relation.title"),
+        path.join(" — ")
+    )
+}
+
 fn person_page(c: &Ctx, p: &Person, i: usize) -> SiteFile {
     let card = &p.card;
     let r = &card.person;
@@ -1362,7 +1430,9 @@ fn person_page(c: &Ctx, p: &Person, i: usize) -> SiteFile {
             l10n("web.show_in_tree")
         );
     }
-    s.push_str("</div></header><div class=\"person-grid\"><div class=\"col\">");
+    s.push_str("</div></header>");
+    s.push_str(&home_relation(c, p));
+    s.push_str(r#"<div class="person-grid"><div class="col">"#);
 
     // události
     if !card.events.is_empty() {

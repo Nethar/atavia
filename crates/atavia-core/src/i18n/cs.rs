@@ -1004,6 +1004,8 @@ pub const TEXTS: &[(&str, &str)] = &[
     ),
     ("web.person_list", "Seznam osob"),
     ("web.main_person", "Hlavní osoba"),
+    ("web.relation.title", "Vztah k hlavní osobě"),
+    ("web.relation.main", "hlavní osoba"),
     ("web.show_in_tree", "Zobrazit ve stromu"),
     // popisky dlaždic na titulní stránce
     (
