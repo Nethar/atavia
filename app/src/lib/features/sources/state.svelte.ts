@@ -43,6 +43,19 @@ export interface ArchiveRecord {
   data: SourceData;
   /** Pramen, který už v rodokmenu nejspíš je. */
   existing: number | null;
+  /** Rejstřík (index), ne matrika. */
+  index: boolean;
+}
+
+/** Pramen a snímek z názvu souboru staženého z webu archivu (`source_from_image_name`). */
+export interface ImageName {
+  data: SourceData;
+  index: boolean;
+  /** Číslo snímku. */
+  image: number | null;
+  /** Údajů je dost na založení pramene. */
+  complete: boolean;
+  existing: number | null;
 }
 
 /** Pramen a strana z prvního řádku přepisu zápisu. */

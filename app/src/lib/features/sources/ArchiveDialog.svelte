@@ -20,7 +20,7 @@
   }: {
     /** Co už je ve formuláři (název jen ten, který uživatel napsal sám). */
     current: SourceData;
-    onfill: (data: SourceData) => void;
+    onfill: (data: SourceData, index: boolean) => void;
     onexisting?: (id: number) => void;
     onclose: () => void;
   } = $props();
@@ -88,7 +88,7 @@
   const rows = $derived.by(() => {
     if (!record || !merged) return [];
     const d = record.data;
-    const title = composeTitle(merged.scope, tx().kindShort, tx().registerWord);
+    const title = composeTitle(merged.scope, tx().kindShort, record.index ? tx().indexWord : tx().registerWord);
     return [
       { label: tx().sourceTitle, value: title, kept: current.title.trim() },
       { label: tx().author, value: d.author, kept: current.author.trim() },
@@ -106,7 +106,7 @@
 
   function fill() {
     if (!merged) return;
-    onfill($state.snapshot(merged) as SourceData);
+    onfill($state.snapshot(merged) as SourceData, !!record?.index);
     onclose();
   }
 

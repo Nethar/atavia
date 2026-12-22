@@ -52,6 +52,7 @@
       "stranky": [
         {"soubor": "prvni-zapis", "nazev": "První zápis z matriky"},
         {"soubor": "vyplnit-z-archivu", "nazev": "Vyplnit pramen z archivu"},
+        {"soubor": "snimek-z-archivu", "nazev": "Vložit snímek z archivu"},
         {"soubor": "prameny", "nazev": "Pramen, zápis a údaj"},
         {"soubor": "pouzit-zapis", "nazev": "Tentýž zápis u víc osob"},
         {"soubor": "pramen-z-fotky", "nazev": "Obrázek z fotek jako pramen"},

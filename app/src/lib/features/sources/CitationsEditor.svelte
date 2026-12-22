@@ -4,7 +4,11 @@
   // které k ní sedí, strana se předvyplní začátkem z minulé citace („fol. “) a z prvního
   // řádku přepisu jde vyplnit pramen i stranu.
   import { invoke } from "@tauri-apps/api/core";
-  import type { Citation } from "$lib/types";
+  import { getCurrentWebview } from "@tauri-apps/api/webview";
+  import { onMount } from "svelte";
+  import type { Citation, Edited } from "$lib/types";
+  import { errorText } from "$lib/util";
+  import { pickFiles } from "../media/api";
   import NewSourceDialog from "./NewSourceDialog.svelte";
   import CitationImages from "./CitationImages.svelte";
   import OpenLink from "./OpenLink.svelte";
@@ -16,14 +20,18 @@
     clipboardImages,
     type CitationEntry,
     fold,
+    type ImageName,
     pagePrefix,
+    reloadSources,
     sourceById,
     sourcesState,
     suggest,
     type CitationHeader,
     type EventQuery,
+    type SourceData,
   } from "./state.svelte";
   import { tx } from "./texts";
+  import { composeTitle } from "./titleSync";
 
   let {
     citations = $bindable(),
@@ -39,10 +47,13 @@
     onerror?: (message: string) => void;
   } = $props();
 
+  /** Snímek, který čeká na založení pramene, a soubory vybrané s ním. */
+  type PendingFile = { path: string; page: string; rest: string[] };
+
   /** Pořadí citace, pro kterou se zakládá nový pramen (případně s předvyplněným názvem); bez
    *  čísla se citace přidá, až pramen vznikne. Pořadí, ne sama citace: karta osoby se mezitím
    *  může uložit a načíst znovu, takže objekt citace je pak jiný. */
-  let creating: { index: number | null; initial: { title: string; call_number: string } | null } | null = $state(null);
+  let creating: { index: number | null; initial: Partial<SourceData> | null; file?: PendingFile } | null = $state(null);
   /** Pořadí citací s otevřeným přepisem (pořadí ze stejného důvodu jako u `creating`). */
   let transcriptOpen = $state(new Set<number>());
   /** Rozbor prvního řádku přepisu podle pořadí citace. */
@@ -75,6 +86,12 @@
    *  Mez je v rem, takže platí i s větším písmem. */
   const narrow = $derived(rowWidth > 0 && rowWidth < 38 * parseFloat(getComputedStyle(document.documentElement).fontSize));
 
+  /** Pramen nabídnutý k události: který k ní sedí, naposledy použitý, nebo kterýkoli (0 = žádný není). */
+  async function bestSource(): Promise<number> {
+    const [s] = event ? await suggest([event]) : [{ fits: [], recent: [] }];
+    return s.fits[0] ?? s.recent[0] ?? citations?.at(-1)?.source ?? sourcesState.list[0]?.id ?? 0;
+  }
+
   async function add() {
     // první pramen v rodokmenu: citace bez pramene by se s kartou uložila jako prázdná a zmizela
     if (!sourcesState.list.length) {
@@ -82,13 +99,149 @@
       return;
     }
     if (!citations) citations = [];
-    const [s] = event ? await suggest([event]) : [{ fits: [], recent: [] }];
-    const source = s.fits[0] ?? s.recent[0] ?? citations.at(-1)?.source ?? sourcesState.list[0]?.id ?? 0;
+    const source = await bestSource();
     citations.push({ source, page: pagePrefix(sourceById(source)?.last_page ?? ""), url: "", note: "", images: [] });
   }
 
+  // ───── snímek stažený z webu archivu: pramen a strana z názvu souboru ─────
+
+  /** Co se z názvu souboru vyplnilo nebo co má uživatel doplnit. */
+  let notice = $state("");
+  let filing = $state(false);
+  let dropping = $state(false);
+  let addsRow = $state<HTMLSpanElement | null>(null);
+
+  const readName = (path: string) => invoke<ImageName | null>("source_from_image_name", { path }).catch(() => null);
+
+  /** Pramen podle názvu souboru: ten, který už v rodokmenu je, jinak se založí. Když je
+   *  v názvu jen signatura (Hradec), vrátí null a pramen založí uživatel. */
+  async function sourceFor(found: ImageName): Promise<number | null> {
+    if (found.existing !== null) {
+      if (!notice) notice = tx().fileFound(sourceById(found.existing)?.title ?? "");
+      return found.existing;
+    }
+    if (!found.complete) return null;
+    const word = found.index ? tx().indexWord : tx().registerWord;
+    const data = { ...found.data, title: composeTitle(found.data.scope, tx().kindShort, word) };
+    const edited = await invoke<Edited<number>>("source_create", { data });
+    await reloadSources();
+    notice = tx().fileCreated(data.title);
+    return edited.value;
+  }
+
+  /** „snímek 63“, k dalšímu snímku téhož zápisu „snímek 63, 64“. */
+  function withImage(page: string, image: number | null): string {
+    if (image === null) return page;
+    const lead = tx().imagePage("");
+    const numbers = page.startsWith(lead) ? page.slice(lead.length) : "";
+    if (!/^\d+(, \d+)*$/.test(numbers)) return page.trim() ? page : tx().imagePage(String(image));
+    return numbers.split(", ").includes(String(image)) ? page : `${page}, ${image}`;
+  }
+
+  /** Neúplný název: okno nového pramene s archivem a signaturou. */
+  function askForSource(found: ImageName, index: number | null, file?: PendingFile) {
+    notice = tx().fileUnknownBook(found.data.call_number);
+    creating = { index, initial: { repository: found.data.repository, call_number: found.data.call_number }, file };
+  }
+
+  /** Soubor vložený do řádku pramene. Prázdný řádek dostane pramen a snímek z názvu,
+   *  v rozepsaném zůstane, co v něm je. */
+  async function fileInRow(path: string, i: number) {
+    const found = await readName(path);
+    let c = citations?.[i];
+    if (!found || !c || c.share_with || (c.shared ?? 0) > 0) return;
+    if (c.images?.length || c.note.trim()) {
+      if (found.existing === c.source) c.page = withImage(c.page, found.image);
+      return;
+    }
+    notice = "";
+    const untouched = !c.page.trim() || c.page === pagePrefix(sourceById(c.source)?.last_page ?? "");
+    const id = await sourceFor(found);
+    c = citations?.[i];
+    if (!c) return;
+    if (id !== null) c.source = id;
+    if (untouched) c.page = withImage("", found.image);
+    if (id === null) askForSource(found, i);
+  }
+
+  async function upload(path: string, source: number, page: string): Promise<number> {
+    const title = [sourceById(source)?.title, page].filter(Boolean).join(", ");
+    return (await invoke<Edited<number>>("source_add_image_file", { path, title })).value;
+  }
+
+  /** Snímky bez řádku pramene: každá kniha dostane jeden zápis, snímky téže knihy jsou jeho stránky. */
+  async function addFiles(paths: string[]) {
+    if (!paths.length || filing) return;
+    filing = true;
+    notice = "";
+    try {
+      const records: (Citation & { images: number[] })[] = [];
+      for (const [n, path] of paths.entries()) {
+        const rest = paths.slice(n + 1);
+        const found = await readName(path);
+        let source = found ? await sourceFor(found) : null;
+        if (found && source === null) {
+          askForSource(found, null, { path, page: withImage("", found.image), rest });
+          break;
+        }
+        if (source === null) {
+          notice = tx().fileUnknownName;
+          source = records.at(-1)?.source ?? (await bestSource());
+          if (!source) {
+            creating = { index: null, initial: null, file: { path, page: "", rest } };
+            break;
+          }
+        }
+        let record = records.find((r) => r.source === source);
+        const page = withImage(record?.page ?? "", found?.image ?? null);
+        const image = await upload(path, source, page);
+        if (!record) records.push((record = { source, page, url: "", note: "", images: [] }));
+        record.page = page;
+        record.images.push(image);
+      }
+      // až nakonec: karta osoby se mezitím může uložit a načíst znovu
+      if (records.length) citations = [...(citations ?? []), ...records];
+    } catch (e) {
+      onerror(errorText(e));
+    } finally {
+      filing = false;
+    }
+  }
+
+  onMount(() => {
+    let unlisten: (() => void) | undefined;
+    getCurrentWebview()
+      .onDragDropEvent((e) => {
+        const p = e.payload;
+        if (p.type === "leave") {
+          dropping = false;
+          return;
+        }
+        const ratio = window.devicePixelRatio || 1;
+        const at = document.elementFromPoint(p.position.x / ratio, p.position.y / ratio);
+        const inside = !!at && !!addsRow?.contains(at);
+        dropping = inside && p.type !== "drop";
+        if (inside && p.type === "drop") addFiles(p.paths);
+      })
+      .then((u) => (unlisten = u))
+      .catch(() => {});
+    return () => unlisten?.();
+  });
+
   /** Založený pramen dostane citace, u které se zakládal, nebo nová citace. */
-  function created(id: number) {
+  async function created(id: number) {
+    notice = "";
+    const file = creating?.file;
+    if (file) {
+      try {
+        const image = await upload(file.path, id, file.page);
+        citations = [...(citations ?? []), { source: id, page: file.page, url: "", note: "", images: [image] }];
+        await addFiles(file.rest);
+      } catch (e) {
+        onerror(errorText(e));
+      }
+      return;
+    }
     const c = creating?.index != null ? citations?.[creating.index] : undefined;
     if (c) return setSource(c, id);
     if (!citations) citations = [];
@@ -174,7 +327,7 @@
         <button class="link" title={tx().detachTitle} onclick={() => detach(c)}>{tx().detach}</button>
       </p>
     {/if}
-    <CitationImages bind:this={imageBoxes[i]} bind:images={c.images} editable name={imageName(c)} {onerror} />
+    <CitationImages bind:this={imageBoxes[i]} bind:images={c.images} editable name={imageName(c)} onfile={(path) => fileInRow(path, i)} {onerror} />
     {#if c.note || transcriptOpen.has(i)}
       <label class="transcript">{tx().transcript}
         <textarea rows={Math.min(8, Math.max(2, c.note.split("\n").length))} bind:value={c.note} placeholder={tx().transcriptPlaceholder} oninput={() => transcriptChanged(c, i)}></textarea>
@@ -187,9 +340,11 @@
     {/if}
   </div>
 {/each}
-<span class="adds" class:compact>
+{#if notice}<p class="notice" role="status">{notice}</p>{/if}
+<span class="adds" class:compact class:dropping bind:this={addsRow} data-drop-target="citation-file">
   <button class="link" onclick={add}>{tx().addCitation}</button>
   <button class="link" onclick={() => (reusing = true)}>{tx().useEntry}</button>
+  <button class="link" title={tx().addFileTitle} disabled={filing} onclick={async () => addFiles(await pickFiles(true).catch(() => []))}>{filing ? tx().pasteBusy : tx().addFile}</button>
 </span>
 
 {#if reusing}
@@ -222,8 +377,10 @@
   .icon { border: none; background: transparent; color: var(--muted); padding: 0.2rem 0.4rem; }
   .link { border: none; background: transparent; color: var(--accent); padding: 0; font-size: 0.85rem; align-self: flex-start; }
   .shared { margin: 0; font-size: 0.8rem; color: var(--muted); display: flex; gap: 0.6rem; align-items: baseline; }
-  .adds { display: flex; gap: 1.2rem; flex-wrap: wrap; align-self: flex-start; }
+  .adds { display: flex; gap: 0.2rem 1.2rem; flex-wrap: wrap; align-self: flex-start; }
+  .adds.dropping { outline: 2px dashed var(--accent); outline-offset: 0.3rem; border-radius: 0.2rem; }
+  .notice { margin: 0 0 0.2rem; font-size: 0.8rem; color: var(--ink); }
   .transcript { display: flex; flex-direction: column; gap: 0.15rem; font-size: 0.8rem; color: var(--muted); }
-  .transcript textarea { color: var(--fg); font-size: 0.9rem; resize: vertical; }
-  .header { margin: 0; font-size: 0.8rem; color: var(--fg); }
+  .transcript textarea { color: var(--ink); font-size: 0.9rem; resize: vertical; }
+  .header { margin: 0; font-size: 0.8rem; color: var(--ink); }
 </style>

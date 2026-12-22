@@ -20,6 +20,7 @@
     images = $bindable(),
     editable = false,
     name = "",
+    onfile,
     onerror,
   }: {
     images: number[] | undefined;
@@ -27,6 +28,8 @@
     editable?: boolean;
     /** Název nového obrázku (pramen a strana). */
     name?: string;
+    /** Zavolá se před vložením souboru: pramen a strana se můžou doplnit z jeho názvu. */
+    onfile?: (path: string) => Promise<void>;
     onerror: (message: string) => void;
   } = $props();
 
@@ -63,6 +66,7 @@
   async function addFile(path: string) {
     busy = true;
     try {
+      await onfile?.(path);
       const edited = await invoke<Edited<number>>("source_add_image_file", { path, title: name });
       added(edited.value);
     } catch (e) {

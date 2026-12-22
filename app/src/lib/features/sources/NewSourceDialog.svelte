@@ -20,8 +20,8 @@
   }: {
     oncreated?: (id: number) => void;
     onclose: () => void;
-    /** Předvyplněný název a signatura (z prvního řádku přepisu). */
-    initial?: { title: string; call_number: string } | null;
+    /** Předvyplněný název a signatura (z prvního řádku přepisu) nebo archiv a signatura (z názvu snímku). */
+    initial?: Partial<SourceData> | null;
     /** Upravovaný pramen (jinak se zakládá nový). */
     id?: number | null;
   } = $props();
