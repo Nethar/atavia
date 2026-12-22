@@ -210,16 +210,21 @@ impl Out {
 }
 
 /// Citace pramene (`SOUR @SR…@` se stranou, odkazem na snímek, poznámkou
-/// a obrázkem `OBJE`, pokud se obrázek exportuje: `media_ok`).
+/// a obrázkem `OBJE`, pokud se obrázek exportuje: `media_ok`). U údaje k ověření má
+/// spolehlivost `QUAY 1` (sporný), aby to poznaly i jiné programy.
 fn write_citation(
     out: &mut Out,
     level: usize,
     c: &crate::sources::Citation,
     media_ok: &dyn Fn(i64) -> bool,
+    unverified: bool,
 ) {
     out.raw(level, "SOUR", &format!("@SR{}@", c.source));
     if !c.page.is_empty() {
         out.line(level + 1, "PAGE", &c.page);
+    }
+    if unverified {
+        out.raw(level + 1, "QUAY", "1");
     }
     if !c.url.is_empty() {
         out.line(level + 1, "_URL", &c.url);
@@ -389,7 +394,7 @@ impl Store {
             out.raw(1, "CHAR", "UTF-8");
         } else {
             out.raw(1, "SCHMA", "");
-            for tag in ["_PRIM", "_YEAR", "_URL"] {
+            for tag in ["_PRIM", "_YEAR", "_URL", "_UNVERIFIED"] {
                 out.raw(
                     2,
                     "TAG",
@@ -550,7 +555,8 @@ impl Store {
         )?;
         let mut events_stmt = conn.prepare(
             "SELECT e.id, e.kind, e.date_text, e.date_json, coalesce(pl.name, ''), e.description,
-                    e.is_primary AND (SELECT count(*) FROM event x WHERE x.person_id = e.person_id AND x.kind = e.kind) > 1
+                    e.is_primary AND (SELECT count(*) FROM event x WHERE x.person_id = e.person_id AND x.kind = e.kind) > 1,
+                    e.unverified
              FROM event e LEFT JOIN place pl ON pl.id = e.place_id
              WHERE e.person_id = ?1
              ORDER BY CASE e.kind WHEN 'birth' THEN 0 WHEN 'baptism' THEN 1 WHEN 'death' THEN 8 WHEN 'burial' THEN 9 ELSE 5 END,
@@ -567,13 +573,22 @@ impl Store {
         let mut links_stmt =
             conn.prepare("SELECT media_id FROM media_link WHERE person_id = ?1 ORDER BY position")?;
 
-        type Ev = (i64, String, String, Option<String>, String, String, bool);
+        type Ev = (
+            i64,
+            String,
+            String,
+            Option<String>,
+            String,
+            String,
+            bool,
+            bool,
+        );
         let write_event = |out: &mut Out,
                            details_stmt: &mut rusqlite::Statement<'_>,
                            source_ref: &mut dyn FnMut(&str) -> String,
                            ev: &Ev|
          -> Result<(), StoreError> {
-            let (id, kind, date_text, date_json, place, desc, marked_primary) = ev;
+            let (id, kind, date_text, date_json, place, desc, marked_primary, unverified) = ev;
             let (tag, custom) = event_tag(kind);
             let details: Vec<(String, String, Option<i64>)> = details_stmt
                 .query_map([id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
@@ -615,6 +630,10 @@ impl Store {
             // hlavní položka druhu, který má víc záznamů (např. hlavní bydliště)
             if *marked_primary {
                 out.raw(2, "_PRIM", "Y");
+            }
+            // údaj čeká na ověření v prameni
+            if *unverified {
+                out.raw(2, "_UNVERIFIED", "Y");
             }
             out.date(2, date_json.as_deref(), date_text);
             if !place.is_empty() {
@@ -675,7 +694,7 @@ impl Store {
                 out.assoc(2, &w, "WITN", "_WITN");
             }
             for c in &citations {
-                write_citation(out, 2, c, &|m| media.contains_key(&m));
+                write_citation(out, 2, c, &|m| media.contains_key(&m), *unverified);
             }
             if !rest.trim().is_empty() {
                 out.line(2, "NOTE", rest.trim());
@@ -770,6 +789,7 @@ impl Store {
                             r.get(4)?,
                             r.get(5)?,
                             r.get(6)?,
+                            r.get(7)?,
                         ))
                     })?
                     .collect::<Result<_, _>>()?;
@@ -826,7 +846,7 @@ impl Store {
                     }
                 }
                 for c in crate::sources::read_citations(conn, "person_id", *id)? {
-                    write_citation(&mut out, 1, &c, &|m| media.contains_key(&m));
+                    write_citation(&mut out, 1, &c, &|m| media.contains_key(&m), false);
                 }
                 if let Some(p) = portrait
                     && media.contains_key(p)
@@ -905,7 +925,8 @@ impl Store {
         };
         let mut fam_events = conn.prepare(
             "SELECT e.id, e.kind, e.date_text, e.date_json, coalesce(pl.name, ''), e.description,
-                    e.is_primary AND (SELECT count(*) FROM event x WHERE x.family_id = e.family_id AND x.kind = e.kind) > 1
+                    e.is_primary AND (SELECT count(*) FROM event x WHERE x.family_id = e.family_id AND x.kind = e.kind) > 1,
+                    e.unverified
              FROM event e LEFT JOIN place pl ON pl.id = e.place_id
              WHERE e.family_id = ?1 ORDER BY e.position IS NULL, e.position, e.sort_key IS NULL, e.sort_key, e.id",
         )?;
@@ -973,6 +994,7 @@ impl Store {
                         r.get(4)?,
                         r.get(5)?,
                         r.get(6)?,
+                        r.get(7)?,
                     ))
                 })?
                 .collect::<Result<_, _>>()?;

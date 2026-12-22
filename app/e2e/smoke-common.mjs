@@ -140,6 +140,9 @@ export async function openGenerated() {
 
 /** Otevře a zavře každou funkci z daných nabídek horní lišty, i z podnabídek; vrátí nalezené chyby. */
 export async function walkMenus(tops) {
+  // Nápověda na webu se jen zapíše (viz openHelp). Skutečný prohlížeč by se otevřel až
+  // po chvíli, převzal zaměření a zavřel by právě otevřenou nabídku.
+  await driver.executeScript("window.__helpOpened = []");
   const found = [];
   const paths = [];
   const featureLabels = () =>
@@ -174,6 +177,10 @@ export async function walkMenus(tops) {
     found.push(...(await problems(where)));
     await closeAll();
     found.push(...(await problems(`${where} (zavření)`)));
+  }
+  if (tops.includes("Nápověda")) {
+    const opened = await driver.executeScript("return window.__helpOpened");
+    assert.ok(opened.some((url) => url.startsWith("https://atavia.nethar.cz/")), `nápověda na webu se neotevřela: ${opened}`);
   }
   return found;
 }
