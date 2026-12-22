@@ -373,6 +373,33 @@ fn tree_graph_collects_ancestors_and_descendants() {
     assert!(!ids.contains(&grandkid));
     assert_eq!(g.more_ancestors, [grandpa]);
     assert_eq!(g.more_descendants, [kid]);
+
+    // celkový počet generací: s ním už strom nic nevynechá, o jednu méně ještě ano
+    let depth = |line: TreeLine| {
+        let options = TreeOptions {
+            line,
+            ..Default::default()
+        };
+        s.tree_depth(me, &options).unwrap()
+    };
+    let all = depth(TreeLine::All);
+    assert_eq!((all.up, all.down), (3, 2));
+    assert_eq!(depth(TreeLine::Agnatic).up, 3);
+    assert_eq!(depth(TreeLine::Cognatic).up, 1);
+    let g = s
+        .tree_graph(me, all.up, all.down, &TreeOptions::default())
+        .unwrap()
+        .unwrap();
+    assert!(g.more_ancestors.is_empty() && g.more_descendants.is_empty());
+    let g = s
+        .tree_graph(me, all.up - 1, all.down - 1, &TreeOptions::default())
+        .unwrap()
+        .unwrap();
+    assert!(!g.more_ancestors.is_empty() && !g.more_descendants.is_empty());
+    let last = s.tree_depth(great, &TreeOptions::default()).unwrap();
+    assert_eq!((last.up, last.down), (0, 5));
+    assert_eq!(s.fan_chart(me, 1).unwrap().unwrap().total, 3);
+    assert_eq!(s.fan_chart(great, 5).unwrap().unwrap().total, 0);
     let parents = g
         .families
         .iter()

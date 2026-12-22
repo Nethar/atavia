@@ -62,7 +62,7 @@ test("po „Celý strom“ nejsou posuvníky a plocha nepřesahuje okno", async 
   for (const [w, h] of [[1280, 800], [1000, 640], [1500, 900]]) {
     await driver.manage().window().setRect({ width: w, height: h });
     await new Promise((r) => setTimeout(r, 300));
-    const more = await driver.findElements(By.css("button.more.up"));
+    const more = await driver.findElements(By.css(".more.up button"));
     if (more.length) await more[0].click();
     await click(byText("Celý strom", "button"));
     await new Promise((r) => setTimeout(r, 300));
