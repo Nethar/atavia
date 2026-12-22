@@ -870,3 +870,62 @@ fn person_page_shows_when_it_was_recorded() {
     assert!(!text(&site, &format!("osoba-{}.html", f.living)).contains("record-dates"));
     assert!(text(&site, &format!("osoba-{}.html", f.grandpa)).contains("Vloženo "));
 }
+
+#[test]
+fn person_page_labels_only_first_of_same_kind() {
+    let mut s = Store::in_memory().unwrap();
+    let mut farmer = event("occupation", "1900 – 1910", "");
+    farmer.description = "rolník".into();
+    let mut smith = event("occupation", "1910 – 1930", "");
+    smith.description = "kovář".into();
+    let mut data = person(
+        "Jan",
+        "Vzorový",
+        Sex::Male,
+        false,
+        vec![
+            event("birth", "1880", "Chrudim"),
+            event("residence", "1880 – 1900", "Chrudim"),
+            event("residence", "1900 – 1930", "Hlinsko"),
+            farmer,
+            smith,
+        ],
+    );
+    data.attributes = ["111 111 111", "222 222 222"]
+        .map(|v| AttributeData {
+            kind: "phone".into(),
+            value: v.into(),
+        })
+        .into();
+    let id = s.create_person(&data).unwrap();
+    let page = text(
+        &generate(&s, &SiteOptions::default()).unwrap(),
+        &format!("osoba-{id}.html"),
+    );
+    for label in ["Bydliště", "Povolání"] {
+        assert_eq!(page.matches(&format!(">{label}</th>")).count(), 1);
+        assert_eq!(page.matches(&format!(r#"aria-label="{label}""#)).count(), 1);
+    }
+    assert_eq!(page.matches("<dt>Telefon</dt>").count(), 1);
+    assert_eq!(page.matches("<dd><a href=\"tel:").count(), 2);
+    let plain = |s: &str| {
+        let mut tag = false;
+        s.chars()
+            .filter(|ch| match ch {
+                '<' => {
+                    tag = true;
+                    false
+                }
+                '>' => {
+                    tag = false;
+                    false
+                }
+                _ => !tag,
+            })
+            .collect::<String>()
+    };
+    let shown = plain(&page);
+    assert!(shown.contains("Chrudim, 1880 – 1900"));
+    assert!(shown.contains("1880, Chrudim"));
+    assert!(page.contains("<td>rolník, "));
+}

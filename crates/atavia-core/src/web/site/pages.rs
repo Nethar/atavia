@@ -1267,30 +1267,49 @@ fn media_page(c: &Ctx, item: &super::model::Media) -> SiteFile {
 
 // ── osoba ──
 
-fn event_row(e: &CardEvent, c: &Ctx) -> String {
-    let mut s = format!(
-        r#"<tr><th scope="row">{}</th><td>"#,
-        h(&event_label(&e.kind))
-    );
+/// Tabulka událostí. Popisek má jen první z událostí stejného druhu jdoucích po sobě;
+/// u dalších zůstane prázdná buňka a druh nese `aria-label` pro čtečky obrazovky.
+fn events_table(events: &[CardEvent], c: &Ctx) -> String {
+    let mut s = String::from(r#"<table class="events">"#);
+    let mut previous = None;
+    for e in events {
+        let label = event_label(&e.kind);
+        if previous.as_ref() == Some(&label) {
+            let _ = write!(s, r#"<tr><th scope="row" aria-label="{}"></th>"#, h(&label));
+        } else {
+            let _ = write!(s, r#"<tr><th scope="row">{}</th>"#, h(&label));
+        }
+        s.push_str(&event_cell(e, c));
+        s.push_str("</tr>");
+        previous = Some(label);
+    }
+    s.push_str("</table>");
+    s
+}
+
+fn event_cell(e: &CardEvent, c: &Ctx) -> String {
+    let mut s = String::from("<td>");
     let mut parts = Vec::new();
     if !e.description.trim().is_empty() {
-        parts.push(format!("<strong>{}</strong>", h(e.description.trim())));
+        parts.push(h(e.description.trim()));
+    }
+    let place = e.place.trim();
+    let mut map = String::new();
+    if !place.is_empty() {
+        map = map_link(place, c.m.coords.get(place).copied(), c.o.maps);
+        parts.push(format!(r#"<span class="place">{}</span>"#, h(place)));
     }
     if !e.date.trim().is_empty() {
-        parts.push(format!(r#"<span class="date">{}</span>"#, h(e.date.trim())));
-    }
-    if !e.place.trim().is_empty() {
-        parts.push(format!(
-            r#"<span class="place">{}{}</span>"#,
-            h(e.place.trim()),
-            map_link(
-                e.place.trim(),
-                c.m.coords.get(e.place.trim()).copied(),
-                c.o.maps
-            )
-        ));
+        let date = format!(r#"<span class="date">{}</span>"#, h(e.date.trim()));
+        // u bydliště je hodnotou místo, léta patří až za něj; jinde je datum před místem
+        if e.kind == "residence" || place.is_empty() {
+            parts.push(date);
+        } else {
+            parts.insert(parts.len() - 1, date);
+        }
     }
     s.push_str(&parts.join(", "));
+    s.push_str(&map);
     for d in &e.details {
         if !d.value.trim().is_empty() {
             let _ = write!(
@@ -1301,7 +1320,7 @@ fn event_row(e: &CardEvent, c: &Ctx) -> String {
             );
         }
     }
-    s.push_str("</td></tr>");
+    s.push_str("</td>");
     s
 }
 
@@ -1546,13 +1565,10 @@ fn person_page(c: &Ctx, p: &Person, i: usize) -> SiteFile {
     if !card.events.is_empty() {
         let _ = write!(
             s,
-            r#"<section class="card"><h2>{}</h2><table class="events">"#,
-            l10n("web.person.events")
+            r#"<section class="card"><h2>{}</h2>{}</section>"#,
+            l10n("web.person.events"),
+            events_table(&card.events, c)
         );
-        for e in &card.events {
-            s.push_str(&event_row(e, c));
-        }
-        s.push_str("</table></section>");
     }
 
     // další jména a údaje
@@ -1587,6 +1603,7 @@ fn person_page(c: &Ctx, p: &Person, i: usize) -> SiteFile {
                 other_names.join("<br>")
             );
         }
+        let mut previous = None;
         for a in &card.attributes {
             let v = a.value.trim();
             let value = match a.kind.as_str() {
@@ -1602,11 +1619,13 @@ fn person_page(c: &Ctx, p: &Person, i: usize) -> SiteFile {
                 }
                 _ => h(v),
             };
-            let _ = write!(
-                s,
-                "<dt>{}</dt><dd>{value}</dd>",
-                h(&attribute_label(&a.kind, a.label.as_deref()))
-            );
+            // víc údajů stejného druhu za sebou má společný popisek
+            let label = attribute_label(&a.kind, a.label.as_deref());
+            if previous.as_ref() != Some(&label) {
+                let _ = write!(s, "<dt>{}</dt>", h(&label));
+            }
+            let _ = write!(s, "<dd>{value}</dd>");
+            previous = Some(label);
         }
         s.push_str("</dl></section>");
     }
@@ -1824,13 +1843,10 @@ fn family_page(c: &Ctx, f: &super::model::Family) -> SiteFile {
     if !f.events.is_empty() {
         let _ = write!(
             s,
-            r#"<section class="card"><h2>{}</h2><table class="events">"#,
-            l10n("web.family.events")
+            r#"<section class="card"><h2>{}</h2>{}</section>"#,
+            l10n("web.family.events"),
+            events_table(&f.events, c)
         );
-        for e in &f.events {
-            s.push_str(&event_row(e, c));
-        }
-        s.push_str("</table></section>");
     }
     let children: Vec<PersonRef> = f
         .children
