@@ -1,0 +1,2 @@
+Oprava: Stránky Generace, Osoby podle příjmení a Místa ve webu z rodokmenu se zase vypisují do sloupců, ne do jednoho dlouhého řádku.
+Oprava: V grafu narození po stoletích ve webu z rodokmenu je vidět počet i nad nejvyšším sloupcem.

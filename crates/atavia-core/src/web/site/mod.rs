@@ -359,6 +359,50 @@ mod tests {
         id
     }
 
+    /// Dvě samostatná pravidla `.třída { … }` znamenají, že dvě části webu používají stejný název
+    /// a pozdější vzhled přepíše ten první. Pravidla uvnitř `@media` a `@supports` smějí vzhled měnit.
+    #[test]
+    fn style_classes_do_not_collide() {
+        let mut css = String::new();
+        let mut rest = pages::STYLE;
+        while let Some((before, comment)) = rest.split_once("/*") {
+            css.push_str(before);
+            rest = comment.split_once("*/").map_or("", |(_, after)| after);
+        }
+        css.push_str(rest);
+
+        let mut seen = std::collections::HashSet::new();
+        let mut depth = 0;
+        let mut selector = String::new();
+        for c in css.chars() {
+            match c {
+                '{' => {
+                    let name = selector.trim();
+                    let simple = name.strip_prefix('.').is_some_and(|n| {
+                        n.chars()
+                            .all(|c| c.is_alphanumeric() || c == '-' || c == '_')
+                    });
+                    if depth == 0 && simple {
+                        assert!(
+                            seen.insert(name.to_string()),
+                            "třída {name} má ve style.css dvě pravidla"
+                        );
+                    }
+                    depth += 1;
+                    selector.clear();
+                }
+                '}' => {
+                    depth -= 1;
+                    selector.clear();
+                }
+                ';' => selector.clear(),
+                c => selector.push(c),
+            }
+        }
+        assert_eq!(depth, 0);
+        assert!(seen.contains(".columns") && seen.contains(".birth-columns"));
+    }
+
     #[test]
     fn media_follow_privacy() {
         let mut s = Store::in_memory().unwrap();
