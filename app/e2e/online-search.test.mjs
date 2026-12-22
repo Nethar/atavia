@@ -35,7 +35,8 @@ test("archiv zvlášť pro místo narození a úmrtí", async () => {
   await place("Úmrtí", "Vsetín");
   await click(byText("Hledat online", "button"));
   await modal();
-  await inModal(byText("Narození – Dukovany", "h5"));
+  // archivy se načtou až po otevření okna
+  await el(byText("Narození – Dukovany", "h5"));
   await inModal(containing("Moravský zemský archiv"));
   await inModal(byText("Úmrtí – Vsetín", "h5"));
   await inModal(containing("Zemský archiv v Opavě"));
@@ -46,7 +47,7 @@ test("archiv zvlášť pro místo narození a úmrtí", async () => {
   await place("Úmrtí", "Dukovany");
   await click(byText("Hledat online", "button"));
   await modal();
-  await inModal(containing("a v nich narození, zemřelé."));
+  await el(containing("a v nich narození, zemřelé."));
   assert.equal((await driver.findElements(byText("Otevřít matriky", "button"))).length, 1);
   assert.equal((await driver.findElements(By.css("[aria-modal] h5"))).length, 0);
 });
