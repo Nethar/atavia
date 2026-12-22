@@ -1,0 +1,2 @@
+Vylepšení: Při přidávání příbuzného je hned otevřené i povolání, takže údaje z matriky zapíšete bez dalšího klikání.
+Vylepšení: „Žijící“ se u nového příbuzného předvyplní podle dat rodiny, třeba otec dítěte narozeného roku 1899 už je odškrtnutý.

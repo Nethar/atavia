@@ -1365,6 +1365,7 @@ pub fn run() {
             features::person::custom_move_preview,
             features::person::move_custom_field,
             features::person::given_name_sexes,
+            features::person::relative_lived_long_ago,
             // ── Domovská osoba (features/home.rs) ──
             features::home::set_home_person,
             features::home::lineage_marks,

@@ -307,7 +307,7 @@ fn parent_child_with(
 }
 
 /// Od kolika let věku je „žijící“ osoba podezřelá (o něco méně než nejvyšší věk).
-fn living_limit(limits: &CheckLimits) -> i64 {
+pub(crate) fn living_limit(limits: &CheckLimits) -> i64 {
     (limits.max_age - 10).max(1)
 }
 

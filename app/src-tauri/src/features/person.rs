@@ -1,5 +1,6 @@
 //! Karta osoby a ovládání: názvy vlastních údajů.
 
+use atavia_core::Relative;
 use atavia_core::person_fields::{CustomTarget, MoveReport};
 use tauri::State;
 
@@ -50,4 +51,17 @@ pub(crate) fn given_name_sexes(
     state: State<AppState>,
 ) -> Result<std::collections::BTreeMap<String, atavia_core::Sex>, UiError> {
     crate::read_tree(&state, |s| s.given_name_sexes())
+}
+
+/// Je nově přidávaný příbuzný podle dat rodiny tak starý, že už nežije? (předvyplnění „žijící“)
+#[tauri::command]
+pub(crate) fn relative_lived_long_ago(
+    anchor: i64,
+    relative: Relative,
+    family: Option<i64>,
+    state: State<AppState>,
+) -> Result<bool, UiError> {
+    crate::read_tree(&state, |s| {
+        s.relative_lived_long_ago(anchor, relative, family)
+    })
 }

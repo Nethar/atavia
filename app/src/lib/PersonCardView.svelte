@@ -773,6 +773,7 @@
     {customLabels}
     check={checkFor(null, adding.relative)}
     checkLink={(other) => invoke<string[]>("check_link", { anchor: p.id, relative: adding!.relative, other })}
+    livedLongAgo={() => invoke<boolean>("relative_lived_long_ago", { anchor: p.id, relative: adding!.relative, family: adding!.union?.family ?? null })}
     onsave={saveRelative}
     onclose={() => (adding = null)}
   />

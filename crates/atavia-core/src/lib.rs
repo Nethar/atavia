@@ -38,6 +38,7 @@ pub mod calendar;
 pub mod fan;
 pub mod folder_export;
 pub mod gedcom;
+pub mod living;
 pub mod media;
 pub mod person_fields;
 pub mod places;
