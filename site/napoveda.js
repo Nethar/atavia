@@ -1,4 +1,4 @@
-// Nápověda: zvětšení obrázku po kliknutí a zvýraznění právě čtené kapitoly v obsahu.
+// Nápověda: zvětšení obrázku po kliknutí, hledání a obsah na úzké obrazovce.
 (function () {
   function close(box, from) {
     box.remove();
@@ -30,18 +30,100 @@
     });
   });
 
-  var links = {};
-  document.querySelectorAll(".help aside a").forEach(function (a) {
-    links[a.getAttribute("href").slice(1)] = a;
+  // odkaz na místo uvnitř sbalených podrobností je rozbalí
+  function unfold() {
+    var el = location.hash.length > 1 && document.getElementById(location.hash.slice(1));
+    var box = el && el.closest("details");
+    if (box && !box.open) {
+      box.open = true;
+      el.scrollIntoView();
+    }
+  }
+  window.addEventListener("hashchange", unfold);
+  unfold();
+
+  var button = document.querySelector(".toc-button");
+  if (button) {
+    button.addEventListener("click", function () {
+      var on = document.querySelector(".toc").classList.toggle("on");
+      button.setAttribute("aria-expanded", on);
+    });
+  }
+
+  // Hledání nezáleží na diakritice ani velikosti písmen; podklad (hledani.js) se načte až při prvním použití.
+  function norm(s) { return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
+  var index = null;
+  var loading = false;
+  function load(base, done) {
+    if (index) return done();
+    waiting.push(done);
+    if (loading) return;
+    loading = true;
+    var s = document.createElement("script");
+    s.src = base + "hledani.js";
+    s.onload = function () {
+      index = window.HELP_INDEX.map(function (r) {
+        return { url: r[0], page: r[1], part: r[2], text: r[3], title: norm(r[1] + " " + r[2]), body: norm(r[3]) };
+      });
+      waiting.splice(0).forEach(function (f) { f(); });
+    };
+    s.onerror = function () { loading = false; };
+    document.head.appendChild(s);
+  }
+  var waiting = [];
+
+  document.querySelectorAll(".find").forEach(function (box) {
+    var input = box.querySelector("input");
+    var hits = box.querySelector(".hits");
+    var base = box.dataset.pages;
+    function search() {
+      var words = norm(input.value).split(/\s+/).filter(Boolean);
+      hits.textContent = "";
+      hits.hidden = !words.length;
+      if (!words.length) return;
+      var found = index
+        .filter(function (r) { return words.every(function (w) { return r.title.includes(w) || r.body.includes(w); }); })
+        .map(function (r) {
+          var score = words.reduce(function (n, w) {
+            return n + (r.title.includes(w) ? 20 : 0) + Math.min(r.body.split(w).length - 1, 5);
+          }, 0);
+          return { score: score, r: r };
+        })
+        .sort(function (a, b) { return b.score - a.score; })
+        .slice(0, 10);
+      if (!found.length) {
+        var none = document.createElement("p");
+        none.textContent = "Nic se nenašlo. Zkuste jiné slovo.";
+        hits.appendChild(none);
+      }
+      found.forEach(function (f) {
+        var a = document.createElement("a");
+        a.href = base + f.r.url;
+        a.textContent = f.r.part ? f.r.page + " › " + f.r.part : f.r.page;
+        // ukázka začíná na celém slově kousek před nálezem
+        var at = Math.max(0, f.r.body.indexOf(words[0]));
+        var from = at > 40 ? f.r.text.indexOf(" ", at - 40) + 1 : 0;
+        var sample = document.createElement("small");
+        sample.textContent = (from ? "… " : "") + f.r.text.slice(from, from + 120) + (f.r.text.length > from + 120 ? " …" : "");
+        a.appendChild(sample);
+        a.addEventListener("click", function () { hits.hidden = true; });
+        hits.appendChild(a);
+      });
+    }
+    input.addEventListener("focus", function () { load(base, search); });
+    input.addEventListener("input", function () { load(base, search); });
+    input.addEventListener("keydown", function (e) {
+      var first = hits.querySelector("a");
+      if (e.key === "Escape") hits.hidden = true;
+      if (e.key === "Enter" && first) first.click();
+      if (e.key === "ArrowDown" && first) { e.preventDefault(); first.focus(); }
+    });
+    hits.addEventListener("keydown", function (e) {
+      var a = document.activeElement;
+      var to = e.key === "ArrowDown" ? a.nextElementSibling : e.key === "ArrowUp" ? a.previousElementSibling || input : null;
+      if (e.key === "Escape") { hits.hidden = true; input.focus(); }
+      if (to) { e.preventDefault(); to.focus(); }
+    });
+    document.addEventListener("click", function (e) { if (!box.contains(e.target)) hits.hidden = true; });
   });
-  var heads = Array.prototype.filter.call(document.querySelectorAll(".help article h2[id]"), function (h) { return links[h.id]; });
-  function mark() {
-    var current = heads[0];
-    heads.forEach(function (h) { if (h.getBoundingClientRect().top < 140) current = h; });
-    Object.keys(links).forEach(function (id) { links[id].classList.toggle("on", current && id === current.id); });
-  }
-  if (heads.length) {
-    window.addEventListener("scroll", mark, { passive: true });
-    mark();
-  }
 })();

@@ -1,0 +1,109 @@
+{
+  "ukoly": [
+    {"odkaz": "otevreni", "text": "Otevřít rodokmen z Ancestry 1"},
+    {"odkaz": "pribuzni", "text": "Přidat rodiče, partnera nebo dítě"},
+    {"odkaz": "prvni-zapis", "text": "Zapsat nález z matriky"},
+    {"odkaz": "tisk", "text": "Vytisknout strom"},
+    {"odkaz": "web", "text": "Ukázat rodokmen příbuzným"},
+    {"odkaz": "zalohy", "text": "Vrátit se ke starší záloze"}
+  ],
+  "skupiny": [
+    {
+      "nazev": "Začínáme",
+      "stranky": [
+        {"soubor": "instalace", "nazev": "Instalace"},
+        {"soubor": "podpis", "nazev": "Varování Windows a macOS"},
+        {"soubor": "otevreni", "nazev": "Otevření rodokmenu"},
+        {"soubor": "okno", "nazev": "Hlavní okno"},
+        {"soubor": "rychly-skok", "nazev": "Rychlý skok (Ctrl K)"}
+      ]
+    },
+    {
+      "nazev": "Osoby",
+      "stranky": [
+        {"soubor": "seznam-osob", "nazev": "Seznam osob"},
+        {"soubor": "karta", "nazev": "Karta osoby"},
+        {"soubor": "upravy", "nazev": "Úpravy osoby"},
+        {"soubor": "datum", "nazev": "Zápis dat"},
+        {"soubor": "pribuzni", "nazev": "Přidání příbuzných"},
+        {"soubor": "vazby", "nazev": "Odpojení a smazání"},
+        {"soubor": "vztahy", "nazev": "Příbuzní a vztahy"},
+        {"soubor": "domov", "nazev": "Domovská osoba a zvýraznění"},
+        {"soubor": "kontrola", "nazev": "Kontrola údajů"}
+      ]
+    },
+    {
+      "nazev": "Fotky",
+      "stranky": [
+        {"soubor": "fotky", "nazev": "Fotky a dokumenty"},
+        {"soubor": "portret", "nazev": "Portrét z fotky a výřez"},
+        {"soubor": "obliceje", "nazev": "Lidé na fotkách"}
+      ]
+    },
+    {
+      "nazev": "Prameny a matriky",
+      "stranky": [
+        {"soubor": "prvni-zapis", "nazev": "První zápis z matriky"},
+        {"soubor": "prameny", "nazev": "Pramen, zápis a údaj"},
+        {"soubor": "pouzit-zapis", "nazev": "Tentýž zápis u víc osob"},
+        {"soubor": "pramen-z-fotky", "nazev": "Obrázek z fotek jako pramen"},
+        {"soubor": "sprava-pramenu", "nazev": "Správa pramenů a „Hledej v…“"},
+        {"soubor": "prevod-matrik", "nazev": "Převod matrik z Ancestry 1"}
+      ]
+    },
+    {
+      "nazev": "Stromy a tisk",
+      "stranky": [
+        {"soubor": "stromy", "nazev": "Strom osoby"},
+        {"soubor": "nastaveni-stromu", "nazev": "Nastavení stromu"},
+        {"soubor": "vzhled-boxu", "nazev": "Vzhled boxů"},
+        {"soubor": "vejir", "nazev": "Vějíř"},
+        {"soubor": "zobrazeni", "nazev": "Moje stromy"},
+        {"soubor": "tisk", "nazev": "Tisk a PDF"},
+        {"soubor": "zivotopis", "nazev": "Životopis a kniha rodu"}
+      ]
+    },
+    {
+      "nazev": "Hledání a přehledy",
+      "stranky": [
+        {"soubor": "prehledy", "nazev": "Přehledy a kde je najít"},
+        {"soubor": "hledani", "nazev": "Hledání"},
+        {"soubor": "co-chybi", "nazev": "Co mi v rodokmenu chybí"},
+        {"soubor": "hledat-online", "nazev": "Hledat předka online"},
+        {"soubor": "vyroci", "nazev": "Výročí a kalendář"},
+        {"soubor": "statistika", "nazev": "Statistika"},
+        {"soubor": "casova-osa", "nazev": "Časová osa"},
+        {"soubor": "mista", "nazev": "Místa a mapa"},
+        {"soubor": "dalsi-nastroje", "nazev": "Skupiny, duplicity a hromadné úpravy"}
+      ]
+    },
+    {
+      "nazev": "Sdílení a export",
+      "stranky": [
+        {"soubor": "web", "nazev": "Webové stránky"},
+        {"soubor": "mobil", "nazev": "Rodokmen v mobilu"},
+        {"soubor": "dotaznik", "nazev": "Dotazník pro příbuzné"},
+        {"soubor": "video", "nazev": "Video a obrázky pro sítě"},
+        {"soubor": "gedcom", "nazev": "GEDCOM"},
+        {"soubor": "tabulka", "nazev": "Tabulka pro Excel"}
+      ]
+    },
+    {
+      "nazev": "Bezpečí dat",
+      "stranky": [
+        {"soubor": "ukladani", "nazev": "Ukládání"},
+        {"soubor": "zalohy", "nazev": "Zálohy"},
+        {"soubor": "zaloha-slozka", "nazev": "Záloha do složky"},
+        {"soubor": "heslo", "nazev": "Heslo k rodokmenu"},
+        {"soubor": "zpet", "nazev": "Zpět a znovu"}
+      ]
+    },
+    {
+      "nazev": "Nastavení",
+      "stranky": [
+        {"soubor": "nastaveni", "nazev": "Nastavení a větší písmo"},
+        {"soubor": "zkratky", "nazev": "Klávesové zkratky"}
+      ]
+    }
+  ]
+}

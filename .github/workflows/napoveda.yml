@@ -1,6 +1,6 @@
 name: Nápověda
 
-# Každá změna rozhraní (app/src) musí v témže PR upravit i nápovědu (site/napoveda.html,
+# Každá změna rozhraní (app/src) musí v témže PR upravit i nápovědu (napoveda/,
 # obrázky, tipy), nebo v popisu PR uvést „Nápověda: beze změny, <důvod>“.
 # Vlastní workflow, aby úprava popisu PR (edited) spustila jen tuto kontrolu, ne celé CI.
 on:
@@ -29,3 +29,13 @@ jobs:
         run: |
           git diff --name-only HEAD^1 HEAD > "$RUNNER_TEMP/zmeny.txt"
           node .github/scripts/help-check.mjs "$RUNNER_TEMP/zmeny.txt"
+      - name: Odkazy na nápovědu platí dál
+        run: |
+          # kotvy z main před PR; program i e-maily na ně mohou odkazovat
+          git worktree add -q "$RUNNER_TEMP/pred" HEAD^1
+          if [ -d "$RUNNER_TEMP/pred/napoveda" ]; then
+            node "$RUNNER_TEMP/pred/.github/scripts/help-build.mjs" ids > "$RUNNER_TEMP/kotvy.txt"
+            node .github/scripts/help-build.mjs keeps "$RUNNER_TEMP/kotvy.txt"
+          fi
+          node --test .github/scripts/help-build.test.mjs
+          node .github/scripts/help-build.mjs

@@ -1,5 +1,5 @@
 // Kontrola nápovědy: PR, který mění rozhraní programu (app/src), musí zároveň upravit nápovědu
-// (site/napoveda.html, obrázky v site/img/napoveda/ nebo tipy v app/src/lib/features/help/),
+// (napoveda/, obrázky v site/img/napoveda/ nebo tipy v app/src/lib/features/help/),
 // nebo v popisu PR výslovně napsat, proč nápověda změnu nepotřebuje:
 //
 //   Nápověda: beze změny, jen vnitřní úprava hledání
@@ -19,7 +19,7 @@ export function touchesUi(file) {
 
 /** Soubory nápovědy. */
 export function isHelp(file) {
-  return file === "site/napoveda.html" || file.startsWith("site/img/napoveda/") || file.startsWith("app/src/lib/features/help/");
+  return file.startsWith("napoveda/") || file.startsWith("site/img/napoveda/") || file.startsWith("app/src/lib/features/help/");
 }
 
 /** Výslovné „Nápověda: beze změny, <proč>“ v popisu PR (důvod je povinný). */
@@ -39,7 +39,7 @@ export function check(files, body) {
     ...ui.slice(0, 20).map((f) => `  ${f}`),
     ...(ui.length > 20 ? [`  … a dalších ${ui.length - 20}`] : []),
     "",
-    "Doplňte do site/napoveda.html (a případně obrázky v site/img/napoveda/), co se pro uživatele změnilo.",
+    "Doplňte do příslušné stránky v napoveda/ (a případně obrázky v site/img/napoveda/), co se pro uživatele změnilo.",
     "Pokud změna v nápovědě opravdu nic nemění, napište do popisu PR řádek s důvodem, např.:",
     "  Nápověda: beze změny, jen vnitřní úprava bez viditelného rozdílu",
   ].join("\n");
