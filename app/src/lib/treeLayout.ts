@@ -946,8 +946,9 @@ export function layoutFamily(g: TreeGraph, family: number | null, geo: Geometry 
 }
 
 /**
- * Širší „Rodina“: navíc prarodiče obou partnerů, jejich děti s partnery (strýcové a tety)
- * a bratranci a sestřenice. Sourozenci otce jsou vlevo od něj a sourozenci matky vpravo
+ * Širší „Rodina“: navíc sourozenci a prarodiče obou partnerů, děti prarodičů s partnery
+ * (strýcové a tety) a bratranci a sestřenice. Sourozenci partnerů stojí na vnější straně
+ * dvojice, takže partneři k sobě mají blízko. Sourozenci otce jsou vlevo od něj a sourozenci matky vpravo
  * od ní, takže rodiče stojí vedle sebe a čáry se nekříží.
  */
 export function layoutWideFamily(g: TreeGraph, family: number | null, geo: Geometry = {}): Layout {
@@ -1024,14 +1025,17 @@ export function layoutWideFamily(g: TreeGraph, family: number | null, geo: Geome
       ancestors: false,
       descendants: true,
       collapsedUp: new Set(),
-      collapsedDown: new Set(),
+      // bratranci už bez vlastních svazků (i kdyby byly ve výřezu)
+      collapsedDown: new Set((unions.get(id) ?? []).flatMap((f) => f.children).filter((c) => c !== id)),
     });
   /** Levý okraj a šířka rozvržení v generaci. */
   const span = (l: Layout): P => (F.hor ? [l.minY, l.height] : [l.minX, l.width]);
 
   /**
    * Větev rodiče: jeho sourozenci s rodinami na straně `side` (−1 vlevo, 1 vpravo) a jeho
-   * rodiče nad středem všech. Polohy jsou vůči levému okraji boxu rodiče.
+   * rodiče nad středem všech. Polohy jsou vůči levému okraji boxu rodiče. `reserve` je místo
+   * vedle rodiče, které pod ním zabírají jeho děti (partner a jeho sourozenci): strýcové
+   * s dětmi stojí až za ním.
    */
   type Branch = {
     id: number;
@@ -1041,7 +1045,7 @@ export function layoutWideFamily(g: TreeGraph, family: number | null, geo: Geome
     top: P;
     all: P;
   };
-  const branchOf = (id: number, side: number): Branch => {
+  const branchOf = (id: number, side: number, reserve: number): Branch => {
     const par = parentsOf(id);
     if (!par) return { id, siblings: [], couple: null, top: [0, B], all: [0, B] };
     const ids = par.f.children.filter((c) => c !== id && people.has(c));
@@ -1053,6 +1057,10 @@ export function layoutWideFamily(g: TreeGraph, family: number | null, geo: Geome
     for (const s of ids) {
       const l = relativeLayout(s, [0, 0]);
       const [start, width] = span(l);
+      if (l.nodes.some((n) => (n.gen ?? 0) > 0)) {
+        lo = Math.min(lo, -reserve);
+        hi = Math.max(hi, B + reserve);
+      }
       const u = side < 0 ? lo - GB - width - start : hi + GB - start;
       siblings.push({ id: s, u });
       const own = l.nodes.find((n) => n.root)!;
@@ -1074,24 +1082,30 @@ export function layoutWideFamily(g: TreeGraph, family: number | null, geo: Geome
   };
 
   /** Sloupec partnera: větve jeho rodičů, poloha partnera a rozsah vůči boxu prvního rodiče. */
-  const columnOf = (id: number | null) => {
+  const columnOf = (id: number | null, col: number) => {
     const par = id === null ? null : parentsOf(id);
-    if (id === null || !par) return { id, par: null, branches: [], at: [] as number[], pu: 0, lo: 0, hi: B };
-    const branches = par.ps.flatMap((p, i) => (p === null ? [] : [branchOf(p, i === 0 ? -1 : 1)]));
+    if (id === null || !par) return { id, par: null, branches: [], at: [] as number[], kids: [], lo: 0, hi: B };
+    // osoba a její sourozenci podle narození, u dvojice osoba na straně partnera
+    const others = par.f.children.filter((c) => c !== id && people.has(c));
+    const kids = !union ? par.f.children.filter((c) => people.has(c)) : col === 0 ? [...others, id] : [id, ...others];
+    const kidsW = kids.length * B + (kids.length - 1) * GB;
+    const known = par.ps.filter((p) => p !== null).length;
+    const reserve = Math.max(0, (kidsW - (known === 2 ? 2 * B + GU : B)) / 2);
+    const branches = par.ps.flatMap((p, i) => (p === null ? [] : [branchOf(p, i === 0 ? -1 : 1, reserve)]));
     const at = [0];
     if (branches.length > 1) {
       // rodiče co nejblíž k sobě, prarodiče z obou stran se nesmí překrýt
       at.push(Math.max(B + GU, branches[0].top[1] - branches[1].top[0] + 2 * GB));
     }
-    const last = at.length - 1;
+    const start = (at[at.length - 1] + B - kidsW) / 2;
     return {
       id,
       par,
       branches,
       at,
-      pu: at[last] / 2,
-      lo: Math.min(...branches.map((b, i) => at[i] + b.all[0])),
-      hi: Math.max(...branches.map((b, i) => at[i] + b.all[1])),
+      kids: kids.map((k, i) => ({ id: k, u: start + i * (B + GB) })),
+      lo: Math.min(start, ...branches.map((b, i) => at[i] + b.all[0])),
+      hi: Math.max(start + kidsW, ...branches.map((b, i) => at[i] + b.all[1])),
     };
   };
 
@@ -1102,11 +1116,13 @@ export function layoutWideFamily(g: TreeGraph, family: number | null, geo: Geome
   let left = 0;
   for (const c of partners.map(columnOf)) {
     const u = left - c.lo;
-    partnerU.push(u + c.pu);
-    if (c.id !== null) add(c.id, u + c.pu, 0, { root: c.id === g.root, partner: c.id !== g.root });
+    const pu = u + (c.kids.find((k) => k.id === c.id)?.u ?? 0);
+    partnerU.push(pu);
+    for (const k of c.kids) if (k.id !== c.id) add(k.id, u + k.u, 0);
+    if (c.id !== null) add(c.id, pu, 0, { root: c.id === g.root, partner: c.id !== g.root });
     if (c.par) {
       const at = c.par.ps.map((p) => (p === null ? null : u + c.at[c.branches.findIndex((b) => b.id === p)]));
-      placeCouple(c.par.f, c.par.ps, at, -1, [u + c.pu + B / 2]);
+      placeCouple(c.par.f, c.par.ps, at, -1, c.kids.map((k) => u + k.u + B / 2));
     }
     c.branches.forEach((b, i) => {
       const bu = u + c.at[i];

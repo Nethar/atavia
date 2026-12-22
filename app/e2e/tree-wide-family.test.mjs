@@ -1,4 +1,4 @@
-// Strom Rodina se zaškrtnutím „Širší rodina“: prarodiče obou partnerů, strýcové a tety
+// Strom Rodina se zaškrtnutím „Širší rodina“: sourozenci a prarodiče obou partnerů, strýcové a tety
 // s partnery, bratranci a sestřenice. Data jsou syntetická.
 import { after, test } from "node:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -97,7 +97,7 @@ function checkRows(b, breadth, depth) {
   const rows = [
     ["Karel", "Anežka", "Josef", "Rozálie", "Viktor"],
     ["Jan", "Marie", "Oto", "Ida", "Emil", "Olga", "Hugo", "Zdena"],
-    ["Petr", "Eva", "Alois", "Klára"],
+    ["Petr", "Eva", "Pavel", "Alois", "Klára"],
     ["Adam", "Bára"],
   ];
   for (const r of rows) for (const n of r) assert.equal(b[n][depth], b[r[0]][depth], `řádek ${n}`);
@@ -106,7 +106,7 @@ function checkRows(b, breadth, depth) {
   assert.deepEqual(order, [...order].sort((p, q) => p - q));
 }
 
-test("Širší rodina přidá prarodiče, strýce, tety a bratrance a volba se pamatuje", async () => {
+test("Širší rodina přidá sourozence, prarodiče, strýce, tety a bratrance a volba se pamatuje", async () => {
   await driver.executeScript(CLEAR);
   assert.equal(await invoke("gedcom_import", { path: ged, options: {}, saveTo: saved }), null);
   await driver.executeScript(
@@ -124,13 +124,12 @@ test("Širší rodina přidá prarodiče, strýce, tety a bratrance a volba se p
 
   await treeLook();
   await click(By.css("input[data-option='wide-family']"));
-  // všichni kromě vlastního sourozence (Pavel)
-  await driver.wait(async () => (await count()) === 19, 10000);
+  await driver.wait(async () => (await count()) === 20, 10000);
   const b = await boxes();
-  assert.ok(!b.Pavel);
   checkRows(b, "x", "y");
-  // Petr je pod středem svých rodičů
-  assert.ok(Math.abs(b.Petr.x - (b.Jan.x + b.Marie.x) / 2) <= 1);
+  // Petr a jeho bratr jsou pod středem svých rodičů, Petr blíž k manželce
+  assert.ok(b.Pavel.x < b.Petr.x);
+  assert.ok(Math.abs((b.Pavel.x + b.Petr.x) / 2 - (b.Jan.x + b.Marie.x) / 2) <= 1);
   assert.equal(JSON.parse(await driver.executeScript("return localStorage.getItem('treeLook')")).wideFamily, true);
 
   // na šířku jdou generace zleva doprava

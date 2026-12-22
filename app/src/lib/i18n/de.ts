@@ -523,7 +523,7 @@ const messages: Translation = {
     blanks: "Platz auch für unbekannte Vorfahren",
     blanksTitle: "Gleichmäßige Ahnentafel: jeder Vorfahr hat bis zur gewählten Generation seinen Platz, unbekannte als leeres Feld zum Eintragen",
     wideFamily: "Erweiterte Familie",
-    wideFamilyTitle: "Ergänzt die Großeltern beider Partner, deren Kinder (Onkel und Tanten) sowie Cousins und Cousinen",
+    wideFamilyTitle: "Ergänzt die Geschwister und Großeltern beider Partner, Onkel und Tanten sowie Cousins und Cousinen",
     settings: "Einstellungen",
     settingsTitle: "Optionen, Anordnung und Kästchen in einem Bereich neben dem Baum",
     settingsHeading: "Baumeinstellungen",

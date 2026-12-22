@@ -326,7 +326,7 @@ pub struct UnionChoice {
 }
 
 /// Strom „Rodina“: jeden svazek osoby s partnery, jejich rodiči a dětmi, u širší
-/// rodiny i s prarodiči, strýci, tetami, bratranci a sestřenicemi.
+/// rodiny i se sourozenci, prarodiči, strýci, tetami, bratranci a sestřenicemi.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct FamilyTree {
     pub graph: TreeGraph,
@@ -339,8 +339,8 @@ pub struct FamilyTree {
 impl Store {
     /// Strom „Rodina“ pro osobu: svazek `family` (nebo první svazek osoby),
     /// oba partneři, rodiče obou partnerů a děti svazku. Bez svazku jen
-    /// osoba a její rodiče. `wide` (širší rodina) přidá prarodiče obou partnerů,
-    /// jejich děti s partnery (strýce a tety) a bratrance a sestřenice.
+    /// osoba a její rodiče. `wide` (širší rodina) přidá sourozence a prarodiče obou partnerů,
+    /// děti prarodičů s partnery (strýce a tety) a bratrance a sestřenice.
     pub fn family_tree(
         &self,
         person: PersonId,
@@ -399,6 +399,7 @@ impl Store {
                 b.parents_above(link.family, p)?;
                 direct.push((p, link.family));
                 if wide {
+                    b.all_children(link.family)?;
                     let (p1, p2) = link.own_parents();
                     for parent in [p1, p2].into_iter().flatten() {
                         b.parent_kin(parent, &mut direct)?;

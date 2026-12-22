@@ -523,7 +523,7 @@ const messages: Translation = {
     blanks: "Espaço também para antepassados desconhecidos",
     blanksTitle: "Árvore de costados regular: cada antepassado tem o seu lugar até à geração escolhida, os desconhecidos como caixa vazia para preencher à mão",
     wideFamily: "Família alargada",
-    wideFamilyTitle: "Acrescenta os avós de ambos, os filhos deles (tios e tias) e os primos e primas",
+    wideFamilyTitle: "Acrescenta os irmãos e os avós de ambos, os tios e tias e os primos e primas",
     settings: "Definições",
     settingsTitle: "Opções, disposição e aspeto das caixas num painel ao lado da árvore",
     settingsHeading: "Definições da árvore",
