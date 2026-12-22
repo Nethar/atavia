@@ -155,12 +155,14 @@
   let partnerBelow = $state(look.partnerBelow === true);
   /** Předci: místo i pro neznámé předky (pravidelný vývod na vpisování), výchozí vypnuto. */
   let blanksOn = $state(look.blanks === true);
+  /** Předci a příbuzenstvo: větve co nejblíž k sobě, jinak má každá svůj pruh (výchozí). */
+  let compact = $state(look.compact === true);
   /** Rodina: i prarodiče, strýcové, tety, bratranci a sestřenice, výchozí vypnuto. */
   let wideFamily = $state(look.wideFamily === true);
   /** Rodina, příbuzenstvo a potomci: i adoptivní, nevlastní a svěřené děti, výchozí zapnuto. */
   let otherChildren = $state(look.otherChildren !== false);
   $effect(() => {
-    localStorage.setItem("treeLook", JSON.stringify({ mode, orientation, connectors, partnerBelow, blanks: blanksOn, wideFamily, otherChildren, olderBy }));
+    localStorage.setItem("treeLook", JSON.stringify({ mode, orientation, connectors, partnerBelow, blanks: blanksOn, compact, wideFamily, otherChildren, olderBy }));
   });
   let siblings = $state(true);
   const isFamily = $derived(mode === "family");
@@ -323,6 +325,7 @@
             line,
             partnerBelow: below,
             blanks: withBlanks ? Math.min(upRange.shown, BLANK_GENERATIONS) : 0,
+            compact,
             collapsedUp,
             collapsedDown,
             ...geometry,
@@ -1027,6 +1030,14 @@
           <option value="slanted">{t().tree.slanted}</option>
         </select>
       </label>
+      {#if mode === "relatives" || mode === "ancestors"}
+        <label title={t().tree.branchesTitle}>{t().tree.branches}
+          <select bind:value={() => (compact ? "compact" : "apart"), (v) => (compact = v === "compact")} data-option="branches">
+            <option value="apart">{t().tree.branchesApart}</option>
+            <option value="compact">{t().tree.branchesCompact}</option>
+          </select>
+        </label>
+      {/if}
       <h3>{t().tree.sectionBoxes}</h3>
       <BoxOptions onmore={() => (editingStyle = true)} />
     </SettingsPanel>
