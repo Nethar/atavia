@@ -122,10 +122,12 @@ ul.people li { padding: 0.12rem 0; }
 .place li { overflow-wrap: anywhere; }
 .generation .count { color: var(--muted); font-weight: normal; font-size: 0.8em; }
 .gen-nav a.on { background: var(--accent); color: #fff; }
-.hierarchy .node { padding: 0.15rem 0; }
+.hierarchy .node { padding: 0.15rem 0; scroll-margin-top: 30vh; }
 .hierarchy .children { margin-left: 1.2rem; padding-left: 0.8rem; border-left: 2px solid var(--border); }
 .hierarchy summary { cursor: pointer; }
 .hierarchy .gen { display: inline-block; min-width: 1.8rem; color: var(--muted); font-size: 0.8rem; }
+.hierarchy .found, .hierarchy details:target > summary, .hierarchy div.node:target { animation: found 2.5s ease-out; border-radius: 0.3rem; }
+@keyframes found { 0%, 40% { background: color-mix(in srgb, var(--accent) 30%, transparent); } 100% { background: transparent; } }
 .hierarchy .partner { margin-left: 0.4rem; font-size: 0.92em; }
 .results-list { list-style: none; padding: 0; }
 .results-list li { padding: 0.3rem 0; border-bottom: 1px solid var(--border); }

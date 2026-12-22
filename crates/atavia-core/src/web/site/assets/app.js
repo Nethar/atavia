@@ -176,8 +176,31 @@
     });
   });
   window.addEventListener("beforeprint", function () {
-    document.querySelectorAll("details").forEach(function (d) { d.open = true; });
+    // větve zopakované z jiného rodu zůstanou, jak jsou, vytištěné už jsou tam
+    document.querySelectorAll("details:not(.again)").forEach(function (d) { d.open = true; });
   });
+
+  // stránka Rody: odkaz „viz výše“ rozbalí nadřazené větve, skočí na osobu a zvýrazní ji
+  function showNode(hash) {
+    var node = /^#rod-/.test(hash) && document.getElementById(hash.slice(1));
+    if (!node) return;
+    for (var d = node.parentElement; d; d = d.parentElement) if (d.tagName === "DETAILS") d.open = true;
+    var line = node.querySelector("summary") || node;
+    line.scrollIntoView({ block: "center" });
+    // znovu spustit zvýraznění i při opakovaném skoku na stejné místo
+    line.classList.remove("found");
+    void line.offsetWidth;
+    line.classList.add("found");
+  }
+  document.querySelectorAll("a.see-above").forEach(function (a) {
+    a.addEventListener("click", function (e) {
+      e.preventDefault();
+      var hash = a.getAttribute("href");
+      if (location.hash !== hash) history.pushState(null, "", hash);
+      showNode(hash);
+    });
+  });
+  showNode(location.hash);
 
   // ── interaktivní strom ──
   var host = document.getElementById("strom");
