@@ -164,6 +164,7 @@ table.events { border-collapse: collapse; width: 100%; }
 table.events th { text-align: left; vertical-align: top; color: var(--muted); font-weight: normal; padding: 0.3rem 1rem 0.3rem 0; white-space: nowrap; width: 1%; }
 table.events td { padding: 0.3rem 0; }
 table.events tr + tr > * { border-top: 1px solid var(--border); }
+.lifespan { margin: 0.8rem 0 0; }
 .detail { font-size: 0.88rem; color: var(--muted); }
 .family .union { border-top: 1px solid var(--border); margin-top: 0.8rem; }
 .family .union h3 a { color: inherit; }

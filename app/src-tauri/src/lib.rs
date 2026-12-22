@@ -12,8 +12,8 @@ use atavia_core::legacy::LegacyError;
 use atavia_core::render::{PdfOptions, RenderError, svg_to_pdf, write_png};
 use atavia_core::{
     ChildRelation, EventData, HistoryState, ImportError, ImportReport, PersonCard, PersonData,
-    PersonSummary, Relative, RelativeSource, Store, Suggestions, TreeGraph, TreeOptions, TreeStats,
-    UnionKind, Warning,
+    PersonSummary, Relative, RelativeSource, Store, Suggestions, TreeDepth, TreeGraph, TreeOptions,
+    TreeStats, UnionKind, Warning,
 };
 use serde::{Deserialize, Serialize};
 use tauri::http::{Response, StatusCode};
@@ -833,9 +833,24 @@ fn tree_graph(
 ) -> Result<Option<TreeGraph>, UiError> {
     let guard = state.tree.lock().expect("zámek stavu");
     let tree = guard.as_ref().ok_or_else(no_tree)?;
-    Ok(tree
-        .store
-        .tree_graph(root, up.min(30), down.min(30), &options)?)
+    Ok(tree.store.tree_graph(
+        root,
+        up.min(atavia_core::tree::MAX_GENERATIONS),
+        down.min(atavia_core::tree::MAX_GENERATIONS),
+        &options,
+    )?)
+}
+
+/// Kolik generací předků a potomků osoby je zapsaných (počítadlo generací nad stromem).
+#[tauri::command]
+fn tree_depth(
+    root: i64,
+    options: TreeOptions,
+    state: State<AppState>,
+) -> Result<TreeDepth, UiError> {
+    let guard = state.tree.lock().expect("zámek stavu");
+    let tree = guard.as_ref().ok_or_else(no_tree)?;
+    Ok(tree.store.tree_depth(root, &options)?)
 }
 
 /// Příbuzní osoby daného druhu (bratři, tety, bratranci…).
@@ -1239,6 +1254,7 @@ pub fn run() {
             check_link,
             check_family,
             tree_graph,
+            tree_depth,
             kin,
             relationship,
             parents_kinship,

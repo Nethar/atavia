@@ -1,1 +1,0 @@
-Vylepšení: Ve webu z rodokmenu má víc bydlišť, povolání, škol nebo telefonů za sebou jen jeden popisek a u bydliště je nejdřív místo a pak léta, takže se stránka osoby lépe čte.

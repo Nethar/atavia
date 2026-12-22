@@ -22,16 +22,15 @@ test("strom Předci: prázdná místa pro neznámé předky až do zvolené gene
   await gone(By.css("[aria-modal]"));
   await click(byText("Strom", "button"));
   await ancestorsTree();
-  // tři generace nad osobou
-  await driver.executeScript(
-    "const i = document.querySelector('.toolbar .gens input'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, '3'); i.dispatchEvent(new Event('input', { bubbles: true }));",
-  );
   await driver.wait(async () => (await count("svg g.node")) === 2, 10000);
   // výchozí stav: bez prázdných míst
   assert.equal(await count("svg g.blank"), 0);
   await treeLook();
   await click(By.css("[data-option=blanks]"));
-  // 2 + 4 + 8 míst nad osobou, známý je jen otec
+  // čtyři generace nad osobou: 2 + 4 + 8 + 16 míst, známý je jen otec
+  await driver.wait(async () => (await count("svg g.blank")) === 29, 10000);
+  await click(By.css("button[aria-label='O generaci předků méně']"));
+  // 2 + 4 + 8 míst
   await driver.wait(async () => (await count("svg g.blank")) === 13, 10000);
   assert.equal(await count("svg g.node"), 2);
   // vypnutím prázdná místa zmizí

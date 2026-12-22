@@ -31,6 +31,8 @@ pub struct FanChart {
     pub root: PersonId,
     /// Počet generací předků (bez osoby samotné).
     pub generations: u32,
+    /// Kolik generací předků je zapsaných (nejvýš `MAX_GENERATIONS`).
+    pub total: u32,
     /// Obsazené výseče podle Kekuleho čísla vzestupně.
     pub slots: Vec<FanSlot>,
 }
@@ -77,8 +79,28 @@ impl Store {
         Ok(Some(FanChart {
             root,
             generations,
+            total: self.fan_depth(root)?,
             slots,
         }))
+    }
+
+    /// Kolik generací předků má osoba. Vějíř ukazuje i opakované předky na všech jejich
+    /// místech, rozhoduje proto nejdelší cesta. Každá osoba je v generaci jen jednou,
+    /// takže ani velká ztráta předků průchod nezdrží.
+    fn fan_depth(&self, root: PersonId) -> Result<u32, StoreError> {
+        let mut generation = std::collections::BTreeSet::from([root]);
+        for depth in 0..MAX_GENERATIONS {
+            let mut next = std::collections::BTreeSet::new();
+            for &person in &generation {
+                let (p1, p2) = crate::relation::own_parents(&self.conn, person)?;
+                next.extend(p1.into_iter().chain(p2));
+            }
+            if next.is_empty() {
+                return Ok(depth);
+            }
+            generation = next;
+        }
+        Ok(MAX_GENERATIONS)
     }
 
     /// Otec a matka z rodiny vlastních rodičů (adoptivní nejsou předci). Pohlaví rozhoduje; když chybí,

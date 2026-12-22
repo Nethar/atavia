@@ -929,3 +929,34 @@ fn person_page_labels_only_first_of_same_kind() {
     assert!(shown.contains("1880, Chrudim"));
     assert!(page.contains("<td>rolník, "));
 }
+
+#[test]
+fn lifespan_row_respects_privacy() {
+    let f = family();
+    let page = |privacy, id: PersonId| {
+        let options = SiteOptions {
+            privacy,
+            ..Default::default()
+        };
+        text(
+            &generate(&f.store, &options).unwrap(),
+            &format!("osoba-{id}.html"),
+        )
+    };
+    let all = Profile::Relatives.privacy();
+    assert!(page(all.clone(), f.living).contains("Dosavadní délka života: "));
+    assert!(page(all.clone(), f.grandpa).contains("Délka života: 69 let 10 měsíců 20 dní ("));
+
+    let public = Profile::Public.privacy();
+    assert!(!page(public.clone(), f.living).contains("lifespan"));
+    assert!(page(public, f.grandpa).contains("Délka života: "));
+
+    // skryté úmrtí: zemřelý nemá ani „dosavadní“ délku
+    let mut hidden = all;
+    for r in &mut hidden.rules {
+        if r.field == Field::Death {
+            r.hide = Hide::Always;
+        }
+    }
+    assert!(!page(hidden, f.grandpa).contains("lifespan"));
+}

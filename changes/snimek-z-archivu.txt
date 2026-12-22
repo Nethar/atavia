@@ -1,1 +1,0 @@
-Nová funkce: Snímek matriky stažený z webu archivu (Litoměřice, Opava, Hradec Králové) stačí vložit k události: Atavia podle názvu souboru najde nebo založí pramen a doplní číslo snímku.

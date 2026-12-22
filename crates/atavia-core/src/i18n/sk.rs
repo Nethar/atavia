@@ -1123,6 +1123,11 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("web.person.died_aged@f", "zomrela vo veku {age}"),
     ("web.person.died_aged", "zomrel(a) vo veku {age}"),
     ("web.person.events", "Životné udalosti"),
+    ("web.person.lifespan", "Dĺžka života: {time}"),
+    (
+        "web.person.lifespan_so_far",
+        "Doterajšia dĺžka života: {time}",
+    ),
     ("web.person.facts", "Údaje"),
     ("web.person.other_names", "Ďalšie mená"),
     ("web.name.birth", "rodné priezvisko"),

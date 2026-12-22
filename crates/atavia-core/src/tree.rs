@@ -33,6 +33,17 @@ pub struct TreeGraph {
     pub more_descendants: Vec<PersonId>,
 }
 
+/// Nejvíc generací, které strom ukáže na jednu stranu (tolik jich nemá ani hodně dlouhý rod).
+pub const MAX_GENERATIONS: u32 = 100;
+
+/// Kolik generací je potřeba, aby strom ukázal všechny zapsané předky a potomky osoby.
+/// Poslední generace potomků může být i samotný partner bez dětí.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TreeDepth {
+    pub up: u32,
+    pub down: u32,
+}
+
 /// Kterými rodiči se pokračuje k předkům.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -70,7 +81,21 @@ struct Builder<'a> {
     down: HashSet<FamilyId>,
 }
 
-impl Builder<'_> {
+impl<'a> Builder<'a> {
+    fn new(store: &'a Store, options: &TreeOptions) -> Self {
+        Self {
+            store,
+            people: BTreeMap::new(),
+            families: BTreeMap::new(),
+            more_ancestors: HashSet::new(),
+            more_descendants: HashSet::new(),
+            line: options.line,
+            own_only: options.own_children_only,
+            up: HashSet::new(),
+            down: HashSet::new(),
+        }
+    }
+
     fn person(&mut self, id: PersonId) -> Result<(), StoreError> {
         if !self.people.contains_key(&id)
             && let Some(r) = self.store.person_ref(id)?
@@ -278,9 +303,18 @@ impl Builder<'_> {
             return Ok(());
         }
         self.parents_above(link.family, person)?;
+        for p in self.line_parents(&link) {
+            self.ancestors(p, generations - 1, seen)?;
+        }
+        Ok(())
+    }
+
+    /// Vlastní rodiče, kterými strom pokračuje k dalším předkům (oba, nebo jen ten v linii).
+    /// Rodiče musí být ve výřezu (`person`), jinak není známé jejich pohlaví.
+    fn line_parents(&self, link: &ChildLink) -> Vec<PersonId> {
         let (p1, p2) = link.own_parents();
-        let parents = match self.line {
-            TreeLine::All => vec![p1, p2],
+        match self.line {
+            TreeLine::All => p1.into_iter().chain(p2).collect(),
             line => {
                 let (want, other, fallback) = if line == TreeLine::Agnatic {
                     (Sex::Male, Sex::Female, p1)
@@ -294,13 +328,55 @@ impl Builder<'_> {
                     .flatten()
                     .find(|&p| sex(p) == Some(want))
                     .or(fallback.filter(|&p| sex(p) != Some(other)));
-                vec![chosen]
+                chosen.into_iter().collect()
             }
-        };
-        for p in parents.into_iter().flatten() {
-            self.ancestors(p, generations - 1, seen)?;
         }
-        Ok(())
+    }
+
+    /// Kolik generací předků je nad osobou. Prochází je stejně jako `ancestors`,
+    /// takže osoba, která je mezi předky víckrát, se počítá jen u prvního výskytu.
+    fn ancestor_depth(
+        &mut self,
+        person: PersonId,
+        limit: u32,
+        seen: &mut HashSet<PersonId>,
+    ) -> Result<u32, StoreError> {
+        if limit == 0 || !seen.insert(person) {
+            return Ok(0);
+        }
+        let Some(link) = self.own_family(person)? else {
+            return Ok(0);
+        };
+        if self.line != TreeLine::All {
+            for p in link.partners() {
+                self.person(p)?;
+            }
+        }
+        let mut depth = 0;
+        for p in self.line_parents(&link) {
+            depth = depth.max(1 + self.ancestor_depth(p, limit - 1, seen)?);
+        }
+        Ok(depth)
+    }
+
+    /// Kolik generací potomků je pod osobou (stejný průchod jako `descendants`).
+    fn descendant_depth(
+        &self,
+        person: PersonId,
+        limit: u32,
+        seen: &mut HashSet<PersonId>,
+    ) -> Result<u32, StoreError> {
+        if limit == 0 || !seen.insert(person) {
+            return Ok(0);
+        }
+        let mut depth = 0;
+        for (_, children) in self.shown_unions(person)? {
+            depth = depth.max(1);
+            for child in children {
+                depth = depth.max(1 + self.descendant_depth(child, limit - 1, seen)?);
+            }
+        }
+        Ok(depth)
     }
 
     /// Dá do výřezu rodinu s těmito dětmi v pořadí, v jakém je rodina má.
@@ -505,17 +581,7 @@ impl Store {
         down: u32,
         options: &TreeOptions,
     ) -> Result<Option<TreeGraph>, StoreError> {
-        let mut b = Builder {
-            store: self,
-            people: BTreeMap::new(),
-            families: BTreeMap::new(),
-            more_ancestors: HashSet::new(),
-            more_descendants: HashSet::new(),
-            line: options.line,
-            own_only: options.own_children_only,
-            up: HashSet::new(),
-            down: HashSet::new(),
-        };
+        let mut b = Builder::new(self, options);
         b.person(root)?;
         if b.people.is_empty() {
             return Ok(None);
@@ -547,6 +613,27 @@ impl Store {
             more_ancestors,
             more_descendants,
         }))
+    }
+
+    /// Kolik generací předků a potomků má strom osoby se stejnými volbami jako `tree_graph`
+    /// (nejvýš `MAX_GENERATIONS`).
+    pub fn tree_depth(
+        &self,
+        root: PersonId,
+        options: &TreeOptions,
+    ) -> Result<TreeDepth, StoreError> {
+        let mut b = Builder::new(self, options);
+        let up = b.ancestor_depth(root, MAX_GENERATIONS, &mut HashSet::new())?;
+        let mut seen = HashSet::new();
+        let mut down = b.descendant_depth(root, MAX_GENERATIONS, &mut seen)?;
+        if options.siblings
+            && let Some(link) = b.own_family(root)?
+        {
+            for sibling in b.siblings(&link)? {
+                down = down.max(b.descendant_depth(sibling, MAX_GENERATIONS, &mut seen)?);
+            }
+        }
+        Ok(TreeDepth { up, down })
     }
 }
 

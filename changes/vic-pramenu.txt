@@ -1,1 +1,0 @@
-Vylepšení: Víc pramenů u jednoho údaje se už neslévá: každý má vlastní rámeček a vyplněné prameny jsou po otevření události sbalené na jeden řádek.

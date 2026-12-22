@@ -29,12 +29,14 @@
   import { withKeys } from "./keys";
   import { cancelWaiting, clickOrDouble } from "./doubleClick";
   import TreeFind from "./features/tree-find/TreeFind.svelte";
-  import { findShortcut, flyTo } from "./features/tree-find/find";
+  import { findShortcut, viewOf } from "./features/tree-find/find";
   import { tx as findTx } from "./features/tree-find/texts";
   import TreeAdd from "./tree/TreeAdd.svelte";
   import { setTreeStyle, treeStyle } from "./tree/treeStyle.svelte";
   import MyTrees from "./tree/MyTrees.svelte";
   import GenStepper from "./tree/GenStepper.svelte";
+  import { ALL_GENERATIONS, BLANK_GENERATIONS, generationRange, type TreeDepth } from "./tree/generations";
+  import { fly, revealView, type Flight, type Rect, type View } from "./tree/camera";
   import SettingsButton from "./tree/SettingsButton.svelte";
   import SettingsPanel from "./tree/SettingsPanel.svelte";
   import BoxOptions from "./tree/BoxOptions.svelte";
@@ -202,11 +204,35 @@
   let lastKey = "";
   let lastViewKey = "";
 
-  /** Počet generací z pole: prázdné pole (null), desetinné číslo či záporné číslo jádro nepřijme. */
-  const generations = (v: number) => Math.min(30, Math.max(0, Math.round(Number(v) || 0)));
+  /** Kolik generací předků a potomků má osoba v tomto druhu stromu zapsaných. */
+  let depth = $state<TreeDepth | null>(null);
+  $effect(() => {
+    if (isFamily || isFan) return;
+    void version;
+    const args = { root, options: { siblings: mode === "relatives" && siblings, line, own_children_only: showDown && !otherChildren } };
+    let current = true;
+    invoke<TreeDepth>("tree_depth", args)
+      .then((d) => {
+        if (current) depth = d;
+      })
+      .catch(() => {});
+    return () => (current = false);
+  });
+  const withBlanks = $derived(mode === "ancestors" && blanksOn);
+  const upRange = $derived(generationRange(up, depth?.up ?? null, 1, withBlanks ? BLANK_GENERATIONS : 0));
+  const downRange = $derived(generationRange(down, depth?.down ?? null));
+  /** Změní počet generací; přibude-li jich, pohled se oddálí, aby byly vidět. */
+  function setUp(value: number) {
+    if (value > up) startReveal();
+    up = value;
+  }
+  function setDown(value: number) {
+    if (value > down) startReveal();
+    down = value;
+  }
 
   function fetchGraph(id: number, gUp: number, gDown: number, sib: boolean) {
-    return invoke<TreeGraph | null>("tree_graph", { root: id, up: generations(gUp), down: generations(gDown), options: { siblings: sib, line, own_children_only: !otherChildren } });
+    return invoke<TreeGraph | null>("tree_graph", { root: id, up: gUp, down: gDown, options: { siblings: sib, line, own_children_only: !otherChildren } });
   }
   function fetchExtra(e: Extra) {
     return fetchGraph(e.id, e.dir === "up" ? Math.max(up, 1) : 0, e.dir === "down" ? Math.max(down, 1) : 0, false);
@@ -298,7 +324,7 @@
             siblings: mode === "relatives" && siblings,
             line,
             partnerBelow: below,
-            blanks: mode === "ancestors" && blanksOn ? generations(up) : 0,
+            blanks: withBlanks ? Math.min(upRange.shown, BLANK_GENERATIONS) : 0,
             compact,
             collapsedUp,
             collapsedDown,
@@ -322,6 +348,7 @@
       untrack(() => {
         tx += (before.x - r.x) * scale;
         ty += (before.y - r.y) * scale;
+        flight?.shift(r.x - before.x, r.y - before.y);
       });
     }
   });
@@ -386,20 +413,47 @@
   let canvasH = $state(0);
   let fitPending = false;
 
+  const view = (): View => ({ tx, ty, scale });
+  function setView(v: View) {
+    tx = v.tx;
+    ty = v.ty;
+    scale = v.scale;
+  }
+  /** Plynulý přesun pohledu; jakákoli akce na ploše ho zastaví (viz `stopFlight`). */
+  let flight: Flight | null = null;
+  function flyTo(to: View) {
+    flight?.stop();
+    flight = fly(view(), to, setView);
+  }
+  function stopFlight() {
+    flight?.stop();
+    flight = null;
+    reveal = null;
+  }
+  $effect(() => () => flight?.stop());
+
   /** Vybraná osoba uprostřed v běžné velikosti. */
-  function centerOnRoot() {
-    if (!layout || !svg) return;
-    const r = layout.nodes.find((n) => n.root);
-    if (!r) return;
+  function rootView(): View | null {
+    const r = layout?.nodes.find((n) => n.root);
+    if (!r || !svg) return null;
     const rect = svg.getBoundingClientRect();
-    scale = 0.9;
-    tx = rect.width / 2 - (r.x + (r.w ?? boxW) / 2) * scale;
-    ty = rect.height / 2 - (r.y + boxH / 2) * scale;
+    return {
+      scale: 0.9,
+      tx: rect.width / 2 - (r.x + (r.w ?? boxW) / 2) * 0.9,
+      ty: rect.height / 2 - (r.y + boxH / 2) * 0.9,
+    };
+  }
+  function centerOnRoot() {
+    const v = rootView();
+    if (!v) return;
+    stopFlight();
+    setView(v);
   }
 
   /** Celý strom do okna. */
   function fitAll() {
     if (!layout || !svg) return;
+    stopFlight();
     const rect = svg.getBoundingClientRect();
     // okraj jako u posuvníků: po „Celý strom“ se neukážou (dřív se ukázaly a na Windows
     // pak okno blikalo, jak se posuvníky střídavě ukazovaly a mizely)
@@ -419,14 +473,6 @@
     }
   });
 
-  $effect(() => {
-    // skrytý strom (otevřená je karta) nemá rozměry, na osobu se vrátí, až bude vidět
-    if (layout && svg && canvasW && fitPending && svg.getBoundingClientRect().width) {
-      fitPending = false;
-      centerOnRoot();
-    }
-  });
-
   // ---- hledání ve stromu (Ctrl+F) ----
   let finding = $state(false);
   let flash = $state<string | null>(null);
@@ -437,11 +483,8 @@
   function focusNode(n: NodeBox) {
     if (!svg) return;
     const r = svg.getBoundingClientRect();
-    flyTo({ tx, ty, scale }, { x: n.x, y: n.y, w: n.w ?? boxW, h: boxH }, r.width, r.height, (v) => {
-      tx = v.tx;
-      ty = v.ty;
-      scale = v.scale;
-    });
+    stopFlight();
+    flyTo(viewOf(view(), rectOf(n), r.width, r.height));
     flash = null;
     clearTimeout(flashTimer);
     requestAnimationFrame(() => {
@@ -585,6 +628,7 @@
   /** Osoba, která má po rozbalení či sbalení zůstat na obrazovce na stejném místě. */
   let anchor: { id: number; ancestor: boolean; sx: number; sy: number } | null = null;
   function keepInPlace(n: NodeBox) {
+    stopFlight();
     anchor = { id: n.person.id, ancestor: !!n.ancestor, sx: tx + n.x * scale, sy: ty + n.y * scale };
   }
   $effect(() => {
@@ -597,6 +641,85 @@
     ty = a.sy - n.y * scale;
   });
 
+  const rectOf = (n: { x: number; y: number; w?: number }): Rect => ({ x: n.x, y: n.y, w: n.w ?? boxW, h: boxH });
+
+  /**
+   * Čeká se na přidané osoby, které má pohled ukázat: kdo už ve stromu byl, u koho pohled
+   * zůstává (null = hlavní osoba) a přiblížení, ze kterého se jen oddaluje. Rozvržení se po
+   * načtení údajů do boxů ještě mění, do `until` se pohled opravuje podle něj.
+   */
+  type Reveal = { people: Set<number>; gens: [number, number]; keep: number | null; base: number; until: number };
+  let reveal: Reveal | null = null;
+  function startReveal(keep: number | null = null) {
+    stopFlight();
+    if (!layout) return;
+    const gens = [...layout.nodes, ...(layout.blanks ?? [])].map((n) => n.gen ?? 0);
+    reveal = {
+      people: new Set(layout.nodes.map((n) => n.person.id)),
+      gens: [gens.reduce((a, b) => Math.min(a, b), 0), gens.reduce((a, b) => Math.max(a, b), 0)],
+      keep,
+      base: scale,
+      until: Infinity,
+    };
+  }
+  /** Oddálí a posune pohled tak, aby přidané osoby (a prázdná místa) byly vidět. */
+  function showAdded(r: Reveal, width: number, height: number) {
+    if (!layout || drag?.moved) return;
+    if (performance.now() > r.until) {
+      reveal = null;
+      return;
+    }
+    const added = [
+      ...layout.nodes.filter((n) => !r.people.has(n.person.id)),
+      ...(layout.blanks ?? []).filter((b) => b.gen < r.gens[0] || b.gen > r.gens[1]),
+    ];
+    const keep = layout.nodes.find((n) => (r.keep === null ? n.root : n.person.id === r.keep));
+    if (!added.length || !keep) return;
+    r.until = Math.min(r.until, performance.now() + 1500);
+    let [x1, y1, x2, y2] = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const n of added.map(rectOf)) {
+      x1 = Math.min(x1, n.x);
+      y1 = Math.min(y1, n.y);
+      x2 = Math.max(x2, n.x + n.w);
+      y2 = Math.max(y2, n.y + n.h);
+    }
+    flyTo(revealView(view(), r.base, { x: x1, y: y1, w: x2 - x1, h: y2 - y1 }, rectOf(keep), width, height, orientation === "horizontal"));
+  }
+
+  /**
+   * Nová hlavní osoba doprostřed. Když už ve stromu byla, zůstane nejdřív na místě, kde na ni
+   * uživatel klikl, a pohled k ní plynule dojede. Jinak (i po změně druhu stromu) se ukáže rovnou.
+   */
+  function goToRoot(before: typeof layout) {
+    const to = rootView();
+    const r = layout?.nodes.find((n) => n.root);
+    if (!to || !r) return;
+    const old = before?.nodes.find((n) => n.person.id === r.person.id && !n.repeat);
+    if (!old || old.root) return centerOnRoot();
+    stopFlight();
+    tx += (old.x - r.x) * scale;
+    ty += (old.y - r.y) * scale;
+    flyTo(to);
+  }
+
+  /** Rozvržení, které je právě vidět (null, dokud je strom skrytý). */
+  let shownLayout: typeof layout = null;
+  $effect(() => {
+    const now = layout;
+    void canvasW;
+    untrack(() => {
+      // skrytý strom (otevřená je karta) nemá rozměry, na osobu se vrátí, až bude vidět
+      const rect = svg?.getBoundingClientRect();
+      const before = shownLayout;
+      shownLayout = rect?.width ? now : null;
+      if (!now || !rect?.width) return;
+      if (fitPending) {
+        fitPending = false;
+        goToRoot(before);
+      } else if (reveal && before !== now) showAdded(reveal, rect.width, rect.height);
+    });
+  });
+
   async function expand(n: NodeBox, dir: "up" | "down") {
     if (!graph) return;
     const e: Extra = { id: n.person.id, dir };
@@ -604,6 +727,7 @@
     if (!g || !graph) return;
     extras = [...extras, e];
     keepInPlace(n);
+    startReveal(n.person.id);
     graph = mergeGraphs(graph, g);
   }
 
@@ -663,10 +787,10 @@
 
   /** Strom jde „dotáhnout“ o generaci, když je za okrajem ještě někdo zapsaný. */
   const moreUp = $derived(
-    !!layout && showUp && up < 30 && layout.nodes.some((n) => n.hasParents && !n.parentsShown && !n.repeat && (n.root || n.ancestor) && !collapsedUp.has(n.person.id)),
+    !!layout && showUp && upRange.shown < (depth?.up ?? 0) && layout.nodes.some((n) => n.hasParents && !n.parentsShown && !n.repeat && (n.root || n.ancestor) && !collapsedUp.has(n.person.id)),
   );
   const moreDown = $derived(
-    !!layout && showDown && down < 30 && layout.nodes.some((n) => n.hasChildren && !n.childrenShown && !n.ancestor && !n.partner && !collapsedDown.has(n.person.id)),
+    !!layout && showDown && downRange.shown < (depth?.down ?? 0) && layout.nodes.some((n) => n.hasChildren && !n.childrenShown && !n.ancestor && !n.partner && !collapsedDown.has(n.person.id)),
   );
 </script>
 
@@ -699,6 +823,13 @@
   {/if}
 {/snippet}
 
+{#snippet moreGenerations(side: "up" | "down", label: string, shown: number, total: number, set: (n: number) => void)}
+  <div class="more {side}" class:narrow={canvasW < 1080}>
+    <button onclick={() => set(shown + 1)}>{label}</button>
+    {#if total > shown + 1}<button data-all={side} onclick={() => set(ALL_GENERATIONS)} title={t().tree.genAll}>{t().tree.moreAll(total)}</button>{/if}
+  </div>
+{/snippet}
+
 {#if isFan}
 <FanChart {root} {version} {onselect} {onopen} {personItems} lead={modeSwitch} tail={myTrees} />
 {:else}
@@ -708,10 +839,10 @@
     {#if showUp || showDown}
       <span class="gens" title={t().tree.generations}>
         {#if showUp}
-          <GenStepper bind:value={up} arrow="▲" title={t().tree.generationsUp} fewer={t().tree.fewerUp} more={t().tree.moreUpGen} />
+          <GenStepper bind:value={() => up, setUp} total={depth?.up ?? null} blanks={withBlanks ? BLANK_GENERATIONS : 0} arrow="▲" title={t().tree.generationsUp} fewer={t().tree.fewerUp} more={t().tree.moreUpGen} />
         {/if}
         {#if showDown}
-          <GenStepper bind:value={down} arrow="▼" title={t().tree.generationsDown} fewer={t().tree.fewerDown} more={t().tree.moreDownGen} />
+          <GenStepper bind:value={() => down, setDown} total={depth?.down ?? null} arrow="▼" title={t().tree.generationsDown} fewer={t().tree.fewerDown} more={t().tree.moreDownGen} />
         {/if}
       </span>
     {/if}
@@ -749,7 +880,8 @@
 
   <div class="body">
   <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_static_element_interactions -->
-  <div class="canvas" tabindex="0" bind:this={canvas} bind:clientWidth={canvasW} bind:clientHeight={canvasH} onkeydown={onCanvasKey}>
+  <div class="canvas" tabindex="0" bind:this={canvas} bind:clientWidth={canvasW} bind:clientHeight={canvasH} onkeydown={onCanvasKey}
+    onwheelcapture={stopFlight} onpointerdowncapture={stopFlight} onkeydowncapture={stopFlight}>
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <svg
     bind:this={svg}
@@ -852,10 +984,10 @@
     {/if}
   </svg>
   {#if moreUp}
-    <button class="more up" onclick={() => (up = generations(up) + 1)}>{t().tree.moreUp}</button>
+    {@render moreGenerations("up", t().tree.moreUp, upRange.shown, depth?.up ?? 0, setUp)}
   {/if}
   {#if moreDown}
-    <button class="more down" onclick={() => (down = generations(down) + 1)}>{t().tree.moreDown}</button>
+    {@render moreGenerations("down", t().tree.moreDown, downRange.shown, depth?.down ?? 0, setDown)}
   {/if}
   <Scrollbars bounds={layout} {scale} bind:tx bind:ty width={canvasW} height={canvasH} />
   {#if finding && layout}<TreeFind nodes={layout.nodes} onpick={focusNode} onclose={() => { finding = false; canvas?.focus(); }} />{/if}
@@ -940,12 +1072,14 @@
      ukázaly posuvníky celého okna, plocha se zmenšila a obojí se střídalo – strom blikal) */
   .canvas { position: relative; flex: 1; min-height: 0; min-width: 0; display: flex; overflow: hidden; }
   .canvas:focus { outline: none; }
-  .more {
-    position: absolute; left: 50%; transform: translateX(-50%); z-index: 4;
-    font-size: 0.85rem; color: var(--accent); background: var(--panel); border: 1px dashed var(--border-strong); box-shadow: var(--shadow-sm);
+  .more { position: absolute; left: 50%; transform: translateX(-50%); z-index: 4; display: flex; gap: 0.35rem; }
+  .more button {
+    white-space: nowrap; font-size: 0.85rem; color: var(--accent); background: var(--panel); border: 1px dashed var(--border-strong); box-shadow: var(--shadow-sm);
   }
   .more.up { top: 0.6rem; }
   .more.down { bottom: 0.75rem; }
+  /* v užším okně nad ovládáním přiblížení, aby se nepřekrývaly */
+  .more.down.narrow { bottom: 3.6rem; }
   label.check input { width: auto; }
   .spacer { flex: 1; }
   svg { flex: 1; width: 100%; min-height: 0; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; background: var(--canvas) radial-gradient(var(--canvas-dots) 1px, transparent 1px) 0 0 / 22px 22px; }

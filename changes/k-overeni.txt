@@ -1,1 +1,0 @@
-Nová funkce: Údaj, který ještě nemáte potvrzený v matrice, označíte u data štítkem „neověřené“ a všechny takové údaje najdete v nabídce Přehledy → K ověření.

@@ -42,16 +42,6 @@ test("nabídky Soubor a Úpravy a všechny stromy nad vygenerovaným rodokmenem 
     }
   }
   assert.ok((await driver.findElements(By.css("svg g.node"))).length > 1, "strom má osoby");
-  // prázdné a desetinné pole počtu generací nesmí skončit chybou
-  await (await driver.findElements(byText("Předci", "button")))[0].click();
-  await driver.actions().sendKeys(Key.ESCAPE).perform();
-  for (const value of ["", "2.5"]) {
-    const input = await driver.findElement(By.css('input[aria-label="Generace předků"]'));
-    await input.sendKeys(Key.chord(Key.CONTROL, "a"), Key.BACK_SPACE, value);
-    await settled();
-    found.push(...(await problems(`generace předků „${value}“`)));
-  }
-
   assert.deepEqual(found, []);
   await finish();
 });

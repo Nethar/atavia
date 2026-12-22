@@ -1,5 +1,6 @@
-// Hledání osoby ve zobrazeném stromu: výběr z boxů na ploše a plynulý posun k boxu.
+// Hledání osoby ve zobrazeném stromu: výběr z boxů na ploše a pohled na box.
 import { fold } from "$lib/peopleList";
+import type { Rect, View } from "$lib/tree/camera";
 import type { NodeBox } from "$lib/treeLayout";
 
 /** Boxy, které odpovídají hledání (každé slovo ve jménu, rodném příjmení, textu boxu nebo datech), každá osoba jednou. */
@@ -29,37 +30,17 @@ export function findLabel(n: NodeBox): string {
   return born && !fold(p.name).includes(fold(born)) ? `${p.name} (${born})` : p.name;
 }
 
-export type View = { tx: number; ty: number; scale: number };
-
 /**
- * Plynulý posun a přiblížení plochy tak, aby byl box uprostřed (plocha o rozměrech
- * `width` × `height`). Nejmenší přiblížení po posunu je 100 %, větší zůstane.
+ * Pohled s boxem uprostřed plochy (o rozměrech `width` × `height`). Nejmenší přiblížení
+ * po posunu je 100 %, větší zůstane.
  */
-export function flyTo(from: View, box: { x: number; y: number; w: number; h: number }, width: number, height: number, set: (v: View) => void) {
+export function viewOf(from: View, box: Rect, width: number, height: number): View {
   const scale = Math.max(from.scale, 1);
-  const to: View = {
+  return {
     scale,
     tx: width / 2 - (box.x + box.w / 2) * scale,
     ty: height / 2 - (box.y + box.h / 2) * scale,
   };
-  const reduce = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (reduce || typeof requestAnimationFrame === "undefined") {
-    set(to);
-    return;
-  }
-  const start = performance.now();
-  const ms = 350;
-  const step = (now: number) => {
-    const k = Math.min(1, (now - start) / ms);
-    const e = 1 - Math.pow(1 - k, 3);
-    set({
-      tx: from.tx + (to.tx - from.tx) * e,
-      ty: from.ty + (to.ty - from.ty) * e,
-      scale: from.scale + (to.scale - from.scale) * e,
-    });
-    if (k < 1) requestAnimationFrame(step);
-  };
-  requestAnimationFrame(step);
 }
 
 /** Ctrl+F (⌘F) nad viditelnou plochou stromu otevře hledání ve stromu místo hledání v seznamu osob. */

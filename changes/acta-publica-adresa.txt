@@ -1,1 +1,0 @@
-Nová funkce: Adresa snímku z Acta Publica vložená do políčka Odkaz na snímek vybere pramen a doplní číslo snímku.

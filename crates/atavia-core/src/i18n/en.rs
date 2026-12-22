@@ -1029,6 +1029,8 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("web.person.married_as", "later"),
     ("web.person.died_aged", "died aged {age}"),
     ("web.person.events", "Life events"),
+    ("web.person.lifespan", "Lifespan: {time}"),
+    ("web.person.lifespan_so_far", "Age to date: {time}"),
     ("web.person.facts", "Facts"),
     ("web.person.other_names", "Other names"),
     ("web.name.birth", "birth name"),

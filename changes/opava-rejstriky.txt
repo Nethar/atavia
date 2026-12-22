@@ -1,0 +1,1 @@
+Oprava: U snímků a stránek z archivu v Opavě se matrika s rejstříkem pozná správně, rejstřík je v poznámce a do obcí se nedostanou zkratky.

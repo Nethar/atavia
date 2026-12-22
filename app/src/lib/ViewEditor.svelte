@@ -14,7 +14,8 @@
   import { withKeys } from "./keys";
   import type { NodeBox } from "./treeLayout";
   import TreeFind from "./features/tree-find/TreeFind.svelte";
-  import { findShortcut, flyTo } from "./features/tree-find/find";
+  import { findShortcut, viewOf } from "./features/tree-find/find";
+  import { fly, type Flight } from "./tree/camera";
   import { tx as findTx } from "./features/tree-find/texts";
   import MyTrees from "./tree/MyTrees.svelte";
   import { tx as fanTx } from "./features/fan-chart/texts";
@@ -281,11 +282,16 @@
   let barH = $state(0);
   $effect(() => findShortcut(() => !!layout?.nodes.length && !!root?.getClientRects().length, () => (finding = true)));
   let flashTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Plynulý přesun k nalezené osobě; tažení i kolečko myši ho zastaví. */
+  let flight: Flight | null = null;
+  $effect(() => () => flight?.stop());
   /** Posune plochu k boxu osoby a box krátce zabliká (rozmístění se nemění). */
   function focusNode(n: NodeBox) {
     if (!svg) return;
     const r = svg.getBoundingClientRect();
-    flyTo({ tx, ty, scale }, { x: n.x, y: n.y, w: n.w ?? BOX_W, h: BOX_H }, r.width, r.height, (v) => {
+    flight?.stop();
+    const from = { tx, ty, scale };
+    flight = fly(from, viewOf(from, { x: n.x, y: n.y, w: n.w ?? BOX_W, h: BOX_H }, r.width, r.height), (v) => {
       tx = v.tx;
       ty = v.ty;
       scale = v.scale;
@@ -942,6 +948,8 @@
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <svg
       bind:this={svg}
+      onwheelcapture={() => flight?.stop()}
+      onpointerdowncapture={() => flight?.stop()}
       onwheel={onWheel}
       onpointerdown={onBackgroundDown}
       onpointermove={onMove}
