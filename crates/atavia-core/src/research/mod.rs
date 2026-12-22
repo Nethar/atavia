@@ -5,4 +5,4 @@ pub mod gaps;
 pub mod online;
 
 pub use gaps::{GenerationStat, LineEnd, TreeGaps};
-pub use online::{Archive, OnlineLink, OnlineSearch};
+pub use online::{Archive, OnlineLink, OnlineSearch, RegisterEvent, RegisterPlace};

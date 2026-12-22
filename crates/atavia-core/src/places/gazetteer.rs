@@ -98,7 +98,8 @@ fn load() -> Option<Index> {
             lat,
             lon,
             kind: kind.to_string(),
-            district: district_name(f[4], &country),
+            // GeoNames píše „Jindřichŭv Hradec“ s obloučkem místo kroužku
+            district: district_name(&f[4].replace('ŭ', "ů"), &country),
             region: region_name(f[5], &country),
             country,
             population,

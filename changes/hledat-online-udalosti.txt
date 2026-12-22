@@ -1,0 +1,2 @@
+Vylepšení: Hledat online poradí archiv s matrikami nejen podle místa narození, ale i sňatku a úmrtí, a napíše, ve kterých letech zápis hledat.
+Oprava: Okres Jindřichův Hradec se v údajích o místech píše správně, s kroužkem nad u.

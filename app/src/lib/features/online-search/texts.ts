@@ -8,7 +8,7 @@ export const tx = localized({
   cs: {
     /** Tlačítko na kartě osoby. */
     menu: "Hledat online",
-    menuTitle: "Kde osobu hledat na internetu: matriky archivu podle místa narození a rodopisné servery s vyplněným jménem",
+    menuTitle: "Kde osobu hledat na internetu: matriky archivu podle místa narození, sňatku a úmrtí a rodopisné servery s vyplněným jménem",
     title: "Hledat online",
     noPerson: "Nejdřív vyberte osobu.",
     noName: "Osoba bez jména",
@@ -16,15 +16,22 @@ export const tx = localized({
     registers: "Matriky",
     archiveFor: (municipality: string, area: string) =>
       `Matriky pro obec ${municipality}${area ? ` (${area})` : ""} má digitalizované archiv:`,
-    archiveHint: (municipality: string, range: Range) =>
+    archiveHint: (municipality: string, records: string[]) =>
       `V portálu archivu najděte knihy fary, kam patřila obec ${municipality}` +
-      (range ? `, a v nich narození z let ${range[0]}–${range[1]}.` : ".") +
-      " Prohlížení je zdarma, některé portály chtějí bezplatnou registraci.",
+      (records.length ? `, a v nich ${records.join(", ")}.` : "."),
+    /** Co v knihách hledat (roky nemusí být známé); vypisuje se do archiveHint. */
+    records: {
+      birth: (range: Range) => `narození${range ? ` z let ${range[0]}–${range[1]}` : ""}`,
+      marriage: (range: Range) => `oddané${range ? ` z let ${range[0]}–${range[1]}` : ""}`,
+      death: (range: Range) => `zemřelé${range ? ` z let ${range[0]}–${range[1]}` : ""}`,
+    },
+    /** Jednou pro všechny archivy v okně. */
+    viewingFree: "Prohlížení je zdarma, některé portály chtějí bezplatnou registraci.",
     openRegisters: "Otevřít matriky",
     borderHint: "Obce u hranic krajů mohou mít matriky v sousedním archivu.",
     slovakia: (municipality: string) =>
       `Slovenské matriky${municipality ? ` (i pro obec ${municipality})` : ""} jsou digitalizované na FamilySearch, odkaz je níže.`,
-    noPlace: "Místo narození ani křtu není vyplněné, takže nejde určit archiv. Hledat můžete na serverech níže.",
+    noPlace: "Místo narození, sňatku ani úmrtí není vyplněné, takže nejde určit archiv. Hledat můžete na serverech níže.",
     unknownPlace: (place: string) =>
       `Místo „${place}“ není v seznamu obcí Česka a Slovenska, takže archiv nejde určit. Matriky bývají v archivu kraje, kam místo patřilo.`,
     sitesHeading: "Rodopisné servery",
@@ -39,7 +46,7 @@ export const tx = localized({
   },
   sk: {
     menu: "Hľadať online",
-    menuTitle: "Kde osobu hľadať na internete: matriky archívu podľa miesta narodenia a genealogické servery s vyplneným menom",
+    menuTitle: "Kde osobu hľadať na internete: matriky archívu podľa miesta narodenia, sobáša a úmrtia a genealogické servery s vyplneným menom",
     title: "Hľadať online",
     noPerson: "Najprv vyberte osobu.",
     noName: "Osoba bez mena",
@@ -47,15 +54,20 @@ export const tx = localized({
     registers: "Matriky",
     archiveFor: (municipality: string, area: string) =>
       `Matriky pre obec ${municipality}${area ? ` (${area})` : ""} má digitalizované archív:`,
-    archiveHint: (municipality: string, range: Range) =>
+    archiveHint: (municipality: string, records: string[]) =>
       `Na portáli archívu nájdite knihy fary, kam patrila obec ${municipality}` +
-      (range ? `, a v nich narodenia z rokov ${range[0]}–${range[1]}.` : ".") +
-      " Prezeranie je zadarmo, niektoré portály chcú bezplatnú registráciu.",
+      (records.length ? `, a v nich ${records.join(", ")}.` : "."),
+    records: {
+      birth: (range: Range) => `narodenia${range ? ` z rokov ${range[0]}–${range[1]}` : ""}`,
+      marriage: (range: Range) => `sobáše${range ? ` z rokov ${range[0]}–${range[1]}` : ""}`,
+      death: (range: Range) => `úmrtia${range ? ` z rokov ${range[0]}–${range[1]}` : ""}`,
+    },
+    viewingFree: "Prezeranie je zadarmo, niektoré portály chcú bezplatnú registráciu.",
     openRegisters: "Otvoriť matriky",
     borderHint: "Obce pri hraniciach krajov môžu mať matriky v susednom archíve.",
     slovakia: (municipality: string) =>
       `Slovenské matriky${municipality ? ` (aj pre obec ${municipality})` : ""} sú digitalizované na FamilySearch, odkaz je nižšie.`,
-    noPlace: "Miesto narodenia ani krstu nie je vyplnené, takže sa nedá určiť archív. Hľadať môžete na serveroch nižšie.",
+    noPlace: "Miesto narodenia, sobáša ani úmrtia nie je vyplnené, takže sa nedá určiť archív. Hľadať môžete na serveroch nižšie.",
     unknownPlace: (place: string) =>
       `Miesto „${place}“ nie je v zozname obcí Česka a Slovenska, takže archív sa nedá určiť. Matriky bývajú v archíve kraja, kam miesto patrilo.`,
     sitesHeading: "Genealogické servery",
@@ -70,7 +82,7 @@ export const tx = localized({
   },
   en: {
     menu: "Search online",
-    menuTitle: "Where to look for this person online: parish registers in the archive for the place of birth and genealogy sites with the name filled in",
+    menuTitle: "Where to look for this person online: parish registers in the archives for the places of birth, marriage and death, and genealogy sites with the name filled in",
     title: "Search online",
     noPerson: "Select a person first.",
     noName: "Unnamed person",
@@ -78,15 +90,20 @@ export const tx = localized({
     registers: "Parish registers",
     archiveFor: (municipality: string, area: string) =>
       `The parish registers for ${municipality}${area ? ` (${area})` : ""} are digitised by:`,
-    archiveHint: (municipality: string, range: Range) =>
+    archiveHint: (municipality: string, records: string[]) =>
       `In the archive's portal, find the books of the parish that ${municipality} belonged to` +
-      (range ? ` and look for births in ${range[0]}–${range[1]}.` : ".") +
-      " Viewing is free; some portals ask for a free registration.",
+      (records.length ? ` and look for ${records.join(", ")}.` : "."),
+    records: {
+      birth: (range: Range) => `births${range ? ` in ${range[0]}–${range[1]}` : ""}`,
+      marriage: (range: Range) => `marriages${range ? ` in ${range[0]}–${range[1]}` : ""}`,
+      death: (range: Range) => `deaths${range ? ` in ${range[0]}–${range[1]}` : ""}`,
+    },
+    viewingFree: "Viewing is free; some portals ask for a free registration.",
     openRegisters: "Open parish registers",
     borderHint: "Villages near regional borders may have their registers in the neighbouring archive.",
     slovakia: (municipality: string) =>
       `Slovak parish registers${municipality ? ` (including ${municipality})` : ""} are digitised on FamilySearch; the link is below.`,
-    noPlace: "No place of birth or baptism is filled in, so the archive cannot be determined. You can still search the sites below.",
+    noPlace: "No place of birth, marriage or death is filled in, so the archive cannot be determined. You can still search the sites below.",
     unknownPlace: (place: string) =>
       `“${place}” is not in the list of Czech and Slovak municipalities, so the archive cannot be determined. Registers are usually kept by the archive of the region the place belonged to.`,
     sitesHeading: "Genealogy sites",
@@ -101,7 +118,7 @@ export const tx = localized({
   },
   de: {
     menu: "Online suchen",
-    menuTitle: "Wo man die Person im Internet sucht: Kirchenbücher im Archiv des Geburtsorts und Genealogie-Seiten mit ausgefülltem Namen",
+    menuTitle: "Wo man die Person im Internet sucht: Kirchenbücher im Archiv des Geburts-, Heirats- und Sterbeorts und Genealogie-Seiten mit ausgefülltem Namen",
     title: "Online suchen",
     noPerson: "Wählen Sie zuerst eine Person aus.",
     noName: "Person ohne Namen",
@@ -109,15 +126,20 @@ export const tx = localized({
     registers: "Kirchenbücher",
     archiveFor: (municipality: string, area: string) =>
       `Die Kirchenbücher für ${municipality}${area ? ` (${area})` : ""} hat folgendes Archiv digitalisiert:`,
-    archiveHint: (municipality: string, range: Range) =>
+    archiveHint: (municipality: string, records: string[]) =>
       `Suchen Sie im Portal des Archivs die Bücher der Pfarrei, zu der ${municipality} gehörte` +
-      (range ? `, und darin die Geburten der Jahre ${range[0]}–${range[1]}.` : ".") +
-      " Die Einsicht ist kostenlos, manche Portale verlangen eine kostenlose Registrierung.",
+      (records.length ? `, und darin ${records.join(", ")}.` : "."),
+    records: {
+      birth: (range: Range) => `die Geburten${range ? ` der Jahre ${range[0]}–${range[1]}` : ""}`,
+      marriage: (range: Range) => `die Heiraten${range ? ` der Jahre ${range[0]}–${range[1]}` : ""}`,
+      death: (range: Range) => `die Sterbefälle${range ? ` der Jahre ${range[0]}–${range[1]}` : ""}`,
+    },
+    viewingFree: "Die Einsicht ist kostenlos, manche Portale verlangen eine kostenlose Registrierung.",
     openRegisters: "Kirchenbücher öffnen",
     borderHint: "Orte nahe einer Bezirksgrenze können ihre Kirchenbücher im Nachbararchiv haben.",
     slovakia: (municipality: string) =>
       `Die slowakischen Kirchenbücher${municipality ? ` (auch für ${municipality})` : ""} sind bei FamilySearch digitalisiert, der Link steht unten.`,
-    noPlace: "Geburts- oder Taufort fehlt, daher lässt sich das Archiv nicht bestimmen. Auf den Seiten unten können Sie trotzdem suchen.",
+    noPlace: "Geburts-, Heirats- und Sterbeort fehlen, daher lässt sich das Archiv nicht bestimmen. Auf den Seiten unten können Sie trotzdem suchen.",
     unknownPlace: (place: string) =>
       `„${place}“ steht nicht im Ortsverzeichnis Tschechiens und der Slowakei, daher lässt sich das Archiv nicht bestimmen. Kirchenbücher liegen meist im Archiv der Region, zu der der Ort gehörte.`,
     sitesHeading: "Genealogie-Seiten",
@@ -132,7 +154,7 @@ export const tx = localized({
   },
   pl: {
     menu: "Szukaj online",
-    menuTitle: "Gdzie szukać osoby w internecie: księgi metrykalne w archiwum właściwym dla miejsca urodzenia i serwisy genealogiczne z wpisanym nazwiskiem",
+    menuTitle: "Gdzie szukać osoby w internecie: księgi metrykalne w archiwum właściwym dla miejsca urodzenia, ślubu i zgonu oraz serwisy genealogiczne z wpisanym nazwiskiem",
     title: "Szukaj online",
     noPerson: "Najpierw wybierz osobę.",
     noName: "Osoba bez imienia",
@@ -140,15 +162,20 @@ export const tx = localized({
     registers: "Księgi metrykalne",
     archiveFor: (municipality: string, area: string) =>
       `Księgi metrykalne dla miejscowości ${municipality}${area ? ` (${area})` : ""} zdigitalizowało archiwum:`,
-    archiveHint: (municipality: string, range: Range) =>
+    archiveHint: (municipality: string, records: string[]) =>
       `W portalu archiwum znajdź księgi parafii, do której należała miejscowość ${municipality}` +
-      (range ? `, a w nich urodzenia z lat ${range[0]}–${range[1]}.` : ".") +
-      " Przeglądanie jest bezpłatne, niektóre portale wymagają bezpłatnej rejestracji.",
+      (records.length ? `, a w nich ${records.join(", ")}.` : "."),
+    records: {
+      birth: (range: Range) => `urodzenia${range ? ` z lat ${range[0]}–${range[1]}` : ""}`,
+      marriage: (range: Range) => `śluby${range ? ` z lat ${range[0]}–${range[1]}` : ""}`,
+      death: (range: Range) => `zgony${range ? ` z lat ${range[0]}–${range[1]}` : ""}`,
+    },
+    viewingFree: "Przeglądanie jest bezpłatne, niektóre portale wymagają bezpłatnej rejestracji.",
     openRegisters: "Otwórz księgi metrykalne",
     borderHint: "Miejscowości przy granicach krajów mogą mieć księgi w sąsiednim archiwum.",
     slovakia: (municipality: string) =>
       `Słowackie księgi metrykalne${municipality ? ` (także dla miejscowości ${municipality})` : ""} są zdigitalizowane w FamilySearch, link jest poniżej.`,
-    noPlace: "Nie wpisano miejsca urodzenia ani chrztu, więc nie da się ustalić archiwum. Możesz szukać w serwisach poniżej.",
+    noPlace: "Nie wpisano miejsca urodzenia, ślubu ani zgonu, więc nie da się ustalić archiwum. Możesz szukać w serwisach poniżej.",
     unknownPlace: (place: string) =>
       `Miejscowości „${place}” nie ma w wykazie gmin Czech i Słowacji, więc nie da się ustalić archiwum. Księgi zwykle przechowuje archiwum regionu, do którego należała.`,
     sitesHeading: "Serwisy genealogiczne",
@@ -163,7 +190,7 @@ export const tx = localized({
   },
   fr: {
     menu: "Rechercher en ligne",
-    menuTitle: "Où chercher cette personne en ligne : registres paroissiaux aux archives du lieu de naissance et sites de généalogie avec le nom prérempli",
+    menuTitle: "Où chercher cette personne en ligne : registres paroissiaux aux archives des lieux de naissance, de mariage et de décès, et sites de généalogie avec le nom prérempli",
     title: "Rechercher en ligne",
     noPerson: "Sélectionnez d'abord une personne.",
     noName: "Personne sans nom",
@@ -171,15 +198,20 @@ export const tx = localized({
     registers: "Registres paroissiaux",
     archiveFor: (municipality: string, area: string) =>
       `Les registres paroissiaux de ${municipality}${area ? ` (${area})` : ""} sont numérisés par :`,
-    archiveHint: (municipality: string, range: Range) =>
+    archiveHint: (municipality: string, records: string[]) =>
       `Dans le portail des archives, cherchez les registres de la paroisse dont dépendait ${municipality}` +
-      (range ? `, puis les naissances des années ${range[0]}–${range[1]}.` : ".") +
-      " La consultation est gratuite ; certains portails demandent une inscription gratuite.",
+      (records.length ? `, puis ${records.join(", ")}.` : "."),
+    records: {
+      birth: (range: Range) => `les naissances${range ? ` des années ${range[0]}–${range[1]}` : ""}`,
+      marriage: (range: Range) => `les mariages${range ? ` des années ${range[0]}–${range[1]}` : ""}`,
+      death: (range: Range) => `les décès${range ? ` des années ${range[0]}–${range[1]}` : ""}`,
+    },
+    viewingFree: "La consultation est gratuite ; certains portails demandent une inscription gratuite.",
     openRegisters: "Ouvrir les registres",
     borderHint: "Les communes proches d'une limite régionale peuvent avoir leurs registres aux archives voisines.",
     slovakia: (municipality: string) =>
       `Les registres paroissiaux slovaques${municipality ? ` (y compris ${municipality})` : ""} sont numérisés sur FamilySearch ; le lien est ci-dessous.`,
-    noPlace: "Ni le lieu de naissance ni celui du baptême n'est renseigné : impossible de déterminer les archives. Vous pouvez chercher sur les sites ci-dessous.",
+    noPlace: "Aucun lieu de naissance, de mariage ou de décès n'est renseigné : impossible de déterminer les archives. Vous pouvez chercher sur les sites ci-dessous.",
     unknownPlace: (place: string) =>
       `« ${place} » ne figure pas dans la liste des communes tchèques et slovaques : impossible de déterminer les archives. Les registres sont en général conservés aux archives de la région dont dépendait le lieu.`,
     sitesHeading: "Sites de généalogie",
@@ -194,7 +226,7 @@ export const tx = localized({
   },
   pt: {
     menu: "Pesquisar online",
-    menuTitle: "Onde procurar esta pessoa na internet: registos paroquiais no arquivo do local de nascimento e sites de genealogia com o nome preenchido",
+    menuTitle: "Onde procurar esta pessoa na internet: registos paroquiais no arquivo dos locais de nascimento, casamento e óbito e sites de genealogia com o nome preenchido",
     title: "Pesquisar online",
     noPerson: "Selecione primeiro uma pessoa.",
     noName: "Pessoa sem nome",
@@ -202,15 +234,20 @@ export const tx = localized({
     registers: "Registos paroquiais",
     archiveFor: (municipality: string, area: string) =>
       `Os registos paroquiais de ${municipality}${area ? ` (${area})` : ""} foram digitalizados pelo arquivo:`,
-    archiveHint: (municipality: string, range: Range) =>
+    archiveHint: (municipality: string, records: string[]) =>
       `No portal do arquivo, procure os livros da paróquia a que pertencia ${municipality}` +
-      (range ? ` e, neles, os nascimentos de ${range[0]}–${range[1]}.` : ".") +
-      " A consulta é gratuita; alguns portais pedem um registo gratuito.",
+      (records.length ? ` e, neles, ${records.join(", ")}.` : "."),
+    records: {
+      birth: (range: Range) => `os nascimentos${range ? ` de ${range[0]}–${range[1]}` : ""}`,
+      marriage: (range: Range) => `os casamentos${range ? ` de ${range[0]}–${range[1]}` : ""}`,
+      death: (range: Range) => `os óbitos${range ? ` de ${range[0]}–${range[1]}` : ""}`,
+    },
+    viewingFree: "A consulta é gratuita; alguns portais pedem um registo gratuito.",
     openRegisters: "Abrir registos paroquiais",
     borderHint: "Localidades perto dos limites regionais podem ter os registos no arquivo vizinho.",
     slovakia: (municipality: string) =>
       `Os registos paroquiais eslovacos${municipality ? ` (incluindo ${municipality})` : ""} estão digitalizados no FamilySearch; a ligação está abaixo.`,
-    noPlace: "O local de nascimento ou de batismo não está preenchido, por isso não é possível determinar o arquivo. Pode pesquisar nos sites abaixo.",
+    noPlace: "Nenhum local de nascimento, casamento ou óbito está preenchido, por isso não é possível determinar o arquivo. Pode pesquisar nos sites abaixo.",
     unknownPlace: (place: string) =>
       `“${place}” não consta da lista de localidades da Chéquia e da Eslováquia, por isso não é possível determinar o arquivo. Os registos costumam estar no arquivo da região a que o local pertencia.`,
     sitesHeading: "Sites de genealogia",

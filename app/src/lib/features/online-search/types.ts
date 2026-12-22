@@ -12,6 +12,24 @@ export interface OnlineLink {
   url: string;
 }
 
+export type RegisterKind = "birth" | "marriage" | "death";
+
+export interface RegisterEvent {
+  kind: RegisterKind;
+  /** Roky od–do, ve kterých zápis hledat. */
+  years: [number, number] | null;
+}
+
+export interface RegisterPlace {
+  events: RegisterEvent[];
+  place: string;
+  municipality: string;
+  district: string;
+  region: string;
+  country: string;
+  archive: Archive | null;
+}
+
 export interface OnlineSearch {
   given: string;
   surname: string;
@@ -19,12 +37,10 @@ export interface OnlineSearch {
   birth_year: number | null;
   birth_approx: boolean;
   death_year: number | null;
+  /** Místo narození (křtu), jak je v rodokmenu. */
   place: string;
-  municipality: string;
-  district: string;
-  region: string;
-  country: string;
-  archive: Archive | null;
+  /** Různá místa narození, sňatků a úmrtí; události ze stejné obce v jedné položce. */
+  registers: RegisterPlace[];
   links: OnlineLink[];
 }
 

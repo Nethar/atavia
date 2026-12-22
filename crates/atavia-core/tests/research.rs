@@ -43,9 +43,12 @@ fn archive_from_birth_place() {
         ))
         .unwrap();
     let r = s.online_search(anna).unwrap().unwrap();
-    assert_eq!(r.municipality, "Horní Sloupnice");
-    assert_eq!(r.region, "Pardubický kraj");
-    assert_eq!(r.archive.as_ref().map(|a| a.id), Some("soahk"));
+    assert_eq!(r.registers.len(), 1);
+    let at = &r.registers[0];
+    assert_eq!(at.municipality, "Horní Sloupnice");
+    assert_eq!(at.region, "Pardubický kraj");
+    assert_eq!(at.archive.as_ref().map(|a| a.id), Some("soahk"));
+    assert_eq!(at.events[0].years, Some((1845, 1855)));
     assert_eq!(r.birth_year, Some(1850));
     assert!(r.birth_approx);
     let fs = &r.links.iter().find(|l| l.id == "familysearch").unwrap().url;
@@ -61,7 +64,8 @@ fn archive_from_birth_place() {
         .create_person(&person("Jan", "Zkušební", "", "3.4.1890", "Olomouc"))
         .unwrap();
     let r = s.online_search(jan).unwrap().unwrap();
-    assert_eq!(r.archive.as_ref().map(|a| a.id), Some("zao"));
+    let archive = r.registers[0].archive.as_ref();
+    assert_eq!(archive.map(|a| a.id), Some("zao"));
 
     // místo mimo seznam obcí: archiv neznámý, odkazy zůstávají
     let x = s
@@ -74,8 +78,96 @@ fn archive_from_birth_place() {
         ))
         .unwrap();
     let r = s.online_search(x).unwrap().unwrap();
-    assert!(r.archive.is_none());
+    assert!(r.registers[0].archive.is_none());
     assert!(r.links.iter().any(|l| l.id == "familysearch"));
+}
+
+#[test]
+fn registers_for_marriage_and_death() {
+    use atavia_core::{Relative, RelativeSource};
+    let event = |kind: &str, date: &str, place: &str| EventData {
+        kind: kind.into(),
+        date: date.into(),
+        place: place.into(),
+        ..Default::default()
+    };
+    // místa zápisů: obec, archiv a události s roky
+    fn summary(s: &Store, id: i64) -> Vec<String> {
+        let r = s.online_search(id).unwrap().unwrap();
+        r.registers
+            .iter()
+            .map(|r| {
+                let events: Vec<String> = r
+                    .events
+                    .iter()
+                    .map(|e| match e.years {
+                        Some((a, b)) => format!("{} {a}-{b}", e.kind),
+                        None => e.kind.to_string(),
+                    })
+                    .collect();
+                let archive = r.archive.as_ref().map_or("", |a| a.id);
+                format!("{} {archive}: {}", r.municipality, events.join(", "))
+            })
+            .collect()
+    }
+
+    let mut s = Store::in_memory().unwrap();
+    let mut eva = person("Eva", "Zkušební", "", "1870", "Dukovany");
+    eva.events.push(event("death", "asi 1930", "Vsetín"));
+    eva.events.push(event("burial", "1930", "Olomouc"));
+    let eva = s.create_person(&eva).unwrap();
+    assert_eq!(
+        summary(&s, eva),
+        [
+            "Dukovany mza: birth 1868-1872",
+            "Vsetín zao: death 1925-1935"
+        ]
+    );
+
+    // sňatek ve stejné obci (jen jinak zapsané místo) se přidá k narození
+    let mut muz = person("Jan", "Zkušební", "", "1868", "Olomouc");
+    muz.sex = Some(Sex::Male);
+    s.add_relative(eva, Relative::Partner, &RelativeSource::New(muz))
+        .unwrap();
+    let family = s.person_card(eva).unwrap().unwrap().unions[0].family_id;
+    s.update_family(
+        family,
+        atavia_core::UnionKind::Married,
+        &[event("marriage", "1890", "Dukovany 12")],
+    )
+    .unwrap();
+    assert_eq!(
+        summary(&s, eva),
+        [
+            "Dukovany mza: birth 1868-1872, marriage 1888-1892",
+            "Vsetín zao: death 1925-1935"
+        ]
+    );
+
+    // okres má správný kroužek nad u
+    let mut iva = person("Iva", "Zkušební", "", "1900", "Dačice");
+    iva.sex = Some(Sex::Female);
+    let iva = s.create_person(&iva).unwrap();
+    let r = s.online_search(iva).unwrap().unwrap();
+    assert_eq!(r.registers[0].district, "okres Jindřichův Hradec");
+
+    // jen místo pohřbu; bez jediného místa není kde hledat
+    let mut petr = person("Petr", "Zkušební", "", "1900", "");
+    petr.events.push(event("burial", "", "Jilemnice"));
+    let petr = s.create_person(&petr).unwrap();
+    assert_eq!(summary(&s, petr), ["Jilemnice soahk: death"]);
+    let nikdo = s
+        .create_person(&person("Karel", "Zkušební", "", "1900", ""))
+        .unwrap();
+    assert!(summary(&s, nikdo).is_empty());
+
+    // slovenská sbírka i podle místa úmrtí
+    let mut ema = person("Ema", "Zkušební", "", "1900", "Olomouc");
+    ema.events.push(event("death", "1950", "Žilina"));
+    let ema = s.create_person(&ema).unwrap();
+    let links = s.online_search(ema).unwrap().unwrap().links;
+    assert!(links.iter().any(|l| l.id == "familysearch-sk"));
+    assert!(links.iter().any(|l| l.id == "kdejsme"));
 }
 
 #[test]
