@@ -1,5 +1,5 @@
-// Zarovnání předků: dítě je přesně pod středem spojnice rodičů (nebo pod jediným rodičem),
-// boxy se nepřekrývají a každá větev má svůj pruh, pokud uživatel nezvolí co nejužší větve.
+// Uspořádání předků: partneři stojí vedle sebe (výchozí), nebo je dítě přesně pod středem
+// spojnice rodičů. Boxy se nepřekrývají a každá větev má svůj pruh, jen u co nejužšího stromu ne.
 // Šikmé spojnice vedou od každého rodiče zvlášť a popisek svatby je celý. Data jsou syntetická.
 import { after, test } from "node:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -88,14 +88,8 @@ const boxes = () =>
     NAMES,
   );
 
-/** `axis` je osa, ve které stojí osoby jedné generace vedle sebe. */
-function check(b, axis) {
-  const size = axis === "x" ? "w" : "h";
-  const center = (n) => b[n][axis] + b[n][size] / 2;
-  for (const [child, [f, m]] of Object.entries(PARENTS)) {
-    const want = f && m ? (b[f][axis] + b[f][size] + b[m][axis]) / 2 : center(f ?? m);
-    assert.ok(Math.abs(center(child) - want) < 1, `${child} není pod rodiči: ${center(child)} místo ${want}`);
-  }
+/** Žádné dva boxy se nepřekrývají. */
+function noOverlap(b) {
   const all = Object.entries(b);
   for (const [i, [n, p]] of all.entries()) {
     for (const [o, q] of all.slice(0, i)) {
@@ -104,6 +98,21 @@ function check(b, axis) {
     }
   }
 }
+
+/** Dítě přesně pod rodiči; `axis` je osa, ve které stojí osoby jedné generace vedle sebe. */
+function check(b, axis) {
+  const size = axis === "x" ? "w" : "h";
+  const center = (n) => b[n][axis] + b[n][size] / 2;
+  for (const [child, [f, m]] of Object.entries(PARENTS)) {
+    const want = f && m ? (b[f][axis] + b[f][size] + b[m][axis]) / 2 : center(f ?? m);
+    assert.ok(Math.abs(center(child) - want) < 1, `${child} není pod rodiči: ${center(child)} místo ${want}`);
+  }
+  noOverlap(b);
+}
+
+/** Největší mezera mezi boxy partnerů. */
+const widestGap = (b, axis) =>
+  Math.max(...Object.values(PARENTS).filter(([f, m]) => f && m).map(([f, m]) => b[m][axis] - b[f][axis] - b[f][axis === "x" ? "w" : "h"]));
 
 /** Rozsah osoby a všech jejích předků. */
 function lane(b, name, axis) {
@@ -117,12 +126,12 @@ function lane(b, name, axis) {
 const apart = (b, axis) =>
   Object.values(PARENTS).every(([f, m]) => !f || !m || lane(b, f, axis)[1] <= lane(b, m, axis)[0]);
 
-const branches = async (value) => {
-  const select = await el(By.css("select[data-option='branches']"));
+const ancestry = async (value) => {
+  const select = await el(By.css("select[data-option='ancestry']"));
   await driver.executeScript("arguments[0].value = arguments[1]; arguments[0].dispatchEvent(new Event('change', { bubbles: true }))", select, value);
 };
 
-test("předci: dítě přesně pod rodiči na výšku i na šířku", async () => {
+test("předci: partneři vedle sebe, nebo dítě přesně pod rodiči, na výšku i na šířku", async () => {
   await driver.executeScript(CLEAR);
   assert.equal(await invoke("gedcom_import", { path: ged, options: {}, saveTo: saved }), null);
   await driver.executeScript(
@@ -140,26 +149,39 @@ test("předci: dítě přesně pod rodiči na výšku i na šířku", async () =
   await treeLook();
   await click(By.xpath("//button[normalize-space(.)='Na výšku']"));
   await driver.wait(async () => { const x = await boxes(); return x.Pavel.y === x.Hana.y; }, 5000, "na výšku");
+  // výchozí: partneři vedle sebe, každá větev ve svém pruhu
   let b = await boxes();
+  noOverlap(b);
+  assert.ok(apart(b, "x"), "každá větev má svůj pruh i s partnery vedle sebe");
+  const together = widestGap(b, "x");
+  assert.ok(together < 200, `partneři jsou od sebe ${together}`);
+  await ancestry("centered");
+  await driver.wait(async () => widestGap(await boxes(), "x") > together + 50, 5000, "dítě pod rodiči");
+  b = await boxes();
   check(b, "x");
   assert.ok(apart(b, "x"), "každá větev má svůj pruh");
 
   // co nejužší větve: strom je užší, dítě dál přesně pod rodiči, volba se pamatuje
   const wide = lane(b, "Petr", "x");
-  await branches("compact");
+  await ancestry("compact");
   await driver.wait(async () => !apart(await boxes(), "x"), 5000, "co nejužší");
   b = await boxes();
   check(b, "x");
   const narrow = lane(b, "Petr", "x");
   assert.ok(narrow[1] - narrow[0] < wide[1] - wide[0]);
-  assert.equal(await driver.executeScript("return JSON.parse(localStorage.getItem('treeLook')).compact"), true);
-  await branches("apart");
+  assert.equal(await driver.executeScript("return JSON.parse(localStorage.getItem('treeLook')).ancestry"), "compact");
+  await ancestry("centered");
   await driver.wait(async () => apart(await boxes(), "x"), 5000, "zpět vedle sebe");
   await click(By.xpath("//button[normalize-space(.)='Na šířku']"));
   await driver.wait(async () => { const x = await boxes(); return x.Pavel.x === x.Hana.x; }, 5000, "na šířku");
   b = await boxes();
   check(b, "y");
   assert.ok(apart(b, "y"), "každá větev má svůj pruh i na šířku");
+  await ancestry("couples");
+  await driver.wait(async () => widestGap(await boxes(), "y") < 100, 5000, "partneři u sebe i na šířku");
+  b = await boxes();
+  noOverlap(b);
+  assert.ok(apart(b, "y"));
   await click(By.xpath("//button[normalize-space(.)='Na výšku']"));
 });
 
