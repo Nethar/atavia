@@ -22,10 +22,10 @@ const file = (name) => {
 const OPAVA = "zao165_inv_c_9942_sign_pr_viii_18_1860_1904_n_rokytnice_";
 const editor = "//div[contains(@class,'card-editor')]";
 const button = (text) => By.xpath(`.//button[contains(normalize-space(.), ${JSON.stringify(text)})]`);
-/** Řádky pramenů na kartě: název pramene, strana a počet obrázků. */
+/** Řádky pramenů na kartě: název pramene, strana a počet obrázků, které se opravdu načetly (rozbitý náhled má šířku 0). */
 const rows = () =>
   driver.executeScript(`return [...document.querySelectorAll('.citation')].map((c) => [
-    c.querySelector('select').selectedOptions[0]?.text ?? '', c.querySelector('input.page').value, c.querySelectorAll('button.img').length])`);
+    c.querySelector('select').selectedOptions[0]?.text ?? '', c.querySelector('input.page').value, [...c.querySelectorAll('button.img img')].filter((i) => i.complete && i.naturalWidth > 0).length])`);
 async function waitRows(check, message) {
   try {
     await driver.wait(async () => check(await rows()), 10000);
