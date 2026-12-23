@@ -65,8 +65,8 @@ pub use model::*;
 pub use store::{Store, StoreError};
 pub use suggest::Suggestions;
 pub use tree::{
-    BoxDetails, FamilyTree, TreeDepth, TreeFamily, TreeGraph, TreeLine, TreeOptions, UnionChoice,
-    UnionDetails,
+    BoxDetails, FamilyTree, StepDown, TreeDepth, TreeFamily, TreeGraph, TreeLine, TreeOptions,
+    UnionChoice, UnionDetails,
 };
 
 /// Verze jádra (shodná s verzí workspace).

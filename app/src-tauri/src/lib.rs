@@ -12,8 +12,8 @@ use atavia_core::legacy::LegacyError;
 use atavia_core::render::{PdfOptions, RenderError, svg_to_pdf, write_png};
 use atavia_core::{
     ChildRelation, EventData, HistoryState, ImportError, ImportReport, PersonCard, PersonData,
-    PersonSummary, Relative, RelativeSource, Store, Suggestions, TreeDepth, TreeGraph, TreeOptions,
-    TreeStats, UnionKind, Warning,
+    PersonSummary, Relative, RelativeSource, StepDown, Store, Suggestions, TreeDepth, TreeGraph,
+    TreeLine, TreeOptions, TreeStats, UnionKind, Warning,
 };
 use serde::{Deserialize, Serialize};
 use tauri::http::{Response, StatusCode};
@@ -855,6 +855,18 @@ fn tree_depth(
     Ok(tree.store.tree_depth(root, &options)?)
 }
 
+/// Skok o generaci dolů ve stromu předků: děti výchozí osoby a to, které se nabídne rovnou.
+/// `trail` jsou osoby, od kterých byl strom předtím.
+#[tauri::command]
+fn tree_step_down(
+    root: i64,
+    trail: Vec<i64>,
+    line: TreeLine,
+    state: State<AppState>,
+) -> Result<StepDown, UiError> {
+    read_tree(&state, |s| s.tree_step_down(root, &trail, line))
+}
+
 /// Příbuzní osoby daného druhu (bratři, tety, bratranci…).
 #[tauri::command]
 fn kin(
@@ -1257,6 +1269,7 @@ pub fn run() {
             check_family,
             tree_graph,
             tree_depth,
+            tree_step_down,
             kin,
             relationship,
             parents_kinship,

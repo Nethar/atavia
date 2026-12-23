@@ -2,6 +2,10 @@
 //! do zvoleného počtu generací, případně sourozenci a jen mužská nebo ženská
 //! linie předků). Rozvržení stromu dělá uživatelské rozhraní.
 
+mod step;
+
+pub use step::StepDown;
+
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use rusqlite::OptionalExtension;

@@ -19,6 +19,7 @@
     type NodeBox,
     type Orientation,
     type TreeLine,
+    years,
   } from "./treeLayout";
   import PrintDialog from "./PrintDialog.svelte";
   import ContextMenu, { type MenuItem } from "./ContextMenu.svelte";
@@ -31,6 +32,7 @@
   import { withKeys } from "./keys";
   import { personClicked } from "./doubleClick";
   import TreeFromHere from "./tree/TreeFromHere.svelte";
+  import StepDown, { type Side, type StepDownInfo } from "./tree/StepDown.svelte";
   import TreeFind from "./features/tree-find/TreeFind.svelte";
   import { findShortcut, viewOf } from "./features/tree-find/find";
   import { tx as findTx } from "./features/tree-find/texts";
@@ -67,6 +69,7 @@
   let {
     root,
     marked = null,
+    home = null,
     version = 0,
     onmark,
     onselect,
@@ -85,6 +88,8 @@
     version?: number;
     /** Vybraná osoba (rámeček); strom může být od jiné. */
     marked?: number | null;
+    /** Domovská osoba: skok o generaci dolů vede přednostně k ní. */
+    home?: number | null;
     /** Klik na osobu: vybere ji a strom nechá stát. */
     onmark: (id: number) => void;
     /** Přestaví strom na osobu. */
@@ -246,6 +251,39 @@
     down = value;
   }
 
+  // ---- skok o generaci dolů (strom předků) ----
+  /** Od koho byl strom předtím: skok dolů nabídne cestu zpátky (jádro z toho nechá jen platné). */
+  let trail: number[] = [];
+  let trailRoot: number | null = null;
+  let stepInfo = $state<(StepDownInfo & { root: number }) | null>(null);
+  $effect(() => {
+    const id = root;
+    void version;
+    void home;
+    if (trailRoot !== null && trailRoot !== id) trail = [...trail, trailRoot];
+    trailRoot = id;
+    let current = true;
+    invoke<StepDownInfo>("tree_step_down", { root: id, trail, line })
+      .then((s) => {
+        if (!current) return;
+        trail = s.from === null ? [] : [s.from];
+        stepInfo = { ...s, root: id };
+      })
+      .catch(() => {});
+    return () => (current = false);
+  });
+  /** Probíhající skok: na koho, od koho a kde na obrazovce byl střed boxu hlavní osoby. */
+  let stepping: { to: number; from: number; sx: number; sy: number } | null = null;
+  function stepDown(id: number) {
+    const r = layout?.nodes.find((n) => n.root);
+    if (!r) return;
+    stopFlight();
+    stepping = { to: id, from: root, sx: tx + (r.x + (r.w ?? boxW) / 2) * scale, sy: ty + (r.y + boxH / 2) * scale };
+    // o generaci víc, aby ve stromu zůstali všichni, kdo v něm jsou
+    if (up < ALL_GENERATIONS) up = upRange.shown + 1;
+    onselect(id);
+  }
+
   function fetchGraph(id: number, gUp: number, gDown: number, sib: boolean) {
     return invoke<TreeGraph | null>("tree_graph", { root: id, up: gUp, down: gDown, options: { siblings: sib, line, own_children_only: !otherChildren } });
   }
@@ -291,9 +329,12 @@
     const changed = key !== lastKey;
     if (changed) {
       lastKey = key;
-      extras = [];
-      collapsedUp = new Set();
-      collapsedDown = new Set();
+      // po skoku o generaci dolů zůstanou větve rozbalené a sbalené tak, jak byly
+      if (stepping?.to !== args.root) {
+        extras = [];
+        collapsedUp = new Set();
+        collapsedDown = new Set();
+      }
     }
     const ex = [...extras];
     Promise.all([fetchGraph(args.root, args.up, args.down, args.siblings), ...ex.map(fetchExtra)]).then(([g, ...more]) => {
@@ -475,6 +516,37 @@
     setView(v);
   }
 
+  /** Tlačítko skoku dolů: u boxu hlavní osoby na straně mladších generací (souřadnice stromu). */
+  let stepWidth = $state(0);
+  const stepAt = $derived.by((): { x: number; y: number; dx: number; dy: number; side: Side } | null => {
+    if (!ANCESTORS.includes(mode) || !stepInfo?.children.length || stepInfo.root !== root) return null;
+    const n = layout?.nodes.find((n) => n.root && n.person.id === root);
+    if (!n) return null;
+    const w = n.w ?? boxW;
+    // mezera jako u „Strom odsud“, aby tlačítko nezakrylo kolečka „+“ v rozích boxu
+    const gap = 11;
+    if (orientation === "horizontal") {
+      const y = n.y + boxH / 2;
+      return flip ? { x: n.x - gap, y, dx: -3, dy: 0, side: "left" } : { x: n.x + w + gap, y, dx: 3, dy: 0, side: "right" };
+    }
+    const x = n.x + w / 2;
+    return flip ? { x, y: n.y - gap, dx: 0, dy: -3, side: "above" } : { x, y: n.y + boxH + gap, dx: 0, dy: 3, side: "below" };
+  });
+  /** Nabídka všech dětí, na které jde ze stromu skočit. */
+  function stepMenu(x: number, y: number) {
+    const info = stepInfo;
+    if (!info) return;
+    menu = {
+      x,
+      y,
+      items: info.children.map((c) => ({
+        label: [c.name || t().common.noName, years(c)].filter(Boolean).join("  "),
+        checked: info.pick === null ? undefined : c.id === info.pick,
+        action: () => stepDown(c.id),
+      })),
+    };
+  }
+
   /** Celý strom do okna. */
   function fitAll() {
     if (!layout || !svg) return;
@@ -483,9 +555,15 @@
     // okraj jako u posuvníků: po „Celý strom“ se neukážou (dřív se ukázaly a na Windows
     // pak okno blikalo, jak se posuvníky střídavě ukazovaly a mizely)
     const m = 2 * SCROLL_PAD;
-    scale = Math.min(1, Math.max(0.05, Math.min(rect.width / (layout.width + m), rect.height / (layout.height + m))));
-    tx = rect.width / 2 - (layout.minX + layout.width / 2) * scale;
-    ty = rect.height / 2 - (layout.minY + layout.height / 2) * scale;
+    // místo pro tlačítko skoku dolů za boxem hlavní osoby
+    const across = stepAt?.side === "left" || stepAt?.side === "right";
+    const roomX = across ? stepWidth + 8 : 0;
+    const roomY = stepAt && !across ? 36 : 0;
+    const w = rect.width - roomX;
+    const h = rect.height - roomY;
+    scale = Math.min(1, Math.max(0.05, Math.min(w / (layout.width + m), h / (layout.height + m))));
+    tx = (stepAt?.side === "left" ? roomX : 0) + w / 2 - (layout.minX + layout.width / 2) * scale;
+    ty = (stepAt?.side === "above" ? roomY : 0) + h / 2 - (layout.minY + layout.height / 2) * scale;
   }
 
   // po změně druhu nebo vzhledu stromu zpět na osobu
@@ -719,6 +797,17 @@
     const to = rootView();
     const r = layout?.nodes.find((n) => n.root);
     if (!to || !r) return;
+    const step = stepping;
+    stepping = null;
+    if (step?.to === r.person.id) {
+      // dosavadní hlavní osoba zůstane, kde byla, a na její místo plynule dojede dítě, takže
+      // tlačítko dolů zůstane pod myší a jde klikat dál
+      const parent = layout?.nodes.find((n) => n.person.id === step.from && !n.repeat);
+      const at = (n: NodeBox): View => ({ scale, tx: step.sx - (n.x + (n.w ?? boxW) / 2) * scale, ty: step.sy - (n.y + boxH / 2) * scale });
+      stopFlight();
+      if (parent) setView(at(parent));
+      return flyTo(at(r));
+    }
     const old = before?.nodes.find((n) => n.person.id === r.person.id && !n.repeat);
     if (!old || old.root) return centerOnRoot();
     stopFlight();
@@ -1013,6 +1102,9 @@
   {/if}
   {#if moreDown}
     {@render moreGenerations("down", t().tree.moreDown, downRange.shown, depth?.down ?? 0, setDown)}
+  {/if}
+  {#if stepAt && stepInfo}
+    <StepDown x={tx + stepAt.x * scale + stepAt.dx} y={ty + stepAt.y * scale + stepAt.dy} side={stepAt.side} info={stepInfo} bind:width={stepWidth} onstep={stepDown} onmenu={stepMenu} />
   {/if}
   {#if layout && markedNode && !markedNode.root}
     {@const n = markedNode}
