@@ -115,6 +115,9 @@ const messages: Translation = {
     version: (v) => `wersja ${v}`,
   },
   app: {
+    readOnly: "W tym pliku nie można zapisywać (jest tylko do odczytu albo w folderze bez prawa zapisu), zmiany nie zostałyby zapisane.",
+    readOnlySave: "Zapisz gdzie indziej…",
+    readOnlyEdit: "Drzewo jest otwarte tylko do odczytu i nie można go zmieniać. Aby je edytować, zapisz je w innym miejscu.",
     undone: (step) => `Cofnięto: ${step}`,
     redone: (step) => `Ponowiono: ${step}`,
     savedAsView: "Drzewo zapisano w „Moje drzewa”. Możesz teraz przesuwać pola, kolorować je i dodawać komentarze.",

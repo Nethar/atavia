@@ -122,6 +122,7 @@ const messages: Translation = {
     wrongPassword: "Heslo nie je správne.",
     readOnly: "Do tohto súboru nemožno zapisovať (je len na čítanie alebo v priečinku bez práva zápisu), úpravy by sa neuložili.",
     readOnlySave: "Uložiť inde…",
+    readOnlyEdit: "Rodokmeň je otvorený len na čítanie, meniť ho nemožno. Ak ho chcete upravovať, uložte si ho inde.",
     restoreFromBackup: "Obnoviť zo zálohy…",
     backupFailed: (detail: string) =>
       `Zálohu rodokmeňa sa nepodarilo vytvoriť (${detail}). Rodokmeň je uložený, ale bez čerstvej zálohy; skontrolujte miesto na disku.`,

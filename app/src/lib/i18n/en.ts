@@ -123,6 +123,7 @@ const messages: Translation = {
     wrongPassword: "The password is not correct.",
     readOnly: "This file cannot be written to (it is read-only or in a folder without write access), so changes would not be saved.",
     readOnlySave: "Save elsewhere…",
+    readOnlyEdit: "This family tree is open read-only and cannot be changed. To edit it, save it elsewhere.",
     restoreFromBackup: "Restore from backup…",
     backupFailed: (detail: string) =>
       `The family tree backup could not be made (${detail}). The tree is saved, but without a fresh backup; check the free disk space.`,

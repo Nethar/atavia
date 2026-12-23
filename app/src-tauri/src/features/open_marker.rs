@@ -32,18 +32,20 @@ pub fn computer_name() -> String {
 /// Je rodokmen otevřený na jiném počítači? Volá se před otevřením souboru.
 #[tauri::command]
 pub fn tree_open_elsewhere(path: String) -> Option<OpenElsewhere> {
-    open_marker::elsewhere(Path::new(&path), &computer_name(), open_marker::now())
+    let other = open_marker::elsewhere(Path::new(&path), &computer_name(), open_marker::now())?;
+    // kdo do rodokmenu nemůže zapisovat, ničí změny nepřepíše
+    atavia_core::safety::is_writable(Path::new(&path)).then_some(other)
 }
 
 /// Srovná značku s právě otevřeným rodokmenem: nový označí, zavřený odznačí,
 /// a otevřený jednou za čas obnoví.
 fn sync(app: &tauri::AppHandle, refreshed: &mut Option<Instant>) {
-    let current = app
-        .state::<AppState>()
-        .tree
-        .lock()
-        .ok()
-        .and_then(|t| t.as_ref().and_then(|t| t.path.clone()));
+    let current = app.state::<AppState>().tree.lock().ok().and_then(|t| {
+        // rodokmen otevřený jen pro čtení se neznačí: nic v něm nepřepíše
+        t.as_ref()
+            .filter(|t| !t.store.is_read_only())
+            .and_then(|t| t.path.clone())
+    });
     let me = computer_name();
     let mut marked = MARKED.lock().expect("zámek značky");
     if *marked != current {
@@ -54,7 +56,7 @@ fn sync(app: &tauri::AppHandle, refreshed: &mut Option<Instant>) {
     }
     if let Some(path) = current {
         if refreshed.is_none_or(|t| t.elapsed() >= open_marker::REFRESH_EVERY) {
-            // do složky jen pro čtení se značka nezapíše; nevadí
+            // když se značka nezapíše, práci to nebrání
             let _ = open_marker::write(&path, &me, open_marker::now());
             *refreshed = Some(Instant::now());
         }

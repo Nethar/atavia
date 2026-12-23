@@ -1,0 +1,2 @@
+Oprava: Rodokmen ze složky nebo souboru, do kterého nemáte právo zapisovat, jde celý prohlížet, tisknout i exportovat; dřív místo karty osoby ukázal chybu.
+Vylepšení: V rodokmenu otevřeném jen pro čtení jsou políčka na kartě zašedlá a pokus o úpravu vysvětlí, že si ho máte uložit jinam.

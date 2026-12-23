@@ -2,7 +2,9 @@
 //! stav rodokmenu: kopie se zapisují do dočasného souboru, ověří se a teprve
 //! potom atomicky nahradí cíl. Zálohy se průběžně otáčejí.
 
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::SystemTime;
 
 use rusqlite::{Connection, OpenFlags};
@@ -65,14 +67,44 @@ pub fn is_encrypted(path: &Path) -> bool {
 /// Jde do souboru rodokmenu zapisovat? SQLite potřebuje zapsat do souboru i založit žurnál
 /// vedle něj, proto se zkouší soubor i složka (příloha z pošty, flashka, složka bez práv).
 pub fn is_writable(path: &Path) -> bool {
-    let file_ok = std::fs::OpenOptions::new().append(true).open(path).is_ok();
     let dir = path
         .parent()
         .filter(|d| !d.as_os_str().is_empty())
         .unwrap_or(Path::new("."));
-    let probe = dir.join(format!(".atavia-zapis-{}", std::process::id()));
-    let dir_ok = std::fs::File::create(&probe).is_ok() && std::fs::remove_file(&probe).is_ok();
-    file_ok && dir_ok
+    // Soubor může na chvíli držet antivir nebo synchronizace složky; to ještě neznamená,
+    // že do něj zapisovat nejde, proto se jiné chyby než chybějící právo zkusí znovu.
+    let allowed = |attempt: &dyn Fn() -> std::io::Result<()>| {
+        for _ in 0..4 {
+            match attempt() {
+                Ok(()) => return true,
+                Err(e)
+                    if matches!(
+                        e.kind(),
+                        ErrorKind::PermissionDenied
+                            | ErrorKind::ReadOnlyFilesystem
+                            | ErrorKind::NotFound
+                    ) =>
+                {
+                    return false;
+                }
+                Err(_) => std::thread::sleep(std::time::Duration::from_millis(50)),
+            }
+        }
+        false
+    };
+    // každá zkouška má vlastní soubor, souběžné si ho navzájem nesmažou
+    static PROBE: AtomicU64 = AtomicU64::new(0);
+    allowed(&|| {
+        std::fs::OpenOptions::new()
+            .append(true)
+            .open(path)
+            .map(drop)
+    }) && allowed(&|| {
+        let n = PROBE.fetch_add(1, Ordering::Relaxed);
+        let probe = dir.join(format!(".atavia-zapis-{}-{n}", std::process::id()));
+        std::fs::File::create(&probe)?;
+        std::fs::remove_file(&probe)
+    })
 }
 
 /// Nastaví heslo spojení se zašifrovaným souborem (musí být první příkaz).
@@ -136,6 +168,42 @@ fn export_conn(
     result?;
     detached?;
     Ok(())
+}
+
+/// Kopie celé databáze v paměti (nezašifrovaná, nic se nezapisuje na disk).
+/// SQLCipher nedovolí zálohovací rozhraní u zašifrovaného souboru, proto se
+/// zašifrovaný soubor připojí k nové databázi a zkopíruje přes `sqlcipher_export`.
+pub(crate) fn copy_to_memory(
+    source: &Connection,
+    password: Option<&str>,
+) -> Result<Connection, StoreError> {
+    let mut conn = Connection::open_in_memory()?;
+    let file = source.path().filter(|p| !p.is_empty()).map(str::to_string);
+    match (password, file) {
+        (Some(password), Some(file)) => {
+            conn.execute(
+                "ATTACH DATABASE ?1 AS source KEY ?2",
+                rusqlite::params![file, password],
+            )?;
+            let result = (|| -> Result<(), StoreError> {
+                conn.query_row("SELECT sqlcipher_export('main', 'source')", [], |_| Ok(()))?;
+                let version: i64 = source.pragma_query_value(None, "user_version", |r| r.get(0))?;
+                let app_id: i32 =
+                    source.pragma_query_value(None, "application_id", |r| r.get(0))?;
+                conn.pragma_update(None, "user_version", version)?;
+                conn.pragma_update(None, "application_id", app_id)?;
+                Ok(())
+            })();
+            let detached = conn.execute("DETACH DATABASE source", []);
+            result?;
+            detached?;
+        }
+        _ => {
+            let backup = rusqlite::backup::Backup::new(source, &mut conn)?;
+            backup.run_to_completion(256, std::time::Duration::ZERO, None)?;
+        }
+    }
+    Ok(conn)
 }
 
 pub(crate) fn check_integrity(conn: &Connection) -> Result<(), StoreError> {
@@ -221,50 +289,27 @@ impl Store {
         })
     }
 
-    /// Kopie celé databáze v paměti (nezašifrovaná, nic se nezapisuje na disk).
-    /// SQLCipher nedovolí zálohovací rozhraní u zašifrovaného souboru, proto se
-    /// zašifrovaný soubor připojí k nové databázi a zkopíruje přes `sqlcipher_export`.
+    /// Kopie celé databáze v paměti (viz `copy_to_memory`).
     pub(crate) fn copy_to_memory(&self) -> Result<Connection, StoreError> {
-        let mut conn = Connection::open_in_memory()?;
-        let file = self
-            .conn
-            .path()
-            .filter(|p| !p.is_empty())
-            .map(str::to_string);
-        match (&self.password, file) {
-            (Some(password), Some(file)) => {
-                conn.execute(
-                    "ATTACH DATABASE ?1 AS source KEY ?2",
-                    rusqlite::params![file, password],
-                )?;
-                let result = (|| -> Result<(), StoreError> {
-                    conn.query_row("SELECT sqlcipher_export('main', 'source')", [], |_| Ok(()))?;
-                    let version: i64 = self
-                        .conn
-                        .pragma_query_value(None, "user_version", |r| r.get(0))?;
-                    let app_id: i32 =
-                        self.conn
-                            .pragma_query_value(None, "application_id", |r| r.get(0))?;
-                    conn.pragma_update(None, "user_version", version)?;
-                    conn.pragma_update(None, "application_id", app_id)?;
-                    Ok(())
-                })();
-                let detached = conn.execute("DETACH DATABASE source", []);
-                result?;
-                detached?;
-            }
-            _ => {
-                let backup = rusqlite::backup::Backup::new(&self.conn, &mut conn)?;
-                backup.run_to_completion(256, std::time::Duration::ZERO, None)?;
-            }
-        }
-        Ok(conn)
+        copy_to_memory(&self.conn, self.password.as_deref())
     }
 
     /// Celá databáze do nového souboru s daným heslem.
     fn export_to(&self, target: &Path, password: Option<&str>) -> Result<(), StoreError> {
         // s heslem se vždy kopíruje přes sqlcipher_export (VACUUM INTO by kopii
         // nezašifroval jinak); u neuloženého rodokmenu to funguje stejně
+        if self.read_only {
+            // K souboru otevřenému jen pro čtení nejde připojit nový (ATTACH převezme jeho
+            // příznaky), se zaheslovaným se proto pracuje přes kopii v paměti.
+            if self.password.is_some() && self.conn.path().is_some_and(|p| !p.is_empty()) {
+                return export_conn(&self.copy_to_memory()?, target, password, true);
+            }
+            // `query_only` nedovolí zapsat ani do cílového souboru
+            self.conn.pragma_update(None, "query_only", false)?;
+            let result = export_conn(&self.conn, target, password, self.password.is_some());
+            self.conn.pragma_update(None, "query_only", true)?;
+            return result;
+        }
         export_conn(&self.conn, target, password, self.password.is_some())
     }
 
@@ -281,6 +326,9 @@ impl Store {
     ) -> Result<(), StoreError> {
         if password.is_some_and(|p| p.is_empty()) {
             return Err(StoreError::Invalid("Heslo nesmí být prázdné.".into()));
+        }
+        if self.read_only {
+            return Err(StoreError::ReadOnly);
         }
         let Some(path) = path else {
             self.password = password.map(str::to_string);

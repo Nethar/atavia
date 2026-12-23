@@ -106,6 +106,9 @@ const messages: Translation = {
     version: (v) => `version ${v}`,
   },
   app: {
+    readOnly: "Impossible d’écrire dans ce fichier (il est en lecture seule ou dans un dossier sans droit d’écriture), les modifications ne seraient pas enregistrées.",
+    readOnlySave: "Enregistrer ailleurs…",
+    readOnlyEdit: "L’arbre est ouvert en lecture seule et ne peut pas être modifié. Pour le modifier, enregistrez-le ailleurs.",
     undone: (step) => `Annulé : ${step}`,
     redone: (step) => `Rétabli : ${step}`,
     savedAsView: "L’arbre est enregistré dans « Mes arbres ». Vous pouvez maintenant déplacer les cases, les colorer et ajouter des commentaires.",

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { treeFile } from "$lib/readOnly.svelte";
   import InfoTip from "./InfoTip.svelte";
   import { tick, untrack } from "svelte";
   import { enterNext } from "./enterNext";
@@ -78,7 +79,8 @@
   const sexLocked = $derived(!!sexLock && original !== null);
   /** Uzamčená osoba: údaje jdou měnit až po zrušení zaškrtnutí Uzamčeno (jako v Ancestry 1). */
   const wasLocked = $derived(loaded.locked);
-  const frozen = $derived((wasLocked || lockFreezes) && data.locked);
+  const frozen = $derived(treeFile.readOnly || ((wasLocked || lockFreezes) && data.locked));
+  const frozenNote = $derived(treeFile.readOnly ? t().app.readOnlyEdit : t().editor.lockedNote);
 
   // Rozepsaný údaj se nekontroluje, až po opuštění políčka (viz quietCheck.svelte.ts).
   const quiet = createQuietCheck(
@@ -206,7 +208,7 @@
     {#if sexLocked}<InfoTip text={sexLock ?? ""} data-sex-info />{/if}
     <span class="spacer"></span>
     <label title={hasDeath || longAgo ? t().editor.livingDead : undefined}><input type="checkbox" bind:checked={data.living} onchange={() => (livingChosen = true)} disabled={frozen || hasDeath || longAgo} /> {t().editor.living}</label>
-    {#if !compact}<label><input type="checkbox" bind:checked={data.locked} /> {t().editor.locked}</label>{/if}
+    {#if !compact}<label><input type="checkbox" bind:checked={data.locked} disabled={treeFile.readOnly} /> {t().editor.locked}</label>{/if}
   </fieldset>
 {/snippet}
 {#snippet namesBlock()}
@@ -311,13 +313,13 @@
       {#each general as w}<li>⚠ {w.message}</li>{/each}
     </ul>
   {/if}
-  {#if frozen && !lockFreezes}<p class="locked-note">🔒 {t().editor.lockedNote}</p>{/if}
+  {#if frozen && !lockFreezes}<p class="locked-note">🔒 {frozenNote}</p>{/if}
 {#if panels}
   <!-- na kartě osoby: samostatné rámečky s nadpisy (Osoba, Události, Bydliště …, Další údaje, Poznámky) -->
   <section class="pane" data-pane="person">
     <h2 class="pane-title">{t().editor.personPane}</h2>
     {@render sexRow()}
-    <fieldset class="body" disabled={frozen} title={frozen ? t().editor.lockedNote : undefined}>
+    <fieldset class="body" disabled={frozen} title={frozen ? frozenNote : undefined}>
       <div>{@render namesBlock()}</div>
       <GroupsEditor bind:groups={data.groups} />
       <!-- portrét se na kartě mění kliknutím na něj v záhlaví (PortraitMenu) -->
@@ -349,7 +351,7 @@
   {:else}
   {@render sexRow()}
 
-  <fieldset class="body" disabled={frozen} title={frozen ? t().editor.lockedNote : undefined}>
+  <fieldset class="body" disabled={frozen} title={frozen ? frozenNote : undefined}>
   <section>
 {@render namesBlock()}
   </section>

@@ -911,6 +911,9 @@ impl Store {
         label: &str,
         f: impl FnOnce(&Connection) -> Result<T, StoreError>,
     ) -> Result<T, StoreError> {
+        if self.read_only {
+            return Err(StoreError::ReadOnly);
+        }
         let conn = &self.conn;
         crate::sources::reset_share_propagation();
         conn.execute_batch("SAVEPOINT edit")?;

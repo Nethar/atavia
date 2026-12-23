@@ -3,6 +3,7 @@
   import { invoke } from "@tauri-apps/api/core";
   import { onDestroy } from "svelte";
   import { canSave, onLeave, treeEpoch } from "$lib/leave";
+  import { treeFile } from "$lib/readOnly.svelte";
   import type { Edited, UiError } from "$lib/types";
   import { errorText } from "$lib/util";
 
@@ -110,7 +111,7 @@
 <div class="tree-info">
   <h2>
     {t().dialogs.treeInfoTitle}
-    {#if info && !draft}<button class="link" onclick={startEdit}>{t().dialogs.edit}</button>{/if}
+    {#if info && !draft && !treeFile.readOnly}<button class="link" onclick={startEdit}>{t().dialogs.edit}</button>{/if}
   </h2>
   {#if draft}
     <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->

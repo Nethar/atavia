@@ -5,6 +5,7 @@
   // (i přetažením souborů do okna), přiřazení už vložených a detail s úpravami.
   import { getCurrentWebview } from "@tauri-apps/api/webview";
   import { onMount } from "svelte";
+  import { treeFile } from "$lib/readOnly.svelte";
   import type { Edited, PersonCard, PersonSummary } from "$lib/types";
   import AssignMedia from "./AssignMedia.svelte";
   import InsertMedia from "./InsertMedia.svelte";
@@ -89,7 +90,14 @@
     }
   }
 
+  /** Rodokmen jen pro čtení: místo okna, které by nic neuložilo, vysvětlí proč. */
+  function refused(): boolean {
+    if (treeFile.readOnly) onerror(t().app.readOnlyEdit);
+    return treeFile.readOnly;
+  }
+
   async function startInsert() {
+    if (refused()) return;
     const paths = await pickFiles();
     if (paths.length) inserting = paths;
   }
@@ -113,9 +121,9 @@
     let unlisten: (() => void) | undefined;
     getCurrentWebview()
       .onDragDropEvent((e) => {
-        const t = e.payload.type;
+        const type = e.payload.type;
         // nad místem pro obrázek u pramene si soubor převezme pramen
-        if (t !== "leave") {
+        if (type !== "leave") {
           const ratio = window.devicePixelRatio || 1;
           const at = document.elementFromPoint(e.payload.position.x / ratio, e.payload.position.y / ratio);
           if (at?.closest("[data-drop-target]")) {
@@ -123,11 +131,11 @@
             return;
           }
         }
-        if (t === "enter" || t === "over") dropping = true;
-        else if (t === "leave") dropping = false;
-        else if (t === "drop") {
+        if (type === "enter" || type === "over") dropping = true;
+        else if (type === "leave") dropping = false;
+        else if (type === "drop") {
           dropping = false;
-          if (e.payload.paths.length && !inserting && detail === null) inserting = e.payload.paths;
+          if (e.payload.paths.length && !inserting && detail === null && !refused()) inserting = e.payload.paths;
         }
       })
       .then((u) => (unlisten = u))
@@ -151,7 +159,7 @@
       </select>
     {/if}
     <button class="link" onclick={startInsert}>{tx().insertMore}</button>
-    <button class="link" onclick={() => (assigning = true)} title={tx().fromTreeTitle}>{tx().fromTree}</button>
+    <button class="link" onclick={() => refused() || (assigning = true)} title={tx().fromTreeTitle}>{tx().fromTree}</button>
   </div>
 
   {#if dropping}

@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use rusqlite::{Connection, OptionalExtension, params};
+use rusqlite::{Connection, OpenFlags, OptionalExtension, params};
 use thiserror::Error;
 
 use crate::date::{DateQualifier, GenDate};
@@ -28,6 +28,9 @@ pub enum StoreError {
     TooNew(i64),
     #[error("{}", tr!("error.not_atavia"))]
     NotAtavia,
+    /// Rodokmen je otevřený jen pro čtení.
+    #[error("{}", tr!("error.read_only"))]
+    ReadOnly,
     /// Úprava, kterou nelze provést (text je určen uživateli).
     #[error("{0}")]
     Invalid(String),
@@ -68,6 +71,8 @@ pub struct Store {
     pub(crate) tracking: Option<crate::changes::Tracking>,
     /// Počet úprav od otevření (viz `change_count`).
     pub(crate) change_count: u64,
+    /// Do souboru nejde zapisovat, rodokmen jde jen prohlížet (viz `is_read_only`).
+    pub(crate) read_only: bool,
 }
 
 const SCHEMA: &str = r#"
@@ -429,6 +434,11 @@ impl Store {
             }
             _ => StoreError::Sqlite(e),
         };
+        // Soubor, do kterého nejde zapisovat (jen pro čtení, složka bez práva zápisu), se
+        // otevře jen ke čtení: SQLite pak nic nezkouší zapsat ani vedle souboru zakládat.
+        if path.exists() && !crate::safety::is_writable(path) {
+            return Self::open_read_only(path, password.filter(|_| encrypted), encrypted, &damaged);
+        }
         let conn = Connection::open(path)?;
         if encrypted {
             let password = password.ok_or(StoreError::PasswordRequired)?;
@@ -449,6 +459,55 @@ impl Store {
             store.password = password.map(str::to_string);
         }
         Ok(store)
+    }
+
+    /// Otevře rodokmen jen k prohlížení, soubor ani jeho složka se nezmění.
+    fn open_read_only(
+        path: &Path,
+        password: Option<&str>,
+        encrypted: bool,
+        damaged: &dyn Fn(rusqlite::Error) -> StoreError,
+    ) -> Result<Self, StoreError> {
+        let conn = Connection::open_with_flags(
+            path,
+            OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
+        )?;
+        if encrypted {
+            crate::safety::apply_key(&conn, password.ok_or(StoreError::PasswordRequired)?)?;
+        }
+        conn.query_row("SELECT count(*) FROM sqlite_master", [], |r| {
+            r.get::<_, i64>(0)
+        })
+        .map_err(damaged)?;
+        crate::safety::check_integrity(&conn)?;
+        let mut store = match Self::init(conn) {
+            // Rodokmen ze starší verze programu potřebuje doplnit tabulky a do souboru to
+            // nejde: doplní se v kopii v paměti a prohlíží se ta.
+            Err(StoreError::Sqlite(e))
+                if e.sqlite_error_code() == Some(rusqlite::ErrorCode::ReadOnly) =>
+            {
+                let source = Connection::open_with_flags(
+                    path,
+                    OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
+                )?;
+                if let Some(password) = password {
+                    crate::safety::apply_key(&source, password)?;
+                }
+                Self::init(crate::safety::copy_to_memory(&source, password)?)?
+            }
+            other => other?,
+        };
+        // ani do kopie v paměti se nezapisuje, úpravy by se zavřením ztratily
+        store.conn.pragma_update(None, "query_only", true)?;
+        store.read_only = true;
+        store.password = password.map(str::to_string);
+        Ok(store)
+    }
+
+    /// Je rodokmen otevřený jen k prohlížení (do souboru nešlo při otevření zapisovat)?
+    /// Úpravy pak končí chybou `ReadOnly`; uložit ho jinam (`save_as`) jde.
+    pub fn is_read_only(&self) -> bool {
+        self.read_only
     }
 
     /// Je rodokmen chráněný heslem (u neuloženého: bude po uložení)?
@@ -497,6 +556,7 @@ impl Store {
             password: None,
             tracking: None,
             change_count: 0,
+            read_only: false,
         })
     }
 

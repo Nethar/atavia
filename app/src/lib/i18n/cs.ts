@@ -163,6 +163,8 @@ export const cs = {
     /** Pruh nad rodokmenem, do jehož souboru nejde zapisovat. */
     readOnly: "Do tohoto souboru nejde zapisovat (je jen pro čtení nebo ve složce bez práva zápisu), úpravy by se neuložily.",
     readOnlySave: "Uložit jinam…",
+    /** Pokus o úpravu v rodokmenu jen pro čtení (hláška i nápověda nad zašedlými políčky). */
+    readOnlyEdit: "Rodokmen je otevřený jen pro čtení, měnit ho nejde. Chcete-li ho upravovat, uložte si ho jinam.",
     /** Tlačítko u zadání hesla: poškozený soubor se může tvářit jako chráněný heslem. */
     restoreFromBackup: "Obnovit ze zálohy…",
     backupFailed: (detail: string) =>

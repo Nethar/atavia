@@ -124,6 +124,10 @@ impl Store {
     /// Uloží, co se ve fotkách našlo. Není to úprava rodokmenu (nejde do historie změn);
     /// výsledek pro fotku, která se mezitím změnila nebo zmizela, se zahodí.
     pub fn save_portrait_focuses(&self, found: &[FoundFocus]) -> Result<(), StoreError> {
+        // jen urychlení pro příště; do rodokmenu jen pro čtení se nezapisuje
+        if self.is_read_only() {
+            return Ok(());
+        }
         let tx = self.conn.unchecked_transaction()?;
         tx.execute(
             "DELETE FROM media_focus WHERE media_id NOT IN (SELECT id FROM media)",
