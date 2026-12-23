@@ -1,4 +1,5 @@
 // Texty nápovědy a tipů (čeština je zdroj, ostatní jazyky viz CLAUDE.md, Překlady).
+import { isPortable } from "../portable/portable";
 import { language, localized, type Lang } from "$lib/i18n";
 import { withKeys } from "$lib/keys";
 
@@ -324,6 +325,9 @@ const tipsPt: string[] = [
  * Tipy dne v dalších jazycích: celý seznam (ve stejném pořadí jako čeština).
  * Jazyk bez seznamu ukáže tipy česky.
  */
+/** Pořadí tipu o zálohách (ve všech jazycích stejné); přenosná verze zálohy nedělá. */
+const BACKUP_TIP = 4;
+
 const tipsByLang: Partial<Record<Lang, string[]>> = {
   de: tipsDe,
   fr: tipsFr,
@@ -413,7 +417,7 @@ const tipsByLang: Partial<Record<Lang, string[]>> = {
 
 /** Tipy dne v jazyce rozhraní. */
 export function tips(): string[] {
-  return (tipsByLang[language()] ?? tipsCs).map((tip) => withKeys(tip));
+  return (tipsByLang[language()] ?? tipsCs).filter((_, i) => !isPortable || i !== BACKUP_TIP).map((tip) => withKeys(tip));
 }
 
 /**

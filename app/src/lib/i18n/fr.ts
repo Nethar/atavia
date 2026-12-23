@@ -398,7 +398,8 @@ const messages: Translation = {
     historyTitle: "Historique des modifications",
     historyHint:
       "Toutes les modifications depuis l’ouverture de l’arbre (jusqu’à 500 étapes). Un clic sur une ligne ramène l’arbre à l’état qui suit cette modification. " +
-      "Les modifications annulées restent en gris dans la liste jusqu’à la prochaine modification et peuvent être rétablies. Les états plus anciens se trouvent dans les sauvegardes.",
+      "Les modifications annulées restent en gris dans la liste jusqu’à la prochaine modification et peuvent être rétablies.",
+    historyOlder: "Les états plus anciens se trouvent dans les sauvegardes.",
     historyStart: "État à l’ouverture",
     historyNow: "maintenant",
     historyEarlier: "Modifications antérieures (impossible de les annuler)",

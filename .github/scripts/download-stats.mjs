@@ -47,7 +47,7 @@ export function kindOf(name) {
   if (/\.sig$/.test(name)) return null; // podpisy stahuje jen sestavení latest.json
   if (/\.app\.tar\.gz$/.test(name)) return "macUpdate";
   if (/\.(dmg)$/.test(name)) return "macos";
-  if (/(\.msi|\.exe)$/.test(name)) return "windows";
+  if (/(\.msi|\.exe|-portable\.zip)$/.test(name)) return "windows";
   if (/\.(deb|rpm|AppImage)$/.test(name)) return "linux";
   return null;
 }

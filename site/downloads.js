@@ -24,6 +24,7 @@
     { os: "Windows", test: /_x64-setup\.exe$/i, label: "Instalátor pro Windows 10 a 11 (64bit)" },
     // jen v seznamu, nikdy jako hlavní tlačítko (prohlížeč 32bitová Windows nepozná, viz `secondary`)
     { os: "Windows", test: /_x86-setup\.exe$/i, label: "Starší počítače s 32bitovými Windows 10", secondary: true },
+    { os: "Windows", test: /_x64-portable\.zip$/i, label: "Přenosná verze na flashku (ZIP)", secondary: true },
     { os: "macOS", test: /aarch64\.dmg$/i, label: "Mac s procesorem Apple (M1 a novější)" },
     { os: "macOS", test: /x64\.dmg$/i, label: "Mac s procesorem Intel" },
     { os: "Linux", test: /\.AppImage$/i, label: "AppImage (většina distribucí)" },
