@@ -2,7 +2,7 @@
 // zůstane, svazek se přidá do názvu, archivy se nabízejí v seznamu, přejmenovaný archiv se nabídne
 // i pro ostatní knihy a Další údaje se otevřou samy, jen když v nich něco je.
 import { test } from "node:test";
-import { assert, By, Key, byText, click, containing, driver, el, inModal, newTreeWithPerson, useApp } from "./helpers.mjs";
+import { assert, By, Key, byText, click, containing, driver, el, inModal, modal, newTreeWithPerson, useApp } from "./helpers.mjs";
 
 useApp();
 
@@ -110,9 +110,10 @@ test("svazek z napsaného názvu a přejmenování archivu u všech knih", async
   await (await inModal(button("Přidat"))).click();
 
   // jiný archiv u jedné knihy: ostatní se změní, jen když uživatel chce
-  // (tlačítko se ukáže, až se nový pramen uloží)
-  await el(button("Upravit"));
-  await (await inModal(button("Upravit"))).click();
+  // (tlačítko se ukáže, až se nový pramen uloží; stejné má i karta za oknem)
+  const edit = async () => (await modal()).findElements(button("Upravit"));
+  await driver.wait(async () => (await edit()).length > 0, 10000, "nový pramen se neuložil");
+  await (await edit())[0].click();
   const archive = await input("vyberte nebo");
   await archive.sendKeys(Key.chord(Key.CONTROL, "a"), Key.BACK_SPACE);
   await archive.sendKeys("Zemský archiv v Opavě");
