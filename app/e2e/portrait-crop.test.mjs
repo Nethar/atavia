@@ -1,9 +1,10 @@
 // Portrét osoby: nápis při najetí myší, výřez z fotky s více lidmi, celá fotka a nový výřez.
 // Fotka je nakreslená v okně programu (syntetická data), cesta se podstrčí přes window.
 import { test } from "node:test";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { drawFaces } from "./drawFaces.mjs";
 import { assert, By, byText, click, containing, driver, el, gone, newTreeWithPerson, useApp } from "./helpers.mjs";
 
 useApp({ inlineCard: true });
@@ -15,32 +16,11 @@ const button = By.css("section.person .portrait-button");
 const item = (label) => By.xpath(`//div[@role='menu']//button[normalize-space(.)='${label}']`);
 
 /** Dva kreslené obličeje vedle sebe, vlevo na červeném a vpravo na modrém pozadí. */
-async function drawPhoto() {
-  const data = await driver.executeScript(`
-    const c = document.createElement("canvas");
-    c.width = 800; c.height = 400;
-    const g = c.getContext("2d");
-    const oval = (x, y, rx, ry, color, from = 0, to = 7) => {
-      g.fillStyle = color; g.beginPath(); g.ellipse(x, y, rx, ry, 0, from, Math.min(to, Math.PI * 2)); g.fill();
-    };
-    [[200, "#8c5a5a", 80], [600, "#5a6e8c", 100]].forEach(([cx, bg, r]) => {
-      const cy = 200;
-      g.fillStyle = bg; g.fillRect(cx - 200, 0, 400, 400);
-      oval(cx, cy, 0.8 * r, r, "#e0b496");
-      oval(cx, cy - 0.675 * r, 0.85 * r, 0.475 * r, "#3c2819", Math.PI, Math.PI * 2);
-      for (const s of [-1, 1]) {
-        const ex = cx + s * 0.367 * r;
-        oval(ex, cy - 0.283 * r, 0.167 * r, 0.083 * r, "#fff");
-        oval(ex, cy - 0.283 * r, 0.083 * r, 0.067 * r, "#281e14");
-        g.fillStyle = "#3c281e"; g.fillRect(ex - 0.2 * r, cy - 0.558 * r, 0.4 * r, 0.05 * r);
-      }
-      g.fillStyle = "#c8967d"; g.beginPath(); g.moveTo(cx, cy - 0.167 * r);
-      g.lineTo(cx + 0.117 * r, cy + 0.2 * r); g.lineTo(cx - 0.117 * r, cy + 0.2 * r); g.fill();
-      oval(cx, cy + 0.442 * r, 0.333 * r, 0.192 * r, "#963c3c", 0, Math.PI);
-    });
-    return c.toDataURL("image/png").split(",")[1];`);
-  writeFileSync(photo, Buffer.from(data, "base64"));
-}
+const drawPhoto = () =>
+  drawFaces(photo, 800, 400, [
+    { cx: 200, cy: 200, r: 80, from: 0, width: 400, bg: "#8c5a5a" },
+    { cx: 600, cy: 200, r: 100, from: 400, width: 400, bg: "#5a6e8c" },
+  ]);
 
 /** Rozměry portrétu a barva v jeho levém horním rohu. */
 const portraitInfo = () =>

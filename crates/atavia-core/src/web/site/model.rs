@@ -10,6 +10,7 @@ use crate::card::{CardEvent, MediaInfo, PersonCard, PersonRef};
 use crate::date::{GenDate, PartialDate};
 use crate::edit::now_iso;
 use crate::kin::HomeRelations;
+use crate::media::focus::PortraitFocus;
 use crate::model::{FamilyId, PersonId, PersonSummary, Sex};
 use crate::store::{Store, StoreError};
 use crate::web::data::{Dataset, cmp_cs, surname_of};
@@ -58,6 +59,8 @@ pub(crate) struct Model {
     pub media: BTreeMap<MediaId, Media>,
     /// Portréty osob (id média portrétu).
     pub portraits: HashSet<MediaId>,
+    /// Kam v portrétu osoby míří výřez.
+    pub focuses: HashMap<PersonId, PortraitFocus>,
     /// Přípona souboru každého média na webu (fotky, dokumenty i portréty).
     pub exts: HashMap<MediaId, String>,
     /// Souřadnice míst podle názvu (pro mapu a odkazy do map).
@@ -432,6 +435,12 @@ impl Model {
             families,
             media,
             portraits,
+            focuses: store
+                .portrait_focuses()?
+                .done
+                .into_iter()
+                .map(|f| (f.person, f))
+                .collect(),
             exts,
             coords: store.place_coordinates()?,
             towns: store.place_town_names()?,

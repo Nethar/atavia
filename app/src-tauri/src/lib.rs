@@ -1451,6 +1451,8 @@ pub fn run() {
             features::faces::media_faces,
             features::faces::media_set_face,
             features::faces::media_detect_faces,
+            features::faces::portrait_focuses,
+            features::faces::save_portrait_focuses,
             // ── Dotazník pro příbuzné (features/questionnaire.rs) ──
             features::questionnaire::questionnaire_data,
             features::questionnaire::questionnaire_save,

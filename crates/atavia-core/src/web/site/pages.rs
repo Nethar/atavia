@@ -72,8 +72,14 @@ impl Ctx<'_> {
     fn portrait(&self, p: &PersonRef, class: &str) -> String {
         match p.portrait.filter(|id| self.m.portraits.contains(id)) {
             Some(id) => format!(
-                r#"<img class="{class}" src="{}" alt="" loading="lazy">"#,
-                media_file(self.m, id)
+                r#"<img class="{class}" src="{}" alt="" loading="lazy"{}>"#,
+                media_file(self.m, id),
+                // portrét na webu je kruh
+                self.m
+                    .focuses
+                    .get(&p.id)
+                    .map(|f| format!(r#" style="object-position:{}""#, f.object_position(1.0)))
+                    .unwrap_or_default()
             ),
             None => format!(
                 r#"<span class="{class} none {}" aria-hidden="true"></span>"#,
@@ -236,9 +242,16 @@ fn data_js(c: &Ctx) -> String {
             .filter(|id| c.m.portraits.contains(id))
             .map(|id| media_file(c.m, id))
             .unwrap_or_default();
+        // kam v portrétu míří kruh ve stromu: střed a poměr stran
+        let focus =
+            c.m.focuses
+                .get(&p.id())
+                .filter(|_| !img.is_empty())
+                .map(|f| format!(",[{:.3},{:.3},{:.3}]", f.x, f.y, f.ratio))
+                .unwrap_or_default();
         let _ = writeln!(
             s,
-            "[{},{},{},{},{},{}],",
+            "[{},{},{},{},{},{}{focus}],",
             p.id(),
             js_str(&r.name),
             js_str(&ref_years(r)),

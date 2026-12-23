@@ -6,6 +6,8 @@
   import type { PersonData } from "$lib/types";
   import CropDialog, { type CropSource } from "./CropDialog.svelte";
   import MediaThumb from "./MediaThumb.svelte";
+  import { focusOf } from "../portrait-focus/focus.svelte";
+  import { imageStyle } from "../portrait-focus/geometry";
   import {
     api,
     caption,
@@ -102,7 +104,7 @@
 <div class="portrait-editor">
   <div class="frame">
     {#if shown.kind === "media"}
-      <img src={imageUrl(shown.id)} alt={tx().portrait} />
+      <img src={imageUrl(shown.id)} style={data.person ? imageStyle(4 / 5, focusOf({ id: data.person.id, portrait: shown.id })) : undefined} alt={tx().portrait} />
     {:else if shown.kind === "crop"}
       <img src={`data:image/jpeg;base64,${shown.data}`} alt={tx().newPortrait} />
     {:else if shown.kind === "file" && preview}
@@ -176,7 +178,7 @@
 <style>
   .portrait-editor { display: flex; gap: 0.75rem; align-items: center; }
   .frame {
-    flex: none; width: 4.5rem; height: 5.6rem; border-radius: 0.4rem; overflow: hidden; display: grid; place-items: center;
+    position: relative; flex: none; width: 4.5rem; height: 5.6rem; border-radius: 0.4rem; overflow: hidden; display: grid; place-items: center;
     background: color-mix(in srgb, var(--muted) 18%, transparent);
   }
   .frame img { width: 100%; height: 100%; object-fit: cover; }

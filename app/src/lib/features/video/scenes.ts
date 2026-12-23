@@ -3,6 +3,8 @@
 // video tak kreslí totéž.
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { eventLabel, mediaUrl } from "$lib/labels";
+import { focusOf } from "../portrait-focus/focus.svelte";
+import { imageRect } from "../portrait-focus/geometry";
 import { project } from "../map/mercator";
 import { tx } from "./texts";
 import { SIZES, type Concept, type Format, type JourneyStop, type VideoData, type VideoPerson } from "./types";
@@ -180,14 +182,15 @@ function signatureLine(g: G, w: number, h: number, u: number, on: boolean) {
   else text(g, tx().madeWith, w / 2, h - 4 * u, 2.4 * u, { c: C.mute, w: 400 });
 }
 
-function silhouette(g: G, x: number, y: number, r: number, img: HTMLImageElement | null, ring: string) {
+function silhouette(g: G, x: number, y: number, r: number, img: HTMLImageElement | null, person: VideoPerson, ring: string) {
   g.save();
   g.beginPath();
   g.arc(x, y, r, 0, Math.PI * 2);
   g.clip();
   if (img) {
-    const s = Math.max((2 * r) / img.width, (2 * r) / img.height);
-    g.drawImage(img, x - (img.width * s) / 2, y - (img.height * s) / 2 - r * 0.1, img.width * s, img.height * s);
+    const f = focusOf(person) ?? { x: 0.5, y: img.width < img.height ? 1 / 3 : 0.5, ratio: img.width / img.height };
+    const full = imageRect({ x: x - r, y: y - r, w: 2 * r, h: 2 * r }, f);
+    g.drawImage(img, full.x, full.y, full.w, full.h);
   } else {
     g.fillStyle = "#26404a";
     g.fillRect(x - r, y - r, 2 * r, 2 * r);
@@ -332,7 +335,7 @@ async function treeScene(i: SceneInput): Promise<Scene> {
           if (!p) return;
           const [x, y] = pos[k][j];
           if (k === 0) {
-            silhouette(g, x, y - r * 1.2, r * 2.4 * (0.7 + 0.3 * a), portrait, sexColor(p));
+            silhouette(g, x, y - r * 1.2, r * 2.4 * (0.7 + 0.3 * a), portrait, d.person, sexColor(p));
           } else {
             g.globalAlpha = a;
             g.fillStyle = sexColor(p);
@@ -493,7 +496,7 @@ async function descendantsScene(i: SceneInput): Promise<Scene> {
         const [x, y] = pos[k][j];
         const r = rad(k, j);
         if (k === 0) {
-          silhouette(g, x, y - r * 1.2, r * 2.4 * (0.7 + 0.3 * a), portrait, sexColor(p));
+          silhouette(g, x, y - r * 1.2, r * 2.4 * (0.7 + 0.3 * a), portrait, d.person, sexColor(p));
         } else {
           g.globalAlpha = a;
           g.fillStyle = sexColor(p);
@@ -580,7 +583,7 @@ async function lifeScene(i: SceneInput): Promise<Scene> {
   function paint(g: G, t: number, still: boolean) {
       ground(g, W, H);
       const cur = yearAt(t);
-      silhouette(g, px, py, pr, portrait, sexColor(d.person));
+      silhouette(g, px, py, pr, portrait, d.person, sexColor(d.person));
       text(g, d.person.name, px, py + pr + 4.5 * u, 4.6 * u, { f: SERIF, w: 700, max: land ? W * 0.36 : W * 0.9 });
       const shownYear = Math.floor(Math.min(Math.max(cur, first), last));
       const age = birth !== null && cur >= birth ? tx().age(Math.max(0, shownYear - birth)) : "";
@@ -1059,7 +1062,7 @@ async function anniversaryScene(i: SceneInput): Promise<Scene> {
     const k = (from: number) => (still ? 1 : ease((t - from) / 0.7));
     // velké číslo za portrétem
     text(g, String(a.years), cx, cy, r * 2.2, { f: SERIF, w: 700, c: C.acc, a: 0.12 * k(0.2) });
-    silhouette(g, cx, cy, r * (0.85 + 0.15 * k(0.6)), portrait, sexColor(d.person));
+    silhouette(g, cx, cy, r * (0.85 + 0.15 * k(0.6)), portrait, d.person, sexColor(d.person));
     // nadpis
     const head = wrap(g, i.title, 6 * u, 700, SERIF, tw, 3);
     const hy = land ? H * 0.32 : H * 0.1;

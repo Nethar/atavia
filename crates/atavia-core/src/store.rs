@@ -350,6 +350,17 @@ fn ensure_additions(conn: &Connection) -> Result<(), StoreError> {
     if !has_column(conn, "event", "unverified")? {
         conn.execute_batch("ALTER TABLE event ADD COLUMN unverified INTEGER NOT NULL DEFAULT 0")?;
     }
+    // Kam v portrétu míří výřez (viz media/focus.rs). Odvozený údaj bez cizího klíče:
+    // platnost hlídá otisk obsahu, starší verze tabulku nečtou ani nemění.
+    conn.execute_batch(
+        "CREATE TABLE IF NOT EXISTS media_focus (
+             media_id INTEGER PRIMARY KEY,
+             stamp    TEXT NOT NULL,
+             ratio    REAL NOT NULL,
+             x        REAL,
+             y        REAL
+         )",
+    )?;
     // Deník změn: krátký záznam o každé úpravě, který zůstane i po zavření rodokmenu
     // (Historie změn ukáže dřívější změny). Starší verze tabulku nečtou ani nemění.
     crate::changelog::ensure_schema(conn)?;

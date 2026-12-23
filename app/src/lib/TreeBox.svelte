@@ -8,6 +8,8 @@
   import { boxGeometry, dupColor } from "./boxStyle";
   import { t } from "$lib/i18n";
   import { fullPersonName } from "./personTitle";
+  import { focusOf } from "./features/portrait-focus/focus.svelte";
+  import { imageRect } from "./features/portrait-focus/geometry";
 
   let {
     node,
@@ -58,14 +60,16 @@
       <ellipse cx={im.x + im.w / 2} cy={im.y + im.h * 1.02} rx={im.w * 0.38} ry={im.h * 0.36} class="figure" />
     </g>
   {:else}
+  <!-- výřez míří na obličej; než je nalezený, ukáže se u fotky na výšku její horní část -->
+  {@const full = imageRect(im, focusOf(node.person))}
   <image
     href={mediaUrl(node.person.portrait!)}
-    x={im.x}
-    y={im.y}
-    width={im.w}
-    height={im.h}
+    x={full.x}
+    y={full.y}
+    width={full.w}
+    height={full.h}
     clip-path="url(#{clipId})"
-    preserveAspectRatio="xMidYMid slice"
+    preserveAspectRatio="xMidYMin slice"
     class:gray={photo === "gray"}
   />
   {/if}
