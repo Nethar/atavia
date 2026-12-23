@@ -24,12 +24,19 @@ export function eventData(e: CardEvent): EventData {
   };
 }
 
+/** Hlavní jméno je ve formuláři vždy první, i prázdné: jádro prázdná jména neukládá, takže osoba
+ *  zadaná jen s rodným příjmením ho nemá a chyběla by pole pro křestní jméno a příjmení. */
+export function editableNames(names: Name[]): Name[] {
+  const primary = names.find((n) => n.kind === "Primary");
+  return [primary ?? emptyName(), ...names.filter((n) => n !== primary)].map((n) => ({ ...n }));
+}
+
 export function cardToData(card: PersonCard): PersonData {
   return {
     sex: card.person.sex,
     living: card.person.living,
     locked: card.locked,
-    names: card.names.length ? card.names.map((n) => ({ ...n })) : [emptyName()],
+    names: editableNames(card.names),
     events: card.events.map(eventData),
     attributes: card.attributes.map((a) => ({ kind: a.kind, value: a.value })),
     notes: card.notes.map((n) => ({ ...n })),
