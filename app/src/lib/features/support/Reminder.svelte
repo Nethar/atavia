@@ -21,20 +21,20 @@
     // až se program po spuštění usadí
     timer = setTimeout(check, 3000);
 
-    // Minuty aktivní práce pro přehled v okně: okno je vpředu a do dvou minut se něco dělo.
-    let lastInput = Date.now();
-    const touch = () => (lastInput = Date.now());
-    const events = ["pointerdown", "pointermove", "keydown", "wheel"] as const;
-    for (const e of events) window.addEventListener(e, touch, { passive: true });
-    const tick = setInterval(() => {
-      if (document.hasFocus() && Date.now() - lastInput < 120000) {
-        invoke("support_usage_tick").catch(() => {});
-      }
-    }, 60000);
+    // Dobu používání měří jádro programu i na pozadí; tady se mu jen občas ohlásí,
+    // že se v okně pracuje (po hodině bez práce přestane počítat).
+    const REPORT_EVERY = 5000;
+    let reported = -REPORT_EVERY;
+    const touch = () => {
+      if (performance.now() - reported < REPORT_EVERY) return;
+      reported = performance.now();
+      invoke("support_active").catch(() => {});
+    };
+    const events = ["pointerdown", "keydown", "wheel"] as const;
+    for (const e of events) window.addEventListener(e, touch, { passive: true, capture: true });
     return () => {
       clearTimeout(timer);
-      clearInterval(tick);
-      for (const e of events) window.removeEventListener(e, touch);
+      for (const e of events) window.removeEventListener(e, touch, { capture: true });
     };
   });
 </script>

@@ -354,7 +354,7 @@ pub(crate) fn merge_apply(
     let session = guard
         .as_ref()
         .ok_or_else(|| ui_error(atavia_core::tr!("app.other_tree_closed")))?;
-    let result = mutate(&state, |s| {
+    let result = crate::mutate_existing(&state, |s| {
         s.merge_from(&session.other.store, &pairs, &choices, &session.name)
     })?;
     *guard = None;

@@ -587,10 +587,29 @@ pub(crate) fn mutate<T>(
     state: &State<AppState>,
     f: impl FnOnce(&mut Store) -> Result<T, atavia_core::StoreError>,
 ) -> Result<Edited<T>, UiError> {
+    mutate_counting(state, true, f)
+}
+
+/// Jako `mutate`, ale přibylé osoby nejsou nově vytvořené (Zpět, Znovu, spojení
+/// s jiným rodokmenem), takže je počítadlo okna Podpořte Atavii vynechá.
+pub(crate) fn mutate_existing<T>(
+    state: &State<AppState>,
+    f: impl FnOnce(&mut Store) -> Result<T, atavia_core::StoreError>,
+) -> Result<Edited<T>, UiError> {
+    mutate_counting(state, false, f)
+}
+
+fn mutate_counting<T>(
+    state: &State<AppState>,
+    count_created: bool,
+    f: impl FnOnce(&mut Store) -> Result<T, atavia_core::StoreError>,
+) -> Result<Edited<T>, UiError> {
     let mut guard = state.tree.lock().expect("zámek stavu");
     let tree = guard.as_mut().ok_or_else(no_tree)?;
     tree.store.track_changes();
-    let people_before = tree.store.person_count().ok();
+    let people_before = count_created
+        .then(|| tree.store.person_count().ok())
+        .flatten();
     let value = f(&mut tree.store);
     if value.is_ok() {
         features::support::usage_edit(people_before, tree.store.person_count().ok());
@@ -1150,12 +1169,12 @@ fn check_family(
 /// Zpět. Vrací popis vráceného kroku.
 #[tauri::command]
 fn undo(state: State<AppState>) -> Result<Edited<Option<String>>, UiError> {
-    mutate(&state, |s| s.undo())
+    mutate_existing(&state, |s| s.undo())
 }
 
 #[tauri::command]
 fn redo(state: State<AppState>) -> Result<Edited<Option<String>>, UiError> {
-    mutate(&state, |s| s.redo())
+    mutate_existing(&state, |s| s.redo())
 }
 
 /// Celá historie úprav (panel Historie změn).
@@ -1169,7 +1188,7 @@ fn history_list(state: State<AppState>) -> Result<atavia_core::HistoryList, UiEr
 /// Skok v historii o několik kroků (záporně zpět, kladně znovu).
 #[tauri::command]
 fn history_go(steps: i64, state: State<AppState>) -> Result<Edited<Option<String>>, UiError> {
-    mutate(&state, |s| s.history_go(steps))
+    mutate_existing(&state, |s| s.history_go(steps))
 }
 
 /// Zavře otevřený rodokmen. Úpravy jsou v souboru uložené průběžně; pokud se od
@@ -1217,6 +1236,7 @@ pub fn run() {
             features::system::setup(app.handle());
             features::system::show_window_when_ready(app.handle());
             features::open_marker::start(app.handle());
+            features::support::start();
             Ok(())
         })
         .on_page_load(features::system::page_loaded)
@@ -1303,7 +1323,7 @@ pub fn run() {
             // ── Podpořte Atavii (features/support.rs) ──
             features::support::support_payment,
             features::support::support_usage,
-            features::support::support_usage_tick,
+            features::support::support_active,
             // ── GEDCOM (features/gedcom.rs) ──
             features::gedcom::gedcom_import,
             features::gedcom::gedcom_export,
@@ -1495,5 +1515,6 @@ pub fn run() {
         .run(|app, event| {
             features::system::on_run_event(app, &event);
             features::open_marker::on_run_event(app, &event);
+            features::support::on_run_event(app, &event);
         });
 }
