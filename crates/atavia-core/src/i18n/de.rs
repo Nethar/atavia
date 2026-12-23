@@ -1604,6 +1604,13 @@ pub const TEXTS: &[(&str, &str)] = &[
         "Lebenslauf aus den Angaben des Stammbaums",
     ),
     ("bio.sources", "Quellen"),
+    ("bio.scan_general", "Quellen zur Person"),
+    ("bio.scan_on_page", "Das Bild steht auf Seite {page}."),
+    (
+        "bio.scan_unprintable",
+        "Das Bild konnte nicht gedruckt werden (anderes Format als JPG, PNG, GIF und WebP, oder die Datei fehlt).",
+    ),
+    ("bio.scan_transcript", "Abschrift: {text}"),
     ("bio.col.date", "Datum"),
     ("bio.col.age", "Alter"),
     ("bio.col.event", "Ereignis"),

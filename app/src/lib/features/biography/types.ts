@@ -24,6 +24,8 @@ export interface BookOptions extends BiographyOptions {
   timeline: boolean;
   /** Každá generace na novou stránku. */
   generation_pages: boolean;
+  /** Snímky vložené k pramenům za životopisem. */
+  scans: boolean;
   /** ID u jmen; řídí se volbou seznamu osob, neukládá se. */
   ids?: boolean;
 }
@@ -63,6 +65,7 @@ export function loadOptions(): BookOptions {
     timeline: false,
     generation_pages: true,
     sources: true,
+    scans: false,
     notes: true,
     roles: true,
     hide_living: false,

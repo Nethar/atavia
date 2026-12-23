@@ -1680,6 +1680,13 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("bio.book_title", "Księga rodu – {name}"),
     ("bio.book_subtitle", "Osób: {n} · pokoleń: {generations}"),
     ("bio.sources", "Źródła"),
+    ("bio.scan_general", "Źródła dotyczące osoby"),
+    ("bio.scan_on_page", "Skan znajduje się na stronie {page}."),
+    (
+        "bio.scan_unprintable",
+        "Skanu nie udało się wydrukować (format inny niż JPG, PNG, GIF i WebP albo brak pliku).",
+    ),
+    ("bio.scan_transcript", "Odpis: {text}"),
     ("bio.col.date", "Data"),
     ("bio.col.age", "Wiek"),
     ("bio.col.event", "Zdarzenie"),
