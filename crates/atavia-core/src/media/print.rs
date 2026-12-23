@@ -134,7 +134,7 @@ fn shrink(img: &Pixmap, (tw, th): (u32, u32)) -> Vec<u8> {
         for row in y0..y1 {
             let line = &data[row * w * 4..(row + 1) * w * 4];
             for (sum, &(x0, x1)) in sums.iter_mut().zip(&columns) {
-                for px in line[x0 * 4..x1 * 4].chunks_exact(4) {
+                for px in line[x0 * 4..x1 * 4].as_chunks::<4>().0 {
                     sum[0] += u32::from(px[0]);
                     sum[1] += u32::from(px[1]);
                     sum[2] += u32::from(px[2]);
