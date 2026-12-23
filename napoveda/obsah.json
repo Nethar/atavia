@@ -128,6 +128,7 @@
         {"soubor": "zalohy", "nazev": "Zálohy"},
         {"soubor": "zaloha-slozka", "nazev": "Záloha do složky"},
         {"soubor": "heslo", "nazev": "Heslo k rodokmenu"},
+        {"soubor": "zamek", "nazev": "Zamčení proti změnám"},
         {"soubor": "zpet", "nazev": "Zpět a znovu"}
       ]
     },

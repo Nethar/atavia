@@ -1486,6 +1486,10 @@ pub const TEXTS: &[(&str, &str)] = &[
     // ── chyby ──
     ("error.database", "chyba databázy: {detail}"),
     (
+        "error.locked",
+        "rodokmeň je zamknutý, meniť ho nemožno; odomknete ho tlačidlom Odomknúť hore v okne",
+    ),
+    (
         "error.read_only",
         "do súboru rodokmeňa nemožno zapisovať (je len na čítanie alebo v priečinku bez práva zápisu); uložte ho inde cez Súbor › Uložiť ako…",
     ),

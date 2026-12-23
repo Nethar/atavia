@@ -298,10 +298,13 @@ impl Store {
     fn export_to(&self, target: &Path, password: Option<&str>) -> Result<(), StoreError> {
         // s heslem se vždy kopíruje přes sqlcipher_export (VACUUM INTO by kopii
         // nezašifroval jinak); u neuloženého rodokmenu to funguje stejně
-        if self.read_only {
+        if self.is_read_only() {
             // K souboru otevřenému jen pro čtení nejde připojit nový (ATTACH převezme jeho
             // příznaky), se zaheslovaným se proto pracuje přes kopii v paměti.
-            if self.password.is_some() && self.conn.path().is_some_and(|p| !p.is_empty()) {
+            if self.read_only
+                && self.password.is_some()
+                && self.conn.path().is_some_and(|p| !p.is_empty())
+            {
                 return export_conn(&self.copy_to_memory()?, target, password, true);
             }
             // `query_only` nedovolí zapsat ani do cílového souboru
@@ -327,9 +330,7 @@ impl Store {
         if password.is_some_and(|p| p.is_empty()) {
             return Err(StoreError::Invalid("Heslo nesmí být prázdné.".into()));
         }
-        if self.read_only {
-            return Err(StoreError::ReadOnly);
-        }
+        self.ensure_writable()?;
         let Some(path) = path else {
             self.password = password.map(str::to_string);
             return Ok(());
@@ -380,6 +381,8 @@ impl Store {
             // původní soubor zůstal, otevře se znovu se starým heslem
             let reopened = Store::open_with_password(path, old_password.as_deref())?;
             self.conn = reopened.conn;
+            // odemčený rodokmen se zámkem se otevřel jen k prohlížení
+            self.conn.pragma_update(None, "query_only", false)?;
             return Err(e.into());
         }
         if let Some(dir) = path.parent() {
@@ -387,6 +390,7 @@ impl Store {
         }
         let reopened = Store::open_with_password(path, password)?;
         self.conn = reopened.conn;
+        self.conn.pragma_update(None, "query_only", false)?;
         self.password = password.map(str::to_string);
         Ok(())
     }
