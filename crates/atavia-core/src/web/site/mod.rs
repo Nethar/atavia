@@ -289,7 +289,7 @@ impl Site {
     /// Web jako jediný soubor HTML pro mobil (stránky jako oddíly, obrázky uvnitř,
     /// bez interaktivního stromu a hledání).
     pub fn to_single_html(&self, options: &SiteOptions) -> Vec<u8> {
-        single::single_html(self, options, pages::STYLE)
+        single::single_html(self, options, pages::STYLE, pages::SCRIPT)
     }
 
     /// Web jako archiv ZIP (vše ve složce `folder`).
@@ -450,12 +450,21 @@ mod tests {
         assert!(html.contains(&format!(r#"<section class="page" id="medium-{pic}">"#)));
         assert!(html.contains(&format!(r##"href="#osoba-{b}""##)));
         assert!(html.contains("data:image/jpeg;base64,/9j/2Q=="));
-        // žádné odkazy na samostatné stránky ani soubory, žádné skripty
-        if let Some(i) = html.find(".html\"") {
-            panic!("odkaz na stránku: {}", &html[i.saturating_sub(200)..i + 10]);
+        // žádné odkazy na samostatné stránky ani soubory
+        let content = &html[..html.rfind("<script>").unwrap()];
+        if let Some(i) = content.find(".html\"") {
+            panic!(
+                "odkaz na stránku: {}",
+                &content[i.saturating_sub(200)..i + 10]
+            );
         }
         assert!(!html.contains("src=\"media/"));
-        assert!(!html.contains("<script"));
+        assert!(!html.contains("<script src"));
+        // skript je vložený, prvky, které ovládá, mají id své stránky
+        assert!(html.contains("document.body.classList.contains(\"single\")"));
+        assert!(html.contains(r##"data-filter="#osoby--seznam li""##));
+        assert!(html.contains(r##"href="#rody--generace" data-view="rody--generace""##));
+        assert!(html.contains(r#"id="rody--generace""#));
         assert!(!html.contains(r#"id="strom""#));
     }
 }

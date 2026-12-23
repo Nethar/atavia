@@ -3,8 +3,9 @@
 //! Všechny stránky běžného webu jsou v jednom dokumentu jako oddíly; zobrazí se vždy
 //! ten, na který vede odkaz (`#osoba-12`, CSS `:target`), takže prohlížení funguje
 //! i bez JavaScriptu, třeba v náhledu souborů v telefonu. Obrázky jsou vložené
-//! přímo do souboru (data URI). Interaktivní strom a hledání potřebují skripty
-//! a samostatné stránky, proto v jednom souboru nejsou.
+//! přímo do souboru (data URI). Skript webu je v souboru také, kvůli filtrům, řazení
+//! a rozbalení větví; kde skripty neběží, tyto prvky se neukážou. Interaktivní strom,
+//! hledání a mapa v jednom souboru nejsou.
 
 use std::collections::{HashMap, HashSet};
 use std::fmt::Write;
@@ -19,6 +20,14 @@ const EXTRA_STYLE: &str = r##"
 .page:target, .page:has(:target) { display: block; }
 body:not(:has(:target)) #index { display: block; }
 .menu-toggle, .top .search, .bottom .print, .big-search { display: none !important; }
+.site-map { display: none; }
+html:not(.js) .toolbar, html:not(.js) .filter { display: none; }
+.page, .view { scroll-margin-top: 100vh; }
+:where(.page [id]) { scroll-margin-top: 7.5rem; }
+.page:has(#rody--generace:target, #rody--generace :target) #rody--rody { display: none; }
+.page #rody--generace:target, .page #rody--generace:has(:target) { display: block !important; }
+.page:has(#rody--generace:target, #rody--generace :target) .view-switch a[data-view="rody--rody"] { background: var(--panel); color: inherit; }
+.page:has(#rody--generace:target, #rody--generace :target) .view-switch a[data-view="rody--generace"] { background: var(--accent); color: #fff; }
 a[href="#strom"], a[href^="#strom--"], a[href="#hledani"], a[href^="#hledani--"] { display: none !important; }
 @media (max-width: 44rem) {
   .top { flex-wrap: wrap; }
@@ -132,9 +141,17 @@ impl Rewriter<'_> {
         }
     }
 
-    /// Přepíše odkazy, zdroje obrázků a id v obsahu stránky.
+    /// Přepíše odkazy, zdroje obrázků, id a odkazy skriptů na ně v obsahu stránky.
     fn rewrite(&mut self, page: &str, html: &str) -> String {
-        const ATTRS: [&str; 4] = [" href=\"", " src=\"", " id=\"", " action=\""];
+        const ATTRS: [&str; 7] = [
+            " href=\"",
+            " src=\"",
+            " id=\"",
+            " action=\"",
+            " data-view=\"",
+            " data-gen=\"",
+            " data-filter=\"",
+        ];
         let mut out = String::with_capacity(html.len());
         let mut pos = 0;
         // nejbližší výskyt každého atributu; hledá se znovu, až když ho mineme (jinak by se
@@ -168,6 +185,11 @@ impl Rewriter<'_> {
                     self.data_uri(value).unwrap_or_default()
                 }
                 " src=\"" => value.to_string(),
+                // selektor začíná id seznamu nebo tabulky
+                " data-filter=\"" => match value.strip_prefix('#') {
+                    Some(rest) => format!("#{page}--{rest}"),
+                    None => value.to_string(),
+                },
                 _ => format!("{page}--{value}"),
             };
             out.push_str(&new);
@@ -178,7 +200,12 @@ impl Rewriter<'_> {
 }
 
 /// Celý web jako jediný soubor HTML.
-pub(crate) fn single_html(site: &Site, options: &SiteOptions, style: &str) -> Vec<u8> {
+pub(crate) fn single_html(
+    site: &Site,
+    options: &SiteOptions,
+    style: &str,
+    script: &str,
+) -> Vec<u8> {
     let mut pages: Vec<(&str, &str)> = site
         .files
         .iter()
@@ -241,7 +268,7 @@ pub(crate) fn single_html(site: &Site, options: &SiteOptions, style: &str) -> Ve
     }
     let _ = write!(
         s,
-        "<style>\n{style}\n{EXTRA_STYLE}</style>\n</head>\n<body>\n{header}\n<main>\n"
+        "<style>\n{style}\n{EXTRA_STYLE}</style>\n</head>\n<body class=\"single\">\n{header}\n<main>\n"
     );
     for (key, html) in &pages {
         let Some(content) = main_content(html) else {
@@ -253,7 +280,10 @@ pub(crate) fn single_html(site: &Site, options: &SiteOptions, style: &str) -> Ve
             rw.rewrite(key, content)
         );
     }
-    let _ = write!(s, "</main>\n{footer}\n</body>\n</html>\n");
+    let _ = write!(
+        s,
+        "</main>\n{footer}\n<script>\n{script}</script>\n</body>\n</html>\n"
+    );
     s.into_bytes()
 }
 

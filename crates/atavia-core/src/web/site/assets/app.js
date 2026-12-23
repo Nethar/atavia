@@ -2,6 +2,9 @@
 // a interaktivní strom. Fungují i při otevření stránek přímo ze složky (bez serveru).
 (function () {
   "use strict";
+  // web v jednom souboru (single.rs): stránky jsou oddíly a zobrazí se ten, na který vede adresa
+  var single = document.body.classList.contains("single");
+  document.documentElement.classList.add("js");
   var D = window.ATAVIA || { people: [], families: [], main: null };
   var T = D.texts || { noName: "(bez jména)", nothing: "Nic nenalezeno", emptyTree: "Strom je prázdný.", treeOf: "Strom osoby" };
   var byId = {};
@@ -100,13 +103,24 @@
     });
   }
   views.forEach(function (b) {
-    b.addEventListener("click", function () {
+    // v jednom souboru přepíná sama adresa, odkaz funguje i bez skriptů
+    if (single) return;
+    b.addEventListener("click", function (e) {
+      e.preventDefault();
       var name = b.getAttribute("data-view");
       showView(name);
       history.replaceState(null, "", name === "generace" ? "#generace" : location.pathname + location.search);
     });
   });
-  if (views.length && /^#(generace|g-)/.test(location.hash)) showView("generace");
+  function viewFromHash() {
+    var target = document.getElementById(location.hash.slice(1));
+    if (!target || !target.closest("#rody")) return;
+    showView(target.closest("#rody--generace") ? "rody--generace" : "rody--rody");
+  }
+  if (views.length && single) {
+    window.addEventListener("hashchange", viewFromHash);
+    viewFromHash();
+  } else if (views.length && /^#(generace|g-)/.test(location.hash)) showView("generace");
   // čísla generací: skok na generaci, klepnutím jen ona, dalším zase všechny
   document.querySelectorAll(".gen-nav [data-gen]").forEach(function (a) {
     a.addEventListener("click", function (e) {
@@ -172,7 +186,7 @@
   document.querySelectorAll("[data-details]").forEach(function (b) {
     b.addEventListener("click", function () {
       var open = b.getAttribute("data-details") === "open";
-      document.querySelectorAll("details").forEach(function (d) { d.open = open; });
+      b.closest(".page, main").querySelectorAll("details").forEach(function (d) { d.open = open; });
     });
   });
   window.addEventListener("beforeprint", function () {
@@ -182,7 +196,7 @@
 
   // stránka Rody: odkaz „viz výše“ rozbalí nadřazené větve, skočí na osobu a zvýrazní ji
   function showNode(hash) {
-    var node = /^#rod-/.test(hash) && document.getElementById(hash.slice(1));
+    var node = /^#(rody--)?rod-/.test(hash) && document.getElementById(hash.slice(1));
     if (!node) return;
     for (var d = node.parentElement; d; d = d.parentElement) if (d.tagName === "DETAILS") d.open = true;
     var line = node.querySelector("summary") || node;
@@ -196,7 +210,8 @@
     a.addEventListener("click", function (e) {
       e.preventDefault();
       var hash = a.getAttribute("href");
-      if (location.hash !== hash) history.pushState(null, "", hash);
+      if (single) location.hash = hash;
+      else if (location.hash !== hash) history.pushState(null, "", hash);
       showNode(hash);
     });
   });

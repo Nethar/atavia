@@ -1,0 +1,2 @@
+Oprava: V rodokmenu uloženém jako jeden soubor pro mobil fungují na stránce Rody přepínač Podle rodů / Podle generací a tlačítka Rozbalit vše a Sbalit vše, na ostatních stránkách filtry seznamů a řazení tabulky.
+Oprava: V rodokmenu uloženém jako jeden soubor pro mobil už horní nabídka nezakrývá nadpis otevřené stránky.
