@@ -24,7 +24,7 @@
   import MapPin from "./features/places/MapPin.svelte";
   import VerifyMark from "./features/unverified/VerifyMark.svelte";
   import { treeEpoch } from "./leave";
-  import { treeFile } from "./readOnly.svelte";
+  import { readOnlyNote, treeFile } from "./readOnly.svelte";
   import { linkify } from "./linkify";
   import RelativeDialog from "./RelativeDialog.svelte";
   import AssignChildrenDialog from "./AssignChildrenDialog.svelte";
@@ -200,7 +200,7 @@
   let identEdit = $state<string | null>(null);
   /** Uzamčená osoba (jako v Ancestry 1): vazby a ID nejde měnit, dokud se v úpravách neodemkne. */
   const locked = $derived(card.locked || treeFile.readOnly);
-  const lockTitle = $derived(treeFile.readOnly ? t().app.readOnlyEdit : card.locked ? t().card.lockedTitle : undefined);
+  const lockTitle = $derived(treeFile.readOnly ? readOnlyNote() : card.locked ? t().card.lockedTitle : undefined);
   /** Uloží změněné ID a okno zavře (i křížkem, Esc nebo klikem mimo okno). */
   async function saveIdent() {
     if (identEdit === null) return;
@@ -266,7 +266,7 @@
 
   function startAdd(relative: Relative, title: string, sex: Sex | null, surname = "") {
     if (treeFile.readOnly) {
-      onerror(t().app.readOnlyEdit);
+      onerror(readOnlyNote());
       return;
     }
     // pravidla předvyplnění příjmení z nastavení (features/surname-rules)
@@ -338,7 +338,7 @@
     if (!r || r.id !== p.id) return;
     personMenu.request = null;
     if (treeFile.readOnly) {
-      onerror(t().app.readOnlyEdit);
+      onerror(readOnlyNote());
       return;
     }
     if (r.action === "delete") {

@@ -9,9 +9,12 @@ interface OpenElsewhere {
   minutes: number;
 }
 
-/** Vrátí true, když se má rodokmen otevřít (není otevřený jinde, nebo uživatel chce přesto). */
-export async function confirmOpenElsewhere(path: string): Promise<boolean> {
-  const other = await invoke<OpenElsewhere | null>("tree_open_elsewhere", { path }).catch(() => null);
+/**
+ * Vrátí true, když se má rodokmen otevřít (není otevřený jinde, nebo uživatel chce přesto).
+ * U zamčeného rodokmenu se neptá, dokud ho uživatel nechce odemknout (`editing`).
+ */
+export async function confirmOpenElsewhere(path: string, editing = false): Promise<boolean> {
+  const other = await invoke<OpenElsewhere | null>("tree_open_elsewhere", { path, editing }).catch(() => null);
   if (!other) return true;
   const choice = await chooseScope({
     title: tx().title,

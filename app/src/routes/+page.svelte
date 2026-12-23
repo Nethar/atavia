@@ -72,7 +72,9 @@
   import { homeOf, openingPerson, setHome } from "$lib/features/home-person/home";
   import { pruneVisited } from "$lib/visited";
   import { flushEdits, handleClose, switchTree } from "$lib/leave";
-  import { treeFile } from "$lib/readOnly.svelte";
+  import { readOnlyNote, treeFile } from "$lib/readOnly.svelte";
+  import LockBar from "$lib/features/tree-lock/LockBar.svelte";
+  import LockToggle from "$lib/features/tree-lock/LockToggle.svelte";
   import { watchProblems } from "$lib/problems";
   import { tx as homeTx } from "$lib/features/home-person/texts";
   import type {
@@ -87,7 +89,8 @@
 
   let tree = $state<TreeOverview | null>(null);
   $effect.pre(() => {
-    treeFile.readOnly = !!tree?.read_only;
+    treeFile.locked = !tree?.read_only && !!tree?.lock.locked;
+    treeFile.readOnly = !!tree?.read_only || treeFile.locked;
   });
   let error = $state("");
   let busy = $state(false);
@@ -353,8 +356,8 @@
    */
   async function addPerson(sex: Sex | null = null) {
     if (!tree) return;
-    if (tree.read_only) {
-      error = t().app.readOnlyEdit;
+    if (treeFile.readOnly) {
+      error = readOnlyNote();
       return;
     }
     if (!inlineCardEditing()) {
@@ -819,7 +822,25 @@
     if (typeof path === "string") await load(path, null);
   }
 
-  async function saveAs() {
+  /** Rodokmen znovu načtený po zamčení, odemčení nebo vypnutí zámku. */
+  function lockChanged(next: TreeOverview, message: string) {
+    tree = { ...next, report: tree?.report ?? null };
+    treeVersion++;
+    error = "";
+    const same = selected !== null && next.people.some((p) => p.id === selected);
+    if (same) showPerson(selected);
+    else {
+      const first = openingPerson(next);
+      if (first !== null) go(first);
+    }
+    notify(message);
+  }
+
+  function saveAs() {
+    return saveTreeAs(false);
+  }
+  /** Uloží rodokmen do jiného souboru a pracuje dál s ním; `withoutLock` = kopie bez zámku. */
+  async function saveTreeAs(withoutLock: boolean) {
     if (!tree) return;
     // Testy ovládání podstrčí cestu, nativní okno uložení se v nich ovládat nedá.
     const path = (window as unknown as { __treeSave?: string }).__treeSave ?? await save({
@@ -831,7 +852,7 @@
     error = "";
     try {
       const report = tree.report;
-      tree = { ...(await invoke<TreeOverview>("save_tree_as", { path })), report };
+      tree = { ...(await invoke<TreeOverview>("save_tree_as", { path, withoutLock })), report };
       recent = rememberFile(path, tree.name);
       notify(t().toolbar.saved);
     } catch (e) {
@@ -1077,6 +1098,10 @@
     </div>
   {/if}
 
+  {#if tree}
+    <LockBar {tree} onchanged={lockChanged} onsavecopy={() => saveTreeAs(true)} onerror={(m) => (error = m)} />
+  {/if}
+
   {#if passwordFor}
     <form
       class="password"
@@ -1294,6 +1319,7 @@
           onname={(n) => tree && (tree.name = n)}
           onerror={(m) => (error = m)}
         />
+        <LockToggle {tree} onchanged={lockChanged} onerror={(m) => (error = m)} />
         <h2>{t().info.tree}</h2>
         <table>
           <tbody>

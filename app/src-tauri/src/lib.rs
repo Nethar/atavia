@@ -194,6 +194,8 @@ pub(crate) struct TreeOverview {
     suggestions: Suggestions,
     /// Do souboru nejde zapisovat (jen pro čtení, složka bez práva zápisu).
     read_only: bool,
+    /// Zámek proti změnám (features/lock.rs).
+    lock: atavia_core::lock::LockState,
 }
 
 pub(crate) fn overview(
@@ -222,10 +224,11 @@ pub(crate) fn overview(
         uses_registry: store.uses_registry_notes()?,
         places: store.place_names()?,
         suggestions: store.suggestions()?,
-        read_only: tree
-            .path
-            .as_deref()
-            .is_some_and(|p| store.is_read_only() || !atavia_core::safety::is_writable(p)),
+        read_only: tree.path.as_deref().is_some_and(|p| {
+            (store.is_read_only() && !store.is_tree_locked())
+                || !atavia_core::safety::is_writable(p)
+        }),
+        lock: store.lock_state()?,
     })
 }
 
@@ -307,7 +310,14 @@ fn restore_backup(
     }
     // otevřený rodokmen se musí zavřít, jinak by soubor držel
     let mut guard = state.tree.lock().expect("zámek stavu");
-    if guard.as_ref().and_then(|t| t.path.as_ref()) == Some(&target) {
+    if let Some(open) = guard
+        .as_ref()
+        .filter(|t| t.path.as_deref().is_some_and(|p| same_file(p, &target)))
+    {
+        // zamčený rodokmen se nemění ani zálohou
+        if open.store.is_tree_locked() {
+            return Err(atavia_core::StoreError::Locked.into());
+        }
         *guard = None;
     }
     let password = password.as_deref().filter(|p| !p.is_empty());
@@ -418,13 +428,16 @@ fn suggest_tree_path(source: Option<String>, name: String, app: tauri::AppHandle
     path.to_string_lossy().into_owned()
 }
 
-/// Uloží otevřený rodokmen do nového souboru `.atavia` a dál pracuje s ním.
+/// Uloží otevřený rodokmen do nového souboru `.atavia` a dál pracuje s ním. Zámek proti
+/// změnám kopie převezme, leda by měla být bez něj (`without_lock`, zapomenuté heslo).
 #[tauri::command]
 fn save_tree_as(
     path: String,
+    without_lock: Option<bool>,
     app: tauri::AppHandle,
     state: State<AppState>,
 ) -> Result<TreeOverview, UiError> {
+    let without_lock = without_lock.unwrap_or(false);
     let mut path = PathBuf::from(path);
     if path.extension().is_none() {
         path.set_extension(atavia_core::FILE_EXTENSION);
@@ -434,10 +447,18 @@ fn save_tree_as(
     // Uložit jako do právě otevřeného souboru: změny už v něm jsou (ukládají se průběžně).
     // Přepsat ho nejde: na Windows otevřený soubor nejde nahradit.
     if current.path.as_deref().is_some_and(|p| same_file(p, &path)) {
+        if without_lock {
+            current.store.ensure_writable()?;
+        }
         return overview(current, None);
     }
     current.store.save_as(&path)?;
     let mut store = Store::open_with_password(&path, current.store.password())?;
+    if without_lock {
+        store.drop_lock()?;
+    } else {
+        store.keep_unlocked_from(&current.store)?;
+    }
     store.take_history_from(&mut current.store);
     let mut tree = OpenTree {
         store,
@@ -1425,6 +1446,8 @@ pub fn run() {
             // ── Domovská osoba (features/home.rs) ──
             features::home::set_home_person,
             features::home::lineage_marks,
+            // ── Zámek rodokmenu (features/lock.rs) ──
+            features::lock::tree_lock,
             // ── Životopis a kniha rodu (features/biography.rs) ──
             features::biography::biography,
             features::biography::family_book_count,

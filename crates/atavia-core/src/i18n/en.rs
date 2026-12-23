@@ -1339,6 +1339,10 @@ pub const TEXTS: &[(&str, &str)] = &[
     // ── errors ──
     ("error.database", "database error: {detail}"),
     (
+        "error.locked",
+        "the family tree is locked and cannot be changed; use the Unlock button at the top of the window",
+    ),
+    (
         "error.read_only",
         "the family tree file cannot be written to (it is read-only or in a folder without write access); save it elsewhere with File › Save As…",
     ),

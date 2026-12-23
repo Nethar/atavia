@@ -258,6 +258,8 @@ impl Store {
                 tx.execute("DELETE FROM tree_view WHERE id = ?1", [id])?;
             }
         }
+        // zámek chrání původní rodokmen, nový začíná odemčený
+        tx.execute("DELETE FROM meta WHERE key = ?1", [crate::lock::META_KEY])?;
         tx.execute_batch("DROP TABLE temp.keep; DROP TABLE temp.linked;")?;
         tx.commit()?;
         Ok(Store {
@@ -268,6 +270,7 @@ impl Store {
             tracking: None,
             change_count: 0,
             read_only: false,
+            locked: false,
         })
     }
 }
