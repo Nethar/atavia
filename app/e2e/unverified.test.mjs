@@ -54,15 +54,14 @@ test("značka k ověření na kartě a v přehledu", async () => {
   await leave();
   await el(containing("Na ověření čekají 2 údaje."));
 
-  // ověřeno: údaj z přehledu zmizí
+  // ověřeno: křížek ve značce zruší jen značku, událost zůstane
   await click(summary);
-  await click(date);
-  await click(mark);
-  await leave();
+  assert.equal((await driver.findElements(By.xpath(`${birth}//*[contains(@class,'verify-mark')]`))).length, 0);
+  await click(By.xpath(`${birth}//*[contains(@class,'verify-note')]//button`));
   await el(containing("Na ověření čeká 1 údaj."));
-  await gone(By.css(".event.summary .verify-mark"));
-  await click(By.css("[data-kind='residence'] input.date"));
-  await click(By.css("[data-kind='residence'] .chip.verify"));
-  await leave();
+  await gone(By.xpath(`${birth}//*[contains(@class,'verify-note')]`));
+  assert.equal(await (await el(date)).getAttribute("value"), "20.1.1870");
+  await click(By.css("[data-kind='residence'] .verify-note button"));
   await el(containing("Na ověření nic nečeká."));
+  assert.equal(await (await el(By.css("[data-kind='residence'] input.main"))).getAttribute("value"), "Tábor");
 });
