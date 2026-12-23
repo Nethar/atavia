@@ -2,6 +2,7 @@
   // Životopis osoby: souvislý text z údajů rodokmenu (věty skládá jádro v jazyce
   // programu), časová osa života a seznam pramenů. Text jde zkopírovat, uložit,
   // nebo uložit a vytisknout jako PDF i s portrétem a fotkami.
+  import ScanCrop from "./ScanCrop.svelte";
   import { t } from "$lib/i18n";
   import { invoke } from "@tauri-apps/api/core";
   import { save } from "@tauri-apps/plugin-dialog";
@@ -121,6 +122,7 @@
         <label><input type="checkbox" bind:checked={options.photos} /> {tx().photos} (PDF)</label>
         <label><input type="checkbox" bind:checked={options.timeline} /> {tx().timeline} (PDF)</label>
         <label><input type="checkbox" bind:checked={options.scans} /> {tx().scans} (PDF)</label>
+        <ScanCrop bind:crop={options.scan_crop} disabled={!options.scans} />
       </fieldset>
     {/if}
     {#if error}<p class="error">{error}</p>{/if}

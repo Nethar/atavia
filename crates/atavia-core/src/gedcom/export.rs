@@ -211,14 +211,16 @@ impl Out {
 
 /// Citace pramene (`SOUR @SR…@` se stranou, odkazem na snímek, poznámkou
 /// a obrázkem `OBJE`, pokud se obrázek exportuje: `media_ok`). U údaje k ověření má
-/// spolehlivost `QUAY 1` (sporný), aby to poznaly i jiné programy.
+/// spolehlivost `QUAY 1` (sporný), aby to poznaly i jiné programy. Označená část snímku je
+/// v GEDCOM 7 standardní `CROP`, ve starší verzi totéž pod vlastní značkou `_CROP`.
 fn write_citation(
     out: &mut Out,
+    conn: &rusqlite::Connection,
     level: usize,
     c: &crate::sources::Citation,
     media_ok: &dyn Fn(i64) -> bool,
     unverified: bool,
-) {
+) -> Result<(), StoreError> {
     out.raw(level, "SOUR", &format!("@SR{}@", c.source));
     if !c.page.is_empty() {
         out.line(level + 1, "PAGE", &c.page);
@@ -235,8 +237,20 @@ fn write_citation(
     for &m in &c.images {
         if media_ok(m) {
             out.raw(level + 1, "OBJE", &format!("@M{m}@"));
+            let Some(frame) = c.frames.iter().find(|f| f.media == m) else {
+                continue;
+            };
+            if let Some(size) = crate::sources::frame::image_size(conn, m)? {
+                let (left, top, width, height) = frame.to_pixels(size);
+                out.raw(level + 2, if out.v7 { "CROP" } else { "_CROP" }, "");
+                out.raw(level + 3, "TOP", &top.to_string());
+                out.raw(level + 3, "LEFT", &left.to_string());
+                out.raw(level + 3, "HEIGHT", &height.to_string());
+                out.raw(level + 3, "WIDTH", &width.to_string());
+            }
         }
     }
+    Ok(())
 }
 
 fn is_pointer(s: &str) -> bool {
@@ -394,7 +408,14 @@ impl Store {
             out.raw(1, "CHAR", "UTF-8");
         } else {
             out.raw(1, "SCHMA", "");
-            for tag in ["_PRIM", "_YEAR", "_URL", "_UNVERIFIED"] {
+            for tag in [
+                "_PRIM",
+                "_YEAR",
+                "_URL",
+                "_UNVERIFIED",
+                "_UNSORTED",
+                "_DOCUMENT",
+            ] {
                 out.raw(
                     2,
                     "TAG",
@@ -712,7 +733,7 @@ impl Store {
                 out.assoc(2, &w, "WITN", "_WITN");
             }
             for c in &citations {
-                write_citation(out, 2, c, &|m| media.contains_key(&m), *unverified);
+                write_citation(out, conn, 2, c, &|m| media.contains_key(&m), *unverified)?;
             }
             if !rest.trim().is_empty() {
                 out.line(2, "NOTE", rest.trim());
@@ -865,7 +886,7 @@ impl Store {
                     }
                 }
                 for c in crate::sources::read_citations(conn, "person_id", *id)? {
-                    write_citation(&mut out, 1, &c, &|m| media.contains_key(&m), false);
+                    write_citation(&mut out, conn, 1, &c, &|m| media.contains_key(&m), false)?;
                 }
                 if let Some(p) = portrait
                     && media.contains_key(p)
@@ -1155,9 +1176,18 @@ impl Store {
         // Prameny rodokmenu a archivy, kde jsou uložené
         let mut repos: Vec<String> = Vec::new();
         for src in self.sources()? {
+            if src.unsorted && src.citations == 0 {
+                continue;
+            }
             let d = &src.data;
             out.raw(0, &format!("@SR{}@", src.id), "SOUR");
             out.line(1, "TITL", &d.title);
+            if src.unsorted {
+                out.raw(1, "_UNSORTED", "Y");
+            }
+            if !d.document.is_empty() {
+                out.line(1, "_DOCUMENT", &d.document);
+            }
             if !d.author.is_empty() {
                 out.line(1, "AUTH", &d.author);
             }

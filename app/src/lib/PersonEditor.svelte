@@ -7,7 +7,9 @@
   import EventsEditor from "./EventsEditor.svelte";
   import GroupsEditor from "./features/groups/GroupsEditor.svelte";
   import PortraitEditor from "./features/media/PortraitEditor.svelte";
-  import CitationsEditor from "./features/sources/CitationsEditor.svelte";
+  import RecordRows from "./features/sources/RecordRows.svelte";
+  import RecordWindow from "./features/sources/RecordWindow.svelte";
+  import { createRecordHost } from "./features/sources/recordHost.svelte";
   import { tx as sourcesTx } from "./features/sources/texts";
   import PeriodsEditor from "./features/person-fields/PeriodsEditor.svelte";
   import CustomLabelsDialog from "./features/person-fields/CustomLabelsDialog.svelte";
@@ -53,6 +55,18 @@
     relativeLongAgo?: boolean | null;
   } = $props();
   let naming = $state<number | null | false>(false);
+  // okno „Zápis z pramene“ mění rozepsané údaje: jeden zápis může být u víc událostí
+  const records = createRecordHost({
+    person: () => data.person?.id ?? null,
+    family: () => null,
+    name: () => {
+      const n = data.names[0];
+      return [n?.given, n?.surname || data.names.find((x) => x.kind === "Birth")?.surname].filter((x) => x?.trim()).join(" ");
+    },
+    events: () => data.events,
+    general: () => data.citations ?? [],
+    setGeneral: (list) => (data.citations = list),
+  });
   // Pohlaví a zámek tak, jak jsou uložené. Na kartě se po každém uložení naplní formulář novými
   // daty (nový objekt `data`), proto se čtou znovu s každým načtením, ne jen při otevření;
   // úpravy ve formuláři (změna údaje v témže objektu) je nemění.
@@ -287,9 +301,10 @@
         <button class="link add-registry" title={t().editor.addRegistryTitle} onclick={() => (registryOpen = true)}>{t().editor.addRegistry}</button>
       {/if}
       <h3 class="sub">{sourcesTx().personSources}</h3>
-      <div class="citations"><CitationsEditor bind:citations={data.citations} /></div>
+      <div class="citations"><RecordRows bind:citations={data.citations} event={null} /></div>
 {/snippet}
 
+<RecordWindow host={records} />
 <div class="form" use:enterNext use:quiet.watch>
   {#if general.length}
     <ul class="warnings">

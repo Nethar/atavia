@@ -4,8 +4,10 @@
 //! do PDF uložilo bez ztrát. Kniha se stovkami snímků by pak měla stovky megabajtů.
 
 use imagesize::ImageType;
-use resvg::tiny_skia::{Pixmap, Transform};
+use resvg::tiny_skia::{IntRect, Pixmap, Transform};
 use usvg::{ImageHrefResolver, ImageKind};
+
+use crate::sources::ImageFrame;
 
 /// Nejvíc obrazových bodů obrázku (šířka, výška) na stránce: plocha A4 bez okrajů asi 210 DPI.
 const MAX_PIXELS: (u32, u32) = (1540, 2200);
@@ -58,13 +60,36 @@ pub fn for_print(data: Vec<u8>) -> Vec<u8> {
     }
 }
 
+/// Jen označená část obrázku, připravená do PDF. `None`, když se obrázek přečíst nedá.
+pub fn crop_for_print(data: &[u8], frame: ImageFrame) -> Option<Vec<u8>> {
+    let size = printable_size(data)?;
+    let (left, top, w, h) = frame.to_pixels(size);
+    let full = decode(data, size, exif_orientation(data))?;
+    let rect = IntRect::from_xywh(i32::try_from(left).ok()?, i32::try_from(top).ok()?, w, h)?;
+    let part = full.clone_rect(rect)?;
+    let scale = (MAX_PIXELS.0 as f32 / w as f32)
+        .min(MAX_PIXELS.1 as f32 / h as f32)
+        .min(1.0);
+    encode(
+        &part,
+        (
+            ((w as f32 * scale).round() as u32).max(1),
+            ((h as f32 * scale).round() as u32).max(1),
+        ),
+    )
+}
+
 fn resample(
     data: &[u8],
     (w, h): (u32, u32),
     target: (u32, u32),
     orientation: u16,
 ) -> Option<Vec<u8>> {
-    let rgb = shrink(&decode(data, (w, h), orientation)?, target);
+    encode(&decode(data, (w, h), orientation)?, target)
+}
+
+fn encode(img: &Pixmap, target: (u32, u32)) -> Option<Vec<u8>> {
+    let rgb = shrink(img, target);
     let mut out = Vec::new();
     jpeg_encoder::Encoder::new(&mut out, JPEG_QUALITY)
         .encode(
@@ -272,6 +297,27 @@ mod tests {
         let broken = b"neni obrazek".to_vec();
         assert_eq!(printable_size(&broken), None);
         assert_eq!(for_print(broken.clone()), broken);
+    }
+
+    #[test]
+    fn crop_takes_only_the_marked_part() {
+        let frame = ImageFrame {
+            media: 1,
+            left: 500_000,
+            top: 250_000,
+            width: 400_000,
+            height: 500_000,
+        };
+        // pravá polovina je modrá
+        let part = crop_for_print(&jpeg(1000, 400), frame).unwrap();
+        assert_eq!(printable_size(&part), Some((400, 200)));
+        let img = decode(&part, (400, 200), 1).unwrap();
+        assert!(img.pixel(5, 100).unwrap().blue() > 150);
+        // výsek se bere z obrázku tak, jak se zobrazuje (tady otočeného o 90°)
+        let turned = with_orientation(&jpeg(1000, 400), 6);
+        let part = crop_for_print(&turned, frame).unwrap();
+        assert_eq!(printable_size(&part), Some((160, 500)));
+        assert_eq!(crop_for_print(b"neni obrazek", frame), None);
     }
 
     #[test]

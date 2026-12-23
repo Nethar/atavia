@@ -1,14 +1,13 @@
 <script lang="ts">
-  import { hoverPreview } from "$lib/features/media/hoverPreview";
   import { enterNext } from "./enterNext";
   import { weekdayOf } from "./weekday";
   import { t } from "$lib/i18n";
   // Seznam událostí ve formuláři: druh, datum, místo, popis a doplňující údaje.
   import { emptyEvent, unverifiedState } from "./edit";
   import DateField from "./features/date-input/DateField.svelte";
-  import CitationsEditor from "./features/sources/CitationsEditor.svelte";
+  import RecordRows from "./features/sources/RecordRows.svelte";
+  import RecordThumb from "./features/sources/RecordThumb.svelte";
   import PersonLink from "./features/sources/PersonLink.svelte";
-  import { imageUrl } from "./features/media/api";
   import { EVENT_DETAILS, SINGLE_EVENT_KINDS, detailLabel, eventLabel } from "./labels";
   import type { EventData, Warning } from "./types";
   import { MAIN_FIELD } from "./features/person-fields/periods";
@@ -95,13 +94,13 @@
         {#if e.unverified}<VerifyMark note={e.verify_note} />{/if}
         {#if e.citations?.length}<span class="badge" title={t().editor.eventSources(e.citations.length)}>📎 {e.citations.length}</span>{/if}
         <!-- obrázek u pramene (výřez z matriky) už v zavřeném řádku; zvětší se po rozbalení -->
-        {#each (e.citations ?? []).flatMap((c) => c.images ?? []).slice(0, 3) as m, k (k)}
-          <img class="cite-thumb" src={imageUrl(m)} alt="" use:hoverPreview={imageUrl(m)} onerror={(ev) => ((ev.currentTarget as HTMLElement).style.display = "none")} />
+        {#each (e.citations ?? []).flatMap((c) => (c.images ?? []).map((m) => ({ m, frames: c.frames }))).slice(0, 3) as x, k (k)}
+          <span class="cite-thumb"><RecordThumb media={x.m} frames={x.frames} width={1.9} height={1.4} /></span>
         {/each}
         {#if e.details.length}<span class="badge">+{e.details.length}</span>{/if}
       </button>
     {:else}
-    <div class="event" onfocusin={() => keepOpen(i)}>
+    <div class="event" data-record-zone onfocusin={() => keepOpen(i)}>
       <div class="row">
         <!-- šipka vlevo u názvu: rozbalí i sbalí na stejném místě, křížek zůstává vpravo -->
         {#if collapsible && !warnings.some((w) => w.event === i)}
@@ -154,7 +153,7 @@
         </div>
       {/each}
       <div class="indent citations">
-        <CitationsEditor bind:citations={e.citations} event={e} />
+        <RecordRows bind:citations={e.citations} event={i} />
       </div>
       <div class="row indent add-detail">
         {#each detailKinds(e) as k}
@@ -202,7 +201,7 @@
   .detail-label { width: 6rem; color: var(--muted); font-size: 0.85rem; }
   .add-detail { gap: 0.75rem; flex-wrap: wrap; }
   .citations { display: flex; flex-direction: column; gap: 0.3rem; }
-  .cite-thumb { align-self: center; width: 1.9rem; height: 1.4rem; object-fit: cover; border-radius: 0.2rem; border: 1px solid var(--border); flex: none; }
+  .cite-thumb { align-self: center; flex: none; }
   .icon { border: none; background: transparent; color: var(--muted); padding: 0.2rem 0.4rem; }
   .link { border: none; background: transparent; color: var(--accent); padding: 0; font-size: 0.85rem; }
   select { align-self: flex-start; }

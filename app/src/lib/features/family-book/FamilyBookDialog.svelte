@@ -1,6 +1,7 @@
 <script lang="ts">
   // Kniha rodu: vybraná osoba a její potomci, předci nebo obojí po generacích, každý se životopisem,
   // portrétem a fotkami; čísla osob (1.2.3, u předků 1, 2, 3 …) a odkazy. Výsledek je PDF.
+  import ScanCrop from "../biography/ScanCrop.svelte";
   import { t } from "$lib/i18n";
   import { invoke } from "@tauri-apps/api/core";
   import { save } from "@tauri-apps/plugin-dialog";
@@ -99,6 +100,7 @@
       <label><input type="checkbox" bind:checked={options.generation_pages} /> {tx().generationPages}</label>
       <label><input type="checkbox" bind:checked={options.sources} /> {tx().sources}</label>
       <label><input type="checkbox" bind:checked={options.scans} /> {tx().scans}</label>
+      <ScanCrop bind:crop={options.scan_crop} disabled={!options.scans} />
       <label><input type="checkbox" bind:checked={options.notes} /> {tx().notes}</label>
       <label><input type="checkbox" bind:checked={options.roles} /> {tx().roles}</label>
       <label><input type="checkbox" bind:checked={options.hide_living} /> {tx().hideLiving}</label>

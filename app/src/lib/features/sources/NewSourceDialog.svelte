@@ -7,7 +7,7 @@
   import Modal from "$lib/Modal.svelte";
   import type { Edited } from "$lib/types";
   import SourceForm from "./SourceForm.svelte";
-  import { emptySource, reloadSources, sourceById, type SourceData } from "./state.svelte";
+  import { emptySource, reloadSources, sourceById, sourceData, type SourceData } from "./state.svelte";
   import { tx } from "./texts";
   import { anythingFilled, fallbackTitle } from "./titleSync";
   import { errorText } from "$lib/util";
@@ -28,10 +28,7 @@
 
   function start(): SourceData {
     const existing = id !== null ? sourceById(id) : undefined;
-    if (existing) {
-      const { id: _id, citations: _c, inferred: _i, last_page: _p, ...data } = $state.snapshot(existing);
-      return data as SourceData;
-    }
+    if (existing) return sourceData(existing);
     return { ...emptySource(), ...(initial ?? {}) };
   }
   let data = $state(untrack(start));

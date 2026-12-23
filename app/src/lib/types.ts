@@ -102,8 +102,28 @@ export interface Citation {
   share?: number | null;
   /** U kolika dalších údajů je tentýž sdílený zápis (jen ke čtení). */
   shared?: number;
-  /** Připojit ke sdílenému zápisu citace s tímto id („Použít zápis, který už máte“). */
+  /** Připojit ke sdílenému zápisu citace s tímto id (zápis vybraný z rodokmenu). */
   share_with?: number | null;
+  /** Červené rámečky na fotkách; fotka bez rámečku tu není. */
+  frames?: ImageFrame[];
+  /** Údaje jiných osob, ke kterým se má zápis při uložení připojit nebo od nich odpojit. */
+  link?: RecordTarget[];
+  unlink?: RecordTarget[];
+}
+
+/** Označená část fotky v miliontinách její šířky a výšky (tak, jak je fotka vidět). */
+export interface ImageFrame {
+  media: number;
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+/** Údaj, který zápis dokládá: událost, nebo osoba obecně. */
+export interface RecordTarget {
+  event?: number | null;
+  person?: number | null;
 }
 
 /** Osoba zapsaná u cizí události v roli (kmotr, svědek …). */

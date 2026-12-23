@@ -165,6 +165,9 @@ pub(crate) fn stem_kinds(text: &str) -> Vec<String> {
 /// slova jako „narozených“, „oddaných“, „zemřelých“, „křtů“, „pohřbů“, rok nebo
 /// rozmezí let a obce za první čárkou.
 pub fn guess_scope(title: &str) -> SourceScope {
+    if is_document(title) {
+        return SourceScope::default();
+    }
     let (head, tail) = match title.split_once(',') {
         Some((h, t)) => (h, t),
         None => (title, ""),
@@ -206,6 +209,27 @@ pub fn guess_scope(title: &str) -> SourceScope {
         places,
     }
     .cleaned()
+}
+
+/// Název samostatného dokumentu („Křestní a rodný list Jana Nováka“): slova s velkým
+/// písmenem jsou jména osob, ne obce, a rozsah jako kniha takový pramen nemá.
+fn is_document(title: &str) -> bool {
+    let folded = fold(title);
+    let has = |words: &[&str]| {
+        folded
+            .split(|c: char| !c.is_alphanumeric())
+            .any(|w| words.contains(&w))
+    };
+    has(&[
+        "list",
+        "listu",
+        "parte",
+        "dopis",
+        "vysvedceni",
+        "prukaz",
+        "pas",
+        "knizka",
+    ]) && !has(&["matrika", "matriky", "scitaci", "scitani"])
 }
 
 /// Slova v názvu, která nejsou obcí.
@@ -436,7 +460,8 @@ impl Store {
         let usage = usages(&self.conn)?;
         let sources: Vec<(SourceId, SourceScope)> = {
             let mut stmt = self.conn.prepare(
-                "SELECT id, scope_kinds, scope_from, scope_to, scope_places FROM source",
+                "SELECT id, scope_kinds, scope_from, scope_to, scope_places FROM source
+                 WHERE unsorted = 0 AND document = ''",
             )?;
             stmt.query_map([], |r| {
                 Ok((
@@ -454,6 +479,7 @@ impl Store {
         let empty = Usage::default();
         let mut by_recent: Vec<(i64, SourceId)> = usage
             .iter()
+            .filter(|(id, _)| sources.iter().any(|(s, _)| s == *id))
             .filter_map(|(id, u)| u.last_citation.map(|c| (c, *id)))
             .collect();
         by_recent.sort_by(|a, b| b.cmp(a));
@@ -544,6 +570,11 @@ mod tests {
         assert_eq!(
             guess_scope("Sčítání lidu 1921"),
             scope(&[], Some(1921), Some(1921), &[])
+        );
+        // dokument jedné osoby: ze jména nejsou obce
+        assert_eq!(
+            guess_scope("Křestní a rodný list Františka Nováka (* 11. 4. 1868)"),
+            SourceScope::default()
         );
         // „O“ uprostřed slova ani signatura s číslem nejsou rozsah
         assert_eq!(

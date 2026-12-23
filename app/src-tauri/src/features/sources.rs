@@ -2,8 +2,8 @@
 
 use atavia_core::media::same::SameMedia;
 use atavia_core::sources::{
-    ArchiveRecord, CitationEntry, EventQuery, ImageName, RegistryGroup, SourceData, SourceId,
-    SourceInfo, SourceScope, SourceUse, Suggestions,
+    ArchiveRecord, Citation, CitationEntry, EventQuery, ImageName, RecordGroup, RegistryGroup,
+    SourceData, SourceId, SourceInfo, SourceScope, SourceUse, Suggestions,
 };
 use tauri::State;
 use tauri::ipc::{InvokeBody, Request};
@@ -77,25 +77,26 @@ pub(crate) fn registry_apply(
     mutate(&state, |s| s.apply_registry(&groups, remove))
 }
 
-/// Odpojí citaci ze sdíleného zápisu (ze správy pramenů).
+/// Co všechno může zápis z pramene dokládat (okno „Zápis z pramene“): údaje osob nebo
+/// partnerů svazku, jejich rodičů a osob, u kterých už zápis je.
 #[tauri::command]
-pub(crate) fn citation_detach(id: i64, state: State<AppState>) -> Result<Edited<()>, UiError> {
-    mutate(&state, |s| s.detach_citation(id))
+pub(crate) fn record_targets(
+    people: Vec<i64>,
+    family: Option<i64>,
+    others: Vec<i64>,
+    citation: Option<i64>,
+    share: Option<i64>,
+    state: State<AppState>,
+) -> Result<Vec<RecordGroup>, UiError> {
+    read_tree(&state, |s| {
+        s.record_targets(&people, family, &others, citation, share)
+    })
 }
 
-/// Připojí obrázek z fotek rodokmenu jako pramen k události osoby (nebo k osobě obecně).
+/// Uloží zápis zadaný mimo úpravy osoby (Prameny, Fotky a soubory, čtecí karta).
 #[tauri::command]
-pub(crate) fn source_cite_media(
-    person: i64,
-    event: Option<i64>,
-    source: SourceId,
-    page: String,
-    media: i64,
-    state: State<AppState>,
-) -> Result<Edited<()>, UiError> {
-    mutate(&state, |s| {
-        s.cite_with_media(person, event, source, &page, media)
-    })
+pub(crate) fn record_save(record: Citation, state: State<AppState>) -> Result<Edited<()>, UiError> {
+    mutate(&state, |s| s.save_record(&record))
 }
 
 /// Prameny k událostem: které sedí (druh, rok, obec) a které byly naposledy použité.

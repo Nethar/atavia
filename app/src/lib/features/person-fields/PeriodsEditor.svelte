@@ -8,8 +8,7 @@
   import VerifyNote from "../unverified/VerifyNote.svelte";
   import MapPin from "../places/MapPin.svelte";
   import type { EventData, Warning } from "../../types";
-  import CitationsEditor from "../sources/CitationsEditor.svelte";
-  import CitationImages from "../sources/CitationImages.svelte";
+  import RecordRows from "../sources/RecordRows.svelte";
   import {
     MAIN_FIELD,
     indexesOf,
@@ -163,13 +162,9 @@
       {#if second === "place" && events[i].place.trim()}<MapPin place={events[i].place} />{/if}
     </div>
     {#if events[i].unverified}<div class="second"><VerifyNote bind:event={events[i]} /></div>{/if}
-    {#if citing.has(i)}
-      <div class="second citations">
-        <CitationsEditor bind:citations={events[i].citations} />
-      </div>
-    {:else if events[i].citations?.some((c) => c.images?.length)}
-      <div class="row second thumbs">
-        <CitationImages images={events[i].citations.flatMap((c) => c.images ?? [])} onerror={() => {}} />
+    {#if citing.has(i) || events[i].citations?.length}
+      <div class="second citations" data-record-zone>
+        <RecordRows bind:citations={events[i].citations} event={i} />
       </div>
     {/if}
     {#each warnings.filter((w) => w.event === i) as w}
@@ -215,6 +210,5 @@
   .cite { font-size: 0.8rem; white-space: nowrap; }
   .cite.on { color: var(--accent); }
   .citations { display: flex; flex-direction: column; gap: 0.3rem; }
-  .thumbs { flex-wrap: wrap; }
   .link { border: none; background: transparent; color: var(--accent); padding: 0; font-size: 0.85rem; }
 </style>

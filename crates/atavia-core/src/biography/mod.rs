@@ -285,14 +285,31 @@ struct Extra {
 }
 
 /// Citace s údaji pramene pro `cite_row`; volající doplní podmínku.
-const CITE_SQL: &str = "SELECT s.title, s.author, s.repository, s.call_number, c.page, c.url, s.url
+const CITE_SQL: &str =
+    "SELECT s.title, s.author, s.repository, s.call_number, c.page, c.url, s.url,
+        s.unsorted <> 0, c.note
      FROM citation c JOIN source s ON s.id = c.source_id";
+
+/// Text zkrácený na nejvýš `max` znaků.
+fn shortened(text: &str, max: usize) -> String {
+    match text.char_indices().nth(max) {
+        Some((at, _)) => format!("{}…", text[..at].trim_end()),
+        None => text.to_string(),
+    }
+}
 
 /// Popis citace („Matrika N 1870–1890, SOA Třeboň, s. 12“) a odkaz na snímek nebo na pramen.
 fn cite_row(r: &rusqlite::Row) -> rusqlite::Result<(String, String)> {
-    let parts: Vec<String> = (0..5)
+    let mut parts: Vec<String> = (0..5)
         .map(|i| r.get::<_, String>(i).unwrap_or_default())
         .collect();
+    // zápis zatím bez knihy: pramenem je to, co je v něm napsané („podle vyprávění babičky“)
+    if r.get(7)? {
+        let note: String = r.get(8)?;
+        if let Some(first) = note.lines().map(str::trim).find(|l| !l.is_empty()) {
+            parts[0] = shortened(first, 160);
+        }
+    }
     let page = parts[4].trim();
     let mut text: Vec<&str> = parts[..4]
         .iter()

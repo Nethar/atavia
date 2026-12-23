@@ -15,7 +15,7 @@
   import ImageViewer from "./ImageViewer.svelte";
   import FaceTagger from "../faces/FaceTagger.svelte";
   import { tx as faceTx } from "../faces/texts";
-  import CiteMediaDialog from "../sources/CiteMediaDialog.svelte";
+  import { emptyRecord, openRecord, sourcesState } from "../sources/state.svelte";
   import { tx as sourcesTx } from "../sources/texts";
   import {
     api,
@@ -63,8 +63,11 @@
   let assigning = $state(false);
   let assignTo = $state<number | null>(null);
   let tagging = $state(false);
-  /** Okno „+ Pramen“: obrázek jako pramen k události osoby. */
-  let citing = $state(false);
+  /** „+ Pramen“: okno nového zápisu s touto fotkou; nabídne údaje osob, které jsou na ní. */
+  function cite() {
+    const ids = person ? [person.id] : (detail?.persons ?? []).slice(0, 4).map((p) => p.id);
+    openRecord({ record: { ...emptyRecord(), images: [current] }, isNew: true, people: ids });
+  }
   /** Vestavěný prohlížeč fotky přes celé okno. */
   let viewing = $state(false);
   /** Okno programu soubor neumí přehrát (formát, chybějící kodek). */
@@ -90,6 +93,10 @@
   $effect(() => {
     void current;
     load(true);
+  });
+  // po uložení zápisu z pramene se počet zápisů u fotky změní
+  $effect(() => {
+    if (!sourcesState.record) untrack(() => detail && load());
   });
 
   const dirty = $derived(
@@ -213,7 +220,7 @@
 <svelte:window
   onkeydown={(e) => {
     const target = e.target as HTMLElement;
-    if (tagging || citing || viewing || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) return;
+    if (tagging || viewing || !!sourcesState.record || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) return;
     if (e.key === "ArrowLeft") go(-1);
     if (e.key === "ArrowRight") go(1);
   }}
@@ -249,7 +256,7 @@
           {#if isViewable(m)}
             <button onclick={() => (tagging = true)} title={faceTx().openTitle}>{faceTx().open}</button>
           {/if}
-          <button onclick={() => (citing = true)} title={sourcesTx().citeImageTitle}>{sourcesTx().citeImage}</button>
+          <button onclick={cite} title={sourcesTx().citeImageTitle}>{sourcesTx().citeImage}</button>
         </div>
       </div>
       <div class="fields">
@@ -326,20 +333,6 @@
     <button class="primary" onclick={close}>{t().common.close}</button>
   {/snippet}
 </Modal>
-
-{#if citing && detail}
-  <CiteMediaDialog
-    media={current}
-    persons={detail.persons}
-    {person}
-    {people}
-    onchanged={(edited) => {
-      onchanged(edited);
-      load();
-    }}
-    onclose={() => (citing = false)}
-  />
-{/if}
 
 {#if viewing}
   <ImageViewer

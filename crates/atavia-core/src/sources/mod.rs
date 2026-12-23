@@ -40,8 +40,10 @@ CREATE INDEX IF NOT EXISTS citation_person ON citation(person_id);
 
 pub mod archive;
 pub mod entries;
+pub mod frame;
 pub mod header;
 pub mod image_name;
+pub mod record;
 pub mod registry;
 pub mod scope;
 pub(crate) mod uploads;
@@ -54,8 +56,10 @@ use crate::model::PersonId;
 use crate::store::{Store, StoreError};
 pub use archive::{ArchiveRecord, parse_archive};
 pub use entries::CitationEntry;
+pub use frame::ImageFrame;
 pub use header::{CitationHeader, parse_header};
 pub use image_name::{ImageName, parse_image_name};
+pub use record::{RecordGroup, RecordItem, RecordTarget};
 pub use registry::{RegistryGroup, RegistryLine};
 pub use scope::{EventQuery, SourceScope, Suggestions, guess_scope};
 
@@ -73,6 +77,8 @@ pub struct SourceData {
     pub note: String,
     /// Co pramen zaznamenává: druhy zápisů, období a obce (GEDCOM `SOUR.DATA.EVEN`).
     pub scope: SourceScope,
+    /// Co to je, jde-li o samostatný dokument (rodný list, parte, dopis …); u knih prázdné.
+    pub document: String,
 }
 
 /// Pramen v seznamu pramenů rodokmenu.
@@ -89,6 +95,8 @@ pub struct SourceInfo {
     pub inferred: SourceScope,
     /// Strana poslední citace (předvyplnění strany u další citace).
     pub last_page: String,
+    /// Místo pro zápisy, u kterých kniha zatím chybí (viz `unsorted_source`); není to pramen.
+    pub unsorted: bool,
 }
 
 /// Citace pramene u události nebo osoby.
@@ -97,6 +105,7 @@ pub struct SourceInfo {
 pub struct Citation {
     /// `None` u nové citace.
     pub id: Option<i64>,
+    /// Pramen; při zápisu 0 = zatím bez knihy.
     pub source: SourceId,
     /// Strana, folio, číslo zápisu.
     pub page: String,
@@ -105,6 +114,9 @@ pub struct Citation {
     pub note: String,
     /// Obrázky z fotek rodokmenu (výřezy z matriky, rodný list …), v pořadí stránek.
     pub images: Vec<i64>,
+    /// Označené části obrázků: kde na snímku celé stránky zápis je. Obrázek bez rámečku
+    /// tu není.
+    pub frames: Vec<ImageFrame>,
     /// Sdílený zápis: citace se stejným číslem jsou tentýž zápis u víc údajů a oprava
     /// jedné se přenese do ostatních. `None` = samostatná citace (i po odpojení).
     pub share: Option<i64>,
@@ -113,6 +125,12 @@ pub struct Citation {
     /// Připojit ke sdílenému zápisu citace s tímto id („Použít zápis, který už máte“).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub share_with: Option<i64>,
+    /// Další údaje, ke kterým se má zápis při uložení připojit („Zápis dokládá“).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub link: Vec<RecordTarget>,
+    /// Údaje, od kterých se má zápis při uložení odpojit.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub unlink: Vec<RecordTarget>,
 }
 
 /// Kde je pramen citovaný (seznam ve správě pramenů).
@@ -124,8 +142,11 @@ pub struct SourceUse {
     pub event_kind: Option<String>,
     pub date: String,
     pub page: String,
-    /// Obrázky u citace (výřezy z matriky).
+    /// Odkaz přímo na snímek se zápisem.
+    pub url: String,
+    /// Obrázky u citace (výřezy z matriky) a označené části.
     pub images: Vec<i64>,
+    pub frames: Vec<ImageFrame>,
     /// Přepis zápisu nebo poznámka k citaci.
     pub note: String,
     /// Id citace (pro odpojení ze sdíleného zápisu).
@@ -172,37 +193,55 @@ pub(crate) fn read_citations(
                     page: r.get(2)?,
                     url: r.get(3)?,
                     note: r.get(4)?,
-                    images: Vec::new(),
                     share: r.get(6)?,
                     shared: r.get::<_, i64>(7)? as usize,
-                    share_with: None,
+                    ..Default::default()
                 },
                 r.get::<_, Option<i64>>(5)?,
             ))
         })?
         .collect::<Result<Vec<_>, _>>()?;
-    let mut images = conn.prepare_cached(
-        "SELECT media_id FROM citation_image WHERE citation_id = ?1 ORDER BY position, id",
-    )?;
     let mut result = Vec::with_capacity(out.len());
     for (mut c, first) in out {
-        c.images = images
-            .query_map([c.id], |r| r.get(0))?
-            .collect::<Result<Vec<i64>, _>>()?;
-        // soubor ze starší verze (jen jeden obrázek ve sloupci media_id)
-        if c.images.is_empty()
-            && let Some(m) = first
-        {
-            c.images.push(m);
+        if let Some(cid) = c.id {
+            (c.images, c.frames) = read_images(conn, cid, first)?;
         }
         result.push(c);
     }
     Ok(result)
 }
 
-/// Zapíše obrázky citace: první i do sloupce `media_id` (ten čtou starší verze),
+/// Obrázky citace v pořadí a jejich rámečky. `first` je sloupec `media_id`: soubor ze
+/// starší verze má jen ten.
+fn read_images(
+    conn: &Connection,
+    citation: i64,
+    first: Option<i64>,
+) -> Result<(Vec<i64>, Vec<ImageFrame>), StoreError> {
+    let rows: Vec<(i64, String)> = conn
+        .prepare_cached(
+            "SELECT media_id, frame FROM citation_image WHERE citation_id = ?1 ORDER BY position, id",
+        )?
+        .query_map([citation], |r| Ok((r.get(0)?, r.get(1)?)))?
+        .collect::<Result<_, _>>()?;
+    if rows.is_empty() {
+        return Ok((first.into_iter().collect(), Vec::new()));
+    }
+    let frames = rows
+        .iter()
+        .filter_map(|(m, frame)| ImageFrame::from_column(*m, frame))
+        .collect();
+    Ok((rows.into_iter().map(|(m, _)| m).collect(), frames))
+}
+
+/// Zapíše obrázky citace s rámečky: první i do sloupce `media_id` (ten čtou starší verze),
 /// všechny do `citation_image`. Smazané obrázky se vynechají.
-fn write_images(conn: &Connection, citation: i64, images: &[i64]) -> Result<(), StoreError> {
+fn write_images(
+    conn: &Connection,
+    citation: i64,
+    images: &[i64],
+    frames: &[ImageFrame],
+) -> Result<(), StoreError> {
     let mut kept: Vec<i64> = Vec::new();
     for &m in images {
         if !kept.contains(&m) && existing_media(conn, Some(m))?.is_some() {
@@ -218,34 +257,104 @@ fn write_images(conn: &Connection, citation: i64, images: &[i64]) -> Result<(), 
         [citation],
     )?;
     for (pos, m) in kept.iter().enumerate() {
+        let frame = frames
+            .iter()
+            .find(|f| f.media == *m)
+            .and_then(|f| f.cleaned())
+            .map(ImageFrame::to_column)
+            .unwrap_or_default();
         conn.execute(
-            "INSERT INTO citation_image (citation_id, media_id, position) VALUES (?1, ?2, ?3)",
-            params![citation, m, pos as i64],
+            "INSERT INTO citation_image (citation_id, media_id, position, frame)
+             VALUES (?1, ?2, ?3, ?4)",
+            params![citation, m, pos as i64, frame],
         )?;
     }
     Ok(())
 }
 
 /// Obsah zápisu, který sdílené citace mají společný.
-type ShareContent = (SourceId, String, String, String, Vec<i64>);
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+struct RecordContent {
+    source: SourceId,
+    page: String,
+    url: String,
+    note: String,
+    images: Vec<i64>,
+    frames: Vec<ImageFrame>,
+}
 
-fn share_content(conn: &Connection, citation: i64) -> Result<ShareContent, StoreError> {
-    let (source, page, url, note, first): (SourceId, String, String, String, Option<i64>) = conn
-        .query_row(
+impl RecordContent {
+    fn of(c: &Citation) -> Self {
+        Self {
+            source: c.source,
+            page: c.page.clone(),
+            url: c.url.clone(),
+            note: c.note.clone(),
+            images: c.images.clone(),
+            frames: c.frames.clone(),
+        }
+    }
+
+    fn read(conn: &Connection, citation: i64) -> Result<Self, StoreError> {
+        let (mut content, first) = conn.query_row(
             "SELECT source_id, page, url, note, media_id FROM citation WHERE id = ?1",
             [citation],
-            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
+            |r| {
+                Ok((
+                    Self {
+                        source: r.get(0)?,
+                        page: r.get(1)?,
+                        url: r.get(2)?,
+                        note: r.get(3)?,
+                        images: Vec::new(),
+                        frames: Vec::new(),
+                    },
+                    r.get(4)?,
+                ))
+            },
         )?;
-    let mut images: Vec<i64> = conn
-        .prepare_cached(
-            "SELECT media_id FROM citation_image WHERE citation_id = ?1 ORDER BY position, id",
-        )?
-        .query_map([citation], |r| r.get(0))?
-        .collect::<Result<_, _>>()?;
-    if images.is_empty() {
-        images.extend(first);
+        (content.images, content.frames) = read_images(conn, citation, first)?;
+        Ok(content)
     }
-    Ok((source, page, url, note, images))
+
+    fn write(&self, conn: &Connection, citation: i64) -> Result<(), StoreError> {
+        conn.execute(
+            "UPDATE citation SET source_id = ?2, page = ?3, url = ?4, note = ?5 WHERE id = ?1",
+            params![citation, self.source, self.page, self.url, self.note],
+        )?;
+        write_images(conn, citation, &self.images, &self.frames)
+    }
+}
+
+/// Místo pro zápisy, u kterých kniha zatím chybí. Citace pramen mít musí (i kvůli starším
+/// verzím), proto je to pramen s příznakem; založí se s prvním takovým zápisem.
+pub(crate) fn unsorted_source(conn: &Connection) -> Result<SourceId, StoreError> {
+    let found: Option<SourceId> = conn
+        .query_row(
+            "SELECT id FROM source WHERE unsorted <> 0 ORDER BY id LIMIT 1",
+            [],
+            |r| r.get(0),
+        )
+        .optional()?;
+    if let Some(id) = found {
+        return Ok(id);
+    }
+    conn.execute(
+        "INSERT INTO source (title, unsorted) VALUES (?1, 1)",
+        [tr!("sources.unsorted_title")],
+    )?;
+    Ok(conn.last_insert_rowid())
+}
+
+pub(crate) fn is_unsorted(conn: &Connection, source: SourceId) -> Result<bool, StoreError> {
+    Ok(conn
+        .query_row(
+            "SELECT unsorted <> 0 FROM source WHERE id = ?1",
+            [source],
+            |r| r.get(0),
+        )
+        .optional()?
+        .unwrap_or(false))
 }
 
 thread_local! {
@@ -258,6 +367,14 @@ thread_local! {
 /// Začátek úpravy: žádná oprava sdíleného zápisu se zatím nepřenesla.
 pub(crate) fn reset_share_propagation() {
     SHARE_DONE.with(|d| d.borrow_mut().clear());
+}
+
+fn next_share(conn: &Connection) -> Result<i64, StoreError> {
+    Ok(conn.query_row(
+        "SELECT coalesce(max(share_id), 0) + 1 FROM citation",
+        [],
+        |r| r.get(0),
+    )?)
 }
 
 /// Číslo sdíleného zápisu citace `with`; když ho ještě nemá, dostane nové.
@@ -275,11 +392,7 @@ fn share_of(conn: &Connection, with: i64) -> Result<Option<i64>, StoreError> {
         None => Ok(None),
         Some(Some(g)) => Ok(Some(g)),
         Some(None) => {
-            let g: i64 = conn.query_row(
-                "SELECT coalesce(max(share_id), 0) + 1 FROM citation",
-                [],
-                |r| r.get(0),
-            )?;
+            let g = next_share(conn)?;
             conn.execute(
                 "UPDATE citation SET share_id = ?2 WHERE id = ?1",
                 params![with, g],
@@ -309,10 +422,14 @@ pub(crate) fn write_citations(
         joined.push(match c.share_with {
             // citace, ke které se připojuje, mohla být mezitím přepsaná (nové id)
             Some(with) => share_of(conn, with)?.or(c.share),
-            None => c.share,
+            None => match c.share {
+                None if !c.link.is_empty() => Some(next_share(conn)?),
+                share => share,
+            },
         });
     }
-    let mut before: std::collections::HashMap<i64, ShareContent> = std::collections::HashMap::new();
+    let mut before: std::collections::HashMap<i64, RecordContent> =
+        std::collections::HashMap::new();
     {
         let old: Vec<(i64, i64)> = conn
             .prepare(&format!(
@@ -321,7 +438,7 @@ pub(crate) fn write_citations(
             .query_map([id], |r| Ok((r.get(0)?, r.get(1)?)))?
             .collect::<Result<_, _>>()?;
         for (cid, g) in old {
-            before.entry(g).or_insert(share_content(conn, cid)?);
+            before.entry(g).or_insert(RecordContent::read(conn, cid)?);
         }
     }
     conn.execute(
@@ -329,9 +446,13 @@ pub(crate) fn write_citations(
         [id],
     )?;
     for (pos, (c, share)) in citations.iter().zip(joined).enumerate() {
+        let source = match c.source {
+            0 => unsorted_source(conn)?,
+            s => s,
+        };
         let exists: bool = conn.query_row(
             "SELECT EXISTS (SELECT 1 FROM source WHERE id = ?1)",
-            [c.source],
+            [source],
             |r| r.get(0),
         )?;
         if !exists {
@@ -353,7 +474,7 @@ pub(crate) fn write_citations(
                  VALUES (?8, ?1, ?2, ?3, ?4, ?5, ?6, ?7)"
             ),
             params![
-                c.source,
+                source,
                 id,
                 pos as i64,
                 c.page.trim(),
@@ -364,7 +485,7 @@ pub(crate) fn write_citations(
             ],
         )?;
         let new_id = conn.last_insert_rowid();
-        write_images(conn, new_id, &c.images)?;
+        write_images(conn, new_id, &c.images, &c.frames)?;
         // oprava sdíleného zápisu platí všude (jen když se opravdu změnil)
         if let Some(g) = share {
             let old = match before.remove(&g) {
@@ -381,11 +502,11 @@ pub(crate) fn write_citations(
                         rusqlite::Error::QueryReturnedNoRows => Ok(None),
                         e => Err(e),
                     })? {
-                    Some(other) => share_content(conn, other)?,
-                    None => continue,
+                    Some(other) => RecordContent::read(conn, other)?,
+                    None => RecordContent::read(conn, new_id)?,
                 },
             };
-            let now = share_content(conn, new_id)?;
+            let now = RecordContent::read(conn, new_id)?;
             if now != old && SHARE_DONE.with(|d| d.borrow().contains(&g)) {
                 // oprava už přišla z jiné citace téhož zápisu v této úpravě: platí ta
                 let other: Option<i64> = conn
@@ -400,12 +521,7 @@ pub(crate) fn write_citations(
                         e => Err(e),
                     })?;
                 if let Some(other) = other {
-                    let group = share_content(conn, other)?;
-                    conn.execute(
-                        "UPDATE citation SET source_id = ?2, page = ?3, url = ?4, note = ?5 WHERE id = ?1",
-                        params![new_id, group.0, group.1, group.2, group.3],
-                    )?;
-                    write_images(conn, new_id, &group.4)?;
+                    RecordContent::read(conn, other)?.write(conn, new_id)?;
                 }
             } else if now != old {
                 SHARE_DONE.with(|d| d.borrow_mut().insert(g));
@@ -414,13 +530,11 @@ pub(crate) fn write_citations(
                     .query_map(params![g, new_id], |r| r.get(0))?
                     .collect::<Result<_, _>>()?;
                 for other in others {
-                    conn.execute(
-                        "UPDATE citation SET source_id = ?2, page = ?3, url = ?4, note = ?5 WHERE id = ?1",
-                        params![other, now.0, now.1, now.2, now.3],
-                    )?;
-                    write_images(conn, other, &now.4)?;
+                    now.write(conn, other)?;
                 }
             }
+            record::link(conn, new_id, g, &c.link)?;
+            record::unlink(conn, g, &c.unlink)?;
         }
     }
     Ok(())
@@ -446,6 +560,7 @@ fn trimmed(d: &SourceData) -> SourceData {
         url: d.url.trim().to_string(),
         note: d.note.trim_end().to_string(),
         scope: d.scope.cleaned(),
+        document: d.document.trim().to_string(),
     }
 }
 
@@ -453,8 +568,8 @@ pub(crate) fn insert_source(conn: &Connection, d: &SourceData) -> Result<SourceI
     let d = trimmed(d);
     conn.execute(
         "INSERT INTO source (title, author, repository, call_number, url, note,
-            scope_kinds, scope_from, scope_to, scope_places)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+            scope_kinds, scope_from, scope_to, scope_places, document)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
         params![
             d.title,
             d.author,
@@ -465,7 +580,8 @@ pub(crate) fn insert_source(conn: &Connection, d: &SourceData) -> Result<SourceI
             d.scope.kinds_text(),
             d.scope.from,
             d.scope.to,
-            d.scope.places_text()
+            d.scope.places_text(),
+            d.document
         ],
     )?;
     Ok(conn.last_insert_rowid())
@@ -493,7 +609,8 @@ fn event_people(store: &Store, event: i64) -> Result<Vec<PersonRef>, StoreError>
     Ok(out)
 }
 
-/// Řádek citace: událost, osoba, strana, druh a datum události.
+/// Řádek citace: událost, osoba, strana, druh a datum události, id, poznámka, první
+/// obrázek, sdílený zápis a odkaz.
 type UseRow = (
     Option<i64>,
     Option<PersonId>,
@@ -504,6 +621,7 @@ type UseRow = (
     String,
     Option<i64>,
     Option<i64>,
+    String,
 );
 
 impl Store {
@@ -514,7 +632,8 @@ impl Store {
                     (SELECT count(*) FROM citation c WHERE c.source_id = s.id),
                     s.scope_kinds, s.scope_from, s.scope_to, s.scope_places,
                     (SELECT count(DISTINCT coalesce('s' || c.share_id, 'c' || c.id))
-                     FROM citation c WHERE c.source_id = s.id)
+                     FROM citation c WHERE c.source_id = s.id),
+                    s.unsorted <> 0, s.document
              FROM source s",
         )?;
         let usage = scope::usages(&self.conn)?;
@@ -535,11 +654,13 @@ impl Store {
                             r.get(10)?,
                             &r.get::<_, String>(11)?,
                         ),
+                        document: r.get(14)?,
                     },
                     citations: r.get::<_, i64>(7)? as usize,
                     records: r.get::<_, i64>(12)? as usize,
                     inferred: SourceScope::default(),
                     last_page: String::new(),
+                    unsorted: r.get(13)?,
                 })
             })?
             .collect::<Result<Vec<_>, _>>()?;
@@ -687,7 +808,7 @@ impl Store {
             let n = c.execute(
                 "UPDATE source SET title = ?2, author = ?3, repository = ?4, call_number = ?5,
                     url = ?6, note = ?7, scope_kinds = ?8, scope_from = ?9, scope_to = ?10,
-                    scope_places = ?11 WHERE id = ?1",
+                    scope_places = ?11, document = ?12 WHERE id = ?1",
                 params![
                     id,
                     d.title,
@@ -699,7 +820,8 @@ impl Store {
                     d.scope.kinds_text(),
                     d.scope.from,
                     d.scope.to,
-                    d.scope.places_text()
+                    d.scope.places_text(),
+                    d.document
                 ],
             )?;
             if n == 0 {
@@ -752,7 +874,7 @@ impl Store {
         let rows: Vec<UseRow> = {
             let mut stmt = self.conn.prepare(
                 "SELECT c.event_id, c.person_id, c.page, e.kind, coalesce(e.date_text, ''),
-                        c.id, c.note, c.media_id, c.share_id
+                        c.id, c.note, c.media_id, c.share_id, c.url
                  FROM citation c LEFT JOIN event e ON e.id = c.event_id
                  WHERE c.source_id = ?1
                  ORDER BY e.sort_key IS NULL, e.sort_key, c.id",
@@ -768,21 +890,14 @@ impl Store {
                     r.get(6)?,
                     r.get(7)?,
                     r.get(8)?,
+                    r.get(9)?,
                 ))
             })?
             .collect::<Result<_, _>>()?
         };
-        let mut images_of = self.conn.prepare_cached(
-            "SELECT media_id FROM citation_image WHERE citation_id = ?1 ORDER BY position, id",
-        )?;
         let mut out = Vec::new();
-        for (event, person, page, kind, date, cid, note, first, share) in rows {
-            let mut images: Vec<i64> = images_of
-                .query_map([cid], |r| r.get(0))?
-                .collect::<Result<_, _>>()?;
-            if images.is_empty() {
-                images.extend(first);
-            }
+        for (event, person, page, kind, date, cid, note, first, share, url) in rows {
+            let (images, frames) = read_images(&self.conn, cid, first)?;
             let people = match (event, person) {
                 (Some(e), _) => event_people(self, e)?,
                 (None, Some(p)) => self.person_ref(p)?.into_iter().collect(),
@@ -793,7 +908,9 @@ impl Store {
                 event_kind: kind,
                 date,
                 page,
+                url,
                 images,
+                frames,
                 note,
                 citation: cid,
                 share,
@@ -876,7 +993,7 @@ pub(crate) struct SourceCopier<'a> {
 fn read_source(conn: &Connection, id: SourceId) -> Result<SourceData, StoreError> {
     Ok(conn.query_row(
         "SELECT title, author, repository, call_number, url, note,
-                scope_kinds, scope_from, scope_to, scope_places FROM source WHERE id = ?1",
+                scope_kinds, scope_from, scope_to, scope_places, document FROM source WHERE id = ?1",
         [id],
         |r| {
             Ok(SourceData {
@@ -892,6 +1009,7 @@ fn read_source(conn: &Connection, id: SourceId) -> Result<SourceData, StoreError
                     r.get(8)?,
                     &r.get::<_, String>(9)?,
                 ),
+                document: r.get(10)?,
             })
         },
     )?)
@@ -908,6 +1026,11 @@ impl<'a> SourceCopier<'a> {
     /// Číslo pramene `id` druhého rodokmenu v tomto rodokmenu.
     pub(crate) fn copy(&mut self, conn: &Connection, id: SourceId) -> Result<SourceId, StoreError> {
         if let Some(&t) = self.map.get(&id) {
+            return Ok(t);
+        }
+        if is_unsorted(self.other, id)? {
+            let t = unsorted_source(conn)?;
+            self.map.insert(id, t);
             return Ok(t);
         }
         let d = read_source(self.other, id)?;
@@ -932,7 +1055,7 @@ impl<'a> SourceCopier<'a> {
     pub(crate) fn copy_unused(&mut self, conn: &Connection) -> Result<(), StoreError> {
         let ids: Vec<SourceId> = self
             .other
-            .prepare("SELECT id FROM source ORDER BY id")?
+            .prepare("SELECT id FROM source WHERE unsorted = 0 ORDER BY id")?
             .query_map([], |r| r.get(0))?
             .collect::<Result<_, _>>()?;
         for id in ids {
@@ -943,7 +1066,8 @@ impl<'a> SourceCopier<'a> {
 }
 
 /// Přidá citaci, pokud stejná (pramen a strana) u cíle ještě není; u stejné citace
-/// jen doplní obrázky, které ještě nemá.
+/// jen doplní obrázky, které ještě nemá. Zápisy bez knihy pramen a strana nerozliší,
+/// stejné jsou jen s týmž textem a odkazem.
 pub(crate) fn add_citation(
     conn: &Connection,
     column: &str,
@@ -955,42 +1079,45 @@ pub(crate) fn add_citation(
     } else {
         ""
     };
-    let present: Option<i64> = {
-        conn.query_row(
+    let source = match c.source {
+        0 => unsorted_source(conn)?,
+        s => s,
+    };
+    let present: Option<i64> = conn
+        .query_row(
             &format!(
                 "SELECT id FROM citation WHERE {column} = ?1{extra}
-                   AND source_id = ?2 AND page = ?3 ORDER BY id LIMIT 1"
+                   AND source_id = ?2 AND page = ?3
+                   AND (?4 = 0 OR (note = ?5 AND url = ?6)) ORDER BY id LIMIT 1"
             ),
-            params![id, c.source, c.page],
+            params![
+                id,
+                source,
+                c.page,
+                is_unsorted(conn, source)?,
+                c.note,
+                c.url
+            ],
             |r| r.get(0),
         )
-        .optional()?
-    };
+        .optional()?;
     match present {
         Some(cid) => {
             if c.images.is_empty() {
                 return Ok(());
             }
-            let mut images: Vec<i64> = {
-                let mut stmt = conn.prepare(
-                    "SELECT media_id FROM citation_image WHERE citation_id = ?1 ORDER BY position, id",
-                )?;
-                stmt.query_map([cid], |r| r.get(0))?
-                    .collect::<Result<_, _>>()?
-            };
-            if images.is_empty() {
-                let first: Option<i64> =
-                    conn.query_row("SELECT media_id FROM citation WHERE id = ?1", [cid], |r| {
-                        r.get(0)
-                    })?;
-                images.extend(first);
-            }
+            let mut content = RecordContent::read(conn, cid)?;
             for m in &c.images {
-                if !images.contains(m) {
-                    images.push(*m);
+                if !content.images.contains(m) {
+                    content.images.push(*m);
                 }
             }
-            write_images(conn, cid, &images)?;
+            for f in &c.frames {
+                if !content.frames.iter().any(|x| x.media == f.media) {
+                    content.frames.push(*f);
+                }
+            }
+            write_images(conn, cid, &content.images, &content.frames)?;
         }
         None => {
             conn.execute(
@@ -998,11 +1125,31 @@ pub(crate) fn add_citation(
                     "INSERT INTO citation (source_id, {column}, position, page, url, note)
                      VALUES (?1, ?2, (SELECT coalesce(max(position) + 1, 0) FROM citation WHERE {column} = ?2{extra}), ?3, ?4, ?5)"
                 ),
-                params![c.source, id, c.page, c.url, c.note],
+                params![source, id, c.page, c.url, c.note],
             )?;
-            write_images(conn, conn.last_insert_rowid(), &c.images)?;
+            write_images(conn, conn.last_insert_rowid(), &c.images, &c.frames)?;
         }
     }
+    Ok(())
+}
+
+/// Obrázky citace z druhého rodokmenu jsou v tomto pod jinými čísly.
+fn map_images(c: &mut Citation, media: &mut MediaMap<'_>) -> Result<(), StoreError> {
+    let mut frames = Vec::new();
+    let mut images = Vec::new();
+    for m in &c.images {
+        if let Some(new) = media(*m)? {
+            images.push(new);
+            frames.extend(
+                c.frames
+                    .iter()
+                    .filter(|f| f.media == *m)
+                    .map(|f| ImageFrame { media: new, ..*f }),
+            );
+        }
+    }
+    c.images = images;
+    c.frames = frames;
     Ok(())
 }
 
@@ -1022,12 +1169,7 @@ pub(crate) fn copy_event_links(
 ) -> Result<(), StoreError> {
     for mut c in read_citations(other, "event_id", origin)? {
         c.source = sources.copy(conn, c.source)?;
-        // obrázek je v druhém rodokmenu pod jiným číslem
-        let mut images = Vec::new();
-        for m in &c.images {
-            images.extend(media(*m)?);
-        }
-        c.images = images;
+        map_images(&mut c, media)?;
         add_citation(conn, "event_id", target, &c)?;
     }
     let linked: Vec<(String, String, PersonId)> = other
@@ -1060,11 +1202,7 @@ pub(crate) fn copy_person_citations(
 ) -> Result<(), StoreError> {
     for mut c in read_citations(other, "person_id", origin)? {
         c.source = sources.copy(conn, c.source)?;
-        let mut images = Vec::new();
-        for m in &c.images {
-            images.extend(media(*m)?);
-        }
-        c.images = images;
+        map_images(&mut c, media)?;
         add_citation(conn, "person_id", target, &c)?;
     }
     Ok(())

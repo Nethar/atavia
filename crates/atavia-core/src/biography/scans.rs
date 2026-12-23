@@ -8,20 +8,33 @@ use std::collections::{HashMap, HashSet};
 use sha2::{Digest, Sha256};
 
 use super::{Biography, CITE_SQL, card_birth_surnames, cite_row, point, with_years};
-use crate::calendar::doc::Block;
+use crate::calendar::doc::{Block, ScanCrop};
 use crate::card::{CardEvent, MediaId, PersonCard, PersonRef};
 use crate::media::print::printable_size;
 use crate::model::PersonId;
-use crate::sources::Citation;
+use crate::sources::{Citation, ImageFrame};
 use crate::store::{Store, StoreError};
 
 /// Co už je v knize vytištěné.
 #[derive(Default)]
 pub(super) struct PrintedScans {
-    /// otisk obsahu → médium, pod kterým se obrázek vytiskl
-    images: HashMap<[u8; 32], MediaId>,
+    /// ze snímků s rámečkem tisknout jen označenou část
+    crop: bool,
+    /// otisk obsahu a označená část → číslo, pod kterým se obrázek vytiskl
+    images: HashMap<([u8; 32], Option<ImageFrame>), MediaId>,
+    /// obrázky, které nejsou celým médiem (viz `PdfDocument::crops`)
+    pub crops: Vec<ScanCrop>,
     /// popis a přepis už stojí u svého snímku
     texts: HashSet<(String, String)>,
+}
+
+impl PrintedScans {
+    pub(super) fn new(crop: bool) -> Self {
+        Self {
+            crop,
+            ..Default::default()
+        }
+    }
 }
 
 /// Zápis v prameni a události osoby, které dokládá.
@@ -72,8 +85,8 @@ fn records(card: &PersonCard) -> Vec<Record<'_>> {
     for (label, c) in cited.chain(general).filter(|(_, c)| !c.images.is_empty()) {
         let same = |r: &&mut Record| {
             let o = r.citation;
-            (o.source, &o.page, &o.url, &o.note, &o.images)
-                == (c.source, &c.page, &c.url, &c.note, &c.images)
+            (o.source, &o.page, &o.url, &o.note, &o.images, &o.frames)
+                == (c.source, &c.page, &c.url, &c.note, &c.images, &c.frames)
         };
         match out.iter_mut().find(same) {
             Some(r) => {
@@ -139,20 +152,39 @@ impl Store {
                 continue;
             };
             let hash: [u8; 32] = Sha256::digest(&data).into();
-            match printed.images.get(&hash) {
-                Some(&first) => repeated.push(first),
-                None => {
-                    printed.images.insert(hash, media);
-                    fresh.push((media, width, height));
-                }
+            let frame = c.frames.iter().find(|f| f.media == media).copied();
+            // tatáž stránka vložená dvakrát je jeden obrázek, i když má jiné číslo
+            let part = frame.map(|f| ImageFrame { media: 0, ..f });
+            if let Some(&first) = printed.images.get(&(hash, part)) {
+                repeated.push(first);
+                continue;
             }
+            let (key, size) = match frame {
+                None => (media, (width, height)),
+                Some(f) => {
+                    let key = -1 - printed.crops.len() as i64;
+                    printed.crops.push(ScanCrop {
+                        key,
+                        media,
+                        frame: printed.crop.then_some(f),
+                    });
+                    if printed.crop {
+                        let (_, _, w, h) = f.to_pixels((width, height));
+                        (key, (w, h))
+                    } else {
+                        (key, (width, height))
+                    }
+                }
+            };
+            printed.images.insert((hash, part), key);
+            fresh.push((key, size, frame.filter(|_| !printed.crop)));
         }
 
         let mut title = record.labels.join(" · ");
         // popis patří pod poslední obrázek zápisu; už vytištěný se u odkazu neopakuje
         let new_text = printed.texts.insert((source, transcript.clone()));
         let last = fresh.len().saturating_sub(1);
-        for (i, &(media, width, height)) in fresh.iter().enumerate() {
+        for (i, &(media, (width, height), frame)) in fresh.iter().enumerate() {
             blocks.push(Block::Scan {
                 title: std::mem::take(&mut title),
                 media,
@@ -163,6 +195,7 @@ impl Store {
                 } else {
                     Vec::new()
                 },
+                frame,
             });
         }
         for media in repeated {
@@ -211,6 +244,15 @@ impl Store {
         let text = match number {
             Some(n) => format!("[{n}] {text}"),
             None => text,
+        };
+        // u zápisu bez knihy je místo názvu začátek textu, a ten je celý hned pod snímkem
+        let page = c.page.trim();
+        let text = if !crate::sources::is_unsorted(&self.conn, c.source)? {
+            text
+        } else if page.is_empty() {
+            String::new()
+        } else {
+            tr!("bio.page", page = page)
         };
         let lines = [text, url].into_iter().filter(|l| !l.is_empty()).collect();
         Ok((lines, plain))

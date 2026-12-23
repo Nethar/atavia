@@ -71,7 +71,7 @@ test("název se skládá sám, vlastní zůstane a vymazaný se vrátí", async 
   await (await inModal(By.css("button.more"))).click();
   await (await input("https://…")).sendKeys("https://example.org/matrika");
   await (await inModal(button("Přidat"))).click();
-  await el(containing("necitováno"));
+  await el(containing("Z tohoto pramene zatím není žádný zápis."));
 
   // při úpravě: složený název je dál šedý, vyplněné další údaje jsou vidět, použitý archiv je první
   await (await inModal(button("Upravit"))).click();

@@ -4,7 +4,7 @@ import { shownSurname } from "$lib/nameDisplay.svelte";
 import { getContext, setContext } from "svelte";
 import { invoke } from "@tauri-apps/api/core";
 import { tx } from "./texts";
-import type { PersonSummary } from "$lib/types";
+import type { Citation, ImageFrame, PersonSummary } from "$lib/types";
 
 /** Co pramen zaznamenává: druhy zápisů (`birth`, `marriage`, `death`), roky a obce. */
 export interface SourceScope {
@@ -22,6 +22,8 @@ export interface SourceData {
   url: string;
   note: string;
   scope: SourceScope;
+  /** Druh jednotlivého dokumentu („Rodný list“); u knihy a jiných pramenů prázdný. */
+  document: string;
 }
 
 export interface SourceInfo extends SourceData {
@@ -34,6 +36,8 @@ export interface SourceInfo extends SourceData {
   inferred: SourceScope;
   /** Strana poslední citace. */
   last_page: string;
+  /** Zápisy, u kterých zatím není kniha (není to skutečný pramen, nejde upravit ani vybrat). */
+  unsorted: boolean;
 }
 
 /** Údaje poznané v textu zkopírovaném z webu archivu (název se skládá z rozsahu). */
@@ -110,8 +114,10 @@ export interface SourceUse {
   event_kind: string | null;
   date: string;
   page: string;
-  /** Výřezy z matriky u citace. */
+  url: string;
+  /** Fotky u zápisu a označené části. */
   images: number[];
+  frames: ImageFrame[];
   /** Přepis zápisu nebo poznámka k citaci. */
   note: string;
   /** Id citace. */
@@ -123,17 +129,32 @@ export interface SourceUse {
 export const sourcesState = $state({
   list: [] as SourceInfo[],
   people: [] as PersonSummary[],
-  /** Správa pramenů otevřená odjinud (tlačítko u pramene) s tímto pramenem vybraným. */
-  manage: null as number | null,
+  /** Zápis otevřený mimo úpravy osoby. */
+  record: null as RecordRequest | null,
 });
 
-/** Otevře správu pramenů s vybraným pramenem (z řádku pramene u události). */
-export function manageSource(id: number) {
-  sourcesState.manage = id;
+/** Zápis otevřený mimo úpravy osoby (Prameny, Fotky a soubory, čtecí karta); okno „Zápis
+ *  z pramene“ pro něj ukazuje SourcesSync. */
+export interface RecordRequest {
+  record: Citation;
+  isNew: boolean;
+  /** Osoby, jejichž údaje se nabídnou jako první. */
+  people: number[];
+  /** Jen k prohlížení (uzamčená osoba). */
+  locked?: boolean;
+}
+
+export function openRecord(request: RecordRequest) {
+  sourcesState.record = request;
+}
+
+/** Nový prázdný zápis. */
+export function emptyRecord(source = 0): Citation {
+  return { source, page: "", url: "", note: "", images: [], frames: [] };
 }
 
 export function emptySource(): SourceData {
-  return { title: "", author: "", repository: "", call_number: "", url: "", note: "", scope: emptyScope() };
+  return { title: "", author: "", repository: "", call_number: "", url: "", note: "", scope: emptyScope(), document: "" };
 }
 
 /** Znovu načte seznam pramenů (po úpravě rodokmenu). */
@@ -201,6 +222,7 @@ export interface CitationEntry {
   url: string;
   note: string;
   images: number[];
+  frames: ImageFrame[];
   people: { id: number; name: string }[];
   event_kind: string | null;
   date: string;
@@ -208,14 +230,20 @@ export interface CitationEntry {
   distance: number | null;
 }
 
-const CITE_PERSON = Symbol("citePerson");
-
-/** Karta osoby řekne formulářům pramenů, o čí údaje jde (nabídka zápisů u příbuzných). */
-export function setCitePerson(get: () => number | null) {
-  setContext(CITE_PERSON, get);
+/** Pramen, který jde vybrat (bez přihrádky zápisů bez knihy). */
+export function realSource(id: number | null | undefined): SourceInfo | undefined {
+  const s = id ? sourceById(id) : undefined;
+  return s && !s.unsorted ? s : undefined;
 }
 
-/** Osoba, jejíž údaje se upravují, nebo null (nová osoba). */
-export function citePerson(): () => number | null {
-  return getContext<(() => number | null) | undefined>(CITE_PERSON) ?? (() => null);
+/** Údaje pramene bez počtů a dalších údajů, které jen dopočítává jádro. */
+export function sourceData(s: SourceInfo): SourceData {
+  const { title, author, repository, call_number, url, note, scope, document } = $state.snapshot(s);
+  return { title, author, repository, call_number, url, note, scope, document };
+}
+
+/** Okno otevřené z formuláře se přesune na konec stránky, aby bylo nad ním. */
+export function toBody(node: HTMLElement) {
+  document.body.appendChild(node);
+  return { destroy: () => node.remove() };
 }

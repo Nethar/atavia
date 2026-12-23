@@ -273,7 +273,13 @@ impl<'a> Ctx<'a> {
         if let Some(&id) = self.source_ids.get(&key) {
             return Ok(Some(id));
         }
-        let data = match n.pointer().and_then(|p| self.sources.get(p)).copied() {
+        let rec = n.pointer().and_then(|p| self.sources.get(p)).copied();
+        if rec.is_some_and(|r| r.child("_UNSORTED").is_some()) {
+            let id = crate::sources::unsorted_source(&w.tx)?;
+            self.source_ids.insert(key, id);
+            return Ok(Some(id));
+        }
+        let data = match rec {
             Some(rec) => {
                 let mut title = rec.value_of("TITL").trim().to_string();
                 if title.is_empty() {
@@ -310,6 +316,7 @@ impl<'a> Ctx<'a> {
                     url: Self::url_of(rec),
                     note: notes.join("\n"),
                     scope: source_scope(rec),
+                    document: rec.value_of("_DOCUMENT").trim().to_string(),
                 }
             }
             None => crate::sources::SourceData {
@@ -348,9 +355,11 @@ impl<'a> Ctx<'a> {
         }
         // obrázky u citace (výřezy z matriky …)
         let mut images = Vec::new();
+        let mut frames = Vec::new();
         for o in n.children_with("OBJE") {
             if let Some((m, _)) = self.media(w, o)? {
                 images.push(m);
+                frames.extend(crop_of(&w.tx, o, m)?);
             }
         }
         let c = crate::sources::Citation {
@@ -360,6 +369,7 @@ impl<'a> Ctx<'a> {
             url: Self::url_of(n),
             note: notes.join("\n"),
             images,
+            frames,
             ..Default::default()
         };
         crate::sources::add_citation(&w.tx, column, owner, &c)
@@ -536,6 +546,28 @@ impl<'a> Ctx<'a> {
         self.report.media += 1;
         Ok(Some((id, primary && kind == "photo")))
     }
+}
+
+/// Označená část obrázku `media` u odkazu OBJE: `CROP` z GEDCOM 7 nebo vlastní `_CROP`.
+fn crop_of(
+    conn: &rusqlite::Connection,
+    n: &Node,
+    media: i64,
+) -> Result<Option<crate::sources::ImageFrame>, StoreError> {
+    let Some(crop) = n.child("CROP").or_else(|| n.child("_CROP")) else {
+        return Ok(None);
+    };
+    let px = |tag: &str| crop.value_of(tag).trim().parse::<u32>().ok();
+    // body se bez rozměrů obrázku na jeho část převést nedají
+    let Some(size) = crate::sources::frame::image_size(conn, media)? else {
+        return Ok(None);
+    };
+    Ok(crate::sources::ImageFrame::from_pixels(
+        media,
+        (px("LEFT").unwrap_or(0), px("TOP").unwrap_or(0)),
+        (px("WIDTH"), px("HEIGHT")),
+        size,
+    ))
 }
 
 fn current_year() -> i32 {

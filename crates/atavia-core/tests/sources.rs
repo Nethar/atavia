@@ -105,6 +105,7 @@ fn matrika() -> SourceData {
             to: Some(1830),
             places: vec!["Mirotice".into(), "Obory".into()],
         },
+        document: String::new(),
     }
 }
 

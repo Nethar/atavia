@@ -26,6 +26,8 @@ export interface BookOptions extends BiographyOptions {
   generation_pages: boolean;
   /** Snímky vložené k pramenům za životopisem. */
   scans: boolean;
+  /** Ze snímku jen označený zápis (jinak celá stránka s červeným rámečkem). */
+  scan_crop: boolean;
   /** ID u jmen; řídí se volbou seznamu osob, neukládá se. */
   ids?: boolean;
 }
@@ -66,6 +68,7 @@ export function loadOptions(): BookOptions {
     generation_pages: true,
     sources: true,
     scans: false,
+    scan_crop: true,
     notes: true,
     roles: true,
     hide_living: false,

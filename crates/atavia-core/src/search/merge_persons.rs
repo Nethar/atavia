@@ -403,6 +403,8 @@ fn dedupe_citations(conn: &Connection, keep: PersonId) -> Result<(), StoreError>
                    AND EXISTS (
                        SELECT 1 FROM citation d
                        WHERE d.id < c.id AND d.source_id = c.source_id AND d.page = c.page
+                         AND (d.note = c.note
+                              OR NOT EXISTS (SELECT 1 FROM source s WHERE s.id = c.source_id AND s.unsorted <> 0))
                          AND d.event_id IS c.event_id AND d.person_id IS c.person_id))",
             [keep],
         )?;
