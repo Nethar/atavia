@@ -8,8 +8,8 @@ use serde::{Deserialize, Serialize};
 use crate::date::{DateQualifier, GenDate, PartialDate};
 use crate::model::{PersonId, Sex};
 use crate::store::{Store, StoreError};
-use crate::summary::duration;
 
+use super::age::{Age, Moment};
 use super::births::{self, Births};
 use super::data::{Fact, PersonInfo, TreeData};
 use super::gregorian::{Ymd, month_locative, weekday_locative};
@@ -17,6 +17,8 @@ use super::highlights::Highlights;
 
 /// Žijící osoby starší než tolik let (bez údaje o úmrtí) se nepočítají mezi žijící.
 pub const MAX_LIVING_AGE: f64 = 110.0;
+/// Vyšší věk je chyba v datech (překlep v roce) a mezi rekordy nepatří.
+pub(crate) const MAX_AGE: i32 = 120;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct StatPerson {
@@ -28,7 +30,7 @@ pub struct StatPerson {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PersonAge {
     pub person: StatPerson,
-    /// Věk slovy („72 let, 3 měsíce a 5 dní“, při neúplném datu „asi 72 let“).
+    /// Věk slovy („72 let, 3 měsíce a 5 dní“, při neúplném datu „72 ±1 rok“).
     pub age: String,
     pub years: f64,
 }
@@ -106,31 +108,6 @@ pub struct TreeStatistics {
     pub highlights: Highlights,
 }
 
-/// Přibližný počet dní pro řazení a průměry (chybějící měsíc = polovina roku).
-fn approx_days(d: PartialDate) -> i64 {
-    let month = d.month.unwrap_or(7);
-    let day = if d.month.is_some() {
-        d.day.unwrap_or(15)
-    } else {
-        1
-    };
-    Ymd {
-        year: d.year,
-        month,
-        day: day.min(super::gregorian::days_in_month(d.year, month)),
-    }
-    .to_days()
-}
-
-/// Věk mezi dvěma daty (v letech) a slovně.
-fn age_between(from: PartialDate, to: PartialDate) -> Option<(f64, String)> {
-    let days = approx_days(to) - approx_days(from);
-    if days < 0 {
-        return None;
-    }
-    Some((days as f64 / 365.2425, duration(from, to)?))
-}
-
 fn stat_person(p: &PersonInfo) -> StatPerson {
     StatPerson {
         id: p.id,
@@ -138,11 +115,16 @@ fn stat_person(p: &PersonInfo) -> StatPerson {
     }
 }
 
-fn person_age(p: &PersonInfo, age: (f64, String)) -> PersonAge {
+/// Věk v letech i s částí roku (pro průměry).
+fn years(age: Age) -> f64 {
+    age.days as f64 / 365.2425
+}
+
+fn person_age(p: &PersonInfo, age: Age) -> PersonAge {
     PersonAge {
         person: stat_person(p),
-        age: age.1,
-        years: age.0,
+        age: age.phrase(),
+        years: years(age),
     }
 }
 
@@ -270,19 +252,19 @@ impl Store {
     /// Statistika celého rodokmenu; věk žijících se počítá k datu `today`.
     pub fn tree_statistics(&self, today: Ymd) -> Result<TreeStatistics, StoreError> {
         let data = self.calendar_data()?;
-        let today_p = today.partial();
+        let now = Moment::exact(today.partial());
         let unions = data.unions_of();
 
-        let birth = |p: &PersonInfo| p.birth.point();
-        let first_marriage = |p: &PersonInfo| -> Option<PartialDate> {
+        let birth = |p: &PersonInfo| p.birth.moment();
+        let first_marriage = |p: &PersonInfo| -> Option<Moment> {
             unions
                 .get(&p.id)?
                 .iter()
                 .filter(|&&i| data.families[i].is_marriage())
-                .filter_map(|&i| data.families[i].marriage.point())
-                .min_by_key(|d| approx_days(*d))
+                .filter_map(|&i| data.families[i].marriage.moment())
+                .min_by_key(|d| d.approx_days())
         };
-        let first_child = |p: &PersonInfo| -> Option<PartialDate> {
+        let first_child = |p: &PersonInfo| -> Option<Moment> {
             unions
                 .get(&p.id)?
                 .iter()
@@ -292,8 +274,8 @@ impl Store {
                         .iter()
                         .filter(|(c, own)| *own && !f.not_own.contains(&(*c, p.id)))
                 })
-                .filter_map(|(c, _)| data.person(*c)?.birth.point())
-                .min_by_key(|d| approx_days(*d))
+                .filter_map(|(c, _)| data.person(*c)?.birth.moment())
+                .min_by_key(|d| d.approx_days())
         };
 
         let mut ignored_old_living = 0;
@@ -328,48 +310,60 @@ impl Store {
             let mut lifespan_sum = 0.0;
             let mut marriage_sum = 0.0;
             let mut child_sum = 0.0;
-            let keep = |slot: &mut Option<PersonAge>, cand: PersonAge, older: bool| {
-                if slot
-                    .as_ref()
-                    .is_none_or(|s| (cand.years > s.years) == older && cand.years != s.years)
-                {
-                    *slot = Some(cand);
+            // nejvyšší a nejnižší věk; při shodě zůstává první osoba
+            let mut dead: [Option<(&PersonInfo, Age)>; 2] = [None, None];
+            let mut alive: [Option<(&PersonInfo, Age)>; 2] = [None, None];
+            fn keep<'a>(
+                slots: &mut [Option<(&'a PersonInfo, Age)>; 2],
+                p: &'a PersonInfo,
+                age: Age,
+            ) {
+                for (slot, highest) in slots.iter_mut().zip([true, false]) {
+                    if slot
+                        .as_ref()
+                        .is_none_or(|(_, best)| age.rank(best, highest).is_lt())
+                    {
+                        *slot = Some((p, age));
+                    }
                 }
-            };
+            }
             for p in &members {
                 let Some(b) = birth(p) else { continue };
                 if p.deceased() {
-                    if let Some(d) = p.death.point()
-                        && let Some(age) = age_between(b, d)
+                    if let Some(d) = p.death.moment()
+                        && let Some(age) = Age::between(b, d)
                     {
-                        lifespan_sum += age.0;
+                        lifespan_sum += years(age);
                         g.lifespan_count += 1;
-                        keep(&mut g.oldest_deceased, person_age(p, age.clone()), true);
-                        keep(&mut g.youngest_deceased, person_age(p, age), false);
+                        if age.years <= MAX_AGE {
+                            keep(&mut dead, p, age);
+                        }
                     }
-                } else if let Some(age) = age_between(b, today_p) {
-                    if age.0 > MAX_LIVING_AGE {
+                } else if let Some(age) = Age::between(b, now) {
+                    if f64::from(age.years) >= MAX_LIVING_AGE {
                         if sex.is_none() {
                             ignored_old_living += 1;
                         }
                     } else {
-                        keep(&mut g.oldest_living, person_age(p, age.clone()), true);
-                        keep(&mut g.youngest_living, person_age(p, age), false);
+                        keep(&mut alive, p, age);
                     }
                 }
                 if let Some(m) = first_marriage(p)
-                    && let Some(age) = age_between(b, m)
+                    && let Some(age) = Age::between(b, m)
                 {
-                    marriage_sum += age.0;
+                    marriage_sum += years(age);
                     g.first_marriage_count += 1;
                 }
                 if let Some(c) = first_child(p)
-                    && let Some(age) = age_between(b, c)
+                    && let Some(age) = Age::between(b, c)
                 {
-                    child_sum += age.0;
+                    child_sum += years(age);
                     g.first_child_count += 1;
                 }
             }
+            let shown = |slot: Option<(&PersonInfo, Age)>| slot.map(|(p, age)| person_age(p, age));
+            [g.oldest_deceased, g.youngest_deceased] = dead.map(shown);
+            [g.oldest_living, g.youngest_living] = alive.map(shown);
             g.avg_lifespan = avg(lifespan_sum, g.lifespan_count);
             g.avg_first_marriage = avg(marriage_sum, g.first_marriage_count);
             g.avg_first_child = avg(child_sum, g.first_child_count);
@@ -380,15 +374,6 @@ impl Store {
 
         // Rekordy
         let mut records = Vec::new();
-        let record_age =
-            |label: &str, cand: Option<(&PersonInfo, (f64, String))>| -> Option<Record> {
-                let (p, age) = cand?;
-                Some(Record {
-                    label: label.into(),
-                    value: age.1,
-                    persons: vec![stat_person(p)],
-                })
-            };
         // počet dětí
         let mut kids: HashMap<PersonId, HashSet<PersonId>> = HashMap::new();
         for f in &data.families {
@@ -411,152 +396,6 @@ impl Store {
                 value: most_kids.to_string(),
                 persons: who.into_iter().map(stat_person).collect(),
             });
-        }
-        // věk při svatbě a při narození dítěte
-        let mut bride: (Best, Best) = (None, None);
-        let mut groom: (Best, Best) = (None, None);
-        let mut mother: (Best, Best) = (None, None);
-        let mut father: (Best, Best) = (None, None);
-        let mut longest: Option<(f64, String, Vec<StatPerson>)> = None;
-        let mut shortest: Option<(f64, String, Vec<StatPerson>)> = None;
-        let mut grandmother: (Best, Best) = (None, None);
-        let mut grandfather: (Best, Best) = (None, None);
-        for f in &data.families {
-            let partners: Vec<&PersonInfo> =
-                f.partners().filter_map(|id| data.person(id)).collect();
-            if f.is_marriage()
-                && let Some(m) = f.marriage.point()
-            {
-                for p in &partners {
-                    if let Some(b) = birth(p)
-                        && let Some(age) = age_between(b, m)
-                    {
-                        match p.sex {
-                            Sex::Female => consider(&mut bride, p, age),
-                            Sex::Male => consider(&mut groom, p, age),
-                            Sex::Unknown => {}
-                        }
-                    }
-                }
-                // délka manželství do úmrtí prvního z partnerů (u žijících dosud)
-                if partners.len() == 2 && !f.divorced {
-                    let ends: Vec<Option<PartialDate>> = partners
-                        .iter()
-                        .map(|p| {
-                            if p.deceased() {
-                                p.death.point()
-                            } else {
-                                Some(today_p)
-                            }
-                        })
-                        .collect();
-                    if let [Some(a), Some(b)] = ends[..] {
-                        let end = if approx_days(a) <= approx_days(b) {
-                            a
-                        } else {
-                            b
-                        };
-                        if let Some((years, text)) = age_between(m, end) {
-                            let couple = || partners.iter().map(|p| stat_person(p)).collect();
-                            if longest.as_ref().is_none_or(|l| years > l.0) {
-                                longest = Some((years, text.clone(), couple()));
-                            }
-                            // nejkratší jen u skončeného manželství (úmrtím)
-                            if end != today_p && shortest.as_ref().is_none_or(|l| years < l.0) {
-                                shortest = Some((years, text, couple()));
-                            }
-                        }
-                    }
-                }
-            }
-            // prarodiče: věk při narození vnoučete (prarodič tehdy žil)
-            for (child, own) in &f.children {
-                if !own {
-                    continue;
-                }
-                for &ui in unions.get(child).into_iter().flatten() {
-                    for (grandchild, own2) in &data.families[ui].children {
-                        let Some(gb) = data.person(*grandchild).and_then(|c| c.birth.point())
-                        else {
-                            continue;
-                        };
-                        if !own2 || data.families[ui].not_own.contains(&(*grandchild, *child)) {
-                            continue;
-                        }
-                        for p in partners
-                            .iter()
-                            .filter(|p| !f.not_own.contains(&(*child, p.id)))
-                        {
-                            let alive = p
-                                .death
-                                .point()
-                                .is_none_or(|d| approx_days(d) >= approx_days(gb));
-                            if alive
-                                && let Some(b) = birth(p)
-                                && let Some(age) = age_between(b, gb)
-                            {
-                                match p.sex {
-                                    Sex::Female => consider(&mut grandmother, p, age),
-                                    Sex::Male => consider(&mut grandfather, p, age),
-                                    Sex::Unknown => {}
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            for (child, own) in &f.children {
-                if !own {
-                    continue;
-                }
-                let Some(cb) = data.person(*child).and_then(|c| c.birth.point()) else {
-                    continue;
-                };
-                for p in partners
-                    .iter()
-                    .filter(|p| !f.not_own.contains(&(*child, p.id)))
-                {
-                    if let Some(b) = birth(p)
-                        && let Some(age) = age_between(b, cb)
-                    {
-                        match p.sex {
-                            Sex::Female => consider(&mut mother, p, age),
-                            Sex::Male => consider(&mut father, p, age),
-                            Sex::Unknown => {}
-                        }
-                    }
-                }
-            }
-        }
-        for (label, cand) in [
-            (tr!("stats.youngest_bride"), bride.0),
-            (tr!("stats.oldest_bride"), bride.1),
-            (tr!("stats.youngest_groom"), groom.0),
-            (tr!("stats.oldest_groom"), groom.1),
-            (tr!("stats.youngest_mother"), mother.0),
-            (tr!("stats.oldest_mother"), mother.1),
-            (tr!("stats.youngest_father"), father.0),
-            (tr!("stats.oldest_father"), father.1),
-            (tr!("stats.youngest_grandmother"), grandmother.0),
-            (tr!("stats.oldest_grandmother"), grandmother.1),
-            (tr!("stats.youngest_grandfather"), grandfather.0),
-            (tr!("stats.oldest_grandfather"), grandfather.1),
-        ] {
-            if let Some(r) = record_age(&label, cand) {
-                records.push(r);
-            }
-        }
-        for (label, m) in [
-            (tr!("stats.longest_marriage"), longest),
-            (tr!("stats.shortest_marriage"), shortest),
-        ] {
-            if let Some((_, text, persons)) = m {
-                records.push(Record {
-                    label,
-                    value: text,
-                    persons,
-                });
-            }
         }
         let (surnames, surname_count) = most_common(data.persons.iter().map(|p| {
             if p.birth_surname.is_empty() {
@@ -626,13 +465,15 @@ impl Store {
         let mut by_century: HashMap<i32, (usize, f64, usize)> = HashMap::new();
         for p in &data.persons {
             let Some(b) = birth(p) else { continue };
-            let c = by_century.entry((b.year - 1).div_euclid(100)).or_default();
+            let c = by_century
+                .entry((b.date.year - 1).div_euclid(100))
+                .or_default();
             c.0 += 1;
             if p.deceased()
-                && let Some(d) = p.death.point()
-                && let Some((years, _)) = age_between(b, d)
+                && let Some(d) = p.death.moment()
+                && let Some(age) = Age::between(b, d)
             {
-                c.1 += years;
+                c.1 += years(age);
                 c.2 += 1;
             }
         }
@@ -650,15 +491,15 @@ impl Store {
             })
             .collect();
 
-        let with_birth: Vec<(&PersonInfo, PartialDate)> = data
+        let with_birth: Vec<(&PersonInfo, Moment)> = data
             .persons
             .iter()
             .filter_map(|p| Some((p, birth(p)?)))
             .collect();
-        let birth_years: Vec<i32> = with_birth.iter().map(|(_, d)| d.year).collect();
-        let earliest = with_birth.iter().min_by_key(|(_, d)| approx_days(*d));
-        let latest = with_birth.iter().max_by_key(|(_, d)| approx_days(*d));
-        let born = |e: Option<&(&PersonInfo, PartialDate)>| {
+        let birth_years: Vec<i32> = with_birth.iter().map(|(_, d)| d.date.year).collect();
+        let earliest = with_birth.iter().min_by_key(|(_, d)| d.approx_days());
+        let latest = with_birth.iter().max_by_key(|(_, d)| d.approx_days());
+        let born = |e: Option<&(&PersonInfo, Moment)>| {
             e.map(|(p, _)| PersonAge {
                 person: stat_person(p),
                 age: p.birth.text.clone(),
@@ -699,20 +540,8 @@ impl Store {
             births: births::compute(&birth_years),
             trivia,
             ignored_old_living,
-            highlights: self.highlights(&data)?,
+            highlights: self.highlights(&data, today)?,
         })
-    }
-}
-
-type Best<'a> = Option<(&'a PersonInfo, (f64, String))>;
-
-/// Zapamatuje si nejmenší a největší věk.
-fn consider<'a>(slot: &mut (Best<'a>, Best<'a>), p: &'a PersonInfo, age: (f64, String)) {
-    if slot.0.as_ref().is_none_or(|(_, a)| age.0 < a.0) {
-        slot.0 = Some((p, age.clone()));
-    }
-    if slot.1.as_ref().is_none_or(|(_, a)| age.0 > a.0) {
-        slot.1 = Some((p, age));
     }
 }
 

@@ -25,6 +25,9 @@ pub(crate) struct Person {
     /// Očištěná karta: jen údaje, které smějí na web, a odkazy jen na osoby na webu.
     pub card: PersonCard,
     pub living: bool,
+    /// Zapsaná jako žijící a bez úmrtí, i když ji ochrana soukromí po 100 letech bere
+    /// jako zesnulou (jen pro věk ve statistice).
+    pub recorded_living: bool,
     /// Příjmení pro seznamy (současné, nebo rodné podle nastavení).
     pub list_surname: String,
 }
@@ -43,6 +46,8 @@ pub(crate) struct Family {
     pub kind: String,
     pub partners: Vec<PersonId>,
     pub children: Vec<PersonId>,
+    /// Dvojice (dítě, rodič), kde rodič není vlastní.
+    pub not_own: HashSet<(PersonId, PersonId)>,
     pub events: Vec<CardEvent>,
 }
 
@@ -163,16 +168,18 @@ fn first_date(events: &[CardEvent], kind: &str) -> Option<String> {
         .map(|e| e.date.clone())
 }
 
+/// Osoba je označená jako žijící a nemá úmrtí ani pohřeb.
+fn recorded_living(s: &PersonSummary, card: &PersonCard) -> bool {
+    s.living
+        && !card
+            .events
+            .iter()
+            .any(|e| e.kind == "death" || e.kind == "burial")
+}
+
 /// Osoba se považuje za žijící podle příznaku; volitelně ne, pokud se narodila před víc než 100 lety.
 fn is_living(s: &PersonSummary, card: &PersonCard, options: &SiteOptions, now: i32) -> bool {
-    if !s.living {
-        return false;
-    }
-    let has_death = card
-        .events
-        .iter()
-        .any(|e| e.kind == "death" || e.kind == "burial");
-    if has_death {
+    if !recorded_living(s, card) {
         return false;
     }
     if options.assume_dead_after_100
@@ -185,7 +192,11 @@ fn is_living(s: &PersonSummary, card: &PersonCard, options: &SiteOptions, now: i
 }
 
 /// Podklady společné statistiky z očištěných údajů webu.
-fn highlights_input(people: &[Person], families: &BTreeMap<FamilyId, Family>) -> Input {
+fn highlights_input(
+    people: &[Person],
+    families: &BTreeMap<FamilyId, Family>,
+    today: PartialDate,
+) -> Input {
     let events = |events: &[CardEvent]| {
         let mut out: Vec<&CardEvent> = events.iter().collect();
         out.sort_by_key(|e| !e.primary);
@@ -199,6 +210,7 @@ fn highlights_input(people: &[Person], families: &BTreeMap<FamilyId, Family>) ->
             .collect()
     };
     Input {
+        today,
         persons: people
             .iter()
             .map(|p| InputPerson {
@@ -206,6 +218,7 @@ fn highlights_input(people: &[Person], families: &BTreeMap<FamilyId, Family>) ->
                 name: p.card.person.name.clone(),
                 given: p.summary.given.clone(),
                 sex: p.summary.sex,
+                living: p.recorded_living,
                 events: events(&p.card.events),
             })
             .collect(),
@@ -213,7 +226,9 @@ fn highlights_input(people: &[Person], families: &BTreeMap<FamilyId, Family>) ->
             .values()
             .map(|f| InputFamily {
                 partners: f.partners.clone(),
-                children: f.children.len(),
+                children: f.children.clone(),
+                not_own: f.not_own.clone(),
+                divorced: f.kind == "divorced" || f.events.iter().any(|e| e.kind == "divorce"),
                 events: events(&f.events),
             })
             .collect(),
@@ -243,6 +258,9 @@ impl Model {
             .into_iter()
             .map(|e| {
                 let l = living[&e.summary.id];
+                // na webu bez žijících se o nikom nepíše, že žije
+                let recorded_living =
+                    l || (!privacy.omit_living && recorded_living(&e.summary, &e.card));
                 let mut card = e.card;
                 let hide = |f: Field| privacy.hides(f, l);
                 card.events.retain(|ev| !hide(event_field(&ev.kind)));
@@ -284,6 +302,7 @@ impl Model {
                     summary: e.summary,
                     card,
                     living: l,
+                    recorded_living,
                     list_surname,
                 }
             })
@@ -332,13 +351,18 @@ impl Model {
                 if let Some(q) = &u.partner {
                     partners.push(q.id);
                 }
-                families.entry(u.family_id).or_insert_with(|| Family {
+                let family = families.entry(u.family_id).or_insert_with(|| Family {
                     id: u.family_id,
                     kind: u.kind.clone(),
                     partners,
                     children: u.children.iter().map(|c| c.id).collect(),
+                    not_own: HashSet::new(),
                     events: u.events.clone(),
                 });
+                // vztah dětí je na kartě každého z rodičů zvlášť
+                family
+                    .not_own
+                    .extend(u.child_relations.keys().map(|c| (*c, p.id())));
             }
         }
         for f in families.values_mut() {
@@ -425,7 +449,10 @@ impl Model {
             .map(|(i, p)| (p.id(), i))
             .collect();
         let highlights = if options.sections.statistics {
-            highlights::compute(&highlights_input(&people, &families), &store.place_index()?)
+            highlights::compute(
+                &highlights_input(&people, &families, today),
+                &store.place_index()?,
+            )
         } else {
             Highlights::default()
         };

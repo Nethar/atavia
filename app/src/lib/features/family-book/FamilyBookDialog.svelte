@@ -98,6 +98,7 @@
       <label><input type="checkbox" bind:checked={options.timeline} /> {tx().timeline}</label>
       <label><input type="checkbox" bind:checked={options.generation_pages} /> {tx().generationPages}</label>
       <label><input type="checkbox" bind:checked={options.sources} /> {tx().sources}</label>
+      <label><input type="checkbox" bind:checked={options.scans} /> {tx().scans}</label>
       <label><input type="checkbox" bind:checked={options.notes} /> {tx().notes}</label>
       <label><input type="checkbox" bind:checked={options.roles} /> {tx().roles}</label>
       <label><input type="checkbox" bind:checked={options.hide_living} /> {tx().hideLiving}</label>

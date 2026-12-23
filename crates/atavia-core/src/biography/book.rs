@@ -8,6 +8,7 @@ use std::collections::{HashMap, HashSet};
 
 use serde::{Deserialize, Serialize};
 
+use super::scans::PrintedScans;
 use super::{Biography, BiographyOptions};
 use crate::calendar::doc::{Block, Column, PdfDocument};
 use crate::card::MediaId;
@@ -49,6 +50,8 @@ pub struct BookOptions {
     pub timeline: bool,
     /// Každá generace začíná na nové stránce; jinak jdou za sebou jen s nadpisem.
     pub generation_pages: bool,
+    /// Za životopisem snímky vložené k pramenům (výřezy z matrik) s popisem a přepisem.
+    pub scans: bool,
     /// ID osoby u jména v nadpisu (podle volby seznamu osob v rozhraní).
     pub ids: bool,
     #[serde(flatten)]
@@ -64,6 +67,7 @@ impl Default for BookOptions {
             photos: true,
             timeline: false,
             generation_pages: true,
+            scans: false,
             ids: false,
             biography: BiographyOptions::default(),
         }
@@ -229,6 +233,7 @@ impl Store {
             }
         }
         let mut blocks = Vec::new();
+        let mut printed = PrintedScans::default();
         for (g, level) in levels.iter().enumerate() {
             if !single {
                 if g > 0 && options.generation_pages {
@@ -270,6 +275,10 @@ impl Store {
                     options,
                     &mut blocks,
                 );
+                if options.scans {
+                    let birth = options.biography.birth_surnames;
+                    blocks.extend(self.scan_blocks(*id, &bio, birth, &mut printed)?);
+                }
             }
         }
         let title = match options.title.trim() {
@@ -300,12 +309,7 @@ impl Store {
     /// Portrét do knihy ve skutečném poměru stran, aby text začínal hned vedle něj;
     /// `None`, když soubor chybí nebo ho PDF neumí nakreslit.
     fn portrait_block(&self, media: MediaId) -> Result<Option<Block>, StoreError> {
-        let data = match self.media_content(media)? {
-            Some(c) => Some(c.data),
-            None => self
-                .media_linked_path(media)?
-                .and_then(|path| std::fs::read(path).ok()),
-        };
+        let data = self.media_file(media)?;
         Ok(data
             .as_deref()
             .and_then(portrait_size)
@@ -340,17 +344,9 @@ fn book_parents(card: &crate::card::PersonCard) -> (Option<PersonId>, Option<Per
 
 /// Rozměry, ve kterých se obrázek vejde do místa pro portrét.
 fn portrait_size(data: &[u8]) -> Option<(f32, f32)> {
-    use imagesize::ImageType;
     // jiné formáty (HEIC, TIFF …) se do PDF nenakreslí a zbylo by po nich prázdné místo
-    match imagesize::image_type(data).ok()? {
-        ImageType::Jpeg | ImageType::Png | ImageType::Gif | ImageType::Webp => {}
-        _ => return None,
-    }
-    let size = imagesize::blob_size(data).ok()?;
-    if size.width == 0 || size.height == 0 {
-        return None;
-    }
-    let (w, h) = (size.width as f32, size.height as f32);
+    let (w, h) = crate::media::print::printable_size(data)?;
+    let (w, h) = (w as f32, h as f32);
     let scale = (PORTRAIT.0 / w).min(PORTRAIT.1 / h);
     Some((w * scale, h * scale))
 }

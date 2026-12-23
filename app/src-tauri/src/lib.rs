@@ -509,7 +509,7 @@ fn mime_type(file_type: &str) -> &'static str {
 
 /// Obsah fotky, dokumentu nebo portrétu pro adresu `media://localhost/<id>`.
 /// Obsah obrázku nebo dokumentu: vložený v rodokmenu, nebo propojený soubor na disku.
-fn media_bytes(store: &Store, id: i64) -> Option<(String, Vec<u8>)> {
+pub(crate) fn media_bytes(store: &Store, id: i64) -> Option<(String, Vec<u8>)> {
     match store.media_content(id) {
         Ok(Some(c)) => Some((c.file_type, c.data)),
         _ => {
@@ -1329,6 +1329,7 @@ pub fn run() {
             features::calendar::date_add,
             // ── Hledání, skupiny, hromadné úpravy, kontrola (features/search.rs) ──
             features::search::search_text,
+            features::search::quick_search,
             features::search::search_dates,
             features::search::list_extras,
             features::search::list_groups,
@@ -1357,6 +1358,7 @@ pub fn run() {
             features::media::media_all,
             features::media::media_detail,
             features::media::media_add,
+            features::media::media_check,
             features::media::media_update,
             features::media::media_assign,
             features::media::media_unassign,

@@ -2,6 +2,7 @@
 //! obsah se rozloží na stránky A4 tak, aby se řádky nedělily, každá stránka se
 //! vykreslí jako SVG stejným písmem jako stromy a sloučí do jednoho PDF.
 
+use std::collections::HashMap;
 use std::sync::Arc;
 
 use krilla::Document;
@@ -23,6 +24,12 @@ const MARGIN: f32 = 48.0;
 const FOOTER: f32 = 26.0;
 const LINE: f32 = 1.35;
 const PAD: f32 = 4.0;
+/// Velikost písma menšího nadpisu a poznámky.
+const SUBHEADING: f32 = 10.5;
+const SUBHEADING_GAP: f32 = 5.0;
+const NOTE: f32 = 8.5;
+/// Malý výřez se zvětší nejvýš na 72 DPI, ať není rozmazaný.
+const MAX_SCAN_SCALE: f32 = 4.0 / 3.0;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Column {
@@ -87,6 +94,26 @@ pub enum Block {
         media: i64,
         width: f32,
         height: f32,
+    },
+    /// Menší nadpis uvnitř kapitoly.
+    Subheading {
+        text: String,
+    },
+    /// Snímek dokumentu přes šířku stránky (`width` a `height` jsou jeho rozměry v bodech),
+    /// nad ním nadpis a pod ním popis; všechno zůstane na jedné stránce.
+    Scan {
+        title: String,
+        media: i64,
+        width: u32,
+        height: u32,
+        caption: Vec<String>,
+    },
+    /// Odkaz na snímek vytištěný dřív (`Scan` se stejným `media`); `{page}` v textu
+    /// nahradí číslo jeho stránky.
+    ScanRef {
+        title: String,
+        media: i64,
+        text: String,
     },
 }
 
@@ -179,6 +206,8 @@ struct Layout {
     y: f32,
     /// Obrázek vpravo, který text obtéká.
     float: Option<Float>,
+    /// Na které stránce je který snímek (`Block::Scan`).
+    scan_pages: HashMap<i64, usize>,
 }
 
 struct Float {
@@ -369,6 +398,47 @@ impl Layout {
         });
     }
 
+    fn subheading(&mut self, text: &str) {
+        self.ensure(3.0 * SUBHEADING * LINE);
+        if self.y > MARGIN + 0.5 {
+            self.y += SUBHEADING_GAP;
+        }
+        self.paragraph(text, SUBHEADING, true, "#1d3b5a");
+        self.y += 3.0;
+    }
+
+    fn scan(&mut self, title: &str, media: i64, (width, height): (u32, u32), caption: &[String]) {
+        let full = self.content_w();
+        let lines = |text: &str, size: f32, bold: bool| {
+            wrap(text, full, size, bold).len() as f32 * size * LINE
+        };
+        let above = if title.is_empty() {
+            0.0
+        } else {
+            lines(title, SUBHEADING, true) + 3.0 + SUBHEADING_GAP
+        };
+        let below = 4.0 + caption.iter().map(|c| lines(c, NOTE, false)).sum::<f32>();
+        // hodně dlouhý popis obrázek nezmenší pod půl stránky, raději přeteče na další
+        let page = self.bottom() - MARGIN;
+        let room = (page - above - below).max(page / 2.0);
+        let (w, h) = (width.max(1) as f32, height.max(1) as f32);
+        let scale = (full / w).min(room / h).min(MAX_SCAN_SCALE);
+        let (w, h) = (w * scale, h * scale);
+        self.ensure(above + h + below);
+        if !title.is_empty() {
+            self.subheading(title);
+        }
+        self.scan_pages.insert(media, self.pages.len());
+        self.push(&format!(
+            r#"<image href="media:{media}" x="{MARGIN:.1}" y="{:.1}" width="{w:.1}" height="{h:.1}" preserveAspectRatio="xMinYMin meet"/>"#,
+            self.y
+        ));
+        self.y += h + 4.0;
+        for line in caption {
+            self.paragraph(line, NOTE, false, "#666");
+        }
+    }
+
     fn bars(&mut self, bars: &[Bar], max: Option<f64>) {
         const SIZE: f32 = 9.0;
         let h = SIZE * LINE + 3.0;
@@ -420,6 +490,7 @@ pub fn layout_pages(doc: &PdfDocument) -> Vec<String> {
         pages: Vec::new(),
         y: MARGIN,
         float: None,
+        scan_pages: HashMap::new(),
     };
     l.new_page();
     if !doc.title.is_empty() {
@@ -452,7 +523,7 @@ pub fn layout_pages(doc: &PdfDocument) -> Vec<String> {
                 l.y += 3.0;
             }
             Block::Text { text } => l.paragraph(text, 10.0, false, "#111"),
-            Block::Note { text } => l.paragraph(text, 8.5, false, "#666"),
+            Block::Note { text } => l.paragraph(text, NOTE, false, "#666"),
             Block::Gap => l.y += 8.0,
             Block::Table { columns, rows } => {
                 l.table(columns, rows);
@@ -468,6 +539,22 @@ pub fn layout_pages(doc: &PdfDocument) -> Vec<String> {
                 width,
                 height,
             } => l.portrait(*media, *width, *height),
+            Block::Subheading { text } => l.subheading(text),
+            Block::Scan {
+                title,
+                media,
+                width,
+                height,
+                caption,
+            } => l.scan(title, *media, (*width, *height), caption),
+            Block::ScanRef { title, media, text } => {
+                if !title.is_empty() {
+                    l.subheading(title);
+                }
+                let page = l.scan_pages.get(media).map(usize::to_string);
+                let text = text.replace("{page}", page.as_deref().unwrap_or("?"));
+                l.paragraph(&text, NOTE, false, "#666");
+            }
             Block::PageBreak => {
                 if l.y > MARGIN + 0.5 {
                     l.new_page();
@@ -634,6 +721,59 @@ mod tests {
             assert!(tops.windows(2).all(|w| w[1] - w[0] > 150.0), "{tops:?}");
             assert!(tops.iter().all(|y| y + 150.0 < A4.1 - MARGIN), "{tops:?}");
         }
+    }
+
+    #[test]
+    fn scans_fit_the_page_and_are_referenced() {
+        let scan = |media, width, height, lines: usize| Block::Scan {
+            title: format!("Snímek {media}"),
+            media,
+            width,
+            height,
+            caption: vec!["popis".into(); lines],
+        };
+        let doc = PdfDocument {
+            blocks: vec![
+                scan(1, 6000, 3000, 2),
+                scan(2, 2000, 9000, 2),
+                scan(3, 90, 30, 1),
+                scan(4, 1000, 1400, 90),
+                Block::ScanRef {
+                    title: String::new(),
+                    media: 2,
+                    text: "strana {page}".into(),
+                },
+            ],
+            ..Default::default()
+        };
+        let pages = layout_pages(&doc);
+        let image = |media: i64| {
+            let (page, tag) = pages
+                .iter()
+                .enumerate()
+                .find_map(|(i, p)| {
+                    p.split("<image ")
+                        .find(|t| t.starts_with(&format!("href=\"media:{media}\"")))
+                        .map(|t| (i + 1, t.to_string()))
+                })
+                .unwrap();
+            let number = |key: &str| -> f32 {
+                let rest = tag.split(&format!(" {key}=\"")).nth(1).unwrap();
+                rest.split('"').next().unwrap().parse().unwrap()
+            };
+            (page, number("y"), number("width"), number("height"))
+        };
+        let bottom = A4.1 - MARGIN - FOOTER;
+        // široký přes celou šířku, vysoký na výšku stránky i s popisem, malý se moc nezvětší
+        let (page, _, w, h) = image(1);
+        assert!(page == 1 && (w - 697.7).abs() < 0.2 && (h - w / 2.0).abs() < 0.2);
+        let (page, y, _, h) = image(2);
+        assert!(page == 2 && h > 900.0 && y + h + 2.0 * NOTE * LINE <= bottom + 0.2);
+        assert_eq!(image(3).2, 120.0);
+        // popis delší než stránka: obrázek zůstane čitelný a popis pokračuje dál
+        assert!(image(4).3 > 480.0);
+        assert!(pages.len() > image(4).0);
+        assert!(pages.last().unwrap().contains("strana 2"));
     }
 
     #[test]

@@ -358,3 +358,205 @@ fn notes_keep_their_lines() {
     let lines = crate::calendar::doc::wrap("První řádek\nDruhý řádek", 1000.0, 10.0, false);
     assert_eq!(lines, vec!["První řádek", "Druhý řádek"]);
 }
+
+/// Prázdný obrázek PNG daných rozměrů; `shade` rozliší obsah.
+fn png(width: u32, height: u32, shade: u8) -> Vec<u8> {
+    let mut out = Vec::new();
+    let mut enc = png::Encoder::new(&mut out, width, height);
+    enc.set_color(png::ColorType::Grayscale);
+    let pixels = vec![shade; (width * height) as usize];
+    let mut writer = enc.write_header().unwrap();
+    writer.write_image_data(&pixels).unwrap();
+    writer.finish().unwrap();
+    out
+}
+
+fn add_image(s: &mut Store, name: &str, data: &[u8]) -> MediaId {
+    let dir = std::env::temp_dir().join(format!("atavia-kniha-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join(name);
+    std::fs::write(&path, data).unwrap();
+    s.add_media(
+        None,
+        &[crate::media::NewMedia {
+            path: path.to_string_lossy().into(),
+            kind: "document".into(),
+            title: String::new(),
+            year: String::new(),
+            comment: String::new(),
+            link: false,
+        }],
+    )
+    .unwrap()[0]
+}
+
+/// Jan s manželkou a synem. Narození a křest dokládá týž zápis přes dva snímky, svatba
+/// má jeden společný a obrázek u úmrtí se vytisknout nedá.
+fn cited_family() -> (Store, PersonId) {
+    let mut s = Store::in_memory().unwrap();
+    let source = s
+        .create_source(&crate::sources::SourceData {
+            title: "Matrika Mirotice 12".into(),
+            ..Default::default()
+        })
+        .unwrap();
+    let birth = add_image(&mut s, "narozeni.png", &png(1400, 700, 200));
+    let birth2 = add_image(&mut s, "narozeni2.png", &png(1400, 600, 210));
+    let wedding = add_image(&mut s, "svatba.png", &png(1200, 900, 220));
+    let death = add_image(&mut s, "umrti.tif", b"II*\0neni k vytisteni");
+    let cite = |page: &str, note: &str, images: Vec<MediaId>| crate::sources::Citation {
+        source,
+        page: page.into(),
+        url: format!("https://archiv.example/{page}"),
+        note: note.into(),
+        images,
+        ..Default::default()
+    };
+    let cited = |mut e: EventData, c: crate::sources::Citation| {
+        e.citations = Some(vec![c]);
+        e
+    };
+    let born = cite("5", "Jan, syn Josefa", vec![birth, birth2]);
+    let jan = s
+        .create_person(&person(
+            Sex::Male,
+            "Jan",
+            "Novák",
+            vec![
+                cited(event("death", "1922", ""), cite("90", "", vec![death])),
+                cited(event("baptism", "4.3.1850", ""), born.clone()),
+                cited(event("birth", "3.3.1850", ""), born),
+            ],
+        ))
+        .unwrap();
+    s.add_relative(
+        jan,
+        Relative::Partner,
+        &RelativeSource::New(person(Sex::Female, "Marie", "Malá", vec![])),
+    )
+    .unwrap();
+    let family = s.person_card(jan).unwrap().unwrap().unions[0].family_id;
+    s.update_family(
+        family,
+        UnionKind::Married,
+        &[cited(
+            event("marriage", "5.6.1875", ""),
+            cite("33", "Ženich a nevěsta", vec![wedding]),
+        )],
+    )
+    .unwrap();
+    let josef = s
+        .add_relative(
+            jan,
+            Relative::Child {
+                family: Some(family),
+            },
+            &RelativeSource::New(person(Sex::Male, "Josef", "Novák", vec![])),
+        )
+        .unwrap();
+    (s, josef)
+}
+
+#[test]
+fn book_prints_source_scans_once() {
+    let (s, josef) = cited_family();
+    let ancestors = |scans| BookOptions {
+        direction: BookDirection::Ancestors,
+        scans,
+        ..Default::default()
+    };
+    let plain = s.family_book(josef, &ancestors(false)).unwrap().unwrap();
+    assert!(
+        !plain
+            .blocks
+            .iter()
+            .any(|b| matches!(b, Block::Scan { .. } | Block::ScanRef { .. }))
+    );
+
+    let doc = s.family_book(josef, &ancestors(true)).unwrap().unwrap();
+    let titles: Vec<String> = doc
+        .blocks
+        .iter()
+        .filter_map(|b| match b {
+            Block::Scan { title, .. } => Some(format!("snímek {title}")),
+            Block::ScanRef { title, .. } => Some(format!("odkaz {title}")),
+            Block::Subheading { text } => Some(format!("nadpis {text}")),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        titles,
+        [
+            "snímek Narození 3.3.1850 · Křest 4.3.1850",
+            "snímek ",
+            "snímek Sňatek 5.6.1875 – Marie Malá",
+            "nadpis Úmrtí 1922",
+            "odkaz Sňatek 5.6.1875 – Jan Novák (1850–1922)",
+        ]
+    );
+    // popis je až pod druhým obrázkem zápisu, přepis jen jednou
+    let captions: Vec<usize> = doc
+        .blocks
+        .iter()
+        .filter_map(|b| match b {
+            Block::Scan { caption, .. } => Some(caption.len()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(captions, [0, 2, 2]);
+
+    let pages = crate::calendar::doc::layout_pages(&doc);
+    let page_of = |text: &str| -> Vec<usize> {
+        (0..pages.len())
+            .filter(|&i| pages[i].contains(text))
+            .map(|i| i + 1)
+            .collect()
+    };
+    // u odkazu se popis ani přepis neopakují, i když má pramen u druhé osoby jiné číslo
+    let transcript = "Přepis zápisu: Ženich a nevěsta";
+    assert_eq!(pages.concat().matches(transcript).count(), 1);
+    assert_eq!(page_of("Snímek se nepodařilo vytisknout").len(), 1);
+    let wedding = page_of(">Sňatek 5.6.1875 – Marie Malá<");
+    assert_eq!(wedding.len(), 1);
+    assert_eq!(
+        page_of(&format!("Snímek je na straně {}.", wedding[0])).len(),
+        1
+    );
+    // každý obrázek je v knize jednou
+    assert_eq!(pages.concat().matches("<image").count(), 3);
+}
+
+#[test]
+fn hidden_living_person_has_no_scans() {
+    let mut s = Store::in_memory().unwrap();
+    let source = s
+        .create_source(&crate::sources::SourceData {
+            title: "Matrika".into(),
+            ..Default::default()
+        })
+        .unwrap();
+    let image = add_image(&mut s, "zijici.png", &png(300, 200, 190));
+    let mut birth = event("birth", "1990", "");
+    birth.citations = Some(vec![crate::sources::Citation {
+        source,
+        images: vec![image],
+        ..Default::default()
+    }]);
+    let mut data = person(Sex::Female, "Eva", "Malá", vec![birth]);
+    data.living = true;
+    let eva = s.create_person(&data).unwrap();
+    let mut options = BookOptions {
+        scans: true,
+        ..Default::default()
+    };
+    let scans = |o: &BookOptions| {
+        let doc = s.family_book(eva, o).unwrap().unwrap();
+        doc.blocks
+            .iter()
+            .filter(|b| matches!(b, Block::Scan { .. }))
+            .count()
+    };
+    assert_eq!(scans(&options), 1);
+    options.biography.hide_living = true;
+    assert_eq!(scans(&options), 0);
+}

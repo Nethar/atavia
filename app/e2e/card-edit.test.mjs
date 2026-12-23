@@ -126,7 +126,11 @@ test("+ příčina u úmrtí přidá políčko, karta neposkočí a příčina s
   // pokračuje na osobě z předchozích testů (odemčená, bez úmrtí)
   await driver.manage().window().setRect({ width: 1000, height: 500 });
   const death = `${editor}//div[contains(concat(' ',@class,' '),' event ')][.//*[contains(@class,'kind')][normalize-space(.)='Úmrtí']]`;
+  // odemčení z předchozího testu se ukládá samo a karta se po uložení překreslí; klik myší na
+  // souřadnice by jinak (na Windows) trefil vedlejší tlačítko, proto se počká na ustálení
+  await settled();
   await openEvent("Úmrtí");
+  await settled();
   const add = await el(By.xpath(`${death}//button[normalize-space(.)='+ příčina']`));
   await driver.executeScript("arguments[0].scrollIntoView({block:'center'})", add);
   await driver.sleep(300);

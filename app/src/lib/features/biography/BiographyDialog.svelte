@@ -120,6 +120,7 @@
         <label><input type="checkbox" bind:checked={options.roles} /> {tx().roles}</label>
         <label><input type="checkbox" bind:checked={options.photos} /> {tx().photos} (PDF)</label>
         <label><input type="checkbox" bind:checked={options.timeline} /> {tx().timeline} (PDF)</label>
+        <label><input type="checkbox" bind:checked={options.scans} /> {tx().scans} (PDF)</label>
       </fieldset>
     {/if}
     {#if error}<p class="error">{error}</p>{/if}

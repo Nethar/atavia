@@ -5,6 +5,7 @@
 //! - [`ics`]: kalendář výročí pro kalendářové aplikace,
 //! - [`stats`]: statistika rodokmenu a zajímavosti,
 //! - [`highlights`]: kalendář roku, žebříčky a krajní místa (i pro web),
+//! - [`family_records`]: svatby, rodiče a prarodiče (i pro web),
 //! - [`births`]: graf narození po desetiletích a stoletích (i pro web),
 //! - [`child_mortality`]: zemřelí do 1 roku a do 10 let (i pro web),
 //! - [`pedigree`]: zaplněnost vývodu po generacích (i pro web),
@@ -14,12 +15,14 @@
 //! - [`date_hint`]: nápověda pod polem data (jak program datum pochopil),
 //! - [`doc`]: vícestránkové PDF (seznamy, tabulky, grafy).
 
+pub(crate) mod age;
 pub mod anniversaries;
 pub mod births;
 pub mod child_mortality;
 mod data;
 pub mod date_hint;
 pub mod doc;
+pub mod family_records;
 pub mod gregorian;
 pub mod highlights;
 pub mod ics;
@@ -34,6 +37,7 @@ pub use anniversaries::{
 };
 pub(crate) use data::collate_key;
 pub use doc::{PdfDocument, document_pdf};
+pub use family_records::RecordGroup;
 pub use gregorian::{DateDifference, DateInfo, Ymd, add_span, difference};
 pub use highlights::{Highlights, YearCalendar};
 pub use ics::IcsOptions;

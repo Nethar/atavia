@@ -1,11 +1,13 @@
 //! Rozšířené hledání, skupiny, hromadné úpravy a mazání, kontrola rodokmenu.
 
+use std::sync::atomic::{AtomicU64, Ordering};
+
 use atavia_core::check::TreeIssue;
 use atavia_core::living::suspect::NotLivingReport;
 use atavia_core::search::groups::FillReport;
 use atavia_core::search::{
     DateQuery, DuplicatePair, Expand, FillField, GroupFill, GroupId, GroupInfo, PersonMergePreview,
-    SearchResult, TextQuery,
+    QuickHit, SearchResult, TextQuery,
 };
 use tauri::State;
 
@@ -15,11 +17,36 @@ use crate::{
 
 /// Hledání slov ve zvolených polích.
 #[tauri::command]
-pub(crate) fn search_text(
+pub(crate) async fn search_text(
     query: TextQuery,
-    state: State<AppState>,
+    app: tauri::AppHandle,
 ) -> Result<SearchResult, UiError> {
-    read_tree(&state, |s| s.search_text(&query))
+    read_tree_bg(app, move |s| s.search_text(&query)).await
+}
+
+/// Číslo posledního dotazu z rychlého skoku; starší hledání se podle něj přeruší.
+static QUICK: AtomicU64 = AtomicU64::new(0);
+
+/// Hledání ve všech údajích při psaní v rychlém skoku. `None` = mezitím přišel novější
+/// dotaz. Prázdný text jen přeruší běžící hledání (okno se zavřelo).
+#[tauri::command]
+pub(crate) async fn quick_search(
+    seq: u64,
+    text: String,
+    limit: usize,
+    long_texts: bool,
+    app: tauri::AppHandle,
+) -> Result<Option<Vec<QuickHit>>, UiError> {
+    QUICK.store(seq, Ordering::Relaxed);
+    if text.trim().is_empty() {
+        return Ok(None);
+    }
+    read_tree_bg(app, move |s| {
+        s.quick_search(&text, limit, long_texts, &|| {
+            QUICK.load(Ordering::Relaxed) != seq
+        })
+    })
+    .await
 }
 
 /// Místo narození a otec pro seznam osob vlevo (hledání, stejnojmenné osoby).

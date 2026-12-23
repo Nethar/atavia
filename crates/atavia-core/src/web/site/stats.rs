@@ -5,11 +5,13 @@ use std::fmt::Write;
 
 use crate::calendar::StatPerson;
 use crate::calendar::YearCalendar;
+use crate::calendar::age::{Age, Moment};
 use crate::calendar::births::{BirthPeriod, Births, birth_year, compute as count_births};
 use crate::calendar::child_mortality::ChildDeath;
 use crate::calendar::gregorian::{month_name, weekday_name};
 use crate::calendar::highlights::{Ranked, Side, day_exists};
 use crate::calendar::pedigree;
+use crate::calendar::stats::{MAX_AGE, MAX_LIVING_AGE};
 use crate::date::{GenDate, PartialDate};
 use crate::model::{PersonId, Sex};
 
@@ -42,8 +44,9 @@ pub(crate) fn weekday(y: i32, m: u8, d: u8) -> usize {
     (days + 3).rem_euclid(7) as usize
 }
 
-fn years_text(n: i32) -> String {
-    trn!("time.years", n as i64)
+/// Datum hlavní události z očištěných údajů jako bod pro výpočet věku.
+fn moment(date: Option<&str>) -> Option<Moment> {
+    Moment::of(&GenDate::parse_legacy(date?)?)
 }
 
 fn birth(p: &Person) -> Option<PartialDate> {
@@ -128,18 +131,10 @@ fn bars(title: &str, labels: &[String], counts: &[usize]) -> String {
     s
 }
 
-struct Extreme<'a> {
-    value: i32,
-    person: &'a Person,
-}
-
-fn record<'a>(best: &mut Option<Extreme<'a>>, value: i32, person: &'a Person, max: bool) {
-    let better = match best {
-        None => true,
-        Some(b) => (max && value > b.value) || (!max && value < b.value),
-    };
-    if better {
-        *best = Some(Extreme { value, person });
+/// Osoba s nejvyšším (`max`) nebo nejnižším věkem; při shodě zůstává první.
+fn record<'a>(best: &mut Option<(Age, &'a Person)>, age: Age, person: &'a Person, max: bool) {
+    if best.as_ref().is_none_or(|(b, _)| age.rank(b, max).is_lt()) {
+        *best = Some((age, person));
     }
 }
 
@@ -534,10 +529,41 @@ fn columns(periods: &[BirthPeriod]) -> String {
     s
 }
 
+/// Svatby a rodiče: rekordy po skupinách v jedné tabulce, aby sloupce lícovaly.
+fn family_records(m: &Model) -> String {
+    if m.highlights.family_records.is_empty() {
+        return String::new();
+    }
+    let mut s = format!(
+        r#"<section class="card family-records"><h2>{}</h2><table>"#,
+        h(&tr!("stats.family_records"))
+    );
+    for g in &m.highlights.family_records {
+        let _ = write!(
+            s,
+            r#"<tbody><tr class="group"><th colspan="3" scope="rowgroup">{} <span class="years">{}</span></th></tr>"#,
+            h(&g.title),
+            h(&g.note)
+        );
+        for r in &g.records {
+            let _ = write!(
+                s,
+                r#"<tr><th scope="row">{}</th><td>{}</td><td>{}</td></tr>"#,
+                h(&r.label),
+                links(m, &r.persons).join(", "),
+                h(&r.value)
+            );
+        }
+        s.push_str("</tbody>");
+    }
+    s.push_str("</table></section>");
+    s
+}
+
 /// Obsah stránky statistiky.
 pub(crate) fn render(m: &Model, maps: MapProvider, main: Option<PersonId>) -> String {
     let mut s = format!(
-        r#"<h1>{}</h1><div class="grid">"#,
+        r#"<h1>{}</h1><div class="people-stats">"#,
         h(&tr!("web.stats.title"))
     );
     let count = |f: &dyn Fn(&Person) -> bool| m.people.iter().filter(|p| f(p)).count();
@@ -546,7 +572,7 @@ pub(crate) fn render(m: &Model, maps: MapProvider, main: Option<PersonId>) -> St
     let living = count(&|p| p.living);
     let _ = write!(
         s,
-        r#"<section class="card"><h2>{}</h2><dl class="facts">
+        r#"<section class="card everyone"><h2>{}</h2><dl class="facts">
 <dt>{}</dt><dd>{}</dd>
 <dt>{}</dt><dd>{}</dd>
 <dt>{}</dt><dd>{}</dd>
@@ -585,20 +611,27 @@ pub(crate) fn render(m: &Model, maps: MapProvider, main: Option<PersonId>) -> St
         let mut lifespans = Vec::new();
         let mut first_marriage = Vec::new();
         let mut first_child = Vec::new();
-        let mut most_children: Option<Extreme> = None;
+        let mut most_children: Option<(usize, &Person)> = None;
         for p in m.people.iter().filter(|p| p.summary.sex == sex) {
-            let b = birth(p);
-            if let Some(b) = b {
-                if let Some(d) = death(p) {
-                    if let Some(a) = age(b, d) {
-                        lifespans.push(a);
+            let r = &p.card.person;
+            if let Some(b) = moment(r.birth.as_deref()) {
+                if let Some(d) = moment(r.death.as_deref()) {
+                    if let Some(a) = Age::between(b, d).filter(|a| a.years <= MAX_AGE) {
                         record(&mut oldest_dead, a, p, true);
                         record(&mut youngest_dead, a, p, false);
                     }
-                } else if p.living
-                    && let Some(a) = age(b, m.today)
+                } else if p.recorded_living
+                    && let Some(a) = Age::between(b, Moment::exact(m.today))
+                    // bez úmrtí a starší: nejspíš jen není zapsané
+                    && f64::from(a.years) < MAX_LIVING_AGE
                 {
                     record(&mut oldest_living, a, p, true);
+                }
+            }
+            let b = birth(p);
+            if let Some(b) = b {
+                if let Some(a) = death(p).and_then(|d| age(b, d)) {
+                    lifespans.push(a);
                 }
                 let marriages = p
                     .card
@@ -623,28 +656,25 @@ pub(crate) fn render(m: &Model, maps: MapProvider, main: Option<PersonId>) -> St
                 }
             }
             let n: usize = p.card.unions.iter().map(|u| u.children.len()).sum();
-            if n > 0 {
-                record(&mut most_children, n as i32, p, true);
+            if n > most_children.map_or(0, |(most, _)| most) {
+                most_children = Some((n, p));
             }
         }
         let mut rows = String::new();
         let mut row = |label: &str, value: String| {
             let _ = write!(rows, "<dt>{}</dt><dd>{value}</dd>", h(label));
         };
-        let who =
-            |e: &Extreme, text: String| format!("{text} – {}", person_link(&e.person.card.person));
-        if let Some(e) = &oldest_dead {
-            row(&tr!("web.stats.oldest_dead"), who(e, years_text(e.value)));
+        let who = |p: &Person, text: String| format!("{text} – {}", person_link(&p.card.person));
+        if let Some((a, p)) = oldest_dead {
+            row(&tr!("web.stats.oldest_dead"), who(p, h(&a.short())));
         }
-        if let Some(e) = youngest_dead.as_ref().filter(|y| {
-            oldest_dead
-                .as_ref()
-                .is_some_and(|o| o.person.id() != y.person.id())
-        }) {
-            row(&tr!("web.stats.youngest_dead"), who(e, years_text(e.value)));
+        if let Some((a, p)) =
+            youngest_dead.filter(|(_, y)| oldest_dead.is_some_and(|(_, o)| o.id() != y.id()))
+        {
+            row(&tr!("web.stats.youngest_dead"), who(p, h(&a.short())));
         }
-        if let Some(e) = &oldest_living {
-            row(&tr!("web.stats.oldest_living"), who(e, years_text(e.value)));
+        if let Some((a, p)) = oldest_living {
+            row(&tr!("web.stats.oldest_living"), who(p, h(&a.short())));
         }
         if let Some(a) = avg(&lifespans) {
             row(&tr!("web.stats.avg_lifespan"), a);
@@ -655,8 +685,8 @@ pub(crate) fn render(m: &Model, maps: MapProvider, main: Option<PersonId>) -> St
         if let Some(a) = avg(&first_child) {
             row(&tr!("web.stats.avg_first_child"), a);
         }
-        if let Some(e) = &most_children {
-            row(&tr!("stats.most_children"), who(e, e.value.to_string()));
+        if let Some((n, p)) = most_children {
+            row(&tr!("stats.most_children"), who(p, n.to_string()));
         }
         if !rows.is_empty() {
             let _ = write!(
@@ -666,6 +696,10 @@ pub(crate) fn render(m: &Model, maps: MapProvider, main: Option<PersonId>) -> St
             );
         }
     }
+
+    s.push_str("</div>");
+    s.push_str(&family_records(m));
+    s.push_str(r#"<div class="grid">"#);
 
     let hl = &m.highlights;
     let surnames: Vec<Ranked> = top_names(m.people.iter().map(|p| p.surname()), 10)
