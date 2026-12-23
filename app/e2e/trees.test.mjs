@@ -1,6 +1,6 @@
 // Druhy stromů a jejich vzhled: Rodina, strom na šířku, šikmé spojnice.
 import { test } from "node:test";
-import { assert, By, byText, click, driver, el, gone, inModal, modal, newTreeWithPerson, treeLook, ancestorsTree, useApp } from "./helpers.mjs";
+import { assert, By, byText, click, driver, el, gone, inModal, modal, newTreeWithPerson, settled, treeLook, ancestorsTree, useApp } from "./helpers.mjs";
 
 useApp();
 
@@ -108,10 +108,16 @@ test("dítě jen hlavní osobě, i když má partnera", async () => {
   // Jan z prvního testu má partnerku Evu
   await click(byText("Karta osoby", "button"));
   await el(byText("+ Dítě s neznámým partnerem", "button"));
+  // hned vedle jsou tlačítka jiného svazku; na pomalém Windows by klik do karty, která se
+  // ještě skládá, mohl trefit je
+  await settled();
   const unions = async () => (await driver.findElements(By.css("section .union"))).length;
   const before = await unions();
   await addRelative("+ Dítě s neznámým partnerem", "Karel");
   // dítě je v novém svazku bez partnera, ne u Evy
-  await driver.wait(async () => (await unions()) === before + 1, 10000);
+  const shown = () => driver.executeScript("return [...document.querySelectorAll('section .union')].map((u) => u.innerText.replace(/\\s+/g, ' ')).join(' | ')");
+  await driver.wait(async () => (await unions()) === before + 1, 10000).catch(async (e) => {
+    throw new Error(`nový svazek se neukázal (předtím ${before}): ${await shown()}`, { cause: e });
+  });
   await el(By.xpath("//div[contains(@class,'union')][not(.//*[contains(., 'Eva')])]//*[contains(., 'Karel')]"));
 });
