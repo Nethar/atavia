@@ -31,7 +31,7 @@
   {@const r = sourcesState.record}
   {#key r}
     <div class="window" use:toBody>
-      <RecordDialog record={r.record} isNew={r.isNew} people={r.people} locked={r.locked} onsave={save} onclose={() => (sourcesState.record = null)} />
+      <RecordDialog record={r.record} isNew={r.isNew} people={r.people} events={r.events} locked={r.locked} onsave={save} onclose={() => (sourcesState.record = null)} />
     </div>
   {/key}
 {/if}

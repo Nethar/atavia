@@ -42,7 +42,7 @@
     return [{ text: given }, { text: surname, bold: true }, { text: years(node.person) }];
   });
   /** Kde je portrét a řádky (řádky svisle uprostřed boxu, případně pod portrétem). */
-  const geo = $derived(boxGeometry(w, h, lines.length, portrait, portraitTop));
+  const geo = $derived(boxGeometry(w, node.headH ?? h, lines.length, portrait, portraitTop));
 </script>
 
 <g>

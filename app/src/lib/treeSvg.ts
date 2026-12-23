@@ -4,6 +4,7 @@
 import { boxGeometry, dupColor, labelY } from "./boxStyle";
 import { focusOf } from "./features/portrait-focus/focus.svelte";
 import { imageRect } from "./features/portrait-focus/geometry";
+import { LEGEND_H, legendSvg, printedSize, rowSvg } from "./features/evidence/svg";
 import { YOUNG_PRINT } from "./features/marks/marks.svelte";
 import { BADGE_R, BOX_H as DEFAULT_H, BOX_W as DEFAULT_W, splitName, years, type Layout } from "./treeLayout";
 import { escapeXml } from "$lib/util";
@@ -23,10 +24,12 @@ export interface TreeSvgOptions {
 
 export function treeSvg(layout: Layout, opt: TreeSvgOptions = {}): string {
   const titleH = opt.title ? 40 : 0;
-  const w = Math.ceil(layout.width + 2 * PAD);
-  const h = Math.ceil(layout.height + 2 * PAD + titleH);
-  const dx = PAD - layout.minX;
-  const dy = PAD + titleH - layout.minY;
+  const size = printedSize(layout);
+  const w = Math.ceil(size.width + 2 * PAD);
+  const h = Math.ceil(size.height + 2 * PAD + titleH);
+  // strom užší než legenda je pod ní uprostřed
+  const dx = PAD + (size.width - layout.width) / 2 - layout.minX;
+  const dy = PAD + titleH + (layout.legend ? LEGEND_H : 0) - layout.minY;
   const out: string[] = [];
   out.push(
     `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" font-family="Noto Sans">`,
@@ -35,6 +38,7 @@ export function treeSvg(layout: Layout, opt: TreeSvgOptions = {}): string {
   if (opt.title) {
     out.push(`<text x="${PAD}" y="${PAD + 18}" font-size="22" font-weight="bold" fill="#222">${escapeXml(opt.title)}</text>`);
   }
+  if (layout.legend) out.push(`<g transform="translate(${PAD} ${PAD + titleH})">${legendSvg().svg}</g>`);
   out.push(`<g transform="translate(${dx} ${dy})">`);
   for (const e of layout.edges) {
     const stroke = e.line ? escapeXml(e.color || "#33363b") : (e.tone ?? "#8a8f98");
@@ -77,11 +81,12 @@ export function treeSvg(layout: Layout, opt: TreeSvgOptions = {}): string {
       `<g transform="translate(${e.mid[0]} ${e.mid[1]})"><circle r="${BADGE_R}" fill="${e.tone ?? "#8a8f98"}" stroke="#ffffff" stroke-width="1.5"/><text y="3.5" text-anchor="middle" font-size="10" font-weight="bold" fill="#ffffff">${e.badge}</text></g>`,
     );
   }
+  for (const r of layout.pills ?? []) out.push(rowSvg(r));
   // prázdná místa pro neznámé předky: čárkovaný rámeček na vpisování a slabý proužek otec/matka
   for (const b of layout.blanks ?? []) {
     const bar = b.sex === "Male" ? "#4a86e8" : "#e06c9f";
     out.push(
-      `<g transform="translate(${b.x} ${b.y})"><rect width="${b.w}" height="${BOX_H}" rx="8" fill="#ffffff" stroke="#9aa1ab" stroke-dasharray="5 4"/><rect x="0" y="8" width="4" height="${BOX_H - 16}" fill="${bar}" opacity="0.35"/></g>`,
+      `<g transform="translate(${b.x} ${b.y})"><rect width="${b.w}" height="${BOX_H}" rx="8" fill="#ffffff" stroke="#9aa1ab" stroke-dasharray="5 4"/><rect x="0" y="8" width="4" height="${BOX_H - 16}" fill="${bar}" opacity="0.35"/>${(b.rows ?? []).map(rowSvg).join("")}</g>`,
     );
   }
   for (const n of layout.nodes) {
@@ -90,7 +95,7 @@ export function treeSvg(layout: Layout, opt: TreeSvgOptions = {}): string {
     const onTop = !!layout.portraitTop;
     const [given, surname] = splitName(p.name, portrait && !onTop);
     const lines = (n.lines ?? [{ text: given }, { text: surname, bold: true }, { text: years(p) }]).filter((l) => l.text);
-    const geo = boxGeometry(n.w ?? BOX_W, BOX_H, lines.length, portrait, onTop);
+    const geo = boxGeometry(n.w ?? BOX_W, n.headH ?? BOX_H, lines.length, portrait, onTop);
     const tx = geo.textX;
     const top = geo.firstY;
     const anchor = geo.anchor === "middle" ? ' text-anchor="middle"' : "";
@@ -130,6 +135,7 @@ export function treeSvg(layout: Layout, opt: TreeSvgOptions = {}): string {
           : `<text x="${tx}" y="${y}"${anchor} font-size="${small ? 10.5 : 12}"${style}${ink || ' fill="#5f6670"'}>${escapeXml(l.text)}</text>`,
       );
     });
+    for (const r of n.rows ?? []) out.push(rowSvg(r));
     if (n.dup) {
       // ztráta předků: stejné číslo a barva u všech boxů téže osoby
       out.push(

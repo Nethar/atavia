@@ -6,6 +6,7 @@
 // doprava a osoby jedné generace pod sebou. Rozvržení proto pracuje
 // v „logických“ souřadnicích: u = poloha v generaci (šířka), v = hloubka
 // (generace); do souřadnic plochy (x, y) je převádí `Frame`.
+import type { FactRow } from "./features/evidence/rows";
 import type { PersonRef, TreeFamily, TreeGraph } from "./types";
 
 export const BOX_W = 176;
@@ -58,6 +59,9 @@ export interface NodeBox {
   alt?: boolean;
   /** Vlastní barva pozadí generace (Vzhled boxů), ve tmavém motivu ztlumená. */
   genFill?: string;
+  /** Barevné řádky pod jménem (Co je doložené) a výška části boxu, kterou má jméno. */
+  rows?: FactRow[];
+  headH?: number;
 }
 
 /**
@@ -72,6 +76,7 @@ export interface BlankBox {
   sex: "Male" | "Female";
   /** Generace vůči výchozí osobě (záporná). */
   gen: number;
+  rows?: FactRow[];
 }
 
 export interface Edge {
@@ -85,6 +90,8 @@ export interface Edge {
   spare?: boolean;
   /** Svazek, ke kterému spojnice patří (pro údaje o svatbě). */
   family?: number;
+  /** Svazek rodičů ve stromu předků, i když je jeden z nich neznámý; null = neznámí oba. */
+  couple?: number | null;
   /** Střed spojnice partnerů (místo pro údaje o svatbě). */
   mid?: [number, number];
   /** Popisek svatby (řádky). */
@@ -177,6 +184,9 @@ export interface Layout {
   comments?: LayoutComment[];
   /** Prázdná místa pro neznámé předky. */
   blanks?: BlankBox[];
+  /** Barevné řádky u spojnic rodičů a legenda k nim (Co je doložené). */
+  pills?: FactRow[];
+  legend?: boolean;
   width: number;
   height: number;
   minX: number;
@@ -894,7 +904,9 @@ export function layoutTree(g: TreeGraph, opt: LayoutOptions): Layout {
         d: F.path([[a, midV], [b, midV]]),
         union: true,
         ...(vee ? { spare: true } : {}),
-        ...(family && both ? { ...unionDash(family.kind), family: family.id, mid: F.pt((a + b) / 2, midV) } : {}),
+        couple: family?.id ?? null,
+        mid: F.pt((a + b) / 2, midV),
+        ...(family && both ? { ...unionDash(family.kind), family: family.id } : {}),
       });
       from = [(a + b) / 2, midV];
     } else {

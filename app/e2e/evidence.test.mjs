@@ -1,0 +1,146 @@
+// Co je doložené: strom Předci obarví narození, svatbu a úmrtí podle toho, jestli je u nich zápis.
+// Data jsou syntetická.
+import { after, test } from "node:test";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { ancestorsTree, assert, By, byText, click, clickSvg, containing, driver, el, gone, treeLook, useApp } from "./helpers.mjs";
+import { button, fact, inTop, pickSource, saveRecord } from "./records.mjs";
+
+const dir = mkdtempSync(path.join(os.tmpdir(), "atavia-e2e-evidence-"));
+const ged = path.join(dir, "dolozene.ged");
+const saved = path.join(dir, "Dolozene.atavia");
+writeFileSync(
+  ged,
+  `0 HEAD
+1 GEDC
+2 VERS 5.5.1
+1 CHAR UTF-8
+0 @I1@ INDI
+1 NAME Cyril /Zkušební/
+1 SEX M
+1 BIRT
+2 DATE 2 FEB 2001
+1 FAMC @F1@
+0 @I2@ INDI
+1 NAME Adam /Zkušební/
+1 SEX M
+1 BIRT
+2 DATE 1 JAN 1960
+2 PLAC Lhota, okres Zkušebnice
+2 SOUR @S1@
+3 PAGE fol. 7
+1 DEAT
+2 DATE 2010
+1 FAMS @F1@
+0 @I3@ INDI
+1 NAME Berta /Zkušební/
+1 SEX F
+1 DEAT Y
+1 FAMS @F1@
+0 @F1@ FAM
+1 HUSB @I2@
+1 WIFE @I3@
+1 CHIL @I1@
+1 MARR
+2 DATE 1 FEB 1990
+0 @S1@ SOUR
+1 TITL Zkušební matrika
+0 TRLR
+`,
+);
+
+after(async () => {
+  await driver
+    ?.executeScript("for (const k of ['openLastOnStart', 'recentFiles', 'treeLook', 'treeSettingsOpen', 'print']) localStorage.removeItem(k)")
+    .catch(() => {});
+  // Windows nedovolí smazat soubor, který má program otevřený
+  await driver?.executeAsyncScript("const done = arguments[0]; window.__TAURI_INTERNALS__.invoke('close_tree', {}).then(done, done)").catch(() => {});
+  try {
+    rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });
+  } catch {
+    // dočasnou složku smaže systém
+  }
+});
+
+/** Řádky ve stromu: „record N 1.1.1960 Lhota“, seřazené. */
+const rows = () =>
+  driver.executeScript(
+    "return [...document.querySelectorAll('svg g.fact')].map((g) => [g.classList[1], ...[...g.querySelectorAll('text')].map((t) => t.textContent)].join(' ')).sort()",
+  );
+async function waitRows(want) {
+  try {
+    await driver.wait(async () => JSON.stringify(await rows()) === JSON.stringify([...want].sort()), 10000);
+  } catch {
+    assert.deepEqual(await rows(), [...want].sort());
+  }
+}
+const row = (text) => By.xpath(`//*[local-name()='g'][@data-fact][.//*[local-name()='text'][contains(.,'${text}')]]/*[local-name()='rect']`);
+/** Řádek má přes podklad text, klik jde proto na jeho místo. */
+const clickRow = async (text) => clickSvg(await el(row(text)));
+
+useApp();
+
+test("strom předků ukáže, co je doložené, a klik otevře nebo přidá zápis", async () => {
+  await driver.executeScript("localStorage.removeItem('treeLook')");
+  const failed = await driver.executeAsyncScript(
+    "const done = arguments[2]; window.__TAURI_INTERNALS__.invoke('gedcom_import', { path: arguments[0], options: {}, saveTo: arguments[1] }).then(() => done(null), (e) => done(String(e?.message ?? e)))",
+    ged,
+    saved,
+  );
+  assert.equal(failed, null);
+  await driver.executeScript(
+    "localStorage.setItem('recentFiles', JSON.stringify([{ path: arguments[0], name: 'Dolozene' }])); localStorage.setItem('openLastOnStart', 'true');",
+    saved,
+  );
+  await driver.navigate().refresh();
+  await el(containing("Zkušební Cyril", "button"), 20000);
+  await click(By.xpath("//ul[contains(@class,'people')]//button[contains(@data-name,'Cyril')]"));
+  await el(containing("Cyril", "h1"));
+  await click(byText("Strom", "button"));
+  await ancestorsTree();
+  await el(By.css("svg g.node"));
+  assert.deepEqual(await rows(), []);
+  await treeLook();
+  await click(By.css("[data-option=evidence]"));
+  await waitRows(["known N 2.2.2001", "plain žije", "record N 1.1.1960 Lhota", "known Z 2010", "unknown N nevíme", "unknown Z nevíme", "known O 1.2.1990"]);
+  await el(By.css("[data-evidence-legend]"));
+
+  // zelený řádek otevře zápis
+  await clickRow("1.1.1960");
+  await inTop(By.css("[data-source-picker]"));
+  assert.match(await (await inTop(By.css("[data-source-picker]"))).getAttribute("value"), /Zkušební matrika/);
+  await (await inTop(button("Zrušit"))).click();
+  await gone(By.css("[data-drop-target=record]"));
+
+  // žlutý nabídne nový zápis, který tu událost rovnou dokládá, a po uložení zezelená
+  await clickRow("1.2.1990");
+  await inTop(By.css("[data-source-picker]"));
+  assert.equal(await (await fact("1.2.1990")).isSelected(), true);
+  await pickSource("Zkušební matrika");
+  await saveRecord();
+  await waitRows(["known N 2.2.2001", "plain žije", "record N 1.1.1960 Lhota", "known Z 2010", "unknown N nevíme", "unknown Z nevíme", "record O 1.2.1990"]);
+
+  // na šířku je řádek svatby mezi rodiči
+  await click(byText("Na šířku", "button"));
+  const between = await driver.wait(
+    () =>
+      driver.executeScript(`
+        const box = (n) => [...document.querySelectorAll('svg g.node')].find((g) => g.textContent.includes(n)).querySelector('rect.box').getBoundingClientRect();
+        const o = document.querySelector("svg g.fact[data-fact^='O'] rect").getBoundingClientRect();
+        return o.top >= box('Adam').bottom && o.bottom <= box('Berta').top;`),
+    10000,
+  );
+  assert.equal(between, true);
+  await click(byText("Na výšku", "button"));
+
+  // šedý otevře kartu osoby
+  await clickRow("nevíme");
+  await el(containing("Berta", "h1"));
+  await click(byText("Strom", "button"));
+
+  // vypnutím zmizí řádky i legenda
+  await click(By.css("[data-option=evidence]"));
+  await waitRows([]);
+  await gone(By.css("[data-evidence-legend]"));
+});

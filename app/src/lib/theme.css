@@ -47,6 +47,13 @@
   --warn-ink: #7a5a00;
   --warn-border: #f0d58c;
   --edge: #a5adba; /* spojnice ve stromu */
+  /* Co je doložené: máme zápis, známe údaj, nevíme */
+  --record: #2a7348;
+  --record-ink: #ffffff;
+  --known: #f2c063;
+  --known-ink: #2a1f05;
+  --nothing: #dfe3e9;
+  --nothing-ink: #5a616c;
   --tree-shadow: 0 2px 4px rgb(20 30 60 / 0.08); /* stín boxů ve stromu */
 
   /* tvar */
@@ -92,6 +99,10 @@
     --warn-ink: #f0cf7a;
     --warn-border: #6b5520;
     --edge: #5d6470;
+    --record: #2b7a4b;
+    --known: #e0ac4a;
+    --nothing: #343942;
+    --nothing-ink: #a7adb7;
     --tree-shadow: 0 1px 3px rgb(0 0 0 / 0.45);
     --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.3);
     --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 6px 20px rgb(0 0 0 / 0.25);
