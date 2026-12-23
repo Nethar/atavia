@@ -52,6 +52,24 @@ export const tx = localized({
     inserting: "Vkládám…",
     insert: "Vložit",
     insertN: (n: number) => `Vložit (${n})`,
+    /** Stejný soubor už v rodokmenu je (řádek pod souborem v okně vložení a pod snímkem u pramene). `where` = kde se používá. */
+    sameUsed: (kind: string, where: string) =>
+      `${kind === "photo" ? "Tahle fotka" : kind === "document" ? "Tento dokument" : "Tento soubor"} už v rodokmenu je${where ? ` (${where})` : ""}. Podruhé se neukládá, použije se ${kind === "photo" ? "ta samá" : "ten samý"}.`,
+    /** Totéž při vložení jen do rodokmenu, bez osoby. */
+    sameInTree: (kind: string, where: string) =>
+      `${kind === "photo" ? "Tahle fotka" : kind === "document" ? "Tento dokument" : "Tento soubor"} už v rodokmenu je${where ? ` (${where})` : ""}, podruhé se nevloží.`,
+    /** Soubor už má tato osoba nebo tento zápis u pramene. */
+    sameHere: (kind: string) =>
+      `${kind === "photo" ? "Tahle fotka" : kind === "document" ? "Tento dokument" : "Tento soubor"} už tu je, podruhé se nepřidá.`,
+    sameRepeat: "Stejný soubor je v seznamu už výš, vloží se jen jednou.",
+    /** V okně výřezu portrétu. */
+    sameWhole: (where: string) =>
+      `Tahle fotka už v rodokmenu je${where ? ` (${where})` : ""}. Když použijete celou fotku, neuloží se podruhé.`,
+    /** Části údaje, kde se soubor používá: „Jan Novák; portrét: Josef Novák; pramen: Matrika N Zhoř“. */
+    samePortrait: (names: string) => `portrét: ${names}`,
+    sameSource: (titles: string) => `pramen: ${titles}`,
+    /** Za prvními třemi jmény: „a další 2“. */
+    sameMore: (n: number) => `a další ${n}`,
 
     // Portrét v editoru osoby.
     portrait: "Portrét",
@@ -212,6 +230,18 @@ export const tx = localized({
     inserting: "Vkladám…",
     insert: "Vložiť",
     insertN: (n: number) => `Vložiť (${n})`,
+    sameUsed: (kind: string, where: string) =>
+      `${kind === "photo" ? "Táto fotka" : kind === "document" ? "Tento dokument" : "Tento súbor"} už v rodokmeni je${where ? ` (${where})` : ""}. Druhýkrát sa neukladá, použije sa ${kind === "photo" ? "tá istá" : "ten istý"}.`,
+    sameInTree: (kind: string, where: string) =>
+      `${kind === "photo" ? "Táto fotka" : kind === "document" ? "Tento dokument" : "Tento súbor"} už v rodokmeni je${where ? ` (${where})` : ""}, druhýkrát sa nevloží.`,
+    sameHere: (kind: string) =>
+      `${kind === "photo" ? "Táto fotka" : kind === "document" ? "Tento dokument" : "Tento súbor"} tu už je, druhýkrát sa nepridá.`,
+    sameRepeat: "Rovnaký súbor je v zozname už vyššie, vloží sa len raz.",
+    sameWhole: (where: string) =>
+      `Táto fotka už v rodokmeni je${where ? ` (${where})` : ""}. Ak použijete celú fotku, neuloží sa druhýkrát.`,
+    samePortrait: (names: string) => `portrét: ${names}`,
+    sameSource: (titles: string) => `prameň: ${titles}`,
+    sameMore: (n: number) => `a ďalšie ${n}`,
     portrait: "Portrét",
     portraitMenuTitle: "Portrét: kliknutím ho zmeníte, vyberiete z fotiek alebo odoberiete",
     newPortrait: "Nový portrét",
@@ -353,6 +383,18 @@ export const tx = localized({
     inserting: "Adding…",
     insert: "Add",
     insertN: (n: number) => `Add (${n})`,
+    sameUsed: (kind: string, where: string) =>
+      `This ${kind === "photo" ? "photo" : kind === "document" ? "document" : "file"} is already in the family tree${where ? ` (${where})` : ""}. It is not stored twice; the existing one is used.`,
+    sameInTree: (kind: string, where: string) =>
+      `This ${kind === "photo" ? "photo" : kind === "document" ? "document" : "file"} is already in the family tree${where ? ` (${where})` : ""} and won’t be added again.`,
+    sameHere: (kind: string) =>
+      `This ${kind === "photo" ? "photo" : kind === "document" ? "document" : "file"} is already here and won’t be added again.`,
+    sameRepeat: "The same file is already higher up in the list; it will be added only once.",
+    sameWhole: (where: string) =>
+      `This photo is already in the family tree${where ? ` (${where})` : ""}. If you use the whole photo, it won’t be stored twice.`,
+    samePortrait: (names: string) => `portrait: ${names}`,
+    sameSource: (titles: string) => `source: ${titles}`,
+    sameMore: (n: number) => `and ${n} more`,
     portrait: "Portrait",
     portraitMenuTitle: "Portrait: click to change it, pick one of the tree’s photos or remove it",
     newPortrait: "New portrait",
@@ -495,6 +537,18 @@ export const tx = localized({
     inserting: "Wird eingefügt…",
     insert: "Einfügen",
     insertN: (n) => `Einfügen (${n})`,
+    sameUsed: (kind, where) =>
+      `${kind === "photo" ? "Dieses Foto" : kind === "document" ? "Dieses Dokument" : "Diese Datei"} ist bereits im Stammbaum${where ? ` (${where})` : ""}. Es wird nichts doppelt gespeichert, sondern das vorhandene Exemplar verwendet.`,
+    sameInTree: (kind, where) =>
+      `${kind === "photo" ? "Dieses Foto" : kind === "document" ? "Dieses Dokument" : "Diese Datei"} ist bereits im Stammbaum${where ? ` (${where})` : ""} und wird nicht noch einmal eingefügt.`,
+    sameHere: (kind) =>
+      `${kind === "photo" ? "Dieses Foto" : kind === "document" ? "Dieses Dokument" : "Diese Datei"} ist hier bereits vorhanden und wird nicht noch einmal hinzugefügt.`,
+    sameRepeat: "Dieselbe Datei steht schon weiter oben in der Liste und wird nur einmal eingefügt.",
+    sameWhole: (where) =>
+      `Dieses Foto ist bereits im Stammbaum${where ? ` (${where})` : ""}. Wenn Sie das ganze Foto verwenden, wird es nicht doppelt gespeichert.`,
+    samePortrait: (names) => `Porträt: ${names}`,
+    sameSource: (titles) => `Quelle: ${titles}`,
+    sameMore: (n) => `und ${n} weitere`,
     portrait: "Porträt",
     portraitMenuTitle: "Porträt: Klicken zum Ändern, Auswählen aus den Fotos oder Entfernen",
     newPortrait: "Neues Porträt",
@@ -636,6 +690,18 @@ export const tx = localized({
     inserting: "Ajout…",
     insert: "Ajouter",
     insertN: (n) => `Ajouter (${n})`,
+    sameUsed: (kind, where) =>
+      `${kind === "photo" ? "Cette photo" : kind === "document" ? "Ce document" : "Ce fichier"} est déjà dans l’arbre${where ? ` (${where})` : ""}. Rien n’est enregistré en double : l’exemplaire existant est utilisé.`,
+    sameInTree: (kind, where) =>
+      `${kind === "photo" ? "Cette photo" : kind === "document" ? "Ce document" : "Ce fichier"} est déjà dans l’arbre${where ? ` (${where})` : ""} et ne sera pas ajouté${kind === "photo" ? "e" : ""} une seconde fois.`,
+    sameHere: (kind) =>
+      `${kind === "photo" ? "Cette photo" : kind === "document" ? "Ce document" : "Ce fichier"} est déjà ici et ne sera pas ajouté${kind === "photo" ? "e" : ""} une seconde fois.`,
+    sameRepeat: "Le même fichier figure déjà plus haut dans la liste ; il ne sera ajouté qu’une fois.",
+    sameWhole: (where) =>
+      `Cette photo est déjà dans l’arbre${where ? ` (${where})` : ""}. Si vous utilisez la photo entière, elle ne sera pas enregistrée en double.`,
+    samePortrait: (names) => `portrait : ${names}`,
+    sameSource: (titles) => `source : ${titles}`,
+    sameMore: (n) => `et ${n} de plus`,
     portrait: "Portrait",
     portraitMenuTitle: "Portrait : cliquez pour le changer, le choisir parmi les photos ou le retirer",
     newPortrait: "Nouveau portrait",
@@ -777,6 +843,18 @@ export const tx = localized({
     inserting: "Dodawanie…",
     insert: "Dodaj",
     insertN: (n) => `Dodaj (${n})`,
+    sameUsed: (kind, where) =>
+      `${kind === "photo" ? "To zdjęcie" : kind === "document" ? "Ten dokument" : "Ten plik"} jest już w drzewie${where ? ` (${where})` : ""}. Nie zapisze się drugi raz, zostanie użyty istniejący egzemplarz.`,
+    sameInTree: (kind, where) =>
+      `${kind === "photo" ? "To zdjęcie" : kind === "document" ? "Ten dokument" : "Ten plik"} jest już w drzewie${where ? ` (${where})` : ""} i nie zostanie ${kind === "photo" ? "dodane" : "dodany"} drugi raz.`,
+    sameHere: (kind) =>
+      `${kind === "photo" ? "To zdjęcie" : kind === "document" ? "Ten dokument" : "Ten plik"} już tu jest i nie zostanie ${kind === "photo" ? "dodane" : "dodany"} drugi raz.`,
+    sameRepeat: "Ten sam plik jest już wyżej na liście, zostanie dodany tylko raz.",
+    sameWhole: (where) =>
+      `To zdjęcie jest już w drzewie${where ? ` (${where})` : ""}. Jeśli użyjesz całego zdjęcia, nie zapisze się drugi raz.`,
+    samePortrait: (names) => `portret: ${names}`,
+    sameSource: (titles) => `źródło: ${titles}`,
+    sameMore: (n) => `i jeszcze ${n}`,
     portrait: "Portret",
     portraitMenuTitle: "Portret: kliknij, aby go zmienić, wybrać ze zdjęć lub usunąć",
     newPortrait: "Nowy portret",
@@ -918,6 +996,18 @@ export const tx = localized({
     inserting: "A inserir…",
     insert: "Inserir",
     insertN: (n) => `Inserir (${n})`,
+    sameUsed: (kind, where) =>
+      `${kind === "photo" ? "Esta fotografia" : kind === "document" ? "Este documento" : "Este ficheiro"} já está na árvore${where ? ` (${where})` : ""}. Não é guardad${kind === "photo" ? "a" : "o"} duas vezes; usa-se o exemplar existente.`,
+    sameInTree: (kind, where) =>
+      `${kind === "photo" ? "Esta fotografia" : kind === "document" ? "Este documento" : "Este ficheiro"} já está na árvore${where ? ` (${where})` : ""} e não será inserid${kind === "photo" ? "a" : "o"} outra vez.`,
+    sameHere: (kind) =>
+      `${kind === "photo" ? "Esta fotografia" : kind === "document" ? "Este documento" : "Este ficheiro"} já está aqui e não será adicionad${kind === "photo" ? "a" : "o"} outra vez.`,
+    sameRepeat: "O mesmo ficheiro já está mais acima na lista; será inserido só uma vez.",
+    sameWhole: (where) =>
+      `Esta fotografia já está na árvore${where ? ` (${where})` : ""}. Se usar a fotografia inteira, não será guardada duas vezes.`,
+    samePortrait: (names) => `retrato: ${names}`,
+    sameSource: (titles) => `fonte: ${titles}`,
+    sameMore: (n) => `e mais ${n}`,
     portrait: "Retrato",
     portraitMenuTitle: "Retrato: clique para o alterar, escolher das fotos ou remover",
     newPortrait: "Novo retrato",

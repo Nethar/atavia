@@ -1,5 +1,6 @@
 //! Prameny a citace: správa pramenů rodokmenu.
 
+use atavia_core::media::same::SameMedia;
 use atavia_core::sources::{
     ArchiveRecord, CitationEntry, EventQuery, ImageName, RegistryGroup, SourceData, SourceId,
     SourceInfo, SourceScope, SourceUse, Suggestions,
@@ -128,6 +129,27 @@ pub(crate) fn citation_header(text: String) -> Option<atavia_core::sources::Cita
     atavia_core::sources::parse_header(&text)
 }
 
+/// Obrázek vložený u pramene.
+#[derive(serde::Serialize)]
+pub(crate) struct AddedImage {
+    id: i64,
+    /// Stejný obrázek už v rodokmenu byl, použil se ten.
+    same: Option<SameMedia>,
+}
+
+fn add_image(
+    state: &State<AppState>,
+    title: &str,
+    file_type: &str,
+    data: &[u8],
+) -> Result<Edited<AddedImage>, UiError> {
+    mutate(state, |s| {
+        let same = s.check_citation_image(data)?;
+        let id = s.add_citation_image(title, file_type, data)?;
+        Ok(AddedImage { id, same })
+    })
+}
+
 /// Vloží obrázek ze schránky nebo přetažený soubor (výřez z matriky) jako dokument
 /// rodokmenu. Tělo požadavku jsou bajty obrázku, hlavičky `file-type` a `title`
 /// (název zakódovaný jako v adrese). Vrátí číslo obrázku.
@@ -135,7 +157,7 @@ pub(crate) fn citation_header(text: String) -> Option<atavia_core::sources::Cita
 pub(crate) fn source_add_image(
     request: Request<'_>,
     state: State<AppState>,
-) -> Result<Edited<i64>, UiError> {
+) -> Result<Edited<AddedImage>, UiError> {
     let header = |name: &str| -> String {
         request
             .headers()
@@ -149,7 +171,7 @@ pub(crate) fn source_add_image(
         InvokeBody::Raw(data) => data,
         InvokeBody::Json(_) => return Err(ui_error(atavia_core::tr!("sources.no_media"))),
     };
-    mutate(&state, |s| s.add_citation_image(&title, &file_type, data))
+    add_image(&state, &title, &file_type, data)
 }
 
 /// Text zakódovaný `encodeURIComponent` (hlavička smí mít jen ASCII).
@@ -178,7 +200,7 @@ pub(crate) fn source_add_image_file(
     path: String,
     title: String,
     state: State<AppState>,
-) -> Result<Edited<i64>, UiError> {
+) -> Result<Edited<AddedImage>, UiError> {
     let ext = atavia_core::media::extension(&path);
     if !atavia_core::media::is_image(&ext) {
         return Err(ui_error(atavia_core::tr!(
@@ -188,7 +210,7 @@ pub(crate) fn source_add_image_file(
     }
     let data = std::fs::read(&path)
         .map_err(|e| ui_error(atavia_core::tr!("app.file_read_failed", detail = e)))?;
-    mutate(&state, |s| s.add_citation_image(&title, &ext, &data))
+    add_image(&state, &title, &ext, &data)
 }
 
 /// Přidá k události pramen („Hledej v…“ na kartě osoby).

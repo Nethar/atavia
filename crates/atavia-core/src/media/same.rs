@@ -1,0 +1,230 @@
+//! Poznání souboru, který už v rodokmenu je. Rozhoduje jen obsah, na názvu nezáleží.
+//! Napřed se porovná velikost (tu databáze zná bez čtení obsahu), celý obsah jen
+//! u stejně velkých souborů, takže je hledání rychlé i s mnoha velkými fotkami.
+
+use std::collections::HashMap;
+
+use rusqlite::{Connection, OptionalExtension, params};
+use serde::{Deserialize, Serialize};
+
+use super::MediaItem;
+use crate::card::{MediaId, PersonRef};
+use crate::model::PersonId;
+use crate::sources::uploads;
+use crate::store::{Store, StoreError};
+
+/// Médium, které už v rodokmenu je, a kde se používá.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct SameMedia {
+    pub item: MediaItem,
+    /// Osoby, které ho mají mezi fotkami a dokumenty.
+    pub persons: Vec<PersonRef>,
+    /// Osoby, kterým slouží jako portrét.
+    pub portraits: Vec<PersonRef>,
+    /// Názvy pramenů, u kterých je jako snímek.
+    pub sources: Vec<String>,
+}
+
+/// Co se o vybraném souboru ví před vložením.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct FileCheck {
+    /// Stejný soubor v rodokmenu; vložením se použije on.
+    pub same: Option<SameMedia>,
+    /// Stejný obsah má soubor s tímto pořadím dřív ve výběru (vloží se jen jednou).
+    pub repeats: Option<usize>,
+}
+
+/// Uložená média dané velikosti: nejdřív ta, která má osoba, pak používaná a ne portréty.
+fn of_size(
+    conn: &Connection,
+    size: u64,
+    person: Option<PersonId>,
+) -> Result<Vec<MediaId>, StoreError> {
+    if size == 0 {
+        return Ok(Vec::new());
+    }
+    let ids = conn
+        .prepare_cached(&format!(
+            "SELECT m.id FROM media m WHERE length(m.data) = ?1
+             ORDER BY EXISTS (SELECT 1 FROM media_link WHERE media_id = m.id AND person_id = ?2) DESC,
+                      ({}), m.kind = 'portrait', m.id",
+            uploads::UNUSED
+        ))?
+        .query_map(params![size as i64, person], |r| r.get(0))?
+        .collect::<Result<_, _>>()?;
+    Ok(ids)
+}
+
+/// Odkazy na soubory dané velikosti, které na disku jsou; nejdřív ty, které má osoba.
+fn linked_of_size(
+    conn: &Connection,
+    size: u64,
+    person: Option<PersonId>,
+) -> Result<Vec<(MediaId, String)>, StoreError> {
+    if size == 0 {
+        return Ok(Vec::new());
+    }
+    let all: Vec<(MediaId, String)> = conn
+        .prepare_cached(
+            "SELECT id, linked_path FROM media m WHERE data IS NULL AND linked_path IS NOT NULL
+             ORDER BY EXISTS (SELECT 1 FROM media_link WHERE media_id = m.id AND person_id = ?1) DESC, id",
+        )?
+        .query_map([person], |r| Ok((r.get(0)?, r.get(1)?)))?
+        .collect::<Result<_, _>>()?;
+    Ok(all
+        .into_iter()
+        .filter(|(_, p)| std::fs::metadata(p).is_ok_and(|m| m.is_file() && m.len() == size))
+        .collect())
+}
+
+fn matching(
+    conn: &Connection,
+    candidates: &[MediaId],
+    data: &[u8],
+) -> Result<Option<MediaId>, StoreError> {
+    let mut equal = conn.prepare_cached("SELECT data = ?2 FROM media WHERE id = ?1")?;
+    for &id in candidates {
+        if equal.query_row(params![id, data], |r| r.get(0))? {
+            return Ok(Some(id));
+        }
+    }
+    Ok(None)
+}
+
+/// Médium uložené v rodokmenu se stejným obsahem.
+pub(crate) fn find_data(
+    conn: &Connection,
+    data: &[u8],
+    person: Option<PersonId>,
+) -> Result<Option<MediaId>, StoreError> {
+    matching(conn, &of_size(conn, data.len() as u64, person)?, data)
+}
+
+/// Totéž pro soubor na disku; přečte se, jen když je v rodokmenu něco stejně velkého.
+/// Vkládá-li se odkazem (`link`), hledá se i odkaz na stejný soubor. Při vložení do rodokmenu
+/// se odkaz za stejný soubor nepovažuje: obsah by dál závisel na disku.
+pub(crate) fn find_file(
+    conn: &Connection,
+    path: &str,
+    link: bool,
+    person: Option<PersonId>,
+) -> Result<Option<MediaId>, StoreError> {
+    if link {
+        let linked = conn
+            .query_row(
+                "SELECT id FROM media m WHERE data IS NULL AND linked_path = ?1
+                 ORDER BY EXISTS (SELECT 1 FROM media_link WHERE media_id = m.id AND person_id = ?2) DESC, id
+                 LIMIT 1",
+                params![path, person],
+                |r| r.get(0),
+            )
+            .optional()?;
+        if linked.is_some() {
+            return Ok(linked);
+        }
+    }
+    let Ok(meta) = std::fs::metadata(path) else {
+        return Ok(None);
+    };
+    if !meta.is_file() {
+        return Ok(None);
+    }
+    let stored = of_size(conn, meta.len(), person)?;
+    let linked = if link {
+        linked_of_size(conn, meta.len(), person)?
+    } else {
+        Vec::new()
+    };
+    if stored.is_empty() && linked.is_empty() {
+        return Ok(None);
+    }
+    let Ok(data) = std::fs::read(path) else {
+        return Ok(None);
+    };
+    if let Some(id) = matching(conn, &stored, &data)? {
+        return Ok(Some(id));
+    }
+    Ok(linked
+        .into_iter()
+        .find(|(_, other)| std::fs::read(other).is_ok_and(|d| d == data))
+        .map(|(id, _)| id))
+}
+
+/// U každého souboru pořadí dřívějšího souboru se stejným obsahem.
+fn repeated(paths: &[String]) -> Vec<Option<usize>> {
+    let mut by_size: HashMap<u64, Vec<usize>> = HashMap::new();
+    let mut out = vec![None; paths.len()];
+    for (i, path) in paths.iter().enumerate() {
+        let size = match std::fs::metadata(path.trim()) {
+            Ok(m) if m.is_file() && m.len() > 0 => m.len(),
+            _ => continue,
+        };
+        let earlier = by_size.entry(size).or_default();
+        if !earlier.is_empty()
+            && let Ok(data) = std::fs::read(path.trim())
+        {
+            out[i] = earlier
+                .iter()
+                .copied()
+                .find(|&j| std::fs::read(paths[j].trim()).is_ok_and(|d| d == data));
+        }
+        if out[i].is_none() {
+            earlier.push(i);
+        }
+    }
+    out
+}
+
+impl Store {
+    fn same_media(&self, id: MediaId) -> Result<Option<SameMedia>, StoreError> {
+        let Some(item) = self.media_item(id)? else {
+            return Ok(None);
+        };
+        let (persons, portraits) = self.media_people(id)?;
+        let sources = self
+            .conn
+            .prepare_cached(
+                "SELECT DISTINCT s.title FROM source s JOIN citation c ON c.source_id = s.id
+                 WHERE c.media_id = ?1
+                    OR EXISTS (SELECT 1 FROM citation_image i WHERE i.citation_id = c.id AND i.media_id = ?1)
+                 ORDER BY s.title",
+            )?
+            .query_map([id], |r| r.get(0))?
+            .collect::<Result<_, _>>()?;
+        Ok(Some(SameMedia {
+            item,
+            persons,
+            portraits,
+            sources,
+        }))
+    }
+
+    /// Které ze souborů vybraných k vložení (osobě `person`) už v rodokmenu jsou.
+    pub fn check_files(
+        &self,
+        paths: &[String],
+        link: bool,
+        person: Option<PersonId>,
+    ) -> Result<Vec<FileCheck>, StoreError> {
+        paths
+            .iter()
+            .zip(repeated(paths))
+            .map(|(path, repeats)| {
+                let same = match find_file(&self.conn, path.trim(), link, person)? {
+                    Some(id) => self.same_media(id)?,
+                    None => None,
+                };
+                Ok(FileCheck { same, repeats })
+            })
+            .collect()
+    }
+
+    /// Médium, které se použije místo snímku vkládaného u pramene. Zbytek po vložení, které
+    /// se k žádnému zápisu nepřipojilo, se nehlásí: uživatel o něm neví.
+    pub fn check_citation_image(&self, data: &[u8]) -> Result<Option<SameMedia>, StoreError> {
+        match find_data(&self.conn, data, None)? {
+            Some(id) if !uploads::is_leftover(&self.conn, id)? => self.same_media(id),
+            _ => Ok(None),
+        }
+    }
+}

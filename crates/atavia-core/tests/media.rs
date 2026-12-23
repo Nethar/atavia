@@ -174,7 +174,8 @@ fn portrait_from_file_photo_and_removal() {
     assert_eq!(s.person_ref(jan).unwrap().unwrap().portrait, Some(portrait));
 
     // fotka osoby jako portrét: starý samostatný portrét zmizí
-    let photo = s.add_media(Some(jan), &[new_media(&img, false)]).unwrap()[0];
+    let other = dir.file("jina.png", b"PNGDATA2");
+    let photo = s.add_media(Some(jan), &[new_media(&other, false)]).unwrap()[0];
     data.portrait = Some(PortraitChange::Media(photo));
     s.update_person(jan, &data).unwrap();
     assert_eq!(s.person_ref(jan).unwrap().unwrap().portrait, Some(photo));
@@ -347,4 +348,75 @@ fn errors_are_reported() {
     );
     assert!(s.all_media().unwrap().is_empty());
     assert!(s.history_state().undo.unwrap().starts_with("přidání osoby"));
+}
+
+/// Stejný obsah se pozná i pod jiným názvem: použije se dosavadní médium i s popisem.
+#[test]
+fn same_file_is_not_stored_twice() {
+    let dir = TempDir::new("same");
+    let a = dir.file("svatba.jpg", b"JPEG svatba");
+    let b = dir.file("kopie/IMG_1.jpeg", b"JPEG svatba");
+    let other = dir.file("jina.jpg", b"JPEG jina!!");
+    let mut s = Store::in_memory().unwrap();
+    let jan = s.create_person(&person("Jan")).unwrap();
+    let petr = s.create_person(&person("Petr")).unwrap();
+    let id = s.add_media(Some(jan), &[new_media(&a, false)]).unwrap()[0];
+
+    let check = s
+        .check_files(&[b.clone(), other.clone()], false, Some(petr))
+        .unwrap();
+    let same = check[0].same.as_ref().unwrap();
+    assert_eq!((same.item.id, same.persons[0].id), (id, jan));
+    assert!(check[1].same.is_none(), "stejná velikost, jiný obsah");
+
+    assert_eq!(
+        s.add_media(Some(petr), &[new_media(&b, false)]).unwrap(),
+        vec![id]
+    );
+    assert_eq!(s.person_media(petr).unwrap()[0].title, "svatba");
+    assert_eq!(s.all_media().unwrap().len(), 1);
+    // u jedné osoby odebraná, u druhé zůstane
+    s.unassign_media(id, petr).unwrap();
+    assert_eq!(s.person_media(jan).unwrap().len(), 1);
+    // podruhé k téže osobě: nic se nezmění a nevznikne krok historie
+    let step = s.history_state().undo;
+    s.add_media(Some(jan), &[new_media(&b, false)]).unwrap();
+    assert_eq!(s.person_media(jan).unwrap().len(), 1);
+    assert_eq!(s.history_state().undo, step);
+
+    // dva stejné soubory v jednom výběru
+    let c = dir.file("jina kopie.jpg", b"JPEG jina!!");
+    let check = s
+        .check_files(&[other.clone(), c.clone()], false, None)
+        .unwrap();
+    assert_eq!((check[0].repeats, check[1].repeats), (None, Some(0)));
+    s.add_media(None, &[new_media(&other, false), new_media(&c, false)])
+        .unwrap();
+    assert_eq!(s.all_media().unwrap().len(), 2);
+}
+
+/// Odkaz: tatáž cesta nebo stejný obsah. Uložení do rodokmenu odkaz nenahradí.
+#[test]
+fn same_linked_file() {
+    let dir = TempDir::new("same-link");
+    let a = dir.file("a.pdf", b"%PDF a");
+    let mut s = Store::in_memory().unwrap();
+    let linked = s.add_media(None, &[new_media(&a, true)]).unwrap()[0];
+    assert_eq!(
+        s.add_media(None, &[new_media(&a, true)]).unwrap(),
+        vec![linked]
+    );
+    // stejný obsah odkazovaný z jiné cesty
+    let copy = dir.file("kopie.pdf", b"%PDF a");
+    assert_eq!(
+        s.add_media(None, &[new_media(&copy, true)]).unwrap(),
+        vec![linked]
+    );
+    let stored = s.add_media(None, &[new_media(&a, false)]).unwrap()[0];
+    assert_ne!(stored, linked);
+    let b = dir.file("b.pdf", b"%PDF a");
+    assert_eq!(
+        s.add_media(None, &[new_media(&b, true)]).unwrap(),
+        vec![stored]
+    );
 }

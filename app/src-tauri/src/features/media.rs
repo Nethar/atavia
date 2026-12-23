@@ -3,6 +3,7 @@
 use std::path::{Path, PathBuf};
 
 use atavia_core::Store;
+use atavia_core::media::same::FileCheck;
 use atavia_core::media::{MediaEdit, MediaItem, NewMedia, PathFix, paths};
 use atavia_core::{PersonRef, safety};
 use serde::Serialize;
@@ -54,6 +55,17 @@ pub(crate) fn media_add(
     state: State<AppState>,
 ) -> Result<Edited<Vec<i64>>, UiError> {
     mutate(&state, |s| s.add_media(person, &files))
+}
+
+/// Které z vybraných souborů už v rodokmenu jsou (okno vložení to řekne předem).
+#[tauri::command]
+pub(crate) fn media_check(
+    paths: Vec<String>,
+    link: bool,
+    person: Option<i64>,
+    state: State<AppState>,
+) -> Result<Vec<FileCheck>, UiError> {
+    read_tree(&state, |s| s.check_files(&paths, link, person))
 }
 
 #[tauri::command]
