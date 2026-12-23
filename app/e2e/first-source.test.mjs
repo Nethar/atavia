@@ -136,9 +136,16 @@ test("nová kniha má předvyplněný archiv, druh a obec a založí se až se z
   assert.equal(await value("Obce"), "Lhota");
   assert.equal(await (await kind("narození")).getAttribute("aria-pressed"), "true");
   assert.equal(await value("Název"), "Matrika N Lhota");
-  // kurzor je rovnou v signatuře, archiv už je vyplněný
-  await driver.actions().sendKeys("77").perform();
-  assert.equal(await value("Signatura"), "77");
+  // kurzor je v názvu a složený název je označený, vložený text ho nahradí; seznam archivů je
+  // zavřený, archiv vidět a bez psaní se název skládá dál
+  assert.deepEqual(
+    await driver.executeScript(`const a = document.activeElement, r = document.querySelector("[aria-modal] .book").getBoundingClientRect();
+      return [a.className.includes("title"), a.value.slice(a.selectionStart, a.selectionEnd), r.top >= 0, !!document.querySelector("[role=listbox]")];`),
+    [true, "Matrika N Lhota", true, false],
+  );
+  await (await field("Signatura")).sendKeys("77");
+  await (await inTop(By.css('input[placeholder="od roku"]'))).sendKeys("1880");
+  await driver.wait(async () => (await value("Název")) === "Matrika N Lhota 1880", 5000, "název se přestal skládat");
   // vlastní název předvyplněné údaje přepíše a kronika nemá druh zápisů
   await setTitle("Matrika Z Zhoř 1850–1870");
   await driver.wait(async () => (await value("Obce")) === "Zhoř", 5000, "obec se z názvu nepřepsala");
@@ -172,6 +179,15 @@ NAD 165 Sbírka matrik Severomoravského kraje I • č. pom. • sign. Ka II 20
   await inTop(By.css("input.title"));
   assert.equal(await value("Název"), TITLE);
   assert.equal(await value("Signatura"), "Ka II 20");
+  assert.equal(await value("Strana"), "snímek 7");
+  await press("Zrušit");
+  await gone(By.css("[aria-modal]"));
+  // totéž do názvu, kde je po založení nové knihy kurzor
+  await addRecord();
+  await pickSource("+ Nová kniha");
+  await pasteText(await inTop(By.css("input.title")), PAGE);
+  await driver.wait(async () => (await value("Signatura")) === "Ka II 20", 5000, "stránka vložená do názvu knihu nevyplnila");
+  assert.equal(await value("Název"), TITLE);
   assert.equal(await value("Strana"), "snímek 7");
   await saveRecord();
   await addRecord();

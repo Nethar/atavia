@@ -7,8 +7,8 @@ export const UNIT = 1_000_000;
 export const MIN = 10_000;
 
 export type Rect = Omit<ImageFrame, "media">;
-/** Který roh se táhne (l/r, t/b), nebo celý rámeček. */
-export type Grip = "lt" | "rt" | "lb" | "rb" | "move";
+/** Které okraje se táhnou (l/r, t/b; roh má oba), nebo celý rámeček. */
+export type Grip = "l" | "r" | "t" | "b" | "lt" | "rt" | "lb" | "rb" | "move";
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, Math.round(v)));
 
@@ -21,7 +21,7 @@ export function between(a: { x: number; y: number }, b: { x: number; y: number }
   return { left: Math.min(x[0], UNIT - width), top: Math.min(y[0], UNIT - height), width, height };
 }
 
-/** Posun rohu nebo celého rámečku o dx, dy (v podílech fotky). */
+/** Posun rohu, okraje nebo celého rámečku o dx, dy (v podílech fotky). */
 export function drag(r: Rect, grip: Grip, dx: number, dy: number): Rect {
   const x = dx * UNIT;
   const y = dy * UNIT;
@@ -29,10 +29,10 @@ export function drag(r: Rect, grip: Grip, dx: number, dy: number): Rect {
     return { ...r, left: clamp(r.left + x, 0, UNIT - r.width), top: clamp(r.top + y, 0, UNIT - r.height) };
   const right = r.left + r.width;
   const bottom = r.top + r.height;
-  const l = grip[0] === "l" ? clamp(r.left + x, 0, right - MIN) : r.left;
-  const t = grip[1] === "t" ? clamp(r.top + y, 0, bottom - MIN) : r.top;
-  const rr = grip[0] === "r" ? clamp(right + x, r.left + MIN, UNIT) : right;
-  const bb = grip[1] === "b" ? clamp(bottom + y, r.top + MIN, UNIT) : bottom;
+  const l = grip.includes("l") ? clamp(r.left + x, 0, right - MIN) : r.left;
+  const t = grip.includes("t") ? clamp(r.top + y, 0, bottom - MIN) : r.top;
+  const rr = grip.includes("r") ? clamp(right + x, r.left + MIN, UNIT) : right;
+  const bb = grip.includes("b") ? clamp(bottom + y, r.top + MIN, UNIT) : bottom;
   return { left: l, top: t, width: rr - l, height: bb - t };
 }
 

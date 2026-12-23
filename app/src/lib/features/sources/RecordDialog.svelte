@@ -141,20 +141,18 @@
     frames = [...frames.filter((f) => f.media !== media), ...(rect ? [{ media, ...rect }] : [])];
   }
 
-  /** „Označit zápis“, „Upravit rámeček“ a „Hotovo“. Nový rámeček vznikne až tažením; kdo
-   *  tlačítko stiskne klávesnicí, dostane ho hned a upraví ho šipkami. */
-  function toggleEditing(e: MouseEvent) {
-    if (framingNow) {
-      framing = null;
+  /** „Označit zápis“ a „Označit znovu“: nový rámeček vznikne až tažením, do té doby platí
+   *  dosavadní. Kdo tlačítko stiskne klávesnicí, dostane rámeček hned a upraví ho šipkami. */
+  function toggleDrawing(e: MouseEvent) {
+    if (e.detail !== 0 || framingNow) {
+      framing = framingNow ? null : images[current];
       return;
     }
-    framing = images[current];
-    if (e.detail !== 0) return;
     if (!frame) setFrame(START);
     tick().then(() => root?.querySelector<HTMLElement>("[data-frame]")?.focus());
   }
 
-  /** Escape při úpravě rámečku skončí jen ji, okno zůstane otevřené. */
+  /** Escape při označování skončí jen to, dosavadní rámeček i okno zůstanou. */
   function escapeEditing(e: KeyboardEvent) {
     if (e.key !== "Escape" || !framingNow || !root) return;
     const open = document.querySelectorAll('[role="dialog"][aria-modal="true"]');
@@ -494,15 +492,16 @@
     takeImage(image);
   }
 
+  /** Stránka zkopírovaná z webu archivu, vložená do výběru pramene nebo do názvu nové knihy. */
+  async function takeWebPage(text: string): Promise<boolean> {
+    const found = await invoke<ArchiveRecord | null>("source_from_archive", { text }).catch(() => null);
+    if (found) useArchivePage(found);
+    return !!found;
+  }
+
   /** Text vložený nebo napsaný do výběru pramene. Vrátí, jestli to byl popis zápisu. */
   async function takeLine(text: string): Promise<boolean> {
-    if (text.includes("\n")) {
-      const found = await invoke<ArchiveRecord | null>("source_from_archive", { text }).catch(() => null);
-      if (found) {
-        useArchivePage(found);
-        return true;
-      }
-    }
+    if (text.includes("\n") && (await takeWebPage(text))) return true;
     const line = await invoke<CitationHeader | null>("citation_header", { text }).catch(() => null);
     if (line) await useLine(line);
     return !!line;
@@ -733,10 +732,11 @@
   <div class="layout" class:dropping bind:this={root} data-drop-target="record">
     <div class="left">
       {#if images.length}
+        <!-- nad fotkou, aby byl pokyn vidět bez posouvání; data-* drží výšku, aby fotka neposkočila -->
+        {#if !locked}<p class="hint top" data-a={tx().photoHint(false)} data-b={tx().photoHint(true)}><span>{framingNow ? tx().frameHint : tx().photoHint(!!frame)}</span></p>{/if}
         {#key images[current]}
-          <FrameBox media={images[current]} {frame} editing={framingNow} onframe={setFrame} ondone={() => (framing = null)} onzoom={() => (viewing = images[current])} />
+          <FrameBox media={images[current]} {frame} drawing={framingNow} {locked} onframe={setFrame} ondone={() => (framing = null)} onzoom={() => (viewing = images[current])} />
         {/key}
-        {#if !locked}<p class="hint">{!framingNow ? tx().photoHint(!!frame) : frame ? tx().frameEditHint : tx().frameHint}</p>{/if}
         {#if images.length > 1}
           <div class="pages">
             {#each images as id, i (id)}
@@ -749,8 +749,8 @@
         <div class="buttons">
           {#if !locked}
             <!-- data-wide drží šířku, aby se tlačítka při přepnutí neposunula -->
-            <button type="button" class="mark" class:primary={framingNow && !!frame} aria-pressed={framingNow} data-wide="▭ {tx().frameEdit}" onclick={toggleEditing}>
-              {framingNow && frame ? tx().done : `▭ ${frame ? tx().frameEdit : tx().frameAdd}`}
+            <button type="button" class="mark" class:primary={framingNow} aria-pressed={framingNow} data-wide="▭ {tx().frameAgain}" onclick={toggleDrawing}>
+              ▭ {frame ? tx().frameAgain : tx().frameAdd}
             </button>
             {#if frame}<button type="button" onclick={() => (setFrame(null), (framing = null))}>{tx().frameRemove}</button>{/if}
             <button type="button" disabled={working > 0} onclick={pickPhotos}>{working ? tx().pasteBusy : tx().nextPage}</button>
@@ -825,6 +825,7 @@
                 onexisting={pick}
                 onpage={pagePasted}
                 onimage={takeImage}
+                onwebpage={takeWebPage}
               />
             {/key}
           </div>
@@ -943,6 +944,10 @@
   .source { display: flex; align-items: center; gap: 0.6rem; }
   span.url { display: flex; align-items: center; }
   .hint { margin: 0; text-align: center; font-size: 0.85rem; color: var(--muted); }
+  .top { display: grid; }
+  .top::before, .top::after { content: attr(data-a); visibility: hidden; }
+  .top::after { content: attr(data-b); }
+  .top::before, .top::after, .top span { grid-area: 1 / 1; }
   .buttons { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
   .buttons button { font-size: 0.85rem; }
   .buttons .mark { padding: 0.3rem 0.7rem; }
