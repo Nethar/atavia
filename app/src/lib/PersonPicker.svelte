@@ -10,12 +10,15 @@
     exclude = [],
     selected = $bindable(null),
     onpick,
+    showId = false,
   }: {
     people: PersonSummary[];
     exclude?: number[];
     selected?: number | null;
     /** Dvojklik na osobu: vybere ji a potvrdí (jako tlačítko pod seznamem). */
     onpick?: (id: number) => void;
+    /** Ukázat za daty i ID osoby. */
+    showId?: boolean;
   } = $props();
 
   let query = $state("");
@@ -48,7 +51,7 @@
       >
         <span class="sex {p.sex}"></span>
         {[shownSurname(p), p.given].filter(Boolean).join(" ") || t().common.noName}
-        <span class="muted">{lifespan(p)}</span>
+        <span class="muted">{lifespan(p)}{#if showId && p.ident}{" "}<span class="ident">{lifespan(p) ? "· " : ""}{t().list.id} {p.ident}</span>{/if}</span>
       </button>
     </li>
   {:else}
@@ -67,6 +70,7 @@
   li button.active { background: color-mix(in srgb, var(--accent) 20%, transparent); }
   li.muted { padding: 0.5rem; }
   .muted { color: var(--muted); font-size: 0.85rem; margin-left: auto; }
+  .ident { white-space: nowrap; }
   .sex { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--unknown); flex: none; }
   .sex.Male { background: var(--male); }
   .sex.Female { background: var(--female); }

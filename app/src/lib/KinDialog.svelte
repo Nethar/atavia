@@ -10,7 +10,7 @@
   import { BOX_H, BOX_W } from "./treeLayout";
   import { emptyView, GAP_X, GAP_Y, newKey, type ViewData } from "./viewLayout";
   import type { PersonRef, PersonSummary, UiError } from "./types";
-  import { errorText } from "$lib/util";
+  import { errorText, listShowsIds } from "$lib/util";
 
   interface PathStep {
     person: PersonRef;
@@ -88,6 +88,10 @@
       .catch((e) => (error = errorText(e)));
   });
 
+  // ID rozliší osoby stejného jména; jen když je zapnuté v seznamu osob
+  const showId = listShowsIds();
+  const idents = $derived(new Map(showId ? people.map((p) => [p.id, p.ident]) : []));
+
   const otherRef = $derived(there?.path.at(-1)?.person ?? null);
 
   function go(id: number) {
@@ -152,9 +156,9 @@
       </div>
     </div>
   {:else}
-    <div class="relation">
+    <div class="relation" class:ids={showId}>
       <div class="pick">
-        <PersonPicker {people} exclude={[person.id]} bind:selected={other} />
+        <PersonPicker {people} exclude={[person.id]} bind:selected={other} {showId} />
       </div>
       <div class="answer">
         {#if other === null}
@@ -178,7 +182,7 @@
             {#each there.path as s, i (i)}
               <li>
                 {#if s.link}<span class="link-word">{s.link}</span>{/if}
-                <PersonChip person={s.person} onselect={go} />
+                <PersonChip person={s.person} ident={idents.get(s.person.id)} onselect={go} />
               </li>
             {/each}
           </ol>
@@ -200,6 +204,7 @@
   .tabs button { border: none; border-radius: 0; background: transparent; color: var(--muted); padding: 0.5rem 0.75rem; box-shadow: inset 0 -2px 0 transparent; }
   .tabs button.on { color: var(--ink); font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent); }
   .kin, .relation { display: grid; grid-template-columns: 15rem 1fr; gap: 1rem; min-height: 22rem; }
+  .relation.ids { grid-template-columns: 21rem 1fr; }
   .kin select { width: 100%; height: 22rem; }
   .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
   .muted { color: var(--muted); }
