@@ -685,7 +685,7 @@ export const cs = {
     slanted: "šikmé",
     /** Nastavení stromu: jak stojí otcova a matčina větev předků (popisek, bublina, dvě možnosti). */
     coupleLines: "Čára mezi partnery",
-    coupleLinesTitle: "U šikmých spojnic vede k dítěti čára od každého rodiče. Bez této volby zmizí čárkovaná čára mezi rodiči, zůstane jen tam, kde je u ní popisek svatby.",
+    coupleLinesTitle: "U šikmých spojnic vede k dítěti čára od každého rodiče. Bez této volby zmizí čára mezi rodiči, zůstane jen tam, kde je u ní popisek svatby.",
     ancestry: "Předci",
     ancestryTitle: "Partneři u sebe: manželé stojí hned vedle sebe, jejich rodiče mohou být stranou. Dítě pod rodiči: dítě je přesně uprostřed pod rodiči, ti jsou ale ve velkém stromu daleko od sebe. Co nejužší: totéž, ale kratší větev se zasune pod sousední.",
     ancestryCouples: "partneři u sebe",

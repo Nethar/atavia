@@ -304,9 +304,13 @@ export interface Warning {
 
 export interface TreeFamily {
   id: number;
-  kind: string;
+  /** Druh svazku pro čáru mezi partnery (jádro bere v úvahu i zapsaný sňatek a rozvod). */
+  kind: "partners" | "married" | "divorced" | string;
   partner1: number | null;
   partner2: number | null;
+  /** Pořadí svazku mezi svazky prvního a druhého partnera (jako na kartě osoby). */
+  position1: number;
+  position2: number;
   children: number[];
 }
 

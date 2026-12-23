@@ -38,7 +38,7 @@ export function treeSvg(layout: Layout, opt: TreeSvgOptions = {}): string {
   out.push(`<g transform="translate(${dx} ${dy})">`);
   for (const e of layout.edges) {
     const stroke = e.line ? escapeXml(e.color || "#33363b") : (e.tone ?? "#8a8f98");
-    out.push(`<path d="${e.d}" fill="none" stroke="${stroke}" stroke-width="1.5"${e.union ? ' stroke-dasharray="4 3"' : ""}/>`);
+    out.push(`<path d="${e.d}" fill="none" stroke="${stroke}" stroke-width="1.5"${e.dash ? ` stroke-dasharray="${e.dash}"` : ""}/>`);
   }
   for (const c of layout.comments ?? []) {
     out.push(

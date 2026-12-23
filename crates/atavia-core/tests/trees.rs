@@ -399,3 +399,51 @@ fn box_details_carry_named_custom_fields() {
     let f = &s.box_details(&[id]).unwrap()[0].fields;
     assert_eq!(f.get("custom1").map(String::as_str), Some("RL, OL"));
 }
+
+#[test]
+fn union_line_follows_kind_and_recorded_events() {
+    use atavia_core::{EventData, TreeOptions, UnionKind};
+    let mut s = Store::in_memory().unwrap();
+    let me = s.create_person(&person("Karel", Sex::Male)).unwrap();
+    for name in ["Eva", "Dana"] {
+        s.add_relative(me, Relative::Partner, &new(name, Sex::Female))
+            .unwrap();
+    }
+    let ids: Vec<i64> = s.person_card(me).unwrap().unwrap().unions[..]
+        .iter()
+        .map(|u| u.family_id)
+        .collect();
+    let ev = |kind: &str, date: &str| EventData {
+        kind: kind.into(),
+        date: date.into(),
+        ..Default::default()
+    };
+    let shown = |s: &Store| {
+        let tree = s
+            .tree_graph(me, 0, 1, &TreeOptions::default())
+            .unwrap()
+            .unwrap();
+        let partners: Vec<i64> = tree.people.iter().map(|p| p.id).collect();
+        let view = s.view_graph(&partners).unwrap();
+        let line = |g: &atavia_core::TreeGraph, id: i64| {
+            let f = g.families.iter().find(|f| f.id == id).unwrap();
+            (f.kind.clone(), f.position1)
+        };
+        for id in &ids {
+            assert_eq!(line(&tree, *id), line(&view, *id));
+        }
+        [line(&tree, ids[0]), line(&tree, ids[1])]
+    };
+    let of = |kind: &str, pos: i64| (kind.to_string(), pos);
+
+    s.update_family(ids[0], UnionKind::Partners, &[]).unwrap();
+    assert_eq!(shown(&s), [of("partners", 0), of("married", 1)]);
+    // partneři se zapsaným sňatkem jsou manželé, se zapsaným rozvodem rozvedení
+    s.update_family(ids[0], UnionKind::Partners, &[ev("marriage", "1.5.1925")])
+        .unwrap();
+    s.update_family(ids[1], UnionKind::Married, &[ev("divorce", "1930")])
+        .unwrap();
+    assert_eq!(shown(&s), [of("married", 0), of("divorced", 1)]);
+    s.move_union(me, ids[1], -1).unwrap();
+    assert_eq!(shown(&s), [of("married", 1), of("divorced", 0)]);
+}

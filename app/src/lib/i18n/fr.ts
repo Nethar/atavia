@@ -552,7 +552,7 @@ const messages: Translation = {
     square: "à angle droit",
     slanted: "obliques",
     coupleLines: "Trait entre conjoints",
-    coupleLinesTitle: "Avec les traits obliques, chaque parent est relié à l’enfant par son propre trait. Sans cette option, le trait pointillé entre les parents disparaît, sauf s’il porte la légende du mariage.",
+    coupleLinesTitle: "Avec les traits obliques, chaque parent est relié à l’enfant par son propre trait. Sans cette option, le trait entre les parents disparaît, sauf s’il porte la légende du mariage.",
     ancestry: "Ancêtres",
     ancestryTitle: "Couples réunis : les conjoints sont côte à côte, leurs parents peuvent être décalés. Enfant centré : l’enfant est au milieu, sous ses parents, qui sont très éloignés dans un grand arbre. Compact : de même, mais une branche plus courte se glisse sous sa voisine.",
     ancestryCouples: "couples réunis",

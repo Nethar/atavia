@@ -558,7 +558,7 @@ const messages: Translation = {
     square: "kolmé",
     slanted: "šikmé",
     coupleLines: "Čiara medzi partnermi",
-    coupleLinesTitle: "Pri šikmých spojniciach vedie k dieťaťu čiara od každého rodiča. Bez tejto voľby zmizne prerušovaná čiara medzi rodičmi, zostane len tam, kde je pri nej popisok sobáša.",
+    coupleLinesTitle: "Pri šikmých spojniciach vedie k dieťaťu čiara od každého rodiča. Bez tejto voľby zmizne čiara medzi rodičmi, zostane len tam, kde je pri nej popisok sobáša.",
     ancestry: "Predkovia",
     ancestryTitle: "Páry pri sebe: partneri stoja hneď vedľa seba, ich rodičia môžu byť bokom. Dieťa v strede: dieťa je presne uprostred pod rodičmi, tí sú však vo veľkom strome ďaleko od seba. Čo najužšie: to isté, ale kratšia vetva sa zasunie pod susednú.",
     ancestryCouples: "páry pri sebe",

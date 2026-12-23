@@ -1010,7 +1010,7 @@
     {#if layout}
       <g transform="translate({tx} {ty}) scale({scale})">
         {#each layout.edges as e (e.key)}
-          <path d={e.d} class="edge" class:union={e.union} style:stroke={e.tone} />
+          <path d={e.d} class="edge" class:union={e.union} style:stroke={e.tone} stroke-dasharray={e.dash} />
         {/each}
         {#each layout.edges as e (e.key)}
           {#if e.label?.length && e.mid}
@@ -1211,7 +1211,6 @@
   svg { flex: 1; width: 100%; min-height: 0; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; background: var(--canvas) radial-gradient(var(--canvas-dots) 1px, transparent 1px) 0 0 / 22px 22px; }
   svg.dragging { cursor: grabbing; }
   .edge { fill: none; stroke: var(--edge); stroke-width: 1.5; }
-  .edge.union { stroke-dasharray: 4 3; }
   .union-badge circle { stroke: var(--canvas, #fff); stroke-width: 1.5; }
   .union-badge text { font-size: 10px; font-weight: bold; fill: #fff; text-anchor: middle; pointer-events: none; }
   .node { cursor: pointer; }
