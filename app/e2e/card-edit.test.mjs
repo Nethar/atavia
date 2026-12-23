@@ -1,7 +1,7 @@
 // Úpravy přímo na kartě osoby (jako v Ancestry 1): bez tlačítka Upravit, změna
 // se uloží po opuštění políčka a jde vrátit tlačítkem Zpět. Syntetická data.
 import { after, test } from "node:test";
-import { assert, By, byText, click, containing, driver, el, gone, inModal, Key, newTreeWithPerson, settingsField, useApp } from "./helpers.mjs";
+import { assert, By, byText, click, containing, driver, el, gone, inModal, Key, newTreeWithPerson, settingsField, useApp, settled } from "./helpers.mjs";
 
 // rozložení karty zůstává v úložišti programu; zápis se při ukončení programu nesmí ztratit,
 // jinak by další soubory testů měly kartu ve třech sloupcích
@@ -124,7 +124,11 @@ test("+ příčina u úmrtí přidá políčko, karta neposkočí a příčina s
   // pokračuje na osobě z předchozích testů (odemčená, bez úmrtí)
   await driver.manage().window().setRect({ width: 1000, height: 500 });
   const death = `${editor}//div[contains(concat(' ',@class,' '),' event ')][.//*[contains(@class,'kind')][normalize-space(.)='Úmrtí']]`;
+  // odemčení z předchozího testu se ukládá samo a karta se po uložení překreslí; klik myší na
+  // souřadnice by jinak (na Windows) trefil vedlejší tlačítko, proto se počká na ustálení
+  await settled();
   await openEvent("Úmrtí");
+  await settled();
   const add = await el(By.xpath(`${death}//button[normalize-space(.)='+ příčina']`));
   await driver.executeScript("arguments[0].scrollIntoView({block:'center'})", add);
   await driver.sleep(300);

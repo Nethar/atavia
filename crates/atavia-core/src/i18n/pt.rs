@@ -1647,6 +1647,13 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("bio.generation", "{n}.ª geração"),
     ("bio.book_title", "Descendentes de {name}"),
     ("bio.sources", "Fontes"),
+    ("bio.scan_general", "Fontes relativas à pessoa"),
+    ("bio.scan_on_page", "A imagem está na página {page}."),
+    (
+        "bio.scan_unprintable",
+        "Não foi possível imprimir a imagem (formato diferente de JPG, PNG, GIF e WebP, ou ficheiro em falta).",
+    ),
+    ("bio.scan_transcript", "Transcrição: {text}"),
     ("bio.col.date", "Data"),
     ("bio.col.age", "Idade"),
     ("bio.col.event", "Acontecimento"),

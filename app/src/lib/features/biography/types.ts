@@ -1,6 +1,6 @@
 // Typy životopisu (stejné jako v jádře: atavia_core::biography).
 import type { PersonRef } from "$lib/types";
-import { safeFileName as fileNameSafe } from "$lib/util";
+import { listShowsIds, safeFileName as fileNameSafe } from "$lib/util";
 import { nameMode } from "$lib/nameDisplay.svelte";
 
 export interface BiographyOptions {
@@ -24,6 +24,8 @@ export interface BookOptions extends BiographyOptions {
   timeline: boolean;
   /** Každá generace na novou stránku. */
   generation_pages: boolean;
+  /** Snímky vložené k pramenům za životopisem. */
+  scans: boolean;
   /** ID u jmen; řídí se volbou seznamu osob, neukládá se. */
   ids?: boolean;
 }
@@ -63,6 +65,7 @@ export function loadOptions(): BookOptions {
     timeline: false,
     generation_pages: true,
     sources: true,
+    scans: false,
     notes: true,
     roles: true,
     hide_living: false,
@@ -78,13 +81,7 @@ export function loadOptions(): BookOptions {
 
 /** Jak se mají v životopisu a knize psát jména: podle volby Jména žen a ID podle seznamu osob. */
 export function nameOptions(): { birth_surnames: boolean; ids: boolean } {
-  let ids = false;
-  try {
-    ids = !!JSON.parse(localStorage.getItem("list") ?? "{}").showId;
-  } catch {
-    // bez uložené volby seznamu se ID neukazují
-  }
-  return { birth_surnames: nameMode.birth, ids };
+  return { birth_surnames: nameMode.birth, ids: listShowsIds() };
 }
 
 export function storeOptions(o: BookOptions) {

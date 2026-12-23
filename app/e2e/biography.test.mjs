@@ -1,4 +1,5 @@
 // Životopis osoby (tlačítko na kartě) a kniha rodu (nabídka Export).
+import assert from "node:assert/strict";
 import { test } from "node:test";
 import { By, byText, click, containing, el, gone, inModal, modal, newTreeWithPerson, useApp, menu } from "./helpers.mjs";
 import { familyTree } from "./search-data.mjs";
@@ -36,6 +37,16 @@ test("kniha předků s čísly podle Kekuleho", async () => {
   await (await inModal(By.xpath(".//label[contains(., 'Předci i potomci')]/input"))).click();
   await el(containing("počet generací platí na každou stranu"));
   await el(containing("V knize budou 2 osoby."));
+  // snímky pramenů jsou jen na přání a volba se pamatuje
+  const scans = () => inModal(By.xpath(".//label[normalize-space(.)='Snímky pramenů s přepisem']/input"));
+  assert.equal(await (await scans()).isSelected(), false);
+  await (await scans()).click();
+  await (await inModal(byText("Zavřít", "button"))).click();
+  await gone(By.css("[aria-modal]"));
+  await menu("Tisk a export", "Kniha rodu (PDF)…");
+  await modal();
+  assert.equal(await (await scans()).isSelected(), true);
+  await (await scans()).click();
   // volba se pamatuje; vrátit potomky, aby další okna začínala výchozím stavem
   await (await inModal(By.xpath(".//label[normalize-space(.)='Potomci']/input"))).click();
   await el(containing("V knize bude 1 osoba."));

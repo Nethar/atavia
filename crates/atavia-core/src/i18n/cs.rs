@@ -1768,6 +1768,13 @@ pub const TEXTS: &[(&str, &str)] = &[
         "Životopis sestavený z údajů rodokmenu",
     ),
     ("bio.sources", "Prameny"),
+    ("bio.scan_general", "Prameny k osobě"),
+    ("bio.scan_on_page", "Snímek je na straně {page}."),
+    (
+        "bio.scan_unprintable",
+        "Snímek se nepodařilo vytisknout (jiný formát než JPG, PNG, GIF a WebP, nebo soubor chybí).",
+    ),
+    ("bio.scan_transcript", "Přepis zápisu: {text}"),
     ("bio.col.date", "Datum"),
     ("bio.col.age", "Věk"),
     ("bio.col.event", "Událost"),

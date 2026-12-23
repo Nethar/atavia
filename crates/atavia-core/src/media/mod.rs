@@ -10,6 +10,7 @@ pub mod faces;
 pub mod focus;
 pub mod merge;
 pub mod paths;
+pub mod print;
 pub mod same;
 
 use std::path::Path;

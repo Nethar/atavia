@@ -9,7 +9,7 @@ use crate::date::GenDate;
 use crate::model::PersonId;
 use crate::store::{Store, StoreError};
 
-use super::fold;
+use super::words::Words;
 
 /// Nejvýš tolik výsledků se vrátí (víc by seznam stejně nikdo neprošel).
 pub const MAX_HITS: usize = 2000;
@@ -54,6 +54,14 @@ pub enum TextField {
     Custom,
     Notes,
     Registry,
+    /// Místo ostatních událostí osoby i svazku (ty hlavní mají vlastní pole).
+    EventPlace,
+    /// Prameny u údajů: název pramene, strana a přepis zápisu.
+    Citations,
+    /// Názvy a popisy fotek, dokumentů a souborů osoby.
+    Media,
+    /// Data všech událostí osoby i svazku; nález má místo kódu pole druh události.
+    Dates,
 }
 
 impl TextField {
@@ -130,10 +138,13 @@ impl TextField {
             TextField::Midwife => event_detail("birth", "midwife"),
             TextField::BaptizedBy => event_detail("baptism", "officiant"),
             TextField::ConfirmedBy => event_detail("confirmation", "officiant"),
-            TextField::EventNote => "SELECT person_id, description FROM event
+            TextField::EventNote => format!(
+                "SELECT person_id, description FROM event
                  WHERE person_id IS NOT NULL AND description <> ''
-                   AND kind NOT IN ('residence', 'education', 'occupation')"
-                .into(),
+                   AND kind NOT IN ('residence', 'education', 'occupation')
+                 UNION ALL SELECT p.pid, e.description FROM event e
+                 JOIN {PARTNERS} p ON p.id = e.family_id WHERE e.description <> ''"
+            ),
             TextField::LastRites => event_detail("death", "last_rites"),
             TextField::BuriedBy => event_detail("burial", "officiant"),
             TextField::MarriagePlace => format!(
@@ -141,7 +152,10 @@ impl TextField {
                  JOIN {PARTNERS} p ON p.id = e.family_id WHERE e.kind = 'marriage'"
             ),
             TextField::Officiant => family_detail("officiant"),
-            TextField::Witnesses => family_detail("witnesses"),
+            TextField::Witnesses => {
+                // starší soubory mají svědky v jednom údaji, program je zapisuje po jednom
+                format!("{} OR d.kind = 'witness'", family_detail("witnesses"))
+            }
             TextField::Residence => description("residence"),
             TextField::Education => description("education"),
             TextField::Occupation => description("occupation"),
@@ -154,13 +168,37 @@ impl TextField {
             TextField::Registry => {
                 "SELECT person_id, text FROM note WHERE kind = 'registry'".into()
             }
+            TextField::EventPlace => format!(
+                "SELECT e.person_id, pl.name FROM event e JOIN {place} pl ON pl.id = e.place_id
+                 WHERE e.person_id IS NOT NULL AND e.kind NOT IN ('birth', 'baptism', 'death',
+                       'burial', 'residence', 'education', 'occupation')
+                 UNION ALL SELECT p.pid, pl.name FROM event e JOIN {place} pl ON pl.id = e.place_id
+                 JOIN {PARTNERS} p ON p.id = e.family_id WHERE e.kind <> 'marriage'"
+            ),
+            TextField::Citations => format!(
+                "SELECT coalesce(c.person_id, e.person_id, p.pid),
+                        s.title || ' ' || c.page || ' ' || c.note
+                 FROM citation c JOIN source s ON s.id = c.source_id
+                 LEFT JOIN event e ON e.id = c.event_id
+                 LEFT JOIN {PARTNERS} p ON p.id = e.family_id
+                 WHERE coalesce(c.person_id, e.person_id, p.pid) IS NOT NULL"
+            ),
+            TextField::Media => "SELECT l.person_id, trim(m.title || ' ' || m.comment)
+                 FROM media_link l JOIN media m ON m.id = l.media_id"
+                .into(),
+            TextField::Dates => format!(
+                "SELECT person_id, date_text, kind FROM event
+                 WHERE person_id IS NOT NULL AND date_text <> ''
+                 UNION ALL SELECT p.pid, e.date_text, e.kind FROM event e
+                 JOIN {PARTNERS} p ON p.id = e.family_id WHERE e.date_text <> ''"
+            ),
         }
     }
 }
 
 /// Místa s rozšířeným názvem pro hledání: „Brno (Brünn, Morava, Česko)“ – vlastní
 /// název, jiné a historické názvy a názvy všech nadřazených míst (i jejich jiné názvy).
-const WIDE_PLACES: &str = "WITH RECURSIVE
+pub(super) const WIDE_PLACES: &str = "WITH RECURSIVE
     up(start, id, depth) AS (
         SELECT id, id, 0 FROM place
         UNION SELECT up.start, p.parent, up.depth + 1 FROM up JOIN place p ON p.id = up.id
@@ -238,7 +276,7 @@ pub struct DateQuery {
 /// Údaj, ve kterém se osoba našla.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct HitMatch {
-    /// Kód pole (`birth_place`, `marriage` …).
+    /// Kód pole (`birth_place` …), u data druh události (`marriage` …).
     pub field: String,
     pub value: String,
 }
@@ -256,7 +294,7 @@ pub struct SearchResult {
     pub total: usize,
 }
 
-fn code<T: Serialize>(v: T) -> String {
+pub(super) fn code<T: Serialize>(v: T) -> String {
     serde_json::to_value(v)
         .ok()
         .and_then(|v| v.as_str().map(str::to_string))
@@ -280,14 +318,21 @@ fn query_span(text: &str, what: &str) -> Result<(i64, i64), StoreError> {
 }
 
 impl Store {
-    fn field_rows(&self, sql: &str) -> Result<Vec<(PersonId, String)>, StoreError> {
+    /// Osoba, text a u dat událostí druh události.
+    fn field_rows(&self, sql: &str) -> Result<Vec<(PersonId, String, Option<String>)>, StoreError> {
         let mut stmt = self.conn.prepare(sql)?;
+        let with_kind = stmt.column_count() > 2;
         let rows = stmt
             .query_map([], |r| {
-                Ok((r.get::<_, PersonId>(0)?, r.get::<_, Option<String>>(1)?))
+                let kind = if with_kind { r.get(2)? } else { None };
+                Ok((
+                    r.get::<_, PersonId>(0)?,
+                    r.get::<_, Option<String>>(1)?,
+                    kind,
+                ))
             })?
             .filter_map(|r| match r {
-                Ok((id, Some(v))) if !v.trim().is_empty() => Some(Ok((id, v))),
+                Ok((id, Some(v), kind)) if !v.trim().is_empty() => Some(Ok((id, v, kind))),
                 Ok(_) => None,
                 Err(e) => Some(Err(e)),
             })
@@ -314,11 +359,8 @@ impl Store {
 
     /// Hledání slov ve zvolených polích, bez ohledu na velikost písmen a diakritiku.
     pub fn search_text(&self, query: &TextQuery) -> Result<SearchResult, StoreError> {
-        let words: Vec<String> = fold(&query.text)
-            .split_whitespace()
-            .map(str::to_string)
-            .collect();
-        if words.is_empty() {
+        let words = Words::parse(&query.text);
+        if words.0.is_empty() {
             return Err(invalid(tr!("search.no_words")));
         }
         if query.fields.is_empty() {
@@ -328,27 +370,18 @@ impl Store {
         fields.sort();
         fields.dedup();
         // pro každou osobu: která slova se našla a ve kterých údajích
-        let mut found: HashMap<PersonId, (Vec<bool>, Vec<HitMatch>)> = HashMap::new();
+        let mut found: HashMap<PersonId, (u32, Vec<HitMatch>)> = HashMap::new();
+        let mut buf = String::new();
         for field in fields {
-            for (id, value) in self.field_rows(&field.sql(query.place_hierarchy))? {
-                let folded = fold(&value);
-                let hits: Vec<usize> = words
-                    .iter()
-                    .enumerate()
-                    .filter(|(_, w)| folded.contains(w.as_str()))
-                    .map(|(i, _)| i)
-                    .collect();
-                if hits.is_empty() {
+            for (id, value, kind) in self.field_rows(&field.sql(query.place_hierarchy))? {
+                let mask = words.mask(&mut buf, &value);
+                if mask == 0 {
                     continue;
                 }
-                let entry = found
-                    .entry(id)
-                    .or_insert_with(|| (vec![false; words.len()], Vec::new()));
-                for i in hits {
-                    entry.0[i] = true;
-                }
+                let entry = found.entry(id).or_default();
+                entry.0 |= mask;
                 let m = HitMatch {
-                    field: code(field),
+                    field: kind.unwrap_or_else(|| code(field)),
                     value: value.trim().to_string(),
                 };
                 if !entry.1.contains(&m) {
@@ -358,7 +391,7 @@ impl Store {
         }
         let found = found
             .into_iter()
-            .filter(|(_, (seen, _))| seen.iter().all(|&s| s))
+            .filter(|(_, (seen, _))| *seen == words.all())
             .map(|(id, (_, m))| (id, m))
             .collect();
         self.hits(found)

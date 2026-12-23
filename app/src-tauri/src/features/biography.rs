@@ -1,12 +1,15 @@
 //! Životopis osoby a kniha rodu (jádro: `atavia_core::biography`).
 
+use std::collections::{BTreeSet, HashMap};
 use std::path::Path;
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use atavia_core::biography::{Biography, BiographyOptions, BookDirection, BookOptions};
 use tauri::State;
 use tauri_plugin_opener::OpenerExt;
 
-use crate::{AppState, UiError, read_tree, svg_images, ui_error};
+use crate::{AppState, UiError, media_bytes, read_tree, ui_error};
 
 /// Životopis osoby k zobrazení v okně.
 #[tauri::command]
@@ -29,6 +32,46 @@ pub fn family_book_count(
     read_tree(&state, |s| s.book_count(person, generations, direction))
 }
 
+/// Obrázky na stránkách zmenšené pro tisk. Čtou a zmenšují se po jednom v několika vláknech,
+/// takže v paměti nejsou všechny snímky v plné velikosti a rodokmen je zamčený jen při čtení.
+fn print_images(pages: &[String], state: &State<AppState>) -> HashMap<i64, Vec<u8>> {
+    let ids: BTreeSet<i64> = pages
+        .iter()
+        .flat_map(|svg| svg.split("\"media:").skip(1))
+        .filter_map(|part| part.split('"').next()?.parse().ok())
+        .collect();
+    let ids: Vec<i64> = ids.into_iter().collect();
+    let app: &AppState = state;
+    let path = || {
+        let guard = app.tree.lock().expect("zámek stavu");
+        guard.as_ref().map(|t| t.path.clone())
+    };
+    let opened = path();
+    let (next, out) = (AtomicUsize::new(0), Mutex::new(HashMap::new()));
+    let threads = std::thread::available_parallelism().map_or(2, |n| n.get().min(4));
+    std::thread::scope(|scope| {
+        for _ in 0..threads.min(ids.len()) {
+            scope.spawn(|| {
+                while let Some(&id) = ids.get(next.fetch_add(1, Ordering::Relaxed)) {
+                    let data = {
+                        let guard = app.tree.lock().expect("zámek stavu");
+                        // mezitím otevřený jiný rodokmen má pod stejnými čísly jiné obrázky
+                        guard
+                            .as_ref()
+                            .filter(|t| Some(&t.path) == opened.as_ref())
+                            .and_then(|t| media_bytes(&t.store, id))
+                    };
+                    if let Some((_, data)) = data {
+                        let data = atavia_core::media::print::for_print(data);
+                        out.lock().expect("zámek obrázků").insert(id, data);
+                    }
+                }
+            });
+        }
+    });
+    out.into_inner().expect("zámek obrázků")
+}
+
 /// Životopis nebo kniha rodu jako PDF: uloží do `path`, nebo bez cesty otevře
 /// v prohlížeči PDF k vytištění. Vrací počet stránek.
 #[tauri::command]
@@ -42,7 +85,7 @@ pub async fn family_book_pdf(
     let doc = read_tree(&state, |s| s.family_book(person, &options))?
         .ok_or_else(|| ui_error(atavia_core::tr!("app.no_person_matches")))?;
     let pages = atavia_core::calendar::doc::layout_pages(&doc);
-    let images = svg_images(&pages.concat(), &state);
+    let images = print_images(&pages, &state);
     let get = |id: i64| images.get(&id).cloned();
     let pdf = atavia_core::render::svgs_to_pdf(&pages, &doc.title, &get)
         .map_err(|e| ui_error(e.to_string()))?;

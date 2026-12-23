@@ -32,6 +32,7 @@
   import { tx as themeTx } from "$lib/features/theme/texts";
   import { stepFont } from "$lib/features/theme/fontSize.svelte";
   import { treeRequest } from "$lib/tree/treeRequest.svelte";
+  import { searchEverywhere } from "$lib/features/search/state.svelte";
   import QuickJump from "$lib/palette/QuickJump.svelte";
   import type { Command } from "$lib/palette/jump";
   import { tx as jumpTx } from "$lib/palette/texts";
@@ -47,7 +48,7 @@
   import FeatureView from "$lib/features/FeatureView.svelte";
   import KinSettings from "$lib/features/highlight/KinSettings.svelte";
   import { kinOf, kinStyle, kinTitle } from "$lib/features/highlight/kin.svelte";
-  import { backgrounds, featureAfterOpen, featuresIn } from "$lib/features/registry";
+  import { backgrounds, featureAfterOpen, features, featuresIn } from "$lib/features/registry";
   import { hasFilesToOpen } from "$lib/features/open-files";
   import type { AppApi, Feature } from "$lib/features/types";
   import TreeView from "$lib/TreeView.svelte";
@@ -994,6 +995,10 @@
         showInfo = false;
         go(id);
         view = toTree ? "tree" : "card";
+      }}
+      onsearch={(text) => {
+        searchEverywhere(text);
+        openFeature = features.find((f) => f.id === "search") ?? null;
       }}
       onclose={() => (jumpOpen = false)}
     />

@@ -30,10 +30,25 @@ resvg = { version = "0.47", default-features = false, features = ["text", "raste
 png = "0.18"
 # rozměry portrétů v knize rodu (stejná verze, jakou už používá usvg)
 imagesize = "0.14"
+# zmenšené obrázky v PDF (media/print.rs)
+jpeg-encoder = "0.7"
 
 # SQLite (C) i v ladicím sestavení a testech optimalizovaný: dotazy rodokmenu jsou jinak
 # několikrát pomalejší a pomalé testy výkonu (tests/generated.rs) měří spíš ladicí sestavení.
 [profile.dev.package.libsqlite3-sys]
+opt-level = 3
+
+# Totéž pro čtení a zápis obrázků: v ladicím sestavení by se snímky do PDF zmenšovaly
+# několik sekund každý (media/print.rs).
+[profile.dev.package.jpeg-encoder]
+opt-level = 3
+[profile.dev.package.zune-jpeg]
+opt-level = 3
+[profile.dev.package.png]
+opt-level = 3
+[profile.dev.package.tiny-skia]
+opt-level = 3
+[profile.dev.package.resvg]
 opt-level = 3
 
 # Bez LTO a s výchozím počtem codegen-units: sestavení instalaček je asi o 4 minuty kratší,
