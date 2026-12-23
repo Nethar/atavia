@@ -185,16 +185,19 @@
   }
 
   function click(e: MouseEvent, s: FanSegment) {
-    if (drag?.moved || !s.slot) return;
+    if (drag?.moved) return;
+    if (!s.slot) return unmark();
     const id = s.slot.person.id;
     const before = root;
     markedKey = s.key;
     personClicked(e, () => onopen(id, before));
     onmark(id);
   }
-  /** Klik mimo vějíř zruší označení, vybraná je zase osoba uprostřed. */
+  /** Klik mimo vějíř nebo do prázdné výseče zruší označení, vybraná je zase osoba uprostřed. */
   function clickBackground(e: MouseEvent) {
-    if (drag?.moved || (e.target as Element).closest("[role=button]")) return;
+    if (!drag?.moved && !(e.target as Element).closest("[role=button]")) unmark();
+  }
+  function unmark() {
     markedKey = null;
     if (marked !== root) onmark(root);
   }

@@ -70,7 +70,7 @@ test("vějířový graf ukáže předky a přenese se na ně", async () => {
   assert.equal(await filled(), 3);
   // klik mimo vějíř označení zruší, druhý klik na osobu ho vrátí
   const again = await driver.executeScript("return document.querySelector('svg g.segment.picked').dataset.number");
-  const corner = await driver.executeScript("const s = document.querySelector('.canvas svg').getBoundingClientRect(); return { x: Math.round(s.left + 15), y: Math.round(s.top + s.height / 2) };");
+  const corner = await driver.executeScript("const s = document.querySelector('.canvas svg').getBoundingClientRect(); return { x: Math.round(s.left + 12), y: Math.round(s.top + 12) };");
   await driver.actions().move(corner).click().perform();
   await gone(By.css("[data-tree-from]"));
   await clickSvg(await el(By.css(`svg g.segment[data-number="${again}"] text`)));
