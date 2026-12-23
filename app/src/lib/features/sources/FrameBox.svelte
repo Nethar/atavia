@@ -91,7 +91,8 @@
 </div>
 
 <style>
-  .photo { position: relative; overflow: hidden; width: fit-content; max-width: 100%; margin: 0 auto; cursor: crosshair; touch-action: none; user-select: none; border-radius: 0.35rem; background: var(--panel-2); }
+  /* bez -webkit- by WebKit při tažení fotku označil jako text (na Macu i text rozpoznaný v ní) */
+  .photo { position: relative; overflow: hidden; width: fit-content; max-width: 100%; margin: 0 auto; cursor: crosshair; touch-action: none; user-select: none; -webkit-user-select: none; border-radius: 0.35rem; background: var(--panel-2); }
   .photo.locked { cursor: zoom-in; }
   .photo > img { display: block; max-width: 100%; max-height: min(52vh, 40rem); min-height: 3rem; }
   /* co je mimo rámeček, ztmavne */

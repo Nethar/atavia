@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { archivesOf, noFilter, passes, sortSources } from "./sourceFilter.ts";
+import { archivesOf, followArchive, noFilter, passes, sortSources } from "./sourceFilter.ts";
 
 const none = { kinds: [], from: null, to: null, places: [] };
 const book = (id, title, scope = {}, more = {}) => ({ id, title, repository: "", document: "", records: 0, scope: { ...none, ...scope }, inferred: none, ...more });
@@ -28,4 +28,14 @@ test("řazení; prázdné údaje jsou na konci", () => {
   assert.deepEqual(by("archive"), [1, 2, 4, 3]);
   assert.deepEqual(by("records"), [2, 1, 4, 3]);
   assert.deepEqual(by("recent", new Map([[3, 0], [1, 1]])), [3, 1, 4, 2]);
+});
+
+test("filtr archivu jde za přejmenovaným archivem, zmizelý se zruší", () => {
+  const renamed = { from: "MZA", to: "MZA Brno" };
+  assert.equal(followArchive("MZA", ["MZA Brno", "SOA"], renamed), "MZA Brno");
+  // starý název má ještě jiný pramen
+  assert.equal(followArchive("MZA", ["MZA", "MZA Brno"], renamed), "MZA");
+  assert.equal(followArchive("MZA", ["SOA"]), "");
+  assert.equal(followArchive("SOA", ["SOA", "MZA Brno"], renamed), "SOA");
+  assert.equal(followArchive("MZA", ["SOA"], { from: "MZA", to: "" }), "");
 });

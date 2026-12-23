@@ -62,6 +62,14 @@ test("rámeček na stránce matriky a údaje, které zápis dokládá", async ()
   const at = (x, y) => ({ origin: photo, x: Math.round(width * (x - 0.5)), y: Math.round(height * (y - 0.5)) });
   await driver.actions().move(at(0.25, 0.25)).press().move(at(0.5, 0.5)).move(at(0.75, 0.75)).release().perform();
   assert.ok(near(await frame(), [25, 25, 50, 50]), `rámeček ${await frame()}`);
+  // za roh se rámeček zmenší a za vnitřek posune; fotka se přitom nesmí označit jako text
+  const grip = await inTop(By.css(".grip.rb"));
+  await driver.actions().move({ origin: grip }).press().move({ origin: grip, x: Math.round(-width * 0.1), y: Math.round(-height * 0.1) }).release().perform();
+  assert.ok(near(await frame(), [25, 25, 40, 40]), `zmenšený rámeček ${await frame()}`);
+  await driver.actions().move(at(0.45, 0.45)).press().move(at(0.5, 0.5)).move(at(0.55, 0.55)).release().perform();
+  assert.ok(near(await frame(), [35, 35, 40, 40]), `posunutý rámeček ${await frame()}`);
+  assert.equal(await driver.executeScript("return getComputedStyle(arguments[0]).webkitUserSelect", photo), "none", "fotka jde označit jako text");
+  assert.equal(await driver.executeScript("return getSelection().type === 'Range'"), false, "tažením se něco označilo");
   // zrušit a označit tlačítkem
   await press("Zrušit rámeček");
   assert.equal(await frame(), null);
@@ -141,6 +149,56 @@ test("zápis jen s textem se uloží bez knihy, doplní se v okně Prameny a jde
   await pickSource(BOOK, "Třebíč");
   await saveRecord();
   await gone(By.css("button.loose"));
+  await press("Zavřít");
+  await gone(By.css("[aria-modal]"));
+});
+
+test("úprava pramene nenechá v okně Prameny prázdný filtr", async () => {
+  await menu("Rodokmen", "Prameny…");
+  await modal();
+  const DOC = "Rodný list, Jan Testovací 1900";
+  const books = () => driver.executeScript("return [...document.querySelectorAll('[aria-modal] .list li button:not(.loose):not(.clear) .title')].map((e) => e.textContent.replace('📄', '').trim())");
+  const archive = () => driver.executeScript("return document.querySelector('[aria-modal] .filters select').value");
+  const waitList = async (list, name) => {
+    try {
+      await driver.wait(async () => JSON.stringify([await books(), await archive()]) === JSON.stringify([list, name]), 5000);
+    } catch {
+      assert.deepEqual([await books(), await archive()], [list, name]);
+    }
+  };
+  const edit = async (label, text) => {
+    await press("Upravit");
+    const input = await field(label);
+    await driver.executeScript("arguments[0].value = arguments[1]; arguments[0].dispatchEvent(new Event('input', { bubbles: true }))", input, text);
+    await press("Hotovo");
+  };
+  const open = async (title) => (await inTop(By.xpath(`.//li/button[contains(., '${title}')]`))).click();
+  const choose = async (name) => (await inTop(By.xpath(`.//select/option[@value='${name}']`))).click();
+
+  // přejmenovaný archiv zůstane vybraný pod novým názvem
+  await open(BOOK);
+  await edit("Archiv", "MZA");
+  await waitList([BOOK, DOC], "");
+  await choose("MZA");
+  await waitList([BOOK], "MZA");
+  await edit("Archiv", "MZA Brno");
+  await waitList([BOOK], "MZA Brno");
+  // smazaný název archivu filtr zruší
+  await edit("Archiv", "");
+  await waitList([BOOK, DOC], "");
+  // pramen, který po úpravě do filtru nepatří, zůstane vidět do změny filtru
+  await press("N");
+  await waitList([BOOK], "");
+  await press("Upravit");
+  await (await inTop(By.xpath(".//button[@aria-pressed and contains(., 'oddaní')]"))).click();
+  await (await inTop(By.xpath(".//button[@aria-pressed and contains(., 'narození')]"))).click();
+  await press("Hotovo");
+  await inTop(button("Upravit"));
+  await driver.sleep(300);
+  assert.equal((await books()).length, 1, "upravený pramen ze seznamu zmizel");
+  await press("O");
+  await press("N");
+  assert.equal((await books()).length, 1, "pramen není mezi oddanými");
   await press("Zavřít");
   await gone(By.css("[aria-modal]"));
 });

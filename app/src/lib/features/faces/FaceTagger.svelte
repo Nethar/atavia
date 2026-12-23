@@ -257,7 +257,7 @@
   /* flex-start: roztažená položka by ve WebKitu nezměnila výšku po načtení fotky (fotka by byla čtvercová) */
   .stage { display: flex; justify-content: center; align-items: flex-start; }
   .frame {
-    position: relative; width: 100%; cursor: crosshair; user-select: none; touch-action: none;
+    position: relative; width: 100%; cursor: crosshair; user-select: none; -webkit-user-select: none; touch-action: none;
     background: #0001; border-radius: 0.3rem; overflow: hidden;
   }
   .frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; pointer-events: none; }

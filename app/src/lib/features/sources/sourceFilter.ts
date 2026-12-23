@@ -61,3 +61,9 @@ export function sortSources<T extends Item>(list: T[], by: SourceSort, locale: s
   };
   return [...list].sort((a, b) => orders[by](a, b) || title(a, b));
 }
+
+/** Archiv ve filtru po změně pramenů: přejmenovaný se vybere pod novým názvem, zmizelý filtr zruší. */
+export function followArchive(archive: string, archives: string[], renamed: { from: string; to: string } | null = null): string {
+  if (!archive || archives.includes(archive)) return archive;
+  return renamed?.from === archive && archives.includes(renamed.to) ? renamed.to : "";
+}
