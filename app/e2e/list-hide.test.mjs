@@ -1,6 +1,9 @@
 // Skrytí seznamu osob do proužku a jeho rozbalení (tlačítko, proužek, Ctrl+B, Ctrl+F). Syntetická data.
+import { mkdtempSync, writeFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { test } from "node:test";
-import { assert, By, byText, click, driver, el, gone, Key, menu, modal, useApp } from "./helpers.mjs";
+import { assert, By, byText, click, containing, driver, el, gone, Key, menu, modal, useApp } from "./helpers.mjs";
 import { familyTree } from "./search-data.mjs";
 
 useApp();
@@ -68,4 +71,37 @@ test("přehled vlevo se otevře i při skrytém seznamu a po zavření se vrát�
   await click(TOGGLE);
   await el(LIST);
   assert.equal(await js("return JSON.parse(localStorage.getItem('layout')).listHidden"), false);
+});
+
+test("dlouhý posunutý seznam není po rozbalení prázdný, i když v něm vybraná osoba není", async () => {
+  // 500 osob: seznam vykresluje jen viditelné řádky
+  const dir = mkdtempSync(path.join(os.tmpdir(), "atavia-e2e-"));
+  const ged = path.join(dir, "dlouhy.ged");
+  const people = Array.from({ length: 500 }, (_, i) => `0 @I${i + 1}@ INDI\n1 NAME ${i ? `Osoba${i}` : "Vybraný"} /${i ? "Zkušební" : "Jiný"}/\n1 SEX M\n`);
+  writeFileSync(ged, `0 HEAD\n1 SOUR TEST\n1 GEDC\n2 VERS 5.5.1\n1 CHAR UTF-8\n${people.join("")}0 TRLR\n`);
+  const saved = path.join(dir, "Dlouhý.atavia");
+  await driver.executeAsyncScript(
+    "const done = arguments[arguments.length - 1]; window.__TAURI_INTERNALS__.invoke('gedcom_import', { path: arguments[0], options: {}, saveTo: arguments[1] }).then(() => done(), (e) => done(e));",
+    ged,
+    saved,
+  );
+  await driver.executeScript(
+    "localStorage.setItem('recentFiles', JSON.stringify([{ path: arguments[0], name: 'Dlouhý' }])); localStorage.setItem('openLastOnStart', 'true');",
+    saved,
+  );
+  await driver.navigate().refresh();
+  await el(containing("500 z 500 osob"), 20000);
+  await js("localStorage.removeItem('recentFiles'); localStorage.removeItem('openLastOnStart')");
+  await click(By.css("ul.people button[data-name*='Vybraný']"));
+  await (await el(By.css("input.search"))).sendKeys("Zkušební");
+  await el(containing("499 z 500 osob"));
+  await js("document.querySelector('ul.people').scrollTop = 5000");
+  await driver.sleep(300);
+  await click(TOGGLE);
+  await gone(LIST);
+  await click(TOGGLE);
+  await el(LIST);
+  const visible = () =>
+    js("const u = document.querySelector('ul.people').getBoundingClientRect(); return [...document.querySelectorAll('ul.people button')].filter((b) => { const r = b.getBoundingClientRect(); return r.bottom > u.top && r.top < u.bottom; }).length");
+  await driver.wait(async () => (await visible()) > 5, 5000, "v rozbaleném seznamu nejsou vidět osoby");
 });

@@ -1,0 +1,1 @@
+Oprava: Dlouhý seznam osob po zavření přehledu vlevo nezůstane prázdný, když v něm vybraná osoba zrovna není.
