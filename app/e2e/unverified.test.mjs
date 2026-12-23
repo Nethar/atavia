@@ -26,8 +26,13 @@ test("značka k ověření na kartě a v přehledu", async () => {
   assert.equal((await driver.findElements(mark)).length, 0);
   await (await el(date)).sendKeys("20.1.1870");
   assert.equal(await (await el(mark)).getAttribute("aria-pressed"), "false");
+  // zapnutí štítku zavře nabídku a kurzor skočí do „Co ověřit“, takže se dá hned psát
   await click(mark);
-  await (await el(note)).sendKeys("datum je jen podle tety", Key.TAB);
+  await el(note);
+  await gone(mark);
+  await driver.switchTo().activeElement().sendKeys("datum je jen podle tety");
+  assert.equal(await (await el(note)).getAttribute("value"), "datum je jen podle tety");
+  await leave();
   await el(containing("Na ověření čeká 1 údaj."));
   await el(By.xpath("//*[@data-panel]//*[contains(@class,'note')][contains(.,'podle tety')]"));
   const list = await items();
@@ -41,6 +46,13 @@ test("značka k ověření na kartě a v přehledu", async () => {
   assert.equal(await (await el(mark)).getAttribute("aria-pressed"), "true");
   await click(chip("přesně"));
   assert.equal(await (await el(mark)).getAttribute("aria-pressed"), "true");
+  // vypnutí nechá kurzor v datu a nabídku otevřenou
+  await click(mark);
+  await gone(note);
+  assert.match(await driver.switchTo().activeElement().getAttribute("class"), /\bdate\b/);
+  assert.equal(await (await el(mark)).getAttribute("aria-pressed"), "false");
+  await click(mark);
+  await gone(mark);
 
   // sbalená událost má u data slovo
   await click(By.xpath(`${birth}//button[contains(@class,'toggle')]`));
@@ -51,6 +63,8 @@ test("značka k ověření na kartě a v přehledu", async () => {
   await driver.switchTo().activeElement().sendKeys("Tábor", Key.TAB);
   await click(By.css("[data-kind='residence'] input.date"));
   await click(By.css("[data-kind='residence'] .chip.verify"));
+  await gone(By.css("[data-kind='residence'] .chip.verify"));
+  assert.match(await driver.switchTo().activeElement().getAttribute("class"), /\bwhat\b/);
   await leave();
   await el(containing("Na ověření čekají 2 údaje."));
 

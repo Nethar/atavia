@@ -7,6 +7,7 @@
   import { tick } from "svelte";
   import DatePicker from "./DatePicker.svelte";
   import { tx } from "./texts";
+  import { markAndJump } from "../unverified/jump";
   import { tx as verifyTx } from "../unverified/texts";
   import type { DateHint, DateKind } from "./types";
 
@@ -86,6 +87,12 @@
     input.setSelectionRange(text.length, text.length);
   }
 
+  /** Zapnutí přesune kurzor do „Co ověřit“ (nabídka pod polem se tím zavře), vypnutí ho nechá v datu. */
+  function toggleUnverified() {
+    if (unverified) unverified = false;
+    else markAndJump(() => (unverified = true));
+  }
+
   async function picked(text: string) {
     open = false;
     const kind = hint?.kind;
@@ -155,7 +162,7 @@
               title={verifyTx().hint}
               aria-pressed={unverified}
               onmousedown={(e) => e.preventDefault()}
-              onclick={() => (unverified = !unverified)}>{verifyTx().mark}</button
+              onclick={toggleUnverified}>{verifyTx().mark}</button
             >
           {/if}
         </span>
