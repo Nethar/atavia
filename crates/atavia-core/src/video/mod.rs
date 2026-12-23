@@ -81,6 +81,8 @@ pub struct LifeItem {
 pub struct LifePhoto {
     pub id: MediaId,
     pub year: Option<i32>,
+    /// Název fotky (pro výběr fotek v okně).
+    pub title: String,
 }
 
 /// Zastávka rodu na mapě: kdo, kdy a kde, a odkud přišel.
@@ -331,6 +333,7 @@ impl Store {
                     photos.push(LifePhoto {
                         id: m.id,
                         year: loose_year(&m.year),
+                        title: m.title.trim().to_string(),
                     });
                 }
             }

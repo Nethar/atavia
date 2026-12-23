@@ -331,3 +331,36 @@ fn descendants_by_generation() {
         2
     );
 }
+
+#[test]
+fn photos_carry_year_and_title() {
+    let (mut s, jan, _) = family();
+    let path = std::env::temp_dir().join(format!("atavia-video-{}.png", std::process::id()));
+    std::fs::write(&path, [0x89, b'P', b'N', b'G', 1]).unwrap();
+    let ids = s
+        .add_media(
+            Some(jan),
+            &[crate::media::NewMedia {
+                path: path.to_string_lossy().into(),
+                kind: "photo".into(),
+                title: "Na vojně".into(),
+                year: "asi 1919".into(),
+                comment: String::new(),
+                link: false,
+            }],
+        )
+        .unwrap();
+    std::fs::remove_file(&path).unwrap();
+    let d = s
+        .video_data(jan, &VideoOptions::default(), today())
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        d.photos,
+        [LifePhoto {
+            id: ids[0],
+            year: Some(1919),
+            title: "Na vojně".into()
+        }]
+    );
+}
