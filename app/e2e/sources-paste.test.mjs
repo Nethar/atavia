@@ -47,8 +47,8 @@ test("výřezy z matriky, text zápisu a nabídka pramene", async () => {
   await pickPhotos(second);
   await waitPhotos(2);
 
-  // text zápisu: z prvního řádku se vyplní strana
-  await press("+ Text zápisu");
+  // přepis: z prvního řádku se vyplní strana
+  await press("+ Přepis nebo poznámka");
   await (await inTop(By.css("textarea"))).sendKeys(`${TITLE}, sign. 3095, pag. 75, snímek 79, rok 1860\nJméno dítěte: Jan`);
   await (await inTop(By.xpath(".//p[contains(., 'Z prvního řádku')]/button[normalize-space(.)='Vyplnit']"))).click();
   assert.equal(await (await field("Strana")).getAttribute("value"), "pag. 75, snímek 79");

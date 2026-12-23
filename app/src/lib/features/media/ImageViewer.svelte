@@ -171,7 +171,7 @@
     {#if list.length > 1}<span class="count">{vx().counter(index + 1, list.length)}</span>{/if}
     <span class="spacer"></span>
     <button onclick={() => zoomTo(scale / 1.25)} title={vx().zoomOut} aria-label={vx().zoomOut} disabled={failed}>−</button>
-    <span class="pct">{Math.round(scale * 100)} %</span>
+    <span class="pct" title={vx().hint}>{Math.round(scale * 100)} %</span>
     <button onclick={() => zoomTo(scale * 1.25)} title={vx().zoomIn} aria-label={vx().zoomIn} disabled={failed}>+</button>
     <button onclick={fit} title={vx().fit} disabled={failed}>⤢</button>
     <button onclick={() => zoomTo(1)} title={vx().actual} disabled={failed}>1:1</button>
@@ -189,7 +189,6 @@
     onpointerup={onup}
     onpointercancel={onup}
     {ondblclick}
-    title={vx().hint}
   >
     {#if failed}
       <div class="failed">

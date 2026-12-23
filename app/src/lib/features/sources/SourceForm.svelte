@@ -19,6 +19,7 @@
     onexisting,
     onpage,
     onimage,
+    onwebpage,
     eventKind,
     inline = false,
     guess = null,
@@ -32,6 +33,8 @@
     onpage?: (page: string) => void;
     /** Číslo snímku ze stránky zkopírované na webu archivu. */
     onimage?: (image: number) => void;
+    /** Celá stránka webu archivu vložená do názvu; vrátí, jestli v ní okno zápisu poznalo knihu. */
+    onwebpage?: (text: string) => Promise<boolean>;
     /** Událost, ke které se kniha zakládá. */
     eventKind?: string;
     /** Políčka jsou přímo v okně zápisu (ne ve vlastním okně): užší a bez vysvětlivky k rozsahu. */
@@ -162,10 +165,15 @@
 
   /** Do názvu se vložil celý popis zápisu („Gemeinde Solca 1878, V., sign. 12, fol. 1, č. 4“):
    *  signatura a strana patří do svých políček. Co své políčko nemá, zůstane v názvu. */
-  async function titlePasted() {
+  async function titlePasted(e: ClipboardEvent) {
+    const copied = e.clipboardData?.getData("text/plain").trim() ?? "";
+    // celá stránka z webu archivu knihu vyplní znovu, ale jen dokud v ní není nic napsaného ručně
+    const untouched = !ownTitled && ![data.call_number, data.author, data.url, data.note].some((x) => x.trim());
     // text se do políčka zapíše až po obsluze události
     await new Promise((r) => setTimeout(r));
+    if (e.defaultPrevented) return; // vložila se fotka, ne text
     const text = data.title;
+    if (untouched && copied.includes("\n") && (await onwebpage?.(copied))) return;
     const found = await invoke<CitationHeader | null>("citation_header", { text }).catch(() => null);
     if (!found || data.title !== text) return;
     const taken = (["call_number", "repository"] as const).some(
@@ -318,10 +326,14 @@
 
   /** Po otevření není vybrané žádné pole; klávesa Tab pokračuje od začátku formuláře. */
   let root: HTMLDivElement;
+  let titleInput: HTMLInputElement;
   onMount(() => {
-    // přímo v okně zápisu se rovnou píše do prvního prázdného políčka (archiv nebo signatura)
-    const empty = [...root.querySelectorAll<HTMLInputElement>(".where input")].find((i) => !i.value);
-    ((inline && empty) || root).focus({ preventScroll: true });
+    // Nová kniha v okně zápisu: kurzor je v názvu, kam jde rovnou vložit popis knihy. Složený
+    // název je označený, vložený text ho tedy nahradí; bez psaní se nezmění.
+    if (!inline || ownTitled || data.call_number) return root.focus({ preventScroll: true });
+    titleInput.focus({ preventScroll: true });
+    titleInput.select();
+    freshFocus = false;
   });
 </script>
 
@@ -371,6 +383,7 @@
   <label>{tx().sourceTitle}
     <input
       class="title"
+      bind:this={titleInput}
       class:auto={!ownTitled}
       bind:value={data.title}
       placeholder={tx().titlePlaceholder}

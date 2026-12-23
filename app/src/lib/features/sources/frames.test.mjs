@@ -14,6 +14,9 @@ test("roh a posun se zastaví na okraji", () => {
   assert.deepEqual(drag(r, "move", 2, -2), { ...r, left: 800000, top: 0 });
   assert.deepEqual(drag(r, "rb", 0.1, 0.2), { ...r, width: 300000, height: 400000 });
   assert.equal(drag(r, "lt", 5, 5).width, MIN);
+  // okraj mění jen svůj rozměr
+  assert.deepEqual(drag(r, "r", 0.1, 0.2), { ...r, width: 300000 });
+  assert.deepEqual(drag(r, "t", 0.1, 0.05), { ...r, top: 150000, height: 150000 });
 });
 
 test("náhled vyplní označená část od začátku", () => {
