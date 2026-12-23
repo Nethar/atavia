@@ -1,7 +1,7 @@
 <script lang="ts">
   // Přesouvání oddílů karty tažením za nadpis. Čára ukazuje, kam oddíl dopadne; Esc tažení zruší.
   // Myš se sleduje přímo (ne přes HTML drag and drop), protože to v okně programu patří souborům.
-  import { onDestroy } from "svelte";
+  import { onDestroy, untrack } from "svelte";
   import { moveSection, type SectionId, type SectionLayout } from "./sections";
   import type { Slots } from "./slots";
 
@@ -58,6 +58,8 @@
 
   function move(e: PointerEvent) {
     if (!start || e.pointerId !== start.pointer) return;
+    // tlačítko se pustilo tam, kde o tom okno nevědělo
+    if (!e.buttons) return cancel();
     if (!drag) {
       if (Math.hypot(e.clientX - start.x, e.clientY - start.y) < START) return;
       drag = { id: start.id, node: start.node, title: start.title, x: e.clientX, y: e.clientY };
@@ -154,6 +156,12 @@
     e.stopPropagation();
     cancel();
   }
+
+  // jiný počet sloupců (změna velikosti okna): cíl platil pro původní rozložení
+  $effect(() => {
+    void columns;
+    untrack(cancel);
+  });
 
   $effect(() => {
     const node = root;

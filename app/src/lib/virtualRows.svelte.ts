@@ -89,6 +89,8 @@ export class VirtualRows<R extends { key: string }> {
     node.addEventListener("scroll", onscroll, { passive: true });
     ro.observe(node);
     this.viewport = node.clientHeight || this.viewport;
+    // nově vykreslený seznam (rozbalený z proužku, po zavření přehledu) začíná nahoře
+    this.scrollTop = node.scrollTop;
     return {
       destroy() {
         node.removeEventListener("scroll", onscroll);

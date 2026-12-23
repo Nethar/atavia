@@ -103,3 +103,19 @@ test("kliknutí na nadpis ani tažení za tlačítko v nadpisu oddíl nepřesune
   await driver.actions().move({ origin: button }).press().move({ origin: "pointer", x: -60, y: -40 }).release().perform();
   assert.deepEqual(await layout(), before);
 });
+
+test("změna počtu sloupců během tažení ho zruší a oddíly zůstanou celé", async () => {
+  await js("window.__errors = []; window.addEventListener('error', (e) => window.__errors.push(e.message));");
+  await setLayout("three", 3);
+  const three = await layout();
+  // cíl ve třetím sloupci, který po přepnutí na dva sloupce neexistuje
+  await drag("events", "unions", { drop: false });
+  await setLayout("two", 2);
+  const two = await layout();
+  assert.equal((await driver.findElements(By.css("[data-section-line]"))).length, 0, "tažení skončilo");
+  await driver.actions().release().perform();
+  assert.deepEqual(await layout(), two);
+  await setLayout("three", 3);
+  assert.deepEqual(await layout(), three);
+  assert.deepEqual(await js("return window.__errors"), []);
+});
