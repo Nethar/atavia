@@ -2,7 +2,7 @@
   import { announceDeleted } from "$lib/deleted.svelte";
   import { tx } from "./texts";
   import { t } from "$lib/i18n";
-  // Všechny fotky, dokumenty a soubory rodokmenu: hledání, filtry (bez osoby,
+  // Všechny fotky, dokumenty a soubory rodokmenu: hledání, filtry (nepoužité,
   // chybějící soubory …), hromadná záměna části cest a uložení odkazovaných
   // souborů do rodokmenu.
   import { ask } from "@tauri-apps/plugin-dialog";
@@ -55,7 +55,7 @@
     document: (m) => m.kind === "document",
     file: (m) => m.kind === "file",
     portrait: (m) => m.kind === "portrait" || m.portraits > 0,
-    unused: (m) => m.persons === 0 && m.portraits === 0,
+    unused: (m) => m.persons === 0 && m.portraits === 0 && m.citations === 0,
     linked: (m) => !m.embedded,
     missing: (m) => m.missing,
   };
@@ -197,8 +197,9 @@
               <td class="muted small">{kindLabel(m.kind)}</td>
               <td class="muted small">{m.file_type.toUpperCase()} {sizeLabel(m.size)}</td>
               <td class="small">
-                {m.persons ? personsLabel(m.persons) : m.portraits ? "" : tx().noPerson}
+                {m.persons ? personsLabel(m.persons) : m.portraits || m.citations ? "" : tx().notUsed}
                 {#if m.portraits}<span class="muted">{m.persons ? ", " : ""}{tx().portraitTag}</span>{/if}
+                {#if m.citations}<span class="muted">{m.persons || m.portraits ? ", " : ""}{tx().citationTag(m.citations)}</span>{/if}
               </td>
               <td class="small">{m.missing ? tx().missingTag : m.embedded ? "" : tx().linkTag}</td>
             </tr>

@@ -22,6 +22,8 @@ export interface MediaItem {
   missing: boolean;
   persons: number;
   portraits: number;
+  /** Kolik zápisů u pramenů ho má jako snímek. */
+  citations: number;
 }
 
 export interface MediaDetail {

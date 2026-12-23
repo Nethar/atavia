@@ -46,6 +46,9 @@ pub struct MediaItem {
     pub persons: i64,
     /// Kolika osobám slouží jako portrét.
     pub portraits: i64,
+    /// Kolik zápisů u pramenů ho má jako snímek.
+    #[serde(default)]
+    pub citations: i64,
 }
 
 /// Nový soubor k vložení.
@@ -161,7 +164,10 @@ const ITEM_SQL: &str =
     "SELECT m.id, m.kind, m.title, m.year, m.comment, m.file_type, m.linked_path,
         m.data IS NOT NULL, length(m.data),
         (SELECT count(*) FROM media_link l WHERE l.media_id = m.id),
-        (SELECT count(*) FROM person p WHERE p.portrait_media_id = m.id)
+        (SELECT count(*) FROM person p WHERE p.portrait_media_id = m.id),
+        (SELECT count(*) FROM (
+            SELECT citation_id FROM citation_image WHERE media_id = m.id
+            UNION SELECT id FROM citation WHERE media_id = m.id))
      FROM media m";
 
 fn item_from_row(r: &rusqlite::Row) -> rusqlite::Result<MediaItem> {
@@ -197,6 +203,7 @@ fn item_from_row(r: &rusqlite::Row) -> rusqlite::Result<MediaItem> {
         missing,
         persons: r.get(9)?,
         portraits: r.get(10)?,
+        citations: r.get(11)?,
     })
 }
 
