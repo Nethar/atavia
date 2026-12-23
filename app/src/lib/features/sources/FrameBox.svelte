@@ -1,6 +1,8 @@
 <script lang="ts">
-  // Fotka zápisu s červeným rámečkem: tažením myši se označí důležitá část, za rohy se
-  // zvětší nebo zmenší, za vnitřek posune. Klepnutí mimo rámeček fotku zvětší přes celé okno.
+  // Fotka zápisu s červeným rámečkem má dva režimy, aby kurzor vždy říkal, co se stane.
+  // Běžně klepnutí kamkoli (i do rámečku) fotku zvětší. Při úpravě rámečku (`editing`) se
+  // fotka nezvětšuje: tažení nakreslí nový rámeček, za rohy se zvětší nebo zmenší a za
+  // vnitřek posune. Po nakreslení nového rámečku úprava sama skončí.
   import { imageUrl } from "../media/api";
   import { UNIT, between, byKey, drag, type Grip, type Rect } from "./frames";
   import { tx } from "./texts";
@@ -8,23 +10,25 @@
   let {
     media,
     frame,
-    locked = false,
-    marking = false,
+    editing = false,
     onframe,
+    ondone,
     onzoom,
   }: {
     media: number;
     frame: Rect | null;
-    locked?: boolean;
-    /** Výzva „táhněte přes zápis“: klepnutí fotku nezvětší, čeká se na tažení. */
-    marking?: boolean;
+    editing?: boolean;
     onframe: (frame: Rect) => void;
+    /** Úprava rámečku skončila (nakreslený nový, Enter). */
+    ondone: () => void;
     onzoom: () => void;
   } = $props();
 
   let photo = $state<HTMLImageElement | null>(null);
   let start: { x: number; y: number; grip: Grip | "new"; rect: Rect | null; moved: boolean } | null = null;
   let active = $state(false);
+  /** Prohlížeč po puštění myši pošle ještě klepnutí; to po nakreslení fotku nezvětší. */
+  let justDrawn = false;
 
   /** Poloha ukazatele v podílech fotky. */
   function at(e: PointerEvent) {
@@ -33,14 +37,14 @@
   }
 
   function down(e: PointerEvent, grip: Grip | "new") {
-    if (e.button !== 0 || !photo) return;
+    if (!editing || e.button !== 0 || !photo) return;
     e.stopPropagation();
     start = { ...at(e), grip, rect: frame, moved: false };
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
   }
 
   function move(e: PointerEvent) {
-    if (!start || !photo || locked) return;
+    if (!start || !photo) return;
     const p = at(e);
     const r = photo.getBoundingClientRect();
     // nepatrný pohyb při klepnutí ještě není označení
@@ -52,17 +56,21 @@
   }
 
   function up() {
-    const click = start && !start.moved;
-    start = null;
-    active = false;
-    if (click && !marking) onzoom();
+    const drawn = start?.grip === "new" && start.moved;
+    cancel();
+    if (!drawn) return;
+    justDrawn = true;
+    setTimeout(() => (justDrawn = false));
+    ondone();
   }
 
   function onkeydown(e: KeyboardEvent) {
-    const next = frame && !locked ? byKey(frame, e.key, e.shiftKey) : null;
-    if (!next) return;
+    if (!frame || !editing) return;
+    const next = byKey(frame, e.key, e.shiftKey);
+    if (!next && e.key !== "Enter") return;
     e.preventDefault();
-    onframe(next);
+    if (next) onframe(next);
+    else ondone();
   }
 
   function cancel() {
@@ -74,17 +82,18 @@
   const GRIPS: Grip[] = ["lt", "rt", "lb", "rb"];
 </script>
 
-<!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="photo" class:locked onpointerdown={(e) => down(e, "new")} onpointermove={move} onpointerup={up} onpointercancel={cancel}>
+<!-- klávesnicí se fotka zvětší tlačítkem Zvětšit -->
+<!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
+<div class="photo" class:editing onclick={() => !editing && !justDrawn && onzoom()} onpointerdown={(e) => down(e, "new")} onpointermove={move} onpointerup={up} onpointercancel={cancel}>
   <img bind:this={photo} src={imageUrl(media)} alt={tx().imageAlt} draggable="false" />
-  {#if marking && !active}<span class="call"><b>{tx().frameHint}</b></span>{/if}
+  {#if editing && !frame}<span class="call"><b>{tx().frameHint}</b></span>{/if}
   {#if frame}
     <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
     <div
       class="frame"
       class:active
       data-frame
-      tabindex={locked ? -1 : 0}
+      tabindex={editing ? 0 : -1}
       role="group"
       aria-label={tx().frameName}
       {onkeydown}
@@ -97,9 +106,9 @@
       onpointerup={(e) => (e.stopPropagation(), up())}
       onpointercancel={cancel}
     >
-      {#if !locked}
+      {#if editing}
         {#each GRIPS as g (g)}
-          <span class="grip {g}" onpointerdown={(e) => down(e, g)} onpointermove={(e) => (e.stopPropagation(), move(e))} onpointerup={(e) => (e.stopPropagation(), start && (start.moved = true), up())} onpointercancel={cancel}></span>
+          <span class="grip {g}" onpointerdown={(e) => down(e, g)} onpointermove={(e) => (e.stopPropagation(), move(e))} onpointerup={(e) => (e.stopPropagation(), up())} onpointercancel={cancel}></span>
         {/each}
       {/if}
     </div>
@@ -108,11 +117,12 @@
 
 <style>
   /* bez -webkit- by WebKit při tažení fotku označil jako text (na Macu i text rozpoznaný v ní) */
-  .photo { position: relative; overflow: hidden; width: fit-content; max-width: 100%; margin: 0 auto; cursor: crosshair; touch-action: none; user-select: none; -webkit-user-select: none; border-radius: 0.35rem; background: var(--panel-2); }
-  .photo.locked { cursor: zoom-in; }
+  .photo { position: relative; overflow: hidden; width: fit-content; max-width: 100%; margin: 0 auto; cursor: zoom-in; touch-action: none; user-select: none; -webkit-user-select: none; border-radius: 0.35rem; background: var(--panel-2); }
+  .photo.editing { cursor: crosshair; }
   .photo > img { display: block; max-width: 100%; max-height: min(52vh, 40rem); min-height: 3rem; }
   /* co je mimo rámeček, ztmavne */
-  .frame { position: absolute; box-sizing: border-box; border: 3px solid #ff3b30; border-radius: 2px; box-shadow: 0 0 0 200rem rgb(0 0 0 / 0.42); cursor: move; }
+  .frame { position: absolute; box-sizing: border-box; border: 3px solid #ff3b30; border-radius: 2px; box-shadow: 0 0 0 200rem rgb(0 0 0 / 0.42); pointer-events: none; }
+  .editing .frame { cursor: move; pointer-events: auto; }
   .frame:focus { outline: none; }
   .frame:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
   .call { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(0 0 0 / 0.35); pointer-events: none; }

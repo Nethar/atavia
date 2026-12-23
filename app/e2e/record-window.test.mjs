@@ -53,15 +53,38 @@ test("rámeček na stránce matriky a údaje, které zápis dokládá", async ()
   await addRecord();
   await pickPhotos(pagePhoto);
   await waitPhotos(1);
-  await inTop(containing("Táhněte myší přes zápis"));
+  await inTop(containing("Klepnutím fotku zvětšíte. Rámeček"));
   const photo = await inTop(By.css(".photo img"));
   await driver.wait(async () => (await photo.getRect()).height > 100, 5000, "fotka se nenačetla");
 
-  // tažení myší: od čtvrtiny do tří čtvrtin fotky
   const { width, height } = await photo.getRect();
   const at = (x, y) => ({ origin: photo, x: Math.round(width * (x - 0.5)), y: Math.round(height * (y - 0.5)) });
+  const cursor = async (x, y) => {
+    await driver.actions().move(at(x, y)).perform();
+    return driver.executeScript(`const r = arguments[0].getBoundingClientRect();
+      return getComputedStyle(document.elementFromPoint(r.left + r.width * arguments[1], r.top + r.height * arguments[2])).cursor`, photo, x, y);
+  };
+  const zoomed = async () => (await driver.findElements(By.css(".stage img"))).length > 0;
+
+  // běžně fotka jen zvětšuje a tažením rámeček nevznikne
+  assert.equal(await cursor(0.5, 0.5), "zoom-in");
+  await press("▭ Označit zápis");
+  await inTop(containing("Táhněte myší přes zápis"));
+  assert.equal(await cursor(0.5, 0.5), "crosshair");
+  // tažení myší: od čtvrtiny do tří čtvrtin fotky
   await driver.actions().move(at(0.25, 0.25)).press().move(at(0.5, 0.5)).move(at(0.75, 0.75)).release().perform();
   assert.ok(near(await frame(), [25, 25, 50, 50]), `rámeček ${await frame()}`);
+  // po nakreslení úprava skončí: lupa je všude, i v rámečku, a rámeček nejde omylem posunout
+  assert.equal(await zoomed(), false, "dokreslení fotku zvětšilo");
+  await inTop(button("▭ Upravit rámeček"));
+  assert.deepEqual([await cursor(0.5, 0.5), await cursor(0.1, 0.1)], ["zoom-in", "zoom-in"]);
+  assert.equal((await driver.findElements(By.css(".grip"))).length, 0);
+  await driver.actions().move(at(0.5, 0.5)).click().perform();
+  await driver.wait(zoomed, 5000, "klepnutí do rámečku fotku nezvětšilo");
+  await driver.actions().sendKeys(Key.ESCAPE).perform();
+  await driver.wait(async () => !(await zoomed()), 5000, "zvětšená fotka se nezavřela");
+  await press("▭ Upravit rámeček");
+  assert.deepEqual([await cursor(0.5, 0.5), await cursor(0.1, 0.1), await cursor(0.75, 0.75)], ["move", "crosshair", "nwse-resize"]);
   // za roh se rámeček zmenší a za vnitřek posune; fotka se přitom nesmí označit jako text
   const grip = await inTop(By.css(".grip.rb"));
   await driver.actions().move({ origin: grip }).press().move({ origin: grip, x: Math.round(-width * 0.1), y: Math.round(-height * 0.1) }).release().perform();
@@ -70,6 +93,13 @@ test("rámeček na stránce matriky a údaje, které zápis dokládá", async ()
   assert.ok(near(await frame(), [35, 35, 40, 40]), `posunutý rámeček ${await frame()}`);
   assert.equal(await driver.executeScript("return getComputedStyle(arguments[0]).webkitUserSelect", photo), "none", "fotka jde označit jako text");
   assert.equal(await driver.executeScript("return getSelection().type === 'Range'"), false, "tažením se něco označilo");
+  await driver.actions().move(at(0.5, 0.5)).click().perform();
+  assert.equal(await zoomed(), false, "klepnutí při úpravě fotku zvětšilo");
+  // Escape skončí jen úpravu, okno zůstane
+  await driver.actions().sendKeys(Key.ESCAPE).perform();
+  await press("▭ Upravit rámeček");
+  await press("Hotovo");
+  assert.equal(await cursor(0.5, 0.5), "zoom-in");
   // zrušit a označit tlačítkem
   await press("Zrušit rámeček");
   assert.equal(await frame(), null);
@@ -93,7 +123,10 @@ test("rámeček na stránce matriky a údaje, které zápis dokládá", async ()
   await driver.actions().keyDown(Key.SHIFT).sendKeys(Key.ARROW_LEFT).keyUp(Key.SHIFT).perform();
   const moved = await frame();
   assert.deepEqual([moved[1] - placed[1], moved[2] - placed[2]], [2, -1], `šipky: ${placed} → ${moved}`);
+  await driver.actions().sendKeys(Key.ENTER).perform();
+  await inTop(button("▭ Upravit rámeček"));
   await press("Zrušit rámeček");
+  await press("▭ Označit zápis");
   await driver.actions().move(at(0.25, 0.25)).press().move(at(0.5, 0.5)).move(at(0.75, 0.75)).release().perform();
 
   await newBook(BOOK);
