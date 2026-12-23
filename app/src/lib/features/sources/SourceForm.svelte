@@ -318,7 +318,8 @@
   }
 
   /** Další údaje se otevřou, jakmile je v nich něco vyplněné (i z archivu). */
-  const moreFilled = $derived([data.author, data.url, data.note].some((x) => x.trim()));
+  const moreCount = $derived([data.author, data.url, data.note].filter((x) => x.trim()).length);
+  const moreFilled = $derived(moreCount > 0);
   let more = $state(false);
   $effect(() => {
     if (moreFilled) more = true;
@@ -400,7 +401,7 @@
   </label>
 
   <div class="last">
-    <button type="button" class="more" aria-expanded={more} onclick={() => (more = !more)}><span aria-hidden="true">{more ? "▾" : "▸"}</span> {tx().moreFields}</button>
+    <button type="button" class="more" aria-expanded={more} onclick={() => (more = !more)}><span aria-hidden="true">{more ? "▾" : "▸"}</span> {tx().moreFields}{#if !more && moreFilled}{" "}({moreCount}){/if}</button>
     <button type="button" class="more" title={tx().archiveOpenTitle} onclick={() => (archive = true)}>{tx().archiveOpen}</button>
   </div>
   {#if more}

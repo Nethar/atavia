@@ -112,6 +112,8 @@
   /** Zápis převzatý z rodokmenu; údaje formuláře, které ho už mají, jsou zaškrtnuté. */
   let taken = $state.raw<Citation | null>(null);
   let textOpen = $state(!!start.note);
+  /** Sbalený do odkazu smí být u fotky jen prázdný přepis. */
+  const textShown = $derived(textOpen || !images.length || !!note.trim());
 
   /** Vybraný pramen: žádný, kniha z rodokmenu, nová kniha (vyplněná tady nebo poznaná z názvu
    *  snímku; založí se až při uložení zápisu), nebo jednotlivý dokument. */
@@ -442,6 +444,8 @@
   let header = $state<CitationHeader | null>(null);
   let headerTimer: ReturnType<typeof setTimeout> | undefined;
   function textChanged() {
+    // přepis smazaný při psaní se u fotky nesbalí pod rukama
+    if (images.length) textOpen = true;
     clearTimeout(headerTimer);
     headerTimer = setTimeout(async () => {
       header = await invoke<CitationHeader | null>("citation_header", { text: note }).catch(() => null);
@@ -785,18 +789,17 @@
         {#each images as id, i (id)}
           {#if notes[id]}<p class="same" role="status">{#if images.length > 1}<b>{i + 1}</b> · {/if}{notes[id]}</p>{/if}
         {/each}
-        {#if textOpen}
-          {@render textField(Math.min(10, Math.max(3, note.split("\n").length)))}
-        {:else if !locked}
-          <button type="button" class="link add-text" onclick={() => (textOpen = true)}>{tx().addText}</button>
-        {/if}
-      {:else}
-        {@render textField(10)}
-        {#if !locked}
-          <div class="nophoto">
-            {@render photoWays(tx().photoOptional)}
-          </div>
-        {/if}
+      {/if}
+      <!-- jedno políčko bez fotky i s ní, aby psaní po vložení fotky pokračovalo na stejném místě -->
+      {#if textShown}
+        {@render textField(images.length ? Math.min(10, Math.max(3, note.split("\n").length)) : 10)}
+      {:else if !locked}
+        <button type="button" class="link add-text" onclick={() => (textOpen = true)}>{tx().addText}</button>
+      {/if}
+      {#if !images.length && !locked}
+        <div class="nophoto">
+          {@render photoWays(tx().photoOptional)}
+        </div>
       {/if}
     </div>
 
