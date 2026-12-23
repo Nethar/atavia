@@ -1,6 +1,6 @@
 // Vějířový graf předků: přepínač u stromu, přenesení na předka, tisk a export.
 import { after, test } from "node:test";
-import { assert, By, byText, click, clickSvg, containing, driver, el, gone, inModal, modal, newTreeWithPerson, treeLook, ancestorsTree, useApp } from "./helpers.mjs";
+import { assert, By, byText, click, clickSvg, containing, driver, el, gone, inModal, modal, Key, newTreeWithPerson, settled, treeLook, ancestorsTree, useApp } from "./helpers.mjs";
 
 // vějíř zůstává jako zvolený druh stromu v úložišti programu, nesmí ovlivnit další soubory testů
 after(async () => {
@@ -20,6 +20,10 @@ async function addParent(button, given) {
 
 const filled = async () => (await driver.findElements(By.css("svg g.segment"))).length;
 
+const findInput = By.css("[data-tree-find] input");
+/** Posun a přiblížení vějíře. */
+const plane = () => driver.executeScript("return document.querySelector('svg g.segment').parentNode.getAttribute('transform')");
+
 test("vějířový graf ukáže předky a přenese se na ně", async () => {
   await newTreeWithPerson();
   await addParent("+ Přidat otce", "Josef");
@@ -32,6 +36,33 @@ test("vějířový graf ukáže předky a přenese se na ně", async () => {
   assert.match(await father.getText(), /Josef/);
   // prarodiče chybí: kreslí se jen známí předkové, prázdné výseče ne
   assert.equal((await driver.findElements(By.css("svg g.segment"))).length, 3);
+
+  // Ctrl+F nabízí jen osoby z vějíře; výběr posune plochu, výseč zabliká a zůstane označená
+  await settled();
+  const before = await plane();
+  await driver.actions().keyDown(Key.CONTROL).sendKeys("f").keyUp(Key.CONTROL).perform();
+  await (await el(findInput)).sendKeys("nikdo");
+  await el(By.css("[data-tree-find] .none"));
+  await driver.actions().sendKeys(Key.ESCAPE).perform();
+  await gone(findInput);
+  await click(By.css("[data-tree-find-open]"));
+  await (await el(findInput)).sendKeys("mari");
+  await driver.wait(async () => (await driver.findElements(By.css("[data-tree-find] li"))).length === 1, 5000);
+  await (await el(findInput)).sendKeys(Key.ENTER);
+  await gone(findInput);
+  await el(By.css('path.flash[data-flash="3"]'));
+  await el(By.css('svg g.segment.picked[data-number="3"]'));
+  await settled();
+  assert.notEqual(await plane(), before, "vějíř se posunul k výseči");
+  assert.equal(await filled(), 3, "vějíř se nepřestavěl");
+  // pravé tlačítko na pozadí
+  const svg = await el(By.css(".canvas > svg"));
+  const r = await svg.getRect();
+  await driver.actions().move({ origin: svg, x: Math.round(-r.width / 2 + 12), y: Math.round(-r.height / 2 + 12) }).contextClick().perform();
+  await click(containing("Najít ve vějíři…", "button"));
+  await el(findInput);
+  await driver.actions().sendKeys(Key.ESCAPE).perform();
+  await gone(findInput);
 
   // klik na otce ho jen označí, Strom odsud přestaví vějíř na něj (rodiče nemá)
   await clickSvg(await father.findElement(By.css("path")));

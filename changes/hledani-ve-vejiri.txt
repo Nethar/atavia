@@ -1,0 +1,1 @@
+Nová funkce: Ve vějíři jde hledat osobu podle jména nebo roku (lupa v liště nebo Ctrl+F, na Macu ⌘F), vějíř se k ní posune a označí ji.

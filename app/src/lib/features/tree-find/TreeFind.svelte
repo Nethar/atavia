@@ -1,10 +1,10 @@
-<script lang="ts">
-  // Hledání osoby ve zobrazeném stromu: nabízí jen boxy na ploše, po výběru se
-  // plocha posune k boxu (rozvržení stromu se nemění).
+<script lang="ts" generics="T extends Findable">
+  // Hledání osoby ve zobrazeném stromu nebo vějíři: nabízí jen osoby na ploše, po výběru se
+  // plocha posune k boxu či výseči (rozvržení se nemění).
   import { onMount } from "svelte";
-  import { years, type NodeBox } from "$lib/treeLayout";
+  import { years } from "$lib/treeLayout";
   import { withKeys } from "$lib/keys";
-  import { findLabel, findNodes } from "./find";
+  import { findLabel, findNodes, type Findable } from "./find";
   import { tx } from "./texts";
 
   let {
@@ -12,14 +12,18 @@
     onpick,
     onclose,
     top = 12,
+    fan = false,
   }: {
-    nodes: NodeBox[];
+    nodes: T[];
     /** Odsazení od horního okraje plochy v bodech (pod lištou nástrojů). */
     top?: number;
-    onpick: (n: NodeBox) => void;
+    /** Hledá se ve vějíři (jiné texty). */
+    fan?: boolean;
+    onpick: (n: T) => void;
     onclose: () => void;
   } = $props();
 
+  const words = $derived(fan ? tx().fan : tx());
   let query = $state("");
   let active = $state(0);
   let input = $state<HTMLInputElement | null>(null);
@@ -31,7 +35,7 @@
 
   onMount(() => input?.focus());
 
-  function pick(n: NodeBox | undefined) {
+  function pick(n: T | undefined) {
     if (!n) return;
     onpick(n);
     onclose();
@@ -62,8 +66,8 @@
       bind:this={input}
       bind:value={query}
       onkeydown={onKey}
-      placeholder={tx().placeholder}
-      aria-label={withKeys(tx().title)}
+      placeholder={words.placeholder}
+      aria-label={withKeys(words.title)}
       role="combobox"
       aria-expanded={found.length > 0}
       aria-controls="tree-find-list"
@@ -85,7 +89,7 @@
         {/each}
       </ul>
     {:else}
-      <p class="none">{tx().none}</p>
+      <p class="none">{words.none}</p>
     {/if}
   {/if}
 </div>

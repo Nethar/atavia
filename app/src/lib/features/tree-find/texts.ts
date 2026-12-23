@@ -1,4 +1,4 @@
-// Texty hledání osoby v zobrazeném stromu (Ctrl+F, lupa v liště stromu).
+// Texty hledání osoby v zobrazeném stromu a vějíři (Ctrl+F, lupa v liště).
 import { localized } from "$lib/i18n";
 
 export const tx = localized({
@@ -9,6 +9,12 @@ export const tx = localized({
     placeholder: "Jméno nebo rok osoby ve stromu",
     none: "Ve zobrazeném stromu nikdo takový není",
     close: "Zavřít hledání",
+    fan: {
+      title: "Najít ve vějíři ({{Mod+F}})",
+      menu: "Najít ve vějíři…",
+      placeholder: "Jméno nebo rok osoby ve vějíři",
+      none: "Ve zobrazeném vějíři nikdo takový není",
+    },
   },
   sk: {
     button: "Nájsť",
@@ -17,6 +23,12 @@ export const tx = localized({
     placeholder: "Meno alebo rok osoby v strome",
     none: "V zobrazenom strome nikto taký nie je",
     close: "Zavrieť hľadanie",
+    fan: {
+      title: "Nájsť vo vejári ({{Mod+F}})",
+      menu: "Nájsť vo vejári…",
+      placeholder: "Meno alebo rok osoby vo vejári",
+      none: "V zobrazenom vejári nikto taký nie je",
+    },
   },
   en: {
     button: "Find",
@@ -25,6 +37,12 @@ export const tx = localized({
     placeholder: "Name or year of a person in the tree",
     none: "No one like that in the tree shown",
     close: "Close search",
+    fan: {
+      title: "Find in fan ({{Mod+F}})",
+      menu: "Find in fan…",
+      placeholder: "Name or year of a person in the fan",
+      none: "No one like that in the fan shown",
+    },
   },
   de: {
     button: "Suchen",
@@ -33,6 +51,12 @@ export const tx = localized({
     placeholder: "Name oder Jahr einer Person im Baum",
     none: "Im angezeigten Baum gibt es niemanden dieser Art",
     close: "Suche schließen",
+    fan: {
+      title: "Im Fächer suchen ({{Mod+F}})",
+      menu: "Im Fächer suchen…",
+      placeholder: "Name oder Jahr einer Person im Fächer",
+      none: "Im angezeigten Fächer gibt es niemanden dieser Art",
+    },
   },
   pl: {
     button: "Znajdź",
@@ -41,6 +65,12 @@ export const tx = localized({
     placeholder: "Imię lub rok osoby w drzewie",
     none: "W pokazanym drzewie nie ma takiej osoby",
     close: "Zamknij wyszukiwanie",
+    fan: {
+      title: "Znajdź w wachlarzu ({{Mod+F}})",
+      menu: "Znajdź w wachlarzu…",
+      placeholder: "Imię lub rok osoby w wachlarzu",
+      none: "W pokazanym wachlarzu nie ma takiej osoby",
+    },
   },
   fr: {
     button: "Trouver",
@@ -49,6 +79,12 @@ export const tx = localized({
     placeholder: "Nom ou année d’une personne de l’arbre",
     none: "Personne de tel dans l’arbre affiché",
     close: "Fermer la recherche",
+    fan: {
+      title: "Trouver dans l’éventail ({{Mod+F}})",
+      menu: "Trouver dans l’éventail…",
+      placeholder: "Nom ou année d’une personne de l’éventail",
+      none: "Personne de tel dans l’éventail affiché",
+    },
   },
   pt: {
     button: "Procurar",
@@ -57,5 +93,11 @@ export const tx = localized({
     placeholder: "Nome ou ano de uma pessoa da árvore",
     none: "Ninguém assim na árvore mostrada",
     close: "Fechar a pesquisa",
+    fan: {
+      title: "Procurar no leque ({{Mod+F}})",
+      menu: "Procurar no leque…",
+      placeholder: "Nome ou ano de uma pessoa do leque",
+      none: "Ninguém assim no leque mostrado",
+    },
   },
 });
