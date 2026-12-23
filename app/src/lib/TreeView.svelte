@@ -23,7 +23,7 @@
   } from "./treeLayout";
   import PrintDialog from "./PrintDialog.svelte";
   import ContextMenu, { type MenuItem } from "./ContextMenu.svelte";
-  import type { Edited, PersonRef, PersonSummary, TreeGraph } from "./types";
+  import type { Citation, Edited, PersonRef, PersonSummary, TreeGraph } from "./types";
   import { viewFromLayout, type ViewData } from "./viewLayout";
   import TreeBox from "./TreeBox.svelte";
   import BoxStyleDialog from "./BoxStyleDialog.svelte";
@@ -48,6 +48,12 @@
   import { settingsPanel } from "./tree/settingsPanelState.svelte";
   import { treeRequest } from "./tree/treeRequest.svelte";
   import type { AddAction } from "./addRelative";
+  import FactRowView from "./features/evidence/FactRow.svelte";
+  import EvidenceLegend from "./features/evidence/Legend.svelte";
+  import { emptyEvidence, evidenceGeometry, evidenceStyle, evidenceWidths, loadEvidence, withEvidence, type Evidence, type FactTarget } from "./features/evidence/evidence";
+  import { tx as evidenceTx } from "./features/evidence/texts";
+  import { emptyRecord, openRecord, realSource, sourceLabel } from "./features/sources/state.svelte";
+  import { tx as sourcesTx } from "./features/sources/texts";
   import FanChart from "./features/fan-chart/FanChart.svelte";
   import { tx as fanTx } from "./features/fan-chart/texts";
   import {
@@ -172,6 +178,8 @@
   let partnerBelow = $state(look.partnerBelow === true);
   /** Předci: místo i pro neznámé předky (pravidelný vývod na vpisování), výchozí vypnuto. */
   let blanksOn = $state(look.blanks === true);
+  /** Předci: barvy podle toho, co je doložené zápisem, výchozí vypnuto. */
+  let evidenceOn = $state(look.evidence === true);
   /** Předci a příbuzenstvo: partneři vedle sebe (výchozí), dítě pod středem rodičů, nebo co nejužší strom. */
   const ANCESTRY: Ancestry[] = ["couples", "centered", "compact"];
   let ancestry = $state<Ancestry>(ANCESTRY.includes(look.ancestry) ? look.ancestry : "couples");
@@ -180,7 +188,7 @@
   /** Rodina, příbuzenstvo a potomci: i adoptivní, nevlastní a svěřené děti, výchozí zapnuto. */
   let otherChildren = $state(look.otherChildren !== false);
   $effect(() => {
-    localStorage.setItem("treeLook", JSON.stringify({ mode, orientation, connectors, partnerBelow, blanks: blanksOn, ancestry, coupleLines, wideFamily, otherChildren, olderBy }));
+    localStorage.setItem("treeLook", JSON.stringify({ mode, orientation, connectors, partnerBelow, blanks: blanksOn, evidence: evidenceOn, ancestry, coupleLines, wideFamily, otherChildren, olderBy }));
   });
   /** Šikmé spojnice: čárkovaná čára i mezi partnery, od kterých vede k dítěti čára od každého zvlášť. */
   let coupleLines = $state(look.coupleLines !== false);
@@ -349,7 +357,21 @@
   });
 
   // vzhled boxů (šablona řádků, šířka, portréty, popisky svateb)
-  const boxStyle = $derived<BoxStyle>(treeStyle());
+  const withFacts = $derived(mode === "ancestors" && evidenceOn);
+  const boxStyle = $derived<BoxStyle>(withFacts ? evidenceStyle(treeStyle()) : treeStyle());
+  let evidence = $state.raw<Evidence>(emptyEvidence());
+  $effect(() => {
+    void version;
+    const g = graph;
+    if (!g || !withFacts) return;
+    let current = true;
+    loadEvidence(g.people.map((p) => p.id), g.families.map((f) => f.id))
+      .then((e) => {
+        if (current) evidence = e;
+      })
+      .catch(() => {});
+    return () => (current = false);
+  });
   let editingStyle = $state(false);
   // údaje osob a svazků pro šablonu boxu (načtou se jen chybějící)
   let details = $state<Details>(emptyDetails());
@@ -357,13 +379,18 @@
   const weddingLabels = $derived(
     weddingShown(boxStyle) ? [...details.unions.values()].map((f) => unionLines(f, boxStyle, labelChars(orientation === "horizontal"))) : undefined,
   );
-  const widths = $derived(graph ? autoWidths(graph.people, details, boxStyle) : undefined);
+  const widths = $derived.by(() => {
+    if (!graph) return undefined;
+    const names = autoWidths(graph.people, details, boxStyle);
+    return withFacts ? evidenceWidths(graph.people, evidence, names) : names;
+  });
   const geometry = $derived({
     orientation,
     connectors,
     ...boxSize(boxStyle),
     // partner pod osobou: popisek svatby je na spojnici do hloubky, mezera se počítá naopak
     unionGap: unionGap(boxStyle, (orientation === "horizontal") !== below, weddingLabels),
+    ...(withFacts ? evidenceGeometry(orientation === "horizontal") : {}),
     widths,
     flip,
   });
@@ -425,11 +452,39 @@
       })
       .catch(() => {});
   });
-  const layout = $derived.by(() => {
+  /** Rozvržení k zobrazení a co otevře klik na barevné řádky. */
+  const drawn = $derived.by(() => {
     if (!rawLayout) return null;
     const l = decorate(rawLayout, boxStyle, details);
-    return coupleLines ? l : withoutSpareLines(l);
+    // řádek O se počítá i u rodičů, jejichž čára se vynechá
+    const { layout, targets } = withFacts ? withEvidence(l, evidence) : { layout: l, targets: new Map<string, FactTarget>() };
+    return { layout: coupleLines ? layout : withoutSpareLines(layout), targets };
   });
+  const layout = $derived(drawn?.layout ?? null);
+
+  /** Klik na barevný řádek: zápis otevře, chybějící přidá, u neznámého údaje otevře kartu. */
+  async function pickFact(e: MouseEvent, key: string) {
+    const target = drawn?.targets.get(key);
+    if (!target || drag?.moved) return;
+    const { people, locked, fact } = target;
+    const { clientX: x, clientY: y } = e;
+    if (fact.cited.length) {
+      const records = await invoke<Citation[]>("event_records", { events: fact.cited }).catch(() => []);
+      const show = (record: Citation) => openRecord({ record, isNew: false, people, locked });
+      if (records.length === 1) show(records[0]);
+      else if (records.length)
+        menu = {
+          x,
+          y,
+          items: records.map((r) => {
+            const s = realSource(r.source);
+            return { label: [s ? sourceLabel(s) : sourcesTx().noBook, r.page].filter(Boolean).join(", "), action: () => show(r) };
+          }),
+        };
+    } else if (fact.state === "known" && fact.event !== null && !locked) {
+      openRecord({ record: emptyRecord(), isNew: true, people, events: [fact.event] });
+    } else if (people.length) onopen(people[0], root);
+  }
 
   function applyStyle(style: BoxStyle) {
     setTreeStyle(style);
@@ -560,7 +615,8 @@
     const roomX = across ? stepWidth + 8 : 0;
     const roomY = stepAt && !across ? 36 : 0;
     const w = rect.width - roomX;
-    const h = rect.height - roomY;
+    // dole je i legenda
+    const h = rect.height - roomY - (layout.legend ? 60 : 0);
     scale = Math.min(1, Math.max(0.05, Math.min(w / (layout.width + m), h / (layout.height + m))));
     tx = (stepAt?.side === "left" ? roomX : 0) + w / 2 - (layout.minX + layout.width / 2) * scale;
     ty = (stepAt?.side === "above" ? roomY : 0) + h / 2 - (layout.minY + layout.height / 2) * scale;
@@ -1030,10 +1086,12 @@
             </g>
           {/if}
         {/each}
+        {#each layout.pills ?? [] as r (r.key)}<FactRowView row={r} onpick={(e) => pickFact(e, r.key)} />{/each}
         {#each layout.blanks ?? [] as b (b.key)}
           <g class="blank" transform="translate({b.x} {b.y})">
             <rect width={b.w} height={boxH} rx="8" />
             <rect class="bar {b.sex}" y="8" width="4" height={boxH - 16} />
+            {#each b.rows ?? [] as r (r.key)}<FactRowView row={r} />{/each}
           </g>
         {/each}
         {#each layout.nodes as n (n.key)}
@@ -1053,6 +1111,7 @@
             onpointerleave={hoverOff}
           >
             <TreeBox node={n} w={n.w ?? boxW} h={boxH} photo={layout.photo} portraitTop={layout.portraitTop} tip={!drag?.moved} clipId="clip-{n.key}" />
+            {#each n.rows ?? [] as r (r.key)}<FactRowView row={r} onpick={(e) => pickFact(e, r.key)} />{/each}
           </g>
           {@const h = handles(n, layout)}
           {#if n.hasParents && showUp && (n.root || n.ancestor) && !n.repeat}
@@ -1113,6 +1172,7 @@
   {/if}
   <Scrollbars bounds={layout} {scale} bind:tx bind:ty width={canvasW} height={canvasH} />
   {#if finding && layout}<TreeFind nodes={layout.nodes} onpick={focusNode} onclose={() => { finding = false; canvas?.focus(); }} />{/if}
+  {#if layout?.legend}<EvidenceLegend />{/if}
   <ZoomCorner {scale} onzoom={zoomCenter} onreset={zoomReset} onfit={fitAll} oncenter={centerOnMarked} help={t().tree.help} tip="tree" />
   </div>
   {#if settingsPanel.open}
@@ -1132,6 +1192,7 @@
           <label class="check" title={t().tree.otherChildrenTitle}><input type="checkbox" data-option="other-children" bind:checked={otherChildren} /> {t().tree.otherChildren}</label>
         {/if}
         {#if mode === "ancestors"}
+          <label class="check" title={evidenceTx().optionTitle}><input type="checkbox" data-option="evidence" bind:checked={evidenceOn} /> {evidenceTx().option}</label>
           <label class="check" title={t().tree.blanksTitle}><input type="checkbox" data-option="blanks" bind:checked={blanksOn} /> {t().tree.blanks}</label>
         {/if}
       {/if}
@@ -1165,7 +1226,7 @@
         </label>
       {/if}
       <h3>{t().tree.sectionBoxes}</h3>
-      <BoxOptions onmore={() => (editingStyle = true)} />
+      <BoxOptions facts={withFacts} onmore={() => (editingStyle = true)} />
     </SettingsPanel>
   {/if}
   </div>

@@ -235,7 +235,7 @@ let measureCtx: CanvasRenderingContext2D | null | undefined;
 let fontsAt = 0;
 let fonts = { name: "system-ui, sans-serif", text: "system-ui, sans-serif" };
 /** Šířka textu v bodech písmem boxu (TreeBox); bez plátna odhad podle počtu znaků. */
-function textWidth(text: string, bold: boolean): number {
+export function textWidth(text: string, bold: boolean): number {
   if (measureCtx === undefined) measureCtx = typeof document === "undefined" ? null : document.createElement("canvas").getContext("2d");
   if (!measureCtx) return text.length * (bold ? 7.8 : 6.4);
   // písma podle motivu vzhledu (zjišťují se nejvýš jednou za sekundu)
@@ -429,6 +429,12 @@ export function tokenValue(p: PersonRef, f: Fields | undefined, key: string): st
 
 function cut(s: string, max: number): string {
   return s.length > max ? s.slice(0, Math.max(1, max - 1)) + "…" : s;
+}
+
+/** Zkrátí text (běžné písmo boxu) na šířku `room`. */
+export function cutToWidth(text: string, room: number): string {
+  while (text.length > 1 && textWidth(text, false) > room) text = text.slice(0, -2) + "…";
+  return text;
 }
 
 /** Řádky boxu osoby podle šablony, zkrácené na šířku boxu (`width`, jinak podle vzhledu). */

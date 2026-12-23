@@ -30,3 +30,22 @@ pub(crate) fn unverified_events(
 ) -> Result<Vec<atavia_core::research::UnverifiedEvent>, UiError> {
     read_tree(&state, |s| s.unverified_events())
 }
+
+/// Jak jsou doložené údaje osob a sňatky svazků (barvy ve stromu předků).
+#[tauri::command]
+pub(crate) fn evidence(
+    people: Vec<i64>,
+    unions: Vec<i64>,
+    state: State<AppState>,
+) -> Result<atavia_core::research::Evidence, UiError> {
+    read_tree(&state, |s| s.evidence(&people, &unions))
+}
+
+/// Zápisy z pramenů u událostí.
+#[tauri::command]
+pub(crate) fn event_records(
+    events: Vec<i64>,
+    state: State<AppState>,
+) -> Result<Vec<atavia_core::sources::Citation>, UiError> {
+    read_tree(&state, |s| s.event_records(&events))
+}

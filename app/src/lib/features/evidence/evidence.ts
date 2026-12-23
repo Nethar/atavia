@@ -1,0 +1,148 @@
+// Volba „Co je doložené“ ve stromu předků: řádky N a Z v boxech a O u spojnice rodičů,
+// obarvené podle toho, jestli je u údaje zápis, jen datum či místo, nebo nic.
+import { invoke } from "@tauri-apps/api/core";
+import type { BoxStyle } from "$lib/boxStyle";
+import { cutToWidth, textWidth } from "$lib/boxStyle";
+import { eventLabel } from "$lib/labels";
+import { BOX_W, type Edge, type Layout } from "$lib/treeLayout";
+import type { PersonRef } from "$lib/types";
+import { ROW_CHECK, ROW_H, ROW_TEXT, type FactRow } from "./rows";
+import { tx } from "./texts";
+
+export interface EvidenceFact {
+  state: "record" | "known" | "unknown" | "living";
+  event: number | null;
+  kind: string;
+  date: string;
+  place: string;
+  unverified: boolean;
+  note: string;
+  cited: number[];
+}
+interface PersonEvidence { id: number; locked: boolean; birth: EvidenceFact; death: EvidenceFact }
+interface UnionEvidence { id: number; people: number[]; locked: boolean; marriage: EvidenceFact }
+
+export interface Evidence {
+  people: Map<number, PersonEvidence>;
+  unions: Map<number, UnionEvidence>;
+}
+
+/** Co se stane po kliknutí na řádek. */
+export interface FactTarget {
+  people: number[];
+  locked: boolean;
+  fact: EvidenceFact;
+}
+
+export const emptyEvidence = (): Evidence => ({ people: new Map(), unions: new Map() });
+
+export async function loadEvidence(people: number[], unions: number[]): Promise<Evidence> {
+  const e = await invoke<{ people: PersonEvidence[]; unions: UnionEvidence[] }>("evidence", { people, unions });
+  return { people: new Map(e.people.map((p) => [p.id, p])), unions: new Map(e.unions.map((u) => [u.id, u])) };
+}
+
+/** Výška části boxu se jménem a celého boxu se dvěma řádky. */
+const HEAD_H = 45;
+const BOX_H = 98;
+const ROW_GAP = 24;
+/** Okraje řádku v boxu: vlevo za pruhem pohlaví, vpravo. */
+const LEFT = 10;
+const RIGHT = 7;
+/** Mezera mezi řádkem O a boxy rodičů. */
+const PILL_GAP = 7;
+/** Mezera mezi rodiči ve stromu na šířku: řádek O je mezi nimi. */
+const UNION_GAP = ROW_H + 10;
+/** Dlouhá místa box neroztáhnou, celá jsou v bublině. */
+const MIN_W = 118;
+const MAX_W = 200;
+
+/** Vzhled boxů pro tuto volbu: jen jméno, údaje jsou v barevných řádcích. */
+export function evidenceStyle(style: BoxStyle): BoxStyle {
+  return { ...style, lines: [{ text: "{jméno}" }, { text: "{příjmení}", bold: true }], photo: "none", portraitTop: false, wedding: [], youngDead: undefined };
+}
+
+export const evidenceGeometry = (horizontal: boolean) => ({ boxH: BOX_H, unionGap: horizontal ? UNION_GAP : undefined });
+
+/** Text řádku: datum a místo bez okresu a země. */
+export function factText(f: EvidenceFact): string {
+  if (f.state === "living") return tx().living;
+  if (f.state === "unknown") return tx().unknown;
+  const text = [f.date, f.place.split(",")[0].trim()].filter(Boolean).join(" ") || tx().noDate;
+  const other = f.kind === "baptism" ? tx().baptism : f.kind === "burial" ? tx().burial : "";
+  return other ? `${other} ${text}` : text;
+}
+
+function factTip(f: EvidenceFact, name: "birth" | "marriage" | "death", locked: boolean): string {
+  const head = [`${eventLabel(f.kind || name)}:`, f.date, f.place].filter(Boolean).join(" ");
+  const action = { record: tx().recordTip, known: locked ? tx().openCard : f.cited.length ? tx().recordTip : tx().knownTip, unknown: tx().unknownTip, living: "" }[f.state];
+  return [f.state === "unknown" ? "" : head, f.unverified ? tx().unverifiedTip : "", f.note ? tx().verify(f.note) : "", action].filter(Boolean).join("\n");
+}
+
+const rowWidth = (text: string) => textWidth(text, false) + ROW_TEXT + ROW_CHECK + 3;
+
+/** Šířky boxů podle jména (`names`) a řádků s údaji. */
+export function evidenceWidths(people: PersonRef[], e: Evidence, names: Map<number, number> | undefined): Map<number, number> | undefined {
+  if (!names) return undefined;
+  return new Map(
+    people.map((p) => {
+      const ev = e.people.get(p.id);
+      const rows = ev ? Math.max(rowWidth(factText(ev.birth)), rowWidth(factText(ev.death))) + LEFT + RIGHT : 0;
+      return [p.id, Math.round(Math.max(MIN_W, names.get(p.id) ?? 0, Math.min(MAX_W, rows)))];
+    }),
+  );
+}
+
+const NOTHING: EvidenceFact = { state: "unknown", event: null, kind: "", date: "", place: "", unverified: false, note: "", cited: [] };
+
+function row(key: string, name: "birth" | "marriage" | "death", f: EvidenceFact, locked: boolean, at: { x: number; y: number; w: number }, active = true): FactRow {
+  const living = f.state === "living";
+  const room = at.w - ROW_TEXT - (f.state === "record" ? ROW_CHECK : 6);
+  return {
+    key,
+    ...at,
+    tone: f.state === "living" ? "plain" : f.state,
+    letter: living ? "" : tx().letters[name],
+    text: cutToWidth(factText(f), room),
+    ...(active && !living ? { tip: factTip(f, name, locked) } : {}),
+  };
+}
+
+/** Řádek O: na výšku pod rodiči na čáře k dítěti, na šířku v mezeře mezi nimi. */
+function pill(layout: Layout, edge: Edge, e: Evidence): FactRow | null {
+  if (edge.couple === undefined || !edge.mid) return null;
+  const u = edge.couple === null ? undefined : e.unions.get(edge.couple);
+  // než se údaje načtou, řádek se neukáže
+  if (edge.couple !== null && !u) return null;
+  const f = u?.marriage ?? NOTHING;
+  const w = Math.round(Math.min(MAX_W, Math.max(MIN_W, rowWidth(factText(f)))));
+  const [mx, my] = edge.mid;
+  const half = (layout.boxH ?? BOX_H) / 2;
+  const y = layout.orientation === "horizontal" ? my - ROW_H / 2 : layout.flipped ? my - half - PILL_GAP - ROW_H : my + half + PILL_GAP;
+  return row(`O${edge.key}`, "marriage", f, !!u?.locked, { x: mx - w / 2, y, w }, !!u);
+}
+
+/** Doplní do rozvržení barevné řádky a legendu; `targets` je, co který řádek otevře. */
+export function withEvidence(layout: Layout, e: Evidence): { layout: Layout; targets: Map<string, FactTarget> } {
+  const targets = new Map<string, FactTarget>();
+  const inBox = (w: number, i: number) => ({ x: LEFT, y: HEAD_H + i * ROW_GAP, w: w - LEFT - RIGHT });
+  const nodes = layout.nodes.map((n) => {
+    const ev = e.people.get(n.person.id);
+    const w = n.w ?? layout.boxW ?? BOX_W;
+    const rows = ev
+      ? (["birth", "death"] as const).map((name, i) => {
+          const r = row(`${name}${n.key}`, name, ev[name], ev.locked, inBox(w, i));
+          if (r.tip) targets.set(r.key, { people: [n.person.id], locked: ev.locked, fact: ev[name] });
+          return r;
+        })
+      : [];
+    return { ...n, rows, headH: HEAD_H };
+  });
+  const pills = layout.edges.flatMap((edge) => {
+    const r = pill(layout, edge, e);
+    const u = edge.couple ? e.unions.get(edge.couple) : undefined;
+    if (r?.tip && u) targets.set(r.key, { people: u.people, locked: u.locked, fact: u.marriage });
+    return r ? [r] : [];
+  });
+  const blanks = layout.blanks?.map((b) => ({ ...b, rows: (["birth", "death"] as const).map((name, i) => row(`${name}${b.key}`, name, NOTHING, false, inBox(b.w, i), false)) }));
+  return { layout: { ...layout, nodes, pills, legend: true, ...(blanks ? { blanks } : {}) }, targets };
+}

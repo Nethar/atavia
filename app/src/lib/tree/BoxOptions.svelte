@@ -5,7 +5,14 @@
   import { canonicalStyle, DEFAULT_BOX, normalizeStyle, weddingShown, type BoxStyle } from "$lib/boxStyle";
   import { setTreeStyle, treeStyle } from "./treeStyle.svelte";
 
-  let { onmore }: { onmore: () => void } = $props();
+  let {
+    onmore,
+    facts = false,
+  }: {
+    onmore: () => void;
+    /** Strom ukazuje, co je doložené: box má pevné řádky, takže zbydou jen volby, které platí. */
+    facts?: boolean;
+  } = $props();
 
   const style = $derived(treeStyle());
   function change(patch: Partial<BoxStyle>) {
@@ -33,6 +40,7 @@
     <option value="wide">{t().boxStyle.widthWide}</option>
   </select>
 </label>
+{#if !facts}
 <label>{plain(t().boxStyle.portrait)}
   <select value={style.photo} data-option="box-photo" onchange={(e) => change({ photo: (e.currentTarget as HTMLSelectElement).value as BoxStyle["photo"] })}>
     <option value="color">{t().boxStyle.color}</option>
@@ -44,12 +52,15 @@
   <input type="checkbox" data-option="panel-wedding" checked={weddingShown(style)} onchange={(e) => setWedding((e.currentTarget as HTMLInputElement).checked)} />
   {t().boxStyle.wedding}
 </label>
+{/if}
 <label class="check" title={t().boxStyle.altGenTitle}>
   <input type="checkbox" data-option="panel-alt-gen" checked={!!style.altGen} onchange={(e) => change({ altGen: (e.currentTarget as HTMLInputElement).checked })} />
   {t().boxStyle.altGen}
 </label>
+{#if !facts}
 <label class="check" title={t().boxStyle.youngDeadTitle}>
   <input type="checkbox" data-option="panel-young-dead" checked={!!style.youngDead} onchange={(e) => change({ youngDead: (e.currentTarget as HTMLInputElement).checked ? YOUNG_AGE : undefined })} />
   {t().boxStyle.youngDead} {style.youngDead ?? YOUNG_AGE} {t().boxStyle.youngDeadAfter}
 </label>
 <button class="row-button" onclick={onmore} title={t().tree.boxStyleTitle}>{t().tree.boxStyle}</button>
+{/if}

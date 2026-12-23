@@ -15,6 +15,7 @@
   import { save } from "@tauri-apps/plugin-dialog";
   import Modal from "./Modal.svelte";
   import type { Layout } from "./treeLayout";
+  import { printedSize } from "./features/evidence/svg";
   import { treeSvg } from "./treeSvg";
 
   let {
@@ -23,7 +24,7 @@
     defaultTitle,
     onclose,
   }: { layout?: Layout; source?: PrintSource; defaultTitle: string; onclose: () => void } = $props();
-  const size = $derived<{ width: number; height: number }>(source ?? layout!);
+  const size = $derived<{ width: number; height: number }>(source ?? printedSize(layout!));
 
   type Paper = "A4" | "A3" | "A5" | "Letter";
   type Orientation = "auto" | "portrait" | "landscape";
