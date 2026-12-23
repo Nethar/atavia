@@ -5,6 +5,8 @@
   // klik mimo okno); změnu jde vrátit tlačítkem Zpět.
   import EventsEditor from "./EventsEditor.svelte";
   import Modal from "./Modal.svelte";
+  import RecordWindow from "./features/sources/RecordWindow.svelte";
+  import { createRecordHost } from "./features/sources/recordHost.svelte";
   import { emptyEvent, eventData } from "./edit";
   import { hasWedding, unionKind } from "./features/union-kind/unionKind";
   import { createQuietCheck } from "./quietCheck.svelte";
@@ -29,6 +31,7 @@
     return list.some((e) => e.kind === "marriage") ? list : [emptyEvent("marriage"), ...list];
   }
   let events = $state<EventData[]>(initialEvents());
+  const records = createRecordHost({ person: () => null, family: () => union.family_id, name: () => "", events: () => events });
 
   // svelte-ignore state_referenced_locally
   const hadWedding = hasWedding(union.events.map(eventData));
@@ -70,6 +73,7 @@
     <button class="primary" onclick={close}>{t().common.close}</button>
   {/snippet}
 </Modal>
+<RecordWindow host={records} />
 
 <style>
   .kind { display: flex; gap: 0.75rem; align-items: center; margin-bottom: 1rem; }

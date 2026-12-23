@@ -3,6 +3,7 @@
 import { test } from "node:test";
 import { assert, By, Key, click, containing, driver, el, gone, inModal, modal, useApp } from "./helpers.mjs";
 import { closeModal, familyTree, openTool } from "./search-data.mjs";
+import { field, inTop, pickSource, saveRecord } from "./records.mjs";
 
 useApp();
 
@@ -31,7 +32,7 @@ test("nový pramen ve správě pramenů", async () => {
   await url.sendKeys("https://example.org/matrika");
   assert.equal(await open.isEnabled(), true);
   await (await inModal(button("Přidat"))).click();
-  await el(containing("necitováno"));
+  await el(containing("Z tohoto pramene zatím není žádný zápis."));
   await closeModal();
 });
 
@@ -43,11 +44,13 @@ test("pramen u narození a kmotr propojený s osobou", async () => {
   await modal();
   // první „+ Pramen“ patří k narození
   await (await inModal(button("+ Pramen"))).click();
-  await (await inModal(By.css('input[placeholder^="Strana nebo folio"]'))).sendKeys("fol. 5");
-  const scan = await inModal(By.css(".citation button.open-link"));
+  await pickSource("Matrika N 1900 Třebíč", "Třebíč 1900");
+  await (await field("Strana")).sendKeys("fol. 5");
+  const scan = await inTop(By.css("button.open-link"));
   assert.equal(await scan.isEnabled(), false);
-  await (await inModal(By.css('input[placeholder="Odkaz na snímek"]'))).sendKeys("https://example.org/sken/5");
+  await (await field("Odkaz na web")).sendKeys("https://example.org/sken/5");
   assert.equal(await scan.isEnabled(), true);
+  await saveRecord();
   // křest s kmotrem
   await (await inModal(By.xpath(".//select[option[normalize-space(.)='+ Přidat událost…']]"))).sendKeys("Křest");
   await (await inModal(button("+ kmotr"))).click();
@@ -72,8 +75,7 @@ test("pramen u narození a kmotr propojený s osobou", async () => {
 test("správa pramenů ukáže, kde je pramen citovaný", async () => {
   await openTool("Prameny…");
   await (await inModal(By.xpath(".//button[contains(., 'Matrika N 1900 Třebíč')]"))).click();
-  await el(containing("1 zápis · použito u 1 údaje"));
-  await el(containing("Kde je pramen citovaný"));
+  await el(By.xpath("//li[contains(@class,'record')]//strong[normalize-space(.)='fol. 5']"));
   await el(By.xpath("//ul[contains(@class,'uses')]//button[contains(., 'Jan')]"));
   await closeModal();
 });

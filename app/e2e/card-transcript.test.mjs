@@ -2,14 +2,10 @@
 // šipku, rozbalený se zalamuje. Nic nepřetéká přes okraj. Syntetická data.
 import { test } from "node:test";
 import { assert, By, Key, byText, click, driver, el, gone, inModal, modal, newTreeWithPerson, useApp } from "./helpers.mjs";
+import { inTop, newBook, saveRecord } from "./records.mjs";
 
 useApp();
 
-const top = async () => (await driver.findElements(By.css("[aria-modal]"))).at(-1);
-const inTop = async (locator) => {
-  await driver.wait(async () => (await (await top())?.findElements(locator))?.length > 0, 10000, `chybí ${locator}`);
-  return (await top()).findElement(locator);
-};
 const layout = () =>
   driver.executeScript(`
     const line = document.querySelector(".card .events button.transcript");
@@ -39,18 +35,17 @@ test("dlouhý přepis u sňatku nepřetéká přes okraj karty", async () => {
   await modal();
   await (await inModal(By.css("input.date"))).sendKeys("15.1.1923", Key.TAB);
   await click(By.xpath("//*[@aria-modal]//button[normalize-space(.)='+ Pramen']"));
-  await (await inTop(By.css('input[placeholder^="např. Matrika"]'))).sendKeys("Matrika O Třebíč 1913–1947");
-  await (await inTop(By.xpath(".//button[normalize-space(.)='Uložit']"))).click();
-  await driver.wait(async () => (await driver.findElements(By.css("[aria-modal]"))).length === 1, 10000);
-  await click(By.xpath("//*[@aria-modal]//button[normalize-space(.)='+ Přepis']"));
+  await inTop(By.css("[data-source-picker]"));
   const long = "Ženich: Jan Testovací, krejčí v Třebíči, " + "narozen ve Zhoři, politický okres Třebíč, ".repeat(8);
   // sendKeys nový řádek v textovém poli na Linuxu vynechá, proto se text vloží najednou
   await driver.executeScript(
     "const i = arguments[0]; i.value = arguments[1]; i.dispatchEvent(new Event('input', { bubbles: true }));",
-    await inTop(By.css("textarea[placeholder^='Sem vložte nebo napište přepis']")),
+    await inTop(By.css("textarea")),
     `${long}
 Nevěsta: Eva`,
   );
+  await newBook("Matrika O Třebíč 1913–1947");
+  await saveRecord();
   await (await inTop(By.xpath(".//footer//button[normalize-space(.)='Zavřít']"))).click();
   await gone(By.css("[aria-modal]"));
 

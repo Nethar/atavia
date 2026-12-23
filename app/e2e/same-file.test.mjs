@@ -1,10 +1,11 @@
 // Soubor, který už v rodokmenu je: okno vložení to napíše a použije se ten samý, u téže
-// osoby se nepřidá nic a u pramene hláška zůstane pod snímkem až do zavření okna.
+// osoby se nepřidá nic a u pramene hláška zůstane pod fotkou až do zavření okna.
 import { test } from "node:test";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { assert, By, byText, click, containing, driver, el, gone, modal, newTreeWithPerson, useApp } from "./helpers.mjs";
+import { pickPhotos, saveRecord, waitPhotos } from "./records.mjs";
 
 useApp();
 
@@ -104,21 +105,16 @@ test("u pramene hláška zůstane do zavření okna", async () => {
   await (await inTop(By.css("input.date"))).sendKeys("3.2.1860");
   await (await inTop(By.css('input[placeholder="Místo"]'))).sendKeys("Zhoř");
   await (await inTop(button("+ Pramen"))).click();
-  await el(containing("Nový pramen", "h2"));
-  await (await inTop(By.css('input[placeholder^="např. Matrika"]'))).sendKeys("Matrika N Zhoř 1843–1890");
-  await (await inTop(button("Uložit"))).click();
-  await gone(containing("Nový pramen", "h2"));
-  await pick([copy]);
-  await (await inTop(By.css('[data-drop-target="citation"] button.link'))).click();
+  await pickPhotos(copy);
   await noteText(/už v rodokmenu je \(.*Josef/);
   await driver.sleep(4000);
   await noteText(/už v rodokmenu je \(.*Josef/);
   // podruhé k témuž zápisu
-  await pick([copy]);
-  await (await inTop(By.css('[data-drop-target="citation"] button.more'))).click();
+  await pickPhotos(copy);
   await noteText(/už tu je/);
-  assert.equal((await (await top()).findElements(By.css('[data-drop-target="citation"] button.img'))).length, 1);
+  await waitPhotos(1);
+  await saveRecord();
+  assert.equal((await driver.findElements(By.css("p.same"))).length, 0);
   await (await inTop(By.xpath(".//footer//button[normalize-space(.)='Zavřít']"))).click();
   await gone(By.css("[aria-modal]"));
-  assert.equal((await driver.findElements(By.css("p.same"))).length, 0);
 });

@@ -6,6 +6,8 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use atavia_core::biography::{Biography, BiographyOptions, BookDirection, BookOptions};
+use atavia_core::calendar::doc::ScanCrop;
+use atavia_core::media::print;
 use tauri::State;
 use tauri_plugin_opener::OpenerExt;
 
@@ -34,7 +36,12 @@ pub fn family_book_count(
 
 /// Obrázky na stránkách zmenšené pro tisk. Čtou a zmenšují se po jednom v několika vláknech,
 /// takže v paměti nejsou všechny snímky v plné velikosti a rodokmen je zamčený jen při čtení.
-fn print_images(pages: &[String], state: &State<AppState>) -> HashMap<i64, Vec<u8>> {
+/// Záporná čísla jsou označené části snímků z `crops`.
+fn print_images(
+    pages: &[String],
+    crops: &[ScanCrop],
+    state: &State<AppState>,
+) -> HashMap<i64, Vec<u8>> {
     let ids: BTreeSet<i64> = pages
         .iter()
         .flat_map(|svg| svg.split("\"media:").skip(1))
@@ -53,16 +60,26 @@ fn print_images(pages: &[String], state: &State<AppState>) -> HashMap<i64, Vec<u
         for _ in 0..threads.min(ids.len()) {
             scope.spawn(|| {
                 while let Some(&id) = ids.get(next.fetch_add(1, Ordering::Relaxed)) {
+                    let (media, frame) = match crops.iter().find(|c| c.key == id) {
+                        Some(c) => (c.media, c.frame),
+                        None => (id, None),
+                    };
                     let data = {
                         let guard = app.tree.lock().expect("zámek stavu");
                         // mezitím otevřený jiný rodokmen má pod stejnými čísly jiné obrázky
                         guard
                             .as_ref()
                             .filter(|t| Some(&t.path) == opened.as_ref())
-                            .and_then(|t| media_bytes(&t.store, id))
+                            .and_then(|t| media_bytes(&t.store, media))
                     };
                     if let Some((_, data)) = data {
-                        let data = atavia_core::media::print::for_print(data);
+                        let data = match frame {
+                            Some(f) => match print::crop_for_print(&data, f) {
+                                Some(data) => data,
+                                None => continue,
+                            },
+                            None => print::for_print(data),
+                        };
                         out.lock().expect("zámek obrázků").insert(id, data);
                     }
                 }
@@ -85,7 +102,7 @@ pub async fn family_book_pdf(
     let doc = read_tree(&state, |s| s.family_book(person, &options))?
         .ok_or_else(|| ui_error(atavia_core::tr!("app.no_person_matches")))?;
     let pages = atavia_core::calendar::doc::layout_pages(&doc);
-    let images = print_images(&pages, &state);
+    let images = print_images(&pages, &doc.crops, &state);
     let get = |id: i64| images.get(&id).cloned();
     let pdf = atavia_core::render::svgs_to_pdf(&pages, &doc.title, &get)
         .map_err(|e| ui_error(e.to_string()))?;

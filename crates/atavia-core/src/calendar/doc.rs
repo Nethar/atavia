@@ -11,6 +11,8 @@ use krilla::page::PageSettings;
 use krilla_svg::{SurfaceExt, SvgSettings};
 use serde::{Deserialize, Serialize};
 
+use crate::sources::ImageFrame;
+
 use crate::render::{FONT_FAMILY, RenderError};
 
 use super::metrics;
@@ -100,13 +102,16 @@ pub enum Block {
         text: String,
     },
     /// Snímek dokumentu přes šířku stránky (`width` a `height` jsou jeho rozměry v bodech),
-    /// nad ním nadpis a pod ním popis; všechno zůstane na jedné stránce.
+    /// nad ním nadpis a pod ním popis; všechno zůstane na jedné stránce. `frame` je
+    /// označená část, která se na celém snímku orámuje červeně.
     Scan {
         title: String,
         media: i64,
         width: u32,
         height: u32,
         caption: Vec<String>,
+        #[serde(default)]
+        frame: Option<ImageFrame>,
     },
     /// Odkaz na snímek vytištěný dřív (`Scan` se stejným `media`); `{page}` v textu
     /// nahradí číslo jeho stránky.
@@ -128,6 +133,20 @@ pub struct PdfDocument {
     pub subtitle: String,
     pub landscape: bool,
     pub blocks: Vec<Block>,
+    /// Obrázky, které nejsou celým médiem (označená část snímku): v blocích a v SVG mají
+    /// záporné číslo, tady je, z čeho se vyrobí.
+    pub crops: Vec<ScanCrop>,
+}
+
+/// Obrázek dokumentu vyříznutý z média.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ScanCrop {
+    /// Číslo použité v bloku (`media`), vždy záporné.
+    pub key: i64,
+    pub media: i64,
+    /// `None` = celý obrázek (na stránce s rámečkem jiného zápisu).
+    pub frame: Option<ImageFrame>,
 }
 
 fn char_width(c: char, bold: bool) -> f32 {
@@ -407,7 +426,14 @@ impl Layout {
         self.y += 3.0;
     }
 
-    fn scan(&mut self, title: &str, media: i64, (width, height): (u32, u32), caption: &[String]) {
+    fn scan(
+        &mut self,
+        title: &str,
+        media: i64,
+        (width, height): (u32, u32),
+        caption: &[String],
+        frame: Option<ImageFrame>,
+    ) {
         let full = self.content_w();
         let lines = |text: &str, size: f32, bold: bool| {
             wrap(text, full, size, bold).len() as f32 * size * LINE
@@ -433,6 +459,16 @@ impl Layout {
             r#"<image href="media:{media}" x="{MARGIN:.1}" y="{:.1}" width="{w:.1}" height="{h:.1}" preserveAspectRatio="xMinYMin meet"/>"#,
             self.y
         ));
+        if let Some(f) = frame {
+            let part = |v: u32, full: f32| v as f32 / 1_000_000.0 * full;
+            self.push(&format!(
+                r##"<rect x="{:.1}" y="{:.1}" width="{:.1}" height="{:.1}" fill="none" stroke="#d3222a" stroke-width="2"/>"##,
+                MARGIN + part(f.left, w),
+                self.y + part(f.top, h),
+                part(f.width, w),
+                part(f.height, h)
+            ));
+        }
         self.y += h + 4.0;
         for line in caption {
             self.paragraph(line, NOTE, false, "#666");
@@ -546,7 +582,8 @@ pub fn layout_pages(doc: &PdfDocument) -> Vec<String> {
                 width,
                 height,
                 caption,
-            } => l.scan(title, *media, (*width, *height), caption),
+                frame,
+            } => l.scan(title, *media, (*width, *height), caption, *frame),
             Block::ScanRef { title, media, text } => {
                 if !title.is_empty() {
                     l.subheading(title);
@@ -731,6 +768,7 @@ mod tests {
             width,
             height,
             caption: vec!["popis".into(); lines],
+            frame: None,
         };
         let doc = PdfDocument {
             blocks: vec![

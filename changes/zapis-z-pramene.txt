@@ -1,0 +1,8 @@
+Nová funkce: Prameny se zadávají v jednom přehledném okně Zápis z pramene: vložíte fotku nebo napíšete text, vyberete pramen a zaškrtnete, co všechno zápis dokládá, i u rodičů a dalších osob.
+Nová funkce: Na fotce celé stránky matriky označíte myší svůj zápis červeným rámečkem; v kartě je pak vidět jen tato část a Kniha rodu i životopis ji umí vytisknout samotnou, nebo celou stránku s rámečkem.
+Nová funkce: Rodný, křestní a oddací list, parte nebo dopis zapíšete jako Dokument, bez zakládání matriky.
+Nová funkce: Zápis jde uložit i bez knihy, jen s textem nebo fotkou, a pramen doplnit později v okně Prameny.
+Nová funkce: Okno Prameny umí filtrovat podle narozených, oddaných a zemřelých, dokumentů, roku a archivu, řadit a hledat i podle osoby.
+Vylepšení: Fotku vložíte k události rovnou ze schránky nebo přetažením a každý zápis je na kartě na jednom řádku s náhledem.
+Vylepšení: Pramen už není u nového zápisu předem vybraný; nabídnou se knihy, které k události sedí.
+Oprava: Z názvu pramene, který není kniha (třeba rodný list), se už neodhadují obce.

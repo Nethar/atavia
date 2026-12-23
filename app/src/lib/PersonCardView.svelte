@@ -21,7 +21,6 @@
   import LookIn from "./features/sources/LookIn.svelte";
   import CardRoles from "./features/sources/CardRoles.svelte";
   import { tx as sourcesTx } from "./features/sources/texts";
-  import { setCitePerson } from "./features/sources/state.svelte";
   import MapPin from "./features/places/MapPin.svelte";
   import VerifyMark from "./features/unverified/VerifyMark.svelte";
   import { treeEpoch } from "./leave";
@@ -115,8 +114,6 @@
     /** Nastaví osobu jako domovskou, nebo to zruší. */
     ontogglehome?: () => void;
   } = $props();
-  // formuláře pramenů nabídnou zápisy u příbuzných této osoby
-  setCitePerson(() => card.person.id);
 
   let kinTab = $state<"kin" | "relation" | null>(null);
   /** Osoba předvybraná na záložce Vztah k jiné osobě (klik na vztah v pruhu s cestou). */
@@ -453,7 +450,7 @@
         {#each e.details as d}
           <span class="detail">{detailLabel(d.kind, e.kind)}: {#if d.person}<button class="link" onclick={() => onselect(d.person!)}>{d.value}</button>{:else}{d.value}{/if}</span>
         {/each}
-        {#if e.citations?.length}<CardCitations citations={e.citations} {onerror} />{:else}<LookIn event={e} {locked} {onerror} onadd={(source) => run("source_cite_event", { event: e.id, source })} />{/if}
+        {#if e.citations?.length}<CardCitations citations={e.citations} person={p.id} {locked} {onerror} />{:else}<LookIn event={e} {locked} {onerror} onadd={(source) => run("source_cite_event", { event: e.id, source })} />{/if}
       </dd>
     {/each}
   </dl>
@@ -737,7 +734,7 @@
     {#if card.citations?.length && !inline}
       <section class="o8">
         <h2>{sourcesTx().sources}</h2>
-        <CardCitations citations={card.citations} {onerror} />
+        <CardCitations citations={card.citations} person={p.id} {locked} {onerror} />
       </section>
     {/if}
     {#if card.roles?.length}

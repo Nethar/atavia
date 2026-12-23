@@ -1782,6 +1782,8 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("sources.no_media", "Obrázok už v rodokmeni nie je."),
     ("sources.no_event", "Udalosť pri tejto osobe nie je."),
     ("history.source_image", "prameň s obrázkom pri osobe {name}"),
+    ("sources.unsorted_title", "Zatiaľ bez knihy"),
+    ("history.record_save", "zápis z prameňa pri osobe {name}"),
     ("history.source_cite", "prameň {source} pri osobe {name}"),
     ("history.citation_image", "vloženie výrezu {name}"),
     ("sources.image_title", "Výrez z prameňa"),

@@ -52,6 +52,8 @@ pub struct BookOptions {
     pub generation_pages: bool,
     /// Za životopisem snímky vložené k pramenům (výřezy z matrik) s popisem a přepisem.
     pub scans: bool,
+    /// Ze snímku s označeným zápisem jen označená část; jinak celý s červeným rámečkem.
+    pub scan_crop: bool,
     /// ID osoby u jména v nadpisu (podle volby seznamu osob v rozhraní).
     pub ids: bool,
     #[serde(flatten)]
@@ -68,6 +70,7 @@ impl Default for BookOptions {
             timeline: false,
             generation_pages: true,
             scans: false,
+            scan_crop: true,
             ids: false,
             biography: BiographyOptions::default(),
         }
@@ -233,7 +236,7 @@ impl Store {
             }
         }
         let mut blocks = Vec::new();
-        let mut printed = PrintedScans::default();
+        let mut printed = PrintedScans::new(options.scan_crop);
         for (g, level) in levels.iter().enumerate() {
             if !single {
                 if g > 0 && options.generation_pages {
@@ -301,6 +304,7 @@ impl Store {
             subtitle,
             landscape: false,
             blocks,
+            crops: printed.crops,
         }))
     }
 }

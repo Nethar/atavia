@@ -14,6 +14,7 @@
     children,
     footer,
     wide = false,
+    huge = false,
     dirty,
     keepOnLeave = false,
   }: {
@@ -22,6 +23,8 @@
     children: Snippet;
     footer?: Snippet;
     wide?: boolean;
+    /** Okno s fotkou: co nejširší. */
+    huge?: boolean;
     /** Vrací true, když jsou v okně neuložené změny. */
     dirty?: () => boolean;
     /** Okno při výměně rodokmenu nezavírat (výměnu provádí samo). */
@@ -52,7 +55,7 @@
 <svelte:window {onkeydown} />
 
 <div class="backdrop" role="presentation" onmousedown={(e) => e.target === e.currentTarget && requestClose()}>
-  <div class="modal" class:wide role="dialog" aria-modal="true" aria-label={title} bind:this={dialog}>
+  <div class="modal" class:wide class:huge role="dialog" aria-modal="true" aria-label={title} bind:this={dialog}>
     <header><h2>{title}</h2><button class="close" onclick={requestClose} aria-label={t().common.close}>✕</button></header>
     <div class="body">{@render children()}</div>
     {#if asking}
@@ -76,6 +79,7 @@
     box-shadow: var(--shadow-lg);
   }
   .modal.wide { width: min(52rem, 96vw); }
+  .modal.huge { width: min(70rem, 96vw); }
   header { display: flex; align-items: center; padding: 0.9rem 1.1rem 0.7rem; border-bottom: 1px solid var(--border); }
   h2 { margin: 0; font-size: 1.1rem; flex: 1; font-family: var(--font-name); }
   .close { border: none; background: transparent; font-size: 1rem; color: var(--muted); }

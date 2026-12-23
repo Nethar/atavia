@@ -368,6 +368,19 @@ fn ensure_additions(conn: &Connection) -> Result<(), StoreError> {
     // Snímky vložené přímo u pramene: když je přestane používat poslední zápis, smažou se
     // (viz sources/uploads.rs). Starší verze tabulku nečtou, jen po nich snímek zůstane.
     crate::sources::uploads::ensure_schema(conn)?;
+    // Rámeček kolem zápisu na snímku celé stránky (viz sources/frame.rs). Starší verze
+    // sloupec nečtou; po úpravě zápisu v nich rámeček zmizí.
+    if !has_column(conn, "citation_image", "frame")? {
+        conn.execute_batch("ALTER TABLE citation_image ADD COLUMN frame TEXT NOT NULL DEFAULT ''")?;
+    }
+    // Místo pro zápisy zatím bez knihy; starší verze ho ukážou jako běžný pramen.
+    if !has_column(conn, "source", "unsorted")? {
+        conn.execute_batch("ALTER TABLE source ADD COLUMN unsorted INTEGER NOT NULL DEFAULT 0")?;
+    }
+    // Druh samostatného dokumentu (rodný list, parte …); u knih prázdný.
+    if !has_column(conn, "source", "document")? {
+        conn.execute_batch("ALTER TABLE source ADD COLUMN document TEXT NOT NULL DEFAULT ''")?;
+    }
     // Deník změn: krátký záznam o každé úpravě, který zůstane i po zavření rodokmenu
     // (Historie změn ukáže dřívější změny). Starší verze tabulku nečtou ani nemění.
     crate::changelog::ensure_schema(conn)?;

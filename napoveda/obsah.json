@@ -3,6 +3,7 @@
     {"odkaz": "otevreni", "text": "Otevřít rodokmen z Ancestry 1"},
     {"odkaz": "pribuzni", "text": "Přidat rodiče, partnera nebo dítě"},
     {"odkaz": "prvni-zapis", "text": "Zapsat nález z matriky"},
+    {"odkaz": "rodny-list", "text": "Zapsat rodný nebo oddací list"},
     {"odkaz": "tisk", "text": "Vytisknout strom"},
     {"odkaz": "dotaznik", "text": "Zeptat se příbuzných"},
     {"odkaz": "spojeni", "text": "Připojit rodokmen od příbuzného"},
@@ -51,13 +52,16 @@
     {
       "nazev": "Prameny a matriky",
       "stranky": [
-        {"soubor": "prvni-zapis", "nazev": "První zápis z matriky"},
-        {"soubor": "vyplnit-z-archivu", "nazev": "Vyplnit pramen z archivu"},
-        {"soubor": "snimek-z-archivu", "nazev": "Vložit snímek z archivu"},
-        {"soubor": "prameny", "nazev": "Pramen, zápis a údaj"},
-        {"soubor": "pouzit-zapis", "nazev": "Tentýž zápis u víc osob"},
-        {"soubor": "pramen-z-fotky", "nazev": "Obrázek z fotek jako pramen"},
-        {"soubor": "sprava-pramenu", "nazev": "Správa pramenů"},
+        {"soubor": "prameny", "nazev": "Prameny: jak na to"},
+        {"soubor": "prvni-zapis", "nazev": "Zápis z matriky"},
+        {"soubor": "rodny-list", "nazev": "Rodný nebo oddací list"},
+        {"soubor": "fotka-zapisu", "nazev": "Fotka zápisu: výřez, soubor, odkaz"},
+        {"soubor": "zapis-bez-fotky", "nazev": "Zápis bez fotky"},
+        {"soubor": "pouzit-zapis", "nazev": "Jeden zápis u víc údajů a osob"},
+        {"soubor": "snimek-z-archivu", "nazev": "Snímek z archivu"},
+        {"soubor": "vyplnit-z-archivu", "nazev": "Vyplnit knihu z archivu"},
+        {"soubor": "pramen-z-fotky", "nazev": "Fotka z rodokmenu jako pramen"},
+        {"soubor": "sprava-pramenu", "nazev": "Okno Prameny"},
         {"soubor": "hledej-v", "nazev": "Kniha pro chybějící zápis"},
         {"soubor": "prevod-matrik", "nazev": "Převod matrik z Ancestry 1"}
       ]

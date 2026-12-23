@@ -1822,6 +1822,8 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("sources.no_media", "Obrázek už v rodokmenu není."),
     ("sources.no_event", "Událost u této osoby není."),
     ("history.source_image", "pramen s obrázkem u osoby {name}"),
+    ("sources.unsorted_title", "Zatím bez knihy"),
+    ("history.record_save", "zápis z pramene u osoby {name}"),
     ("history.source_cite", "pramen {source} u osoby {name}"),
     ("history.citation_image", "vložení výřezu {name}"),
     ("sources.image_title", "Výřez z pramene"),

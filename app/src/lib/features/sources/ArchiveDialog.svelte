@@ -72,6 +72,7 @@
     const years = s.from != null || s.to != null;
     return {
       title: current.title,
+      document: current.document,
       author: current.author.trim() ? current.author : d.author,
       repository: current.repository.trim() ? current.repository : d.repository,
       call_number: current.call_number.trim() ? current.call_number : d.call_number,

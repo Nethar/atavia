@@ -7,7 +7,7 @@ use std::collections::{HashMap, HashSet, VecDeque};
 
 use serde::{Deserialize, Serialize};
 
-use super::{SourceId, event_people};
+use super::{ImageFrame, RecordContent, SourceId, event_people, read_images};
 use crate::card::PersonRef;
 use crate::model::PersonId;
 use crate::store::{Store, StoreError};
@@ -28,6 +28,7 @@ pub struct CitationEntry {
     /// Přepis zápisu nebo poznámka.
     pub note: String,
     pub images: Vec<i64>,
+    pub frames: Vec<ImageFrame>,
     /// Osoby, u kterých zápis je (u svazku oba partneři).
     pub people: Vec<PersonRef>,
     /// Druh události; `None` = citace u osoby obecně.
@@ -84,20 +85,12 @@ impl Store {
             })?
             .collect::<Result<_, _>>()?
         };
-        let mut images_of = self.conn.prepare_cached(
-            "SELECT media_id FROM citation_image WHERE citation_id = ?1 ORDER BY position, id",
-        )?;
-        let mut seen: HashMap<(SourceId, String, String, String, Vec<i64>), usize> = HashMap::new();
+        let mut seen: HashMap<RecordContent, usize> = HashMap::new();
         let mut out: Vec<(CitationEntry, usize)> = Vec::new();
         for (order, (cid, event, owner, source, page, url, note, first, kind, date)) in
             rows.into_iter().enumerate()
         {
-            let mut images: Vec<i64> = images_of
-                .query_map([cid], |r| r.get(0))?
-                .collect::<Result<_, _>>()?;
-            if images.is_empty() {
-                images.extend(first);
-            }
+            let (images, frames) = read_images(&self.conn, cid, first)?;
             let people = match (event, owner) {
                 (Some(e), _) => event_people(self, e)?,
                 (None, Some(p)) => self.person_ref(p)?.into_iter().collect(),
@@ -107,13 +100,14 @@ impl Store {
                 .iter()
                 .filter_map(|p| distances.get(&p.id).copied())
                 .min();
-            let key = (
+            let key = RecordContent {
                 source,
-                page.clone(),
-                url.clone(),
-                note.clone(),
-                images.clone(),
-            );
+                page: page.clone(),
+                url: url.clone(),
+                note: note.clone(),
+                images: images.clone(),
+                frames: frames.clone(),
+            };
             if let Some(&i) = seen.get(&key) {
                 // stejný zápis u další události: platí bližší příbuzný
                 let entry = &mut out[i].0;
@@ -132,6 +126,7 @@ impl Store {
                     url,
                     note,
                     images,
+                    frames,
                     people,
                     event_kind: kind,
                     date,

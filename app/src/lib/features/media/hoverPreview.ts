@@ -1,9 +1,17 @@
 // Podržení myši chvíli nad náhledem (výřez z matriky, fotka) ukáže obrázek zvětšený přímo
-// u náhledu; po odjetí myší, kliknutí nebo posunu stránky zmizí. Použití: <img use:hoverPreview={url}>.
+// u náhledu; po odjetí myší, kliknutí nebo posunu stránky zmizí. Použití: <img use:hoverPreview={url}>,
+// u zápisu s rámečkem {url, frame}: zvětší se jen označená část.
+import { UNIT, type Rect } from "../sources/frames";
+
+type Source = string | null | undefined | { url: string; frame: Rect | null };
+const urlOf = (s: Source) => (typeof s === "object" && s ? s.url : s);
+const frameOf = (s: Source) => (typeof s === "object" && s ? s.frame : null);
+
 const DELAY = 450;
 
-export function hoverPreview(node: HTMLElement, src: string | null | undefined) {
-  let url = src;
+export function hoverPreview(node: HTMLElement, src: Source) {
+  let url = urlOf(src);
+  let frame = frameOf(src);
   let timer: ReturnType<typeof setTimeout> | undefined;
   let box: HTMLDivElement | null = null;
 
@@ -43,8 +51,29 @@ export function hoverPreview(node: HTMLElement, src: string | null | undefined) 
     });
     box.appendChild(img);
     document.body.appendChild(box);
+    /** Okénko jen s označenou částí. */
+    const crop = () => {
+      if (!frame || !box || !img.naturalWidth) return;
+      const w = (frame.width / UNIT) * img.naturalWidth;
+      const h = (frame.height / UNIT) * img.naturalHeight;
+      const k = Math.min(1.5, Math.min(window.innerWidth * 0.8, 1100) / w, (window.innerHeight * 0.6) / h);
+      const view = document.createElement("div");
+      Object.assign(view.style, { position: "relative", overflow: "hidden", width: `${w * k}px`, height: `${h * k}px`, borderRadius: "3px" });
+      Object.assign(img.style, {
+        position: "absolute",
+        maxWidth: "none",
+        maxHeight: "none",
+        width: `${img.naturalWidth * k}px`,
+        height: `${img.naturalHeight * k}px`,
+        left: `${-(frame.left / UNIT) * img.naturalWidth * k}px`,
+        top: `${-(frame.top / UNIT) * img.naturalHeight * k}px`,
+      });
+      box.replaceChildren(view);
+      view.appendChild(img);
+    };
     const place = () => {
       if (!box) return;
+      crop();
       const b = box.getBoundingClientRect();
       const gap = 8;
       const below = r.bottom + gap + b.height <= window.innerHeight || r.top < b.height + gap;
@@ -71,8 +100,9 @@ export function hoverPreview(node: HTMLElement, src: string | null | undefined) 
   node.addEventListener("pointerleave", hide);
   node.addEventListener("pointerdown", hide);
   return {
-    update(next: string | null | undefined) {
-      url = next;
+    update(next: Source) {
+      url = urlOf(next);
+      frame = frameOf(next);
       hide();
     },
     destroy() {

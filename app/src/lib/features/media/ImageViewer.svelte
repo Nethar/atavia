@@ -5,11 +5,13 @@
   import { untrack } from "svelte";
   import { api, caption, errorText, imageUrl, isViewable } from "./api";
   import { vx } from "./viewerTexts";
+  import type { ImageFrame } from "$lib/types";
 
   let {
     id,
     ids = [],
     version = 0,
+    frames = [],
     onerror,
     onclose,
   }: {
@@ -17,6 +19,8 @@
     /** Fotky, mezi kterými jde listovat šipkami (bez nich jen jedna). */
     ids?: number[];
     version?: number;
+    /** Červené rámečky zápisů na fotkách. */
+    frames?: ImageFrame[];
     onerror: (message: string) => void;
     /** Zavření; dostane fotku, na které prohlížení skončilo. */
     onclose: (last: number) => void;
@@ -25,6 +29,7 @@
   let current = $state(untrack(() => id));
   const list = $derived(ids.length ? ids : [id]);
   const index = $derived(list.indexOf(current));
+  const frame = $derived(frames.find((f) => f.media === current));
 
   let stage = $state<HTMLDivElement | null>(null);
   let dialog = $state<HTMLDivElement | null>(null);
@@ -202,6 +207,17 @@
           style:transform="translate(-50%, -50%) translate({pan.x}px, {pan.y}px) scale({scale})"
           style:visibility={natural.w ? "visible" : "hidden"}
         />
+        {#if frame && natural.w}
+          {@const w = (frame.width / 1e6) * natural.w * scale}
+          {@const h = (frame.height / 1e6) * natural.h * scale}
+          <div
+            class="mark"
+            style:width="{w}px"
+            style:height="{h}px"
+            style:left="calc(50% + {pan.x + (frame.left / 1e6 - 0.5) * natural.w * scale}px)"
+            style:top="calc(50% + {pan.y + (frame.top / 1e6 - 0.5) * natural.h * scale}px)"
+          ></div>
+        {/if}
       {/key}
     {/if}
     {#if list.length > 1}
@@ -229,6 +245,7 @@
     position: absolute; left: 50%; top: 50%; max-width: none; transform-origin: center;
     user-select: none; image-rendering: auto; box-shadow: 0 4px 24px rgba(0, 0, 0, 0.5);
   }
+  .mark { position: absolute; box-sizing: border-box; border: 3px solid #ff3b30; border-radius: 2px; pointer-events: none; }
   .nav {
     position: absolute; top: 50%; transform: translateY(-50%); width: 3rem; height: 4.5rem;
     font-size: 2.2rem; line-height: 1; border-radius: 0.6rem; cursor: pointer;

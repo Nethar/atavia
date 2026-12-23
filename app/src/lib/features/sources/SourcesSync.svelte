@@ -1,7 +1,11 @@
 <script lang="ts">
-  // Na pozadí drží seznam pramenů a osob aktuální podle otevřeného rodokmenu.
+  // Na pozadí drží seznam pramenů a osob aktuální podle otevřeného rodokmenu a ukazuje okno
+  // zápisu otevřené mimo úpravy osoby (z karty, Pramenů, Fotek a souborů).
+  import { invoke } from "@tauri-apps/api/core";
+  import type { Edited } from "$lib/types";
   import type { BackgroundProps } from "../types";
-  import { reloadSources, sourcesState } from "./state.svelte";
+  import RecordDialog, { type RecordResult } from "./RecordDialog.svelte";
+  import { reloadSources, sourcesState, toBody } from "./state.svelte";
 
   let { app }: BackgroundProps = $props();
 
@@ -16,24 +20,22 @@
     else sourcesState.list = [];
   });
 
-  /** Okno otevřené z úprav osoby musí být nad nimi: přesune se na konec stránky. */
-  function toBody(node: HTMLElement) {
-    document.body.appendChild(node);
-    return { destroy: () => node.remove() };
+  async function save({ record }: RecordResult) {
+    // zápis vybraný z rodokmenu se nezakládá znovu, jen se upraví a připojí k dalším údajům
+    const id = record.id ?? record.share_with ?? null;
+    app.applyEdited(await invoke<Edited<null>>("record_save", { record: { ...record, id } }));
   }
 </script>
 
-<!-- správa pramenů otevřená tlačítkem 🗂 u pramene (z karty nebo úprav osoby) -->
-{#if sourcesState.manage !== null}
-  {#key sourcesState.manage}
-    <div class="manage" use:toBody>
-      {#await import("./SourcesDialog.svelte") then { default: SourcesDialog }}
-        <SourcesDialog {app} initial={sourcesState.manage} onclose={() => (sourcesState.manage = null)} />
-      {/await}
+{#if sourcesState.record}
+  {@const r = sourcesState.record}
+  {#key r}
+    <div class="window" use:toBody>
+      <RecordDialog record={r.record} isNew={r.isNew} people={r.people} locked={r.locked} onsave={save} onclose={() => (sourcesState.record = null)} />
     </div>
   {/key}
 {/if}
 
 <style>
-  .manage { display: contents; }
+  .window { display: contents; }
 </style>

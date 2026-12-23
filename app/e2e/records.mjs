@@ -1,0 +1,121 @@
+// Pomůcky pro testy okna „Zápis z pramene“: nejvyšší okno, výběr pramene, vložení fotky
+// a řádky zápisů u údajů. Jen syntetická data.
+import { mkdtempSync, writeFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { assert, By, click, driver, el, gone } from "./helpers.mjs";
+
+/** Nejmenší platný obrázek PNG 1×1. */
+export const PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+  "base64",
+);
+/** Složka pro obrázky testu; různé názvy mají různý obsah (bajty za koncem PNG), stejný
+ *  obsah by se vložil jen jednou. */
+export function imageFolder(name) {
+  const dir = mkdtempSync(path.join(os.tmpdir(), `atavia-e2e-${name}-`));
+  return (file, extra = file) => {
+    const p = path.join(dir, file);
+    writeFileSync(p, Buffer.concat([PNG, Buffer.from(extra)]));
+    return p;
+  };
+}
+
+const windows = () => driver.findElements(By.css("[aria-modal]"));
+/** Prvek v nejvyšším okně. */
+export const inTop = (locator, timeout = 10000) =>
+  driver.wait(async () => {
+    try {
+      return (await (await windows()).at(-1)?.findElement(locator)) ?? false;
+    } catch (e) {
+      if (/NoSuchElement|StaleElement/.test(e.name)) return false;
+      throw e;
+    }
+  }, timeout, `v okně chybí ${locator}`);
+export const button = (text) => By.xpath(`.//button[normalize-space(.)=${JSON.stringify(text)}]`);
+/** Klepne na tlačítko, až bude dostupné (Uložit čeká, než se vloží fotky). */
+export async function press(text) {
+  await driver.wait(async () => (await inTop(button(text))).isEnabled(), 10000, `tlačítko ${text} zůstalo nedostupné`);
+  await (await inTop(button(text))).click();
+}
+/** Čeká, až se zavře nejvyšší z `n` oken. */
+export const windowsLeft = (n) => driver.wait(async () => (await windows()).length === n, 10000, `má zůstat oken: ${n}`);
+/** Políčko podle začátku popisku. */
+export const field = (label) =>
+  inTop(By.xpath(`.//label[starts-with(normalize-space(.), ${JSON.stringify(label)})]//*[self::input or self::textarea]`));
+/** Zaškrtávací políčko v „Zápis dokládá“. */
+export const fact = (text) =>
+  inTop(By.xpath(`.//fieldset//label[contains(normalize-space(.), ${JSON.stringify(text)})]/input[@type='checkbox']`));
+
+const editor = "//div[contains(@class,'card-editor')]";
+/** Rozbalí nebo sbalí událost upravovanou na kartě. */
+export const openEvent = (name) =>
+  click(By.xpath(`${editor}//button[contains(@class,'summary')][.//span[normalize-space(.)=${JSON.stringify(name)}]]`));
+/** „+ Pramen“ u první otevřené události na kartě. */
+export async function addRecord() {
+  await click(By.xpath(`(${editor}//button[normalize-space(.)='+ Pramen'])[1]`));
+  await inTop(By.css("[data-source-picker]"));
+}
+
+/** Text vybraného pramene ve výběru. */
+export const chosenSource = async () => (await inTop(By.css("[data-source-picker]"))).getAttribute("value");
+/** Napíše do výběru pramene a klepne na nabídnutou položku. */
+export async function pickSource(option, text = "") {
+  const input = await inTop(By.css("[data-source-picker]"));
+  await input.click();
+  if (text) await input.sendKeys(text);
+  await (await el(By.xpath(`//div[@role='listbox']//button[contains(normalize-space(.), ${JSON.stringify(option)})]`))).click();
+}
+/** Založí v otevřeném zápisu novou knihu. */
+export async function newBook(title) {
+  const before = (await windows()).length;
+  await pickSource("+ Nová kniha");
+  await (await inTop(By.css("input.title"))).sendKeys(title);
+  await press("Uložit");
+  await windowsLeft(before);
+}
+
+/** Vybere soubory (systémové okno se v testu ovládat nedá). */
+export async function pickPhotos(...paths) {
+  await driver.executeScript("window.__mediaPick = arguments[0]", paths);
+  await (await inTop(By.xpath(".//button[normalize-space(.)='vybrat soubor…' or normalize-space(.)='+ Další stránka']"))).click();
+}
+let pasted = 0;
+/** Napodobí vložení obrázku ze schránky do prvku (WebDriver schránku neovládá). */
+export const pasteImage = (target) =>
+  driver.executeScript(
+    `const bytes = Uint8Array.from([...atob(arguments[1])].map((c) => c.charCodeAt(0)).concat(arguments[2]));
+     const dt = new DataTransfer();
+     dt.items.add(new File([bytes], "vyrez.png", { type: "image/png" }));
+     arguments[0].focus();
+     arguments[0].dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));`,
+    target,
+    PNG.toString("base64"),
+    ++pasted,
+  );
+export const photoCount = () =>
+  driver.executeScript("return document.querySelectorAll('[data-drop-target=record] .pages button').length || document.querySelectorAll('[data-drop-target=record] .photo').length");
+export const waitPhotos = (n) => driver.wait(async () => (await photoCount()) === n, 10000, `v okně mají být fotky: ${n}`);
+
+/** Uloží zápis a počká, až se okno zavře. */
+export async function saveRecord() {
+  await press("Uložit");
+  await gone(By.css("[data-drop-target=record]"));
+}
+
+/** Řádky zápisů u rozepsaných údajů: název, podrobnosti a jestli se opravdu načetl náhled fotky. */
+export const recordRows = () =>
+  driver.executeScript(`return [...document.querySelectorAll('.record .open')].map((r) => [
+    r.querySelector('.title').textContent, r.querySelector('.details')?.textContent ?? '', (r.querySelector('img')?.naturalWidth ?? 0) > 0])`);
+export async function waitRows(check, message) {
+  try {
+    await driver.wait(async () => check(await recordRows()), 10000);
+  } catch {
+    assert.fail(`${message}: ${JSON.stringify(await recordRows())}`);
+  }
+}
+/** Otevře zápis z řádku (pořadí od nuly). */
+export async function openRow(n) {
+  await (await driver.findElements(By.css(".record .open")))[n].click();
+  await inTop(By.css("[data-source-picker]"));
+}

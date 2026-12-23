@@ -1619,6 +1619,8 @@ pub const TEXTS: &[(&str, &str)] = &[
         "This event does not belong to the person.",
     ),
     ("history.source_image", "source with image for {name}"),
+    ("sources.unsorted_title", "No source yet"),
+    ("history.record_save", "source record for {name}"),
     ("history.source_cite", "source {source} for {name}"),
     ("history.citation_image", "add clipping {name}"),
     ("sources.image_title", "Source clipping"),
