@@ -1,0 +1,2 @@
+Vylepšení: Kliknutí do prázdné plochy stromu nebo vějíře zruší označení osoby.
+Vylepšení: Kliknutí na svatbu ve stromu otevře okno svazku, kde ji rovnou upravíte.

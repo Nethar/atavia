@@ -78,6 +78,21 @@ async function waitRows(want) {
 const row = (text) => By.xpath(`//*[local-name()='g'][@data-fact][.//*[local-name()='text'][contains(.,'${text}')]]/*[local-name()='rect']`);
 /** Řádek má přes podklad text, klik jde proto na jeho místo. */
 const clickRow = async (text) => clickSvg(await el(row(text)));
+const boxOf = (name) => By.xpath(`//*[local-name()='g'][contains(@class,'node')]//*[local-name()='text'][contains(.,'${name}')]`);
+const marked = (name) => driver.executeScript("return !!document.querySelector('svg g.node.selected')?.textContent.includes(arguments[0])", name);
+/** Okno Svazek: přepíše datum svatby a zavře ho. */
+async function editWedding(from, to) {
+  await inTop(byText("Svazek", "h2"));
+  const input = await driver.wait(async () => {
+    for (const i of await driver.findElements(By.css(".event input"))) if ((await i.getAttribute("value")) === from) return i;
+    return null;
+  }, 5000);
+  await input.clear();
+  await input.sendKeys(to);
+  assert.equal(await input.getAttribute("value"), to);
+  await (await inTop(button("Zavřít"))).click();
+  await gone(byText("Svazek", "h2"));
+}
 
 useApp();
 
@@ -114,12 +129,46 @@ test("strom předků ukáže, co je doložené, a klik otevře nebo přidá záp
   await gone(By.css("[data-drop-target=record]"));
 
   // žlutý nabídne nový zápis, který tu událost rovnou dokládá, a po uložení zezelená
-  await clickRow("1.2.1990");
+  await clickRow("2.2.2001");
   await inTop(By.css("[data-source-picker]"));
-  assert.equal(await (await fact("1.2.1990")).isSelected(), true);
+  assert.equal(await (await fact("2.2.2001")).isSelected(), true);
   await pickSource("Zkušební matrika");
   await saveRecord();
-  await waitRows(["known N 2.2.2001", "plain žije", "record N 1.1.1960 Lhota", "known Z 2010", "unknown N nevíme", "unknown Z nevíme", "record O 1.2.1990"]);
+  await waitRows(["record N 2.2.2001", "plain žije", "record N 1.1.1960 Lhota", "known Z 2010", "unknown N nevíme", "unknown Z nevíme", "known O 1.2.1990"]);
+
+  // svatba otevře okno svazku toho páru a změna se hned ukáže ve stromu
+  await clickRow("1.2.1990");
+  await editWedding("1.2.1990", "3.2.1990");
+  await waitRows(["record N 2.2.2001", "plain žije", "record N 1.1.1960 Lhota", "known Z 2010", "unknown N nevíme", "unknown Z nevíme", "known O 3.2.1990"]);
+
+  // „Strom odsud“ u označeného předka nezakryje řádek svatby, na výšku ani na šířku
+  for (const [layout, name] of [["Na výšku", "Adam"], ["Na šířku", "Adam"], ["Na šířku", "Berta"], ["Na výšku", "Berta"]]) {
+    await click(byText(layout, "button"));
+    await driver.wait(async () => {
+      await clickSvg(await el(boxOf(name)));
+      return marked(name);
+    }, 10000);
+    await el(By.css("[data-tree-from]"));
+    await driver.wait(
+      () =>
+        driver.executeScript(`
+          const b = document.querySelector('[data-tree-from]').getBoundingClientRect();
+          const o = document.querySelector("svg g.fact[data-fact^='O'] rect").getBoundingClientRect();
+          return b.bottom <= o.top || b.top >= o.bottom || b.right <= o.left || b.left >= o.right;`),
+      5000,
+      `tlačítko zakrývá svatbu: ${layout}, ${name}`,
+    );
+  }
+
+  // klik do prázdné plochy označení zruší, tažení ne
+  const { x, y } = await driver.executeScript(
+    "const s = document.querySelector('.canvas svg').getBoundingClientRect(); return { x: Math.round(s.left + 30), y: Math.round(s.top + s.height / 2) };",
+  );
+  await driver.actions().move({ x, y }).press().move({ x: x + 40, y }).release().perform();
+  assert.equal(await marked("Berta"), true);
+  await driver.actions().move({ x, y }).click().perform();
+  await driver.wait(() => marked("Cyril"), 5000);
+  await gone(By.css("[data-tree-from]"));
 
   // na šířku je řádek svatby mezi rodiči
   await click(byText("Na šířku", "button"));
@@ -143,4 +192,9 @@ test("strom předků ukáže, co je doložené, a klik otevře nebo přidá záp
   await click(By.css("[data-option=evidence]"));
   await waitRows([]);
   await gone(By.css("[data-evidence-legend]"));
+
+  // i v běžném stromu popisek svatby otevře okno svazku
+  await clickSvg(await el(By.css("svg g.wedding text")));
+  await editWedding("3.2.1990", "4.2.1990");
+  await el(By.xpath("//*[local-name()='g'][contains(@class,'wedding')]/*[local-name()='text'][contains(.,'1990')]"));
 });

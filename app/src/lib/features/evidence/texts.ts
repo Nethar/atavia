@@ -27,6 +27,7 @@ export const tx = localized({
     unverifiedTip: "Údaj je označený jako neověřený.",
     verify: (note: string) => `Co ověřit: ${note}`,
     openCard: "Kliknutím otevřete kartu osoby.",
+    openUnion: "Kliknutím otevřete okno svazku.",
   },
   sk: {
     option: "Čo je doložené",
@@ -46,6 +47,7 @@ export const tx = localized({
     unverifiedTip: "Údaj je označený ako neoverený.",
     verify: (note: string) => `Čo overiť: ${note}`,
     openCard: "Kliknutím otvoríte kartu osoby.",
+    openUnion: "Kliknutím otvoríte okno zväzku.",
   },
   en: {
     option: "What is documented",
@@ -65,6 +67,7 @@ export const tx = localized({
     unverifiedTip: "The fact is marked as unverified.",
     verify: (note: string) => `To verify: ${note}`,
     openCard: "Click to open the person’s card.",
+    openUnion: "Click to edit the union.",
   },
   de: {
     option: "Was belegt ist",
@@ -84,6 +87,7 @@ export const tx = localized({
     unverifiedTip: "Die Angabe ist als ungeprüft markiert.",
     verify: (note: string) => `Zu prüfen: ${note}`,
     openCard: "Klicken öffnet die Personenkarte.",
+    openUnion: "Klicken öffnet das Fenster der Verbindung.",
   },
   pl: {
     option: "Co jest udokumentowane",
@@ -103,6 +107,7 @@ export const tx = localized({
     unverifiedTip: "Dane są oznaczone jako niesprawdzone.",
     verify: (note: string) => `Do sprawdzenia: ${note}`,
     openCard: "Kliknij, aby otworzyć kartę osoby.",
+    openUnion: "Kliknij, aby otworzyć okno związku.",
   },
   fr: {
     option: "Ce qui est prouvé",
@@ -122,6 +127,7 @@ export const tx = localized({
     unverifiedTip: "La donnée est marquée comme non vérifiée.",
     verify: (note: string) => `À vérifier : ${note}`,
     openCard: "Cliquez pour ouvrir la fiche de la personne.",
+    openUnion: "Cliquez pour ouvrir la fenêtre de l’union.",
   },
   pt: {
     option: "O que está documentado",
@@ -141,5 +147,6 @@ export const tx = localized({
     unverifiedTip: "O dado está marcado como não verificado.",
     verify: (note: string) => `A verificar: ${note}`,
     openCard: "Clique para abrir a ficha da pessoa.",
+    openUnion: "Clique para abrir a janela da união.",
   },
 });

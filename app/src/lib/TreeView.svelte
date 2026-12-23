@@ -36,6 +36,7 @@
   import TreeFind from "./features/tree-find/TreeFind.svelte";
   import { findShortcut, viewOf } from "./features/tree-find/find";
   import { tx as findTx } from "./features/tree-find/texts";
+  import UnionEdit from "./tree/UnionEdit.svelte";
   import TreeAdd from "./tree/TreeAdd.svelte";
   import { setTreeStyle, treeStyle } from "./tree/treeStyle.svelte";
   import MyTrees from "./tree/MyTrees.svelte";
@@ -50,6 +51,7 @@
   import type { AddAction } from "./addRelative";
   import FactRowView from "./features/evidence/FactRow.svelte";
   import EvidenceLegend from "./features/evidence/Legend.svelte";
+  import { ROW_H } from "./features/evidence/rows";
   import { emptyEvidence, evidenceGeometry, evidenceStyle, evidenceWidths, loadEvidence, withEvidence, type Evidence, type FactTarget } from "./features/evidence/evidence";
   import { tx as evidenceTx } from "./features/evidence/texts";
   import { emptyRecord, openRecord, realSource, sourceLabel } from "./features/sources/state.svelte";
@@ -118,6 +120,8 @@
 
   /** Přidávání příbuzného ze stromu: komu a koho. */
   let adding = $state<{ id: number; action: AddAction } | null>(null);
+  /** Svazek otevřený kliknutím na svatbu. */
+  let editingUnion = $state<{ family: number; people: number[] } | null>(null);
   // box pod myší: i jiné osobě než hlavní jde přidat příbuzného kolečky „+“
   let hovered = $state<string | null>(null);
   let hoverTimer: ReturnType<typeof setTimeout> | undefined;
@@ -462,11 +466,15 @@
   });
   const layout = $derived(drawn?.layout ?? null);
 
-  /** Klik na barevný řádek: zápis otevře, chybějící přidá, u neznámého údaje otevře kartu. */
+  /** Klik na barevný řádek: svatba otevře okno svazku, jinak zápis otevře, chybějící přidá, u neznámého údaje otevře kartu. */
   async function pickFact(e: MouseEvent, key: string) {
     const target = drawn?.targets.get(key);
     if (!target || drag?.moved) return;
-    const { people, locked, fact } = target;
+    const { people, locked, fact, family } = target;
+    if (family !== undefined && !locked && canAdd) {
+      editingUnion = { family, people };
+      return;
+    }
     const { clientX: x, clientY: y } = e;
     if (fact.cited.length) {
       const records = await invoke<Citation[]>("event_records", { events: fact.cited }).catch(() => []);
@@ -485,6 +493,40 @@
       openRecord({ record: emptyRecord(), isNew: true, people, events: [fact.event] });
     } else if (people.length) onopen(people[0], root);
   }
+
+  /** Klik na popisek svatby u spojnice partnerů. */
+  function pickWedding(family: number) {
+    if (drag?.moved) return;
+    const f = graph?.families.find((f) => f.id === family);
+    if (f) editingUnion = { family, people: [f.partner1, f.partner2].filter((p) => p !== null) };
+  }
+
+  /** Klik do prázdné plochy zruší označení, vybraná je zase hlavní osoba. */
+  function clickBackground(e: MouseEvent) {
+    if (drag?.moved || (e.target as Element).closest("[role=button]")) return;
+    markedKey = null;
+    if (marked !== root) onmark(root);
+  }
+
+  /**
+   * Místo pro „Strom odsud“: pod boxem, níž o kolečko „−“ potomků. Řádek svatby z volby
+   * „Co je doložené“ nezakryje: na výšku je vedle něj, na šířku na druhé straně boxu.
+   */
+  const fromHereAt = $derived.by(() => {
+    const n = markedNode;
+    if (!layout || !n || n.root) return null;
+    const w = n.w ?? boxW;
+    const near = (y: number) => layout.pills?.find((p) => p.x < n.x + w && p.x + p.w > n.x && Math.abs(p.y + ROW_H / 2 - y) < ROW_H * 1.5);
+    const under = near(n.y + boxH);
+    const over = near(n.y);
+    const above = orientation === "horizontal" ? !!under : !!over;
+    const pill = orientation === "vertical" ? (under ?? over) : undefined;
+    const right = !!pill && pill.x + pill.w / 2 > n.x + w / 2;
+    const align: "center" | "start" | "end" = !pill ? "center" : right ? "end" : "start";
+    const x = !pill ? n.x + w / 2 : right ? pill.x - 5 : pill.x + pill.w + 5;
+    const y = above ? n.y - 11 : n.y + boxH + 11;
+    return { x: tx + x * scale, y: ty + y * scale + (above ? -3 : 3), above, align };
+  });
 
   function applyStyle(style: BoxStyle) {
     setTreeStyle(style);
@@ -1044,6 +1086,15 @@
       onclose={() => (adding = null)}
     />
   {/if}
+  {#if editingUnion && onedited && onerror}
+    <UnionEdit
+      {...editingUnion}
+      onedited={(e) => onedited(e)}
+      {onerror}
+      oncard={(id) => onopen(id, root)}
+      onclose={() => (editingUnion = null)}
+    />
+  {/if}
   {#if printing && layout}
     <PrintDialog {layout} defaultTitle={printTitle} onclose={() => (printing = false)} />
   {/if}
@@ -1052,7 +1103,7 @@
   <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_static_element_interactions -->
   <div class="canvas" tabindex="0" bind:this={canvas} bind:clientWidth={canvasW} bind:clientHeight={canvasH} onkeydown={onCanvasKey}
     onwheelcapture={stopFlight} onpointerdowncapture={stopFlight} onkeydowncapture={stopFlight}>
-  <!-- svelte-ignore a11y_no_static_element_interactions -->
+  <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
   <svg
     bind:this={svg}
     onwheel={onWheel}
@@ -1061,6 +1112,7 @@
     onpointerup={onUp}
     onpointercancel={onUp}
     oncontextmenu={backgroundMenu}
+    onclick={clickBackground}
     class:dragging={drag?.moved}
   >
     {#if layout}
@@ -1071,13 +1123,23 @@
         {#each layout.edges as e (e.key)}
           {#if e.label?.length && e.mid}
             {@const across = (layout.orientation === "horizontal") === !!e.depthwise}
-            {#each e.label as line, i}
-              {#if line}
-                {@const y = e.mid[1] + labelY(e, i, across, BADGE_R)}
-                <rect class="label-bg" x={e.mid[0] - (line.length * 5.6 + 8) / 2} y={y - 10} width={line.length * 5.6 + 8} height="13" />
-                <text class="label" x={e.mid[0]} {y}>{line}</text>
-              {/if}
-            {/each}
+            {@const family = canAdd && e.union ? e.family : undefined}
+            {#snippet lines()}
+              {#each e.label ?? [] as line, i}
+                {#if line}
+                  {@const y = e.mid![1] + labelY(e, i, across, BADGE_R)}
+                  <rect class="label-bg" x={e.mid![0] - (line.length * 5.6 + 8) / 2} y={y - 10} width={line.length * 5.6 + 8} height="13" />
+                  <text class="label" x={e.mid![0]} {y}>{line}</text>
+                {/if}
+              {/each}
+            {/snippet}
+            {#if family !== undefined}
+              <!-- svelte-ignore a11y_click_events_have_key_events -->
+              <g class="wedding" role="button" tabindex="-1" data-wedding={family} onclick={() => pickWedding(family)}>
+                {@render lines()}
+                <title>{evidenceTx().openUnion}</title>
+              </g>
+            {:else}{@render lines()}{/if}
           {/if}
           {#if e.badge && e.mid}
             <g class="union-badge" transform="translate({e.mid[0]} {e.mid[1]})" data-union={e.badge}>
@@ -1165,10 +1227,9 @@
   {#if stepAt && stepInfo}
     <StepDown x={tx + stepAt.x * scale + stepAt.dx} y={ty + stepAt.y * scale + stepAt.dy} side={stepAt.side} info={stepInfo} bind:width={stepWidth} onstep={stepDown} onmenu={stepMenu} />
   {/if}
-  {#if layout && markedNode && !markedNode.root}
+  {#if fromHereAt && markedNode}
     {@const n = markedNode}
-    <!-- pod boxem, níž o kolečko „−“ potomků -->
-    <TreeFromHere x={tx + (n.x + (n.w ?? boxW) / 2) * scale} y={ty + (n.y + boxH + 11) * scale + 3} onclick={() => onselect(n.person.id)} />
+    <TreeFromHere {...fromHereAt} onclick={() => onselect(n.person.id)} />
   {/if}
   <Scrollbars bounds={layout} {scale} bind:tx bind:ty width={canvasW} height={canvasH} />
   {#if finding && layout}<TreeFind nodes={layout.nodes} onpick={focusNode} onclose={() => { finding = false; canvas?.focus(); }} />{/if}
@@ -1282,6 +1343,8 @@
   .blank .bar.Female { fill: var(--female); }
   text { fill: currentColor; font-size: 13px; }
   .label { font-size: 10.5px; fill: var(--muted); text-anchor: middle; }
+  .wedding { cursor: pointer; }
+  .wedding:hover .label { fill: var(--accent); }
   .label-bg { fill: var(--canvas); }
   .toggle { cursor: pointer; }
   .toggle circle { fill: var(--panel); stroke: var(--muted); }

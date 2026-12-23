@@ -185,12 +185,21 @@
   }
 
   function click(e: MouseEvent, s: FanSegment) {
-    if (drag?.moved || !s.slot) return;
+    if (drag?.moved) return;
+    if (!s.slot) return unmark();
     const id = s.slot.person.id;
     const before = root;
     markedKey = s.key;
     personClicked(e, () => onopen(id, before));
     onmark(id);
+  }
+  /** Klik mimo vějíř nebo do prázdné výseče zruší označení, vybraná je zase osoba uprostřed. */
+  function clickBackground(e: MouseEvent) {
+    if (!drag?.moved && !(e.target as Element).closest("[role=button]")) unmark();
+  }
+  function unmark() {
+    markedKey = null;
+    if (marked !== root) onmark(root);
   }
   /** Výseč, na kterou se kliklo (osoba může být ve vějíři víckrát). */
   let markedKey = $state<string | null>(null);
@@ -301,7 +310,7 @@
   <div class="body">
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div class="canvas" bind:clientWidth={canvasW} onwheelcapture={stopFlight} onpointerdowncapture={stopFlight}>
-    <!-- svelte-ignore a11y_no_static_element_interactions -->
+    <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
     <svg
       bind:this={svg}
       onwheel={onWheel}
@@ -310,6 +319,7 @@
       onpointerup={onUp}
       onpointercancel={onUp}
       oncontextmenu={backgroundMenu}
+      onclick={clickBackground}
       class:dragging={drag?.moved}
     >
       {#if layout}
