@@ -65,6 +65,7 @@
   import { locale, preferredLanguage, setLanguage, t } from "$lib/i18n";
   import { compareIdent } from "$lib/features/other-settings/prefs.svelte";
   import { homeOf, openingPerson, setHome } from "$lib/features/home-person/home";
+  import { pruneVisited } from "$lib/visited";
   import { flushEdits, handleClose, switchTree } from "$lib/leave";
   import { watchProblems } from "$lib/problems";
   import { tx as homeTx } from "$lib/features/home-person/texts";
@@ -204,7 +205,8 @@
     };
   });
 
-  function applyEdited(edited: Edited<unknown>, goTo?: number) {
+  /** `goTo` = na koho přejít; `near` = náhradník, když vybraná osoba zmizela a není se kam vrátit. */
+  function applyEdited(edited: Edited<unknown>, goTo?: number, near?: number) {
     if (!tree) return;
     // po běžné úpravě posílá jádro jen změněné osoby a jen změněné nabídky
     if (edited.people) tree.people = edited.people;
@@ -216,7 +218,25 @@
     if (edited.custom_labels) tree.custom_labels = edited.custom_labels;
     tree.uses_registry = edited.uses_registry;
     treeVersion++;
-    const target = goTo ?? (selected !== null && tree.people.some((p) => p.id === selected) ? selected : tree.people[0]?.id ?? null);
+    const visited = new Set([...history, ...(selected === null ? [] : [selected]), ...(near === undefined ? [] : [near])]);
+    const alive = new Set<number>();
+    for (const p of tree.people) if (visited.has(p.id)) alive.add(p.id);
+    const lost = selected !== null && !alive.has(selected);
+    // smazané osoby pryč z historie, jinak by Zpět a Vpřed vedly na prázdnou kartu
+    if (history.some((id) => !alive.has(id))) {
+      const kept = pruneVisited({ ids: history, roots: historyRoots, pos: historyPos }, (id) => alive.has(id));
+      history = kept.ids;
+      historyRoots = kept.roots;
+      historyPos = kept.pos;
+    }
+    // vybraná osoba zmizela: zpět na naposledy zobrazenou, a není-li, na domovskou nebo příbuzného
+    if (lost && historyPos >= 0 && (goTo === undefined || goTo === history[historyPos])) {
+      jump(historyPos);
+      return;
+    }
+    const target =
+      goTo ??
+      (selected !== null && !lost ? selected : (homeOf(tree) ?? (near !== undefined && alive.has(near) ? near : openingPerson(tree))));
     if (target === null) {
       card = null;
       selected = null;
@@ -819,8 +839,8 @@
   async function deleteInTree(id: number) {
     try {
       const target = await invoke<PersonCard | null>("person_card", { id });
-      // strom zůstane od téže osoby, jen po smazání hlavní osoby přejde na jejího příbuzného
-      if (target) await deleteCardPerson(target, (edited, next) => applyEdited(edited, id === selected ? next : undefined));
+      // strom zůstane od téže osoby; po smazání vybrané se vrátí na naposledy zobrazenou
+      if (target) await deleteCardPerson(target, (edited, near) => applyEdited(edited, undefined, near));
     } catch (e) {
       error = (e as UiError).message ?? String(e);
     }

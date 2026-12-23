@@ -1,0 +1,2 @@
+Vylepšení: Po smazání osoby se program vrátí na osobu, kterou jste měli zobrazenou předtím.
+Oprava: Tlačítko Zpět po smazání osoby už nevede na prázdnou kartu.

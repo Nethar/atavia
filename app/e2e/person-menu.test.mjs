@@ -56,3 +56,25 @@ test("smazání osoby se neptá a jde vrátit z oznámení", async () => {
   await click(By.xpath("//div[contains(@class,'toast')]//button[normalize-space(.)='Zpět']"));
   await el(listItem("Zkušební Marie"));
 });
+
+test("po smazání se vrátí naposledy zobrazená osoba a šipka zpět nevede na prázdnou kartu", async () => {
+  await addWoman();
+  await driver.wait(
+    async () => (await driver.switchTo().activeElement().getAttribute("placeholder")) === "Jméno",
+    5000,
+    "kurzor není ve jméně nové osoby",
+  );
+  await driver.switchTo().activeElement().sendKeys("eva", Key.TAB);
+  await el(containing("eva", "h1"));
+  await settled();
+  for (const name of ["Testovací Jan", "eva", "Zkušební Marie"]) {
+    await click(listItem(name));
+    await el(containing(name.split(" ").at(-1), "h1"));
+  }
+  // Smazaná osoba byla v historii před Marií i těsně před smazáním
+  await personMenu("eva", "Smazat osobu");
+  await gone(listItem("eva"));
+  await el(containing("Marie Zkušební", "h1"));
+  await click(By.css("[data-path-bar] button.glyph"));
+  await el(containing("Jan Testovací", "h1"));
+});

@@ -100,7 +100,7 @@
     usesRegistry: boolean;
     onselect: (id: number) => void;
     /** Po úpravě: nové údaje rodokmenu a případně osoba, na kterou přejít. */
-    onchanged: (edited: Edited<unknown>, goTo?: number) => void;
+    onchanged: (edited: Edited<unknown>, goTo?: number, near?: number) => void;
     onerror: (message: string) => void;
     onsaveview?: (data: ViewData, name: string) => void;
     /** Otevře samostatnou funkci z nabídky „person“ (viz $lib/features). */
@@ -252,9 +252,9 @@
 
   async function deletePerson() {
     try {
-      await deleteCardPerson(card, (edited, next) => {
+      await deleteCardPerson(card, (edited, near) => {
         editing = null;
-        onchanged(edited, next);
+        onchanged(edited, undefined, near);
       });
     } catch (e) {
       onerror((e as UiError).message ?? String(e));

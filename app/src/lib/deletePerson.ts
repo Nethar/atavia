@@ -7,9 +7,10 @@ import type { Edited, PersonCard } from "./types";
 
 /**
  * Smaže osobu a po použití změn ukáže oznámení „Smazáno … Zpět“. `apply` dostane změny
- * a osobu, na kterou se má přejít (otec, matka nebo partner). Chybu vyhodí volajícímu.
+ * a blízkého příbuzného (otec, matka nebo partner), na kterého se přejde, když se není kam
+ * vrátit v historii procházení. Chybu vyhodí volajícímu.
  */
-export async function deleteCardPerson(card: PersonCard, apply: (edited: Edited<unknown>, next?: number) => void) {
+export async function deleteCardPerson(card: PersonCard, apply: (edited: Edited<unknown>, near?: number) => void) {
   const name = card.person.name || t().common.noName;
   // uzamčenou osobu chrání potvrzení; jinak se smaže hned a vrátí se tlačítkem Zpět v oznámení
   if (card.locked) {
@@ -21,8 +22,8 @@ export async function deleteCardPerson(card: PersonCard, apply: (edited: Edited<
     });
     if (!ok) return;
   }
-  const next = card.parents[0]?.father?.id ?? card.parents[0]?.mother?.id ?? card.unions[0]?.partner?.id;
+  const near = card.parents[0]?.father?.id ?? card.parents[0]?.mother?.id ?? card.unions[0]?.partner?.id;
   const edited = await invoke<Edited<unknown>>("delete_person", { id: card.person.id });
-  apply(edited, next);
+  apply(edited, near);
   announceDeleted(name, edited);
 }
