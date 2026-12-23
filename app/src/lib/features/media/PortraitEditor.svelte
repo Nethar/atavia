@@ -96,7 +96,7 @@
     link = v;
     savePrefs({ link: v });
     if (data.portrait && typeof data.portrait === "object" && "file" in data.portrait) {
-      data.portrait = { file: { path: data.portrait.file.path, link: v } };
+      data.portrait = { file: { ...data.portrait.file, link: v } };
     }
   }
 </script>

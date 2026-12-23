@@ -36,7 +36,7 @@ fn dir_size(dir: &Path) -> u64 {
 }
 
 /// Otisk SHA-256 jako šestnáctkový text.
-fn sha256_hex(data: &[u8]) -> String {
+pub(crate) fn sha256_hex(data: &[u8]) -> String {
     use sha2::{Digest, Sha256};
     Sha256::digest(data)
         .iter()
@@ -405,8 +405,11 @@ pub struct BackupInfo {
     /// Čas pořízení `YYYY-MM-DD HH:MM:SS` (UTC).
     pub created: String,
     pub size: u64,
-    /// Stav rodokmenu odložený těsně před obnovením jiné zálohy.
+    /// Stav rodokmenu odložený těsně před zásahem (obnovení zálohy, zmenšení snímků);
+    /// sám se nemaže.
     pub before_restore: bool,
+    /// Proč byl stav odložený („před obnovením“); u běžné zálohy prázdné.
+    pub label: String,
 }
 
 impl Backups {
@@ -471,6 +474,7 @@ impl Backups {
                     created,
                     size: e.metadata().map(|m| m.len()).unwrap_or(0),
                     before_restore,
+                    label: label.trim().to_string(),
                 })
             })
             .collect();
@@ -511,10 +515,37 @@ impl Backups {
         recent: usize,
         daily: usize,
     ) -> Result<PathBuf, StoreError> {
+        let path = self.write_from_file(tree_path, password, "")?;
+        self.rotate(recent, daily);
+        let tree_size = std::fs::metadata(tree_path).map(|m| m.len()).unwrap_or(0);
+        self.cap(tree_size);
+        self.collect_media();
+        Ok(path)
+    }
+
+    /// Odloží stav rodokmenu před zásahem, který jde později vrátit už jen ze zálohy.
+    /// `label` („před zmenšením snímků“) se ukáže v seznamu; taková záloha se sama nemaže.
+    pub fn set_aside(
+        &self,
+        tree_path: &Path,
+        password: Option<&str>,
+        label: &str,
+    ) -> Result<PathBuf, StoreError> {
+        self.write_from_file(tree_path, password, &format!("{label} "))
+    }
+
+    fn write_from_file(
+        &self,
+        tree_path: &Path,
+        password: Option<&str>,
+        label: &str,
+    ) -> Result<PathBuf, StoreError> {
         std::fs::create_dir_all(&self.dir)?;
         let now = crate::edit::now_iso();
         let stamp = format!("{} {}", &now[..10], now[11..19].replace(':', "-"));
-        let path = self.dir.join(format!("{} {stamp}.atavia", self.stem));
+        let path = self
+            .dir
+            .join(format!("{} {label}{stamp}.atavia", self.stem));
         let encrypted = is_encrypted(tree_path);
         if encrypted {
             let pw = password.ok_or(StoreError::PasswordRequired)?;
@@ -533,10 +564,6 @@ impl Backups {
                 verify_file(tmp)
             })?;
         }
-        self.rotate(recent, daily);
-        let tree_size = std::fs::metadata(tree_path).map(|m| m.len()).unwrap_or(0);
-        self.cap(tree_size);
-        self.collect_media();
         Ok(path)
     }
 
@@ -747,8 +774,31 @@ impl Backups {
         self.cap_to(tree_size.saturating_mul(CAP_FACTOR).max(CAP_MIN));
     }
 
+    /// Velikost obsahu médií, na který odkazují odložené stavy.
+    fn set_aside_media(&self) -> u64 {
+        let mut sizes = std::collections::HashMap::new();
+        for b in self.list().iter().filter(|b| b.before_restore) {
+            let path = Path::new(&b.path);
+            if is_encrypted(path) {
+                continue;
+            }
+            // odložený stav před obnovením je úplná kopie bez tabulky odkazů
+            let _ = (|| -> Result<(), rusqlite::Error> {
+                let conn = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+                let mut stmt = conn.prepare("SELECT sha256, size FROM backup_media")?;
+                let mut rows = stmt.query([])?;
+                while let Some(r) = rows.next()? {
+                    sizes.insert(r.get::<_, String>(0)?, r.get::<_, i64>(1)?.max(0) as u64);
+                }
+                Ok(())
+            })();
+        }
+        sizes.values().sum()
+    }
+
     fn cap_to(&self, limit: u64) {
-        let media = dir_size(&self.media_dir());
+        // Obsah, který drží odložené stavy, by smazáním běžných záloh stejně nezmizel.
+        let media = dir_size(&self.media_dir()).saturating_sub(self.set_aside_media());
         let list: Vec<BackupInfo> = self
             .list()
             .into_iter()

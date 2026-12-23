@@ -203,7 +203,7 @@ fn find_orientation(data: &[u8]) -> Option<u16> {
     }
 }
 
-fn tiff_orientation(tiff: &[u8]) -> Option<u16> {
+pub(super) fn tiff_orientation(tiff: &[u8]) -> Option<u16> {
     let little = tiff.starts_with(b"II");
     let u16_at = |at: usize| {
         let b: [u8; 2] = tiff.get(at..at.checked_add(2)?)?.try_into().ok()?;

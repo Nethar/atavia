@@ -851,6 +851,8 @@ pub const TEXTS: &[(&str, &str)] = &[
         "modification de l’ordre des photos de {name}",
     ),
     ("history.media_relink", "modification du chemin {what}"),
+    ("history.media_shrink#one", "réduction de {n} image"),
+    ("history.media_shrink#other", "réduction de {n} images"),
     ("history.media_embed", "enregistrement {what} dans l’arbre"),
     (
         "history.media_embed_n#one",
@@ -1478,6 +1480,7 @@ pub const TEXTS: &[(&str, &str)] = &[
         "legacy.union_without_partners",
         "Une union sans conjoints a été ignorée.",
     ),
+    ("backup.before_shrink", "avant réduction des images"),
     ("backup.before_restore", "avant restauration"),
     (
         "backup.media_missing",

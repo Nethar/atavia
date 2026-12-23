@@ -779,6 +779,8 @@ pub const TEXTS: &[(&str, &str)] = &[
         "Neue Reihenfolge der Fotos von {name}",
     ),
     ("history.media_relink", "Pfadänderung {what}"),
+    ("history.media_shrink#one", "Verkleinern von {n} Bild"),
+    ("history.media_shrink#other", "Verkleinern von {n} Bildern"),
     ("history.media_embed", "Speichern {what} im Stammbaum"),
     (
         "history.media_embed_n#one",
@@ -1385,6 +1387,7 @@ pub const TEXTS: &[(&str, &str)] = &[
         "legacy.union_without_partners",
         "Eine Partnerschaft ohne Partner wurde übersprungen.",
     ),
+    ("backup.before_shrink", "vor dem Verkleinern der Bilder"),
     ("backup.before_restore", "vor der Wiederherstellung"),
     (
         "backup.media_missing",

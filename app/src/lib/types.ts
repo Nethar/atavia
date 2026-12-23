@@ -272,7 +272,7 @@ export interface PersonData {
 export type PortraitChange =
   | "remove"
   | { media: number }
-  | { file: { path: string; link: boolean } }
+  | { file: { path: string; link: boolean; shrink?: boolean } }
   | { image: { data: string; title: string } };
 
 export type Relative =

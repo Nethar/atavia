@@ -719,6 +719,8 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("history.media_delete_n#other", "delete {n} files"),
     ("history.media_reorder", "reorder photos of {name}"),
     ("history.media_relink", "change path of {what}"),
+    ("history.media_shrink#one", "shrink {n} image"),
+    ("history.media_shrink#other", "shrink {n} images"),
     ("history.media_embed", "store {what} in the family tree"),
     (
         "history.media_embed_n#one",
@@ -1318,6 +1320,7 @@ pub const TEXTS: &[(&str, &str)] = &[
         "legacy.union_without_partners",
         "A partnership without partners was skipped.",
     ),
+    ("backup.before_shrink", "before shrinking images"),
     ("backup.before_restore", "before restore"),
     (
         "backup.media_missing",

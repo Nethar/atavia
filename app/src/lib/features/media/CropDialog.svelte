@@ -13,6 +13,7 @@
   import { faces, type FaceRect } from "../faces/api";
   import { api, imageUrl, prefs, sameWhere, stem } from "./api";
   import { aroundFace, dragged, fit, heightOf, RATIO, render, scaled, whole as wholeCrop, type Crop } from "./crop";
+  import { chooseShrink } from "./shrink.svelte";
   import { tx } from "./texts";
 
   let {
@@ -33,6 +34,8 @@
 
   let src = $state<string | null>(null);
   let failed = $state(false);
+  /** Zjišťuje se, jestli by fotka z disku šla uložit úsporněji. */
+  let busy = $state(false);
   let img = $state<HTMLImageElement | null>(null);
   let stage = $state<HTMLDivElement | null>(null);
   let size = $state<{ w: number; h: number } | null>(null);
@@ -180,8 +183,14 @@
     }
   }
 
-  function useWhole() {
-    onpick("media" in source ? { media: source.media } : { file: { path: source.path, link: prefs().link } });
+  async function useWhole() {
+    if ("media" in source) return onpick({ media: source.media });
+    const { path } = source;
+    const { link } = prefs();
+    busy = true;
+    const shrink = !link && (await chooseShrink([path])).includes(path);
+    busy = false;
+    onpick({ file: { path, link, shrink } });
   }
 
   const pct = (v: number) => `${(v * 100).toFixed(3)}%`;
@@ -265,7 +274,7 @@
   {#snippet footer()}
     <button onclick={onclose}>{t().common.cancel}</button>
     <span style="flex: 1"></span>
-    {#if whole}<button onclick={useWhole}>{tx().useWhole}</button>{/if}
+    {#if whole}<button onclick={useWhole} disabled={busy}>{tx().useWhole}</button>{/if}
     <button class="primary" onclick={useCrop} disabled={!crop || failed}>{tx().useCrop}</button>
   {/snippet}
 </Modal>

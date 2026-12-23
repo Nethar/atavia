@@ -382,6 +382,7 @@ fn citation_with_image_from_photos() {
                 year: String::new(),
                 comment: String::new(),
                 link: false,
+                shrink: false,
             }],
         )
         .unwrap()[0];
@@ -482,6 +483,7 @@ fn gedcom_keeps_citation_image() {
                 year: String::new(),
                 comment: String::new(),
                 link: true,
+                shrink: false,
             }],
         )
         .unwrap()[0];
@@ -573,6 +575,7 @@ fn citation_image_keeps_file_readable_by_older_versions() {
                 year: String::new(),
                 comment: String::new(),
                 link: true,
+                shrink: false,
             }],
         )
         .unwrap()[0];
@@ -1366,8 +1369,15 @@ fn photo_reused_at_source_is_kept() {
     let path = dir.join("foto.png");
     std::fs::write(&path, b"\x89PNG stejna").unwrap();
     let path = path.to_string_lossy().into_owned();
-    s.set_portrait(jan, &PortraitChange::File { path, link: false })
-        .unwrap();
+    s.set_portrait(
+        jan,
+        &PortraitChange::File {
+            path,
+            link: false,
+            shrink: false,
+        },
+    )
+    .unwrap();
     let photo = s.all_media().unwrap()[0].id;
 
     let known = s.check_citation_image(b"\x89PNG stejna").unwrap().unwrap();

@@ -804,6 +804,9 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("history.media_delete_n#many", "zmazanie {n} súborov"),
     ("history.media_reorder", "zmena poradia fotiek osoby {name}"),
     ("history.media_relink", "zmena cesty {what}"),
+    ("history.media_shrink#one", "zmenšenie {n} snímky"),
+    ("history.media_shrink#few", "zmenšenie {n} snímok"),
+    ("history.media_shrink#many", "zmenšenie {n} snímok"),
     ("history.media_embed", "uloženie {what} do rodokmeňa"),
     (
         "history.media_embed_n#one",
@@ -1465,6 +1468,7 @@ pub const TEXTS: &[(&str, &str)] = &[
         "legacy.union_without_partners",
         "Partnerstvo bez partnerov bolo preskočené.",
     ),
+    ("backup.before_shrink", "pred zmenšením snímok"),
     ("backup.before_restore", "pred obnovením"),
     (
         "backup.media_missing",

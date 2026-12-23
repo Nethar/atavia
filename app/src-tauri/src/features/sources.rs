@@ -160,21 +160,31 @@ pub(crate) struct AddedImage {
     same: Option<SameMedia>,
 }
 
+/// Odkud obrázek je a jestli se má uložit úsporněji jako JPG.
+enum ImageFrom {
+    Clipboard,
+    File { shrink: bool },
+}
+
 fn add_image(
     state: &State<AppState>,
     title: &str,
     file_type: &str,
     data: &[u8],
+    from: ImageFrom,
 ) -> Result<Edited<AddedImage>, UiError> {
     mutate(state, |s| {
         let same = s.check_citation_image(data)?;
-        let id = s.add_citation_image(title, file_type, data)?;
+        let id = match from {
+            ImageFrom::Clipboard => s.add_pasted_image(title, file_type, data),
+            ImageFrom::File { shrink: true } => s.add_shrunk_image(title, file_type, data),
+            ImageFrom::File { shrink: false } => s.add_citation_image(title, file_type, data),
+        }?;
         Ok(AddedImage { id, same })
     })
 }
 
-/// Vloží obrázek ze schránky nebo přetažený soubor (výřez z matriky) jako dokument
-/// rodokmenu. Tělo požadavku jsou bajty obrázku, hlavičky `file-type` a `title`
+/// Vloží obrázek ze schránky (výřez z matriky) jako dokument rodokmenu. Tělo požadavku jsou bajty obrázku, hlavičky `file-type` a `title`
 /// (název zakódovaný jako v adrese). Vrátí číslo obrázku.
 #[tauri::command]
 pub(crate) fn source_add_image(
@@ -194,7 +204,7 @@ pub(crate) fn source_add_image(
         InvokeBody::Raw(data) => data,
         InvokeBody::Json(_) => return Err(ui_error(atavia_core::tr!("sources.no_media"))),
     };
-    add_image(&state, &title, &file_type, data)
+    add_image(&state, &title, &file_type, data, ImageFrom::Clipboard)
 }
 
 /// Text zakódovaný `encodeURIComponent` (hlavička smí mít jen ASCII).
@@ -222,6 +232,7 @@ fn percent_decode(s: &str) -> String {
 pub(crate) fn source_add_image_file(
     path: String,
     title: String,
+    shrink: bool,
     state: State<AppState>,
 ) -> Result<Edited<AddedImage>, UiError> {
     let ext = atavia_core::media::extension(&path);
@@ -233,7 +244,7 @@ pub(crate) fn source_add_image_file(
     }
     let data = std::fs::read(&path)
         .map_err(|e| ui_error(atavia_core::tr!("app.file_read_failed", detail = e)))?;
-    add_image(&state, &title, &ext, &data)
+    add_image(&state, &title, &ext, &data, ImageFrom::File { shrink })
 }
 
 /// Přidá k události pramen („Hledej v…“ na kartě osoby).

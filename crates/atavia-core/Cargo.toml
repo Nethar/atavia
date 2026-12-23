@@ -23,6 +23,7 @@ resvg.workspace = true
 png.workspace = true
 imagesize.workspace = true
 jpeg-encoder.workspace = true
+image.workspace = true
 qrcode.workspace = true
 
 [dev-dependencies]

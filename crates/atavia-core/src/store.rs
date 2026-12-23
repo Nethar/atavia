@@ -373,6 +373,9 @@ fn ensure_additions(conn: &Connection) -> Result<(), StoreError> {
     // Snímky vložené přímo u pramene: když je přestane používat poslední zápis, smažou se
     // (viz sources/uploads.rs). Starší verze tabulku nečtou, jen po nich snímek zůstane.
     crate::sources::uploads::ensure_schema(conn)?;
+    // Z jakého souboru vznikl zmenšený obrázek (viz media/shrink.rs), aby se poznal znovu
+    // vložený. Starší verze tabulku nečtou.
+    crate::media::shrink::ensure_schema(conn)?;
     // Rámeček kolem zápisu na snímku celé stránky (viz sources/frame.rs). Starší verze
     // sloupec nečtou; po úpravě zápisu v nich rámeček zmizí.
     if !has_column(conn, "citation_image", "frame")? {

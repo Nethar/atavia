@@ -347,6 +347,7 @@ fn photos_carry_year_and_title() {
                 year: "asi 1919".into(),
                 comment: String::new(),
                 link: false,
+                shrink: false,
             }],
         )
         .unwrap();

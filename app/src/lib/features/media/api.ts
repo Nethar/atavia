@@ -39,6 +39,8 @@ export interface NewMedia {
   year: string;
   comment: string;
   link: boolean;
+  /** Uložit úsporněji jako JPG (viz shrink.svelte.ts). */
+  shrink?: boolean;
 }
 
 /** Médium, které už v rodokmenu je, a kde se používá. */
@@ -174,15 +176,19 @@ export function sorted<T extends MediaItem>(items: T[], order: SortOrder): T[] {
 
 // Nastavení, která si okno pamatuje (vkládat odkazem, řazení).
 const PREFS_KEY = "atavia.media";
+/** Velký obrázek z disku (PNG, BMP, TIFF) převést na JPG: zeptat se, vždy, nikdy. */
+export type ShrinkMode = "ask" | "always" | "never";
 interface Prefs {
   link: boolean;
   sort: SortOrder;
+  shrink: ShrinkMode;
 }
+const DEFAULTS: Prefs = { link: false, sort: "own", shrink: "ask" };
 export function prefs(): Prefs {
   try {
-    return { link: false, sort: "own", ...JSON.parse(localStorage.getItem(PREFS_KEY) ?? "{}") };
+    return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(PREFS_KEY) ?? "{}") };
   } catch {
-    return { link: false, sort: "own" };
+    return { ...DEFAULTS };
   }
 }
 export function savePrefs(p: Partial<Prefs>) {
@@ -223,6 +229,36 @@ export async function pickSavePath(name: string, ext: string): Promise<string | 
 
 export { errorText };
 
+/** Obrázek, který by mohlo jít zmenšit. */
+export interface ShrinkItem {
+  id: number;
+  size: number;
+  /** Snímek vložený u pramene; jinak fotka nebo soubor vybraný z disku. */
+  at_source: boolean;
+}
+
+export interface ShrinkPlan {
+  items: ShrinkItem[];
+  /** Velikost rodokmenu a prázdné místo v něm (bajty). */
+  total: number;
+  free: number;
+  /** Před zmenšením se uloží záloha. */
+  backup: boolean;
+}
+
+export interface Shrunk {
+  count: number;
+  before: number;
+  after: number;
+  compact_error: string | null;
+}
+
+/** Úspora převodem souboru z disku na JPG. */
+export interface FileSaving {
+  before: number;
+  after: number;
+}
+
 export const api = {
   ofPerson: (person: number) => invoke<MediaItem[]>("media_of_person", { person }),
   all: () => invoke<MediaItem[]>("media_all"),
@@ -242,6 +278,12 @@ export const api = {
   relink: (id: number, path: string) => invoke<Edited<PathFix | null>>("media_relink", { id, path }),
   replacePaths: (from: string, to: string) => invoke<Edited<number>>("media_replace_paths", { from, to }),
   embed: (ids: number[]) => invoke<Edited<number>>("media_embed", { ids }),
+  shrinkPlan: () => invoke<ShrinkPlan>("media_shrink_plan"),
+  /** Velikosti po převodu; null = převod by nepomohl. */
+  shrinkMeasure: (ids: number[]) => invoke<(number | null)[]>("media_shrink_measure", { ids }),
+  shrink: (ids: number[]) => invoke<Edited<Shrunk>>("media_shrink", { ids }),
+  /** Úspora u vybraných souborů; null = není proč se ptát. */
+  fileSavings: (paths: string[]) => invoke<(FileSaving | null)[]>("file_savings", { paths }),
   save: (id: number, path: string) => invoke<null>("media_save", { id, path }),
   open: (id: number) => invoke<null>("media_open", { id }),
   preview: (path: string) => invoke<ArrayBuffer>("file_preview", { path }),

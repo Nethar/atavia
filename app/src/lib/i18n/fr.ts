@@ -414,7 +414,6 @@ const messages: Translation = {
       "Le programme sauvegarde l’arbre à chaque ouverture, puis toutes les 15 minutes pendant le travail. Il conserve les 10 dernières sauvegardes, plus une pour chacun des 30 derniers jours.",
     noBackups: "Il n’y a pas encore de sauvegarde pour cet arbre.",
     newest: "(la plus récente)",
-    beforeRestore: "(état avant restauration)",
     restore: "Restaurer",
     backupPassword: (date) =>
       `La sauvegarde du ${date} est protégée par un mot de passe. Saisissez le mot de passe que l’arbre avait au moment de la sauvegarde.`,

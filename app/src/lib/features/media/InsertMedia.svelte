@@ -19,6 +19,7 @@
     type FileCheck,
     type NewMedia,
   } from "./api";
+  import { chooseShrink } from "./shrink.svelte";
 
   let {
     paths,
@@ -98,7 +99,8 @@
     }
     busy = true;
     savePrefs({ link });
-    const ok = await oninsert(inserted.map((f) => ({ ...f, link })));
+    const shrink = link ? [] : await chooseShrink(inserted.map((f) => f.path));
+    const ok = await oninsert(inserted.map((f) => ({ ...f, link, shrink: shrink.includes(f.path) })));
     busy = false;
     if (ok) onclose();
   }

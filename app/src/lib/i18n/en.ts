@@ -385,7 +385,6 @@ const messages: Translation = {
     existingPerson: "Person in the tree",
   },
   dialogs: {
-    beforeRestore: "(state before restoring)",
     copied: "Copied ✓",
     copy: "Copy",
     saveFile: "Save…",
