@@ -262,7 +262,7 @@
 <style>
   .map {
     position: relative; overflow: hidden; width: 100%; height: 100%; min-height: 20rem;
-    background: #e8eef2; cursor: grab; touch-action: none; user-select: none; outline: none;
+    background: #e8eef2; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; outline: none;
     border: 1px solid var(--border); border-radius: 0.4rem;
   }
   .map:focus-visible { box-shadow: 0 0 0 2px var(--accent, #4a7); }

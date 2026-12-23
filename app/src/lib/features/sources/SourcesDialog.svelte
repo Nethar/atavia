@@ -2,6 +2,7 @@
   // Prameny: vlevo knihy a dokumenty s hledáním (i podle osoby) a zápisy, u kterých kniha ještě
   // chybí, vpravo zápisy z vybraného pramene. Klepnutí na zápis otevře stejné okno jako na kartě.
   import { invoke } from "@tauri-apps/api/core";
+  import { tick } from "svelte";
   import { locale, t } from "$lib/i18n";
   import { openUrl } from "@tauri-apps/plugin-opener";
   import ContextMenu, { type MenuItem } from "$lib/ContextMenu.svelte";
@@ -33,7 +34,7 @@
     type SourceUse,
   } from "./state.svelte";
   import { anythingFilled, fallbackTitle } from "./titleSync";
-  import { SOURCE_SORTS, archivesOf, isFiltered, noFilter, passes, sortSources, type SourceSort } from "./sourceFilter";
+  import { SOURCE_SORTS, archivesOf, followArchive, isFiltered, noFilter, passes, sortSources, type SourceSort } from "./sourceFilter";
   import { tx } from "./texts";
   import RegistryDialog from "./RegistryDialog.svelte";
   import { errorText } from "$lib/util";
@@ -70,6 +71,20 @@
   let sort = $state<SourceSort>(saved && SOURCE_SORTS.includes(saved) ? saved : "title");
   $effect(() => localStorage.setItem(SORT_KEY, sort));
   const archives = $derived(archivesOf(books, locale()));
+  /** Archiv, který se právě přejmenovává úpravou pramene. */
+  let renamed: { from: string; to: string } | null = null;
+  $effect(() => {
+    const next = followArchive(filter.archive, archives, renamed);
+    if (next !== filter.archive) filter.archive = next;
+  });
+  /** Právě přidaný nebo upravený pramen zůstane v seznamu, dokud se nezmění filtr nebo hledání. */
+  let kept = $state<{ id: number; view: string } | null>(null);
+  const view = $derived(JSON.stringify([filter, query]));
+  async function keep(id: number) {
+    await tick();
+    renamed = null;
+    kept = { id, view };
+  }
   /** Zápisy chodí od naposledy přidaných, první výskyt pramene je tedy jeho poslední použití. */
   const recent = $derived(new Map([...texts.keys()].map((id, i) => [id, i])));
 
@@ -99,6 +114,7 @@
   const shown = $derived.by(() => {
     const words = fold(query).split(/\s+/).filter(Boolean);
     const list = books.filter((s) => {
+      if (kept?.id === s.id && kept.view === view) return true;
       if (!passes(s, filter)) return false;
       const text = `${fold([s.title, s.author, s.repository, s.call_number, s.note, ...s.scope.places].join(" "))} ${texts.get(s.id) ?? ""}`;
       return words.every((w) => text.includes(w));
@@ -194,10 +210,14 @@
       if (id !== undefined) {
         selectedId = id;
         form = null;
+        await keep(id);
       }
     } else {
-      await run("source_update", { id: form.id, data });
+      const id = form.id;
+      renamed = { from: sourcesState.list.find((s) => s.id === id)?.repository.trim() ?? "", to: data.repository.trim() };
+      await run("source_update", { id, data });
       if (!error) form = null;
+      await keep(id);
     }
     return !error;
   }

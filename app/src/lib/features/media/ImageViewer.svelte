@@ -243,7 +243,7 @@
   .stage.dragging { cursor: grabbing; }
   .stage img {
     position: absolute; left: 50%; top: 50%; max-width: none; transform-origin: center;
-    user-select: none; image-rendering: auto; box-shadow: 0 4px 24px rgba(0, 0, 0, 0.5);
+    user-select: none; -webkit-user-select: none; image-rendering: auto; box-shadow: 0 4px 24px rgba(0, 0, 0, 0.5);
   }
   .mark { position: absolute; box-sizing: border-box; border: 3px solid #ff3b30; border-radius: 2px; pointer-events: none; }
   .nav {
