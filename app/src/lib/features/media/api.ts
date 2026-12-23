@@ -4,6 +4,7 @@ import { open, save } from "@tauri-apps/plugin-dialog";
 import { mediaUrl } from "$lib/labels";
 import type { Edited, PersonRef, PortraitChange } from "$lib/types";
 import { locale, t } from "$lib/i18n";
+import { isWindows } from "$lib/keys";
 import { tx } from "./texts";
 import { errorText } from "$lib/util";
 
@@ -137,11 +138,14 @@ export function imageUrl(id: number, version = 0): string {
   return `${mediaUrl(id)}?v=${version}`;
 }
 
+/** Kilobajt, jak ho počítá systém: Průzkumník ve Windows 1024 bajtů, Finder a Linux 1000. */
+export const KILO = isWindows ? 1024 : 1000;
+
 export function sizeLabel(bytes: number | null): string {
   if (bytes === null) return "";
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} kB`;
-  return `${(bytes / 1024 / 1024).toLocaleString(locale(), { maximumFractionDigits: 1 })} MB`;
+  if (bytes < KILO) return `${bytes} B`;
+  if (bytes < KILO * KILO) return `${Math.round(bytes / KILO)} kB`;
+  return `${(bytes / KILO / KILO).toLocaleString(locale(), { maximumFractionDigits: 1 })} MB`;
 }
 
 /** Popis média do seznamu: název a rok. */
@@ -230,11 +234,13 @@ export async function pickSavePath(name: string, ext: string): Promise<string | 
 export { errorText };
 
 /** Obrázek, který by mohlo jít zmenšit. */
+/** Výřez u pramene ze schránky, jiný obrázek u pramene, obrázek mimo prameny. */
+export type ShrinkGroup = "clipping" | "source" | "other";
+
 export interface ShrinkItem {
   id: number;
   size: number;
-  /** Snímek vložený u pramene; jinak fotka nebo soubor vybraný z disku. */
-  at_source: boolean;
+  group: ShrinkGroup;
 }
 
 export interface ShrinkPlan {

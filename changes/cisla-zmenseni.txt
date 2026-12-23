@@ -1,0 +1,1 @@
+Vylepšení: Okno Zmenšit snímky ukazuje velikosti v tabulce, která se dá sečíst: výřezy, jiné obrázky u pramenů, obrázky mimo prameny, zbytek a celý rodokmen teď a po zmenšení.

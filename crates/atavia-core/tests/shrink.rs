@@ -1,6 +1,6 @@
 //! Ukládání výřezů jako JPG a zmenšení už vložených obrázků. Jen vymyšlená data.
 
-use atavia_core::media::shrink::{file_saving, to_jpeg, to_jpegs};
+use atavia_core::media::shrink::{ShrinkGroup, file_saving, to_jpeg, to_jpegs};
 use atavia_core::media::{NewMedia, PortraitChange};
 use atavia_core::safety::Backups;
 use atavia_core::sources::{Citation, ImageFrame, SourceData};
@@ -311,29 +311,49 @@ fn shrinks_whole_tree_and_can_be_undone() {
         .unwrap();
     let mut s = Store::open(&path).unwrap();
     let from_disk = s.add_citation_image("Soubor", "png", &page(20)).unwrap();
-    cited(&mut s, from_disk);
+    let owner = cited(&mut s, from_disk);
+    // obrázek jen u osoby
+    let file = dir.join("portret.png");
+    std::fs::write(&file, page(21)).unwrap();
+    let photo = NewMedia {
+        path: file.to_string_lossy().into_owned(),
+        ..Default::default()
+    };
+    let photo = s.add_media(Some(owner), &[photo]).unwrap()[0];
 
     let plan = s.shrink_plan().unwrap();
-    let at_source: Vec<i64> = plan
-        .items
+    let group = |group: ShrinkGroup| -> Vec<i64> {
+        let items = plan.items.iter().filter(|i| i.group == group);
+        items.map(|i| i.id).collect()
+    };
+    let clippings = group(ShrinkGroup::Clipping);
+    assert_eq!(plan.items.len(), 8);
+    assert_eq!(clippings.len(), 6);
+    assert_eq!(group(ShrinkGroup::Source), [from_disk]);
+    assert_eq!(group(ShrinkGroup::Other), [photo]);
+    let sizes: u64 = plan.items.iter().map(|i| i.size).sum();
+    assert!(sizes + plan.free <= plan.total);
+    let saving: u64 = to_jpegs(&s.stored_media(&clippings).unwrap())
         .iter()
-        .filter(|i| i.at_source)
-        .map(|i| i.id)
-        .collect();
-    assert_eq!(plan.items.len(), 7);
-    assert_eq!(at_source.len(), 6);
-    assert!(!at_source.contains(&from_disk));
+        .zip(&images)
+        .map(|(jpeg, image)| (image.len() - jpeg.as_ref().unwrap().len()) as u64)
+        .sum();
 
     let backups = Backups::new(&dir.join("zalohy"), &path);
     backups
         .set_aside(&path, None, "před zmenšením snímků")
         .unwrap();
     let before = std::fs::metadata(&path).unwrap().len();
-    assert_eq!(s.shrink_media(&at_source).unwrap(), 6);
+    assert_eq!(before, plan.total);
+    assert_eq!(s.shrink_media(&clippings).unwrap(), 6);
     s.compact().unwrap();
     let after = std::fs::metadata(&path).unwrap().len();
     let png_size: u64 = images.iter().map(|i| i.len() as u64).sum();
     assert!(before - after > png_size / 2, "{before} -> {after}");
+    // odhad z přehledu odpovídá skutečnosti (zaokrouhlení na stránky databáze)
+    let expected = plan.total - plan.free - saving;
+    println!("odhad {expected}, skutečnost {after}, před {before}");
+    assert!(after.abs_diff(expected) < 64_000, "{expected} != {after}");
     assert_eq!(s.shrink_plan().unwrap().free, 0);
 
     // vazby a rámečky zůstaly, v rodokmenu je stejný snímek jako JPG
@@ -351,6 +371,10 @@ fn shrinks_whole_tree_and_can_be_undone() {
     assert_eq!(s.media_item(ids[0]).unwrap().unwrap().file_type, "png");
     s.redo().unwrap();
     assert!(is_jpeg(&s.stored_media(&ids).unwrap()[0]));
+    // zaškrtnuté všechny skupiny: převede se všechno a příště už není co
+    assert_eq!(s.shrink_media(&[from_disk, photo]).unwrap(), 2);
+    assert_eq!(s.shrink_plan().unwrap().items, []);
+    s.undo().unwrap();
     drop(s);
 
     // záloha se sama nesmaže, ani když běžných přibude, a vrátí původní snímky

@@ -61,6 +61,16 @@ const paste = async (seed) =>
 const types = () =>
   driver.executeScript(`return [...document.querySelectorAll('[aria-modal] tbody tr')].map((r) => r.children[3].textContent.trim().split(' ')[0]).sort().join()`);
 const waitTypes = (expected) => driver.wait(async () => (await types()) === expected, 10000, `mají být ${expected}`);
+/** Sloupce tabulky v okně Zmenšit snímky dají dohromady řádek Celý rodokmen; vrátí ho (MB). */
+async function addsUp() {
+  const rows = await driver.executeScript(
+    "const table = [...document.querySelectorAll('[aria-modal] tfoot')].at(-1).closest('table'); return [...table.querySelectorAll('tbody tr, tfoot tr')].map((r) => [r.children[2].textContent, r.children[3].textContent])",
+  );
+  const tenths = rows.map((r) => r.map((s) => Math.round(parseFloat(s.replace(/[^\d,]/g, "").replace(",", ".")) * 10)));
+  const total = tenths.pop();
+  for (const i of [0, 1]) assert.equal(tenths.reduce((n, r) => n + r[i], 0), total[i], JSON.stringify(rows));
+  return total.map((n) => n / 10);
+}
 const setting = () => driver.executeScript(`return JSON.parse(localStorage.getItem("atavia.media") ?? "{}").shrink`);
 
 test("výřez ze schránky se uloží jako JPG, soubor z disku podle odpovědi", async () => {
@@ -118,14 +128,16 @@ test("už vložené obrázky jde zmenšit v celém rodokmenu a vrátit", async (
   await waitTypes("JPG,JPG,JPG,JPG,PNG");
   await (await inTop(button("Zmenšit snímky…"))).click();
   // soubor vybraný z disku se sám nezaškrtne
-  const others = await inTop(By.xpath(".//label[contains(., 'Ostatní fotky a obrázky')]/input"));
+  const others = await inTop(By.xpath(".//label[contains(., 'Jiné obrázky u pramenů')]/input"));
   assert.equal(await others.isSelected(), false);
   assert.equal(await (await inTop(button("Zmenšit"))).isEnabled(), false);
   await others.click();
+  await addsUp();
+  if (process.env.SHOT) writeFileSync(process.env.SHOT, await driver.takeScreenshot(), "base64");
   await press("Zmenšit");
   await el(containing("Hotovo, zmenšen 1 obrázek."));
-  const [before, after] = (await (await inTop(By.css(".total"))).getText()).match(/[\d,]+ MB|\d+ kB/g).map((s) => parseFloat(s.replace(",", ".")) * (s.endsWith("MB") ? 1024 : 1));
-  assert.ok(before - after > 500, `soubor se nezmenšil: ${before} → ${after}`);
+  const [before, after] = await addsUp();
+  assert.ok(before - after > 0.5, `soubor se nezmenšil: ${before} → ${after}`);
   await press("Zavřít");
   await waitTypes("JPG,JPG,JPG,JPG,JPG");
 

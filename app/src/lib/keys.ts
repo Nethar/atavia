@@ -4,7 +4,7 @@
 import { language } from "$lib/i18n";
 
 export const isMac = typeof navigator !== "undefined" && /Mac/.test(navigator.platform);
-const isWindows = typeof navigator !== "undefined" && /Win/.test(navigator.platform);
+export const isWindows = typeof navigator !== "undefined" && /Win/.test(navigator.platform);
 
 const MAC: Record<string, string> = { Ctrl: "⌃", Alt: "⌥", Shift: "⇧", Mod: "⌘" };
 /** Pořadí modifikátorů v nabídkách macOS. */
