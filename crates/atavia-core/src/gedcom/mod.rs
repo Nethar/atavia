@@ -5,6 +5,7 @@
 
 pub mod dates;
 pub mod export;
+pub mod html;
 pub mod import;
 pub mod parse;
 
@@ -43,12 +44,14 @@ pub fn import_file(
             })
             .map(|(_, v)| v.clone())
             .ok_or_else(|| StoreError::Invalid(tr!("gedcom.no_file_in_zip")))?;
-        let file = parse::parse(&ged);
+        let mut file = parse::parse(&ged);
         check(&file)?;
+        html::clean_file(&mut file);
         store.import_gedcom(&file, &name, MediaSource::Files(&files), opts)?
     } else {
-        let file = parse::parse(&bytes);
+        let mut file = parse::parse(&bytes);
         check(&file)?;
+        html::clean_file(&mut file);
         let dir = path.parent().unwrap_or(Path::new("."));
         store.import_gedcom(&file, &name, MediaSource::Dir(dir), opts)?
     };
