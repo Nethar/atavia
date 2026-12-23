@@ -365,6 +365,9 @@ fn ensure_additions(conn: &Connection) -> Result<(), StoreError> {
              y        REAL
          )",
     )?;
+    // Snímky vložené přímo u pramene: když je přestane používat poslední zápis, smažou se
+    // (viz sources/uploads.rs). Starší verze tabulku nečtou, jen po nich snímek zůstane.
+    crate::sources::uploads::ensure_schema(conn)?;
     // Deník změn: krátký záznam o každé úpravě, který zůstane i po zavření rodokmenu
     // (Historie změn ukáže dřívější změny). Starší verze tabulku nečtou ani nemění.
     crate::changelog::ensure_schema(conn)?;

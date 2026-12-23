@@ -269,6 +269,8 @@ fn open_tree(
     let mut tree = tree;
     // záloha hned při otevření, ještě před první úpravou
     maybe_backup(&app, &mut tree, true);
+    // snímky vložené minule u pramene, jehož zápis se neuložil; když úklid selže, jen zůstanou
+    tree.store.discard_pending_uploads().ok();
     let result = overview(&tree, report)?;
     *state.tree.lock().expect("zámek stavu") = Some(tree);
     Ok(result)

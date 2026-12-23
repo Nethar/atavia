@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 use atavia_core::card::EventDetail;
 use atavia_core::gedcom::{GedcomExportOptions, GedcomImportOptions, GedcomVersion};
 use atavia_core::media::merge::MergeChoices;
+use atavia_core::media::{MediaEdit, NewMedia};
 use atavia_core::sources::{Citation, EventQuery, SourceData, SourceScope};
 use atavia_core::{EventData, Name, NameKind, PersonData, Sex, Store};
 
@@ -1225,4 +1226,101 @@ fn citation_images_are_counted_and_not_piled_up() {
         .unwrap();
     assert_ne!(other, first);
     assert_eq!(s.media_item(first).unwrap().unwrap().title, "Kniha B");
+}
+
+/// Osoba s narozením doloženým snímkem.
+fn born_with_image(s: &mut Store, src: i64, img: i64) -> i64 {
+    let mut cited = citation(src, "pag. 1");
+    cited.images = vec![img];
+    let birth = EventData {
+        kind: "birth".into(),
+        date: "1860".into(),
+        citations: Some(vec![cited]),
+        ..Default::default()
+    };
+    s.create_person(&person("Petr", "Novák", Sex::Male, vec![birth]))
+        .unwrap()
+}
+
+/// Snímek vložený u pramene zmizí s posledním zápisem (smazání osoby i pramene) a Zpět
+/// ho vrátí i se zápisem.
+#[test]
+fn uploaded_image_goes_with_last_citation() {
+    let (mut s, _, _, src) = sample();
+    let img = s.add_citation_image("Výřez", "png", b"\x89PNG a").unwrap();
+    let petr = born_with_image(&mut s, src, img);
+    let pavel = born_with_image(&mut s, src, img);
+
+    s.delete_person(petr).unwrap();
+    assert!(
+        s.media_item(img).unwrap().is_some(),
+        "má ho ještě druhý zápis"
+    );
+    s.delete_person(pavel).unwrap();
+    assert!(s.media_item(img).unwrap().is_none());
+    s.undo().unwrap();
+    assert_eq!(s.media_item(img).unwrap().unwrap().citations, 1);
+    let card = s.person_card(pavel).unwrap().unwrap();
+    assert_eq!(card.events[0].citations[0].images, vec![img]);
+    s.redo().unwrap();
+    assert!(s.media_item(img).unwrap().is_none());
+    s.undo().unwrap();
+
+    s.delete_source(src).unwrap();
+    assert!(s.media_item(img).unwrap().is_none());
+    s.undo().unwrap();
+    assert!(s.media_item(img).unwrap().is_some());
+    // po Zpět se dál uklízí
+    s.delete_person(pavel).unwrap();
+    assert!(s.media_item(img).unwrap().is_none());
+}
+
+/// Fotka osoby, soubor s komentářem ani fotka vložená jinde se s pramenem nesmažou.
+#[test]
+fn other_media_stay_after_citation_is_gone() {
+    let (mut s, jan, _, src) = sample();
+    let dir = temp_dir("uploads-keep");
+    let path = dir.join("foto.png");
+    std::fs::write(&path, b"\x89PNG foto").unwrap();
+    let file = NewMedia {
+        path: path.to_string_lossy().into_owned(),
+        ..Default::default()
+    };
+    let gallery = s.add_media(None, &[file]).unwrap()[0];
+    let assigned = s.add_citation_image("Osoba", "png", b"\x89PNG b").unwrap();
+    s.assign_media(&[assigned], &[jan]).unwrap();
+    let noted = s.add_citation_image("Pozn", "png", b"\x89PNG c").unwrap();
+    let edit = MediaEdit {
+        kind: "document".into(),
+        title: "Pozn".into(),
+        comment: "důležité".into(),
+        ..Default::default()
+    };
+    s.update_media(noted, &edit).unwrap();
+    for m in [gallery, assigned, noted] {
+        let p = born_with_image(&mut s, src, m);
+        s.delete_person(p).unwrap();
+        assert!(s.media_item(m).unwrap().is_some());
+    }
+    // snímek, který osoba měla, je běžná fotka: nesmaže se ani po odebrání a otevření
+    s.unassign_media(assigned, jan).unwrap();
+    s.discard_pending_uploads().unwrap();
+    assert!(s.media_item(assigned).unwrap().is_some());
+}
+
+/// Snímek z neuloženého zápisu zůstane během práce a uklidí se až po otevření.
+#[test]
+fn pending_upload_is_discarded_on_open_only() {
+    let (mut s, jan, _, src) = sample();
+    let used = s
+        .add_citation_image("Použitý", "png", b"\x89PNG d")
+        .unwrap();
+    born_with_image(&mut s, src, used);
+    let pending = s.add_citation_image("Čeká", "png", b"\x89PNG e").unwrap();
+    // jiná úprava mezitím rozepsaný snímek nesmaže
+    s.delete_person(jan).unwrap();
+    assert!(s.media_item(pending).unwrap().is_some());
+    assert_eq!(s.discard_pending_uploads().unwrap(), 1);
+    assert!(s.media_item(pending).unwrap().is_none());
+    assert!(s.media_item(used).unwrap().is_some());
 }

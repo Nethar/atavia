@@ -3,7 +3,7 @@
   // Obrázky u citace (výřezy z matriky, zápis přes víc stránek). V editoru je pod citací
   // rámeček „Sem vlož výřez z matriky“: klik a ⌘V / Ctrl+V, přetažení souboru nebo výběr
   // souboru. Každé vložení přidá další obrázek; křížkem se obrázek od citace odebere
-  // (v rodokmenu mezi fotkami zůstane). Kliknutím na náhled se otevře prohlížeč, šipkami
+  // (nepoužitý snímek vložený tady jádro samo smaže, fotka odjinud v rodokmenu zůstane). Kliknutím na náhled se otevře prohlížeč, šipkami
   // se přepíná mezi stránkami.
   import { hoverPreview } from "$lib/features/media/hoverPreview";
   import { invoke } from "@tauri-apps/api/core";
