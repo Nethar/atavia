@@ -73,6 +73,8 @@
   import { tx as marksTx } from "./features/marks/texts";
   import type { Feature } from "./features/types";
   import MiniTree from "./features/mini-tree/MiniTree.svelte";
+  import { focusOf } from "./features/portrait-focus/focus.svelte";
+  import { imageStyle } from "./features/portrait-focus/geometry";
   import PathBar from "./features/mini-tree/PathBar.svelte";
   import type { Trail } from "./features/mini-tree/trail";
 
@@ -503,7 +505,7 @@
     <div class="portrait">
       <PortraitMenu person={p.id} portrait={p.portrait ?? null} disabled={locked} title={lockTitle ?? mediaTx().portraitMenuTitle} {onchanged} {onerror}>
         {#if p.portrait}
-          <img src={mediaUrl(p.portrait)} alt={t().card.portrait} />
+          <img src={mediaUrl(p.portrait)} style={imageStyle(4 / 5, focusOf(p))} alt={t().card.portrait} />
         {:else}
           <span class="silhouette-bg"><Silhouette sex={p.sex} /></span>
           <span class="initials">{(primary?.given?.[0] ?? "") + (primary?.surname?.[0] ?? "")}</span>

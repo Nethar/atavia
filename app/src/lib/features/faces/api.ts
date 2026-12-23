@@ -29,25 +29,30 @@ export const faces = {
   set: (media: number, person: number, rect: FaceRect | null) =>
     invoke<Edited<null>>("media_set_face", { media, person, rect }),
   /** Návrhy obličejů: obrázek se načte, zmenší a body RGBA se pošlou jádru. */
-  async detect(url: string): Promise<DetectedFace[]> {
-    const img = new Image();
-    img.crossOrigin = "anonymous";
-    img.src = url;
-    await img.decode();
-    const scale = Math.min(1, DETECT_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
-    const width = Math.max(1, Math.round(img.naturalWidth * scale));
-    const height = Math.max(1, Math.round(img.naturalHeight * scale));
-    const canvas = document.createElement("canvas");
-    canvas.width = width;
-    canvas.height = height;
-    const g = canvas.getContext("2d", { willReadFrequently: true })!;
-    g.drawImage(img, 0, 0, width, height);
-    const data = new Uint8Array(g.getImageData(0, 0, width, height).data.buffer);
-    return invoke<DetectedFace[]>("media_detect_faces", data, {
-      headers: { width: String(width), height: String(height) },
-    });
-  },
+  detect: async (url: string): Promise<DetectedFace[]> => (await look(url, DETECT_SIDE)).faces,
+  look,
 };
+
+/** Obličeje na obrázku zmenšeném na stranu nejvýš `side` a poměr stran obrázku (šířka ku výšce). */
+async function look(url: string, side: number): Promise<{ faces: DetectedFace[]; ratio: number }> {
+  const img = new Image();
+  img.crossOrigin = "anonymous";
+  img.src = url;
+  await img.decode();
+  const scale = Math.min(1, side / Math.max(img.naturalWidth, img.naturalHeight));
+  const width = Math.max(1, Math.round(img.naturalWidth * scale));
+  const height = Math.max(1, Math.round(img.naturalHeight * scale));
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const g = canvas.getContext("2d", { willReadFrequently: true })!;
+  g.drawImage(img, 0, 0, width, height);
+  const data = new Uint8Array(g.getImageData(0, 0, width, height).data.buffer);
+  const found = await invoke<DetectedFace[]>("media_detect_faces", data, {
+    headers: { width: String(width), height: String(height) },
+  });
+  return { faces: found, ratio: img.naturalWidth / img.naturalHeight };
+}
 
 /** Překryv dvou rámečků (průnik / sjednocení). */
 export function overlap(a: FaceRect, b: FaceRect): number {

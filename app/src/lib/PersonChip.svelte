@@ -7,6 +7,8 @@
   import { personTitle } from "./personTitle";
   import { personClicked } from "./doubleClick";
   import type { PersonRef } from "./types";
+  import { focusOf } from "./features/portrait-focus/focus.svelte";
+  import { imageStyle } from "./features/portrait-focus/geometry";
   import Silhouette from "./Silhouette.svelte";
   import type { MenuItem } from "./ContextMenu.svelte";
   import { openPersonMenu } from "./personMenu.svelte";
@@ -47,7 +49,7 @@
 <button class="chip {person.sex}" class:large class:ancestor class:young={!!youngAge} onclick={click} oncontextmenu={(e) => openPersonMenu(e, person.id, menuItems?.())} title={personTitle(person, note, ancestor && marksTx().ancestorTitle, youngAge && marksTx().young(youngAge, person.sex), t().dialogs.goToCard)}>
   {#if large}
     <span class="avatar">
-      {#if person.portrait}<img src={mediaUrl(person.portrait)} alt="" use:hoverPreview={mediaUrl(person.portrait)} />{:else}<Silhouette sex={person.sex} />{/if}
+      {#if person.portrait}<img src={mediaUrl(person.portrait)} style={imageStyle(1, focusOf(person))} alt="" use:hoverPreview={mediaUrl(person.portrait)} />{:else}<Silhouette sex={person.sex} />{/if}
     </span>
   {/if}
   <span class="text">
@@ -84,6 +86,7 @@
   .chip.Female { border-left-color: var(--female); }
   .chip.large { width: 100%; padding: 0.5rem 0.7rem; }
   .avatar {
+    position: relative;
     flex: none; width: 2.4rem; height: 2.4rem; border-radius: 50%; overflow: hidden;
     background: color-mix(in srgb, var(--muted) 18%, var(--panel)); color: var(--unknown);
   }

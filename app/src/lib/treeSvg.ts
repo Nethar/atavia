@@ -2,6 +2,8 @@
 // světlé barvy pro papír, písmo Noto Sans (je součástí programu) a portréty
 // odkazované jako „media:ID“ (obsah doplní jádro při převodu do PDF/PNG).
 import { boxGeometry, dupColor, labelY } from "./boxStyle";
+import { focusOf } from "./features/portrait-focus/focus.svelte";
+import { imageRect } from "./features/portrait-focus/geometry";
 import { YOUNG_PRINT } from "./features/marks/marks.svelte";
 import { BADGE_R, BOX_H as DEFAULT_H, BOX_W as DEFAULT_W, splitName, years, type Layout } from "./treeLayout";
 import { escapeXml } from "$lib/util";
@@ -106,13 +108,14 @@ export function treeSvg(layout: Layout, opt: TreeSvgOptions = {}): string {
     if (geo.image) {
       const im = geo.image;
       const id = `c${clip++}`;
+      const full = imageRect(im, focusOf(p));
       const href = opt.imageUrl ? opt.imageUrl(p.portrait!) : `media:${p.portrait}`;
       const shape = im.round
         ? `<circle cx="${im.x + im.w / 2}" cy="${im.y + im.h / 2}" r="${im.w / 2}"/>`
         : `<rect x="${im.x}" y="${im.y}" width="${im.w}" height="${im.h}" rx="6"/>`;
       out.push(`<clipPath id="${id}">${shape}</clipPath>`);
       out.push(
-        `<image href="${escapeXml(href)}" xlink:href="${escapeXml(href)}" x="${im.x}" y="${im.y}" width="${im.w}" height="${im.h}" clip-path="url(#${id})" preserveAspectRatio="xMidYMid slice"${photo === "gray" ? ' filter="url(#gray)"' : ""}/>`,
+        `<image href="${escapeXml(href)}" xlink:href="${escapeXml(href)}" x="${full.x}" y="${full.y}" width="${full.w}" height="${full.h}" clip-path="url(#${id})" preserveAspectRatio="xMidYMin slice"${photo === "gray" ? ' filter="url(#gray)"' : ""}/>`,
       );
     }
     const ink = n.ink ? ` fill="${escapeXml(n.ink)}"` : "";

@@ -6,7 +6,7 @@
   var T = D.texts || { noName: "(bez jména)", nothing: "Nic nenalezeno", emptyTree: "Strom je prázdný.", treeOf: "Strom osoby" };
   var byId = {};
   D.people.forEach(function (p) {
-    byId[p[0]] = { id: p[0], name: p[1] || T.noName, years: p[2], sex: p[3], img: p[4], keys: p[5] };
+    byId[p[0]] = { id: p[0], name: p[1] || T.noName, years: p[2], sex: p[3], img: p[4], keys: p[5], focus: p[6] };
   });
 
   function norm(s) {
@@ -342,7 +342,13 @@
         var cp = svgEl("clipPath", { id: clip });
         cp.appendChild(svgEl("circle", { cx: 26, cy: H / 2, r: 18 }));
         g.appendChild(cp);
-        var im = svgEl("image", { href: p.img, x: 8, y: H / 2 - 18, width: 36, height: 36, "clip-path": "url(#" + clip + ")", preserveAspectRatio: "xMidYMid slice" });
+        // kruh míří na obličej; bez známého středu ukáže u fotky na výšku její horní část
+        var r = p.focus ? p.focus[2] : 1, iw = 36 * Math.max(r, 1), ih = 36 / Math.min(r, 1);
+        var shift = function (size, center) { return Math.min(Math.max(size * center - 18, 0), size - 36); };
+        var im = svgEl("image", {
+          href: p.img, x: 8 - (p.focus ? shift(iw, p.focus[0]) : 0), y: H / 2 - 18 - (p.focus ? shift(ih, p.focus[1]) : 0),
+          width: iw, height: ih, "clip-path": "url(#" + clip + ")", preserveAspectRatio: "xMidYMin slice"
+        });
         g.appendChild(im);
         tx = 50;
       }
