@@ -527,7 +527,15 @@ fn note(text: &str) -> Vec<CardNote> {
     }]
 }
 
-fn quick(s: &Store, text: &str) -> Vec<(i64, Vec<(TextField, String)>)> {
+fn code(field: TextField) -> String {
+    serde_json::to_value(field)
+        .unwrap()
+        .as_str()
+        .unwrap()
+        .into()
+}
+
+fn quick(s: &Store, text: &str) -> Vec<(i64, Vec<(String, String)>)> {
     s.quick_search(text, 5, true, &|| false)
         .unwrap()
         .unwrap()
@@ -542,7 +550,7 @@ fn quick(s: &Store, text: &str) -> Vec<(i64, Vec<(TextField, String)>)> {
 #[test]
 fn quick_search_finds_people_by_other_details() {
     let mut f = family();
-    let kovar = |id| vec![(id, vec![(TextField::Occupation, "kovář".to_string())])];
+    let kovar = |id| vec![(id, vec![(code(TextField::Occupation), "kovář".to_string())])];
     assert_eq!(quick(&f.s, "KOVAR"), kovar(f.jan));
     // jméno dohromady s údajem; ukáže se jen údaj, který ve jménu není
     assert_eq!(quick(&f.s, "novak kovar"), kovar(f.jan));
@@ -554,15 +562,15 @@ fn quick_search_finds_people_by_other_details() {
     // sňatek patří oběma partnerům
     let both: Vec<i64> = quick(&f.s, "mezirici").iter().map(|h| h.0).collect();
     assert_eq!(both, [f.jan, f.marie]);
-    assert_eq!(quick(&f.s, "dvorak")[0].1[0].0, TextField::Witnesses);
+    assert_eq!(quick(&f.s, "dvorak")[0].1[0].0, code(TextField::Witnesses));
     // slova v různých údajích téže osoby
     assert_eq!(
         quick(&f.s, "plic trebic"),
         [(
             f.jan,
             vec![
-                (TextField::BirthPlace, "Třebíč".to_string()),
-                (TextField::DeathCause, "zápal plic".to_string()),
+                (code(TextField::BirthPlace), "Třebíč".to_string()),
+                (code(TextField::DeathCause), "zápal plic".to_string()),
             ]
         )]
     );
@@ -575,7 +583,7 @@ fn quick_search_finds_people_by_other_details() {
     let r = quick(&f.s, "kovar");
     assert_eq!(r.iter().map(|h| h.0).collect::<Vec<_>>(), [f.jan, f.petr]);
     let (field, text) = &r[1].1[0];
-    assert_eq!(*field, TextField::Notes);
+    assert_eq!(*field, code(TextField::Notes));
     assert!(text.starts_with("… "), "{text}");
     assert!(text.contains("jako kovář v Telči."), "{text}");
     assert!(text.ends_with('…') && text.chars().count() < 130, "{text}");
@@ -686,7 +694,11 @@ fn quick_search_agrees_with_the_search_dialog() {
         ("xpriest", TextField::Officiant),
     ] {
         let q = quick(&s, word);
-        assert_eq!(q.first().map(|h| h.1[0].0), Some(field), "{word}");
+        assert_eq!(
+            q.first().map(|h| h.1[0].0.clone()),
+            Some(code(field)),
+            "{word}"
+        );
         let full = s
             .search_text(&TextQuery {
                 text: word.into(),
@@ -700,4 +712,50 @@ fn quick_search_agrees_with_the_search_dialog() {
             "{word}"
         );
     }
+}
+
+#[test]
+fn quick_search_finds_dates_of_events() {
+    let mut f = family();
+    // rok narození spolu s jiným údajem; ukáže se jen ten údaj
+    let r = quick(&f.s, "kovář 1890");
+    assert_eq!(r, [(f.jan, vec![("occupation".into(), "kovář".into())])]);
+    assert_eq!(quick(&f.s, "kovář 12. 3. 1890"), r);
+    assert_eq!(quick(&f.s, "kovář 1950"), r);
+    assert!(quick(&f.s, "kovář 1891").is_empty());
+    // samotné narození a úmrtí hledá okno mezi jmény
+    assert!(quick(&f.s, "1890").is_empty());
+    assert!(quick(&f.s, "12. 3. 1890").is_empty());
+    // svatba u obou partnerů, rok i celé datum s mezerami i bez nich
+    let wedding = |id| (id, vec![("marriage".to_string(), "20.5.1915".to_string())]);
+    for text in ["1915", "20.5.1915", "20. 5. 1915", "5. 1915"] {
+        assert_eq!(
+            quick(&f.s, text),
+            [wedding(f.jan), wedding(f.marie)],
+            "{text}"
+        );
+        let full =
+            f.s.search_text(&TextQuery {
+                text: text.into(),
+                fields: vec![TextField::Dates],
+                place_hierarchy: false,
+            })
+            .unwrap();
+        assert_eq!(ids(&full), [f.jan, f.marie], "{text}");
+        assert_eq!(full.hits[0].matches[0].field, "marriage");
+    }
+    assert!(quick(&f.s, "0.5.1915").is_empty());
+    // druhé narození okno neukazuje, proto je to údaj
+    let mut eva = person("Eva", "Novák", Sex::Female, "6.1918", "Brno");
+    eva.events[0].primary = true;
+    eva.events.push(EventData {
+        kind: "birth".into(),
+        date: "7.1919".into(),
+        ..Default::default()
+    });
+    f.s.update_person(f.eva, &eva).unwrap();
+    assert_eq!(
+        quick(&f.s, "1919"),
+        [(f.eva, vec![("birth".to_string(), "7.1919".to_string())])]
+    );
 }

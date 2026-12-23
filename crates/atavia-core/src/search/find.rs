@@ -9,7 +9,7 @@ use crate::date::GenDate;
 use crate::model::PersonId;
 use crate::store::{Store, StoreError};
 
-use super::fold;
+use super::words::Words;
 
 /// Nejvýš tolik výsledků se vrátí (víc by seznam stejně nikdo neprošel).
 pub const MAX_HITS: usize = 2000;
@@ -60,6 +60,8 @@ pub enum TextField {
     Citations,
     /// Názvy a popisy fotek, dokumentů a souborů osoby.
     Media,
+    /// Data všech událostí osoby i svazku; nález má místo kódu pole druh události.
+    Dates,
 }
 
 impl TextField {
@@ -184,6 +186,12 @@ impl TextField {
             TextField::Media => "SELECT l.person_id, trim(m.title || ' ' || m.comment)
                  FROM media_link l JOIN media m ON m.id = l.media_id"
                 .into(),
+            TextField::Dates => format!(
+                "SELECT person_id, date_text, kind FROM event
+                 WHERE person_id IS NOT NULL AND date_text <> ''
+                 UNION ALL SELECT p.pid, e.date_text, e.kind FROM event e
+                 JOIN {PARTNERS} p ON p.id = e.family_id WHERE e.date_text <> ''"
+            ),
         }
     }
 }
@@ -268,7 +276,7 @@ pub struct DateQuery {
 /// Údaj, ve kterém se osoba našla.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct HitMatch {
-    /// Kód pole (`birth_place`, `marriage` …).
+    /// Kód pole (`birth_place` …), u data druh události (`marriage` …).
     pub field: String,
     pub value: String,
 }
@@ -286,7 +294,7 @@ pub struct SearchResult {
     pub total: usize,
 }
 
-fn code<T: Serialize>(v: T) -> String {
+pub(super) fn code<T: Serialize>(v: T) -> String {
     serde_json::to_value(v)
         .ok()
         .and_then(|v| v.as_str().map(str::to_string))
@@ -310,14 +318,21 @@ fn query_span(text: &str, what: &str) -> Result<(i64, i64), StoreError> {
 }
 
 impl Store {
-    fn field_rows(&self, sql: &str) -> Result<Vec<(PersonId, String)>, StoreError> {
+    /// Osoba, text a u dat událostí druh události.
+    fn field_rows(&self, sql: &str) -> Result<Vec<(PersonId, String, Option<String>)>, StoreError> {
         let mut stmt = self.conn.prepare(sql)?;
+        let with_kind = stmt.column_count() > 2;
         let rows = stmt
             .query_map([], |r| {
-                Ok((r.get::<_, PersonId>(0)?, r.get::<_, Option<String>>(1)?))
+                let kind = if with_kind { r.get(2)? } else { None };
+                Ok((
+                    r.get::<_, PersonId>(0)?,
+                    r.get::<_, Option<String>>(1)?,
+                    kind,
+                ))
             })?
             .filter_map(|r| match r {
-                Ok((id, Some(v))) if !v.trim().is_empty() => Some(Ok((id, v))),
+                Ok((id, Some(v), kind)) if !v.trim().is_empty() => Some(Ok((id, v, kind))),
                 Ok(_) => None,
                 Err(e) => Some(Err(e)),
             })
@@ -344,11 +359,8 @@ impl Store {
 
     /// Hledání slov ve zvolených polích, bez ohledu na velikost písmen a diakritiku.
     pub fn search_text(&self, query: &TextQuery) -> Result<SearchResult, StoreError> {
-        let words: Vec<String> = fold(&query.text)
-            .split_whitespace()
-            .map(str::to_string)
-            .collect();
-        if words.is_empty() {
+        let words = Words::parse(&query.text);
+        if words.0.is_empty() {
             return Err(invalid(tr!("search.no_words")));
         }
         if query.fields.is_empty() {
@@ -358,27 +370,18 @@ impl Store {
         fields.sort();
         fields.dedup();
         // pro každou osobu: která slova se našla a ve kterých údajích
-        let mut found: HashMap<PersonId, (Vec<bool>, Vec<HitMatch>)> = HashMap::new();
+        let mut found: HashMap<PersonId, (u32, Vec<HitMatch>)> = HashMap::new();
+        let mut buf = String::new();
         for field in fields {
-            for (id, value) in self.field_rows(&field.sql(query.place_hierarchy))? {
-                let folded = fold(&value);
-                let hits: Vec<usize> = words
-                    .iter()
-                    .enumerate()
-                    .filter(|(_, w)| folded.contains(w.as_str()))
-                    .map(|(i, _)| i)
-                    .collect();
-                if hits.is_empty() {
+            for (id, value, kind) in self.field_rows(&field.sql(query.place_hierarchy))? {
+                let mask = words.mask(&mut buf, &value);
+                if mask == 0 {
                     continue;
                 }
-                let entry = found
-                    .entry(id)
-                    .or_insert_with(|| (vec![false; words.len()], Vec::new()));
-                for i in hits {
-                    entry.0[i] = true;
-                }
+                let entry = found.entry(id).or_default();
+                entry.0 |= mask;
                 let m = HitMatch {
-                    field: code(field),
+                    field: kind.unwrap_or_else(|| code(field)),
                     value: value.trim().to_string(),
                 };
                 if !entry.1.contains(&m) {
@@ -388,7 +391,7 @@ impl Store {
         }
         let found = found
             .into_iter()
-            .filter(|(_, (seen, _))| seen.iter().all(|&s| s))
+            .filter(|(_, (seen, _))| *seen == words.all())
             .map(|(id, (_, m))| (id, m))
             .collect();
         self.hits(found)

@@ -14,6 +14,7 @@ pub mod list_extras;
 pub mod merge_persons;
 pub mod quick;
 pub mod selection;
+mod words;
 
 pub use duplicates::DuplicatePair;
 pub use find::{

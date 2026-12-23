@@ -1,0 +1,1 @@
+Vylepšení: Rychlý skok a okno Hledat hledají i v datech událostí, celým datem nebo rokem, a rok narození jde spojit s jiným údajem, třeba „havíř 1871“.

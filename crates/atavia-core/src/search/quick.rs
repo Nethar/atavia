@@ -2,10 +2,11 @@
 //!
 //! Na rozdíl od [`Store::search_text`] projde každou tabulku jen jednou, vrátí jen několik
 //! nejlepších nálezů s úryvkem textu a dá se kdykoli přerušit (uživatel píše dál).
-//! Jména hledá okno samo, proto se tu vrací jen osoby, u kterých aspoň jedno slovo
-//! není ve jméně, ale v jiném údaji („novák havíř“).
+//! Jména a data narození a úmrtí hledá okno samo, proto se tu vrací jen osoby, u kterých
+//! je aspoň jedno slovo v jiném údaji („novák havíř“, „havíř 1871“).
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
+use std::sync::{Mutex, mpsc};
 
 use rusqlite::Row;
 use serde::{Deserialize, Serialize};
@@ -13,8 +14,8 @@ use serde::{Deserialize, Serialize};
 use crate::model::PersonId;
 use crate::store::{Store, StoreError};
 
-use super::find::{TextField, WIDE_PLACES};
-use super::{fold, fold_into};
+use super::find::{TextField, WIDE_PLACES, code};
+use super::words::Words;
 
 /// Kolik znaků textu se ukáže před nalezeným slovem a za ním.
 const BEFORE: usize = 24;
@@ -23,7 +24,8 @@ const AFTER: usize = 90;
 /// Údaj, ve kterém se slovo našlo, s úryvkem textu kolem něj.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct QuickMatch {
-    pub field: TextField,
+    /// Kód pole jako v rozšířeném hledání; u data druh události (`marriage` …).
+    pub field: String,
     pub text: String,
 }
 
@@ -78,21 +80,7 @@ struct Hit {
     text: String,
 }
 
-/// Hledaná slova (malá písmena bez diakritiky).
-struct Words(Vec<String>);
-
 impl Words {
-    fn mask(&self, buf: &mut String, text: &str) -> u32 {
-        fold_into(text, buf);
-        let mut mask = 0;
-        for (i, w) in self.0.iter().enumerate() {
-            if buf.contains(w.as_str()) {
-                mask |= 1 << i;
-            }
-        }
-        mask
-    }
-
     fn hit(&self, buf: &mut String, text: &str) -> Option<Hit> {
         let mask = self.mask(buf, text);
         if mask == 0 {
@@ -100,13 +88,11 @@ impl Words {
         }
         // úryvek kolem prvního nalezeného slova, nejraději tam, kde slovo začíná
         let mut best: Option<(bool, usize)> = None;
-        for w in self
-            .0
-            .iter()
-            .enumerate()
-            .filter_map(|(i, w)| (mask & (1 << i) != 0).then_some(w))
-        {
-            for (at, _) in buf.match_indices(w.as_str()) {
+        for (i, w) in self.0.iter().enumerate() {
+            if mask & (1 << i) == 0 {
+                continue;
+            }
+            for at in w.positions(buf) {
                 let start = !buf[..at]
                     .chars()
                     .next_back()
@@ -146,14 +132,19 @@ impl Matcher<'_> {
         self.words.hit(&mut self.buf, text)
     }
 
+    /// Jméno, nebo datum narození a úmrtí: hledá je seznam osob v okně sám.
     fn name(&mut self, person: PersonId, text: &str) {
-        let mask = self.words.mask(&mut self.buf, text);
+        let mask = self.words.typed_mask(&mut self.buf, text);
         if mask != 0 {
             self.found.entry(person).or_default().in_name |= mask;
         }
     }
 
     fn add(&mut self, person: PersonId, field: TextField, hit: &Hit) {
+        self.add_as(person, || code(field), hit);
+    }
+
+    fn add_as(&mut self, person: PersonId, field: impl Fn() -> String, hit: &Hit) {
         let f = self.found.entry(person).or_default();
         // údaj se ukáže, jen když v něm je slovo, které není ve jméně ani v předchozích
         let new = hit.mask & !f.in_data & !f.in_name != 0;
@@ -161,7 +152,7 @@ impl Matcher<'_> {
         if new {
             f.at_start |= hit.at_start;
             f.matches.push(QuickMatch {
-                field,
+                field: field(),
                 text: hit.text.clone(),
             });
         }
@@ -196,8 +187,9 @@ fn who(partners: &Partners, person: Option<PersonId>, family: Option<i64>) -> Ve
     }
 }
 
-/// Dlouhé texty se čtou po dávkách; dávka se prohledá najednou ve více vláknech.
-const BATCH: usize = 1 << 20;
+/// Dlouhé texty se čtou po dávkách; zatímco se čte další, předchozí se prohledávají
+/// v jiných vláknech.
+const BATCH: usize = 1 << 19;
 const THREADS: usize = 4;
 
 /// Přečtený dlouhý text (rozsah v dávce) a komu patří.
@@ -207,25 +199,27 @@ struct LongText {
     range: std::ops::Range<usize>,
 }
 
-fn hits_in_batch(words: &Words, all: &str, texts: &[LongText]) -> Vec<Option<Hit>> {
-    let threads = std::thread::available_parallelism().map_or(1, |n| n.get().min(THREADS));
-    let search = |part: &[LongText]| {
-        let mut buf = String::new();
-        part.iter()
-            .map(|t| words.hit(&mut buf, &all[t.range.clone()]))
-            .collect::<Vec<_>>()
-    };
-    std::thread::scope(|s| {
-        let parts: Vec<_> = texts
-            .chunks(texts.len().div_ceil(threads).max(1))
-            .map(|part| s.spawn(|| search(part)))
-            .collect();
-        parts
-            .into_iter()
-            .flat_map(|p| p.join().expect("hledání v dávce textů"))
-            .collect()
-    })
+#[derive(Default)]
+struct Batch {
+    bytes: Vec<u8>,
+    texts: Vec<LongText>,
 }
+
+impl Batch {
+    fn search(&self, words: &Words, buf: &mut String) -> Vec<LongHit> {
+        self.texts
+            .iter()
+            .filter_map(|t| {
+                let text = String::from_utf8_lossy(&self.bytes[t.range.clone()]);
+                let hit = words.hit(buf, &text)?;
+                Some((t.people.clone(), t.field, hit))
+            })
+            .collect()
+    }
+}
+
+/// Nález v dlouhém textu.
+type LongHit = (Vec<PersonId>, TextField, Hit);
 
 /// Úryvek textu kolem znaku na pozici `at`, na jednom řádku.
 fn snippet(text: &str, at: usize) -> String {
@@ -344,38 +338,87 @@ impl Store {
         partners: &Partners,
     ) -> Result<bool, StoreError> {
         m.long = true;
+        let words = m.words.clone();
+        let threads = std::thread::available_parallelism().map_or(1, |n| n.get().min(THREADS));
         let mut stmt = self.conn.prepare(sql)?;
         let mut rows = stmt.query([])?;
-        let (mut all, mut texts) = (String::new(), Vec::new());
-        let mut more = true;
-        while more && !m.enough() {
-            all.clear();
-            texts.clear();
-            while all.len() < BATCH {
-                let Some(r) = rows.next()? else {
-                    more = false;
-                    break;
-                };
-                if !m.check() {
-                    return Ok(false);
-                }
-                let from = all.len();
-                all.push_str(text(r, 3)?);
-                texts.push(LongText {
-                    people: who(partners, r.get(0)?, r.get(1)?),
-                    field: fields[usize::from(r.get::<_, bool>(2)?)],
-                    range: from..all.len(),
+        // nejvýš dvě dávky na vlákno, ať se v paměti nehromadí celý rodokmen
+        let (send, receive) = mpsc::sync_channel::<(usize, Batch)>(threads);
+        let receive = Mutex::new(receive);
+        let (send_hits, hits) = mpsc::channel::<(usize, Vec<LongHit>)>();
+        std::thread::scope(|scope| {
+            // vlákna skončí, až se `send` zahodí (i když čtení skončí chybou)
+            let send = send;
+            for _ in 0..threads {
+                let (send_hits, receive, words) = (send_hits.clone(), &receive, &words);
+                scope.spawn(move || {
+                    let mut buf = String::new();
+                    loop {
+                        let next = receive.lock().ok().and_then(|r| r.recv().ok());
+                        let Some((i, batch)) = next else { break };
+                        if send_hits.send((i, batch.search(words, &mut buf))).is_err() {
+                            break;
+                        }
+                    }
                 });
             }
-            for (t, hit) in texts.iter().zip(hits_in_batch(&m.words, &all, &texts)) {
-                if let Some(hit) = hit {
-                    for &p in &t.people {
-                        m.add(p, t.field, &hit);
+            drop(send_hits);
+
+            // nálezy se berou v pořadí čtení, aby byl výsledek pokaždé stejný
+            let mut waiting = BTreeMap::new();
+            let mut taken = 0;
+            let mut take = |m: &mut Matcher, (i, found): (usize, Vec<LongHit>)| {
+                waiting.insert(i, found);
+                while let Some(found) = waiting.remove(&taken) {
+                    taken += 1;
+                    if m.enough() {
+                        continue;
+                    }
+                    for (people, field, hit) in found {
+                        for p in people {
+                            m.add(p, field, &hit);
+                        }
                     }
                 }
+            };
+            let mut batch = Batch::default();
+            let mut sent = 0;
+            while !m.enough() {
+                let row = rows.next()?;
+                if let Some(r) = row {
+                    if !m.check() {
+                        return Ok(false);
+                    }
+                    let from = batch.bytes.len();
+                    batch
+                        .bytes
+                        .extend_from_slice(r.get_ref(3)?.as_bytes().unwrap_or_default());
+                    batch.texts.push(LongText {
+                        people: who(partners, r.get(0)?, r.get(1)?),
+                        field: fields[usize::from(r.get::<_, bool>(2)?)],
+                        range: from..batch.bytes.len(),
+                    });
+                }
+                let last = row.is_none();
+                if last || batch.bytes.len() >= BATCH {
+                    if send.send((sent, std::mem::take(&mut batch))).is_err() {
+                        break;
+                    }
+                    sent += 1;
+                    while let Ok(found) = hits.try_recv() {
+                        take(m, found);
+                    }
+                }
+                if last {
+                    break;
+                }
             }
-        }
-        Ok(true)
+            drop(send);
+            for found in hits.iter() {
+                take(m, found);
+            }
+            Ok(true)
+        })
     }
 
     /// Nejvýš `limit` osob, u kterých se všechna slova najdou ve jméně nebo v údajích
@@ -388,18 +431,13 @@ impl Store {
         long_texts: bool,
         stop: &dyn Fn() -> bool,
     ) -> Result<Option<Vec<QuickHit>>, StoreError> {
-        let mut words: Vec<String> = Vec::new();
-        for w in fold(query).split_whitespace() {
-            if !words.iter().any(|x| x == w) && words.len() < 32 {
-                words.push(w.to_string());
-            }
-        }
-        if words.is_empty() {
+        let words = Words::parse(query);
+        if words.0.is_empty() {
             return Ok(Some(Vec::new()));
         }
-        let all = u32::MAX >> (32 - words.len());
+        let all = words.all();
         let mut m = Matcher {
-            words: Words(words),
+            words,
             buf: String::new(),
             found: HashMap::new(),
             all,
@@ -424,6 +462,27 @@ impl Store {
             },
         )? && self.quick_scan(
             &mut m,
+            "SELECT person_id, date_text, id, kind FROM event
+             WHERE kind IN ('birth', 'death') AND person_id IS NOT NULL AND date_text <> ''",
+            |m, r| {
+                if m.words.typed_mask(&mut m.buf, text(r, 1)?) == 0 {
+                    return Ok(());
+                }
+                // u víc narození nebo úmrtí ukazuje okno jen hlavní, ostatní jsou údaj
+                let shown: i64 = self
+                    .conn
+                    .prepare_cached(
+                        "SELECT id FROM event WHERE person_id = ?1 AND kind = ?2
+                         ORDER BY is_primary DESC, id LIMIT 1",
+                    )?
+                    .query_row((r.get::<_, PersonId>(0)?, text(r, 3)?), |x| x.get(0))?;
+                if shown == r.get::<_, i64>(2)? {
+                    m.name(r.get(0)?, text(r, 1)?);
+                }
+                Ok(())
+            },
+        )? && self.quick_scan(
+            &mut m,
             "SELECT id, partner1, partner2 FROM family",
             |_, r| {
                 partners.insert(r.get(0)?, [r.get(1)?, r.get(2)?]);
@@ -440,12 +499,13 @@ impl Store {
             },
         )? && self.quick_scan(
             &mut m,
-            "SELECT person_id, family_id, kind, place_id, description FROM event
-             WHERE place_id IS NOT NULL OR description <> ''",
+            "SELECT person_id, family_id, kind, place_id, description, date_text FROM event
+             WHERE place_id IS NOT NULL OR description <> '' OR date_text <> ''",
             |m, r| {
                 let note = m.hit(text(r, 4)?);
                 let place = r.get::<_, Option<i64>>(3)?.and_then(|p| places.get(&p));
-                if note.is_none() && place.is_none() {
+                let date = m.hit(text(r, 5)?);
+                if note.is_none() && place.is_none() && date.is_none() {
                     return Ok(());
                 }
                 let family = r.get::<_, Option<i64>>(0)?.is_none();
@@ -456,6 +516,9 @@ impl Store {
                     }
                     if let Some(hit) = place {
                         m.add(p, place_field(kind, family), hit);
+                    }
+                    if let Some(hit) = &date {
+                        m.add_as(p, || kind.to_string(), hit);
                     }
                 }
                 Ok(())
