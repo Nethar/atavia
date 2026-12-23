@@ -33,7 +33,11 @@ export const inTop = (locator, timeout = 10000) =>
     }
   }, timeout, `v okně chybí ${locator}`);
 export const button = (text) => By.xpath(`.//button[normalize-space(.)=${JSON.stringify(text)}]`);
-export const press = async (text) => (await inTop(button(text))).click();
+/** Klepne na tlačítko, až bude dostupné (Uložit čeká, než se vloží fotky). */
+export async function press(text) {
+  await driver.wait(async () => (await inTop(button(text))).isEnabled(), 10000, `tlačítko ${text} zůstalo nedostupné`);
+  await (await inTop(button(text))).click();
+}
 /** Čeká, až se zavře nejvyšší z `n` oken. */
 export const windowsLeft = (n) => driver.wait(async () => (await windows()).length === n, 10000, `má zůstat oken: ${n}`);
 /** Políčko podle začátku popisku. */
@@ -99,10 +103,10 @@ export async function saveRecord() {
   await gone(By.css("[data-drop-target=record]"));
 }
 
-/** Řádky zápisů u rozepsaných údajů: název, podrobnosti a jestli mají náhled fotky. */
+/** Řádky zápisů u rozepsaných údajů: název, podrobnosti a jestli se opravdu načetl náhled fotky. */
 export const recordRows = () =>
   driver.executeScript(`return [...document.querySelectorAll('.record .open')].map((r) => [
-    r.querySelector('.title').textContent, r.querySelector('.details')?.textContent ?? '', !!r.querySelector('img')])`);
+    r.querySelector('.title').textContent, r.querySelector('.details')?.textContent ?? '', (r.querySelector('img')?.naturalWidth ?? 0) > 0])`);
 export async function waitRows(check, message) {
   try {
     await driver.wait(async () => check(await recordRows()), 10000);

@@ -4,7 +4,8 @@ import { shownSurname } from "$lib/nameDisplay.svelte";
 import { getContext, setContext } from "svelte";
 import { invoke } from "@tauri-apps/api/core";
 import { tx } from "./texts";
-import type { Citation, ImageFrame, PersonSummary } from "$lib/types";
+import type { Citation, Edited, ImageFrame, PersonSummary } from "$lib/types";
+import type { SameMedia } from "../media/api";
 
 /** Co pramen zaznamenává: druhy zápisů (`birth`, `marriage`, `death`), roky a obce. */
 export interface SourceScope {
@@ -204,6 +205,17 @@ export function scopeText(s: SourceScope | undefined): string {
 /** Obrázky ve schránce při vložení (snímek obrazovky, zkopírovaný obrázek). */
 export function clipboardImages(e: ClipboardEvent): File[] {
   return [...(e.clipboardData?.files ?? [])].filter((f) => f.type.startsWith("image/"));
+}
+
+/** Obrázek vložený u pramene; `same` = stejný už v rodokmenu byl a použil se ten. */
+export interface AddedImage {
+  id: number;
+  same: SameMedia | null;
+}
+
+/** Vloží k prameni obrázek ze souboru. Všechny cesty vkládání jdou tudy, aby se nerozešly s jádrem. */
+export async function addImageFile(path: string, title: string): Promise<AddedImage> {
+  return (await invoke<Edited<AddedImage>>("source_add_image_file", { path, title })).value;
 }
 
 /** Text bez diakritiky a velkých písmen (porovnání názvů pramenů). */

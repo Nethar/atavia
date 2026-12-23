@@ -5,7 +5,7 @@
   // z karty, z Pramenů a z Fotek a souborů.
   import { invoke } from "@tauri-apps/api/core";
   import { getCurrentWebview } from "@tauri-apps/api/webview";
-  import { onMount, untrack } from "svelte";
+  import { onMount, tick, untrack } from "svelte";
   import { isMac, withKeys } from "$lib/keys";
   import { canSave, onLeave, treeEpoch } from "$lib/leave";
   import Modal from "$lib/Modal.svelte";
@@ -24,6 +24,7 @@
   import PickExistingDialog from "./PickExistingDialog.svelte";
   import SourcePicker from "./SourcePicker.svelte";
   import {
+    addImageFile,
     clipboardImages,
     emptySource,
     fold,
@@ -32,6 +33,7 @@
     reloadSources,
     sourceData,
     sourcesState,
+    type AddedImage,
     type CitationEntry,
     type CitationHeader,
     type ImageName,
@@ -420,17 +422,16 @@
     photoMessage = "";
     error = "";
     try {
-      type Added = Edited<{ id: number; same: SameMedia | null }>;
-      let edited: Added;
+      let added: AddedImage;
       if (typeof what === "string") {
         await useFileName(what);
-        edited = await invoke<Added>("source_add_image_file", { path: what, title: imageName() });
+        added = await addImageFile(what, imageName());
       } else {
         const type = (what.type.split("/")[1] ?? "png").replace("jpeg", "jpg");
         const bytes = new Uint8Array(await what.arrayBuffer());
-        edited = await invoke<Added>("source_add_image", bytes, { headers: { "file-type": type, title: encodeURIComponent(imageName()) } });
+        added = (await invoke<Edited<AddedImage>>("source_add_image", bytes, { headers: { "file-type": type, title: encodeURIComponent(imageName()) } })).value;
       }
-      addImage(edited.value.id, edited.value.same);
+      addImage(added.id, added.same);
     } catch (e) {
       error = errorText(e);
     } finally {
@@ -576,7 +577,14 @@
 
   /** Bez fotky se začíná psát rovnou do textu. */
   // svelte-ignore state_referenced_locally
-  const focusText = isNew && !files.length && !paths.length && !images.length;
+  let focusText = isNew && !files.length && !paths.length && !images.length;
+  /** Atribut autofocus prohlížeč provede až při vykreslení a vzal by kurzor políčku, do kterého
+   *  uživatel mezitím klepl; tady se text zaměří hned, jak je okno na svém místě v stránce. */
+  function focusFirst(node: HTMLTextAreaElement) {
+    if (!focusText) return;
+    focusText = false;
+    tick().then(() => node.focus());
+  }
 </script>
 
 <svelte:window {onpaste} />
@@ -594,8 +602,7 @@
 
 {#snippet textField(rows: number)}
   <label class="field text">{tx().recordText}
-    <!-- svelte-ignore a11y_autofocus -->
-    <textarea {rows} bind:value={note} disabled={locked} placeholder={tx().recordTextPlaceholder} oninput={textChanged} autofocus={focusText}></textarea>
+    <textarea use:focusFirst {rows} bind:value={note} disabled={locked} placeholder={tx().recordTextPlaceholder} oninput={textChanged}></textarea>
   </label>
   {#if headerUseful && header}
     <p class="notice">{tx().headerFound(header.title, header.call_number, header.page)} <button class="link" onclick={fillFromHeader}>{tx().headerFill}</button></p>
