@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { MIN, UNIT, between, cover, drag } from "./frames.ts";
+import { MIN, UNIT, between, byKey, cover, drag } from "./frames.ts";
 
 test("rámeček tažený zpět a přes okraj zůstane ve fotce", () => {
   assert.deepEqual(between({ x: 0.8, y: 0.6 }, { x: -0.1, y: 0.4 }), { left: 0, top: 400000, width: 800000, height: 200000 });
@@ -22,4 +22,11 @@ test("náhled vyplní označená část od začátku", () => {
   assert.equal(c.width, 800);
   assert.equal(c.left, -80);
   assert.equal(c.top, -80);
+});
+
+test("šipky rámeček posunou, se Shiftem mění velikost, jiné klávesy nic", () => {
+  const r = { left: 100000, top: 100000, width: 300000, height: 200000 };
+  assert.deepEqual(byKey(r, "ArrowDown", false), { ...r, top: 110000 });
+  assert.deepEqual(byKey(r, "ArrowLeft", true), { ...r, width: 290000 });
+  assert.equal(byKey(r, "Enter", false), null);
 });
