@@ -407,7 +407,8 @@ const messages: Translation = {
     historyTitle: "Historia zmian",
     historyHint:
       "Wszystkie zmiany od otwarcia drzewa (do 500 kroków). Kliknięcie wiersza przywraca drzewo do stanu po tej zmianie. " +
-      "Cofnięte zmiany pozostają na liście na szaro, dopóki nie wprowadzisz nowej zmiany, i można je ponowić. Starsze stany znajdziesz w kopiach zapasowych.",
+      "Cofnięte zmiany pozostają na liście na szaro, dopóki nie wprowadzisz nowej zmiany, i można je ponowić.",
+    historyOlder: "Starsze stany znajdziesz w kopiach zapasowych.",
     historyStart: "Stan przy otwarciu",
     historyNow: "teraz",
     historyEarlier: "Wcześniejsze zmiany (nie można cofnąć)",

@@ -1,4 +1,7 @@
 // Naposledy otevřené rodokmeny (pamatuje si je aplikace, ne soubor).
+// přenosná verze při načtení opraví cesty po změně písmena flash disku
+import "$lib/features/portable/portable";
+
 export interface RecentFile {
   path: string;
   name: string;

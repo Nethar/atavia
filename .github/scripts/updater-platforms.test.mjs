@@ -4,6 +4,8 @@ import { pickAssets } from "./updater-platforms.mjs";
 
 const v = "2.1.11";
 const names = [
+  // přenosná verze se do aktualizací nesmí dostat, ani když je v seznamu první
+  `Atavia.2_${v}_x64-portable.zip`,
   `Atavia.2_${v}_x86-setup.exe`,
   `Atavia.2_${v}_x86-setup.exe.sig`,
   `Atavia.2_${v}_x64-setup.exe`,
@@ -21,6 +23,7 @@ test("64bitová a 32bitová Windows dostanou každá svou instalačku", () => {
   const picked = pickAssets(names, v);
   assert.equal(picked["windows-x86_64"], `Atavia.2_${v}_x64-setup.exe`);
   assert.equal(picked["windows-i686"], `Atavia.2_${v}_x86-setup.exe`);
+  assert.ok(!Object.values(picked).some((name) => name.endsWith(".zip")));
 });
 
 test("bez 32bitového sestavení se klíč windows-i686 vynechá", () => {

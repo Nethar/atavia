@@ -405,7 +405,8 @@ const messages: Translation = {
     historyTitle: "Edit history",
     historyHint:
       "All changes since the tree was opened (up to 500 steps). Click a row to return the tree to the state after that change. " +
-      "Undone changes stay greyed out in the list until you make a new change, and can be redone. Older states are in the backups.",
+      "Undone changes stay greyed out in the list until you make a new change, and can be redone.",
+    historyOlder: "Older states are in the backups.",
     historyStart: "As opened",
     historyNow: "now",
     historyEarlier: "Earlier changes (cannot be undone)",

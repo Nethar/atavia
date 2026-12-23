@@ -3,14 +3,16 @@
   // Stažení a technický text schovaný pod Podrobnostmi (dá se označit a zkopírovat).
   import { openUrl } from "@tauri-apps/plugin-opener";
   import { tx } from "./texts";
+  import { isPortable, openPortablePage } from "../portable/portable";
+  import { tx as portableTx } from "../portable/texts";
   import { DOWNLOAD_PAGE, type UpdateFailure } from "./failure";
 
   let { failure }: { failure: UpdateFailure } = $props();
 </script>
 
 <p class="failure">{tx()[failure.kind]}</p>
-<p>{tx().manual}</p>
-<p><button onclick={() => openUrl(DOWNLOAD_PAGE)}>{tx().openDownload}</button></p>
+<p>{isPortable ? portableTx().updateHint : tx().manual}</p>
+<p><button onclick={() => (isPortable ? openPortablePage() : openUrl(DOWNLOAD_PAGE))}>{tx().openDownload}</button></p>
 {#if failure.detail}
   <details class="small">
     <summary>{tx().details}</summary>

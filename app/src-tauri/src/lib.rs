@@ -41,7 +41,11 @@ const BACKUP_EVERY: std::time::Duration = std::time::Duration::from_secs(15 * 60
 const BACKUPS_RECENT: usize = 10;
 const BACKUPS_DAILY: usize = 30;
 
+/// Složka záloh; `None` = zálohy se nedělají (přenosná verze).
 fn backups_root(app: &tauri::AppHandle) -> Option<PathBuf> {
+    if features::portable::is_portable() {
+        return None;
+    }
     app.path().app_data_dir().ok().map(|d| d.join("Zálohy"))
 }
 
@@ -408,7 +412,10 @@ fn suggest_tree_path(source: Option<String>, name: String, app: tauri::AppHandle
             std::fs::create_dir_all(&dir).ok();
             (Some(dir), name)
         }
-        None => (app.path().document_dir().ok(), name),
+        None => (
+            features::portable::trees_dir().or_else(|| app.path().document_dir().ok()),
+            name,
+        ),
     };
     let dir = dir.unwrap_or_default();
     let ext = atavia_core::FILE_EXTENSION;
@@ -1212,8 +1219,8 @@ fn close_tree(app: tauri::AppHandle, state: State<AppState>) {
 /// prohlížeče, a WebView2 pak proměnnou prostředí nepoužije. Bez toho by msedgedriver
 /// (testy ovládání) nedostal ladicí port.
 fn context() -> tauri::Context<tauri::Wry> {
-    #[allow(unused_mut)]
     let mut ctx = tauri::generate_context!();
+    features::portable::configure(ctx.config_mut());
     #[cfg(all(windows, debug_assertions))]
     if let Ok(extra) = std::env::var("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS") {
         // výchozí argumenty Tauri (wry) zůstávají, přidají se ty z proměnné
@@ -1228,13 +1235,21 @@ fn context() -> tauri::Context<tauri::Wry> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // přenosná verze: složky vedle programu; bez nich nebo bez WebView2 spustit nejde
+    if !features::portable::prepare() {
+        return;
+    }
     tauri::Builder::default()
         // jedno okno programu: musí být první zapojený doplněk
         .plugin(features::system::single_instance())
+        .plugin(features::portable::plugin())
         .manage(AppState::default())
         .setup(|app| {
             let _ = APP.set(app.handle().clone());
-            rename::migrate_files(app.handle());
+            // přenosná verze nesmí brát data nainstalovaného programu
+            if !features::portable::is_portable() {
+                rename::migrate_files(app.handle());
+            }
             features::system::setup(app.handle());
             features::system::show_window_when_ready(app.handle());
             features::open_marker::start(app.handle());
@@ -1518,5 +1533,6 @@ pub fn run() {
         .run(|app, event| {
             features::system::on_run_event(app, &event);
             features::open_marker::on_run_event(app, &event);
+            features::portable::on_run_event(&event);
         });
 }

@@ -15,6 +15,7 @@
       "nazev": "Začínáme",
       "stranky": [
         {"soubor": "instalace", "nazev": "Instalace"},
+        {"soubor": "prenosna-verze", "nazev": "Přenosná verze na flashku"},
         {"soubor": "podpis", "nazev": "Varování Windows a macOS"},
         {"soubor": "otevreni", "nazev": "Otevření rodokmenu"},
         {"soubor": "okno", "nazev": "Hlavní okno"},
