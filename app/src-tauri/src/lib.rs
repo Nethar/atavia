@@ -509,7 +509,7 @@ fn mime_type(file_type: &str) -> &'static str {
 
 /// Obsah fotky, dokumentu nebo portrétu pro adresu `media://localhost/<id>`.
 /// Obsah obrázku nebo dokumentu: vložený v rodokmenu, nebo propojený soubor na disku.
-fn media_bytes(store: &Store, id: i64) -> Option<(String, Vec<u8>)> {
+pub(crate) fn media_bytes(store: &Store, id: i64) -> Option<(String, Vec<u8>)> {
     match store.media_content(id) {
         Ok(Some(c)) => Some((c.file_type, c.data)),
         _ => {

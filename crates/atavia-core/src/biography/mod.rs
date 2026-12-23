@@ -8,6 +8,7 @@
 //! šablony jsou napsané tak, aby je nebylo třeba skloňovat.
 
 mod book;
+mod scans;
 
 pub use book::{BookDirection, BookOptions};
 
@@ -283,6 +284,34 @@ struct Extra {
     citations: HashMap<Option<i64>, Vec<(String, String)>>,
 }
 
+/// Citace s údaji pramene pro `cite_row`; volající doplní podmínku.
+const CITE_SQL: &str = "SELECT s.title, s.author, s.repository, s.call_number, c.page, c.url, s.url
+     FROM citation c JOIN source s ON s.id = c.source_id";
+
+/// Popis citace („Matrika N 1870–1890, SOA Třeboň, s. 12“) a odkaz na snímek nebo na pramen.
+fn cite_row(r: &rusqlite::Row) -> rusqlite::Result<(String, String)> {
+    let parts: Vec<String> = (0..5)
+        .map(|i| r.get::<_, String>(i).unwrap_or_default())
+        .collect();
+    let page = parts[4].trim();
+    let mut text: Vec<&str> = parts[..4]
+        .iter()
+        .map(|s| s.trim())
+        .filter(|s| !s.is_empty())
+        .collect();
+    let page_text = (!page.is_empty()).then(|| tr!("bio.page", page = page));
+    if let Some(p) = &page_text {
+        text.push(p);
+    }
+    let url: String = r.get::<_, String>(5).unwrap_or_default();
+    let url = if url.trim().is_empty() {
+        r.get::<_, String>(6).unwrap_or_default()
+    } else {
+        url
+    };
+    Ok((text.join(", "), url.trim().to_string()))
+}
+
 impl Store {
     /// Odkaz na osobu se jménem podle volby rodného příjmení.
     pub(crate) fn bio_ref(
@@ -308,33 +337,9 @@ impl Store {
              WHERE event_id = ?1 AND kind IN ('godparent', 'witness', 'witnesses', 'officiant', 'midwife', 'last_rites')
              ORDER BY id",
         )?;
-        let mut cite_stmt = self.conn.prepare(
-            "SELECT s.title, s.author, s.repository, s.call_number, c.page, c.url, s.url
-             FROM citation c JOIN source s ON s.id = c.source_id
-             WHERE c.event_id = ?1 ORDER BY c.position, c.id",
-        )?;
-        let cite_row = |r: &rusqlite::Row| -> rusqlite::Result<(String, String)> {
-            let parts: Vec<String> = (0..5)
-                .map(|i| r.get::<_, String>(i).unwrap_or_default())
-                .collect();
-            let page = parts[4].trim();
-            let mut text: Vec<&str> = parts[..4]
-                .iter()
-                .map(|s| s.trim())
-                .filter(|s| !s.is_empty())
-                .collect();
-            let page_text = (!page.is_empty()).then(|| tr!("bio.page", page = page));
-            if let Some(p) = &page_text {
-                text.push(p);
-            }
-            let url: String = r.get::<_, String>(5).unwrap_or_default();
-            let url = if url.trim().is_empty() {
-                r.get::<_, String>(6).unwrap_or_default()
-            } else {
-                url
-            };
-            Ok((text.join(", "), url.trim().to_string()))
-        };
+        let mut cite_stmt = self.conn.prepare(&format!(
+            "{CITE_SQL} WHERE c.event_id = ?1 ORDER BY c.position, c.id"
+        ))?;
         for id in ids {
             let rows = role_stmt.query_map([id], |r| {
                 Ok((
@@ -386,11 +391,9 @@ impl Store {
                 extra.citations.insert(Some(id), cites);
             }
         }
-        let mut stmt = self.conn.prepare(
-            "SELECT s.title, s.author, s.repository, s.call_number, c.page, c.url, s.url
-             FROM citation c JOIN source s ON s.id = c.source_id
-             WHERE c.person_id = ?1 AND c.event_id IS NULL ORDER BY c.position, c.id",
-        )?;
+        let mut stmt = self.conn.prepare(&format!(
+            "{CITE_SQL} WHERE c.person_id = ?1 AND c.event_id IS NULL ORDER BY c.position, c.id"
+        ))?;
         let general = stmt
             .query_map([card.person.id], cite_row)?
             .collect::<Result<Vec<_>, _>>()?;

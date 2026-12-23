@@ -1,0 +1,309 @@
+//! Obrázky do PDF: zmenšení na rozlišení, které tisk využije, a otočení podle EXIF.
+//!
+//! Snímek matriky má i desítky megapixelů a obrázek vložený ze schránky je PNG, které by se
+//! do PDF uložilo bez ztrát. Kniha se stovkami snímků by pak měla stovky megabajtů.
+
+use imagesize::ImageType;
+use resvg::tiny_skia::{Pixmap, Transform};
+use usvg::{ImageHrefResolver, ImageKind};
+
+/// Nejvíc obrazových bodů obrázku (šířka, výška) na stránce: plocha A4 bez okrajů asi 210 DPI.
+const MAX_PIXELS: (u32, u32) = (1540, 2200);
+const JPEG_QUALITY: u8 = 78;
+
+/// Rozměry obrázku tak, jak se zobrazí (po otočení podle EXIF). `None` u formátů, které se
+/// do PDF nenakreslí (HEIC, TIFF, PDF …), a u poškozených souborů.
+pub fn printable_size(data: &[u8]) -> Option<(u32, u32)> {
+    match imagesize::image_type(data).ok()? {
+        ImageType::Jpeg | ImageType::Png | ImageType::Gif | ImageType::Webp => {}
+        _ => return None,
+    }
+    let size = imagesize::blob_size(data).ok()?;
+    let (w, h) = (
+        u32::try_from(size.width).ok()?,
+        u32::try_from(size.height).ok()?,
+    );
+    if w == 0 || h == 0 {
+        return None;
+    }
+    // hodnoty 5–8 obrázek pokládají na bok
+    Some(if exif_orientation(data) >= 5 {
+        (h, w)
+    } else {
+        (w, h)
+    })
+}
+
+/// Obrázek připravený do PDF. Co je už dost malé (nebo co přečíst nejde), vrátí beze změny.
+pub fn for_print(data: Vec<u8>) -> Vec<u8> {
+    let Some((w, h)) = printable_size(&data) else {
+        return data;
+    };
+    let orientation = exif_orientation(&data);
+    let scale = (MAX_PIXELS.0 as f32 / w as f32)
+        .min(MAX_PIXELS.1 as f32 / h as f32)
+        .min(1.0);
+    let jpeg = matches!(imagesize::image_type(&data), Ok(ImageType::Jpeg));
+    if jpeg && scale >= 1.0 && orientation == 1 {
+        return data;
+    }
+    let target = (
+        ((w as f32 * scale).round() as u32).max(1),
+        ((h as f32 * scale).round() as u32).max(1),
+    );
+    match resample(&data, (w, h), target, orientation) {
+        // malý obrázek (kresba v PNG) může být v původním formátu úspornější
+        Some(out) if orientation != 1 || out.len() < data.len() => out,
+        _ => data,
+    }
+}
+
+fn resample(
+    data: &[u8],
+    (w, h): (u32, u32),
+    target: (u32, u32),
+    orientation: u16,
+) -> Option<Vec<u8>> {
+    let rgb = shrink(&decode(data, (w, h), orientation)?, target);
+    let mut out = Vec::new();
+    jpeg_encoder::Encoder::new(&mut out, JPEG_QUALITY)
+        .encode(
+            &rgb,
+            u16::try_from(target.0).ok()?,
+            u16::try_from(target.1).ok()?,
+            jpeg_encoder::ColorType::Rgb,
+        )
+        .ok()?;
+    Some(out)
+}
+
+/// Obrázek v plné velikosti na bílém pozadí, otočený podle EXIF.
+fn decode(data: &[u8], (w, h): (u32, u32), orientation: u16) -> Option<Pixmap> {
+    // rozměry uložených dat, tedy před otočením
+    let (iw, ih) = if orientation >= 5 { (h, w) } else { (w, h) };
+    let bytes = std::sync::Arc::new(data.to_vec());
+    let resolver = ImageHrefResolver::default_data_resolver();
+    let opt = usvg::Options {
+        image_href_resolver: ImageHrefResolver {
+            resolve_string: Box::new(move |_, opts| {
+                resolver("text/plain", bytes.clone(), opts)
+                    .filter(|k| !matches!(k, ImageKind::SVG(_)))
+            }),
+            resolve_data: ImageHrefResolver::default_data_resolver(),
+        },
+        ..Default::default()
+    };
+    let svg = format!(
+        r#"<svg xmlns="http://www.w3.org/2000/svg" width="{iw}" height="{ih}"><image href="media:0" width="{iw}" height="{ih}" image-rendering="optimizeSpeed"/></svg>"#
+    );
+    let tree = usvg::Tree::from_str(&svg, &opt).ok()?;
+    let mut pixmap = Pixmap::new(w, h)?;
+    pixmap.fill(resvg::tiny_skia::Color::WHITE);
+    let (w, h) = (w as f32, h as f32);
+    let transform = match orientation {
+        2 => Transform::from_row(-1.0, 0.0, 0.0, 1.0, w, 0.0),
+        3 => Transform::from_row(-1.0, 0.0, 0.0, -1.0, w, h),
+        4 => Transform::from_row(1.0, 0.0, 0.0, -1.0, 0.0, h),
+        5 => Transform::from_row(0.0, 1.0, 1.0, 0.0, 0.0, 0.0),
+        6 => Transform::from_row(0.0, 1.0, -1.0, 0.0, w, 0.0),
+        7 => Transform::from_row(0.0, -1.0, -1.0, 0.0, w, h),
+        8 => Transform::from_row(0.0, -1.0, 1.0, 0.0, 0.0, h),
+        _ => Transform::identity(),
+    };
+    resvg::render(&tree, transform, &mut pixmap.as_mut());
+    Some(pixmap)
+}
+
+/// Zmenší obrázek průměrem všech bodů, které na výsledný bod připadnou (tenké tahy písma
+/// tak nezmizí), a vrátí ho jako RGB. Pozadí je neprůhledné, alfa se vynechá.
+fn shrink(img: &Pixmap, (tw, th): (u32, u32)) -> Vec<u8> {
+    let (w, h) = (img.width() as usize, img.height() as usize);
+    let (tw, th) = (tw as usize, th as usize);
+    let data = img.data();
+    let mut out = Vec::with_capacity(tw * th * 3);
+    // hranice úseků zdrojových sloupců; aspoň jeden sloupec na bod
+    let span = |i: usize, from: usize, to: usize| {
+        let start = i * from / to;
+        (start, ((i + 1) * from / to).max(start + 1))
+    };
+    let columns: Vec<(usize, usize)> = (0..tw).map(|x| span(x, w, tw)).collect();
+    let mut sums = vec![[0u32; 3]; tw];
+    for y in 0..th {
+        let (y0, y1) = span(y, h, th);
+        sums.fill([0; 3]);
+        for row in y0..y1 {
+            let line = &data[row * w * 4..(row + 1) * w * 4];
+            for (sum, &(x0, x1)) in sums.iter_mut().zip(&columns) {
+                for px in line[x0 * 4..x1 * 4].chunks_exact(4) {
+                    sum[0] += u32::from(px[0]);
+                    sum[1] += u32::from(px[1]);
+                    sum[2] += u32::from(px[2]);
+                }
+            }
+        }
+        for (sum, &(x0, x1)) in sums.iter().zip(&columns) {
+            let n = ((x1 - x0) * (y1 - y0)) as u32;
+            out.extend(sum.map(|s| ((s + n / 2) / n) as u8));
+        }
+    }
+    out
+}
+
+/// Natočení fotky z hlavičky EXIF v JPEG (1–8); 1 = beze změny nebo neuvedené.
+fn exif_orientation(data: &[u8]) -> u16 {
+    find_orientation(data)
+        .filter(|o| (1..=8).contains(o))
+        .unwrap_or(1)
+}
+
+fn find_orientation(data: &[u8]) -> Option<u16> {
+    if !data.starts_with(&[0xff, 0xd8]) {
+        return None;
+    }
+    let mut at = 2;
+    loop {
+        let head = data.get(at..at + 4)?;
+        // začátek obrazových dat: další hlavičky už nejsou
+        if head[0] != 0xff || head[1] == 0xda {
+            return None;
+        }
+        let len = usize::from(u16::from_be_bytes([head[2], head[3]]));
+        let body = data.get(at + 4..at + 2 + len)?;
+        if head[1] == 0xe1
+            && let Some(tiff) = body.strip_prefix(b"Exif\0\0")
+        {
+            return tiff_orientation(tiff);
+        }
+        at += 2 + len;
+    }
+}
+
+fn tiff_orientation(tiff: &[u8]) -> Option<u16> {
+    let little = tiff.starts_with(b"II");
+    let u16_at = |at: usize| {
+        let b: [u8; 2] = tiff.get(at..at.checked_add(2)?)?.try_into().ok()?;
+        Some(if little {
+            u16::from_le_bytes(b)
+        } else {
+            u16::from_be_bytes(b)
+        })
+    };
+    let b: [u8; 4] = tiff.get(4..8)?.try_into().ok()?;
+    let ifd = if little {
+        u32::from_le_bytes(b)
+    } else {
+        u32::from_be_bytes(b)
+    } as usize;
+    let count = usize::from(u16_at(ifd)?);
+    (0..count)
+        .map(|i| ifd + 2 + i * 12)
+        .find(|&at| u16_at(at) == Some(0x0112))
+        .and_then(|at| u16_at(at + 8))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Obrázek s levou polovinou červenou a pravou modrou.
+    fn halves(w: u32, h: u32) -> Vec<u8> {
+        (0..h)
+            .flat_map(|_| {
+                (0..w).flat_map(move |x| if x < w / 2 { [220, 0, 0] } else { [0, 0, 220] })
+            })
+            .collect()
+    }
+
+    fn jpeg(w: u32, h: u32) -> Vec<u8> {
+        let mut out = Vec::new();
+        jpeg_encoder::Encoder::new(&mut out, 90)
+            .encode(
+                &halves(w, h),
+                w as u16,
+                h as u16,
+                jpeg_encoder::ColorType::Rgb,
+            )
+            .unwrap();
+        out
+    }
+
+    /// PNG se zrnem jako naskenovaný papír, takže se bez ztrát moc nezmenší.
+    fn png(w: u32, h: u32) -> Vec<u8> {
+        let mut seed = 1u32;
+        let grain: Vec<u8> = (0..w * h)
+            .map(|_| {
+                seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                200 + (seed >> 27) as u8
+            })
+            .collect();
+        let mut out = Vec::new();
+        let mut enc = png::Encoder::new(&mut out, w, h);
+        enc.set_color(png::ColorType::Grayscale);
+        enc.write_header()
+            .unwrap()
+            .write_image_data(&grain)
+            .unwrap();
+        out
+    }
+
+    /// Vloží za začátek JPEG hlavičku EXIF s natočením.
+    fn with_orientation(jpeg: &[u8], orientation: u8) -> Vec<u8> {
+        let mut tiff = b"Exif\0\0MM\0\x2a\0\0\0\x08\0\x01\x01\x12\0\x03\0\0\0\x01\0".to_vec();
+        tiff.extend([orientation, 0, 0, 0, 0, 0, 0]);
+        let mut out = vec![0xff, 0xd8, 0xff, 0xe1, 0, tiff.len() as u8 + 2];
+        out.extend(tiff);
+        out.extend(&jpeg[2..]);
+        out
+    }
+
+    #[test]
+    fn large_images_shrink_and_small_jpeg_stays() {
+        let small = jpeg(300, 200);
+        assert_eq!(for_print(small.clone()), small);
+        let big = for_print(jpeg(4000, 3000));
+        assert_eq!(printable_size(&big), Some((1540, 1155)));
+        let tall = for_print(png(1000, 4400));
+        assert_eq!(printable_size(&tall), Some((500, 2200)));
+        // PNG se převede na JPEG i při stejných rozměrech, když se tím zmenší
+        let scan = png(600, 400);
+        let converted = for_print(scan.clone());
+        assert!(converted.starts_with(&[0xff, 0xd8]) && converted.len() < scan.len());
+        assert_eq!(printable_size(&converted), Some((600, 400)));
+        let broken = b"neni obrazek".to_vec();
+        assert_eq!(printable_size(&broken), None);
+        assert_eq!(for_print(broken.clone()), broken);
+    }
+
+    #[test]
+    fn photo_is_turned_by_exif() {
+        let photo = jpeg(80, 40);
+        // střed levého, horního, pravého a dolního okraje: červený?
+        let edges = |data: &[u8]| {
+            let (w, h) = printable_size(data).unwrap();
+            let img = decode(data, (w, h), exif_orientation(data)).unwrap();
+            [(2, h / 2), (w / 2, 2), (w - 3, h / 2), (w / 2, h - 3)]
+                .map(|(x, y)| img.pixel(x, y).unwrap().red() > 110)
+        };
+        assert!(edges(&photo)[0] && !edges(&photo)[2]);
+        // 3 = vzhůru nohama, 6 = otočit o 90° doprava, 8 = doleva
+        for (orientation, size, red) in [
+            (3, (80, 40), 2),
+            (6, (40, 80), 1),
+            (8, (40, 80), 3),
+            (5, (40, 80), 1),
+            (7, (40, 80), 3),
+        ] {
+            let turned = with_orientation(&photo, orientation);
+            assert_eq!(printable_size(&turned), Some(size), "{orientation}");
+            let out = for_print(turned);
+            // otočí se obrazová data, hlavička už natočení nemá
+            assert_eq!(exif_orientation(&out), 1);
+            assert_eq!(printable_size(&out), Some(size), "{orientation}");
+            let edges = edges(&out);
+            assert!(
+                edges[red] && !edges[(red + 2) % 4],
+                "{orientation}: {edges:?}"
+            );
+        }
+    }
+}

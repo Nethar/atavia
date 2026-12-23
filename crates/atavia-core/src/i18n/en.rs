@@ -1526,6 +1526,13 @@ pub const TEXTS: &[(&str, &str)] = &[
         "Life story compiled from the family tree",
     ),
     ("bio.sources", "Sources"),
+    ("bio.scan_general", "Sources for this person"),
+    ("bio.scan_on_page", "The image is on page {page}."),
+    (
+        "bio.scan_unprintable",
+        "The image could not be printed (not a JPG, PNG, GIF or WebP file, or the file is missing).",
+    ),
+    ("bio.scan_transcript", "Transcript: {text}"),
     ("bio.col.date", "Date"),
     ("bio.col.age", "Age"),
     ("bio.col.event", "Event"),
