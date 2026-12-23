@@ -79,6 +79,8 @@ export interface Edge {
   d: string;
   /** Spojnice partnerů (svazek), jinak rodič – dítě. */
   union?: boolean;
+  /** Přerušování čáry podle druhu svazku (`unionDash`), bez něj plná. */
+  dash?: string;
   /** Spojnice partnerů, od kterých vede k dítěti čára od každého zvlášť (jde ji vynechat). */
   spare?: boolean;
   /** Svazek, ke kterému spojnice patří (pro údaje o svatbě). */
@@ -113,6 +115,32 @@ export const BADGE_R = 8;
 const UNION_COLORS = ["#2b7bb9", "#c8702a", "#3a9a5b", "#8a5cc2", "#c0444b", "#1f9a9a"];
 export function unionColor(n: number): string {
   return UNION_COLORS[(n - 1) % UNION_COLORS.length];
+}
+
+/**
+ * Čára mezi partnery podle druhu svazku, jak je v rodokmenech zvykem: manželé plná,
+ * nesezdaní partneři čárkovaná, rozvedení čerchovaná. Vrací `stroke-dasharray`, u plné nic.
+ */
+export function unionDash(kind: string | undefined): { dash?: string } {
+  if (kind === "partners") return { dash: "4 3" };
+  if (kind === "divorced") return { dash: "7 3 1.5 3" };
+  return {};
+}
+
+/** Svazky osoby v pořadí jako na její kartě (1., 2. …). */
+export function inUnionOrder(families: TreeFamily[], person: number): TreeFamily[] {
+  const pos = (f: TreeFamily) => (f.partner1 === person ? f.position1 : f.position2);
+  return [...families].sort((a, b) => pos(a) - pos(b) || a.id - b.id);
+}
+
+/**
+ * Spojnice ke vzdálenějšímu partnerovi (3. a dalšímu) vede pod boxy: jak hluboko pod nimi
+ * a jak daleko od středu boxu osoby začíná. Ke vzdálenějšímu partnerovi začíná blíž středu
+ * a vede hlouběji, takže se spojnice navzájem nekříží.
+ */
+export function farUnionLine(n: number, box: number, gap: number): { drop: number; start: number } {
+  const k = Math.max(1, n - 2);
+  return { drop: Math.min(8 * k, gap / 2 - 6), start: Math.max(0, 4 - k) * Math.min(14, box / 8) };
 }
 
 /**
@@ -401,6 +429,7 @@ function indexGraph(g: TreeGraph) {
       unions.get(p)!.push(f);
     }
   }
+  for (const [p, us] of unions) unions.set(p, inUnionOrder(us, p));
   return { people, parentFamily, unions };
 }
 
@@ -458,14 +487,15 @@ export function layoutTree(g: TreeGraph, opt: LayoutOptions): Layout {
   }
 
   /**
-   * Mezera mezi osobou a partnery v řádku. U více svazků je na spojnici i číslo svazku:
-   * na šířku je popisek svatby pod ním, takže mezera musí pojmout kroužek i popisek
+   * Mezera mezi osobou a partnery v řádku. U více svazků je na spojnici i číslo svazku
+   * a kolem něj musí být vidět druh čáry; na šířku je popisek svatby pod ním, takže mezera
+   * musí pojmout kroužek i popisek
    * (jinak by datum leželo pod boxem partnera).
    */
   const unionGapOf = (us: TreeFamily[]) => {
-    if (us.length < 2 || !F.hor) return GU;
+    if (us.length < 2) return GU;
     const labels = GU > GB;
-    return Math.max(GU, labels ? GU + 4 * BADGE_R - 8 : 2 * BADGE_R + 6);
+    return Math.max(GU, F.hor && labels ? GU + 4 * BADGE_R + 4 : 2 * BADGE_R + 24);
   };
   /** Šířka řádku osoby s partnery jejích svazků. */
   const rowWidth = (id: number, us: TreeFamily[]) => {
@@ -534,10 +564,9 @@ export function layoutTree(g: TreeGraph, opt: LayoutOptions): Layout {
     if (below) return placeBelow(id, u0, v, isRoot, width, us, gen);
     const rowU = u0 + (width - rowWidth(id, us)) / 2;
     const pb = (p: number | null) => F.b(p !== null && people.has(p) ? p : null);
-    // u více svazků jsou sudé svazky (2., 4. …) vlevo od osoby
-    const leftOf = us.length < 2 ? [] : us.map((_, i) => i).filter((i) => i % 2 === 1).reverse();
     const GUM = unionGapOf(us);
-    const pc = rowU + leftOf.reduce((w, i) => w + pb(partnerOf(us[i], id)) + GUM, 0);
+    // u více svazků je 1. partner vlevo od osoby
+    const pc = us.length < 2 ? rowU : rowU + pb(partnerOf(us[0], id)) + GUM;
     const node = addNode(id, pc, v, { root: isRoot, childrenShown: us.length > 0, gen });
 
     // děti všech svazků v jedné generaci pod osobou
@@ -591,6 +620,7 @@ export function layoutTree(g: TreeGraph, opt: LayoutOptions): Layout {
           key: `u${f.id}-${id}`,
           d: F.path([[rowU + F.b(id), unionV], [pu, unionV]]),
           union: true,
+          ...unionDash(f.kind),
           family: f.id,
           mid: F.pt(mu, unionV),
         });
@@ -599,12 +629,11 @@ export function layoutTree(g: TreeGraph, opt: LayoutOptions): Layout {
       return node;
     }
 
-    // Více svazků: 1. partner vpravo, 2. vlevo, další střídavě dál od osoby.
+    // Více svazků: 1. partner vlevo, 2. vpravo a další za ním, takže svazky i děti jdou
+    // zleva doprava, jak šly po sobě.
     // Svazky se sousedním partnerem mají spojnici mezi boxy, vzdálenější partneři
     // spojnici pod boxy přímo od osoby. Každý svazek má číslo a vlastní barvu.
-    const left = leftOf;
-    const right = us.map((_, i) => i).filter((i) => i % 2 === 0);
-    const order = [...left, -1, ...right];
+    const order = [0, -1, ...us.map((_, i) => i).slice(1)];
     const at = new Map<number, number>();
     let u = rowU;
     for (const i of order) {
@@ -627,27 +656,26 @@ export function layoutTree(g: TreeGraph, opt: LayoutOptions): Layout {
       const tone = unionColor(n);
       const partner = partnerOf(f, id);
       const qu = at.get(i)!;
-      const side = i % 2 === 0 ? 1 : -1;
       let mu: number;
       let mv: number;
       let d: string;
       if (i < 2) {
         // sousední partner: spojnice mezi boxy
-        const [a, b] = side > 0 ? [pc + F.b(id), qu] : [qu + pb(partner), pc];
+        const [a, b] = i === 0 ? [qu + pb(partner), pc] : [pc + F.b(id), qu];
         mu = (a + b) / 2;
         mv = unionV;
         d = F.path([[a, unionV], [b, unionV]]);
       } else {
         // vzdálenější partner: spojnice pod boxy od osoby k partnerovi
-        const k = Math.floor(i / 2);
-        mv = v + D + Math.min(8 * k, GD / 2 - 6);
-        const from = pc + F.b(id) / 2 + side * 14 * k;
+        const { drop, start } = farUnionLine(n, F.b(id), GD);
+        mv = v + D + drop;
+        const from = pc + F.b(id) / 2 + start;
         const to = qu + pb(partner) / 2;
-        // číslo svazku v mezeře u partnera (na straně k osobě)
-        mu = side > 0 ? qu - GUM / 2 : qu + pb(partner) + GUM / 2;
+        // číslo svazku v mezeře před partnerem
+        mu = qu - GUM / 2;
         d = F.path([[from, v + D], [from, mv], [to, mv], [to, v + D]]);
       }
-      edges.push({ key: `u${f.id}-${id}`, d, union: true, family: f.id, mid: F.pt(mu, mv), badge: n, tone });
+      edges.push({ key: `u${f.id}-${id}`, d, union: true, ...unionDash(f.kind), family: f.id, mid: F.pt(mu, mv), badge: n, tone });
       placeKids(f, groups[i], mu, mv, tone);
     }
     return node;
@@ -709,6 +737,7 @@ export function layoutTree(g: TreeGraph, opt: LayoutOptions): Layout {
         key: `u${f.id}-${id}`,
         d: F.path(pts),
         union: true,
+        ...unionDash(f.kind),
         family: f.id,
         mid: F.pt(mu, mv),
         depthwise: true,
@@ -865,7 +894,7 @@ export function layoutTree(g: TreeGraph, opt: LayoutOptions): Layout {
         d: F.path([[a, midV], [b, midV]]),
         union: true,
         ...(vee ? { spare: true } : {}),
-        ...(family && both ? { family: family.id, mid: F.pt((a + b) / 2, midV) } : {}),
+        ...(family && both ? { ...unionDash(family.kind), family: family.id, mid: F.pt((a + b) / 2, midV) } : {}),
       });
       from = [(a + b) / 2, midV];
     } else {
@@ -975,7 +1004,7 @@ export function layoutFamily(g: TreeGraph, family: number | null, geo: Geometry 
         const a = starts[0] + B;
         const b = starts[1];
         const pf = parentFamily.get(c.p!)!;
-        edges.push({ key: `pu${c.p}`, d: F.path([[a, midV], [b, midV]]), union: true, ...(vee ? { spare: true } : {}), family: pf.id, mid: F.pt((a + b) / 2, midV) });
+        edges.push({ key: `pu${c.p}`, d: F.path([[a, midV], [b, midV]]), union: true, ...(vee ? { spare: true } : {}), ...unionDash(pf.kind), family: pf.id, mid: F.pt((a + b) / 2, midV) });
         from = [(a + b) / 2, midV];
       } else {
         const j = c.ps[0] !== null ? 0 : 1;
@@ -992,7 +1021,7 @@ export function layoutFamily(g: TreeGraph, family: number | null, geo: Geometry 
     if (cols.length === 2 && partners[0] !== null && partners[1] !== null) {
       const a = partnerU[0] + B;
       const b = partnerU[1];
-      edges.push({ key: `u${union.id}`, d: F.path([[a, midV], [b, midV]]), union: true, family: union.id, mid: F.pt((a + b) / 2, midV) });
+      edges.push({ key: `u${union.id}`, d: F.path([[a, midV], [b, midV]]), union: true, ...unionDash(union.kind), family: union.id, mid: F.pt((a + b) / 2, midV) });
       from = [(a + b) / 2, midV];
     } else {
       const i = partners.findIndex((p) => p !== null);
@@ -1078,7 +1107,7 @@ export function layoutWideFamily(g: TreeGraph, family: number | null, geo: Geome
     if (ps[0] !== null && ps[1] !== null) {
       const a = at[0]! + B;
       const b = at[1]!;
-      edges.push({ key: `pu${f.id}`, d: F.path([[a, midV], [b, midV]]), union: true, ...(vee ? { spare: true } : {}), family: f.id, mid: F.pt((a + b) / 2, midV) });
+      edges.push({ key: `pu${f.id}`, d: F.path([[a, midV], [b, midV]]), union: true, ...(vee ? { spare: true } : {}), ...unionDash(f.kind), family: f.id, mid: F.pt((a + b) / 2, midV) });
       from = [(a + b) / 2, midV];
     } else {
       from = [at[ps[0] !== null ? 0 : 1]! + B / 2, v + D];
@@ -1239,12 +1268,13 @@ export function layoutWideFamily(g: TreeGraph, family: number | null, geo: Geome
           key: `u${union.id}`,
           d: F.path([[p, v + D], [p, bottom], [q, bottom], [q, v + D]]),
           union: true,
+          ...unionDash(union.kind),
           family: union.id,
           mid: F.pt(mu, bottom),
         });
         from = [mu, bottom];
       } else {
-        edges.push({ key: `u${union.id}`, d: F.path([[a, midV], [b, midV]]), union: true, family: union.id, mid: F.pt(mu, midV) });
+        edges.push({ key: `u${union.id}`, d: F.path([[a, midV], [b, midV]]), union: true, ...unionDash(union.kind), family: union.id, mid: F.pt(mu, midV) });
         from = [mu, midV];
       }
     } else {

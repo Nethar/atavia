@@ -1,0 +1,2 @@
+Vylepšení: Čára mezi partnery ve stromu ukazuje druh svazku: manželé ji mají plnou, nesezdaní partneři čárkovanou a rozvedení čerchovanou, i v tisku a exportu.
+Vylepšení: U osoby s více svazky stojí ve stromu první partner vlevo, druhý vpravo a další za ním, takže i děti jdou zleva doprava od prvního svazku. Pořadí je stejné jako na kartě osoby a stromy v Moje stromy zůstávají rozmístěné, jak jste si je upravili.

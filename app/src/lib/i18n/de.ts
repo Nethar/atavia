@@ -552,7 +552,7 @@ const messages: Translation = {
     square: "rechtwinklig",
     slanted: "schräg",
     coupleLines: "Linie zwischen Partnern",
-    coupleLinesTitle: "Bei schrägen Linien führt von jedem Elternteil eine eigene Linie zum Kind. Ohne diese Option entfällt die gestrichelte Linie zwischen den Eltern, außer wo sie die Heirat angibt.",
+    coupleLinesTitle: "Bei schrägen Linien führt von jedem Elternteil eine eigene Linie zum Kind. Ohne diese Option entfällt die Linie zwischen den Eltern, außer wo sie die Heirat angibt.",
     ancestry: "Vorfahren",
     ancestryTitle: "Paare zusammen: Partner stehen direkt nebeneinander, ihre Eltern können seitlich versetzt sein. Kind mittig: Das Kind steht genau mittig unter den Eltern, die in einem großen Baum aber weit auseinander liegen. Platzsparend: ebenso, aber eine kürzere Linie rückt unter die benachbarte.",
     ancestryCouples: "Paare zusammen",

@@ -1,7 +1,7 @@
 // Úpravy přímo na kartě osoby (jako v Ancestry 1): bez tlačítka Upravit, změna
 // se uloží po opuštění políčka a jde vrátit tlačítkem Zpět. Syntetická data.
 import { after, test } from "node:test";
-import { assert, By, byText, click, containing, driver, el, gone, inModal, Key, newTreeWithPerson, settingsField, useApp, settled } from "./helpers.mjs";
+import { assert, By, byText, click, containing, driver, el, gone, inModal, Key, newTreeWithPerson, settingsField, settled, useApp } from "./helpers.mjs";
 
 // rozložení karty zůstává v úložišti programu; zápis se při ukončení programu nesmí ztratit,
 // jinak by další soubory testů měly kartu ve třech sloupcích
@@ -98,6 +98,8 @@ test("rozepsaná změna se uloží i při přechodu na jinou osobu", async () =>
 test("zaškrtnutí Uzamčeno na kartě hned zamkne údaje, bez chybové hlášky", async () => {
   // malé okno, aby karta rolovala; zamknutí nesmí posunout obsah
   await driver.manage().window().setRect({ width: 1000, height: 500 });
+  // karta se po zmenšení okna přeskládá; klik hned poté by mohl padnout vedle
+  await settled();
   // osoba bez štítku „žije“: štítek „uzamčeno“ se objeví v prázdném řádku a nesmí nic posunout
   await click(By.xpath(`${editor}//label[normalize-space(.)='žijící']/input`));
   await gone(By.xpath("//span[contains(@class,'flag') and normalize-space(.)='žije']"));

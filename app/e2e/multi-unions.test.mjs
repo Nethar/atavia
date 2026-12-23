@@ -1,4 +1,6 @@
-// Osoba s více svazky: 1. partner vpravo, 2. vlevo, 3. dál vpravo se spojnicí pod boxy;
+// Osoba s více svazky: 1. partner vlevo, 2. vpravo, 3. za ním se spojnicí pod boxy, takže
+// i děti jdou podle narození; pořadí svazků je stejné jako na kartě. Čára mezi partnery
+// podle druhu svazku: manželé plná, nesezdaní čárkovaná, rozvedení čerchovaná.
 // každý svazek má číslo a barvu, děti stojí pod svým svazkem. Totéž v uloženém zobrazení.
 // Osoba s jedním svazkem zůstává beze změny (bez čísel). Na šířku má datum svatby místo
 // mezi osobou a partnerem i s číslem svazku. Střídání pozadí boxů podle generace.
@@ -37,7 +39,7 @@ for (const [id, given, surname, sex, year] of people) {
   }
 }
 for (const [f, h, w, kids] of families) {
-  lines.push(`0 @F${f}@ FAM`, `1 HUSB @I${h}@`, `1 WIFE @I${w}@`, "1 MARR", `2 DATE ${10 + f} OCT 197${f}`, ...kids.map((k) => `1 CHIL @I${k}@`));
+  lines.push(`0 @F${f}@ FAM`, `1 HUSB @I${h}@`, `1 WIFE @I${w}@`, "1 MARR", `2 DATE ${10 + f} OCT 197${f}`, ...(f === 1 ? ["1 DIV", "2 DATE 1973"] : []), ...kids.map((k) => `1 CHIL @I${k}@`));
 }
 lines.push("0 TRLR");
 writeFileSync(ged, lines.join("\n") + "\n");
@@ -84,7 +86,7 @@ const scene = () =>
     return { boxes, badges, tones };
   `);
 
-test("strom: svazky střídavě vpravo a vlevo, s čísly a barvami", async () => {
+test("strom: svazky zleva doprava podle pořadí, s čísly a barvami", async () => {
   assert.equal(await invoke("gedcom_import", { path: ged, options: {}, saveTo: saved }), null);
   await driver.executeScript(
     "localStorage.setItem('recentFiles', JSON.stringify([{ path: arguments[0], name: 'Více svazků' }]));" +
@@ -99,13 +101,44 @@ test("strom: svazky střídavě vpravo a vlevo, s čísly a barvami", async () =
   await click(By.css('button[data-mode="descendants"]'));
   await settled();
   const { boxes: b, badges, tones } = await scene();
-  // Gabriela (2.) vlevo, Klára (1.) vpravo, Kateřina (3.) za Klárou
-  assert.ok(b.Gabriela < b.Jan && b.Jan < b.Klára && b.Klára < b.Kateřina, JSON.stringify(b));
-  // děti pod svými svazky zleva doprava: Tobiáš (2.), Petr (1.), Emil (3.)
-  assert.ok(b.Tobiáš < b.Petr && b.Petr < b.Emil, JSON.stringify(b));
+  // Klára (1.) vlevo, Gabriela (2.) vpravo, Kateřina (3.) za Gabrielou
+  assert.ok(b.Klára < b.Jan && b.Jan < b.Gabriela && b.Gabriela < b.Kateřina, JSON.stringify(b));
+  // děti pod svými svazky, tedy podle narození: Petr (1.), Tobiáš (2.), Emil (3.)
+  assert.ok(b.Petr < b.Tobiáš && b.Tobiáš < b.Emil, JSON.stringify(b));
   assert.deepEqual(badges.map((x) => x.n).sort(), [1, 2, 3]);
   assert.equal(new Set(badges.map((x) => x.fill)).size, 3, "každý svazek má jinou barvu");
   assert.ok(tones.length >= 6, "spojnice svazků i čáry k dětem jsou barevné");
+});
+
+/** Přerušování čar mezi partnery (prázdné = plná). */
+const dashes = () =>
+  driver.executeScript("return [...document.querySelectorAll('path.edge.union')].map((p) => p.getAttribute('stroke-dasharray') ?? '').sort()");
+
+test("strom: čára podle druhu svazku a pořadí svazků podle karty", async () => {
+  // 1. svazek rozvedený, 2. a 3. manželství
+  assert.deepEqual(await dashes(), ["", "", "7 3 1.5 3"]);
+  // 3. svazek bez sňatku je čárkovaný a po posunutí na kartě je první vlevo
+  assert.equal(await invoke("update_family", { family: 3, kind: "partners", events: [] }), null);
+  assert.equal(await invoke("move_union", { person: 1, family: 3, delta: -2 }), null);
+  await driver.navigate().refresh();
+  await click(containing("Svazkový Jan", "button"));
+  await el(containing("Jan Svazkový", "h1"));
+  await click(By.xpath("//div[contains(@class,'tabs')]/button[normalize-space(.)='Strom']"));
+  await click(By.css('button[data-mode="descendants"]'));
+  await settled();
+  assert.deepEqual(await dashes(), ["", "4 3", "7 3 1.5 3"]);
+  const { boxes: b } = await scene();
+  assert.ok(b.Kateřina < b.Jan && b.Jan < b.Klára && b.Klára < b.Gabriela, JSON.stringify(b));
+  // zpět do původního stavu
+  assert.equal(await invoke("move_union", { person: 1, family: 3, delta: 2 }), null);
+  const wedding = { kind: "marriage", date: "13 OCT 1973", place: "", description: "", details: [] };
+  assert.equal(await invoke("update_family", { family: 3, kind: "married", events: [wedding] }), null);
+  await driver.navigate().refresh();
+  await click(containing("Svazkový Jan", "button"));
+  await el(containing("Jan Svazkový", "h1"));
+  await click(By.xpath("//div[contains(@class,'tabs')]/button[normalize-space(.)='Strom']"));
+  await click(By.css('button[data-mode="descendants"]'));
+  await settled();
 });
 
 /** Obdélníky boxů (podle křestního jména) a popisků svateb na obrazovce. */
@@ -200,17 +233,17 @@ test("uložený strom: stejné rozmístění, čísla a spojnice pod boxy", asyn
   await driver.wait(async () => (await driver.findElements(By.css("svg g.node"))).length === 7, 10000);
   await settled();
   let { boxes: b, badges } = await scene();
-  assert.ok(b.Gabriela < b.Jan && b.Jan < b.Klára && b.Klára < b.Kateřina, JSON.stringify(b));
+  assert.ok(b.Klára < b.Jan && b.Jan < b.Gabriela && b.Gabriela < b.Kateřina, JSON.stringify(b));
   assert.deepEqual(badges.map((x) => x.n).sort(), [1, 2, 3]);
-  // spojnice Jan – Kateřina nevede přes box Kláry: jde pod boxy (svisle dolů a zpět nahoru)
+  // spojnice Jan – Kateřina nevede přes box Gabriely: jde pod boxy (svisle dolů a zpět nahoru)
   const third = badges.find((x) => x.n === 3);
-  assert.ok(third.x > b.Klára, "číslo 3. svazku je u Kateřiny");
+  assert.ok(third.x > b.Gabriela, "číslo 3. svazku je u Kateřiny");
 
   // Znovu rozmístit zachová pořadí partnerů
   await click(byText("Znovu rozmístit", "button"));
   await settled();
   ({ boxes: b, badges } = await scene());
-  assert.ok(b.Gabriela < b.Jan && b.Jan < b.Klára && b.Klára < b.Kateřina, JSON.stringify(b));
+  assert.ok(b.Klára < b.Jan && b.Jan < b.Gabriela && b.Gabriela < b.Kateřina, JSON.stringify(b));
   assert.equal(badges.length, 3);
   assert.equal(await invoke("close_tree", {}), null);
 });

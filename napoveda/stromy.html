@@ -1,6 +1,6 @@
 <p class="lead">Záložka <strong>Strom</strong> nebo stejné tlačítko na kartě nakreslí strom vybrané osoby. Všechno, co ho mění,
   je v liště nad ním.</p>
-<figure class="fig"><a href="img/napoveda/strom-vyvod.webp"><img src="img/napoveda/strom-vyvod.webp" width="800" height="629" alt="Záložka Strom s příbuzenstvem, panelem Nastavení stromu a vyznačenými tlačítky" loading="lazy" decoding="async" /></a></figure>
+<figure class="fig"><a href="img/napoveda/strom-vyvod.webp"><img src="img/napoveda/strom-vyvod.webp" width="800" height="630" alt="Záložka Strom s příbuzenstvem, panelem Nastavení stromu a vyznačenými tlačítky" loading="lazy" decoding="async" /></a></figure>
 <ol class="legend">
   <li><strong>Druh stromu</strong>, podrobněji <a href="#druhy-stromu">níže</a>.</li>
   <li><strong>Předci ▾</strong>: všichni předci, jen po meči, nebo jen po přeslici.</li>
@@ -43,7 +43,7 @@
     přibude druhý rodič dítěte se svými předky a tlačítko nabídne další dítě.</li>
   <li><strong>Šipka ▾</strong> ukáže všechny děti. Má-li osoba jen jedno, šipka chybí.</li>
 </ul>
-<figure class="fig"><a href="img/napoveda/o-generaci-dolu.webp"><img src="img/napoveda/o-generaci-dolu.webp" width="710" height="495" alt="Strom předků s tlačítkem pod hlavní osobou, které nabízí její dítě, a nabídkou všech dětí" loading="lazy" decoding="async" /></a></figure>
+<figure class="fig"><a href="img/napoveda/o-generaci-dolu.webp"><img src="img/napoveda/o-generaci-dolu.webp" width="710" height="558" alt="Strom předků s tlačítkem pod hlavní osobou, které nabízí její dítě, a nabídkou všech dětí" loading="lazy" decoding="async" /></a></figure>
 <details>
   <summary>Které dítě program nabídne</summary>
   <p>Z více dětí vybere to, od kterého jste nahoru přišli. Jinak to, které vede k <a href="#domovska-osoba">domovské osobě</a>,
@@ -65,7 +65,7 @@
 </table>
 <p>Kliknutím se osoba jen označí a pod jejím boxem se ukáže tlačítko <strong>Strom odsud</strong>. Osoba, od které strom právě je,
   zůstane podbarvená. K předchozí osobě i stromu se vrátíte šipkou <strong>Zpět</strong> nahoře (<kbd>Alt ←</kbd>).</p>
-<figure class="fig"><a href="img/napoveda/strom-odsud.webp"><img src="img/napoveda/strom-odsud.webp" width="700" height="433" alt="Strom s označenou osobou a tlačítkem Strom odsud pod jejím boxem" loading="lazy" decoding="async" /></a></figure>
+<figure class="fig"><a href="img/napoveda/strom-odsud.webp"><img src="img/napoveda/strom-odsud.webp" width="700" height="375" alt="Strom s označenou osobou a tlačítkem Strom odsud pod jejím boxem" loading="lazy" decoding="async" /></a></figure>
 <p>Ani při dvojkliku se strom nezmění: otevře se karta osoby a po návratu na záložku <strong>Strom</strong> ho najdete tak,
   jak byl. Strom otevřené osoby nakreslí
   <strong>⋯ Další → Ukázat ve stromu</strong> na její kartě.</p>
@@ -80,12 +80,23 @@
 <p class="done"><strong>Hotovo.</strong> Strom se posune k boxu osoby a box krátce zabliká. Vybraná osoba se nezmění,
   <kbd>Esc</kbd> hledání zavře. Stejně to funguje v <a href="#zobrazeni">Moje stromy</a>
   a ve <a href="#najit-ve-vejiri">vějíři</a>, který nalezenou osobu navíc označí.</p>
-<h2 id="cisla-ve-stromu">Co znamenají čísla a barvy čar</h2>
+<h2 id="cisla-ve-stromu">Co znamenají čísla a čáry</h2>
+<p>Čára mezi partnery ukazuje, o jaký svazek jde:</p>
+<table>
+  <tr><th>Čára</th><th>Svazek</th></tr>
+  <tr><td>plná ———</td><td>manželství</td></tr>
+  <tr><td>čárkovaná – – –</td><td>nesezdaní partneři, nebo sňatek není zapsaný</td></tr>
+  <tr><td>čerchovaná – · –</td><td>rozvedené manželství</td></tr>
+</table>
+<p>Je-li čára čárkovaná a ti dva svoji byli, klikněte na kartě jednoho z nich u svazku na <strong>upravit</strong>. Stačí vyplnit
+  datum nebo místo sňatku, nebo jen vybrat druh svazku <strong>Manželství</strong>.</p>
+<figure class="fig"><a href="img/napoveda/strom-svazky.webp"><img src="img/napoveda/strom-svazky.webp" width="650" height="245" alt="Strom muže se třemi svazky: první rozvedený s čerchovanou čárou vlevo, druhý bez sňatku s čárkovanou čárou vpravo a za ním manželství s plnou čárou, pod nimi děti v barvách svazků" loading="lazy" decoding="async" /></a></figure>
 <details><summary>Osoba s více svazky: 1., 2., 3. …</summary>
-<p>První partner stojí vpravo od osoby, druhý vlevo a další střídavě dál. Každý svazek má na spojnici kroužek s číslem
+<p>První partner stojí vlevo od osoby, druhý vpravo a další za ním. Děti jsou tak zleva doprava nejdřív z prvního svazku,
+  pak z druhého. Pořadí je stejné jako na kartě osoby, kde ho změníte šipkami ▲ ▼ u svazku. Každý svazek má na spojnici kroužek s číslem
   a vlastní barvu a stejnou barvu mají čáry k jeho dětem, takže je hned vidět, které dítě je z kterého svazku. Osoba
   s jedním svazkem čísla ani barvy nemá.</p></details>
 <details><summary>Barevné kolečko v rohu boxu: tentýž předek víckrát</summary>
 <p>Vzali-li se příbuzní, je některý předek ve vývodu na víc místech (ztráta předků). Všechny jeho boxy mají stejné číslo.
   Jeho vlastní předkové jsou jen u prvního výskytu, další boxy mají čárkovaný rámeček.</p></details>
-<p>Obojí platí i v tisku.</p>
+<p>Všechno platí i v tisku a exportu.</p>

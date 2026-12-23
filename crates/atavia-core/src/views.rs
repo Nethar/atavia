@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 use crate::edit::now_iso;
 use crate::model::PersonId;
 use crate::store::{Store, StoreError};
-use crate::tree::{TreeFamily, TreeGraph};
+use crate::tree::{TreeFamily, TreeGraph, UNION_KIND_SQL};
 
 pub type ViewId = i64;
 
@@ -206,12 +206,13 @@ impl Store {
             }
         }
         let present: BTreeSet<PersonId> = people.iter().map(|p| p.id).collect();
-        let mut stmt = self.conn.prepare(
-            "SELECT f.id, f.kind, f.partner1, f.partner2,
+        let mut stmt = self.conn.prepare(&format!(
+            "SELECT f.id, {UNION_KIND_SQL}, f.partner1, f.partner2,
                     (SELECT group_concat(person_id) FROM (SELECT person_id FROM family_child
-                        WHERE family_id = f.id ORDER BY position, person_id))
-             FROM family f",
-        )?;
+                        WHERE family_id = f.id ORDER BY position, person_id)),
+                    f.position1, f.position2
+             FROM family f"
+        ))?;
         let rows = stmt.query_map([], |r| {
             Ok((
                 r.get::<_, i64>(0)?,
@@ -219,11 +220,13 @@ impl Store {
                 r.get::<_, Option<PersonId>>(2)?,
                 r.get::<_, Option<PersonId>>(3)?,
                 r.get::<_, Option<String>>(4)?,
+                r.get::<_, i64>(5)?,
+                r.get::<_, i64>(6)?,
             ))
         })?;
         let mut families = Vec::new();
         for row in rows {
-            let (id, kind, p1, p2, kids) = row?;
+            let (id, kind, p1, p2, kids, position1, position2) = row?;
             let keep = |p: Option<PersonId>| p.filter(|p| present.contains(p));
             let (p1, p2) = (keep(p1), keep(p2));
             let children: Vec<PersonId> = kids
@@ -240,6 +243,8 @@ impl Store {
                     kind,
                     partner1: p1,
                     partner2: p2,
+                    position1,
+                    position2,
                     children,
                 });
             }

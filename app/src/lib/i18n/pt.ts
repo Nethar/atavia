@@ -552,7 +552,7 @@ const messages: Translation = {
     square: "retas",
     slanted: "oblíquas",
     coupleLines: "Linha entre o casal",
-    coupleLinesTitle: "Com linhas oblíquas, cada progenitor tem a sua própria linha até ao filho. Sem esta opção, a linha tracejada entre os pais desaparece, exceto onde tem a legenda do casamento.",
+    coupleLinesTitle: "Com linhas oblíquas, cada progenitor tem a sua própria linha até ao filho. Sem esta opção, a linha entre os pais desaparece, exceto onde tem a legenda do casamento.",
     ancestry: "Antepassados",
     ancestryTitle: "Casais juntos: os cônjuges ficam lado a lado e os pais deles podem ficar desviados. Filho centrado: o filho fica ao meio, sob os pais, que numa árvore grande ficam muito afastados. Compacto: igual, mas um ramo mais curto encaixa-se sob o vizinho.",
     ancestryCouples: "casais juntos",

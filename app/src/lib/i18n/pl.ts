@@ -559,7 +559,7 @@ const messages: Translation = {
     square: "prostopadłe",
     slanted: "ukośne",
     coupleLines: "Linia między partnerami",
-    coupleLinesTitle: "Przy ukośnych liniach od każdego rodzica prowadzi do dziecka osobna linia. Bez tej opcji znika przerywana linia między rodzicami, zostaje tylko tam, gdzie jest opis ślubu.",
+    coupleLinesTitle: "Przy ukośnych liniach od każdego rodzica prowadzi do dziecka osobna linia. Bez tej opcji znika linia między rodzicami, zostaje tylko tam, gdzie jest opis ślubu.",
     ancestry: "Przodkowie",
     ancestryTitle: "Pary razem: partnerzy stoją tuż obok siebie, a ich rodzice mogą być z boku. Pod rodzicami: dziecko jest dokładnie pośrodku pod rodzicami, ale w dużym drzewie są oni daleko od siebie. Jak najwęziej: to samo, ale krótsza linia wsuwa się pod sąsiednią.",
     ancestryCouples: "pary razem",

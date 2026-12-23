@@ -559,7 +559,7 @@ const messages: Translation = {
     square: "right-angled",
     slanted: "diagonal",
     coupleLines: "Line between partners",
-    coupleLinesTitle: "With diagonal lines, each parent has their own line to the child. Turn this off to hide the dashed line between parents, except where it carries a marriage label.",
+    coupleLinesTitle: "With diagonal lines, each parent has their own line to the child. Turn this off to hide the line between parents, except where it carries a marriage label.",
     ancestry: "Ancestors",
     ancestryTitle: "Couples together: partners stand side by side, their own parents may be off to one side. Child centred: each child is centred below the parents, who end up far apart in a large tree. Compact: the same, but a shorter line tucks in under its neighbour.",
     ancestryCouples: "couples together",

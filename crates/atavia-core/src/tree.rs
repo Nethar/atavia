@@ -20,11 +20,24 @@ use crate::store::{Store, StoreError};
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TreeFamily {
     pub id: FamilyId,
+    /// Druh svazku pro čáru ve stromu (viz [`UNION_KIND_SQL`]).
     pub kind: String,
     pub partner1: Option<PersonId>,
     pub partner2: Option<PersonId>,
+    /// Pořadí svazku mezi svazky prvního a druhého partnera (stejné jako na kartě osoby).
+    pub position1: i64,
+    pub position2: i64,
     pub children: Vec<PersonId>,
 }
+
+/// Druh svazku (`family f`) pro kreslení: partneři se zapsaným datem nebo místem sňatku
+/// (hlavně ze starších souborů) jsou manželé, manželství se zapsaným rozvodem je rozvedené.
+pub(crate) const UNION_KIND_SQL: &str = "CASE
+    WHEN f.kind = 'divorced' OR EXISTS (SELECT 1 FROM event e WHERE e.family_id = f.id
+        AND e.kind = 'divorce' AND (e.date_text <> '' OR e.place_id IS NOT NULL)) THEN 'divorced'
+    WHEN f.kind = 'partners' AND EXISTS (SELECT 1 FROM event e WHERE e.family_id = f.id
+        AND e.kind = 'marriage' AND (e.date_text <> '' OR e.place_id IS NOT NULL)) THEN 'married'
+    ELSE f.kind END";
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TreeGraph {
@@ -112,7 +125,10 @@ impl<'a> Builder<'a> {
     fn family(&mut self, id: FamilyId) -> Result<&mut TreeFamily, StoreError> {
         if !self.families.contains_key(&id) {
             let f = self.store.conn.query_row(
-                "SELECT id, kind, partner1, partner2 FROM family WHERE id = ?1",
+                &format!(
+                    "SELECT f.id, {UNION_KIND_SQL}, f.partner1, f.partner2, f.position1, f.position2
+                     FROM family f WHERE f.id = ?1"
+                ),
                 [id],
                 |r| {
                     Ok(TreeFamily {
@@ -120,6 +136,8 @@ impl<'a> Builder<'a> {
                         kind: r.get(1)?,
                         partner1: r.get(2)?,
                         partner2: r.get(3)?,
+                        position1: r.get(4)?,
+                        position2: r.get(5)?,
                         children: Vec::new(),
                     })
                 },

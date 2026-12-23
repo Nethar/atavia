@@ -964,7 +964,7 @@
       {#if layout}
         <g transform="translate({tx} {ty}) scale({scale})">
           {#each layout.edges as e (e.key)}
-            <path d={e.d} class="edge" class:union={e.union} class:manual={!!e.line} class:selected={!!e.line && selection.has(e.line)} style:stroke={e.color ?? e.tone} />
+            <path d={e.d} class="edge" class:union={e.union} class:manual={!!e.line} class:selected={!!e.line && selection.has(e.line)} style:stroke={e.color ?? e.tone} stroke-dasharray={e.dash} />
           {/each}
           {#each layout.edges as e (e.key)}
             {#if e.line}
@@ -1211,7 +1211,6 @@
   .bend.moved { stroke: var(--accent, #2a6fdb); }
   svg:hover .bend, .bend.moved { opacity: 1; }
   .edge { fill: none; stroke: var(--muted); stroke-width: 1.5; opacity: 0.8; }
-  .edge.union { stroke-dasharray: 4 3; }
   .union-badge circle { stroke: var(--canvas, #fff); stroke-width: 1.5; }
   .union-badge text { font-size: 10px; font-weight: bold; fill: #fff; text-anchor: middle; pointer-events: none; }
   .edge.manual { opacity: 1; stroke: var(--text); }
