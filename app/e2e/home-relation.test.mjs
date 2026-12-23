@@ -41,6 +41,12 @@ const invoke = (cmd, args) =>
     cmd,
     args,
   );
+// volba ID v seznamu osob
+const setIds = (on) =>
+  driver.executeScript(
+    "const l = JSON.parse(localStorage.getItem('list') ?? '{}'); l.showId = arguments[0]; localStorage.setItem('list', JSON.stringify(l));",
+    on,
+  );
 const listItem = (name) => By.xpath(`//ul[contains(@class,'people')]//button[contains(normalize-space(.), ${JSON.stringify(name)})]`);
 const relation = By.css("[data-path-bar] [data-home-relation]");
 
@@ -50,6 +56,7 @@ test("vztah k domovské osobě je čitelný a otevře celou cestu", async () => 
     "localStorage.setItem('recentFiles', JSON.stringify([{ path: arguments[0], name: 'Linie' }])); localStorage.setItem('openLastOnStart', 'true');",
     saved,
   );
+  await setIds(false);
   await driver.navigate().refresh();
   await driver.actions().contextClick(await el(listItem("Dlouhý Muž1"), 20000)).perform();
   await click(By.xpath("//div[@role='menu']/button[normalize-space(.)='Nastavit jako domovskou osobu']"));
@@ -69,5 +76,24 @@ test("vztah k domovské osobě je čitelný a otevře celou cestu", async () => 
   assert.equal(steps.length, COUNT);
   // konec cesty může být odrolovaný, proto text z DOM
   assert.match(await steps[COUNT - 1].getAttribute("textContent"), /Muž1/);
+  // ID se bez volby v seznamu osob neukazuje
+  assert.doesNotMatch(await steps[COUNT - 1].getAttribute("textContent"), /ID/);
   await driver.executeScript("document.querySelector('[aria-modal] footer button:last-child')?.click()");
+});
+
+test("ID zapnuté v seznamu osob je i ve výběru osoby a v cestě", async () => {
+  await setIds(true);
+  try {
+    await click(relation);
+    await modal();
+    await inModal(By.css("ol.path li"));
+    const steps = await driver.findElements(By.css("[aria-modal] ol.path li"));
+    assert.equal(steps.length, COUNT);
+    for (const s of steps) assert.match(await s.getAttribute("textContent"), /ID \S+/);
+    const picked = await inModal(By.css(".pick li button.active"));
+    assert.match(await picked.getAttribute("textContent"), /Muž1\s+ID \S+/);
+    await driver.executeScript("document.querySelector('[aria-modal] footer button:last-child')?.click()");
+  } finally {
+    await setIds(false);
+  }
 });

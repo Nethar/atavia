@@ -20,6 +20,7 @@
     person,
     onselect,
     note = "",
+    ident = "",
     large = false,
     onremove,
     removeTitle = "Odpojit",
@@ -28,6 +29,8 @@
     person: PersonRef;
     onselect: (id: number) => void;
     note?: string;
+    /** ID osoby, ukáže se za daty narození a úmrtí. */
+    ident?: string;
     large?: boolean;
     onremove?: () => void;
     removeTitle?: string;
@@ -55,8 +58,8 @@
   <span class="text">
     <span class="name">{displayName(person)}{#if nameMode.birth && secondSurname(person)}{" "}<span class="second">{secondSurname(person)}</span>{/if}{#if youngAge}<span class="age" data-mark="young">{` (${youngAge})`}</span>{/if}</span>
     <!-- data narození a úmrtí lze vypnout (Nastavení › Karta osoby) -->
-    {#if (cardYears() && lifespan(person)) || note}
-      <span class="meta">{[note, cardYears() ? lifespan(person) : ""].filter(Boolean).join(" · ")}</span>
+    {#if (cardYears() && lifespan(person)) || note || ident}
+      <span class="meta">{[note, cardYears() ? lifespan(person) : "", ident && `${t().list.id} ${ident}`].filter(Boolean).join(" · ")}</span>
     {/if}
   </span>
 </button>
