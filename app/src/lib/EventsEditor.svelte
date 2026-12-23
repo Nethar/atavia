@@ -123,9 +123,8 @@
           {#if main === "place" && e.place.trim()}<MapPin place={e.place} />{/if}
         {:else}
           <DateField bind:value={e.date} bind:unverified={() => unverifiedState(e), (v) => (e.unverified = !!v)} bad={warnings.some((w) => w.event === i)} placeholder={t().editor.datePlaceholder} />
-          {#if weekday(e.date) || !e.unverified}<span class="weekday">{weekday(e.date)}</span>{/if}
+          <span class="weekday">{weekday(e.date)}</span>
         {/if}
-        {#if e.unverified}<VerifyMark note={e.verify_note} />{/if}
         <button class="icon" title={t().editor.removeEvent} onclick={() => remove(i)}>✕</button>
       </div>
       {#if MAIN_FIELD[e.kind]}
