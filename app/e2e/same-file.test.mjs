@@ -30,9 +30,10 @@ const top = async () => (await driver.findElements(By.css("[aria-modal]"))).at(-
 const inTop = (locator, timeout = 10000) =>
   driver.wait(async () => {
     try {
-      return await (await top()).findElement(locator);
+      // okno se nemusí stihnout otevřít
+      return (await (await top())?.findElement(locator)) ?? false;
     } catch (e) {
-      if (/NoSuchElement|StaleElement/.test(e.name) || !(await top())) return false;
+      if (/NoSuchElement|StaleElement/.test(e.name)) return false;
       throw e;
     }
   }, timeout);
