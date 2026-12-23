@@ -1,0 +1,38 @@
+name: Web – opakovat nasazení
+
+# Nasazení webu (workflow Web) občas selže na přechodné chybě GitHub Pages
+# („Fetching artifact metadata failed“, „No artifacts named github-pages“). Pak se
+# neúspěšný běh spustí znovu, nejvýš dvakrát. Chyba při sestavení nápovědy se neopakuje,
+# tu je potřeba opravit.
+on:
+  workflow_run:
+    workflows: ["Web"]
+    types: [completed]
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  retry:
+    name: Opakovat nasazení webu
+    if: github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt < 3
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      RUN_ID: ${{ github.event.workflow_run.id }}
+    steps:
+      - name: Spustit nasazení znovu
+        run: |
+          api="repos/$GITHUB_REPOSITORY/actions"
+          # novější běh Web (další vydání nebo ruční spuštění) tenhle nahrazuje
+          newer=$(gh api "$api/workflows/pages.yml/runs?per_page=10" --jq "[.workflow_runs[] | select(.id > $RUN_ID)] | length")
+          if [ "$newer" -gt 0 ]; then echo "Novější běh Web ho nahradí, neopakuje se."; exit 0; fi
+          failed=$(gh api "$api/runs/$RUN_ID/jobs" --jq '[.jobs[].steps[] | select(.conclusion == "failure") | .name] | join(", ")')
+          echo "Neúspěšné kroky: $failed"
+          if echo "$failed" | grep -q "Sestavit nápovědu"; then
+            echo "::error::Nápověda se nesestavila, opakování nepomůže."
+            exit 1
+          fi
+          sleep 60
+          gh api -X POST "$api/runs/$RUN_ID/rerun-failed-jobs"
