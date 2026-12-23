@@ -20,7 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.pages.outputs.base_url }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -31,9 +31,23 @@ jobs:
         run: |
           node --test .github/scripts/help-build.test.mjs
           node .github/scripts/help-build.mjs
-      - uses: actions/configure-pages@v5
+      - id: pages
+        uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
           path: site
-      - id: deployment
+      # GitHub občas hned po nahrání balík webu „nenajde“ („Fetching artifact metadata failed“),
+      # po chvíli už ano: proto až tři pokusy. Když selžou všechny, celý běh zopakuje web-opakovat.yml.
+      - id: deploy1
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - if: steps.deploy1.outcome == 'failure'
+        run: sleep 30
+      - id: deploy2
+        if: steps.deploy1.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - if: steps.deploy2.outcome == 'failure'
+        run: sleep 90
+      - if: steps.deploy2.outcome == 'failure'
         uses: actions/deploy-pages@v4
