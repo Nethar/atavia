@@ -1,1 +1,0 @@
-Vylepšení: Při hledání vztahu k jiné osobě je ve výběru osoby i v cestě mezi osobami vidět ID, pokud ho máte zapnuté v seznamu osob, takže se nepletou osoby stejného jména.

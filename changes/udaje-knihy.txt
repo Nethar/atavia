@@ -1,3 +1,0 @@
-Vylepšení: Údaje pramene se vyplňují shora od archivu přes druh, období, obec a svazek až k názvu, který se z nich sám složí.
-Nová funkce: Archiv vyberete ze seznamu s těmi, které už v rodokmenu máte, a přejmenujete ho najednou u všech knih.
-Vylepšení: Kmotra, svědka nebo oddávajícího přidáte hned pod datem a místem události, políčko se objeví u odkazu a pořadí je vždy stejné.

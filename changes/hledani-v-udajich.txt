@@ -1,3 +1,0 @@
-Nová funkce: Rychlý skok (tlačítko Najít nebo Ctrl+K) hledá od tří písmen i v ostatních údajích osob, třeba v povoláních, místech, poznámkách a přepisech, a ukáže, kde se slovo našlo.
-Vylepšení: Okno Hledat prohledá i prameny s přepisy, popisy fotek a souborů a místa všech událostí.
-Oprava: Hledat najde i svědky svatby zapsané po jednom.

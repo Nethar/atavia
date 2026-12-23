@@ -1,1 +1,0 @@
-Vylepšení: Značka „neověřené“ má u rozbalené události vlastní křížek, takže se zrušení značky nesplete s odebráním celé události.

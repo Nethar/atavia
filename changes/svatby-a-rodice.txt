@@ -1,3 +1,0 @@
-Nová funkce: Statistika v programu i na webu má oddíl Svatby a rodiče: nejmladší a nejstarší nevěsta, ženich, rodiče, prarodiče a praprarodiče, nejkratší a nejdelší manželství, s věkem na dny.
-Vylepšení: Nejvyšší věk a nejstarší žijící ve Statistice počítají i s daty, u kterých je znám jen rok, a píšou „±1 rok“.
-Vylepšení: Na stránce Statistika na webu mají Muži a Ženy širší rámečky, takže se jméno s věkem vejde na jeden řádek.

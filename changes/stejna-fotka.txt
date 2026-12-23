@@ -1,2 +1,0 @@
-Vylepšení: Když vložíte fotku nebo soubor, který už v rodokmenu je, program to napíše i s tím, u koho je, a použije ten samý místo další kopie. Platí to u osob, portrétů i snímků u pramenů.
-Oprava: Fotka, která sloužila jako portrét a zároveň jako snímek u pramene, po změně portrétu u pramene zůstane.

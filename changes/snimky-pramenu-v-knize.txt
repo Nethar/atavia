@@ -1,2 +1,0 @@
-Nová funkce: Kniha rodu i životopis umí v PDF vytisknout snímky vložené k pramenům (třeba výřezy z matrik) i s popisem a přepisem; stačí zaškrtnout Snímky pramenů s přepisem.
-Oprava: Portréty a fotky pořízené telefonem na výšku se v knize rodu a životopisu tisknou správně otočené.

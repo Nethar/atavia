@@ -1,1 +1,0 @@
-Vylepšení: Po kliknutí na štítek „neověřené“ se nabídka pod datem zavře a kurzor skočí do žlutého pole, takže hned napíšete, co ověřit.

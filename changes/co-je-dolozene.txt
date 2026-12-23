@@ -1,1 +1,0 @@
-Nová funkce: Strom předků umí barevně ukázat, co je doložené: u narození, svatby a úmrtí je vidět, jestli máte zápis z pramene, jen údaj, nebo nic (⚙ Nastavení → Co je doložené). Legenda se i vytiskne.
