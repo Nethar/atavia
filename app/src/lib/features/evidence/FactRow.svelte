@@ -2,14 +2,23 @@
 
 <script lang="ts">
   // Jeden barevný řádek (N, O, Z) ve stromu. Kliknutí má vlastní, box pod ním jen označuje osobu.
-  import { ROW_BASE, ROW_H, ROW_TEXT, type FactRow } from "./rows";
+  import { EXTRA_ICONS, ROW_BASE, ROW_H, ROW_TEXT, type FactRow } from "./rows";
 
   let { row, onpick }: { row: FactRow; onpick?: (e: MouseEvent) => void } = $props();
 </script>
 
 {#snippet content()}
   {#if row.tone !== "plain"}<rect width={row.w} height={ROW_H} rx="5" />{/if}
-  {#if row.letter}
+  {#if row.extra}
+    <!-- <g> kolem: <title> přímo ve větvi by Svelte vytvořil jako HTML a řádek by nebyl vidět -->
+    <g>
+      <!-- průhledná plocha, aby bublina naskočila i mezi písmeny -->
+      <rect width={row.w} height={ROW_H} class="hover" />
+      <path d={EXTRA_ICONS[row.extra.kind]} class="icon" />
+      <text x={ROW_TEXT} y={ROW_BASE}>{row.text}</text>
+      <title>{row.extra.hint}</title>
+    </g>
+  {:else if row.letter}
     <text x="7" y={ROW_BASE} class="letter">{row.letter}</text>
     <text x={ROW_TEXT} y={ROW_BASE}>{row.text}</text>
   {:else}
@@ -34,6 +43,8 @@
   text { fill: var(--muted); font-size: 11.5px; }
   .letter { font-weight: 700; }
   path { fill: none; stroke: var(--record-ink); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .icon { stroke: var(--muted); stroke-width: 1.2; }
+  .hover { fill: transparent; }
   .record rect { fill: var(--record); }
   .record text { fill: var(--record-ink); }
   .known rect { fill: var(--known); }

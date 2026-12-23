@@ -38,7 +38,7 @@ export function treeSvg(layout: Layout, opt: TreeSvgOptions = {}): string {
   if (opt.title) {
     out.push(`<text x="${PAD}" y="${PAD + 18}" font-size="22" font-weight="bold" fill="#222">${escapeXml(opt.title)}</text>`);
   }
-  if (layout.legend) out.push(`<g transform="translate(${PAD} ${PAD + titleH})">${legendSvg().svg}</g>`);
+  if (layout.legend) out.push(`<g transform="translate(${PAD} ${PAD + titleH})">${legendSvg(layout.legend).svg}</g>`);
   out.push(`<g transform="translate(${dx} ${dy})">`);
   for (const e of layout.edges) {
     const stroke = e.line ? escapeXml(e.color || "#33363b") : (e.tone ?? "#8a8f98");

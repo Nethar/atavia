@@ -49,9 +49,10 @@
   import { settingsPanel } from "./tree/settingsPanelState.svelte";
   import { treeRequest } from "./tree/treeRequest.svelte";
   import type { AddAction } from "./addRelative";
+  import { eventLabel } from "./labels";
   import FactRowView from "./features/evidence/FactRow.svelte";
   import EvidenceLegend from "./features/evidence/Legend.svelte";
-  import { ROW_H } from "./features/evidence/rows";
+  import { EXTRAS, ROW_H, type Extra as FactExtra } from "./features/evidence/rows";
   import { emptyEvidence, evidenceGeometry, evidenceStyle, evidenceWidths, loadEvidence, withEvidence, type Evidence, type FactTarget } from "./features/evidence/evidence";
   import { tx as evidenceTx } from "./features/evidence/texts";
   import { emptyRecord, openRecord, realSource, sourceLabel } from "./features/sources/state.svelte";
@@ -184,6 +185,8 @@
   let blanksOn = $state(look.blanks === true);
   /** Předci: barvy podle toho, co je doložené zápisem, výchozí vypnuto. */
   let evidenceOn = $state(look.evidence === true);
+  /** Bydliště a povolání pod úmrtím ve volbě „Co je doložené“, výchozí vypnuto. */
+  let extrasOn = $state<FactExtra[]>(EXTRAS.filter((k) => Array.isArray(look.evidenceExtras) && look.evidenceExtras.includes(k)));
   /** Předci a příbuzenstvo: partneři vedle sebe (výchozí), dítě pod středem rodičů, nebo co nejužší strom. */
   const ANCESTRY: Ancestry[] = ["couples", "centered", "compact"];
   let ancestry = $state<Ancestry>(ANCESTRY.includes(look.ancestry) ? look.ancestry : "couples");
@@ -192,7 +195,7 @@
   /** Rodina, příbuzenstvo a potomci: i adoptivní, nevlastní a svěřené děti, výchozí zapnuto. */
   let otherChildren = $state(look.otherChildren !== false);
   $effect(() => {
-    localStorage.setItem("treeLook", JSON.stringify({ mode, orientation, connectors, partnerBelow, blanks: blanksOn, evidence: evidenceOn, ancestry, coupleLines, wideFamily, otherChildren, olderBy }));
+    localStorage.setItem("treeLook", JSON.stringify({ mode, orientation, connectors, partnerBelow, blanks: blanksOn, evidence: evidenceOn, evidenceExtras: extrasOn, ancestry, coupleLines, wideFamily, otherChildren, olderBy }));
   });
   /** Šikmé spojnice: čárkovaná čára i mezi partnery, od kterých vede k dítěti čára od každého zvlášť. */
   let coupleLines = $state(look.coupleLines !== false);
@@ -383,10 +386,11 @@
   const weddingLabels = $derived(
     weddingShown(boxStyle) ? [...details.unions.values()].map((f) => unionLines(f, boxStyle, labelChars(orientation === "horizontal"))) : undefined,
   );
+  const factExtras = $derived({ shown: extrasOn, fields: details.people });
   const widths = $derived.by(() => {
     if (!graph) return undefined;
     const names = autoWidths(graph.people, details, boxStyle);
-    return withFacts ? evidenceWidths(graph.people, evidence, names) : names;
+    return withFacts ? evidenceWidths(graph.people, evidence, names, factExtras) : names;
   });
   const geometry = $derived({
     orientation,
@@ -394,7 +398,7 @@
     ...boxSize(boxStyle),
     // partner pod osobou: popisek svatby je na spojnici do hloubky, mezera se počítá naopak
     unionGap: unionGap(boxStyle, (orientation === "horizontal") !== below, weddingLabels),
-    ...(withFacts ? evidenceGeometry(orientation === "horizontal") : {}),
+    ...(withFacts ? evidenceGeometry(orientation === "horizontal", graph?.people ?? [], factExtras) : {}),
     widths,
     flip,
   });
@@ -461,7 +465,7 @@
     if (!rawLayout) return null;
     const l = decorate(rawLayout, boxStyle, details);
     // řádek O se počítá i u rodičů, jejichž čára se vynechá
-    const { layout, targets } = withFacts ? withEvidence(l, evidence) : { layout: l, targets: new Map<string, FactTarget>() };
+    const { layout, targets } = withFacts ? withEvidence(l, evidence, factExtras) : { layout: l, targets: new Map<string, FactTarget>() };
     return { layout: coupleLines ? layout : withoutSpareLines(layout), targets };
   });
   const layout = $derived(drawn?.layout ?? null);
@@ -658,7 +662,7 @@
     const roomY = stepAt && !across ? 36 : 0;
     const w = rect.width - roomX;
     // dole je i legenda
-    const h = rect.height - roomY - (layout.legend ? 60 : 0);
+    const h = rect.height - roomY - (layout.legend ? (layout.legend.length ? 84 : 60) : 0);
     scale = Math.min(1, Math.max(0.05, Math.min(w / (layout.width + m), h / (layout.height + m))));
     tx = (stepAt?.side === "left" ? roomX : 0) + w / 2 - (layout.minX + layout.width / 2) * scale;
     ty = (stepAt?.side === "above" ? roomY : 0) + h / 2 - (layout.minY + layout.height / 2) * scale;
@@ -1233,7 +1237,7 @@
   {/if}
   <Scrollbars bounds={layout} {scale} bind:tx bind:ty width={canvasW} height={canvasH} />
   {#if finding && layout}<TreeFind nodes={layout.nodes} onpick={focusNode} onclose={() => { finding = false; canvas?.focus(); }} />{/if}
-  {#if layout?.legend}<EvidenceLegend />{/if}
+  {#if layout?.legend}<EvidenceLegend extras={layout.legend} />{/if}
   <ZoomCorner {scale} onzoom={zoomCenter} onreset={zoomReset} onfit={fitAll} oncenter={centerOnMarked} help={t().tree.help} tip="tree" />
   </div>
   {#if settingsPanel.open}
@@ -1254,6 +1258,11 @@
         {/if}
         {#if mode === "ancestors"}
           <label class="check" title={evidenceTx().optionTitle}><input type="checkbox" data-option="evidence" bind:checked={evidenceOn} /> {evidenceTx().option}</label>
+          {#if evidenceOn}
+            {#each EXTRAS as k (k)}
+              <label class="check sub" title={t().boxTokenHints[k]}><input type="checkbox" data-option="evidence-{k}" value={k} bind:group={extrasOn} /> {eventLabel(k)}</label>
+            {/each}
+          {/if}
           <label class="check" title={t().tree.blanksTitle}><input type="checkbox" data-option="blanks" bind:checked={blanksOn} /> {t().tree.blanks}</label>
         {/if}
       {/if}

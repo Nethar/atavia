@@ -6,7 +6,7 @@
 // doprava a osoby jedné generace pod sebou. Rozvržení proto pracuje
 // v „logických“ souřadnicích: u = poloha v generaci (šířka), v = hloubka
 // (generace); do souřadnic plochy (x, y) je převádí `Frame`.
-import type { FactRow } from "./features/evidence/rows";
+import type { Extra, FactRow } from "./features/evidence/rows";
 import type { PersonRef, TreeFamily, TreeGraph } from "./types";
 
 export const BOX_W = 176;
@@ -186,7 +186,7 @@ export interface Layout {
   blanks?: BlankBox[];
   /** Barevné řádky u spojnic rodičů a legenda k nim (Co je doložené). */
   pills?: FactRow[];
-  legend?: boolean;
+  legend?: Extra[];
   width: number;
   height: number;
   minX: number;

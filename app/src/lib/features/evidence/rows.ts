@@ -4,6 +4,15 @@
 /** Podbarvení řádku: máme zápis, známe údaj, nevíme, nebo bez podbarvení. */
 export type RowTone = "record" | "known" | "unknown" | "plain";
 
+/** Údaje, které jdou v boxu ukázat pod narozením a úmrtím. */
+export type Extra = "residence" | "occupation";
+export const EXTRAS: Extra[] = ["residence", "occupation"];
+/** Značky (domek, brašna) v místě písmene řádku. */
+export const EXTRA_ICONS: Record<Extra, string> = {
+  residence: "M6 10.4L10.5 6.2l4.5 4.2M7.5 9.4v4.8h6v-4.8",
+  occupation: "M6 8.2h9v6h-9zM8.7 8.2v-1.9h3.6v1.9",
+};
+
 export interface FactRow {
   key: string;
   x: number;
@@ -14,6 +23,8 @@ export interface FactRow {
   text: string;
   /** Bublina po najetí myší; bez ní na řádek nejde kliknout. */
   tip?: string;
+  /** Údaj navíc (bydliště, povolání): značka místo písmene a celý text v bublině, klik patří boxu. */
+  extra?: { kind: Extra; hint: string };
 }
 
 export const ROW_H = 20;
