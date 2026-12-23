@@ -29,13 +29,24 @@ const LOSSLESS: &[&str] = &["png", "bmp", "tif", "tiff"];
 /// Kolik bajtů se převede jedním krokem: krok Zpět drží původní obsah v paměti.
 const MAX_STEP: u64 = 500_000_000;
 
+/// Skupina obrázku v přehledu úspor; každý obrázek je právě v jedné.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ShrinkGroup {
+    /// Výřez vložený u pramene ze schránky.
+    Clipping,
+    /// Jiný obrázek u pramene: soubor z disku, nebo obrázek použitý i u osoby.
+    Source,
+    /// Obrázek, který u žádného pramene není.
+    Other,
+}
+
 /// Obrázek uložený v rodokmenu, který by mohlo jít zmenšit.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ShrinkItem {
     pub id: MediaId,
     pub size: u64,
-    /// Snímek vložený u pramene (výřez z matriky); jinak fotka nebo soubor vybraný z disku.
-    pub at_source: bool,
+    pub group: ShrinkGroup,
 }
 
 /// Co jde v rodokmenu zmenšit.
@@ -345,9 +356,9 @@ impl Store {
             .conn
             .prepare(
                 "SELECT m.id, length(m.data),
+                    EXISTS (SELECT 1 FROM citation_image WHERE media_id = m.id)
+                    OR EXISTS (SELECT 1 FROM citation WHERE media_id = m.id),
                     m.kind = 'document' AND coalesce(u.from_file, 0) = 0
-                    AND (EXISTS (SELECT 1 FROM citation_image WHERE media_id = m.id)
-                         OR EXISTS (SELECT 1 FROM citation WHERE media_id = m.id))
                     AND (u.media_id IS NOT NULL
                          OR NOT EXISTS (SELECT 1 FROM media_link WHERE media_id = m.id))
                  FROM media m LEFT JOIN citation_upload u ON u.media_id = m.id
@@ -358,7 +369,11 @@ impl Store {
                 Ok(ShrinkItem {
                     id: r.get(0)?,
                     size: r.get::<_, i64>(1)? as u64,
-                    at_source: r.get(2)?,
+                    group: match (r.get(2)?, r.get(3)?) {
+                        (true, true) => ShrinkGroup::Clipping,
+                        (true, false) => ShrinkGroup::Source,
+                        (false, _) => ShrinkGroup::Other,
+                    },
                 })
             })?
             .collect::<Result<_, _>>()?;

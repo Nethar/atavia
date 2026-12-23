@@ -5,6 +5,7 @@
   // se otevře samo a nabídne obnovení z poslední zálohy.
   import { invoke } from "@tauri-apps/api/core";
   import Modal from "./Modal.svelte";
+  import { sizeLabel } from "./features/media/api";
   import { isPortable } from "./features/portable/portable";
   import { tx as portableTx } from "./features/portable/texts";
 
@@ -86,7 +87,7 @@
       {#each backups as b, i (b.path)}
         <li>
           <span>{local(b.created)}{#if i === 0}{" "}<span class="muted small">{t().dialogs.newest}</span>{/if}{#if b.before_restore}{" "}<span class="muted small">({b.label})</span>{/if}</span>
-          <span class="muted small">{(b.size / 1e6).toFixed(1)} MB</span>
+          <span class="muted small">{sizeLabel(b.size)}</span>
           <button onclick={() => (damaged ? restore(b) : (confirming = b))}>{t().dialogs.restore}</button>
         </li>
       {/each}
