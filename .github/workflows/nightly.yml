@@ -92,7 +92,7 @@ jobs:
             platform: windows-latest
             args: ""
             arch: x64
-            assets: '_x64(_[^_]+\.msi|-setup\.exe)(\.sig)?$'
+            assets: '_x64(_[^_]+\.msi|-setup\.exe|-portable\.zip)(\.sig)?$'
           # Starší počítače s 32bitovými Windows 10 (i Windows 10 na ARM, kde 64bitové programy neběží).
           # Instalačka …_x86-setup.exe; aktualizace dostává pod vlastním klíčem windows-i686 (latest-json.mjs),
           # takže 64bitová instalace 32bitovou verzi nikdy nedostane.
@@ -184,6 +184,18 @@ jobs:
           # latest.json sestaví až job „updater“ po všech sestaveních
           includeUpdaterJson: false
           retryAttempts: 3
+      - name: Přenosná verze (ZIP)
+        # týž program, jaký je v instalátoru, jen zabalený s portable.txt (features/portable.rs)
+        if: matrix.arch == 'x64'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $version = node -p 'require("./app/src-tauri/tauri.conf.json").version'
+          $zip = "$env:RUNNER_TEMP/Atavia.2_${version}_x64-portable.zip"
+          ./.github/scripts/portable.ps1 -Exe target/release/atavia.exe -Zip $zip
+          gh release upload nightly $zip --clobber --repo $env:GITHUB_REPOSITORY
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - uses: tauri-apps/tauri-action@v0
         id: tauri_intel
         # druhý Mac (Intel) na tomtéž stroji, po Apple Silicon

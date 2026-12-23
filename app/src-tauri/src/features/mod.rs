@@ -17,6 +17,7 @@ pub mod media;
 pub mod open_marker;
 pub mod person;
 pub mod places;
+pub mod portable;
 pub mod questionnaire;
 pub mod research;
 pub mod search;

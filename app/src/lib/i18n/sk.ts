@@ -404,7 +404,8 @@ const messages: Translation = {
     historyTitle: "História zmien",
     historyHint:
       "Všetky úpravy od otvorenia rodokmeňa (najviac 500 krokov). Kliknutím na riadok sa rodokmeň vráti do stavu po tejto úprave. " +
-      "Vrátené úpravy zostanú v zozname sivé, kým neurobíte novú zmenu, a dajú sa znova obnoviť. Staršie stavy nájdete v zálohách.",
+      "Vrátené úpravy zostanú v zozname sivé, kým neurobíte novú zmenu, a dajú sa znova obnoviť.",
+    historyOlder: "Staršie stavy nájdete v zálohách.",
     historyStart: "Stav pri otvorení",
     historyNow: "teraz",
     historyEarlier: "Staršie zmeny (nedajú sa vrátiť)",

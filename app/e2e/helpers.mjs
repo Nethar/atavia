@@ -152,28 +152,33 @@ export async function settled(timeout = 3000) {
   }
 }
 
+/** Program, který testy spouštějí (jiný než sestavený jen s `prepare` v useApp). */
+let application = exe;
+
 /** Běží ještě sestavená aplikace (z předchozího souboru testů)? */
 function running() {
   if (process.platform === "win32") {
-    const out = spawnSync("tasklist", ["/FI", `IMAGENAME eq ${path.basename(exe)}`, "/NH"], { encoding: "utf8" });
-    return (out.stdout ?? "").toLowerCase().includes(path.basename(exe).toLowerCase());
+    const out = spawnSync("tasklist", ["/FI", `IMAGENAME eq ${path.basename(application)}`, "/NH"], { encoding: "utf8" });
+    return (out.stdout ?? "").toLowerCase().includes(path.basename(application).toLowerCase());
   }
-  return spawnSync("pgrep", ["-f", exe]).status === 0;
+  return spawnSync("pgrep", ["-f", application]).status === 0;
 }
 
 /** Násilně ukončí zbylou instanci aplikace. */
 function killApp() {
-  if (process.platform === "win32") spawnSync("taskkill", ["/F", "/T", "/IM", path.basename(exe)]);
-  else spawnSync("pkill", ["-9", "-f", exe]);
+  if (process.platform === "win32") spawnSync("taskkill", ["/F", "/T", "/IM", path.basename(application)]);
+  else spawnSync("pkill", ["-9", "-f", application]);
 }
 
 /** Spustí aplikaci před testy souboru a na konci ji zavře. */
 /**
  * Spustí aplikaci pro testy souboru. `inlineCard`: údaje osoby se upravují přímo
  * na kartě (výchozí v programu); starší testy upravují osobu tlačítkem Upravit v okně.
+ * `prepare`: připraví jiný program než sestavený (přenosná verze) a vrátí cestu k němu.
  */
-export function useApp({ inlineCard = false } = {}) {
+export function useApp({ inlineCard = false, prepare } = {}) {
 before(async () => {
+  if (prepare) application = prepare();
   assert.ok(existsSync(exe), `chybí sestavená aplikace ${exe} (npm run e2e:build)`);
   // zbytek předchozího běhu by převzal spuštění (program běží jen v jednom okně)
   if (running()) killApp();
@@ -190,7 +195,7 @@ before(async () => {
   // místo pevného čekání: tauri-driver je připravený, jakmile přijímá spojení
   await waitPort(true, 10000);
   const caps = new Capabilities();
-  caps.set("tauri:options", { application: exe });
+  caps.set("tauri:options", { application });
   caps.setBrowserName("wry");
   // Na Windows se relace občas nevytvoří („DevToolsActivePort file doesn't exist“),
   // typicky když je runner zrovna vytížený. Pak se zbylá instance ukončí a zkusí se to znovu.

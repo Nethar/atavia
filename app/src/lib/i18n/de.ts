@@ -398,7 +398,8 @@ const messages: Translation = {
     historyTitle: "Änderungsverlauf",
     historyHint:
       "Alle Änderungen seit dem Öffnen des Stammbaums (bis zu 500 Schritte). Ein Klick auf eine Zeile setzt den Stammbaum auf den Stand nach dieser Änderung zurück. " +
-      "Zurückgenommene Änderungen bleiben grau in der Liste, bis Sie eine neue Änderung vornehmen, und lassen sich wiederherstellen. Ältere Stände finden Sie in den Sicherungen.",
+      "Zurückgenommene Änderungen bleiben grau in der Liste, bis Sie eine neue Änderung vornehmen, und lassen sich wiederherstellen.",
+    historyOlder: "Ältere Stände finden Sie in den Sicherungen.",
     historyStart: "Stand beim Öffnen",
     historyNow: "jetzt",
     historyEarlier: "Frühere Änderungen (nicht rückgängig zu machen)",

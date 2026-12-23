@@ -9,6 +9,8 @@
   import type { FeatureProps } from "../types";
   import SupportDialog from "../support/SupportDialog.svelte";
   import { tx as supportTx } from "../support/texts";
+  import { isPortable } from "../portable/portable";
+  import { tx as portableTx } from "../portable/texts";
 
   let { app, onclose }: FeatureProps = $props();
   let supporting = $state(false);
@@ -24,7 +26,7 @@
     <img src="/favicon.svg" alt="" width="56" height="56" />
     <div>
       <h3>Atavia 2</h3>
-      <p class="muted small">{tx().version(info?.app_version ?? "…")}</p>
+      <p class="muted small">{tx().version(info?.app_version ?? "…")}{#if isPortable}{" · "}{portableTx().label}{/if}</p>
       <p>{tx().about}</p>
       <p class="muted small">{tx().formerly}</p>
       <p class="small">{tx().license}</p>

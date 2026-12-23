@@ -5,6 +5,8 @@
   // se otevře samo a nabídne obnovení z poslední zálohy.
   import { invoke } from "@tauri-apps/api/core";
   import Modal from "./Modal.svelte";
+  import { isPortable } from "./features/portable/portable";
+  import { tx as portableTx } from "./features/portable/texts";
 
   interface BackupInfo {
     path: string;
@@ -64,13 +66,18 @@
 </script>
 
 <Modal title={damaged ? t().dialogs.damagedTitle : t().dialogs.backupsTitle} {onclose} keepOnLeave>
-  {#if damaged}
+  {#if isPortable}
+    {#if damaged}<p>{portableTx().damaged(path.split(/[\\/]/).pop() ?? path)}</p>{/if}
+    <p>{portableTx().noBackups}</p>
+  {:else if damaged}
     <p>{t().dialogs.damagedText(path.split(/[\\/]/).pop() ?? path)}</p>
   {:else}
     <p class="muted small">{t().dialogs.backupsHint}</p>
   {/if}
   {#if error}<p class="error-text">{error}</p>{/if}
-  {#if loaded && backups.length === 0}
+  {#if isPortable}
+    <!-- přenosná verze zálohy nemá -->
+  {:else if loaded && backups.length === 0}
     <p class="muted">{t().dialogs.noBackups}</p>
   {:else}
     <ul class="list">
@@ -106,7 +113,7 @@
     </div>
   {/if}
   {#snippet footer()}
-    <button onclick={() => invoke("open_backups_folder", { path })}>{t().dialogs.openBackupsFolder}</button>
+    {#if !isPortable}<button onclick={() => invoke("open_backups_folder", { path })}>{t().dialogs.openBackupsFolder}</button>{/if}
     <span style="flex: 1"></span>
     <button onclick={onclose}>{t().common.close}</button>
   {/snippet}
