@@ -19,6 +19,12 @@
   import { settingsPanel } from "$lib/tree/settingsPanelState.svelte";
   import ZoomCorner from "$lib/tree/ZoomCorner.svelte";
   import { treeRequest } from "$lib/tree/treeRequest.svelte";
+  import { withKeys } from "$lib/keys";
+  import { fly, type Flight } from "$lib/tree/camera";
+  import TreeFind from "$lib/features/tree-find/TreeFind.svelte";
+  import { findShortcut } from "$lib/features/tree-find/find";
+  import { tx as findTx } from "$lib/features/tree-find/texts";
+  import { MAX_SCALE, segmentView } from "./fanView";
   import { tx } from "./texts";
 
   let {
@@ -107,9 +113,18 @@
   let canvasW = $state(0);
   let fitKey = "";
 
+  /** Plynulý přesun pohledu; jakákoli akce na ploše ho zastaví. */
+  let flight: Flight | null = null;
+  function stopFlight() {
+    flight?.stop();
+    flight = null;
+  }
+  $effect(() => stopFlight);
+
   /** Celý graf do okna. */
   function fitAll() {
     if (!layout || !svg) return;
+    stopFlight();
     const r = svg.getBoundingClientRect();
     scale = Math.min(1.5, Math.max(0.01, Math.min(r.width / (layout.width + 40), r.height / (layout.height + 40))));
     px = r.width / 2 - (layout.minX + layout.width / 2) * scale;
@@ -128,8 +143,9 @@
   });
 
   function zoomAt(factor: number, x: number, y: number) {
+    stopFlight();
     // hluboké generace mají drobné písmo, proto velké přiblížení
-    const s = Math.min(40, Math.max(0.01, scale * factor));
+    const s = Math.min(MAX_SCALE, Math.max(0.01, scale * factor));
     const f = s / scale;
     px = x - (x - px) * f;
     py = y - (y - py) * f;
@@ -192,10 +208,44 @@
     return Math.abs(Math.sin(a)) * half + Math.abs(Math.cos(a)) * height;
   }
 
+  // ---- hledání ve vějíři (Ctrl+F) ----
+  let finding = $state(false);
+  let flash = $state<string | null>(null);
+  let flashTimer: ReturnType<typeof setTimeout> | undefined;
+  $effect(() => () => clearTimeout(flashTimer));
+  let fanEl = $state<HTMLElement | null>(null);
+  $effect(() => findShortcut(() => !!layout && !!fanEl?.getClientRects().length, () => (finding = true)));
+  /** Osoby ve vějíři; opakovaný předek se najde v nejbližší generaci. */
+  const findable = $derived(
+    (layout?.segments ?? []).flatMap((s) =>
+      s.slot ? [{ key: s.key, person: s.slot.person, lines: [{ text: s.slot.given }, { text: s.slot.surname }], segment: s }] : [],
+    ),
+  );
+  const flashed = $derived(flash === null ? undefined : layout?.segments.find((s) => s.key === flash));
+  /** Posune plochu k výseči nalezené osoby a osobu označí; vějíř se nepřestaví. */
+  function focusSegment(s: FanSegment) {
+    if (!svg || !s.slot) return;
+    const r = svg.getBoundingClientRect();
+    stopFlight();
+    flight = fly({ tx: px, ty: py, scale }, segmentView(scale, s, r.width, r.height), (v) => {
+      px = v.tx;
+      py = v.ty;
+      scale = v.scale;
+    });
+    markedKey = s.key;
+    onmark(s.slot.person.id);
+    flash = null;
+    clearTimeout(flashTimer);
+    requestAnimationFrame(() => {
+      flash = s.key;
+      flashTimer = setTimeout(() => (flash = null), 1800);
+    });
+  }
+
   let menu = $state<{ x: number; y: number; items: MenuItem[] } | null>(null);
   function segmentMenu(e: MouseEvent, s: FanSegment) {
-    e.preventDefault();
     if (!s.slot) return;
+    e.preventDefault();
     const id = s.slot.person.id;
     menu = {
       x: e.clientX,
@@ -205,6 +255,20 @@
         { label: t().tree.treeFrom, action: () => onselect(id), disabled: s.number === 1 },
         { label: t().tree.fitWindow, action: fitAll },
         ...(personItems?.(id) ?? []),
+      ],
+    };
+  }
+
+  /** Nabídka na pravém tlačítku na pozadí a prázdné výseči (osoba má vlastní nabídku). */
+  function backgroundMenu(e: MouseEvent) {
+    if (e.defaultPrevented) return;
+    e.preventDefault();
+    menu = {
+      x: e.clientX,
+      y: e.clientY,
+      items: [
+        { label: findTx().fan.menu, shortcut: withKeys("{{Mod+F}}"), action: () => (finding = true) },
+        { label: t().tree.fitWindow, action: fitAll },
       ],
     };
   }
@@ -219,12 +283,13 @@
   });
 </script>
 
-<div class="fan">
+<div class="fan" bind:this={fanEl}>
   <div class="toolbar">
     {@render lead?.()}
     <GenStepper bind:value={generations} {total} min={MIN} blanks={blanks ? MAX : 0} arrow="▲" title={tx().generations} fewer={t().tree.fewerUp} more={t().tree.moreUpGen} />
     <SettingsButton />
     <span class="spacer"></span>
+    <button class="find-btn" onclick={() => (finding = true)} disabled={!layout} title={withKeys(findTx().fan.title)} aria-label={findTx().button} data-tree-find-open><span aria-hidden="true">🔍</span></button>
     <button onclick={() => (printing = true)} disabled={!layout}>{t().tree.printExport}</button>
     {@render tail?.()}
   </div>
@@ -234,7 +299,8 @@
   {/if}
 
   <div class="body">
-  <div class="canvas" bind:clientWidth={canvasW}>
+  <!-- svelte-ignore a11y_no_static_element_interactions -->
+  <div class="canvas" bind:clientWidth={canvasW} onwheelcapture={stopFlight} onpointerdowncapture={stopFlight}>
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <svg
       bind:this={svg}
@@ -243,6 +309,7 @@
       onpointermove={onMove}
       onpointerup={onUp}
       onpointercancel={onUp}
+      oncontextmenu={backgroundMenu}
       class:dragging={drag?.moved}
     >
       {#if layout}
@@ -272,6 +339,7 @@
           {/each}
           <!-- rámeček označené osoby až nad výsečemi, sousední by ho překryly -->
           {#if markedSegment}<path class="mark" d={markedSegment.d} />{/if}
+          {#if flashed}<path class="mark flash" d={flashed.d} data-flash={flashed.number} />{/if}
         </g>
       {/if}
     </svg>
@@ -279,6 +347,7 @@
       {@const s = markedSegment}
       <TreeFromHere x={px + s.x * scale} y={py + (s.y + textReach(s)) * scale + 6} onclick={() => onselect(s.slot!.person.id)} />
     {/if}
+    {#if finding && layout}<TreeFind fan nodes={findable} onpick={(n) => focusSegment(n.segment)} onclose={() => (finding = false)} />{/if}
     {#if layout?.legend.length}
       <div class="legend">
         {#each layout.legend as item (item.label)}
@@ -330,7 +399,15 @@
   .segment path { stroke: #ffffff; stroke-width: 1.5; }
   .segment:hover path { filter: brightness(0.93); }
   .segment.root path { stroke: #c9a227; stroke-width: 2; }
-  .mark { fill: none; stroke: var(--accent); stroke-width: 3; pointer-events: none; }
+  /* rámeček je stejně silný při každém přiblížení, jinak by u drobných vnějších výsečí zakryl jméno */
+  .mark { fill: none; stroke: var(--accent); stroke-width: 3; vector-effect: non-scaling-stroke; pointer-events: none; }
+  /* výseč nalezená hledáním krátce zabliká */
+  .mark.flash { animation: find-flash 0.45s ease-in-out 4; }
+  @keyframes find-flash {
+    0%, 100% { stroke-width: 3; }
+    50% { stroke-width: 9; }
+  }
+  .find-btn { display: inline-flex; align-items: center; }
   text { text-anchor: middle; fill: #3f444b; }
   text.bold { font-weight: 600; fill: #1d2025; }
   .legend { position: absolute; left: 0.75rem; bottom: 0.6rem; display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; max-width: 60%; padding: 0.35rem 0.6rem; font-size: 0.8rem; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); }
