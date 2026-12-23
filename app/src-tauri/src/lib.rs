@@ -1428,6 +1428,7 @@ pub fn run() {
             features::sources::record_targets,
             features::sources::record_save,
             features::sources::sources_suggest,
+            features::sources::source_defaults,
             features::sources::citation_entries,
             features::sources::source_guess_scope,
             features::sources::source_from_archive,

@@ -17,12 +17,15 @@
     current,
     onfill,
     onexisting,
+    onimage,
     onclose,
   }: {
     /** Co už je ve formuláři (název jen ten, který uživatel napsal sám). */
     current: SourceData;
     onfill: (data: SourceData, index: boolean) => void;
     onexisting?: (id: number) => void;
+    /** Kniha se vyplňuje k zápisu: číslo snímku ze zkopírované stránky. */
+    onimage?: (image: number) => void;
     onclose: () => void;
   } = $props();
 
@@ -99,6 +102,7 @@
       { label: tx().callNumber, value: d.call_number, kept: current.call_number.trim() },
       { label: tx().scopeLegend, value: scopeText(d.scope), kept: scopeText(merged.scope) },
       { label: tx().note, value: d.note, kept: current.note.trim() },
+      { label: tx().pageLabel, value: onimage && record.image !== null ? tx().imagePage(String(record.image)) : "", kept: "" },
     ]
       .filter((r) => r.value)
       .map((r) => ({ ...r, kept: r.kept && r.kept !== r.value ? r.kept : "" }));
@@ -112,12 +116,14 @@
   function fill() {
     if (!merged) return;
     onfill($state.snapshot(merged) as SourceData, !!record?.index);
+    if (record?.image != null) onimage?.(record.image);
     onclose();
   }
 
   function takeExisting(id: number) {
     onclose();
     onexisting?.(id);
+    if (record?.image != null) onimage?.(record.image);
   }
 </script>
 

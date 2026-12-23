@@ -28,7 +28,7 @@
     ondocument: () => void;
     /** Založit pramen; dostane napsaný text. */
     onnew: (title: string) => void;
-    /** Vložený text: popis zápisu v jednom řádku si vezme a vrátí true, jinak se podle něj hledá. */
+    /** Vložený text: popis zápisu v jednom řádku nebo stránku z webu archivu si vezme a vrátí true, jinak se podle něj hledá. */
     online: (text: string) => Promise<boolean>;
     onclear: () => void;
   } = $props();
@@ -125,11 +125,12 @@
   }
 
   async function pasted(e: ClipboardEvent) {
-    if (!e.clipboardData?.getData("text/plain").trim()) return;
+    const copied = e.clipboardData?.getData("text/plain").trim();
+    if (!copied) return;
     // text se do políčka zapíše až po obsluze události
     await new Promise((r) => setTimeout(r));
     const text = query;
-    if (!text.trim() || !(await online(text)) || query !== text) return;
+    if (!text.trim() || !(await online(copied.includes("\n") ? copied : text)) || query !== text) return;
     hide();
     input?.blur();
   }

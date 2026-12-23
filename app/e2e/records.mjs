@@ -70,13 +70,16 @@ export async function pickSource(option, text = "") {
   if (text) await input.sendKeys(text);
   await (await el(By.xpath(`//div[@role='listbox']//button[contains(normalize-space(.), ${JSON.stringify(option)})]`))).click();
 }
-/** Založí v otevřeném zápisu novou knihu. */
+/** Vyplní v otevřeném zápisu novou knihu (založí se při uložení zápisu). */
 export async function newBook(title) {
-  const before = (await windows()).length;
   await pickSource("+ Nová kniha");
-  await (await inTop(By.css("input.title"))).sendKeys(title);
-  await press("Uložit");
-  await windowsLeft(before);
+  await setTitle(title);
+}
+/** Přepíše název knihy (i ten předvyplněný). */
+export async function setTitle(title) {
+  const input = await inTop(By.css("input.title"));
+  await input.clear();
+  await input.sendKeys(title);
 }
 
 /** Vybere soubory (systémové okno se v testu ovládat nedá). */
