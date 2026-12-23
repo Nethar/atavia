@@ -6,6 +6,7 @@
   import Modal from "$lib/Modal.svelte";
   import YearGrid from "./YearGrid.svelte";
   import Rankings from "./Rankings.svelte";
+  import FamilyRecords from "./FamilyRecords.svelte";
   import ChildMortality from "./ChildMortality.svelte";
   import BirthsChart from "./BirthsChart.svelte";
   import PedigreeFillView from "./PedigreeFill.svelte";
@@ -206,6 +207,9 @@
           {/each}
         </tbody>
       </table>
+    {/if}
+    {#if stats.highlights.family_records.length}
+      <FamilyRecords groups={stats.highlights.family_records} {go} />
     {/if}
     {#if stats.highlights.child_mortality.total}
       <ChildMortality data={stats.highlights.child_mortality} {go} />

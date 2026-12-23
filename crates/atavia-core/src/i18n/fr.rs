@@ -333,6 +333,8 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("time.months#other", "{n} mois"),
     ("time.days#one", "{n} jour"),
     ("time.days#other", "{n} jours"),
+    // věk z neúplného data (známý je jen rok)
+    ("time.plus_minus_year", "{n} ±1 an"),
     ("time.about", "environ {time}"),
     // věk dítěte zemřelého v útlém věku, když chybí měsíc nebo den
     ("marks.under_year", "moins d’un an"),
@@ -522,6 +524,58 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("stats.oldest_grandmother", "Grand-mère la plus âgée"),
     ("stats.youngest_grandfather", "Grand-père le plus jeune"),
     ("stats.oldest_grandfather", "Grand-père le plus âgé"),
+    // oddíl Svatby a rodiče: nadpis, vysvětlivky u skupin a rekordy při prvním dítěti
+    ("stats.family_records", "Mariages et parents"),
+    ("stats.age_at_wedding", "âge au mariage"),
+    ("stats.age_at_child", "âge à la naissance d’un enfant"),
+    (
+        "stats.age_at_grandchild",
+        "âge à la naissance d’un petit-enfant",
+    ),
+    (
+        "stats.age_at_great_grandchild",
+        "âge à la naissance d’un arrière-petit-enfant",
+    ),
+    (
+        "stats.youngest_great_grandmother",
+        "Arrière-grand-mère la plus jeune",
+    ),
+    (
+        "stats.oldest_great_grandmother",
+        "Arrière-grand-mère la plus âgée",
+    ),
+    (
+        "stats.youngest_great_grandfather",
+        "Arrière-grand-père le plus jeune",
+    ),
+    (
+        "stats.oldest_great_grandfather",
+        "Arrière-grand-père le plus âgé",
+    ),
+    (
+        "stats.oldest_first_mother",
+        "Mère la plus âgée au premier enfant",
+    ),
+    (
+        "stats.oldest_first_father",
+        "Père le plus âgé au premier enfant",
+    ),
+    (
+        "stats.oldest_first_grandmother",
+        "Grand-mère la plus âgée au premier petit-enfant",
+    ),
+    (
+        "stats.oldest_first_grandfather",
+        "Grand-père le plus âgé au premier petit-enfant",
+    ),
+    (
+        "stats.oldest_first_great_grandmother",
+        "Arrière-grand-mère la plus âgée au premier arrière-petit-enfant",
+    ),
+    (
+        "stats.oldest_first_great_grandfather",
+        "Arrière-grand-père le plus âgé au premier arrière-petit-enfant",
+    ),
     ("stats.longest_marriage", "Mariage le plus long"),
     ("stats.shortest_marriage", "Mariage le plus court"),
     ("stats.common_surname", "Nom de naissance le plus fréquent"),

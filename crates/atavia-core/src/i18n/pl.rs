@@ -288,6 +288,8 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("time.days#one", "{n} dzień"),
     ("time.days#few", "{n} dni"),
     ("time.days#many", "{n} dni"),
+    // věk z neúplného data (známý je jen rok)
+    ("time.plus_minus_year", "{n} ±1 rok"),
     ("time.about", "ok. {time}"),
     // věk dítěte zemřelého v útlém věku, když chybí měsíc nebo den
     ("marks.under_year", "poniżej 1 roku"),
@@ -479,6 +481,46 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("stats.oldest_grandmother", "Najstarsza babcia"),
     ("stats.youngest_grandfather", "Najmłodszy dziadek"),
     ("stats.oldest_grandfather", "Najstarszy dziadek"),
+    // oddíl Svatby a rodiče: nadpis, vysvětlivky u skupin a rekordy při prvním dítěti
+    ("stats.family_records", "Śluby i rodzice"),
+    ("stats.age_at_wedding", "wiek w dniu ślubu"),
+    ("stats.age_at_child", "wiek w chwili narodzin dziecka"),
+    (
+        "stats.age_at_grandchild",
+        "wiek w chwili narodzin wnuka lub wnuczki",
+    ),
+    (
+        "stats.age_at_great_grandchild",
+        "wiek w chwili narodzin prawnuka lub prawnuczki",
+    ),
+    ("stats.youngest_great_grandmother", "Najmłodsza prababcia"),
+    ("stats.oldest_great_grandmother", "Najstarsza prababcia"),
+    ("stats.youngest_great_grandfather", "Najmłodszy pradziadek"),
+    ("stats.oldest_great_grandfather", "Najstarszy pradziadek"),
+    (
+        "stats.oldest_first_mother",
+        "Najwyższy wiek matki przy pierwszym dziecku",
+    ),
+    (
+        "stats.oldest_first_father",
+        "Najwyższy wiek ojca przy pierwszym dziecku",
+    ),
+    (
+        "stats.oldest_first_grandmother",
+        "Najwyższy wiek babci przy pierwszym wnuku",
+    ),
+    (
+        "stats.oldest_first_grandfather",
+        "Najwyższy wiek dziadka przy pierwszym wnuku",
+    ),
+    (
+        "stats.oldest_first_great_grandmother",
+        "Najwyższy wiek prababci przy pierwszym prawnuku",
+    ),
+    (
+        "stats.oldest_first_great_grandfather",
+        "Najwyższy wiek pradziadka przy pierwszym prawnuku",
+    ),
     ("stats.longest_marriage", "Najdłuższe małżeństwo"),
     ("stats.shortest_marriage", "Najkrótsze małżeństwo"),
     ("stats.common_surname", "Najczęstsze nazwisko rodowe"),

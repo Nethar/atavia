@@ -257,6 +257,8 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("time.months#other", "{n} months"),
     ("time.days#one", "{n} day"),
     ("time.days#other", "{n} days"),
+    // věk z neúplného data (známý je jen rok)
+    ("time.plus_minus_year", "{n} ±1 year"),
     ("time.about", "about {time}"),
     // věk dítěte zemřelého v útlém věku, když chybí měsíc nebo den
     ("marks.under_year", "under 1 year"),
@@ -444,6 +446,46 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("stats.oldest_grandmother", "Oldest grandmother"),
     ("stats.youngest_grandfather", "Youngest grandfather"),
     ("stats.oldest_grandfather", "Oldest grandfather"),
+    // oddíl Svatby a rodiče: nadpis, vysvětlivky u skupin a rekordy při prvním dítěti
+    ("stats.family_records", "Marriages and parents"),
+    ("stats.age_at_wedding", "age at marriage"),
+    ("stats.age_at_child", "age at the birth of a child"),
+    (
+        "stats.age_at_grandchild",
+        "age at the birth of a grandchild",
+    ),
+    (
+        "stats.age_at_great_grandchild",
+        "age at the birth of a great-grandchild",
+    ),
+    (
+        "stats.youngest_great_grandmother",
+        "Youngest great-grandmother",
+    ),
+    ("stats.oldest_great_grandmother", "Oldest great-grandmother"),
+    (
+        "stats.youngest_great_grandfather",
+        "Youngest great-grandfather",
+    ),
+    ("stats.oldest_great_grandfather", "Oldest great-grandfather"),
+    ("stats.oldest_first_mother", "Oldest first-time mother"),
+    ("stats.oldest_first_father", "Oldest first-time father"),
+    (
+        "stats.oldest_first_grandmother",
+        "Oldest first-time grandmother",
+    ),
+    (
+        "stats.oldest_first_grandfather",
+        "Oldest first-time grandfather",
+    ),
+    (
+        "stats.oldest_first_great_grandmother",
+        "Oldest first-time great-grandmother",
+    ),
+    (
+        "stats.oldest_first_great_grandfather",
+        "Oldest first-time great-grandfather",
+    ),
     ("stats.longest_marriage", "Longest marriage"),
     ("stats.shortest_marriage", "Shortest marriage"),
     ("stats.common_surname", "Most common birth surname"),

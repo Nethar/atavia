@@ -306,6 +306,8 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("time.days#one", "{n} deň"),
     ("time.days#few", "{n} dni"),
     ("time.days#many", "{n} dní"),
+    // věk z neúplného data (známý je jen rok)
+    ("time.plus_minus_year", "{n} ±1 rok"),
     ("time.about", "asi {time}"),
     // věk dítěte zemřelého v útlém věku, když chybí měsíc nebo den
     ("marks.under_year", "do 1 roka"),
@@ -498,6 +500,49 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("stats.oldest_grandmother", "Najstaršia stará mama"),
     ("stats.youngest_grandfather", "Najmladší starý otec"),
     ("stats.oldest_grandfather", "Najstarší starý otec"),
+    // oddíl Svatby a rodiče: nadpis, vysvětlivky u skupin a rekordy při prvním dítěti
+    ("stats.family_records", "Sobáše a rodičia"),
+    ("stats.age_at_wedding", "vek pri sobáši"),
+    ("stats.age_at_child", "vek pri narodení dieťaťa"),
+    ("stats.age_at_grandchild", "vek pri narodení vnúčaťa"),
+    (
+        "stats.age_at_great_grandchild",
+        "vek pri narodení pravnúčaťa",
+    ),
+    (
+        "stats.youngest_great_grandmother",
+        "Najmladšia prastará mama",
+    ),
+    ("stats.oldest_great_grandmother", "Najstaršia prastará mama"),
+    (
+        "stats.youngest_great_grandfather",
+        "Najmladší prastarý otec",
+    ),
+    ("stats.oldest_great_grandfather", "Najstarší prastarý otec"),
+    (
+        "stats.oldest_first_mother",
+        "Najvyšší vek matky pri prvom dieťati",
+    ),
+    (
+        "stats.oldest_first_father",
+        "Najvyšší vek otca pri prvom dieťati",
+    ),
+    (
+        "stats.oldest_first_grandmother",
+        "Najvyšší vek starej mamy pri prvom vnúčati",
+    ),
+    (
+        "stats.oldest_first_grandfather",
+        "Najvyšší vek starého otca pri prvom vnúčati",
+    ),
+    (
+        "stats.oldest_first_great_grandmother",
+        "Najvyšší vek prastarej mamy pri prvom pravnúčati",
+    ),
+    (
+        "stats.oldest_first_great_grandfather",
+        "Najvyšší vek prastarého otca pri prvom pravnúčati",
+    ),
     ("stats.longest_marriage", "Najdlhšie manželstvo"),
     ("stats.shortest_marriage", "Najkratšie manželstvo"),
     ("stats.common_surname", "Najčastejšie rodné priezvisko"),
