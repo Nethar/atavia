@@ -1,5 +1,5 @@
 // Poslední hledání: po přechodu na osobu a novém otevření okna zůstanou dotaz i výsledky.
-import type { DateField, DateMode, SearchResult, TextField } from "./api";
+import { ALL_TEXT_FIELDS, type DateField, type DateMode, type SearchResult, type TextField } from "./api";
 
 export const last = $state({
   tab: "text" as "text" | "date",
@@ -14,4 +14,11 @@ export const last = $state({
   result: null as SearchResult | null,
   /** Verze rodokmenu, ke které výsledky patří. */
   version: -1,
+  /** Okno má hned po otevření hledat (z rychlého skoku). */
+  run: false,
 });
+
+/** Připraví hledání slov ve všech údajích; spustí se, jakmile je okno Hledat otevřené. */
+export function searchEverywhere(text: string) {
+  Object.assign(last, { tab: "text", text, fields: [...ALL_TEXT_FIELDS], placeHierarchy: true, result: null, run: true });
+}

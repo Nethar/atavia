@@ -1,6 +1,7 @@
 // Rychlý skok (Ctrl+K): najde osobu i funkci, Enter otevře, naposledy otevřené bez psaní.
 import { test } from "node:test";
-import { By, byText, click, driver, el, gone, Key, modal, newTreeWithPerson, useApp } from "./helpers.mjs";
+import { assert, By, byText, click, containing, driver, el, gone, Key, modal, newTreeWithPerson, useApp } from "./helpers.mjs";
+import { closeModal, familyTree } from "./search-data.mjs";
 
 useApp();
 
@@ -31,4 +32,31 @@ test("rychlý skok najde osobu i funkci", async () => {
   await modal();
   await driver.actions().sendKeys(Key.ESCAPE).perform();
   await gone(By.css("[aria-modal]"));
+});
+
+test("rychlý skok najde osobu podle údaje a otevře všechny nálezy", async () => {
+  await familyTree();
+  let box = await openJump();
+  await box.sendKeys("treb");
+  // Jan má Třebíč jako místo narození
+  await driver.wait(async () => (await rows()).length === 2, 5000);
+  assert.deepEqual(await rows(), ["Jan Testovací", "Všechny nálezy…"]);
+  await el(By.xpath("//button[@role='option']//span[contains(@class,'found')][contains(normalize-space(.), 'Místo narození: Třebíč')]"));
+  await box.sendKeys(Key.ENTER);
+  await gone(By.css('[role="option"]'));
+  await el(By.xpath("//h1[contains(., 'Jan Testovací')]"));
+
+  box = await openJump();
+  await box.sendKeys("brno");
+  await driver.wait(async () => (await rows()).includes("Všechny nálezy…"), 5000);
+  await box.sendKeys(Key.ARROW_DOWN, Key.ENTER);
+  // okno Hledat hledá rovnou, i podruhé, když už je otevřené
+  await el(containing("Nalezeno: 1"));
+  await el(containing("Místo narození: Brno"));
+  box = await openJump();
+  await box.sendKeys("trebic");
+  await driver.wait(async () => (await rows()).includes("Všechny nálezy…"), 5000);
+  await box.sendKeys(Key.ARROW_DOWN, Key.ENTER);
+  await el(containing("Místo narození: Třebíč"));
+  await closeModal();
 });

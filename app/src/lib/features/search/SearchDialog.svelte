@@ -6,7 +6,7 @@
   import Panel from "$lib/Panel.svelte";
   import { displayName, lifespan } from "$lib/labels";
   import type { FeatureProps } from "../types";
-  import { DATE_FIELDS, TEXT_FIELDS, errorText, fieldLabel, type SearchResult } from "./api";
+  import { ALL_TEXT_FIELDS, DATE_FIELDS, TEXT_FIELDS, errorText, fieldLabel, type SearchResult } from "./api";
   import { tx } from "./texts";
   import { last } from "./state.svelte";
   import { openPersonMenu } from "$lib/personMenu.svelte";
@@ -20,10 +20,8 @@
     if (last.version !== app.version) last.result = null;
   });
 
-  const allText = TEXT_FIELDS.flatMap((g) => g.fields);
-
   // v úzkém sloupci se po hledání volby polí sbalí, aby byly vidět výsledky
-  let showFields = $state(!last.result);
+  let showFields = $state(!last.result && !last.run);
   const fieldNames = $derived(last.fields.map(fieldLabel).join(", "));
 
   async function run() {
@@ -47,6 +45,13 @@
       busy = false;
     }
   }
+
+  // hledání připravené z rychlého skoku (i když už je tento přehled otevřený)
+  $effect(() => {
+    if (!last.run) return;
+    last.run = false;
+    untrack(run);
+  });
 
   // přehled zůstává v levém sloupci, vpravo se jen ukáže karta
   function open(id: number) {
@@ -85,7 +90,7 @@
       </div>
       <p class="muted small">
         {tx().textHint}
-        <button type="button" class="link" onclick={() => (last.fields = [...allText])}>{tx().selectAll}</button>
+        <button type="button" class="link" onclick={() => (last.fields = [...ALL_TEXT_FIELDS])}>{tx().selectAll}</button>
         <button type="button" class="link" onclick={() => (last.fields = [])}>{tx().selectNone}</button>
       </p>
       <label class="small" title={tx().placeHierarchyHint}>

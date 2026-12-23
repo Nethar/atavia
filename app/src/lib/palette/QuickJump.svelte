@@ -2,7 +2,11 @@
   import { shortcut } from "$lib/keys";
   // Rychlý skok (Ctrl+K, na Macu ⌘K): jedno pole, které najde osobu i funkci.
   // Enter otevře kartu osoby nebo spustí funkci, Ctrl/⌘+Enter ukáže strom od osoby.
-  import { onMount } from "svelte";
+  // Jména a funkce hledá hned; po krátké pauze v psaní doplní pod ně i osoby nalezené
+  // v ostatních údajích (povolání, místa, poznámky …), které prochází jádro.
+  import { onDestroy, onMount } from "svelte";
+  import { invoke } from "@tauri-apps/api/core";
+  import { fieldLabel, type QuickHit } from "$lib/features/search/api";
   import { highlight, searchWords } from "$lib/peopleList";
   import type { TopMenu } from "$lib/menu/types";
   import type { PersonSummary } from "$lib/types";
@@ -15,6 +19,7 @@
     menus,
     extra = [],
     onperson,
+    onsearch,
     onclose,
   }: {
     people: PersonSummary[];
@@ -23,6 +28,8 @@
     extra?: Command[];
     /** Otevře kartu osoby, nebo (tree) strom od ní. */
     onperson: (id: number, tree: boolean) => void;
+    /** Otevře okno Hledat a najde text ve všech údajích. */
+    onsearch: (text: string) => void;
     onclose: () => void;
   } = $props();
 
@@ -33,7 +40,8 @@
 
   const all = $derived([...commands(menus), ...extra]);
   const byId = $derived(new Map(people.map((p) => [p.id, p])));
-  type Row = { person: PersonSummary } | { command: Command };
+  type DataRow = { person: PersonSummary; matches: QuickHit["matches"] };
+  type Row = { person: PersonSummary } | DataRow | { command: Command } | { search: string };
   const words = $derived(searchWords(query));
   const rows = $derived.by<{ people: Row[]; features: Row[] }>(() => {
     if (!words.length) {
@@ -51,7 +59,71 @@
       features: found.commands.map((command) => ({ command })),
     };
   });
-  const flat = $derived([...rows.people, ...rows.features]);
+
+  // ---- osoby nalezené v údajích ----
+  /** Od kolika písmen (nejdelšího slova) se v údajích hledá a jak dlouhá pauza v psaní stačí. */
+  const MIN_LETTERS = 3;
+  const PAUSE = 250;
+  const MAX_DATA = 5;
+  const dataQuery = $derived(words.some((w) => w.length >= MIN_LETTERS) ? words.join(" ") : "");
+  let hits = $state.raw<QuickHit[]>([]);
+  let pending = $state(false);
+  /** Hledání trvá déle, takže se to vyplatí napsat (jinak by text jen problikl). */
+  let slow = $state(false);
+  // čísla dotazů rostou i po novém otevření okna; jádro podle nich přeruší starší hledání
+  let seq = Date.now();
+  /** Běží právě hledání v jádře? (jen pro přerušení, nic nevykresluje) */
+  let running = false;
+  const nextSeq = () => (seq = Math.max(seq + 1, Date.now()));
+  const ask = (n: number, text: string, longTexts: boolean) =>
+    invoke<QuickHit[] | null>("quick_search", { seq: n, text, limit: MAX_DATA, longTexts });
+
+  $effect(() => {
+    const text = dataQuery;
+    // rozběhnuté hledání předchozího textu už nikdo nechce
+    if (running) void ask(nextSeq(), "", false).catch(() => {});
+    running = false;
+    pending = !!text;
+    slow = false;
+    if (!text) {
+      hits = [];
+      return;
+    }
+    let current = true;
+    const slowTimer = setTimeout(() => (slow = true), PAUSE + 600);
+    const timer = setTimeout(async () => {
+      const n = nextSeq();
+      running = true;
+      try {
+        // napřed krátké údaje (hned), pak i poznámky a přepisy
+        for (const longTexts of [false, true]) {
+          const found = await ask(n, text, longTexts);
+          if (!current || !found) return;
+          if (longTexts || found.length) hits = found;
+          if (found.length >= MAX_DATA) break;
+        }
+      } catch {
+        if (current) hits = [];
+      } finally {
+        if (current) {
+          pending = false;
+          running = false;
+          clearTimeout(slowTimer);
+        }
+      }
+    }, PAUSE);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+      clearTimeout(slowTimer);
+    };
+  });
+  onDestroy(() => {
+    if (running) void ask(nextSeq(), "", false).catch(() => {});
+  });
+  const dataRows = $derived<DataRow[]>(hits.flatMap((h) => (byId.has(h.person) ? [{ person: byId.get(h.person)!, matches: h.matches }] : [])));
+
+  const flat = $derived<Row[]>([...rows.people, ...rows.features, ...dataRows, ...(dataRows.length ? [{ search: query.trim() }] : [])]);
   $effect(() => {
     void query;
     active = 0;
@@ -59,7 +131,9 @@
 
   function run(row: Row, tree: boolean) {
     onclose();
-    if ("person" in row) {
+    if ("search" in row) {
+      onsearch(row.search);
+    } else if ("person" in row) {
       remember({ person: row.person.id });
       onperson(row.person.id, tree);
     } else {
@@ -129,7 +203,26 @@
           {/if}
         {/each}
       {/if}
-      {#if words.length && !flat.length}<div class="none">{tx().none}</div>{/if}
+      {#if dataRows.length}
+        <div class="head">{tx().data}</div>
+        {#each dataRows as row, j (row.person.id)}
+          {@const i = rows.people.length + rows.features.length + j}
+          <button class="row" class:on={active === i} role="option" aria-selected={active === i} onmousemove={() => (active = i)} onclick={(e) => run(row, e.ctrlKey || e.metaKey)}>
+            <span class="dot {row.person.sex}"></span>
+            <span class="label who">{@render hl(name(row.person))}</span>
+            <span class="found" title={row.matches.map((m) => `${fieldLabel(m.field)}: ${m.text}`).join("\n")}>
+              {#each row.matches as m, k (k)}{#if k}{" · "}{/if}{fieldLabel(m.field)}: <span class="value">{@render hl(m.text)}</span>{/each}
+            </span>
+            <span class="detail">{years(row.person)}</span>
+          </button>
+        {/each}
+        <button class="row" class:on={active === flat.length - 1} role="option" aria-selected={active === flat.length - 1} onmousemove={() => (active = flat.length - 1)} onclick={() => run(flat[flat.length - 1], false)}>
+          <span class="dot cmd">›</span>
+          <span class="label">{tx().allData}</span>
+        </button>
+      {/if}
+      {#if pending && slow}<div class="none">{tx().searching}</div>
+      {:else if words.length && !flat.length && !pending}<div class="none">{tx().none}</div>{/if}
     </div>
     <div class="foot">{tx().hint(shortcut("Mod"))}</div>
   </div>
@@ -145,6 +238,9 @@
   .row { display: flex; align-items: center; gap: 0.6rem; width: 100%; border: none; background: transparent; text-align: left; padding: 0.4rem 0.6rem; border-radius: var(--radius); }
   .row.on { background: color-mix(in srgb, var(--accent) 14%, transparent); }
   .label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .label.who { flex: 0 1 auto; max-width: 45%; }
+  .found { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 0.88rem; }
+  .found .value { color: var(--ink); }
   .detail { color: var(--muted); font-size: 0.82rem; white-space: nowrap; }
   .dot { width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--unknown); flex: none; }
   .dot.Male { background: var(--male); }
