@@ -568,8 +568,8 @@ pub(crate) fn insert_source(conn: &Connection, d: &SourceData) -> Result<SourceI
     let d = trimmed(d);
     conn.execute(
         "INSERT INTO source (title, author, repository, call_number, url, note,
-            scope_kinds, scope_from, scope_to, scope_places, document)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+            scope_kinds, scope_from, scope_to, scope_places, document, volume)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
         params![
             d.title,
             d.author,
@@ -581,7 +581,8 @@ pub(crate) fn insert_source(conn: &Connection, d: &SourceData) -> Result<SourceI
             d.scope.from,
             d.scope.to,
             d.scope.places_text(),
-            d.document
+            d.document,
+            d.scope.volume
         ],
     )?;
     Ok(conn.last_insert_rowid())
@@ -633,7 +634,7 @@ impl Store {
                     s.scope_kinds, s.scope_from, s.scope_to, s.scope_places,
                     (SELECT count(DISTINCT coalesce('s' || c.share_id, 'c' || c.id))
                      FROM citation c WHERE c.source_id = s.id),
-                    s.unsorted <> 0, s.document
+                    s.unsorted <> 0, s.document, s.volume
              FROM source s",
         )?;
         let usage = scope::usages(&self.conn)?;
@@ -653,6 +654,7 @@ impl Store {
                             r.get(9)?,
                             r.get(10)?,
                             &r.get::<_, String>(11)?,
+                            r.get(15)?,
                         ),
                         document: r.get(14)?,
                     },
@@ -808,7 +810,7 @@ impl Store {
             let n = c.execute(
                 "UPDATE source SET title = ?2, author = ?3, repository = ?4, call_number = ?5,
                     url = ?6, note = ?7, scope_kinds = ?8, scope_from = ?9, scope_to = ?10,
-                    scope_places = ?11, document = ?12 WHERE id = ?1",
+                    scope_places = ?11, document = ?12, volume = ?13 WHERE id = ?1",
                 params![
                     id,
                     d.title,
@@ -821,13 +823,29 @@ impl Store {
                     d.scope.from,
                     d.scope.to,
                     d.scope.places_text(),
-                    d.document
+                    d.document,
+                    d.scope.volume
                 ],
             )?;
             if n == 0 {
                 return Err(StoreError::Invalid(tr!("sources.no_source")));
             }
             Ok(())
+        })
+    }
+
+    /// Přejmenuje archiv u všech pramenů, které ho mají. Vrací jejich počet.
+    pub fn rename_repository(&mut self, from: &str, to: &str) -> Result<usize, StoreError> {
+        let (from, to) = (from.trim(), to.trim());
+        if from.is_empty() || to.is_empty() || from == to {
+            return Ok(0);
+        }
+        let label = tr!("history.repository_rename", name = from, to = to);
+        self.edit(&label, |c| {
+            Ok(c.execute(
+                "UPDATE source SET repository = ?2 WHERE trim(repository) = ?1 AND unsorted = 0",
+                [from, to],
+            )?)
         })
     }
 
@@ -993,7 +1011,7 @@ pub(crate) struct SourceCopier<'a> {
 fn read_source(conn: &Connection, id: SourceId) -> Result<SourceData, StoreError> {
     Ok(conn.query_row(
         "SELECT title, author, repository, call_number, url, note,
-                scope_kinds, scope_from, scope_to, scope_places, document FROM source WHERE id = ?1",
+                scope_kinds, scope_from, scope_to, scope_places, document, volume FROM source WHERE id = ?1",
         [id],
         |r| {
             Ok(SourceData {
@@ -1008,6 +1026,7 @@ fn read_source(conn: &Connection, id: SourceId) -> Result<SourceData, StoreError
                     r.get(7)?,
                     r.get(8)?,
                     &r.get::<_, String>(9)?,
+                    r.get(11)?,
                 ),
                 document: r.get(10)?,
             })
@@ -1037,8 +1056,14 @@ impl<'a> SourceCopier<'a> {
         let found: Option<SourceId> = {
             conn.query_row(
                 "SELECT id FROM source WHERE title = ?1 AND author = ?2 AND repository = ?3
-                   AND call_number = ?4 ORDER BY id LIMIT 1",
-                params![d.title, d.author, d.repository, d.call_number],
+                   AND call_number = ?4 AND volume = ?5 ORDER BY id LIMIT 1",
+                params![
+                    d.title,
+                    d.author,
+                    d.repository,
+                    d.call_number,
+                    d.scope.volume
+                ],
                 |r| r.get(0),
             )
             .optional()?

@@ -8,6 +8,8 @@
   import RecordRows from "./features/sources/RecordRows.svelte";
   import RecordThumb from "./features/sources/RecordThumb.svelte";
   import PersonLink from "./features/sources/PersonLink.svelte";
+  import { tick } from "svelte";
+  import { detailPlace } from "./eventDetails";
   import { EVENT_DETAILS, SINGLE_EVENT_KINDS, detailLabel, eventLabel } from "./labels";
   import type { EventData, Warning } from "./types";
   import { MAIN_FIELD } from "./features/person-fields/periods";
@@ -72,6 +74,15 @@
 
   function detailKinds(e: EventData): string[] {
     return EVENT_DETAILS[e.kind] ?? [];
+  }
+
+  /** Přidá údaj na jeho pevné místo a postaví do něj kurzor. */
+  async function addDetail(e: EventData, kind: string, button: HTMLElement) {
+    const at = detailPlace(e.details, kind);
+    const box = button.closest(".event");
+    e.details.splice(at, 0, { kind, value: "" });
+    await tick();
+    box?.querySelectorAll<HTMLInputElement>("[data-detail] > input")[at]?.focus();
   }
 
   /** Údaje, které jsou osobou (dají se propojit s osobou rodokmenu). */
@@ -145,20 +156,23 @@
         <div class="row indent warning">⚠ {w.message}</div>
       {/each}
       {#each e.details as d, j (j)}
-        <div class="row indent">
+        <div class="row indent" data-detail>
           <span class="detail-label">{detailLabel(d.kind, e.kind)}</span>
           <input bind:value={d.value} list="sg-detail-{d.kind}" />
           {#if PERSON_DETAILS.includes(d.kind)}<PersonLink bind:detail={e.details[j]} />{/if}
           <button class="icon" title={t().editor.removeDetail} onclick={() => e.details.splice(j, 1)}>✕</button>
         </div>
       {/each}
+      <!-- hned pod údaji, aby se nové políčko objevilo u tlačítka, na které uživatel klepl -->
+      {#if detailKinds(e).length}
+        <div class="row indent add-detail">
+          {#each detailKinds(e) as k}
+            <button class="link" onclick={(ev) => addDetail(e, k, ev.currentTarget)}>+ {detailLabel(k, e.kind)}</button>
+          {/each}
+        </div>
+      {/if}
       <div class="indent citations">
         <RecordRows bind:citations={e.citations} event={i} />
-      </div>
-      <div class="row indent add-detail">
-        {#each detailKinds(e) as k}
-          <button class="link" onclick={() => e.details.push({ kind: k, value: "" })}>+ {detailLabel(k, e.kind)}</button>
-        {/each}
       </div>
     </div>
     {/if}

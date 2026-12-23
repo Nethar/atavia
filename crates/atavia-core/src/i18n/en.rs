@@ -1642,6 +1642,10 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("history.source_create", "create source {name}"),
     ("history.source_edit", "edit source {name}"),
     ("history.source_delete", "delete source {name}"),
+    (
+        "history.repository_rename",
+        "rename repository {name} to {to}",
+    ),
     ("history.source_merge", "merge source {name} into {into}"),
     // ── questionnaire for relatives ──
     (

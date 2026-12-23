@@ -13,6 +13,8 @@ export interface SourceScope {
   from: number | null;
   to: number | null;
   places: string[];
+  /** Svazek knihy („XIX“). */
+  volume: string;
 }
 
 export interface SourceData {
@@ -86,11 +88,11 @@ export interface Suggestions {
 export const SCOPE_KINDS = ["birth", "marriage", "death"] as const;
 
 export function emptyScope(): SourceScope {
-  return { kinds: [], from: null, to: null, places: [] };
+  return { kinds: [], from: null, to: null, places: [], volume: "" };
 }
 
 export function isEmptyScope(s: SourceScope | undefined): boolean {
-  return !s || (!s.kinds.length && s.from == null && s.to == null && !s.places.length);
+  return !s || (!s.kinds.length && s.from == null && s.to == null && !s.places.length && !s.volume.trim());
 }
 
 /** Prameny vhodné k události. Při chybě (třeba zavřený rodokmen) nic nenabídne. */
@@ -201,7 +203,7 @@ export function scopeText(s: SourceScope | undefined): string {
   if (!s) return "";
   const kinds = s.kinds.map((k) => tx().kindShort[k] ?? k).join(", ");
   const years = s.from != null || s.to != null ? `${s.from ?? "…"}–${s.to ?? "…"}` : "";
-  return [kinds, years === `${s.from}–${s.from}` ? String(s.from) : years, s.places.join(", ")].filter(Boolean).join(" · ");
+  return [kinds, years === `${s.from}–${s.from}` ? String(s.from) : years, s.places.join(", "), s.volume ? tx().volumeOf(s.volume) : ""].filter(Boolean).join(" · ");
 }
 
 /** Obrázky ve schránce při vložení (snímek obrazovky, zkopírovaný obrázek). */

@@ -1,15 +1,16 @@
 <script lang="ts">
-  // Údaje pramene. Nahoře název, pod ním co v knize je (narození, oddaní, zemřelí), období a obce,
-  // pak archiv se signaturou a sbalené Další údaje (původce, odkaz, poznámka).
-  // Název skládá Atavia z rozsahu („Matrika N Zhoř 1843–1892“, šedě), dokud ho uživatel nepřepíše;
+  // Údaje pramene od největšího k nejmenšímu: archiv se signaturou, co v knize je (narození,
+  // oddaní, zemřelí, období, obce, svazek), pod tím výsledný název a sbalené Další údaje
+  // (původce, odkaz, poznámka).
+  // Název skládá Atavia z rozsahu („Matrika N Zhoř 1843–1892, svazek 3“, šedě), dokud ho uživatel nepřepíše;
   // vymazaný se složí znovu. Naopak z napsaného názvu se odhadne rozsah.
   import { invoke } from "@tauri-apps/api/core";
   import { onMount, untrack } from "svelte";
   import { tx } from "./texts";
   import OpenLink from "./OpenLink.svelte";
-  import { SCOPE_KINDS, isEmptyScope, scopeText, sourcesState, type SourceData, type SourceScope } from "./state.svelte";
-  import { archiveOptions } from "./archives";
+  import { SCOPE_KINDS, emptyScope, isEmptyScope, scopeText, type SourceData, type SourceScope } from "./state.svelte";
   import { composeTitle } from "./titleSync";
+  import ArchivePicker from "./ArchivePicker.svelte";
   import ArchiveDialog from "./ArchiveDialog.svelte";
 
   let {
@@ -24,12 +25,12 @@
     onexisting?: (id: number) => void;
   } = $props();
 
-  const NO_SCOPE: SourceScope = { kinds: [], from: null, to: null, places: [] };
+  const NO_SCOPE: SourceScope = emptyScope();
   /** Rozsah odhadnutý z názvu. Políčka, která se s ním shodují (nebo jsou prázdná), se při změně
    *  názvu doplní znovu; co uživatel nastavil sám, zůstane. */
   let synced: SourceScope = untrack(() => $state.snapshot(data.scope));
   const compose = (scope: SourceScope, index: boolean) =>
-    composeTitle(scope, tx().kindShort, index ? tx().indexWord : tx().registerWord);
+    composeTitle(scope, tx().kindShort, index ? tx().indexWord : tx().registerWord, tx().volumeOf);
   /** Rejstřík: složený název začíná „Index“, ne „Matrika“. */
   let isIndex = untrack(() => !!data.title.trim() && data.title.trim() === compose(data.scope, true));
   /** Název napsal uživatel (jinak ho skládá Atavia a po každé změně rozsahu složí znovu). */
@@ -81,6 +82,11 @@
       if (fill && (erase || g.places.length) && (same(s.places, prev.places) || !s.places.length) && !same(s.places, g.places)) {
         s.places = g.places;
         placesText = g.places.join(", ");
+        changed = true;
+      }
+      // svazek z názvu se doplní i u pramene uloženého dřív, než pro něj bylo políčko
+      if ((fill ? s.volume === prev.volume && (erase || g.volume) : g.volume) && (fill || !s.volume) && s.volume !== g.volume) {
+        s.volume = g.volume;
         changed = true;
       }
       synced = ownTitled ? g : NO_SCOPE;
@@ -143,6 +149,11 @@
     syncTitle();
   }
 
+  function setVolume(value: string) {
+    data.scope.volume = value;
+    syncTitle();
+  }
+
   let archive = $state(false);
 
   /** Co uživatel opravdu vyplnil: bez názvu složeného Atavií a bez rozsahu odhadnutého z názvu. */
@@ -158,6 +169,7 @@
         from: g && s.from === g.from && s.to === g.to ? null : s.from,
         to: g && s.from === g.from && s.to === g.to ? null : s.to,
         places: g && same(s.places, g.places) ? [] : s.places,
+        volume: g && s.volume === g.volume ? "" : s.volume,
       },
     };
   }
@@ -180,10 +192,29 @@
     }
   }
 
+  /** Co citace vědí navíc: jen údaje, které ve formuláři chybí. */
+  const missing = $derived.by((): SourceScope => {
+    const s = data.scope;
+    if (!inferred) return NO_SCOPE;
+    const years = s.from != null || s.to != null;
+    return {
+      kinds: s.kinds.length ? [] : inferred.kinds,
+      from: years ? null : inferred.from,
+      to: years ? null : inferred.to,
+      places: s.places.length ? [] : inferred.places,
+      volume: "",
+    };
+  });
+
   function useInferred() {
-    if (!inferred) return;
-    data.scope = $state.snapshot(inferred);
-    placesText = inferred.places.join(", ");
+    const add = $state.snapshot(missing) as SourceScope;
+    const s = data.scope;
+    if (add.kinds.length) s.kinds = add.kinds;
+    if (add.from != null || add.to != null) [s.from, s.to] = [add.from, add.to];
+    if (add.places.length) {
+      s.places = add.places;
+      placesText = add.places.join(", ");
+    }
     syncTitle();
   }
 
@@ -194,29 +225,16 @@
     if (moreFilled) more = true;
   });
 
-  const repositories = $derived(archiveOptions(sourcesState.list));
-  const uid = $props.id();
-
   /** Po otevření není vybrané žádné pole; klávesa Tab pokračuje od začátku formuláře. */
   let root: HTMLDivElement;
   onMount(() => root.focus({ preventScroll: true }));
 </script>
 
 <div class="form" tabindex="-1" bind:this={root}>
-  <div><button type="button" title={tx().archiveOpenTitle} onclick={() => (archive = true)}>📋 {tx().archiveOpen}</button></div>
-  <label>{tx().sourceTitle}
-    <input
-      class="title"
-      class:auto={!ownTitled}
-      bind:value={data.title}
-      placeholder={tx().titlePlaceholder}
-      oninput={(e) => (ownTitled = !!e.currentTarget.value.trim())}
-      onfocus={() => (freshFocus = true)}
-      onclick={titleClicked}
-      onblur={titleLeft}
-    />
-    <span class="title-hint">{tx().titleHint}</span>
-  </label>
+  <div class="two">
+    <label>{tx().repository}<ArchivePicker bind:value={data.repository} /></label>
+    <label>{tx().callNumber}<input bind:value={data.call_number} /></label>
+  </div>
 
   <fieldset class="scope" class:guessed>
     <legend>{tx().scopeLegend}</legend>
@@ -242,23 +260,37 @@
       <label class="places">{tx().places}
         <input value={placesText} placeholder={tx().placesPlaceholder} list="places" oninput={(e) => setPlaces(e.currentTarget.value)} />
       </label>
+      <label class="volume" title={tx().volumeTitle}>{tx().volume}
+        <input value={data.scope.volume} placeholder={tx().volumePlaceholder} oninput={(e) => setVolume(e.currentTarget.value)} />
+      </label>
     </div>
     {#if guessed}
       <p class="hint">✨ {tx().guessed}</p>
-    {:else if inferred && !isEmptyScope(inferred) && JSON.stringify(inferred) !== JSON.stringify($state.snapshot(data.scope))}
-      <p class="hint">{tx().fromCitations(scopeText(inferred))} <button type="button" class="link" onclick={useInferred}>{tx().useInferred}</button></p>
+    {:else if !isEmptyScope(missing)}
+      <p class="hint">{tx().fromCitations(scopeText(missing))} <button type="button" class="link" onclick={useInferred}>{tx().useInferred}</button></p>
     {:else}
       <p class="muted">{tx().scopeHint}</p>
     {/if}
   </fieldset>
 
-  <div class="two">
-    <label>{tx().repository}<input bind:value={data.repository} placeholder={tx().repositoryPlaceholder} list="{uid}-archives" /></label>
-    <label>{tx().callNumber}<input bind:value={data.call_number} /></label>
-  </div>
-  <datalist id="{uid}-archives">{#each repositories as r (r)}<option value={r}></option>{/each}</datalist>
+  <label>{tx().sourceTitle}
+    <input
+      class="title"
+      class:auto={!ownTitled}
+      bind:value={data.title}
+      placeholder={tx().titlePlaceholder}
+      oninput={(e) => (ownTitled = !!e.currentTarget.value.trim())}
+      onfocus={() => (freshFocus = true)}
+      onclick={titleClicked}
+      onblur={titleLeft}
+    />
+    <span class="title-hint">{tx().titleHint}</span>
+  </label>
 
-  <button type="button" class="more" aria-expanded={more} onclick={() => (more = !more)}><span aria-hidden="true">{more ? "▾" : "▸"}</span> {tx().moreFields}</button>
+  <div class="last">
+    <button type="button" class="more" aria-expanded={more} onclick={() => (more = !more)}><span aria-hidden="true">{more ? "▾" : "▸"}</span> {tx().moreFields}</button>
+    <button type="button" class="more" title={tx().archiveOpenTitle} onclick={() => (archive = true)}>{tx().archiveOpen}</button>
+  </div>
   {#if more}
     <label>{tx().author}<input bind:value={data.author} placeholder={tx().authorPlaceholder} /></label>
     <label>{tx().url}<span class="url"><input bind:value={data.url} placeholder="https://…" /><OpenLink url={data.url} /></span></label>
@@ -282,6 +314,7 @@
   .form label .title.auto { color: var(--muted); }
   .form:focus { outline: none; }
   .more { align-self: flex-start; border: none; background: transparent; color: var(--accent); padding: 0.1rem 0; font-size: 0.85rem; }
+  .last { display: flex; justify-content: space-between; gap: 1rem; }
   .title-hint { font-size: 0.75rem; color: var(--muted); }
   .url { display: flex; align-items: center; gap: 0.25rem; }
   .url input { flex: 1; min-width: 0; }
@@ -293,8 +326,8 @@
   .kinds { display: flex; gap: 0.35rem; flex-wrap: wrap; }
   .chip { border-radius: 1rem; padding: 0.15rem 0.7rem; font-size: 0.85rem; }
   .chip.on { background: var(--accent); color: var(--accent-fg, #fff); border-color: var(--accent); }
-  .period { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.6rem; }
-  .places input { width: 100%; min-width: 0; box-sizing: border-box; }
+  .period { display: grid; grid-template-columns: auto minmax(0, 1fr) 5.5rem; gap: 0.6rem; }
+  .places input, .volume input { width: 100%; min-width: 0; box-sizing: border-box; }
   .years { display: flex; align-items: center; gap: 0.3rem; color: var(--muted); }
   .years input { width: 5.5rem; }
   .hint, .muted { margin: 0; font-size: 0.8rem; }

@@ -1651,7 +1651,10 @@ fn relation(pedi: &str) -> ChildRelation {
 /// Co pramen zaznamenává (`SOUR.DATA.EVEN`): druhy událostí, období `FROM … TO …`
 /// a obce z `PLAC` (u každého `EVEN` může být jiná).
 fn source_scope(rec: &Node) -> crate::sources::SourceScope {
-    let mut scope = crate::sources::SourceScope::default();
+    let mut scope = crate::sources::SourceScope {
+        volume: rec.value_of("_VOLUME").trim().to_string(),
+        ..Default::default()
+    };
     let Some(data) = rec.child("DATA") else {
         return scope;
     };

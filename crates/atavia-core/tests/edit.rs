@@ -795,3 +795,35 @@ fn person_with_death_is_not_living() {
     s.update_person(id, &data).unwrap();
     assert!(s.person_card(id).unwrap().unwrap().person.living);
 }
+
+/// Údaje u události mají pevné pořadí podle druhu, i když je starší záznam má v jiném.
+#[test]
+fn event_details_have_fixed_order() {
+    let mut s = Store::in_memory().unwrap();
+    let detail = |kind: &str, value: &str| atavia_core::card::EventDetail {
+        kind: kind.into(),
+        value: value.into(),
+        person: None,
+    };
+    let data = PersonData {
+        events: vec![EventData {
+            kind: "baptism".into(),
+            details: vec![
+                detail("vlastní", "x"),
+                detail("officiant", "farář"),
+                detail("godparent", "Bohumil"),
+                detail("godparent", "Adam"),
+            ],
+            ..Default::default()
+        }],
+        ..Default::default()
+    };
+    let id = s.create_person(&data).unwrap();
+    let card = s.person_card(id).unwrap().unwrap();
+    let values: Vec<&str> = card.events[0]
+        .details
+        .iter()
+        .map(|d| d.value.as_str())
+        .collect();
+    assert_eq!(values, ["Bohumil", "Adam", "farář", "x"]);
+}

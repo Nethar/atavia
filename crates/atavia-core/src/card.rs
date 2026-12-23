@@ -12,6 +12,12 @@ use crate::store::{Store, StoreError, name_kind_from};
 
 pub type MediaId = i64;
 
+/// Pevné pořadí údajů u události bez ohledu na to, kdy byly přidány (SQL výraz pro `ORDER BY`);
+/// stejné jako `DETAIL_ORDER` v `eventDetails.ts`. Stejné druhy zůstávají v pořadí zadání.
+pub(crate) const DETAIL_ORDER: &str = "CASE kind WHEN 'midwife' THEN 0 WHEN 'godparent' THEN 1 \
+     WHEN 'cause' THEN 2 WHEN 'last_rites' THEN 3 WHEN 'officiant' THEN 4 WHEN 'witness' THEN 5 \
+     WHEN 'witnesses' THEN 6 ELSE 7 END";
+
 /// Krátký odkaz na osobu pro rychlý přeskok (jméno a životní data).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PersonRef {
@@ -264,7 +270,7 @@ impl Store {
             })?
             .collect::<Result<Vec<_>, _>>()?;
         let mut stmt = self.conn.prepare(
-            "SELECT kind, value, person_id FROM event_detail WHERE event_id = ?1 ORDER BY id",
+            &format!("SELECT kind, value, person_id FROM event_detail WHERE event_id = ?1 ORDER BY {DETAIL_ORDER}, id"),
         )?;
         for e in &mut events {
             e.details = stmt

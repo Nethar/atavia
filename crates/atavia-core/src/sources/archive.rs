@@ -1,4 +1,4 @@
-//! Údaje pramene z textu zkopírovaného na webu archivu (průvodce „Vyplnit z archivu“).
+//! Údaje pramene z textu zkopírovaného na webu archivu (průvodce „Vyplnit z webu archivu“).
 //! Nic se nestahuje: uživatel text zkopíruje v prohlížeči a vloží ho do Atavie.
 //!
 //! Každý archiv má svůj rozbor. Co se nepozná jistě, zůstane prázdné. Nový archiv =
@@ -193,6 +193,7 @@ fn parse_opava(text: &str) -> Option<(SourceData, bool)> {
             from: years.iter().min().copied(),
             to: years.iter().max().copied(),
             places,
+            ..Default::default()
         },
         ..Default::default()
     };
@@ -470,7 +471,7 @@ fn parse_brno(text: &str) -> Option<(SourceData, bool)> {
         note.push(format!("původní č. {old}"));
     }
     if let Some(volume) = after("Číslo svazku", "").filter(|v| *v != "Původce") {
-        note.push(format!("svazek {volume}"));
+        scope.volume = volume.to_string();
     }
     let data = SourceData {
         author: after("Původce", "Typ původce").unwrap_or("").to_string(),
@@ -642,10 +643,7 @@ R. 1938 farnost tvoří: Křižanovice, Rašovice.\n";
         ] {
             let full = parse_archive(&text).unwrap().data;
             assert_eq!(full.scope.places, ["Rašovice", "Jalový dvůr"]);
-            assert_eq!(
-                full.note,
-                "Sbírka matrik (fond E 67), původní č. 728, svazek III"
-            );
+            assert_eq!(full.note, "Sbírka matrik (fond E 67), původní č. 728");
             assert_eq!(
                 (&full.author, &full.call_number),
                 (&d.author, &d.call_number)
@@ -677,7 +675,8 @@ děk. Brno-město č.3\nFara vznikla 1.9. 1784 vyfařením ze sv. Jakuba.";
             assert_eq!((d.scope.from, d.scope.to), (Some(1909), Some(1913)));
             if part != header {
                 assert_eq!(d.scope.places, ["Brno"]);
-                assert_eq!(d.note, "Sbírka matrik (fond E 67), svazek XI");
+                assert_eq!(d.note, "Sbírka matrik (fond E 67)");
+                assert_eq!(d.scope.volume, "XI");
             }
         }
     }
@@ -700,7 +699,7 @@ děk. Brno-město č.3\nFara vznikla 1.9. 1784 vyfařením ze sv. Jakuba.";
         let text = format!("{BRNO_DETAILS}{BRNO_FOOT}").replace("12756\n728\n", "12756\n");
         assert_eq!(
             parse_archive(&text).unwrap().data.note,
-            "Sbírka matrik (fond E 67), svazek III"
+            "Sbírka matrik (fond E 67)"
         );
         // stránka hledání žádnou knihu nepopisuje
         assert_eq!(
@@ -744,6 +743,7 @@ děk. Brno-město č.3\nFara vznikla 1.9. 1784 vyfařením ze sv. Jakuba.";
                 from: Some(1860),
                 to: Some(1904),
                 places: vec!["Rokytnice".into()],
+                ..Default::default()
             },
             ..Default::default()
         }
@@ -803,6 +803,7 @@ děk. Brno-město č.3\nFara vznikla 1.9. 1784 vyfařením ze sv. Jakuba.";
                 from: Some(1843),
                 to: None,
                 places: vec!["Zhoř".into(), "Svinná".into()],
+                ..Default::default()
             },
             ..Default::default()
         };

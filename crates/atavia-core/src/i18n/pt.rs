@@ -1589,6 +1589,10 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("history.source_edit", "edição da fonte {name}"),
     ("history.source_delete", "eliminação da fonte {name}"),
     (
+        "history.repository_rename",
+        "mudança do nome do arquivo {name} para {to}",
+    ),
+    (
         "history.source_merge",
         "fusão da fonte {name} com a fonte {into}",
     ),

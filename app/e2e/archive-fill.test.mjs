@@ -1,4 +1,4 @@
-// Průvodce „Vyplnit z archivu“: text zkopírovaný z webu archivu vyplní nový pramen, vyplněná
+// Průvodce „Vyplnit z webu archivu“: text zkopírovaný z webu archivu vyplní nový pramen, vyplněná
 // políčka zůstanou a kniha, která už v rodokmenu je, se nabídne místo založení druhé.
 import { test } from "node:test";
 import { assert, By, byText, click, containing, driver, newTreeWithPerson, useApp } from "./helpers.mjs";
@@ -60,7 +60,7 @@ async function paste(text) {
 }
 async function newSource() {
   await press("Nový pramen");
-  await press("Vyplnit z archivu");
+  await press("Vyplnit z webu archivu");
   await inTop(By.css(".paste textarea"));
 }
 const closed = (n) => driver.wait(async () => (await dialogs()).length === n, 5000, "průvodce se nezavřel");
@@ -100,7 +100,7 @@ test("text z archivu vyplní nový pramen a známou knihu nabídne", async () =>
   // citace z jiného archivu přepne archiv; vlastní název zůstane
   await press("Nový pramen");
   await (await inTop(By.css('input[placeholder^="např. Matrika"]'))).sendKeys("Moje matrika");
-  await press("Vyplnit z archivu");
+  await press("Vyplnit z webu archivu");
   await paste(CITATION);
   await inTop(By.xpath(".//button[@aria-pressed='true' and contains(., 'Hradci')]"));
   await inTop(containing("Celé období knihy v textu není"));
