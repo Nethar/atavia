@@ -2,7 +2,9 @@
   import { focusList, listKeys } from "$lib/features/person-fields/listKeys";
   import { shortcut, withKeys } from "$lib/keys";
   import { VirtualRows } from "$lib/virtualRows.svelte";
+  import ListStrip from "$lib/features/person-fields/ListStrip.svelte";
   import Splitter from "$lib/features/person-fields/Splitter.svelte";
+  import { tx as fieldsTx } from "$lib/features/person-fields/texts";
   import { LIST_WIDTH, loadLayout, saveLayout } from "$lib/features/person-fields/layout";
   import { invoke } from "@tauri-apps/api/core";
   import { open, save } from "@tauri-apps/plugin-dialog";
@@ -415,7 +417,16 @@
 
   // šířka seznamu osob (předěl mezi seznamem a kartou)
   let listWidth = $state(loadLayout().listWidth);
-  $effect(() => saveLayout({ listWidth }));
+  /** Seznam osob skrytý do proužku; přehled v levém sloupci se ukazuje i tak. */
+  let listHidden = $state(loadLayout().listHidden);
+  $effect(() => saveLayout({ listWidth, listHidden }));
+  /** Skryje, nebo rozbalí seznam; kurzor zůstane na tlačítku, které je pořád na stejném místě. */
+  async function toggleList(focus = false) {
+    if (openFeature?.panel) return;
+    listHidden = !listHidden;
+    await tick();
+    if (focus) document.querySelector<HTMLElement>("[data-list-toggle]")?.focus();
+  }
   // šířka levého sloupce s přehledem (hledání, kontrola …); pamatuje si ji zvlášť
   const PANEL_WIDTH = 460;
   let panelWidth = $state(Number(localStorage.getItem("panelWidth")) || PANEL_WIDTH);
@@ -478,7 +489,8 @@
   const selectedRow = $derived(selected === null ? -1 : rows.findIndex((r) => r.key === `p${selected}`));
   $effect(() => {
     const id = selected;
-    if (selectedRow < 0 || id === null) return;
+    // seznam se znovu vykreslí i po rozbalení z proužku (peopleList)
+    if (selectedRow < 0 || id === null || !peopleList) return;
     tick().then(() =>
       requestAnimationFrame(() => {
         if (virt.offsets) virt.reveal(peopleList, `p${id}`);
@@ -603,6 +615,11 @@
       openFeature = null;
       await tick();
     }
+    // skrytý seznam se pro hledání rozbalí
+    if (listHidden) {
+      listHidden = false;
+      await tick();
+    }
     searchInput?.focus();
     searchInput?.select();
   }
@@ -661,6 +678,11 @@
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "f" && !document.querySelector("[aria-modal]")) {
       e.preventDefault();
       focusSearch();
+      return;
+    }
+    if (cmd && e.key.toLowerCase() === "b" && !document.querySelector("[aria-modal]")) {
+      e.preventDefault();
+      toggleList();
       return;
     }
     if (!e.altKey) return;
@@ -1078,11 +1100,15 @@
 
   {#if tree}
     <div class="main">
+      {#if listHidden && !openFeature?.panel}
+        <ListStrip count={tree.people.length} onshow={() => toggleList(true)} onadd={() => addPerson()} />
+      {:else}
       <aside style:width="{openFeature?.panel ? panelWidth : listWidth}px">
         {#if openFeature?.panel && tree}
           <FeatureView feature={openFeature} {app} onclose={() => (openFeature = null)} />
         {:else}
         <div class="list-head">
+          <button class="list-hide" onclick={() => toggleList(true)} title={withKeys(fieldsTx().hideList)} aria-label={withKeys(fieldsTx().hideList)} data-list-toggle><Icon name="panelHide" size={18} /></button>
           <input
             class="search"
             type="search"
@@ -1206,6 +1232,7 @@
         <Splitter bind:width={panelWidth} initial={PANEL_WIDTH} min={320} max={900} label={t().list.widthLabel} />
       {:else}
         <Splitter bind:width={listWidth} initial={LIST_WIDTH} min={200} max={800} label={t().list.widthLabel} />
+      {/if}
       {/if}
 
       <div class="right">
@@ -1449,6 +1476,8 @@
   .main { flex: 1; display: flex; min-height: 0; }
   aside { width: 22rem; flex: none; display: flex; flex-direction: column; border-right: 1px solid var(--border); background: var(--panel); }
   .list-head { display: flex; gap: 0.4rem; margin: 0.5rem; }
+  .list-hide { display: flex; align-items: center; justify-content: center; width: 2rem; padding: 0; flex: none; border-color: transparent; background: transparent; }
+  .list-hide:hover { background: var(--hover); }
   .search { flex: 1; min-width: 0; }
   .sep { width: 1px; height: 1.2rem; margin: 0 0.35rem; background: var(--border); }
   .empty-tree { text-align: center; margin-top: 4rem; }
