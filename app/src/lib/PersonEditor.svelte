@@ -1,7 +1,7 @@
 <script lang="ts">
   import { treeFile } from "$lib/readOnly.svelte";
   import InfoTip from "./InfoTip.svelte";
-  import { tick, untrack } from "svelte";
+  import { tick, untrack, type Snippet } from "svelte";
   import { enterNext } from "./enterNext";
   import { t } from "$lib/i18n";
   // Formulář úprav osoby: pohlaví, jména, události, další údaje a poznámky.
@@ -16,6 +16,7 @@
   import CustomLabelsDialog from "./features/person-fields/CustomLabelsDialog.svelte";
   import { PERIOD_KINDS } from "./features/person-fields/periods";
   import { emptyName } from "./edit";
+  import type { SlotAction } from "./features/card-edit/slots";
   import { createQuietCheck } from "./quietCheck.svelte";
   import { loadLimits } from "./features/check-limits/limits";
   import { createSexGuess } from "./features/sex-guess/editor";
@@ -32,7 +33,7 @@
     onedited,
     lockFreezes = false,
     collapsibleEvents = false,
-    panels = false,
+    panels,
     relativeLongAgo = null,
   }: {
     data: PersonData;
@@ -51,7 +52,14 @@
     /** Události na jeden řádek, rozbalí se klikem (úpravy přímo na kartě). */
     collapsibleEvents?: boolean;
     /** Na kartě osoby: části formuláře v samostatných rámečcích s nadpisy. */
-    panels?: boolean;
+    panels?: {
+      /** Karta, v jejíchž sloupcích rámečky jsou. */
+      root: HTMLElement | undefined;
+      /** Umístí rámeček do sloupce karty. */
+      slot: SlotAction;
+      /** Hláška o uložení v rámečku Osoba. */
+      status: Snippet;
+    };
     /** Nový příbuzný: podle dat rodiny už nežije (předvyplní „žijící“); null = nepředvyplňovat. */
     relativeLongAgo?: boolean | null;
   } = $props();
@@ -89,6 +97,11 @@
   );
   const warnings = $derived(quiet.warnings);
   const general = $derived(warnings.filter((w) => w.event === null));
+  // na kartě jsou rámečky v různých sloupcích, Enter jimi prochází v pořadí na kartě
+  $effect(() => {
+    const root = panels?.root;
+    return root ? enterNext(root, "[data-pane]").destroy : undefined;
+  });
 
   const NAME_KINDS: { kind: Name["kind"]; label: string }[] = [
     { kind: "Primary", get label() { return t().editor.namePrimary; } },
@@ -307,17 +320,22 @@
 {/snippet}
 
 <RecordWindow host={records} />
-<div class="form" use:enterNext use:quiet.watch>
+{#snippet notices()}
   {#if general.length}
     <ul class="warnings">
       {#each general as w}<li>⚠ {w.message}</li>{/each}
     </ul>
   {/if}
   {#if frozen && !lockFreezes}<p class="locked-note">🔒 {frozenNote}</p>{/if}
+{/snippet}
 {#if panels}
-  <!-- na kartě osoby: samostatné rámečky s nadpisy (Osoba, Události, Bydliště …, Další údaje, Poznámky) -->
-  <section class="pane" data-pane="person">
+  {@const slot = panels.slot}
+  <!-- na kartě osoby: samostatné rámečky s nadpisy (Osoba, Události, Bydliště …, Další údaje, Poznámky);
+       do sloupců karty je umístí akce slot -->
+  <section class="pane" data-pane="person" use:slot={"person"} use:quiet.watch>
     <h2 class="pane-title">{t().editor.personPane}</h2>
+    {@render panels.status()}
+    {@render notices()}
     {@render sexRow()}
     <fieldset class="body" disabled={frozen} title={frozen ? frozenNote : undefined}>
       <div>{@render namesBlock()}</div>
@@ -325,30 +343,25 @@
       <!-- portrét se na kartě mění kliknutím na něj v záhlaví (PortraitMenu) -->
     </fieldset>
   </section>
-  <!-- ve třech sloupcích karty jsou Události a Bydliště … pod sebou v prostředním; jinak obal nic nedělá -->
-  <div class="life" data-pane-group="life">
-    <section class="pane" data-pane="events">
-      <h2 class="pane-title">{t().editor.events}</h2>
-      <fieldset class="body" disabled={frozen}>{@render eventsBlock()}</fieldset>
-    </section>
-    {#if !compact}
-      <section class="pane" data-pane="periods">
-        <h2 class="pane-title">{t().editor.periodsPane}</h2>
-        <fieldset class="body" disabled={frozen}><div>{@render periodsBlock()}</div></fieldset>
-      </section>
-    {/if}
-  </div>
-  {#if !compact}
-    <section class="pane" data-pane="details">
-      <h2 class="pane-title">{t().editor.otherDetails}</h2>
-      <fieldset class="body" disabled={frozen}><div>{@render attrsBlock()}</div></fieldset>
-    </section>
-    <section class="pane" data-pane="notes">
-      <h2 class="pane-title">{t().editor.notes}</h2>
-      <fieldset class="body" disabled={frozen}><div>{@render notesBlock()}</div></fieldset>
-    </section>
-  {/if}
-  {:else}
+  <section class="pane" data-pane="events" use:slot={"events"} use:quiet.watch>
+    <h2 class="pane-title">{t().editor.events}</h2>
+    <fieldset class="body" disabled={frozen}>{@render eventsBlock()}</fieldset>
+  </section>
+  <section class="pane" data-pane="periods" use:slot={"periods"} use:quiet.watch>
+    <h2 class="pane-title">{t().editor.periodsPane}</h2>
+    <fieldset class="body" disabled={frozen}><div>{@render periodsBlock()}</div></fieldset>
+  </section>
+  <section class="pane" data-pane="details" use:slot={"details"} use:quiet.watch>
+    <h2 class="pane-title">{t().editor.otherDetails}</h2>
+    <fieldset class="body" disabled={frozen}><div>{@render attrsBlock()}</div></fieldset>
+  </section>
+  <section class="pane" data-pane="notes" use:slot={"notes"} use:quiet.watch>
+    <h2 class="pane-title">{t().editor.notes}</h2>
+    <fieldset class="body" disabled={frozen}><div>{@render notesBlock()}</div></fieldset>
+  </section>
+{:else}
+<div class="form" use:enterNext use:quiet.watch>
+  {@render notices()}
   {@render sexRow()}
 
   <fieldset class="body" disabled={frozen} title={frozen ? frozenNote : undefined}>
@@ -382,8 +395,8 @@
     </section>
   {/if}
   </fieldset>
-  {/if}
 </div>
+{/if}
 
 {#if naming !== false && onedited}
   <CustomLabelsDialog labels={customLabels} apply={onedited} canMove={lockFreezes} focus={naming} onclose={() => (naming = false)} />
@@ -395,10 +408,9 @@
     background: var(--warn-bg); color: var(--warn-ink); border: 1px solid var(--warn-border);
   }
   .form { display: flex; flex-direction: column; gap: 1rem; }
-  .life { display: contents; }
   /* rámečky na kartě osoby (stejné jako ostatní oddíly karty) */
   .pane {
-    display: flex; flex-direction: column; gap: 0.75rem; min-width: 0;
+    position: relative; display: flex; flex-direction: column; gap: 0.75rem; min-width: 0;
     padding: 1rem 1.25rem; border: 1px solid var(--border); border-radius: var(--radius-lg);
     background: var(--panel); box-shadow: var(--shadow-sm);
   }

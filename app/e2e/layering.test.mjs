@@ -37,7 +37,7 @@ test("otevřená nabídka lišty leží nad táhlem seznamu osob", async () => {
 test("nápis Uloženo na kartě nepřesahuje rámeček oddílu", async () => {
   const given = await el(By.xpath("//div[contains(@class,'card-editor')]//input[@placeholder='Jméno']"));
   await given.sendKeys("a", Key.TAB);
-  const status = await el(By.xpath("//div[contains(@class,'card-editor')]/div[contains(@class,'status')][contains(., 'Uloženo')]"));
+  const status = await el(By.xpath("//div[contains(@class,'card-editor')]//div[contains(@class,'status')][contains(., 'Uloženo')]"));
   const r = await status.getRect();
   const section = await driver.executeScript("return arguments[0].closest('section').getBoundingClientRect().toJSON();", status);
   assert.ok(r.y >= section.y, `nápis (${r.y}) je nad horním okrajem oddílu (${section.y})`);

@@ -196,12 +196,12 @@ test("Matriky jsou jen odkazem, dokud nejsou vyplněné", async () => {
 });
 
 test("rozložení karty jde v Nastavení zvolit: vždy jeden nebo vždy dva sloupce", async () => {
-  const colDisplay = () =>
-    driver.executeScript("const c = document.querySelector('.col-main'); return c ? getComputedStyle(c).display : null;");
-  for (const [value, display] of [
-    ["one", "contents"],
-    ["two", "flex"],
-    ["three", "grid"],
+  const columnCount = () =>
+    driver.executeScript("const c = document.querySelector('.card-host > .card'); return c.className.match(/cols-(\\d)/)[1];");
+  for (const [value, count] of [
+    ["one", "1"],
+    ["two", "2"],
+    ["three", "3"],
     ["auto", null],
   ]) {
     await click(By.css("header button[title='Nastavení']"));
@@ -215,12 +215,12 @@ test("rozložení karty jde v Nastavení zvolit: vždy jeden nebo vždy dva slou
     await (await inModal(byText("Zavřít", "button"))).click();
     await gone(By.css("[aria-modal]"));
     await el(By.css(`.card-host[data-card-layout='${value}']`));
-    if (display) assert.equal(await colDisplay(), display, `rozložení ${value}`);
+    if (count) assert.equal(await columnCount(), count, `rozložení ${value}`);
     if (value === "three") {
       // Osoba | Události | Rodina vedle sebe
       const xs = await driver.executeScript(
         "const x = (s) => document.querySelector(s)?.getBoundingClientRect().left ?? null;" +
-          "return [x('[data-pane=\"person\"]'), x('[data-pane=\"events\"]'), x('.col-side')];",
+          "return [x('[data-pane=\"person\"]'), x('[data-pane=\"events\"]'), x('[data-section=\"parents\"]')];",
       );
       assert.ok(xs[0] < xs[1] && xs[1] < xs[2], `tři sloupce: ${xs}`);
       // Bydliště, vzdělání a povolání hned pod Událostmi, Další údaje hned pod Osobou

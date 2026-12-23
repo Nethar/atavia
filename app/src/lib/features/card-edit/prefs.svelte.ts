@@ -1,5 +1,7 @@
 // Úpravy přímo na kartě osoby (jako v Ancestry 1): volba v Nastavení.
 // Stav je reaktivní, aby se karta po uložení nastavení hned přepnula.
+import { completeLayout, defaultLayout, type Columns, type SectionLayout } from "./sections";
+
 const STORAGE_KEY = "cardEditInline";
 
 function load(): boolean {
@@ -61,11 +63,24 @@ function loadShares(count: ColumnCount): number[] | null {
   }
 }
 
+// Pořadí oddílů karty ve sloupcích po přetažení, zvlášť pro jeden, dva a tři sloupce.
+const SECTIONS_KEY = { 1: "cardSections1", 2: "cardSections2", 3: "cardSections3" } as const;
+const COLUMNS: Columns[] = [1, 2, 3];
+
+function loadSections(columns: Columns): unknown {
+  try {
+    return JSON.parse(localStorage.getItem(SECTIONS_KEY[columns]) ?? "null");
+  } catch {
+    return null;
+  }
+}
+
 const state = $state({
   inline: load(),
   years: loadYears(),
   layout: loadLayout(),
   mini: loadMini(),
+  sections: { 1: loadSections(1), 2: loadSections(2), 3: loadSections(3) } as Record<Columns, unknown>,
   shares: { 2: loadShares(2), 3: loadShares(3) } as Record<ColumnCount, number[] | null>,
 });
 
@@ -76,6 +91,7 @@ if (typeof window !== "undefined") {
     if (e.key === YEARS_KEY) state.years = loadYears();
     if (e.key === LAYOUT_KEY) state.layout = loadLayout();
     if (e.key === MINI_KEY) state.mini = loadMini();
+    for (const n of COLUMNS) if (e.key === SECTIONS_KEY[n]) state.sections[n] = loadSections(n);
     if (e.key === SHARES_KEY[2]) state.shares[2] = loadShares(2);
     if (e.key === SHARES_KEY[3]) state.shares[3] = loadShares(3);
   });
@@ -150,4 +166,29 @@ export function setCardColumnShares(count: ColumnCount, shares: number[] | null)
   } catch {
     // bez úložiště platí jen do zavření okna
   }
+}
+
+/** Oddíly karty po sloupcích: přetažené, nebo výchozí. */
+export function cardSections(columns: Columns): SectionLayout {
+  return completeLayout(state.sections[columns], defaultLayout(columns, state.inline));
+}
+
+/** Některé rozložení (pro jakýkoli počet sloupců) je jiné než výchozí. */
+export function cardSectionsMoved(): boolean {
+  return COLUMNS.some((n) => state.sections[n] !== null);
+}
+
+export function setCardSections(columns: Columns, layout: SectionLayout | null): void {
+  state.sections[columns] = layout;
+  try {
+    if (layout) localStorage.setItem(SECTIONS_KEY[columns], JSON.stringify(layout));
+    else localStorage.removeItem(SECTIONS_KEY[columns]);
+  } catch {
+    // bez úložiště platí jen do zavření okna
+  }
+}
+
+/** Vrátí výchozí pořadí oddílů pro všechny počty sloupců. */
+export function resetCardSections(): void {
+  for (const n of COLUMNS) setCardSections(n, null);
 }
