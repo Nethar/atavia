@@ -134,10 +134,13 @@ pub(crate) fn source_guess_scope(title: String) -> SourceScope {
     atavia_core::sources::guess_scope(&title)
 }
 
-/// Rozbor prvního řádku přepisu („Matrika N Zhoř 1843–1890, sign. 3095, pag. 75“).
+/// Rozbor řádku s popisem zápisu a kniha, která mu odpovídá („Matrika N Zhoř 1843–1890, sign. 3095, pag. 75“).
 #[tauri::command]
-pub(crate) fn citation_header(text: String) -> Option<atavia_core::sources::CitationHeader> {
-    atavia_core::sources::parse_header(&text)
+pub(crate) fn citation_header(
+    text: String,
+    state: State<AppState>,
+) -> Result<Option<atavia_core::sources::CitationHeader>, UiError> {
+    read_tree(&state, |s| s.source_from_line(&text))
 }
 
 /// Obrázek vložený u pramene.

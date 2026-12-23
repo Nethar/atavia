@@ -28,6 +28,7 @@
     clipboardImages,
     emptySource,
     fold,
+    scopeOfEntry,
     pagePrefix,
     realSource,
     reloadSources,
@@ -404,17 +405,36 @@
       header = await invoke<CitationHeader | null>("citation_header", { text: note }).catch(() => null);
     }, 300);
   }
-  const headerSource = $derived(header ? (sourcesState.list.find((s) => !s.unsorted && fold(s.title) === fold(header!.title))?.id ?? null) : null);
+  const headerSource = $derived(header?.existing ?? null);
   /** Nabídka z textu má smysl, jen když by se něco změnilo. */
   const headerUseful = $derived(
     !!header && ((!!header.page && header.page !== page.trim()) || headerSource === null || chosen.type !== "source" || chosen.id !== headerSource),
   );
   function fillFromHeader() {
-    if (!header) return;
-    if (header.page) page = header.page;
-    if (headerSource !== null) chosen = { type: "source", id: headerSource };
-    else creating = { initial: { title: header.title, call_number: header.call_number } };
+    const from = header;
     header = null;
+    if (from) useLine(from);
+  }
+
+  /** Popis zápisu v jednom řádku: známou knihu vybere, jinak otevře novou s vyplněnými políčky. */
+  async function useLine(line: CitationHeader) {
+    if (line.existing !== null) pick(line.existing);
+    if (line.page) page = line.page;
+    if (line.existing !== null) {
+      notice = tx().lineFound(realSource(line.existing)?.title ?? "");
+      return;
+    }
+    const scope = await scopeOfEntry(line.title, query?.kind);
+    const title = scope ? composeTitle(scope, tx().kindShort, tx().registerWord, tx().volumeOf) : line.title;
+    const { repository, call_number, note } = line;
+    creating = { initial: { title, repository, call_number, note, ...(scope ? { scope } : {}) } };
+  }
+
+  /** Text vložený nebo napsaný do výběru pramene. Vrátí, jestli to byl popis zápisu. */
+  async function takeLine(text: string): Promise<boolean> {
+    const line = await invoke<CitationHeader | null>("citation_header", { text }).catch(() => null);
+    if (line) await useLine(line);
+    return !!line;
   }
 
   // ───── fotky ─────
@@ -705,7 +725,10 @@
             disabled={locked}
             onpick={pick}
             ondocument={toDocument}
-            onnew={(title) => (creating = { initial: fromSearch(title) })}
+            onnew={async (text) => {
+              if (!text || !(await takeLine(text))) creating = { initial: fromSearch(text) };
+            }}
+            online={takeLine}
             onclear={clearSource}
           />
           {#if source && !locked}<button type="button" class="link" title={tx().editSourceTitle} onclick={() => (editing = true)}>{tx().editSource}</button>{/if}
@@ -777,8 +800,10 @@
 {#if creating}
   <NewSourceDialog
     initial={creating.initial}
-    oncreated={(id) => {
-      const keep = page;
+    withPage
+    eventKind={query?.kind}
+    oncreated={(id, pasted) => {
+      const keep = pageUntouched() && pasted ? pasted : page;
       pick(id);
       if (keep.trim()) page = keep;
     }}

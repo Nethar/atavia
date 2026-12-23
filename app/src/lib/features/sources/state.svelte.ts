@@ -70,6 +70,11 @@ export interface CitationHeader {
   title: string;
   call_number: string;
   page: string;
+  repository: string;
+  /** Inventární číslo vedle signatury. */
+  note: string;
+  /** Kniha, která už v rodokmenu je. */
+  existing: number | null;
 }
 
 /** Událost, ke které se hledá pramen (i neuložená z formuláře). */
@@ -204,6 +209,19 @@ export function scopeText(s: SourceScope | undefined): string {
   const kinds = s.kinds.map((k) => tx().kindShort[k] ?? k).join(", ");
   const years = s.from != null || s.to != null ? `${s.from ?? "…"}–${s.to ?? "…"}` : "";
   return [kinds, years === `${s.from}–${s.from}` ? String(s.from) : years, s.places.join(", "), s.volume ? tx().volumeOf(s.volume) : ""].filter(Boolean).join(" · ");
+}
+
+/** Druh knihy podle události, ke které se zapisuje. */
+const KIND_OF: Record<string, string> = { birth: "birth", baptism: "birth", marriage: "marriage", death: "death", burial: "death" };
+
+/** Rozsah knihy z popisu zápisu („Gemeinde Solca 1878, V.“): druh se vezme z události a rok je
+ *  jen začátek období, kniha bývá delší. `null`, když text je název knihy („Matrika N Zhoř
+ *  1843–1890“) nebo se z něj rozsah nepozná; pak zůstane názvem. */
+export async function scopeOfEntry(text: string, eventKind: string | undefined): Promise<SourceScope | null> {
+  const kind = KIND_OF[eventKind ?? ""];
+  const g = await invoke<SourceScope>("source_guess_scope", { title: text }).catch(() => null);
+  if (!kind || !g || g.kinds.length || !g.places.length || g.from == null || g.from !== g.to) return null;
+  return { ...g, kinds: [kind], to: null };
 }
 
 /** Obrázky ve schránce při vložení (snímek obrazovky, zkopírovaný obrázek). */

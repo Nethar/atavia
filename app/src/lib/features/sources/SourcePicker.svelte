@@ -1,7 +1,8 @@
 <script lang="ts">
   // Výběr pramene u zápisu: do políčka se píše cokoli z názvu, obce, roku nebo signatury.
-  // Nahoře jsou knihy, které k události sedí, pak naposledy použité a ostatní; pod nimi
-  // „Dokument“ (rodný list, parte …) a založení nového pramene. Nic není předvybrané.
+  // Nahoře je stále vidět založení nového pramene a „Dokument“ (rodný list, parte …), pod nimi
+  // se posouvá seznam: knihy, které k události sedí, naposledy použité a ostatní. Nic není
+  // předvybrané; při psaní Enter bere první nalezenou knihu, nikdy nezakládá novou.
   import { tick } from "svelte";
   import { fold, sourcesState, suggest, type EventQuery, type SourceInfo } from "./state.svelte";
   import { tx } from "./texts";
@@ -14,6 +15,7 @@
     onpick,
     ondocument,
     onnew,
+    online,
     onclear,
   }: {
     /** Text vybraného pramene; prázdný = nevybráno. */
@@ -26,6 +28,8 @@
     ondocument: () => void;
     /** Založit pramen; dostane napsaný text. */
     onnew: (title: string) => void;
+    /** Vložený text: popis zápisu v jednom řádku si vezme a vrátí true, jinak se podle něj hledá. */
+    online: (text: string) => Promise<boolean>;
     onclear: () => void;
   } = $props();
 
@@ -59,6 +63,8 @@
 
   type Option = { type: "source"; source: SourceInfo } | { type: "document" } | { type: "new" };
   type Row = { head: string } | { option: Option; index: number };
+  /** Volby nad seznamem; knihy se číslují až za nimi. */
+  const TOP: Option[] = [{ type: "new" }, { type: "document" }];
 
   const rows = $derived.by(() => {
     const words = fold(query).split(/[\s,]+/).filter(Boolean);
@@ -68,7 +74,7 @@
     const recent = byIds(groups.recent).filter((s) => !fits.includes(s));
     const other = all.filter((s) => !fits.includes(s) && !recent.includes(s));
     const out: Row[] = [];
-    let index = 0;
+    let index = TOP.length;
     const add = (head: string, items: SourceInfo[]) => {
       if (!items.length) return;
       if (head) out.push({ head });
@@ -77,9 +83,7 @@
     add(eventText ? tx().fitsTo(eventText) : tx().groupFits, fits);
     add(tx().groupRecent, recent);
     add(fits.length || recent.length ? tx().groupOther : "", other);
-    const books = index;
-    out.push({ option: { type: "document" }, index: index++ }, { option: { type: "new" }, index: index++ });
-    return { out, books, count: index };
+    return { out, books: index - TOP.length, count: index };
   });
 
   function measure() {
@@ -120,6 +124,16 @@
     else onnew(text);
   }
 
+  async function pasted(e: ClipboardEvent) {
+    if (!e.clipboardData?.getData("text/plain").trim()) return;
+    // text se do políčka zapíše až po obsluze události
+    await new Promise((r) => setTimeout(r));
+    const text = query;
+    if (!text.trim() || !(await online(text)) || query !== text) return;
+    hide();
+    input?.blur();
+  }
+
   function onkeydown(e: KeyboardEvent) {
     if (e.key === "Escape" && open) {
       e.preventDefault();
@@ -134,13 +148,27 @@
       tick().then(() => list?.querySelector(".on")?.scrollIntoView({ block: "nearest" }));
     } else if (e.key === "Enter" && open) {
       e.preventDefault();
+      if (TOP[active]) return choose(TOP[active]);
       const row = rows.out.find((r) => "option" in r && r.index === active);
       if (row && "option" in row) choose(row.option);
     }
   }
 </script>
 
-<svelte:window onresize={() => open && measure()} onscrollcapture={(e) => open && e.target !== list && measure()} />
+<svelte:window onresize={() => open && measure()} onscrollcapture={(e) => open && !list?.contains(e.target as Node) && measure()} />
+
+{#snippet option(o: Option, index: number)}
+  <button type="button" role="option" aria-selected={index === active} class={o.type} class:on={index === active} onclick={() => choose(o)}>
+    {#if o.type === "source"}
+      <span class="name">{o.source.title}</span>
+      {#if o.source.repository || o.source.call_number}<span class="where">{[o.source.repository, o.source.call_number].filter(Boolean).join(", ")}</span>{/if}
+    {:else if o.type === "document"}
+      <span class="name">📄 {tx().document}</span> <span class="where">{tx().documentHint}</span>
+    {:else}
+      <span class="name">{tx().newBook}</span>
+    {/if}
+  </button>
+{/snippet}
 
 <div class="wrap">
   <span class="picker">
@@ -161,11 +189,12 @@
         const v = e.currentTarget.value;
         show();
         query = v;
-        active = rows.books && v.trim() ? 0 : -1;
+        active = rows.books && v.trim() ? TOP.length : -1;
       }}
       onfocus={show}
       onclick={show}
       onblur={() => open && leave()}
+      onpaste={pasted}
       {onkeydown}
     />
     {#if label && !disabled}
@@ -194,24 +223,15 @@
     style:bottom={place.up ? `${window.innerHeight - place.top}px` : "auto"}
     onmousedown={(e) => e.preventDefault()}
   >
-    {#if query.trim() && !rows.books}<p class="none">{tx().noMatch}</p>{/if}
-    {#each rows.out as r, i (i)}
-      {#if "head" in r}
-        <p class="head">{r.head}</p>
-      {:else}
-        {@const o = r.option}
-        <button type="button" role="option" aria-selected={r.index === active} class={o.type} class:on={r.index === active} onclick={() => choose(o)}>
-          {#if o.type === "source"}
-            <span class="name">{o.source.title}</span>
-            {#if o.source.repository || o.source.call_number}<span class="where">{[o.source.repository, o.source.call_number].filter(Boolean).join(", ")}</span>{/if}
-          {:else if o.type === "document"}
-            <span class="name">📄 {tx().document}</span> <span class="where">{tx().documentHint}</span>
-          {:else}
-            <span class="name">{tx().newBook}</span>
-          {/if}
-        </button>
-      {/if}
-    {/each}
+    <div class="top" class:alone={!rows.books && !query.trim()}>
+      {#each TOP as o, i (o.type)}{@render option(o, i)}{/each}
+    </div>
+    <div class="books">
+      {#if query.trim() && !rows.books}<p class="none">{tx().noMatch}</p>{/if}
+      {#each rows.out as r, i (i)}
+        {#if "head" in r}<p class="head">{r.head}</p>{:else}{@render option(r.option, r.index)}{/if}
+      {/each}
+    </div>
   </div>
 {/if}
 
@@ -222,7 +242,11 @@
   .picker input.chosen { padding-right: 1.9rem; }
   .picker input::placeholder { color: var(--muted); opacity: 0.8; }
   .clear { position: absolute; right: 0.2rem; top: 50%; transform: translateY(-50%); border: none; background: transparent; color: var(--muted); padding: 0.2rem 0.4rem; }
-  .list { position: fixed; z-index: 30; overflow-y: auto; box-sizing: border-box; padding: 0.35rem 0; background: var(--panel); border: 1px solid var(--border); border-radius: 0.5rem; box-shadow: var(--shadow-lg); }
+  .list { position: fixed; z-index: 30; display: flex; flex-direction: column; overflow: hidden; box-sizing: border-box; background: var(--panel); border: 1px solid var(--border); border-radius: 0.5rem; box-shadow: var(--shadow-lg); }
+  .top { flex: none; padding: 0.35rem 0; border-bottom: 1px solid var(--border); }
+  .top.alone { border-bottom: none; }
+  .books { min-height: 0; overflow-y: auto; }
+  .books:not(:empty) { padding: 0.2rem 0 0.35rem; }
   .head { margin: 0.35rem 0.7rem 0.1rem; font-size: 0.72rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
   /* v řádku s popiskem, aby se nic pod políčkem neposunulo právě pod klepnutím */
   .left { position: absolute; right: 0; bottom: 100%; margin: 0 0 0.2rem; white-space: nowrap; font-size: 0.8rem; color: var(--muted); }
@@ -231,6 +255,5 @@
   .list button { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.5rem; width: 100%; text-align: left; border: none; border-radius: 0; background: transparent; color: var(--ink); font-size: 0.95rem; padding: 0.35rem 0.7rem; }
   .list button:hover, .list button.on { background: color-mix(in srgb, var(--accent) 16%, transparent); }
   .where { font-size: 0.8rem; color: var(--muted); }
-  .list button.document { border-top: 1px solid var(--border); margin-top: 0.35rem; padding-top: 0.5rem; }
   .list button.new .name { color: var(--accent); }
 </style>

@@ -91,8 +91,9 @@
 </span>
 
 {#if open && names.length}
-  <!-- výběr myší nesmí políčku vzít kurzor dřív, než se klepnutí zpracuje -->
-  <!-- svelte-ignore a11y_no_static_element_interactions -->
+  <!-- výběr myší nesmí políčku vzít kurzor dřív, než se klepnutí zpracuje; seznam je uvnitř
+       <label>, který by po klepnutí na položku klepl i do políčka a seznam znovu otevřel -->
+  <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
   <div
     bind:this={list}
     class="list"
@@ -105,6 +106,7 @@
     style:top={place.up ? "auto" : `${place.top}px`}
     style:bottom={place.up ? `${window.innerHeight - place.top}px` : "auto"}
     onmousedown={(e) => e.preventDefault()}
+    onclick={(e) => e.preventDefault()}
   >
     {#if groups.used.length}<p class="head">{tx().archivesUsed}</p>{/if}
     {#each groups.used as a, i (a.name)}{@render option(a.name, i, a.books)}{/each}

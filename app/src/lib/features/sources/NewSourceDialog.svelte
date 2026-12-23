@@ -17,13 +17,20 @@
     onclose,
     initial = null,
     id = null,
+    withPage = false,
+    eventKind,
   }: {
-    oncreated?: (id: number) => void;
+    /** `page`: strana z řádku vloženého do názvu (jen s `withPage`). */
+    oncreated?: (id: number, page: string) => void;
     onclose: () => void;
     /** Předvyplněný název a signatura (z prvního řádku přepisu) nebo archiv a signatura (z názvu snímku). */
     initial?: Partial<SourceData> | null;
     /** Upravovaný pramen (jinak se zakládá nový). */
     id?: number | null;
+    /** Zakládá se k zápisu, který má políčko Strana. */
+    withPage?: boolean;
+    /** Událost, ke které se pramen zakládá. */
+    eventKind?: string;
   } = $props();
 
   function start(): SourceData {
@@ -34,6 +41,7 @@
   let data = $state(untrack(start));
   let error = $state("");
   let busy = $state(false);
+  let page = "";
 
   async function save() {
     busy = true;
@@ -44,11 +52,11 @@
       if (id !== null) {
         await invoke<Edited<null>>("source_update", { id, data: snapshot });
         await reloadSources();
-        oncreated(id);
+        oncreated(id, page);
       } else {
         const edited = await invoke<Edited<number>>("source_create", { data: snapshot });
         await reloadSources();
-        oncreated(edited.value);
+        oncreated(edited.value, page);
       }
       onclose();
     } catch (e) {
@@ -60,7 +68,7 @@
 </script>
 
 <Modal title={id !== null ? tx().editSourceTitle : tx().add} {onclose}>
-  <SourceForm bind:data onexisting={id === null ? (found) => { oncreated(found); onclose(); } : undefined} />
+  <SourceForm bind:data {eventKind} onexisting={id === null ? (found) => { oncreated(found, page); onclose(); } : undefined} onpage={withPage ? (p) => (page = p) : undefined} />
   {#if error}<p class="error">{error}</p>{/if}
   {#snippet footer()}
     <button onclick={onclose}>{tx().cancel}</button>

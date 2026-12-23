@@ -1,0 +1,3 @@
+Nová funkce: Popis knihy v jednom řádku, třeba „Matrika O 1878–1899, Lhota, sign. Ka II 26, Zemský archiv v Opavě, fol. 1“, stačí vložit do políčka Pramen: známá kniha se vybere, nová se otevře s vyplněnými políčky.
+Vylepšení: Při zápisu z pramene je založení nové knihy a dokumentu v nabídce pramenů hned nahoře.
+Oprava: Seznam archivů se po výběru myší zavře.
