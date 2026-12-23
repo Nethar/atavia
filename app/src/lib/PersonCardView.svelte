@@ -24,6 +24,7 @@
   import { setCitePerson } from "./features/sources/state.svelte";
   import MapPin from "./features/places/MapPin.svelte";
   import VerifyMark from "./features/unverified/VerifyMark.svelte";
+  import { treeEpoch } from "./leave";
   import { linkify } from "./linkify";
   import RelativeDialog from "./RelativeDialog.svelte";
   import AssignChildrenDialog from "./AssignChildrenDialog.svelte";
@@ -547,7 +548,9 @@
     {#if inline}
       <!-- údaje osoby: CardEditor má vlastní rámečky (Osoba, Události …), obal je bez rámečku -->
       <section class="o3 panes">
-        {#key p.id}
+        <!-- i podle rodokmenu: v nově otevřeném může mít vybraná osoba stejné číslo a karta
+             z předchozího rodokmenu už nic neukládá -->
+        {#key `${treeEpoch()}:${p.id}`}
           <CardEditor {card} {customLabels} {usesRegistry} check={checkFor(p.id, null)} sexLock={card.unions.length ? t().card.sexLocked : null} {onchanged} {onerror} />
         {/key}
       </section>

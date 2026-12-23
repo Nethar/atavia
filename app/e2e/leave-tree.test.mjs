@@ -1,12 +1,13 @@
 // Výměna rodokmenu při rozepsaném políčku na kartě: rozepsané se uloží ještě do původního
 // rodokmenu a do nově otevřeného se nedostane (nesmí přepsat osobu se stejným číslem).
+// Karta nově otevřeného rodokmenu pak ukládá dál.
 // Syntetická data.
 import { after, test } from "node:test";
 import { spawn } from "node:child_process";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { assert, By, containing, driver, el, exe, newTreeWithPerson, useApp } from "./helpers.mjs";
+import { assert, By, containing, driver, el, exe, Key, newTreeWithPerson, useApp } from "./helpers.mjs";
 
 // druhý rodokmen ve formátu Ancestry 1 (.rodx = XML), osoba má stejné číslo jako ta v prvním
 const dir = mkdtempSync(path.join(os.tmpdir(), "atavia-e2e-"));
@@ -66,6 +67,12 @@ test("rozepsané políčko se při otevření jiného rodokmenu uloží do půvo
   // druhý rodokmen osobu z prvního nepřevzal …
   const card = await invoke("person_card", { id: 1 });
   assert.equal(card?.person?.name, "Bohumil Druhý", "osoba v druhém rodokmenu zůstala beze změny");
+
+  // … a karta nově otevřeného rodokmenu dál ukládá, i když má osoba stejné číslo jako ta předtím
+  const other = await el(By.xpath("//div[contains(@class,'card-editor')]//input[@placeholder='Jméno']"));
+  await other.clear();
+  await other.sendKeys("Upravený", Key.TAB);
+  await driver.wait(async () => (await invoke("person_card", { id: 1 }))?.person?.name === "Upravený Druhý", 5000, "úprava v nově otevřeném rodokmenu se uložila");
 
   // … a v prvním rodokmenu je rozepsané jméno uložené
   const reopened = await invoke("open_tree", { path: first, password: null, saveTo: null });
