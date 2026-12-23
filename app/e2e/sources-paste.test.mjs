@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { assert, By, Key, byText, click, containing, driver, el, gone, modal, newTreeWithPerson, useApp } from "./helpers.mjs";
+import { assert, By, Key, byText, click, containing, driver, el, gone, modal, menu, newTreeWithPerson, useApp } from "./helpers.mjs";
 
 useApp();
 
@@ -15,7 +15,9 @@ const PNG_BASE64 =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 const dir = mkdtempSync(path.join(os.tmpdir(), "atavia-e2e-paste-"));
 const second = path.join(dir, "strana 2.png");
-writeFileSync(second, Buffer.from(PNG_BASE64, "base64"));
+// každý vložený obrázek má jiný obsah (bajty za koncem PNG), stejný by se vložil jen jednou
+let pasted = 0;
+writeFileSync(second, Buffer.concat([Buffer.from(PNG_BASE64, "base64"), Buffer.from("soubor")]));
 
 const top = async () => (await driver.findElements(By.css("[aria-modal]"))).at(-1);
 async function inTop(locator, timeout = 10000) {
@@ -32,13 +34,14 @@ async function inTop(locator, timeout = 10000) {
 /** Vloží do prvku obrázek jako ze schránky (událost paste s obrázkem PNG). */
 async function pasteImage(target) {
   await driver.executeScript(
-    `const bytes = Uint8Array.from(atob(arguments[1]), (c) => c.charCodeAt(0));
+    `const bytes = Uint8Array.from([...atob(arguments[1])].map((c) => c.charCodeAt(0)).concat(arguments[2]));
      const dt = new DataTransfer();
      dt.items.add(new File([bytes], "vyrez.png", { type: "image/png" }));
      arguments[0].focus();
      arguments[0].dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));`,
     target,
     PNG_BASE64,
+    ++pasted,
   );
 }
 
@@ -200,4 +203,16 @@ test("výřezy z matriky, přepis a nabídka pramene", async () => {
   );
   await (await inTop(By.xpath(".//footer//button[normalize-space(.)='Zavřít']"))).click();
   await gone(By.css('[role="dialog"][aria-label="Prameny"]'));
+});
+
+test("snímky u pramenů nejsou mezi nepoužitými soubory", async () => {
+  await menu("Rodokmen", "Fotky a soubory");
+  await el(containing("Fotky a soubory v rodokmenu", "h2"));
+  await inTop(By.xpath(".//td[contains(., 'snímek u')]"));
+  const unused = await (await top()).findElements(By.xpath(".//button[@role='tab'][contains(., 'Nepoužité')]"));
+  if (unused.length) await unused[0].click();
+  const cited = await (await top()).findElements(By.xpath(".//td[contains(., 'snímek u')]"));
+  assert.equal(cited.length > 0, unused.length === 0, "snímek u zápisu je mezi nepoužitými");
+  await (await inTop(By.xpath(".//footer//button[normalize-space(.)='Zavřít']"))).click();
+  await gone(By.css("[aria-modal]"));
 });

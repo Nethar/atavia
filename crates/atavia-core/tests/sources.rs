@@ -1197,3 +1197,32 @@ fn registry_notes_in_use_follow_edits() {
     s.delete_person(jan).unwrap();
     assert!(!s.uses_registry_notes().unwrap());
 }
+
+/// Snímek u zápisu se nepočítá mezi nepoužité; tentýž snímek, který zůstal po zrušeném
+/// vložení, se při dalším vložení použije znovu a nevznikne kopie.
+#[test]
+fn citation_images_are_counted_and_not_piled_up() {
+    let (mut s, _, _, src) = sample();
+    let first = s
+        .add_citation_image("Kniha A", "png", b"\x89PNG snimek")
+        .unwrap();
+    // první vložení se k ničemu nepřipojilo: druhé vezme tentýž soubor s novým názvem
+    let again = s
+        .add_citation_image("Kniha B", "png", b"\x89PNG snimek")
+        .unwrap();
+    assert_eq!(again, first);
+    let item = s.media_item(first).unwrap().unwrap();
+    assert_eq!((item.title.as_str(), item.citations), ("Kniha B", 0));
+
+    let petr = s
+        .create_person(&person("Petr", "Novák", Sex::Male, vec![]))
+        .unwrap();
+    s.cite_with_media(petr, None, src, "pag. 1", first).unwrap();
+    assert_eq!(s.media_item(first).unwrap().unwrap().citations, 1);
+    // použitý snímek se nepřejmenuje ani nesdílí, další vložení je nový soubor
+    let other = s
+        .add_citation_image("Kniha C", "png", b"\x89PNG snimek")
+        .unwrap();
+    assert_ne!(other, first);
+    assert_eq!(s.media_item(first).unwrap().unwrap().title, "Kniha B");
+}

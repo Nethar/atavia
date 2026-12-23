@@ -45,7 +45,7 @@ pub mod image_name;
 pub mod registry;
 pub mod scope;
 
-use rusqlite::{Connection, params};
+use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 
 use crate::card::PersonRef;
@@ -505,6 +505,24 @@ type UseRow = (
     Option<i64>,
 );
 
+/// Nepoužitý dokument (bez osoby, portrétu i citace) se stejným obsahem.
+fn unused_copy(conn: &Connection, file_type: &str, data: &[u8]) -> Result<Option<i64>, StoreError> {
+    Ok(conn
+        .query_row(
+            "SELECT id FROM media m
+             WHERE kind = 'document' AND file_type = ?1 AND length(data) = ?2
+               AND NOT EXISTS (SELECT 1 FROM media_link WHERE media_id = m.id)
+               AND NOT EXISTS (SELECT 1 FROM person WHERE portrait_media_id = m.id)
+               AND NOT EXISTS (SELECT 1 FROM citation_image WHERE media_id = m.id)
+               AND NOT EXISTS (SELECT 1 FROM citation WHERE media_id = m.id)
+               AND year = '' AND comment = '' AND data = ?3
+             ORDER BY id LIMIT 1",
+            params![file_type, data.len() as i64, data],
+            |r| r.get(0),
+        )
+        .optional()?)
+}
+
 impl Store {
     /// Všechny prameny rodokmenu seřazené podle názvu.
     pub fn sources(&self) -> Result<Vec<SourceInfo>, StoreError> {
@@ -625,7 +643,8 @@ impl Store {
     }
 
     /// Vloží obrázek ze schránky nebo přetažený soubor (výřez z matriky) do rodokmenu
-    /// jako dokument; citace ho pak uvede v `images`. Vrátí číslo obrázku.
+    /// jako dokument; citace ho pak uvede v `images`. Vrátí číslo obrázku. Tentýž snímek,
+    /// který zůstal nepoužitý po dřívějším vložení, se použije znovu, aby se nehromadily kopie.
     pub fn add_citation_image(
         &mut self,
         title: &str,
@@ -645,6 +664,13 @@ impl Store {
             .to_ascii_lowercase();
         let label = tr!("history.citation_image", name = title.as_str());
         self.edit(&label, |c| {
+            if let Some(id) = unused_copy(c, &file_type, data)? {
+                c.execute(
+                    "UPDATE media SET title = ?2 WHERE id = ?1",
+                    params![id, title],
+                )?;
+                return Ok(id);
+            }
             c.execute(
                 "INSERT INTO media (kind, title, year, comment, file_type, linked_path, data)
                  VALUES ('document', ?1, '', '', ?2, NULL, ?3)",
@@ -899,7 +925,6 @@ impl<'a> SourceCopier<'a> {
         }
         let d = read_source(self.other, id)?;
         let found: Option<SourceId> = {
-            use rusqlite::OptionalExtension;
             conn.query_row(
                 "SELECT id FROM source WHERE title = ?1 AND author = ?2 AND repository = ?3
                    AND call_number = ?4 ORDER BY id LIMIT 1",
@@ -944,7 +969,6 @@ pub(crate) fn add_citation(
         ""
     };
     let present: Option<i64> = {
-        use rusqlite::OptionalExtension;
         conn.query_row(
             &format!(
                 "SELECT id FROM citation WHERE {column} = ?1{extra}

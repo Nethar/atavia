@@ -1,0 +1,2 @@
+Oprava: Přehled Fotky a soubory už nepočítá snímky u pramenů mezi soubory bez osoby, takže je hromadné smazání nepoužitých souborů nesmaže.
+Vylepšení: Snímek matriky, který zůstal nepoužitý po zrušeném vložení, se při dalším vložení použije znovu a v rodokmenu nevznikají kopie.

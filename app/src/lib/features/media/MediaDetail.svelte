@@ -299,6 +299,9 @@
           {#if detail.portraits.length}
             <div class="label">{tx().portraitOf(detail.portraits.map((p) => p.name).join(", "))}</div>
           {/if}
+          {#if m.citations}
+            <div class="label">{tx().citationTag(m.citations)}</div>
+          {/if}
           {#if assigning}
             <div class="assign">
               <PersonPicker {people} exclude={detail.persons.map((p) => p.id)} bind:selected={assignTo} onpick={assign} />
@@ -385,6 +388,7 @@
   .path { word-break: break-all; color: var(--muted); }
   .path.missing { color: var(--danger); }
   .label { font-size: 0.85rem; color: var(--muted); margin: 0.3rem 0; }
+  .label::first-letter { text-transform: uppercase; }
   .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
   .assign { display: flex; flex-direction: column; gap: 0.4rem; margin-top: 0.4rem; }
   .assign .row { justify-content: flex-end; }

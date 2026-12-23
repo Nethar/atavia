@@ -254,7 +254,7 @@
         const image = await upload(path, source, page);
         if (!record) records.push((record = { source, page, url: "", note: "", images: [] }));
         record.page = page;
-        record.images.push(image);
+        if (!record.images.includes(image)) record.images.push(image);
       }
       // až nakonec: karta osoby se mezitím může uložit a načíst znovu
       if (records.length) citations = [...(citations ?? []), ...records];
@@ -271,7 +271,10 @@
     filing = true;
     try {
       const images: number[] = [];
-      for (const path of paths) images.push(await upload(path, source, ""));
+      for (const path of paths) {
+        const image = await upload(path, source, "");
+        if (!images.includes(image)) images.push(image);
+      }
       citations = [...(citations ?? []), { source, page: "", url: "", note: "", images }];
       notice = tx().fileAddPage;
     } catch (e) {

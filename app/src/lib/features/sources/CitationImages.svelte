@@ -43,7 +43,8 @@
   let message = $state("");
 
   function added(id: number) {
-    images = [...(images ?? []), id];
+    // tentýž soubor vložený podruhé (ještě neuložený zápis) má stejné číslo
+    if (!images?.includes(id)) images = [...(images ?? []), id];
     message = "";
   }
 
