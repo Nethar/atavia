@@ -3,7 +3,7 @@
 import { mkdtempSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { assert, By, click, driver, el, gone } from "./helpers.mjs";
+import { assert, By, click, driver, el, gone, settled } from "./helpers.mjs";
 
 /** Nejmenší platný obrázek PNG 1×1. */
 export const PNG = Buffer.from(
@@ -55,6 +55,8 @@ export const openEvent = (name) =>
  *  tlačítko u pramenů osoby obecně, proto se hledá jen uvnitř události. */
 export async function addRecord() {
   const inEvent = "ancestor::div[contains(@class,'indent') or contains(@class,'second')]";
+  // upozornění ke kartě se dopočítají až chvíli po otevření osoby a obsah posunou; klik by minul
+  await settled();
   await click(By.xpath(`(${editor}//button[normalize-space(.)='+ Pramen'][${inEvent}])[1]`));
   await inTop(By.css("[data-source-picker]"));
 }
