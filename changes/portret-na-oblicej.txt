@@ -1,1 +1,0 @@
-Vylepšení: Portréty ve stromu, na kartě osoby, v tisku a na webu míří na obličej, takže fotkám na výšku už neuřezávají hlavu; obličej program najde sám a fotka se nemění.

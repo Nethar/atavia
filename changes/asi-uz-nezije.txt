@@ -1,2 +1,0 @@
-Nová funkce: Karta osoby i Kontrola rodokmenu upozorní na předky označené jako žijící, kteří podle dat rodiny už žít nemůžou, třeba když se jejich syn narodil roku 1871.
-Nová funkce: Kontrola rodokmenu umí takovým předkům odškrtnout „žijící“ všem najednou a jde to vrátit tlačítkem Zpět.

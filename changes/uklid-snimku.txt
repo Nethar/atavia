@@ -1,1 +1,0 @@
-Vylepšení: Snímek vložený u pramene se z rodokmenu sám smaže, když ho už nepoužívá žádný zápis ani osoba, a tlačítko Zpět ho vrátí.

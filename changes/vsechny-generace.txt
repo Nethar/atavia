@@ -1,2 +1,0 @@
-Vylepšení: U počtu generací ve stromu je vidět, kolik jich rodokmen má („4 z 11“), a kliknutím na číslo nebo na „všechny (11)“ na ploše se ukážou všechny najednou.
-Vylepšení: Po přidání generací se strom sám oddálí a posune, aby nové osoby byly hned vidět, a na jinou osobu přejde plynule.

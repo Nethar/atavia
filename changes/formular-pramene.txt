@@ -1,2 +1,0 @@
-Vylepšení: Nový pramen se vyplňuje rychleji: název se hned skládá z druhu zápisů, období a obcí, a když si napíšete vlastní, program ho nemění.
-Vylepšení: Archiv pramene se dá vybrat z nabídky archivů použitých v rodokmenu a českých archivů s matrikami.

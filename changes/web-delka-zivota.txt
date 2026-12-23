@@ -1,1 +1,0 @@
-Nová funkce: Na stránce osoby ve webu z rodokmenu je délka života v letech, měsících a dnech i v celkovém počtu dní, u žijících ke dni vytvoření webu.

@@ -1,1 +1,0 @@
-Oprava: U osoby zadané jen s rodným příjmením na kartě nechybí kolonky pro křestní jméno a příjmení, takže jméno jde kdykoli doplnit.
