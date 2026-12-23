@@ -15,7 +15,8 @@ const PNG = Buffer.from(
 const dir = mkdtempSync(path.join(os.tmpdir(), "atavia-e2e-archiv-"));
 const file = (name) => {
   const p = path.join(dir, name);
-  writeFileSync(p, PNG);
+  // různé snímky mají různý obsah (bajty za koncem PNG), stejný by se vložil jen jednou
+  writeFileSync(p, Buffer.concat([PNG, Buffer.from(name)]));
   return p;
 };
 const OPAVA = "zao165_inv_c_9942_sign_pr_viii_18_1860_1904_n_rokytnice_";
