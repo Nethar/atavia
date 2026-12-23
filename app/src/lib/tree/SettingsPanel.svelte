@@ -33,6 +33,7 @@
   .tree-settings :global(label) { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; color: var(--muted); font-size: 0.85rem; }
   .tree-settings :global(label.check) { justify-content: flex-start; gap: 0.45rem; color: var(--text); }
   .tree-settings :global(label.check input) { width: auto; flex: none; }
+  .tree-settings :global(label.sub) { margin-left: 1.4rem; }
   .tree-settings :global(select) { width: 9.5rem; }
   .tree-settings :global(.row-button) { align-self: flex-start; }
 </style>

@@ -1,10 +1,14 @@
 // Řádky a legenda volby „Co je doložené“ v tisku a exportu stromu.
 import { escapeXml } from "$lib/util";
-import { PRINT_TONES, ROW_BASE, ROW_H, ROW_TEXT, type FactRow, type RowTone } from "./rows";
+import { t } from "$lib/i18n";
+import { EXTRA_ICONS, PRINT_TONES, ROW_BASE, ROW_H, ROW_TEXT, type Extra, type FactRow, type RowTone } from "./rows";
 import { tx } from "./texts";
 
 const check = (x: number, y: number) =>
   `<path d="M${x} ${y}l3 3l5.5 -7" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`;
+
+const icon = (kind: Extra) =>
+  `<path d="${EXTRA_ICONS[kind]}" fill="none" stroke="${PRINT_TONES.plain.ink}" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>`;
 
 export function rowSvg(r: FactRow): string {
   const { fill, ink } = PRINT_TONES[r.tone];
@@ -12,7 +16,7 @@ export function rowSvg(r: FactRow): string {
   return [
     `<g transform="translate(${r.x} ${r.y})">`,
     r.tone === "plain" ? "" : `<rect width="${r.w}" height="${ROW_H}" rx="5" fill="${fill}"/>`,
-    r.letter ? text(7, r.letter, ' font-weight="bold"') + text(ROW_TEXT, r.text) : text(r.w / 2, r.text, ' text-anchor="middle"'),
+    r.extra ? icon(r.extra.kind) + text(ROW_TEXT, r.text) : r.letter ? text(7, r.letter, ' font-weight="bold"') + text(ROW_TEXT, r.text) : text(r.w / 2, r.text, ' text-anchor="middle"'),
     r.tone === "record" ? check(r.w - 15, 10.5) : "",
     `</g>`,
   ].join("");
@@ -36,7 +40,7 @@ function parts(): { items: { tone: RowTone; text: string }[]; letters: { letter:
 }
 
 /** Legenda od bodu [0, 0] doprava a její šířka. */
-export function legendSvg(): { svg: string; width: number } {
+export function legendSvg(extras: Extra[]): { svg: string; width: number } {
   const { items, letters } = parts();
   const out: string[] = [];
   let x = 0;
@@ -51,11 +55,17 @@ export function legendSvg(): { svg: string; width: number } {
     out.push(`<text x="${x + 13}" y="12.5" font-size="12" fill="#5f6670">${escapeXml(l.text)}</text>`);
     x += 13 + l.text.length * CHAR + 12;
   }
+  for (const kind of extras) {
+    const text = t().boxTokens[kind];
+    out.push(`<g transform="translate(${x - 5} -1.8)">${icon(kind)}</g>`);
+    out.push(`<text x="${x + 15}" y="12.5" font-size="12" fill="#5f6670">${escapeXml(text)}</text>`);
+    x += 15 + text.length * CHAR + 12;
+  }
   return { svg: out.join(""), width: Math.ceil(x) };
 }
 
 /** Rozměry stromu v tisku: s legendou je vyšší a aspoň tak široký jako ona. */
-export function printedSize(layout: { width: number; height: number; legend?: boolean }): { width: number; height: number } {
+export function printedSize(layout: { width: number; height: number; legend?: Extra[] }): { width: number; height: number } {
   if (!layout.legend) return { width: layout.width, height: layout.height };
-  return { width: Math.max(layout.width, legendSvg().width), height: layout.height + LEGEND_H };
+  return { width: Math.max(layout.width, legendSvg(layout.legend).width), height: layout.height + LEGEND_H };
 }

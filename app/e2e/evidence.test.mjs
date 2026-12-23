@@ -30,6 +30,9 @@ writeFileSync(
 2 PLAC Lhota, okres Zkušebnice
 2 SOUR @S1@
 3 PAGE fol. 7
+1 RESI
+2 PLAC Dolní Ves, okres Zkušebnice
+1 OCCU mlynář
 1 DEAT
 2 DATE 2010
 1 FAMS @F1@
@@ -187,6 +190,21 @@ test("strom předků ukáže, co je doložené, a klik otevře nebo přidá záp
   await clickRow("nevíme");
   await el(containing("Berta", "h1"));
   await click(byText("Strom", "button"));
+
+  // bydliště a povolání: řádek navíc jen u toho, kdo ho má vyplněný, všechny boxy stejně vysoké
+  const boxHeights = () => driver.executeScript("return [...new Set([...document.querySelectorAll('svg g.node rect.box')].map((r) => +r.getAttribute('height')))]");
+  const [low] = await boxHeights();
+  await click(By.css("[data-option=evidence-residence]"));
+  await click(By.css("[data-option=evidence-occupation]"));
+  const extra = () => driver.executeScript("return [...document.querySelectorAll('svg g.fact.plain')].map((g) => g.querySelector('text').textContent + '|' + (g.querySelector('title')?.textContent ?? '')).filter((s) => !s.startsWith('žije'))");
+  await driver.wait(async () => (await extra()).length === 2, 10000);
+  assert.deepEqual(await extra(), ["Dolní Ves|bydliště: Dolní Ves, okres Zkušebnice", "mlynář|povolání: mlynář"]);
+  assert.deepEqual(await boxHeights(), [low + 34]);
+  assert.equal(await driver.executeScript("return [...document.querySelectorAll('svg g.fact.plain text')].every((t) => t.getBoundingClientRect().width > 0)"), true);
+  assert.match(await (await el(By.css("[data-evidence-legend]"))).getText(), /bydliště[^]*povolání/);
+  await click(By.css("[data-option=evidence-residence]"));
+  await click(By.css("[data-option=evidence-occupation]"));
+  await driver.wait(async () => (await boxHeights())[0] === low, 10000);
 
   // vypnutím zmizí řádky i legenda
   await click(By.css("[data-option=evidence]"));

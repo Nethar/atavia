@@ -1,6 +1,10 @@
 <script lang="ts">
   // Legenda volby „Co je doložené“ v rohu stromu; do tisku ji kreslí svg.ts.
+  import { t } from "$lib/i18n";
+  import { EXTRA_ICONS, type Extra } from "./rows";
   import { tx } from "./texts";
+
+  let { extras }: { extras: Extra[] } = $props();
 </script>
 
 <div class="legend" data-evidence-legend>
@@ -9,6 +13,7 @@
   <span><i class="unknown"></i>{tx().unknown}</span>
   <span class="letters">
     {#each ["birth", "marriage", "death"] as const as k (k)}<span><b>{tx().letters[k]}</b> {tx().names[k]}</span>{/each}
+    {#each extras as k (k)}<span><svg viewBox="4 4 13 12" aria-hidden="true"><path d={EXTRA_ICONS[k]} /></svg> {t().boxTokens[k]}</span>{/each}
   </span>
 </div>
 
@@ -24,6 +29,8 @@
   .record { background: var(--record); color: var(--record-ink); }
   .known { background: var(--known); }
   .unknown { background: var(--nothing); }
-  .letters { gap: 0.7rem; color: var(--muted); }
+  svg { width: 1rem; height: 0.92rem; }
+  path { fill: none; stroke: currentColor; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
+  .letters { flex-wrap: wrap; gap: 0.7rem; color: var(--muted); }
   .letters span { gap: 0.25rem; }
 </style>
