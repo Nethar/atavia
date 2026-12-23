@@ -33,6 +33,8 @@
   let tab = $state<"records" | "photos">(untrack(() => (records ? "records" : "photos")));
   let error = $state("");
   let query = $state("");
+  /** Víc fotek nebo zápisů najednou by se načítalo dlouho; hledáním (ve všech) se počet zmenší. */
+  const LIMIT = 120;
 
   untrack(() => {
     const fail = (e: unknown) => (error = errorText(e));
@@ -55,11 +57,9 @@
   const words = $derived(fold(query).split(/\s+/).filter(Boolean));
   const fits = (text: string) => words.every((w) => fold(text).includes(w));
   const shown = $derived((entries ?? []).filter((e) => fits([title(e), where(e), e.note, e.url].join(" "))));
-  const near = $derived(shown.filter((e) => e.distance !== null));
-  const other = $derived(shown.filter((e) => e.distance === null));
+  const near = $derived(shown.slice(0, LIMIT).filter((e) => e.distance !== null));
+  const other = $derived(shown.slice(0, LIMIT).filter((e) => e.distance === null));
   const shownPhotos = $derived((photos ?? []).filter((m) => fits([m.title, m.year, m.comment].join(" "))));
-  /** Víc fotek najednou by se načítalo dlouho; hledáním se počet zmenší. */
-  const LIMIT = 120;
 </script>
 
 {#snippet item(e: CitationEntry)}
@@ -95,6 +95,7 @@
         <h3>{near.length ? tx().useEntryOther : tx().useEntryRecent}</h3>
         <ul>{#each other as e (e.citation)}{@render item(e)}{/each}</ul>
       {/if}
+      {#if shown.length > LIMIT}<p class="muted">{tx().moreItems(shown.length - LIMIT)}</p>{/if}
       {#if entries && !shown.length}<p class="muted">{entries.length ? tx().useEntryNothing : tx().useEntryEmpty}</p>{/if}
     {:else}
       <div class="photos">
@@ -106,7 +107,7 @@
         {/each}
       </div>
       {#if photos && !shownPhotos.length}<p class="muted">{photos.length ? tx().useEntryNothing : tx().noPhotos}</p>{/if}
-      {#if shownPhotos.length > LIMIT}<p class="muted">{tx().morePhotos(shownPhotos.length - LIMIT)}</p>{/if}
+      {#if shownPhotos.length > LIMIT}<p class="muted">{tx().moreItems(shownPhotos.length - LIMIT)}</p>{/if}
     {/if}
   </div>
   {#if tab === "records" && shown.length}<p class="muted">{tx().useEntryHint}</p>{/if}
