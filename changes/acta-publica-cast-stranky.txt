@@ -1,1 +1,1 @@
-Oprava: Údaje pramene se vyplní i z označené části stránky matriky na webu Acta Publica, nejen z celé zkopírované stránky.
+Oprava: Vyplnit z archivu pozná stránku matriky z Acta Publica i tehdy, když se ze stránky nezkopíruje záhlaví a patička webu.

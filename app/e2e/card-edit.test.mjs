@@ -40,6 +40,9 @@ test("údaje osoby se upravují přímo na kartě a ukládají samy", async () =
   await el(emptyDeath("žije"));
   await click(living);
   await el(emptyDeath("doplnit"));
+  // nejdřív se uloží odškrtnutí; jinak by „žije“ v záhlaví bylo ještě to staré a Zpět by se
+  // po úmrtí vrátilo k nežijící osobě
+  await gone(By.xpath("//span[contains(@class,'flag') and normalize-space(.)='žije']"));
   await click(living);
   await el(emptyDeath("žije"));
   await el(By.xpath("//span[contains(@class,'flag') and normalize-space(.)='žije']"));

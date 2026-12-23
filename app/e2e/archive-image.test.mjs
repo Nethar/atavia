@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { assert, By, containing, driver, el, gone, inModal, newTreeWithPerson, click, useApp } from "./helpers.mjs";
+import { assert, By, byText, containing, driver, el, gone, inModal, newTreeWithPerson, click, useApp } from "./helpers.mjs";
 
 useApp({ inlineCard: true });
 
@@ -70,6 +70,31 @@ test("snímek z archivu založí nebo najde pramen podle názvu souboru", async 
   await driver.executeScript("window.__mediaPick = arguments[0]", [hradec]);
   await click(By.xpath(`(${editor}//div[@data-drop-target='citation'])[4]//button[normalize-space(.)='vybrat soubor…']`));
   await waitRows((r) => r[3][0].includes("Matrika Z Zhoř") && r[3][1] === "snímek 234" && r[3][2] === 1, "řádek podle názvu nesedí");
+
+  // neznámý název (vyfocená obrazovka): pramen vybírá uživatel, nic není předvybrané
+  const unknown = [file("MZA_17035_O_1909-1913_snimek-239.png"), file("Snímek obrazovky 2026-12-22 v 21.30.00.png")];
+  const attach = () => inModal(byText("Připojit", "button"));
+  await pickFiles(...unknown);
+  assert.equal(await (await attach()).isEnabled(), false);
+  assert.equal(await (await inModal(By.css("select"))).getAttribute("value"), "");
+  await (await inModal(byText("Zrušit", "button"))).click();
+  await gone(By.css("[aria-modal]"));
+  assert.equal((await rows()).length, 4, "zrušený dotaz nic nepřipojí");
+
+  await pickFiles(...unknown);
+  await (await inModal(byText("Nový pramen…", "button"))).click();
+  await (await inModal(By.css('input[placeholder^="např. Matrika"]'))).sendKeys("Matrika O Brno 1909–1913");
+  await (await inModal(button("Uložit"))).click();
+  await driver.wait(async () => (await driver.findElements(By.css("[aria-modal]"))).length === 1, 5000);
+  const chosen = await driver.executeScript("return document.querySelector('[aria-modal] select').selectedOptions[0]?.text ?? ''");
+  assert.ok(chosen.includes("Matrika O Brno"), `založený pramen má být vybraný: ${chosen}`);
+  await (await attach()).click();
+  await gone(By.css("[aria-modal]"));
+  await waitRows((r) => r.length === 5 && r[4][0].includes("Matrika O Brno") && r[4][1] === "" && r[4][2] === 2, "neznámé snímky nesedí");
+  await el(containing("Doplňte stranu nebo číslo snímku"));
+  // zbytek testu počítá se čtyřmi řádky
+  await click(By.xpath(`(${editor}//div[contains(concat(' ',@class,' '),' citation ')])[5]//button[contains(@class,'remove')]`));
+  await waitRows((r) => r.length === 4, "řádek se neodebral");
 
   // adresa snímku z Acta Publica: neznámou knihu nabídne založit, známou příště najde
   const address = (n) => `https://www.mza.cz/actapublica/matrika/detail/8871?image=216000010-000253-003374-000000-007858-000000-VR-B08346-00${n}.jp2`;
