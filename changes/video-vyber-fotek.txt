@@ -1,0 +1,1 @@
+Nová funkce: Do videa Životní příběh si můžete vybrat, které fotky ukáže (nejvýš 8); jdou po sobě podle roku a video dá každé dost času.

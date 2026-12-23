@@ -1,3 +1,8 @@
+<script lang="ts" module>
+  /** Vybrané fotky osob („soubor|osoba“); platí do konce programu, i po zavření okna. */
+  const remembered = $state<Record<string, number[]>>({});
+</script>
+
 <script lang="ts">
   // Pro sociální sítě: krátké animované video nebo obrázek vybrané osoby.
   // Vlevo se video rovnou přehrává (u obrázku je tam hotový snímek), vpravo se
@@ -12,6 +17,8 @@
   import type { FeatureProps } from "../types";
   import { encoder, noAudioEncoder, render } from "./encode";
   import { renderMusic } from "./music";
+  import PhotoPicker from "./PhotoPicker.svelte";
+  import { shownPhotos } from "./photos";
   import { defaultTitle, emptyReason, prepare, type Scene } from "./scenes";
   import { tx } from "./texts";
   import { errorText } from "$lib/util";
@@ -43,8 +50,14 @@
   let copied = $state(false);
   const image = $derived(options.output === "image");
   let cancel = false;
+  // Životní příběh: vybrané fotky osoby (null = automaticky) a okno s výběrem.
+  // V obrázku se fotky z časové osy nevybírají.
+  let picking = $state(false);
+  const photoKey = $derived(`${app.tree?.path ?? ""}|${app.selected}`);
+  const picked = $derived(remembered[photoKey] ?? null);
+  const scenePhotos = $derived(options.concept === "life" && !image ? picked : null);
   /** Všechno, co mění výsledek; po uložení je hlavní tlačítko „Zavřít“, dokud se něco z toho nezmění. */
-  const current = $derived(JSON.stringify([app.selected, app.version, reload, title, options]));
+  const current = $derived(JSON.stringify([app.selected, app.version, reload, title, options, scenePhotos]));
   let savedAs = $state("");
   let canvas = $state<HTMLCanvasElement | null>(null);
   let started = performance.now();
@@ -86,7 +99,7 @@
   // scéna
   $effect(() => {
     const d = data;
-    const input = { concept: options.concept, format: options.format, title, signature: options.signature, online, descendants: toDescendants };
+    const input = { concept: options.concept, format: options.format, title, signature: options.signature, online, descendants: toDescendants, photos: scenePhotos };
     scene = null;
     if (!d || emptyReason(d, input.concept, input.descendants)) return;
     let stale = false;
@@ -300,6 +313,15 @@
           <input class="num" type="number" min="1" max="12" bind:value={options.generations} />
         </label>
       {/if}
+      {#if options.concept === "life" && !image && !reason && data?.photos.length}
+        <div class="row">
+          <span>{tx().photos}</span>
+          <span class="photos">
+            {tx().photosCount(shownPhotos(data.photos, picked).length, data.photos.length)} ·
+            <button class="link" onclick={() => (picking = true)}>{tx().photosPick}</button>
+          </span>
+        </div>
+      {/if}
       {#if options.concept === "journey" && data}
         <div class="coords">
           <p>{tx().coordsNote}</p>
@@ -344,6 +366,18 @@
     {/if}
   {/snippet}
 </Modal>
+
+{#if picking && data}
+  <PhotoPicker
+    photos={data.photos}
+    {picked}
+    onpick={(ids) => {
+      if (ids) remembered[photoKey] = ids;
+      else delete remembered[photoKey];
+    }}
+    onclose={() => (picking = false)}
+  />
+{/if}
 
 {#if placesOpen}
   <PlacesDialog

@@ -30,6 +30,8 @@ export interface LifeItem {
 export interface LifePhoto {
   id: number;
   year: number | null;
+  /** Název fotky (pro výběr fotek). */
+  title: string;
 }
 
 export interface JourneyStop {

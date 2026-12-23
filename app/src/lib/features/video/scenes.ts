@@ -6,6 +6,7 @@ import { eventLabel, mediaUrl } from "$lib/labels";
 import { focusOf } from "../portrait-focus/focus.svelte";
 import { imageRect } from "../portrait-focus/geometry";
 import { project } from "../map/mercator";
+import { lifeSchedule, PHOTO_TIME, shownPhotos } from "./photos";
 import { tx } from "./texts";
 import { SIZES, type Concept, type Format, type JourneyStop, type VideoData, type VideoPerson } from "./types";
 
@@ -28,6 +29,8 @@ export interface SceneInput {
   online: boolean;
   /** Rodokmen roste k potomkům (osoba nahoře, děti pod ní). */
   descendants?: boolean;
+  /** Životní příběh: vybrané fotky (null = automaticky). */
+  photos?: number[] | null;
 }
 
 const C = {
@@ -539,8 +542,10 @@ async function lifeScene(i: SceneInput): Promise<Scene> {
   const last = items[items.length - 1].year;
   // fotky: s rokem v době života, bez roku rozložené rovnoměrně
   const photos: { img: HTMLImageElement; year: number }[] = [];
-  const undated = d.photos.filter((p) => p.year === null || p.year < first || p.year > last);
-  for (const [n, p] of d.photos.slice(0, 8).entries()) {
+  const picked = i.photos ?? null;
+  const shown = shownPhotos(d.photos, picked);
+  const undated = (picked ? shown : d.photos).filter((p) => p.year === null || p.year < first || p.year > last);
+  for (const [n, p] of shown.entries()) {
     const img = await loadImage(mediaUrl(p.id));
     if (!img) continue;
     const k = undated.indexOf(p);
@@ -550,21 +555,36 @@ async function lifeScene(i: SceneInput): Promise<Scene> {
   photos.sort((a, b) => a.year - b.year);
 
   // čas: každá událost má svůj díl, rok mezi nimi plyne plynule
+  // (vybrané fotky ho prodlouží, aby se stihly ukázat všechny)
   const slot = clamp(16 / items.length, 1.1, 2.2);
   const t0 = 2.6;
-  const D = t0 + items.length * slot + 4.2;
   const keys = items.map((it) => it.year);
+  const plan = picked ? lifeSchedule(keys, photos.map((p) => p.year), slot, t0) : null;
+  const D = (plan ? plan.end : t0 + items.length * slot) + 4.2;
+  /** Body, mezi kterými běží letopočet: události a vybrané fotky. */
+  const points = (plan ? [...plan.events.map((t, k) => [t, keys[k]]), ...plan.photos.map((t, k) => [t, photos[k].year])] : keys.map((y, k) => [t0 + k * slot, y])).sort(
+    (a, b) => a[0] - b[0],
+  );
   const yearAt = (t: number) => {
-    const x = (t - t0) / slot;
-    if (x <= 0) return first - 1 + clamp(x + 1);
-    const k = Math.floor(x);
-    if (k >= keys.length - 1) return last + 0.5 * clamp(x - keys.length + 1);
-    return lerp(keys[k], keys[k + 1], ease((x - k) / 0.8));
+    if (t <= t0) return first - 1 + clamp((t - t0) / slot + 1);
+    const k = points.findLastIndex((p) => p[0] <= t);
+    const [at, year] = points[k];
+    if (k === points.length - 1) return last + 0.5 * clamp((t - at) / slot);
+    const [until, next] = points[k + 1];
+    return lerp(year, next, ease((t - at) / (until - at) / 0.8));
   };
   const lineX = land ? W * 0.46 : W * 0.2;
   const rowH = u * (land ? 11 : 12);
   const anchor = H * (land ? 0.6 : 0.78);
-  const pos = (t: number) => (t - t0) / slot; // pořadí právě přidané události (desetinné)
+  // pořadí právě přidané události (desetinné); v dílu prodlouženém fotkami seznam uprostřed počká
+  const pos = (t: number) => {
+    if (!plan || t <= t0) return (t - t0) / slot;
+    if (t >= plan.end) return items.length + (t - plan.end) / slot;
+    const k = plan.events.findLastIndex((e) => e <= t);
+    const since = (t - plan.events[k]) / slot;
+    const left = ((plan.events[k + 1] ?? plan.end) - t) / slot;
+    return k + Math.max(Math.min(since, 0.5), 1 - left);
+  };
   const px = land ? W * 0.2 : W * 0.5;
   const py = land ? H * 0.4 : H * 0.2;
   const pr = u * (land ? 14 : 11);
@@ -643,8 +663,12 @@ async function lifeScene(i: SceneInput): Promise<Scene> {
       });
       g.restore();
       // fotky kolem roku, ke kterému patří
-      for (const p of photos) {
-        const a = clamp((cur - p.year + 0.6) / 0.6) * clamp((p.year + 3 - cur) / 0.8);
+      for (const [k, p] of photos.entries()) {
+        const from = plan?.photos[k] ?? 0;
+        const until = Math.min(plan?.photos[k + 1] ?? D, from + 2 * PHOTO_TIME);
+        const a = plan
+          ? clamp((t - from) / 0.3) * clamp((until + 0.3 - t) / 0.3)
+          : clamp((cur - p.year + 0.6) / 0.6) * clamp((p.year + 3 - cur) / 0.8);
         if (a <= 0) continue;
         if (land) photoCard(g, p.img, W * 0.82, H * 0.5, W * 0.26, H * 0.6, a);
         else photoCard(g, p.img, W * 0.64, H * 0.44, W * 0.5, H * 0.24, a);
