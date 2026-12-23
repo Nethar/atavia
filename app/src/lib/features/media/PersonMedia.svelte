@@ -5,7 +5,7 @@
   // (i přetažením souborů do okna), přiřazení už vložených a detail s úpravami.
   import { getCurrentWebview } from "@tauri-apps/api/webview";
   import { onMount } from "svelte";
-  import { treeFile } from "$lib/readOnly.svelte";
+  import { readOnlyNote, treeFile } from "$lib/readOnly.svelte";
   import type { Edited, PersonCard, PersonSummary } from "$lib/types";
   import AssignMedia from "./AssignMedia.svelte";
   import InsertMedia from "./InsertMedia.svelte";
@@ -92,7 +92,7 @@
 
   /** Rodokmen jen pro čtení: místo okna, které by nic neuložilo, vysvětlí proč. */
   function refused(): boolean {
-    if (treeFile.readOnly) onerror(t().app.readOnlyEdit);
+    if (treeFile.readOnly) onerror(readOnlyNote());
     return treeFile.readOnly;
   }
 

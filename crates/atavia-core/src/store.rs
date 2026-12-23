@@ -31,6 +31,9 @@ pub enum StoreError {
     /// Rodokmen je otevřený jen pro čtení.
     #[error("{}", tr!("error.read_only"))]
     ReadOnly,
+    /// Rodokmen je zamčený proti změnám (viz `lock.rs`).
+    #[error("{}", tr!("error.locked"))]
+    Locked,
     /// Úprava, kterou nelze provést (text je určen uživateli).
     #[error("{0}")]
     Invalid(String),
@@ -73,6 +76,8 @@ pub struct Store {
     pub(crate) change_count: u64,
     /// Do souboru nejde zapisovat, rodokmen jde jen prohlížet (viz `is_read_only`).
     pub(crate) read_only: bool,
+    /// Rodokmen je zamčený proti změnám a teď neodemčený (viz `lock.rs`).
+    pub(crate) locked: bool,
 }
 
 const SCHEMA: &str = r#"
@@ -458,6 +463,7 @@ impl Store {
         if encrypted {
             store.password = password.map(str::to_string);
         }
+        store.apply_lock()?;
         Ok(store)
     }
 
@@ -504,10 +510,11 @@ impl Store {
         Ok(store)
     }
 
-    /// Je rodokmen otevřený jen k prohlížení (do souboru nešlo při otevření zapisovat)?
-    /// Úpravy pak končí chybou `ReadOnly`; uložit ho jinam (`save_as`) jde.
+    /// Je rodokmen otevřený jen k prohlížení (do souboru nešlo při otevření zapisovat, nebo
+    /// je zamčený, viz `lock.rs`)? Úpravy pak končí chybou `ReadOnly` nebo `Locked`; uložit
+    /// ho jinam (`save_as`) jde.
     pub fn is_read_only(&self) -> bool {
-        self.read_only
+        self.read_only || self.locked
     }
 
     /// Je rodokmen chráněný heslem (u neuloženého: bude po uložení)?
@@ -557,6 +564,7 @@ impl Store {
             tracking: None,
             change_count: 0,
             read_only: false,
+            locked: false,
         })
     }
 

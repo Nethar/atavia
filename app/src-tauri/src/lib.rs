@@ -194,6 +194,8 @@ pub(crate) struct TreeOverview {
     suggestions: Suggestions,
     /// Do souboru nejde zapisovat (jen pro čtení, složka bez práva zápisu).
     read_only: bool,
+    /// Zámek proti změnám (features/lock.rs).
+    lock: atavia_core::lock::LockState,
 }
 
 pub(crate) fn overview(
@@ -222,10 +224,11 @@ pub(crate) fn overview(
         uses_registry: store.uses_registry_notes()?,
         places: store.place_names()?,
         suggestions: store.suggestions()?,
-        read_only: tree
-            .path
-            .as_deref()
-            .is_some_and(|p| store.is_read_only() || !atavia_core::safety::is_writable(p)),
+        read_only: tree.path.as_deref().is_some_and(|p| {
+            (store.is_read_only() && !store.is_tree_locked())
+                || !atavia_core::safety::is_writable(p)
+        }),
+        lock: store.lock_state()?,
     })
 }
 
@@ -307,7 +310,14 @@ fn restore_backup(
     }
     // otevřený rodokmen se musí zavřít, jinak by soubor držel
     let mut guard = state.tree.lock().expect("zámek stavu");
-    if guard.as_ref().and_then(|t| t.path.as_ref()) == Some(&target) {
+    if let Some(open) = guard
+        .as_ref()
+        .filter(|t| t.path.as_deref().is_some_and(|p| same_file(p, &target)))
+    {
+        // zamčený rodokmen se nemění ani zálohou
+        if open.store.is_tree_locked() {
+            return Err(atavia_core::StoreError::Locked.into());
+        }
         *guard = None;
     }
     let password = password.as_deref().filter(|p| !p.is_empty());
@@ -418,13 +428,16 @@ fn suggest_tree_path(source: Option<String>, name: String, app: tauri::AppHandle
     path.to_string_lossy().into_owned()
 }
 
-/// Uloží otevřený rodokmen do nového souboru `.atavia` a dál pracuje s ním.
+/// Uloží otevřený rodokmen do nového souboru `.atavia` a dál pracuje s ním. Zámek proti
+/// změnám kopie převezme, leda by měla být bez něj (`without_lock`, zapomenuté heslo).
 #[tauri::command]
 fn save_tree_as(
     path: String,
+    without_lock: Option<bool>,
     app: tauri::AppHandle,
     state: State<AppState>,
 ) -> Result<TreeOverview, UiError> {
+    let without_lock = without_lock.unwrap_or(false);
     let mut path = PathBuf::from(path);
     if path.extension().is_none() {
         path.set_extension(atavia_core::FILE_EXTENSION);
@@ -434,10 +447,18 @@ fn save_tree_as(
     // Uložit jako do právě otevřeného souboru: změny už v něm jsou (ukládají se průběžně).
     // Přepsat ho nejde: na Windows otevřený soubor nejde nahradit.
     if current.path.as_deref().is_some_and(|p| same_file(p, &path)) {
+        if without_lock {
+            current.store.ensure_writable()?;
+        }
         return overview(current, None);
     }
     current.store.save_as(&path)?;
     let mut store = Store::open_with_password(&path, current.store.password())?;
+    if without_lock {
+        store.drop_lock()?;
+    } else {
+        store.keep_unlocked_from(&current.store)?;
+    }
     store.take_history_from(&mut current.store);
     let mut tree = OpenTree {
         store,
@@ -594,10 +615,29 @@ pub(crate) fn mutate<T>(
     state: &State<AppState>,
     f: impl FnOnce(&mut Store) -> Result<T, atavia_core::StoreError>,
 ) -> Result<Edited<T>, UiError> {
+    mutate_counting(state, true, f)
+}
+
+/// Jako `mutate`, ale přibylé osoby nejsou nově vytvořené (Zpět, Znovu, spojení
+/// s jiným rodokmenem), takže je počítadlo okna Podpořte Atavii vynechá.
+pub(crate) fn mutate_existing<T>(
+    state: &State<AppState>,
+    f: impl FnOnce(&mut Store) -> Result<T, atavia_core::StoreError>,
+) -> Result<Edited<T>, UiError> {
+    mutate_counting(state, false, f)
+}
+
+fn mutate_counting<T>(
+    state: &State<AppState>,
+    count_created: bool,
+    f: impl FnOnce(&mut Store) -> Result<T, atavia_core::StoreError>,
+) -> Result<Edited<T>, UiError> {
     let mut guard = state.tree.lock().expect("zámek stavu");
     let tree = guard.as_mut().ok_or_else(no_tree)?;
     tree.store.track_changes();
-    let people_before = tree.store.person_count().ok();
+    let people_before = count_created
+        .then(|| tree.store.person_count().ok())
+        .flatten();
     let value = f(&mut tree.store);
     if value.is_ok() {
         features::support::usage_edit(people_before, tree.store.person_count().ok());
@@ -1157,12 +1197,12 @@ fn check_family(
 /// Zpět. Vrací popis vráceného kroku.
 #[tauri::command]
 fn undo(state: State<AppState>) -> Result<Edited<Option<String>>, UiError> {
-    mutate(&state, |s| s.undo())
+    mutate_existing(&state, |s| s.undo())
 }
 
 #[tauri::command]
 fn redo(state: State<AppState>) -> Result<Edited<Option<String>>, UiError> {
-    mutate(&state, |s| s.redo())
+    mutate_existing(&state, |s| s.redo())
 }
 
 /// Celá historie úprav (panel Historie změn).
@@ -1176,7 +1216,7 @@ fn history_list(state: State<AppState>) -> Result<atavia_core::HistoryList, UiEr
 /// Skok v historii o několik kroků (záporně zpět, kladně znovu).
 #[tauri::command]
 fn history_go(steps: i64, state: State<AppState>) -> Result<Edited<Option<String>>, UiError> {
-    mutate(&state, |s| s.history_go(steps))
+    mutate_existing(&state, |s| s.history_go(steps))
 }
 
 /// Zavře otevřený rodokmen. Úpravy jsou v souboru uložené průběžně; pokud se od
@@ -1232,6 +1272,7 @@ pub fn run() {
             features::system::setup(app.handle());
             features::system::show_window_when_ready(app.handle());
             features::open_marker::start(app.handle());
+            features::support::start();
             Ok(())
         })
         .on_page_load(features::system::page_loaded)
@@ -1318,7 +1359,7 @@ pub fn run() {
             // ── Podpořte Atavii (features/support.rs) ──
             features::support::support_payment,
             features::support::support_usage,
-            features::support::support_usage_tick,
+            features::support::support_active,
             // ── GEDCOM (features/gedcom.rs) ──
             features::gedcom::gedcom_import,
             features::gedcom::gedcom_export,
@@ -1425,6 +1466,8 @@ pub fn run() {
             // ── Domovská osoba (features/home.rs) ──
             features::home::set_home_person,
             features::home::lineage_marks,
+            // ── Zámek rodokmenu (features/lock.rs) ──
+            features::lock::tree_lock,
             // ── Životopis a kniha rodu (features/biography.rs) ──
             features::biography::biography,
             features::biography::family_book_count,
@@ -1510,6 +1553,7 @@ pub fn run() {
         .run(|app, event| {
             features::system::on_run_event(app, &event);
             features::open_marker::on_run_event(app, &event);
+            features::support::on_run_event(app, &event);
             features::portable::on_run_event(&event);
         });
 }

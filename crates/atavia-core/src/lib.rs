@@ -39,6 +39,7 @@ pub mod fan;
 pub mod folder_export;
 pub mod gedcom;
 pub mod living;
+pub mod lock;
 pub mod media;
 pub mod person_fields;
 pub mod places;

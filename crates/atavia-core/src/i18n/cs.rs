@@ -1554,6 +1554,10 @@ pub const TEXTS: &[(&str, &str)] = &[
     // ── chyby při otevírání a ukládání souborů (za dvojtečkou bývá technický popis) ──
     ("error.database", "chyba databáze: {detail}"),
     (
+        "error.locked",
+        "rodokmen je zamčený, měnit ho nejde; odemknete ho tlačítkem Odemknout nahoře v okně",
+    ),
+    (
         "error.read_only",
         "do souboru rodokmenu nejde zapisovat (je jen pro čtení nebo ve složce bez práva zápisu); uložte ho jinam přes Soubor › Uložit jako…",
     ),

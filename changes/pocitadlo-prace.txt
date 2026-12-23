@@ -1,0 +1,3 @@
+Vylepšení: Doba používání v okně Podpořte Atavii zahrnuje i čas, kdy je program na pozadí, bez uspání počítače a delší nečinnosti.
+Oprava: Okno Podpořte Atavii započítá i krátká spuštění programu a osoby přidané těsně před jeho zavřením.
+Oprava: Do počtu vytvořených osob se už nepočítají osoby ze spojení s jiným rodokmenem ani osoby vrácené tlačítkem Zpět.

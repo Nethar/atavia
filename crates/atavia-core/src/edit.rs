@@ -911,9 +911,7 @@ impl Store {
         label: &str,
         f: impl FnOnce(&Connection) -> Result<T, StoreError>,
     ) -> Result<T, StoreError> {
-        if self.read_only {
-            return Err(StoreError::ReadOnly);
-        }
+        self.ensure_writable()?;
         let conn = &self.conn;
         crate::sources::reset_share_propagation();
         conn.execute_batch("SAVEPOINT edit")?;
@@ -1000,6 +998,7 @@ impl Store {
 
     /// Vrátí poslední úpravu. Vrací její popis, nebo `None`, když není co vracet.
     pub fn undo(&mut self) -> Result<Option<String>, StoreError> {
+        self.ensure_writable()?;
         let Some(step) = self.history.undo.pop() else {
             return Ok(None);
         };
@@ -1022,6 +1021,7 @@ impl Store {
 
     /// Znovu provede vrácenou úpravu.
     pub fn redo(&mut self) -> Result<Option<String>, StoreError> {
+        self.ensure_writable()?;
         let Some(step) = self.history.redo.pop() else {
             return Ok(None);
         };
@@ -1045,6 +1045,13 @@ impl Store {
     }
 
     pub fn history_state(&self) -> HistoryState {
+        // v zamčeném rodokmenu není co vracet; po odemčení se kroky zase nabídnou
+        if self.locked {
+            return HistoryState {
+                undo: None,
+                redo: None,
+            };
+        }
         HistoryState {
             undo: self.history.undo.last().map(|s| s.label.clone()),
             redo: self.history.redo.last().map(|s| s.label.clone()),

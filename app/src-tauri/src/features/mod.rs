@@ -13,6 +13,7 @@ pub mod fan;
 pub mod folder_export;
 pub mod gedcom;
 pub mod home;
+pub mod lock;
 pub mod media;
 pub mod open_marker;
 pub mod person;
