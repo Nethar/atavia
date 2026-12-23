@@ -782,6 +782,9 @@ pub const TEXTS: &[(&str, &str)] = &[
         "zmiana kolejności zdjęć osoby {name}",
     ),
     ("history.media_relink", "zmiana ścieżki {what}"),
+    ("history.media_shrink#one", "zmniejszenie {n} obrazu"),
+    ("history.media_shrink#few", "zmniejszenie {n} obrazów"),
+    ("history.media_shrink#many", "zmniejszenie {n} obrazów"),
     ("history.media_embed", "zapisanie {what} w drzewie"),
     ("history.media_embed_n#one", "zapisanie {n} pliku w drzewie"),
     (
@@ -1395,6 +1398,7 @@ pub const TEXTS: &[(&str, &str)] = &[
         "legacy.union_without_partners",
         "Pominięto związek bez partnerów.",
     ),
+    ("backup.before_shrink", "przed zmniejszeniem obrazów"),
     ("backup.before_restore", "przed przywróceniem"),
     // ── przyczyny zgonu ──
     ("suggest.death_cause.1", "nieznana"),

@@ -527,8 +527,6 @@ export const cs = {
       "Program zálohuje rodokmen při každém otevření a během práce každých 15 minut. Drží posledních 10 záloh a k tomu jednu zálohu z každého z posledních 30 dnů.",
     noBackups: "Pro tento rodokmen zatím žádné zálohy nejsou.",
     newest: "(nejnovější)",
-    /** U zálohy v seznamu záloh: stav rodokmenu odložený těsně před obnovením jiné zálohy. */
-    beforeRestore: "(stav před obnovením)",
     restore: "Obnovit",
     backupPassword: (date: string) => `Záloha z ${date} je chráněná heslem. Zadejte heslo, které rodokmen měl v době zálohy.`,
     wrongBackupPassword: "Heslo k záloze není správné.",

@@ -57,6 +57,7 @@ fn media(s: &mut Store, dir: &Path, who: Option<i64>, file: &str, title: &str) -
             year: String::new(),
             comment: String::new(),
             link: false,
+            shrink: false,
         }],
     )
     .unwrap()[0]

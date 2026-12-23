@@ -821,6 +821,9 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("history.media_delete_n#many", "smazání {n} souborů"),
     ("history.media_reorder", "změna pořadí fotek osoby {name}"),
     ("history.media_relink", "změna cesty {what}"),
+    ("history.media_shrink#one", "zmenšení {n} snímku"),
+    ("history.media_shrink#few", "zmenšení {n} snímků"),
+    ("history.media_shrink#many", "zmenšení {n} snímků"),
     ("history.media_embed", "uložení {what} do rodokmenu"),
     (
         "history.media_embed_n#one",
@@ -1532,6 +1535,7 @@ pub const TEXTS: &[(&str, &str)] = &[
         "Partnerství bez partnerů bylo přeskočeno.",
     ),
     // část názvu souboru: „Rodokmen před obnovením 2026-12-17 10-00-00.atavia“
+    ("backup.before_shrink", "před zmenšením snímků"),
     ("backup.before_restore", "před obnovením"),
     (
         "backup.media_missing",

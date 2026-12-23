@@ -24,6 +24,10 @@ export let driver;
 export const byText = (text, tag = "*") => By.xpath(`//${tag}[normalize-space(.)=${JSON.stringify(text)}]`);
 export const containing = (text, tag = "*") => By.xpath(`//${tag}[contains(normalize-space(.), ${JSON.stringify(text)})]`);
 
+/** Prvek se během hledání překreslil. WebKitWebDriver to místo „stale element“ občas ohlásí
+    jako „Could not parse element info“; hledání nic nemění, takže se smí zopakovat. */
+const redrawn = (e) => e.name === "StaleElementReferenceError" || /Could not parse element info/.test(e.message);
+
 export async function el(locator, timeout = 10000) {
   try {
     // Prvek se mezi nalezením a kontrolou viditelnosti může překreslit; pak se najde znovu.
@@ -33,7 +37,7 @@ export async function el(locator, timeout = 10000) {
         await driver.wait(until.elementIsVisible(e), timeout);
         return e;
       } catch (err) {
-        if (err.name !== "StaleElementReferenceError" || attempt >= 3) throw err;
+        if (!redrawn(err) || attempt >= 3) throw err;
       }
     }
   } catch (err) {
@@ -111,7 +115,7 @@ export async function gone(locator, timeout = 10000) {
     try {
       return (await driver.findElements(locator)).length === 0;
     } catch (e) {
-      if (e.name === "StaleElementReferenceError") return false;
+      if (redrawn(e)) return false;
       throw e;
     }
   }, timeout);

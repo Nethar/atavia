@@ -11,6 +11,11 @@ export const tx = localized({
     mediaEmbedOption: "přímo do rodokmenu",
     mediaLinkOption: "jen odkazem na soubor na disku",
     mediaHint: "Při vkládání jde způsob vždy změnit; tady se volí, co bude předvybrané.",
+    // výběr, co s velkým obrázkem vkládaným z disku
+    shrink: "Velké obrázky z disku (PNG, BMP, TIFF)",
+    shrinkAsk: "před vložením se zeptat na převod do JPG",
+    shrinkAlways: "vždy převést do JPG",
+    shrinkNever: "nikdy nepřevádět",
   },
   sk: {
     title: "Ďalšie nastavenia",
@@ -20,6 +25,10 @@ export const tx = localized({
     mediaEmbedOption: "priamo do rodokmeňa",
     mediaLinkOption: "len odkazom na súbor na disku",
     mediaHint: "Pri vkladaní sa spôsob dá vždy zmeniť; tu sa volí, čo bude predvybrané.",
+    shrink: "Veľké obrázky z disku (PNG, BMP, TIFF)",
+    shrinkAsk: "pred vložením sa opýtať na prevod do JPG",
+    shrinkAlways: "vždy previesť do JPG",
+    shrinkNever: "nikdy neprevádzať",
   },
   en: {
     title: "Other settings",
@@ -29,6 +38,10 @@ export const tx = localized({
     mediaEmbedOption: "into the family tree file",
     mediaLinkOption: "as links to files on disk",
     mediaHint: "You can still choose each time you add files; this sets the default.",
+    shrink: "Large images from disk (PNG, BMP, TIFF)",
+    shrinkAsk: "ask about converting to JPG",
+    shrinkAlways: "always convert to JPG",
+    shrinkNever: "never convert",
   },
   de: {
     title: "Weitere Einstellungen",
@@ -38,6 +51,10 @@ export const tx = localized({
     mediaEmbedOption: "in die Stammbaumdatei übernehmen",
     mediaLinkOption: "nur als Verknüpfung zur Datei auf dem Datenträger",
     mediaHint: "Beim Einfügen lässt sich die Art jederzeit ändern; hier wird die Vorauswahl festgelegt.",
+    shrink: "Große Bilder vom Datenträger (PNG, BMP, TIFF)",
+    shrinkAsk: "vor dem Einfügen fragen, ob in JPG umgewandelt wird",
+    shrinkAlways: "immer in JPG umwandeln",
+    shrinkNever: "nie umwandeln",
   },
   pl: {
     title: "Inne ustawienia",
@@ -47,6 +64,10 @@ export const tx = localized({
     mediaEmbedOption: "bezpośrednio do pliku drzewa",
     mediaLinkOption: "tylko jako odnośnik do pliku na dysku",
     mediaHint: "Przy dodawaniu sposób zawsze można zmienić; tu wybiera się ustawienie domyślne.",
+    shrink: "Duże obrazy z dysku (PNG, BMP, TIFF)",
+    shrinkAsk: "pytaj o konwersję do JPG",
+    shrinkAlways: "zawsze konwertuj do JPG",
+    shrinkNever: "nigdy nie konwertuj",
   },
   fr: {
     title: "Autres paramètres",
@@ -56,6 +77,10 @@ export const tx = localized({
     mediaEmbedOption: "dans le fichier de l’arbre",
     mediaLinkOption: "par simple lien vers le fichier sur le disque",
     mediaHint: "Le mode peut toujours être changé lors de l’ajout ; ce choix définit la valeur par défaut.",
+    shrink: "Grandes images du disque (PNG, BMP, TIFF)",
+    shrinkAsk: "demander s’il faut convertir en JPG",
+    shrinkAlways: "toujours convertir en JPG",
+    shrinkNever: "ne jamais convertir",
   },
   pt: {
     title: "Outras definições",
@@ -65,5 +90,9 @@ export const tx = localized({
     mediaEmbedOption: "no ficheiro da árvore",
     mediaLinkOption: "apenas como ligação ao ficheiro no disco",
     mediaHint: "Ao adicionar, o modo pode sempre ser alterado; aqui escolhe-se a predefinição.",
+    shrink: "Imagens grandes do disco (PNG, BMP, TIFF)",
+    shrinkAsk: "perguntar se devem ser convertidas para JPG",
+    shrinkAlways: "converter sempre para JPG",
+    shrinkNever: "nunca converter",
   },
 });

@@ -151,6 +151,7 @@ fn portrait_from_file_photo_and_removal() {
     data.portrait = Some(PortraitChange::File {
         path: txt,
         link: false,
+        shrink: false,
     });
     assert!(
         s.update_person(jan, &data).is_err(),
@@ -160,6 +161,7 @@ fn portrait_from_file_photo_and_removal() {
     data.portrait = Some(PortraitChange::File {
         path: img.clone(),
         link: false,
+        shrink: false,
     });
     s.update_person(jan, &data).unwrap();
     let portrait = s.person_ref(jan).unwrap().unwrap().portrait.unwrap();
@@ -207,6 +209,7 @@ fn set_portrait_from_card_is_one_undoable_step() {
         &PortraitChange::File {
             path: img,
             link: false,
+            shrink: false,
         },
     )
     .unwrap();

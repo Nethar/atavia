@@ -414,7 +414,6 @@ const messages: Translation = {
       "Das Programm sichert den Stammbaum bei jedem Öffnen und während der Arbeit alle 15 Minuten. Es behält die letzten 10 Sicherungen und dazu je eine von jedem der letzten 30 Tage.",
     noBackups: "Für diesen Stammbaum gibt es noch keine Sicherungen.",
     newest: "(neueste)",
-    beforeRestore: "(Stand vor der Wiederherstellung)",
     restore: "Wiederherstellen",
     backupPassword: (date) =>
       `Die Sicherung vom ${date} ist durch ein Passwort geschützt. Geben Sie das Passwort ein, das der Stammbaum zum Zeitpunkt der Sicherung hatte.`,

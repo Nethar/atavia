@@ -13,6 +13,7 @@
   import type { Citation, Edited, ImageFrame, RecordTarget } from "$lib/types";
   import { errorText } from "$lib/util";
   import ImageViewer from "../media/ImageViewer.svelte";
+  import { chooseShrink } from "../media/shrink.svelte";
   import { imageUrl, isImagePath, pickFiles, sameKind, sameWhere, type SameMedia } from "../media/api";
   import { tx as mediaTx } from "../media/texts";
   import { DOCUMENT_KINDS, documentTitle, documentYear, factLabel, targetKey, yearOf, type Fact, type OwnFact, type RecordGroup } from "./facts";
@@ -531,7 +532,7 @@
 
   const imageName = () => [chosen.type === "document" ? docTitle : sourceTitle, page.trim()].filter(Boolean).join(", ");
 
-  async function add(what: File | string) {
+  async function add(what: File | string, shrink: boolean) {
     if (locked) return;
     working++;
     photoMessage = "";
@@ -540,7 +541,7 @@
       let added: AddedImage;
       if (typeof what === "string") {
         await useFileName(what);
-        added = await addImageFile(what, imageName());
+        added = await addImageFile(what, imageName(), shrink);
       } else {
         const type = (what.type.split("/")[1] ?? "png").replace("jpeg", "jpg");
         const bytes = new Uint8Array(await what.arrayBuffer());
@@ -554,7 +555,12 @@
     }
   }
   async function addAll(list: (File | string)[]) {
-    for (const x of list) await add(x);
+    // soubory z disku: jeden dotaz na všechny; výřez ze schránky zmenší jádro samo
+    const paths = list.filter((x) => typeof x === "string");
+    working++;
+    const shrink = locked ? [] : await chooseShrink(paths);
+    working--;
+    for (const x of list) await add(x, typeof x === "string" && shrink.includes(x));
   }
   const pickPhotos = async () => addAll(await pickFiles(true).catch(() => []));
 

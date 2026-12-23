@@ -6,7 +6,7 @@
 
 use rusqlite::Connection;
 
-use crate::store::{Store, StoreError};
+use crate::store::{Store, StoreError, has_column};
 
 /// Médium `m` nemá žádná osoba, portrét ani zápis u pramene.
 pub(crate) const UNUSED: &str = "NOT EXISTS (SELECT 1 FROM media_link WHERE media_id = m.id)
@@ -20,14 +20,20 @@ pub(crate) fn ensure_schema(conn: &Connection) -> Result<(), StoreError> {
              media_id INTEGER PRIMARY KEY REFERENCES media(id) ON DELETE CASCADE
          )",
     )?;
+    // soubor vybraný nebo přetažený z disku; ze schránky a ze starších verzí 0
+    if !has_column(conn, "citation_upload", "from_file")? {
+        conn.execute_batch(
+            "ALTER TABLE citation_upload ADD COLUMN from_file INTEGER NOT NULL DEFAULT 0",
+        )?;
+    }
     Ok(())
 }
 
 /// Zapamatuje si, že snímek vznikl vložením u pramene.
-pub(super) fn mark(conn: &Connection, media: i64) -> Result<(), StoreError> {
+pub(super) fn mark(conn: &Connection, media: i64, from_file: bool) -> Result<(), StoreError> {
     conn.execute(
-        "INSERT OR IGNORE INTO citation_upload (media_id) VALUES (?1)",
-        [media],
+        "INSERT OR IGNORE INTO citation_upload (media_id, from_file) VALUES (?1, ?2)",
+        (media, from_file),
     )?;
     Ok(())
 }

@@ -13,6 +13,8 @@
     created: string;
     size: number;
     before_restore: boolean;
+    /** Proč byl stav odložený („před obnovením“). */
+    label: string;
   }
 
   let {
@@ -83,7 +85,7 @@
     <ul class="list">
       {#each backups as b, i (b.path)}
         <li>
-          <span>{local(b.created)}{#if i === 0}{" "}<span class="muted small">{t().dialogs.newest}</span>{/if}{#if b.before_restore}{" "}<span class="muted small">{t().dialogs.beforeRestore}</span>{/if}</span>
+          <span>{local(b.created)}{#if i === 0}{" "}<span class="muted small">{t().dialogs.newest}</span>{/if}{#if b.before_restore}{" "}<span class="muted small">({b.label})</span>{/if}</span>
           <span class="muted small">{(b.size / 1e6).toFixed(1)} MB</span>
           <button onclick={() => (damaged ? restore(b) : (confirming = b))}>{t().dialogs.restore}</button>
         </li>

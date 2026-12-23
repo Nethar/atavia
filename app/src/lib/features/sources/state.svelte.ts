@@ -246,8 +246,8 @@ export interface AddedImage {
 }
 
 /** Vloží k prameni obrázek ze souboru. Všechny cesty vkládání jdou tudy, aby se nerozešly s jádrem. */
-export async function addImageFile(path: string, title: string): Promise<AddedImage> {
-  return (await invoke<Edited<AddedImage>>("source_add_image_file", { path, title })).value;
+export async function addImageFile(path: string, title: string, shrink: boolean): Promise<AddedImage> {
+  return (await invoke<Edited<AddedImage>>("source_add_image_file", { path, title, shrink })).value;
 }
 
 /** Text bez diakritiky a velkých písmen (porovnání názvů pramenů). */

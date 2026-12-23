@@ -774,6 +774,8 @@ pub const TEXTS: &[(&str, &str)] = &[
         "alteração da ordem das fotografias de {name}",
     ),
     ("history.media_relink", "alteração do caminho {what}"),
+    ("history.media_shrink#one", "redução de {n} imagem"),
+    ("history.media_shrink#other", "redução de {n} imagens"),
     ("history.media_embed", "gravação {what} na árvore"),
     (
         "history.media_embed_n#one",
@@ -1355,6 +1357,7 @@ pub const TEXTS: &[(&str, &str)] = &[
         "legacy.union_without_partners",
         "Foi ignorada uma união sem cônjuges.",
     ),
+    ("backup.before_shrink", "antes da redução das imagens"),
     ("backup.before_restore", "antes da reposição"),
     ("suggest.death_cause.1", "desconhecida"),
     ("suggest.death_cause.2", "natural"),

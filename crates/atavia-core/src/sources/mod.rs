@@ -52,6 +52,7 @@ use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 
 use crate::card::PersonRef;
+use crate::media::shrink::{remember_original, to_jpeg};
 use crate::model::PersonId;
 use crate::store::{Store, StoreError};
 pub use archive::{ArchiveRecord, parse_archive};
@@ -748,14 +749,46 @@ impl Store {
         self.edit(&label, |c| add_citation(c, "event_id", event, &citation))
     }
 
-    /// Vloží obrázek ze schránky nebo přetažený soubor (výřez z matriky) do rodokmenu
-    /// jako dokument; citace ho pak uvede v `images`. Vrátí číslo obrázku. Je-li stejný
-    /// obrázek už v rodokmenu (u jiného zápisu nebo mezi fotkami), použije se ten.
+    /// Vloží vybraný nebo přetažený soubor (snímek matriky) do rodokmenu jako dokument;
+    /// citace ho pak uvede v `images`. Vrátí číslo obrázku. Je-li stejný obrázek už
+    /// v rodokmenu (u jiného zápisu nebo mezi fotkami), použije se ten.
     pub fn add_citation_image(
         &mut self,
         title: &str,
         file_type: &str,
         data: &[u8],
+    ) -> Result<i64, StoreError> {
+        self.insert_citation_image(title, file_type, data, true, false)
+    }
+
+    /// Totéž, ale obrázek se uloží jako JPG, když tím ušetří místo.
+    pub fn add_shrunk_image(
+        &mut self,
+        title: &str,
+        file_type: &str,
+        data: &[u8],
+    ) -> Result<i64, StoreError> {
+        self.insert_citation_image(title, file_type, data, true, true)
+    }
+
+    /// Totéž pro obrázek ze schránky (výřez obrazovky). Bývá to PNG, které se uloží jako
+    /// JPG, když tím ušetří místo (viz `media/shrink.rs`).
+    pub fn add_pasted_image(
+        &mut self,
+        title: &str,
+        file_type: &str,
+        data: &[u8],
+    ) -> Result<i64, StoreError> {
+        self.insert_citation_image(title, file_type, data, false, true)
+    }
+
+    fn insert_citation_image(
+        &mut self,
+        title: &str,
+        file_type: &str,
+        data: &[u8],
+        from_file: bool,
+        shrink: bool,
     ) -> Result<i64, StoreError> {
         if data.is_empty() {
             return Err(StoreError::Invalid(tr!("sources.no_media")));
@@ -779,13 +812,21 @@ impl Store {
                 }
                 return Ok(id);
             }
+            let jpeg = shrink.then(|| to_jpeg(data)).flatten();
+            let (file_type, stored) = match &jpeg {
+                Some(jpeg) => ("jpg", jpeg.as_slice()),
+                None => (file_type.as_str(), data),
+            };
             c.execute(
                 "INSERT INTO media (kind, title, year, comment, file_type, linked_path, data)
                  VALUES ('document', ?1, '', '', ?2, NULL, ?3)",
-                params![title, file_type, data],
+                params![title, file_type, stored],
             )?;
             let id = c.last_insert_rowid();
-            uploads::mark(c, id)?;
+            if jpeg.is_some() {
+                remember_original(c, id, data)?;
+            }
+            uploads::mark(c, id, from_file)?;
             Ok(id)
         })
     }

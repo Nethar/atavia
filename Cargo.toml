@@ -32,6 +32,8 @@ png = "0.18"
 imagesize = "0.14"
 # zmenšené obrázky v PDF (media/print.rs)
 jpeg-encoder = "0.7"
+# převod velkých BMP a TIFF na JPG (media/shrink.rs)
+image = { version = "0.25", default-features = false, features = ["bmp", "tiff"] }
 
 # SQLite (C) i v ladicím sestavení a testech optimalizovaný: dotazy rodokmenu jsou jinak
 # několikrát pomalejší a pomalé testy výkonu (tests/generated.rs) měří spíš ladicí sestavení.

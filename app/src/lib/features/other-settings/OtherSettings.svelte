@@ -1,7 +1,7 @@
 <script lang="ts">
   // Oddíl okna Nastavení: jiná nastavení (poslední rodokmen po spuštění, osoba po otevření, řazení ID,
   // způsob vkládání souborů).
-  import { prefs, savePrefs } from "../media/api";
+  import { prefs, savePrefs, type ShrinkMode } from "../media/api";
   import { untrack } from "svelte";
   import type { SettingsProps } from "../types";
   import { otherSettings, saveOtherSettings } from "./prefs.svelte";
@@ -13,11 +13,12 @@
   let idAlphabetical = $state(otherSettings().idAlphabetical);
   let openOnHome = $state(otherSettings().openOnHome);
   let link = $state(prefs().link ? "link" : "embed");
+  let shrink = $state<ShrinkMode>(prefs().shrink);
   let openLast = $state(openLastOnStart());
 
   untrack(() => onsave)(() => {
     saveOtherSettings({ idAlphabetical, openOnHome });
-    savePrefs({ link: link === "link" });
+    savePrefs({ link: link === "link", shrink });
     setOpenLastOnStart(openLast);
   });
 </script>
@@ -43,6 +44,14 @@
   </select>
 </label>
 <p class="muted small">{tx().mediaHint}</p>
+<label class="row" for="other-media-shrink">
+  {tx().shrink}
+  <select id="other-media-shrink" bind:value={shrink}>
+    <option value="ask">{tx().shrinkAsk}</option>
+    <option value="always">{tx().shrinkAlways}</option>
+    <option value="never">{tx().shrinkNever}</option>
+  </select>
+</label>
 
 <style>
   .check { display: flex; gap: 0.4rem; align-items: center; margin: 0.25rem 0; }

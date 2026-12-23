@@ -1,6 +1,7 @@
 //! Poznání souboru, který už v rodokmenu je. Rozhoduje jen obsah, na názvu nezáleží.
 //! Napřed se porovná velikost (tu databáze zná bez čtení obsahu), celý obsah jen
 //! u stejně velkých souborů, takže je hledání rychlé i s mnoha velkými fotkami.
+//! Zmenšený obrázek (`shrink.rs`) se pozná i podle souboru, ze kterého vznikl.
 
 use std::collections::HashMap;
 
@@ -8,6 +9,7 @@ use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 
 use super::MediaItem;
+use super::shrink::originals_of_size;
 use crate::card::{MediaId, PersonRef};
 use crate::model::PersonId;
 use crate::sources::uploads;
@@ -97,7 +99,22 @@ pub(crate) fn find_data(
     data: &[u8],
     person: Option<PersonId>,
 ) -> Result<Option<MediaId>, StoreError> {
-    matching(conn, &of_size(conn, data.len() as u64, person)?, data)
+    if let Some(id) = matching(conn, &of_size(conn, data.len() as u64, person)?, data)? {
+        return Ok(Some(id));
+    }
+    Ok(shrunk_from(
+        &originals_of_size(conn, data.len() as u64)?,
+        data,
+    ))
+}
+
+/// Zmenšený obrázek, který vznikl z tohoto obsahu.
+fn shrunk_from(originals: &[(MediaId, String)], data: &[u8]) -> Option<MediaId> {
+    if originals.is_empty() {
+        return None;
+    }
+    let sha = crate::safety::sha256_hex(data);
+    originals.iter().find(|(_, s)| *s == sha).map(|(id, _)| *id)
 }
 
 /// Totéž pro soubor na disku; přečte se, jen když je v rodokmenu něco stejně velkého.
@@ -135,13 +152,17 @@ pub(crate) fn find_file(
     } else {
         Vec::new()
     };
-    if stored.is_empty() && linked.is_empty() {
+    let originals = originals_of_size(conn, meta.len())?;
+    if stored.is_empty() && linked.is_empty() && originals.is_empty() {
         return Ok(None);
     }
     let Ok(data) = std::fs::read(path) else {
         return Ok(None);
     };
     if let Some(id) = matching(conn, &stored, &data)? {
+        return Ok(Some(id));
+    }
+    if let Some(id) = shrunk_from(&originals, &data) {
         return Ok(Some(id));
     }
     Ok(linked

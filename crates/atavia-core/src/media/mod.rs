@@ -12,6 +12,7 @@ pub mod merge;
 pub mod paths;
 pub mod print;
 pub mod same;
+pub mod shrink;
 
 use std::path::Path;
 
@@ -70,6 +71,9 @@ pub struct NewMedia {
     /// Jen odkaz na soubor na disku (jinak se soubor uloží do rodokmenu).
     #[serde(default)]
     pub link: bool,
+    /// Uložit úsporněji jako JPG, když to jde (viz `shrink.rs`). Soubor na disku se nemění.
+    #[serde(default)]
+    pub shrink: bool,
 }
 
 /// Popisné údaje média z formuláře.
@@ -90,7 +94,13 @@ pub enum PortraitChange {
     /// Portrétem bude už vložené médium (např. fotka osoby).
     Media(MediaId),
     /// Portrétem bude nový soubor z disku.
-    File { path: String, link: bool },
+    File {
+        path: String,
+        link: bool,
+        /// Uložit úsporněji jako JPG (viz `NewMedia::shrink`).
+        #[serde(default)]
+        shrink: bool,
+    },
     /// Portrétem bude nový obrázek (výřez z fotky, JPG nebo PNG v base64) uložený v rodokmenu.
     Image { data: String, title: String },
 }
@@ -233,13 +243,14 @@ fn insert_media(
     if path.is_empty() {
         return Err(err(tr!("media.no_path")));
     }
-    let file_type = extension(path);
+    let mut file_type = extension(path);
     let kind = normalized_kind(&m.kind, &file_type);
     let title = if m.title.trim().is_empty() {
         stem(path)
     } else {
         m.title.trim().to_string()
     };
+    let mut original = None;
     let (linked, data) = if m.link {
         if !Path::new(path).exists() {
             return Err(err(format!("Soubor {path} neexistuje.")));
@@ -253,7 +264,14 @@ fn insert_media(
         if let Some(id) = same::find_data(conn, &data, person)? {
             return Ok(id);
         }
-        (None, Some(data))
+        match m.shrink.then(|| shrink::to_jpeg(&data)).flatten() {
+            Some(jpeg) => {
+                file_type = "jpg".into();
+                original = Some(data);
+                (None, Some(jpeg))
+            }
+            None => (None, Some(data)),
+        }
     };
     conn.execute(
         "INSERT INTO media (kind, title, year, comment, file_type, linked_path, data)
@@ -268,7 +286,11 @@ fn insert_media(
             data
         ],
     )?;
-    Ok(conn.last_insert_rowid())
+    let id = conn.last_insert_rowid();
+    if let Some(original) = original {
+        shrink::remember_original(conn, id, &original)?;
+    }
+    Ok(id)
 }
 
 fn check_person(conn: &Connection, id: PersonId) -> Result<(), StoreError> {
@@ -342,7 +364,7 @@ pub(crate) fn apply_portrait(
             }
             Some(*id)
         }
-        PortraitChange::File { path, link } => {
+        PortraitChange::File { path, link, shrink } => {
             let file_type = extension(path);
             if !is_image(&file_type) {
                 return Err(err(tr!("media.portrait_image")));
@@ -354,6 +376,7 @@ pub(crate) fn apply_portrait(
                     kind: "portrait".into(),
                     title: String::new(),
                     link: *link,
+                    shrink: *shrink,
                     ..Default::default()
                 },
                 Some(person),

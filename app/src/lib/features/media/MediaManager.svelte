@@ -12,6 +12,9 @@
   import InsertMedia from "./InsertMedia.svelte";
   import MediaDetail from "./MediaDetail.svelte";
   import MediaThumb from "./MediaThumb.svelte";
+  import ShrinkDialog from "./ShrinkDialog.svelte";
+  import { tx as shrinkTx } from "./shrinkTexts";
+  import { treeFile } from "$lib/readOnly.svelte";
   import {
     api,
     caption,
@@ -31,6 +34,7 @@
   let filter = $state("all");
   let detail = $state<number | null>(null);
   let inserting = $state<string[] | null>(null);
+  let shrinking = $state(false);
   let replacing = $state<{ from: string; to: string } | null>(null);
 
   async function load() {
@@ -147,11 +151,14 @@
   />
 {:else if inserting}
   <InsertMedia paths={inserting} oninsert={insert} onclose={() => (inserting = null)} />
+{:else if shrinking}
+  <ShrinkDialog {app} onclose={() => (shrinking = false)} />
 {:else}
   <Modal title={tx().managerTitle} {onclose} wide>
     <div class="toolbar">
       <!-- svelte-ignore a11y_autofocus -->
       <input type="search" bind:value={query} placeholder={tx().managerSearch} autofocus />
+      {#if all?.length && !treeFile.readOnly}<button onclick={() => (shrinking = true)} title={shrinkTx().buttonTitle}>{shrinkTx().button}</button>{/if}
       <button onclick={startInsert}>{tx().insertFiles}</button>
     </div>
     <div class="filters" role="tablist">

@@ -42,7 +42,7 @@ const BACKUPS_RECENT: usize = 10;
 const BACKUPS_DAILY: usize = 30;
 
 /// Složka záloh; `None` = zálohy se nedělají (přenosná verze).
-fn backups_root(app: &tauri::AppHandle) -> Option<PathBuf> {
+pub(crate) fn backups_root(app: &tauri::AppHandle) -> Option<PathBuf> {
     if features::portable::is_portable() {
         return None;
     }
@@ -51,7 +51,8 @@ fn backups_root(app: &tauri::AppHandle) -> Option<PathBuf> {
 
 /// Záloha otevřeného rodokmenu, pokud je čas. Chyba zálohy nesmí zastavit práci.
 /// Běží záloha na pozadí? Zálohuje se vždy jen jedna najednou.
-static BACKUP_RUNNING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+pub(crate) static BACKUP_RUNNING: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
 
 /// Počká (nejvýš 30 s), až doběhne záloha na pozadí. Volá se před nahrazením
 /// souboru rodokmenu: na Windows nejde přejmenovat soubor, který jiné spojení čte.
@@ -1419,6 +1420,10 @@ pub fn run() {
             // ── Fotky, dokumenty, soubory a spojování rodokmenů (features/media.rs) ──
             features::media::media_of_person,
             features::media::media_all,
+            features::shrink::media_shrink_plan,
+            features::shrink::media_shrink_measure,
+            features::shrink::media_shrink,
+            features::shrink::file_savings,
             features::media::media_detail,
             features::media::media_add,
             features::media::media_check,
