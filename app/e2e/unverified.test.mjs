@@ -11,6 +11,7 @@ const date = By.xpath(`${birth}//input[contains(@class,'date')]`);
 const mark = By.xpath(`${birth}//button[contains(@class,'chip')][contains(@class,'verify')]`);
 /** Odchod z pole data: teprve tím se změna na kartě uloží. */
 const leave = () => driver.switchTo().activeElement().sendKeys(Key.TAB);
+const note = By.xpath(`${birth}//*[contains(@class,'verify-note')]//input`);
 const chip = (text) => By.xpath(`${birth}//button[contains(@class,'chip')][normalize-space(.)='${text}']`);
 const items = () => driver.findElements(By.css("[data-panel] .items button"));
 
@@ -26,8 +27,9 @@ test("značka k ověření na kartě a v přehledu", async () => {
   await (await el(date)).sendKeys("20.1.1870");
   assert.equal(await (await el(mark)).getAttribute("aria-pressed"), "false");
   await click(mark);
-  await leave();
+  await (await el(note)).sendKeys("datum je jen podle tety", Key.TAB);
   await el(containing("Na ověření čeká 1 údaj."));
+  await el(By.xpath("//*[@data-panel]//*[contains(@class,'note')][contains(.,'podle tety')]"));
   const list = await items();
   assert.equal(list.length, 1);
   assert.match(await list[0].getText(), /Jan Testovací[\s\S]*Narození\s*20\.1\.1870/);
@@ -42,7 +44,7 @@ test("značka k ověření na kartě a v přehledu", async () => {
 
   // sbalená událost má u data slovo
   await click(By.xpath(`${birth}//button[contains(@class,'toggle')]`));
-  assert.equal(await (await el(By.css(".event.summary .when .verify-mark"))).getText(), "neověřené");
+  assert.equal(await (await el(By.css(".event.summary .verify-mark"))).getText(), "neověřené");
 
   // u bydliště bez data stačí vyplněné místo
   await click(By.xpath("//div[@data-kind='residence']//button[contains(@class,'link')]"));

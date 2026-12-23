@@ -108,6 +108,9 @@ pub struct EventData {
     /// Údaj čeká na ověření v prameni.
     #[serde(default)]
     pub unverified: bool,
+    /// Co a proč ověřit („datum je jen podle tety“); jen u události k ověření.
+    #[serde(default)]
+    pub verify_note: String,
     /// Prameny události; `None` ponechá dosavadní beze změny.
     #[serde(default)]
     pub citations: Option<Vec<crate::sources::Citation>>,
@@ -247,11 +250,18 @@ pub(crate) fn write_events(
             .map(|d| serde_json::to_string(d).expect("datum jde serializovat"));
         let sort_key = date.as_ref().and_then(GenDate::sort_key);
         let place = place_id(conn, &e.place)?;
+        // ověřený údaj už poznámku k ověření nemá
+        let verify_note = if e.unverified {
+            e.verify_note.trim()
+        } else {
+            ""
+        };
         let id = match e.id.filter(|id| kept.contains(id)) {
             Some(id) => {
                 conn.execute(
                     "UPDATE event SET kind = ?2, date_text = ?3, date_json = ?4, sort_key = ?5,
-                        place_id = ?6, description = ?7, is_primary = ?8, position = ?9, unverified = ?10 WHERE id = ?1",
+                        place_id = ?6, description = ?7, is_primary = ?8, position = ?9, unverified = ?10,
+                        verify_note = ?11 WHERE id = ?1",
                     params![
                         id,
                         kind,
@@ -262,7 +272,8 @@ pub(crate) fn write_events(
                         e.description.trim(),
                         primary,
                         position,
-                        e.unverified
+                        e.unverified,
+                        verify_note
                     ],
                 )?;
                 conn.execute("DELETE FROM event_detail WHERE event_id = ?1", [id])?;
@@ -271,8 +282,8 @@ pub(crate) fn write_events(
             None => {
                 conn.execute(
                     &format!(
-                        "INSERT INTO event (kind, {owner}, date_text, date_json, sort_key, place_id, description, is_primary, position, unverified)
-                         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)"
+                        "INSERT INTO event (kind, {owner}, date_text, date_json, sort_key, place_id, description, is_primary, position, unverified, verify_note)
+                         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)"
                     ),
                     params![
                         kind,
@@ -284,7 +295,8 @@ pub(crate) fn write_events(
                         e.description.trim(),
                         primary,
                         position,
-                        e.unverified
+                        e.unverified,
+                        verify_note
                     ],
                 )?;
                 conn.last_insert_rowid()
@@ -317,6 +329,7 @@ fn is_blank(e: &EventData) -> bool {
     e.date.trim().is_empty()
         && e.place.trim().is_empty()
         && e.description.trim().is_empty()
+        && (!e.unverified || e.verify_note.trim().is_empty())
         && e.details.iter().all(|d| d.value.trim().is_empty())
         && e.citations.as_ref().is_none_or(|c| c.is_empty())
 }

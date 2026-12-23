@@ -1327,6 +1327,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("gedcom.tag.prop", "Majątek"),
     ("gedcom.tag.ssn", "Numer ubezpieczenia społecznego (USA)"),
     ("gedcom.event", "Zdarzenie"),
+    ("gedcom.verify_note", "Do sprawdzenia: {text}"),
     ("gedcom.step_phrase", "przybrany"),
     // ── import starych plików i kopie zapasowe ──
     (

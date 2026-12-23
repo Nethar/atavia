@@ -1,0 +1,1 @@
+Vylepšení: U neověřené události jde napsat, co přesně ověřit, třeba „datum je jen podle tety“. Text najdete i v nabídce Přehledy → K ověření.

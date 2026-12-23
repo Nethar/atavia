@@ -123,6 +123,8 @@ export interface CardEvent {
   primary: boolean;
   /** Údaj čeká na ověření v prameni. */
   unverified: boolean;
+  /** Co a proč ověřit. */
+  verify_note: string;
   details: EventDetail[];
   citations: Citation[];
 }
@@ -222,6 +224,8 @@ export interface EventData {
   primary?: boolean;
   /** Údaj čeká na ověření v prameni. */
   unverified?: boolean;
+  /** Co a proč ověřit („datum je jen podle tety“). */
+  verify_note?: string;
   /** Prameny události; null nebo chybí = beze změny. */
   citations?: Citation[] | null;
 }

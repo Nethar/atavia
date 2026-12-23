@@ -1378,6 +1378,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("gedcom.tag.prop", "Majetok"),
     ("gedcom.tag.ssn", "Číslo sociálneho poistenia"),
     ("gedcom.event", "Udalosť"),
+    ("gedcom.verify_note", "Na overenie: {text}"),
     ("gedcom.step_phrase", "nevlastní"),
     // ── import starých súborov a zálohy ──
     (

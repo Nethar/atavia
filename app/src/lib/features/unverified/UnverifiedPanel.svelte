@@ -16,6 +16,8 @@
     date: string;
     place: string;
     description: string;
+    /** Co a proč ověřit. */
+    note: string;
     people: PersonRef[];
   }
 
@@ -56,6 +58,7 @@
                 </span>
               {/each}
               <span class="msg"><span class="kind small">{eventLabel(e.kind) || e.kind}</span>{line(e)}</span>
+              {#if e.note}<span class="note small muted">{e.note}</span>{/if}
             </button>
           </li>
         {/each}
