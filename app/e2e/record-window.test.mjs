@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import { writeFileSync } from "node:fs";
 import { crc32, deflateSync } from "node:zlib";
-import { assert, By, click, containing, driver, el, gone, menu, modal, useApp } from "./helpers.mjs";
+import { assert, By, Key, click, containing, driver, el, gone, menu, modal, useApp } from "./helpers.mjs";
 import { button, addRecord, fact, field, imageFolder, inTop, newBook, openEvent, openRow, pasteImage, pickPhotos, pickSource, press, saveRecord, waitPhotos, waitRows } from "./records.mjs";
 import { familyTree } from "./search-data.mjs";
 
@@ -73,8 +73,26 @@ test("rámeček na stránce matriky a údaje, které zápis dokládá", async ()
   // zrušit a označit tlačítkem
   await press("Zrušit rámeček");
   assert.equal(await frame(), null);
+  // tlačítko jen vyzve k tažení; pouhé klepnutí rámeček neudělá a fotku nezvětší
   await press("▭ Označit zápis");
-  assert.ok(await frame());
+  await inTop(By.css(".photo .call"));
+  assert.equal(await frame(), null, "rámeček vznikl bez tažení");
+  await photo.click();
+  assert.equal(await frame(), null, "rámeček vznikl klepnutím");
+  assert.equal((await driver.findElements(By.css(".stage img"))).length, 0, "klepnutí fotku zvětšilo");
+  await driver.actions().move(at(0.25, 0.25)).press().move(at(0.5, 0.5)).move(at(0.75, 0.75)).release().perform();
+
+  await gone(By.css(".photo .call"));
+  // klávesnicí: rámeček vznikne hned a upraví se šipkami
+  await press("Zrušit rámeček");
+  await driver.executeScript("arguments[0].focus()", await inTop(button("▭ Označit zápis")));
+  await driver.actions().sendKeys(Key.ENTER).perform();
+  await driver.wait(async () => (await frame()) !== null, 5000, "klávesnicí rámeček nevznikl");
+  const placed = await frame();
+  await driver.actions().sendKeys(Key.ARROW_DOWN, Key.ARROW_DOWN).perform();
+  await driver.actions().keyDown(Key.SHIFT).sendKeys(Key.ARROW_LEFT).keyUp(Key.SHIFT).perform();
+  const moved = await frame();
+  assert.deepEqual([moved[1] - placed[1], moved[2] - placed[2]], [2, -1], `šipky: ${placed} → ${moved}`);
   await press("Zrušit rámeček");
   await driver.actions().move(at(0.25, 0.25)).press().move(at(0.5, 0.5)).move(at(0.75, 0.75)).release().perform();
 

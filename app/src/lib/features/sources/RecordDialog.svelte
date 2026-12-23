@@ -126,9 +126,21 @@
   let chosen = $state<Chosen>(untrack(() => chosenFrom(start.source)));
 
   const frame = $derived(images.length ? frameOf(frames, images[current]) : null);
+  /** Fotka, na které má uživatel teď nakreslit rámeček (výzva přes fotku). */
+  let marking = $state<number | null>(null);
   function setFrame(rect: Rect | null) {
     const media = images[current];
+    marking = null;
     frames = [...frames.filter((f) => f.media !== media), ...(rect ? [{ media, ...rect }] : [])];
+  }
+
+  /** „Označit zápis“: rámeček vznikne až tažením. Kdo tlačítko stiskne klávesnicí, dostane
+   *  rámeček hned a upraví ho šipkami. */
+  function startFrame(e: MouseEvent) {
+    if (e.detail === 0) {
+      setFrame(START);
+      tick().then(() => root?.querySelector<HTMLElement>("[data-frame]")?.focus());
+    } else marking = marking === images[current] ? null : images[current];
   }
 
   // ───── co zápis dokládá ─────
@@ -614,7 +626,7 @@
     <div class="left">
       {#if images.length}
         {#key images[current]}
-          <FrameBox media={images[current]} {frame} {locked} onframe={setFrame} onzoom={() => (viewing = images[current])} />
+          <FrameBox media={images[current]} {frame} {locked} marking={marking === images[current]} onframe={setFrame} onzoom={() => (viewing = images[current])} />
         {/key}
         {#if !locked && !frame}<p class="hint">{tx().frameHint}</p>{/if}
         {#if images.length > 1}
@@ -631,7 +643,7 @@
             {#if frame}
               <button type="button" onclick={() => setFrame(null)}>{tx().frameRemove}</button>
             {:else}
-              <button type="button" onclick={() => setFrame(START)}>▭ {tx().frameAdd}</button>
+              <button type="button" aria-pressed={marking === images[current]} onclick={startFrame}>▭ {tx().frameAdd}</button>
             {/if}
             <button type="button" disabled={working > 0} onclick={pickPhotos}>{working ? tx().pasteBusy : tx().nextPage}</button>
           {/if}
@@ -717,6 +729,7 @@
         {#each own.filter((f) => f.kind !== null || f.here) as f (f.key)}
           {@render check(factLabel(f), ownOn(f), false, (v) => (f.here ? (hereMark = v) : mark(f.key, v)))}
         {/each}
+        {#if !selfGroups.length}{@render ownGeneralFact()}{/if}
         {#each [...selfGroups, ...nextGroups] as g (g.person.id)}
           {#if g.relation !== "self" || selfGroups.length > 1 || !inForm}
             <p class="person">{relationText(g)}{#if g.locked} <span title={tx().personLocked}>🔒</span>{/if}</p>
@@ -729,7 +742,6 @@
             <button type="button" class="link more" onclick={() => (expanded = new Set(expanded).add(g.person.id))}>▸ {tx().moreFacts(g.items.length - visible(g).length)}</button>
           {/if}
         {/each}
-        {#if !selfGroups.length}{@render ownGeneralFact()}{/if}
         <button type="button" class="link" onclick={() => ((picked = null), (picking = true))}>{tx().otherPerson}</button>
       </fieldset>
       {#if inForm && isShared && !detached}

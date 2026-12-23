@@ -36,8 +36,15 @@ export function drag(r: Rect, grip: Grip, dx: number, dy: number): Rect {
   return { left: l, top: t, width: rr - l, height: bb - t };
 }
 
-/** Rámeček vložený tlačítkem: pruh uprostřed, který si uživatel upraví. */
+/** Rámeček vložený klávesnicí: pruh uprostřed, který se upraví šipkami (viz `byKey`). */
 export const START: Rect = { left: 50_000, top: 350_000, width: 900_000, height: 250_000 };
+
+const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-0.01, 0], ArrowRight: [0.01, 0], ArrowUp: [0, -0.01], ArrowDown: [0, 0.01] };
+/** Rámeček po stisku šipky: posune se, se Shiftem se změní velikost; jiná klávesa vrátí null. */
+export function byKey(r: Rect, key: string, shift: boolean): Rect | null {
+  const d = ARROWS[key];
+  return d ? drag(r, shift ? "rb" : "move", d[0], d[1]) : null;
+}
 
 /** Velikost a posun celé fotky v okénku `box`, aby okénko vyplnila označená část (bez
  *  rámečku celá fotka). Široký zápis ukazuje začátek, svisle je na střed. */
