@@ -1234,6 +1234,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("gedcom.tag.prop", "Property"),
     ("gedcom.tag.ssn", "Social Security Number"),
     ("gedcom.event", "Event"),
+    ("gedcom.verify_note", "To verify: {text}"),
     ("gedcom.step_phrase", "step"),
     // ── import of old files and backups ──
     (

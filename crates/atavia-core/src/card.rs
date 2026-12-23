@@ -50,9 +50,12 @@ pub struct CardEvent {
     pub place: String,
     pub description: String,
     pub primary: bool,
-    /// Údaj čeká na ověření v prameni (na kartě otazník u data).
+    /// Údaj čeká na ověření v prameni (na kartě slovo „neověřené“).
     #[serde(default)]
     pub unverified: bool,
+    /// Co a proč ověřit.
+    #[serde(default)]
+    pub verify_note: String,
     pub details: Vec<EventDetail>,
     /// Prameny, ze kterých údaje události pocházejí.
     #[serde(default)]
@@ -237,7 +240,7 @@ impl Store {
 
     fn events_where(&self, column: &str, id: i64) -> Result<Vec<CardEvent>, StoreError> {
         let sql = format!(
-            "SELECT e.id, e.kind, e.date_text, coalesce(pl.name, ''), e.description, e.is_primary, e.unverified
+            "SELECT e.id, e.kind, e.date_text, coalesce(pl.name, ''), e.description, e.is_primary, e.unverified, e.verify_note
              FROM event e LEFT JOIN place pl ON pl.id = e.place_id
              WHERE e.{column} = ?1
              ORDER BY CASE e.kind WHEN 'birth' THEN 0 WHEN 'baptism' THEN 1 WHEN 'death' THEN 8 WHEN 'burial' THEN 9 ELSE 5 END,
@@ -254,6 +257,7 @@ impl Store {
                     description: r.get(4)?,
                     primary: r.get(5)?,
                     unverified: r.get(6)?,
+                    verify_note: r.get(7)?,
                     details: Vec::new(),
                     citations: Vec::new(),
                 })

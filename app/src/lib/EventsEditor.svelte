@@ -14,6 +14,7 @@
   import { MAIN_FIELD } from "./features/person-fields/periods";
   import MapPin from "./features/places/MapPin.svelte";
   import VerifyMark from "./features/unverified/VerifyMark.svelte";
+  import VerifyNote from "./features/unverified/VerifyNote.svelte";
   import { tx as periodsTx } from "./features/person-fields/texts";
 
   let {
@@ -85,12 +86,13 @@
       <button class="event summary" title={t().editor.expandEvent} aria-expanded="false" onclick={() => toggle(i)}>
         <span class="kind">{eventLabel(e.kind) || e.kind}</span>
         {#if e.date || e.place}
-          <span class="when">{e.date}{#if e.unverified}<VerifyMark />{/if}</span>
+          <span class="when">{e.date}</span>
           {#if e.place}<span class="where">{e.place}</span>{/if}
           {#if e.description}<span class="more">· {e.description}</span>{/if}
         {:else}
-          <span class="empty">{e.description || (living && e.kind === "death" ? t().editor.deathLiving : t().editor.fillEvent)}{#if e.unverified}<VerifyMark />{/if}</span>
+          <span class="empty">{e.description || (living && e.kind === "death" ? t().editor.deathLiving : t().editor.fillEvent)}</span>
         {/if}
+        {#if e.unverified}<VerifyMark note={e.verify_note} />{/if}
         {#if e.citations?.length}<span class="badge" title={t().editor.eventSources(e.citations.length)}>📎 {e.citations.length}</span>{/if}
         <!-- obrázek u pramene (výřez z matriky) už v zavřeném řádku; zvětší se po rozbalení -->
         {#each (e.citations ?? []).flatMap((c) => c.images ?? []).slice(0, 3) as m, k (k)}
@@ -121,8 +123,9 @@
           {#if main === "place" && e.place.trim()}<MapPin place={e.place} />{/if}
         {:else}
           <DateField bind:value={e.date} bind:unverified={() => unverifiedState(e), (v) => (e.unverified = !!v)} bad={warnings.some((w) => w.event === i)} placeholder={t().editor.datePlaceholder} />
-          <span class="weekday">{weekday(e.date)}</span>
+          {#if weekday(e.date) || !e.unverified}<span class="weekday">{weekday(e.date)}</span>{/if}
         {/if}
+        {#if e.unverified}<VerifyMark note={e.verify_note} />{/if}
         <button class="icon" title={t().editor.removeEvent} onclick={() => remove(i)}>✕</button>
       </div>
       {#if MAIN_FIELD[e.kind]}
@@ -139,6 +142,7 @@
         <input bind:value={e.description} placeholder={e.kind === "occupation" ? t().editor.occupation : e.kind === "education" ? t().editor.school : t().editor.description} list="sg-desc-{e.kind}" />
       </div>
       {/if}
+      {#if e.unverified}<div class="indent"><VerifyNote bind:event={events[i]} /></div>{/if}
       {#each warnings.filter((w) => w.event === i) as w}
         <div class="row indent warning">⚠ {w.message}</div>
       {/each}

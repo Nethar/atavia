@@ -6,7 +6,7 @@ export function emptyName(kind: Name["kind"] = "Primary"): Name {
 }
 
 export function emptyEvent(kind: string): EventData {
-  return { id: null, kind, date: "", place: "", description: "", details: [], unverified: false, citations: [] };
+  return { id: null, kind, date: "", place: "", description: "", details: [], unverified: false, verify_note: "", citations: [] };
 }
 
 export function eventData(e: CardEvent): EventData {
@@ -19,6 +19,7 @@ export function eventData(e: CardEvent): EventData {
     details: e.details.map((d) => ({ ...d })),
     primary: e.primary,
     unverified: e.unverified,
+    verify_note: e.verify_note,
     citations: (e.citations ?? []).map((c) => ({ ...c })),
   };
 }

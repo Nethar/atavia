@@ -86,6 +86,7 @@ fn periods_keep_manual_order_and_marked_primary() {
             details: e.details,
             primary: false,
             unverified: false,
+            verify_note: String::new(),
             citations: None,
         })
         .collect();

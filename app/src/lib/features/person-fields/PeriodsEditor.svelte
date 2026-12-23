@@ -5,6 +5,7 @@
   // jeden rok); tlačítkem „od–do“ se rozdělí na začátek a konec období.
   import { emptyEvent, unverifiedState } from "../../edit";
   import DateField from "../date-input/DateField.svelte";
+  import VerifyNote from "../unverified/VerifyNote.svelte";
   import MapPin from "../places/MapPin.svelte";
   import type { EventData, Warning } from "../../types";
   import CitationsEditor from "../sources/CitationsEditor.svelte";
@@ -161,6 +162,7 @@
       <input bind:value={events[i][second]} placeholder={tx().secondPlaceholder[kind]} list={secondList} />
       {#if second === "place" && events[i].place.trim()}<MapPin place={events[i].place} />{/if}
     </div>
+    {#if events[i].unverified}<div class="second"><VerifyNote bind:event={events[i]} /></div>{/if}
     {#if citing.has(i)}
       <div class="second citations">
         <CitationsEditor bind:citations={events[i].citations} />

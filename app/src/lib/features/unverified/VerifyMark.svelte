@@ -1,9 +1,11 @@
 <script lang="ts">
-  // Slovo „neověřené“ u data, které ještě není ověřené v prameni.
+  // Slovo „neověřené“ u události, která ještě není ověřená v prameni; bublina řekne, co ověřit.
   import { tx } from "./texts";
+
+  let { note = "" }: { note?: string } = $props();
 </script>
 
-<span class="verify-mark" title={tx().markTitle}>{tx().mark}</span>
+<span class="verify-mark" title={note.trim() ? `${tx().what} ${note}` : tx().markTitle}>{tx().mark}</span>
 
 <style>
   .verify-mark {

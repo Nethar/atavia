@@ -556,7 +556,7 @@ impl Store {
         let mut events_stmt = conn.prepare(
             "SELECT e.id, e.kind, e.date_text, e.date_json, coalesce(pl.name, ''), e.description,
                     e.is_primary AND (SELECT count(*) FROM event x WHERE x.person_id = e.person_id AND x.kind = e.kind) > 1,
-                    e.unverified
+                    e.unverified, e.verify_note
              FROM event e LEFT JOIN place pl ON pl.id = e.place_id
              WHERE e.person_id = ?1
              ORDER BY CASE e.kind WHEN 'birth' THEN 0 WHEN 'baptism' THEN 1 WHEN 'death' THEN 8 WHEN 'burial' THEN 9 ELSE 5 END,
@@ -582,13 +582,24 @@ impl Store {
             String,
             bool,
             bool,
+            String,
         );
         let write_event = |out: &mut Out,
                            details_stmt: &mut rusqlite::Statement<'_>,
                            source_ref: &mut dyn FnMut(&str) -> String,
                            ev: &Ev|
          -> Result<(), StoreError> {
-            let (id, kind, date_text, date_json, place, desc, marked_primary, unverified) = ev;
+            let (
+                id,
+                kind,
+                date_text,
+                date_json,
+                place,
+                desc,
+                marked_primary,
+                unverified,
+                verify_note,
+            ) = ev;
             let (tag, custom) = event_tag(kind);
             let details: Vec<(String, String, Option<i64>)> = details_stmt
                 .query_map([id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
@@ -634,6 +645,13 @@ impl Store {
             // údaj čeká na ověření v prameni
             if *unverified {
                 out.raw(2, "_UNVERIFIED", "Y");
+                // co ověřit: běžná poznámka, kterou přečte každý program; značka pod ní
+                // říká, že při načtení nepatří do popisu
+                if !verify_note.is_empty() {
+                    let note = tr!("gedcom.verify_note", text = verify_note);
+                    out.line(2, "NOTE", &note);
+                    out.raw(3, "_UNVERIFIED", "Y");
+                }
             }
             out.date(2, date_json.as_deref(), date_text);
             if !place.is_empty() {
@@ -790,6 +808,7 @@ impl Store {
                             r.get(5)?,
                             r.get(6)?,
                             r.get(7)?,
+                            r.get(8)?,
                         ))
                     })?
                     .collect::<Result<_, _>>()?;
@@ -926,7 +945,7 @@ impl Store {
         let mut fam_events = conn.prepare(
             "SELECT e.id, e.kind, e.date_text, e.date_json, coalesce(pl.name, ''), e.description,
                     e.is_primary AND (SELECT count(*) FROM event x WHERE x.family_id = e.family_id AND x.kind = e.kind) > 1,
-                    e.unverified
+                    e.unverified, e.verify_note
              FROM event e LEFT JOIN place pl ON pl.id = e.place_id
              WHERE e.family_id = ?1 ORDER BY e.position IS NULL, e.position, e.sort_key IS NULL, e.sort_key, e.id",
         )?;
@@ -995,6 +1014,7 @@ impl Store {
                         r.get(5)?,
                         r.get(6)?,
                         r.get(7)?,
+                        r.get(8)?,
                     ))
                 })?
                 .collect::<Result<_, _>>()?;

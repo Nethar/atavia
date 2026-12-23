@@ -132,6 +132,22 @@ fn marked_unverified(n: &Node) -> bool {
         || (quality.peek().is_some() && quality.all(|q| q == "0"))
 }
 
+/// Poznámka o tom, co u události ověřit (viz export); není součástí popisu.
+fn is_verify_note(n: &Node) -> bool {
+    n.children_with("_UNVERIFIED").next().is_some()
+}
+
+/// Co ověřit: text poznámky bez úvodu („K ověření: …“, podle jazyka exportu).
+fn verify_note(n: &Node) -> String {
+    n.children_with("NOTE")
+        .find(|c| is_verify_note(c))
+        .map(|c| match c.value.split_once(": ") {
+            Some((_, text)) => text.trim().to_string(),
+            None => c.value.trim().to_string(),
+        })
+        .unwrap_or_default()
+}
+
 /// Událost označená jako hlavní svého druhu (`2 _PRIM Y`).
 fn marked_primary(n: &Node) -> bool {
     matches!(
@@ -994,7 +1010,7 @@ impl Store {
                         if !ty.is_empty() {
                             desc.insert(0, ty.to_string());
                         }
-                        for n in c.children_with("NOTE") {
+                        for n in c.children_with("NOTE").filter(|n| !is_verify_note(n)) {
                             desc.push(ctx.note_text(n));
                         }
                         let place = if place.is_empty() && kind == EventKind::Residence {
@@ -1030,7 +1046,7 @@ impl Store {
                             marked_primary(c),
                         )?;
                         if marked_unverified(c) {
-                            w.unverified(ev)?;
+                            w.unverified(ev, &verify_note(c))?;
                         }
                         if kind == EventKind::Baptism && baptism.is_none() {
                             baptism = Some(ev);
@@ -1353,7 +1369,7 @@ impl Store {
                         if !value.is_empty() && !value.eq_ignore_ascii_case("Y") {
                             desc.push(value.to_string());
                         }
-                        for n in c.children_with("NOTE") {
+                        for n in c.children_with("NOTE").filter(|n| !is_verify_note(n)) {
                             desc.push(ctx.note_text(n));
                         }
                         let ev = w.event(
@@ -1367,7 +1383,7 @@ impl Store {
                             marked_primary(c),
                         )?;
                         if marked_unverified(c) {
-                            w.unverified(ev)?;
+                            w.unverified(ev, &verify_note(c))?;
                         }
                         w.detail(ev, "officiant", c.value_of("_OFFI"))?;
                         let witnesses: Vec<String> = c

@@ -350,6 +350,10 @@ fn ensure_additions(conn: &Connection) -> Result<(), StoreError> {
     if !has_column(conn, "event", "unverified")? {
         conn.execute_batch("ALTER TABLE event ADD COLUMN unverified INTEGER NOT NULL DEFAULT 0")?;
     }
+    // Co a proč u takové události ověřit.
+    if !has_column(conn, "event", "verify_note")? {
+        conn.execute_batch("ALTER TABLE event ADD COLUMN verify_note TEXT NOT NULL DEFAULT ''")?;
+    }
     // Kam v portrétu míří výřez (viz media/focus.rs). Odvozený údaj bez cizího klíče:
     // platnost hlídá otisk obsahu, starší verze tabulku nečtou ani nemění.
     conn.execute_batch(

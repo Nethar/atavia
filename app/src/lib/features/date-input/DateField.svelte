@@ -25,7 +25,7 @@
     label?: string;
     /** Štítky upřesnění (okolo, před …); u začátku a konce období se nenabízejí. */
     chips?: boolean;
-    /** Údaj ještě není ověřený v prameni; bez hodnoty se štítek „neověřené“ nenabízí. */
+    /** Událost ještě není ověřená v prameni; bez hodnoty se štítek „neověřené“ nenabízí. */
     unverified?: boolean;
     /** Kurzor opustil pole i jeho kalendář. */
     onfocusout?: () => void;
@@ -107,7 +107,7 @@
 </script>
 
 <span class="datefield" bind:this={field} onfocusin={focusIn} onfocusout={focusOut}>
-  <input class="date" class:bad class:unverified title={unverified ? verifyTx().markTitle : undefined} {placeholder} aria-label={label} bind:value bind:this={input} />
+  <input class="date" class:bad {placeholder} aria-label={label} bind:value bind:this={input} />
   <button
     type="button"
     class="date-pick"
@@ -165,7 +165,7 @@
       {:else if hint.problem}
         <span class="problem">{hint.problem}</span>
       {:else if hint.meaning}
-        <span class="meaning"><span class="ok">✓</span> {tx().understood} {hint.meaning}{#if unverified}, {verifyTx().mark}{/if}</span>
+        <span class="meaning"><span class="ok">✓</span> {tx().understood} {hint.meaning}</span>
       {/if}
     </span>
   {/if}
@@ -174,7 +174,6 @@
 <style>
   .datefield { position: relative; display: flex; align-items: center; flex: 1; min-width: 0; }
   .datefield input { flex: 1; min-width: 0; width: 100%; }
-  .datefield input.unverified { background: var(--warn-bg); color: var(--warn-ink); }
   .bad { border-color: #d4a72c !important; }
   .date-pick {
     flex: none;

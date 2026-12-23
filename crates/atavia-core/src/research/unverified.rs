@@ -16,6 +16,8 @@ pub struct UnverifiedEvent {
     pub date: String,
     pub place: String,
     pub description: String,
+    /// Co a proč ověřit.
+    pub note: String,
     pub people: Vec<PersonRef>,
 }
 
@@ -24,7 +26,7 @@ impl Store {
     pub fn unverified_events(&self) -> Result<Vec<UnverifiedEvent>, StoreError> {
         let mut stmt = self.conn.prepare(
             "SELECT e.id, e.kind, e.date_text, coalesce(pl.name, ''), e.description,
-                    coalesce(e.person_id, f.partner1), f.partner2
+                    coalesce(e.person_id, f.partner1), f.partner2, e.verify_note
              FROM event e LEFT JOIN place pl ON pl.id = e.place_id
              LEFT JOIN family f ON f.id = e.family_id
              WHERE e.unverified <> 0 ORDER BY e.sort_key IS NULL, e.sort_key, e.id",
@@ -38,6 +40,7 @@ impl Store {
                         date: r.get(2)?,
                         place: r.get(3)?,
                         description: r.get(4)?,
+                        note: r.get(7)?,
                         people: Vec::new(),
                     },
                     [

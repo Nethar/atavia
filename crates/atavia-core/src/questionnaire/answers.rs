@@ -608,6 +608,7 @@ fn event_data(e: &CardEvent) -> EventData {
         details: e.details.clone(),
         primary: e.primary,
         unverified: e.unverified,
+        verify_note: e.verify_note.clone(),
         citations: None,
     }
 }

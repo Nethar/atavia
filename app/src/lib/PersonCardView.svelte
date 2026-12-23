@@ -417,12 +417,6 @@
     const day = weekdayOf(e.date);
     return [day ? `${e.date} (${day})` : e.date, e.place, e.description].filter(Boolean).join(", ");
   }
-  /** Řádek neověřené události: slovo „neověřené“ patří hned za datum (bez data za celý text). */
-  function verifyParts(e: CardEvent): [string, string] {
-    const line = eventLine(e);
-    const head = e.date ? eventLine({ ...e, place: "", description: "" }) : line;
-    return [head || "—", line.slice(head.length)];
-  }
 
   function openLink(e: MouseEvent, url: string) {
     e.preventDefault();
@@ -452,7 +446,7 @@
     {#each list as e (e.id)}
       <dt>{eventLabel(e.kind)}</dt>
       <dd>
-        {#if e.unverified}{@const [head, rest] = verifyParts(e)}{head}<VerifyMark />{rest}{:else}{eventLine(e) || "—"}{/if}
+        {eventLine(e) || "—"}{#if e.unverified}<VerifyMark note={e.verify_note} />{/if}
         {#if e.place}<MapPin place={e.place} {onerror} />{/if}
         {#if e.primary && list.filter((x) => x.kind === e.kind).length > 1}<span class="main-tag">★ {t().card.primary}</span>{/if}
         {#each e.details as d}

@@ -45,6 +45,8 @@ fn sample() -> (Store, i64) {
         })
         .unwrap();
     let mut birth = event("birth", "20.1.1870", true);
+    birth.verify_note = "datum: jen podle tety".into();
+    birth.description = "doma".into();
     birth.citations = Some(vec![Citation {
         source,
         page: "fol. 7".into(),
@@ -87,7 +89,10 @@ fn flag_is_saved_listed_and_cleared() {
     assert_eq!(list[1].people.len(), 2, "sňatek patří oběma partnerům");
 
     // po ověření se značka zruší a krok jde vrátit
+    assert_eq!(list[0].note, "datum: jen podle tety");
+    assert_eq!(list[1].note, "");
     let mut birth = event("birth", "20.1.1870", false);
+    birth.verify_note = "datum: jen podle tety".into();
     birth.id = Some(card.events[0].id);
     let mut death = event("death", "1.2.1930", false);
     death.id = Some(card.events[1].id);
@@ -97,8 +102,12 @@ fn flag_is_saved_listed_and_cleared() {
     )
     .unwrap();
     assert_eq!(s.unverified_events().unwrap().len(), 1);
+    let card = s.person_card(father).unwrap().unwrap();
+    assert_eq!(card.events[0].verify_note, "", "ověřený údaj poznámku nemá");
     s.undo().unwrap();
-    assert_eq!(s.unverified_events().unwrap().len(), 2);
+    let list = s.unverified_events().unwrap();
+    assert_eq!(list.len(), 2);
+    assert_eq!(list[0].note, "datum: jen podle tety");
 }
 
 #[test]
@@ -118,7 +127,18 @@ fn gedcom_keeps_flag_and_marks_source_quality() {
         assert_eq!(text.matches("2 _UNVERIFIED Y").count(), 2, "{text}");
         assert_eq!(text.matches("3 QUAY 1").count(), 1, "{text}");
         let (copy, _) = gedcom::import_file(&path, &GedcomImportOptions::default()).unwrap();
-        assert_eq!(copy.unverified_events().unwrap().len(), 2);
+        let list = copy.unverified_events().unwrap();
+        assert_eq!(list.len(), 2);
+        // co ověřit je v souboru běžná poznámka a po načtení nepatří do popisu
+        assert_eq!(
+            text.matches("2 NOTE K ověření: datum: jen podle tety")
+                .count(),
+            1,
+            "{text}"
+        );
+        assert_eq!(list[0].note, "datum: jen podle tety");
+        assert_eq!(list[0].description, "doma");
+        assert_eq!(list[1].note, "");
     }
 }
 
@@ -197,4 +217,49 @@ fn merging_trees_takes_flag_with_the_date() {
         assert_eq!(card.events[0].date, "20.1.1870");
         assert_eq!(card.events[0].unverified, expected, "{mine:?} {other:?}");
     }
+}
+
+#[test]
+fn place_alone_and_note_survive_file_and_gedcom() {
+    let mut s = Store::in_memory().unwrap();
+    let mut birth = event("birth", "", true);
+    birth.place = "Tábor".into();
+    birth.verify_note = "místo, možná Písek".into();
+    s.create_person(&person("Jan", "Malý", Sex::Male, vec![birth]))
+        .unwrap();
+    let path = temp_dir("place").join("strom.ged");
+    std::fs::write(
+        &path,
+        s.export_gedcom(&GedcomExportOptions::default())
+            .unwrap()
+            .text,
+    )
+    .unwrap();
+    let (copy, _) = gedcom::import_file(&path, &GedcomImportOptions::default()).unwrap();
+    for store in [&s, &copy] {
+        let list = store.unverified_events().unwrap();
+        assert_eq!(list.len(), 1);
+        assert_eq!(list[0].place, "Tábor");
+        assert_eq!(list[0].date, "");
+        assert_eq!(list[0].note, "místo, možná Písek");
+    }
+}
+
+#[test]
+fn merging_trees_joins_what_to_verify() {
+    let tree = |date: &str, place: &str, note: &str| {
+        let mut s = Store::in_memory().unwrap();
+        let mut birth = event("birth", date, true);
+        birth.place = place.into();
+        birth.verify_note = note.into();
+        let id = s
+            .create_person(&person("Karel", "Zelený", Sex::Male, vec![birth]))
+            .unwrap();
+        (s, id)
+    };
+    let (mut a, ida) = tree("1870", "", "datum");
+    let (b, idb) = tree("1870", "Tábor", "místo");
+    a.merge_from(&b, &[(idb, ida)].into(), &MergeChoices::new(), "x")
+        .unwrap();
+    assert_eq!(a.unverified_events().unwrap()[0].note, "datum; místo");
 }

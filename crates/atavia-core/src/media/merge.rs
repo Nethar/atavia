@@ -85,6 +85,8 @@ pub(crate) struct EventRow {
     pub(crate) primary: bool,
     /// Údaj čeká na ověření v prameni.
     pub(crate) unverified: bool,
+    /// Co a proč ověřit.
+    pub(crate) verify_note: String,
     pub(crate) details: Vec<(String, String)>,
     /// Číslo události v rodokmenu, ze kterého byla načtena (nemění se ani u nově vkládané).
     pub(crate) origin: i64,
@@ -255,7 +257,7 @@ impl TreeData {
 
 fn read_events(conn: &Connection, owner: &str, id: i64) -> rusqlite::Result<Vec<EventRow>> {
     let mut stmt = conn.prepare_cached(&format!(
-        "SELECT e.id, e.kind, e.date_text, e.date_json, e.sort_key, coalesce(pl.name, ''), e.description, e.is_primary, e.unverified
+        "SELECT e.id, e.kind, e.date_text, e.date_json, e.sort_key, coalesce(pl.name, ''), e.description, e.is_primary, e.unverified, e.verify_note
          FROM event e LEFT JOIN place pl ON pl.id = e.place_id WHERE e.{owner} = ?1
          ORDER BY e.position IS NULL, e.position, e.sort_key IS NULL, e.sort_key, e.id"
     ))?;
@@ -271,6 +273,7 @@ fn read_events(conn: &Connection, owner: &str, id: i64) -> rusqlite::Result<Vec<
                 description: r.get(6)?,
                 primary: r.get(7)?,
                 unverified: r.get(8)?,
+                verify_note: r.get(9)?,
                 details: Vec::new(),
                 origin: r.get(0)?,
                 merged_from: Vec::new(),
@@ -852,11 +855,17 @@ fn merge_single_event(d: &mut Decider, key: &str, this: &mut EventRow, other: &E
         took_other = true;
     }
     // „k ověření“ jde s datem; převzaté neověřené místo nebo popis značku přidají
-    this.unverified = if took_date {
-        other.unverified
-    } else {
-        this.unverified || (took_other && other.unverified)
-    };
+    let keeps = this.unverified && !took_date;
+    let adds = other.unverified && (took_date || took_other);
+    let mut notes: Vec<&str> = Vec::new();
+    for (used, note) in [(keeps, &this.verify_note), (adds, &other.verify_note)] {
+        let note = note.trim();
+        if used && !note.is_empty() && !notes.contains(&note) {
+            notes.push(note);
+        }
+    }
+    this.verify_note = notes.join("; ");
+    this.unverified = keeps || adds;
     for det in &other.details {
         if !this.details.contains(det) {
             this.details.push(det.clone());
@@ -1083,7 +1092,7 @@ pub(crate) fn write_events(
         let id = if e.id != 0 && existing.contains(&e.id) {
             conn.execute(
                 "UPDATE event SET date_text = ?2, date_json = ?3, sort_key = ?4, place_id = ?5,
-                    description = ?6, is_primary = ?7, unverified = ?8 WHERE id = ?1",
+                    description = ?6, is_primary = ?7, unverified = ?8, verify_note = ?9 WHERE id = ?1",
                 params![
                     e.id,
                     e.date_text,
@@ -1092,7 +1101,8 @@ pub(crate) fn write_events(
                     place,
                     e.description,
                     primary,
-                    e.unverified
+                    e.unverified,
+                    e.verify_note
                 ],
             )?;
             // údaje, které zůstávají, se nepřepisují (nesou odkazy na osoby)
@@ -1112,10 +1122,10 @@ pub(crate) fn write_events(
         } else {
             conn.execute(
                 &format!(
-                    "INSERT INTO event (kind, {owner}, date_text, date_json, sort_key, place_id, description, is_primary, position, unverified)
-                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)"
+                    "INSERT INTO event (kind, {owner}, date_text, date_json, sort_key, place_id, description, is_primary, position, unverified, verify_note)
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)"
                 ),
-                params![e.kind, owner_id, e.date_text, e.date_json, e.sort_key, place, e.description, primary, position, e.unverified],
+                params![e.kind, owner_id, e.date_text, e.date_json, e.sort_key, place, e.description, primary, position, e.unverified, e.verify_note],
             )?;
             let id = conn.last_insert_rowid();
             origins.push((id, e.origin));

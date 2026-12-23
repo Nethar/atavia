@@ -1446,6 +1446,8 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("gedcom.tag.ssn", "Číslo sociálního pojištění"),
     // druh vlastní události v exportu, když nemá popis
     ("gedcom.event", "Událost"),
+    // poznámka u neověřené události v GEDCOM; „: “ před textem musí zůstat (čte se zpět)
+    ("gedcom.verify_note", "K ověření: {text}"),
     // upřesnění vztahu dítěte k nevlastním rodičům v GEDCOM 7
     ("gedcom.step_phrase", "nevlastní"),
     // ── import starých souborů a zálohy ──
