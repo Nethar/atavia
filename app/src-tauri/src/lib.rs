@@ -1316,6 +1316,7 @@ pub fn run() {
             features::calendar::date_add,
             // ── Hledání, skupiny, hromadné úpravy, kontrola (features/search.rs) ──
             features::search::search_text,
+            features::search::quick_search,
             features::search::search_dates,
             features::search::list_extras,
             features::search::list_groups,

@@ -1,6 +1,6 @@
 //! Rozšířené hledání, skupiny, hromadné operace a kontrola rodokmenu na syntetických datech.
 
-use atavia_core::card::EventDetail;
+use atavia_core::card::{CardNote, EventDetail};
 use atavia_core::search::{
     DateField, DateMode, DateQuery, Expand, FillField, GroupFill, TextField, TextQuery,
 };
@@ -518,4 +518,186 @@ fn whole_tree_check_lists_issues() {
         .unwrap()
         .message;
     assert!(msg.starts_with("Otec Petr Novák"), "{msg}");
+}
+
+fn note(text: &str) -> Vec<CardNote> {
+    vec![CardNote {
+        kind: "note".into(),
+        text: text.into(),
+    }]
+}
+
+fn quick(s: &Store, text: &str) -> Vec<(i64, Vec<(TextField, String)>)> {
+    s.quick_search(text, 5, true, &|| false)
+        .unwrap()
+        .unwrap()
+        .into_iter()
+        .map(|h| {
+            let m = h.matches.into_iter().map(|m| (m.field, m.text)).collect();
+            (h.person, m)
+        })
+        .collect()
+}
+
+#[test]
+fn quick_search_finds_people_by_other_details() {
+    let mut f = family();
+    let kovar = |id| vec![(id, vec![(TextField::Occupation, "kovář".to_string())])];
+    assert_eq!(quick(&f.s, "KOVAR"), kovar(f.jan));
+    // jméno dohromady s údajem; ukáže se jen údaj, který ve jménu není
+    assert_eq!(quick(&f.s, "novak kovar"), kovar(f.jan));
+    assert!(quick(&f.s, "svoboda kovar").is_empty());
+    // jen podle jména hledá okno samo
+    assert!(quick(&f.s, "novak").is_empty());
+    assert!(quick(&f.s, "nikdenic").is_empty());
+    assert!(quick(&f.s, "  ").is_empty());
+    // sňatek patří oběma partnerům
+    let both: Vec<i64> = quick(&f.s, "mezirici").iter().map(|h| h.0).collect();
+    assert_eq!(both, [f.jan, f.marie]);
+    assert_eq!(quick(&f.s, "dvorak")[0].1[0].0, TextField::Witnesses);
+    // slova v různých údajích téže osoby
+    assert_eq!(
+        quick(&f.s, "plic trebic"),
+        [(
+            f.jan,
+            vec![
+                (TextField::BirthPlace, "Třebíč".to_string()),
+                (TextField::DeathCause, "zápal plic".to_string()),
+            ]
+        )]
+    );
+
+    // dlouhá poznámka: úryvek kolem slova; krátké údaje mají přednost
+    let mut petr = person("Petr", "Novák", Sex::Male, "1920", "Brno");
+    let filler = "Dlouhé vyprávění o rodině. ".repeat(50);
+    petr.notes = note(&format!("{filler}Vyučil se jako kovář\nv Telči. {filler}"));
+    f.s.update_person(f.petr, &petr).unwrap();
+    let r = quick(&f.s, "kovar");
+    assert_eq!(r.iter().map(|h| h.0).collect::<Vec<_>>(), [f.jan, f.petr]);
+    let (field, text) = &r[1].1[0];
+    assert_eq!(*field, TextField::Notes);
+    assert!(text.starts_with("… "), "{text}");
+    assert!(text.contains("jako kovář v Telči."), "{text}");
+    assert!(text.ends_with('…') && text.chars().count() < 130, "{text}");
+    // bez dlouhých textů jen krátké údaje
+    let short = f.s.quick_search("kovar", 5, false, &|| false).unwrap();
+    assert_eq!(short.unwrap().len(), 1);
+    // nejvýš tolik, kolik se chce
+    let one = f.s.quick_search("brno", 1, true, &|| false).unwrap();
+    assert_eq!(one.unwrap().len(), 1);
+    // přerušené hledání nic nevrátí
+    assert!(
+        f.s.quick_search("kovar", 5, true, &|| true)
+            .unwrap()
+            .is_none()
+    );
+}
+
+#[test]
+fn quick_search_agrees_with_the_search_dialog() {
+    use atavia_core::sources::{Citation, SourceData};
+    let mut s = Store::in_memory().unwrap();
+    let source = s
+        .create_source(&SourceData {
+            title: "Matrika Kdovíkde".into(),
+            ..Default::default()
+        })
+        .unwrap();
+    let mut p = person("Jan", "Novák", Sex::Male, "1890", "Xbirth");
+    p.events[0].citations = Some(vec![Citation {
+        source,
+        page: "fol. 12".into(),
+        note: "Xcitation přepis zápisu".into(),
+        ..Default::default()
+    }]);
+    let detail = |kind: &str, value: &str| EventDetail {
+        kind: kind.into(),
+        value: value.into(),
+        person: None,
+    };
+    p.events[0].details = vec![detail("midwife", "Xmidwife")];
+    for (kind, place, note, details) in [
+        (
+            "baptism",
+            "Xbaptism",
+            "",
+            vec![detail("godparent", "Xgodparent")],
+        ),
+        ("emigration", "Xemigration", "Xeventnote", vec![]),
+        ("residence", "Xresidence", "Xhouse", vec![]),
+        ("occupation", "", "Xoccupation", vec![]),
+    ] {
+        p.events.push(EventData {
+            kind: kind.into(),
+            place: place.into(),
+            description: note.into(),
+            details,
+            ..Default::default()
+        });
+    }
+    p.attributes.push(AttributeData {
+        kind: "religion".into(),
+        value: "Xreligion".into(),
+    });
+    p.notes = note("Xnotes");
+    let jan = s.create_person(&p).unwrap();
+    s.add_relative(
+        jan,
+        Relative::Partner,
+        &RelativeSource::New(person("Marie", "Malá", Sex::Female, "", "")),
+    )
+    .unwrap();
+    let family = s.person_card(jan).unwrap().unwrap().unions[0].family_id;
+    s.update_family(
+        family,
+        UnionKind::Married,
+        &[EventData {
+            kind: "marriage".into(),
+            place: "Xmarriage".into(),
+            description: "Xweddingnote".into(),
+            // program zapisuje svědky po jednom, starší soubory dohromady
+            details: vec![
+                detail("witness", "Xwitnessone"),
+                detail("witnesses", "Xwitnessmany"),
+                detail("officiant", "Xpriest"),
+            ],
+            ..Default::default()
+        }],
+    )
+    .unwrap();
+    for (word, field) in [
+        ("xbirth", TextField::BirthPlace),
+        ("xcitation", TextField::Citations),
+        ("kdovikde", TextField::Citations),
+        ("xmidwife", TextField::Midwife),
+        ("xbaptism", TextField::BaptismPlace),
+        ("xgodparent", TextField::Godparents),
+        ("xemigration", TextField::EventPlace),
+        ("xeventnote", TextField::EventNote),
+        ("xresidence", TextField::Residence),
+        ("xhouse", TextField::Residence),
+        ("xoccupation", TextField::Occupation),
+        ("xreligion", TextField::Religion),
+        ("xnotes", TextField::Notes),
+        ("xmarriage", TextField::MarriagePlace),
+        ("xweddingnote", TextField::EventNote),
+        ("xwitnessone", TextField::Witnesses),
+        ("xwitnessmany", TextField::Witnesses),
+        ("xpriest", TextField::Officiant),
+    ] {
+        let q = quick(&s, word);
+        assert_eq!(q.first().map(|h| h.1[0].0), Some(field), "{word}");
+        let full = s
+            .search_text(&TextQuery {
+                text: word.into(),
+                fields: vec![field],
+                place_hierarchy: true,
+            })
+            .unwrap();
+        assert_eq!(
+            ids(&full),
+            q.iter().map(|h| h.0).collect::<Vec<_>>(),
+            "{word}"
+        );
+    }
 }

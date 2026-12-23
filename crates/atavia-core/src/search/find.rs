@@ -54,6 +54,12 @@ pub enum TextField {
     Custom,
     Notes,
     Registry,
+    /// Místo ostatních událostí osoby i svazku (ty hlavní mají vlastní pole).
+    EventPlace,
+    /// Prameny u údajů: název pramene, strana a přepis zápisu.
+    Citations,
+    /// Názvy a popisy fotek, dokumentů a souborů osoby.
+    Media,
 }
 
 impl TextField {
@@ -130,10 +136,13 @@ impl TextField {
             TextField::Midwife => event_detail("birth", "midwife"),
             TextField::BaptizedBy => event_detail("baptism", "officiant"),
             TextField::ConfirmedBy => event_detail("confirmation", "officiant"),
-            TextField::EventNote => "SELECT person_id, description FROM event
+            TextField::EventNote => format!(
+                "SELECT person_id, description FROM event
                  WHERE person_id IS NOT NULL AND description <> ''
-                   AND kind NOT IN ('residence', 'education', 'occupation')"
-                .into(),
+                   AND kind NOT IN ('residence', 'education', 'occupation')
+                 UNION ALL SELECT p.pid, e.description FROM event e
+                 JOIN {PARTNERS} p ON p.id = e.family_id WHERE e.description <> ''"
+            ),
             TextField::LastRites => event_detail("death", "last_rites"),
             TextField::BuriedBy => event_detail("burial", "officiant"),
             TextField::MarriagePlace => format!(
@@ -141,7 +150,10 @@ impl TextField {
                  JOIN {PARTNERS} p ON p.id = e.family_id WHERE e.kind = 'marriage'"
             ),
             TextField::Officiant => family_detail("officiant"),
-            TextField::Witnesses => family_detail("witnesses"),
+            TextField::Witnesses => {
+                // starší soubory mají svědky v jednom údaji, program je zapisuje po jednom
+                format!("{} OR d.kind = 'witness'", family_detail("witnesses"))
+            }
             TextField::Residence => description("residence"),
             TextField::Education => description("education"),
             TextField::Occupation => description("occupation"),
@@ -154,13 +166,31 @@ impl TextField {
             TextField::Registry => {
                 "SELECT person_id, text FROM note WHERE kind = 'registry'".into()
             }
+            TextField::EventPlace => format!(
+                "SELECT e.person_id, pl.name FROM event e JOIN {place} pl ON pl.id = e.place_id
+                 WHERE e.person_id IS NOT NULL AND e.kind NOT IN ('birth', 'baptism', 'death',
+                       'burial', 'residence', 'education', 'occupation')
+                 UNION ALL SELECT p.pid, pl.name FROM event e JOIN {place} pl ON pl.id = e.place_id
+                 JOIN {PARTNERS} p ON p.id = e.family_id WHERE e.kind <> 'marriage'"
+            ),
+            TextField::Citations => format!(
+                "SELECT coalesce(c.person_id, e.person_id, p.pid),
+                        s.title || ' ' || c.page || ' ' || c.note
+                 FROM citation c JOIN source s ON s.id = c.source_id
+                 LEFT JOIN event e ON e.id = c.event_id
+                 LEFT JOIN {PARTNERS} p ON p.id = e.family_id
+                 WHERE coalesce(c.person_id, e.person_id, p.pid) IS NOT NULL"
+            ),
+            TextField::Media => "SELECT l.person_id, trim(m.title || ' ' || m.comment)
+                 FROM media_link l JOIN media m ON m.id = l.media_id"
+                .into(),
         }
     }
 }
 
 /// Místa s rozšířeným názvem pro hledání: „Brno (Brünn, Morava, Česko)“ – vlastní
 /// název, jiné a historické názvy a názvy všech nadřazených míst (i jejich jiné názvy).
-const WIDE_PLACES: &str = "WITH RECURSIVE
+pub(super) const WIDE_PLACES: &str = "WITH RECURSIVE
     up(start, id, depth) AS (
         SELECT id, id, 0 FROM place
         UNION SELECT up.start, p.parent, up.depth + 1 FROM up JOIN place p ON p.id = up.id
