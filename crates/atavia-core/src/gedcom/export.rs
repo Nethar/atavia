@@ -7,6 +7,7 @@ use rusqlite::OptionalExtension;
 use serde::{Deserialize, Serialize};
 
 use super::dates::{date_text, to_gedcom};
+use crate::card::EVENT_ORDER;
 use crate::date::GenDate;
 use crate::store::{Store, StoreError};
 
@@ -575,15 +576,15 @@ impl Store {
         let mut names_stmt = conn.prepare(
             "SELECT kind, given, surname, prefix_title, suffix_title FROM person_name WHERE person_id = ?1 ORDER BY position",
         )?;
-        let mut events_stmt = conn.prepare(
+        let mut events_stmt = conn.prepare(&format!(
             "SELECT e.id, e.kind, e.date_text, e.date_json, coalesce(pl.name, ''), e.description,
                     e.is_primary AND (SELECT count(*) FROM event x WHERE x.person_id = e.person_id AND x.kind = e.kind) > 1,
                     e.unverified, e.verify_note
              FROM event e LEFT JOIN place pl ON pl.id = e.place_id
              WHERE e.person_id = ?1
-             ORDER BY CASE e.kind WHEN 'birth' THEN 0 WHEN 'baptism' THEN 1 WHEN 'death' THEN 8 WHEN 'burial' THEN 9 ELSE 5 END,
-                      e.position IS NULL, e.position, e.sort_key IS NULL, e.sort_key, e.id",
-        )?;
+             ORDER BY {EVENT_ORDER},
+                      e.position IS NULL, e.position, e.sort_key IS NULL, e.sort_key, e.id"
+        ))?;
         let mut details_stmt = conn.prepare(
             "SELECT kind, value, person_id FROM event_detail WHERE event_id = ?1 ORDER BY id",
         )?;

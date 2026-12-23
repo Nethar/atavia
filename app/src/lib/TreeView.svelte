@@ -37,6 +37,7 @@
   import { findShortcut, viewOf } from "./features/tree-find/find";
   import { tx as findTx } from "./features/tree-find/texts";
   import UnionEdit from "./tree/UnionEdit.svelte";
+  import EventsEdit from "./tree/EventsEdit.svelte";
   import TreeAdd from "./tree/TreeAdd.svelte";
   import { setTreeStyle, treeStyle } from "./tree/treeStyle.svelte";
   import MyTrees from "./tree/MyTrees.svelte";
@@ -55,7 +56,7 @@
   import { EXTRAS, ROW_H, type Extra as FactExtra } from "./features/evidence/rows";
   import { emptyEvidence, evidenceGeometry, evidenceStyle, evidenceWidths, loadEvidence, withEvidence, type Evidence, type FactTarget } from "./features/evidence/evidence";
   import { tx as evidenceTx } from "./features/evidence/texts";
-  import { emptyRecord, openRecord, realSource, sourceLabel } from "./features/sources/state.svelte";
+  import { openRecord, realSource, sourceLabel } from "./features/sources/state.svelte";
   import { tx as sourcesTx } from "./features/sources/texts";
   import FanChart from "./features/fan-chart/FanChart.svelte";
   import { tx as fanTx } from "./features/fan-chart/texts";
@@ -123,6 +124,8 @@
   let adding = $state<{ id: number; action: AddAction } | null>(null);
   /** Svazek otevřený kliknutím na svatbu. */
   let editingUnion = $state<{ family: number; people: number[] } | null>(null);
+  /** Události osoby otevřené kliknutím na barevný řádek. */
+  let editingEvents = $state<{ person: number; kinds: string[] } | null>(null);
   // box pod myší: i jiné osobě než hlavní jde přidat příbuzného kolečky „+“
   let hovered = $state<string | null>(null);
   let hoverTimer: ReturnType<typeof setTimeout> | undefined;
@@ -470,13 +473,14 @@
   });
   const layout = $derived(drawn?.layout ?? null);
 
-  /** Klik na barevný řádek: svatba otevře okno svazku, jinak zápis otevře, chybějící přidá, u neznámého údaje otevře kartu. */
+  /** Klik na barevný řádek otevře okno událostí nebo svazku. Uzamčené údaje ukážou jen zápis, a není-li, kartu. */
   async function pickFact(e: MouseEvent, key: string) {
     const target = drawn?.targets.get(key);
     if (!target || drag?.moved) return;
-    const { people, locked, fact, family } = target;
-    if (family !== undefined && !locked && canAdd) {
-      editingUnion = { family, people };
+    const { people, locked, fact, family, kinds } = target;
+    if (!locked && canAdd) {
+      if (family !== undefined) editingUnion = { family, people };
+      else if (kinds) editingEvents = { person: people[0], kinds };
       return;
     }
     const { clientX: x, clientY: y } = e;
@@ -493,8 +497,6 @@
             return { label: [s ? sourceLabel(s) : sourcesTx().noBook, r.page].filter(Boolean).join(", "), action: () => show(r) };
           }),
         };
-    } else if (fact.state === "known" && fact.event !== null && !locked) {
-      openRecord({ record: emptyRecord(), isNew: true, people, events: [fact.event] });
     } else if (people.length) onopen(people[0], root);
   }
 
@@ -1097,6 +1099,15 @@
       {onerror}
       oncard={(id) => onopen(id, root)}
       onclose={() => (editingUnion = null)}
+    />
+  {/if}
+  {#if editingEvents && onedited && onerror}
+    <EventsEdit
+      {...editingEvents}
+      onedited={(e) => onedited(e)}
+      {onerror}
+      oncard={(id) => onopen(id, root)}
+      onclose={() => (editingEvents = null)}
     />
   {/if}
   {#if printing && layout}

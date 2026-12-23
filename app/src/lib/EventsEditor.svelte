@@ -8,8 +8,9 @@
   import RecordRows from "./features/sources/RecordRows.svelte";
   import RecordThumb from "./features/sources/RecordThumb.svelte";
   import PersonLink from "./features/sources/PersonLink.svelte";
-  import { tick } from "svelte";
+  import { tick, untrack } from "svelte";
   import { detailPlace } from "./eventDetails";
+  import { eventPlace } from "./eventOrder";
   import { EVENT_DETAILS, SINGLE_EVENT_KINDS, detailLabel, eventLabel } from "./labels";
   import type { EventData, Warning } from "./types";
   import { MAIN_FIELD } from "./features/person-fields/periods";
@@ -25,6 +26,7 @@
     exclude = [],
     collapsible = false,
     living = false,
+    opened = [],
   }: {
     events: EventData[];
     kinds: string[];
@@ -35,6 +37,8 @@
     collapsible?: boolean;
     /** Žijící osoba: prázdné úmrtí v řádku ukáže „žije“ místo „doplnit“. */
     living?: boolean;
+    /** Druhy událostí rozbalené hned po otevření. */
+    opened?: readonly string[];
   } = $props();
 
   let adding = $state("");
@@ -43,7 +47,7 @@
     kinds.filter((k) => !exclude.includes(k) && !(SINGLE_EVENT_KINDS.includes(k) && events.some((e) => e.kind === k))),
   );
   /** Rozbalené události (pořadí v seznamu). */
-  let open = $state(new Set<number>());
+  let open = $state(new Set<number>(untrack(() => events.flatMap((e, i) => (opened.includes(e.kind) ? [i] : [])))));
   const isOpen = (i: number) => !collapsible || open.has(i) || warnings.some((w) => w.event === i);
   function toggle(i: number) {
     const next = new Set(open);
@@ -61,8 +65,11 @@
 
   function add(kind: string) {
     if (!kind) return;
-    events.push(emptyEvent(kind === "__custom" ? "" : kind));
-    open = new Set([...open, events.length - 1]);
+    const added = kind === "__custom" ? "" : kind;
+    const at = eventPlace(events, added);
+    events.splice(at, 0, emptyEvent(added));
+    // rozbalené události za přidanou se posunou o jednu níž
+    open = new Set([...[...open].map((k) => (k >= at ? k + 1 : k)), at]);
     adding = "";
   }
 

@@ -36,6 +36,8 @@ export interface FactTarget {
   fact: EvidenceFact;
   /** U svatby svazek, jehož okno klik otevře. */
   family?: number;
+  /** U narození a úmrtí události, na kterých se okno událostí otevře rozbalené. */
+  kinds?: string[];
 }
 
 export const emptyEvidence = (): Evidence => ({ people: new Map(), unions: new Map() });
@@ -83,6 +85,9 @@ export const evidenceGeometry = (horizontal: boolean, people: PersonRef[], x: Ex
   unionGap: horizontal ? UNION_GAP : undefined,
 });
 
+/** Události, které řádek dokládají. */
+const SHOWN = { birth: ["birth", "baptism"], death: ["death", "burial"] };
+
 /** Text řádku: datum a místo bez okresu a země. */
 export function factText(f: EvidenceFact): string {
   if (f.state === "living") return tx().living;
@@ -97,8 +102,8 @@ const isLocked = (e: { locked: boolean }) => e.locked || treeFile.readOnly;
 
 function factTip(f: EvidenceFact, name: "birth" | "marriage" | "death", locked: boolean): string {
   const head = [`${eventLabel(f.kind || name)}:`, f.date, f.place].filter(Boolean).join(" ");
-  const union = name === "marriage" && !locked;
-  const action = union ? tx().openUnion : { record: tx().recordTip, known: locked ? tx().openCard : f.cited.length ? tx().recordTip : tx().knownTip, unknown: tx().unknownTip, living: "" }[f.state];
+  // uzamčené údaje se neupravují: klik otevře zápis, a není-li, kartu osoby
+  const action = f.state === "living" ? "" : !locked ? (name === "marriage" ? tx().openUnion : tx().openEvents) : f.cited.length ? tx().recordTip : tx().openCard;
   return [f.state === "unknown" ? "" : head, f.unverified ? tx().unverifiedTip : "", f.note ? tx().verify(f.note) : "", action].filter(Boolean).join("\n");
 }
 
@@ -155,7 +160,7 @@ export function withEvidence(layout: Layout, e: Evidence, x: Extras): { layout: 
     const rows: FactRow[] = ev
       ? (["birth", "death"] as const).map((name, i) => {
           const r = row(`${name}${n.key}`, name, ev[name], isLocked(ev), inBox(w, i));
-          if (r.tip) targets.set(r.key, { people: [n.person.id], locked: isLocked(ev), fact: ev[name] });
+          if (r.tip) targets.set(r.key, { people: [n.person.id], locked: isLocked(ev), fact: ev[name], kinds: SHOWN[name] });
           return r;
         })
       : [];

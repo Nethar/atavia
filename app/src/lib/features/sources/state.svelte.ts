@@ -150,8 +150,6 @@ export interface RecordRequest {
   isNew: boolean;
   /** Osoby, jejichž údaje se nabídnou jako první. */
   people: number[];
-  /** Události předem zaškrtnuté v „Zápis dokládá“ (nový zápis). */
-  events?: number[];
   /** Jen k prohlížení (uzamčená osoba). */
   locked?: boolean;
 }

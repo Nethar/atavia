@@ -124,19 +124,32 @@ test("strom předků ukáže, co je doložené, a klik otevře nebo přidá záp
   await waitRows(["known N 2.2.2001", "plain žije", "record N 1.1.1960 Lhota", "known Z 2010", "unknown N nevíme", "unknown Z nevíme", "known O 1.2.1990"]);
   await el(By.css("[data-evidence-legend]"));
 
-  // zelený řádek otevře zápis
+  // klik na N otevře všechny události osoby podle života, rozbalené u narození; zápis je hned v něm
+  const summary = (kind) => By.xpath(`//*[@data-events-window]//button[contains(@class,'summary')][.//span[contains(@class,'kind')][.='${kind}']]`);
+  const eventKinds = () => driver.executeScript("return [...document.querySelectorAll('[data-events-window] .event .kind')].map((k) => k.textContent.trim())");
+  const closeEvents = async () => {
+    await (await inTop(button("Zavřít"))).click();
+    await gone(By.css("[data-events-window]"));
+  };
   await clickRow("1.1.1960");
-  await inTop(By.css("[data-source-picker]"));
-  assert.match(await (await inTop(By.css("[data-source-picker]"))).getAttribute("value"), /Zkušební matrika/);
-  await (await inTop(button("Zrušit"))).click();
-  await gone(By.css("[data-drop-target=record]"));
+  await inTop(byText("Události: Adam Zkušební", "h2"));
+  assert.deepEqual(await eventKinds(), ["Narození", "Úmrtí"]);
+  await inTop(summary("Úmrtí"));
+  await inTop(By.xpath("//*[@data-events-window]//*[contains(@class,'record')]//*[.='Zkušební matrika']"));
 
-  // žlutý nabídne nový zápis, který tu událost rovnou dokládá, a po uložení zezelená
+  // křest přidaný dodatečně jde hned za narození, ne na konec
+  await (await inTop(By.xpath("//*[@data-events-window]//select/option[.='Křest']"))).click();
+  await driver.wait(async () => (await eventKinds()).join() === "Narození,Křest,Úmrtí", 5000);
+  await closeEvents();
+
+  // žlutý: nový zápis se přidá v okně a po zavření řádek zezelená
   await clickRow("2.2.2001");
+  await (await inTop(By.xpath("//*[@data-events-window]//button[.='+ Pramen']"))).click();
   await inTop(By.css("[data-source-picker]"));
   assert.equal(await (await fact("2.2.2001")).isSelected(), true);
   await pickSource("Zkušební matrika");
   await saveRecord();
+  await closeEvents();
   await waitRows(["record N 2.2.2001", "plain žije", "record N 1.1.1960 Lhota", "known Z 2010", "unknown N nevíme", "unknown Z nevíme", "known O 1.2.1990"]);
 
   // svatba otevře okno svazku toho páru a změna se hned ukáže ve stromu
@@ -186,10 +199,16 @@ test("strom předků ukáže, co je doložené, a klik otevře nebo přidá záp
   assert.equal(between, true);
   await click(byText("Na výšku", "button"));
 
-  // šedý otevře kartu osoby
+  // šedý otevře tytéž události; zavřené bez vyplnění nic nezaloží, vyplněný údaj se hned ukáže
   await clickRow("nevíme");
-  await el(containing("Berta", "h1"));
-  await click(byText("Strom", "button"));
+  await inTop(byText("Události: Berta Zkušební", "h2"));
+  assert.deepEqual(await eventKinds(), ["Narození", "Úmrtí"]);
+  await closeEvents();
+  assert.equal((await rows()).filter((r) => r.endsWith("nevíme")).length, 2);
+  await clickRow("nevíme");
+  await (await inTop(By.css("[data-events-window] .event:not(.summary) .row input"))).sendKeys("5.5.1962");
+  await closeEvents();
+  await driver.wait(async () => (await rows()).some((r) => r.endsWith("5.5.1962")), 10000);
 
   // bydliště a povolání: řádek navíc jen u toho, kdo ho má vyplněný, všechny boxy stejně vysoké
   const boxHeights = () => driver.executeScript("return [...new Set([...document.querySelectorAll('svg g.node rect.box')].map((r) => +r.getAttribute('height')))]");
