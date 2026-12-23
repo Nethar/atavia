@@ -29,12 +29,15 @@ pub fn computer_name() -> String {
     }
 }
 
-/// Je rodokmen otevřený na jiném počítači? Volá se před otevřením souboru.
+/// Je rodokmen otevřený na jiném počítači? Volá se před otevřením souboru a před odemčením
+/// zamčeného rodokmenu (`editing`).
 #[tauri::command]
-pub fn tree_open_elsewhere(path: String) -> Option<OpenElsewhere> {
+pub fn tree_open_elsewhere(path: String, editing: bool) -> Option<OpenElsewhere> {
     let other = open_marker::elsewhere(Path::new(&path), &computer_name(), open_marker::now())?;
     // kdo do rodokmenu nemůže zapisovat, ničí změny nepřepíše
-    atavia_core::safety::is_writable(Path::new(&path)).then_some(other)
+    let path = Path::new(&path);
+    let will_edit = editing || !atavia_core::lock::file_has_lock(path);
+    (will_edit && atavia_core::safety::is_writable(path)).then_some(other)
 }
 
 /// Srovná značku s právě otevřeným rodokmenem: nový označí, zavřený odznačí,

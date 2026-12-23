@@ -10,6 +10,7 @@ use crate::{AppState, UiError, read_tree};
 #[tauri::command]
 pub(crate) fn set_home_person(id: Option<i64>, state: State<AppState>) -> Result<(), UiError> {
     read_tree(&state, |s| {
+        s.ensure_writable()?;
         s.set_meta(
             "home_person",
             &id.map(|i| i.to_string()).unwrap_or_default(),

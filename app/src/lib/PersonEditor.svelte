@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { treeFile } from "$lib/readOnly.svelte";
+  import { readOnlyNote, treeFile } from "$lib/readOnly.svelte";
   import InfoTip from "./InfoTip.svelte";
   import { tick, untrack, type Snippet } from "svelte";
   import { enterNext } from "./enterNext";
@@ -88,7 +88,7 @@
   /** Uzamčená osoba: údaje jdou měnit až po zrušení zaškrtnutí Uzamčeno (jako v Ancestry 1). */
   const wasLocked = $derived(loaded.locked);
   const frozen = $derived(treeFile.readOnly || ((wasLocked || lockFreezes) && data.locked));
-  const frozenNote = $derived(treeFile.readOnly ? t().app.readOnlyEdit : t().editor.lockedNote);
+  const frozenNote = $derived(treeFile.readOnly ? readOnlyNote() : t().editor.lockedNote);
 
   // Rozepsaný údaj se nekontroluje, až po opuštění políčka (viz quietCheck.svelte.ts).
   const quiet = createQuietCheck(

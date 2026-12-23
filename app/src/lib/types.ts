@@ -53,6 +53,8 @@ export interface TreeOverview {
   suggestions: Suggestions;
   /** Do souboru nejde zapisovat (jen pro čtení, složka bez práva zápisu). */
   read_only?: boolean;
+  /** Zámek proti změnám: je nastavený, teď platí (jen prohlížení), odemyká se heslem. */
+  lock: { on: boolean; locked: boolean; password: boolean };
 }
 
 export interface UiError {
