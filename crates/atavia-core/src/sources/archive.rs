@@ -31,6 +31,8 @@ pub struct ArchiveRecord {
     pub existing: Option<SourceId>,
     /// Kniha je rejstřík (index), ne matrika.
     pub index: bool,
+    /// Číslo snímku, když je zkopírovaná stránka se snímkem.
+    pub image: Option<u32>,
 }
 
 /// Rozebere vložený text. `None`, když neodpovídá žádnému podporovanému archivu.
@@ -44,6 +46,11 @@ pub fn parse_archive(text: &str) -> Option<ArchiveRecord> {
             data,
             existing: None,
             index,
+            image: if *id == "opava" {
+                opava_viewer(&text).and_then(|v| v.image)
+            } else {
+                None
+            },
         })
     })
 }
@@ -108,7 +115,121 @@ fn opava_label(line: &str) -> Option<(&'static str, &str)> {
     Some((label, rest.trim_start_matches([':', ' ', '\t']).trim()))
 }
 
+/// Záhlaví stránky se snímkem v Digitální badatelně: „O • Albrechtice, Karviná“, číslo snímku,
+/// „ZAO“, „1853-1877“ a „NAD 165 Sbírka matrik … • sign. Ka II 20 • inv.č. 3015“.
+struct OpavaViewer<'a> {
+    kinds: &'a str,
+    places: Vec<String>,
+    years: Vec<i32>,
+    fund: &'a str,
+    call_number: &'a str,
+    inventory: &'a str,
+    image: Option<u32>,
+}
+
+/// Údaje se poznají podle tvaru, ne podle pořadí na stránce, aby snesly její drobné změny.
+/// Seznam nalezených knih má signatur víc, z něj se nevybírá.
+fn opava_viewer(text: &str) -> Option<OpavaViewer<'_>> {
+    let lines = || text.lines().map(str::trim);
+    let pieces = || lines().flat_map(|l| l.split('•')).map(str::trim);
+    // hodnota za „sign.“ nebo „inv.č.“, jen když je v textu jediná
+    let only = |labels: &[&str]| -> Option<&str> {
+        let mut found = pieces()
+            .filter_map(|p| labels.iter().find_map(|l| p.strip_prefix(l)))
+            .map(|v| v.trim_start_matches([':', ' ']))
+            .filter(|v| !v.is_empty());
+        let first = found.next()?;
+        found.all(|v| v == first).then_some(first)
+    };
+    let opava = lines().any(|l| l == "ZAO" || l.contains("Severomoravského kraje"));
+    let call_number = only(&["sign."])?;
+    if !opava || lines().any(|l| opava_label(l).is_some()) {
+        return None;
+    }
+    let is_kinds = |t: &str| {
+        !t.is_empty()
+            && t.split([' ', ',', ';'])
+                .filter(|w| !w.is_empty())
+                .all(|w| !letter_kinds(w.strip_prefix("I-").unwrap_or(w)).is_empty())
+    };
+    let (at, kinds, rest) = lines().enumerate().find_map(|(i, l)| {
+        let (kinds, rest) = l.split_once('•')?;
+        is_kinds(kinds.trim()).then_some((i, kinds.trim(), rest))
+    })?;
+    let years = lines()
+        .find(|l| {
+            !years_in(l).is_empty()
+                && l.chars()
+                    .all(|c| c.is_ascii_digit() || matches!(c, ' ' | '-' | '–' | ','))
+        })
+        .map(years_in)
+        .unwrap_or_default();
+    // samotné číslo za nadpisem je snímek; „1 / 10“ a „12345678910“ jsou stránky náhledů
+    let image = lines()
+        .skip(at + 1)
+        .find(|l| !l.is_empty())
+        .filter(|l| l.len() <= 4)
+        .and_then(|l| l.parse().ok());
+    Some(OpavaViewer {
+        kinds,
+        places: rest.split('•').flat_map(place_list).collect(),
+        years,
+        fund: pieces()
+            .find_map(|p| p.strip_prefix("NAD "))
+            .unwrap_or("")
+            .trim(),
+        call_number,
+        inventory: only(&["inv.č.", "inv. č."]).unwrap_or(""),
+        image,
+    })
+}
+
+/// Části obsahu „N, I-N“: jestli je to rejstřík a které druhy zápisů.
+fn opava_kinds(content: &str) -> Vec<(bool, Vec<String>)> {
+    content
+        .split([' ', ',', ';', '•'])
+        .filter_map(|word| {
+            let (is_index, letters) = match word.strip_prefix("I-").or(word.strip_prefix('i')) {
+                Some(rest) => (true, rest),
+                None => (false, word),
+            };
+            let kinds = letter_kinds(letters);
+            (!kinds.is_empty()).then_some((is_index, kinds))
+        })
+        .collect()
+}
+
+fn inventory_note(inventory: &str) -> String {
+    if inventory.is_empty() {
+        String::new()
+    } else {
+        format!("inv. č. {inventory}")
+    }
+}
+
 fn parse_opava(text: &str) -> Option<(SourceData, bool)> {
+    let Some(v) = opava_viewer(text) else {
+        return parse_opava_details(text);
+    };
+    let (index, kinds, indexed) = book_contents(opava_kinds(v.kinds));
+    let data = SourceData {
+        repository: "Zemský archiv v Opavě".to_string(),
+        call_number: v.call_number.to_string(),
+        note: join_filled(&[v.fund.to_string(), inventory_note(v.inventory), indexed]),
+        scope: SourceScope {
+            kinds,
+            from: v.years.iter().min().copied(),
+            to: v.years.iter().max().copied(),
+            places: v.places,
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    Some((data, index))
+}
+
+/// Stránka s podrobnostmi knihy.
+fn parse_opava_details(text: &str) -> Option<(SourceData, bool)> {
     let mut fields: Vec<(&str, Vec<&str>)> = Vec::new();
     for line in text.lines().map(str::trim).filter(|l| !l.is_empty()) {
         if let Some((label, value)) = opava_label(line) {
@@ -144,18 +265,7 @@ fn parse_opava(text: &str) -> Option<(SourceData, bool)> {
         return None;
     }
     // „N • 1860-1904“, rejstřík „I-N • 1784-1835“, matrika s rejstříkem „N, I-N • …“
-    let parts = content
-        .split([' ', ',', ';', '•'])
-        .filter_map(|word| {
-            let (is_index, letters) = match word.strip_prefix("I-").or(word.strip_prefix('i')) {
-                Some(rest) => (true, rest),
-                None => (false, word),
-            };
-            let kinds = letter_kinds(letters);
-            (!kinds.is_empty()).then_some((is_index, kinds))
-        })
-        .collect();
-    let (index, kinds, indexed) = book_contents(parts);
+    let (index, kinds, indexed) = book_contents(opava_kinds(content));
     let mut years = years_in(content);
     if years.is_empty() {
         years = years_in(one("Datace vzniku"));
@@ -168,14 +278,9 @@ fn parse_opava(text: &str) -> Option<(SourceData, bool)> {
             .filter_map(|l| l.split_once(" (").map(|(name, _)| name.trim().to_string()))
             .collect();
     }
-    let inventory = one("Inventární číslo");
     let note = [
         one("Číslo a název archivního souboru").to_string(),
-        if inventory.is_empty() {
-            String::new()
-        } else {
-            format!("inv. č. {inventory}")
-        },
+        inventory_note(one("Inventární číslo")),
         branch.to_string(),
         indexed,
     ];
@@ -772,6 +877,46 @@ děk. Brno-město č.3\nFara vznikla 1.9. 1784 vyfařením ze sv. Jakuba.";
             }
             assert_eq!(parse_archive(&text).unwrap().data, opava_data(), "{sep:?}");
         }
+    }
+
+    #[test]
+    fn opava_page_with_image() {
+        let page = "DIGITÁLNÍ BADATELNA\n\nÚvod\nNalezené záznamy\nPomocný pohled\nVybrané záznamy\n\n\
+1 / 10\nZobrazeno 95\nStran celkem 10\n12345678910\nO • Albrechtice, Karviná, Solca, Stonava\n7\n\nZAO\n\
+1853-1877\nNAD 165 Sbírka matrik Severomoravského kraje I • č. pom. • sign. Ka II 20 • inv.č. 3015";
+        let rec = parse_archive(page).unwrap();
+        assert_eq!(
+            (rec.archive.as_str(), rec.index, rec.image),
+            ("opava", false, Some(7))
+        );
+        let expected = SourceData {
+            repository: "Zemský archiv v Opavě".into(),
+            call_number: "Ka II 20".into(),
+            note: "165 Sbírka matrik Severomoravského kraje I, inv. č. 3015".into(),
+            scope: SourceScope {
+                kinds: vec!["marriage".into()],
+                from: Some(1853),
+                to: Some(1877),
+                places: ["Albrechtice", "Karviná", "Solca", "Stonava"]
+                    .map(String::from)
+                    .to_vec(),
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        assert_eq!(rec.data, expected);
+
+        // jiné pořadí částí údajům nevadí, číslo snímku se jen nepozná
+        let mut lines: Vec<&str> = page.lines().collect();
+        lines.reverse();
+        let rec = parse_archive(&lines.join("\n")).unwrap();
+        assert_eq!((rec.data, rec.image), (expected, None));
+
+        // rejstřík a seznam více knih
+        let index = parse_archive(&page.replace("O • Alb", "I-O • Alb")).unwrap();
+        assert!(index.index);
+        let list = format!("{page}\nN • Lhota\nNAD 165 • sign. Ka II 21 • inv.č. 3016");
+        assert_eq!(parse_archive(&list), None);
     }
 
     #[test]

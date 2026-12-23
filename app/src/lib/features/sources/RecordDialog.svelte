@@ -19,15 +19,17 @@
   import { sameContent } from "./recordDraft";
   import { START, frameOf, type Rect } from "./frames";
   import FrameBox from "./FrameBox.svelte";
-  import NewSourceDialog from "./NewSourceDialog.svelte";
+  import EditSourceDialog from "./EditSourceDialog.svelte";
   import OpenLink from "./OpenLink.svelte";
   import PickExistingDialog from "./PickExistingDialog.svelte";
+  import SourceForm from "./SourceForm.svelte";
   import SourcePicker from "./SourcePicker.svelte";
   import {
     addImageFile,
     clipboardImages,
     emptySource,
     fold,
+    newBookFor,
     scopeOfEntry,
     pagePrefix,
     realSource,
@@ -35,13 +37,14 @@
     sourceData,
     sourcesState,
     type AddedImage,
+    type ArchiveRecord,
     type CitationEntry,
     type CitationHeader,
     type ImageName,
     type SourceData,
   } from "./state.svelte";
   import { tx } from "./texts";
-  import { composeTitle } from "./titleSync";
+  import { anythingFilled, composeTitle, fallbackTitle } from "./titleSync";
 
   export interface RecordResult {
     record: Citation;
@@ -112,8 +115,8 @@
   let taken = $state.raw<Citation | null>(null);
   let textOpen = $state(!!start.note);
 
-  /** Vybraný pramen: žádný, kniha z rodokmenu, kniha poznaná z názvu snímku (založí se při
-   *  uložení), nebo jednotlivý dokument. */
+  /** Vybraný pramen: žádný, kniha z rodokmenu, nová kniha (vyplněná tady nebo poznaná z názvu
+   *  snímku; založí se až při uložení zápisu), nebo jednotlivý dokument. */
   type Chosen =
     | { type: "none" }
     | { type: "source"; id: number }
@@ -254,12 +257,23 @@
   let notice = $state("");
   /** Kniha z názvu souboru nebo adresy, kterou rodokmen nezná. */
   let missing = $state<ImageName | null>(null);
-  let creating = $state<{ initial: Partial<SourceData> | null } | null>(null);
+  /** Políčka nové knihy jsou rozbalená; zabalená je vidět jen názvem, archivem a signaturou. */
+  let bookOpen = $state(false);
+  /** Mění se s každou novou knihou, aby formulář začal znovu. */
+  let bookNo = $state(0);
+  /** Archiv, druh nebo obec se předvyplnily samy. */
+  let prefilled = $state.raw<Pick<SourceData, "repository" | "scope"> | null>(null);
   let editing = $state(false);
 
   const source = $derived(chosen.type === "source" ? realSource(chosen.id) : undefined);
   const sourceTitle = $derived(
     chosen.type === "source" ? (source?.title ?? "") : chosen.type === "new" ? chosen.data.title : chosen.type === "document" ? tx().document : "",
+  );
+  /** Kniha v jednom řádku pod výběrem: název jen u nové, u vybrané ho ukazuje políčko. */
+  const bookLine = $derived(
+    chosen.type === "new"
+      ? [chosen.data.title, chosen.data.repository, chosen.data.call_number].map((x) => x.trim()).filter(Boolean).join(", ")
+      : [source?.repository, source?.call_number].filter(Boolean).join(", "),
   );
   /** Údaj, podle kterého se nabízejí knihy: ten, u kterého se okno otevřelo, jinak první zaškrtnutý. */
   const about = $derived(own.find((f) => f.here && f.kind) ?? facts.find((f) => f.kind) ?? null);
@@ -289,6 +303,34 @@
     notice = "";
     missing = null;
     setSource(id);
+  }
+
+  /** Rozbalí políčka nové knihy přímo v okně. */
+  function openBook(data: Partial<SourceData>, guess: typeof prefilled = null) {
+    notice = "";
+    missing = null;
+    prefilled = guess;
+    chosen = { type: "new", data: { ...emptySource(), ...data } };
+    bookNo++;
+    bookOpen = true;
+  }
+
+  /** Nová kniha: co není v `known`, se předvyplní podle události a naposledy použité knihy. */
+  async function startBook(known: Partial<SourceData> | null) {
+    const guess = await newBookFor(query);
+    // napsaný název určuje rozsah sám
+    const scope = known?.scope ? { ...guess.scope, places: known.scope.places } : known?.title ? emptySource().scope : guess.scope;
+    const title = known?.title ?? composeTitle(scope, tx().kindShort, tx().registerWord, tx().volumeOf);
+    const repository = known?.repository || guess.repository;
+    const filled = (!known?.repository && !!repository) || scope.kinds.length > 0 || scope.places.length > 0;
+    openBook({ ...known, title, scope, repository }, filled ? { repository: guess.repository, scope: structuredClone(scope) } : null);
+  }
+
+  let pageBefore = "";
+  /** Strana z řádku vloženého do názvu; prázdná = vložení se vrátilo. */
+  function pagePasted(text: string) {
+    if (text) pageBefore = page;
+    page = text || pageBefore;
   }
 
   function clearSource() {
@@ -322,8 +364,11 @@
     if (chosen.type === "none") return 0;
     let id: number | null = null;
     let data: SourceData;
-    if (chosen.type === "new") data = $state.snapshot(chosen.data) as SourceData;
-    else {
+    if (chosen.type === "new") {
+      data = $state.snapshot(chosen.data) as SourceData;
+      if (!anythingFilled(data)) return 0;
+      data.title = fallbackTitle(data, tx().kindShort, tx().registerWord, tx().volumeOf, tx().signShort, tx().untitled);
+    } else {
       const saved = chosen.id !== null ? realSource(chosen.id) : undefined;
       id = saved?.id ?? null;
       data = { ...(saved ? sourceData(saved) : emptySource()), title: docTitle, document: chosen.kind.trim() || tx().document, repository: chosen.repository.trim() };
@@ -365,7 +410,8 @@
       } else if (found.complete) {
         const word = found.index ? tx().indexWord : tx().registerWord;
         const title = composeTitle(found.data.scope, tx().kindShort, word, tx().volumeOf);
-        chosen = { type: "new", data: { ...emptySource(), ...found.data, title } };
+        openBook({ ...found.data, title });
+        bookOpen = false;
         notice = tx().fileNew(title);
       } else {
         missing = found;
@@ -416,7 +462,7 @@
     if (from) useLine(from);
   }
 
-  /** Popis zápisu v jednom řádku: známou knihu vybere, jinak otevře novou s vyplněnými políčky. */
+  /** Popis zápisu v jednom řádku: známou knihu vybere, jinak rozbalí novou s vyplněnými políčky. */
   async function useLine(line: CitationHeader) {
     if (line.existing !== null) pick(line.existing);
     if (line.page) page = line.page;
@@ -424,14 +470,39 @@
       notice = tx().lineFound(realSource(line.existing)?.title ?? "");
       return;
     }
+    if (chosen.type === "new" && fold(chosen.data.title) === fold(line.title)) {
+      // tatáž rozepsaná kniha: jen se doplní, co v ní chybí
+      const book = chosen.data;
+      for (const k of ["repository", "call_number", "note"] as const) if (!book[k].trim()) book[k] = line[k];
+      return;
+    }
     const scope = await scopeOfEntry(line.title, query?.kind);
     const title = scope ? composeTitle(scope, tx().kindShort, tx().registerWord, tx().volumeOf) : line.title;
     const { repository, call_number, note } = line;
-    creating = { initial: { title, repository, call_number, note, ...(scope ? { scope } : {}) } };
+    openBook({ title, repository, call_number, note, ...(scope ? { scope } : {}) });
+  }
+
+  /** Číslo snímku se jen doplní, napsaná strana zůstane. */
+  const takeImage = (image: number | null) => (page = withImage(pageUntouched() ? "" : page, image));
+
+  /** Stránka zkopírovaná na webu archivu: známou knihu vybere, jinak rozbalí novou. */
+  function useArchivePage({ data, existing, index, image }: ArchiveRecord) {
+    if (existing !== null) {
+      pick(existing);
+      notice = tx().lineFound(realSource(existing)?.title ?? "");
+    } else openBook({ ...data, title: composeTitle(data.scope, tx().kindShort, index ? tx().indexWord : tx().registerWord, tx().volumeOf) });
+    takeImage(image);
   }
 
   /** Text vložený nebo napsaný do výběru pramene. Vrátí, jestli to byl popis zápisu. */
   async function takeLine(text: string): Promise<boolean> {
+    if (text.includes("\n")) {
+      const found = await invoke<ArchiveRecord | null>("source_from_archive", { text }).catch(() => null);
+      if (found) {
+        useArchivePage(found);
+        return true;
+      }
+    }
     const line = await invoke<CitationHeader | null>("citation_header", { text }).catch(() => null);
     if (line) await useLine(line);
     return !!line;
@@ -554,8 +625,9 @@
 
   // ───── uložení ─────
 
+  const hasSource = $derived(chosen.type === "new" ? anythingFilled(chosen.data) : chosen.type !== "none");
   const anything = $derived(
-    images.length > 0 || !!note.trim() || !!url.trim() || chosen.type !== "none" || (!!page.trim() && !pageUntouched()),
+    images.length > 0 || !!note.trim() || !!url.trim() || hasSource || (!!page.trim() && !pageUntouched()),
   );
   let saving = $state(false);
   const ready = $derived(!locked && !saving && !working && anything && anyChecked);
@@ -612,7 +684,7 @@
     if (locked) return tx().recordLocked;
     if (!anyChecked) return inForm ? tx().checkOwn : tx().checkSome;
     if (chosen.type === "document") return tx().savedAs(docTitle);
-    return chosen.type === "none" ? tx().bookLater : "";
+    return hasSource ? "" : tx().bookLater;
   });
   /** „Telč 1885“ je hledání, ne název knihy: do nového pramene přejde jen obec. */
   function fromSearch(text: string): Partial<SourceData> | null {
@@ -715,42 +787,65 @@
     </div>
 
     <div class="right">
-      <div class="field">
-        <span class="lead">{tx().pickerLabel}</span>
+      <!-- barevný rámeček: pramen je společný, všechno mimo něj patří jen k tomuto zápisu -->
+      <section class="book" aria-label={tx().pickerLabel}>
+        <h3>{tx().pickerLabel}{#if chosen.type !== "document"}<small>{tx().sharedPart}</small>{/if}</h3>
         <div class="source">
           <SourcePicker
-            label={sourceTitle}
+            label={chosen.type === "new" ? tx().newBookLabel : sourceTitle}
             event={query}
             eventText={queryText}
             disabled={locked}
             onpick={pick}
             ondocument={toDocument}
             onnew={async (text) => {
-              if (!text || !(await takeLine(text))) creating = { initial: fromSearch(text) };
+              if (!text || !(await takeLine(text))) await startBook(fromSearch(text));
             }}
             online={takeLine}
             onclear={clearSource}
           />
           {#if source && !locked}<button type="button" class="link" title={tx().editSourceTitle} onclick={() => (editing = true)}>{tx().editSource}</button>{/if}
-          {#if chosen.type === "new"}<button type="button" class="link" title={tx().editSourceTitle} onclick={() => (creating = { initial: chosen.type === "new" ? chosen.data : null })}>{tx().editSource}</button>{/if}
         </div>
         {#if notice}
-          <p class="notice" role="status">{notice}{#if missing}{" "}<button type="button" class="link" onclick={() => (creating = { initial: { repository: missing!.data.repository, call_number: missing!.data.call_number } })}>{tx().addressCreate}</button>{/if}</p>
+          <p class="notice" role="status">{notice}{#if missing}{" "}<button type="button" class="link" onclick={() => startBook({ repository: missing!.data.repository, call_number: missing!.data.call_number })}>{tx().addressCreate}</button>{/if}</p>
         {/if}
-      </div>
-
-      {#if chosen.type === "document"}
-        <div class="field">
-          <span class="lead">{tx().documentWhat}</span>
-          <div class="chips">
-            {#each kindTexts as k (k)}
-              <button type="button" class="chip" class:on={!chosen.custom && chosen.kind === k} aria-pressed={!chosen.custom && chosen.kind === k} disabled={locked} onclick={() => { if (chosen.type === "document") { chosen.kind = k; chosen.custom = false; } }}>{k}</button>
-            {/each}
-            <button type="button" class="chip" class:on={chosen.custom} aria-pressed={chosen.custom} disabled={locked} onclick={() => { if (chosen.type === "document" && !chosen.custom) { chosen.kind = ""; chosen.custom = true; } }}>{tx().documentOther}</button>
+        {#if source && bookLine}<p class="line">{bookLine}</p>{/if}
+        {#if chosen.type === "new"}
+          <button type="button" class="link fold" aria-expanded={bookOpen} onclick={() => (bookOpen = !bookOpen)}>
+            <span aria-hidden="true">{bookOpen ? "▾" : "▸"}</span> {bookOpen || !bookLine ? tx().bookPart : bookLine}
+          </button>
+          <div class="fields" hidden={!bookOpen}>
+            {#if prefilled}<p class="line">{tx().prefilled}</p>{/if}
+            {#key bookNo}
+              <SourceForm
+                bind:data={() => (chosen as { data: SourceData }).data, (data) => (chosen = { type: "new", data })}
+                inline
+                eventKind={query?.kind}
+                guess={prefilled}
+                onexisting={pick}
+                onpage={pagePasted}
+                onimage={takeImage}
+              />
+            {/key}
           </div>
-          {#if chosen.custom}<input class="custom" bind:value={chosen.kind} disabled={locked} placeholder={tx().documentOtherPlaceholder} />{/if}
-        </div>
-        <label class="field">{tx().documentWhere}<input bind:value={chosen.repository} disabled={locked} placeholder={tx().documentWherePlaceholder} /></label>
+        {/if}
+        {#if chosen.type === "document"}
+          <div class="field">
+            <span class="lead">{tx().documentWhat}</span>
+            <div class="chips">
+              {#each kindTexts as k (k)}
+                <button type="button" class="chip" class:on={!chosen.custom && chosen.kind === k} aria-pressed={!chosen.custom && chosen.kind === k} disabled={locked} onclick={() => { if (chosen.type === "document") { chosen.kind = k; chosen.custom = false; } }}>{k}</button>
+              {/each}
+              <button type="button" class="chip" class:on={chosen.custom} aria-pressed={chosen.custom} disabled={locked} onclick={() => { if (chosen.type === "document" && !chosen.custom) { chosen.kind = ""; chosen.custom = true; } }}>{tx().documentOther}</button>
+            </div>
+            {#if chosen.custom}<input class="custom" bind:value={chosen.kind} disabled={locked} placeholder={tx().documentOtherPlaceholder} />{/if}
+          </div>
+          <label class="field">{tx().documentWhere}<input bind:value={chosen.repository} disabled={locked} placeholder={tx().documentWherePlaceholder} /></label>
+        {/if}
+      </section>
+
+      <h3 class="entry">{tx().entryPart}{#if chosen.type !== "document"}<small>{tx().entryPartNote}</small>{/if}</h3>
+      {#if chosen.type === "document"}
         <label class="field">{tx().webLink}
           <span class="url"><input class="url" bind:value={url} disabled={locked} placeholder={tx().optional} oninput={addressChanged} /><OpenLink {url} /></span>
         </label>
@@ -797,21 +892,8 @@
   {/snippet}
 </Modal>
 
-{#if creating}
-  <NewSourceDialog
-    initial={creating.initial}
-    withPage
-    eventKind={query?.kind}
-    oncreated={(id, pasted) => {
-      const keep = pageUntouched() && pasted ? pasted : page;
-      pick(id);
-      if (keep.trim()) page = keep;
-    }}
-    onclose={() => (creating = null)}
-  />
-{/if}
 {#if editing && chosen.type === "source"}
-  <NewSourceDialog id={chosen.id} onclose={() => (editing = false)} />
+  <EditSourceDialog id={chosen.id} onclose={() => (editing = false)} />
 {/if}
 {#if existing}
   <PickExistingDialog person={people[0] ?? null} records={isNew} onrecord={useRecord} onphoto={(id) => addImage(id, null)} onclose={() => (existing = false)} />
@@ -850,6 +932,14 @@
   .field textarea { resize: vertical; font-family: inherit; line-height: 1.45; }
   .field input::placeholder, .field textarea::placeholder { color: var(--muted); opacity: 0.7; }
   .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 0.6rem; }
+  .book { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; padding: 0.6rem 0.75rem 0.7rem; border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border)); border-left: 4px solid var(--accent); border-radius: 0.5rem; background: color-mix(in srgb, var(--accent) 7%, transparent); }
+  h3 { margin: 0; font-size: 0.95rem; font-weight: 600; color: var(--ink); }
+  h3 small { margin-left: 0.5rem; font-size: 0.8rem; font-weight: 400; color: var(--muted); }
+  .entry { margin-top: 0.4rem; }
+  .line { margin: 0; font-size: 0.8rem; color: var(--muted); overflow-wrap: anywhere; }
+  .fold { align-self: flex-start; }
+  .fields { display: flex; flex-direction: column; gap: 0.5rem; }
+  .fields[hidden] { display: none; }
   .source { display: flex; align-items: center; gap: 0.6rem; }
   span.url { display: flex; align-items: center; }
   .hint { margin: 0; text-align: center; font-size: 0.85rem; color: var(--muted); }

@@ -1,0 +1,3 @@
+Vylepšení: Nová kniha se vyplňuje přímo v okně Zápis z pramene, druh, obec a archiv jsou předvyplněné.
+Vylepšení: V okně Zápis z pramene je barevně oddělené, co patří celé knize a co jen tomuto zápisu.
+Vylepšení: Ze Zemského archivu v Opavě stačí zkopírovat stránku se snímkem a vložit ji do políčka Pramen, doplní se kniha i číslo snímku.

@@ -18,7 +18,10 @@
     inferred = null,
     onexisting,
     onpage,
+    onimage,
     eventKind,
+    inline = false,
+    guess = null,
   }: {
     data: SourceData;
     /** Rozsah odhadnutý z citací (jen u existujícího pramene). */
@@ -27,11 +30,17 @@
     onexisting?: (id: number) => void;
     /** Kniha se zakládá k zápisu: strana z řádku vloženého do názvu („…, fol. 1, č. 4“). */
     onpage?: (page: string) => void;
+    /** Číslo snímku ze stránky zkopírované na webu archivu. */
+    onimage?: (image: number) => void;
     /** Událost, ke které se kniha zakládá. */
     eventKind?: string;
+    /** Políčka jsou přímo v okně zápisu (ne ve vlastním okně): užší a bez vysvětlivky k rozsahu. */
+    inline?: boolean;
+    /** Archiv a rozsah předvyplněné podle události: název je smí přepsat, dokud je uživatel nezmění. */
+    guess?: Pick<SourceData, "repository" | "scope"> | null;
   } = $props();
 
-  const NO_SCOPE: SourceScope = emptyScope();
+  const NO_SCOPE: SourceScope = untrack(() => $state.snapshot(guess?.scope) ?? emptyScope());
   /** Rozsah odhadnutý z názvu. Políčka, která se s ním shodují (nebo jsou prázdná), se při změně
    *  názvu doplní znovu; co uživatel nastavil sám, zůstane. */
   let synced: SourceScope = untrack(() => $state.snapshot(data.scope));
@@ -45,7 +54,7 @@
   let ownTitle: string | null = null;
   /** Rozsah, který formulář sám odhadl z názvu; údaje z archivu mají před odhadem přednost. */
   let titleGuess: SourceScope | null = $state(null);
-  let first = true;
+  let first = untrack(() => !guess);
   let guessed = $state(false);
   let placesText = $state(untrack(() => data.scope.places.join(", ")));
 
@@ -160,7 +169,7 @@
     const found = await invoke<CitationHeader | null>("citation_header", { text }).catch(() => null);
     if (!found || data.title !== text) return;
     const taken = (["call_number", "repository"] as const).some(
-      (k) => found[k] && data[k].trim() && data[k].trim() !== found[k],
+      (k) => found[k] && data[k].trim() && data[k].trim() !== found[k] && !(k === "repository" && data[k] === guess?.repository),
     );
     if (taken || (found.page && !onpage)) return;
     clearTimeout(timer);
@@ -183,7 +192,7 @@
     const s = data.scope;
     if (!s.kinds.length) s.kinds = entry.kinds;
     if (s.from == null && s.to == null) s.from = entry.from;
-    if (!s.places.length) {
+    if (!s.places.length || same(s.places, guess?.scope.places)) {
       s.places = entry.places;
       placesText = entry.places.join(", ");
     }
@@ -193,9 +202,15 @@
     split = { before, after: splitFields() };
   }
 
-  /** Opuštěný prázdný název se složí znovu. */
-  function titleLeft() {
-    if (!data.title.trim()) writeTitle();
+  /** Opuštěný prázdný název se složí znovu. Vlastní název bez druhu zápisů („Kronika obce“)
+   *  zruší druh předvyplněný podle události. */
+  async function titleLeft() {
+    const title = data.title;
+    if (!title.trim()) return writeTitle();
+    const kinds = guess?.scope.kinds;
+    if (!ownTitled || !kinds?.length || !same(data.scope.kinds, kinds)) return;
+    const g = await invoke<SourceScope>("source_guess_scope", { title }).catch(() => null);
+    if (g && !g.kinds.length && data.title === title && same(data.scope.kinds, kinds)) data.scope.kinds = [];
   }
 
   function toggleKind(k: string) {
@@ -233,16 +248,19 @@
   function filledByUser(): SourceData {
     const now = $state.snapshot(data) as SourceData;
     const s = now.scope;
-    const g = titleGuess;
+    // odhad z názvu i předvyplnění podle události mají údaje z archivu nahradit
+    const guesses = [titleGuess, guess?.scope].filter((g) => !!g);
+    const years = guesses.some((g) => s.from === g.from && s.to === g.to);
     return {
       ...now,
       title: ownTitled ? now.title : "",
+      repository: now.repository === guess?.repository ? "" : now.repository,
       scope: {
-        kinds: g && same(s.kinds, g.kinds) ? [] : s.kinds,
-        from: g && s.from === g.from && s.to === g.to ? null : s.from,
-        to: g && s.from === g.from && s.to === g.to ? null : s.to,
-        places: g && same(s.places, g.places) ? [] : s.places,
-        volume: g && s.volume === g.volume ? "" : s.volume,
+        kinds: guesses.some((g) => same(s.kinds, g.kinds)) ? [] : s.kinds,
+        from: years ? null : s.from,
+        to: years ? null : s.to,
+        places: guesses.some((g) => same(s.places, g.places)) ? [] : s.places,
+        volume: guesses.some((g) => s.volume === g.volume) ? "" : s.volume,
       },
     };
   }
@@ -268,7 +286,7 @@
   /** Co citace vědí navíc: jen údaje, které ve formuláři chybí. */
   const missing = $derived.by((): SourceScope => {
     const s = data.scope;
-    if (!inferred) return NO_SCOPE;
+    if (!inferred) return emptyScope();
     const years = s.from != null || s.to != null;
     return {
       kinds: s.kinds.length ? [] : inferred.kinds,
@@ -300,11 +318,15 @@
 
   /** Po otevření není vybrané žádné pole; klávesa Tab pokračuje od začátku formuláře. */
   let root: HTMLDivElement;
-  onMount(() => root.focus({ preventScroll: true }));
+  onMount(() => {
+    // přímo v okně zápisu se rovnou píše do prvního prázdného políčka (archiv nebo signatura)
+    const empty = [...root.querySelectorAll<HTMLInputElement>(".where input")].find((i) => !i.value);
+    ((inline && empty) || root).focus({ preventScroll: true });
+  });
 </script>
 
-<div class="form" tabindex="-1" bind:this={root}>
-  <div class="two">
+<div class="form" class:inline tabindex="-1" bind:this={root}>
+  <div class="two where">
     <label>{tx().repository}<ArchivePicker bind:value={data.repository} /></label>
     <label>{tx().callNumber}<input bind:value={data.call_number} /></label>
   </div>
@@ -341,7 +363,7 @@
       <p class="hint">✨ {tx().guessed}</p>
     {:else if !isEmptyScope(missing)}
       <p class="hint">{tx().fromCitations(scopeText(missing))} <button type="button" class="link" onclick={useInferred}>{tx().useInferred}</button></p>
-    {:else}
+    {:else if !inline}
       <p class="muted">{tx().scopeHint}</p>
     {/if}
   </fieldset>
@@ -376,7 +398,7 @@
 </div>
 
 {#if archive}
-  <ArchiveDialog current={filledByUser()} {onexisting} onfill={fillFromArchive} onclose={() => (archive = false)} />
+  <ArchiveDialog current={filledByUser()} {onexisting} {onimage} onfill={fillFromArchive} onclose={() => (archive = false)} />
 {/if}
 
 <style>
@@ -404,6 +426,10 @@
   .chip { border-radius: 1rem; padding: 0.15rem 0.7rem; font-size: 0.85rem; }
   .chip.on { background: var(--accent); color: var(--accent-fg, #fff); border-color: var(--accent); }
   .period { display: grid; grid-template-columns: auto minmax(0, 1fr) 5.5rem; gap: 0.6rem; }
+  /* v úzkém sloupci okna zápisu mají dlouhé názvy (archiv, obce) vlastní řádek */
+  .inline .two { grid-template-columns: minmax(0, 1fr) 7.5rem; }
+  .inline .period { grid-template-columns: minmax(0, 1fr) 5.5rem; }
+  .inline .places { grid-column: 1 / -1; grid-row: 2; }
   .places input, .volume input { width: 100%; min-width: 0; box-sizing: border-box; }
   .years { display: flex; align-items: center; gap: 0.3rem; color: var(--muted); }
   .years input { width: 5.5rem; }

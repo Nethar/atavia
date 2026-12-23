@@ -3,7 +3,7 @@
 // tentýž zápis se vybere z rodokmenu a událost bez pramene na kartě nabídne „Hledej v…“.
 import { test } from "node:test";
 import { assert, By, byText, click, containing, driver, el, gone, modal, menu, newTreeWithPerson, useApp } from "./helpers.mjs";
-import { button, chosenSource, fact, field, imageFolder, inTop, openRow, pasteImage, pickPhotos, pickSource, press, recordRows, saveRecord, waitPhotos, waitRows, windowsLeft } from "./records.mjs";
+import { button, chosenSource, fact, field, imageFolder, inTop, newBook, openRow, pasteImage, pickPhotos, pickSource, press, recordRows, saveRecord, waitPhotos, waitRows, windowsLeft } from "./records.mjs";
 
 useApp();
 
@@ -23,8 +23,7 @@ test("výřezy z matriky, text zápisu a nabídka pramene", async () => {
 
   // první pramen: rozsah se doplní z názvu
   await press("+ Pramen");
-  await pickSource("+ Nová kniha");
-  await (await inTop(By.css("input.title"))).sendKeys(TITLE);
+  await newBook(TITLE);
   await inTop(By.xpath(".//button[@aria-pressed='true' and contains(., 'narození')]"));
   const from = await inTop(By.css('input[placeholder="od roku"]'));
   await driver.wait(async () => (await from.getAttribute("value")) === "1843", 5000, "období se z názvu nedoplnilo");
@@ -41,17 +40,6 @@ test("výřezy z matriky, text zápisu a nabídka pramene", async () => {
   await driver.sleep(500);
   assert.equal(await title.getAttribute("value"), TITLE);
   await setTo("1890");
-  await press("Uložit");
-  await windowsLeft(2);
-
-  // „upravit“ u vybraného pramene; bez názvu ho Atavia složí z rozsahu
-  await press("upravit");
-  const editTitle = await inTop(By.css("input.title"));
-  assert.equal(await editTitle.getAttribute("value"), TITLE);
-  await driver.executeScript("const i = arguments[0]; i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true }));", editTitle);
-  await press("Uložit");
-  await windowsLeft(2);
-  assert.equal(await chosenSource(), TITLE);
 
   // výřez ze schránky a druhá stránka ze souboru
   await pasteImage(await inTop(By.css("[data-drop-target=record]")));
@@ -78,7 +66,7 @@ test("výřezy z matriky, text zápisu a nabídka pramene", async () => {
   await gone(By.css("[aria-modal]"));
 
   // karta: pramen se stranou, dva náhledy a první řádek textu
-  await el(containing(`${TITLE}, pag. 75, snímek 79`));
+  await el(containing(`${TITLE} (3095), pag. 75, snímek 79`));
   assert.equal((await driver.findElements(By.css(".citation .thumbs button.img"))).length, 2);
   await el(containing("sign. 3095, pag. 75"));
 

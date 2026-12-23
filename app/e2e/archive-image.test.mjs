@@ -3,7 +3,7 @@
 // knihy se nabídne založení. Syntetické soubory.
 import { test } from "node:test";
 import { assert, containing, driver, el, newTreeWithPerson, useApp } from "./helpers.mjs";
-import { addRecord, chosenSource, field, imageFolder, inTop, newBook, openEvent, pickPhotos, press, saveRecord, waitPhotos, waitRows, windowsLeft } from "./records.mjs";
+import { addRecord, chosenSource, field, imageFolder, inTop, newBook, openEvent, pickPhotos, press, saveRecord, setTitle, waitPhotos, waitRows, windowsLeft } from "./records.mjs";
 
 useApp({ inlineCard: true });
 
@@ -23,7 +23,8 @@ test("snímek z archivu vyplní pramen podle názvu souboru", async () => {
   await pickPhotos(file(`${OPAVA}0141.png`), file(`${OPAVA}0142.png`));
   await waitPhotos(2);
   await inTop(containing("založí se při uložení"));
-  assert.equal(await chosenSource(), OPAVA_TITLE);
+  // nová kniha je zabalená v jednom řádku
+  await inTop(containing(`▸ ${OPAVA_TITLE}, `, "button"));
   await waitPage("snímek 141, 142");
   await saveRecord();
   await waitRows((r) => r.length === 1 && r[0][0] === OPAVA_TITLE && r[0][1] === "snímek 141, 142 · 2 fotky" && r[0][2], "první zápis nesedí");
@@ -40,15 +41,13 @@ test("snímek z archivu vyplní pramen podle názvu souboru", async () => {
   );
   assert.equal(books, 1, "kniha se nesmí založit dvakrát");
 
-  // v názvu je jen signatura: okno nového pramene s vyplněným archivem a signaturou
+  // v názvu je jen signatura: políčka nové knihy s vyplněným archivem a signaturou
   await addRecord();
   await pickPhotos(file("CZ_215000010_00190_HDLW6HCN_00234_sign-6496.png"));
   await inTop(containing("V názvu souboru je jen signatura 6496"));
   await press("Založit pramen…");
   assert.equal(await (await field("Signatura")).getAttribute("value"), "6496");
-  await (await field("Název")).sendKeys("Matrika Z Zhoř 1850–1870");
-  await press("Uložit");
-  await windowsLeft(1);
+  await setTitle("Matrika Z Zhoř 1850–1870");
   await waitPage("snímek 234");
   await saveRecord();
   await waitRows((r) => r.length === 3 && r[2][0] === "Matrika Z Zhoř 1850–1870" && r[2][1] === "snímek 234", "třetí zápis nesedí");
@@ -75,9 +74,7 @@ test("adresa snímku z Acta Publica: neznámou knihu nabídne založit, známou 
   await inTop(containing("Adresa je z knihy"));
   await press("Založit pramen…");
   assert.equal(await (await field("Signatura")).getAttribute("value"), "7858");
-  await (await field("Název")).sendKeys("Matrika N Kostelec 1837–1881");
-  await press("Uložit");
-  await windowsLeft(1);
+  await setTitle("Matrika N Kostelec 1837–1881");
   await waitPage("snímek 69");
   await saveRecord();
   await addRecord();

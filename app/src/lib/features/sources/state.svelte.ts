@@ -52,6 +52,8 @@ export interface ArchiveRecord {
   existing: number | null;
   /** Rejstřík (index), ne matrika. */
   index: boolean;
+  /** Číslo snímku, když je zkopírovaná stránka se snímkem. */
+  image: number | null;
 }
 
 /** Pramen a snímek z názvu souboru staženého z webu archivu (`source_from_image_name`). */
@@ -213,6 +215,16 @@ export function scopeText(s: SourceScope | undefined): string {
 
 /** Druh knihy podle události, ke které se zapisuje. */
 const KIND_OF: Record<string, string> = { birth: "birth", baptism: "birth", marriage: "marriage", death: "death", burial: "death" };
+
+/** Předvyplnění nové knihy u události: druh a obec podle události, archiv z naposledy použité knihy. */
+export async function newBookFor(event: EventQuery | null): Promise<Pick<SourceData, "repository" | "scope">> {
+  const known = await invoke<{ town: string; repository: string }>("source_defaults", { place: event?.place ?? "" }).catch(() => null);
+  const kind = KIND_OF[event?.kind ?? ""];
+  return {
+    repository: known?.repository ?? "",
+    scope: { ...emptyScope(), kinds: kind ? [kind] : [], places: known?.town ? [known.town] : [] },
+  };
+}
 
 /** Rozsah knihy z popisu zápisu („Gemeinde Solca 1878, V.“): druh se vezme z události a rok je
  *  jen začátek období, kniha bývá delší. `null`, když text je název knihy („Matrika N Zhoř

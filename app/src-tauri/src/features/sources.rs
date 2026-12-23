@@ -118,6 +118,15 @@ pub(crate) fn sources_suggest(
     read_tree(&state, |s| s.suggest_sources(&events))
 }
 
+/// Předvyplnění nové knihy: obec z místa události a archiv naposledy použité knihy.
+#[tauri::command]
+pub(crate) fn source_defaults(
+    place: String,
+    state: State<AppState>,
+) -> Result<atavia_core::sources::SourceDefaults, UiError> {
+    read_tree(&state, |s| s.source_defaults(&place))
+}
+
 /// Zápisy, které už v rodokmenu jsou (pro „Použít zápis, který už máte“): nejdřív
 /// u příbuzných osoby, pak naposledy použité.
 #[tauri::command]

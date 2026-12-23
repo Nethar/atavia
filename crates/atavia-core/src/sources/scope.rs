@@ -7,12 +7,13 @@
 
 use std::collections::HashMap;
 
-use rusqlite::Connection;
+use rusqlite::{Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 
 use super::SourceId;
 use crate::date::GenDate;
 use crate::places::gazetteer::{is_known_town, split_house_number};
+use crate::places::town::town_of;
 use crate::search::fold;
 use crate::store::{Store, StoreError};
 
@@ -542,7 +543,36 @@ pub(crate) fn fit(explicit: &SourceScope, inferred: &SourceScope, q: &EventQuery
     (matched > 0 && matched >= defined.min(2)).then_some(matched)
 }
 
+/// Předvyplnění nové knihy, viz [`Store::source_defaults`].
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct SourceDefaults {
+    pub town: String,
+    pub repository: String,
+}
+
 impl Store {
+    /// Co se u nové knihy k události v místě `place` dá předvyplnit: obec (bez čísla domu)
+    /// a archiv naposledy použité knihy. Co se nepozná, zůstane prázdné.
+    pub fn source_defaults(&self, place: &str) -> Result<SourceDefaults, StoreError> {
+        let place = place.trim();
+        let town = match self.place_town_names()?.remove(place) {
+            Some(town) => town,
+            None => town_of(place).unwrap_or_else(|| place.to_owned()),
+        };
+        let repository = self
+            .conn
+            .query_row(
+                "SELECT s.repository FROM source s LEFT JOIN citation c ON c.source_id = s.id
+                 WHERE s.unsorted = 0 AND s.document = '' AND s.repository <> ''
+                 GROUP BY s.id ORDER BY coalesce(max(c.id), 0) DESC, s.id DESC LIMIT 1",
+                [],
+                |r| r.get(0),
+            )
+            .optional()?
+            .unwrap_or_default();
+        Ok(SourceDefaults { town, repository })
+    }
+
     /// Prameny pro události: které sedí a které byly naposledy použité.
     pub fn suggest_sources(&self, queries: &[EventQuery]) -> Result<Vec<Suggestions>, StoreError> {
         let usage = usages(&self.conn)?;
@@ -615,6 +645,30 @@ mod tests {
             date: date.into(),
             place: place.into(),
         }
+    }
+
+    #[test]
+    fn defaults_for_new_book() {
+        let mut store = Store::in_memory().unwrap();
+        let none = store.source_defaults("").unwrap();
+        assert_eq!((none.town.as_str(), none.repository.as_str()), ("", ""));
+        for (title, repository, document) in [
+            ("Matrika N Telč", "Moravský zemský archiv v Brně", ""),
+            ("Matrika O Telč", "", ""),
+            ("Rodný list", "doma", "Rodný list"),
+        ] {
+            store
+                .create_source(&crate::sources::SourceData {
+                    title: title.into(),
+                    repository: repository.into(),
+                    document: document.into(),
+                    ..Default::default()
+                })
+                .unwrap();
+        }
+        let d = store.source_defaults("Bratrouchov, č. 41").unwrap();
+        assert_eq!(d.town, "Bratrouchov");
+        assert_eq!(d.repository, "Moravský zemský archiv v Brně");
     }
 
     #[test]
