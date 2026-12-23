@@ -127,6 +127,30 @@
   }
 
   let pastedPage = $state("");
+  type Split = Pick<SourceData, "title" | "call_number" | "repository" | "note">;
+  /** Text vložený do názvu, který se rozdělil: políčka před rozdělením a po něm. */
+  let split: { before: Split; after: Split } | null = $state(null);
+  const splitFields = (): Split => ({
+    title: data.title,
+    call_number: data.call_number,
+    repository: data.repository,
+    note: data.note,
+  });
+
+  /** Vložený text měl zůstat názvem: vrátí se celý a políčka, která se z něj vyplnila, také. */
+  function undoSplit() {
+    if (!split) return;
+    const { before, after } = split;
+    split = null;
+    for (const k of ["call_number", "repository", "note"] as const) {
+      if (data[k] === after[k]) data[k] = before[k];
+    }
+    data.title = before.title;
+    ownTitled = true;
+    if (pastedPage) onpage?.("");
+    pastedPage = "";
+  }
+
   /** Do názvu se vložil celý popis zápisu („Gemeinde Solca 1878, V., sign. 12, fol. 1, č. 4“):
    *  signatura a strana patří do svých políček. Co své políčko nemá, zůstane v názvu. */
   async function titlePasted() {
@@ -135,10 +159,15 @@
     const text = data.title;
     const found = await invoke<CitationHeader | null>("citation_header", { text }).catch(() => null);
     if (!found || data.title !== text) return;
-    const sign = found.call_number && !data.call_number.trim();
-    if ((found.call_number && !sign) || (found.page && !onpage)) return;
+    const taken = (["call_number", "repository"] as const).some(
+      (k) => found[k] && data[k].trim() && data[k].trim() !== found[k],
+    );
+    if (taken || (found.page && !onpage)) return;
     clearTimeout(timer);
-    if (sign) data.call_number = found.call_number;
+    const before = splitFields();
+    if (found.call_number) data.call_number = found.call_number;
+    if (found.repository) data.repository = found.repository;
+    if (found.note) data.note = [data.note.trim(), found.note].filter(Boolean).join("\n");
     if (found.page) {
       pastedPage = found.page;
       onpage?.(found.page);
@@ -147,6 +176,7 @@
     if (data.title !== text) return;
     if (!entry) {
       data.title = found.title;
+      split = { before, after: splitFields() };
       return;
     }
     // popis zápisu není název knihy: vyplní prázdná políčka a název se z nich složí
@@ -160,6 +190,7 @@
     if (!s.volume.trim()) s.volume = entry.volume;
     ownTitled = false;
     syncTitle();
+    split = { before, after: splitFields() };
   }
 
   /** Opuštěný prázdný název se složí znovu. */
@@ -321,13 +352,16 @@
       class:auto={!ownTitled}
       bind:value={data.title}
       placeholder={tx().titlePlaceholder}
-      oninput={(e) => (ownTitled = !!e.currentTarget.value.trim())}
+      oninput={(e) => {
+        ownTitled = !!e.currentTarget.value.trim();
+        split = null;
+      }}
       onfocus={() => (freshFocus = true)}
       onclick={titleClicked}
       onpaste={titlePasted}
       onblur={titleLeft}
     />
-    <span class="title-hint">{pastedPage ? tx().pagePasted(pastedPage) : tx().titleHint}</span>
+    <span class="title-hint">{pastedPage ? tx().pagePasted(pastedPage) : tx().titleHint}{#if split}{" "}<button type="button" class="link" onclick={undoSplit}>{tx().undoSplit}</button>{/if}</span>
   </label>
 
   <div class="last">

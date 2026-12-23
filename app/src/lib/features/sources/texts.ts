@@ -124,6 +124,7 @@ export const tx = localized({
     editSourceTitle: "Upravit pramen",
     titleHint: "Skládá se sám z údajů výše. Můžete ho přepsat nebo sem vložit název z webu archivu.",
     pagePasted: (page: string) => `Strana „${page}“ se doplní do zápisu.`,
+    undoSplit: "Vrátit vložený text",
     untitled: "Pramen bez názvu",
     signShort: (sign: string) => `sign. ${sign}`,
     removeCitation: "Odebrat zápis od tohoto údaje",
@@ -182,6 +183,7 @@ export const tx = localized({
     headerFound: (title: string, sign: string, page: string) =>
       `Z prvního řádku: pramen „${title}“${sign ? `, sign. ${sign}` : ""}${page ? `, strana „${page}“` : ""}`,
     headerFill: "Vyplnit",
+    lineFound: (title: string) => `Kniha už v rodokmenu je: „${title}“.`,
     showMore: "celý přepis",
     showLess: "méně",
     // ───── okno „Zápis z pramene“ ─────
@@ -383,6 +385,7 @@ export const tx = localized({
     editSourceTitle: "Upraviť prameň",
     titleHint: "Skladá sa sám z údajov vyššie. Môžete ho prepísať alebo sem vložiť názov z webu archívu.",
     pagePasted: (page: string) => `Strana „${page}“ sa doplní do zápisu.`,
+    undoSplit: "Vrátiť vložený text",
     untitled: "Prameň bez názvu",
     signShort: (sign: string) => `sign. ${sign}`,
     removeCitation: "Odobrať zápis od tohto údaja",
@@ -428,6 +431,7 @@ export const tx = localized({
     headerFound: (title: string, sign: string, page: string) =>
       `Z prvého riadku: prameň „${title}“${sign ? `, sign. ${sign}` : ""}${page ? `, strana „${page}“` : ""}`,
     headerFill: "Vyplniť",
+    lineFound: (title: string) => `Kniha už v rodokmeni je: „${title}“.`,
     showMore: "celý prepis",
     showLess: "menej",
     lookIn: "Hľadaj v:",
@@ -638,6 +642,7 @@ export const tx = localized({
     editSourceTitle: "Edit source",
     titleHint: "Built from the fields above. You can overwrite it or paste the title from the archive website.",
     pagePasted: (page: string) => `The page “${page}” will be added to the entry.`,
+    undoSplit: "Restore the pasted text",
     untitled: "Untitled source",
     signShort: (sign: string) => `ref. ${sign}`,
     removeCitation: "Remove the record from this fact",
@@ -683,6 +688,7 @@ export const tx = localized({
     headerFound: (title: string, sign: string, page: string) =>
       `From the first line: source “${title}”${sign ? `, ref. ${sign}` : ""}${page ? `, page “${page}”` : ""}`,
     headerFill: "Fill in",
+    lineFound: (title: string) => `This book is already in the tree: “${title}”.`,
     showMore: "whole transcription",
     showLess: "less",
     lookIn: "Look in:",
@@ -841,6 +847,7 @@ export const tx = localized({
     editSourceTitle: "Edytuj źródło",
     titleHint: "Powstaje sam z danych powyżej. Możesz go zmienić albo wkleić tytuł ze strony archiwum.",
     pagePasted: (page: string) => `Strona „${page}” zostanie dodana do wpisu.`,
+    undoSplit: "Przywróć wklejony tekst",
     untitled: "Źródło bez tytułu",
     signShort: (sign: string) => `sygn. ${sign}`,
     scopeLegend: "Co zawiera księga",
@@ -873,6 +880,7 @@ export const tx = localized({
     headerFound: (title: string, sign: string, page: string) =>
       `Z pierwszego wiersza: źródło „${title}”${sign ? `, sygn. ${sign}` : ""}${page ? `, strona „${page}”` : ""}`,
     headerFill: "Wypełnij",
+    lineFound: (title: string) => `Ta księga już jest w drzewie: „${title}”.`,
     showMore: "cały odpis",
     showLess: "mniej",
     recordTitle: "Wpis ze źródła",
@@ -1031,6 +1039,7 @@ export const tx = localized({
     editSourceTitle: "Editar a fonte",
     titleHint: "Compõe-se com os dados acima. Pode alterá-lo ou colar aqui o título do site do arquivo.",
     pagePasted: (page: string) => `A página “${page}” será acrescentada ao registo.`,
+    undoSplit: "Repor o texto colado",
     untitled: "Fonte sem título",
     signShort: (sign: string) => `cota ${sign}`,
     scopeLegend: "O que o livro contém",
@@ -1063,6 +1072,7 @@ export const tx = localized({
     headerFound: (title: string, sign: string, page: string) =>
       `Da primeira linha: fonte «${title}»${sign ? `, cota ${sign}` : ""}${page ? `, página «${page}»` : ""}`,
     headerFill: "Preencher",
+    lineFound: (title: string) => `Este livro já está na árvore: “${title}”.`,
     showMore: "transcrição completa",
     showLess: "menos",
     recordTitle: "Registo de uma fonte",
@@ -1221,6 +1231,7 @@ export const tx = localized({
     editSourceTitle: "Quelle bearbeiten",
     titleHint: "Wird aus den Angaben oben gebildet. Sie können ihn überschreiben oder den Titel von der Website des Archivs einfügen.",
     pagePasted: (page: string) => `Die Seite „${page}“ wird im Eintrag ergänzt.`,
+    undoSplit: "Eingefügten Text wiederherstellen",
     untitled: "Quelle ohne Titel",
     signShort: (sign: string) => `Sign. ${sign}`,
     scopeLegend: "Was das Buch enthält",
@@ -1253,6 +1264,7 @@ export const tx = localized({
     headerFound: (title: string, sign: string, page: string) =>
       `Aus der ersten Zeile: Quelle „${title}“${sign ? `, Sign. ${sign}` : ""}${page ? `, Seite „${page}“` : ""}`,
     headerFill: "Ausfüllen",
+    lineFound: (title: string) => `Dieses Buch ist schon im Stammbaum: „${title}“.`,
     showMore: "ganze Abschrift",
     showLess: "weniger",
     recordTitle: "Eintrag aus einer Quelle",
@@ -1411,6 +1423,7 @@ export const tx = localized({
     editSourceTitle: "Modifier la source",
     titleHint: "Composé à partir des champs ci-dessus. Vous pouvez le modifier ou coller le titre du site des archives.",
     pagePasted: (page: string) => `La page « ${page} » sera ajoutée à l’acte.`,
+    undoSplit: "Rétablir le texte collé",
     untitled: "Source sans titre",
     signShort: (sign: string) => `cote ${sign}`,
     scopeLegend: "Contenu du registre",
@@ -1443,6 +1456,7 @@ export const tx = localized({
     headerFound: (title: string, sign: string, page: string) =>
       `D’après la première ligne : source « ${title} »${sign ? `, cote ${sign}` : ""}${page ? `, page « ${page} »` : ""}`,
     headerFill: "Remplir",
+    lineFound: (title: string) => `Ce registre est déjà dans l’arbre : « ${title} ».`,
     showMore: "transcription entière",
     showLess: "moins",
     recordTitle: "Acte tiré d’une source",

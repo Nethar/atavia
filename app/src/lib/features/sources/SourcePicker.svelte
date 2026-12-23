@@ -15,6 +15,7 @@
     onpick,
     ondocument,
     onnew,
+    online,
     onclear,
   }: {
     /** Text vybraného pramene; prázdný = nevybráno. */
@@ -27,6 +28,8 @@
     ondocument: () => void;
     /** Založit pramen; dostane napsaný text. */
     onnew: (title: string) => void;
+    /** Vložený text: popis zápisu v jednom řádku si vezme a vrátí true, jinak se podle něj hledá. */
+    online: (text: string) => Promise<boolean>;
     onclear: () => void;
   } = $props();
 
@@ -121,6 +124,16 @@
     else onnew(text);
   }
 
+  async function pasted(e: ClipboardEvent) {
+    if (!e.clipboardData?.getData("text/plain").trim()) return;
+    // text se do políčka zapíše až po obsluze události
+    await new Promise((r) => setTimeout(r));
+    const text = query;
+    if (!text.trim() || !(await online(text)) || query !== text) return;
+    hide();
+    input?.blur();
+  }
+
   function onkeydown(e: KeyboardEvent) {
     if (e.key === "Escape" && open) {
       e.preventDefault();
@@ -181,6 +194,7 @@
       onfocus={show}
       onclick={show}
       onblur={() => open && leave()}
+      onpaste={pasted}
       {onkeydown}
     />
     {#if label && !disabled}

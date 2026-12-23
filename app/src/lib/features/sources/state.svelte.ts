@@ -70,6 +70,11 @@ export interface CitationHeader {
   title: string;
   call_number: string;
   page: string;
+  repository: string;
+  /** Inventární číslo vedle signatury. */
+  note: string;
+  /** Kniha, která už v rodokmenu je. */
+  existing: number | null;
 }
 
 /** Událost, ke které se hledá pramen (i neuložená z formuláře). */
