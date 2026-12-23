@@ -60,3 +60,15 @@ test("rychlý skok najde osobu podle údaje a otevře všechny nálezy", async (
   await el(containing("Místo narození: Třebíč"));
   await closeModal();
 });
+
+test("rychlý skok spojí rok narození s jiným údajem", async () => {
+  const box = await openJump();
+  // Josef: * 1950, Brno
+  await box.sendKeys("brno 1950");
+  await driver.wait(async () => (await rows()).includes("Všechny nálezy…"), 5000);
+  assert.deepEqual(await rows(), ["Josef Testovací", "Všechny nálezy…"]);
+  await box.sendKeys(Key.ARROW_DOWN, Key.ENTER);
+  await el(containing("Nalezeno: 1"));
+  await el(containing("Narození: 1950"));
+  await closeModal();
+});

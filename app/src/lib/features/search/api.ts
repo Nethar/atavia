@@ -1,6 +1,7 @@
 // Typy a popisky pro hledání, skupiny, hromadné operace a kontrolu rodokmenu
 // (příkazy v src-tauri/src/features/search.rs).
 import type { PersonRef } from "$lib/types";
+import { eventLabel } from "$lib/labels";
 import { tx } from "./texts";
 import { errorText } from "$lib/util";
 
@@ -11,7 +12,7 @@ export type TextField =
   | "marriage_place" | "officiant" | "witnesses"
   | "residence" | "education" | "occupation"
   | "religion" | "nationality" | "citizenship" | "contacts" | "custom" | "notes" | "registry"
-  | "event_place" | "citations" | "media";
+  | "event_place" | "citations" | "media" | "dates";
 
 export type DateField = "birth" | "baptism" | "death" | "burial" | "marriage" | "divorce";
 export type DateMode = "exact" | "between" | "after" | "before";
@@ -32,13 +33,13 @@ export interface SearchResult {
 /** Nález při psaní v rychlém skoku (příkaz `quick_search`): osoba a úryvky údajů. */
 export interface QuickHit {
   person: number;
-  matches: { field: TextField; text: string }[];
+  matches: { field: string; text: string }[];
 }
 
 /** Pole pro hledání slov po skupinách (jako ve formuláři Ancestry 1). */
 export const TEXT_FIELDS: { group: string; fields: TextField[] }[] = [
   { group: "name", fields: ["given", "surname", "birth_surname", "titles", "ident"] },
-  { group: "lifeEvents", fields: ["birth_place", "midwife", "baptism_place", "baptized_by", "godparents", "confirmed_by", "death_place", "death_cause", "last_rites", "burial_place", "buried_by", "event_place", "event_note"] },
+  { group: "lifeEvents", fields: ["birth_place", "midwife", "baptism_place", "baptized_by", "godparents", "confirmed_by", "death_place", "death_cause", "last_rites", "burial_place", "buried_by", "event_place", "event_note", "dates"] },
   { group: "marriage", fields: ["marriage_place", "officiant", "witnesses"] },
   { group: "life", fields: ["residence", "education", "occupation", "religion", "nationality", "citizenship"] },
   { group: "other", fields: ["contacts", "custom", "notes", "registry", "citations", "media"] },
@@ -48,7 +49,8 @@ export const ALL_TEXT_FIELDS: TextField[] = TEXT_FIELDS.flatMap((g) => g.fields)
 
 export const DATE_FIELDS: DateField[] = ["birth", "baptism", "death", "burial", "marriage", "divorce"];
 
-export const fieldLabel = (code: string) => tx().fields[code] ?? code;
+/** Název pole; u nalezeného data je kódem druh události. */
+export const fieldLabel = (code: string) => tx().fields[code] ?? eventLabel(code);
 
 // ── Skupiny ──
 

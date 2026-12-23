@@ -46,20 +46,21 @@ export function findCommands(list: Command[], query: string, max = 6): Command[]
 
 /**
  * Osoby a funkce zároveň: „dvořák mapa“ najde Dvořáky i Mapu. Když nic nevyhovuje všem
- * slovům, zkusí osoby jen se slovy, která na nějakou osobu sedí, a funkce po jednotlivých slovech.
+ * slovům, zkusí funkce po jednotlivých slovech a k nim osoby se zbylými slovy. Bez nalezené funkce
+ * se osoby jen podle části slov nenabízejí: „havíř 1871“ patří do hledání v údajích.
  */
 export function findBoth(people: PersonSummary[], list: Command[], query: string): { people: PersonSummary[]; commands: Command[] } {
   const words = searchWords(query);
   let ps = findPeople(people, query);
-  if (!ps.length && words.length > 1) {
-    const some = words.filter((w) => people.some((p) => matches(p, [w])));
-    if (some.length) ps = findPeople(people, some.join(" "));
-  }
   let cs = findCommands(list, query);
   if (!cs.length && words.length > 1) {
     const seen = new Set<Command>();
     for (const w of words.filter((w) => w.length >= 3)) for (const c of findCommands(list, w, 3)) seen.add(c);
     cs = [...seen].slice(0, 6);
+    if (!ps.length && cs.length) {
+      const some = words.filter((w) => people.some((p) => matches(p, [w])));
+      if (some.length) ps = findPeople(people, some.join(" "));
+    }
   }
   return { people: ps, commands: cs };
 }
