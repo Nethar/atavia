@@ -918,7 +918,9 @@ impl Store {
         let result = (|| {
             let mut session = Session::new(conn)?;
             session.attach(None::<&str>)?;
+            let cited = crate::sources::uploads::cited(conn)?;
             let value = f(conn)?;
+            crate::sources::uploads::drop_abandoned(conn, &cited)?;
             if !session.is_empty() {
                 session.changeset_strm(&mut changes)?;
             }
