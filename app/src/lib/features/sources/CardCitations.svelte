@@ -1,6 +1,6 @@
 <script lang="ts">
   // Prameny na kartě osoby: název pramene, strana, odkaz na snímek nebo pramen, náhled
-  // označené části fotky a text zápisu (první řádek, kliknutím celý). Klepnutí na název nebo
+  // označené části fotky a přepis zápisu (první řádek, kliknutím celý). Klepnutí na název nebo
   // náhled otevře okno zápisu.
   import { openUrl } from "@tauri-apps/plugin-opener";
   import type { Citation } from "$lib/types";

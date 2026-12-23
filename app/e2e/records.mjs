@@ -85,20 +85,22 @@ export async function setTitle(title) {
 /** Vybere soubory (systémové okno se v testu ovládat nedá). */
 export async function pickPhotos(...paths) {
   await driver.executeScript("window.__mediaPick = arguments[0]", paths);
-  await (await inTop(By.xpath(".//button[normalize-space(.)='vybrat soubor…' or normalize-space(.)='+ Další stránka']"))).click();
+  await (await inTop(button("vybrat soubor…"))).click();
 }
 let pasted = 0;
 /** Napodobí vložení obrázku ze schránky do prvku (WebDriver schránku neovládá). */
-export const pasteImage = (target) =>
+export const pasteImage = (target, text = "") =>
   driver.executeScript(
     `const bytes = Uint8Array.from([...atob(arguments[1])].map((c) => c.charCodeAt(0)).concat(arguments[2]));
      const dt = new DataTransfer();
      dt.items.add(new File([bytes], "vyrez.png", { type: "image/png" }));
+     if (arguments[3]) dt.setData("text/plain", arguments[3]);
      arguments[0].focus();
      arguments[0].dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));`,
     target,
     PNG.toString("base64"),
     ++pasted,
+    text,
   );
 export const photoCount = () =>
   driver.executeScript("return document.querySelectorAll('[data-drop-target=record] .pages button').length || document.querySelectorAll('[data-drop-target=record] .photo').length");

@@ -171,6 +171,7 @@
     const untouched = !ownTitled && ![data.call_number, data.author, data.url, data.note].some((x) => x.trim());
     // text se do políčka zapíše až po obsluze události
     await new Promise((r) => setTimeout(r));
+    if (e.defaultPrevented) return; // vložila se fotka, ne text
     const text = data.title;
     if (untouched && copied.includes("\n") && (await onwebpage?.(copied))) return;
     const found = await invoke<CitationHeader | null>("citation_header", { text }).catch(() => null);

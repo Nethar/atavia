@@ -130,7 +130,7 @@
     // text se do políčka zapíše až po obsluze události
     await new Promise((r) => setTimeout(r));
     const text = query;
-    if (!text.trim() || !(await online(copied.includes("\n") ? copied : text)) || query !== text) return;
+    if (e.defaultPrevented || !text.trim() || !(await online(copied.includes("\n") ? copied : text)) || query !== text) return;
     hide();
     input?.blur();
   }

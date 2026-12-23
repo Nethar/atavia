@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Okno „Zápis z pramene“: vlevo fotka (s červeným rámečkem kolem důležité části) a text zápisu,
+  // Okno „Zápis z pramene“: vlevo fotka (s červeným rámečkem kolem důležité části) a přepis zápisu,
   // vpravo pramen, strana, odkaz a co všechno zápis dokládá. Fotka, pramen i text jsou nepovinné.
   // Stejné okno se otevírá z úprav osoby a svazku (tam se jen změní rozepsaný formulář),
   // z karty, z Pramenů a z Fotek a souborů.
@@ -593,12 +593,14 @@
     if (!onTop() || locked) return;
     const pasted = clipboardImages(e);
     const field = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement;
-    // text (třeba z Wordu) s obrázkem se do políčka vloží jako text
-    if (pasted.length && !(field && e.clipboardData?.getData("text/plain"))) {
+    // Text (třeba z Wordu) s obrázkem se do políčka vloží jako text. Obrázek zkopírovaný na webu
+    // nebo ze složky má u sebe jen svou adresu či jméno souboru, ten je pořád fotka.
+    const text = e.clipboardData?.getData("text/plain").trim() ?? "";
+    const isText = !!text && !/^(https?|file):\/\/\S+$/.test(text) && !pasted.some((f) => f.name === text);
+    if (pasted.length && !(field && isText)) {
       e.preventDefault();
       addAll(pasted);
     } else if (!field) {
-      const text = e.clipboardData?.getData("text/plain").trim() ?? "";
       if (/^https?:\/\/\S+$/.test(text) && !url.trim()) {
         e.preventDefault();
         url = text;
@@ -719,6 +721,20 @@
   {/each}
 {/snippet}
 
+<!-- první i další fotka se přidávají stejně -->
+{#snippet photoWays(label: string)}
+  {#if working}
+    {tx().pasteBusy}
+  {:else if photoMessage}
+    <span role="status">{photoMessage}</span>
+    <button type="button" class="link" onclick={pickPhotos}>{tx().pickFile}</button>
+  {:else}
+    <b>{label}</b> <kbd>{keys}</kbd>, {tx().photoDrop}
+    <button type="button" class="link" onclick={pickPhotos}>{tx().pickFile}</button>
+    <button type="button" class="link" onclick={() => (existing = true)}>{tx().pickExistingLink}</button>
+  {/if}
+{/snippet}
+
 {#snippet textField(rows: number)}
   <label class="field text">{tx().recordText}
     <textarea use:focusFirst {rows} bind:value={note} disabled={locked} placeholder={tx().recordTextPlaceholder} oninput={textChanged}></textarea>
@@ -739,8 +755,9 @@
         {/key}
         {#if images.length > 1}
           <div class="pages">
+            <p class="hint">{tx().photoSwitch(current + 1, images.length)}</p>
             {#each images as id, i (id)}
-              <button type="button" class="page" class:on={i === current} aria-label={tx().pageN(i + 1)} title={tx().pageN(i + 1)} onclick={() => ((current = i), (framing = null))}>
+              <button type="button" class="page" class:on={i === current} aria-label={tx().photoN(i + 1)} title={tx().photoN(i + 1)} onclick={() => ((current = i), (framing = null))}>
                 <img src={imageUrl(id)} alt="" /><span>{i + 1}</span>
               </button>
             {/each}
@@ -753,15 +770,18 @@
               ▭ {frame ? tx().frameAgain : tx().frameAdd}
             </button>
             {#if frame}<button type="button" onclick={() => (setFrame(null), (framing = null))}>{tx().frameRemove}</button>{/if}
-            <button type="button" disabled={working > 0} onclick={pickPhotos}>{working ? tx().pasteBusy : tx().nextPage}</button>
           {/if}
           <button type="button" onclick={() => (viewing = images[current])}>{tx().zoomPhoto}</button>
           {#if !locked}<button type="button" class="quiet" onclick={() => removeImage(images[current])}>{tx().removePhoto}</button>{/if}
         </div>
+        {#if !locked}
+          <div class="nophoto">
+            {@render photoWays(tx().nextPhoto)}
+          </div>
+        {/if}
         {#each images as id, i (id)}
           {#if notes[id]}<p class="same" role="status">{#if images.length > 1}<b>{i + 1}</b> · {/if}{notes[id]}</p>{/if}
         {/each}
-        {#if photoMessage}<p class="hint" role="status">{photoMessage}</p>{/if}
         {#if textOpen}
           {@render textField(Math.min(10, Math.max(3, note.split("\n").length)))}
         {:else if !locked}
@@ -771,16 +791,7 @@
         {@render textField(10)}
         {#if !locked}
           <div class="nophoto">
-            {#if working}
-              {tx().pasteBusy}
-            {:else if photoMessage}
-              <span role="status">{photoMessage}</span>
-              <button type="button" class="link" onclick={pickPhotos}>{tx().pickFile}</button>
-            {:else}
-              <b>{tx().photoOptional}</b> <kbd>{keys}</kbd>, {tx().photoDrop}
-              <button type="button" class="link" onclick={pickPhotos}>{tx().pickFile}</button>
-              <button type="button" class="link" onclick={() => (existing = true)}>{tx().pickExistingLink}</button>
-            {/if}
+            {@render photoWays(tx().photoOptional)}
           </div>
         {/if}
       {/if}
@@ -953,8 +964,9 @@
   .buttons .mark { padding: 0.3rem 0.7rem; }
   .mark::after { content: attr(data-wide); display: block; height: 0; overflow: hidden; visibility: hidden; }
   .quiet { margin-left: auto; border-color: transparent; background: transparent; color: var(--muted); }
-  .pages { display: flex; flex-wrap: wrap; gap: 0.35rem; }
-  .pages .page { position: relative; padding: 0; width: 4.4rem; height: 3.2rem; overflow: hidden; border: 2px solid transparent; border-radius: 0.3rem; }
+  .pages { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.35rem; }
+  .pages .hint { flex-basis: 100%; }
+  .pages .page { position: relative; padding: 0; width: 5.6rem; height: 4rem; overflow: hidden; border: 2px solid transparent; border-radius: 0.3rem; }
   .pages .page.on { border-color: var(--accent); }
   .pages img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .pages span { position: absolute; left: 0.15rem; bottom: 0.15rem; background: #000a; color: #fff; font-size: 0.7rem; padding: 0 0.3rem; border-radius: 0.2rem; }

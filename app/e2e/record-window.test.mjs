@@ -179,6 +179,24 @@ test("rámeček na stránce matriky a údaje, které zápis dokládá", async ()
 test("fotka vložená u události otevře okno zápisu a dokument nepotřebuje knihu", async () => {
   await pasteImage(await el(By.css(".records .paste")));
   await waitPhotos(1);
+  // druhá fotka přes Ctrl+V, i když je kurzor v názvu nové knihy; název se nezmění
+  await pickSource("+ Nová kniha");
+  const title = await inTop(By.css("input.title"));
+  const before = await title.getAttribute("value");
+  await pasteImage(title);
+  await waitPhotos(2);
+  await inTop(containing("Fotka 2 / 2, klepnutím na náhled přepnete."));
+  assert.equal(await title.getAttribute("value"), before);
+  // obrázek zkopírovaný na webu má u sebe adresu, do políčka se přesto nevloží jako text
+  await pasteImage(title, "https://archiv.example/snimek/12");
+  await waitPhotos(3);
+  assert.equal(await title.getAttribute("value"), before);
+  await (await inTop(By.css(".pages button:nth-of-type(2)"))).click();
+  await inTop(containing("Fotka 2 / 3"));
+  await press("Odebrat fotku");
+  await waitPhotos(2);
+  await press("Odebrat fotku");
+  await waitPhotos(1);
   await pickSource("Dokument");
   await press("Rodný list");
   await (await field("Kde je uložený")).sendKeys("doma");
