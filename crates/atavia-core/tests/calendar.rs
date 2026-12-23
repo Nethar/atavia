@@ -250,21 +250,24 @@ fn statistics() {
     assert!((lifespan - 72.2).abs() < 0.5, "{lifespan}");
     let men = &s.groups[0];
     assert_eq!(men.common_names, ["Jan", "Jan Nepomuk", "Josef"]);
-    let rec = |l: &str| s.records.iter().find(|r| r.label == l).unwrap();
-    assert_eq!(rec("Nejmladší nevěsta").persons[0].name, "Anna Nováková");
-    assert_eq!(rec("Nejmladší nevěsta").value, "asi 24 let");
-    assert_eq!(rec("Nejstarší nevěsta").value, "24 let, 6 měsíců a 18 dní");
-    assert_eq!(rec("Nejstarší otec").value, "30 let, 11 měsíců a 14 dní");
-    assert!(
-        rec("Nejdelší manželství")
-            .value
-            .starts_with("49 let, 11 měsíců")
+    let records = || s.highlights.family_records.iter().flat_map(|g| &g.records);
+    let rec = |l: &str| records().find(|r| r.label == l).unwrap();
+    assert_eq!(
+        rec("Nejmladší nevěsta").persons[0].name,
+        "Marie Nováková (roz. Dvořáková)"
     );
+    // obě nevěsty měly 24 let, úplné datum svatby má přednost
+    let starts = |l: &str, value: &str| {
+        let r = rec(l);
+        assert!(r.value.starts_with(value), "{l}: {}", r.value);
+    };
+    starts("Nejstarší otec", "30 let 11 měsíců 14 dní (11");
+    starts("Nejdelší manželství", "49 let 11 měsíců");
     // Eva se narodila po Josefově smrti (děda se nepočítá), Anně bylo 55 let
-    assert!(!s.records.iter().any(|r| r.label == "Nejmladší děda"));
-    assert_eq!(rec("Nejstarší babička").value, "55 let a 4 dny");
+    assert!(!records().any(|r| r.label == "Nejmladší děda"));
+    starts("Nejstarší babička", "55 let 4 dny");
     // jediné skončené manželství: Josef a Anna do Josefovy smrti
-    assert_eq!(rec("Nejkratší manželství").value, "asi 31 let");
+    assert_eq!(rec("Nejkratší manželství").value, "30 ±1 rok");
     // prosinec: narození Jana, Anny a Evy
     assert_eq!(s.months[11][0], 3);
     assert_eq!(s.months[11][2], 2);

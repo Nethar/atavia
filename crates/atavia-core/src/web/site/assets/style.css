@@ -193,6 +193,30 @@ table.events tr + tr > * { border-top: 1px solid var(--border); }
 /* statistika */
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: 1rem; align-items: start; }
 .grid .card { margin: 0; }
+/* Osoby přes celou šířku, pod nimi muži a ženy vedle sebe, aby se jméno vešlo na řádek */
+.people-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+.people-stats .card { margin: 0; }
+.people-stats .everyone { grid-column: 1 / -1; }
+@media (min-width: 52.01rem) {
+  .people-stats .everyone dl { display: flex; flex-wrap: wrap; gap: 0.3rem 0.6rem; }
+  .people-stats .everyone dd { margin-right: 1.6rem; }
+}
+.family-records table { border-collapse: collapse; width: 100%; }
+.family-records th, .family-records td { text-align: left; vertical-align: top; padding: 0.25rem 1rem 0.25rem 0; }
+.family-records th[scope="row"] { font-weight: 400; color: var(--muted); }
+.family-records td:last-child { white-space: nowrap; }
+.family-records .group th { font-family: var(--heading-font); padding-top: 0.9rem; border-bottom: 1px solid var(--border); }
+.family-records tbody:first-child .group th { padding-top: 0; }
+.family-records .group .years { font-family: var(--font); font-weight: 400; margin-left: 0.4rem; }
+@media (max-width: 52rem) {
+  .people-stats { grid-template-columns: minmax(0, 1fr); }
+}
+/* na mobilu popisek nad jménem a věkem */
+@media (max-width: 44rem) {
+  .family-records tr, .family-records th, .family-records td { display: block; padding-right: 0; }
+  .family-records tr { padding: 0.3rem 0; }
+  .family-records th, .family-records td { padding: 0; }
+}
 .bars { display: grid; gap: 0.2rem; font-size: 0.85rem; }
 .bar { display: grid; grid-template-columns: 5.5rem 1fr 2rem; gap: 0.5rem; align-items: center; }
 .track { height: 0.7rem; background: color-mix(in srgb, var(--border) 50%, transparent); border-radius: 1rem; overflow: hidden; }

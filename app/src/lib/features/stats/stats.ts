@@ -3,7 +3,7 @@ import { locale } from "$lib/i18n";
 import { tx as gapsTx } from "../gaps/texts";
 import type { GenerationStat } from "../gaps/types";
 import { months, weekdays, type Block } from "../anniversaries/calendar";
-import { highlightBlocks, type ChildDeath, type ChildMortality, type Highlights } from "./highlights";
+import { familyRecordBlocks, highlightBlocks, type ChildDeath, type ChildMortality, type Highlights } from "./highlights";
 import { tx } from "./texts";
 
 export interface StatPerson {
@@ -231,6 +231,7 @@ export function statsBlocks(s: TreeStatistics): Block[] {
       rows: s.records.map((r) => [r.label, r.value, r.persons.map((p) => p.name).join("; ")]),
     });
   }
+  blocks.push(...familyRecordBlocks(s.highlights));
   blocks.push(...mortalityBlocks(s.highlights.child_mortality));
   if (s.trivia.length) {
     blocks.push({ type: "heading", text: x.trivia });

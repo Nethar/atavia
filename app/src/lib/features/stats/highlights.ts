@@ -1,7 +1,7 @@
 // Kalendář roku, žebříčky a krajní místa (atavia_core::calendar::highlights).
 import { locale } from "$lib/i18n";
 import { months, type Block } from "../anniversaries/calendar";
-import type { StatPerson } from "./stats";
+import type { Record as FamilyRecord, StatPerson } from "./stats";
 import { tx } from "./texts";
 
 export interface DayEntry {
@@ -51,6 +51,13 @@ export interface ChildMortality {
   infants: ChildDeath[];
   children: ChildDeath[];
 }
+/** Rekordy v rodině (atavia_core::calendar::family_records); popisky jsou už v jazyce programu. */
+export interface RecordGroup {
+  title: string;
+  /** Čí věk se počítá: „věk při narození dítěte“. */
+  note: string;
+  records: FamilyRecord[];
+}
 export type CalendarKind = "births" | "weddings" | "deaths";
 export interface Highlights extends Record<CalendarKind, YearCalendar> {
   male_names: Ranked[];
@@ -59,6 +66,7 @@ export interface Highlights extends Record<CalendarKind, YearCalendar> {
   large_families: { partners: StatPerson[]; children: number }[];
   extremes: ExtremePlace[];
   child_mortality: ChildMortality;
+  family_records: RecordGroup[];
 }
 
 export const CALENDARS: CalendarKind[] = ["births", "weddings", "deaths"];
@@ -88,6 +96,25 @@ export function rankings(h: Highlights): { title: string; rows: Ranked[] }[] {
     { title: x.femaleNames, rows: h.female_names },
     { title: x.occupations, rows: h.occupations },
   ].filter((r) => r.rows.length);
+}
+
+/** Svatby a rodiče jako část dokumentu do PDF a textu. */
+export function familyRecordBlocks(h: Highlights): Block[] {
+  if (!h.family_records.length) return [];
+  return [
+    { type: "heading", text: tx().familyRecords },
+    ...h.family_records.map(
+      (g): Block => ({
+        type: "table",
+        columns: [
+          { title: g.title, width: 2.2 },
+          { title: "", width: 2 },
+          { title: g.note, width: 2.4 },
+        ],
+        rows: g.records.map((r) => [r.label, r.persons.map((p) => p.name).join(", "), r.value]),
+      }),
+    ),
+  ];
 }
 
 /** Žebříčky a krajní místa jako část dokumentu do PDF a textu. */

@@ -3,9 +3,9 @@
 //! Počítá jen z událostí, které na webu po uplatnění ochrany soukromí zůstaly:
 //! u osoby se skrytým narozením nebo úmrtím tedy řádek není.
 
-use crate::calendar::{Ymd, difference};
+use crate::calendar::Ymd;
+use crate::calendar::age::length;
 use crate::date::PartialDate;
-use crate::i18n::{Lang, language};
 
 use super::html::h;
 use super::model::exact;
@@ -26,9 +26,10 @@ pub(super) fn lifespan(
     let (Some(from), Some(to)) = (birth.and_then(exact).and_then(ymd), end.and_then(ymd)) else {
         return String::new();
     };
-    let Some(time) = length(from, to) else {
+    if to <= from {
         return String::new();
-    };
+    }
+    let time = length(from, to);
     let line = if death.is_none() {
         tr!("web.person.lifespan_so_far", time = time)
     } else {
@@ -39,51 +40,6 @@ pub(super) fn lifespan(
 
 fn ymd(d: PartialDate) -> Option<Ymd> {
     Ymd::new(d.year, d.month?, d.day?)
-}
-
-/// „68 let 4 měsíce 6 dní (24 964 dní)“, do jednoho měsíce jen „6 dní“.
-fn length(from: Ymd, to: Ymd) -> Option<String> {
-    let d = difference(from, to);
-    if d.negative || d.days == 0 {
-        return None;
-    }
-    let mut parts = Vec::new();
-    if d.years > 0 {
-        parts.push(trn!("time.years", d.years));
-    }
-    if d.months > 0 {
-        parts.push(trn!("time.months", d.months));
-    }
-    if parts.is_empty() {
-        return Some(trn!("time.days", d.days));
-    }
-    if d.rest_days > 0 {
-        parts.push(trn!("time.days", d.rest_days));
-    }
-    // tvar slova podle počtu, číslo s oddělenými tisíci
-    let total = crate::i18n::fill(
-        crate::i18n::text_n("time.days", d.days),
-        &[("n", &grouped(d.days, language()))],
-    );
-    Some(format!("{} ({total})", parts.join(" ")))
-}
-
-/// Číslo s oddělenými tisíci podle zvyklosti jazyka.
-fn grouped(n: i64, lang: Lang) -> String {
-    let separator = match lang {
-        Lang::En => ',',
-        Lang::De => '.',
-        _ => '\u{a0}',
-    };
-    let digits = n.to_string();
-    let mut out = String::new();
-    for (i, ch) in digits.chars().enumerate() {
-        if i > 0 && (digits.len() - i).is_multiple_of(3) {
-            out.push(separator);
-        }
-        out.push(ch);
-    }
-    out
 }
 
 #[cfg(test)]
@@ -126,13 +82,5 @@ mod tests {
         assert_eq!(text("28.2.1944", None, false), "");
         assert_eq!(text("28.2.1944", Some("4.7.1912"), false), "");
         assert_eq!(lifespan(None, None, true, TODAY), "");
-    }
-
-    #[test]
-    fn thousands() {
-        assert_eq!(grouped(397, Lang::Cs), "397");
-        assert_eq!(grouped(24_964, Lang::Cs), "24\u{a0}964");
-        assert_eq!(grouped(1_234_567, Lang::En), "1,234,567");
-        assert_eq!(grouped(24_964, Lang::De), "24.964");
     }
 }

@@ -7,6 +7,7 @@ use crate::date::{DateQualifier, GenDate, PartialDate};
 use crate::model::{FamilyId, PersonId, Sex, UnionKind};
 use crate::store::{Store, StoreError};
 
+use super::age::Moment;
 use super::gregorian::Ymd;
 
 /// Datum události s původním zápisem.
@@ -20,13 +21,12 @@ pub(crate) struct Fact {
 impl Fact {
     /// Bod v čase (i přibližný); rozmezí, „před“ a „po“ se nepočítají.
     pub fn point(&self) -> Option<PartialDate> {
-        match self.date.as_ref()? {
-            GenDate::Single { date, qualifier } => match qualifier {
-                DateQualifier::Before | DateQualifier::After => None,
-                _ => Some(*date),
-            },
-            _ => None,
-        }
+        Some(self.moment()?.date)
+    }
+
+    /// Totéž i s tím, jestli je datum jen přibližné.
+    pub fn moment(&self) -> Option<Moment> {
+        Moment::of(self.date.as_ref()?)
     }
 
     /// Úplné datum (den, měsíc, rok), u něhož lze slavit výročí.

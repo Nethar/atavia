@@ -1,4 +1,4 @@
-//! Kalendář roku, žebříčky, krajní místa a dětská úmrtnost: společný výpočet pro okno Statistika
+//! Kalendář roku, žebříčky, krajní místa, dětská úmrtnost a rekordy v rodině: společný výpočet pro okno Statistika
 //! i pro stránku Statistika na webu.
 //!
 //! Výpočet pracuje jen s [`Input`]. Program ho naplní celým rodokmenem, web údaji
@@ -15,6 +15,7 @@ use crate::store::{Store, StoreError};
 
 use super::child_mortality::{self, ChildMortality};
 use super::data::{collate_key, parse_date};
+use super::family_records::{self, RecordGroup};
 use super::gregorian::{Ymd, days_in_month};
 use super::stats::StatPerson;
 
@@ -117,6 +118,8 @@ pub struct Highlights {
     /// Sever, jih, východ, západ; prázdné, když mají souřadnice míň než dvě místa.
     pub extremes: Vec<ExtremePlace>,
     pub child_mortality: ChildMortality,
+    /// Svatby, rodiče, prarodiče a praprarodiče; jen skupiny, ve kterých něco je.
+    pub family_records: Vec<RecordGroup>,
 }
 
 /// Událost osoby nebo svazku. Hlavní události patří v seznamu před ostatní téhož druhu.
@@ -132,24 +135,30 @@ pub(crate) struct InputPerson {
     pub name: String,
     pub given: String,
     pub sex: Sex,
+    /// Osoba je zapsaná jako žijící a nemá údaj o úmrtí ani pohřbu.
+    pub living: bool,
     pub events: Vec<InputEvent>,
 }
 
 pub(crate) struct InputFamily {
     pub partners: Vec<PersonId>,
-    pub children: usize,
+    pub children: Vec<PersonId>,
+    /// Dvojice (dítě, rodič), kde rodič není vlastní.
+    pub not_own: HashSet<(PersonId, PersonId)>,
+    pub divorced: bool,
     pub events: Vec<InputEvent>,
 }
 
 /// Podklady výpočtu.
-#[derive(Default)]
 pub(crate) struct Input {
+    /// Ke kterému dni se počítá věk žijících.
+    pub today: PartialDate,
     pub persons: Vec<InputPerson>,
     pub families: Vec<InputFamily>,
 }
 
 /// První vyplněné datum události daného druhu.
-fn first_date<'a>(events: &'a [InputEvent], kind: &str) -> Option<&'a GenDate> {
+pub(super) fn first_date<'a>(events: &'a [InputEvent], kind: &str) -> Option<&'a GenDate> {
     events
         .iter()
         .filter(|e| e.kind == kind)
@@ -367,10 +376,10 @@ pub(crate) fn compute(input: &Input, places: &PlaceIndex) -> Highlights {
     let mut large_families: Vec<LargeFamily> = input
         .families
         .iter()
-        .filter(|f| f.children > 1)
+        .filter(|f| f.children.len() > 1)
         .map(|f| LargeFamily {
             partners: people(&f.partners),
-            children: f.children,
+            children: f.children.len(),
         })
         .filter(|f| !f.partners.is_empty())
         .collect();
@@ -397,6 +406,7 @@ pub(crate) fn compute(input: &Input, places: &PlaceIndex) -> Highlights {
             };
             Some((person(p.id)?, day("birth")?, day("death")?))
         })),
+        family_records: family_records::compute(input, &person),
     }
 }
 
@@ -405,6 +415,7 @@ impl Store {
     pub(crate) fn highlights(
         &self,
         data: &super::data::TreeData,
+        today: Ymd,
     ) -> Result<Highlights, StoreError> {
         let mut persons: Vec<InputPerson> = data
             .persons
@@ -414,6 +425,7 @@ impl Store {
                 name: p.name(),
                 given: p.given.clone(),
                 sex: p.sex,
+                living: !p.deceased(),
                 events: Vec::new(),
             })
             .collect();
@@ -422,7 +434,9 @@ impl Store {
             .iter()
             .map(|f| InputFamily {
                 partners: f.partners().collect(),
-                children: f.children.len(),
+                children: f.children.iter().map(|(c, _)| *c).collect(),
+                not_own: f.not_own.clone(),
+                divorced: f.divorced,
                 events: Vec::new(),
             })
             .collect();
@@ -459,7 +473,12 @@ impl Store {
                 description: r.get(6)?,
             });
         }
-        Ok(compute(&Input { persons, families }, &self.place_index()?))
+        let input = Input {
+            today: today.partial(),
+            persons,
+            families,
+        };
+        Ok(compute(&input, &self.place_index()?))
     }
 }
 

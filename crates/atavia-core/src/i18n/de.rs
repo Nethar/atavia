@@ -290,6 +290,8 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("time.months#other", "{n} Monate"),
     ("time.days#one", "{n} Tag"),
     ("time.days#other", "{n} Tage"),
+    // věk z neúplného data (známý je jen rok)
+    ("time.plus_minus_year", "{n} ±1 Jahr"),
     ("time.about", "etwa {time}"),
     // věk dítěte zemřelého v útlém věku, když chybí měsíc nebo den
     ("marks.under_year", "unter 1 Jahr"),
@@ -468,6 +470,46 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("stats.oldest_grandmother", "Älteste Großmutter"),
     ("stats.youngest_grandfather", "Jüngster Großvater"),
     ("stats.oldest_grandfather", "Ältester Großvater"),
+    // oddíl Svatby a rodiče: nadpis, vysvětlivky u skupin a rekordy při prvním dítěti
+    ("stats.family_records", "Hochzeiten und Eltern"),
+    ("stats.age_at_wedding", "Alter bei der Hochzeit"),
+    ("stats.age_at_child", "Alter bei der Geburt eines Kindes"),
+    (
+        "stats.age_at_grandchild",
+        "Alter bei der Geburt eines Enkelkindes",
+    ),
+    (
+        "stats.age_at_great_grandchild",
+        "Alter bei der Geburt eines Urenkelkindes",
+    ),
+    ("stats.youngest_great_grandmother", "Jüngste Urgroßmutter"),
+    ("stats.oldest_great_grandmother", "Älteste Urgroßmutter"),
+    ("stats.youngest_great_grandfather", "Jüngster Urgroßvater"),
+    ("stats.oldest_great_grandfather", "Ältester Urgroßvater"),
+    (
+        "stats.oldest_first_mother",
+        "Höchstes Alter der Mutter beim ersten Kind",
+    ),
+    (
+        "stats.oldest_first_father",
+        "Höchstes Alter des Vaters beim ersten Kind",
+    ),
+    (
+        "stats.oldest_first_grandmother",
+        "Höchstes Alter der Großmutter beim ersten Enkelkind",
+    ),
+    (
+        "stats.oldest_first_grandfather",
+        "Höchstes Alter des Großvaters beim ersten Enkelkind",
+    ),
+    (
+        "stats.oldest_first_great_grandmother",
+        "Höchstes Alter der Urgroßmutter beim ersten Urenkelkind",
+    ),
+    (
+        "stats.oldest_first_great_grandfather",
+        "Höchstes Alter des Urgroßvaters beim ersten Urenkelkind",
+    ),
     ("stats.longest_marriage", "Längste Ehe"),
     ("stats.shortest_marriage", "Kürzeste Ehe"),
     ("stats.common_surname", "Häufigster Geburtsname"),

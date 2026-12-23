@@ -279,6 +279,8 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("time.months#other", "{n} meses"),
     ("time.days#one", "{n} dia"),
     ("time.days#other", "{n} dias"),
+    // věk z neúplného data (známý je jen rok)
+    ("time.plus_minus_year", "{n} ±1 ano"),
     ("time.about", "cerca de {time}"),
     // věk dítěte zemřelého v útlém věku, když chybí měsíc nebo den
     ("marks.under_year", "menos de 1 ano"),
@@ -473,6 +475,43 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("stats.oldest_grandmother", "Avó mais velha"),
     ("stats.youngest_grandfather", "Avô mais novo"),
     ("stats.oldest_grandfather", "Avô mais velho"),
+    // oddíl Svatby a rodiče: nadpis, vysvětlivky u skupin a rekordy při prvním dítěti
+    ("stats.family_records", "Casamentos e pais"),
+    ("stats.age_at_wedding", "idade no casamento"),
+    ("stats.age_at_child", "idade no nascimento de um filho"),
+    ("stats.age_at_grandchild", "idade no nascimento de um neto"),
+    (
+        "stats.age_at_great_grandchild",
+        "idade no nascimento de um bisneto",
+    ),
+    ("stats.youngest_great_grandmother", "Bisavó mais nova"),
+    ("stats.oldest_great_grandmother", "Bisavó mais velha"),
+    ("stats.youngest_great_grandfather", "Bisavô mais novo"),
+    ("stats.oldest_great_grandfather", "Bisavô mais velho"),
+    (
+        "stats.oldest_first_mother",
+        "Mãe mais velha no primeiro filho",
+    ),
+    (
+        "stats.oldest_first_father",
+        "Pai mais velho no primeiro filho",
+    ),
+    (
+        "stats.oldest_first_grandmother",
+        "Avó mais velha no primeiro neto",
+    ),
+    (
+        "stats.oldest_first_grandfather",
+        "Avô mais velho no primeiro neto",
+    ),
+    (
+        "stats.oldest_first_great_grandmother",
+        "Bisavó mais velha no primeiro bisneto",
+    ),
+    (
+        "stats.oldest_first_great_grandfather",
+        "Bisavô mais velho no primeiro bisneto",
+    ),
     ("stats.longest_marriage", "Casamento mais longo"),
     ("stats.shortest_marriage", "Casamento mais curto"),
     (
