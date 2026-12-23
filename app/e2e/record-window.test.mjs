@@ -126,8 +126,12 @@ test("rámeček na stránce matriky a údaje, které zápis dokládá", async ()
   assert.equal(await driver.executeScript("return getSelection().type === 'Range'"), false, "tažením se něco označilo");
   await driver.actions().move(at(0.1, 0.1)).click().perform();
   await driver.wait(zoomed, 5000, "klepnutí vedle rámečku fotku nezvětšilo");
-  await escape();
-  await driver.wait(async () => !(await zoomed()), 5000, "zvětšená fotka se nezavřela");
+  // zvětšená se klepnutím zavře, okno zápisu zůstane
+  await driver.sleep(500);
+  const big = await el(By.css(".stage img"));
+  await driver.actions().move({ origin: big }).click().perform();
+  await driver.wait(async () => !(await zoomed()), 5000, "zvětšená fotka se klepnutím nezavřela");
+  assert.equal(await photo.isDisplayed(), true);
 
   // Označit znovu: dosavadní rámeček platí, dokud není nový nakreslený; Escape ho nechá a okno nezavře
   const old = await frame();
@@ -203,6 +207,31 @@ test("fotka vložená u události otevře okno zápisu a dokument nepotřebuje k
   await inTop(containing("Uloží se jako „Rodný list, Jan Testovací 1900“."));
   await saveRecord();
   await waitRows((r) => r.length === 2 && r[1][0] === "Rodný list, Jan Testovací 1900" && r[1][2], "dokument nesedí");
+});
+
+test("vyplněný přepis se po přidání fotky nesbalí a psaní pokračuje na stejném místě", async () => {
+  await addRecord();
+  const text = await inTop(By.css("textarea"));
+  await text.sendKeys("Ves Lhota.");
+  await driver.executeScript("arguments[0].setSelectionRange(3, 3)", text);
+  await pasteImage(text);
+  await waitPhotos(1);
+  await driver.actions().sendKeys("nice").perform();
+  assert.equal(await (await inTop(By.css("textarea"))).getAttribute("value"), "Vesnice Lhota.");
+  // druhá fotka také nic nesbalí; smazaný text nechá políčko otevřené, dokud se do něj píše
+  await pasteImage(text);
+  await waitPhotos(2);
+  assert.equal(await text.isDisplayed(), true);
+  await text.clear();
+  assert.equal(await (await inTop(By.css("textarea"))).isDisplayed(), true);
+  // sbalené Další údaje knihy ukážou, že v nich něco je
+  await pickSource("+ Nová kniha");
+  await press("▸ Další údaje");
+  await (await field("Poznámka")).sendKeys("inv. č. 5");
+  await press("▾ Další údaje");
+  await inTop(button("▸ Další údaje (1)"));
+  await press("Zrušit");
+  await gone(By.css("[aria-modal]"));
 });
 
 test("zápis jen s textem se uloží bez knihy, doplní se v okně Prameny a jde filtrovat", async () => {

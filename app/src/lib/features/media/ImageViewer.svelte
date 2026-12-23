@@ -1,7 +1,7 @@
 <script lang="ts">
   // Vestavěný prohlížeč fotek přes celé okno: přiblížení kolečkem a tlačítky, posun tažením,
-  // šipky ← → na předchozí a další fotku, Esc zavře. Soubor, který program zobrazit neumí,
-  // nabídne otevřít v jiném programu.
+  // klepnutí a Esc zavře, šipky ← → listují. Soubor, který program zobrazit neumí, nabídne
+  // otevřít v jiném programu.
   import { untrack } from "svelte";
   import { api, caption, errorText, imageUrl, isViewable } from "./api";
   import { vx } from "./viewerTexts";
@@ -41,6 +41,8 @@
   let pan = $state({ x: 0, y: 0 });
   let drag: { x: number; y: number; px: number; py: number } | null = null;
   let dragging = $state(false);
+  /** Poslední stisk byl tažení, následující klepnutí tedy nezavírá. */
+  let dragged = false;
 
   const MIN = 0.05;
   const MAX = 8;
@@ -84,11 +86,14 @@
   function ondown(e: PointerEvent) {
     if (e.button !== 0) return;
     drag = { x: e.clientX, y: e.clientY, px: pan.x, py: pan.y };
-    dragging = true;
+    dragged = false;
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
   }
   function onmove(e: PointerEvent) {
     if (!drag) return;
+    // nepatrný pohyb při klepnutí ještě není tažení
+    if (!dragged && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 5) return;
+    dragged = dragging = true;
     pan = { x: drag.px + e.clientX - drag.x, y: drag.py + e.clientY - drag.y };
   }
   function onup() {
@@ -96,9 +101,21 @@
     dragging = false;
   }
 
-  function ondblclick(e: MouseEvent) {
-    if (Math.abs(scale - fitScale) < 0.001 && fitScale < 1) zoomTo(1, e.clientX, e.clientY);
-    else fit();
+  const DOUBLE = 400;
+  const opened = performance.now();
+
+  /** Klepnutí zavře hned. Dvojklik je pro prohlížeč jedno klepnutí: ten na malé fotce ji jen
+   *  zvětší a ten na zvětšené ji jen zavře (druhé klepnutí by ji pod ním znovu otevřelo). */
+  function onclick(e: MouseEvent) {
+    if (failed || dragged || performance.now() - opened < DOUBLE || (e.target as HTMLElement).closest("button")) return;
+    const second = (x: MouseEvent) => {
+      if (Math.hypot(x.clientX - e.clientX, x.clientY - e.clientY) > 5) return;
+      x.preventDefault();
+      x.stopPropagation();
+    };
+    window.addEventListener("click", second, true);
+    setTimeout(() => window.removeEventListener("click", second, true), DOUBLE);
+    close();
   }
 
   function go(delta: number) {
@@ -178,17 +195,19 @@
     <button onclick={openExternally}>{vx().openExternal}</button>
     <button class="close" onclick={close} title={vx().close} aria-label={vx().close}>✕</button>
   </div>
-  <!-- svelte-ignore a11y_no_static_element_interactions -->
+  <!-- klávesnicí zavře Esc -->
+  <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
   <div
     class="stage"
     class:dragging
+    class:closes={!failed}
     bind:this={stage}
     {onwheel}
     onpointerdown={ondown}
     onpointermove={onmove}
     onpointerup={onup}
     onpointercancel={onup}
-    {ondblclick}
+    {onclick}
   >
     {#if failed}
       <div class="failed">
@@ -220,8 +239,8 @@
       {/key}
     {/if}
     {#if list.length > 1}
-      <button class="nav prev" onclick={() => go(-1)} onpointerdown={(e) => e.stopPropagation()} ondblclick={(e) => e.stopPropagation()} disabled={index <= 0} title={vx().previous} aria-label={vx().previous}>‹</button>
-      <button class="nav next" onclick={() => go(1)} onpointerdown={(e) => e.stopPropagation()} ondblclick={(e) => e.stopPropagation()} disabled={index >= list.length - 1} title={vx().next} aria-label={vx().next}>›</button>
+      <button class="nav prev" onclick={() => go(-1)} onpointerdown={(e) => e.stopPropagation()} disabled={index <= 0} title={vx().previous} aria-label={vx().previous}>‹</button>
+      <button class="nav next" onclick={() => go(1)} onpointerdown={(e) => e.stopPropagation()} disabled={index >= list.length - 1} title={vx().next} aria-label={vx().next}>›</button>
     {/if}
   </div>
 </div>
@@ -238,7 +257,8 @@
   .count, .pct { color: #c7cad1; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
   .pct { min-width: 3.4rem; text-align: center; }
   .spacer { flex: 1; }
-  .stage { position: relative; flex: 1; overflow: hidden; cursor: grab; touch-action: none; }
+  .stage { position: relative; flex: 1; overflow: hidden; touch-action: none; }
+  .stage.closes { cursor: zoom-out; }
   .stage.dragging { cursor: grabbing; }
   .stage img {
     position: absolute; left: 50%; top: 50%; max-width: none; transform-origin: center;

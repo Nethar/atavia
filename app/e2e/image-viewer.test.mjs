@@ -61,6 +61,24 @@ test("fotka se zvětší ve vestavěném prohlížeči", async () => {
   await press("+");
   await driver.wait(async () => (await state()).pct !== before, 3000, "fotka se nepřiblížila");
 
+  // tažení fotku posune a nezavře, kurzor říká, že klepnutí zavře; dvojklik ji jen zavře
+  const big = await el(By.css(".stage img"));
+  const place = () => driver.executeScript("return Math.round(arguments[0].getBoundingClientRect().left)", big);
+  assert.equal(await driver.executeScript("return getComputedStyle(arguments[0]).cursor", big), "zoom-out");
+  const left = await place();
+  await driver.sleep(450);
+  await driver.actions().move({ origin: big }).press().move({ origin: big, x: 30, y: 0 }).move({ origin: big, x: 60, y: 0 }).release().perform();
+  assert.ok((await place()) - left > 40, "tažení fotku neposunulo");
+  await driver.actions().move({ origin: big }).doubleClick().perform();
+  await gone(viewer);
+  await driver.sleep(500);
+  assert.equal(await state(), null, "druhé klepnutí fotku znovu otevřelo");
+  // dvojklik na malou fotku ji zvětší a nezavře
+  await driver.actions().move({ origin: await inModal(By.css("button.image")) }).doubleClick().perform();
+  await el(viewer);
+  await driver.sleep(500);
+  assert.ok(await state(), "dvojklik zvětšenou fotku hned zavřel");
+
   // šipka vpravo na další fotku, Esc zavře jen prohlížeč
   await press(Key.ARROW_RIGHT);
   await driver.wait(async () => (await state())?.caption.startsWith("zahrada"), 5000, "šipka nepřešla na další fotku");

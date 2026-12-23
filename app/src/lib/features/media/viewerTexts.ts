@@ -14,7 +14,7 @@ export const vx = localized({
     close: "Zavřít (Esc)",
     counter: (n: number, total: number) => `${n} / ${total}`,
     cannotShow: "Tento soubor program neumí zobrazit. Otevřete ho v jiném programu.",
-    hint: "Kolečkem myši přiblížíte, tažením posunete, dvojklikem přepnete celou fotku a skutečnou velikost.",
+    hint: "Kolečkem myši přiblížíte, tažením posunete, klepnutím zavřete.",
   },
   sk: {
     title: "Prezeranie fotky",
@@ -27,7 +27,7 @@ export const vx = localized({
     openExternal: "Otvoriť v inom programe",
     close: "Zavrieť (Esc)",
     cannotShow: "Tento súbor program nevie zobraziť. Otvorte ho v inom programe.",
-    hint: "Kolieskom myši priblížite, ťahaním posuniete, dvojklikom prepnete celú fotku a skutočnú veľkosť.",
+    hint: "Kolieskom myši priblížite, ťahaním posuniete, kliknutím zatvoríte.",
   },
   en: {
     title: "Photo viewer",
@@ -40,7 +40,7 @@ export const vx = localized({
     openExternal: "Open in another program",
     close: "Close (Esc)",
     cannotShow: "The program cannot display this file. Open it in another program.",
-    hint: "Scroll to zoom, drag to move, double-click to switch between the whole photo and actual size.",
+    hint: "Scroll to zoom, drag to move, click to close.",
   },
   de: {
     title: "Fotoansicht",
@@ -53,7 +53,7 @@ export const vx = localized({
     openExternal: "In anderem Programm öffnen",
     close: "Schließen (Esc)",
     cannotShow: "Diese Datei kann das Programm nicht anzeigen. Öffnen Sie sie in einem anderen Programm.",
-    hint: "Mit dem Mausrad zoomen, durch Ziehen verschieben, Doppelklick wechselt zwischen ganzem Foto und Originalgröße.",
+    hint: "Mit dem Mausrad zoomen, durch Ziehen verschieben, ein Klick schließt.",
   },
   pl: {
     title: "Podgląd zdjęcia",
@@ -66,7 +66,7 @@ export const vx = localized({
     openExternal: "Otwórz w innym programie",
     close: "Zamknij (Esc)",
     cannotShow: "Program nie potrafi wyświetlić tego pliku. Otwórz go w innym programie.",
-    hint: "Kółkiem myszy powiększasz, przeciąganiem przesuwasz, dwuklik przełącza całe zdjęcie i rzeczywisty rozmiar.",
+    hint: "Kółkiem myszy powiększasz, przeciąganiem przesuwasz, kliknięcie zamyka.",
   },
   fr: {
     title: "Visionneuse de photos",
@@ -79,7 +79,7 @@ export const vx = localized({
     openExternal: "Ouvrir dans un autre programme",
     close: "Fermer (Échap)",
     cannotShow: "Le programme ne peut pas afficher ce fichier. Ouvrez-le dans un autre programme.",
-    hint: "La molette zoome, le glisser déplace, le double-clic alterne entre la photo entière et la taille réelle.",
+    hint: "La molette zoome, le glisser déplace, un clic ferme.",
   },
   pt: {
     title: "Visualizador de fotografias",
@@ -92,6 +92,6 @@ export const vx = localized({
     openExternal: "Abrir noutro programa",
     close: "Fechar (Esc)",
     cannotShow: "O programa não consegue mostrar este ficheiro. Abra-o noutro programa.",
-    hint: "A roda do rato amplia, arrastar move, o duplo clique alterna entre a fotografia inteira e o tamanho real.",
+    hint: "A roda do rato amplia, arrastar move, um clique fecha.",
   },
 });
