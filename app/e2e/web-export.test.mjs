@@ -48,7 +48,9 @@ test("Jeden soubor pro mobil", async () => {
   const html = fs.readFileSync(file, "utf8");
   assert.match(html, /<section class="page" id="index">/);
   assert.match(html, /<section class="page" id="osoba-\d+">/);
-  assert.doesNotMatch(html, /<script/);
+  // nic se nenačítá zvenčí, skript webu (přepínače, filtry) je uvnitř souboru
+  assert.doesNotMatch(html, /<script[^>]*\ssrc=/);
+  assert.match(html, /<script>[^]*data-view[^]*<\/script>/);
   await click(byText("Hotovo", "button"));
   await gone(By.css("[aria-modal]"));
 });
