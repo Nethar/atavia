@@ -1,11 +1,13 @@
 <script lang="ts">
-  // Posuvné čáry v mezerách mezi sloupci karty osoby. Počet sloupců určuje styl karty
+  // Posuvné čáry v mezerách mezi sloupci karty osoby. Počet sloupců určuje karta
   // (nastavení a šířka okna); tady se jen přečte a podle uložených podílů se kartě
   // nastaví proměnné --col-1 … --col-3. V jednom sloupci, nebo když se na kartu nevejdou
   // nejmenší šířky sloupců, čáry nejsou a platí výchozí šířky ze stylu.
   import Splitter from "$lib/features/person-fields/Splitter.svelte";
-  import { cardColumnShares, cardLayout, setCardColumnShares, type ColumnCount } from "./prefs.svelte";
+  import { cardColumnShares, setCardColumnShares, type ColumnCount } from "./prefs.svelte";
   import { tx } from "./texts";
+
+  let { columns: wanted }: { columns: number } = $props();
 
   /** Nejmenší šířka sloupce v rem (políčka jména a data zůstanou čitelná). */
   const MIN_REM = 20;
@@ -31,7 +33,7 @@
   $effect(() => {
     const card = anchor?.parentElement;
     if (!card) return;
-    void cardLayout(); // jiné rozložení změní sloupce i bez změny velikosti
+    void wanted; // jiný počet sloupců se změří i bez změny velikosti karty
     measure(card);
     // až v dalším snímku: změna sloupců změní výšku karty a pozorovatel by hlásil smyčku
     let frame = 0;
@@ -68,9 +70,6 @@
       if (custom && i < count) card.style.setProperty(`--col-${i + 1}`, `${widths[i]}fr`);
       else card.style.removeProperty(`--col-${i + 1}`);
     }
-    // místo hlášky „Uloženo“ v prvním ze tří sloupců
-    if (custom && count === 3) card.style.setProperty("--col-2-share", String(widths[1] / (widths[0] + widths[1])));
-    else card.style.removeProperty("--col-2-share");
   });
 
   /** Čára `i` mění jen dva sloupce vedle sebe, třetí zůstane, jak je. */

@@ -69,7 +69,11 @@
   import { tx as mediaTx } from "./features/media/texts";
   import { CHILD_RELATIONS, tx as parentsTx } from "./features/child-relation/texts";
   import ColumnSplitters from "./features/card-edit/ColumnSplitters.svelte";
-  import { cardLayout, cardMiniTree, cardYears, inlineCardEditing } from "./features/card-edit/prefs.svelte";
+  import SectionDrag from "./features/card-edit/SectionDrag.svelte";
+  import { Slots } from "./features/card-edit/slots";
+  import type { Columns } from "./features/card-edit/sections";
+  import { tx as cardTx } from "./features/card-edit/texts";
+  import { cardLayout, cardMiniTree, cardSections, cardSectionsMoved, cardYears, inlineCardEditing, resetCardSections, setCardSections } from "./features/card-edit/prefs.svelte";
   import { isDirectAncestor, youngDeathAge } from "./features/marks/marks.svelte";
   import { tx as marksTx } from "./features/marks/texts";
   import type { Feature } from "./features/types";
@@ -400,6 +404,48 @@
     io.observe(head);
     return () => io.disconnect();
   });
+
+  // Sloupce karty: počet podle nastavení, automaticky podle šířky karty (v rem, aby platil i pro větší písmo).
+  // 52rem: i notebook 1280 px (Full HD se zvětšením 150 %) má dva sloupce; 112rem je zhruba 1 800 px.
+  let host = $state<HTMLElement>();
+  let root = $state<HTMLElement>();
+  let autoColumns = $state<Columns>(1);
+  $effect(() => {
+    const node = host;
+    if (!node) return;
+    const measure = () => {
+      const width = node.clientWidth / parseFloat(getComputedStyle(document.documentElement).fontSize);
+      // skrytá karta (otevřený strom) šířku nemá, sloupce zůstanou
+      if (width) autoColumns = width >= 112 ? 3 : width >= 52 ? 2 : 1;
+    };
+    measure();
+    // až v dalším snímku: změna sloupců změní výšku karty a pozorovatel by hlásil smyčku
+    let frame = 0;
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(measure);
+    });
+    observer.observe(node);
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  });
+  const columns = $derived<Columns>(({ auto: autoColumns, one: 1, two: 2, three: 3 } as const)[cardLayout()]);
+  const sections = $derived(cardSections(columns));
+  // Oddíly se vykreslí na jednom místě a do sloupců je přesune `slot` (viz slots.ts), takže
+  // přetažení ani změna počtu sloupců nic nepřekreslí. Prvky sloupců jsou proto pořád tytéž.
+  const slots = new Slots();
+  const slot = slots.slot;
+  let top = $state<HTMLElement>();
+  let col1 = $state<HTMLElement>();
+  let col2 = $state<HTMLElement>();
+  let col3 = $state<HTMLElement>();
+  const columnNodes = $derived(
+    top && col1 && col2 && col3 ? (columns === 1 ? [top, col1] : columns === 2 ? [col1, col2] : [col1, col2, col3]) : [],
+  );
+  $effect(() => slots.update(columnNodes, sections));
+
   function backToTop() {
     head?.scrollIntoView({ block: "start", behavior: "smooth" });
   }
@@ -487,9 +533,9 @@
 {/snippet}
 
 <!-- Na širokém okně se karta rozdělí do dvou sloupců: vlevo údaje osoby, vpravo rodina,
-     fotky a prameny. Na úzkém zůstane jeden sloupec v původním pořadí (vlastnost order).
-     Na velmi širokém okně tři sloupce. V Nastavení jde zvolit vždy jeden, dva nebo tři sloupce. -->
-<div class="card-host layout-{cardLayout()}" data-card-layout={cardLayout()}>
+     fotky a prameny, na velmi širokém do tří; na úzkém je sloupec jeden. V Nastavení jde zvolit
+     vždy jeden, dva nebo tři sloupce. Oddíly jdou mezi sloupci přetahovat za nadpis. -->
+<div class="card-host" data-card-layout={cardLayout()} bind:this={host}>
 <!-- přilepený proužek nezabírá místo (výška 0), takže karta při jeho ukázání neposkočí -->
 <div class="sticky-holder">
   {#if headGone}
@@ -499,9 +545,12 @@
     </button>
   {/if}
 </div>
-<div class="card">
-  <ColumnSplitters />
-  <section class="person o2 {p.sex}" class:direct-ancestor={isDirectAncestor(p.id)} bind:this={head}>
+<div class="card cols-{columns}" class:card-editor={inline} bind:this={root}>
+  <ColumnSplitters {columns} />
+  <SectionDrag {root} columns={columnNodes} {head} {slots} layout={sections} onmove={(l) => setCardSections(columns, l)} />
+  <!-- v jednom sloupci místo nad záhlavím (výchozí pro Rodiče a sourozence) -->
+  <div class="col top" data-top bind:this={top}></div>
+  <section class="person {p.sex}" class:direct-ancestor={isDirectAncestor(p.id)} bind:this={head}>
     <!-- portrét nebo iniciály: kliknutím nabídka Změnit / Z fotek v rodokmenu / Udělat výřez / Odebrat / Uložit na disk -->
     <div class="portrait">
       <PortraitMenu person={p.id} portrait={p.portrait ?? null} disabled={locked} title={lockTitle ?? mediaTx().portraitMenuTitle} {onchanged} {onerror}>
@@ -550,24 +599,26 @@
     {#if trail && cardMiniTree()}<div class="path-bar"><PathBar current={p} {people} {trail} {home} {onselect} onrelation={() => ((kinOther = home), (kinTab = "relation"))} /></div>{/if}
   </section>
   {#if more}<ContextMenu {...more} items={moreItems()} onclose={() => (more = null)} />{/if}
-  <div class="col col-main">
+  <div class="col col-1" bind:this={col1}></div>
+  <div class="col col-2" bind:this={col2}></div>
+  <div class="col col-3" bind:this={col3}></div>
+  <!-- oddíly: na stránce jsou ve sloupcích výš, kam je umístí akce slot -->
+  <div class="sections">
     {#if inline}
-      <!-- údaje osoby: CardEditor má vlastní rámečky (Osoba, Události …), obal je bez rámečku -->
-      <section class="o3 panes">
+      <!-- údaje osoby: CardEditor má vlastní rámečky (Osoba, Události …) -->
         <!-- i podle rodokmenu: v nově otevřeném může mít vybraná osoba stejné číslo a karta
              z předchozího rodokmenu už nic neukládá -->
         {#key `${treeEpoch()}:${p.id}`}
-          <CardEditor {card} {customLabels} {usesRegistry} check={checkFor(p.id, null)} sexLock={card.unions.length ? t().card.sexLocked : null} {onchanged} {onerror} />
+          <CardEditor {card} {customLabels} {usesRegistry} check={checkFor(p.id, null)} sexLock={card.unions.length ? t().card.sexLocked : null} {root} {slot} {onchanged} {onerror} />
         {/key}
-      </section>
     {:else if card.events.length}
-      <section class="o3">
+      <section use:slot={"events"}>
         <h2>{t().card.events}</h2>
         {@render events(card.events)}
       </section>
     {/if}
     {#if card.attributes.length && !inline}
-      <section class="o5">
+      <section use:slot={"details"}>
         <h2>{t().card.otherDetails}</h2>
         <dl class="events">
           {#each card.attributes as a}
@@ -582,27 +633,26 @@
       </section>
     {/if}
     {#if notes.length && !inline}
-      <section class="o6">
+      <section use:slot={"notes"}>
         <h2 class="with-action">{t().card.notes} <SaveTextButton text={notes.map((n) => n.text).join("\n\n")} name={t().card.notesFile(card.person.name)} {onerror} /></h2>
         {#each notes as n}<p class="note">{@render linked(n.text)}</p>{/each}
       </section>
     {/if}
     {#if registry.length && !inline}
-      <section class="o7">
+      <section use:slot={"registry"}>
         <h2 class="with-action">{t().card.registry} <SaveTextButton text={registry.map((n) => n.text).join("\n\n")} name={t().card.registryFile(card.person.name)} {onerror} /></h2>
         {#each registry as n}<p class="note">{@render linked(n.text)}</p>{/each}
       </section>
     {/if}
-    <p class="muted small o11">
+    <p class="muted small info" use:slot={"info"}>
       {t().card.id(String(mine?.ident ?? card.person.id))} <button class="link" disabled={locked} title={lockTitle} onclick={() => (identEdit = mine?.ident ?? "")}>{t().card.changeId}</button>{#if filledPct !== null}{t().card.filled(filledPct)}{/if}.
       {#if card.created_at || card.changed_at}
         {#if card.created_at}{t().card.created(new Date(card.created_at).toLocaleString(locale()))}{/if}
         {#if card.changed_at}{t().card.changed(new Date(card.changed_at).toLocaleString(locale()))}{/if}
       {/if}
+      {#if cardSectionsMoved()}<button class="link reset" onclick={resetCardSections} title={cardTx().resetSectionsTitle} data-reset-sections>{cardTx().resetSections}</button>{/if}
     </p>
-  </div>
-  <div class="col col-side">
-    <section class="parents o1">
+    <section class="parents" use:slot={"parents"}>
       <h2>{t().card.parentsHeading}</h2>
       {#if card.parents.length === 0}
         <div class="pair">
@@ -682,7 +732,7 @@
         {/if}
       </div>
     </section>
-    <section class="o4">
+    <section use:slot={"unions"}>
       <h2>{t().card.unions}</h2>
 
       {#each card.unions as u, i (u.family_id)}
@@ -741,17 +791,17 @@
       </div>
     </section>
     {#if card.citations?.length && !inline}
-      <section class="o8">
+      <section use:slot={"sources"}>
         <h2>{sourcesTx().sources}</h2>
         <CardCitations citations={card.citations} person={p.id} {locked} {onerror} />
       </section>
     {/if}
     {#if card.roles?.length}
-      <div class="slot o9">
+      <div class="slot" use:slot={"roles"}>
         <CardRoles roles={card.roles} {onselect} />
       </div>
     {/if}
-    <div class="slot o10">
+    <div class="slot" use:slot={"media"}>
       <PersonMedia {card} {people} {onchanged} {onerror} {onselect} />
     </div>
   </div>
@@ -840,72 +890,26 @@
   .sticky-name strong { font-family: var(--font-name); font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
   .sticky-name .muted { color: var(--muted); font-size: 0.85rem; }
   .card { max-width: 52rem; display: flex; flex-direction: column; gap: 1rem; }
-  /* sloupce jsou jen na širokém okně, jinak se oddíly řadí podle order */
-  .col { display: contents; }
-  .o1 { order: 1; } .o2 { order: 2; } .o3 { order: 3; } .o4 { order: 4; } .o5 { order: 5; } .o6 { order: 6; }
-  .o7 { order: 7; } .o8 { order: 8; } .o9 { order: 9; } .o10 { order: 10; } .o11 { order: 11; }
+  .col { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+  .col.top:empty, .cols-2 .top, .cols-3 .top, .cols-1 .col-2, .cols-1 .col-3, .cols-2 .col-3 { display: none; }
+  .sections { display: contents; }
   /* šířky sloupců --col-N nastavuje posuvná čára mezi nimi (ColumnSplitters) */
-  /* od 52rem: i notebook 1280 px (Full HD se zvětšením 150 %) má kartu ve dvou sloupcích */
-  @container (min-width: 52rem) {
-    .layout-auto .card {
-      max-width: 112rem; display: grid; gap: 1rem; align-items: start;
-      grid-template-columns: minmax(0, var(--col-1, 1.15fr)) minmax(0, var(--col-2, 1fr));
-    }
-    .layout-auto .card > .person { grid-column: 1 / -1; grid-row: 1; }
-    .layout-auto .col { display: flex; flex-direction: column; gap: 1rem; min-width: 0; grid-row: 2; }
-    .layout-auto .col-main { grid-column: 1; }
-    .layout-auto .col-side { grid-column: 2; }
-  }
-  /* volba „Vždy dva sloupce“: dva sloupce při jakékoli šířce */
-  .layout-two .card {
-    max-width: 112rem; display: grid; gap: 1rem; align-items: start;
+  .cols-2 {
+    max-width: 112rem; display: grid; align-items: start;
     grid-template-columns: minmax(0, var(--col-1, 1.15fr)) minmax(0, var(--col-2, 1fr));
   }
-  .layout-two .card > .person { grid-column: 1 / -1; grid-row: 1; }
-  .layout-two .col { display: flex; flex-direction: column; gap: 1rem; min-width: 0; grid-row: 2; }
-  .layout-two .col-main { grid-column: 1; }
-  .layout-two .col-side { grid-column: 2; }
-  /* tři sloupce (Osoba, další údaje a poznámky | Události a bydliště | Rodina a média): volba „Vždy tři sloupce“,
-     automaticky na velmi široké kartě (od 112rem, zhruba 1 800 px) */
-  @container (min-width: 112rem) {
-    .layout-auto .card {
-      max-width: 176rem; display: grid; gap: 1rem; align-items: start;
-      grid-template-columns: minmax(0, var(--col-1, 1fr)) minmax(0, var(--col-2, 1fr)) minmax(0, var(--col-3, 1fr));
-    }
-    .layout-auto .card > .person { grid-column: 1 / -1; grid-row: 1; }
-    .layout-auto .col { display: flex; flex-direction: column; gap: 1rem; min-width: 0; grid-row: 2; }
-    /* údaje osoby ve dvou sloupcích: vlevo Osoba a ostatní rámečky, vpravo Události a Bydliště … přes všechny
-       řádky (mezery okrajem, ne mezerou mřížky, aby prázdné řádky nic nepřidaly) */
-    .layout-auto .col-main {
-      display: grid; grid-column: 1 / 3; grid-template-columns: minmax(0, var(--col-1, 1fr)) minmax(0, var(--col-2, 1fr));
-      grid-auto-flow: row dense; gap: 0 1rem; align-items: start; align-content: start; position: relative;
-    }
-    .layout-auto .col-main > *, .layout-auto .col-main :global(.form > *) { grid-column: 1; min-width: 0; margin-bottom: 1rem; }
-    .layout-auto .col-main > section.panes, .layout-auto .col-main :global(.card-editor), .layout-auto .col-main :global(.form) { display: contents; }
-    .layout-auto .col-main :global([data-pane-group="life"]), .layout-auto .col-main > section.o3:not(.panes) { grid-column: 2; grid-row: 1 / span 20; }
-    .layout-auto .col-main :global([data-pane-group="life"]) { display: flex; flex-direction: column; gap: 1rem; }
-    .layout-auto .col-main :global(.card-editor > .status) { right: calc((100% - 1rem) * var(--col-2-share, 0.5) + 2.25rem); }
-    .layout-auto .col-side { grid-column: 3; }
-  }
-  .layout-three .card {
-    max-width: 176rem; display: grid; gap: 1rem; align-items: start;
+  /* tři sloupce: Osoba, další údaje a poznámky | Události a bydliště | Rodina a média */
+  .cols-3 {
+    max-width: 176rem; display: grid; align-items: start;
     grid-template-columns: minmax(0, var(--col-1, 1fr)) minmax(0, var(--col-2, 1fr)) minmax(0, var(--col-3, 1fr));
   }
-  .layout-three .card > .person { grid-column: 1 / -1; grid-row: 1; }
-  .layout-three .col { display: flex; flex-direction: column; gap: 1rem; min-width: 0; grid-row: 2; }
-  /* údaje osoby ve dvou sloupcích (viz výše) */
-  .layout-three .col-main {
-    display: grid; grid-column: 1 / 3; grid-template-columns: minmax(0, var(--col-1, 1fr)) minmax(0, var(--col-2, 1fr));
-    grid-auto-flow: row dense; gap: 0 1rem; align-items: start; align-content: start; position: relative;
-  }
-  .layout-three .col-main > *, .layout-three .col-main :global(.form > *) { grid-column: 1; min-width: 0; margin-bottom: 1rem; }
-  .layout-three .col-main > section.panes, .layout-three .col-main :global(.card-editor), .layout-three .col-main :global(.form) { display: contents; }
-  .layout-three .col-main :global([data-pane-group="life"]), .layout-three .col-main > section.o3:not(.panes) { grid-column: 2; grid-row: 1 / span 20; }
-  .layout-three .col-main :global([data-pane-group="life"]) { display: flex; flex-direction: column; gap: 1rem; }
-  .layout-three .col-main :global(.card-editor > .status) { right: calc((100% - 1rem) * var(--col-2-share, 0.5) + 2.25rem); }
-  .layout-three .col-side { grid-column: 3; }
+  .cols-2 > .person, .cols-3 > .person { grid-column: 1 / -1; grid-row: 1; }
+  .col-1 { grid-column: 1; grid-row: 2; }
+  .col-2 { grid-column: 2; grid-row: 2; }
+  .col-3 { grid-column: 3; grid-row: 2; }
   /* oddíly karty jako panely */
   .card > :global(section), .col > :global(section), .slot > :global(section) {
+    position: relative;
     padding: 1rem 1.25rem; border: 1px solid var(--border); border-radius: var(--radius-lg);
     background: var(--panel); box-shadow: var(--shadow-sm);
   }
@@ -917,7 +921,16 @@
     font-family: var(--font); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent);
   }
   .card :global(section > .head h2) { margin: 0; }
-  .card > .col > section.panes, .card > section.panes { padding: 0; border: none; background: none; box-shadow: none; }
+  /* nadpis oddílu je zároveň držadlo: oddíl jde přetáhnout jinam na kartě (SectionDrag) */
+  .col > :global([data-section] > h2), .col > :global([data-section] > section > h2), .col > :global([data-section] > section > .head) {
+    position: relative; cursor: grab; user-select: none; -webkit-user-select: none; touch-action: none;
+  }
+  .col > :global([data-section] > h2::before), .col > :global([data-section] > section > h2::before), .col > :global([data-section] > section > .head::before) {
+    content: "⠿"; position: absolute; left: -1rem; top: 0; font-size: 0.85rem; font-weight: 400; line-height: 1; color: var(--muted); opacity: 0; transition: opacity 0.1s;
+  }
+  .col > :global([data-section] > h2:hover::before), .col > :global([data-section] > section > h2:hover::before), .col > :global([data-section] > section > .head:hover::before) { opacity: 1; }
+  .info { margin: 0; }
+  .info .reset { display: block; margin-top: 0.4rem; }
   .label { font-size: 0.8rem; color: var(--muted); margin: 0.4rem 0 0.25rem; }
   .placeholder {
     padding: 0.5rem 0.7rem; border: 1px dashed var(--border-strong); border-radius: var(--radius-chip);

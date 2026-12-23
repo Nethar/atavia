@@ -5,8 +5,10 @@
   import {
     cardLayout,
     cardMiniTree,
+    cardSectionsMoved,
     cardYears,
     inlineCardEditing,
+    resetCardSections,
     setCardLayout,
     setCardMiniTree,
     setCardYears,
@@ -53,6 +55,7 @@
   </select>
 </label>
 <p class="muted small">{tx().layoutHint}</p>
+{#if cardSectionsMoved()}<button type="button" onclick={resetCardSections} title={tx().resetSectionsTitle}>{tx().resetSections}</button>{/if}
 
 <style>
   .check { display: flex; gap: 0.4rem; align-items: center; margin: 0.25rem 0; }

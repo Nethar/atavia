@@ -229,9 +229,13 @@ before(async () => {
   const fontSize = await driver.executeScript("return localStorage.getItem('atavia.fontsize') || localStorage.getItem('atavia.density')");
   const recent = await driver.executeScript("return localStorage.getItem('recentFiles')");
   // skrytý seznam osob (test list-hide): ostatní testy v seznamu klikají
-  const hidden = await driver.executeScript("return (localStorage.getItem('layout') ?? '').includes('\"listHidden\":true')");
-  if (hidden) await driver.executeScript("localStorage.removeItem('layout')");
-  if ((lang && lang !== "cs") || fontSize || recent || hidden) {
+  // a přetažené oddíly nebo jiný počet sloupců karty (card-sections, card-edit)
+  const moved = await driver.executeScript(
+    "const keys = ['cardLayout', 'cardSections1', 'cardSections2', 'cardSections3'].filter((k) => localStorage.getItem(k) !== null);" +
+      "if ((localStorage.getItem('layout') ?? '').includes('\"listHidden\":true')) keys.push('layout');" +
+      "keys.forEach((k) => localStorage.removeItem(k)); return keys.length > 0;",
+  );
+  if ((lang && lang !== "cs") || fontSize || recent || moved) {
     await driver.executeScript("localStorage.setItem('language', 'cs'); localStorage.removeItem('atavia.fontsize'); localStorage.removeItem('atavia.density'); localStorage.removeItem('recentFiles')");
     await driver.navigate().refresh();
     await driver.wait(

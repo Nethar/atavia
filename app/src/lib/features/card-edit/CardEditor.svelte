@@ -13,6 +13,7 @@
   import { tx } from "./texts";
   import { errorText } from "$lib/util";
   import { canSave, onLeave, treeEpoch } from "$lib/leave";
+  import type { SlotAction } from "./slots";
 
   let {
     card,
@@ -20,6 +21,8 @@
     usesRegistry,
     check,
     sexLock,
+    root,
+    slot,
     onchanged,
     onerror,
   }: {
@@ -28,6 +31,10 @@
     usesRegistry: boolean;
     check: (data: PersonData) => Promise<Warning[]>;
     sexLock: string | null;
+    /** Celá karta: oddíly formuláře jsou v jejích sloupcích, ne uvnitř této součásti. */
+    root: HTMLElement | undefined;
+    /** Umístí oddíl formuláře do sloupce karty. */
+    slot: SlotAction;
     onchanged: (edited: Edited<unknown>) => void;
     onerror: (message: string) => void;
   } = $props();
@@ -114,10 +121,28 @@
     }
   }
 
+  /** Patří prvek k formuláři osoby (oddíl ve sloupci, nebo okno otevřené z formuláře)? */
+  const inForm = (el: EventTarget | null) => el instanceof Element && (!!form?.contains(el) || (!!root?.contains(el) && !!el.closest("[data-pane]")));
+
+  // change a focusout probublají z políček formuláře: změna se uloží po opuštění políčka
+  $effect(() => {
+    const node = root;
+    if (!node) return;
+    const left = (e: Event) => {
+      if (inForm(e.target)) setTimeout(save);
+    };
+    node.addEventListener("change", left);
+    node.addEventListener("focusout", left);
+    return () => {
+      node.removeEventListener("change", left);
+      node.removeEventListener("focusout", left);
+    };
+  });
+
   /** Píše uživatel do textového pole? Pak se ukládá až po jeho opuštění. */
   function typing(): boolean {
     const el = document.activeElement;
-    if (!form || !el || !form.contains(el)) return false;
+    if (!inForm(el)) return false;
     if (el instanceof HTMLTextAreaElement) return true;
     return el instanceof HTMLInputElement && !["checkbox", "radio", "button", "file"].includes(el.type);
   }
@@ -165,16 +190,17 @@
   });
 </script>
 
-<!-- change a focusout probublají z políček formuláře: změna se uloží po opuštění políčka -->
-<div class="card-editor" bind:this={form} onchange={() => setTimeout(save)} onfocusout={() => setTimeout(save)} aria-label={tx().details} role="group">
+<div class="host" bind:this={form}>
+  <PersonEditor bind:data {customLabels} {usesRegistry} {check} {sexLock} lockFreezes collapsibleEvents panels={{ root, slot, status: saveStatus }} onedited={(e) => onchanged(e)} />
+</div>
+{#snippet saveStatus()}
   <div class="status" aria-live="polite">
     {#if status === "saving"}{tx().saving}{:else if status === "saved"}✓ {tx().saved}{/if}
   </div>
-  <PersonEditor bind:data {customLabels} {usesRegistry} {check} {sexLock} lockFreezes collapsibleEvents panels onedited={(e) => onchanged(e)} />
-</div>
+{/snippet}
 
 <style>
-  .card-editor { position: relative; }
-  /* „Ukládá se / Uloženo“ vpravo nahoře v prvním rámečku (Osoba), vedle nadpisu */
+  .host { display: contents; }
+  /* „Ukládá se / Uloženo“ vpravo nahoře v rámečku Osoba, vedle nadpisu */
   .status { position: absolute; right: 1.25rem; top: 1rem; z-index: 1; font-size: 0.8rem; color: var(--muted); }
 </style>
