@@ -129,21 +129,34 @@
   let chosen = $state<Chosen>(untrack(() => chosenFrom(start.source)));
 
   const frame = $derived(images.length ? frameOf(frames, images[current]) : null);
-  /** Fotka, na které má uživatel teď nakreslit rámeček (výzva přes fotku). */
-  let marking = $state<number | null>(null);
+  /** Fotka, na které se právě kreslí nebo upravuje rámeček; jinak klepnutí fotku zvětšuje. */
+  let framing = $state<number | null>(null);
+  const framingNow = $derived(!locked && images.length > 0 && framing === images[current]);
   function setFrame(rect: Rect | null) {
     const media = images[current];
-    marking = null;
     frames = [...frames.filter((f) => f.media !== media), ...(rect ? [{ media, ...rect }] : [])];
   }
 
-  /** „Označit zápis“: rámeček vznikne až tažením. Kdo tlačítko stiskne klávesnicí, dostane
-   *  rámeček hned a upraví ho šipkami. */
-  function startFrame(e: MouseEvent) {
-    if (e.detail === 0) {
-      setFrame(START);
-      tick().then(() => root?.querySelector<HTMLElement>("[data-frame]")?.focus());
-    } else marking = marking === images[current] ? null : images[current];
+  /** „Označit zápis“, „Upravit rámeček“ a „Hotovo“. Nový rámeček vznikne až tažením; kdo
+   *  tlačítko stiskne klávesnicí, dostane ho hned a upraví ho šipkami. */
+  function toggleEditing(e: MouseEvent) {
+    if (framingNow) {
+      framing = null;
+      return;
+    }
+    framing = images[current];
+    if (e.detail !== 0) return;
+    if (!frame) setFrame(START);
+    tick().then(() => root?.querySelector<HTMLElement>("[data-frame]")?.focus());
+  }
+
+  /** Escape při úpravě rámečku skončí jen ji, okno zůstane otevřené. */
+  function escapeEditing(e: KeyboardEvent) {
+    if (e.key !== "Escape" || !framingNow || !root) return;
+    const open = document.querySelectorAll('[role="dialog"][aria-modal="true"]');
+    if (!open[open.length - 1]?.contains(root) || (e.target as HTMLElement).matches?.("input, textarea")) return;
+    e.preventDefault();
+    framing = null;
   }
 
   // ───── co zápis dokládá ─────
@@ -602,7 +615,7 @@
   }
 </script>
 
-<svelte:window {onpaste} />
+<svelte:window onkeydowncapture={escapeEditing} {onpaste} />
 
 {#snippet check(label: string, on: boolean, disabled: boolean, onchange: (v: boolean) => void)}
   <label class="check" class:disabled><input type="checkbox" checked={on} {disabled} onchange={(e) => onchange(e.currentTarget.checked)} /> <span>{label}</span></label>
@@ -629,13 +642,13 @@
     <div class="left">
       {#if images.length}
         {#key images[current]}
-          <FrameBox media={images[current]} {frame} {locked} marking={marking === images[current]} onframe={setFrame} onzoom={() => (viewing = images[current])} />
+          <FrameBox media={images[current]} {frame} editing={framingNow} onframe={setFrame} ondone={() => (framing = null)} onzoom={() => (viewing = images[current])} />
         {/key}
-        {#if !locked && !frame}<p class="hint">{tx().frameHint}</p>{/if}
+        {#if !locked}<p class="hint">{!framingNow ? tx().photoHint(!!frame) : frame ? tx().frameEditHint : tx().frameHint}</p>{/if}
         {#if images.length > 1}
           <div class="pages">
             {#each images as id, i (id)}
-              <button type="button" class="page" class:on={i === current} aria-label={tx().pageN(i + 1)} title={tx().pageN(i + 1)} onclick={() => (current = i)}>
+              <button type="button" class="page" class:on={i === current} aria-label={tx().pageN(i + 1)} title={tx().pageN(i + 1)} onclick={() => ((current = i), (framing = null))}>
                 <img src={imageUrl(id)} alt="" /><span>{i + 1}</span>
               </button>
             {/each}
@@ -643,11 +656,11 @@
         {/if}
         <div class="buttons">
           {#if !locked}
-            {#if frame}
-              <button type="button" onclick={() => setFrame(null)}>{tx().frameRemove}</button>
-            {:else}
-              <button type="button" aria-pressed={marking === images[current]} onclick={startFrame}>▭ {tx().frameAdd}</button>
-            {/if}
+            <!-- data-wide drží šířku, aby se tlačítka při přepnutí neposunula -->
+            <button type="button" class="mark" class:primary={framingNow && !!frame} aria-pressed={framingNow} data-wide="▭ {tx().frameEdit}" onclick={toggleEditing}>
+              {framingNow && frame ? tx().done : `▭ ${frame ? tx().frameEdit : tx().frameAdd}`}
+            </button>
+            {#if frame}<button type="button" onclick={() => (setFrame(null), (framing = null))}>{tx().frameRemove}</button>{/if}
             <button type="button" disabled={working > 0} onclick={pickPhotos}>{working ? tx().pasteBusy : tx().nextPage}</button>
           {/if}
           <button type="button" onclick={() => (viewing = images[current])}>{tx().zoomPhoto}</button>
@@ -817,6 +830,8 @@
   .hint { margin: 0; text-align: center; font-size: 0.85rem; color: var(--muted); }
   .buttons { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
   .buttons button { font-size: 0.85rem; }
+  .buttons .mark { padding: 0.3rem 0.7rem; }
+  .mark::after { content: attr(data-wide); display: block; height: 0; overflow: hidden; visibility: hidden; }
   .quiet { margin-left: auto; border-color: transparent; background: transparent; color: var(--muted); }
   .pages { display: flex; flex-wrap: wrap; gap: 0.35rem; }
   .pages .page { position: relative; padding: 0; width: 4.4rem; height: 3.2rem; overflow: hidden; border: 2px solid transparent; border-radius: 0.3rem; }
