@@ -221,7 +221,7 @@ pub(crate) fn overview(
         read_only: tree
             .path
             .as_deref()
-            .is_some_and(|p| !atavia_core::safety::is_writable(p)),
+            .is_some_and(|p| store.is_read_only() || !atavia_core::safety::is_writable(p)),
     })
 }
 
@@ -270,7 +270,9 @@ fn open_tree(
     // záloha hned při otevření, ještě před první úpravou
     maybe_backup(&app, &mut tree, true);
     // snímky vložené minule u pramene, jehož zápis se neuložil; když úklid selže, jen zůstanou
-    tree.store.discard_pending_uploads().ok();
+    if !tree.store.is_read_only() {
+        tree.store.discard_pending_uploads().ok();
+    }
     let result = overview(&tree, report)?;
     *state.tree.lock().expect("zámek stavu") = Some(tree);
     Ok(result)
@@ -295,6 +297,10 @@ fn restore_backup(
 ) -> Result<TreeOverview, UiError> {
     let root = backups_root(&app).ok_or_else(no_tree)?;
     let target = PathBuf::from(&path);
+    // do souboru jen pro čtení zálohu vrátit nejde; otevřený rodokmen přitom zůstane otevřený
+    if target.exists() && !atavia_core::safety::is_writable(&target) {
+        return Err(atavia_core::StoreError::ReadOnly.into());
+    }
     // otevřený rodokmen se musí zavřít, jinak by soubor držel
     let mut guard = state.tree.lock().expect("zámek stavu");
     if guard.as_ref().and_then(|t| t.path.as_ref()) == Some(&target) {
@@ -446,9 +452,10 @@ fn person_card(id: i64, state: State<AppState>) -> Result<Option<PersonCard>, Ui
         return Ok(None);
     };
     let card = tree.store.person_card(id)?;
-    if card.is_some() && tree.path.is_some() {
+    if card.is_some() && tree.path.is_some() && !tree.store.is_read_only() {
         // Zapamatuje si naposledy zobrazenou osobu, aby se příště otevřela znovu.
-        tree.store.set_meta("active_person", &id.to_string())?;
+        // Když to nejde (plný disk, zamčený soubor), kartu to ukázat nebrání.
+        let _ = tree.store.set_meta("active_person", &id.to_string());
     }
     Ok(card)
 }

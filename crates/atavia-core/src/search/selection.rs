@@ -267,6 +267,7 @@ impl Store {
             password: self.password.clone(),
             tracking: None,
             change_count: 0,
+            read_only: false,
         })
     }
 }

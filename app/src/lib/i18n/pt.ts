@@ -108,6 +108,9 @@ const messages: Translation = {
     version: (v) => `versão ${v}`,
   },
   app: {
+    readOnly: "Não é possível escrever neste ficheiro (é só de leitura ou está numa pasta sem permissão de escrita), as alterações não seriam guardadas.",
+    readOnlySave: "Guardar noutro local…",
+    readOnlyEdit: "A árvore está aberta só para leitura e não pode ser alterada. Para a editar, guarde-a noutro local.",
     undone: (step) => `Anulado: ${step}`,
     redone: (step) => `Refeito: ${step}`,
     savedAsView: "A árvore foi guardada em «As minhas árvores». Pode agora mover as caixas, colori-las e acrescentar comentários.",

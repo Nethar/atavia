@@ -68,6 +68,7 @@
   import { homeOf, openingPerson, setHome } from "$lib/features/home-person/home";
   import { pruneVisited } from "$lib/visited";
   import { flushEdits, handleClose, switchTree } from "$lib/leave";
+  import { treeFile } from "$lib/readOnly.svelte";
   import { watchProblems } from "$lib/problems";
   import { tx as homeTx } from "$lib/features/home-person/texts";
   import type {
@@ -81,6 +82,9 @@
   } from "$lib/types";
 
   let tree = $state<TreeOverview | null>(null);
+  $effect.pre(() => {
+    treeFile.readOnly = !!tree?.read_only;
+  });
   let error = $state("");
   let busy = $state(false);
   let query = $state("");
@@ -343,6 +347,10 @@
    */
   async function addPerson(sex: Sex | null = null) {
     if (!tree) return;
+    if (tree.read_only) {
+      error = t().app.readOnlyEdit;
+      return;
+    }
     if (!inlineCardEditing()) {
       creating = newPersonData(sex);
       return;
@@ -787,7 +795,8 @@
 
   async function saveAs() {
     if (!tree) return;
-    const path = await save({
+    // Testy ovládání podstrčí cestu, nativní okno uložení se v nich ovládat nedá.
+    const path = (window as unknown as { __treeSave?: string }).__treeSave ?? await save({
       defaultPath: `${tree.name}.atavia`,
       filters: [{ name: t().app.filterAtavia, extensions: ["atavia"] }],
     });

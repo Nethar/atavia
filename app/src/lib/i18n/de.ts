@@ -106,6 +106,9 @@ const messages: Translation = {
     version: (v) => `Version ${v}`,
   },
   app: {
+    readOnly: "In diese Datei kann nicht geschrieben werden (sie ist schreibgeschützt oder liegt in einem Ordner ohne Schreibrecht), Änderungen würden nicht gespeichert.",
+    readOnlySave: "An anderem Ort speichern…",
+    readOnlyEdit: "Der Stammbaum ist nur zum Lesen geöffnet und lässt sich nicht ändern. Zum Bearbeiten speichern Sie ihn an einem anderen Ort.",
     undone: (step) => `Rückgängig gemacht: ${step}`,
     redone: (step) => `Wiederholt: ${step}`,
     savedAsView: "Der Baum ist unter „Meine Bäume“ gespeichert. Sie können jetzt Kästchen verschieben, einfärben und Kommentare hinzufügen.",
