@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { writeFileSync } from "node:fs";
 import { crc32, deflateSync } from "node:zlib";
 import { assert, By, Key, click, containing, driver, el, gone, menu, modal, useApp } from "./helpers.mjs";
-import { button, addRecord, fact, field, imageFolder, inTop, newBook, openEvent, openRow, pasteImage, pickPhotos, pickSource, press, saveRecord, waitPhotos, waitRows } from "./records.mjs";
+import { button, addRecord, chosenSource, fact, field, imageFolder, inTop, newBook, openEvent, openRow, pasteImage, pickPhotos, pickSource, press, saveRecord, waitPhotos, waitRows } from "./records.mjs";
 import { familyTree } from "./search-data.mjs";
 
 useApp();
@@ -197,7 +197,16 @@ test("zápis jen s textem se uloží bez knihy, doplní se v okně Prameny a jde
   await (await inTop(By.css("button.loose"))).click();
   await (await inTop(By.css("li.record .tile"))).click();
   await inTop(By.css("[data-source-picker]"));
-  await pickSource(BOOK, "Třebíč");
+  // nová kniha a dokument jsou nahoře a neposouvají se; při psaní Enter vezme nalezenou knihu
+  const picker = await inTop(By.css("[data-source-picker]"));
+  await picker.click();
+  const options = () => driver.executeScript("return [...document.querySelectorAll('[role=listbox] [role=option] .name')].map((o) => o.textContent)");
+  await driver.wait(async () => (await options()).length === 3, 5000, "nabídka pramenů se nenačetla");
+  assert.deepEqual(await options(), ["+ Nová kniha nebo jiný pramen…", "📄 Dokument", BOOK]);
+  await picker.sendKeys("Třebíč");
+  assert.equal(await driver.executeScript("return document.querySelector('[role=listbox] [aria-selected=true] .name').textContent"), BOOK);
+  await picker.sendKeys(Key.ENTER);
+  assert.equal(await chosenSource(), BOOK);
   await saveRecord();
   await gone(By.css("button.loose"));
   await press("Zavřít");

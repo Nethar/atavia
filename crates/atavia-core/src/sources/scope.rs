@@ -182,7 +182,7 @@ pub fn guess_scope(title: &str) -> SourceScope {
     if is_document(title) {
         return SourceScope::default();
     }
-    let (title, volume) = take_volume(title);
+    let (title, mut volume) = take_volume(title);
     let (head, tail) = match title.split_once(',') {
         Some((h, t)) => (h, t),
         None => (title.as_str(), ""),
@@ -199,8 +199,19 @@ pub fn guess_scope(title: &str) -> SourceScope {
         [y] => (Some(*y), Some(*y)),
         [a, b, ..] => (Some(*a), Some(*b)),
     };
+    // „Gemeinde Solca 1878, V.“: samotné římské číslo je svazek, ne obec
+    let roman = |p: &str| {
+        let p = p.trim().trim_end_matches('.');
+        !p.is_empty() && p.chars().all(|c| "IVXLCDM".contains(c))
+    };
+    if volume.is_empty()
+        && let Some(found) = tail.split([',', ';']).find(|p| roman(p))
+    {
+        volume = found.trim().trim_end_matches('.').to_string();
+    }
     let mut places: Vec<String> = tail
         .split([',', ';'])
+        .filter(|p| !roman(p))
         .map(|p| {
             p.trim_end_matches(|c: char| c.is_ascii_digit() || matches!(c, '–' | '-' | ' '))
                 .trim()
@@ -309,6 +320,11 @@ const NOT_PLACES: &[&str] = &[
     "obecni",
     "farni",
     "pozemkova",
+    "gemeinde",
+    "pfarre",
+    "pfarrei",
+    "gmina",
+    "parafia",
 ];
 
 /// Obce z názvu bez čárky („Matrika N Zhoř 1843–1892“ → Zhoř): souvislé řady slov
@@ -674,6 +690,11 @@ mod tests {
         assert_eq!(
             guess_scope("Obecní kronika, sv. 12"),
             with("12", SourceScope::default())
+        );
+        // samotné římské číslo za čárkou
+        assert_eq!(
+            guess_scope("Gemeinde Solca 1878, V."),
+            with("V", scope(&[], Some(1878), Some(1878), &["Solca"]))
         );
         // svatý v názvu farnosti, rok ani signatura nejsou svazek
         for title in [

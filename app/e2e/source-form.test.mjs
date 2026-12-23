@@ -79,6 +79,11 @@ test("název se skládá sám, vlastní zůstane a vymazaný se vrátí", async 
   await driver.actions().sendKeys(Key.ARROW_DOWN, Key.ENTER).perform();
   assert.equal(await archive.getAttribute("value"), "Zemský archiv v Opavě");
   assert.deepEqual(await options(), []);
+  // klepnutí myší archiv vybere a seznam zavře
+  await archive.click();
+  await click(By.xpath("//*[@role='listbox']//button[contains(., 'Archiv hlavního města Prahy')]"));
+  assert.equal(await archive.getAttribute("value"), "Archiv hlavního města Prahy");
+  assert.deepEqual(await options(), [], "po výběru myší zůstal seznam otevřený");
   await archive.sendKeys(Key.chord(Key.CONTROL, "a"), Key.BACK_SPACE);
   await archive.sendKeys("Farní archiv Rokytnice");
   assert.equal(await (await inModal(By.css("button.more"))).getAttribute("aria-expanded"), "false");

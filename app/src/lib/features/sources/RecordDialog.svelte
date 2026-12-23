@@ -28,6 +28,7 @@
     clipboardImages,
     emptySource,
     fold,
+    scopeOfEntry,
     pagePrefix,
     realSource,
     reloadSources,
@@ -404,17 +405,24 @@
       header = await invoke<CitationHeader | null>("citation_header", { text: note }).catch(() => null);
     }, 300);
   }
-  const headerSource = $derived(header ? (sourcesState.list.find((s) => !s.unsorted && fold(s.title) === fold(header!.title))?.id ?? null) : null);
+  const headerSourceOf = (h: CitationHeader) => sourcesState.list.find((s) => !s.unsorted && fold(s.title) === fold(h.title))?.id ?? null;
+  const headerSource = $derived(header ? headerSourceOf(header) : null);
   /** Nabídka z textu má smysl, jen když by se něco změnilo. */
   const headerUseful = $derived(
     !!header && ((!!header.page && header.page !== page.trim()) || headerSource === null || chosen.type !== "source" || chosen.id !== headerSource),
   );
-  function fillFromHeader() {
-    if (!header) return;
-    if (header.page) page = header.page;
-    if (headerSource !== null) chosen = { type: "source", id: headerSource };
-    else creating = { initial: { title: header.title, call_number: header.call_number } };
+  async function fillFromHeader() {
+    const from = header;
+    if (!from) return;
     header = null;
+    const known = headerSourceOf(from);
+    if (from.page) page = from.page;
+    if (known !== null) {
+      chosen = { type: "source", id: known };
+      return;
+    }
+    const scope = await scopeOfEntry(from.title, query?.kind);
+    creating = { initial: { ...(scope ? { scope, title: composeTitle(scope, tx().kindShort, tx().registerWord, tx().volumeOf) } : { title: from.title }), call_number: from.call_number } };
   }
 
   // ───── fotky ─────
@@ -777,8 +785,10 @@
 {#if creating}
   <NewSourceDialog
     initial={creating.initial}
-    oncreated={(id) => {
-      const keep = page;
+    withPage
+    eventKind={query?.kind}
+    oncreated={(id, pasted) => {
+      const keep = pageUntouched() && pasted ? pasted : page;
       pick(id);
       if (keep.trim()) page = keep;
     }}

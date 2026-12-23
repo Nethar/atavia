@@ -8,7 +8,7 @@
   import { onMount, untrack } from "svelte";
   import { tx } from "./texts";
   import OpenLink from "./OpenLink.svelte";
-  import { SCOPE_KINDS, emptyScope, isEmptyScope, scopeText, type SourceData, type SourceScope } from "./state.svelte";
+  import { SCOPE_KINDS, emptyScope, isEmptyScope, scopeOfEntry, scopeText, type CitationHeader, type SourceData, type SourceScope } from "./state.svelte";
   import { composeTitle } from "./titleSync";
   import ArchivePicker from "./ArchivePicker.svelte";
   import ArchiveDialog from "./ArchiveDialog.svelte";
@@ -17,12 +17,18 @@
     data = $bindable(),
     inferred = null,
     onexisting,
+    onpage,
+    eventKind,
   }: {
     data: SourceData;
     /** Rozsah odhadnutý z citací (jen u existujícího pramene). */
     inferred?: SourceScope | null;
     /** Jen u nového pramene: průvodce našel knihu, kterou už rodokmen má, a uživatel ji chce použít. */
     onexisting?: (id: number) => void;
+    /** Kniha se zakládá k zápisu: strana z řádku vloženého do názvu („…, fol. 1, č. 4“). */
+    onpage?: (page: string) => void;
+    /** Událost, ke které se kniha zakládá. */
+    eventKind?: string;
   } = $props();
 
   const NO_SCOPE: SourceScope = emptyScope();
@@ -118,6 +124,42 @@
   function titleClicked(e: MouseEvent & { currentTarget: HTMLInputElement }) {
     if (freshFocus && !ownTitled) e.currentTarget.select();
     freshFocus = false;
+  }
+
+  let pastedPage = $state("");
+  /** Do názvu se vložil celý popis zápisu („Gemeinde Solca 1878, V., sign. 12, fol. 1, č. 4“):
+   *  signatura a strana patří do svých políček. Co své políčko nemá, zůstane v názvu. */
+  async function titlePasted() {
+    // text se do políčka zapíše až po obsluze události
+    await new Promise((r) => setTimeout(r));
+    const text = data.title;
+    const found = await invoke<CitationHeader | null>("citation_header", { text }).catch(() => null);
+    if (!found || data.title !== text) return;
+    const sign = found.call_number && !data.call_number.trim();
+    if ((found.call_number && !sign) || (found.page && !onpage)) return;
+    clearTimeout(timer);
+    if (sign) data.call_number = found.call_number;
+    if (found.page) {
+      pastedPage = found.page;
+      onpage?.(found.page);
+    }
+    const entry = await scopeOfEntry(found.title, eventKind);
+    if (data.title !== text) return;
+    if (!entry) {
+      data.title = found.title;
+      return;
+    }
+    // popis zápisu není název knihy: vyplní prázdná políčka a název se z nich složí
+    const s = data.scope;
+    if (!s.kinds.length) s.kinds = entry.kinds;
+    if (s.from == null && s.to == null) s.from = entry.from;
+    if (!s.places.length) {
+      s.places = entry.places;
+      placesText = entry.places.join(", ");
+    }
+    if (!s.volume.trim()) s.volume = entry.volume;
+    ownTitled = false;
+    syncTitle();
   }
 
   /** Opuštěný prázdný název se složí znovu. */
@@ -282,9 +324,10 @@
       oninput={(e) => (ownTitled = !!e.currentTarget.value.trim())}
       onfocus={() => (freshFocus = true)}
       onclick={titleClicked}
+      onpaste={titlePasted}
       onblur={titleLeft}
     />
-    <span class="title-hint">{tx().titleHint}</span>
+    <span class="title-hint">{pastedPage ? tx().pagePasted(pastedPage) : tx().titleHint}</span>
   </label>
 
   <div class="last">
