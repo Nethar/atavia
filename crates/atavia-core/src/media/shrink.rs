@@ -409,9 +409,7 @@ impl Store {
     /// Vrátí disku prázdné místo v souboru rodokmenu. Obsah ani historie se nemění;
     /// po přerušení (pád, plný disk) zůstane soubor, jaký byl.
     pub fn compact(&self) -> Result<(), StoreError> {
-        if self.read_only {
-            return Err(StoreError::ReadOnly);
-        }
+        self.ensure_writable()?;
         self.conn.execute_batch("VACUUM")?;
         Ok(())
     }

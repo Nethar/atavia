@@ -73,9 +73,7 @@ pub(crate) async fn media_shrink(
         let (path, password) = {
             let guard = state.tree.lock().expect("zámek stavu");
             let tree = guard.as_ref().ok_or_else(no_tree)?;
-            if tree.store.is_read_only() {
-                return Err(atavia_core::StoreError::ReadOnly.into());
-            }
+            tree.store.ensure_writable()?;
             (tree.path.clone(), tree.store.password().map(str::to_string))
         };
         if let (false, Some(path), Some(root)) =

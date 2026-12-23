@@ -1,11 +1,11 @@
 //! Ukládání výřezů jako JPG a zmenšení už vložených obrázků. Jen vymyšlená data.
 
-use atavia_core::Store;
 use atavia_core::media::shrink::{file_saving, to_jpeg, to_jpegs};
 use atavia_core::media::{NewMedia, PortraitChange};
 use atavia_core::safety::Backups;
 use atavia_core::sources::{Citation, ImageFrame, SourceData};
 use atavia_core::{EventData, PersonData};
+use atavia_core::{Store, StoreError};
 
 /// Zrnitá „stránka matriky“: v PNG velká, v JPG malá.
 fn pixels(width: u32, height: u32, seed: u32) -> Vec<u8> {
@@ -387,5 +387,27 @@ fn encrypted_tree_shrinks_too() {
     drop(s);
     let s = Store::open_with_password(&path, Some("heslo")).unwrap();
     assert!(is_jpeg(&s.stored_media(&[id]).unwrap()[0]));
+    std::fs::remove_dir_all(dir).ok();
+}
+
+#[test]
+fn locked_tree_stays_unchanged() {
+    let mut store = Store::in_memory().unwrap();
+    let data = page(1);
+    let dir = temp("locked");
+    let path = dir.join("stranka.png");
+    std::fs::write(&path, &data).unwrap();
+    let file = NewMedia {
+        path: path.display().to_string(),
+        ..Default::default()
+    };
+    let image = store.add_media(None, &[file]).unwrap()[0];
+    store.lock(None).unwrap();
+    assert!(matches!(
+        store.shrink_media(&[image]),
+        Err(StoreError::Locked)
+    ));
+    assert!(matches!(store.compact(), Err(StoreError::Locked)));
+    assert_eq!(store.stored_media(&[image]).unwrap(), [data]);
     std::fs::remove_dir_all(dir).ok();
 }
