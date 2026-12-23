@@ -1,0 +1,1 @@
+Oprava: Když se při otevřeném rodokmenu otevřel jiný (nebo znovu tentýž), nemusely se na kartě první zobrazené osoby ukládat změny, dokud se nepřešlo na jinou osobu.
