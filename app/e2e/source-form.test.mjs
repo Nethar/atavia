@@ -110,6 +110,8 @@ test("svazek z napsaného názvu a přejmenování archivu u všech knih", async
   await (await inModal(button("Přidat"))).click();
 
   // jiný archiv u jedné knihy: ostatní se změní, jen když uživatel chce
+  // (tlačítko se ukáže, až se nový pramen uloží)
+  await el(button("Upravit"));
   await (await inModal(button("Upravit"))).click();
   const archive = await input("vyberte nebo");
   await archive.sendKeys(Key.chord(Key.CONTROL, "a"), Key.BACK_SPACE);
@@ -117,7 +119,7 @@ test("svazek z napsaného názvu a přejmenování archivu u všech knih", async
   await (await inModal(button("Hotovo"))).click();
   await el(containing("je zapsaný ještě u 1 další knihy"));
   const places = () => driver.executeScript("return [...document.querySelectorAll('.list li .muted')].map((x) => x.textContent.split(' · ')[0]).sort()");
-  assert.deepEqual(await places(), ["Farní archiv Rokytnice", "Zemský archiv v Opavě"]);
+  await driver.wait(async () => (await places()).join() === "Farní archiv Rokytnice,Zemský archiv v Opavě", 5000, "archiv se nezměnil jen u jedné knihy");
   await (await inModal(button("Přejmenovat i u nich na „Zemský archiv v Opavě“"))).click();
   await driver.wait(async () => (await places()).join() === "Zemský archiv v Opavě,Zemský archiv v Opavě", 5000, "archiv se nepřejmenoval všude");
   assert.equal((await driver.findElements(By.css(".offer"))).length, 0);
