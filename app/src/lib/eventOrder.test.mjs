@@ -23,4 +23,6 @@ test("nová událost jde na své místo", () => {
   assert.equal(eventPlace(events, "confirmation"), 2);
   assert.equal(eventPlace(events, "burial"), 3);
   assert.equal(eventPlace([], "birth"), 0);
+  // okno nového příbuzného má bydliště až za úmrtím: další přijde za něj
+  assert.equal(eventPlace(of("birth", "death", "residence"), "residence"), 3);
 });

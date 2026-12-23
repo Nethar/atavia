@@ -18,6 +18,8 @@ export function lifeOrder<T extends { kind: string }>(events: T[]): T[] {
 
 /** Kam nová událost patří: za poslední stejně zařazenou, jinak před ty, které jsou za ní. */
 export function eventPlace(events: { kind: string }[], kind: string): number {
+  const same = events.findLastIndex((e) => rank(e.kind) === rank(kind));
+  if (same >= 0) return same + 1;
   const next = events.findIndex((e) => rank(e.kind) > rank(kind));
   return next < 0 ? events.length : next;
 }
