@@ -1,0 +1,1 @@
+Nová funkce: Seznam osob vlevo jde skrýt tlačítkem nebo zkratkou Ctrl+B (na Macu ⌘B), takže karta i strom dostanou skoro celou šířku okna; stejně se zase rozbalí a program si volbu pamatuje.
