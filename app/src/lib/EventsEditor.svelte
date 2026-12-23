@@ -8,8 +8,9 @@
   import RecordRows from "./features/sources/RecordRows.svelte";
   import RecordThumb from "./features/sources/RecordThumb.svelte";
   import PersonLink from "./features/sources/PersonLink.svelte";
-  import { tick } from "svelte";
+  import { tick, untrack } from "svelte";
   import { detailPlace } from "./eventDetails";
+  import { eventPlace } from "./eventOrder";
   import { EVENT_DETAILS, SINGLE_EVENT_KINDS, detailLabel, eventLabel } from "./labels";
   import type { EventData, Warning } from "./types";
   import { MAIN_FIELD } from "./features/person-fields/periods";
@@ -25,6 +26,7 @@
     exclude = [],
     collapsible = false,
     living = false,
+    opened = [],
   }: {
     events: EventData[];
     kinds: string[];
@@ -35,6 +37,8 @@
     collapsible?: boolean;
     /** Žijící osoba: prázdné úmrtí v řádku ukáže „žije“ místo „doplnit“. */
     living?: boolean;
+    /** Druhy událostí rozbalené hned po otevření. */
+    opened?: readonly string[];
   } = $props();
 
   let adding = $state("");
@@ -42,34 +46,42 @@
   const addable = $derived(
     kinds.filter((k) => !exclude.includes(k) && !(SINGLE_EVENT_KINDS.includes(k) && events.some((e) => e.kind === k))),
   );
-  /** Rozbalené události (pořadí v seznamu). */
-  let open = $state(new Set<number>());
-  const isOpen = (i: number) => !collapsible || open.has(i) || warnings.some((w) => w.event === i);
+  /** Pořadí události mezi zobrazenými: období přidané jinde ho nezmění. */
+  const shown = (i: number) => events.slice(0, i).filter((e) => !exclude.includes(e.kind)).length;
+  /** Rozbalené události (podle `shown`). */
+  let open = $state(new Set<number>(untrack(() => events.flatMap((e, i) => (opened.includes(e.kind) ? [shown(i)] : [])))));
+  const isOpen = (i: number) => !collapsible || open.has(shown(i)) || warnings.some((w) => w.event === i);
   function toggle(i: number) {
     const next = new Set(open);
-    if (next.has(i)) next.delete(i);
-    else next.add(i);
+    const at = shown(i);
+    if (next.has(at)) next.delete(at);
+    else next.add(at);
     open = next;
   }
 
   /** Událost rozbalená jen kvůli upozornění se po opravě nesbalí uživateli pod rukama. */
   function keepOpen(i: number) {
-    if (collapsible && !open.has(i)) open = new Set(open).add(i);
+    if (collapsible && !open.has(shown(i))) open = new Set(open).add(shown(i));
   }
   /** Den v týdnu až u roku se čtyřmi číslicemi, aby se při psaní letopočtu neměnil. */
   const weekday = (date: string) => (/\d{4}/.test(date) ? (weekdayOf(date) ?? "") : "");
 
   function add(kind: string) {
     if (!kind) return;
-    events.push(emptyEvent(kind === "__custom" ? "" : kind));
-    open = new Set([...open, events.length - 1]);
+    const added = kind === "__custom" ? "" : kind;
+    const at = eventPlace(events, added);
+    events.splice(at, 0, emptyEvent(added));
+    // rozbalené události za přidanou se posunou o jednu níž
+    const n = shown(at);
+    open = new Set([...[...open].map((k) => (k >= n ? k + 1 : k)), n]);
     adding = "";
   }
 
   function remove(i: number) {
+    const n = shown(i);
     events.splice(i, 1);
     // rozbalené události za odebranou se posunou o jednu výš
-    open = new Set([...open].filter((k) => k !== i).map((k) => (k > i ? k - 1 : k)));
+    open = new Set([...open].filter((k) => k !== n).map((k) => (k > n ? k - 1 : k)));
   }
 
   function detailKinds(e: EventData): string[] {

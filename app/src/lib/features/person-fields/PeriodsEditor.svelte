@@ -8,6 +8,7 @@
   import VerifyNote from "../unverified/VerifyNote.svelte";
   import MapPin from "../places/MapPin.svelte";
   import type { EventData, Warning } from "../../types";
+  import { eventPlace } from "../../eventOrder";
   import RecordRows from "../sources/RecordRows.svelte";
   import {
     MAIN_FIELD,
@@ -71,8 +72,10 @@
 
   let focusNext: number | null = null;
   function add() {
-    events.push(emptyEvent(kind));
-    focusNext = events.length - 1;
+    // hned na své místo, aby se řádek po uložení nepřesunul a neztratil kurzor
+    const at = eventPlace(events, kind);
+    events.splice(at, 0, emptyEvent(kind));
+    focusNext = at;
   }
 
   function focusOnMount(node: HTMLInputElement, i: number) {

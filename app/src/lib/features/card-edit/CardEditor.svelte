@@ -8,7 +8,7 @@
   import { invoke } from "@tauri-apps/api/core";
   import { onDestroy, tick, untrack } from "svelte";
   import PersonEditor from "$lib/PersonEditor.svelte";
-  import { cardToData, emptyEvent } from "$lib/edit";
+  import { cardForm } from "$lib/cardForm";
   import type { Edited, PersonCard, PersonData, UiError, Warning } from "$lib/types";
   import { tx } from "./texts";
   import { errorText } from "$lib/util";
@@ -39,20 +39,10 @@
     onerror: (message: string) => void;
   } = $props();
 
-  /** Údaje z karty; narození a úmrtí mají vždy své řádky (prázdné se neukládají). */
-  function fromCard(c: PersonCard): PersonData {
-    const d = cardToData(c);
-    for (const kind of ["death", "birth"]) {
-      if (!d.events.some((e) => e.kind === kind)) d.events.unshift(emptyEvent(kind));
-    }
-    d.events.sort((a, b) => Number(b.kind === "birth") - Number(a.kind === "birth"));
-    return d;
-  }
-
   // svelte-ignore state_referenced_locally
   const id = card.person.id;
   // svelte-ignore state_referenced_locally
-  let data = $state<PersonData>(fromCard(card));
+  let data = $state<PersonData>(cardForm(card));
   let form = $state<HTMLDivElement>();
   /** Údaje naposledy uložené (nebo načtené); jiné údaje ve formuláři = neuložená změna. */
   let saved: string | null = null;
@@ -169,7 +159,7 @@
     }
     untrack(() => {
       if (c.person.id !== id || dirty()) return;
-      data = fromCard(c);
+      data = cardForm(c);
       // hned po promítnutí do formuláře: změna, kterou uživatel stihne těsně po uložení,
       // by se s odloženým výchozím stavem brala jako uložená a ztratila by se
       tick().then(() => (saved = json()));

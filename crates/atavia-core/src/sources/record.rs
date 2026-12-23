@@ -6,7 +6,7 @@ use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 
 use super::{Citation, RecordContent, read_citations, share_of, write_citations};
-use crate::card::PersonRef;
+use crate::card::{EVENT_ORDER, PersonRef};
 use crate::model::{FamilyId, PersonId, Sex};
 use crate::store::{Store, StoreError};
 
@@ -247,7 +247,7 @@ impl Store {
         citation: Option<i64>,
         share: Option<i64>,
     ) -> Result<Vec<RecordItem>, StoreError> {
-        let mut stmt = self.conn.prepare_cached(
+        let mut stmt = self.conn.prepare_cached(&format!(
             "SELECT e.id, e.kind, coalesce(e.date_text, ''), coalesce(p.name, ''),
                     coalesce(e.description, ''),
                     EXISTS (SELECT 1 FROM citation c WHERE c.event_id = e.id
@@ -255,8 +255,8 @@ impl Store {
              FROM event e LEFT JOIN place p ON p.id = e.place_id
              WHERE e.person_id = ?1 OR e.family_id IN (
                  SELECT id FROM family WHERE partner1 = ?1 OR partner2 = ?1)
-             ORDER BY e.kind NOT IN ('birth', 'baptism'), e.sort_key IS NULL, e.sort_key, e.position, e.id",
-        )?;
+             ORDER BY {EVENT_ORDER}, e.sort_key IS NULL, e.sort_key, e.position, e.id"
+        ))?;
         let mut items: Vec<RecordItem> = stmt
             .query_map(params![person, citation, share], |r| {
                 Ok(RecordItem {

@@ -65,7 +65,6 @@
     ownEvents = [],
     ownGeneral = false,
     people = [],
-    events = [],
     family = null,
     name = "",
     files = [],
@@ -83,8 +82,6 @@
     /** Formulář upravuje i údaje o osobě obecně. */
     ownGeneral?: boolean;
     people?: number[];
-    /** Události předem zaškrtnuté u nového zápisu. */
-    events?: number[];
     family?: number | null;
     /** Jméno osoby z formuláře (nová osoba ještě v rodokmenu není). */
     name?: string;
@@ -172,7 +169,7 @@
   );
   let others = $state<number[]>([]);
   /** Co uživatel sám zaškrtl nebo odškrtl. */
-  let marks = $state<Record<string, boolean>>(untrack(() => Object.fromEntries(events.map((event) => [targetKey({ event }), true]))));
+  let marks = $state<Record<string, boolean>>({});
   let hereMark = $state(untrack(() => own.some((f) => f.here && f.checked)));
   const wasLinked = new Set((start.link ?? []).map(targetKey));
   const wasUnlinked = new Set((start.unlink ?? []).map(targetKey));

@@ -12,6 +12,10 @@ use crate::store::{Store, StoreError, name_kind_from};
 
 pub type MediaId = i64;
 
+/// Pořadí událostí osoby podle života (tabulka `event e`), stejné jako v `eventOrder.ts`.
+pub(crate) const EVENT_ORDER: &str = "CASE e.kind WHEN 'birth' THEN 0 WHEN 'baptism' THEN 1 \
+     WHEN 'death' THEN 6 WHEN 'cremation' THEN 7 WHEN 'burial' THEN 8 WHEN 'probate' THEN 9 ELSE 5 END";
+
 /// Pevné pořadí údajů u události bez ohledu na to, kdy byly přidány (SQL výraz pro `ORDER BY`);
 /// stejné jako `DETAIL_ORDER` v `eventDetails.ts`. Stejné druhy zůstávají v pořadí zadání.
 pub(crate) const DETAIL_ORDER: &str = "CASE kind WHEN 'midwife' THEN 0 WHEN 'godparent' THEN 1 \
@@ -249,7 +253,7 @@ impl Store {
             "SELECT e.id, e.kind, e.date_text, coalesce(pl.name, ''), e.description, e.is_primary, e.unverified, e.verify_note
              FROM event e LEFT JOIN place pl ON pl.id = e.place_id
              WHERE e.{column} = ?1
-             ORDER BY CASE e.kind WHEN 'birth' THEN 0 WHEN 'baptism' THEN 1 WHEN 'death' THEN 8 WHEN 'burial' THEN 9 ELSE 5 END,
+             ORDER BY {EVENT_ORDER},
                       e.position IS NULL, e.position, e.sort_key IS NULL, e.sort_key, e.id"
         );
         let mut stmt = self.conn.prepare(&sql)?;

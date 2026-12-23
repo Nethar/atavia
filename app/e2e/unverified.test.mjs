@@ -58,10 +58,11 @@ test("značka k ověření na kartě a v přehledu", async () => {
   await click(By.xpath(`${birth}//button[contains(@class,'toggle')]`));
   assert.equal(await (await el(By.css(".event.summary .verify-mark"))).getText(), "neověřené");
 
-  // u bydliště bez data stačí vyplněné místo
+  // u bydliště bez data stačí vyplněné místo; uložení při přechodu do data řádek neposune a nabídka u data zůstane
   await click(By.xpath("//div[@data-kind='residence']//button[contains(@class,'link')]"));
-  await driver.switchTo().activeElement().sendKeys("Tábor", Key.TAB);
-  await click(By.css("[data-kind='residence'] input.date"));
+  await driver.switchTo().activeElement().sendKeys("Tábor");
+  await driver.executeScript("document.querySelector(\"[data-kind='residence'] input.date\").focus()");
+  await driver.sleep(1200);
   await click(By.css("[data-kind='residence'] .chip.verify"));
   await gone(By.css("[data-kind='residence'] .chip.verify"));
   assert.match(await driver.switchTo().activeElement().getAttribute("class"), /\bwhat\b/);

@@ -435,6 +435,7 @@ export const helpAnchors: [string, string][] = [
   ["Upravit osobu", "upravy"],
   ["Nová osoba", "upravy"],
   ["Svazek", "pribuzni"],
+  ["Události: ", "co-je-dolozene"],
   ["Příbuzní a vztahy", "vztahy"],
   ["Historie změn", "zpet"],
   ["Zálohy rodokmenu", "zalohy"],
