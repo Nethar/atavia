@@ -204,7 +204,7 @@
 </section>
 
 {#if inserting}
-  <InsertMedia paths={inserting} personName={person.name} oninsert={insert} onclose={() => (inserting = null)} />
+  <InsertMedia paths={inserting} person={person.id} personName={person.name} oninsert={insert} onclose={() => (inserting = null)} />
 {/if}
 
 {#if assigning}

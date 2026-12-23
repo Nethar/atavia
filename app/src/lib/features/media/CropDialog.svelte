@@ -11,7 +11,7 @@
   import Modal from "$lib/Modal.svelte";
   import type { PortraitChange } from "$lib/types";
   import { faces, type FaceRect } from "../faces/api";
-  import { api, imageUrl, prefs, stem } from "./api";
+  import { api, imageUrl, prefs, sameWhere, stem } from "./api";
   import { aroundFace, dragged, fit, heightOf, RATIO, render, scaled, whole as wholeCrop, type Crop } from "./crop";
   import { tx } from "./texts";
 
@@ -38,6 +38,8 @@
   let size = $state<{ w: number; h: number } | null>(null);
   let crop = $state<Crop | null>(null);
   let found = $state<FaceRect[]>([]);
+  /** Fotka z disku, která už v rodokmenu je: kde (celá se podruhé neuloží). */
+  let known = $state<string | null>(null);
   /** Uživatel už rámečkem hnul: nalezené obličeje ho nepřesunou. */
   let touched = false;
   /** Tah myší: posun rámečku, nebo změna velikosti od pevného rohu. */
@@ -60,6 +62,18 @@
       alive = false;
       if (url) URL.revokeObjectURL(url);
     };
+  });
+
+  $effect(() => {
+    if (!whole || "media" in source) return;
+    let alive = true;
+    api.check([source.path], prefs().link, person).then(
+      ([c]) => {
+        if (alive && c?.same) known = sameWhere(c.same);
+      },
+      () => {},
+    );
+    return () => (alive = false);
   });
 
   async function loaded() {
@@ -174,6 +188,7 @@
 </script>
 
 <Modal title={tx().cropTitle} {onclose} wide>
+  {#if known !== null}<p class="same" role="status">{tx().sameWhole(known)}</p>{/if}
   {#if failed}
     <p class="muted">{tx().cropFailed}</p>
   {:else}
@@ -278,6 +293,10 @@
   .face:hover, .face:focus-visible { background: #ffd54a33; }
   /* obličej uvnitř rámečku nesmí překážet posouvání */
   .face.inside { display: none; }
+  .same {
+    margin: 0 0 0.8rem; padding: 0.35rem 0.6rem; border-radius: 0.35rem; font-size: 0.85rem;
+    border-left: 3px solid var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent);
+  }
   .muted { color: var(--muted); }
   .small { font-size: 0.85rem; margin: 0.6rem 0 0; }
   @media (max-width: 40rem) { .layout { grid-template-columns: 1fr; } }

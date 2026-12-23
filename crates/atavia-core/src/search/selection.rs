@@ -240,7 +240,9 @@ impl Store {
         tx.execute_batch(
             "DELETE FROM media WHERE id IN (SELECT id FROM temp.linked)
                  AND id NOT IN (SELECT media_id FROM media_link)
-                 AND id NOT IN (SELECT portrait_media_id FROM person WHERE portrait_media_id IS NOT NULL);",
+                 AND id NOT IN (SELECT portrait_media_id FROM person WHERE portrait_media_id IS NOT NULL)
+                 AND id NOT IN (SELECT media_id FROM citation_image)
+                 AND id NOT IN (SELECT media_id FROM citation WHERE media_id IS NOT NULL);",
         )?;
         // zobrazení s osobami, které v novém rodokmenu nejsou
         let views: Vec<(i64, String)> = {

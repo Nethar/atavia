@@ -4,7 +4,8 @@
   // rámeček „Sem vlož výřez z matriky“: klik a ⌘V / Ctrl+V, přetažení souboru nebo výběr
   // souboru. Každé vložení přidá další obrázek; křížkem se obrázek od citace odebere
   // (nepoužitý snímek vložený tady jádro samo smaže, fotka odjinud v rodokmenu zůstane). Kliknutím na náhled se otevře prohlížeč, šipkami
-  // se přepíná mezi stránkami.
+  // se přepíná mezi stránkami. Obrázek, který už v rodokmenu je, se podruhé neuloží; hláška o tom
+  // zůstane pod rámečkem, dokud se formulář nezavře nebo se obrázek neodebere.
   import { hoverPreview } from "$lib/features/media/hoverPreview";
   import { invoke } from "@tauri-apps/api/core";
   import { getCurrentWebview } from "@tauri-apps/api/webview";
@@ -12,7 +13,8 @@
   import type { Edited } from "$lib/types";
   import { errorText } from "$lib/util";
   import ImageViewer from "../media/ImageViewer.svelte";
-  import { imageUrl, pickFiles } from "../media/api";
+  import { imageUrl, pickFiles, sameKind, sameWhere, type SameMedia } from "../media/api";
+  import { tx as mediaTx } from "../media/texts";
   import { clipboardImages } from "./state.svelte";
   import { tx } from "./texts";
 
@@ -42,9 +44,17 @@
   let viewing = $state<number | null>(null);
   let message = $state("");
 
-  function added(id: number) {
-    // tentýž soubor vložený podruhé (ještě neuložený zápis) má stejné číslo
-    if (!images?.includes(id)) images = [...(images ?? []), id];
+  /** Hlášky o obrázcích, které už v rodokmenu byly, podle čísla obrázku. */
+  let notes = $state<Record<number, string>>({});
+
+  function added({ id, same }: { id: number; same: SameMedia | null }) {
+    // tentýž soubor vložený podruhé (i do ještě neuloženého zápisu) má stejné číslo
+    if (images?.includes(id)) notes[id] = mediaTx().sameHere(same ? sameKind(same) : "photo");
+    else {
+      images = [...(images ?? []), id];
+      if (same) notes[id] = mediaTx().sameUsed(sameKind(same), sameWhere(same));
+      else delete notes[id];
+    }
     message = "";
   }
 
@@ -53,7 +63,7 @@
     try {
       const type = (file.type.split("/")[1] ?? "png").replace("jpeg", "jpg");
       const bytes = new Uint8Array(await file.arrayBuffer());
-      const edited = await invoke<Edited<number>>("source_add_image", bytes, {
+      const edited = await invoke<Edited<{ id: number; same: SameMedia | null }>>("source_add_image", bytes, {
         headers: { "file-type": type, title: encodeURIComponent(name) },
       });
       added(edited.value);
@@ -68,7 +78,7 @@
     busy = true;
     try {
       await onfile?.(path);
-      const edited = await invoke<Edited<number>>("source_add_image_file", { path, title: name });
+      const edited = await invoke<Edited<{ id: number; same: SameMedia | null }>>("source_add_image_file", { path, title: name });
       added(edited.value);
     } catch (e) {
       onerror(errorText(e));
@@ -174,6 +184,11 @@
       {/if}
     </span>
   </div>
+  {#each images ?? [] as id, i (id)}
+    {#if notes[id]}
+      <p class="same" role="status">{#if (images?.length ?? 0) > 1}<b>{i + 1}</b> · {/if}{notes[id]}</p>
+    {/if}
+  {/each}
 {:else if images?.length}
   <span class="thumbs">
     {#each images as id (id)}
@@ -195,6 +210,10 @@
     padding: 0.4rem 0.6rem; font-size: 0.85rem; color: var(--muted); cursor: text; outline: none;
   }
   .zone.focused, .zone.dropping { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); color: var(--fg); }
+  .same {
+    margin: 0.3rem 0 0; padding: 0.35rem 0.6rem; border-radius: 0.35rem; font-size: 0.85rem;
+    border-left: 3px solid var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent);
+  }
   .txt { flex: 1; min-width: 12rem; }
   .icon { font-size: 1.05rem; }
   kbd { border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 0.25rem; padding: 0 0.3rem; font-family: inherit; font-size: 0.8rem; background: var(--panel, transparent); }

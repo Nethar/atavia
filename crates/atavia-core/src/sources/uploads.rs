@@ -4,12 +4,12 @@
 //! ho Zpět vrátí. Snímek, který se k zápisu vůbec nepřipojil (okno zavřené bez uložení),
 //! se smaže při dalším otevření rodokmenu. Fotky a soubory vložené jinde se samy nemažou.
 
-use rusqlite::{Connection, OptionalExtension, params};
+use rusqlite::Connection;
 
 use crate::store::{Store, StoreError};
 
 /// Médium `m` nemá žádná osoba, portrét ani zápis u pramene.
-const UNUSED: &str = "NOT EXISTS (SELECT 1 FROM media_link WHERE media_id = m.id)
+pub(crate) const UNUSED: &str = "NOT EXISTS (SELECT 1 FROM media_link WHERE media_id = m.id)
     AND NOT EXISTS (SELECT 1 FROM person WHERE portrait_media_id = m.id)
     AND NOT EXISTS (SELECT 1 FROM citation_image WHERE media_id = m.id)
     AND NOT EXISTS (SELECT 1 FROM citation WHERE media_id = m.id)";
@@ -29,6 +29,12 @@ pub(super) fn mark(conn: &Connection, media: i64) -> Result<(), StoreError> {
         "INSERT OR IGNORE INTO citation_upload (media_id) VALUES (?1)",
         [media],
     )?;
+    Ok(())
+}
+
+/// Soubor vložený i jinde než u pramene je běžná fotka a sám se už nesmaže.
+pub(crate) fn unmark(conn: &Connection, media: i64) -> Result<(), StoreError> {
+    conn.execute("DELETE FROM citation_upload WHERE media_id = ?1", [media])?;
     Ok(())
 }
 
@@ -71,24 +77,16 @@ fn delete_sql(which: &str) -> String {
     )
 }
 
-/// Nepoužitý dokument se stejným obsahem.
-pub(super) fn unused_copy(
-    conn: &Connection,
-    file_type: &str,
-    data: &[u8],
-) -> Result<Option<i64>, StoreError> {
-    Ok(conn
-        .query_row(
-            &format!(
-                "SELECT id FROM media m
-                 WHERE kind = 'document' AND file_type = ?1 AND length(data) = ?2
-                   AND year = '' AND comment = '' AND {UNUSED} AND data = ?3
-                 ORDER BY id LIMIT 1"
-            ),
-            params![file_type, data.len() as i64, data],
-            |r| r.get(0),
-        )
-        .optional()?)
+/// Snímek zbylý po vložení, které se k žádnému zápisu nepřipojilo.
+pub(crate) fn is_leftover(conn: &Connection, media: i64) -> Result<bool, StoreError> {
+    Ok(conn.query_row(
+        &format!(
+            "SELECT EXISTS (SELECT 1 FROM media m JOIN citation_upload u ON u.media_id = m.id
+             WHERE m.id = ?1 AND m.year = '' AND m.comment = '' AND {UNUSED})"
+        ),
+        [media],
+        |r| r.get(0),
+    )?)
 }
 
 impl Store {

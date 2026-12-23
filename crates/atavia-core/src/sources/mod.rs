@@ -626,8 +626,8 @@ impl Store {
     }
 
     /// Vloží obrázek ze schránky nebo přetažený soubor (výřez z matriky) do rodokmenu
-    /// jako dokument; citace ho pak uvede v `images`. Vrátí číslo obrázku. Tentýž snímek,
-    /// který zůstal nepoužitý po dřívějším vložení, se použije znovu, aby se nehromadily kopie.
+    /// jako dokument; citace ho pak uvede v `images`. Vrátí číslo obrázku. Je-li stejný
+    /// obrázek už v rodokmenu (u jiného zápisu nebo mezi fotkami), použije se ten.
     pub fn add_citation_image(
         &mut self,
         title: &str,
@@ -647,11 +647,13 @@ impl Store {
             .to_ascii_lowercase();
         let label = tr!("history.citation_image", name = title.as_str());
         self.edit(&label, |c| {
-            if let Some(id) = uploads::unused_copy(c, &file_type, data)? {
-                c.execute(
-                    "UPDATE media SET title = ?2 WHERE id = ?1",
-                    params![id, title],
-                )?;
+            if let Some(id) = crate::media::same::find_data(c, data, None)? {
+                if uploads::is_leftover(c, id)? {
+                    c.execute(
+                        "UPDATE media SET title = ?2 WHERE id = ?1",
+                        params![id, title],
+                    )?;
+                }
                 return Ok(id);
             }
             c.execute(

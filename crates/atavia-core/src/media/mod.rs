@@ -11,6 +11,7 @@ pub mod focus;
 pub mod merge;
 pub mod paths;
 pub mod print;
+pub mod same;
 
 use std::path::Path;
 
@@ -221,8 +222,13 @@ fn read_file(path: &str) -> Result<Vec<u8>, StoreError> {
     std::fs::read(path).map_err(|e| err(tr!("media.cannot_read", path = path, error = e)))
 }
 
-/// Vloží nové médium (bez přiřazení osobě) a vrátí jeho id.
-fn insert_media(conn: &Connection, m: &NewMedia) -> Result<MediaId, StoreError> {
+/// Vloží nové médium (bez přiřazení osobě) a vrátí jeho id. Je-li stejný soubor už
+/// v rodokmenu, použije se ten (i s názvem a popisem); přednost má médium osoby `person`.
+fn insert_media(
+    conn: &Connection,
+    m: &NewMedia,
+    person: Option<PersonId>,
+) -> Result<MediaId, StoreError> {
     let path = m.path.trim();
     if path.is_empty() {
         return Err(err(tr!("media.no_path")));
@@ -238,9 +244,16 @@ fn insert_media(conn: &Connection, m: &NewMedia) -> Result<MediaId, StoreError> 
         if !Path::new(path).exists() {
             return Err(err(format!("Soubor {path} neexistuje.")));
         }
+        if let Some(id) = same::find_file(conn, path, true, person)? {
+            return Ok(id);
+        }
         (Some(path.to_string()), None)
     } else {
-        (None, Some(read_file(path)?))
+        let data = read_file(path)?;
+        if let Some(id) = same::find_data(conn, &data, person)? {
+            return Ok(id);
+        }
+        (None, Some(data))
     };
     conn.execute(
         "INSERT INTO media (kind, title, year, comment, file_type, linked_path, data)
@@ -293,7 +306,9 @@ fn prune_portrait(conn: &Connection, media: Option<MediaId>) -> Result<(), Store
         conn.execute(
             "DELETE FROM media WHERE id = ?1 AND kind = 'portrait'
                AND NOT EXISTS (SELECT 1 FROM media_link WHERE media_id = ?1)
-               AND NOT EXISTS (SELECT 1 FROM person WHERE portrait_media_id = ?1)",
+               AND NOT EXISTS (SELECT 1 FROM person WHERE portrait_media_id = ?1)
+               AND NOT EXISTS (SELECT 1 FROM citation_image WHERE media_id = ?1)
+               AND NOT EXISTS (SELECT 1 FROM citation WHERE media_id = ?1)",
             [id],
         )?;
     }
@@ -341,6 +356,7 @@ pub(crate) fn apply_portrait(
                     link: *link,
                     ..Default::default()
                 },
+                Some(person),
             )?)
         }
         PortraitChange::Image { data, title } => {
@@ -443,7 +459,8 @@ impl Store {
         Ok((linked, portraits))
     }
 
-    /// Vloží soubory z disku a přiřadí je osobě (nebo jen do rodokmenu).
+    /// Vloží soubory z disku a přiřadí je osobě (nebo jen do rodokmenu). Soubor, který už
+    /// v rodokmenu je, se podruhé neuloží a použije se ten dosavadní.
     pub fn add_media(
         &mut self,
         person: Option<PersonId>,
@@ -480,7 +497,9 @@ impl Store {
         self.edit(label.trim(), |c| {
             let mut ids = Vec::new();
             for f in files {
-                let id = insert_media(c, f)?;
+                let id = insert_media(c, f, person)?;
+                // vložený i mimo pramen: už se sám neuklízí
+                crate::sources::uploads::unmark(c, id)?;
                 if let Some(p) = person {
                     link(c, id, p)?;
                 }

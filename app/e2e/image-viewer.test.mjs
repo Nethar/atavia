@@ -17,7 +17,8 @@ const dir = mkdtempSync(path.join(os.tmpdir(), "atavia-e2e-viewer-"));
 const first = path.join(dir, "dům 1910.png");
 const second = path.join(dir, "zahrada 1930.png");
 writeFileSync(first, PNG);
-writeFileSync(second, PNG);
+// jiný obsah (bajt za koncem PNG): stejný soubor by se podruhé nevložil
+writeFileSync(second, Buffer.concat([PNG, Buffer.from("2")]));
 
 after(() => {
   try {

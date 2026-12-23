@@ -1358,6 +1358,7 @@ pub fn run() {
             features::media::media_all,
             features::media::media_detail,
             features::media::media_add,
+            features::media::media_check,
             features::media::media_update,
             features::media::media_assign,
             features::media::media_unassign,

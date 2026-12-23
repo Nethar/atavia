@@ -3,7 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { mediaUrl } from "$lib/labels";
 import type { Edited, PersonRef, PortraitChange } from "$lib/types";
-import { locale } from "$lib/i18n";
+import { locale, t } from "$lib/i18n";
 import { tx } from "./texts";
 import { errorText } from "$lib/util";
 
@@ -41,6 +41,22 @@ export interface NewMedia {
   link: boolean;
 }
 
+/** Médium, které už v rodokmenu je, a kde se používá. */
+export interface SameMedia {
+  item: MediaItem;
+  persons: PersonRef[];
+  portraits: PersonRef[];
+  /** Názvy pramenů, u kterých je jako snímek. */
+  sources: string[];
+}
+
+/** Co se o vybraném souboru ví před vložením. */
+export interface FileCheck {
+  same: SameMedia | null;
+  /** Pořadí dřívějšího souboru ve výběru se stejným obsahem. */
+  repeats: number | null;
+}
+
 export interface PathFix {
   from: string;
   to: string;
@@ -54,6 +70,24 @@ export function kindLabel(kind: string): string {
 
 export function kindPlural(kind: string): string {
   return tx().kindsPlural[kind] ?? kind;
+}
+
+/** Druh pro věty o stejném souboru: portrét je také fotka. */
+export const sameKind = (m: SameMedia) => (m.item.kind === "portrait" ? "photo" : m.item.kind);
+
+/** Kde se médium používá: „Jan Novák, Josef Novák; portrét: …; pramen: …“ (může být prázdné). */
+export function sameWhere(m: SameMedia): string {
+  const list = (names: string[]) =>
+    names.length > 3 ? `${names.slice(0, 3).join(", ")} ${tx().sameMore(names.length - 3)}` : names.join(", ");
+  const name = (p: PersonRef) => p.name || t().common.noName;
+  const portraits = m.portraits.filter((p) => !m.persons.some((o) => o.id === p.id));
+  return [
+    list(m.persons.map(name)),
+    portraits.length ? tx().samePortrait(list(portraits.map(name))) : "",
+    m.sources.length ? tx().sameSource(list(m.sources)) : "",
+  ]
+    .filter(Boolean)
+    .join("; ");
 }
 
 const IMAGE = /^(jpe?g|png|gif|bmp|webp|svg|avif)$/i;
@@ -194,6 +228,9 @@ export const api = {
   all: () => invoke<MediaItem[]>("media_all"),
   detail: (id: number) => invoke<MediaDetail>("media_detail", { id }),
   add: (person: number | null, files: NewMedia[]) => invoke<Edited<number[]>>("media_add", { person, files }),
+  /** Které z vybraných souborů už v rodokmenu jsou (podle obsahu, ne podle názvu). */
+  check: (paths: string[], link: boolean, person: number | null) =>
+    invoke<FileCheck[]>("media_check", { paths, link, person }),
   update: (id: number, data: { kind: string; title: string; year: string; comment: string }) =>
     invoke<Edited<null>>("media_update", { id, data }),
   assign: (media: number[], persons: number[]) => invoke<Edited<null>>("media_assign", { media, persons }),

@@ -1220,11 +1220,12 @@ fn citation_images_are_counted_and_not_piled_up() {
         .unwrap();
     s.cite_with_media(petr, None, src, "pag. 1", first).unwrap();
     assert_eq!(s.media_item(first).unwrap().unwrap().citations, 1);
-    // použitý snímek se nepřejmenuje ani nesdílí, další vložení je nový soubor
+    // použitý snímek se použije znovu a název mu zůstane
     let other = s
         .add_citation_image("Kniha C", "png", b"\x89PNG snimek")
         .unwrap();
-    assert_ne!(other, first);
+    assert_eq!(other, first);
+    assert_eq!(s.all_media().unwrap().len(), 1);
     assert_eq!(s.media_item(first).unwrap().unwrap().title, "Kniha B");
 }
 
@@ -1323,4 +1324,56 @@ fn pending_upload_is_discarded_on_open_only() {
     assert_eq!(s.discard_pending_uploads().unwrap(), 1);
     assert!(s.media_item(pending).unwrap().is_none());
     assert!(s.media_item(used).unwrap().is_some());
+}
+
+/// Fotka z karty osoby vložená znovu u pramene je tatáž a s posledním zápisem se nesmaže.
+/// Portrét, který je zároveň snímkem u pramene, změna portrétu nesmaže.
+#[test]
+fn photo_reused_at_source_is_kept() {
+    use atavia_core::media::PortraitChange;
+    let (mut s, jan, _, src) = sample();
+    let dir = temp_dir("same-citation");
+    let path = dir.join("foto.png");
+    std::fs::write(&path, b"\x89PNG stejna").unwrap();
+    let path = path.to_string_lossy().into_owned();
+    s.set_portrait(jan, &PortraitChange::File { path, link: false })
+        .unwrap();
+    let photo = s.all_media().unwrap()[0].id;
+
+    let known = s.check_citation_image(b"\x89PNG stejna").unwrap().unwrap();
+    assert_eq!((known.item.id, known.portraits[0].id), (photo, jan));
+    assert_eq!(
+        s.add_citation_image("Kniha", "png", b"\x89PNG stejna")
+            .unwrap(),
+        photo
+    );
+    let petr = born_with_image(&mut s, src, photo);
+    let known = s.check_citation_image(b"\x89PNG stejna").unwrap().unwrap();
+    assert_eq!(known.sources.len(), 1);
+    s.set_portrait(jan, &PortraitChange::Remove).unwrap();
+    assert!(s.media_item(photo).unwrap().is_some());
+    s.delete_person(petr).unwrap();
+    assert!(s.media_item(photo).unwrap().is_some());
+}
+
+/// Zbytek po nedokončeném vložení se nehlásí jako fotka, která už v rodokmenu je; snímek
+/// vložený i do rodokmenu se s posledním zápisem nesmaže.
+#[test]
+fn leftover_is_silent_and_gallery_insert_keeps_upload() {
+    let (mut s, _, _, src) = sample();
+    let img = s.add_citation_image("Výřez", "png", b"\x89PNG x").unwrap();
+    assert!(s.check_citation_image(b"\x89PNG x").unwrap().is_none());
+    let petr = born_with_image(&mut s, src, img);
+    assert!(s.check_citation_image(b"\x89PNG x").unwrap().is_some());
+
+    let dir = temp_dir("same-upload");
+    let path = dir.join("jiny nazev.png");
+    std::fs::write(&path, b"\x89PNG x").unwrap();
+    let file = NewMedia {
+        path: path.to_string_lossy().into_owned(),
+        ..Default::default()
+    };
+    assert_eq!(s.add_media(None, &[file]).unwrap(), vec![img]);
+    s.delete_person(petr).unwrap();
+    assert!(s.media_item(img).unwrap().is_some());
 }

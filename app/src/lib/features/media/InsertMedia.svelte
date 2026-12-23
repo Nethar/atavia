@@ -2,18 +2,35 @@
   import { tx } from "./texts";
   import { t } from "$lib/i18n";
   // Vložení vybraných souborů: druh, název, rok a způsob uložení (do rodokmenu, nebo odkazem).
+  // U souboru, který už v rodokmenu je, to okno napíše a použije se ten dosavadní.
   import { untrack } from "svelte";
   import Modal from "$lib/Modal.svelte";
-  import { extension, fileName, isImagePath, kindLabel, prefs, savePrefs, stem, type NewMedia } from "./api";
+  import {
+    api,
+    extension,
+    fileName,
+    isImagePath,
+    kindLabel,
+    prefs,
+    sameKind,
+    sameWhere,
+    savePrefs,
+    stem,
+    type FileCheck,
+    type NewMedia,
+  } from "./api";
 
   let {
     paths,
+    person = null,
     personName = null,
     defaultKind = null,
     oninsert,
     onclose,
   }: {
     paths: string[];
+    /** Osoba, ke které se vkládá (jinak jen do rodokmenu). */
+    person?: number | null;
     personName?: string | null;
     /** Druh, který se nabídne všem souborům (jinak podle přípony). */
     defaultKind?: string | null;
@@ -34,10 +51,54 @@
     })),
   );
 
+  /** Co se o souborech ví (podle cesty); `null`, dokud se neporovnají. */
+  let checks = $state.raw<Map<string, FileCheck> | null>(null);
+  let checking: Promise<void> = Promise.resolve();
+
+  $effect(() => {
+    const list = files.map((f) => f.path);
+    let alive = true;
+    checking = api.check(list, link, person).then(
+      (found) => {
+        if (alive) checks = new Map(found.map((c, i) => [list[i], c]));
+      },
+      // když porovnání selže, vloží se jako dřív (stejný soubor pozná i samo vložení)
+      () => {
+        if (alive) checks = new Map();
+      },
+    );
+    return () => (alive = false);
+  });
+
+  const sameOf = (f: NewMedia) => checks?.get(f.path)?.same ?? null;
+
+  /** Soubor, který se nepřidá: osoba (nebo rodokmen) ho už má, nebo je ve výběru dvakrát. */
+  function skipped(f: NewMedia): boolean {
+    const same = sameOf(f);
+    if (same) return person === null || same.persons.some((p) => p.id === person);
+    return checks?.get(f.path)?.repeats != null;
+  }
+
+  function note(f: NewMedia): string {
+    const same = sameOf(f);
+    if (!same) return checks?.get(f.path)?.repeats != null ? tx().sameRepeat : "";
+    if (person === null) return tx().sameInTree(sameKind(same), sameWhere(same));
+    return skipped(f) ? tx().sameHere(sameKind(same)) : tx().sameUsed(sameKind(same), sameWhere(same));
+  }
+
+  const inserted = $derived(files.filter((f) => !skipped(f)));
+
   async function insert() {
+    if (!checks) {
+      // rychlejší klik než porovnání: je-li co říct, okno to nejdřív ukáže
+      busy = true;
+      await checking;
+      busy = false;
+      if (files.some((f) => note(f))) return;
+    }
     busy = true;
     savePrefs({ link });
-    const ok = await oninsert(files.map((f) => ({ ...f, link })));
+    const ok = await oninsert(inserted.map((f) => ({ ...f, link })));
     busy = false;
     if (ok) onclose();
   }
@@ -48,21 +109,36 @@
     <thead><tr><th>{tx().file}</th><th>{tx().kind}</th><th>{tx().name}</th><th>{tx().year}</th></tr></thead>
     <tbody>
       {#each files as f, i (f.path)}
-        <tr>
+        {@const same = sameOf(f)}
+        {@const text = note(f)}
+        <tr class:known={text}>
           <td class="file" title={f.path}>{fileName(f.path)}</td>
           <td>
-            <select bind:value={f.kind} aria-label={tx().kind}>
-              {#each ["photo", "document", "file"] as k}<option value={k}>{kindLabel(k)}</option>{/each}
-            </select>
+            {#if text}
+              {kindLabel(same?.item.kind ?? f.kind)}
+            {:else}
+              <select bind:value={f.kind} aria-label={tx().kind}>
+                {#each ["photo", "document", "file"] as k}<option value={k}>{kindLabel(k)}</option>{/each}
+              </select>
+            {/if}
           </td>
-          <td><input bind:value={f.title} aria-label={tx().name} /></td>
-          <td><input class="year" bind:value={f.year} aria-label={tx().year} /></td>
+          {#if text}
+            <!-- název a rok zůstanou, jaké už v rodokmenu jsou -->
+            <td>{same?.item.title ?? ""}</td>
+            <td>{same?.item.year ?? ""}</td>
+          {:else}
+            <td><input bind:value={f.title} aria-label={tx().name} /></td>
+            <td><input class="year" bind:value={f.year} aria-label={tx().year} /></td>
+          {/if}
           <td>
             {#if files.length > 1}
               <button class="icon" title={tx().dontInsert} onclick={() => files.splice(i, 1)}>✕</button>
             {/if}
           </td>
         </tr>
+        {#if text}
+          <tr class="note"><td colspan="5"><p class="same" role="status">{text}</p></td></tr>
+        {/if}
       {/each}
     </tbody>
   </table>
@@ -74,10 +150,14 @@
     <label><input type="radio" bind:group={link} value={true} /> {tx().linkOption} <span class="muted">{tx().linkHint}</span></label>
   </fieldset>
   {#snippet footer()}
-    <button onclick={onclose}>{t().common.cancel}</button>
-    <button class="primary" onclick={insert} disabled={busy || !files.length}>
-      {busy ? tx().inserting : files.length === 1 ? tx().insert : tx().insertN(files.length)}
-    </button>
+    {#if inserted.length}
+      <button onclick={onclose}>{t().common.cancel}</button>
+      <button class="primary" onclick={insert} disabled={busy}>
+        {busy ? tx().inserting : inserted.length === 1 ? tx().insert : tx().insertN(inserted.length)}
+      </button>
+    {:else}
+      <button class="primary" onclick={onclose}>{t().common.close}</button>
+    {/if}
   {/snippet}
 </Modal>
 
@@ -89,6 +169,11 @@
   .year { width: 5rem; }
   .file { max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   fieldset { border: none; padding: 0; margin: 1rem 0 0; display: flex; flex-direction: column; gap: 0.4rem; }
+  .known td { color: var(--muted); }
+  .same {
+    margin: 0 0 0.4rem; padding: 0.35rem 0.6rem; border-radius: 0.35rem; font-size: 0.85rem;
+    border-left: 3px solid var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent);
+  }
   .muted { color: var(--muted); }
   .small { font-size: 0.85rem; }
   .icon { border: none; background: transparent; color: var(--muted); }
