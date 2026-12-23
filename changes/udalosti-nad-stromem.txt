@@ -1,2 +1,0 @@
-Vylepšení: Ve stromu předků s volbou „Co je doložené“ otevře kliknutí na N nebo Z okno se všemi událostmi té osoby přímo nad stromem.
-Oprava: Události na kartě osoby jdou podle života: prázdné úmrtí už není před křtem a dodatečně přidaný křest nebo pohřeb se zařadí na své místo.

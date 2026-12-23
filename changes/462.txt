@@ -1,1 +1,0 @@
-Nová funkce: Oddíly karty osoby (Osoba, Události, Rodiče a sourozenci, Poznámky …) jdou přetáhnout za nadpis výš, níž nebo do jiného sloupce; program si rozložení pamatuje zvlášť pro jeden, dva a tři sloupce.

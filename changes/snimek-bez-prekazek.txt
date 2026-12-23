@@ -1,5 +1,0 @@
-Vylepšení: Při označování zápisu nic nezakrývá ani neztmavuje snímek, pokyn je nad ním.
-Vylepšení: Červený rámeček kolem zápisu se posouvá rovnou tažením a za okraje se mění jeho velikost.
-Vylepšení: U nové knihy je kurzor rovnou v Názvu, kam jde vložit popis knihy nebo celou stránku zkopírovanou z webu archivu.
-Vylepšení: V okně Zápis z pramene je vidět, jak přidat další fotku a jak mezi fotkami přepínat.
-Vylepšení: Políčko pro přepis zápisu se tak v okně Zápis z pramene i jmenuje.

@@ -1,1 +1,0 @@
-Nová funkce: Rodokmen jde zamknout proti nechtěným změnám (Rodokmen → Údaje o rodokmenu), když chcete i s heslem. Zamčený jde prohlížet, tisknout a exportovat, ale ne měnit, dokud ho neodemknete.

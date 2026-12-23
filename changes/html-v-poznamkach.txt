@@ -1,1 +1,0 @@
-Vylepšení: Při importu GEDCOM se poznámky se značkami HTML (třeba z MyHeritage) převedou na čistý text a zachovají se v nich odstavce i odkazy.

@@ -1,3 +1,0 @@
-Vylepšení: Výřezy matrik vložené ze schránky se ukládají jako úsporné JPG a zaberou zhruba čtvrtinu místa.
-Nová funkce: Už vložené snímky zmenšíte najednou v celém rodokmenu, v okně Fotky a soubory tlačítkem Zmenšit snímky; program předem ukáže úsporu a uloží zálohu.
-Nová funkce: Při vkládání velkého obrázku PNG, BMP nebo TIFF z disku se program zeptá, jestli ho uložit jako menší JPG; odpověď si umí zapamatovat a změníte ji v Nastavení.
