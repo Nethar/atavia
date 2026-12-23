@@ -5,7 +5,7 @@
   // řádku přepisu jde vyplnit pramen i stranu.
   import { invoke } from "@tauri-apps/api/core";
   import { getCurrentWebview } from "@tauri-apps/api/webview";
-  import { onMount, untrack } from "svelte";
+  import { onMount, tick, untrack } from "svelte";
   import type { Citation, Edited } from "$lib/types";
   import { errorText } from "$lib/util";
   import { imageUrl, pickFiles } from "../media/api";
@@ -17,6 +17,8 @@
   import UseEntryDialog from "./UseEntryDialog.svelte";
   import WhichSourceDialog from "./WhichSourceDialog.svelte";
   import {
+    type AddedImage,
+    addImageFile,
     citePerson,
     manageSource,
     clipboardImages,
@@ -222,9 +224,24 @@
     creating = { index, initial: { repository: found.data.repository, call_number: found.data.call_number } };
   }
 
-  async function upload(path: string, source: number, page: string): Promise<number> {
-    const title = [sourceById(source)?.title, page].filter(Boolean).join(", ");
-    return (await invoke<Edited<number>>("source_add_image_file", { path, title })).value;
+  function upload(path: string, source: number, page: string): Promise<AddedImage> {
+    return addImageFile(path, [sourceById(source)?.title, page].filter(Boolean).join(", "));
+  }
+
+  /** Nový zápis se snímky v pořadí, jak se vložily (tentýž soubor vybraný dvakrát je tu dvakrát). */
+  type NewRecord = { source: number; page: string; added: AddedImage[] };
+
+  /** Přidá zápisy a pod snímky, které už v rodokmenu byly, to napíše. */
+  async function addRecords(records: NewRecord[]) {
+    const start = citations?.length ?? 0;
+    citations = [
+      ...(citations ?? []),
+      ...records.map(({ source, page, added }) => ({ source, page, url: "", note: "", images: [...new Set(added.map((a) => a.id))] })),
+    ];
+    await tick();
+    records.forEach(({ added }, r) =>
+      added.forEach((a, n) => imageBoxes[start + r]?.noteSame(a, added.findIndex((x) => x.id === a.id) < n)),
+    );
   }
 
   /** Snímky bez řádku pramene: každá kniha dostane jeden zápis, snímky téže knihy jsou jeho stránky.
@@ -235,7 +252,7 @@
     missing = null;
     notice = "";
     try {
-      const records: (Citation & { images: number[] })[] = [];
+      const records: NewRecord[] = [];
       const unknown: string[] = [];
       for (const [n, path] of paths.entries()) {
         const found = await readName(path);
@@ -252,12 +269,12 @@
         let record = records.find((r) => r.source === source);
         const page = withImage(record?.page ?? "", found.image);
         const image = await upload(path, source, page);
-        if (!record) records.push((record = { source, page, url: "", note: "", images: [] }));
+        if (!record) records.push((record = { source, page, added: [] }));
         record.page = page;
-        if (!record.images.includes(image)) record.images.push(image);
+        record.added.push(image);
       }
       // až nakonec: karta osoby se mezitím může uložit a načíst znovu
-      if (records.length) citations = [...(citations ?? []), ...records];
+      if (records.length) await addRecords(records);
       if (unknown.length && !creating) asking = unknown;
     } catch (e) {
       onerror(errorText(e));
@@ -270,12 +287,9 @@
   async function attach(paths: string[], source: number) {
     filing = true;
     try {
-      const images: number[] = [];
-      for (const path of paths) {
-        const image = await upload(path, source, "");
-        if (!images.includes(image)) images.push(image);
-      }
-      citations = [...(citations ?? []), { source, page: "", url: "", note: "", images }];
+      const added: AddedImage[] = [];
+      for (const path of paths) added.push(await upload(path, source, ""));
+      await addRecords([{ source, page: "", added }]);
       notice = tx().fileAddPage;
     } catch (e) {
       onerror(errorText(e));
@@ -311,8 +325,7 @@
     const file = creating?.file;
     if (file) {
       try {
-        const image = await upload(file.path, id, file.page);
-        citations = [...(citations ?? []), { source: id, page: file.page, url: "", note: "", images: [image] }];
+        await addRecords([{ source: id, page: file.page, added: [await upload(file.path, id, file.page)] }]);
         await addFiles(file.rest);
       } catch (e) {
         onerror(errorText(e));

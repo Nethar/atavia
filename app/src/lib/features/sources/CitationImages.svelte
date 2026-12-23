@@ -13,9 +13,9 @@
   import type { Edited } from "$lib/types";
   import { errorText } from "$lib/util";
   import ImageViewer from "../media/ImageViewer.svelte";
-  import { imageUrl, pickFiles, sameKind, sameWhere, type SameMedia } from "../media/api";
+  import { imageUrl, pickFiles, sameKind, sameWhere } from "../media/api";
   import { tx as mediaTx } from "../media/texts";
-  import { clipboardImages } from "./state.svelte";
+  import { type AddedImage, addImageFile, clipboardImages } from "./state.svelte";
   import { tx } from "./texts";
 
   let {
@@ -47,14 +47,19 @@
   /** Hlášky o obrázcích, které už v rodokmenu byly, podle čísla obrázku. */
   let notes = $state<Record<number, string>>({});
 
-  function added({ id, same }: { id: number; same: SameMedia | null }) {
+  /** Hláška o vloženém obrázku; `here` = tento zápis už ho měl. Volá ji i editor citací,
+   *  když zápis se snímky zakládá sám („Snímek z archivu…“). */
+  export function noteSame({ id, same }: AddedImage, here: boolean) {
+    if (here) notes[id] = mediaTx().sameHere(same ? sameKind(same) : "photo");
+    else if (same) notes[id] = mediaTx().sameUsed(sameKind(same), sameWhere(same));
+    else delete notes[id];
+  }
+
+  function added(image: AddedImage) {
     // tentýž soubor vložený podruhé (i do ještě neuloženého zápisu) má stejné číslo
-    if (images?.includes(id)) notes[id] = mediaTx().sameHere(same ? sameKind(same) : "photo");
-    else {
-      images = [...(images ?? []), id];
-      if (same) notes[id] = mediaTx().sameUsed(sameKind(same), sameWhere(same));
-      else delete notes[id];
-    }
+    const here = !!images?.includes(image.id);
+    if (!here) images = [...(images ?? []), image.id];
+    noteSame(image, here);
     message = "";
   }
 
@@ -63,7 +68,7 @@
     try {
       const type = (file.type.split("/")[1] ?? "png").replace("jpeg", "jpg");
       const bytes = new Uint8Array(await file.arrayBuffer());
-      const edited = await invoke<Edited<{ id: number; same: SameMedia | null }>>("source_add_image", bytes, {
+      const edited = await invoke<Edited<AddedImage>>("source_add_image", bytes, {
         headers: { "file-type": type, title: encodeURIComponent(name) },
       });
       added(edited.value);
@@ -78,8 +83,7 @@
     busy = true;
     try {
       await onfile?.(path);
-      const edited = await invoke<Edited<{ id: number; same: SameMedia | null }>>("source_add_image_file", { path, title: name });
-      added(edited.value);
+      added(await addImageFile(path, name));
     } catch (e) {
       onerror(errorText(e));
     } finally {
