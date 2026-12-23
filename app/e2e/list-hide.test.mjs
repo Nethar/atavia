@@ -61,4 +61,11 @@ test("přehled vlevo se otevře i při skrytém seznamu a po zavření se vrát�
   // + Osoba zůstane po ruce i bez seznamu
   await click(By.css("[data-list-strip] .add"));
   await modal();
+
+  // nastavení zůstává i pro další soubory testů (běží po sobě v témže profilu), seznam musí být zase vidět
+  await driver.actions().sendKeys(Key.ESCAPE).perform();
+  await gone(By.css("[aria-modal]"));
+  await click(TOGGLE);
+  await el(LIST);
+  assert.equal(await js("return JSON.parse(localStorage.getItem('layout')).listHidden"), false);
 });

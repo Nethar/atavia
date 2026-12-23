@@ -228,7 +228,10 @@ before(async () => {
   const lang = await driver.executeScript("return localStorage.getItem('language')");
   const fontSize = await driver.executeScript("return localStorage.getItem('atavia.fontsize') || localStorage.getItem('atavia.density')");
   const recent = await driver.executeScript("return localStorage.getItem('recentFiles')");
-  if ((lang && lang !== "cs") || fontSize || recent) {
+  // skrytý seznam osob (test list-hide): ostatní testy v seznamu klikají
+  const hidden = await driver.executeScript("return (localStorage.getItem('layout') ?? '').includes('\"listHidden\":true')");
+  if (hidden) await driver.executeScript("localStorage.removeItem('layout')");
+  if ((lang && lang !== "cs") || fontSize || recent || hidden) {
     await driver.executeScript("localStorage.setItem('language', 'cs'); localStorage.removeItem('atavia.fontsize'); localStorage.removeItem('atavia.density'); localStorage.removeItem('recentFiles')");
     await driver.navigate().refresh();
     await driver.wait(
