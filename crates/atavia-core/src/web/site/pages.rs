@@ -25,7 +25,7 @@ fn l10n_sex(key: &str, sex: Sex) -> String {
 }
 
 pub(crate) const STYLE: &str = include_str!("assets/style.css");
-const SCRIPT: &str = include_str!("assets/app.js");
+pub(super) const SCRIPT: &str = include_str!("assets/app.js");
 
 /// Cesta k souboru média na webu.
 pub(crate) fn media_file(m: &Model, id: i64) -> String {
@@ -534,7 +534,7 @@ fn hierarchy_page(c: &Ctx) -> SiteFile {
             .filter(|id| m.index.contains_key(id))
             .or_else(|| roots.first().copied());
     let mut s = String::from(
-        r#"<h1>Rody</h1><div class="view-switch" role="tablist"><button role="tab" data-view="rody" aria-selected="true">Podle rodů</button><button role="tab" data-view="generace" aria-selected="false">Podle generací</button></div><div class="view" id="rody"><p class="note">Potomci po generacích. Větve lze sbalit a rozbalit kliknutím na šipku; větev, která už je v jiném rodu, je zpočátku sbalená.</p><div class="toolbar"><button data-details="open">Rozbalit vše</button><button data-details="close">Sbalit vše</button></div><div class="hierarchy">"#,
+        r##"<h1>Rody</h1><div class="view-switch" role="tablist"><a role="tab" href="#rody" data-view="rody" aria-selected="true">Podle rodů</a><a role="tab" href="#generace" data-view="generace" aria-selected="false">Podle generací</a></div><div class="view" id="rody"><p class="note">Potomci po generacích. Větve lze sbalit a rozbalit kliknutím na šipku; větev, která už je v jiném rodu, je zpočátku sbalená.</p><div class="toolbar"><button data-details="open">Rozbalit vše</button><button data-details="close">Sbalit vše</button></div><div class="hierarchy">"##,
     );
     let mut lineages = Lineages::new(c, REPEATED_LIMIT);
     for id in roots {

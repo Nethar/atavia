@@ -113,8 +113,8 @@ ul.people li { padding: 0.12rem 0; }
 .surname h3, .place h3 { margin: 0 0 0.2rem; font-size: 1rem; }
 .surname ul, .place ul { list-style: none; margin: 0; padding: 0 0 0 0.6rem; border-left: 2px solid var(--border); }
 .view-switch { display: inline-flex; gap: 0; margin: 0 0 1rem; border: 1px solid var(--border); border-radius: 0.4rem; overflow: hidden; }
-.view-switch button { border: none; border-radius: 0; padding: 0.35rem 0.9rem; background: var(--panel); color: inherit; font: inherit; cursor: pointer; }
-.view-switch button[aria-selected="true"] { background: var(--accent); color: #fff; }
+.view-switch a { padding: 0.35rem 0.9rem; background: var(--panel); color: inherit; font-size: 0.9rem; text-decoration: none; }
+.view-switch a[aria-selected="true"] { background: var(--accent); color: #fff; }
 .generation ul { list-style: none; margin: 0; padding: 0; }
 .generation li { break-inside: avoid; padding: 0.15rem 0; overflow-wrap: anywhere; }
 .generation .facts { display: block; color: var(--muted); font-size: 0.85em; }
