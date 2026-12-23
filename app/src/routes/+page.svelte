@@ -16,6 +16,8 @@
   import { installNewest } from "$lib/features/update-check/latest";
   import { describeFailure, reportFailure } from "$lib/features/update-check/failure";
   import { feature as updateCheckFeature } from "$lib/features/update-check";
+  import { isPortable, openPortablePage } from "$lib/features/portable/portable";
+  import { tx as portableTx } from "$lib/features/portable/texts";
   import { onMount, tick, untrack } from "svelte";
   import Modal from "$lib/Modal.svelte";
   import Icon from "$lib/Icon.svelte";
@@ -139,6 +141,8 @@
 
   async function installUpdate() {
     if (!update) return;
+    // přenosná verze se sama nepřepisuje: nový ZIP si člověk stáhne z webu
+    if (isPortable) return openPortablePage();
     try {
       let total = 0;
       let done = 0;
@@ -996,7 +1000,7 @@
     <div class="header-end">
     {#if update}
       <button class="update" onclick={installUpdate} disabled={!!updating} title={update.body ?? ""}>
-        {updating ?? t().toolbar.updateTo(update.version)}
+        {updating ?? (isPortable ? portableTx().download(update.version) : t().toolbar.updateTo(update.version))}
       </button>
     {/if}
     {#if tree}

@@ -1,0 +1,78 @@
+// Přenosná verze: nastavení vedle programu, žádné zálohy. Na Windows se zkouší skutečný ZIP
+// ze skriptu .github/scripts/portable.ps1, jinde složka se stejným obsahem.
+import { spawn, spawnSync } from "node:child_process";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { after, test } from "node:test";
+import { assert, By, byText, click, containing, driver, el, exe, gone, inModal, menu, newTreeWithPerson, useApp } from "./helpers.mjs";
+
+const windows = process.platform === "win32";
+const repo = path.resolve(import.meta.dirname, "../..");
+const work = mkdtempSync(path.join(os.tmpdir(), "atavia-prenosna-"));
+
+/** Rozbalí přenosnou verzi do složky a vrátí cestu k programu. */
+function unpack(name) {
+  const target = path.join(work, name);
+  const dir = path.join(target, "Atavia 2");
+  if (windows) {
+    const zip = path.join(work, "prenosna.zip");
+    const run = (args) => {
+      const r = spawnSync("pwsh", ["-NoProfile", ...args], { encoding: "utf8" });
+      assert.equal(r.status, 0, r.stderr);
+    };
+    if (!existsSync(zip)) run(["-File", path.join(repo, ".github/scripts/portable.ps1"), "-Exe", exe, "-Zip", zip]);
+    run(["-Command", `Expand-Archive -LiteralPath '${zip}' -DestinationPath '${target}'`]);
+  } else {
+    mkdirSync(dir, { recursive: true });
+    copyFileSync(exe, path.join(dir, "Atavia 2.exe"));
+    copyFileSync(path.join(repo, "app/src-tauri/portable/portable.txt"), path.join(dir, "portable.txt"));
+  }
+  assert.deepEqual(readdirSync(dir).sort(), ["Atavia 2.exe", "portable.txt"]);
+  return path.join(dir, "Atavia 2.exe");
+}
+
+let program;
+useApp({ prepare: () => (program = unpack("okno")) });
+after(() => rmSync(work, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 }));
+
+test("O programu říká, že jde o přenosnou verzi", async () => {
+  await menu("Nápověda", "O programu");
+  await el(containing("přenosná verze", "p"));
+  await (await inModal(byText("Zavřít", "button"))).click();
+  await gone(By.css("[aria-modal]"));
+});
+
+test("místo záloh jen věta a žádné se nevytvoří", async () => {
+  await newTreeWithPerson();
+  await menu("Rodokmen", "Údaje o rodokmenu");
+  await click(byText("Zálohy…", "button"));
+  await el(containing("Používáte přenosnou verzi Atavie", "p"));
+  assert.equal((await driver.findElements(byText("Otevřít složku záloh", "button"))).length, 0);
+  assert.equal(existsSync(path.join(path.dirname(program), "Data", "Zálohy")), false);
+});
+
+test("data programu jsou vedle něj", async () => {
+  const data = path.join(path.dirname(program), "Data");
+  assert.ok(existsSync(path.join(data, "Temp")), "chybí Data/Temp");
+  assert.equal(await driver.executeScript("return window.__ATAVIA_PORTABLE__"), path.dirname(program));
+});
+
+// WebDriver dává WebView2 vlastní složku dat, proto se umístění ověřuje při obyčejném spuštění.
+test("bez WebDriveru jsou i data WebView2 vedle programu, v profilu nic", { skip: !windows }, async () => {
+  // okno z předchozích testů by jinak spuštění převzalo
+  await driver.quit().catch(() => {});
+  await new Promise((r) => setTimeout(r, 2000));
+  const plain = unpack("bez-ovladani");
+  const app = spawn(plain, [], { stdio: "ignore", env: { ...process.env, ATAVIA_E2E: "1" } });
+  try {
+    const data = path.join(path.dirname(plain), "Data");
+    for (let i = 0; i < 60 && !existsSync(path.join(data, "EBWebView", "Default")); i++) await new Promise((r) => setTimeout(r, 500));
+    assert.ok(existsSync(path.join(data, "EBWebView", "Default")), "data WebView2 nejsou vedle programu");
+    for (const profile of [process.env.APPDATA, process.env.LOCALAPPDATA]) {
+      assert.equal(existsSync(path.join(profile, "cz.nethar.atavia.portable")), false, `složka v ${profile}`);
+    }
+  } finally {
+    spawnSync("taskkill", ["/F", "/T", "/PID", String(app.pid)]);
+  }
+});

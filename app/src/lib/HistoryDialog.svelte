@@ -5,6 +5,7 @@
   // Pod nimi dřívější změny z deníku v souboru: nejdou vrátit, klik ukáže kartu osoby.
   import { invoke } from "@tauri-apps/api/core";
   import Modal from "./Modal.svelte";
+  import { isPortable } from "$lib/features/portable/portable";
   import type { Edited, UiError } from "./types";
   import { errorText } from "$lib/util";
 
@@ -80,7 +81,7 @@
 
 <Modal title={t().dialogs.historyTitle} {onclose}>
   <p class="muted small">
-    {t().dialogs.historyHint}
+    {t().dialogs.historyHint}{#if !isPortable}{" "}{t().dialogs.historyOlder}{/if}
   </p>
   {#if error}<p class="error-text">{error}</p>{/if}
   <div class="scroll">

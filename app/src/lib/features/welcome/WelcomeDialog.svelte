@@ -4,6 +4,7 @@
   import Modal from "$lib/Modal.svelte";
   import { openHelp } from "../help/help";
   import { tx } from "./texts";
+  import { isPortable } from "../portable/portable";
 
   let { onclose }: { onclose: () => void } = $props();
 
@@ -18,7 +19,7 @@
     <div>
       <p><strong>{tx().thanks}</strong></p>
       <p>{tx().early}</p>
-      <p>{tx().copy}</p>
+      <p>{tx().copy}{#if !isPortable}{" "}{tx().backups}{/if}</p>
       <p>
         {tx().feedback}
         <button class="link" onclick={() => openUrl(`mailto:${email}`).catch(() => null)}>{email}</button>.

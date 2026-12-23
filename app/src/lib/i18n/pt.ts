@@ -400,7 +400,8 @@ const messages: Translation = {
     historyTitle: "Histórico de alterações",
     historyHint:
       "Todas as alterações desde que a árvore foi aberta (até 500 passos). Clicar numa linha repõe a árvore no estado após essa alteração. " +
-      "As alterações anuladas ficam na lista a cinzento até fazer uma nova alteração e podem ser refeitas. Estados mais antigos estão nas cópias de segurança.",
+      "As alterações anuladas ficam na lista a cinzento até fazer uma nova alteração e podem ser refeitas.",
+    historyOlder: "Estados mais antigos estão nas cópias de segurança.",
     historyStart: "Estado ao abrir",
     historyNow: "agora",
     historyEarlier: "Alterações anteriores (não podem ser anuladas)",

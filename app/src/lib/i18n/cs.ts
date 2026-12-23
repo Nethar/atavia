@@ -507,7 +507,9 @@ export const cs = {
     historyTitle: "Historie změn",
     historyHint:
       "Všechny úpravy od otevření rodokmenu (až 500 kroků). Kliknutím na řádek se rodokmen vrátí do stavu po této úpravě. " +
-      "Vrácené úpravy zůstanou v seznamu šedě, dokud neprovedete novou změnu, a jde je zase obnovit. Starší stavy najdete v zálohách.",
+      "Vrácené úpravy zůstanou v seznamu šedě, dokud neprovedete novou změnu, a jde je zase obnovit.",
+    /** Navazuje na historyHint; přenosná verze zálohy nedělá, tam se neukáže. */
+    historyOlder: "Starší stavy najdete v zálohách.",
     historyStart: "Stav při otevření",
     /** Štítek u aktuálního stavu v historii. */
     historyNow: "teď",

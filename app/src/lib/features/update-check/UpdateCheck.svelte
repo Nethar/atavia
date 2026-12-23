@@ -9,6 +9,8 @@
   import { installNewest } from "./latest";
   import { describeFailure, takeReportedFailure, type UpdateFailure } from "./failure";
   import FailureNotice from "./FailureNotice.svelte";
+  import { isPortable, openPortablePage } from "../portable/portable";
+  import { tx as portableTx } from "../portable/texts";
   import { flushEdits } from "$lib/leave";
   import { relaunch } from "@tauri-apps/plugin-process";
   import Modal from "$lib/Modal.svelte";
@@ -77,14 +79,18 @@
   {:else if status === "available" && update}
     <p>{tx().available} <strong>{update.version}</strong>.</p>
     {#if update.body}<p class="notes small">{update.body}</p>{/if}
-    <p class="small">{tx().installHint}</p>
+    <p class="small">{isPortable ? portableTx().updateHint : tx().installHint}</p>
   {:else if failure}
     <FailureNotice {failure} />
   {/if}
   {#snippet footer()}
     {#if status === "available"}
       <button onclick={onclose} disabled={!!progress}>{tx().later}</button>
-      <button class="primary" onclick={install} disabled={!!progress}>{progress ?? tx().update}</button>
+      {#if isPortable}
+        <button class="primary" onclick={openPortablePage}>{portableTx().openDownload}</button>
+      {:else}
+        <button class="primary" onclick={install} disabled={!!progress}>{progress ?? tx().update}</button>
+      {/if}
     {:else}
       <button class="primary" onclick={onclose}>{t().common.close}</button>
     {/if}

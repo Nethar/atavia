@@ -9,6 +9,8 @@ test("verze a druh podle názvu souboru", () => {
   assert.equal(versionOf("Ancestry.2_aarch64.app.tar.gz"), null);
   assert.equal(kindOf("Ancestry.2_2.0.95_x64-setup.exe"), "windows");
   assert.equal(kindOf("Ancestry.2_2.0.95_x64-setup.exe.sig"), null);
+  assert.equal(kindOf("Atavia.2_2.1.20_x64-portable.zip"), "windows");
+  assert.equal(versionOf("Atavia.2_2.1.20_x64-portable.zip"), "2.1.20");
   assert.equal(kindOf("Ancestry.2_aarch64.app.tar.gz"), "macUpdate");
   assert.equal(kindOf("Ancestry.2_2.0.95_amd64.AppImage"), "linux");
   assert.equal(kindOf("latest.json"), "check");
