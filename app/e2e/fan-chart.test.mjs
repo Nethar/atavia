@@ -68,6 +68,12 @@ test("vějířový graf ukáže předky a přenese se na ně", async () => {
   await clickSvg(await father.findElement(By.css("path")));
   await el(By.css("svg g.segment.picked"));
   assert.equal(await filled(), 3);
+  // klik mimo vějíř označení zruší, druhý klik na osobu ho vrátí
+  const again = await driver.executeScript("return document.querySelector('svg g.segment.picked').dataset.number");
+  const corner = await driver.executeScript("const s = document.querySelector('.canvas svg').getBoundingClientRect(); return { x: Math.round(s.left + 15), y: Math.round(s.top + s.height / 2) };");
+  await driver.actions().move(corner).click().perform();
+  await gone(By.css("[data-tree-from]"));
+  await clickSvg(await el(By.css(`svg g.segment[data-number="${again}"] text`)));
   await click(By.css("[data-tree-from]"));
   await driver.wait(async () => (await filled()) === 1, 10000);
   assert.match(await (await el(By.css('svg g.segment[data-number="1"]'))).getText(), /Josef/);
