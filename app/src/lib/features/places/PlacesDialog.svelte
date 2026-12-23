@@ -16,6 +16,7 @@
   import { mapyUrl } from "./mapy";
   import { openUrl } from "@tauri-apps/plugin-opener";
   import { errorText } from "$lib/util";
+  import { VirtualRows } from "$lib/virtualRows.svelte";
   import {
     PLACE_KINDS,
     type AddressHit,
@@ -40,9 +41,6 @@
     /** Seznam hned zúžený na místa bez souřadnic. */
     onlyMissing?: boolean;
   } = $props();
-
-  /** Nejvýš tolik míst se vykreslí v seznamu (zbytek najde hledání). */
-  const LIST_LIMIT = 400;
 
   let places = $state<PlaceInfo[]>([]);
   let variants = $state<number[][]>([]);
@@ -134,6 +132,27 @@
       .sort((a, b) => a[0].localeCompare(b[0], "cs"))
       .map(([town, list]) => ({ town, list, single: list.length === 1 && list[0].data.name === town }));
   });
+  /** Řádky seznamu: místa, u seskupení i nadpisy obcí a místa rozbalených obcí. */
+  type Row = { key: string; place: PlaceInfo; inner: boolean } | { key: string; town: string; count: number; expanded: boolean };
+  const rows = $derived.by((): Row[] => {
+    if (!byTown) return shown.map((p) => ({ key: `p${p.id}`, place: p, inner: false }));
+    return groups.flatMap((g): Row[] => {
+      if (g.single) return [{ key: `p${g.list[0].id}`, place: g.list[0], inner: false }];
+      const expanded = open.has(g.town) || !!query.trim();
+      const head: Row = { key: `t${g.town}`, town: g.town, count: g.list.length, expanded };
+      return expanded ? [head, ...g.list.map((p): Row => ({ key: `p${p.id}`, place: p, inner: true }))] : [head];
+    });
+  });
+  // seznam má všechna místa, u velkého rodokmenu se kreslí jen viditelné řádky
+  const virt = new VirtualRows(() => rows, () => false);
+  let listEl = $state<HTMLElement | null>(null);
+
+  /** Po změně hledání nebo filtru začíná seznam znovu nahoře. */
+  function toTop() {
+    listEl?.scrollTo({ top: 0 });
+    virt.scrollTop = 0;
+  }
+
   const suggestionOf = $derived(new Map(suggestions.map((p) => [p.place, p])));
   const suggestion = $derived(current === null ? null : (suggestionOf.get(current) ?? renamed.get(current) ?? null));
   /** Možnosti v kartě: ruční hledání, jinak návrh (u víc obcí všechny). */
@@ -242,6 +261,8 @@
       const first = current === null && focus ? places.find((p) => p.data.name === focus) : undefined;
       await select(current ?? first?.id ?? places[0]?.id ?? null);
       if (first) {
+        await tick();
+        virt.reveal(listEl, `p${first.id}`);
         await tick();
         document.querySelector(".list button.active")?.scrollIntoView({ block: "nearest" });
       }
@@ -600,8 +621,8 @@
   }
 </script>
 
-{#snippet placeItem(p: PlaceInfo, inner = false)}
-  <li class:inner>
+{#snippet placeItem(p: PlaceInfo, key: string, inner: boolean)}
+  <li class:inner use:virt.measure={key}>
     <button
       class:active={p.id === current}
       class:variant={onlyVariants && variants.some((g) => g[0] === p.id)}
@@ -624,32 +645,26 @@
 <Modal title={tx().title} onclose={close} wide>
   <div class="layout">
     <section class="list">
-      <input type="search" placeholder={tx().filter} bind:value={query} aria-label={tx().filter} />
-      <label title={tx().onlyVariantsTitle}><input type="checkbox" bind:checked={onlyVariants} onchange={() => onlyVariants && (tab = "merge")} /> {tx().onlyVariants}</label>
-      <label><input type="checkbox" bind:checked={noCoords} /> {tx().noCoords}</label>
-      <label title={tx().byTownTitle}><input type="checkbox" data-option="by-town" bind:checked={byTown} onchange={toggleByTown} /> {tx().byTown}</label>
-      <ul role="listbox" aria-label={tx().title}>
-        {#if byTown}
-          {#each groups.slice(0, LIST_LIMIT) as g (g.town)}
-            {#if g.single}
-              {@render placeItem(g.list[0])}
-            {:else}
-              {@const expanded = open.has(g.town) || !!query.trim()}
-              <li class="town" data-town={g.town}>
-                <button class="town-head" aria-expanded={expanded} title={tx().expand} onclick={() => toggleTown(g.town)}>
-                  <span class="caret" aria-hidden="true">{expanded ? "▾" : "▸"}</span>
-                  <span class="name">{g.town} <span class="n">({g.list.length})</span></span>
-                </button>
-                <button class="rename" title={tx().renameTown} aria-label={tx().renameTown} onclick={() => startRename(g.town)}>✎</button>
-              </li>
-              {#if expanded}
-                {#each g.list as p (p.id)}{@render placeItem(p, true)}{/each}
-              {/if}
-            {/if}
-          {/each}
-        {:else}
-          {#each shown.slice(0, LIST_LIMIT) as p (p.id)}{@render placeItem(p)}{/each}
-        {/if}
+      <input type="search" placeholder={tx().filter} bind:value={query} oninput={toTop} aria-label={tx().filter} />
+      <label title={tx().onlyVariantsTitle}><input type="checkbox" bind:checked={onlyVariants} onchange={() => (toTop(), onlyVariants && (tab = "merge"))} /> {tx().onlyVariants}</label>
+      <label><input type="checkbox" bind:checked={noCoords} onchange={toTop} /> {tx().noCoords}</label>
+      <label title={tx().byTownTitle}><input type="checkbox" data-option="by-town" bind:checked={byTown} onchange={() => (toTop(), toggleByTown())} /> {tx().byTown}</label>
+      <ul role="listbox" aria-label={tx().title} bind:this={listEl} use:virt.attach>
+        {#if virt.range.top}<li aria-hidden="true" style:height="{virt.range.top}px"></li>{/if}
+        {#each virt.visible as row (row.key)}
+          {#if "place" in row}
+            {@render placeItem(row.place, row.key, row.inner)}
+          {:else}
+            <li class="town" data-town={row.town} use:virt.measure={row.key}>
+              <button class="town-head" aria-expanded={row.expanded} title={tx().expand} onclick={() => toggleTown(row.town)}>
+                <span class="caret" aria-hidden="true">{row.expanded ? "▾" : "▸"}</span>
+                <span class="name">{row.town} <span class="n">({row.count})</span></span>
+              </button>
+              <button class="rename" title={tx().renameTown} aria-label={tx().renameTown} onclick={() => startRename(row.town)}>✎</button>
+            </li>
+          {/if}
+        {/each}
+        {#if virt.range.bottom}<li aria-hidden="true" style:height="{virt.range.bottom}px"></li>{/if}
       </ul>
       <div class="count">{tx().count(shown.length)}</div>
       <div class="legend">

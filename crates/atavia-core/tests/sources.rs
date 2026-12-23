@@ -878,6 +878,21 @@ fn citation_entries_prefer_relatives_and_merge_duplicates() {
     assert!(all.iter().all(|e| e.distance.is_none()));
 }
 
+/// Nabídka obsahuje všechny zápisy, i ty nejstarší ve velkém rodokmenu (hledá se v nich).
+#[test]
+fn citation_entries_return_every_record() {
+    let mut s = Store::in_memory().unwrap();
+    let src = s.create_source(&matrika()).unwrap();
+    for i in 0..450 {
+        let mut p = person("Jan", "Novák", Sex::Male, vec![]);
+        p.citations = Some(vec![citation(src, &format!("fol. {i}"))]);
+        s.create_person(&p).unwrap();
+    }
+    let all = s.citation_entries(None).unwrap();
+    assert_eq!(all.len(), 450);
+    assert_eq!(all.last().unwrap().page, "fol. 0");
+}
+
 /// Převzatý zápis se sdílí: oprava přepisu u jedné osoby platí i u druhé; po odpojení už ne.
 /// Sdílení vydrží uložení a znovuotevření souboru.
 #[test]

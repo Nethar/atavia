@@ -14,8 +14,6 @@ use crate::store::{Store, StoreError};
 
 /// Jak daleko se hledají příbuzní (rodič, prarodič, praprarodič, partner …).
 const MAX_DISTANCE: usize = 3;
-/// Nejvíc zápisů v nabídce.
-const LIMIT: usize = 400;
 
 /// Jeden zápis (citace) k převzetí.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -42,6 +40,7 @@ pub struct CitationEntry {
 impl Store {
     /// Zápisy k převzetí: nejdřív u blízkých příbuzných osoby `person`, pak naposledy použité.
     /// Stejný zápis použitý u víc událostí (pramen, strana, odkaz, výřezy, přepis) je jednou.
+    /// Vrací všechny zápisy, aby v nich šlo hledat; kolik se jich vykreslí, řídí rozhraní.
     pub fn citation_entries(
         &self,
         person: Option<PersonId>,
@@ -137,7 +136,7 @@ impl Store {
         }
         // příbuzní podle vzdálenosti, ostatní od naposledy přidaných
         out.sort_by_key(|(e, order)| (e.distance.unwrap_or(u32::MAX), *order));
-        Ok(out.into_iter().take(LIMIT).map(|(e, _)| e).collect())
+        Ok(out.into_iter().map(|(e, _)| e).collect())
     }
 
     /// Vzdálenost příbuzných od osoby po vazbách rodič–dítě a partner–partner.

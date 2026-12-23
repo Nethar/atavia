@@ -9,12 +9,13 @@
   import { invoke } from "@tauri-apps/api/core";
   import Modal from "$lib/Modal.svelte";
   import { lifespan } from "$lib/labels";
+  import { matches, searchWords } from "$lib/peopleList";
+  import { VirtualRows } from "$lib/virtualRows.svelte";
   import type { Edited, PersonSummary } from "$lib/types";
   import type { FeatureProps } from "../types";
   import {
     EXPANDS,
     errorText,
-    fold,
     type GroupFill,
     type GroupInfo,
   } from "../search/api";
@@ -109,12 +110,20 @@
   const name = (p: PersonSummary) => [shownSurname(p), p.given].filter(Boolean).join(" ") || t().common.noName;
 
   const people = $derived.by(() => {
-    const q = fold(query.trim());
+    const words = searchWords(query);
     return app.people
-      .filter((p) => !onlyMembers || members.has(p.id))
-      .filter((p) => !q || fold(`${p.given} ${p.surname} ${p.birth_surname} ${p.birth ?? ""}`).includes(q))
-      .slice(0, 500);
+      .filter((p) => (!onlyMembers || members.has(p.id)) && matches(p, words))
+      .map((p) => ({ person: p, key: `p${p.id}` }));
   });
+  // seznam má všechny osoby, u velkého rodokmenu se kreslí jen viditelné řádky
+  const virt = new VirtualRows(() => people, () => false);
+  let listEl = $state<HTMLElement | null>(null);
+
+  /** Po změně hledání začíná seznam znovu nahoře. */
+  function toTop() {
+    listEl?.scrollTo({ top: 0 });
+    virt.scrollTop = 0;
+  }
 </script>
 
 <Modal title={tx().title} {onclose} wide>
@@ -208,12 +217,13 @@
         {#if info}<p class="info">{info}</p>{/if}
 
         <div class="row">
-          <input class="grow" type="search" bind:value={query} placeholder={tx().searchPerson} aria-label={tx().searchPersonLabel} />
-          <label class="small"><input type="checkbox" bind:checked={onlyMembers} /> {tx().onlyMembers}</label>
+          <input class="grow" type="search" bind:value={query} oninput={toTop} placeholder={tx().searchPerson} aria-label={tx().searchPersonLabel} />
+          <label class="small"><input type="checkbox" bind:checked={onlyMembers} onchange={toTop} /> {tx().onlyMembers}</label>
         </div>
-        <ul class="people" aria-label={tx().people}>
-          {#each people as p (p.id)}
-            <li>
+        <ul class="people" aria-label={tx().people} bind:this={listEl} use:virt.attach>
+          {#if virt.range.top}<li aria-hidden="true" style:height="{virt.range.top}px"></li>{/if}
+          {#each virt.visible as { person: p, key } (key)}
+            <li use:virt.measure={key}>
               <label>
                 <input type="checkbox" checked={members.has(p.id)} onchange={(e) => toggle(p.id, e.currentTarget.checked)} />
                 <span class="sex {p.sex}"></span>
@@ -224,6 +234,7 @@
           {:else}
             <li class="muted small empty">{tx().nobody}</li>
           {/each}
+          {#if virt.range.bottom}<li aria-hidden="true" style:height="{virt.range.bottom}px"></li>{/if}
         </ul>
       {:else}
         <p class="muted">{tx().intro}</p>
