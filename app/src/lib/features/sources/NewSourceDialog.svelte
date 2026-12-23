@@ -40,7 +40,7 @@
     error = "";
     try {
       const snapshot = $state.snapshot(data) as SourceData;
-      snapshot.title = fallbackTitle(snapshot, tx().kindShort, tx().registerWord, tx().signShort, tx().untitled);
+      snapshot.title = fallbackTitle(snapshot, tx().kindShort, tx().registerWord, tx().volumeOf, tx().signShort, tx().untitled);
       if (id !== null) {
         await invoke<Edited<null>>("source_update", { id, data: snapshot });
         await reloadSources();

@@ -1,5 +1,5 @@
 // Druh svazku se řídí zapsanou svatbou: partneři se vyplněním data stanou manželi, vymazáním
-// zase partnery; druh vybraný ručně zůstane. Syntetická data.
+// zase partnery; druh vybraný ručně zůstane. Oddávající je vždy před svědky. Syntetická data.
 import { test } from "node:test";
 import { assert, By, Key, byText, click, containing, driver, el, gone, inModal, modal, newTreeWithPerson, useApp } from "./helpers.mjs";
 
@@ -95,4 +95,28 @@ test("ruční volba před vyplněním svatby platí a svatba je po ruce i u rozv
   await kindIs("divorced");
   await close();
   await label("Rozvedené manželství");
+});
+
+test("oddávající a svědci mají pevné pořadí a nové políčko je hned u tlačítek", async () => {
+  await openUnion();
+  const rows = () =>
+    driver.executeScript(`return [...document.querySelectorAll("[aria-modal] [data-detail]")].map((r) => [r.querySelector(".detail-label").textContent, r.querySelector("input").value].join(" "))`);
+  const add = async (kind, name) => {
+    await (await inModal(byText(`+ ${kind}`, "button"))).click();
+    // kurzor je rovnou v novém políčku
+    await driver.wait(() => driver.executeScript("return !!document.activeElement.closest('[data-detail]') && !document.activeElement.value"), 5000, "kurzor není v novém políčku");
+    await driver.actions().sendKeys(name).perform();
+  };
+  await add("svědek", "Adam");
+  await add("svědek", "Bohumil");
+  await add("oddávající", "Cyril");
+  const order = ["oddávající Cyril", "svědek Adam", "svědek Bohumil"];
+  assert.deepEqual(await rows(), order);
+  // tlačítka jsou pod údaji a nad prameny
+  const tops = await driver.executeScript(`return [...document.querySelectorAll("[aria-modal] [data-detail], [aria-modal] .add-detail, [aria-modal] .records")].map((e) => e.className.split(" ").find((c) => c === "add-detail" || c === "records") ?? "údaj")`);
+  assert.deepEqual(tops.slice(0, 5), ["údaj", "údaj", "údaj", "add-detail", "records"]);
+  await close();
+  await openUnion();
+  assert.deepEqual(await rows(), order);
+  await close();
 });

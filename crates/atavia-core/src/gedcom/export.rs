@@ -415,6 +415,7 @@ impl Store {
                 "_UNVERIFIED",
                 "_UNSORTED",
                 "_DOCUMENT",
+                "_VOLUME",
             ] {
                 out.raw(
                     2,
@@ -1188,6 +1189,9 @@ impl Store {
             if !d.document.is_empty() {
                 out.line(1, "_DOCUMENT", &d.document);
             }
+            if !d.scope.volume.is_empty() {
+                out.line(1, "_VOLUME", &d.scope.volume);
+            }
             if !d.author.is_empty() {
                 out.line(1, "AUTH", &d.author);
             }
@@ -1235,7 +1239,7 @@ impl Store {
 /// Co pramen zaznamenává (`DATA.EVEN` s obdobím a obcí, stejně v GEDCOM 5.5.1 i 7).
 /// Každá obec má vlastní `EVEN`, protože `PLAC` je u něj jen jedno.
 fn write_source_scope(out: &mut Out, scope: &crate::sources::SourceScope) {
-    if scope.is_empty() {
+    if !scope.has_records() {
         return;
     }
     let tags: Vec<&str> = scope

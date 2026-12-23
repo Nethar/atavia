@@ -104,6 +104,7 @@ fn matrika() -> SourceData {
             from: Some(1784),
             to: Some(1830),
             places: vec!["Mirotice".into(), "Obory".into()],
+            volume: "XIX".into(),
         },
         document: String::new(),
     }
@@ -667,7 +668,8 @@ fn source_scope_keeps_file_readable_by_older_versions() {
             "ALTER TABLE source DROP COLUMN scope_kinds;
              ALTER TABLE source DROP COLUMN scope_from;
              ALTER TABLE source DROP COLUMN scope_to;
-             ALTER TABLE source DROP COLUMN scope_places;",
+             ALTER TABLE source DROP COLUMN scope_places;
+             ALTER TABLE source DROP COLUMN volume;",
         )
         .unwrap();
         // starší verze zakládá pramen jen se svými sloupci
@@ -694,6 +696,33 @@ fn source_scope_keeps_file_readable_by_older_versions() {
     conn.execute("UPDATE source SET title = 'Matrika N' WHERE id = ?1", [src])
         .unwrap();
     std::fs::remove_dir_all(dir).ok();
+}
+
+/// Archiv se přejmenuje u všech pramenů, které ho mají, jedním krokem historie.
+#[test]
+fn renames_repository_everywhere() {
+    let mut s = Store::in_memory().unwrap();
+    for (title, repository) in [("A", "SOA Třeboň"), ("B", "SOA Třeboň "), ("C", "Brno")] {
+        s.create_source(&SourceData {
+            title: title.into(),
+            repository: repository.into(),
+            ..Default::default()
+        })
+        .unwrap();
+    }
+    let all = |s: &Store| -> Vec<String> {
+        s.sources()
+            .unwrap()
+            .into_iter()
+            .map(|x| x.data.repository)
+            .collect()
+    };
+    let new = "Státní oblastní archiv v Třeboni";
+    assert_eq!(s.rename_repository("SOA Třeboň", new).unwrap(), 2);
+    assert_eq!(all(&s), [new, new, "Brno"]);
+    assert_eq!(s.rename_repository("", new).unwrap(), 0);
+    s.undo().unwrap();
+    assert_eq!(all(&s), ["SOA Třeboň", "SOA Třeboň", "Brno"]);
 }
 
 /// Zápis přes dvě stránky: citace má víc obrázků v pořadí; první zůstane i ve sloupci,

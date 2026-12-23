@@ -347,7 +347,7 @@
         notice = tx().fileFound(realSource(found.existing)?.title ?? "");
       } else if (found.complete) {
         const word = found.index ? tx().indexWord : tx().registerWord;
-        const title = composeTitle(found.data.scope, tx().kindShort, word);
+        const title = composeTitle(found.data.scope, tx().kindShort, word, tx().volumeOf);
         chosen = { type: "new", data: { ...emptySource(), ...found.data, title } };
         notice = tx().fileNew(title);
       } else {

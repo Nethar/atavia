@@ -447,7 +447,7 @@ export const helpAnchors: [string, string][] = [
   ["Vybrat z rodokmenu", "pouzit-zapis"],
   ["U koho ještě zápis platí?", "pouzit-zapis"],
   ["Nový pramen", "pojmenujte-knihu"],
-  ["Vyplnit pramen z archivu", "vyplnit-z-archivu"],
+  ["Vyplnit pramen z webu archivu", "vyplnit-z-archivu"],
   ["Prameny", "sprava-pramenu"],
   ["Převést poznámky Matriky na prameny", "prevod-matrik"],
   ["Přidat osobu do zobrazení", "zobrazeni"],

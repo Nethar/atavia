@@ -26,6 +26,7 @@ export function scopeOf(s: Pick<Item, "scope" | "inferred">): SourceScope {
     from: years.from,
     to: years.to,
     places: s.scope.places.length ? s.scope.places : s.inferred.places,
+    volume: s.scope.volume,
   };
 }
 

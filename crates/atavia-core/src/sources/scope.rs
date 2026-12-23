@@ -12,6 +12,7 @@ use serde::{Deserialize, Serialize};
 
 use super::SourceId;
 use crate::date::GenDate;
+use crate::places::gazetteer::{is_known_town, split_house_number};
 use crate::search::fold;
 use crate::store::{Store, StoreError};
 
@@ -35,11 +36,21 @@ pub struct SourceScope {
     pub to: Option<i32>,
     /// Obce (farnost, sčítací obvod …).
     pub places: Vec<String>,
+    /// Svazek knihy („XIX“, „3“).
+    pub volume: String,
 }
 
 impl SourceScope {
     pub fn is_empty(&self) -> bool {
-        self.kinds.is_empty() && self.from.is_none() && self.to.is_none() && self.places.is_empty()
+        !self.has_records() && self.volume.is_empty()
+    }
+
+    /// Je určený druh, období nebo obec?
+    pub(crate) fn has_records(&self) -> bool {
+        !(self.kinds.is_empty()
+            && self.from.is_none()
+            && self.to.is_none()
+            && self.places.is_empty())
     }
 
     /// Očištěný rozsah: známé druhy v pevném pořadí, obce bez prázdných a dvojic,
@@ -66,6 +77,7 @@ impl SourceScope {
             from,
             to,
             places,
+            volume: self.volume.trim().to_string(),
         }
     }
 
@@ -84,6 +96,7 @@ impl SourceScope {
         from: Option<i32>,
         to: Option<i32>,
         places: &str,
+        volume: String,
     ) -> SourceScope {
         let split = |s: &str, sep: char| -> Vec<String> {
             s.split(sep)
@@ -97,6 +110,7 @@ impl SourceScope {
             from,
             to,
             places: split(places, '\n'),
+            volume,
         }
     }
 }
@@ -163,14 +177,15 @@ pub(crate) fn stem_kinds(text: &str) -> Vec<String> {
 /// Odhad rozsahu z názvu pramene: „Matrika N 1784–1830, Mirotice“ → narození,
 /// 1784–1830, Mirotice. Pozná písmena N, O, Z (i spojená „NOZ“ nebo „N-O-Z“),
 /// slova jako „narozených“, „oddaných“, „zemřelých“, „křtů“, „pohřbů“, rok nebo
-/// rozmezí let a obce za první čárkou.
+/// rozmezí let, obce za první čárkou a svazek („svazek XIX“, „kniha 3“).
 pub fn guess_scope(title: &str) -> SourceScope {
     if is_document(title) {
         return SourceScope::default();
     }
+    let (title, volume) = take_volume(title);
     let (head, tail) = match title.split_once(',') {
         Some((h, t)) => (h, t),
-        None => (title, ""),
+        None => (title.as_str(), ""),
     };
     let mut kinds = letter_kinds(head);
     kinds.extend(stem_kinds(head));
@@ -207,8 +222,50 @@ pub fn guess_scope(title: &str) -> SourceScope {
         from,
         to,
         places,
+        volume,
     }
     .cleaned()
+}
+
+/// Slova před číslem svazku (bez diakritiky a tečky), i v jazycích programu.
+const VOLUME_WORDS: &[&str] = &[
+    "svazek", "sv", "kniha", "kn", "dil", "zvazok", "zv", "tom", "tome", "ksiega", "band", "bd",
+    "volume", "vol", "livro",
+];
+
+/// Vyjme z názvu svazek: „…1910, svazek XIX“ → („…1910“, „XIX“). Číslo je římské nebo
+/// nejvýš třímístné, aby se za svazek nevzal rok ani signatura.
+fn take_volume(title: &str) -> (String, String) {
+    let words: Vec<&str> = title.split_whitespace().collect();
+    let number = |w: &str| {
+        let roman = w.chars().all(|c| "IVXLCDM".contains(c));
+        let arabic = w.len() <= 3 && w.chars().all(|c| c.is_ascii_digit());
+        !w.is_empty() && (roman || arabic)
+    };
+    for (i, word) in words.iter().enumerate() {
+        let word = fold(word.trim_matches(|c: char| !c.is_alphabetic()));
+        if !VOLUME_WORDS.contains(&word.as_str()) {
+            continue;
+        }
+        // „svazek č. 3“
+        let at = i + 1 + usize::from(words.get(i + 1).is_some_and(|w| fold(w) == "c."));
+        let Some(found) = words.get(at) else { continue };
+        let volume = found.trim_matches(|c: char| !c.is_alphanumeric());
+        if !number(volume) {
+            continue;
+        }
+        let mut rest = words[..i].join(" ");
+        // čárka před svazkem zmizí s ním, čárka za ním zůstane
+        let comma = found.ends_with(',');
+        if words.len() == at + 1 {
+            rest = rest.trim_end_matches([',', ' ']).to_string();
+        } else if comma && !rest.ends_with(',') {
+            rest.push(',');
+        }
+        rest = format!("{rest} {}", words[at + 1..].join(" "));
+        return (rest.trim().to_string(), volume.to_string());
+    }
+    (title.to_string(), String::new())
 }
 
 /// Název samostatného dokumentu („Křestní a rodný list Jana Nováka“): slova s velkým
@@ -332,6 +389,21 @@ pub struct Suggestions {
     pub recent: Vec<SourceId>,
 }
 
+/// Obec bez čísla domu („Lhota 12“ → „Lhota“): kniha je pro celou obec. Místo, které
+/// začíná ulicí („Dlouhá 5, Lhota“), zůstane, jak je, aby k němu kniha dál seděla.
+fn without_house_number(place: &str) -> String {
+    let (first, rest) = place.split_once(',').unwrap_or((place, ""));
+    // „Lhota, č. 12“
+    let whole = split_house_number(place).filter(|(base, _)| !base.contains(','));
+    // za číslem domu je další obec: na začátku byla ulice („okres Kladno“ obec není)
+    let street = rest
+        .split(',')
+        .any(|part| !fold(part.trim()).starts_with("okr") && is_known_town(part));
+    whole
+        .or_else(|| split_house_number(first).filter(|_| !street))
+        .map_or_else(|| place.to_string(), |(base, _)| base)
+}
+
 /// Co o prameni víme z jeho citací.
 #[derive(Debug, Clone, Default)]
 pub(crate) struct Usage {
@@ -378,9 +450,9 @@ pub(crate) fn usages(conn: &Connection) -> Result<HashMap<SourceId, Usage>, Stor
                 u.inferred.from = Some(u.inferred.from.map_or(year, |f| f.min(year)));
                 u.inferred.to = Some(u.inferred.to.map_or(year, |t| t.max(year)));
             }
-            let place = place.trim();
-            if !place.is_empty() && !u.inferred.places.iter().any(|p| fold(p) == fold(place)) {
-                u.inferred.places.push(place.to_string());
+            let place = without_house_number(place.trim());
+            if !place.is_empty() && !u.inferred.places.iter().any(|p| fold(p) == fold(&place)) {
+                u.inferred.places.push(place);
             }
         }
     }
@@ -460,7 +532,7 @@ impl Store {
         let usage = usages(&self.conn)?;
         let sources: Vec<(SourceId, SourceScope)> = {
             let mut stmt = self.conn.prepare(
-                "SELECT id, scope_kinds, scope_from, scope_to, scope_places FROM source
+                "SELECT id, scope_kinds, scope_from, scope_to, scope_places, volume FROM source
                  WHERE unsorted = 0 AND document = ''",
             )?;
             stmt.query_map([], |r| {
@@ -471,6 +543,7 @@ impl Store {
                         r.get(2)?,
                         r.get(3)?,
                         &r.get::<_, String>(4)?,
+                        r.get(5)?,
                     ),
                 ))
             })?
@@ -516,6 +589,7 @@ mod tests {
             from,
             to,
             places: places.iter().map(|k| k.to_string()).collect(),
+            volume: String::new(),
         }
     }
 
@@ -578,9 +652,50 @@ mod tests {
         );
         // „O“ uprostřed slova ani signatura s číslem nejsou rozsah
         assert_eq!(
-            guess_scope("Obecní kronika, sv. 12"),
+            guess_scope("Obecní kronika, inv. č. 12"),
             SourceScope::default()
         );
+    }
+
+    #[test]
+    fn guesses_volume_from_title() {
+        let with = |volume: &str, scope: SourceScope| SourceScope {
+            volume: volume.into(),
+            ..scope
+        };
+        let ostrava = scope(&["birth"], Some(1910), Some(1910), &["Moravská Ostrava"]);
+        for title in [
+            "Matrika N Moravská Ostrava 1910, svazek XIX",
+            "Matrika N, svazek č. XIX, Moravská Ostrava 1910",
+            "Kniha XIX N 1910, Moravská Ostrava",
+        ] {
+            assert_eq!(guess_scope(title), with("XIX", ostrava.clone()), "{title}");
+        }
+        assert_eq!(
+            guess_scope("Obecní kronika, sv. 12"),
+            with("12", SourceScope::default())
+        );
+        // svatý v názvu farnosti, rok ani signatura nejsou svazek
+        for title in [
+            "Matrika O Brno – sv. Tomáš 1909",
+            "Kniha 1843 N",
+            "Matrika Z, kniha 17035",
+        ] {
+            assert_eq!(guess_scope(title).volume, "", "{title}");
+        }
+    }
+
+    #[test]
+    fn inferred_place_has_no_house_number() {
+        assert_eq!(
+            without_house_number("Moravská Ostrava 1001"),
+            "Moravská Ostrava"
+        );
+        assert_eq!(without_house_number("Lhota, č. 12"), "Lhota");
+        assert_eq!(without_house_number("Lhota č. 12, okres Kladno"), "Lhota");
+        for place in ["Obory, Písek", "Dlouhá 5, Třebíč", "Mirotice"] {
+            assert_eq!(without_house_number(place), place);
+        }
     }
 
     #[test]

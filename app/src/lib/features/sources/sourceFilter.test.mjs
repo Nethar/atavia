@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { archivesOf, followArchive, noFilter, passes, sortSources } from "./sourceFilter.ts";
 
-const none = { kinds: [], from: null, to: null, places: [] };
+const none = { kinds: [], from: null, to: null, places: [], volume: "" };
 const book = (id, title, scope = {}, more = {}) => ({ id, title, repository: "", document: "", records: 0, scope: { ...none, ...scope }, inferred: none, ...more });
 const births = book(1, "Matrika N Telč 1880–1890", { kinds: ["birth"], from: 1880, to: 1890, places: ["Telč"] }, { repository: "MZA Brno", records: 3 });
 const mixed = book(2, "Matrika NOZ Aš 1784–1830", { kinds: ["birth", "marriage", "death"], from: 1784, to: 1830, places: ["Aš"] }, { repository: "SOA Plzeň", records: 5 });

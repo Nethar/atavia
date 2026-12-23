@@ -39,6 +39,16 @@ pub(crate) fn source_delete(id: SourceId, state: State<AppState>) -> Result<Edit
     mutate(&state, |s| s.delete_source(id))
 }
 
+/// Přejmenuje archiv u všech pramenů, které ho mají.
+#[tauri::command]
+pub(crate) fn source_rename_repository(
+    from: String,
+    to: String,
+    state: State<AppState>,
+) -> Result<Edited<usize>, UiError> {
+    mutate(&state, |s| s.rename_repository(&from, &to))
+}
+
 /// Sloučí pramen `other` do pramene `into`.
 #[tauri::command]
 pub(crate) fn source_merge(
@@ -224,7 +234,7 @@ pub(crate) fn source_cite_event(
     mutate(&state, |s| s.cite_event(event, source))
 }
 
-/// Rozbor textu zkopírovaného na webu archivu (průvodce „Vyplnit z archivu“).
+/// Rozbor textu zkopírovaného na webu archivu (průvodce „Vyplnit z webu archivu“).
 #[tauri::command]
 pub(crate) fn source_from_archive(
     text: String,

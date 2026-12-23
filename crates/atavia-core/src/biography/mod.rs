@@ -349,11 +349,12 @@ impl Store {
         for u in &card.unions {
             ids.extend(u.events.iter().map(|e| e.id));
         }
-        let mut role_stmt = self.conn.prepare(
+        let mut role_stmt = self.conn.prepare(&format!(
             "SELECT kind, value, person_id FROM event_detail
              WHERE event_id = ?1 AND kind IN ('godparent', 'witness', 'witnesses', 'officiant', 'midwife', 'last_rites')
-             ORDER BY id",
-        )?;
+             ORDER BY {}, id",
+            crate::card::DETAIL_ORDER
+        ))?;
         let mut cite_stmt = self.conn.prepare(&format!(
             "{CITE_SQL} WHERE c.event_id = ?1 ORDER BY c.position, c.id"
         ))?;

@@ -1,5 +1,6 @@
 // Formulář pramene: po otevření není nic vybrané, název se skládá živě a šedě, vlastní název
-// zůstane, archivy se napovídají a Další údaje se otevřou samy, jen když v nich něco je.
+// zůstane, svazek se přidá do názvu, archivy se nabízejí v seznamu, přejmenovaný archiv se nabídne
+// i pro ostatní knihy a Další údaje se otevřou samy, jen když v nich něco je.
 import { test } from "node:test";
 import { assert, By, Key, byText, click, containing, driver, el, inModal, newTreeWithPerson, useApp } from "./helpers.mjs";
 
@@ -15,6 +16,9 @@ const titleIs = async (text) => {
   await driver.wait(same, 5000).catch(() => assert.equal(shown, text));
 };
 const color = async () => (await title()).getCssValue("color");
+/** Nabídnuté archivy (prázdné = seznam je zavřený). */
+const options = () =>
+  driver.executeScript("return [...document.querySelectorAll('[role=listbox] [role=option] span:first-child')].map((o) => o.textContent)");
 const active = () => driver.executeScript("return document.activeElement.tagName");
 
 test("název se skládá sám, vlastní zůstane a vymazaný se vrátí", async () => {
@@ -60,13 +64,23 @@ test("název se skládá sám, vlastní zůstane a vymazaný se vrátí", async 
   await titleIs("Matrika NO Rokytnice 1860–1904");
   assert.equal(await isAuto(), true);
 
-  // nabídka archivů: osm českých, další údaje jsou sbalené
-  const archives = await driver.executeScript(
-    "return [...document.querySelector('input[placeholder^=\"vyberte nebo\"]').list.options].map((o) => o.value)",
-  );
-  assert.equal(archives.length, 8);
-  assert.ok(archives.includes("Zemský archiv v Opavě"));
-  await (await input("vyberte nebo")).sendKeys("Farní archiv Rokytnice");
+  // svazek se přidá na konec názvu
+  await (await input("např. XIX")).sendKeys("XIX");
+  await titleIs("Matrika NO Rokytnice 1860–1904, svazek XIX");
+  assert.equal(await isAuto(), true);
+
+  // seznam archivů: klepnutím osm českých, psaní ho zúží, napsat jde i jiný; další údaje jsou sbalené
+  const archive = await input("vyberte nebo");
+  assert.deepEqual(await options(), []);
+  await archive.click();
+  assert.equal((await options()).length, 8);
+  await archive.sendKeys("opav");
+  assert.deepEqual(await options(), ["Zemský archiv v Opavě"]);
+  await driver.actions().sendKeys(Key.ARROW_DOWN, Key.ENTER).perform();
+  assert.equal(await archive.getAttribute("value"), "Zemský archiv v Opavě");
+  assert.deepEqual(await options(), []);
+  await archive.sendKeys(Key.chord(Key.CONTROL, "a"), Key.BACK_SPACE);
+  await archive.sendKeys("Farní archiv Rokytnice");
   assert.equal(await (await inModal(By.css("button.more"))).getAttribute("aria-expanded"), "false");
   await (await inModal(By.css("button.more"))).click();
   await (await input("https://…")).sendKeys("https://example.org/matrika");
@@ -75,12 +89,36 @@ test("název se skládá sám, vlastní zůstane a vymazaný se vrátí", async 
 
   // při úpravě: složený název je dál šedý, vyplněné další údaje jsou vidět, použitý archiv je první
   await (await inModal(button("Upravit"))).click();
-  await titleIs("Matrika NO Rokytnice 1860–1904");
+  await titleIs("Matrika NO Rokytnice 1860–1904, svazek XIX");
   assert.equal(await isAuto(), true);
   assert.equal(await active(), "DIV");
   assert.equal(await (await inModal(By.css("button.more"))).getAttribute("aria-expanded"), "true");
-  assert.equal(
-    await driver.executeScript("return document.querySelector('input[placeholder^=\"vyberte nebo\"]').list.options[0].value"),
-    "Farní archiv Rokytnice",
-  );
+  await (await input("vyberte nebo")).click();
+  assert.equal((await options()).length, 9);
+  assert.equal((await options())[0], "Farní archiv Rokytnice");
+  await driver.actions().sendKeys(Key.ESCAPE).perform();
+  assert.deepEqual(await options(), []);
+  await (await inModal(button("Hotovo"))).click();
+});
+
+test("svazek z napsaného názvu a přejmenování archivu u všech knih", async () => {
+  await (await inModal(button("+ Nový pramen"))).click();
+  await (await title()).sendKeys("Matrika Z Rokytnice 1905, kniha IV");
+  await driver.wait(async () => (await (await input("např. XIX")).getAttribute("value")) === "IV", 5000, "svazek se z názvu nedoplnil");
+  assert.equal(await (await input("např. Mirotice")).getAttribute("value"), "Rokytnice");
+  await (await input("vyberte nebo")).sendKeys("Farní archiv Rokytnice");
+  await (await inModal(button("Přidat"))).click();
+
+  // jiný archiv u jedné knihy: ostatní se změní, jen když uživatel chce
+  await (await inModal(button("Upravit"))).click();
+  const archive = await input("vyberte nebo");
+  await archive.sendKeys(Key.chord(Key.CONTROL, "a"), Key.BACK_SPACE);
+  await archive.sendKeys("Zemský archiv v Opavě");
+  await (await inModal(button("Hotovo"))).click();
+  await el(containing("je zapsaný ještě u 1 další knihy"));
+  const places = () => driver.executeScript("return [...document.querySelectorAll('.list li .muted')].map((x) => x.textContent.split(' · ')[0]).sort()");
+  assert.deepEqual(await places(), ["Farní archiv Rokytnice", "Zemský archiv v Opavě"]);
+  await (await inModal(button("Přejmenovat i u nich na „Zemský archiv v Opavě“"))).click();
+  await driver.wait(async () => (await places()).join() === "Zemský archiv v Opavě,Zemský archiv v Opavě", 5000, "archiv se nepřejmenoval všude");
+  assert.equal((await driver.findElements(By.css(".offer"))).length, 0);
 });

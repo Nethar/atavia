@@ -1806,6 +1806,10 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("history.source_edit", "úprava prameňa {name}"),
     ("history.source_delete", "zmazanie prameňa {name}"),
     (
+        "history.repository_rename",
+        "premenovanie archívu {name} na {to}",
+    ),
+    (
         "history.source_merge",
         "zlúčenie prameňa {name} do prameňa {into}",
     ),

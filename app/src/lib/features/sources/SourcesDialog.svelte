@@ -55,6 +55,8 @@
   let mergeInto: number | null = $state(null);
   let uses: SourceUse[] = $state([]);
   let error = $state("");
+  /** Po přejmenování archivu u jedné knihy: nabídka přejmenovat ho i u ostatních. */
+  let offer = $state<{ from: string; to: string; books: number } | null>(null);
 
   const selected = $derived(sourcesState.list.find((s) => s.id === selectedId) ?? null);
 
@@ -193,7 +195,7 @@
     if (!form) return true;
     const data = $state.snapshot(form.data) as SourceData;
     // bez názvu ho Atavia složí z rozsahu nebo signatury
-    if (anythingFilled(data)) data.title = fallbackTitle(data, tx().kindShort, tx().registerWord, tx().signShort, tx().untitled);
+    if (anythingFilled(data)) data.title = fallbackTitle(data, tx().kindShort, tx().registerWord, tx().volumeOf, tx().signShort, tx().untitled);
     if (form.id !== null) {
       const old = sourcesState.list.find((s) => s.id === form!.id);
       if (old && JSON.stringify(sourceData(old)) === JSON.stringify({ ...sourceData(old), ...data })) {
@@ -214,12 +216,27 @@
       }
     } else {
       const id = form.id;
-      renamed = { from: sourcesState.list.find((s) => s.id === id)?.repository.trim() ?? "", to: data.repository.trim() };
+      const change = { from: sourcesState.list.find((s) => s.id === id)?.repository.trim() ?? "", to: data.repository.trim() };
+      renamed = change;
       await run("source_update", { id, data });
-      if (!error) form = null;
+      if (!error) {
+        form = null;
+        const same = books.filter((s) => s.repository.trim() === change.from).length;
+        offer = change.from && change.to && change.from !== change.to && same ? { ...change, books: same } : null;
+      }
       await keep(id);
     }
     return !error;
+  }
+
+  async function renameEverywhere() {
+    if (!offer) return;
+    const { from, to } = offer;
+    offer = null;
+    renamed = { from, to };
+    await run("source_rename_repository", { from, to });
+    await tick();
+    renamed = null;
   }
 
   /** Opuštění rozepsané úpravy: uloží ji; nový rozepsaný pramen zahodí. */
@@ -271,11 +288,13 @@
   async function select(id: number | null) {
     await leaveOrDrop();
     selectedId = id;
+    offer = null;
     mergeInto = null;
     merging = false;
   }
 
   function startEdit(s: SourceInfo) {
+    offer = null;
     form = { id: s.id, data: sourceData(s) };
   }
 </script>
@@ -365,6 +384,12 @@
             {[selected.author, selected.repository, selected.call_number ? tx().signShort(selected.call_number) : "", scope].filter(Boolean).join(" · ")}
             {#if url}<button class="link" title={selected.url} onclick={() => openUrl(url).catch((e) => app.error(String(e)))}>{tx().openWeb} ↗</button>{:else if selected.url}{selected.url}{/if}
           </p>
+          {#if offer}
+            <p class="offer" role="status">{tx().renameOffer(offer.from, offer.books)}
+              <button onclick={renameEverywhere}>{tx().renameAll(offer.to)}</button>
+              <button onclick={() => (offer = null)}>{tx().renameKeep}</button>
+            </p>
+          {/if}
           {#if selected.note}<p class="note">{selected.note}</p>{/if}
         {/if}
         {#if merging}
@@ -441,6 +466,7 @@
   h3 { margin: 0.2rem 0 0; flex: 1; overflow-wrap: anywhere; }
   .info { margin: 0.2rem 0 0.7rem; }
   .note { white-space: pre-wrap; margin: 0 0 0.7rem; font-size: 0.9rem; }
+  .offer { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0 0 0.7rem; padding: 0.5rem 0.7rem; border: 1px solid var(--border); border-radius: 0.5rem; background: var(--panel-2); font-size: 0.9rem; }
   .actions, .merge { display: flex; gap: 0.5rem; margin: 0.75rem 0; align-items: center; flex-wrap: wrap; }
   .merge select { max-width: 100%; }
   .uses { display: flex; flex-direction: column; gap: 0.5rem; max-height: 50vh; }

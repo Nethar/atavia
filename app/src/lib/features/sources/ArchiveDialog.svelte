@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Průvodce „Vyplnit z archivu“: uživatel na webu archivu zkopíruje stránku matriky, vloží ji
+  // Průvodce „Vyplnit z webu archivu“: uživatel na webu archivu zkopíruje stránku matriky, vloží ji
   // sem, zkontroluje, co Atavia poznala, a potvrdí. Rozbor dělá jádro, nic se nestahuje.
   // Vyplněná políčka formuláře se nepřepisují.
   import { invoke } from "@tauri-apps/api/core";
@@ -83,6 +83,7 @@
         from: years ? s.from : d.scope.from,
         to: years ? s.to : d.scope.to,
         places: s.places.length ? s.places : d.scope.places,
+        volume: s.volume.trim() ? s.volume : d.scope.volume,
       },
     };
   });
@@ -90,7 +91,7 @@
   const rows = $derived.by(() => {
     if (!record || !merged) return [];
     const d = record.data;
-    const title = composeTitle(merged.scope, tx().kindShort, record.index ? tx().indexWord : tx().registerWord);
+    const title = composeTitle(merged.scope, tx().kindShort, record.index ? tx().indexWord : tx().registerWord, tx().volumeOf);
     return [
       { label: tx().sourceTitle, value: title, kept: current.title.trim() },
       { label: tx().author, value: d.author, kept: current.author.trim() },
