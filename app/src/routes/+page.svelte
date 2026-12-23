@@ -1208,6 +1208,7 @@
           <TreeView
             root={treeRoot}
             marked={selected}
+            {home}
             onmark={markInTree}
             version={treeVersion}
             onselect={go}

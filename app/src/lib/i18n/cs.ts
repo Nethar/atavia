@@ -705,6 +705,10 @@ export const cs = {
     treeFrom: "Strom od této osoby",
     /** Tlačítko u označené osoby ve stromu a vějíři: přestaví strom na ni. */
     treeFromHere: "Strom odsud",
+    /** Tlačítko pod hlavní osobou stromu předků: skok na její dítě („↓ Jan Novák ▾“). */
+    stepDownChoose: "vybrat dítě",
+    stepDownTitle: "O generaci níž: strom bude od tohoto dítěte",
+    stepDownOthers: "Vybrat jiné dítě",
     collapseAncestors: "Sbalit předky",
     showAncestors: "Zobrazit předky",
     repeatedAncestor: (n: number) => `Opakovaný předek č. ${n} (ztráta předků): jeho předci jsou u prvního boxu s tímto číslem`,

@@ -1,0 +1,1 @@
+Nová funkce: Ve stromu předků je u osoby, od které strom je, tlačítko se jménem jejího dítěte: jedním kliknutím strom přejde o generaci dolů a všichni dosavadní předci v něm zůstanou.
