@@ -333,6 +333,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("summary.lifespan", "Lebensdauer: {time}"),
     ("summary.father", "Vater: {name}"),
     ("summary.father_unknown", "Vater unbekannt"),
+    ("summary.own_father_unknown", "leiblicher Vater unbekannt"),
     ("summary.mother", "Mutter: {name}"),
     ("summary.siblings", "Geschwister"),
     ("summary.half_siblings", "Halbgeschwister"),

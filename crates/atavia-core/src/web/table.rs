@@ -5,12 +5,13 @@ use std::collections::HashMap;
 
 use serde::{Deserialize, Serialize};
 
-use crate::card::{CardEvent, PersonCard};
+use crate::card::{CardEvent, PersonCard, PersonRef};
 use crate::model::{Name, NameKind, Sex};
 use crate::sources::Citation;
 use crate::store::{Store, StoreError};
 
 use super::data::{Dataset, Entry, Selection};
+use super::site::parent_label;
 
 /// Sloupec tabulky.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -513,6 +514,15 @@ struct Lookup {
     titles: HashMap<i64, String>,
 }
 
+/// Jméno rodiče; u jiného než vlastního i vztah: „Jan Novák (adoptivní otec)“.
+fn parent_name(parent: &Option<PersonRef>, relation: &str) -> Option<String> {
+    let p = parent.as_ref()?;
+    Some(match parent_label(relation, p.sex) {
+        Some(label) => format!("{} ({label})", p.name),
+        None => p.name.clone(),
+    })
+}
+
 fn cell(entry: &Entry, data: &Dataset, lookup: &Lookup, column: Column) -> String {
     let card = &entry.card;
     let s = &entry.summary;
@@ -618,17 +628,23 @@ fn cell(entry: &Entry, data: &Dataset, lookup: &Lookup, column: Column) -> Strin
             .and_then(|p| p.father.as_ref())
             .map(|p| ident(p.id))
             .unwrap_or_default(),
-        Column::FatherName => parents
-            .and_then(|p| p.father.as_ref())
-            .map(|p| p.name.clone())
-            .unwrap_or_default(),
+        Column::FatherName => {
+            let father = parents.and_then(|p| parent_name(&p.father, &p.father_relation));
+            let unknown = card
+                .father_unknown
+                .then(|| crate::summary::unknown_father(card));
+            [father, unknown]
+                .into_iter()
+                .flatten()
+                .collect::<Vec<_>>()
+                .join(", ")
+        }
         Column::MotherIdent => parents
             .and_then(|p| p.mother.as_ref())
             .map(|p| ident(p.id))
             .unwrap_or_default(),
         Column::MotherName => parents
-            .and_then(|p| p.mother.as_ref())
-            .map(|p| p.name.clone())
+            .and_then(|p| parent_name(&p.mother, &p.mother_relation))
             .unwrap_or_default(),
         Column::PartnerIdents => card
             .unions

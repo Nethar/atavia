@@ -32,7 +32,7 @@
   import { personMenu } from "./personMenu.svelte";
   import { tx as homeTx } from "./features/home-person/texts";
   import ContextMenu, { type MenuItem } from "./ContextMenu.svelte";
-  import { addRequest, childSurname as childSurnameOf, familySurname as familySurnameOf, missingOwnParent, relativeRequest } from "./addRelative";
+  import { addRequest, childSurname as childSurnameOf, familySurname as familySurnameOf, missingOwnParent, ownFatherSpot, relativeRequest } from "./addRelative";
   import { deleteCardPerson } from "./deletePerson";
   import * as scope from "./familyScope";
   import { onDestroy, tick } from "svelte";
@@ -299,6 +299,8 @@
   const childNote = (u: Union, child: PersonRef): string =>
     parentsTx().child[u.child_relations[child.id]]?.[child.sex === "Male" ? 0 : child.sex === "Female" ? 1 : 2] ?? "";
 
+  const ownFatherFamily = $derived(ownFatherSpot(card.parents));
+
   /** Konec nabídky pravého tlačítka u rodiče: vztah dítěte k tomuto rodiči a další rodiče. */
   function parentMenu(fam: ParentFamily, who: "father" | "mother"): MenuItem[] {
     const texts = parentsTx();
@@ -551,6 +553,19 @@
   {/if}
 {/snippet}
 
+{#snippet ownFatherLine()}
+  <!-- Otec je adoptivní, nevlastní nebo pěstoun: vlastní jde přidat, nebo zapsat, že je neznámý. -->
+  <div class="own-father">
+    {#if card.father_unknown}<span>{parentsTx().ownFatherUnknown}</span>{/if}
+    <button class="link" disabled={locked} title={lockTitle} onclick={() => startAdd("other_parents", parentsTx().addOwnFather, "Male")}>+ {parentsTx().addOwnFather}</button>
+    {#if card.father_unknown}
+      <button class="link" disabled={locked} title={lockTitle} onclick={() => run("set_father_unknown", { person: p.id, unknown: false })}>{t().card.fatherUnknownCancel}</button>
+    {:else}
+      <button class="link" disabled={locked} title={lockTitle ?? parentsTx().ownFatherUnknownTitle} onclick={() => run("set_father_unknown", { person: p.id, unknown: true })}>{parentsTx().ownFatherUnknown}</button>
+    {/if}
+  </div>
+{/snippet}
+
 <!-- Na širokém okně se karta rozdělí do dvou sloupců: vlevo údaje osoby, vpravo rodina,
      fotky a prameny, na velmi širokém do tří; na úzkém je sloupec jeden. V Nastavení jde zvolit
      vždy jeden, dva nebo tři sloupce. Oddíly jdou mezi sloupci přetahovat za nadpis. -->
@@ -703,6 +718,7 @@
               <button class="placeholder add" disabled={locked} title={lockTitle} onclick={() => startAdd(parentOf(fam), t().card.addMother, "Female", familySurname())}>+ {t().card.addMother}</button>
             {/if}
           </div>
+          {#if fam.family_id === ownFatherFamily}{@render ownFatherLine()}{/if}
           {#if fam.father && fam.mother}
             {@const father = fam.father}
             {@const mother = fam.mother}
@@ -886,6 +902,8 @@
   .father-slot > .link { align-self: flex-start; }
   .father-unknown { display: flex; flex-direction: column; gap: 0.25rem; font-style: italic; }
   .father-unknown .links { display: flex; gap: 0.75rem; font-style: normal; }
+  .own-father { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin-top: 0.4rem; font-size: 0.85rem; }
+  .own-father > span { color: var(--muted); font-style: italic; }
   .card-host { container-type: inline-size; }
   .card { max-width: 52rem; display: flex; flex-direction: column; gap: 1rem; }
   .col { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }

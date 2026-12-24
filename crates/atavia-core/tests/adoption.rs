@@ -639,3 +639,97 @@ fn union_with_only_adopted_children_disappears() {
         assert!(g.families.is_empty() && g.more_descendants.is_empty());
     }
 }
+
+/// Vlastní otec neznámý vedle adoptivního: karta, shrnutí, tabulka a GEDCOM si neodporují
+/// a skutečný otec přidaný později nerozdělí sourozence.
+#[test]
+fn unknown_own_father_next_to_the_adoptive_one() {
+    let mut s = Store::in_memory().unwrap();
+    let (child, father, mother, _) = sample(&mut s);
+    let sister = add(
+        &mut s,
+        child,
+        Relative::Sibling,
+        "Jana",
+        Sex::Female,
+        "1952",
+    );
+    let family = family_of(&s, child, "birth");
+    s.set_child_relation(child, family, father, ChildRelation::Adopted)
+        .unwrap();
+    s.set_father_unknown(child, true).unwrap();
+
+    let text = s.person_summary_text(child).unwrap().unwrap();
+    assert!(text.contains("vlastní otec neznámý"), "{text}");
+    assert!(text.contains("adoptivní otec: "), "{text}");
+    assert!(text.contains("matka: "), "{text}");
+    assert!(!text.contains("\notec: "), "{text}");
+
+    let table = atavia_core::web::table::build_table(
+        &s,
+        &atavia_core::web::table::TableOptions {
+            columns: vec![
+                atavia_core::web::table::Column::Given,
+                atavia_core::web::table::Column::FatherName,
+            ],
+            ..Default::default()
+        },
+        None,
+    )
+    .unwrap();
+    let cell = |given: &str| table.rows.iter().find(|r| r[0] == given).unwrap()[1].clone();
+    assert!(cell("Petr").ends_with("(adoptivní otec), vlastní otec neznámý"));
+    assert!(!cell("Jana").contains('('));
+
+    for version in [GedcomVersion::V551, GedcomVersion::V70] {
+        let out = s
+            .export_gedcom(&GedcomExportOptions {
+                version,
+                ..Default::default()
+            })
+            .unwrap();
+        let path = std::env::temp_dir().join(format!(
+            "atavia-unknown-own-{}-{version:?}.ged",
+            std::process::id()
+        ));
+        std::fs::write(&path, out.bytes()).unwrap();
+        let imported = gedcom::import_file(&path, &GedcomImportOptions::default());
+        std::fs::remove_file(&path).unwrap();
+        let (copy, _) = imported.unwrap();
+        let petr = copy
+            .person_summaries()
+            .unwrap()
+            .into_iter()
+            .find(|p| p.given == "Petr")
+            .unwrap()
+            .id;
+        assert_eq!(relations(&copy, petr), [pair("adopted", "birth")]);
+        assert!(copy.person_card(petr).unwrap().unwrap().father_unknown);
+    }
+
+    let own = add(
+        &mut s,
+        child,
+        Relative::OtherParents,
+        "Karel",
+        Sex::Male,
+        "1922",
+    );
+    let card = s.person_card(child).unwrap().unwrap();
+    assert!(!card.father_unknown);
+    assert_eq!(
+        families(&s, child),
+        [
+            ("birth".to_string(), Some(own), Some(mother)),
+            ("adopted".to_string(), Some(father), Some(mother)),
+        ]
+    );
+    assert_eq!(card.parents[1].siblings[0].id, sister);
+    assert_eq!(
+        families(&s, sister),
+        [("birth".to_string(), Some(father), Some(mother))]
+    );
+    let text = s.person_summary_text(child).unwrap().unwrap();
+    assert_eq!(text.matches("matka: ").count(), 1, "{text}");
+    assert!(text.contains("adoptivní otec: "), "{text}");
+}

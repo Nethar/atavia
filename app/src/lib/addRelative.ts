@@ -1,6 +1,7 @@
 // Přidání rodiče, partnera nebo dítěte k osobě: jaký vztah, nadpis okna a předvyplněná
 // nová osoba (pohlaví, příjmení podle pravidel z nastavení). Používá karta osoby i strom.
 import { t } from "$lib/i18n";
+import { tx as parentsTx } from "./features/child-relation/texts";
 import { newPersonForm } from "./cardForm";
 import { surnamePrefill } from "./features/surname-rules/rules";
 import type { ParentFamily, PersonCard, PersonData, Relative, Sex, Union } from "./types";
@@ -45,6 +46,16 @@ export function missingOwnParent(fam: ParentFamily | null): Sex | null {
   return fam.father_relation === "birth" ? "Female" : null;
 }
 
+/**
+ * Rodina, u které karta nabídne vlastního otce nebo „vlastní otec neznámý“: jeho místo zabírá
+ * adoptivní, nevlastní nebo pěstoun. U vlastního nebo nevyplněného otce žádná (`null`).
+ */
+export function ownFatherSpot(parents: ParentFamily[]): number | null {
+  const own = parents.find((f) => f.relation === "birth");
+  if (own) return missingOwnParent(own) === "Male" ? own.family_id : null;
+  return parents[0]?.family_id ?? null;
+}
+
 /** Žádost o nového příbuzného s předvyplněnou osobou. */
 export function addRequest(relative: Relative, title: string, sex: Sex | null, surname = ""): AddRequest {
   const who = isParent(relative) ? "parent" : relative === "partner" ? "partner" : "child";
@@ -61,7 +72,7 @@ export function relativeRequest(card: PersonCard, action: AddAction): AddRequest
     if (!fam && card.parents.length) return addRequest("other_parents", t().card.addFather, "Male", familySurname(card));
     // vedle vlastní matky je třeba otčím: přidává se ten vlastní (a naopak)
     const missing = missingOwnParent(fam ?? null);
-    if (missing) return addRequest("other_parents", missing === "Male" ? t().card.addFather : t().card.addMother, missing);
+    if (missing) return addRequest("other_parents", missing === "Male" ? parentsTx().addOwnFather : t().card.addMother, missing);
     if (!fam?.father) return addRequest("parent", t().card.addFather, "Male", familySurname(card));
     if (!fam.mother) return addRequest("parent", t().card.addMother, "Female", familySurname(card));
     return t().personMenu.hasParents;

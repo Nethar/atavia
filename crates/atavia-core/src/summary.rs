@@ -6,6 +6,16 @@ use crate::date::{GenDate, PartialDate};
 use crate::edit::now_iso;
 use crate::model::{FamilyId, NameKind, PersonId};
 use crate::store::{Store, StoreError};
+use crate::web::site::parent_label;
+
+/// „otec neznámý“; je-li zapsaný jiný než vlastní otec, „vlastní otec neznámý“.
+pub(crate) fn unknown_father(card: &PersonCard) -> String {
+    if card.parents.iter().any(|f| f.father.is_some()) {
+        tr!("summary.own_father_unknown")
+    } else {
+        tr!("summary.father_unknown")
+    }
+}
 
 /// Bod v čase z textu data: jednoduché datum (i přibližné), u rozmezí začátek.
 fn point(text: &str) -> Option<PartialDate> {
@@ -300,24 +310,33 @@ fn person_text(card: &PersonCard) -> String {
         out.push(String::new());
     }
 
-    if card.parents.first().is_none_or(|f| f.father.is_none()) && card.father_unknown {
-        out.push(tr!("summary.father_unknown"));
-        if card.parents.is_empty() {
-            out.push(String::new());
+    let mut lines = Vec::new();
+    if card.father_unknown {
+        lines.push(unknown_father(card));
+    }
+    // rodič zapsaný ve dvou rodinách (vlastní matka a otčím) jen jednou
+    let mut listed = Vec::new();
+    for fam in &card.parents {
+        for (key, relation, parent) in [
+            ("summary.father", &fam.father_relation, &fam.father),
+            ("summary.mother", &fam.mother_relation, &fam.mother),
+        ] {
+            let Some(r) = parent.as_ref().filter(|r| !listed.contains(&r.id)) else {
+                continue;
+            };
+            listed.push(r.id);
+            lines.push(match (parent_label(relation, r.sex), key) {
+                (Some(label), _) => format!("{label}: {}", with_life(r)),
+                (None, "summary.father") => tr!("summary.father", name = with_life(r)),
+                (None, _) => tr!("summary.mother", name = with_life(r)),
+            });
         }
     }
+    if !lines.is_empty() {
+        out.extend(lines);
+        out.push(String::new());
+    }
     if let Some(fam) = card.parents.first() {
-        let mut lines = Vec::new();
-        if let Some(f) = &fam.father {
-            lines.push(tr!("summary.father", name = with_life(f)));
-        }
-        if let Some(m) = &fam.mother {
-            lines.push(tr!("summary.mother", name = with_life(m)));
-        }
-        if !lines.is_empty() {
-            out.extend(lines);
-            out.push(String::new());
-        }
         section(
             &mut out,
             &tr!("summary.siblings"),
