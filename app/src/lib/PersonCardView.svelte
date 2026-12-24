@@ -758,7 +758,7 @@
         {/if}
       </div>
     </section>
-    <section use:slot={"unions"}>
+    <section class="unions" use:slot={"unions"}>
       <h2>{t().card.unions}</h2>
 
       {#each card.unions as u, i (u.family_id)}
@@ -937,6 +937,8 @@
     font-family: var(--font); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent);
   }
   .card :global(section > .head h2) { margin: 0; }
+  /* oddíly, kde pod nadpisem přidává místo ještě mezera nebo okraj obsahu */
+  .card :global(.pane > h2), .parents > h2, .unions > h2 { margin-bottom: 0.35rem; }
   /* nadpis oddílu je zároveň držadlo: oddíl jde přetáhnout jinam na kartě (SectionDrag) */
   .col > :global([data-section] > h2), .col > :global([data-section] > section > h2), .col > :global([data-section] > section > .head) {
     position: relative; cursor: grab; user-select: none; -webkit-user-select: none; touch-action: none;
