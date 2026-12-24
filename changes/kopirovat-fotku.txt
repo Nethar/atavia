@@ -1,1 +1,1 @@
-Nová funkce: Zvětšenou fotku zkopírujete do schránky pravým tlačítkem myši.
+Nová funkce: Fotku zkopírujete do schránky pravým tlačítkem myši, zvětšenou i malou.

@@ -1,6 +1,6 @@
 <script lang="ts">
   // Portrét v záhlaví karty osoby: kliknutím na portrét (nebo iniciály) se otevře malá
-  // nabídka Změnit / Z fotek v rodokmenu / Udělat výřez / Odebrat / Uložit na disk. Při najetí
+  // nabídka Změnit / Z fotek v rodokmenu / Udělat výřez / Odebrat / Uložit na disk / Kopírovat do schránky. Při najetí
   // myší se přes portrét ukáže, že jde změnit. Po výběru fotky se okno výřezu zeptá, zda použít
   // celou fotku, nebo jen její část. Změna se uloží hned
   // jako samostatný krok, který jde vrátit tlačítkem Zpět.
@@ -11,7 +11,8 @@
   import type { Edited, PortraitChange } from "$lib/types";
   import CropDialog, { type CropSource } from "./CropDialog.svelte";
   import MediaThumb from "./MediaThumb.svelte";
-  import { api, caption, errorText, isViewable, pickFiles, pickSavePath, type MediaItem } from "./api";
+  import { api, caption, errorText, isViewable, pickFiles, imageUrl, pickSavePath, type MediaItem } from "./api";
+  import { copyPhotoItem } from "./photoCopy.svelte";
   import { tx } from "./texts";
 
   let {
@@ -79,6 +80,7 @@
       list.push({ label: tx().cropAgain, action: () => (cropping = { source: { media: id, title: "" }, whole: false }), disabled });
       list.push({ label: tx().remove, action: () => apply("remove"), disabled });
       list.push({ label: tx().saveToDisk, action: saveToDisk, separator: true });
+      list.push(copyPhotoItem(imageUrl(id)));
     }
     return list;
   }

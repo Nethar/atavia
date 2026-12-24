@@ -110,6 +110,15 @@ test("fotka se zvětší ve vestavěném prohlížeči", async () => {
   await gone(viewer);
   // okno fotky zůstalo otevřené a ukazuje fotku, na které prohlížení skončilo
   await el(By.xpath("//*[@aria-modal]//h2[contains(., 'zahrada')]"));
+  // kopírovat jde i malá fotka v okně a náhled na kartě
+  const copyFrom = async (small) => {
+    await driver.executeScript("window.__copied = null");
+    await driver.actions().contextClick(small).perform();
+    await click(copy);
+    await driver.wait(() => driver.executeScript("return window.__copied"), 5000, "malá fotka se nezkopírovala");
+  };
+  await copyFrom(await inModal(By.css("button.image")));
   await press(Key.ESCAPE);
   await gone(By.css("[aria-modal]"));
+  await copyFrom(await el(containing("dům", "button")));
 });

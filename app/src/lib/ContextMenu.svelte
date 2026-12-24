@@ -28,7 +28,16 @@
   });
 </script>
 
-<svelte:window onkeydown={(e) => e.key === "Escape" && onclose()} onblur={onclose} />
+<!-- zachytávání: Esc zavře jen nabídku, ne i okno pod ní -->
+<svelte:window
+  onkeydowncapture={(e) => {
+    if (e.key !== "Escape") return;
+    e.preventDefault();
+    e.stopPropagation();
+    onclose();
+  }}
+  onblur={onclose}
+/>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class="backdrop" onpointerdown={onclose} oncontextmenu={(e) => { e.preventDefault(); onclose(); }}></div>

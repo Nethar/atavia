@@ -65,6 +65,27 @@ test("rámeček na stránce matriky a údaje, které zápis dokládá", async ()
     return driver.executeScript(`const r = arguments[0].getBoundingClientRect();
       return getComputedStyle(document.elementFromPoint(r.left + r.width * arguments[1], r.top + r.height * arguments[2])).cursor`, photo, x, y);
   };
+  // pravé tlačítko nabídne kopírování celé fotky; Escape zavře jen nabídku
+  await driver.executeScript(`const write = navigator.clipboard.write.bind(navigator.clipboard);
+    navigator.clipboard.write = async (items) => {
+      const bitmap = await createImageBitmap(await items[0].getType("image/png"));
+      window.__copied = [bitmap.width, bitmap.height];
+      return write(items);
+    };`);
+  // jen událost: po skutečném pravém tlačítku ho ovladač WebKitu dál hlásí stisknuté a tažení nejde
+  const rightClick = () =>
+    driver.executeScript(`const r = arguments[0].getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+      document.elementFromPoint(x, y).dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2, clientX: x, clientY: y }));`, photo);
+  const copy = By.xpath("//div[@role='menu']//button[normalize-space(.)='Kopírovat do schránky']");
+  await rightClick();
+  await el(copy);
+  await driver.actions().sendKeys(Key.ESCAPE).perform();
+  await gone(copy);
+  await rightClick();
+  await click(copy);
+  await el(containing("Zkopírováno do schránky"));
+  assert.deepEqual(await driver.executeScript("return window.__copied"), [600, 400]);
+
   const zoomed = async () => (await driver.findElements(By.css(".stage img"))).length > 0;
 
   /** Přes fotku nesmí být žádný text ani ztmavení a pokyn musí být vidět nad ní. */

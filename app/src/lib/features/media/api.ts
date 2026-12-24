@@ -153,10 +153,10 @@ async function fullPng(src: string): Promise<Blob> {
   return blob;
 }
 
-/** Zkopíruje fotku do schránky. */
-export function copyPhoto(id: number, version = 0): Promise<void> {
+/** Zkopíruje fotku (podle její adresy) do schránky. */
+export function copyPhoto(url: string): Promise<void> {
   // ClipboardItem s příslibem, aby Safari (WebKit) neztratilo oprávnění, než se fotka připraví
-  return navigator.clipboard.write([new ClipboardItem({ "image/png": fullPng(imageUrl(id, version)) })]);
+  return navigator.clipboard.write([new ClipboardItem({ "image/png": fullPng(url) })]);
 }
 
 /** Kilobajt, jak ho počítá systém: Průzkumník ve Windows 1024 bajtů, Finder a Linux 1000. */
