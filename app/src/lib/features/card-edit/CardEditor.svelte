@@ -9,9 +9,11 @@
   import { onDestroy, tick, untrack } from "svelte";
   import PersonEditor from "$lib/PersonEditor.svelte";
   import { cardForm } from "$lib/cardForm";
+  import { keepDetailRows, withoutBlanks } from "$lib/eventDetails";
   import { datedOrder, keepOrder } from "$lib/eventOrder";
   import { PERIOD_KINDS } from "$lib/features/person-fields/periods";
-  import type { Edited, PersonCard, PersonData, UiError, Warning } from "$lib/types";
+  import type { Edited, EventData, PersonCard, PersonData, UiError, Warning } from "$lib/types";
+  import { preparedFields } from "./prefs.svelte";
   import { tx } from "./texts";
   import { errorText } from "$lib/util";
   import { canSave, onLeave, treeEpoch } from "$lib/leave";
@@ -65,9 +67,7 @@
       ...d,
       names: d.names.filter((n, i) => i === 0 || [n.given, n.surname, n.prefix_title, n.suffix_title].some(filled)),
       attributes: d.attributes.filter((a) => filled(a.value)),
-      events: d.events
-        .map((e) => ({ ...e, details: e.details.filter((x) => filled(x.value) || x.person) }))
-        .filter((e) => e.id !== null || filled(e.date) || filled(e.place) || filled(e.description) || e.details.length || e.citations?.length),
+      events: withoutBlanks(d.events),
     };
   }
   const json = () => JSON.stringify(compact($state.snapshot(data) as PersonData));
@@ -165,6 +165,7 @@
   let first = true;
   $effect(() => {
     const c = card;
+    preparedFields(); // přepnutí v Nastavení se ukáže hned
     if (first) {
       first = false;
       return;
@@ -172,7 +173,7 @@
     untrack(() => {
       if (c.person.id !== id || dirty()) return;
       const next = cardForm(c);
-      next.events = keepOrder(next.events, data.events, manual);
+      next.events = keepOrder(keepDetailRows(next.events, $state.snapshot(data.events) as EventData[]), data.events, manual);
       data = next;
       // hned po promítnutí do formuláře: změna, kterou uživatel stihne těsně po uložení,
       // by se s odloženým výchozím stavem brala jako uložená a ztratila by se

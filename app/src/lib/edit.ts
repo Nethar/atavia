@@ -48,15 +48,17 @@ export function cardToData(card: PersonCard): PersonData {
 
 export function newPersonData(sex: Sex | null = null, surname = ""): PersonData {
   const name = emptyName();
+  // bydliště a povolání jsou při zakládání osoby otevřené hned, matrika je uvádí skoro vždy; úmrtí se
+  // většinou dohledává později, proto je ve formuláři jen odkaz „+ Úmrtí“ (EventsEditor);
+  // pořadí je stejné jako na kartě osoby
+  const events = ["birth", "residence", "occupation"].map(emptyEvent);
   name.surname = surname;
   return {
     sex,
     living: true,
     locked: false,
     names: [name],
-    // bydliště a povolání jsou při zakládání osoby otevřené hned, matrika je uvádí skoro vždy;
-    // pořadí je stejné jako na kartě osoby
-    events: [emptyEvent("birth"), emptyEvent("death"), emptyEvent("residence"), emptyEvent("occupation")],
+    events,
     attributes: [],
     notes: [],
   };

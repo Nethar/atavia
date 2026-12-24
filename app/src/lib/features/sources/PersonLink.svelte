@@ -25,7 +25,8 @@
     <button class="icon" title={tx().unlink} onclick={() => (detail.person = null)}>✕</button>
   </span>
 {:else}
-  <button class="icon" title={tx().linkPerson} onclick={() => ((selected = null), (picking = true))}>🔗</button>
+  <!-- tabulátor jde z políčka rovnou do dalšího -->
+  <button class="icon" tabindex="-1" title={tx().linkPerson} onclick={() => ((selected = null), (picking = true))}>🔗</button>
 {/if}
 
 {#if picking}

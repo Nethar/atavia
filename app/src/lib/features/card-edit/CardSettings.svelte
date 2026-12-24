@@ -8,22 +8,26 @@
     cardSectionsMoved,
     cardYears,
     inlineCardEditing,
+    preparedFields,
     resetCardSections,
     setCardLayout,
     setCardMiniTree,
     setCardYears,
     setInlineCardEditing,
+    setPreparedFields,
     type CardLayout,
   } from "./prefs.svelte";
   import { tx } from "./texts";
 
   let { onsave }: SettingsProps = $props();
   let inline = $state(inlineCardEditing());
+  let prepared = $state(preparedFields());
   let years = $state(cardYears());
   let layout = $state<CardLayout>(cardLayout());
   let mini = $state(cardMiniTree());
   untrack(() => onsave)(() => {
     setInlineCardEditing(inline);
+    setPreparedFields(prepared);
     setCardYears(years);
     setCardLayout(layout);
     setCardMiniTree(mini);
@@ -35,6 +39,11 @@
   {tx().inline}
 </label>
 <p class="muted small">{tx().inlineHint}</p>
+<label class="check">
+  <input id="prepared-fields" type="checkbox" bind:checked={prepared} />
+  {tx().prepared}
+</label>
+<p class="muted small">{tx().preparedHint}</p>
 <label class="check">
   <input id="card-years" type="checkbox" bind:checked={years} />
   {tx().years}
