@@ -137,6 +137,24 @@ pub(crate) fn citation_entries(
     read_tree(&state, |s| s.citation_entries(person))
 }
 
+/// Příbuzní osoby a fotky přiřazené lidem (pro seřazení výběru z rodokmenu po lidech).
+#[tauri::command]
+pub(crate) fn pick_context(
+    person: Option<i64>,
+    state: State<AppState>,
+) -> Result<atavia_core::sources::PickContext, UiError> {
+    read_tree(&state, |s| s.pick_context(person))
+}
+
+/// Které z fotek jsou jen výřez zápisu. Čte obsah fotek, proto mimo hlavní vlákno.
+#[tauri::command(async)]
+pub(crate) fn clipping_images(
+    media: Vec<i64>,
+    state: State<AppState>,
+) -> Result<Vec<i64>, UiError> {
+    read_tree(&state, |s| s.clipping_images(&media))
+}
+
 /// Odhad rozsahu pramene z názvu („Matrika N 1784–1830, Mirotice“).
 #[tauri::command]
 pub(crate) fn source_guess_scope(title: String) -> SourceScope {

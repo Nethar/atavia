@@ -871,11 +871,58 @@ fn citation_entries_prefer_relatives_and_merge_duplicates() {
     let fol12: Vec<_> = entries.iter().filter(|e| e.page == "fol. 12").collect();
     assert_eq!(fol12.len(), 1, "stejný zápis je v nabídce jednou");
     assert_eq!(fol12[0].distance, Some(1));
+    // sdílený zápis zná všechny osoby i údaje, u kterých je
+    let ids: Vec<_> = fol12[0].people.iter().map(|p| p.id).collect();
+    assert!(ids.contains(&jan) && ids.contains(&otec));
+    assert!(fol12[0].uses.iter().any(|u| u.people == [otec]));
+    assert!(fol12[0].uses.iter().any(|u| u.people == [jan]));
     let cizi = entries.iter().find(|e| e.source == other).unwrap();
     assert_eq!(cizi.distance, None);
     // bez osoby: od naposledy přidaných
     let all = s.citation_entries(None).unwrap();
     assert!(all.iter().all(|e| e.distance.is_none()));
+}
+
+/// Výběr z rodokmenu se řadí podle lidí: rodiče před partnerem a dětmi, pak vzdálenější,
+/// a ví, komu patří fotky bez pramene.
+#[test]
+fn pick_context_orders_relatives_and_knows_photo_owners() {
+    use atavia_core::edit::{Relative, RelativeSource};
+    let mut s = Store::in_memory().unwrap();
+    let new = |given: &str, sex| RelativeSource::New(person(given, "Novák", sex, vec![]));
+    let jan = s
+        .create_person(&person("Jan", "Novák", Sex::Male, vec![]))
+        .unwrap();
+    let mut add = |of, rel, given: &str, sex| s.add_relative(of, rel, &new(given, sex)).unwrap();
+    let zena = add(jan, Relative::Partner, "Anna", Sex::Female);
+    let otec = add(jan, Relative::Parent, "Josef", Sex::Male);
+    let ded = add(otec, Relative::Parent, "Václav", Sex::Male);
+    let cizi = s
+        .create_person(&person("Petr", "Cizí", Sex::Male, vec![]))
+        .unwrap();
+
+    // na rozměry stačí hlavička PNG
+    let png = |w: u32, h: u32| {
+        let mut out = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR".to_vec();
+        out.extend(w.to_be_bytes());
+        out.extend(h.to_be_bytes());
+        out.extend([8, 0, 0, 0, 0, 0, 0, 0, 0]);
+        out
+    };
+    let page = s
+        .add_citation_image("Stránka", "png", &png(300, 200))
+        .unwrap();
+    let strip = s.add_citation_image("Výřez", "png", &png(600, 60)).unwrap();
+    s.assign_media(&[page], &[cizi]).unwrap();
+
+    let ctx = s.pick_context(Some(jan)).unwrap();
+    let near: Vec<_> = ctx.near.iter().map(|k| (k.id, k.distance)).collect();
+    assert_eq!(near, [(otec, 1), (zena, 1), (ded, 2)]);
+    assert_eq!(ctx.near[0].name, "otec");
+    assert_eq!(ctx.near[2].name, "děd z otcovy strany");
+    assert_eq!(ctx.owners, [(page, cizi)]);
+    assert!(s.pick_context(None).unwrap().near.is_empty());
+    assert_eq!(s.clipping_images(&[page, strip]).unwrap(), [strip]);
 }
 
 /// Nabídka obsahuje všechny zápisy, i ty nejstarší ve velkém rodokmenu (hledá se v nich).

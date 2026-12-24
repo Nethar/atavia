@@ -3,17 +3,37 @@
 //! (třeba narození vnuka, kde je i bydliště a povolání otce a děda) nemusel vkládat znovu.
 //! Nahoře jsou zápisy u blízkých příbuzných dané osoby, pak naposledy použité.
 
-use std::collections::{HashMap, HashSet, VecDeque};
+use std::collections::HashMap;
 
 use serde::{Deserialize, Serialize};
 
-use super::{ImageFrame, RecordContent, SourceId, event_people, read_images};
+use super::main_images::is_strip;
+use super::{ImageFrame, RecordContent, SourceId, event_people, frame::image_size, read_images};
 use crate::card::PersonRef;
+use crate::kin::NearKin;
 use crate::model::PersonId;
 use crate::store::{Store, StoreError};
 
 /// Jak daleko se hledají příbuzní (rodič, prarodič, praprarodič, partner …).
-const MAX_DISTANCE: usize = 3;
+const MAX_DISTANCE: u32 = 3;
+
+/// Údaj, u kterého zápis je.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct EntryUse {
+    pub people: Vec<PersonId>,
+    /// Druh události; `None` = citace u osoby obecně.
+    pub event_kind: Option<String>,
+    pub date: String,
+}
+
+/// Podle čeho se výběr z rodokmenu řadí a skupinuje po lidech.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct PickContext {
+    /// Blízcí příbuzní zadané osoby od nejbližších.
+    pub near: Vec<NearKin>,
+    /// Fotky přiřazené přímo osobám nebo sloužící jako portrét: (fotka, osoba).
+    pub owners: Vec<(i64, PersonId)>,
+}
 
 /// Jeden zápis (citace) k převzetí.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -27,9 +47,11 @@ pub struct CitationEntry {
     pub note: String,
     pub images: Vec<i64>,
     pub frames: Vec<ImageFrame>,
-    /// Osoby, u kterých zápis je (u svazku oba partneři).
+    /// Všechny osoby, u kterých zápis je (u svazku oba partneři).
     pub people: Vec<PersonRef>,
-    /// Druh události; `None` = citace u osoby obecně.
+    /// Údaje, u kterých zápis je, od naposledy přidaného.
+    pub uses: Vec<EntryUse>,
+    /// Druh události prvního údaje; `None` = citace u osoby obecně.
     pub event_kind: Option<String>,
     pub date: String,
     /// Vzdálenost nejbližší osoby zápisu od zadané osoby (0 = ona sama, 1 = rodič, dítě,
@@ -46,7 +68,12 @@ impl Store {
         person: Option<PersonId>,
     ) -> Result<Vec<CitationEntry>, StoreError> {
         let distances = match person {
-            Some(p) => self.kin_distances(p)?,
+            Some(p) => self
+                .nearest_kin(p, MAX_DISTANCE)?
+                .into_iter()
+                .map(|k| (k.id, k.distance))
+                .chain([(p, 0)])
+                .collect(),
             None => HashMap::new(),
         };
         type Row = (
@@ -99,6 +126,11 @@ impl Store {
                 .iter()
                 .filter_map(|p| distances.get(&p.id).copied())
                 .min();
+            let used = EntryUse {
+                people: people.iter().map(|p| p.id).collect(),
+                event_kind: kind.clone(),
+                date: date.clone(),
+            };
             let key = RecordContent {
                 source,
                 page: page.clone(),
@@ -114,6 +146,12 @@ impl Store {
                     (Some(a), Some(b)) => Some(a.min(b)),
                     (a, b) => a.or(b),
                 };
+                entry.uses.push(used);
+                for p in people {
+                    if !entry.people.iter().any(|x| x.id == p.id) {
+                        entry.people.push(p);
+                    }
+                }
                 continue;
             }
             seen.insert(key, out.len());
@@ -127,6 +165,7 @@ impl Store {
                     images,
                     frames,
                     people,
+                    uses: vec![used],
                     event_kind: kind,
                     date,
                     distance,
@@ -139,37 +178,32 @@ impl Store {
         Ok(out.into_iter().map(|(e, _)| e).collect())
     }
 
-    /// Vzdálenost příbuzných od osoby po vazbách rodič–dítě a partner–partner.
-    fn kin_distances(&self, person: PersonId) -> Result<HashMap<PersonId, u32>, StoreError> {
-        let mut stmt = self.conn.prepare_cached(
-            "SELECT f.partner1 FROM family f JOIN family_child fc ON fc.family_id = f.id
-               WHERE fc.person_id = ?1 AND f.partner1 IS NOT NULL
-             UNION SELECT f.partner2 FROM family f JOIN family_child fc ON fc.family_id = f.id
-               WHERE fc.person_id = ?1 AND f.partner2 IS NOT NULL
-             UNION SELECT fc.person_id FROM family f JOIN family_child fc ON fc.family_id = f.id
-               WHERE f.partner1 = ?1 OR f.partner2 = ?1
-             UNION SELECT CASE WHEN f.partner1 = ?1 THEN f.partner2 ELSE f.partner1 END
-               FROM family f WHERE (f.partner1 = ?1 AND f.partner2 IS NOT NULL)
-                 OR (f.partner2 = ?1 AND f.partner1 IS NOT NULL)",
+    /// Příbuzní osoby a fotky přiřazené lidem, aby šel výběr z rodokmenu seřadit po lidech.
+    pub fn pick_context(&self, person: Option<PersonId>) -> Result<PickContext, StoreError> {
+        let mut stmt = self.conn.prepare(
+            "SELECT media_id, person_id FROM media_link
+             UNION SELECT portrait_media_id, id FROM person WHERE portrait_media_id IS NOT NULL",
         )?;
-        let mut dist = HashMap::from([(person, 0u32)]);
-        let mut queue = VecDeque::from([person]);
-        let mut done = HashSet::new();
-        while let Some(p) = queue.pop_front() {
-            let d = dist[&p];
-            if d as usize >= MAX_DISTANCE || !done.insert(p) {
-                continue;
-            }
-            let next: Vec<PersonId> = stmt
-                .query_map([p], |r| r.get(0))?
-                .collect::<Result<_, _>>()?;
-            for n in next {
-                if let std::collections::hash_map::Entry::Vacant(v) = dist.entry(n) {
-                    v.insert(d + 1);
-                    queue.push_back(n);
-                }
+        let owners = stmt
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
+            .collect::<Result<_, _>>()?;
+        Ok(PickContext {
+            near: match person {
+                Some(p) => self.nearest_kin(p, MAX_DISTANCE)?,
+                None => Vec::new(),
+            },
+            owners,
+        })
+    }
+
+    /// Které z fotek jsou jen výřez zápisu (nízký a dlouhý), ne celá stránka.
+    pub fn clipping_images(&self, media: &[i64]) -> Result<Vec<i64>, StoreError> {
+        let mut out = Vec::new();
+        for &id in media {
+            if image_size(&self.conn, id)?.is_some_and(is_strip) {
+                out.push(id);
             }
         }
-        Ok(dist)
+        Ok(out)
     }
 }

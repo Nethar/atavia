@@ -2,7 +2,7 @@
 //! bratranci, švagři…) a pojmenování vztahu mezi dvěma osobami s cestou
 //! přes rodokmen.
 
-use std::collections::{BTreeSet, HashMap, VecDeque};
+use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 
 use serde::{Deserialize, Serialize};
 
@@ -70,6 +70,16 @@ pub struct Relationship {
     pub path: Vec<PathStep>,
     /// Nejbližší společní předci (u pokrevních příbuzných).
     pub common_ancestors: Vec<PersonRef>,
+}
+
+/// Blízký příbuzný osoby (viz [`Store::nearest_kin`]).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct NearKin {
+    pub id: PersonId,
+    /// Počet kroků po vazbách rodič, dítě a partner.
+    pub distance: u32,
+    /// Čím je osobě („otec“); prázdné, když pro to jazyk nemá krátké jméno.
+    pub name: String,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -734,6 +744,39 @@ impl Store {
     pub fn kin(&self, person: PersonId, kind: Kin) -> Result<Vec<PersonRef>, StoreError> {
         let g = Graph::load(self)?;
         self.refs(g.kin(person, kind))
+    }
+
+    /// Nejbližší příbuzní osoby do vzdálenosti `max` kroků (rodič, partner nebo dítě = 1)
+    /// od nejbližších, ve stejné vzdálenosti rodiče, partneři a děti, s pojmenováním vztahu.
+    /// Osoba sama v seznamu není.
+    pub fn nearest_kin(&self, person: PersonId, max: u32) -> Result<Vec<NearKin>, StoreError> {
+        let g = Graph::load(self)?;
+        let origin = Origin::new(&g, person);
+        let mut seen = HashSet::from([person]);
+        let mut level = vec![person];
+        let mut out = Vec::new();
+        for distance in 1..=max {
+            let mut next = Vec::new();
+            for &p in &level {
+                let around = g.parents(p).iter().copied().chain(g.partners(p));
+                for n in around.chain(g.children(p).iter().copied()) {
+                    if seen.insert(n) {
+                        next.push(n);
+                    }
+                }
+            }
+            for &id in &next {
+                let name = match blood(&g, person, id) {
+                    Some(b) => relationship_name(&RelName::Blood(b.rel)),
+                    None => affinal(&g, &origin, id)
+                        .map(|n| relationship_name(&n))
+                        .unwrap_or_default(),
+                };
+                out.push(NearKin { id, distance, name });
+            }
+            level = next;
+        }
+        Ok(out)
     }
 
     /// Čím je osoba `to` osobě `from`, s cestou přes rodokmen.

@@ -1493,6 +1493,8 @@ pub fn run() {
             features::sources::sources_suggest,
             features::sources::source_defaults,
             features::sources::citation_entries,
+            features::sources::pick_context,
+            features::sources::clipping_images,
             features::sources::source_guess_scope,
             features::sources::source_from_archive,
             features::sources::source_from_image_name,

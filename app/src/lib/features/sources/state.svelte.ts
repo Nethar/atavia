@@ -267,11 +267,20 @@ export interface CitationEntry {
   note: string;
   images: number[];
   frames: ImageFrame[];
+  /** Všechny osoby, u kterých zápis je. */
   people: { id: number; name: string }[];
+  /** Údaje, u kterých zápis je, od naposledy přidaného. */
+  uses: { people: number[]; event_kind: string | null; date: string }[];
   event_kind: string | null;
   date: string;
   /** Vzdálenost od osoby (0 ona sama, 1 rodič, dítě, partner …); null = není blízký příbuzný. */
   distance: number | null;
+}
+
+/** Příbuzní osoby a fotky přiřazené lidem, viz `pick_context` v jádře. */
+export interface PickContext {
+  near: { id: number; distance: number; name: string }[];
+  owners: [media: number, person: number][];
 }
 
 /** Pramen, který jde vybrat (bez přihrádky zápisů bez knihy). */
