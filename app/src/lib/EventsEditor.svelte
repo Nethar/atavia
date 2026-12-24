@@ -1,5 +1,6 @@
 <script lang="ts">
   import { enterNext } from "./enterNext";
+  import { rowKeys } from "./rowKeys";
   import { weekdayOf } from "./weekday";
   import { t } from "$lib/i18n";
   // Seznam událostí ve formuláři: druh, datum, místo, popis a doplňující údaje.
@@ -81,6 +82,15 @@
       closed = at;
       settle();
     }
+  }
+
+  /** Rozbalení z klávesnice postaví kurzor do prvního políčka; myší se kurzor nikam nestěhuje. */
+  async function expand(i: number, ev: MouseEvent) {
+    const at = shown(i);
+    toggle(i);
+    if (ev.detail > 0) return;
+    await tick();
+    host?.querySelectorAll(".event")[at]?.querySelector<HTMLInputElement>("input")?.focus();
   }
 
   // Řazení podle data: dokud je událost rozbalená, zůstává na místě. Zařadí se po sbalení
@@ -214,7 +224,7 @@
     {#if i === linksAt}{@render links()}{/if}
     {#if !exclude.includes(e.kind) && !isHidden(i)}
     {#if !isOpen(i)}
-      <button class="event summary" class:moved={moved === shown(i)} title={t().editor.expandEvent} aria-expanded="false" onclick={() => toggle(i)}>
+      <button class="event summary" class:moved={moved === shown(i)} title={t().editor.expandEvent} aria-expanded="false" onclick={(ev) => expand(i, ev)}>
         <span class="kind">{eventLabel(e.kind) || e.kind}</span>
         {#if e.date || e.place}
           <span class="when">{e.date}</span>
@@ -232,14 +242,15 @@
         {#if filledDetails(e).length}<span class="badge">+{filledDetails(e).length}</span>{/if}
       </button>
     {:else}
-    <div class="event" data-record-zone onfocusin={() => keepOpen(i)}>
+    <!-- tabulátor jde jen po políčkách a tlačítkách „+ …“, křížky a šipku nahrazují zkratky (rowKeys) -->
+    <div class="event" data-record-zone use:rowKeys onfocusin={() => keepOpen(i)}>
       <div class="row">
         <!-- šipka vlevo u názvu: rozbalí i sbalí na stejném místě, křížek zůstává vpravo -->
         {#if collapsible && !warnings.some((w) => w.event === i)}
           {#if kinds.includes(e.kind)}
-            <button class="kind toggle" aria-expanded="true" title={t().editor.collapseEvent} onclick={() => toggle(i)}>{eventLabel(e.kind)}</button>
+            <button class="kind toggle" tabindex="-1" data-row-collapse aria-expanded="true" title={t().editor.collapseEvent} onclick={() => toggle(i)}>{eventLabel(e.kind)}</button>
           {:else}
-            <button class="arrow-only" aria-expanded="true" title={t().editor.collapseEvent} aria-label={t().editor.collapseEvent} onclick={() => toggle(i)}>▾</button>
+            <button class="arrow-only" tabindex="-1" data-row-collapse aria-expanded="true" title={t().editor.collapseEvent} aria-label={t().editor.collapseEvent} onclick={() => toggle(i)}>▾</button>
             <input class="kind short" bind:value={e.kind} placeholder={t().editor.eventKind} />
           {/if}
         {:else if kinds.includes(e.kind)}
@@ -256,7 +267,7 @@
           <DateField bind:value={e.date} bind:unverified={() => unverifiedState(e), (v) => (e.unverified = !!v)} bad={warnings.some((w) => w.event === i)} placeholder={t().editor.datePlaceholder} />
           <span class="weekday">{weekday(e.date)}</span>
         {/if}
-        <button class="icon" title={t().editor.removeEvent} onclick={() => remove(i)}>✕</button>
+        <button class="icon" tabindex="-1" data-row-remove title={t().editor.removeEvent} onclick={() => remove(i)}>✕</button>
       </div>
       {#if MAIN_FIELD[e.kind]}
         {@const second = MAIN_FIELD[e.kind] === "place" ? "description" : "place"}
@@ -277,12 +288,11 @@
         <div class="row indent warning">⚠ {w.message}</div>
       {/each}
       {#each e.details as d, j (j)}
-        <div class="row indent" data-detail>
+        <div class="row indent" data-detail use:rowKeys>
           <span class="detail-label">{detailLabel(d.kind, e.kind)}</span>
           <input bind:value={d.value} list="sg-detail-{d.kind}" />
           {#if PERSON_DETAILS.includes(d.kind)}<PersonLink bind:detail={e.details[j]} />{/if}
-          <!-- tabulátor jde z políčka rovnou do dalšího -->
-          <button class="icon" tabindex="-1" title={t().editor.removeDetail} onclick={() => e.details.splice(j, 1)}>✕</button>
+          <button class="icon" tabindex="-1" data-row-remove title={t().editor.removeDetail} onclick={() => e.details.splice(j, 1)}>✕</button>
         </div>
       {/each}
       <!-- hned pod údaji, aby se nové políčko objevilo u tlačítka, na které uživatel klepl -->

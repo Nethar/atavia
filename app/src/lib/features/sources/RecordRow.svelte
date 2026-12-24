@@ -1,6 +1,7 @@
 <script lang="ts">
   // Jeden zápis z pramene na jednom řádku: náhled označené části, pramen, strana a kde ještě
   // tentýž zápis je. Klepnutím se otevře okno zápisu.
+  import { rowKeys } from "$lib/rowKeys";
   import type { Citation } from "$lib/types";
   import RecordThumb from "./RecordThumb.svelte";
   import { realSource } from "./state.svelte";
@@ -26,7 +27,7 @@
   );
 </script>
 
-<div class="record" class:loose={!source}>
+<div class="record" class:loose={!source} use:rowKeys>
   <button type="button" class="open" title={tx().openRecord} onclick={onopen}>
     {#if record.images?.length}<RecordThumb media={record.images[0]} frames={record.frames} />{/if}
     <span class="text">
@@ -35,7 +36,7 @@
       {#if source && line}<span class="line">{line}</span>{/if}
     </span>
   </button>
-  {#if onremove}<button type="button" class="remove" title={tx().removeCitation} aria-label={tx().removeCitation} onclick={onremove}>✕</button>{/if}
+  {#if onremove}<button type="button" class="remove" tabindex="-1" data-row-remove title={tx().removeCitation} aria-label={tx().removeCitation} onclick={onremove}>✕</button>{/if}
 </div>
 
 <style>

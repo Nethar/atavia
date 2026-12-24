@@ -11,29 +11,40 @@
   let picking = $state(false);
   let selected: number | null = $state(null);
 
+  /** Políčko, ze kterého se výběr otevřel klávesnicí; po zavření se do něj kurzor vrátí. */
+  let from: HTMLElement | null = null;
+  function start(e: MouseEvent) {
+    from = e.detail === 0 ? (document.activeElement as HTMLElement | null) : null;
+    selected = null;
+    picking = true;
+  }
+  function close() {
+    picking = false;
+    from?.focus();
+  }
+
   function link() {
     if (selected === null) return;
     detail.person = selected;
     if (!detail.value.trim()) detail.value = personName(selected);
-    picking = false;
+    close();
   }
 </script>
 
 {#if detail.person}
   <span class="linked" title={personName(detail.person)}>
     ↗ {personName(detail.person)}
-    <button class="icon" title={tx().unlink} onclick={() => (detail.person = null)}>✕</button>
+    <button class="icon" tabindex="-1" data-side title={tx().unlink} onclick={() => (detail.person = null)}>✕</button>
   </span>
 {:else}
-  <!-- tabulátor jde z políčka rovnou do dalšího -->
-  <button class="icon" tabindex="-1" title={tx().linkPerson} onclick={() => ((selected = null), (picking = true))}>🔗</button>
+  <button class="icon" tabindex="-1" data-side title={tx().linkPerson} onclick={start}>🔗</button>
 {/if}
 
 {#if picking}
-  <Modal title={tx().linkTitle} onclose={() => (picking = false)}>
+  <Modal title={tx().linkTitle} onclose={close}>
     <PersonPicker people={sourcesState.people} {exclude} bind:selected onpick={link} />
     {#snippet footer()}
-      <button onclick={() => (picking = false)}>{tx().cancel}</button>
+      <button onclick={close}>{tx().cancel}</button>
       <button class="primary" disabled={selected === null} onclick={link}>{tx().link}</button>
     {/snippet}
   </Modal>

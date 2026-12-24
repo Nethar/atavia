@@ -18,7 +18,7 @@
   }
 </script>
 
-<button type="button" class="pin" tabindex="-1" title={tx().mapy} aria-label={tx().mapy} onclick={open}
+<button type="button" class="pin" tabindex="-1" data-side title={tx().mapy} aria-label={tx().mapy} onclick={open}
   ><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"
     ><path d="M20 10c0 5-8 12-8 12s-8-7-8-12a8 8 0 0 1 16 0Z" /><circle cx="12" cy="10" r="3" /></svg
   ></button

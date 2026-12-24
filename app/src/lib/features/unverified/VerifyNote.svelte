@@ -3,6 +3,7 @@
   // Křížek je uvnitř značky, aby se nespletl s křížkem, který odebere celou událost.
   import { onMount } from "svelte";
   import type { EventData } from "$lib/types";
+  import { rowKeys } from "$lib/rowKeys";
   import { takeJump } from "./jump";
   import { tx } from "./texts";
 
@@ -14,10 +15,10 @@
   });
 </script>
 
-<div class="verify-note">
+<div class="verify-note" use:rowKeys>
   <span class="tag" title={tx().markTitle}>
     {tx().mark}
-    <button type="button" title={tx().clear} aria-label={tx().clear} onclick={() => (event.unverified = false)}>✕</button>
+    <button type="button" tabindex="-1" data-row-remove title={tx().clear} aria-label={tx().clear} onclick={() => (event.unverified = false)}>✕</button>
   </span>
   <input class="what" bind:this={what} bind:value={event.verify_note} aria-label={tx().what} placeholder={tx().whatPlaceholder} />
 </div>

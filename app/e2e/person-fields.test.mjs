@@ -75,7 +75,7 @@ test("bydliště: pořadí a hlavní položka", async () => {
   assert.equal((await section.findElements(By.css("button.pin"))).length, 2);
   // Brno nahoru, hlavní bude Praha (druhá)
   let rows = await section.findElements(By.css(".row:not(.second)"));
-  await (await rows[1].findElement(By.css('button[title="Posunout výš"]'))).click();
+  await (await section.findElements(By.css('button[title="Posunout výš"]')))[1].click();
   rows = await section.findElements(By.css(".row:not(.second)"));
   assert.equal(await (await rows[0].findElement(By.css("input.main"))).getAttribute("value"), "Brno");
   await (await rows[1].findElement(By.css('button[aria-label="Hlavní"]'))).click();

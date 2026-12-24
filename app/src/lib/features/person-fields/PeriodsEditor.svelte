@@ -7,6 +7,7 @@
   import DateField from "../date-input/DateField.svelte";
   import VerifyNote from "../unverified/VerifyNote.svelte";
   import MapPin from "../places/MapPin.svelte";
+  import { rowKeys } from "../../rowKeys";
   import type { EventData, Warning } from "../../types";
   import { eventPlace } from "../../eventOrder";
   import RecordRows from "../sources/RecordRows.svelte";
@@ -70,6 +71,17 @@
     citing = next;
   }
 
+  /** Šipky ← → chodí po tlačítkách řádku (hvězdička, od–do, prameny, pořadí, odebrání). */
+  function toolKeys(e: KeyboardEvent & { currentTarget: HTMLElement }) {
+    const step = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0;
+    if (!step || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    const tools = [...e.currentTarget.querySelectorAll<HTMLElement>("[data-tool]:not(:disabled)")];
+    const at = tools.indexOf(e.target as HTMLElement);
+    if (at < 0) return;
+    e.preventDefault();
+    tools[at + step]?.focus();
+  }
+
   let focusNext: number | null = null;
   function add() {
     // hned na své místo, aby se řádek po uložení nepřesunul a neztratil kurzor
@@ -94,11 +106,14 @@
   </div>
   {#each rows as i, n (i)}
     {@const p = splitPeriod(events[i].date)}
+    <div class="period" use:rowKeys onkeydown={toolKeys} role="presentation">
     <div class="row" class:primary={i === primary}>
       {#if rows.length > 1}
         <button
           type="button"
           class="prim star"
+          tabindex="-1"
+          data-tool
           class:on={i === primary}
           title={tx().primaryTitle}
           aria-label={tx().primary}
@@ -116,16 +131,6 @@
         use:focusOnMount={i}
       />
       {#if main === "place" && events[i].place.trim()}<MapPin place={events[i].place} />{/if}
-      <button
-        class="icon cite"
-        class:on={citing.has(i)}
-        title={tx().sources}
-        aria-expanded={citing.has(i)}
-        onclick={() => toggleCiting(i)}>📎{#if events[i].citations?.length}&nbsp;{events[i].citations.length}{/if}</button
-      >
-      <button class="icon" title={tx().moveUp} disabled={n === 0} onclick={() => move(events, i, -1)}>▲</button>
-      <button class="icon" title={tx().moveDown} disabled={n === rows.length - 1} onclick={() => move(events, i, 1)}>▼</button>
-      <button class="icon" title={tx().remove} onclick={() => events.splice(i, 1)}>✕</button>
     </div>
     <div class="row second dates">
       {#if periodMode(i)}
@@ -148,7 +153,7 @@
             chips={false}
           />
         </span>
-        <button class="span on" title={tx().collapseTitle} aria-pressed="true" onclick={() => collapse(i)}>{tx().expand}</button>
+        <button tabindex="-1" data-tool class="span on" title={tx().collapseTitle} aria-pressed="true" onclick={() => collapse(i)}>{tx().expand}</button>
       {:else}
         <span class="date when" onfocusin={() => (typing = i)}>
           <DateField
@@ -159,12 +164,27 @@
             onfocusout={() => (typing = null)}
           />
         </span>
-        <button class="span" title={tx().expandTitle} aria-pressed="false" onclick={() => expand(i)}>{tx().expand}</button>
+        <button tabindex="-1" data-tool class="span" title={tx().expandTitle} aria-pressed="false" onclick={() => expand(i)}>{tx().expand}</button>
       {/if}
       <input bind:value={events[i][second]} placeholder={tx().secondPlaceholder[kind]} list={secondList} />
       {#if second === "place" && events[i].place.trim()}<MapPin place={events[i].place} />{/if}
     </div>
     {#if events[i].unverified}<div class="second"><VerifyNote bind:event={events[i]} /></div>{/if}
+    <!-- na konci pořadí tabulátoru, na obrazovce vpravo od hlavního políčka; tabulátor zastaví jen
+         na sponce, mezi ostatními tlačítky řádku se chodí šipkami ← → -->
+    <div class="tools" role="toolbar" aria-label={tx().tools}>
+      <button
+        class="icon cite"
+        data-tool
+        class:on={citing.has(i)}
+        title={tx().sources}
+        aria-expanded={citing.has(i)}
+        onclick={() => toggleCiting(i)}>📎{#if events[i].citations?.length}&nbsp;{events[i].citations.length}{/if}</button
+      >
+      <button class="icon" tabindex="-1" data-tool title={tx().moveUp} disabled={n === 0} onclick={() => move(events, i, -1)}>▲</button>
+      <button class="icon" tabindex="-1" data-tool title={tx().moveDown} disabled={n === rows.length - 1} onclick={() => move(events, i, 1)}>▼</button>
+      <button class="icon" tabindex="-1" data-tool data-row-remove title={tx().remove} onclick={() => events.splice(i, 1)}>✕</button>
+    </div>
     {#if citing.has(i) || events[i].citations?.length}
       <div class="second citations" data-record-zone>
         <RecordRows bind:citations={events[i].citations} event={i} />
@@ -173,6 +193,7 @@
     {#each warnings.filter((w) => w.event === i) as w}
       <div class="row second warning">⚠ {w.message}</div>
     {/each}
+    </div>
   {/each}
 </div>
 
@@ -180,6 +201,10 @@
   .periods { display: flex; flex-direction: column; gap: 0.25rem; margin-bottom: 0.6rem; }
   .head { display: flex; align-items: baseline; gap: 0.75rem; }
   h4 { margin: 0; font-size: 0.85rem; font-weight: 600; }
+  .period { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.25rem 0.3rem; align-items: center; }
+  .period > :global(*) { grid-column: 1 / -1; }
+  .period > .row:first-child { grid-column: 1; grid-row: 1; }
+  .period > .tools { grid-column: 2; grid-row: 1; display: flex; gap: 0.3rem; align-items: center; }
   .row { display: flex; gap: 0.3rem; align-items: center; }
   .row > input { min-width: 0; }
   .main { flex: 2; }

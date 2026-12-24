@@ -86,7 +86,10 @@ const kinds = () => driver.executeScript("return [...document.querySelectorAll('
 const links = () => driver.executeScript("return [...document.querySelectorAll('[aria-modal] .offer button')].filter((b) => getComputedStyle(b).visibility === 'visible').map((b) => b.textContent.trim())");
 /** Odkaz otevře událost a postaví kurzor do jejího data. */
 async function openLink(kind) {
-  await (await inModal(byText(`+ ${kind}`, "button"))).click();
+  const link = await inModal(byText(`+ ${kind}`, "button"));
+  // u spodního okraje by odkaz zpola překryla patička okna
+  await driver.executeScript("arguments[0].scrollIntoView({ block: 'center' })", link);
+  await link.click();
   await driver.wait(
     () => driver.executeScript("const a = document.activeElement; return a.matches('input.date') && a.closest('.event').querySelector('.kind').textContent.trim() === arguments[0]", kind),
     5000,
