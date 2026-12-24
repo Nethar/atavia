@@ -395,30 +395,21 @@ fn save_into(store: Store, path: PathBuf) -> Result<OpenTree, UiError> {
     })
 }
 
-/// Navržené místo pro uložení: vedle souboru `source` (bez `name` se stejným názvem),
-/// jinak ve složce Dokumenty. Existující soubor se nepřepíše, dostane číslo „(2)“.
-#[tauri::command]
-fn suggest_tree_path(source: Option<String>, name: String, app: tauri::AppHandle) -> String {
-    let (dir, stem) = match source.as_deref().map(Path::new) {
-        Some(src) => (
-            src.parent().map(Path::to_path_buf),
-            match src.file_stem() {
-                Some(stem) if name.is_empty() => stem.to_string_lossy().into_owned(),
-                _ => name,
-            },
-        ),
-        // testy ovládání neukládají do Dokumentů
-        None if features::system::automated_test() => {
-            let dir = std::env::temp_dir().join("atavia-e2e");
-            std::fs::create_dir_all(&dir).ok();
-            (Some(dir), name)
-        }
-        None => (
-            features::portable::trees_dir().or_else(|| app.path().document_dir().ok()),
-            name,
-        ),
-    };
-    let dir = dir.unwrap_or_default();
+/// Výchozí složka pro nové soubory: Dokumenty, u přenosné verze její složka s rodokmeny.
+pub(crate) fn trees_folder(app: &tauri::AppHandle) -> PathBuf {
+    // testy ovládání neukládají do Dokumentů
+    if features::system::automated_test() {
+        let dir = std::env::temp_dir().join("atavia-e2e");
+        std::fs::create_dir_all(&dir).ok();
+        return dir;
+    }
+    features::portable::trees_dir()
+        .or_else(|| app.path().document_dir().ok())
+        .unwrap_or_default()
+}
+
+/// Soubor `stem.atavia` ve složce `dir`; existující se nenabídne, dostane číslo „(2)“.
+pub(crate) fn free_path(dir: &Path, stem: &str) -> PathBuf {
     let ext = atavia_core::FILE_EXTENSION;
     let mut path = dir.join(format!("{stem}.{ext}"));
     let mut n = 2;
@@ -426,7 +417,24 @@ fn suggest_tree_path(source: Option<String>, name: String, app: tauri::AppHandle
         path = dir.join(format!("{stem} ({n}).{ext}"));
         n += 1;
     }
-    path.to_string_lossy().into_owned()
+    path
+}
+
+/// Navržené místo pro uložení: vedle souboru `source` (bez `name` se stejným názvem),
+/// jinak ve složce Dokumenty. Existující soubor se nepřepíše, dostane číslo „(2)“.
+#[tauri::command]
+fn suggest_tree_path(source: Option<String>, name: String, app: tauri::AppHandle) -> String {
+    let (dir, stem) = match source.as_deref().map(Path::new) {
+        Some(src) => (
+            src.parent().map(Path::to_path_buf).unwrap_or_default(),
+            match src.file_stem() {
+                Some(stem) if name.is_empty() => stem.to_string_lossy().into_owned(),
+                _ => name,
+            },
+        ),
+        None => (trees_folder(&app), name),
+    };
+    free_path(&dir, &stem).to_string_lossy().into_owned()
 }
 
 /// Uloží otevřený rodokmen do nového souboru `.atavia` a dál pracuje s ním. Zámek proti
@@ -1384,6 +1392,9 @@ pub fn run() {
             features::folder_export::folder_export_target,
             features::folder_export::folder_export_save,
             features::folder_export::folder_export_open,
+            // ── Uložit kopii (features/tree_copy.rs) ──
+            features::tree_copy::suggest_copy_path,
+            features::tree_copy::save_tree_copy,
             // ── Webové stránky (features/web.rs) ──
             features::web::export_groups,
             features::web::table_export_columns,

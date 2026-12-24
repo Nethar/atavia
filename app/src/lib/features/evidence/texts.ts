@@ -27,6 +27,8 @@ export const tx = localized({
     openCard: "Kliknutím otevřete kartu osoby.",
     openUnion: "Kliknutím otevřete okno svazku.",
     openEvents: "Kliknutím otevřete události osoby.",
+    /** Pod šedou položkou Upravit rozložení v nabídce Moje stromy. */
+    noEditLayout: "Nejde při zapnuté volbě „Co je doložené“. Vypněte ji v ⚙ Nastavení.",
   },
   sk: {
     option: "Čo je doložené",
@@ -46,6 +48,7 @@ export const tx = localized({
     openCard: "Kliknutím otvoríte kartu osoby.",
     openUnion: "Kliknutím otvoríte okno zväzku.",
     openEvents: "Kliknutím otvoríte udalosti osoby.",
+    noEditLayout: "Nejde pri zapnutej voľbe „Čo je doložené“. Vypnite ju v ⚙ Nastaveniach.",
   },
   en: {
     option: "What is documented",
@@ -65,6 +68,7 @@ export const tx = localized({
     openCard: "Click to open the person’s card.",
     openUnion: "Click to edit the union.",
     openEvents: "Click to open the person’s events.",
+    noEditLayout: "Not available while “What is documented” is on. Turn it off in ⚙ Settings.",
   },
   de: {
     option: "Was belegt ist",
@@ -84,6 +88,7 @@ export const tx = localized({
     openCard: "Klicken öffnet die Personenkarte.",
     openUnion: "Klicken öffnet das Fenster der Verbindung.",
     openEvents: "Klicken öffnet die Ereignisse der Person.",
+    noEditLayout: "Nicht möglich, solange „Was belegt ist“ eingeschaltet ist. Schalten Sie es in den ⚙ Einstellungen aus.",
   },
   pl: {
     option: "Co jest udokumentowane",
@@ -103,6 +108,7 @@ export const tx = localized({
     openCard: "Kliknij, aby otworzyć kartę osoby.",
     openUnion: "Kliknij, aby otworzyć okno związku.",
     openEvents: "Kliknij, aby otworzyć zdarzenia osoby.",
+    noEditLayout: "Niedostępne przy włączonej opcji „Co jest udokumentowane”. Wyłącz ją w ⚙ Ustawieniach.",
   },
   fr: {
     option: "Ce qui est prouvé",
@@ -122,6 +128,7 @@ export const tx = localized({
     openCard: "Cliquez pour ouvrir la fiche de la personne.",
     openUnion: "Cliquez pour ouvrir la fenêtre de l’union.",
     openEvents: "Cliquez pour ouvrir les événements de la personne.",
+    noEditLayout: "Indisponible tant que « Ce qui est prouvé » est activé. Désactivez-le dans ⚙ Réglages.",
   },
   pt: {
     option: "O que está documentado",
@@ -141,5 +148,6 @@ export const tx = localized({
     openCard: "Clique para abrir a ficha da pessoa.",
     openUnion: "Clique para abrir a janela da união.",
     openEvents: "Clique para abrir os eventos da pessoa.",
+    noEditLayout: "Indisponível com a opção «O que está documentado» ativada. Desative-a em ⚙ Definições.",
   },
 });
