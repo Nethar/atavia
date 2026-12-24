@@ -5,7 +5,9 @@
  * data-theme na <html> (nastavuje funkce features/theme, ukládá se v Nastavení):
  *   data-theme="kronika"  – Rodinná kronika: teplý papírový tón, jména patkovým písmem
  *   data-theme="citelny"  – Čitelný: větší písmo, vysoký kontrast, silné okraje
- * Každý motiv má světlou a tmavou podobu podle vzhledu systému.
+ * Každý motiv má světlou a tmavou podobu. Tmavou zapíná data-scheme="dark" na <html>
+ * (volba Podoba v Nastavení, jinak vzhled systému; features/theme/scheme.ts). Selektor je
+ * v :where(), aby tmavé hodnoty neměly větší váhu než světlé hodnoty dalších motivů.
  *
  * Atribut data-theme-preview="…" na libovolném prvku dá jeho obsahu hodnoty
  * daného motivu bez ohledu na motiv okna (náhledy v Nastavení).
@@ -16,7 +18,7 @@
 
 :root,
 [data-theme-preview] {
-  color-scheme: light dark;
+  color-scheme: light;
 
   /* plochy a text */
   --bg: #f2f4f8;
@@ -74,41 +76,40 @@
   --link-decoration: none;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root,
-  [data-theme-preview] {
-    --bg: #15171c;
-    --panel: #1f2228;
-    --panel-2: #191c21;
-    --border: #30343c;
-    --border-strong: #454a54;
-    --ink: #e6e8ec;
-    --muted: #9aa1ab;
-    --accent: #6ea1ff;
-    --accent-ink: #0c1424;
-    --canvas-dots: #2a2e36;
-    --male: #6ea1ff;
-    --female: #f08bbb;
-    --unknown: #8a919b;
-    --danger: #ff7b6b;
-    --danger-bg: #3a1d1b;
-    --danger-ink: #ffb4aa;
-    --ok: #5fd38a;
-    --ok-bg: #16301f;
-    --warn-bg: #3d3214;
-    --warn-ink: #f0cf7a;
-    --warn-border: #6b5520;
-    --edge: #5d6470;
-    --record: #2b7a4b;
-    --known: #e0ac4a;
-    --nothing: #343942;
-    --nothing-ink: #a7adb7;
-    --tree-shadow: 0 1px 3px rgb(0 0 0 / 0.45);
-    --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.3);
-    --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 6px 20px rgb(0 0 0 / 0.25);
-    --shadow-lg: 0 24px 60px rgb(0 0 0 / 0.5);
-    --backdrop: rgb(0 0 0 / 0.5);
-  }
+:where(html[data-scheme="dark"]):root,
+:where(html[data-scheme="dark"]) [data-theme-preview] {
+  color-scheme: dark;
+  --bg: #15171c;
+  --panel: #1f2228;
+  --panel-2: #191c21;
+  --border: #30343c;
+  --border-strong: #454a54;
+  --ink: #e6e8ec;
+  --muted: #9aa1ab;
+  --accent: #6ea1ff;
+  --accent-ink: #0c1424;
+  --canvas-dots: #2a2e36;
+  --male: #6ea1ff;
+  --female: #f08bbb;
+  --unknown: #8a919b;
+  --danger: #ff7b6b;
+  --danger-bg: #3a1d1b;
+  --danger-ink: #ffb4aa;
+  --ok: #5fd38a;
+  --ok-bg: #16301f;
+  --warn-bg: #3d3214;
+  --warn-ink: #f0cf7a;
+  --warn-border: #6b5520;
+  --edge: #5d6470;
+  --record: #2b7a4b;
+  --known: #e0ac4a;
+  --nothing: #343942;
+  --nothing-ink: #a7adb7;
+  --tree-shadow: 0 1px 3px rgb(0 0 0 / 0.45);
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 6px 20px rgb(0 0 0 / 0.25);
+  --shadow-lg: 0 24px 60px rgb(0 0 0 / 0.5);
+  --backdrop: rgb(0 0 0 / 0.5);
 }
 
 /* Rodinná kronika: teplý papír, hnědé linky, jména patkovým písmem */
@@ -142,30 +143,28 @@
   --backdrop: rgb(50 35 15 / 0.3);
   --font-name: "Source Serif 4 Variable", "Source Serif 4", Georgia, serif;
 }
-@media (prefers-color-scheme: dark) {
-  :root[data-theme="kronika"],
-  [data-theme-preview="kronika"] {
-    --bg: #1d1914;
-    --panel: #26211a;
-    --panel-2: #211c16;
-    --border: #3d3528;
-    --border-strong: #54493a;
-    --ink: #ece4d6;
-    --muted: #a89c88;
-    --accent: #8fb0ef;
-    --accent-ink: #141a26;
-    --hover: #302920;
-    --selected: #3a3126;
-    --header-bg: #211c16;
-    --male: #8aa8d6;
-    --female: #d68ba6;
-    --unknown: #8c816f;
-    --danger: #f08a7a;
-    --edge: #7d6c50;
-    --shadow: 0 1px 2px rgb(0 0 0 / 0.35), 0 6px 18px rgb(0 0 0 / 0.25);
-    --shadow-lg: 0 18px 50px rgb(0 0 0 / 0.5);
-    --backdrop: rgb(0 0 0 / 0.5);
-  }
+:where(html[data-scheme="dark"]):root[data-theme="kronika"],
+:where(html[data-scheme="dark"]) [data-theme-preview="kronika"] {
+  --bg: #1d1914;
+  --panel: #26211a;
+  --panel-2: #211c16;
+  --border: #3d3528;
+  --border-strong: #54493a;
+  --ink: #ece4d6;
+  --muted: #a89c88;
+  --accent: #8fb0ef;
+  --accent-ink: #141a26;
+  --hover: #302920;
+  --selected: #3a3126;
+  --header-bg: #211c16;
+  --male: #8aa8d6;
+  --female: #d68ba6;
+  --unknown: #8c816f;
+  --danger: #f08a7a;
+  --edge: #7d6c50;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.35), 0 6px 18px rgb(0 0 0 / 0.25);
+  --shadow-lg: 0 18px 50px rgb(0 0 0 / 0.5);
+  --backdrop: rgb(0 0 0 / 0.5);
 }
 
 /* Čitelný: větší písmo, černá na bílé, silné okraje, podtržené odkazy */
@@ -202,29 +201,27 @@
   --font-size: 16px;
   --link-decoration: underline;
 }
-@media (prefers-color-scheme: dark) {
-  :root[data-theme="citelny"],
-  [data-theme-preview="citelny"] {
-    --bg: #000000;
-    --panel: #000000;
-    --panel-2: #14161a;
-    --border: #9aa1ab;
-    --border-strong: #d0d4da;
-    --ink: #ffffff;
-    --muted: #d8dbe0;
-    --accent: #8ab4ff;
-    --accent-ink: #000000;
-    --hover: #1a2436;
-    --selected: #223352;
-    --male: #8ab4ff;
-    --female: #ff8cc6;
-    --unknown: #c0c4ca;
-    --danger: #ff8a80;
-    --ok: #7ee2a0;
-    --edge: #ffffff;
-    --shadow-lg: 0 10px 40px rgb(0 0 0 / 0.8);
-    --backdrop: rgb(0 0 0 / 0.7);
-  }
+:where(html[data-scheme="dark"]):root[data-theme="citelny"],
+:where(html[data-scheme="dark"]) [data-theme-preview="citelny"] {
+  --bg: #000000;
+  --panel: #000000;
+  --panel-2: #14161a;
+  --border: #9aa1ab;
+  --border-strong: #d0d4da;
+  --ink: #ffffff;
+  --muted: #d8dbe0;
+  --accent: #8ab4ff;
+  --accent-ink: #000000;
+  --hover: #1a2436;
+  --selected: #223352;
+  --male: #8ab4ff;
+  --female: #ff8cc6;
+  --unknown: #c0c4ca;
+  --danger: #ff8a80;
+  --ok: #7ee2a0;
+  --edge: #ffffff;
+  --shadow-lg: 0 10px 40px rgb(0 0 0 / 0.8);
+  --backdrop: rgb(0 0 0 / 0.7);
 }
 :root[data-theme="citelny"] :focus-visible { outline: 3px solid #ffb000; outline-offset: 2px; }
 

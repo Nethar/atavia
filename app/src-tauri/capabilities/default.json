@@ -9,6 +9,7 @@
     "core:default",
     "opener:default",
     "dialog:default",
+    "core:app:allow-set-app-theme",
     "core:window:allow-close",
     "core:window:allow-destroy",
     "core:webview:allow-set-webview-zoom",

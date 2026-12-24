@@ -106,9 +106,7 @@
   .box.alt { fill: color-mix(in srgb, var(--accent) 7%, var(--panel)); }
   /* vlastní barva generace: ve světlém motivu přesně, v tmavém ztlumená do pozadí, aby text zůstal čitelný */
   .box.gen { fill: var(--gen); }
-  @media (prefers-color-scheme: dark) {
-    .box.gen { fill: color-mix(in srgb, var(--gen) 30%, var(--panel)); }
-  }
+  :global(html[data-scheme="dark"]) .box.gen { fill: color-mix(in srgb, var(--gen) 30%, var(--panel)); }
   text.small { font-size: 10.5px; }
   text.bold.small { font-size: 12px; }
   .dup circle { fill: var(--dup); stroke: var(--panel); stroke-width: 1.5; }
