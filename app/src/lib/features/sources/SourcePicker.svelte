@@ -3,7 +3,7 @@
   // Nahoře je stále vidět založení nového pramene a „Dokument“ (rodný list, parte …), pod nimi
   // se posouvá seznam: knihy, které k události sedí, naposledy použité a ostatní. Nic není
   // předvybrané; při psaní Enter bere první nalezenou knihu, nikdy nezakládá novou.
-  import { tick } from "svelte";
+  import { onMount, tick } from "svelte";
   import { fold, sourcesState, suggest, type EventQuery, type SourceInfo } from "./state.svelte";
   import { tx } from "./texts";
 
@@ -12,6 +12,7 @@
     event = null,
     eventText = "",
     disabled = false,
+    focused = false,
     onpick,
     ondocument,
     onnew,
@@ -24,6 +25,8 @@
     /** Událost slovy do nadpisu skupiny („Narození 1885, Telč“). */
     eventText?: string;
     disabled?: boolean;
+    /** Po otevření okna je kurzor tady; seznam se sám nerozbalí, aby nezakryl zbytek okna. */
+    focused?: boolean;
     onpick: (id: number) => void;
     ondocument: () => void;
     /** Založit pramen; dostane napsaný text. */
@@ -101,6 +104,29 @@
     open = true;
     measure();
     load();
+  }
+
+  /** Kurzor se vrací sám (otevření okna, návrat z prohlížeče), nikdo na políčko neklepl. */
+  let quiet = false;
+  onMount(() => {
+    if (!focused) return;
+    // až je okno na svém místě v stránce; dřív by kurzor nezískalo
+    tick().then(() => {
+      quiet = true;
+      input?.focus();
+      quiet = false;
+    });
+  });
+
+  function onfocus() {
+    if (!quiet) show();
+    quiet = false;
+  }
+
+  function onblur() {
+    // přepnutí do jiného programu: políčko zůstává aktivní a po návratu se seznam sám neotevře
+    quiet = document.activeElement === input;
+    if (open) leave();
   }
 
   function hide() {
@@ -192,9 +218,9 @@
         query = v;
         active = rows.books && v.trim() ? TOP.length : -1;
       }}
-      onfocus={show}
+      {onfocus}
       onclick={show}
-      onblur={() => open && leave()}
+      {onblur}
       onpaste={pasted}
       {onkeydown}
     />
