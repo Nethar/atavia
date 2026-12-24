@@ -1365,6 +1365,11 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("gedcom.tag.ssn", "Número da Segurança Social (EUA)"),
     ("gedcom.event", "Acontecimento"),
     ("gedcom.verify_note", "A verificar: {text}"),
+    ("gedcom.role_note", "{role}: {names}"),
+    ("gedcom.primary", "★ Registo principal"),
+    ("gedcom.primary.residence", "★ Residência principal"),
+    ("gedcom.primary.occupation", "★ Profissão principal"),
+    ("gedcom.primary.education", "★ Formação principal"),
     ("gedcom.step_phrase", "enteado"),
     (
         "import.person_twice",

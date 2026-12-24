@@ -7,6 +7,7 @@ pub mod dates;
 pub mod export;
 pub mod html;
 pub mod import;
+mod notes;
 pub mod parse;
 
 use std::collections::HashMap;
