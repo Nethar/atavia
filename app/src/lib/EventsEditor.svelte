@@ -42,7 +42,7 @@
     living?: boolean;
     /** Druhy událostí rozbalené hned po otevření. */
     opened?: readonly string[];
-    /** Nová osoba: úmrtí (dohledává se většinou později) a u rodičů i křest se otevřou až odkazem. */
+    /** Nová osoba: úmrtí (dohledává se většinou později) a u rodičů a partnera i křest se otevřou až odkazem. */
     offerLinks?: boolean;
   } = $props();
 

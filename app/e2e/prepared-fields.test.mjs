@@ -125,6 +125,14 @@ test("nový rodič: křest a úmrtí se otevřou odkazem s kurzorem v datu, u ž
   assert.equal(await count(summary("Křest")), 0, "prázdný křest se neuložil");
 });
 
+test("nový partner má místo křtu odkaz", async () => {
+  await add("+ Přidat partnera");
+  assert.deepEqual(await kinds(), ["Narození", "Bydliště", "Povolání"]);
+  assert.ok((await links()).includes("+ Křest"));
+  await (await inModal(byText("Zrušit", "button"))).click();
+  await gone(By.css("[aria-modal]"));
+});
+
 test("nové dítě má křest připravený hned", async () => {
   await click(By.xpath("//button[contains(., 'Přidat dítě') or normalize-space(.)='+ Dítě']"));
   await modal();

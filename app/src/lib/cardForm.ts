@@ -11,8 +11,8 @@ function prepare(data: PersonData): PersonData {
   return data;
 }
 
-/** Nová osoba do okna s tlačítkem Přidat. Rodič (`baptism` = false) má místo křtu jen odkaz „+ Křest“:
- *  ze zápisu dítěte se o něm ví hlavně bydliště a povolání, a ta by křest odsunul dolů. */
+/** Nová osoba do okna s tlačítkem Přidat. Rodič a partner (`baptism` = false) mají místo křtu jen
+ *  odkaz „+ Křest“: ze zápisu dítěte nebo svatby se o nich ví hlavně bydliště a povolání, a ta by křest odsunul dolů. */
 export function newPersonForm(sex: Sex | null = null, surname = "", baptism = true): PersonData {
   const data = newPersonData(sex, surname);
   return baptism ? prepare(data) : data;

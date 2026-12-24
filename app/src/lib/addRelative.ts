@@ -48,7 +48,7 @@ export function missingOwnParent(fam: ParentFamily | null): Sex | null {
 /** Žádost o nového příbuzného s předvyplněnou osobou. */
 export function addRequest(relative: Relative, title: string, sex: Sex | null, surname = ""): AddRequest {
   const who = isParent(relative) ? "parent" : relative === "partner" ? "partner" : "child";
-  return { relative, title, initial: newPersonForm(sex, surnamePrefill(surname, sex, who), who !== "parent") };
+  return { relative, title, initial: newPersonForm(sex, surnamePrefill(surname, sex, who), who === "child") };
 }
 
 /** Rodič (nejdřív otec, pak matka), partner nebo dítě; text chyby, když to nejde. */
