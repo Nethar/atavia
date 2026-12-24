@@ -66,10 +66,10 @@ test("nastavení příjmení, mezí kontroly a řazení ID se uloží a použij�
   // nová mez věku platí hned v kontrole formuláře nové osoby
   await click(byText("+ Přidat otce", "button"));
   await el(By.css("[aria-modal]"));
-  const dates = await driver.findElements(By.css("[aria-modal] input.date"));
-  await dates[0].sendKeys("1800");
-  // upozornění se ukáže až po opuštění políčka
-  await dates[1].sendKeys("1895", Key.TAB);
+  await (await inModal(By.css("input.date"))).sendKeys("1800", Key.TAB);
+  // úmrtí se otevře odkazem s kurzorem v datu; upozornění se ukáže až po opuštění políčka
+  await (await inModal(byText("+ Úmrtí", "button"))).click();
+  await driver.actions().sendKeys("1895", Key.TAB).perform();
   await el(containing("dožila víc než 90 let", "*"));
   await (await inModal(byText("Zrušit", "button"))).click();
   await gone(By.css("[aria-modal]"));

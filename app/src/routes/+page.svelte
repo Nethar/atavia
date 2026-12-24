@@ -60,6 +60,7 @@
   import { personDrag } from "$lib/personDrag";
   import type { ViewData } from "$lib/viewLayout";
   import { fileName, folderHint, forgetFile, openLastOnStart, recentFiles, rememberFile, setOpenLastOnStart } from "$lib/recent";
+  import { newPersonForm } from "$lib/cardForm";
   import { applyPeopleDelta, newPersonData } from "$lib/edit";
   import { inlineCardEditing } from "$lib/features/card-edit/prefs.svelte";
   import { lifespan } from "$lib/labels";
@@ -361,7 +362,7 @@
       return;
     }
     if (!inlineCardEditing()) {
-      creating = newPersonData(sex);
+      creating = newPersonForm(sex);
       return;
     }
     try {

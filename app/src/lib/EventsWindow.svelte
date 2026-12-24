@@ -7,6 +7,7 @@
   import Modal from "./Modal.svelte";
   import RecordWindow from "./features/sources/RecordWindow.svelte";
   import { createRecordHost } from "./features/sources/recordHost.svelte";
+  import { withoutBlanks } from "./eventDetails";
   import { cardForm } from "./cardForm";
   import { createQuietCheck } from "./quietCheck.svelte";
   import { PERSON_EVENT_KINDS, displayName } from "./labels";
@@ -40,12 +41,17 @@
     setGeneral: (list) => (data.citations = list),
   });
 
+  /** Co se uloží; prázdná políčka změnou nejsou. */
+  function contents(): string {
+    const d = $state.snapshot(data) as PersonData;
+    return JSON.stringify({ ...d, events: withoutBlanks(d.events) });
+  }
   // svelte-ignore state_referenced_locally
-  const start = JSON.stringify($state.snapshot(data));
+  const start = contents();
   let closing = false;
   async function close() {
     if (closing) return;
-    if (JSON.stringify($state.snapshot(data)) === start) return onclose();
+    if (contents() === start) return onclose();
     closing = true;
     try {
       await onsave($state.snapshot(data) as PersonData);

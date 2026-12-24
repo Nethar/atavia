@@ -28,7 +28,7 @@
   import { linkify } from "./linkify";
   import RelativeDialog from "./RelativeDialog.svelte";
   import AssignChildrenDialog from "./AssignChildrenDialog.svelte";
-  import { cardToData } from "./edit";
+  import { editForm } from "./cardForm";
   import { personMenu } from "./personMenu.svelte";
   import { tx as homeTx } from "./features/home-person/texts";
   import ContextMenu, { type MenuItem } from "./ContextMenu.svelte";
@@ -169,7 +169,7 @@
   // změněné údaje uloží jako jeden krok, který jde vrátit tlačítkem Zpět.
   let editingStart = "";
   function openEditor() {
-    editing = cardToData(card);
+    editing = editForm(card);
     editingStart = "";
     // až po prvním vykreslení, kdy formulář doplní odvozené údaje (žijící …)
     setTimeout(() => (editingStart = JSON.stringify($state.snapshot(editing))));

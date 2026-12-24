@@ -23,7 +23,7 @@ test("bydliště a povolání jsou otevřené hned, pořadí jako na kartě", as
   const kinds = await driver.executeScript(
     "return [...document.querySelectorAll('[aria-modal] .event span.kind')].map((e) => e.textContent.trim())",
   );
-  assert.deepEqual(kinds, ["Narození", "Úmrtí", "Bydliště", "Povolání"]);
+  assert.deepEqual(kinds, ["Narození", "Křest", "Bydliště", "Povolání"]);
   // osoba z karty nemá žádná data: dítě zůstane žijící
   await checked(true, "rodina bez dat");
 });

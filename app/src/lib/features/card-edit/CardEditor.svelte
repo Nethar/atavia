@@ -9,15 +9,16 @@
   import { onDestroy, tick, untrack } from "svelte";
   import PersonEditor from "$lib/PersonEditor.svelte";
   import { cardForm } from "$lib/cardForm";
+  import { keepBlankEvents, keepBlankRows, keepDetailRows, withoutBlanks } from "$lib/eventDetails";
   import { datedOrder, keepOrder, lifeOrder } from "$lib/eventOrder";
   import { SINGLE_EVENT_KINDS } from "$lib/labels";
   import { PERIOD_KINDS } from "$lib/features/person-fields/periods";
   import type { Edited, PersonCard, PersonData, UiError, Warning } from "$lib/types";
+  import { preparedFields } from "./prefs.svelte";
   import { tx } from "./texts";
   import { errorText } from "$lib/util";
   import { canSave, onLeave, treeEpoch } from "$lib/leave";
   import type { SlotAction } from "./slots";
-  import { compact, keepUnfinished } from "./unfinished";
 
   let {
     card,
@@ -58,8 +59,20 @@
   /** Běžící uložení (čeká na něj zavření a výměna rodokmenu). */
   let running: Promise<void> | null = null;
 
-  // Nevyplněný řádek (příčina, svědek, další jméno, nová událost …) se neukládá, dokud se nevyplní;
-  // jinak by ho jádro zahodilo a znovu načtená karta by ho hned po kliknutí smazala.
+  const filled = (s: string | undefined) => !!s?.trim();
+  const emptyName = (n: PersonData["names"][number], i: number) => i > 0 && ![n.given, n.surname, n.prefix_title, n.suffix_title].some(filled);
+  const emptyAttribute = (a: PersonData["attributes"][number]) => !filled(a.value);
+  /** Údaje bez prázdných řádků, které uživatel teprve přidal (příčina, svědek, další jméno,
+   *  nová událost …). Takový řádek se neukládá, dokud se nevyplní; jinak by ho jádro zahodilo
+   *  a znovu načtená karta by ho hned po kliknutí smazala. */
+  function compact(d: PersonData): PersonData {
+    return {
+      ...d,
+      names: d.names.filter((n, i) => !emptyName(n, i)),
+      attributes: d.attributes.filter((a) => !emptyAttribute(a)),
+      events: withoutBlanks(d.events),
+    };
+  }
   const json = () => JSON.stringify(compact($state.snapshot(data) as PersonData));
   const manual: readonly string[] = PERIOD_KINDS;
   /** Podoba pro porovnání: samotné zařazení události podle data není změna k uložení
@@ -153,8 +166,11 @@
   // Nová podoba karty (po uložení, Zpět, úpravě v jiném okně): bez neuložené změny
   // se formulář naplní znovu, aby měl čísla nových událostí a upravené údaje.
   let first = true;
+  // svelte-ignore state_referenced_locally
+  let loaded = card;
   $effect(() => {
     const c = card;
+    preparedFields(); // přepnutí v Nastavení se ukáže hned
     if (first) {
       first = false;
       return;
@@ -162,9 +178,16 @@
     untrack(() => {
       if (c.person.id !== id || dirty()) return;
       const next = cardForm(c);
-      next.events = keepOrder(next.events, data.events, manual);
-      const kept = keepUnfinished(next, $state.snapshot(data) as PersonData, SINGLE_EVENT_KINDS);
-      data = { ...kept, events: lifeOrder(kept.events) };
+      const shown = $state.snapshot(data) as PersonData;
+      next.events = keepOrder(keepDetailRows(next.events, shown.events), shown.events, manual);
+      // jen u nově načtené karty; po přepnutí v Nastavení mají nepotřebná připravená políčka zmizet
+      if (c !== loaded) {
+        next.events = lifeOrder(keepBlankEvents(next.events, shown.events, SINGLE_EVENT_KINDS));
+        next.names = keepBlankRows(next.names, shown.names, emptyName, () => true);
+        next.attributes = keepBlankRows(next.attributes, shown.attributes, emptyAttribute, (a, b) => a.kind === b.kind);
+      }
+      loaded = c;
+      data = next;
       // hned po promítnutí do formuláře: změna, kterou uživatel stihne těsně po uložení,
       // by se s odloženým výchozím stavem brala jako uložená a ztratila by se
       tick().then(() => (saved = current()));

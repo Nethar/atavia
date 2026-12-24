@@ -9,12 +9,13 @@
   import RecordThumb from "./features/sources/RecordThumb.svelte";
   import PersonLink from "./features/sources/PersonLink.svelte";
   import { tick, untrack } from "svelte";
-  import { detailPlace } from "./eventDetails";
+  import { detailPlace, filledDetails, isBlank, prepareDetails } from "./eventDetails";
   import { byDate, datedOrder, eventPlace } from "./eventOrder";
   import { invoke } from "@tauri-apps/api/core";
   import { EVENT_DETAILS, SINGLE_EVENT_KINDS, detailLabel, eventLabel } from "./labels";
   import type { EventData, Warning } from "./types";
   import { MAIN_FIELD } from "./features/person-fields/periods";
+  import { preparedFields } from "./features/card-edit/prefs.svelte";
   import MapPin from "./features/places/MapPin.svelte";
   import VerifyMark from "./features/unverified/VerifyMark.svelte";
   import VerifyNote from "./features/unverified/VerifyNote.svelte";
@@ -28,6 +29,7 @@
     collapsible = false,
     living = false,
     opened = [],
+    offerDeath = false,
   }: {
     events: EventData[];
     kinds: string[];
@@ -40,24 +42,40 @@
     living?: boolean;
     /** Druhy událostí rozbalené hned po otevření. */
     opened?: readonly string[];
+    /** Nová osoba: úmrtí se otevře až odkazem „+ Úmrtí“ (většinou se dohledává později). */
+    offerDeath?: boolean;
   } = $props();
 
   let adding = $state("");
   /** Druhy v nabídce: bez upravovaných jinde a bez těch, které mohou být jen jednou a už tu jsou. */
   const addable = $derived(
-    kinds.filter((k) => !exclude.includes(k) && !(SINGLE_EVENT_KINDS.includes(k) && events.some((e) => e.kind === k))),
+    kinds.filter((k) => !exclude.includes(k) && !(SINGLE_EVENT_KINDS.includes(k) && events.some((e, i) => e.kind === k && !isHidden(i)))),
   );
   /** Pořadí události mezi zobrazenými: období přidané jinde ho nezmění. */
   const shown = (i: number) => events.slice(0, i).filter((e) => !exclude.includes(e.kind)).length;
   /** Rozbalené události (podle `shown`). */
-  let open = $state(new Set<number>(untrack(() => events.flatMap((e, i) => (opened.includes(e.kind) ? [shown(i)] : [])))));
+  let open = $state(new Set<number>(untrack(() => events.flatMap((e, i) => (opened.includes(e.kind) || (opened.includes("birth") && isReady(e)) ? [shown(i)] : [])))));
   const isOpen = (i: number) => !collapsible || open.has(shown(i)) || warnings.some((w) => w.event === i);
+  /** Připravený, ještě nevyplněný křest: otevírá a zavírá se spolu s narozením. */
+  function isReady(e: EventData): boolean {
+    return e.kind === "baptism" && isBlank(e);
+  }
+  /** Připravený křest se na kartě neukazuje, dokud je narození sbalené. */
+  const isHidden = (i: number) =>
+    collapsible && isReady(events[i]) && !open.has(shown(i)) && !events.some((e, n) => e.kind === "birth" && isOpen(n));
   function toggle(i: number) {
     const next = new Set(open);
     const at = shown(i);
     const closing = next.has(at);
     if (closing) next.delete(at);
     else next.add(at);
+    if (events[i].kind === "birth") {
+      events.forEach((e, n) => {
+        if (!isReady(e)) return;
+        if (closing) next.delete(shown(n));
+        else next.add(shown(n));
+      });
+    }
     open = next;
     if (closing) {
       closed = at;
@@ -124,13 +142,37 @@
   function add(kind: string) {
     if (!kind) return;
     closed = moved = null;
+    adding = "";
     const added = kind === "__custom" ? "" : kind;
-    const at = eventPlace(events, added);
-    events.splice(at, 0, emptyEvent(added));
+    // křest už je připravený, jen není vidět
+    const ready = events.findIndex((e, i) => e.kind === added && isHidden(i));
+    if (ready >= 0) {
+      open = new Set(open).add(shown(ready));
+      return;
+    }
+    insert(eventPlace(events, added), added);
+    if (added === "birth" && preparedFields() && !events.some((e) => e.kind === "baptism")) insert(eventPlace(events, "baptism"), "baptism");
+  }
+
+  function insert(at: number, kind: string) {
+    const e = emptyEvent(kind);
+    events.splice(at, 0, preparedFields() ? prepareDetails(e) : e);
     // rozbalené události za přidanou se posunou o jednu níž
     const n = shown(at);
     open = new Set([...[...open].map((k) => (k >= n ? k + 1 : k)), n]);
-    adding = "";
+  }
+
+  /** Kde je odkaz „+ Úmrtí“ a kam se úmrtí otevře: před bydlištěm a povoláním jako na kartě; -1 = nikde. */
+  const deathAt = $derived.by(() => {
+    if (!offerDeath || events.some((e) => e.kind === "death")) return -1;
+    const period = events.findIndex((e) => e.kind in MAIN_FIELD && !exclude.includes(e.kind));
+    return period < 0 ? eventPlace(events, "death") : period;
+  });
+  async function openDeath() {
+    const at = deathAt;
+    insert(at, "death");
+    await tick();
+    host?.querySelectorAll(".event")[shown(at)]?.querySelector<HTMLInputElement>("input.date")?.focus();
   }
 
   function remove(i: number) {
@@ -158,9 +200,15 @@
   const PERSON_DETAILS = ["godparent", "officiant", "witness", "witnesses", "midwife", "last_rites"];
 </script>
 
+{#snippet deathLink()}
+  <!-- u žijící osoby odkaz není vidět, ale místo mu zůstane: „žijící“ se mění i podle psaného narození -->
+  <div class="offer" class:away={living}><button class="link" onclick={openDeath}>+ {eventLabel("death")}</button></div>
+{/snippet}
+
 <div class="events" class:collapsible use:enterNext bind:this={host}>
   {#each events as e, i (i)}
-    {#if !exclude.includes(e.kind)}
+    {#if i === deathAt}{@render deathLink()}{/if}
+    {#if !exclude.includes(e.kind) && !isHidden(i)}
     {#if !isOpen(i)}
       <button class="event summary" class:moved={moved === shown(i)} title={t().editor.expandEvent} aria-expanded="false" onclick={() => toggle(i)}>
         <span class="kind">{eventLabel(e.kind) || e.kind}</span>
@@ -177,7 +225,7 @@
         {#each (e.citations ?? []).flatMap((c) => (c.images ?? []).map((m) => ({ m, frames: c.frames }))).slice(0, 3) as x, k (k)}
           <span class="cite-thumb"><RecordThumb media={x.m} frames={x.frames} width={1.9} height={1.4} /></span>
         {/each}
-        {#if e.details.length}<span class="badge">+{e.details.length}</span>{/if}
+        {#if filledDetails(e).length}<span class="badge">+{filledDetails(e).length}</span>{/if}
       </button>
     {:else}
     <div class="event" data-record-zone onfocusin={() => keepOpen(i)}>
@@ -229,7 +277,8 @@
           <span class="detail-label">{detailLabel(d.kind, e.kind)}</span>
           <input bind:value={d.value} list="sg-detail-{d.kind}" />
           {#if PERSON_DETAILS.includes(d.kind)}<PersonLink bind:detail={e.details[j]} />{/if}
-          <button class="icon" title={t().editor.removeDetail} onclick={() => e.details.splice(j, 1)}>✕</button>
+          <!-- tabulátor jde z políčka rovnou do dalšího -->
+          <button class="icon" tabindex="-1" title={t().editor.removeDetail} onclick={() => e.details.splice(j, 1)}>✕</button>
         </div>
       {/each}
       <!-- hned pod údaji, aby se nové políčko objevilo u tlačítka, na které uživatel klepl -->
@@ -247,6 +296,7 @@
     {/if}
     {/if}
   {/each}
+  {#if deathAt === events.length}{@render deathLink()}{/if}
   <select bind:value={adding} onchange={() => add(adding)}>
     <option value="">{t().editor.addEvent}</option>
     {#each addable as k}<option value={k}>{eventLabel(k)}</option>{/each}
@@ -272,6 +322,8 @@
     0%, 40% { background: color-mix(in srgb, var(--accent) 22%, transparent); }
     100% { background: transparent; }
   }
+  .offer { padding-bottom: 0.6rem; border-bottom: 1px solid var(--border); }
+  .offer.away { visibility: hidden; }
   .row { display: flex; gap: 0.4rem; align-items: center; }
   .row > input { flex: 1; min-width: 0; }
   .indent { margin-left: 7rem; }
