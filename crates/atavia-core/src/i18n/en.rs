@@ -884,6 +884,33 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("web.state_as_of", "As of {date}"),
     ("web.made_with", "Created with {program}"),
     ("web.print", "Print"),
+    ("web.lock.title", "This website is password-protected"),
+    ("web.lock.password", "Password"),
+    ("web.lock.show", "Show password"),
+    ("web.lock.remember", "Remember on this device"),
+    ("web.lock.open", "Open"),
+    ("web.lock.opening", "Opening…"),
+    (
+        "web.lock.wrong",
+        "Wrong password. Please type it again; upper and lower case matter.",
+    ),
+    (
+        "web.lock.failed",
+        "The website could not be loaded. Check your connection and reload the page.",
+    ),
+    ("web.lock.lock", "Lock"),
+    (
+        "web.lock.lock_title",
+        "Forget the password on this device and lock the website again",
+    ),
+    (
+        "web.lock.noscript",
+        "Open this page in a browser (Chrome, Safari, Firefox, Edge) with JavaScript turned on. A file preview on a phone is not enough.",
+    ),
+    (
+        "web.lock.short",
+        "The website password must have at least {n} characters.",
+    ),
     ("common.decimal_point", "."),
     ("web.stats.title", "Family tree statistics"),
     ("web.stats.people", "People"),

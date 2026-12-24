@@ -95,6 +95,8 @@ fn main_content(html: &str) -> Option<&str> {
 struct Rewriter<'a> {
     pages: &'a HashSet<String>,
     media: &'a HashMap<&'a str, &'a [u8]>,
+    /// Vložit obrázky do stránky; jinak zůstanou jejich cesty (rozšifruje je lock.js).
+    embed: bool,
     /// Hotové data URI podle cesty (obrázek bývá na víc stránkách).
     uris: HashMap<String, String>,
 }
@@ -105,6 +107,9 @@ impl Rewriter<'_> {
             return Some(u.clone());
         }
         let data = self.media.get(path)?;
+        if !self.embed {
+            return Some(path.to_string());
+        }
         let uri = format!("data:{};base64,{}", mime(path), base64(data));
         self.uris.insert(path.to_string(), uri.clone());
         Some(uri)
@@ -199,12 +204,13 @@ impl Rewriter<'_> {
     }
 }
 
-/// Celý web jako jediný soubor HTML.
+/// Celý web jako jediný soubor HTML. Bez `embed` v něm místo obrázků zůstanou jejich cesty.
 pub(crate) fn single_html(
     site: &Site,
     options: &SiteOptions,
     style: &str,
     script: &str,
+    embed: bool,
 ) -> Vec<u8> {
     let mut pages: Vec<(&str, &str)> = site
         .files
@@ -229,6 +235,7 @@ pub(crate) fn single_html(
     let mut rw = Rewriter {
         pages: &keys,
         media: &media,
+        embed,
         uris: HashMap::new(),
     };
 
@@ -308,6 +315,7 @@ mod tests {
         let mut rw = Rewriter {
             pages: &pages,
             media: &media,
+            embed: true,
             uris: HashMap::new(),
         };
         let out = rw.rewrite(

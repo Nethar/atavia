@@ -8,6 +8,7 @@
 
 mod html;
 mod lifespan;
+mod lock;
 mod model;
 mod pages;
 pub mod privacy;
@@ -22,6 +23,8 @@ use serde::{Deserialize, Serialize};
 use crate::model::PersonId;
 use crate::store::{Store, StoreError};
 use crate::web::data::Selection;
+
+pub use lock::Protection;
 
 pub(crate) use html::{detail_label, parent_label, relation_label};
 pub(crate) use pages::capitalize_first;
@@ -254,28 +257,60 @@ fn media_bytes(store: &Store, id: i64) -> Result<Option<Vec<u8>>, StoreError> {
     Ok(std::fs::read(&path).ok())
 }
 
-impl Site {
-    /// Zapíše web do složky. Soubory webu se přepíší, jiné soubory ve složce zůstanou.
-    /// Pokud ve složce je starší export, jeho stránky osob, svazků a médií se nejdřív
-    /// smažou, aby na webu nezůstaly osoby, které už do něj nepatří.
-    pub fn write_dir(&self, dir: &Path) -> std::io::Result<()> {
-        if dir.join("assets").join("data.js").is_file() {
-            for entry in std::fs::read_dir(dir)? {
-                let entry = entry?;
-                let name = entry.file_name().to_string_lossy().into_owned();
-                let generated = name.ends_with(".html")
-                    && ["osoba-", "svazek-", "medium-"]
+/// Stránky webu mimo stránky osob, svazků a médií.
+const PAGES: [&str; 11] = [
+    "index",
+    "osoby",
+    "hledani",
+    "rody",
+    "tabulka",
+    "strom",
+    "mista",
+    "statistika",
+    "fotografie",
+    "dokumenty",
+    "soubory",
+];
+
+/// Smaže ze složky soubory staršího exportu, obyčejného i zaheslovaného.
+fn remove_old_export(dir: &Path) -> std::io::Result<()> {
+    let assets = dir.join("assets");
+    if assets.join("data.js").is_file() {
+        for entry in std::fs::read_dir(dir)? {
+            let entry = entry?;
+            let name = entry.file_name().to_string_lossy().into_owned();
+            let generated = name.strip_suffix(".html").is_some_and(|n| {
+                PAGES.contains(&n)
+                    || ["osoba-", "svazek-", "medium-"]
                         .iter()
-                        .any(|p| name.starts_with(p));
-                if generated && entry.file_type()?.is_file() {
-                    std::fs::remove_file(entry.path())?;
-                }
-            }
-            let media = dir.join("media");
-            if media.is_dir() {
-                std::fs::remove_dir_all(media)?;
+                        .any(|p| n.starts_with(p))
+            });
+            if generated && entry.file_type()?.is_file() {
+                std::fs::remove_file(entry.path())?;
             }
         }
+        let media = dir.join("media");
+        if media.is_dir() {
+            std::fs::remove_dir_all(media)?;
+        }
+        for name in ["style.css", "app.js", "data.js"] {
+            let file = assets.join(name);
+            if file.is_file() {
+                std::fs::remove_file(file)?;
+            }
+        }
+        // prázdná složka; s cizími soubory uvnitř zůstane
+        let _ = std::fs::remove_dir(assets);
+    }
+    lock::remove_old_data(&dir.join("data"))
+}
+
+impl Site {
+    /// Zapíše web do složky. Soubory webu se přepíší, jiné soubory ve složce zůstanou.
+    /// Pokud ve složce je starší export, nejdřív se smaže: na webu by zůstaly osoby, které
+    /// už do něj nepatří, a vedle zaheslovaného webu i čitelné stránky.
+    pub fn write_dir(&self, dir: &Path) -> std::io::Result<()> {
+        remove_old_export(dir)?;
         for f in &self.files {
             let path = dir.join(&f.path);
             if let Some(parent) = path.parent() {
@@ -289,7 +324,21 @@ impl Site {
     /// Web jako jediný soubor HTML pro mobil (stránky jako oddíly, obrázky uvnitř,
     /// bez interaktivního stromu a hledání).
     pub fn to_single_html(&self, options: &SiteOptions) -> Vec<u8> {
-        single::single_html(self, options, pages::STYLE, pages::SCRIPT)
+        single::single_html(self, options, pages::STYLE, pages::SCRIPT, true)
+    }
+
+    /// Zaheslovaný web: stránka s políčkem na heslo a zašifrované soubory `data/N.js`.
+    pub fn protected(&self, protection: &Protection) -> std::io::Result<Site> {
+        lock::protect(self, protection)
+    }
+
+    /// Zaheslovaný web jako jediný soubor HTML.
+    pub fn to_protected_single_html(
+        &self,
+        options: &SiteOptions,
+        protection: &Protection,
+    ) -> std::io::Result<Vec<u8>> {
+        lock::protect_single(self, options, protection)
     }
 
     /// Web jako archiv ZIP (vše ve složce `folder`).

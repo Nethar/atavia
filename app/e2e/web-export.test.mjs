@@ -54,3 +54,33 @@ test("Jeden soubor pro mobil", async () => {
   await click(byText("Hotovo", "button"));
   await gone(By.css("[aria-modal]"));
 });
+
+test("Zaheslovaný soubor: bez hesla se neuloží a jméno v něm není", async () => {
+  const fs = await import("node:fs");
+  const os = await import("node:os");
+  const path = await import("node:path");
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "atavia-heslo-")), "web-mobil.html");
+  await menu("Tisk a export", "Webové stránky…");
+  await el(containing("Web bude mít 1 osobu"));
+  await driver.executeScript(`window.__webSave = ${JSON.stringify(file)}`);
+  const save = async () => {
+    await (await inModal(By.xpath(".//button[normalize-space(.)='Uložit…']"))).click();
+    await click(By.xpath('//button[@role="menuitem"][normalize-space(.)="Jeden soubor pro mobil…"]'));
+  };
+  await click(byText("Soukromí", "button"));
+  await (await inModal(By.css('[data-option="protect"]'))).click();
+  await click(byText("Obsah", "button"));
+  await save();
+  // chybějící heslo: okno se přepne na kartu Soukromí a řekne proč
+  await el(containing("aspoň 8 znaků"));
+  assert.equal(fs.existsSync(file), false);
+  await (await inModal(By.css('input[name="web-password"]'))).sendKeys("modrá kočka letí");
+  await save();
+  await el(containing("Soubor je zaheslovaný"), 30000);
+  const html = fs.readFileSync(file, "utf8");
+  assert.match(html, /<input id="password"/);
+  assert.match(html, /name="robots" content="noindex/);
+  assert.doesNotMatch(html, /Testovac|modrá/);
+  await click(byText("Hotovo", "button"));
+  await gone(By.css("[aria-modal]"));
+});
