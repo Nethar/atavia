@@ -1,0 +1,2 @@
+Oprava: Se zapnutou volbou Co je doložené se po Upravit rozložení boxy překrývaly. Úprava je teď v tomto stromu vypnutá a nabídka napoví, co s tím.
+Oprava: Po Upravit rozložení stromu Rodina a stromu na šířku zůstanou boxy na středu, takže čáry mezi partnery nejsou šikmé.
