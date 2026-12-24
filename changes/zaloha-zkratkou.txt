@@ -1,1 +1,2 @@
 Nová funkce: Další zálohu do složky uděláte zkratkou Ctrl+Shift+S (na Macu ⇧⌘S) nebo přes Tisk a export → Zálohovat znovu, bez otevírání okna a bez přerušení práce.
+Vylepšení: Záloha do složky už nezapisuje znovu kopii rodokmenu, když se nic nezměnilo, takže ji iCloud a podobná úložiště zbytečně nenahrávají.
