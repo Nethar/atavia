@@ -9,6 +9,8 @@
   import { onDestroy, tick, untrack } from "svelte";
   import PersonEditor from "$lib/PersonEditor.svelte";
   import { cardForm } from "$lib/cardForm";
+  import { datedOrder, keepOrder } from "$lib/eventOrder";
+  import { PERIOD_KINDS } from "$lib/features/person-fields/periods";
   import type { Edited, PersonCard, PersonData, UiError, Warning } from "$lib/types";
   import { tx } from "./texts";
   import { errorText } from "$lib/util";
@@ -69,11 +71,20 @@
     };
   }
   const json = () => JSON.stringify(compact($state.snapshot(data) as PersonData));
-  const dirty = () => saved !== null && json() !== saved;
+  const manual: readonly string[] = PERIOD_KINDS;
+  /** Podoba pro porovnání: samotné zařazení události podle data není změna k uložení
+   *  (jádro řadí při načtení stejně), jinak by po sbalení přibyl prázdný krok Zpět. */
+  function contents(text: string): string {
+    const d = JSON.parse(text) as PersonData;
+    const dated = (e: { kind: string }) => datedOrder(e.kind) && !manual.includes(e.kind);
+    return JSON.stringify([{ ...d, events: d.events.filter((e) => !dated(e)) }, d.events.filter(dated).map((e) => JSON.stringify(e)).sort()]);
+  }
+  const current = () => contents(json());
+  const dirty = () => saved !== null && current() !== saved;
 
   /** Výchozí stav až po prvním vykreslení, kdy formulář doplní odvozené údaje (žijící …). */
   function baseline() {
-    setTimeout(() => (saved = json()));
+    setTimeout(() => (saved = current()));
   }
   baseline();
 
@@ -92,7 +103,8 @@
     status = "saving";
     const sent = json();
     const before = saved;
-    saved = sent;
+    const own = contents(sent);
+    saved = own;
     try {
       const edited = await invoke<Edited<unknown>>("update_person", { id, data: JSON.parse(sent) });
       status = "saved";
@@ -100,7 +112,7 @@
     } catch (e) {
       status = null;
       // neuložená změna zůstane rozepsaná a zkusí se znovu (po opuštění políčka)
-      if (saved === sent) saved = before;
+      if (saved === own) saved = before;
       onerror(errorText(e));
     } finally {
       busy = false;
@@ -159,10 +171,12 @@
     }
     untrack(() => {
       if (c.person.id !== id || dirty()) return;
-      data = cardForm(c);
+      const next = cardForm(c);
+      next.events = keepOrder(next.events, data.events, manual);
+      data = next;
       // hned po promítnutí do formuláře: změna, kterou uživatel stihne těsně po uložení,
       // by se s odloženým výchozím stavem brala jako uložená a ztratila by se
-      tick().then(() => (saved = json()));
+      tick().then(() => (saved = current()));
     });
   });
 

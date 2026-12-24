@@ -1530,6 +1530,7 @@ pub fn run() {
             features::video::video_ffmpeg_audio,
             // ── Pole data (features/date_input.rs) ──
             features::date_input::date_hint,
+            features::date_input::date_sort_keys,
             // ── Pátrání po předcích (features/research.rs) ──
             features::research::online_search,
             features::research::tree_gaps,
