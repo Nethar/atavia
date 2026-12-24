@@ -111,7 +111,14 @@ fn periods_keep_manual_order_and_marked_primary() {
                 ..Default::default()
             })
             .unwrap();
-        assert_eq!(export.text.matches("_PRIM Y").count(), 1, "{version:?}");
+        // GEDCOM 5.5.1 značku nemá, hlavní položku mimo první místo označí poznámka
+        let (prim, notes) = match version {
+            GedcomVersion::V551 => (0, 1),
+            GedcomVersion::V70 => (1, 0),
+        };
+        let count = |t: &str| export.text.matches(t).count();
+        assert_eq!(count("_PRIM Y"), prim, "{version:?}");
+        assert_eq!(count("2 NOTE ★ Hlavní bydliště"), notes, "{version:?}");
         let path = dir.join(format!("{version:?}.ged"));
         std::fs::write(&path, &export.text).unwrap();
         let (copy, _) = gedcom::import_file(&path, &GedcomImportOptions::default()).unwrap();

@@ -1308,6 +1308,11 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("gedcom.tag.ssn", "Social Security Number"),
     ("gedcom.event", "Event"),
     ("gedcom.verify_note", "To verify: {text}"),
+    ("gedcom.role_note", "{role}: {names}"),
+    ("gedcom.primary", "★ Main entry"),
+    ("gedcom.primary.residence", "★ Main residence"),
+    ("gedcom.primary.occupation", "★ Main occupation"),
+    ("gedcom.primary.education", "★ Main education"),
     ("gedcom.step_phrase", "step"),
     // ── import of old files and backups ──
     (

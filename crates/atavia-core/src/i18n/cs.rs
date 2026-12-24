@@ -1517,6 +1517,13 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("gedcom.event", "Událost"),
     // poznámka u neověřené události v GEDCOM; „: “ před textem musí zůstat (čte se zpět)
     ("gedcom.verify_note", "K ověření: {text}"),
+    // osoby v rolích u události jako poznámka v GEDCOM 5.5.1 („Křtil: …“); čte se zpět
+    ("gedcom.role_note", "{role}: {names}"),
+    // hlavní z více událostí stejného druhu v GEDCOM 5.5.1; čte se zpět, „★ “ musí zůstat
+    ("gedcom.primary", "★ Hlavní záznam"),
+    ("gedcom.primary.residence", "★ Hlavní bydliště"),
+    ("gedcom.primary.occupation", "★ Hlavní povolání"),
+    ("gedcom.primary.education", "★ Hlavní vzdělání"),
     // upřesnění vztahu dítěte k nevlastním rodičům v GEDCOM 7
     ("gedcom.step_phrase", "nevlastní"),
     // ── import starých souborů a zálohy ──

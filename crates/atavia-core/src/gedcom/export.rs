@@ -610,7 +610,8 @@ impl Store {
         let write_event = |out: &mut Out,
                            details_stmt: &mut rusqlite::Statement<'_>,
                            source_ref: &mut dyn FnMut(&str) -> String,
-                           ev: &Ev|
+                           ev: &Ev,
+                           first_of_kind: bool|
          -> Result<(), StoreError> {
             let (
                 id,
@@ -662,8 +663,12 @@ impl Store {
                 out.line(2, "TYPE", &ty);
             }
             // hlavní položka druhu, který má víc záznamů (např. hlavní bydliště)
-            if *marked_primary {
+            // GEDCOM 5.5.1 pro ni značku nemá a za hlavní bere první záznam; pořadí určuje uživatel,
+            // proto se nemění a hlavní položka, která první není, se označí poznámkou
+            if *marked_primary && out.v7 {
                 out.raw(2, "_PRIM", "Y");
+            } else if *marked_primary && !first_of_kind {
+                out.line(2, "NOTE", super::notes::primary_note(kind));
             }
             // údaj čeká na ověření v prameni
             if *unverified {
@@ -688,6 +693,17 @@ impl Store {
                 "EVEN" if custom.is_none() => desc.lines().skip(1).collect::<Vec<_>>().join("\n"),
                 _ => desc.to_string(),
             };
+            // role navíc jako poznámka, vlastní značky jiné programy přeskočí
+            if !out.v7
+                && let Some(note) = super::notes::roles_note(
+                    kind,
+                    details
+                        .iter()
+                        .map(|(k, v, p)| (k.as_str(), v.as_str(), p.is_some())),
+                )
+            {
+                out.line(2, "NOTE", &note);
+            }
             let mut witnesses: Vec<String> = Vec::new();
             for (k, v, person) in &details {
                 // osoba z rodokmenu v roli: odkaz na její záznam
@@ -835,8 +851,9 @@ impl Store {
                         ))
                     })?
                     .collect::<Result<_, _>>()?;
-                for ev in &events {
-                    write_event(&mut out, &mut details_stmt, &mut source_ref, ev)?;
+                for (i, ev) in events.iter().enumerate() {
+                    let first = events[..i].iter().all(|e| e.1 != ev.1);
+                    write_event(&mut out, &mut details_stmt, &mut source_ref, ev, first)?;
                 }
                 if !living && !events.iter().any(|e| e.1 == "death") {
                     out.raw(1, "DEAT", "Y");
@@ -1057,8 +1074,9 @@ impl Store {
                 out.raw(1, "DIV", "Y");
             }
             if !private {
-                for ev in &events {
-                    write_event(&mut out, &mut details_stmt, &mut source_ref, ev)?;
+                for (i, ev) in events.iter().enumerate() {
+                    let first = events[..i].iter().all(|e| e.1 != ev.1);
+                    write_event(&mut out, &mut details_stmt, &mut source_ref, ev, first)?;
                 }
             }
             export.families += 1;

@@ -11,6 +11,7 @@ use rusqlite::params;
 use serde::{Deserialize, Serialize};
 
 use super::dates::from_gedcom;
+use super::notes::{is_verify_note, marked_primary, own_notes};
 use super::parse::{GedFile, Node};
 use crate::date::GenDate;
 use crate::import::{ImportReport, Writer};
@@ -132,11 +133,6 @@ fn marked_unverified(n: &Node) -> bool {
         || (quality.peek().is_some() && quality.all(|q| q == "0"))
 }
 
-/// Poznámka o tom, co u události ověřit (viz export); není součástí popisu.
-fn is_verify_note(n: &Node) -> bool {
-    n.children_with("_UNVERIFIED").next().is_some()
-}
-
 /// Co ověřit: text poznámky bez úvodu („K ověření: …“, podle jazyka exportu).
 fn verify_note(n: &Node) -> String {
     n.children_with("NOTE")
@@ -146,14 +142,6 @@ fn verify_note(n: &Node) -> String {
             None => c.value.trim().to_string(),
         })
         .unwrap_or_default()
-}
-
-/// Událost označená jako hlavní svého druhu (`2 _PRIM Y`).
-fn marked_primary(n: &Node) -> bool {
-    matches!(
-        n.value_of("_PRIM").trim().to_uppercase().as_str(),
-        "Y" | "YES"
-    )
 }
 
 /// Události osoby podle značky GEDCOM.
@@ -1042,7 +1030,7 @@ impl Store {
                         if !ty.is_empty() {
                             desc.insert(0, ty.to_string());
                         }
-                        for n in c.children_with("NOTE").filter(|n| !is_verify_note(n)) {
+                        for n in own_notes(c, kind.code()) {
                             desc.push(ctx.note_text(n));
                         }
                         let place = if place.is_empty() && kind == EventKind::Residence {
@@ -1075,7 +1063,7 @@ impl Store {
                             &date_text,
                             &place,
                             &desc.join("\n"),
-                            marked_primary(c),
+                            marked_primary(c, kind.code()),
                         )?;
                         if marked_unverified(c) {
                             w.unverified(ev, &verify_note(c))?;
@@ -1087,22 +1075,21 @@ impl Store {
                         for s in c.children_with("SOUR") {
                             ctx.cite(&w, s, "event_id", ev)?;
                         }
-                        for g in c.children_with("_GODP") {
-                            w.detail(ev, "godparent", &g.value)?;
-                        }
-                        for o in c.children_with("_OFFI") {
-                            w.detail(ev, "officiant", &o.value)?;
-                        }
-                        for o in c.children_with("_MIDW") {
-                            w.detail(ev, "midwife", &o.value)?;
-                        }
-                        for o in c.children_with("_LRIT") {
-                            w.detail(ev, "last_rites", &o.value)?;
-                        }
-                        for x in c.children_with("_WITN") {
-                            w.detail(ev, "witnesses", &x.value)?;
-                        }
-                        for a in c.children_with("ASSO") {
+                        // role v pořadí ze souboru, textové i propojené s osobou
+                        for a in &c.children {
+                            let text_role = match a.tag.as_str() {
+                                "_GODP" => "godparent",
+                                "_OFFI" => "officiant",
+                                "_MIDW" => "midwife",
+                                "_LRIT" => "last_rites",
+                                "_WITN" => "witnesses",
+                                "ASSO" => "",
+                                _ => continue,
+                            };
+                            if !text_role.is_empty() {
+                                w.detail(ev, text_role, &a.value)?;
+                                continue;
+                            }
                             let role = assoc_role(a);
                             let kind = if role.contains("godp")
                                 || role.contains("kmot")
@@ -1401,7 +1388,7 @@ impl Store {
                         if !value.is_empty() && !value.eq_ignore_ascii_case("Y") {
                             desc.push(value.to_string());
                         }
-                        for n in c.children_with("NOTE").filter(|n| !is_verify_note(n)) {
+                        for n in own_notes(c, ekind.code()) {
                             desc.push(ctx.note_text(n));
                         }
                         let ev = w.event(
@@ -1412,12 +1399,14 @@ impl Store {
                             &date_text,
                             &Ctx::place_of(c),
                             &desc.join("\n"),
-                            marked_primary(c),
+                            marked_primary(c, ekind.code()),
                         )?;
                         if marked_unverified(c) {
                             w.unverified(ev, &verify_note(c))?;
                         }
-                        w.detail(ev, "officiant", c.value_of("_OFFI"))?;
+                        for o in c.children_with("_OFFI") {
+                            w.detail(ev, "officiant", &o.value)?;
+                        }
                         let witnesses: Vec<String> = c
                             .children_with("_WITN")
                             .map(|x| x.value.trim().to_string())
