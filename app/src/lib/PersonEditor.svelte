@@ -271,7 +271,7 @@
     {/if}
 {/snippet}
 {#snippet eventsBlock()}
-    <EventsEditor bind:events={data.events} kinds={PERSON_EVENT_KINDS} {warnings} exclude={compact ? [] : PERIOD_KINDS} collapsible={collapsibleEvents} living={data.living} offerDeath={!data.person} />
+    <EventsEditor bind:events={data.events} kinds={PERSON_EVENT_KINDS} {warnings} exclude={compact ? [] : PERIOD_KINDS} collapsible={collapsibleEvents} living={data.living} offerLinks={!data.person} />
 {/snippet}
 {#snippet periodsBlock()}
       {#each PERIOD_KINDS as kind}<PeriodsEditor bind:events={data.events} {kind} {warnings} />{/each}

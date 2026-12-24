@@ -29,7 +29,7 @@
     collapsible = false,
     living = false,
     opened = [],
-    offerDeath = false,
+    offerLinks = false,
   }: {
     events: EventData[];
     kinds: string[];
@@ -42,8 +42,8 @@
     living?: boolean;
     /** Druhy událostí rozbalené hned po otevření. */
     opened?: readonly string[];
-    /** Nová osoba: úmrtí se otevře až odkazem „+ Úmrtí“ (většinou se dohledává později). */
-    offerDeath?: boolean;
+    /** Nová osoba: úmrtí (dohledává se většinou později) a u rodičů a partnera i křest se otevřou až odkazem. */
+    offerLinks?: boolean;
   } = $props();
 
   let adding = $state("");
@@ -162,15 +162,17 @@
     open = new Set([...[...open].map((k) => (k >= n ? k + 1 : k)), n]);
   }
 
-  /** Kde je odkaz „+ Úmrtí“ a kam se úmrtí otevře: před bydlištěm a povoláním jako na kartě; -1 = nikde. */
-  const deathAt = $derived.by(() => {
-    if (!offerDeath || events.some((e) => e.kind === "death")) return -1;
+  /** Události, které nová osoba ještě nemá a otevřou se odkazem. */
+  const offered = $derived(offerLinks ? ["baptism", "death"].filter((k) => !events.some((e) => e.kind === k)) : []);
+  /** Kde jsou odkazy a kam se otevře úmrtí: před bydlištěm a povoláním jako na kartě; -1 = nikde. */
+  const linksAt = $derived.by(() => {
+    if (!offered.length) return -1;
     const period = events.findIndex((e) => e.kind in MAIN_FIELD && !exclude.includes(e.kind));
     return period < 0 ? eventPlace(events, "death") : period;
   });
-  async function openDeath() {
-    const at = deathAt;
-    insert(at, "death");
+  async function openOffered(kind: string) {
+    const at = kind === "death" ? linksAt : eventPlace(events, kind);
+    insert(at, kind);
     await tick();
     host?.querySelectorAll(".event")[shown(at)]?.querySelector<HTMLInputElement>("input.date")?.focus();
   }
@@ -200,14 +202,16 @@
   const PERSON_DETAILS = ["godparent", "officiant", "witness", "witnesses", "midwife", "last_rites"];
 </script>
 
-{#snippet deathLink()}
-  <!-- u žijící osoby odkaz není vidět, ale místo mu zůstane: „žijící“ se mění i podle psaného narození -->
-  <div class="offer" class:away={living}><button class="link" onclick={openDeath}>+ {eventLabel("death")}</button></div>
+{#snippet links()}
+  <!-- u žijící osoby odkaz „+ Úmrtí“ není vidět, ale místo mu zůstane: „žijící“ se mění i podle psaného narození -->
+  <div class="offer">
+    {#each offered as k (k)}<button class="link" class:away={living && k === "death"} onclick={() => openOffered(k)}>+ {eventLabel(k)}</button>{/each}
+  </div>
 {/snippet}
 
 <div class="events" class:collapsible use:enterNext bind:this={host}>
   {#each events as e, i (i)}
-    {#if i === deathAt}{@render deathLink()}{/if}
+    {#if i === linksAt}{@render links()}{/if}
     {#if !exclude.includes(e.kind) && !isHidden(i)}
     {#if !isOpen(i)}
       <button class="event summary" class:moved={moved === shown(i)} title={t().editor.expandEvent} aria-expanded="false" onclick={() => toggle(i)}>
@@ -296,7 +300,7 @@
     {/if}
     {/if}
   {/each}
-  {#if deathAt === events.length}{@render deathLink()}{/if}
+  {#if linksAt === events.length}{@render links()}{/if}
   <select bind:value={adding} onchange={() => add(adding)}>
     <option value="">{t().editor.addEvent}</option>
     {#each addable as k}<option value={k}>{eventLabel(k)}</option>{/each}
@@ -322,8 +326,8 @@
     0%, 40% { background: color-mix(in srgb, var(--accent) 22%, transparent); }
     100% { background: transparent; }
   }
-  .offer { padding-bottom: 0.6rem; border-bottom: 1px solid var(--border); }
-  .offer.away { visibility: hidden; }
+  .offer { display: flex; gap: 0.75rem; padding-bottom: 0.6rem; border-bottom: 1px solid var(--border); }
+  .away { visibility: hidden; }
   .row { display: flex; gap: 0.4rem; align-items: center; }
   .row > input { flex: 1; min-width: 0; }
   .indent { margin-left: 7rem; }

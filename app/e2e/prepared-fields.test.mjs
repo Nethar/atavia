@@ -75,35 +75,71 @@ test("kmotr v druhém políčku zůstane po uložení na místě a prázdný se 
   assert.ok(!(await offered()).includes("Křest"));
 });
 
-test("nový příbuzný: úmrtí se otevře odkazem s kurzorem v datu, u žijícího odkaz není", async () => {
-  const father = await el(byText("+ Přidat otce", "button"));
-  await driver.executeScript("arguments[0].scrollIntoView({ block: 'center' })", father);
-  await father.click();
+const box = "//*[@aria-modal]";
+async function add(label) {
+  const button = await el(byText(label, "button"));
+  await driver.executeScript("arguments[0].scrollIntoView({ block: 'center' })", button);
+  await button.click();
   await modal();
-  const box = "//*[@aria-modal]";
-  assert.deepEqual(await names(event("Křest", box)), ["", ""]);
-  const living = await inModal(By.xpath(".//label[contains(., 'žijící')]/input"));
-  const link = await inModal(byText("+ Úmrtí", "button"));
-  const place = await driver.executeScript("return [...arguments[0].closest('.events').children].indexOf(arguments[0].parentElement)", link);
-  assert.equal(place, 2, "odkaz je za křtem, před bydlištěm");
-  if (!(await living.isSelected())) await living.click();
-  await driver.wait(async () => !(await link.isDisplayed()), 5000, "u žijící osoby je odkaz vidět");
-  await living.click();
-  await driver.wait(() => link.isDisplayed(), 5000);
-  await link.click();
+}
+const kinds = () => driver.executeScript("return [...document.querySelectorAll('[aria-modal] .event .kind')].map((k) => k.textContent.trim())");
+const links = () => driver.executeScript("return [...document.querySelectorAll('[aria-modal] .offer button')].filter((b) => getComputedStyle(b).visibility === 'visible').map((b) => b.textContent.trim())");
+/** Odkaz otevře událost a postaví kurzor do jejího data. */
+async function openLink(kind) {
+  await (await inModal(byText(`+ ${kind}`, "button"))).click();
   await driver.wait(
-    () => driver.executeScript("return document.activeElement.matches('input.date') && document.activeElement.closest('.event').querySelector('.kind').textContent.trim() === 'Úmrtí'"),
+    () => driver.executeScript("const a = document.activeElement; return a.matches('input.date') && a.closest('.event').querySelector('.kind').textContent.trim() === arguments[0]", kind),
     5000,
-    "kurzor není v datu úmrtí",
+    `kurzor není v datu: ${kind}`,
   );
+}
+
+test("nový rodič: křest a úmrtí se otevřou odkazem s kurzorem v datu, u žijícího úmrtí není", async () => {
+  await add("+ Přidat otce");
+  assert.deepEqual(await kinds(), ["Narození", "Bydliště", "Povolání"]);
+  const living = await inModal(By.xpath(".//label[contains(., 'žijící')]/input"));
+  if (!(await living.isSelected())) await living.click();
+  await driver.wait(async () => (await links()).join() === "+ Křest", 5000, "u žijící osoby je jen křest");
+  await living.click();
+  await driver.wait(async () => (await links()).join() === "+ Křest,+ Úmrtí", 5000);
+  // vyplněné údaje odkazy neschovají
+  await (await inModal(By.css('input[placeholder="Jméno"]'))).sendKeys("Karel", Key.TAB);
+  await (await inModal(By.css('input[data-main="place"]'))).sendKeys("Lhota 1", Key.TAB);
+  await (await inModal(By.css('input[data-main="description"]'))).sendKeys("chalupník", Key.TAB);
+  await driver.sleep(500);
+  assert.deepEqual(await links(), ["+ Křest", "+ Úmrtí"]);
+  await openLink("Křest");
+  assert.deepEqual(await names(event("Křest", box)), ["", ""]);
+  // odebrané úmrtí se zase nabízí odkazem
+  await openLink("Úmrtí");
+  await (await inModal(By.xpath(`${event("Úmrtí", box)}//button[normalize-space(.)='✕']`))).click();
+  await driver.wait(async () => (await links()).join() === "+ Úmrtí", 5000);
+  await openLink("Úmrtí");
   await driver.actions().sendKeys("1.4.1921").perform();
-  await (await inModal(By.css('input[placeholder="Jméno"]'))).sendKeys("Karel");
+  assert.deepEqual(await kinds(), ["Narození", "Křest", "Úmrtí", "Bydliště", "Povolání"]);
   await (await inModal(byText("Přidat", "button"))).click();
   await gone(By.css("[aria-modal]"));
   await click(By.xpath("//button[contains(concat(' ',@class,' '),' chip ')][contains(., 'Karel')]"));
   await el(containing("Karel", "h1"));
   assert.match(await (await el(summary("Úmrtí"))).getText(), /1\.4\.1921/);
   assert.equal(await count(summary("Křest")), 0, "prázdný křest se neuložil");
+});
+
+test("nový partner má místo křtu odkaz", async () => {
+  await add("+ Přidat partnera");
+  assert.deepEqual(await kinds(), ["Narození", "Bydliště", "Povolání"]);
+  assert.ok((await links()).includes("+ Křest"));
+  await (await inModal(byText("Zrušit", "button"))).click();
+  await gone(By.css("[aria-modal]"));
+});
+
+test("nové dítě má křest připravený hned", async () => {
+  await click(By.xpath("//button[contains(., 'Přidat dítě') or normalize-space(.)='+ Dítě']"));
+  await modal();
+  assert.deepEqual(await kinds(), ["Narození", "Křest", "Bydliště", "Povolání"]);
+  assert.deepEqual(await names(event("Křest", box)), ["", ""]);
+  await (await inModal(byText("Zrušit", "button"))).click();
+  await gone(By.css("[aria-modal]"));
 });
 
 test("vypnutá volba v Nastavení nic nepřipravuje", async () => {
