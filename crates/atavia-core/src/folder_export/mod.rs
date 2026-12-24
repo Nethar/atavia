@@ -51,6 +51,8 @@ enum Content {
     Blob(i64),
     /// Soubor na disku, na který rodokmen odkazuje.
     Linked(PathBuf),
+    /// GEDCOM; datum vytvoření v hlavičce samo o sobě není změna.
+    Gedcom(Vec<u8>),
     /// Kopie celého rodokmenu.
     Tree,
 }
@@ -441,7 +443,7 @@ impl Store {
 
         let mut plan: Vec<(String, Content)> = vec![
             (tree_file, Content::Tree),
-            (ged_file, Content::Bytes(gedcom.bytes())),
+            (ged_file, Content::Gedcom(gedcom.bytes())),
         ];
         for (rel, id) in &layout.files {
             let m = &layout.media[id];
@@ -649,6 +651,11 @@ impl Store {
                     changed
                 }
                 Content::Bytes(data) => write_if_changed(&target, &data)?,
+                Content::Gedcom(data) => {
+                    let same = std::fs::read(&target)
+                        .is_ok_and(|old| without_date(&old) == without_date(&data));
+                    !same && write_if_changed(&target, &data)?
+                }
                 Content::Blob(id) => {
                     let data: Option<Vec<u8>> =
                         blob.query_row([id], |r| r.get(0)).optional()?.flatten();
@@ -722,6 +729,17 @@ fn write_if_changed(target: &Path, data: &[u8]) -> Result<bool, StoreError> {
         write_bytes_atomic(target, data)?;
     }
     Ok(!same)
+}
+
+/// GEDCOM před řádkem s datem vytvoření (první `1 DATE`, je v hlavičce) a za ním.
+fn without_date(gedcom: &[u8]) -> (&[u8], &[u8]) {
+    const DATE: &[u8] = b"\n1 DATE ";
+    let Some(start) = gedcom.windows(DATE.len()).position(|w| w == DATE) else {
+        return (gedcom, &[]);
+    };
+    let rest = &gedcom[start + 1..];
+    let end = rest.iter().position(|&b| b == b'\n').unwrap_or(rest.len());
+    (&gedcom[..start], &rest[end..])
 }
 
 /// Mají soubory stejný obsah? Čte po částech, kopie rodokmenu může být velká.

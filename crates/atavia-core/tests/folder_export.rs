@@ -132,6 +132,19 @@ fn backup_folder_layout_and_reexport() {
     let r = s.export_folder(&out, "Novákovi").unwrap();
     assert_eq!((r.written, r.removed), (0, 0));
 
+    // jiný den: datum v hlavičce GEDCOM se kvůli záloze beze změn nepřepisuje
+    let ged = out.join("Novákovi.ged");
+    let text = std::fs::read_to_string(&ged).unwrap();
+    let date = text.lines().find(|l| l.starts_with("1 DATE ")).unwrap();
+    let older = text.replacen(date, "1 DATE 1 JAN 2020", 1);
+    std::fs::write(&ged, &older).unwrap();
+    assert_eq!(s.export_folder(&out, "Novákovi").unwrap().written, 0);
+    assert_eq!(std::fs::read_to_string(&ged).unwrap(), older);
+    // skutečná změna se zapíše i s novým datem
+    std::fs::write(&ged, older.replace("Mirotice", "Jinde")).unwrap();
+    assert_eq!(s.export_folder(&out, "Novákovi").unwrap().written, 1);
+    assert_eq!(std::fs::read_to_string(&ged).unwrap(), text);
+
     // přejmenovaná osoba: nová složka, stará zmizí
     s.update_person(jan, &person("Johann", "Novák", "3.3.1850", "1920"))
         .unwrap();
