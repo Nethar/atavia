@@ -13,7 +13,7 @@
   import GroupFilter from "./GroupFilter.svelte";
   import { errorText } from "$lib/util";
   import {
-    emptySelection, loadSettings, safeFileName, saveSettings,
+    emptySelection, loadSettings, newSalt, safeFileName, saveSettings,
     type Hide, type SiteOptions, type SiteSummary, type WebExportChoices, type WebExportResult,
   } from "./types";
 
@@ -45,6 +45,25 @@
   const options = $state<SiteOptions>(loadSettings(KEY, defaults));
   if (options.main_person !== null && !start.ids.has(options.main_person)) {
     options.main_person = start.selected;
+  }
+
+  // Zaheslovaný web. Heslo se neukládá; sůl ano, aby se stejným heslem zůstal i nově nahraný web
+  // otevřený těm, kdo si heslo nechali zapamatovat.
+  const LOCK_KEY = `atavia.webLock.${start.key.slice("atavia.webExport.".length)}`;
+  const MIN_PASSWORD = 8;
+  const lock = $state(loadSettings(LOCK_KEY, { on: false, salt: newSalt() }));
+  let password = $state("");
+  const passwordShort = $derived(password.trim().replace(/\s+/g, " ").length < MIN_PASSWORD);
+  let passwordInput = $state<HTMLInputElement>();
+
+  /** Heslo pro uložení (null = web bez hesla); chybí-li, ukáže políčko a vrátí false. */
+  function protection(): { password: string; salt: string } | null | false {
+    if (!lock.on) return null;
+    if (!passwordShort) return { password, salt: lock.salt };
+    tab = "privacy";
+    error = tx().passwordShort;
+    setTimeout(() => passwordInput?.focus());
+    return false;
   }
 
   let choices = $state<WebExportChoices | null>(null);
@@ -102,6 +121,7 @@
     try {
       await f();
       saveSettings(KEY, $state.snapshot(options));
+      saveSettings(LOCK_KEY, $state.snapshot(lock));
     } catch (e: any) {
       error = errorText(e);
     } finally {
@@ -112,37 +132,44 @@
   const preview = () => run(tx().preparing, () => invoke("web_export_preview", { options: $state.snapshot(options) }));
 
   const toFolder = async () => {
+    const lockWith = protection();
+    if (lockWith === false) return;
     const path = await open({ directory: true, title: tx().folderDialog });
     if (typeof path !== "string") return;
     await run(tx().saving, async () => {
-      done = await invoke<WebExportResult>("web_export_save", { options: $state.snapshot(options), path, zip: false });
+      done = await invoke<WebExportResult>("web_export_save", { options: $state.snapshot(options), path, zip: false, protection: lockWith });
     });
   };
 
   const toZip = async () => {
+    const lockWith = protection();
+    if (lockWith === false) return;
     const path = await save({
       defaultPath: `${safeFileName(app.tree?.name ?? "", "web")}-web.zip`,
       filters: [{ name: tx().zipFilter, extensions: ["zip"] }],
     });
     if (!path) return;
     await run(tx().saving, async () => {
-      done = await invoke<WebExportResult>("web_export_save", { options: $state.snapshot(options), path, zip: true });
+      done = await invoke<WebExportResult>("web_export_save", { options: $state.snapshot(options), path, zip: true, protection: lockWith });
     });
   };
 
   /** Jeden soubor HTML pro mobil (bez stromu a hledání, obrázky uvnitř). */
   let mobile = $state(false);
   const toMobile = async () => {
+    const lockWith = protection();
+    if (lockWith === false) return;
     // Testy ovládání podstrčí cestu, nativní okno uložení se v nich ovládat nedá.
     const hook = window as unknown as { __webSave?: string };
     const path = hook.__webSave ?? await save({
-      defaultPath: `${safeFileName(app.tree?.name ?? "", "web")}-mobil.html`,
+      // název zaheslovaného souboru neprozradí jméno rodu
+      defaultPath: `${lockWith ? "web" : safeFileName(app.tree?.name ?? "", "web")}-mobil.html`,
       filters: [{ name: tx().mobileFilter, extensions: ["html"] }],
     });
     if (!path) return;
     await run(tx().saving, async () => {
       done = await invoke<WebExportResult>("web_export_save", {
-        options: $state.snapshot(options), path, zip: false, single: true,
+        options: $state.snapshot(options), path, zip: false, single: true, protection: lockWith,
       });
       mobile = true;
     });
@@ -171,7 +198,9 @@
   {#if done}
     <div class="done">
       <p><strong>{tx().saved}</strong> {tx().contains(done.people, done.media)}</p>
-      {#if mobile}
+      {#if lock.on}
+        <p class="note">{mobile ? tx().protectedMobileNote : tx().protectedNote}</p>
+      {:else if mobile}
         <p class="note">{tx().mobileNote}</p>
       {:else if done.index}
         <p class="note">{tx().folderNote}</p>
@@ -247,6 +276,16 @@
             </tbody>
           </table>
         </details>
+        <label class="check" title={tx().protectTitle}><input type="checkbox" bind:checked={lock.on} data-option="protect" /> {tx().protect}</label>
+        {#if lock.on}
+          <div class="protect">
+            <label>{tx().webPassword}
+              <input name="web-password" bind:this={passwordInput} bind:value={password} autocomplete="off" autocapitalize="none" spellcheck="false" oninput={() => (error = "")} />
+            </label>
+            <p class="hint">{tx().passwordHint}</p>
+            <p class="hint">{tx().passwordNote}</p>
+          </div>
+        {/if}
       </div>
 
       <div class="pane look" class:hidden={tab !== "look"}>
@@ -309,6 +348,7 @@
   .pane { grid-area: 1 / 1; display: flex; flex-direction: column; gap: 0.7rem; min-width: 0; }
   .pane.hidden { visibility: hidden; pointer-events: none; }
   .profile { max-width: 22rem; }
+  .protect { display: flex; flex-direction: column; gap: 0.4rem; max-width: 34rem; padding-left: 1.6rem; }
   details summary { cursor: pointer; font-size: 0.9rem; }
   .look label { max-width: 22rem; }
   .layout { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; }

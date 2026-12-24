@@ -5,6 +5,8 @@
   // web v jednom souboru (single.rs): stránky jsou oddíly a zobrazí se ten, na který vede adresa
   var single = document.body.classList.contains("single");
   document.documentElement.classList.add("js");
+  // zaheslovaný web (lock.js) má jiné adresy stránek a obrázky teprve rozšifruje
+  var LOCK = window.ATAVIA_LOCK;
   var D = window.ATAVIA || { people: [], families: [], main: null };
   var T = D.texts || { noName: "(bez jména)", nothing: "Nic nenalezeno", emptyTree: "Strom je prázdný.", treeOf: "Strom osoby" };
   var byId = {};
@@ -21,7 +23,7 @@
     if (text != null) e.textContent = text;
     return e;
   }
-  function personUrl(id) { return "osoba-" + id + ".html"; }
+  function personUrl(id) { var u = "osoba-" + id + ".html"; return LOCK ? LOCK.url(u) : u; }
 
   /** Osoby odpovídající dotazu (všechna slova v jménu, jiných jménech nebo letech). */
   function search(q, limit) {
@@ -85,7 +87,7 @@
   // stránka hledání
   var list = document.getElementById("vysledky");
   if (list) {
-    var q = new URLSearchParams(location.search).get("q") || "";
+    var q = new URLSearchParams(LOCK ? LOCK.query() : location.search).get("q") || "";
     document.querySelectorAll('input[name="q"]').forEach(function (i) { i.value = q; });
     var found = search(q, 500);
     if (q && !found.length) list.appendChild(el("li", {}, T.nothing + "."));
@@ -361,9 +363,11 @@
         var r = p.focus ? p.focus[2] : 1, iw = 36 * Math.max(r, 1), ih = 36 / Math.min(r, 1);
         var shift = function (size, center) { return Math.min(Math.max(size * center - 18, 0), size - 36); };
         var im = svgEl("image", {
-          href: p.img, x: 8 - (p.focus ? shift(iw, p.focus[0]) : 0), y: H / 2 - 18 - (p.focus ? shift(ih, p.focus[1]) : 0),
+          x: 8 - (p.focus ? shift(iw, p.focus[0]) : 0), y: H / 2 - 18 - (p.focus ? shift(ih, p.focus[1]) : 0),
           width: iw, height: ih, "clip-path": "url(#" + clip + ")", preserveAspectRatio: "xMidYMin slice"
         });
+        if (LOCK) LOCK.image(p.img, function (url) { im.setAttribute("href", url); });
+        else im.setAttribute("href", p.img);
         g.appendChild(im);
         tx = 50;
       }

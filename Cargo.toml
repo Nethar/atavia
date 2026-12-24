@@ -18,6 +18,11 @@ zip = "9"
 encoding_rs = "0.8"
 # zálohy: fotky a dokumenty se ukládají jednou podle otisku SHA-256
 sha2 = "0.11"
+# zaheslovaný web (web/site/lock.rs)
+aes-gcm = "0.11"
+pbkdf2 = { version = "0.13", features = ["hmac"] }
+getrandom = "0.4"
+flate2 = "1"
 unicode-normalization = "0.1"
 # tisk a export stromů (SVG -> PDF, PNG)
 krilla = "0.8"
@@ -42,6 +47,9 @@ opt-level = 3
 
 # Totéž pro čtení a zápis obrázků: v ladicím sestavení by se snímky do PDF zmenšovaly
 # několik sekund každý (media/print.rs).
+# Klíč zaheslovaného webu se počítá schválně dlouho (web/site/lock.rs).
+[profile.dev.package.sha2]
+opt-level = 3
 [profile.dev.package.jpeg-encoder]
 opt-level = 3
 [profile.dev.package.zune-jpeg]

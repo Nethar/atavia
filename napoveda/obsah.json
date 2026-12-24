@@ -115,6 +115,7 @@
       "nazev": "Sdílení a export",
       "stranky": [
         {"soubor": "web", "nazev": "Webové stránky"},
+        {"soubor": "web-heslo", "nazev": "Web s heslem pro rodinu"},
         {"soubor": "mobil", "nazev": "Rodokmen v mobilu"},
         {"soubor": "dotaznik", "nazev": "Dotazník pro příbuzné"},
         {"soubor": "video", "nazev": "Video a obrázky pro sítě"},

@@ -947,6 +947,33 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("web.state_as_of", "Stan na {date}"),
     ("web.made_with", "Utworzono w programie {program}"),
     ("web.print", "Drukuj"),
+    ("web.lock.title", "Strona jest chroniona hasłem"),
+    ("web.lock.password", "Hasło"),
+    ("web.lock.show", "Pokaż hasło"),
+    ("web.lock.remember", "Zapamiętaj na tym urządzeniu"),
+    ("web.lock.open", "Otwórz"),
+    ("web.lock.opening", "Otwieranie…"),
+    (
+        "web.lock.wrong",
+        "Hasło się nie zgadza. Wpisz je ponownie, wielkość liter ma znaczenie.",
+    ),
+    (
+        "web.lock.failed",
+        "Nie udało się wczytać strony. Sprawdź połączenie i odśwież stronę.",
+    ),
+    ("web.lock.lock", "Zablokuj"),
+    (
+        "web.lock.lock_title",
+        "Zapomnij hasło na tym urządzeniu i ponownie zablokuj stronę",
+    ),
+    (
+        "web.lock.noscript",
+        "Otwórz tę stronę w przeglądarce (Chrome, Safari, Firefox, Edge) z włączoną obsługą JavaScript. Podgląd pliku w telefonie nie wystarczy.",
+    ),
+    (
+        "web.lock.short",
+        "Hasło strony musi mieć co najmniej {n} znaków.",
+    ),
     ("common.decimal_point", ","),
     ("web.stats.title", "Statystyka drzewa"),
     ("web.stats.people", "Osoby"),

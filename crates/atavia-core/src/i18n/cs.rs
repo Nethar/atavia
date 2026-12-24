@@ -1007,6 +1007,31 @@ pub const TEXTS: &[(&str, &str)] = &[
     // patička; {program} je odkaz na Atavia 2
     ("web.made_with", "Vytvořeno programem {program}"),
     ("web.print", "Vytisknout"),
+    // stránka s heslem zaheslovaného webu
+    ("web.lock.title", "Web je chráněný heslem"),
+    ("web.lock.password", "Heslo"),
+    ("web.lock.show", "Ukázat heslo"),
+    ("web.lock.remember", "Zapamatovat v tomto zařízení"),
+    ("web.lock.open", "Otevřít"),
+    ("web.lock.opening", "Otevírám…"),
+    (
+        "web.lock.wrong",
+        "Heslo nesouhlasí. Zkuste ho napsat znovu, záleží i na velkých a malých písmenech.",
+    ),
+    (
+        "web.lock.failed",
+        "Web se nepodařilo načíst. Zkontrolujte připojení a načtěte stránku znovu.",
+    ),
+    ("web.lock.lock", "Zamknout"),
+    (
+        "web.lock.lock_title",
+        "Zapomenout heslo v tomto zařízení a web znovu zamknout",
+    ),
+    (
+        "web.lock.noscript",
+        "Tuto stránku otevřete v prohlížeči (Chrome, Safari, Firefox, Edge) se zapnutým JavaScriptem. Náhled souboru v telefonu nestačí.",
+    ),
+    ("web.lock.short", "Heslo webu musí mít aspoň {n} znaků."),
     // ── export webu: statistika ──
     // desetinná čárka nebo tečka podle jazyka
     ("common.decimal_point", ","),

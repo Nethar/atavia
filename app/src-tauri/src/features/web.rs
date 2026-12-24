@@ -79,7 +79,7 @@ pub async fn table_export_save(
 
 // ── webové stránky ──
 
-use atavia_core::web::site::{Field, Privacy, Profile, Theme};
+use atavia_core::web::site::{Field, Privacy, Profile, Protection, Theme};
 use atavia_core::web::{SiteOptions, SiteSummary};
 use tauri_plugin_opener::OpenerExt;
 
@@ -150,24 +150,35 @@ pub struct WebExportResult {
 }
 
 /// Uloží web do složky, jako archiv ZIP (`zip` = true, `path` je soubor), nebo jako jediný
-/// soubor HTML pro mobil (`single` = true, `path` je soubor).
+/// soubor HTML pro mobil (`single` = true, `path` je soubor). S `protection` web zaheslovaný.
 #[tauri::command]
 pub async fn web_export_save(
     options: SiteOptions,
     path: String,
     zip: bool,
     single: Option<bool>,
+    protection: Option<Protection>,
     state: State<'_, AppState>,
 ) -> Result<WebExportResult, UiError> {
     let site = read_tree(&state, |s| web::generate(s, &options))?;
     let target = Path::new(&path);
     let io = |e: std::io::Error| ui_error(atavia_core::tr!("app.web_failed", detail = e));
+    let site = match &protection {
+        Some(p) if !single.unwrap_or(false) => site.protected(p).map_err(io)?,
+        _ => site,
+    };
     let index = if single.unwrap_or(false) {
-        write_file(&path, &site.to_single_html(&options))?;
+        let html = match &protection {
+            Some(p) => site.to_protected_single_html(&options, p).map_err(io)?,
+            None => site.to_single_html(&options),
+        };
+        write_file(&path, &html)?;
         Some(path.clone())
     } else if zip {
+        // název složky je po nahrání vidět v adrese, zaheslovaný web proto nenese jméno rodokmenu
         let folder = target
             .file_stem()
+            .filter(|_| protection.is_none())
             .map(|s| s.to_string_lossy().into_owned())
             .unwrap_or_else(|| "web".into());
         write_file(&path, &site.to_zip(&folder).map_err(io)?)?;

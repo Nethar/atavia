@@ -1,0 +1,19 @@
+:root { color-scheme: light dark; }
+html, body { height: 100%; margin: 0; }
+body { display: grid; place-items: center; background: #f3f5f8; color: #1d2733; font: 1.05rem/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main, noscript { box-sizing: border-box; width: min(26rem, 100vw - 2rem); padding: 1.6rem; border-radius: 0.9rem; background: #fff; box-shadow: 0 6px 30px rgb(0 0 0 / 0.12); }
+main[hidden] { display: none; }
+h1 { margin: 0 0 1rem; font-size: 1.35rem; }
+label { display: block; }
+input[type="password"], input[type="text"] { box-sizing: border-box; width: 100%; margin-top: 0.3rem; padding: 0.7rem 0.8rem; border: 1px solid #a9b4c0; border-radius: 0.5rem; background: transparent; color: inherit; font: inherit; }
+.check { display: flex; gap: 0.6rem; align-items: center; margin-top: 0.8rem; }
+.check input { width: 1.15rem; height: 1.15rem; margin: 0; }
+button { width: 100%; margin-top: 1.2rem; padding: 0.75rem; border: 0; border-radius: 0.5rem; background: #2f6fb3; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+button:disabled { opacity: 0.6; cursor: default; }
+#state { min-height: 1.5em; margin: 0.8rem 0 0; }
+#state.error { color: #b3261e; }
+@media (prefers-color-scheme: dark) {
+  body { background: #14181d; color: #e6eaf0; }
+  main, noscript { background: #1f252c; }
+  #state.error { color: #ff9d94; }
+}

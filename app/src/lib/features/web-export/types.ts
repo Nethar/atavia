@@ -27,6 +27,11 @@ export function saveSettings(key: string, value: unknown) {
   }
 }
 
+/** Náhodná sůl hesla webu (16 bajtů šestnáctkově). */
+export function newSalt(): string {
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 /** Název souboru bez znaků, které systémy nepovolují. */
 export function safeFileName(name: string, fallback = "Rodokmen"): string {
   return fileNameSafe(name, fallback);

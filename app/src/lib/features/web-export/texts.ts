@@ -62,6 +62,15 @@ export const tx = localized({
     hide: { never: "nikdy", living: "u žijících", always: "vždy" },
     omitLiving: "Žijící osoby na web vůbec nedávat",
     deadAfter100: "Osoby narozené před více než 100 lety brát jako zemřelé",
+    // Zaheslovaný web (karta Soukromí) a věty po uložení.
+    protect: "Zaheslovat web",
+    protectTitle: "Stránky, jména i fotografie budou zašifrované. Kdo web otevře, uvidí jen políčko na heslo.",
+    webPassword: "Heslo pro návštěvníky",
+    passwordHint: "Zvolte tři nebo čtyři náhodná slova. Zašifrované soubory si může kdokoli stáhnout a heslo na nich zkoušet, krátké by uhodl.",
+    passwordNote: "Heslo si zapište, Atavia si ho neukládá. Při příštím uložení zadejte stejné, jinak přestane platit to, které příbuzní znají.",
+    passwordShort: "Heslo webu musí mít aspoň 8 znaků.",
+    protectedNote: "Web je zaheslovaný a vyhledávače ho nezařadí. Příbuzným pošlete odkaz a heslo, nejlépe každé zvlášť. Je-li na hostingu starší web bez hesla, nejdřív ho tam celý smažte.",
+    protectedMobileNote: "Soubor je zaheslovaný. Na počítači a v telefonu s Androidem se otevře v prohlížeči. Na iPhonu se neotevře, tam pošlete odkaz na zaheslovaný web.",
     summary: (people: number, living: number, pages: number, media: number) =>
       `Web bude mít ${people} ${pluralCs(people, "osobu", "osoby", "osob")}` +
       (living ? ` (z toho ${living} ${pluralCs(living, "žijící", "žijící", "žijících")})` : "") +
@@ -154,6 +163,14 @@ export const tx = localized({
     hide: { never: "nikdy", living: "pri žijúcich", always: "vždy" },
     omitLiving: "Žijúce osoby na web vôbec nedávať",
     deadAfter100: "Osoby narodené pred viac ako 100 rokmi brať ako zosnulé",
+    protect: "Zaheslovať web",
+    protectTitle: "Stránky, mená aj fotografie budú zašifrované. Kto web otvorí, uvidí len políčko na heslo.",
+    webPassword: "Heslo pre návštevníkov",
+    passwordHint: "Zvoľte tri alebo štyri náhodné slová. Zašifrované súbory si môže ktokoľvek stiahnuť a heslo na nich skúšať, krátke by uhádol.",
+    passwordNote: "Heslo si zapíšte, Atavia si ho neukladá. Pri ďalšom uložení zadajte rovnaké, inak prestane platiť to, ktoré príbuzní poznajú.",
+    passwordShort: "Heslo webu musí mať aspoň 8 znakov.",
+    protectedNote: "Web je zaheslovaný a vyhľadávače ho nezaradia. Príbuzným pošlite odkaz a heslo, najlepšie každé zvlášť. Ak je na hostingu starší web bez hesla, najprv ho tam celý zmažte.",
+    protectedMobileNote: "Súbor je zaheslovaný. Na počítači a v telefóne s Androidom sa otvorí v prehliadači. Na iPhone sa neotvorí, tam pošlite odkaz na zaheslovaný web.",
     summary: (people: number, living: number, pages: number, media: number) =>
       `Web bude mať ${people} ${pluralCs(people, "osobu", "osoby", "osôb")}` +
       (living ? ` (z toho ${living} ${pluralCs(living, "žijúcu", "žijúce", "žijúcich")})` : "") +
@@ -242,6 +259,14 @@ export const tx = localized({
     hide: { never: "never", living: "for the living", always: "always" },
     omitLiving: "Leave living people out of the website entirely",
     deadAfter100: "Treat people born more than 100 years ago as deceased",
+    protect: "Protect the website with a password",
+    protectTitle: "Pages, names and photos will be encrypted. Anyone opening the website sees only a password box.",
+    webPassword: "Password for visitors",
+    passwordHint: "Choose three or four random words. Anyone can download the encrypted files and try passwords on them, so a short one could be guessed.",
+    passwordNote: "Write the password down; Atavia does not store it. Enter the same one next time you save, otherwise the one your relatives know will stop working.",
+    passwordShort: "The website password must have at least 8 characters.",
+    protectedNote: "The website is password-protected and search engines will not list it. Send your relatives the link and the password, preferably separately. If an older website without a password is on your web host, delete all of it there first.",
+    protectedMobileNote: "The file is password-protected. It opens in a browser on a computer or an Android phone. It will not open on an iPhone; send a link to the password-protected website instead.",
     summary: (people: number, living: number, pages: number, media: number) =>
       `The website will have ${people} ${people === 1 ? "person" : "people"}` +
       (living ? ` (${living} of them living)` : "") +
@@ -328,6 +353,14 @@ export const tx = localized({
     hide: { never: "nie", living: "bei Lebenden", always: "immer" },
     omitLiving: "Lebende Personen gar nicht veröffentlichen",
     deadAfter100: "Vor mehr als 100 Jahren geborene Personen als verstorben behandeln",
+    protect: "Webseiten mit Passwort schützen",
+    protectTitle: "Seiten, Namen und Fotos werden verschlüsselt. Wer die Webseiten öffnet, sieht nur ein Passwortfeld.",
+    webPassword: "Passwort für Besucher",
+    passwordHint: "Wählen Sie drei oder vier zufällige Wörter. Die verschlüsselten Dateien kann jeder herunterladen und daran Passwörter ausprobieren, ein kurzes wäre bald erraten.",
+    passwordNote: "Notieren Sie das Passwort, Atavia speichert es nicht. Geben Sie beim nächsten Speichern dasselbe ein, sonst gilt das Passwort nicht mehr, das Ihre Verwandten kennen.",
+    passwordShort: "Das Passwort der Webseiten muss mindestens 8 Zeichen haben.",
+    protectedNote: "Die Webseiten sind passwortgeschützt und werden von Suchmaschinen nicht aufgenommen. Schicken Sie den Verwandten Link und Passwort, am besten getrennt. Liegen beim Webhoster noch ältere Seiten ohne Passwort, löschen Sie diese dort zuerst vollständig.",
+    protectedMobileNote: "Die Datei ist passwortgeschützt. Auf dem Computer und auf Android-Handys öffnet sie sich im Browser. Auf dem iPhone lässt sie sich nicht öffnen; schicken Sie dort den Link zu den geschützten Webseiten.",
     summary: (people, living, pages, media) =>
       `Die Webseite wird ${people} ${people === 1 ? "Person" : "Personen"}` +
       (living ? ` (davon ${living} lebend)` : "") +
@@ -414,6 +447,14 @@ export const tx = localized({
     hide: { never: "jamais", living: "pour les vivants", always: "toujours" },
     omitLiving: "Ne pas publier du tout les personnes vivantes",
     deadAfter100: "Considérer comme décédées les personnes nées il y a plus de 100 ans",
+    protect: "Protéger le site par un mot de passe",
+    protectTitle: "Les pages, les noms et les photos seront chiffrés. À l’ouverture du site, on ne voit qu’un champ de mot de passe.",
+    webPassword: "Mot de passe des visiteurs",
+    passwordHint: "Choisissez trois ou quatre mots au hasard. Tout le monde peut télécharger les fichiers chiffrés et y essayer des mots de passe ; un mot de passe court serait deviné.",
+    passwordNote: "Notez le mot de passe, Atavia ne le conserve pas. Saisissez le même au prochain enregistrement, sinon celui que vos proches connaissent ne fonctionnera plus.",
+    passwordShort: "Le mot de passe du site doit comporter au moins 8 caractères.",
+    protectedNote: "Le site est protégé par un mot de passe et les moteurs de recherche ne le référenceront pas. Envoyez à vos proches le lien et le mot de passe, de préférence séparément. Si un ancien site sans mot de passe se trouve chez l’hébergeur, supprimez-le d’abord entièrement.",
+    protectedMobileNote: "Le fichier est protégé par un mot de passe. Il s’ouvre dans un navigateur sur ordinateur et sur téléphone Android. Il ne s’ouvre pas sur iPhone : envoyez plutôt le lien vers le site protégé.",
     summary: (people, living, pages, media) =>
       `Le site comptera ${people} ${people > 1 ? "personnes" : "personne"}` +
       (living ? ` (dont ${living} ${living > 1 ? "vivantes" : "vivante"})` : "") +
@@ -500,6 +541,14 @@ export const tx = localized({
     hide: { never: "nigdy", living: "u żyjących", always: "zawsze" },
     omitLiving: "W ogóle nie umieszczaj osób żyjących",
     deadAfter100: "Osoby urodzone ponad 100 lat temu traktuj jako zmarłe",
+    protect: "Zabezpiecz stronę hasłem",
+    protectTitle: "Strony, nazwiska i zdjęcia zostaną zaszyfrowane. Kto otworzy stronę, zobaczy tylko pole na hasło.",
+    webPassword: "Hasło dla odwiedzających",
+    passwordHint: "Wybierz trzy lub cztery przypadkowe słowa. Zaszyfrowane pliki może pobrać każdy i próbować na nich haseł, krótkie dałoby się odgadnąć.",
+    passwordNote: "Zapisz sobie hasło, Atavia go nie przechowuje. Przy następnym zapisie podaj to samo, inaczej hasło znane krewnym przestanie działać.",
+    passwordShort: "Hasło strony musi mieć co najmniej 8 znaków.",
+    protectedNote: "Strona jest zabezpieczona hasłem i nie pojawi się w wyszukiwarkach. Wyślij krewnym link i hasło, najlepiej osobno. Jeśli na serwerze jest starsza strona bez hasła, najpierw usuń ją stamtąd w całości.",
+    protectedMobileNote: "Plik jest zabezpieczony hasłem. Na komputerze i w telefonie z Androidem otworzy się w przeglądarce. Na iPhonie się nie otworzy, tam wyślij link do strony zabezpieczonej hasłem.",
     summary: (people, living, pages, media) =>
       `Strona będzie zawierać ${people} ${pluralPl(people, "osobę", "osoby", "osób")}` +
       (living ? ` (w tym ${living} ${pluralPl(living, "żyjącą", "żyjące", "żyjących")})` : "") +
@@ -586,6 +635,14 @@ export const tx = localized({
     hide: { never: "nunca", living: "nos vivos", always: "sempre" },
     omitLiving: "Não incluir de todo as pessoas vivas",
     deadAfter100: "Considerar falecidas as pessoas nascidas há mais de 100 anos",
+    protect: "Proteger o site com palavra-passe",
+    protectTitle: "As páginas, os nomes e as fotografias ficam cifrados. Quem abrir o site vê apenas o campo da palavra-passe.",
+    webPassword: "Palavra-passe para os visitantes",
+    passwordHint: "Escolha três ou quatro palavras ao acaso. Qualquer pessoa pode descarregar os ficheiros cifrados e experimentar palavras-passe; uma curta seria adivinhada.",
+    passwordNote: "Anote a palavra-passe, a Atavia não a guarda. Na próxima vez que guardar o site, escreva a mesma; caso contrário, a que os familiares conhecem deixa de funcionar.",
+    passwordShort: "A palavra-passe do site deve ter pelo menos 8 caracteres.",
+    protectedNote: "O site está protegido por palavra-passe e os motores de pesquisa não o vão listar. Envie aos familiares a ligação e a palavra-passe, de preferência em separado. Se houver no alojamento um site mais antigo sem palavra-passe, apague-o primeiro por completo.",
+    protectedMobileNote: "O ficheiro está protegido por palavra-passe. No computador e em telemóveis Android abre no navegador. No iPhone não abre; envie antes a ligação para o site protegido.",
     summary: (people, living, pages, media) =>
       `O site terá ${people} ${people === 1 ? "pessoa" : "pessoas"}` +
       (living ? ` (das quais ${living} ${living === 1 ? "viva" : "vivas"})` : "") +
