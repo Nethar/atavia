@@ -2,6 +2,7 @@
 // stejné rozvržení jako v okně, písmo Noto Sans (je součástí programu).
 import type { FanLayout } from "./fanLayout";
 import { escapeXml } from "$lib/util";
+import { svgFrame, type Crop } from "$lib/features/tree-image/size";
 
 /** Okraj kolem grafu; stejný jako u stromů, aby seděl odhad velikosti v okně tisku. */
 const PAD = 24;
@@ -13,7 +14,7 @@ export function legendHeight(layout: FanLayout): number {
   return layout.legend.length ? Math.ceil(layout.legend.length / 4) * LEGEND_ROW + 12 : 0;
 }
 
-export function fanSvg(layout: FanLayout, opt: { title?: string } = {}): string {
+export function fanSvg(layout: FanLayout, opt: { title?: string; crop?: Crop } = {}): string {
   const titleH = opt.title ? TITLE_H : 0;
   const legendH = legendHeight(layout);
   const w = Math.ceil(layout.width + 2 * PAD);
@@ -22,7 +23,7 @@ export function fanSvg(layout: FanLayout, opt: { title?: string } = {}): string 
   const dy = PAD + titleH - layout.minY;
   const out: string[] = [];
   out.push(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" font-family="Noto Sans">`,
+    `<svg xmlns="http://www.w3.org/2000/svg" ${svgFrame(w, h, opt.crop, dx, dy)} font-family="Noto Sans">`,
   );
   out.push(`<rect width="${w}" height="${h}" fill="#ffffff"/>`);
   if (opt.title) {
@@ -45,7 +46,7 @@ export function fanSvg(layout: FanLayout, opt: { title?: string } = {}): string 
   out.push(`</g>`);
   // legenda barev
   const colW = layout.width / 4;
-  layout.legend.forEach((item, i) => {
+  (opt.crop ? [] : layout.legend).forEach((item, i) => {
     const x = PAD + (i % 4) * colW;
     const y = PAD + titleH + layout.height + 12 + Math.floor(i / 4) * LEGEND_ROW;
     out.push(`<rect x="${x}" y="${y}" width="14" height="14" rx="3" fill="${item.color}" stroke="#b9bec6"/>`);

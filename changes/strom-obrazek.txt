@@ -1,0 +1,2 @@
+Nová funkce: Strom, vějíř i upravený strom zkopírujete jako obrázek: pravým tlačítkem na prázdné místo a Kopírovat celý strom. Je na bílém pozadí jako při tisku a rovnou ho vložíte do zprávy nebo dokumentu.
+Nová funkce: Kopírovat výřez zkopíruje jen část stromu, kterou označíte myší.

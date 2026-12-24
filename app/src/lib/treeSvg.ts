@@ -9,6 +9,7 @@ import { YOUNG_PRINT } from "./features/marks/marks.svelte";
 import { BADGE_R, BOX_H as DEFAULT_H, BOX_W as DEFAULT_W, splitName, years, type Layout } from "./treeLayout";
 import { t } from "$lib/i18n";
 import { escapeXml } from "$lib/util";
+import { svgFrame, type Crop } from "./features/tree-image/size";
 
 const PAD = 24;
 /** Pozadí boxů každé druhé generace v tisku a exportu (střídání pozadí, Vzhled boxů). */
@@ -21,6 +22,8 @@ export interface TreeSvgOptions {
   portraits?: boolean;
   /** Odkazy na portréty pro prohlížeč (export SVG) místo „media:ID“. */
   imageUrl?: (mediaId: number) => string;
+  /** Jen výřez stromu, bez okrajů, nadpisu a legendy. */
+  crop?: Crop;
 }
 
 export function treeSvg(layout: Layout, opt: TreeSvgOptions = {}): string {
@@ -33,13 +36,13 @@ export function treeSvg(layout: Layout, opt: TreeSvgOptions = {}): string {
   const dy = PAD + titleH + (layout.legend ? LEGEND_H : 0) - layout.minY;
   const out: string[] = [];
   out.push(
-    `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" font-family="Noto Sans">`,
+    `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" ${svgFrame(w, h, opt.crop, dx, dy)} font-family="Noto Sans">`,
   );
   out.push(`<rect width="${w}" height="${h}" fill="#ffffff"/>`);
   if (opt.title) {
     out.push(`<text x="${PAD}" y="${PAD + 18}" font-size="22" font-weight="bold" fill="#222">${escapeXml(opt.title)}</text>`);
   }
-  if (layout.legend) out.push(`<g transform="translate(${PAD} ${PAD + titleH})">${legendSvg(layout.legend).svg}</g>`);
+  if (layout.legend && !opt.crop) out.push(`<g transform="translate(${PAD} ${PAD + titleH})">${legendSvg(layout.legend).svg}</g>`);
   out.push(`<g transform="translate(${dx} ${dy})">`);
   for (const e of layout.edges) {
     const stroke = e.line ? escapeXml(e.color || "#33363b") : (e.tone ?? "#8a8f98");

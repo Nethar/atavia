@@ -123,7 +123,7 @@
 
   /** Krok, který vrátí tlačítko Zpět v oznámení o smazání. */
   let toastUndo = $state<string | null>(null);
-  function notify(text: string, undoStep: string | null = null, ms = undoStep ? 8000 : 2500) {
+  function notify(text: string, undoStep: string | null = null, ms = undoStep ? 8000 : Math.max(2500, text.length * 65)) {
     toast = text;
     toastUndo = undoStep;
     clearTimeout(toastTimer);
@@ -134,7 +134,11 @@
   });
 
   $effect(() => {
-    if (copyNotice.n) untrack(() => notify(copyNotice.text));
+    if (!copyNotice.n) return;
+    untrack(() => {
+      notify(copyNotice.text);
+      if (copyNotice.busy) clearTimeout(toastTimer);
+    });
   });
 
   // po přepnutí Jmen žen znovu načíst vše, kde jména skládá jádro (karta, vějíř, výročí …)

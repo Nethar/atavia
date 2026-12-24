@@ -7,9 +7,11 @@ import { copyPhoto } from "./api";
 import { vx } from "./viewerTexts";
 
 /** Jak dopadlo kopírování; hlavní okno to ukáže dole. */
-export const copyNotice = $state<{ text: string; n: number }>({ text: "", n: 0 });
+export const copyNotice = $state<{ text: string; n: number; busy: boolean }>({ text: "", n: 0, busy: false });
 
-function announce(text: string) {
+/** `busy` = kopírování ještě běží, oznámení zůstane až do dalšího. */
+export function announce(text: string, busy = false) {
+  copyNotice.busy = busy;
   copyNotice.text = text;
   copyNotice.n++;
 }
@@ -30,7 +32,7 @@ export function copyPhotoItem(url: string): MenuItem {
   return {
     label: vx().copy,
     action: async () => {
-      announce(vx().copying);
+      announce(vx().copying, true);
       try {
         await copyPhoto(url);
         announce(vx().copied);

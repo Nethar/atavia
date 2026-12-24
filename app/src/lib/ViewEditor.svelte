@@ -14,6 +14,10 @@
   import { withKeys } from "./keys";
   import type { NodeBox } from "./treeLayout";
   import TreeFind from "./features/tree-find/TreeFind.svelte";
+  import { copyImage } from "./features/tree-image/copy";
+  import CropPicker from "./features/tree-image/CropPicker.svelte";
+  import { tx as imageTx } from "./features/tree-image/texts";
+  import { treeSvg } from "./treeSvg";
   import { findShortcut, viewOf } from "./features/tree-find/find";
   import { fly, type Flight } from "./tree/camera";
   import { tx as findTx } from "./features/tree-find/texts";
@@ -848,12 +852,15 @@
     menu = { x: e.clientX, y: e.clientY, items };
   }
   let commentAt: [number, number] | null = null;
+  /** Označuje se výřez ke zkopírování (Kopírovat výřez…). */
+  let cropping = $state(false);
   function backgroundMenu(e: MouseEvent) {
     e.preventDefault();
     // místo se převede na souřadnice plochy až při výběru položky: plocha se mezitím
     // mohla posunout (přizpůsobení oknu po načtení zobrazení)
     const [cx, cy] = [e.clientX, e.clientY];
     const at = () => boxAt(cx, cy);
+    const empty = !layout?.nodes.length && !layout?.comments?.length;
     menu = {
       x: e.clientX,
       y: e.clientY,
@@ -868,7 +875,9 @@
         },
         { label: t().views.selectAll, action: selectAll },
         { label: t().views.fitWindow, action: fitAll },
-        { label: findTx().menu, shortcut: withKeys("{{Mod+F}}"), action: () => (finding = true), disabled: !layout?.nodes.length },
+        { label: imageTx().copyTree, action: () => void copyImage(() => treeSvg(layout!, { title: name })), disabled: empty, separator: true },
+        { label: imageTx().copyCrop, action: () => (cropping = true), disabled: empty },
+        { label: findTx().menu, shortcut: withKeys("{{Mod+F}}"), action: () => (finding = true), disabled: !layout?.nodes.length, separator: true },
         ...PICKS.filter((p) => p.id !== "all").map((p, i) => ({ label: `${t().views.pickVerb}: ${p.label}`, action: () => pick(p.id), separator: i === 0 })),
         ...(data
           ? [
@@ -1120,6 +1129,9 @@
     {/if}
     {#if finding && layout}<TreeFind nodes={layout.nodes} top={barH + 12} onpick={focusNode} onclose={() => (finding = false)} />{/if}
     <ZoomCorner {scale} onzoom={zoomCenter} onreset={() => zoomCenter(1 / scale)} onfit={fitAll} help={t().views.help} tip="view" />
+    {#if cropping && layout && svg}
+      <CropPicker area={svg} view={{ tx, ty, scale }} onwheel={onWheel} onclose={() => (cropping = false)} oncrop={(crop) => void copyImage(() => treeSvg(layout!, { crop }))} />
+    {/if}
     {#if message}<div class="hint"><strong>{message}</strong></div>{/if}
   {:else}
     <div class="empty">
