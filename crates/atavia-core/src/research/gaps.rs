@@ -202,7 +202,9 @@ impl Store {
                 no_sources.push(card.person.clone());
             }
             let (f, m) = parents(card);
-            if (f.is_none() || m.is_none()) && generation < MAX_GENERATIONS {
+            // „otec neznámý“: hledat ho nemá smysl
+            let missing_father = f.is_none() && !card.father_unknown;
+            if (missing_father || m.is_none()) && generation < MAX_GENERATIONS {
                 let place = place.unwrap_or_default();
                 let archive = if place.is_empty() {
                     None
@@ -215,7 +217,7 @@ impl Store {
                 ends.push(LineEnd {
                     person: card.person.clone(),
                     generation,
-                    missing_father: f.is_none(),
+                    missing_father,
                     missing_mother: m.is_none(),
                     birth_year: birth
                         .and_then(|e| GenDate::parse_legacy(&e.date))

@@ -230,6 +230,18 @@ fn gaps_in_pedigree() {
         vec![deda]
     );
     assert_eq!(g.no_sources.len(), 3);
+
+    // otec zapsaný jako neznámý se nehledá, matka ano
+    s.set_father_unknown(deda, true).unwrap();
+    let g = s.tree_gaps(jan).unwrap().unwrap();
+    let end = g.ends.iter().find(|e| e.person.id == deda).unwrap();
+    assert!(!end.missing_father && end.missing_mother);
+    let mut babicka = person("Babička", "Zkušební", "", "", "");
+    babicka.sex = Some(Sex::Female);
+    s.add_relative(deda, Relative::Parent, &RelativeSource::New(babicka))
+        .unwrap();
+    let g = s.tree_gaps(jan).unwrap().unwrap();
+    assert!(g.ends.iter().all(|e| e.person.id != deda));
     assert!(s.tree_gaps(9999).unwrap().is_none());
 }
 
