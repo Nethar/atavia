@@ -431,6 +431,23 @@ export function viewFromLayout(layout: Layout, lines: LineStyle = "square"): Vie
       y: Math.round(n.y - layout.minY),
     });
   }
+  // rámečky „otec neznámý“ jako komentáře připojené čarou, jde s nimi dál hýbat jako s ostatními
+  const boxes = new Map(data.boxes.map((b) => [b.person, b.key]));
+  const links: ViewLine[] = [];
+  const fathers = new Set<number | undefined>();
+  for (const b of layout.blanks ?? []) {
+    const to = b.unknown && b.link !== undefined ? boxes.get(b.link) : undefined;
+    // osoba je ve stromu víckrát, v rozložení jen jednou
+    if (!to || fathers.has(b.father)) continue;
+    fathers.add(b.father);
+    const c: ViewComment = { key: newKey("c"), text: t().card.fatherUnknown, x: 0, y: 0, color: "#e4e6ea" };
+    const size = layoutComment(c);
+    c.x = Math.round(b.x - layout.minX + (b.w - size.w) / 2);
+    c.y = Math.round(b.y - layout.minY + ((layout.boxH ?? DEFAULT_H) - size.h) / 2);
+    data.comments.push(c);
+    links.push({ key: newKey("l"), from: c.key, to, shape: "straight", color: "#7a7f87" });
+  }
+  if (links.length) data.lines = links;
   return data;
 }
 

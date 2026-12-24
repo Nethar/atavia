@@ -1213,7 +1213,7 @@
   .edge { fill: none; stroke: var(--muted); stroke-width: 1.5; opacity: 0.8; }
   .union-badge circle { stroke: var(--canvas, #fff); stroke-width: 1.5; }
   .union-badge text { font-size: 10px; font-weight: bold; fill: #fff; text-anchor: middle; pointer-events: none; }
-  .edge.manual { opacity: 1; stroke: var(--text); }
+  .edge.manual { opacity: 1; stroke: var(--ink); }
   .edge.selected { stroke-dasharray: 2 3; stroke-width: 2.5; }
   .hit { fill: none; stroke: transparent; stroke-width: 10; cursor: pointer; pointer-events: stroke; }
   .menu.colors { grid-template-columns: repeat(8, 1.8rem); }
