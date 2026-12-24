@@ -212,17 +212,20 @@
 </script>
 
 {#snippet sexRow()}
-  <fieldset class="row sex">
-    <legend>{t().editor.sex}</legend>
+  <!-- skupina bez fieldset/legend: legendu kreslí WebKit na vlastní řádek nad volbami -->
+  <div class="row sex" role="group" aria-label={t().editor.sex}>
+    <span class="sex-label">{t().editor.sex}</span>
     <label title={sexLocked ? sexLock : undefined}><input type="radio" onchange={() => sexGuess.chosen(data)} bind:group={data.sex} value="Male" disabled={frozen || (sexLocked && original !== "Male")} /> {t().editor.male}</label>
     <label title={sexLocked ? sexLock : undefined}><input type="radio" onchange={() => sexGuess.chosen(data)} bind:group={data.sex} value="Female" disabled={frozen || (sexLocked && original !== "Female")} /> {t().editor.female}</label>
     <label title={sexLocked ? sexLock : undefined}><input type="radio" onchange={() => sexGuess.chosen(data)} bind:group={data.sex} value={null} disabled={frozen || sexLocked} /> {t().editor.unknownSex}</label>
     <!-- pohlaví nejde změnit kvůli partnerovi nebo dětem; ne zámek osoby, proto ⓘ místo zámku -->
     {#if sexLocked}<InfoTip text={sexLock ?? ""} data-sex-info />{/if}
-    <span class="spacer"></span>
-    <label title={hasDeath || longAgo ? t().editor.livingDead : undefined}><input type="checkbox" bind:checked={data.living} onchange={() => (livingChosen = true)} disabled={frozen || hasDeath || longAgo} /> {t().editor.living}</label>
-    {#if !compact}<label><input type="checkbox" bind:checked={data.locked} disabled={treeFile.readOnly} /> {t().editor.locked}</label>{/if}
-  </fieldset>
+    <!-- pohromadě: v užším sloupci se zalomí obě zaškrtnutí -->
+    <span class="row flags">
+      <label title={hasDeath || longAgo ? t().editor.livingDead : undefined}><input type="checkbox" bind:checked={data.living} onchange={() => (livingChosen = true)} disabled={frozen || hasDeath || longAgo} /> {t().editor.living}</label>
+      {#if !compact}<label><input type="checkbox" bind:checked={data.locked} disabled={treeFile.readOnly} /> {t().editor.locked}</label>{/if}
+    </span>
+  </div>
 {/snippet}
 {#snippet namesBlock()}
     {#each data.names as n, i (i)}
@@ -248,27 +251,31 @@
           <input class="title" bind:value={n.suffix_title} placeholder={t().editor.suffixTitle} list="sg-suffix" />
         </div>
       {/if}
-      {#if i === 0 && female}
-        <!-- žena: rodné příjmení hned pod příjmením, jako „Marie Nováková, rozená Adamová“ -->
-        <div class="name single birth" data-birth-surname>
-          <span class="label born" title={t().editor.nameBirth}>{t().editor.bornAs}</span>
-          <input bind:value={getBirthSurname, setBirthSurname} placeholder={t().editor.nameBirth} list={surnameList} aria-label={t().editor.nameBirth} />
+      {#if i === 0 && (female || !compact)}
+        <!-- řádek pod hlavním jménem: vlevo Další jméno, u ženy vpravo rodné příjmení
+             („Marie Nováková, rozená Adamová“) -->
+        <div class="name single under" data-birth-surname={female ? "" : undefined}>
+          {#if female}
+            <span class="label born" title={t().editor.nameBirth}>{t().editor.bornAs}</span>
+            <input bind:value={getBirthSurname, setBirthSurname} placeholder={t().editor.nameBirth} list={surnameList} aria-label={t().editor.nameBirth} />
+          {/if}
+          {#if !compact}
+            <select
+              class="add-name"
+              bind:value={addingName}
+              onchange={() => {
+                if (addingName) data.names.push(emptyName(addingName as Name["kind"]));
+                addingName = "";
+              }}
+            >
+              <option value="">{t().editor.addName}</option>
+              {#each addableNames as k}<option value={k.kind}>{k.label}</option>{/each}
+            </select>
+          {/if}
         </div>
       {/if}
       {/if}
     {/each}
-    {#if !compact}
-      <select
-        bind:value={addingName}
-        onchange={() => {
-          if (addingName) data.names.push(emptyName(addingName as Name["kind"]));
-          addingName = "";
-        }}
-      >
-        <option value="">{t().editor.addName}</option>
-        {#each addableNames as k}<option value={k.kind}>{k.label}</option>{/each}
-      </select>
-    {/if}
 {/snippet}
 {#snippet eventsBlock()}
     <EventsEditor bind:events={data.events} kinds={PERSON_EVENT_KINDS} {warnings} exclude={compact ? [] : PERIOD_KINDS} collapsible={collapsibleEvents} living={data.living} offerLinks={!data.person} />
@@ -338,7 +345,7 @@
     {@render notices()}
     {@render sexRow()}
     <fieldset class="body" disabled={frozen} title={frozen ? frozenNote : undefined}>
-      <div>{@render namesBlock()}</div>
+      <div class="names">{@render namesBlock()}</div>
       <GroupsEditor bind:groups={data.groups} />
       <!-- portrét se na kartě mění kliknutím na něj v záhlaví (PortraitMenu) -->
     </fieldset>
@@ -365,7 +372,7 @@
   {@render sexRow()}
 
   <fieldset class="body" disabled={frozen} title={frozen ? frozenNote : undefined}>
-  <section>
+  <section class="names">
 {@render namesBlock()}
   </section>
 
@@ -426,9 +433,9 @@
     background: var(--warn-bg); color: var(--warn-ink); border: 1px solid var(--warn-border);
   }
   .citations { display: flex; flex-direction: column; gap: 0.3rem; }
-  legend { float: left; margin-right: 0.75rem; color: var(--muted); }
+  .sex-label { color: var(--muted); }
   .row { display: flex; gap: 0.9rem; align-items: center; flex-wrap: wrap; }
-  .spacer { flex: 1; }
+  .flags { margin-left: auto; }
   h3 { margin: 0 0 0.4rem; font-size: 0.9rem; }
   .label { color: var(--muted); font-size: 0.85rem; }
   .name-head { display: flex; align-items: center; gap: 0.25rem; margin-top: 0.3rem; }
@@ -437,8 +444,15 @@
   /* rodné příjmení a příjmení po sňatku: jediné pole pod příjmením, stejně široké jako příjmení s titulem za */
   .name.single input { grid-column: 3 / 5; }
   /* „rozená“ u rodného příjmení ženy: zarovnané doprava pod křestním jménem */
-  .name.birth { align-items: center; margin-top: -0.1rem; }
+  .names { container-type: inline-size; }
+  .name.under { align-items: center; }
+  .name.under > * { grid-row: 1; }
   .born { grid-column: 2; justify-self: end; padding-right: 0.2rem; }
+  .add-name { grid-column: 1 / 3; justify-self: start; }
+  /* v úzkém sloupci se nabídka vedle „rozená“ nevejde, zůstane pod ním */
+  @container (max-width: 29rem) {
+    .name.under > .born ~ .add-name { grid-column: 1 / -1; grid-row: 2; }
+  }
   .attr { display: grid; grid-template-columns: 9rem 1fr auto; gap: 0.4rem; align-items: center; margin-bottom: 0.3rem; }
   textarea { width: 100%; box-sizing: border-box; resize: vertical; margin-bottom: 0.5rem; }
   .icon { border: none; background: transparent; color: var(--muted); padding: 0.2rem 0.4rem; }

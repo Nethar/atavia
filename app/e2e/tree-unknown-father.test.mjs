@@ -4,7 +4,7 @@ import { after, test } from "node:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { ancestorsTree, assert, By, click, containing, driver, el, treeLook, useApp } from "./helpers.mjs";
+import { ancestorsTree, assert, By, click, containing, driver, editLayout, el, treeLook, useApp } from "./helpers.mjs";
 
 const dir = mkdtempSync(path.join(os.tmpdir(), "atavia-e2e-neznamy-"));
 const ged = path.join(dir, "neznamy.ged");
@@ -100,6 +100,15 @@ test("neznámý otec má ve stromech rámeček na svém místě", async () => {
   await option("wide-family");
   await shows(2);
   await option("wide-family");
+  // Upravit rozložení: rámečky přejdou jako komentáře připojené čarou k matce, nebo k dítěti bez matky
+  await ancestorsTree();
+  await shows(3);
+  await editLayout();
+  await driver.wait(async () => (await driver.findElements(By.css(".views svg g.comment"))).length === 3, 10000);
+  const view = await driver.executeScript(
+    "return [[...document.querySelectorAll('.views svg g.comment')].map((g) => g.textContent.trim()), [...document.querySelectorAll('.views svg path.edge.manual')].filter((p) => getComputedStyle(p).stroke !== 'none').length, document.querySelectorAll('.views svg g.node').length]",
+  );
+  assert.deepEqual(view, [Array(3).fill("otec neznámý"), 3, 3]);
   // Olga má dítě s neznámým otcem: rámeček stojí na místě partnera
   await open("Olga");
   await mode("descendants");

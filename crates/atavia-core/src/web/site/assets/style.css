@@ -174,6 +174,7 @@ table.events tr + tr > * { border-top: 1px solid var(--border); }
 .pedigree .slot.m { border-left-color: var(--male); }
 .pedigree .slot.f { border-left-color: var(--female); }
 .pedigree .slot.empty { background: none; }
+.pedigree .slot.unknown { color: var(--muted); font-style: italic; }
 .record-dates { font-size: 0.8rem; margin: 1rem 0 0; }
 .pager { display: flex; justify-content: space-between; gap: 1rem; margin-top: 1rem; font-size: 0.9rem; }
 .couple { display: flex; gap: 1rem; flex-wrap: wrap; }
@@ -312,8 +313,11 @@ table.year td:hover { z-index: 5; }
 .tree .box.root rect { stroke-width: 3; fill: color-mix(in srgb, var(--accent) 10%, var(--panel)); }
 .tree .box { cursor: pointer; }
 .tree .box:hover rect { fill: color-mix(in srgb, var(--accent) 8%, var(--panel)); }
+.tree .box.unknown { cursor: inherit; }
+.tree .box.unknown rect, .tree .box.unknown:hover rect { fill: color-mix(in srgb, var(--border) 40%, var(--panel)); }
 .tree .box text { fill: var(--text); font: 13px var(--font); }
 .tree .box text.y { fill: var(--muted); font-size: 11px; }
+.tree .box.unknown text { fill: var(--muted); font-style: italic; text-anchor: middle; }
 .tree .line { fill: none; stroke: var(--muted); stroke-width: 1.2; opacity: 0.7; }
 
 /* úzké obrazovky */

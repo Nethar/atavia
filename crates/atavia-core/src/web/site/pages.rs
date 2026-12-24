@@ -279,13 +279,33 @@ fn data_js(c: &Ctx) -> String {
             ids(&f.children)
         );
     }
+    // u koho otec není známý a kdo má jiné vlastní rodiče než partnery své první rodiny
+    s.push_str("],unknown:[");
+    for p in c.m.people.iter().filter(|p| father_unknown(p)) {
+        let _ = write!(s, "{},", p.id());
+    }
+    s.push_str("],own:{");
+    for p in &c.m.people {
+        let listed =
+            |f: &crate::card::ParentFamily| [&f.father, &f.mother].into_iter().flatten().count();
+        let own: Vec<String> = own_parents(p)
+            .into_iter()
+            .flat_map(|f| [f.own_father(), f.own_mother()])
+            .flatten()
+            .map(|r| r.id.to_string())
+            .collect();
+        if own.len() != p.card.parents.iter().map(listed).sum::<usize>() {
+            let _ = write!(s, "{}:[{}],", p.id(), own.join(","));
+        }
+    }
     let _ = writeln!(
         s,
-        "],texts:{{noName:{},nothing:{},emptyTree:{},treeOf:{}}}}};",
+        "}},texts:{{noName:{},nothing:{},emptyTree:{},treeOf:{},fatherUnknown:{}}}}};",
         js_str(crate::i18n::text("common.no_name")),
         js_str(crate::i18n::text("web.js.nothing_found")),
         js_str(crate::i18n::text("web.js.empty_tree")),
         js_str(crate::i18n::text("web.js.tree_of")),
+        js_str(crate::i18n::text("summary.father_unknown")),
     );
     s
 }
@@ -663,6 +683,11 @@ fn generations_view(c: &Ctx, center: Option<PersonId>, s: &mut String) {
 /// Rodina vlastních rodičů (adoptivní nejsou předci).
 pub(crate) fn own_parents(p: &Person) -> Option<&crate::card::ParentFamily> {
     p.card.parents.iter().find(|f| f.relation == "birth")
+}
+
+/// Vlastní otec je zapsaný jako neznámý (a web to u osoby neskrývá).
+fn father_unknown(p: &Person) -> bool {
+    p.card.father_unknown && own_parents(p).is_none_or(|f| f.own_father().is_none())
 }
 
 /// Který zakladatel z `roots` je rodem hlavní osoby: předek po otci (není-li otec, po matce),
@@ -1374,7 +1399,8 @@ fn pedigree(c: &Ctx, p: &Person) -> String {
                 None => [None, None],
             })
             .collect();
-        if next.iter().all(Option::is_none) {
+        let unknown = |r: &PersonRef| c.m.person(r.id).is_some_and(father_unknown);
+        if next.iter().all(Option::is_none) && !prev.iter().flatten().any(unknown) {
             break;
         }
         gens.push(next);
@@ -1403,6 +1429,20 @@ fn pedigree(c: &Ctx, p: &Person) -> String {
                         r#"<div class="slot {}" style="{pos}">{}</div>"#,
                         sex_class(r.sex),
                         person_link(r)
+                    );
+                }
+                // liché místo je matka, sudé otec osoby z předchozího sloupce
+                None if g > 0
+                    && i % 2 == 0
+                    && gens[g - 1][i / 2]
+                        .as_ref()
+                        .and_then(|r| c.m.person(r.id))
+                        .is_some_and(father_unknown) =>
+                {
+                    let _ = write!(
+                        s,
+                        r#"<div class="slot unknown" style="{pos}">{}</div>"#,
+                        l10n("summary.father_unknown")
                     );
                 }
                 None => {

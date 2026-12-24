@@ -1,0 +1,1 @@
+Vylepšení: Karta osoby zabírá méně místa: nabídka „+ Další jméno…“ je u ženy vedle rodného příjmení, popisek Pohlaví vedle voleb a pod nadpisy oddílů je menší mezera.
