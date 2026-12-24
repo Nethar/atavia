@@ -10,7 +10,8 @@
   import PersonLink from "./features/sources/PersonLink.svelte";
   import { tick, untrack } from "svelte";
   import { detailPlace } from "./eventDetails";
-  import { eventPlace } from "./eventOrder";
+  import { byDate, datedOrder, eventPlace } from "./eventOrder";
+  import { invoke } from "@tauri-apps/api/core";
   import { EVENT_DETAILS, SINGLE_EVENT_KINDS, detailLabel, eventLabel } from "./labels";
   import type { EventData, Warning } from "./types";
   import { MAIN_FIELD } from "./features/person-fields/periods";
@@ -54,10 +55,64 @@
   function toggle(i: number) {
     const next = new Set(open);
     const at = shown(i);
-    if (next.has(at)) next.delete(at);
+    const closing = next.has(at);
+    if (closing) next.delete(at);
     else next.add(at);
     open = next;
+    if (closing) {
+      closed = at;
+      settle();
+    }
   }
+
+  // Řazení podle data: dokud je událost rozbalená, zůstává na místě. Zařadí se po sbalení
+  // a chvilku je podbarvená, aby bylo vidět, kam se přesunula.
+  /** Právě sbalená událost, která se ještě nezařadila (podle `shown`). */
+  let closed: number | null = null;
+  /** Právě přesunutá událost (podle `shown`). */
+  let moved = $state<number | null>(null);
+  let fade: ReturnType<typeof setTimeout> | undefined;
+  let host = $state<HTMLDivElement>();
+  /** Místa v `events`, mezi kterými se řadí. */
+  const places = () => events.flatMap((e, i) => (datedOrder(e.kind) && !exclude.includes(e.kind) ? [i] : []));
+  const dates = $derived(JSON.stringify(places().map((i) => [i, events[i].kind, events[i].date])));
+
+  async function settle(): Promise<void> {
+    const at = places();
+    if (at.length < 2) {
+      closed = null;
+      return;
+    }
+    const before = dates;
+    const keys = await invoke<(number | null)[]>("date_sort_keys", { texts: at.map((i) => events[i].date) }).catch(() => null);
+    if (!keys) return;
+    // mezitím upravené datum (pole ho po opuštění ještě přepíše): znovu s novým
+    if (before !== dates) return closed === null ? undefined : settle();
+    const order = byDate(keys);
+    const from = closed;
+    closed = null;
+    if (order.every((o, n) => o === n)) return;
+    const next = [...events];
+    const goes = new Map<number, number>();
+    order.forEach((o, n) => {
+      next[at[n]] = events[at[o]];
+      goes.set(shown(at[o]), shown(at[n]));
+    });
+    events = next;
+    open = new Set([...open].map((k) => goes.get(k) ?? k));
+    const to = from === null ? null : (goes.get(from) ?? from);
+    if (to === null || to === from) return;
+    moved = to;
+    clearTimeout(fade);
+    fade = setTimeout(() => (moved = null), 2500);
+    await tick();
+    host?.querySelector(".moved")?.scrollIntoView({ block: "nearest" });
+  }
+  // nic není rozbalené: srovná se i to, co změnilo Zpět nebo jiné okno
+  $effect(() => {
+    if (!collapsible || dates === "[]") return;
+    if (!events.some((e, i) => !exclude.includes(e.kind) && isOpen(i))) untrack(settle);
+  });
 
   /** Událost rozbalená jen kvůli upozornění se po opravě nesbalí uživateli pod rukama. */
   function keepOpen(i: number) {
@@ -68,6 +123,7 @@
 
   function add(kind: string) {
     if (!kind) return;
+    closed = moved = null;
     const added = kind === "__custom" ? "" : kind;
     const at = eventPlace(events, added);
     events.splice(at, 0, emptyEvent(added));
@@ -78,6 +134,7 @@
   }
 
   function remove(i: number) {
+    closed = moved = null;
     const n = shown(i);
     events.splice(i, 1);
     // rozbalené události za odebranou se posunou o jednu výš
@@ -101,11 +158,11 @@
   const PERSON_DETAILS = ["godparent", "officiant", "witness", "witnesses", "midwife", "last_rites"];
 </script>
 
-<div class="events" class:collapsible use:enterNext>
+<div class="events" class:collapsible use:enterNext bind:this={host}>
   {#each events as e, i (i)}
     {#if !exclude.includes(e.kind)}
     {#if !isOpen(i)}
-      <button class="event summary" title={t().editor.expandEvent} aria-expanded="false" onclick={() => toggle(i)}>
+      <button class="event summary" class:moved={moved === shown(i)} title={t().editor.expandEvent} aria-expanded="false" onclick={() => toggle(i)}>
         <span class="kind">{eventLabel(e.kind) || e.kind}</span>
         {#if e.date || e.place}
           <span class="when">{e.date}</span>
@@ -210,6 +267,11 @@
   .summary .where { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .summary .more, .summary .empty { color: var(--muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .summary .badge { font-size: 0.75rem; color: var(--muted); white-space: nowrap; }
+  .moved { animation: moved 2.5s ease-out; }
+  @keyframes moved {
+    0%, 40% { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+    100% { background: transparent; }
+  }
   .row { display: flex; gap: 0.4rem; align-items: center; }
   .row > input { flex: 1; min-width: 0; }
   .indent { margin-left: 7rem; }

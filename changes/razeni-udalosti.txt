@@ -1,0 +1,1 @@
+Vylepšení: Události osoby se mezi křtem a úmrtím řadí samy podle data, na kartě, v životopisu i na webu; rozepsaná událost se zařadí až po sbalení a na chvilku se podbarví.

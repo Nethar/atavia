@@ -14,6 +14,7 @@ pub mod changes;
 pub mod check;
 pub mod date;
 pub mod edit;
+mod event_order;
 pub mod forms;
 pub mod import;
 pub mod info;

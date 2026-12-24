@@ -250,16 +250,16 @@ impl Store {
 
     fn events_where(&self, column: &str, id: i64) -> Result<Vec<CardEvent>, StoreError> {
         let sql = format!(
-            "SELECT e.id, e.kind, e.date_text, coalesce(pl.name, ''), e.description, e.is_primary, e.unverified, e.verify_note
+            "SELECT e.id, e.kind, e.date_text, coalesce(pl.name, ''), e.description, e.is_primary, e.unverified, e.verify_note, e.sort_key
              FROM event e LEFT JOIN place pl ON pl.id = e.place_id
              WHERE e.{column} = ?1
              ORDER BY {EVENT_ORDER},
                       e.position IS NULL, e.position, e.sort_key IS NULL, e.sort_key, e.id"
         );
         let mut stmt = self.conn.prepare(&sql)?;
-        let mut events = stmt
+        let events = stmt
             .query_map([id], |r| {
-                Ok(CardEvent {
+                let event = CardEvent {
                     id: r.get(0)?,
                     kind: r.get(1)?,
                     date: r.get(2)?,
@@ -270,9 +270,17 @@ impl Store {
                     verify_note: r.get(7)?,
                     details: Vec::new(),
                     citations: Vec::new(),
-                })
+                };
+                Ok((event, r.get::<_, Option<i64>>(8)?))
             })?
             .collect::<Result<Vec<_>, _>>()?;
+        // události svazku zůstávají v pořadí zadání
+        let events = if column == "person_id" {
+            crate::event_order::by_date(events, |(e, _)| e.kind.as_str(), |(_, key)| *key)
+        } else {
+            events
+        };
+        let mut events: Vec<CardEvent> = events.into_iter().map(|(e, _)| e).collect();
         let mut stmt = self.conn.prepare(
             &format!("SELECT kind, value, person_id FROM event_detail WHERE event_id = ?1 ORDER BY {DETAIL_ORDER}, id"),
         )?;
