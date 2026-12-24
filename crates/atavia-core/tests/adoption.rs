@@ -733,3 +733,42 @@ fn unknown_own_father_next_to_the_adoptive_one() {
     assert_eq!(text.matches("matka: ").count(), 1, "{text}");
     assert!(text.contains("adoptivní otec: "), "{text}");
 }
+
+/// Strom a vějíř vědí o neznámém otci, i když osoba nemá zapsanou ani matku, a jeho rámeček
+/// se počítá jako generace.
+#[test]
+fn trees_know_the_unknown_father() {
+    let mut s = Store::in_memory().unwrap();
+    let (child, father, mother, _) = sample(&mut s);
+    let family = family_of(&s, child, "birth");
+    s.set_child_relation(child, family, father, ChildRelation::Adopted)
+        .unwrap();
+    s.set_father_unknown(child, true).unwrap();
+    s.set_father_unknown(mother, true).unwrap();
+    let graph = |up: u32, line: atavia_core::TreeLine| {
+        let options = TreeOptions {
+            line,
+            ..Default::default()
+        };
+        s.tree_graph(child, up, 0, &options).unwrap().unwrap()
+    };
+    use atavia_core::TreeLine::{Agnatic, All, Cognatic};
+    let mut both = graph(5, All).father_unknown;
+    both.sort_unstable();
+    assert_eq!(both, [child, mother]);
+    // za poslední generací se rámeček nekreslí, jde ale rozbalit
+    let cut = graph(1, All);
+    assert_eq!(cut.father_unknown, [child]);
+    assert_eq!(cut.more_ancestors, [mother]);
+    assert_eq!(graph(5, Agnatic).father_unknown, [child]);
+    assert!(graph(5, Cognatic).father_unknown.is_empty());
+    let depth = |id: i64| s.tree_depth(id, &TreeOptions::default()).unwrap().up;
+    assert_eq!((depth(child), depth(mother)), (2, 1));
+
+    let fan = s.fan_chart(child, 4).unwrap().unwrap();
+    assert_eq!(fan.total, 2);
+    assert!(fan.slots.iter().all(|x| x.father_unknown));
+
+    let family = s.family_tree(child, None, false, false).unwrap().unwrap();
+    assert!(family.graph.father_unknown.contains(&child));
+}

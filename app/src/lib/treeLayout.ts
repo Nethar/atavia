@@ -64,9 +64,12 @@ export interface NodeBox {
   headH?: number;
 }
 
+/** Klíč v `widths` se šířkou rámečků „otec neznámý“. */
+export const UNKNOWN_FATHER = -1;
+
 /**
  * Prázdné místo pro neznámého předka (volba „Místo i pro neznámé předky“): rámeček
- * na vpisování rukou. `sex` je pohlaví místa (otec, matka), podle něj barva proužku.
+ * na vpisování rukou, nebo rámeček „otec neznámý“ (`unknown`). `sex` je pohlaví místa (otec, matka), podle něj barva proužku.
  */
 export interface BlankBox {
   key: string;
@@ -76,6 +79,8 @@ export interface BlankBox {
   sex: "Male" | "Female";
   /** Generace vůči výchozí osobě (záporná). */
   gen: number;
+  /** Otec je zapsaný jako neznámý: větev tu končí a kreslí se to vždy, i bez volby. */
+  unknown?: boolean;
   rows?: FactRow[];
 }
 
@@ -296,12 +301,12 @@ class Frame {
   /** Rozměr boxu osoby v generaci (u stromu na výšku jeho šířka). */
   b(id: number | null): number {
     if (id === null || !this.widths) return this.B;
-    return this.widths.get(id) ?? this.B;
+    return this.widths.get(id < 0 ? UNKNOWN_FATHER : id) ?? this.B;
   }
 
   /** Vlastní šířka boxu osoby, liší-li se od výchozí. */
   w(id: number): number | undefined {
-    const w = this.widths?.get(id);
+    const w = this.widths?.get(id < 0 ? UNKNOWN_FATHER : id);
     return w !== undefined && w !== this.boxW ? w : undefined;
   }
 
@@ -412,8 +417,47 @@ function uniqueKeys(edges: Edge[]) {
   }
 }
 
-function finish(nodes: NodeBox[], edges: Edge[], f: Frame, blanks: BlankBox[] = []): Layout {
+/**
+ * Místo neznámých otců (`father_unknown`) dá do rodin zástupné osoby se záporným číslem, aby se
+ * rozmístily jako každý jiný otec; `finish` z nich pak udělá rámečky „otec neznámý“. Kdo nemá
+ * zapsanou ani matku, dostane kvůli tomu i zástupnou rodinu.
+ */
+function withUnknownFathers(g: TreeGraph): TreeGraph {
+  const flagged = new Set(g.father_unknown ?? []);
+  if (!flagged.size) return g;
+  const sex = new Map(g.people.map((p) => [p.id, p.sex]));
+  const people = [...g.people];
+  const stand = (id: number) => {
+    people.push({ id, name: "", sex: "Male", birth: null, death: null, living: false, portrait: null });
+    return id;
+  };
+  const placed = new Set<number>();
+  const families = g.families.map((f) => {
+    const kids = f.children.filter((c) => flagged.has(c));
+    if (!kids.length) return f;
+    for (const c of kids) placed.add(c);
+    const known = f.partner1 ?? f.partner2;
+    if ((f.partner1 !== null && f.partner2 !== null) || (known !== null && sex.get(known) === "Male")) return f;
+    const id = stand(-2 * f.id);
+    return f.partner1 === null ? { ...f, partner1: id } : { ...f, partner2: id };
+  });
+  for (const c of flagged) {
+    if (placed.has(c) || !sex.has(c)) continue;
+    families.push({ id: -c, kind: "partners", partner1: stand(-2 * c - 1), partner2: null, position1: 0, position2: 0, children: [c] });
+  }
+  return { ...g, people, families, father_unknown: [] };
+}
+
+function finish(placed: NodeBox[], edges: Edge[], f: Frame, blanks: BlankBox[] = []): Layout {
   uniqueKeys(edges);
+  const nodes = placed.filter((n) => n.person.id > 0);
+  if (nodes.length < placed.length) {
+    blanks = [...blanks];
+    for (const n of placed) {
+      if (n.person.id < 0) blanks.push({ key: `x${n.key}`, x: n.x, y: n.y, w: n.w ?? f.boxW, sex: "Male", gen: n.gen ?? 0, unknown: true });
+    }
+  }
+  for (const e of edges) if (e.family !== undefined && e.family < 0) delete e.family;
   const all = blanks.length ? [...nodes, ...blanks] : nodes;
   return {
     nodes,
@@ -452,6 +496,7 @@ function fatherMother(f: TreeFamily, people: Map<number, PersonRef>): [number | 
 }
 
 export function layoutTree(g: TreeGraph, opt: LayoutOptions): Layout {
+  g = withUnknownFathers(g);
   const F = new Frame(opt);
   const { D, GB, GD, GU } = F;
   const { people, parentFamily, unions } = indexGraph(g);
@@ -844,8 +889,8 @@ export function layoutTree(g: TreeGraph, opt: LayoutOptions): Layout {
   const expanded = new Set<number>();
   function measure(id: number, stack: Set<number>, depth: number, side: number): Occ {
     const par = stack.has(id) ? null : parentsOf(id);
-    // neznámí rodiče: prázdná místa (ne u sbalené větve a ne u dalšího výskytu téže osoby)
-    if (!par && depth < blankGens && !stack.has(id) && !opt.collapsedUp.has(id) && !expanded.has(id)) {
+    // neznámí rodiče: prázdná místa (ne nad „otec neznámý“, u sbalené větve a u dalšího výskytu téže osoby)
+    if (!par && id > 0 && depth < blankGens && !stack.has(id) && !opt.collapsedUp.has(id) && !expanded.has(id)) {
       return branch(id, blankOcc(depth, side).par, side);
     }
     if (!par || expanded.has(id)) return branch(id, null, side);
@@ -904,7 +949,8 @@ export function layoutTree(g: TreeGraph, opt: LayoutOptions): Layout {
         d: F.path([[a, midV], [b, midV]]),
         union: true,
         ...(vee ? { spare: true } : {}),
-        couple: family?.id ?? null,
+        // u neznámého otce není svatbu proč hledat
+        ...(ps.some((p) => p.id !== null && p.id < 0) ? {} : { couple: family?.id ?? null }),
         mid: F.pt((a + b) / 2, midV),
         ...(family && both ? { ...unionDash(family.kind), family: family.id } : {}),
       });
@@ -945,6 +991,7 @@ export function layoutTree(g: TreeGraph, opt: LayoutOptions): Layout {
  * partneři, dole jejich děti. Bez svazku jen osoba s rodiči.
  */
 export function layoutFamily(g: TreeGraph, family: number | null, geo: Geometry = {}): Layout {
+  g = withUnknownFathers(g);
   const F = new Frame(geo);
   const { B, D, GB, GD, GU } = F;
   const { people, parentFamily } = indexGraph(g);
@@ -1062,10 +1109,12 @@ export function layoutFamily(g: TreeGraph, family: number | null, geo: Geometry 
  * od ní, takže rodiče stojí vedle sebe a čáry se nekříží.
  */
 export function layoutWideFamily(g: TreeGraph, family: number | null, geo: Geometry = {}): Layout {
+  g = withUnknownFathers(g);
   const F = new Frame({ ...geo, widths: undefined });
   const { B, D, GB, GD, GU } = F;
   const { people, parentFamily, unions } = indexGraph(g);
   const nodes: NodeBox[] = [];
+  const blanks: BlankBox[] = [];
   const edges: Edge[] = [];
   const step = D + GD;
   /** Hloubka řádku generace (prarodiče −2, rodiče −1, partneři 0, děti 1). */
@@ -1248,6 +1297,7 @@ export function layoutWideFamily(g: TreeGraph, family: number | null, geo: Geome
           nodes.push(node);
           relatives.push(node);
         }
+        for (const b of l.blanks ?? []) blanks.push({ ...b, key: `${b.key}-${counter++}`, gen: b.gen - 1 });
         edges.push(...l.edges);
       }
     });
@@ -1311,7 +1361,7 @@ export function layoutWideFamily(g: TreeGraph, family: number | null, geo: Geome
   }
   // sňatky mezi příbuznými: tatáž osoba může být ve stromu víckrát
   markDuplicates(nodes);
-  return finish(nodes, edges, F);
+  return finish(nodes, edges, F, blanks);
 }
 
 /** Místa kroužků +/− pro rozbalení předků a potomků u boxu. */
@@ -1367,5 +1417,6 @@ export function mergeGraphs(a: TreeGraph, b: TreeGraph): TreeGraph {
     families: [...families.values()],
     more_ancestors: [...new Set([...a.more_ancestors, ...b.more_ancestors])],
     more_descendants: [...new Set([...a.more_descendants, ...b.more_descendants])],
+    father_unknown: [...new Set([...(a.father_unknown ?? []), ...(b.father_unknown ?? [])])],
   };
 }

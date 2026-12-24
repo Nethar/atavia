@@ -144,3 +144,12 @@ pub(crate) fn own_parents(
 pub(crate) fn others_are_own(conn: &Connection, child: PersonId) -> Result<bool, StoreError> {
     Ok(own_link(conn, child)?.is_none_or(|l| l.is_mixed()))
 }
+
+/// Je u osoby zapsáno, že její (vlastní) otec je neznámý?
+pub(crate) fn father_unknown(conn: &Connection, person: PersonId) -> Result<bool, StoreError> {
+    let mut stmt = conn.prepare_cached("SELECT father_unknown FROM person WHERE id = ?1")?;
+    Ok(stmt
+        .query_row([person], |r| r.get(0))
+        .optional()?
+        .unwrap_or(false))
+}

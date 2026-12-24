@@ -20,6 +20,7 @@
     type Orientation,
     type TreeLine,
     years,
+    UNKNOWN_FATHER,
   } from "./treeLayout";
   import PrintDialog from "./PrintDialog.svelte";
   import ContextMenu, { type MenuItem } from "./ContextMenu.svelte";
@@ -74,6 +75,7 @@
     autoWidths,
     type BoxStyle,
     type Details,
+    textWidth,
   } from "./boxStyle";
 
   let {
@@ -393,7 +395,9 @@
   const widths = $derived.by(() => {
     if (!graph) return undefined;
     const names = autoWidths(graph.people, details, boxStyle);
-    return withFacts ? evidenceWidths(graph.people, evidence, names, factExtras) : names;
+    const all = withFacts ? evidenceWidths(graph.people, evidence, names, factExtras) : names;
+    if (!all?.size || !graph.father_unknown?.length) return all;
+    return new Map(all).set(UNKNOWN_FATHER, Math.ceil(textWidth(t().card.fatherUnknown, false)) + 24);
   });
   const geometry = $derived({
     orientation,
@@ -1165,9 +1169,10 @@
         {/each}
         {#each layout.pills ?? [] as r (r.key)}<FactRowView row={r} onpick={(e) => pickFact(e, r.key)} />{/each}
         {#each layout.blanks ?? [] as b (b.key)}
-          <g class="blank" transform="translate({b.x} {b.y})">
+          <g class="blank" class:unknown={b.unknown} transform="translate({b.x} {b.y})">
             <rect width={b.w} height={boxH} rx="8" />
             <rect class="bar {b.sex}" y="8" width="4" height={boxH - 16} />
+            {#if b.unknown}<text x={b.w / 2} y={boxH / 2 + 4}>{t().card.fatherUnknown}</text>{/if}
             {#each b.rows ?? [] as r (r.key)}<FactRowView row={r} />{/each}
           </g>
         {/each}
@@ -1358,6 +1363,9 @@
   .node { cursor: pointer; }
   /* prázdné místo pro neznámého předka */
   .blank rect:first-child { fill: var(--panel); stroke: var(--border-strong); stroke-dasharray: 5 4; }
+  /* „otec neznámý“: plný šedý rámeček s textem, aby se nepletl s nevyplněným (čárkovaným) místem */
+  .blank.unknown rect:first-child { fill: color-mix(in srgb, var(--unknown) 16%, var(--panel)); stroke-dasharray: none; }
+  .blank text { fill: var(--muted); font-size: 12px; font-style: italic; text-anchor: middle; }
   .blank .bar { opacity: 0.35; fill: var(--unknown); }
   .blank .bar.Male { fill: var(--male); }
   .blank .bar.Female { fill: var(--female); }
