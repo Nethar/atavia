@@ -556,14 +556,19 @@
 
   const kin = $derived(kinOf(card));
 
+  let cardAsked = 0;
   async function showPerson(id: number | null) {
+    const asked = ++cardAsked;
     // obnovení téže osoby po úpravě kartu neposouvá, nahoru se jde jen při přechodu na jinou
     const other = id !== card?.person.id;
     selected = id;
-    card = id === null ? null : await invoke<PersonCard | null>("person_card", { id }).catch((e) => {
+    const next = id === null ? null : await invoke<PersonCard | null>("person_card", { id }).catch((e) => {
       error = (e as UiError).message ?? String(e);
       return null;
     });
+    // mezitím se žádalo o novější kartu: opožděná by ji přepsala starými údaji
+    if (asked !== cardAsked) return;
+    card = next;
     if (other) document.querySelector(".detail")?.scrollTo({ top: 0 });
   }
 
