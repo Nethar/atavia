@@ -5,6 +5,7 @@
   import { onDestroy, untrack } from "svelte";
   import type { SettingsProps } from "../types";
   import { THEMES, applyTheme, savedTheme, saveTheme, type Theme } from "./theme";
+  import { SCHEMES, applyScheme, savedScheme, saveScheme, type Scheme } from "./scheme";
   import { tx } from "./texts";
   import { nameMode, setBirthSurnameMode } from "$lib/nameDisplay.svelte";
   import { FONT_LEVELS, applyFontLevel, font, saveFontLevel, savedFontLevel, type FontLevel } from "./fontSize.svelte";
@@ -13,6 +14,8 @@
   let { onsave }: SettingsProps = $props();
   const original = savedTheme();
   let theme = $state<Theme>(original);
+  const originalScheme = savedScheme();
+  let scheme = $state<Scheme>(originalScheme);
   let saved = false;
   const originalFont = savedFontLevel();
   let fontLevel = $state<FontLevel>(font.level);
@@ -22,16 +25,23 @@
   untrack(() => onsave)(() => {
     saved = true;
     saveTheme(theme);
+    saveScheme(scheme);
     saveFontLevel(fontLevel);
     saveCompact(compact);
   });
   onDestroy(() => {
     if (!saved) {
       applyTheme(original);
+      applyScheme(originalScheme);
       applyFontLevel(originalFont);
       applyCompact(originalCompact);
     }
   });
+
+  function pickScheme(s: Scheme) {
+    scheme = s;
+    applyScheme(s);
+  }
 
   function pickFont(l: FontLevel) {
     fontLevel = l;
@@ -65,7 +75,13 @@
     </button>
   {/each}
 </div>
-<p class="muted small">{tx().darkHint}</p>
+
+<h4 class="fs-title">{tx().schemeTitle}</h4>
+<div class="sizes" role="radiogroup" aria-label={tx().schemeTitle}>
+  {#each SCHEMES as s (s)}
+    <button type="button" role="radio" aria-checked={scheme === s} class="size" class:on={scheme === s} data-scheme-option={s} onclick={() => pickScheme(s)}>{tx().schemeNames[s]}</button>
+  {/each}
+</div>
 
 <h4 class="fs-title">{tx().fontSize}</h4>
 <div class="sizes" role="radiogroup" aria-label={tx().fontSize}>

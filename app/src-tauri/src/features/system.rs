@@ -191,6 +191,10 @@ fn is_autofill(item: &objc2_app_kit::NSMenuItem) -> bool {
 #[cfg(not(target_os = "macos"))]
 fn hide_system_edit_items() {}
 
+/// Pozadí okna pod stránkou, stejné barvy jako `--bg` výchozího motivu.
+const DARK_BACKGROUND: tauri::window::Color = tauri::window::Color(21, 23, 28, 255);
+const LIGHT_BACKGROUND: tauri::window::Color = tauri::window::Color(242, 244, 248, 255);
+
 /// Okno se vytváří skryté (`visible: false`), aby při spuštění neblikla bílá plocha
 /// prázdného prohlížeče, než se načte stránka s barvou podle vzhledu systému.
 /// Ukáže se, jakmile je stránka načtená, nejpozději ale po několika sekundách.
@@ -198,8 +202,19 @@ pub fn show_window_when_ready<R: Runtime>(app: &AppHandle<R>) {
     if let Some(w) = app.get_webview_window("main") {
         // pozadí okna podle vzhledu systému i pro případ, že se ukáže dřív
         if w.theme().is_ok_and(|t| t == tauri::Theme::Dark) {
-            let _ = w.set_background_color(Some(tauri::window::Color(21, 23, 28, 255)));
+            let _ = w.set_background_color(Some(DARK_BACKGROUND));
         }
+        // a podle volby Podoba v Nastavení nebo změny vzhledu systému za běhu
+        let window = w.clone();
+        w.on_window_event(move |event| {
+            if let tauri::WindowEvent::ThemeChanged(theme) = event {
+                let color = match theme {
+                    tauri::Theme::Dark => DARK_BACKGROUND,
+                    _ => LIGHT_BACKGROUND,
+                };
+                let _ = window.set_background_color(Some(color));
+            }
+        });
     }
     let app = app.clone();
     std::thread::spawn(move || {
