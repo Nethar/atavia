@@ -13,3 +13,6 @@
 # Nápověda na webu se sestavuje z napoveda/ (.github/scripts/help-build.mjs)
 /site/napoveda.html
 /site/napoveda/
+
+# Pracovní soubory nástroje wrangler (web na Cloudflare Pages)
+.wrangler/

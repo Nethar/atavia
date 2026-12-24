@@ -51,3 +51,49 @@ jobs:
         run: sleep 90
       - if: steps.deploy2.outcome == 'failure'
         uses: actions/deploy-pages@v4
+
+  # Stejný web i na Cloudflare Pages (projekt „atavia“). Bez klíčů v nastavení repozitáře
+  # (CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID) se nic nenahrává a úloha skončí v pořádku.
+  cloudflare:
+    name: Cloudflare Pages
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - id: keys
+        name: Jsou nastavené klíče?
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Klíče Cloudflare nejsou nastavené, web se tam nenahrává."
+          fi
+      - if: steps.keys.outputs.ok
+        uses: actions/checkout@v5
+      - if: steps.keys.outputs.ok
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Sestavit nápovědu
+        if: steps.keys.outputs.ok
+        run: node .github/scripts/help-build.mjs
+      - name: Nahrát web na Cloudflare
+        if: steps.keys.outputs.ok
+        # spouští se odsud, protože wrangler hledá složku functions/ (videa po částech) v aktuální složce
+        working-directory: .github/cloudflare
+        run: |
+          rm ../../site/CNAME
+          wrangler() { npx --yes wrangler@4.177.0 "$@"; }
+          # projekt se založí při prvním nahrání
+          if ! wrangler pages project list --json | grep -q '"atavia"'; then
+            wrangler pages project create atavia --production-branch main
+          fi
+          for wait in 20 60 0; do
+            if wrangler pages deploy ../../site --project-name atavia --branch main --commit-dirty=true; then exit 0; fi
+            sleep "$wait"
+          done
+          exit 1
