@@ -1289,6 +1289,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("web.name.married", "nom d’usage"),
     ("web.name.nickname", "surnom"),
     ("web.person.notes", "Notes"),
+    ("web.person.scans", "Images des sources"),
     ("web.person.registry", "Registres"),
     ("web.role.father", "père"),
     ("web.role.mother", "mère"),

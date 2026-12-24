@@ -12,6 +12,7 @@ mod lock;
 mod model;
 mod pages;
 pub mod privacy;
+mod scans;
 mod single;
 mod stats;
 
@@ -140,6 +141,8 @@ pub struct SiteOptions {
     pub sections: Sections,
     /// Na stránce osoby vývod předků (tři generace).
     pub person_tree: bool,
+    /// Snímky pramenů s přepisem na stránkách osob a svazků.
+    pub source_scans: bool,
     /// V seznamech řadit podle rodného příjmení (ženy pod rodem, ze kterého pocházejí).
     pub birth_surnames: bool,
     /// Stránka Místa jen s obcemi (adresy pod svou obcí), jinak s celými adresami.
@@ -163,6 +166,7 @@ impl Default for SiteOptions {
             maps: MapProvider::default(),
             sections: Sections::default(),
             person_tree: true,
+            source_scans: false,
             birth_surnames: false,
             places_towns: false,
             date_text: String::new(),
@@ -193,6 +197,8 @@ pub struct SiteSummary {
     pub living: usize,
     pub media: usize,
     pub pages: usize,
+    /// Zápisy se snímkem pramene (jen když se na web dávají).
+    pub scans: usize,
 }
 
 /// Vytvoří web z rodokmenu.
@@ -209,7 +215,13 @@ pub fn generate(store: &Store, options: &SiteOptions) -> Result<Site, StoreError
         today.year
     );
     let m = model::Model::build(store, &options)?;
-    let mut files = pages::render(&m, &options);
+    let mut scans = if options.source_scans {
+        scans::collect(store, &m)?
+    } else {
+        scans::Scans::default()
+    };
+    let mut files = pages::render(&m, &options, &scans);
+    files.append(&mut scans.files);
     // obsah fotek a dokumentů
     let mut media = 0;
     for id in m
@@ -243,6 +255,11 @@ pub fn summary(store: &Store, options: &SiteOptions) -> Result<SiteSummary, Stor
         living: m.people.iter().filter(|p| p.living).count(),
         media: m.media.len(),
         pages,
+        scans: if options.source_scans {
+            scans::count(&m)
+        } else {
+            0
+        },
     })
 }
 

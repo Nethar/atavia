@@ -44,6 +44,7 @@ pub mod frame;
 pub mod header;
 pub mod image_name;
 pub mod known;
+pub(crate) mod main_images;
 pub mod record;
 pub mod registry;
 pub mod scope;

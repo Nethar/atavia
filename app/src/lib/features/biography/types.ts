@@ -28,6 +28,8 @@ export interface BookOptions extends BiographyOptions {
   scans: boolean;
   /** Ze snímku jen označený zápis (jinak celá stránka s červeným rámečkem). */
   scan_crop: boolean;
+  /** Všechny obrázky zápisu; jinak jen hlavní (označené, jinak výřez, jinak první). */
+  scan_all: boolean;
   /** ID u jmen; řídí se volbou seznamu osob, neukládá se. */
   ids?: boolean;
 }
@@ -69,6 +71,7 @@ export function loadOptions(): BookOptions {
     sources: true,
     scans: false,
     scan_crop: true,
+    scan_all: false,
     notes: true,
     roles: true,
     hide_living: false,

@@ -28,6 +28,12 @@ test("Okno exportu webu a ochrana soukromí", async () => {
   await maiden.click();
   assert.equal(await maiden.isSelected(), true);
 
+  // snímky pramenů jsou jen na přání; rodokmen bez nich to řekne hned
+  const scans = await inModal(By.css('[data-option="scans"]'));
+  assert.equal(await scans.isSelected(), false);
+  await scans.click();
+  await el(containing("Na webu žádné snímky pramenů nebudou"));
+
   await (await inModal(By.css('button[aria-label="Zavřít"]'))).click();
   await gone(By.css("[aria-modal]"));
 });

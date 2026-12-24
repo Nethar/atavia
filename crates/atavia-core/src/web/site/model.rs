@@ -13,10 +13,11 @@ use crate::kin::HomeRelations;
 use crate::media::focus::PortraitFocus;
 use crate::model::{FamilyId, PersonId, PersonSummary, Sex};
 use crate::store::{Store, StoreError};
-use crate::web::data::{Dataset, cmp_cs, surname_of};
+use crate::web::data::{Dataset, Selection, cmp_cs, surname_of};
 
 use super::SiteOptions;
 use super::privacy::{Field, Privacy};
+use super::scans::Blocked;
 
 pub(crate) type MediaId = i64;
 
@@ -130,7 +131,7 @@ pub(crate) fn exact(text: &str) -> Option<PartialDate> {
     }
 }
 
-fn event_field(kind: &str) -> Field {
+pub(super) fn event_field(kind: &str) -> Field {
     match kind {
         "birth" | "baptism" => Field::Birth,
         "death" | "burial" => Field::Death,
@@ -152,7 +153,7 @@ fn attribute_field(kind: &str) -> Field {
     }
 }
 
-fn media_field(kind: &str) -> Field {
+pub(super) fn media_field(kind: &str) -> Field {
     match kind {
         "photo" => Field::Photos,
         "document" => Field::Documents,
@@ -241,6 +242,30 @@ impl Model {
         let today = today();
         let privacy: &Privacy = &options.privacy;
 
+        // zápisy z pramenů, které soukromí skrývá u kohokoli v rodokmenu
+        let blocked_records = if options.source_scans {
+            let everyone;
+            let all = if options.selection == Selection::default() {
+                &data.people
+            } else {
+                everyone = Dataset::load(store, &Selection::default())?.people;
+                &everyone
+            };
+            let living: HashMap<PersonId, bool> = all
+                .iter()
+                .map(|e| {
+                    let l = is_living(&e.summary, &e.card, options, today.year);
+                    (e.summary.id, l)
+                })
+                .collect();
+            let selected: HashSet<PersonId> = data.people.iter().map(|e| e.summary.id).collect();
+            Some(Blocked::find(all, privacy, &living, |id| {
+                selected.contains(&id) && !(privacy.omit_living && living[&id])
+            }))
+        } else {
+            None
+        };
+
         // 1. kdo je na webu a kdo žije
         let mut living: HashMap<PersonId, bool> = HashMap::new();
         let mut raw = Vec::new();
@@ -262,6 +287,9 @@ impl Model {
                 let recorded_living =
                     l || (!privacy.omit_living && recorded_living(&e.summary, &e.card));
                 let mut card = e.card;
+                if let Some(blocked) = &blocked_records {
+                    blocked.clean(&mut card);
+                }
                 let hide = |f: Field| privacy.hides(f, l);
                 card.events.retain(|ev| !hide(event_field(&ev.kind)));
                 if hide(Field::Notes) {

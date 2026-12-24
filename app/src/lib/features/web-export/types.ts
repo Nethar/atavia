@@ -74,6 +74,8 @@ export interface SiteOptions {
   maps: MapProvider;
   sections: Sections;
   person_tree: boolean;
+  /** Snímky pramenů s přepisem na stránkách osob a svazků. */
+  source_scans: boolean;
   birth_surnames: boolean;
   /** Stránka Místa jen s obcemi (adresy pod svou obcí). */
   places_towns: boolean;
@@ -90,6 +92,8 @@ export interface SiteSummary {
   living: number;
   media: number;
   pages: number;
+  /** Zápisy se snímkem pramene (0, když se na web nedávají). */
+  scans: number;
 }
 
 export interface WebExportResult {

@@ -9,6 +9,8 @@ use atavia_core::gedcom::{
 use atavia_core::model::{Name, NameKind, Sex};
 use atavia_core::sources::{Citation, ImageFrame, RecordTarget, SourceData};
 use atavia_core::store::Store;
+use atavia_core::web::SiteOptions;
+use atavia_core::web::site::{Privacy, Profile, generate, summary};
 
 fn png(w: u32, h: u32, shade: u8) -> Vec<u8> {
     let mut out = Vec::new();
@@ -54,6 +56,10 @@ struct Sample {
 
 /// Jan s narozením a křtem, otec Josef s povoláním; pramen a snímek celé stránky.
 fn sample() -> Sample {
+    sample_with(false)
+}
+
+fn sample_with(jan_living: bool) -> Sample {
     let mut s = Store::in_memory().unwrap();
     let source = s
         .create_source(&SourceData {
@@ -65,14 +71,17 @@ fn sample() -> Sample {
         .add_citation_image("stránka", "png", &png(400, 200, 210))
         .unwrap();
     let jan = s
-        .create_person(&person(
-            "Jan",
-            Sex::Male,
-            vec![
-                event("birth", "3.3.1885", vec![]),
-                event("baptism", "4.3.1885", vec![]),
-            ],
-        ))
+        .create_person(&PersonData {
+            living: jan_living,
+            ..person(
+                "Jan",
+                Sex::Male,
+                vec![
+                    event("birth", "3.3.1885", vec![]),
+                    event("baptism", "4.3.1885", vec![]),
+                ],
+            )
+        })
         .unwrap();
     let mut work = event("occupation", "1885", vec![]);
     work.description = "tkadlec".into();
@@ -447,4 +456,129 @@ fn older_file_gets_new_columns() {
     assert!(!s.sources().unwrap()[0].unsorted);
     drop(s);
     std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// K zápisu patří dvoustrana i výřez: v knize i na webu se ukáže jen výřez.
+#[test]
+fn one_image_per_record() {
+    let Sample {
+        mut s,
+        source,
+        page,
+        jan,
+        father,
+    } = sample_with(true);
+    let strip = s
+        .add_citation_image("výřez", "png", &png(600, 100, 190))
+        .unwrap();
+    let birth = event_id(&s, jan, "birth");
+    s.save_record(&Citation {
+        source,
+        page: "12".into(),
+        note: "Jan, syn Josefa".into(),
+        images: vec![page, strip],
+        // rodiče mají tentýž zápis u sebe
+        link: vec![
+            at(birth),
+            RecordTarget {
+                person: Some(father),
+                ..Default::default()
+            },
+        ],
+        ..Default::default()
+    })
+    .unwrap();
+
+    let book = |scan_all: bool| -> Vec<i64> {
+        let options = BookOptions {
+            generations: 1,
+            scans: true,
+            scan_all,
+            ..Default::default()
+        };
+        let doc = s.family_book(jan, &options).unwrap().unwrap();
+        doc.blocks
+            .iter()
+            .filter_map(|b| match b {
+                Block::Scan { media, .. } => Some(*media),
+                _ => None,
+            })
+            .collect()
+    };
+    assert_eq!(book(false), [strip]);
+    assert_eq!(book(true), [page, strip]);
+
+    let web = |s: &Store, o: &SiteOptions| {
+        let site = generate(s, o).unwrap();
+        let text = |path: String| {
+            let f = site.files.iter().find(|f| f.path == path);
+            f.map(|f| String::from_utf8(f.data.clone()).unwrap())
+                .unwrap_or_default()
+        };
+        let images: Vec<String> = site
+            .files
+            .iter()
+            .filter(|f| f.path.starts_with("media/zapis-"))
+            .map(|f| f.path.clone())
+            .collect();
+        (
+            text(format!("osoba-{jan}.html")),
+            text(format!("osoba-{father}.html")),
+            images,
+        )
+    };
+    let mut options = SiteOptions::default();
+    let (html, _, images) = web(&s, &options);
+    assert!(images.is_empty() && !html.contains("syn Josefa") && !html.contains("prameny"));
+
+    options.source_scans = true;
+    let (html, parent, images) = web(&s, &options);
+    assert_eq!(images.len(), 1);
+    assert!(html.contains(r#"width="600" height="100""#), "{html}");
+    assert!(html.contains("Jan, syn Josefa") && html.contains("Matrika N 1880–1890"));
+    assert!(parent.contains(&images[0]) && parent.contains("Prameny k osobě"));
+    assert_eq!(summary(&s, &options).unwrap().scans, 2);
+
+    // v jednom souboru je obrázek vložený a odkazy vedou na oddíly
+    let single = generate(&s, &options).unwrap().to_single_html(&options);
+    let single = String::from_utf8(single).unwrap();
+    assert!(single.contains(&format!(r#"id="osoba-{jan}--prameny""#)));
+    assert!(!single.contains("media/zapis-"));
+
+    // označená část má přednost před výřezem
+    let c = citations(&s, jan, "birth").remove(0);
+    s.save_record(&Citation {
+        frames: vec![frame(page)],
+        link: vec![at(birth)],
+        ..c
+    })
+    .unwrap();
+    let (html, _, _) = web(&s, &options);
+    assert!(html.contains(r#"width="320" height="50""#), "{html}");
+
+    // zápis přes dvě stránky má označené obě fotky a ukážou se obě
+    let c = citations(&s, jan, "birth").remove(0);
+    s.save_record(&Citation {
+        frames: vec![frame(page), frame(strip)],
+        link: vec![at(birth)],
+        ..c
+    })
+    .unwrap();
+    assert_eq!(web(&s, &options).2.len(), 2);
+
+    // bez pravidla sta let je Jan žijící; jeho rodný zápis se neukáže
+    // ani u zemřelého otce, ať je Jan na webu, nebo ne
+    options.assume_dead_after_100 = false;
+    for (profile, omit_living) in [(Profile::Public, false), (Profile::Relatives, true)] {
+        options.privacy = Privacy {
+            omit_living,
+            ..profile.privacy()
+        };
+        let (_, parent, images) = web(&s, &options);
+        assert!(parent.contains("Josef") && images.is_empty());
+        assert!(!parent.contains("syn Josefa"), "{profile:?}");
+        assert_eq!(summary(&s, &options).unwrap().scans, 0);
+    }
+    options.privacy = Profile::Relatives.privacy();
+    assert_eq!(web(&s, &options).2.len(), 2);
 }

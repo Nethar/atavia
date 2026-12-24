@@ -122,7 +122,7 @@
         <label><input type="checkbox" bind:checked={options.photos} /> {tx().photos} (PDF)</label>
         <label><input type="checkbox" bind:checked={options.timeline} /> {tx().timeline} (PDF)</label>
         <label><input type="checkbox" bind:checked={options.scans} /> {tx().scans} (PDF)</label>
-        <ScanCrop bind:crop={options.scan_crop} disabled={!options.scans} />
+        <ScanCrop bind:crop={options.scan_crop} bind:all={options.scan_all} disabled={!options.scans} />
       </fieldset>
     {/if}
     {#if error}<p class="error">{error}</p>{/if}
