@@ -140,7 +140,7 @@ fn exact(f: &Fact) -> Option<PartialDate> {
 }
 
 fn avg(sum: f64, n: usize) -> Option<f64> {
-    (n > 0).then(|| sum / n as f64)
+    (n > 0).then_some(sum / n as f64)
 }
 
 pub(crate) fn century_label(year: i32) -> String {
