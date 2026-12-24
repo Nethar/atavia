@@ -9,13 +9,15 @@
   import { onDestroy, tick, untrack } from "svelte";
   import PersonEditor from "$lib/PersonEditor.svelte";
   import { cardForm } from "$lib/cardForm";
-  import { datedOrder, keepOrder } from "$lib/eventOrder";
+  import { datedOrder, keepOrder, lifeOrder } from "$lib/eventOrder";
+  import { SINGLE_EVENT_KINDS } from "$lib/labels";
   import { PERIOD_KINDS } from "$lib/features/person-fields/periods";
   import type { Edited, PersonCard, PersonData, UiError, Warning } from "$lib/types";
   import { tx } from "./texts";
   import { errorText } from "$lib/util";
   import { canSave, onLeave, treeEpoch } from "$lib/leave";
   import type { SlotAction } from "./slots";
+  import { compact, keepUnfinished } from "./unfinished";
 
   let {
     card,
@@ -56,20 +58,8 @@
   /** Běžící uložení (čeká na něj zavření a výměna rodokmenu). */
   let running: Promise<void> | null = null;
 
-  const filled = (s: string | undefined) => !!s?.trim();
-  /** Údaje bez prázdných řádků, které uživatel teprve přidal (příčina, svědek, další jméno,
-   *  nová událost …). Takový řádek se neukládá, dokud se nevyplní; jinak by ho jádro zahodilo
-   *  a znovu načtená karta by ho hned po kliknutí smazala. */
-  function compact(d: PersonData): PersonData {
-    return {
-      ...d,
-      names: d.names.filter((n, i) => i === 0 || [n.given, n.surname, n.prefix_title, n.suffix_title].some(filled)),
-      attributes: d.attributes.filter((a) => filled(a.value)),
-      events: d.events
-        .map((e) => ({ ...e, details: e.details.filter((x) => filled(x.value) || x.person) }))
-        .filter((e) => e.id !== null || filled(e.date) || filled(e.place) || filled(e.description) || e.details.length || e.citations?.length),
-    };
-  }
+  // Nevyplněný řádek (příčina, svědek, další jméno, nová událost …) se neukládá, dokud se nevyplní;
+  // jinak by ho jádro zahodilo a znovu načtená karta by ho hned po kliknutí smazala.
   const json = () => JSON.stringify(compact($state.snapshot(data) as PersonData));
   const manual: readonly string[] = PERIOD_KINDS;
   /** Podoba pro porovnání: samotné zařazení události podle data není změna k uložení
@@ -173,7 +163,8 @@
       if (c.person.id !== id || dirty()) return;
       const next = cardForm(c);
       next.events = keepOrder(next.events, data.events, manual);
-      data = next;
+      const kept = keepUnfinished(next, $state.snapshot(data) as PersonData, SINGLE_EVENT_KINDS);
+      data = { ...kept, events: lifeOrder(kept.events) };
       // hned po promítnutí do formuláře: změna, kterou uživatel stihne těsně po uložení,
       // by se s odloženým výchozím stavem brala jako uložená a ztratila by se
       tick().then(() => (saved = current()));

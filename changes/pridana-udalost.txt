@@ -1,0 +1,1 @@
+Oprava: Událost nebo údaj přidaný na kartě osoby hned po předchozí změně už nezmizí.
