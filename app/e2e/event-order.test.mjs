@@ -52,3 +52,38 @@ test("událost se zařadí podle data až po sbalení", async () => {
   await click(By.css("button[title^='Zpět']"));
   await waitNames(["Narození", "Test 2", "Test 1", "Úmrtí"]);
 });
+
+test("událost přidaná, než doběhne uložení předchozí změny, nezmizí", async () => {
+  await newTreeWithPerson();
+  await settled();
+  // pomalé uložení: jádro odpoví až po přidání další události
+  const slowed = await driver.executeScript(`
+    const real = window.fetch;
+    window.slowSaves = 0;
+    window.fetch = async (...args) => {
+      const answer = await real(...args);
+      if (String(args[0]?.url ?? args[0]).includes("update_person")) {
+        await new Promise((r) => setTimeout(r, 1500));
+        window.slowSaves++;
+      }
+      return answer;
+    };
+    window.realFetch = real;
+    return window.fetch !== real;`);
+  assert.ok(slowed);
+  try {
+    await addCustom("Test 1", "10.10.1955");
+    await collapse();
+    await addCustom("Test 2", "");
+    assert.equal(await driver.executeScript("return window.slowSaves"), 0, "událost přidána během ukládání");
+    await driver.wait(() => driver.executeScript("return window.slowSaves > 0"), 5000);
+    await settled();
+    await waitNames(["Narození", "Test 1", "Test 2", "Úmrtí"]);
+  } finally {
+    await driver.executeScript("window.fetch = window.realFetch;");
+  }
+  await (await el(By.xpath(`${opened}//input[contains(@class,'date')]`))).sendKeys("5.10.1950", Key.TAB);
+  await settled();
+  await collapse();
+  await waitNames(["Narození", "Test 2", "Test 1", "Úmrtí"]);
+});

@@ -67,3 +67,23 @@ export function keepDetailRows(fresh: EventData[], shown: EventData[]): EventDat
     return same && text(same.details) === text(f.details) ? { ...f, details: same.details.map((d) => ({ ...d })) } : f;
   });
 }
+
+/** Do načtených řádků vrátí na jejich místo prázdné řádky z formuláře, které v nich nejsou: uložení
+ *  předchozí změny může doběhnout až po přidání řádku a ten by jinak zmizel uživateli pod rukama. */
+export function keepBlankRows<T>(fresh: T[], shown: T[], blank: (row: T, i: number) => boolean, same: (a: T, b: T) => boolean): T[] {
+  const spare = fresh.filter(blank);
+  const rows = [...fresh];
+  shown.forEach((row, i) => {
+    if (!blank(row, i)) return;
+    const there = spare.findIndex((s) => same(s, row));
+    if (there >= 0) spare.splice(there, 1);
+    else rows.splice(i, 0, row);
+  });
+  return rows;
+}
+
+/** Totéž pro události. Druhy `single` může mít osoba jen jednou, prázdná se k vyplněné nevrací. */
+export function keepBlankEvents(fresh: EventData[], shown: EventData[], single: readonly string[]): EventData[] {
+  const only = new Set(fresh.filter((e) => single.includes(e.kind) && !isBlank(e)).map((e) => e.kind));
+  return keepBlankRows(fresh, shown, (e) => isBlank(e) && !only.has(e.kind), (a, b) => a.kind === b.kind);
+}
