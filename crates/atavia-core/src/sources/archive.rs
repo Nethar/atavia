@@ -634,32 +634,24 @@ const ARCHIVE_WORDS: [&str; 9] = [
     "archiv", "statni", "oblastni", "zemsky", "pobocka", "sbirka", "matrik", "kraje", "okresni",
 ];
 
-/// Jde nejspíš o tutéž knihu: stejná signatura (když u některé chybí, inventární číslo),
-/// archiv se společným vlastním jménem („SOA v Hradci Králové“ a „Státní oblastní archiv
-/// v Hradci Králové“) a období, která se nevylučují.
-fn same_book(a: &SourceData, b: &SourceData) -> bool {
-    // jen písmena a číslice: v názvu souboru je z „L 183/5“ „l1835“
-    let sign = |s: &SourceData| -> String {
-        fold(s.call_number.split('(').next().unwrap_or(""))
-            .replace("sign.", "")
-            .chars()
-            .filter(|c| c.is_alphanumeric())
-            .collect()
-    };
-    let (sa, sb) = (sign(a), sign(b));
-    let same = if sa.is_empty() || sb.is_empty() {
-        let (ia, ib) = (inventory_number(a), inventory_number(b));
-        ia.is_some() && ia == ib
-    } else {
-        sa == sb
-    };
-    if !same {
-        return false;
-    }
+/// Signatura k porovnání: jen písmena a číslice, v názvu souboru je z „L 183/5“ „l1835“.
+pub(super) fn sign_key(s: &SourceData) -> String {
+    fold(s.call_number.split('(').next().unwrap_or(""))
+        .replace("sign.", "")
+        .chars()
+        .filter(|c| c.is_alphanumeric())
+        .collect()
+}
+
+/// Období obou knih se vylučují.
+pub(super) fn periods_differ(a: &SourceData, b: &SourceData) -> bool {
     let ends_before = |x: &SourceData, y: &SourceData| matches!((x.scope.to, y.scope.from), (Some(to), Some(from)) if to < from);
-    if ends_before(a, b) || ends_before(b, a) {
-        return false;
-    }
+    ends_before(a, b) || ends_before(b, a)
+}
+
+/// Archivy jsou vyplněné a nemají společné vlastní jméno („SOA v Hradci Králové“ a „Státní
+/// oblastní archiv v Hradci Králové“ ho mají).
+pub(super) fn archives_differ(a: &SourceData, b: &SourceData) -> bool {
     let words = |s: &SourceData| -> Vec<Vec<char>> {
         fold(&s.repository)
             .split(|c: char| !c.is_alphanumeric())
@@ -675,7 +667,20 @@ fn same_book(a: &SourceData, b: &SourceData) -> bool {
         // „Brno“ a „v Brně“ mají společná jen tři písmena
         common >= shorter.saturating_sub(2).max(4.min(shorter - 1))
     };
-    wa.is_empty() || wb.is_empty() || wa.iter().any(|x| wb.iter().any(|y| alike(x, y)))
+    !wa.is_empty() && !wb.is_empty() && !wa.iter().any(|x| wb.iter().any(|y| alike(x, y)))
+}
+
+/// Jde nejspíš o tutéž knihu: stejná signatura (když u některé chybí, inventární číslo),
+/// archivy, které si neodporují, a období, která se nevylučují.
+pub(super) fn same_book(a: &SourceData, b: &SourceData) -> bool {
+    let (sa, sb) = (sign_key(a), sign_key(b));
+    let same = if sa.is_empty() || sb.is_empty() {
+        let (ia, ib) = (inventory_number(a), inventory_number(b));
+        ia.is_some() && ia == ib
+    } else {
+        sa == sb
+    };
+    same && !periods_differ(a, b) && !archives_differ(a, b)
 }
 
 /// Inventární číslo z poznámky nebo signatury („inv. č. 8903“).

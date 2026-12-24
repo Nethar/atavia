@@ -152,6 +152,21 @@ pub(crate) fn citation_header(
     read_tree(&state, |s| s.source_from_line(&text))
 }
 
+/// Kniha z rodokmenu, která odpovídá rozepsané nové.
+#[tauri::command]
+pub(crate) fn source_known(
+    data: SourceData,
+    state: State<AppState>,
+) -> Result<Option<atavia_core::sources::KnownBook>, UiError> {
+    read_tree(&state, |s| s.known_book(&data))
+}
+
+/// Prameny, které jsou nejspíš tatáž kniha (nabídka při sloučení).
+#[tauri::command]
+pub(crate) fn source_twins(id: SourceId, state: State<AppState>) -> Result<Vec<SourceId>, UiError> {
+    read_tree(&state, |s| s.source_twins(id))
+}
+
 /// Obrázek vložený u pramene.
 #[derive(serde::Serialize)]
 pub(crate) struct AddedImage {

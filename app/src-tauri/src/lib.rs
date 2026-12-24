@@ -1497,6 +1497,8 @@ pub fn run() {
             features::sources::source_from_archive,
             features::sources::source_from_image_name,
             features::sources::citation_header,
+            features::sources::source_known,
+            features::sources::source_twins,
             features::sources::source_add_image,
             features::sources::source_add_image_file,
             features::sources::source_cite_event,

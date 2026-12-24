@@ -1,0 +1,3 @@
+Oprava: Popis knihy vložený do názvu nového pramene už nezaloží podruhé knihu, kterou v rodokmenu máte.
+Vylepšení: Když vyplňujete knihu, která už v rodokmenu je, program ji nabídne a stejnou při uložení použije sám.
+Vylepšení: Při slučování pramenů jsou nahoře knihy, které jsou nejspíš stejné, a jediná je rovnou vybraná.
