@@ -13,7 +13,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::card::PersonRef;
 use crate::model::{FamilyId, PersonId, Sex};
-use crate::relation::{ChildLink, link_in, own_link};
+use crate::relation::{ChildLink, father_unknown, link_in, own_link};
 use crate::store::{Store, StoreError};
 
 /// Rodina ve výřezu: partneři a děti, které do výřezu patří.
@@ -48,6 +48,10 @@ pub struct TreeGraph {
     pub more_ancestors: Vec<PersonId>,
     /// Osoby, které mají partnery nebo děti mimo výřez.
     pub more_descendants: Vec<PersonId>,
+    /// Osoby ve výřezu, které mají zapsáno „otec neznámý“: strom jim na místo otce nakreslí
+    /// rámeček, aby bylo vidět, že větev končí (ne že otec chybí).
+    #[serde(default)]
+    pub father_unknown: Vec<PersonId>,
 }
 
 /// Nejvíc generací, které strom ukáže na jednu stranu (tolik jich nemá ani hodně dlouhý rod).
@@ -93,6 +97,8 @@ struct Builder<'a> {
     more_descendants: HashSet<PersonId>,
     line: TreeLine,
     own_only: bool,
+    /// Předci s neznámým otcem, jejichž rodiče se do výřezu ještě vejdou.
+    open_unknown: HashSet<PersonId>,
     /// Rodiny ukázané kvůli předkům a rodiny ukázané kvůli partnerům a potomkům.
     up: HashSet<FamilyId>,
     down: HashSet<FamilyId>,
@@ -108,6 +114,7 @@ impl<'a> Builder<'a> {
             more_descendants: HashSet::new(),
             line: options.line,
             own_only: options.own_children_only,
+            open_unknown: HashSet::new(),
             up: HashSet::new(),
             down: HashSet::new(),
         }
@@ -242,6 +249,33 @@ impl<'a> Builder<'a> {
         Ok(())
     }
 
+    /// Má osoba zapsáno „otec neznámý“? V linii matek se otcové nekreslí.
+    fn father_unknown(&self, person: PersonId) -> Result<bool, StoreError> {
+        Ok(self.line != TreeLine::Cognatic && father_unknown(&self.store.conn, person)?)
+    }
+
+    /// Osoby výřezu s neznámým otcem. Kdo je ve výřezu jen jako dítě adoptivních a jiných
+    /// nevlastních rodičů, mezi ně nepatří: místo otce by bylo u cizího svazku. Partneři a poslední
+    /// generace předků se počítají jen s `everyone`, jinde se jejich rodiče nekreslí.
+    fn unknown_fathers(&self, everyone: bool) -> Result<Vec<PersonId>, StoreError> {
+        let mut out = Vec::new();
+        for &p in self.people.keys() {
+            let child = self.families.values().any(|f| f.children.contains(&p));
+            let shown = everyone || child || self.open_unknown.contains(&p);
+            if !shown || !self.father_unknown(p)? {
+                continue;
+            }
+            let mut other = false;
+            for f in self.families.values().filter(|f| f.children.contains(&p)) {
+                other |= link_in(&self.store.conn, f.id, p)?.is_some_and(|l| !l.is_primary());
+            }
+            if !other {
+                out.push(p);
+            }
+        }
+        Ok(out)
+    }
+
     fn unions(&self, person: PersonId) -> Result<Vec<FamilyId>, StoreError> {
         let mut stmt = self.store.conn.prepare_cached(
             "SELECT id, CASE WHEN partner1 = ?1 THEN position1 ELSE position2 END AS pos
@@ -317,13 +351,20 @@ impl<'a> Builder<'a> {
         if !seen.insert(person) {
             return Ok(());
         }
-        let Some(link) = self.own_family(person)? else {
-            return Ok(());
-        };
+        let link = self.own_family(person)?;
+        let unknown = self.father_unknown(person)?;
         if generations == 0 {
-            self.more_ancestors.insert(person);
+            if link.is_some() || unknown {
+                self.more_ancestors.insert(person);
+            }
             return Ok(());
         }
+        if unknown {
+            self.open_unknown.insert(person);
+        }
+        let Some(link) = link else {
+            return Ok(());
+        };
         self.parents_above(link.family, person)?;
         for p in self.line_parents(&link) {
             self.ancestors(p, generations - 1, seen)?;
@@ -366,15 +407,17 @@ impl<'a> Builder<'a> {
         if limit == 0 || !seen.insert(person) {
             return Ok(0);
         }
+        // i rámeček „otec neznámý“ zabere generaci
+        let unknown = u32::from(self.father_unknown(person)?);
         let Some(link) = self.own_family(person)? else {
-            return Ok(0);
+            return Ok(unknown);
         };
         if self.line != TreeLine::All {
             for p in link.partners() {
                 self.person(p)?;
             }
         }
-        let mut depth = 0;
+        let mut depth = unknown;
         for p in self.line_parents(&link) {
             depth = depth.max(1 + self.ancestor_depth(p, limit - 1, seen)?);
         }
@@ -516,6 +559,7 @@ impl Store {
             more_descendants: HashSet::new(),
             line: TreeLine::All,
             own_only: own_children_only,
+            open_unknown: HashSet::new(),
             up: HashSet::new(),
             down: HashSet::new(),
         };
@@ -581,6 +625,7 @@ impl Store {
             }
         }
         b.hide_other_parents(person)?;
+        let father_unknown = b.unknown_fathers(true)?;
         Ok(Some(FamilyTree {
             graph: TreeGraph {
                 root: person,
@@ -588,6 +633,7 @@ impl Store {
                 families: b.families.into_values().collect(),
                 more_ancestors: Vec::new(),
                 more_descendants: Vec::new(),
+                father_unknown,
             },
             family: chosen,
             unions,
@@ -624,6 +670,7 @@ impl Store {
         }
         b.keep_own_parents()?;
         b.hide_other_parents(root)?;
+        let father_unknown = b.unknown_fathers(false)?;
         let mut more_ancestors: Vec<_> = b.more_ancestors.into_iter().collect();
         let mut more_descendants: Vec<_> = b.more_descendants.into_iter().collect();
         more_ancestors.sort_unstable();
@@ -634,6 +681,7 @@ impl Store {
             families: b.families.into_values().collect(),
             more_ancestors,
             more_descendants,
+            father_unknown,
         }))
     }
 

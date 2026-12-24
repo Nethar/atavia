@@ -342,6 +342,8 @@ export interface TreeGraph {
   families: TreeFamily[];
   more_ancestors: number[];
   more_descendants: number[];
+  /** Osoby, které mají zapsáno „otec neznámý“. */
+  father_unknown?: number[];
 }
 
 /** Uložené zobrazení v seznamu. */

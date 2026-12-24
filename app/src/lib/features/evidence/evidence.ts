@@ -184,6 +184,6 @@ export function withEvidence(layout: Layout, e: Evidence, x: Extras): { layout: 
     if (r?.tip && u) targets.set(r.key, { people: u.people, locked: isLocked(u), fact: u.marriage, family: u.id });
     return r ? [r] : [];
   });
-  const blanks = layout.blanks?.map((b) => ({ ...b, rows: (["birth", "death"] as const).map((name, i) => row(`${name}${b.key}`, name, NOTHING, false, inBox(b.w, i), false)) }));
+  const blanks = layout.blanks?.map((b) => b.unknown ? b : ({ ...b, rows: (["birth", "death"] as const).map((name, i) => row(`${name}${b.key}`, name, NOTHING, false, inBox(b.w, i), false)) }));
   return { layout: { ...layout, nodes, pills, legend: EXTRAS.filter((k) => x.shown.includes(k)), ...(blanks ? { blanks } : {}) }, targets };
 }

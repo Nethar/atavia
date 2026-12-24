@@ -24,6 +24,8 @@ pub struct FanSlot {
     pub country: Option<String>,
     /// Osoba má zapsané rodiče (u poslední generace: vějíř by šel rozšířit).
     pub has_parents: bool,
+    /// Osoba má zapsáno „otec neznámý“ (výseč otce to napíše).
+    pub father_unknown: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -66,6 +68,7 @@ impl Store {
                     }
                 }
             }
+            let father_unknown = crate::relation::father_unknown(&self.conn, person.id)?;
             slots.push(FanSlot {
                 number,
                 person,
@@ -73,6 +76,7 @@ impl Store {
                 surname,
                 country,
                 has_parents,
+                father_unknown,
             });
         }
         slots.sort_by_key(|s| s.number);
@@ -91,12 +95,15 @@ impl Store {
         let mut generation = std::collections::BTreeSet::from([root]);
         for depth in 0..MAX_GENERATIONS {
             let mut next = std::collections::BTreeSet::new();
+            let mut unknown = false;
             for &person in &generation {
                 let (p1, p2) = crate::relation::own_parents(&self.conn, person)?;
                 next.extend(p1.into_iter().chain(p2));
+                unknown |= crate::relation::father_unknown(&self.conn, person)?;
             }
             if next.is_empty() {
-                return Ok(depth);
+                // i výseč „otec neznámý“ zabere generaci
+                return Ok(depth + u32::from(unknown));
             }
             generation = next;
         }

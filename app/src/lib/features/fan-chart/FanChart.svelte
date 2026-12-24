@@ -93,6 +93,7 @@
           unknownCountry: tx().unknownCountry,
           paternal: tx().paternal,
           maternal: tx().maternal,
+          fatherUnknown: t().card.fatherUnknown,
           blanks,
         })
       : null,

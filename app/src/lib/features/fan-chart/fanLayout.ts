@@ -10,6 +10,8 @@ export interface FanSlot {
   surname: string;
   country: string | null;
   has_parents: boolean;
+  /** Osoba má zapsáno „otec neznámý“. */
+  father_unknown?: boolean;
 }
 
 export interface FanChartData {
@@ -163,6 +165,14 @@ const COUNTRY_COLORS = [
   "#f4c4da", "#d9dcb0", "#c9d0db", "#f0d0a8", "#c4dcef", "#e2c4c4",
 ];
 const UNKNOWN = "#e9eaec";
+/** Výseč otce, který je zapsaný jako neznámý. */
+const NO_FATHER = "#dfe2e6";
+
+/** Zástupná výseč jen s textem („otec neznámý“). */
+function unknownSlot(text: string): FanSlot {
+  const person: PersonRef = { id: 0, name: text, sex: "Male", birth: null, death: null, living: false, portrait: null };
+  return { number: 0, person, given: text, surname: "", country: null, has_parents: false };
+}
 
 function generationOf(n: number): number {
   return Math.floor(Math.log2(n));
@@ -170,7 +180,7 @@ function generationOf(n: number): number {
 
 export function fanLayout(
   data: FanChartData,
-  opt: { span: FanSpan; colors: FanColors; unknownCountry: string; paternal: string; maternal: string; blanks?: boolean },
+  opt: { span: FanSpan; colors: FanColors; unknownCountry: string; paternal: string; maternal: string; fatherUnknown: string; blanks?: boolean },
 ): FanLayout {
   const span = opt.span;
   const start = -90 - span / 2;
@@ -229,12 +239,15 @@ export function fanLayout(
     const step = span / count;
     const known: [number, FanSlot][] = [];
     const empty: number[] = [];
+    // otec zapsaný jako neznámý: výseč s textem i bez volby prázdných míst
+    const unknown = new Set<number>();
     for (let i = 0; i < count; i++) {
       const slot = slots.get(count + i);
       if (slot) known.push([i, slot]);
+      else if (i % 2 === 0 && slots.get((count + i) / 2)?.father_unknown) unknown.add(i);
       else if (opt.blanks) empty.push(i);
     }
-    if (!known.length && !empty.length) break;
+    if (!known.length && !empty.length && !unknown.size) break;
     // text napříč výsečí, dokud je oblouk dost dlouhý; pak podél poloměru
     const radial = g > 3 && rad(step) * (r1 + RADIAL_RING / 2) < RADIAL_RING * 1.05;
     let w = g <= 3 ? ARC_RING : RADIAL_RING;
@@ -249,7 +262,9 @@ export function fanLayout(
     }
     const r2 = r1 + w;
     const rm = r1 + w / 2;
-    for (const [i, slot] of known) {
+    const texts: [number, FanSlot | null, FanSlot][] = known.map(([i, slot]) => [i, slot, slot]);
+    for (const i of unknown) texts.push([i, null, unknownSlot(opt.fatherUnknown)]);
+    for (const [i, slot, text] of texts) {
       const n = count + i;
       const a1 = start + i * step;
       const a2 = a1 + step;
@@ -261,11 +276,11 @@ export function fanLayout(
       if (!radial) {
         // text napříč výsečí (podél oblouku); dole otočený, aby nebyl vzhůru nohama
         angle = norm > 0 && norm < 180 ? mid - 90 : mid + 90;
-        lines = fitLines(slot, Math.min(arc, rad(step) * r1 + 20) * 0.9, w * 0.82, 14);
+        lines = fitLines(text, Math.min(arc, rad(step) * r1 + 20) * 0.9, w * 0.82, 14);
       } else {
         // text podél poloměru; vlevo otočený o 180°, aby se četl zleva doprava
         angle = norm > 90 && norm < 270 ? mid + 180 : mid;
-        lines = fitLines(slot, w - 10, rad(step) * (r1 + w * 0.3) * 0.88, 13);
+        lines = fitLines(text, w - 10, rad(step) * (r1 + w * 0.3) * 0.88, 13);
       }
       const [x, y] = pt(rm, mid);
       segments.push({
@@ -274,11 +289,11 @@ export function fanLayout(
         generation: g,
         slot,
         d: sector(r1, r2, a1, a2),
-        fill: fill(n, slot),
+        fill: slot ? fill(n, slot) : NO_FATHER,
         x: f(x),
         y: f(y),
         angle: f(angle),
-        lines,
+        lines: slot ? lines : lines.map((l) => ({ ...l, bold: false })),
         stroke: f(Math.min(1.5, rad(step) * r1 * 0.15)),
         r1,
         r2,
