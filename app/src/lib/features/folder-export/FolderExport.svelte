@@ -5,38 +5,22 @@
   import { untrack } from "svelte";
   import CloseSave from "$lib/CloseSave.svelte";
   import Modal from "$lib/Modal.svelte";
+  import { withKeys } from "$lib/keys";
   import { errorText } from "$lib/util";
   import type { FeatureProps } from "../types";
+  import { backup, rememberedDir, saveBackup, treeKey, type Outcome, type Report } from "./backup.svelte";
+  import { shortPath } from "./shortPath";
   import { tx } from "./texts";
 
-  let { app, onclose }: FeatureProps = $props();
+  let { app, onclose, start = null }: FeatureProps & { /** Výsledek zálohy bez okna. */ start?: Outcome | null } = $props();
 
-  interface Report {
-    dir: string;
-    people: number;
-    families: number;
-    media_files: number;
-    written: number;
-    removed: number;
-    missing: string[];
-  }
-
-  /** Složka se pamatuje pro každý rodokmen zvlášť (podle cesty k souboru). */
-  const KEY = "folder-export";
   // klíč se vezme jednou při otevření okna
-  const treeKey = untrack(() => app.tree?.path ?? app.tree?.name ?? "");
-  const remembered = (): Record<string, string> => {
-    try {
-      return JSON.parse(localStorage.getItem(KEY) ?? "{}");
-    } catch {
-      return {};
-    }
-  };
-  let dir = $state<string>(remembered()[treeKey] ?? "");
+  const key = untrack(() => treeKey(app));
+  let dir = $state(rememberedDir(key));
   let target = $state("");
-  let busy = $state(false);
-  let failed = $state("");
-  let report = $state<Report | null>(null);
+  const busy = $derived(backup.running);
+  let failed = $state(untrack(() => start?.failed ?? ""));
+  let report = $state<Report | null>(untrack(() => start?.report ?? null));
 
   async function updateTarget() {
     target = dir ? await invoke<string>("folder_export_target", { dir }).catch(() => dir) : "";
@@ -50,37 +34,25 @@
     if (typeof path !== "string") return;
     dir = path;
     report = null;
+    failed = "";
     await updateTarget();
   }
 
   async function run() {
     if (!dir) await choose();
     if (!dir) return;
-    busy = true;
     failed = "";
     report = null;
     try {
-      const r = await invoke<Report>("folder_export_save", { dir });
+      const r = await saveBackup(dir, key);
+      if (!r) return;
       report = r;
-      // příště rovnou do složky se zálohou
-      const all = remembered();
-      all[treeKey] = r.dir;
-      localStorage.setItem(KEY, JSON.stringify(all));
       dir = r.dir;
       target = r.dir;
       app.notify(tx().notify(r.dir));
     } catch (e) {
       failed = errorText(e);
-    } finally {
-      busy = false;
     }
-  }
-
-  /** Cesta pro zobrazení: iCloud Drive a domovská složka zkráceně (celá je v bublině). */
-  function shortPath(p: string): string {
-    return p
-      .replace(/^\/Users\/[^/]+\/Library\/Mobile Documents\/com~apple~CloudDocs/, "iCloud Drive")
-      .replace(/^\/(Users|home)\/[^/]+(?=\/|$)/, "~");
   }
 
   const openFolder = () => invoke("folder_export_open", { dir: report?.dir ?? target }).catch((e) => (failed = errorText(e)));
@@ -91,7 +63,7 @@
   <ul class="small">
     {#each tx().items as item}<li>{item}</li>{/each}
   </ul>
-  <p class="muted small">{tx().again}</p>
+  <p class="muted small">{withKeys(tx().again)}</p>
   <div class="folder">
     <span>{tx().folder}:</span>
     <code class="path" data-testid="folder-export-dir" title={dir}>{dir ? shortPath(dir) : tx().noFolder}</code>

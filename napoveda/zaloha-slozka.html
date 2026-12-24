@@ -2,7 +2,7 @@
   V nabídce <strong>Tisk a export → Záloha do složky…</strong> vyberete složku (třeba na externím
   disku nebo v iCloudu) a zvolíte <strong>Uložit zálohu</strong>. Po uložení se zvýrazní
   <strong>Zavřít</strong>. Do složky se uloží:</p>
-<figure class="fig"><a href="img/napoveda/zaloha-slozka.webp"><img src="img/napoveda/zaloha-slozka.webp" width="546" height="403" alt="Okno Záloha do složky s vybranou složkou a hlášením o uložení" loading="lazy" decoding="async" /></a></figure>
+<figure class="fig"><a href="img/napoveda/zaloha-slozka.webp"><img src="img/napoveda/zaloha-slozka.webp" width="546" height="420" alt="Okno Záloha do složky s vybranou složkou a hlášením o uložení" loading="lazy" decoding="async" /></a></figure>
 <ul>
   <li>kopie rodokmenu (<code>.atavia</code>), kterou Atavia rovnou otevře,</li>
   <li>rodokmen ve formátu GEDCOM 5.5.1 pro jiné programy, s odkazy na fotky a dokumenty ve složce,</li>
@@ -18,8 +18,15 @@
 </ul>
 <p>V okně je vidět celá cesta ke složce, dlouhá se zalomí na víc řádků. Domovská složka se zkrátí na
   <code>~</code> a složka iCloudu na <em>iCloud Drive</em>; po najetí myší ukáže bublina cestu přesně.</p>
-<p>Program si složku pro každý rodokmen pamatuje, takže další zálohu uděláte jedním tlačítkem.
-  Přepíšou se jen soubory, které se změnily, a smažou se jen soubory, které do zálohy dřív uložil
+<h2 id="zaloha-slozka-hned">Další záloha jednou zkratkou</h2>
+<p>Program si složku pro každý rodokmen pamatuje. Další zálohu uděláte zkratkou
+  <kbd>⇧ ⌘ S</kbd> / <kbd>Ctrl Shift S</kbd> nebo přes <strong>Tisk a export → Zálohovat znovu</strong>,
+  bez otevírání okna. Rozepsané změny na kartě se nejdřív uloží a během zálohování můžete dál pracovat.
+  Dokud rodokmen složku nemá, je položka šedá a zkratka nic neudělá: poprvé ji vyberete v okně.
+  Průběh i výsledek ukáže hláška dole; dokud nezmizí <em>Zálohuji do složky…</em>, program nezavírejte.</p>
+<p>Okno se otevře samo, jen když je potřeba: složka není dostupná (třeba odpojený disk), záloha se nepovedla, nebo na disku chybí odkazované soubory.</p>
+<h2 id="zaloha-slozka-zmeny">Co se ve složce mění</h2>
+<p>Přepíšou se jen soubory, které se změnily, a smažou se jen soubory, které do zálohy dřív uložil
   program sám a už do ní nepatří (třeba po přejmenování osoby). Vaše vlastní soubory ve složce
   zůstanou. Když vyberete složku, ve které už jsou jiné soubory, uloží se záloha do nové podsložky
   <em>„název rodokmenu – záloha“</em>. Odkazované soubory, které na disku chybí, okno po uložení vypíše.</p>

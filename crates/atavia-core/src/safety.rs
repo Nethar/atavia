@@ -276,6 +276,31 @@ pub fn write_bytes_atomic(target: &Path, data: &[u8]) -> Result<(), StoreError> 
     write_atomic(target, |tmp| Ok(std::fs::write(tmp, data)?))
 }
 
+/// Kopie souboru rodokmenu `tree_path` do nového souboru `target` (zaheslovaný zůstane
+/// zašifrovaný). Čte vlastním spojením, takže program mezitím s rodokmenem dál pracuje.
+pub fn copy_tree_file(
+    tree_path: &Path,
+    password: Option<&str>,
+    target: &Path,
+) -> Result<(), StoreError> {
+    let wait = std::time::Duration::from_secs(10);
+    if is_encrypted(tree_path) {
+        let pw = password.ok_or(StoreError::PasswordRequired)?;
+        // ATTACH převezme příznaky spojení, cílový soubor musí jít vytvořit
+        let conn = Connection::open(tree_path)?;
+        conn.busy_timeout(wait)?;
+        apply_key(&conn, pw)?;
+        return export_conn(&conn, target, Some(pw), true);
+    }
+    let src = Connection::open_with_flags(tree_path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+    src.busy_timeout(wait)?;
+    let mut dst = Connection::open(target)?;
+    // po krocích: mezi nimi může program dál zapisovat (kopírování pak začne znovu)
+    let backup = rusqlite::backup::Backup::new(&src, &mut dst)?;
+    backup.run_to_completion(512, std::time::Duration::from_millis(2), None)?;
+    Ok(())
+}
+
 impl Store {
     /// Kopie celého rodokmenu do souboru: přes dočasný soubor, ověřená,
     /// teprve potom nahradí cíl. Původní soubor v cíli se při chybě nezmění.
@@ -554,12 +579,7 @@ impl Backups {
         if encrypted {
             let pw = password.ok_or(StoreError::PasswordRequired)?;
             write_atomic(&path, |tmp| {
-                // ATTACH převezme příznaky spojení, cílový soubor musí jít vytvořit
-                let conn = Connection::open(tree_path)?;
-                conn.busy_timeout(std::time::Duration::from_secs(10))?;
-                apply_key(&conn, pw)?;
-                export_conn(&conn, tmp, Some(pw), true)?;
-                drop(conn);
+                copy_tree_file(tree_path, Some(pw), tmp)?;
                 verify_file_with(tmp, Some(pw))
             })?;
         } else {
@@ -582,15 +602,8 @@ impl Backups {
 
     /// Kopie rodokmenu `tree_path` do `target`, obsah médií jen jako odkazy.
     fn snapshot_without_media(&self, tree_path: &Path, target: &Path) -> Result<(), StoreError> {
-        let src = Connection::open_with_flags(tree_path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
-        src.busy_timeout(std::time::Duration::from_secs(10))?;
-        let mut dst = Connection::open(target)?;
-        {
-            // po krocích: mezi nimi může program dál zapisovat (krok se pak zopakuje)
-            let backup = rusqlite::backup::Backup::new(&src, &mut dst)?;
-            backup.run_to_completion(512, std::time::Duration::from_millis(2), None)?;
-        }
-        drop(src);
+        copy_tree_file(tree_path, None, target)?;
+        let dst = Connection::open(target)?;
         dst.execute_batch(
             "CREATE TABLE backup_media (
                  media_id INTEGER PRIMARY KEY,

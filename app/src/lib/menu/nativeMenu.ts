@@ -16,6 +16,8 @@ export const nativeShortcut = (e: KeyboardEvent) =>
   nativeMenus &&
   !e.altKey &&
   ((e.metaKey && !e.ctrlKey && ["n", "o", ",", "z", "+", "=", "-", "0"].includes(e.key.toLowerCase())) ||
+    // Zálohovat znovu
+    (e.metaKey && !e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "s") ||
     (e.ctrlKey && !e.metaKey && !e.shiftKey && e.key.toLowerCase() === "w"));
 
 /** Kurzor je v textovém poli: Zpět a Znovu pak patří psanému textu, ne rodokmenu. */

@@ -55,3 +55,61 @@ test("záloha do složky z nabídky Tisk a export", async () => {
   await gone(By.css("[aria-modal]"));
   fs.rmSync(dir, { recursive: true, force: true });
 });
+
+const again = By.css("[data-feature='folder-export-now']");
+/** Stiskne Ctrl+Shift+S. */
+const press = () => driver.actions().keyDown(Key.CONTROL).keyDown(Key.SHIFT).sendKeys("s").keyUp(Key.SHIFT).keyUp(Key.CONTROL).perform();
+const read = (dir, end) => fs.readFileSync(path.join(dir, fs.readdirSync(dir).find((n) => n.endsWith(end))), "utf8");
+
+test("Ctrl+Shift+S zálohuje rovnou do zapamatované složky", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "atavia-zkratka-"));
+  // úpravy přímo na kartě, ať je kam rozepsat změnu
+  await driver.executeScript("localStorage.setItem('cardEditInline', '1')");
+  await driver.navigate().refresh();
+  await newTreeWithPerson();
+  // rodokmen ještě nemá složku: položka je šedá a zkratka nic neudělá
+  await press();
+  await menu("Tisk a export");
+  assert.equal(await (await el(again)).isEnabled(), false);
+  assert.match((await (await el(again)).getText()).replace(/\s+/g, " "), /Zálohovat znovu Ctrl\+Shift\+S/);
+  assert.equal((await driver.findElements(By.css("[aria-modal]"))).length, 0);
+  await click(By.css("[data-feature='folder-export']"));
+  await driver.executeScript("window.__folderExportDir = arguments[0]", dir);
+  await click(byText("Vybrat…", "button"));
+  await el(containing(path.basename(dir)));
+  await (await inModal(byText("Uložit zálohu", "button"))).click();
+  await el(By.css("[data-testid=folder-export-done]"), 30000);
+  await driver.wait(async () => (await footerButtons())["Zavřít"]?.focused, 5000);
+  await driver.actions().sendKeys(Key.ENTER).perform();
+  await gone(By.css("[aria-modal]"));
+  await menu("Tisk a export");
+  assert.equal(await (await el(again)).isEnabled(), true);
+  await driver.actions().sendKeys(Key.ESCAPE).perform();
+
+  // rozepsané jméno na kartě se před zálohou uloží, dvojí stisk spustí jen jednu zálohu
+  await driver.executeScript(`
+    window.__toasts = [];
+    new MutationObserver(() => {
+      const text = document.querySelector(".toast")?.textContent.trim() ?? "";
+      if (text !== window.__toasts.at(-1)) window.__toasts.push(text);
+    }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  `);
+  const given = await el(By.xpath("//div[contains(@class,'card-editor')]//input[@placeholder='Jméno']"));
+  await given.sendKeys(Key.END, " Rozepsaný");
+  await press();
+  await press();
+  await el(containing("nově zapsané soubory", "div[@role='status']"), 30000);
+  assert.equal((await driver.findElements(By.css("[aria-modal]"))).length, 0);
+  assert.ok(read(dir, ".ged").includes("Rozepsaný"), "rozepsaná změna v záloze chybí");
+  await driver.sleep(1500);
+  const toasts = await driver.executeScript("return window.__toasts");
+  assert.equal(toasts.filter((t) => t === "Zálohuji do složky…").length, 1, JSON.stringify(toasts));
+
+  // složka zmizela (odpojený disk): nezaloží se znovu, otevře se okno s vysvětlením
+  fs.rmSync(dir, { recursive: true, force: true });
+  await press();
+  await el(containing("není dostupná", "p"));
+  assert.ok(!fs.existsSync(dir));
+  await driver.actions().sendKeys(Key.ESCAPE).perform();
+  await gone(By.css("[aria-modal]"));
+});

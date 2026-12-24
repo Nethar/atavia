@@ -121,11 +121,11 @@
 
   /** Krok, který vrátí tlačítko Zpět v oznámení o smazání. */
   let toastUndo = $state<string | null>(null);
-  function notify(text: string, undoStep: string | null = null) {
+  function notify(text: string, undoStep: string | null = null, ms = undoStep ? 8000 : 2500) {
     toast = text;
     toastUndo = undoStep;
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => (toast = ""), undoStep ? 8000 : 2500);
+    if (ms) toastTimer = setTimeout(() => (toast = ""), ms);
   }
   $effect(() => {
     if (deletedNotice.n) untrack(() => notify(deletedNotice.text, deletedNotice.step));
@@ -741,7 +741,7 @@
         treeInfo: () => (showInfo = true),
         history: () => (historyOpen = true),
         settings: () => (settingsOpen = true),
-        feature: (f) => (openFeature = f),
+        feature: (f) => (f.run ? f.run(app) : (openFeature = f)),
         jump: () => (jumpOpen = true),
         printTree: () => showTreeFor("print"),
         fanChart: () => showTreeFor("fan"),
@@ -990,7 +990,7 @@
       if (first !== null) go(first);
       else card = null;
     },
-    notify,
+    notify: (text, ms) => notify(text, null, ms),
     error: (m) => (error = m),
     openFile: openRecent,
   };

@@ -151,7 +151,7 @@ const tipsCs: string[] = [
   "Jeden zápis z matriky doloží víc údajů: v okně Zápis z pramene zaškrtněte vpravo i křest, povolání otce nebo narození matky.",
   "Adoptivní, nevlastní nebo pěstounské rodiče označíte na kartě osoby pravým tlačítkem na otci nebo matce.",
   "Máte z Ancestry 1 vyplněné Informace o matrikách? V Rodokmen → Prameny… je hromadně převedete na prameny.",
-  "Tisk a export → Záloha do složky uloží rodokmen, tabulky a všechny fotky jako obyčejné soubory, přehledně podle osob.",
+  "Tisk a export → Záloha do složky uloží rodokmen, tabulky a všechny fotky jako obyčejné soubory, přehledně podle osob. Další zálohu do téže složky udělá zkratka {{Mod+Shift+S}}.",
 ];
 
 /** Tipps des Tages (Deutsch), gleiche Reihenfolge wie tipsCs. */
@@ -194,7 +194,7 @@ const tipsDe: string[] = [
   "Ein Kirchenbucheintrag belegt mehrere Angaben: Kreuzen Sie im Fenster Eintrag aus einer Quelle rechts auch die Taufe, den Beruf des Vaters oder die Geburt der Mutter an.",
   "Adoptiv-, Stief- oder Pflegeeltern kennzeichnen Sie auf der Personenkarte mit einem Rechtsklick auf den Vater oder die Mutter.",
   "Haben Sie Kirchenbuchnotizen aus Ancestry 1? Unter Stammbaum → Quellen… wandeln Sie alle auf einmal in Quellen um.",
-  "Unter Drucken & Exportieren können Sie den Stammbaum auch in einen Ordner sichern: mit Tabellen und allen Fotos als gewöhnliche Dateien, übersichtlich nach Personen.",
+  "Unter Drucken & Exportieren können Sie den Stammbaum auch in einen Ordner sichern: mit Tabellen und allen Fotos als gewöhnliche Dateien, übersichtlich nach Personen. Die nächste Sicherung in denselben Ordner macht {{Mod+Shift+S}}.",
 ];
 
 /** Astuces du jour (français), même ordre que tipsCs. */
@@ -237,7 +237,7 @@ const tipsFr: string[] = [
   "Un même acte atteste plusieurs informations : dans la fenêtre Acte tiré d’une source, cochez aussi à droite le baptême, la profession du père ou la naissance de la mère.",
   "Pour indiquer des parents adoptifs, d’accueil ou un beau-parent, faites un clic droit sur le père ou la mère dans la fiche.",
   "Vous avez des notes de registres venant d’Ancestry 1 ? Arbre → Sources… les convertit toutes en sources en une fois.",
-  "Impression et export permet aussi de sauvegarder l’arbre dans un dossier, avec les tableaux et toutes les photos en fichiers ordinaires, bien classés par personne.",
+  "Impression et export permet aussi de sauvegarder l’arbre dans un dossier, avec les tableaux et toutes les photos en fichiers ordinaires, bien classés par personne. {{Mod+Shift+S}} refait ensuite la sauvegarde dans le même dossier.",
 ];
 
 /** Porady dnia po polsku (ta sama kolejność co po czesku). */
@@ -280,7 +280,7 @@ const tipsPl: string[] = [
   "Jeden wpis z księgi potwierdza kilka danych: w oknie Wpis ze źródła zaznacz po prawej także chrzest, zawód ojca lub urodzenie matki.",
   "Rodziców adopcyjnych, przybranych lub zastępczych oznaczysz na karcie osoby, klikając ojca lub matkę prawym przyciskiem.",
   "Masz notatki o księgach metrykalnych z Ancestry 1? W Drzewo → Źródła… zamienisz je wszystkie naraz na źródła.",
-  "W menu Druk i eksport zapiszesz też kopię drzewa do folderu: z tabelami i wszystkimi zdjęciami jako zwykłe pliki, uporządkowane według osób.",
+  "W menu Druk i eksport zapiszesz też kopię drzewa do folderu: z tabelami i wszystkimi zdjęciami jako zwykłe pliki, uporządkowane według osób. Następną kopię do tego samego folderu zrobi skrót {{Mod+Shift+S}}.",
 ];
 
 /** Dicas do dia em português europeu (mesma ordem que em checo). */
@@ -323,7 +323,7 @@ const tipsPt: string[] = [
   "Um registo comprova vários dados: na janela Registo de uma fonte, assinale à direita também o batismo, a profissão do pai ou o nascimento da mãe.",
   "Para indicar pais adotivos, de acolhimento, padrasto ou madrasta, clique com o botão direito no pai ou na mãe na ficha da pessoa.",
   "Tem notas de registos paroquiais do Ancestry 1? Em Árvore → Fontes… converte-as todas em fontes de uma só vez.",
-  "Em Imprimir e exportar pode também guardar uma cópia da árvore numa pasta, com as tabelas e todas as fotos em ficheiros normais, organizados por pessoa.",
+  "Em Imprimir e exportar pode também guardar uma cópia da árvore numa pasta, com as tabelas e todas as fotos em ficheiros normais, organizados por pessoa. {{Mod+Shift+S}} faz a cópia seguinte para a mesma pasta.",
 ];
 
 /**
@@ -375,7 +375,7 @@ const tipsByLang: Partial<Record<Lang, string[]>> = {
     "Jeden zápis z matriky doloží viac údajov: v okne Zápis z prameňa zaškrtnite vpravo aj krst, povolanie otca alebo narodenie matky.",
     "Adoptívnych, nevlastných alebo pestúnskych rodičov označíte na karte osoby pravým tlačidlom na otcovi alebo matke.",
     "Máte z Ancestry 1 vyplnené Informácie o matrikách? V Rodokmeň → Pramene… ich hromadne prevediete na pramene.",
-    "Tlač a export → Záloha do priečinka uloží rodokmeň, tabuľky a všetky fotky ako obyčajné súbory, prehľadne podľa osôb.",
+    "Tlač a export → Záloha do priečinka uloží rodokmeň, tabuľky a všetky fotky ako obyčajné súbory, prehľadne podľa osôb. Ďalšiu zálohu do toho istého priečinka urobí skratka {{Mod+Shift+S}}.",
   ],
   en: [
     "F1 opens help for the window you are working in.",
@@ -416,7 +416,7 @@ const tipsByLang: Partial<Record<Lang, string[]>> = {
     "One register record supports several facts: in the Record from a source window, also tick the baptism, the father’s occupation or the mother’s birth on the right.",
     "To mark adoptive, step or foster parents, right-click the father or mother on the person card.",
     "Do you have register notes from Ancestry 1? Tree → Sources… converts them all to sources at once.",
-    "Print & export → Backup to folder saves the tree, spreadsheets and all photos as ordinary files, neatly sorted by person.",
+    "Print & export → Backup to folder saves the tree, spreadsheets and all photos as ordinary files, neatly sorted by person. {{Mod+Shift+S}} makes the next backup into the same folder.",
   ],
   pl: tipsPl,
   pt: tipsPt,

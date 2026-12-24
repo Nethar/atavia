@@ -69,8 +69,8 @@ struct MediaRow {
 /// Složka, kam záloha půjde: zvolená složka, je-li prázdná, nová, nebo už obsahuje
 /// dřívější zálohu; jinak podsložka „<rodokmen> – záloha“, aby se nepřepsaly cizí soubory.
 pub fn target_dir(chosen: &Path, tree_name: &str) -> PathBuf {
-    let reusable = chosen.join(MANIFEST).is_file()
-        || std::fs::read_dir(chosen).map_or(true, |mut d| d.next().is_none());
+    let reusable =
+        has_backup(chosen) || std::fs::read_dir(chosen).map_or(true, |mut d| d.next().is_none());
     if reusable {
         chosen.to_path_buf()
     } else {
@@ -79,6 +79,12 @@ pub fn target_dir(chosen: &Path, tree_name: &str) -> PathBuf {
             name = tree_name_or_default(tree_name)
         )))
     }
+}
+
+/// Je ve složce dřívější záloha? (Zálohovat bez ptaní jde jen do takové; chybí třeba, když
+/// není připojený externí disk.)
+pub fn has_backup(dir: &Path) -> bool {
+    dir.join(MANIFEST).is_file()
 }
 
 fn tree_name_or_default(name: &str) -> String {
