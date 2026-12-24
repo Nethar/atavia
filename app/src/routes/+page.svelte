@@ -75,6 +75,8 @@
   import { homeOf, openingPerson, setHome } from "$lib/features/home-person/home";
   import { pruneVisited } from "$lib/visited";
   import { flushEdits, handleClose, switchTree } from "$lib/leave";
+  import { saveTreeCopy } from "$lib/features/tree-copy/treeCopy";
+  import { tx as copyTx } from "$lib/features/tree-copy/texts";
   import { readOnlyNote, treeFile } from "$lib/readOnly.svelte";
   import LockBar from "$lib/features/tree-lock/LockBar.svelte";
   import LockToggle from "$lib/features/tree-lock/LockToggle.svelte";
@@ -121,11 +123,11 @@
 
   /** Krok, který vrátí tlačítko Zpět v oznámení o smazání. */
   let toastUndo = $state<string | null>(null);
-  function notify(text: string, undoStep: string | null = null) {
+  function notify(text: string, undoStep: string | null = null, ms = undoStep ? 8000 : 2500) {
     toast = text;
     toastUndo = undoStep;
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => (toast = ""), undoStep ? 8000 : 2500);
+    toastTimer = setTimeout(() => (toast = ""), ms);
   }
   $effect(() => {
     if (deletedNotice.n) untrack(() => notify(deletedNotice.text, deletedNotice.step));
@@ -734,6 +736,7 @@
         newTree,
         open: openTree,
         saveAs,
+        saveCopy,
         undo: () => historyStep("undo"),
         redo: () => historyStep("redo"),
         close: closeTree,
@@ -872,6 +875,22 @@
       recent = rememberFile(path, tree.name);
       notify(t().toolbar.saved);
     } catch (e) {
+      error = (e as UiError).message ?? String(e);
+    } finally {
+      busy = false;
+    }
+  }
+  /** Uloží kopii celého rodokmenu do dalšího souboru; otevřený zůstává původní. */
+  async function saveCopy() {
+    if (!tree || busy) return;
+    busy = true;
+    error = "";
+    try {
+      // velký rodokmen se ukládá déle, hláška vydrží, dokud ji nenahradí výsledek
+      const saved = await saveTreeCopy(tree.name, () => notify(copyTx().saving, null, 600_000));
+      if (saved) notify(copyTx().saved(saved), null, 6000);
+    } catch (e) {
+      toast = "";
       error = (e as UiError).message ?? String(e);
     } finally {
       busy = false;

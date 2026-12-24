@@ -52,6 +52,7 @@ const messages: Translation = {
     undo: "Späť",
     redo: "Znova",
     saveAs: "Uložiť ako…",
+    saveCopy: "Uložiť kópiu…",
     edit: "Úpravy",
     window: "Okno",
     cut: "Vystrihnúť",

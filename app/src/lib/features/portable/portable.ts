@@ -19,7 +19,7 @@ const ROOT_KEY = "portableRoot";
 if (root !== null) {
   const last = localStorage.getItem(ROOT_KEY);
   if (last && last !== root) {
-    for (const key of ["recentFiles", "folder-export"]) {
+    for (const key of ["recentFiles", "folder-export", "tree-copy"]) {
       try {
         const saved = localStorage.getItem(key);
         if (saved) localStorage.setItem(key, JSON.stringify(moveAll(JSON.parse(saved), last, root)));
