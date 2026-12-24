@@ -3,36 +3,11 @@
 import { test } from "node:test";
 import { Origin } from "selenium-webdriver";
 import { writeFileSync } from "node:fs";
-import { crc32, deflateSync } from "node:zlib";
 import { assert, By, Key, click, containing, driver, el, gone, menu, modal, useApp } from "./helpers.mjs";
-import { button, addRecord, chosenSource, fact, field, imageFolder, inTop, newBook, openEvent, openRow, pasteImage, pasteOutside, pickPhotos, pickSource, press, saveRecord, waitPhotos, waitRows } from "./records.mjs";
+import { button, addRecord, chosenSource, fact, field, grayPng, imageFolder, inTop, newBook, openEvent, openRow, pasteImage, pasteOutside, pickPhotos, pickSource, press, saveRecord, waitPhotos, waitRows } from "./records.mjs";
 import { familyTree } from "./search-data.mjs";
 
 useApp();
-
-/** Šedý obrázek PNG dané velikosti: do obrázku 1×1 by rámeček nešel nakreslit. */
-function grayPng(width, height) {
-  const chunk = (type, data) => {
-    const body = Buffer.concat([Buffer.from(type), data]);
-    const out = Buffer.alloc(body.length + 8);
-    out.writeUInt32BE(data.length, 0);
-    body.copy(out, 4);
-    out.writeUInt32BE(crc32(body), body.length + 4);
-    return out;
-  };
-  const head = Buffer.alloc(13);
-  head.writeUInt32BE(width, 0);
-  head.writeUInt32BE(height, 4);
-  head[8] = 8;
-  const row = Buffer.alloc(width + 1, 200);
-  row[0] = 0;
-  return Buffer.concat([
-    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
-    chunk("IHDR", head),
-    chunk("IDAT", deflateSync(Buffer.concat(Array(height).fill(row)))),
-    chunk("IEND", Buffer.alloc(0)),
-  ]);
-}
 
 const pagePhoto = imageFolder("okno")("stránka.png");
 writeFileSync(pagePhoto, grayPng(600, 400));

@@ -6,7 +6,7 @@ use crate::store::StoreError;
 
 /// Výřez zápisu je nízký a dlouhý: šířka aspoň 1,8násobek výšky. Dvoustrana matriky má poměr
 /// asi 1,5 a fotka z telefonu na šířku nejvýš 1,78.
-fn is_strip((width, height): (u32, u32)) -> bool {
+pub(super) fn is_strip((width, height): (u32, u32)) -> bool {
     u64::from(width) * 10 >= u64::from(height) * 18
 }
 
