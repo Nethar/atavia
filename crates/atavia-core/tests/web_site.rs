@@ -960,3 +960,32 @@ fn lifespan_row_respects_privacy() {
     }
     assert!(!page(hidden, f.grandpa).contains("lifespan"));
 }
+
+/// Neznámý otec je ve stromu i ve vývodu na webu; u osoby se skrytými údaji se neprozradí.
+#[test]
+fn unknown_father_is_shown_unless_hidden() {
+    let mut l = line(true);
+    let family = l.store.person_card(l.eva).unwrap().unwrap().parents[0].family_id;
+    l.store
+        .set_child_relation(l.eva, family, l.father, ChildRelation::Adopted)
+        .unwrap();
+    l.store.set_father_unknown(l.eva, true).unwrap();
+    let slot = r#"<div class="slot unknown""#;
+    let page = format!("osoba-{}.html", l.eva);
+    let export = |privacy| {
+        let options = SiteOptions {
+            privacy,
+            ..Default::default()
+        };
+        let site = generate(&l.store, &options).unwrap();
+        (text(&site, "assets/data.js"), text(&site, &page))
+    };
+    let (data, html) = export(Profile::Relatives.privacy());
+    assert!(data.contains(&format!("unknown:[{},]", l.eva)), "{data}");
+    // adoptivní otec není ve stromu předek
+    assert!(data.contains(&format!("own:{{{}:[", l.eva)), "{data}");
+    assert!(html.contains(slot), "{html}");
+    let (data, html) = export(Profile::Public.privacy());
+    assert!(data.contains("unknown:[]"), "{data}");
+    assert!(!html.contains(slot));
+}
