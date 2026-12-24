@@ -39,6 +39,7 @@
     maps: "mapy_cz",
     sections: { hierarchy: true, table: true, places: true, map: true, statistics: true, photos: true, documents: true, files: true, tree: true },
     person_tree: true,
+    source_scans: false,
     birth_surnames: false,
     places_towns: false,
   };
@@ -238,6 +239,12 @@
                 <label class="check"><input type="checkbox" bind:checked={options.sections[key]} /> {tx().sections[key]}</label>
               {/each}
               <label class="check"><input type="checkbox" bind:checked={options.person_tree} /> {tx().personTree}</label>
+              <label class="check" title={tx().scansTitle}><input type="checkbox" bind:checked={options.source_scans} data-option="scans" /> {tx().scans}</label>
+              {#if options.source_scans && summary?.scans === 0}
+                <p class="hint scans-hint">{tx().scansNone}</p>
+              {:else if options.source_scans && !lock.on}
+                <p class="hint scans-hint">{tx().scansPublic}</p>
+              {/if}
               <label class="check"><input type="checkbox" bind:checked={options.birth_surnames} /> {tx().birthSurnames}</label>
               <label class="row-select" title={tx().placesModeTitle}>{tx().placesMode}
                 <select bind:value={options.places_towns} data-option="places-towns" disabled={!options.sections.places}>
@@ -368,6 +375,7 @@
   .main-person { display: flex; gap: 0.6rem; align-items: baseline; flex-wrap: wrap; font-size: 0.95rem; }
   .lbl { font-size: 0.85rem; color: var(--muted); }
   .hint, .note { margin: 0; font-size: 0.8rem; color: var(--muted); }
+  .scans-hint { padding-left: 1.6rem; }
   .swatches { display: flex; gap: 0.5rem; flex-wrap: wrap; }
   .swatch { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.9rem; padding: 0.3rem 0.8rem 0.3rem 0.3rem; border-radius: 1.2rem; }
   .swatch.on { outline: 2px solid var(--accent); }

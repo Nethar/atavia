@@ -100,7 +100,7 @@
       <label><input type="checkbox" bind:checked={options.generation_pages} /> {tx().generationPages}</label>
       <label><input type="checkbox" bind:checked={options.sources} /> {tx().sources}</label>
       <label><input type="checkbox" bind:checked={options.scans} /> {tx().scans}</label>
-      <ScanCrop bind:crop={options.scan_crop} disabled={!options.scans} />
+      <ScanCrop bind:crop={options.scan_crop} bind:all={options.scan_all} disabled={!options.scans} />
       <label><input type="checkbox" bind:checked={options.notes} /> {tx().notes}</label>
       <label><input type="checkbox" bind:checked={options.roles} /> {tx().roles}</label>
       <label><input type="checkbox" bind:checked={options.hide_living} /> {tx().hideLiving}</label>

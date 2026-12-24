@@ -1299,6 +1299,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("web.name.married", "příjmení po sňatku"),
     ("web.name.nickname", "přezdívka"),
     ("web.person.notes", "Poznámky"),
+    ("web.person.scans", "Snímky pramenů"),
     // informace o matričních záznamech
     ("web.person.registry", "Matriky"),
     ("web.role.father", "otec"),

@@ -464,6 +464,7 @@ fn book_prints_source_scans_once() {
     let ancestors = |scans| BookOptions {
         direction: BookDirection::Ancestors,
         scans,
+        scan_all: true,
         ..Default::default()
     };
     let plain = s.family_book(josef, &ancestors(false)).unwrap().unwrap();

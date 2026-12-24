@@ -8,7 +8,7 @@
 //! šablony jsou napsané tak, aby je nebylo třeba skloňovat.
 
 mod book;
-mod scans;
+pub(crate) mod scans;
 
 pub use book::{BookDirection, BookOptions};
 

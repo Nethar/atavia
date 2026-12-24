@@ -11,6 +11,7 @@ use crate::web::data::{cmp_cs, initial_cs};
 use super::html::*;
 use super::lifespan::lifespan;
 use super::model::{Model, Person, point};
+use super::scans::{Scan, Scans};
 use super::stats::age;
 use super::{SiteFile, SiteOptions, stats};
 
@@ -48,6 +49,7 @@ struct Ctx<'a> {
     nav: Vec<NavItem>,
     /// Vztahy k hlavní osobě (je-li vybraná a na webu).
     home: Option<HomeRelations>,
+    scans: &'a Scans,
 }
 
 impl Ctx<'_> {
@@ -140,13 +142,14 @@ fn navigation(m: &Model, o: &SiteOptions) -> Vec<NavItem> {
     nav
 }
 
-pub(crate) fn render(m: &Model, o: &SiteOptions) -> Vec<SiteFile> {
+pub(crate) fn render(m: &Model, o: &SiteOptions, scans: &Scans) -> Vec<SiteFile> {
     let nav = navigation(m, o);
     let c = Ctx {
         m,
         o,
         nav,
         home: m.home_relations(o.main_person),
+        scans,
     };
     let mut files = vec![
         SiteFile {
@@ -1500,6 +1503,90 @@ fn record_dates(card: &crate::card::PersonCard) -> String {
     )
 }
 
+/// Zápis z pramene: snímek přes šířku stránky, pod ním pramen a přepis.
+fn scan_figure(x: &Scan) -> String {
+    let title = x.labels.join(" · ");
+    let mut s = format!(r#"<figure class="scan"><h3>{}</h3>"#, h(&title));
+    if let Some(i) = &x.image {
+        let _ = write!(
+            s,
+            r#"<a{4} href="{0}"><img src="{0}" alt="{1}" width="{2}" height="{3}" loading="lazy"></a>"#,
+            i.path,
+            h(&title),
+            i.width,
+            i.height,
+            // nízký výřez by na mobilu nebyl čitelný, tam se posouvá do stran
+            if i.width >= 3 * i.height {
+                r#" class="scan-strip""#
+            } else {
+                ""
+            }
+        );
+    }
+    let web = x.url.starts_with("https://") || x.url.starts_with("http://");
+    let text = if x.source.is_empty() {
+        &x.url
+    } else {
+        &x.source
+    };
+    if web {
+        let _ = write!(
+            s,
+            r#"<figcaption><a href="{}" rel="noopener">{}</a></figcaption>"#,
+            h(&x.url),
+            h(text)
+        );
+    } else if !text.is_empty() {
+        let _ = write!(s, "<figcaption>{}</figcaption>", h(text));
+    }
+    if !x.transcript.is_empty() {
+        let _ = write!(
+            s,
+            r#"<blockquote class="transcript">{}</blockquote>"#,
+            paragraphs(&x.transcript)
+        );
+    }
+    s.push_str("</figure>");
+    s
+}
+
+fn scans_section(content: &str) -> String {
+    format!(
+        r#"<section class="card scans" id="prameny"><h2>{}</h2>{content}</section>"#,
+        l10n("web.person.scans")
+    )
+}
+
+/// Snímky pramenů osoby; snímky svatby jsou na stránce svazku, tady je na ně odkaz.
+fn person_scans(c: &Ctx, p: &Person) -> String {
+    let mut out: String = c
+        .scans
+        .people
+        .get(&p.id())
+        .into_iter()
+        .flatten()
+        .map(scan_figure)
+        .collect();
+    for u in &p.card.unions {
+        for x in c.scans.families.get(&u.family_id).into_iter().flatten() {
+            let mut title = x.labels.join(" · ");
+            if let Some(q) = &u.partner {
+                title = format!("{title} – {}", q.name);
+            }
+            let _ = write!(
+                out,
+                r#"<p class="scan-link"><a href="{}#prameny">{}</a></p>"#,
+                family_url(u.family_id),
+                h(&title)
+            );
+        }
+    }
+    if out.is_empty() {
+        return out;
+    }
+    scans_section(&out)
+}
+
 fn person_page(c: &Ctx, p: &Person, i: usize) -> SiteFile {
     let card = &p.card;
     let r = &card.person;
@@ -1785,6 +1872,7 @@ fn person_page(c: &Ctx, p: &Person, i: usize) -> SiteFile {
         s.push_str(&pedigree(c, p));
     }
     s.push_str("</div></div>");
+    s.push_str(&person_scans(c, p));
     s.push_str(&record_dates(card));
 
     // předchozí a další osoba v abecedním seznamu
@@ -1889,6 +1977,11 @@ fn family_page(c: &Ctx, f: &super::model::Family) -> SiteFile {
             );
         }
         s.push_str("</ul></section>");
+    }
+    if let Some(scans) = c.scans.families.get(&f.id).filter(|s| !s.is_empty()) {
+        s.push_str(&scans_section(
+            &scans.iter().map(scan_figure).collect::<String>(),
+        ));
     }
     s.push_str("</article>");
     c.page(&family_url(f.id), "osoby.html", &title, "family", &s)

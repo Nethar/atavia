@@ -41,11 +41,17 @@ test("kniha předků s čísly podle Kekuleho", async () => {
   const scans = () => inModal(By.xpath(".//label[normalize-space(.)='Snímky pramenů s přepisem']/input"));
   assert.equal(await (await scans()).isSelected(), false);
   await (await scans()).click();
+  // z víc fotek zápisu se tiskne jedna, všechny jen na přání
+  const all = () => inModal(By.xpath(".//label[normalize-space(.)='všechny fotky zápisu']/input"));
+  assert.equal(await (await all()).isSelected(), false);
+  await (await all()).click();
   await (await inModal(byText("Zavřít", "button"))).click();
   await gone(By.css("[aria-modal]"));
   await menu("Tisk a export", "Kniha rodu (PDF)…");
   await modal();
   assert.equal(await (await scans()).isSelected(), true);
+  assert.equal(await (await all()).isSelected(), true);
+  await (await all()).click();
   await (await scans()).click();
   // volba se pamatuje; vrátit potomky, aby další okna začínala výchozím stavem
   await (await inModal(By.xpath(".//label[normalize-space(.)='Potomci']/input"))).click();

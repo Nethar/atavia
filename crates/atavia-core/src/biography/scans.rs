@@ -1,5 +1,6 @@
 //! Snímky pramenů v knize rodu: za životopisem osoby obrázky vložené k citacím (výřezy
 //! z matrik, listiny) v pořadí narození, ostatní události, úmrtí, s popisem pramene a přepisem.
+//! Z víc obrázků jednoho zápisu se tiskne jen ten hlavní (`sources::main_image`), nebo všechny.
 //! Každý snímek se tiskne jen jednou; kde se objeví znovu (svatba u druhého z manželů),
 //! je odkaz na stránku.
 
@@ -12,6 +13,7 @@ use crate::calendar::doc::{Block, ScanCrop};
 use crate::card::{CardEvent, MediaId, PersonCard, PersonRef};
 use crate::media::print::printable_size;
 use crate::model::PersonId;
+use crate::sources::main_image::main_image;
 use crate::sources::{Citation, ImageFrame};
 use crate::store::{Store, StoreError};
 
@@ -20,6 +22,8 @@ use crate::store::{Store, StoreError};
 pub(super) struct PrintedScans {
     /// ze snímků s rámečkem tisknout jen označenou část
     crop: bool,
+    /// tisknout všechny obrázky zápisu, ne jen hlavní
+    all: bool,
     /// otisk obsahu a označená část → číslo, pod kterým se obrázek vytiskl
     images: HashMap<([u8; 32], Option<ImageFrame>), MediaId>,
     /// obrázky, které nejsou celým médiem (viz `PdfDocument::crops`)
@@ -29,18 +33,19 @@ pub(super) struct PrintedScans {
 }
 
 impl PrintedScans {
-    pub(super) fn new(crop: bool) -> Self {
+    pub(super) fn new(crop: bool, all: bool) -> Self {
         Self {
             crop,
+            all,
             ..Default::default()
         }
     }
 }
 
 /// Zápis v prameni a události osoby, které dokládá.
-struct Record<'a> {
-    labels: Vec<String>,
-    citation: &'a Citation,
+pub(crate) struct Record<'a> {
+    pub labels: Vec<String>,
+    pub citation: &'a Citation,
 }
 
 /// Pořadí událostí v knize: narození, křest, ostatní podle data, úmrtí, pohřeb.
@@ -76,11 +81,19 @@ fn records(card: &PersonCard) -> Vec<Record<'_>> {
     for u in &card.unions {
         events.extend(u.events.iter().map(|e| (e, u.partner.as_ref())));
     }
+    records_of(events, &card.citations)
+}
+
+/// Zápisy se snímky u událostí (u svazku s partnerem do popisku) a u osoby obecně.
+pub(crate) fn records_of<'a>(
+    mut events: Vec<(&'a CardEvent, Option<&'a PersonRef>)>,
+    general: &'a [Citation],
+) -> Vec<Record<'a>> {
     events.sort_by_key(|(e, _)| rank(e));
     let cited = events
         .into_iter()
         .flat_map(|(e, partner)| e.citations.iter().map(move |c| (label(e, partner), c)));
-    let general = card.citations.iter().map(|c| (tr!("bio.scan_general"), c));
+    let general = general.iter().map(|c| (tr!("bio.scan_general"), c));
     let mut out: Vec<Record> = Vec::new();
     for (label, c) in cited.chain(general).filter(|(_, c)| !c.images.is_empty()) {
         let same = |r: &&mut Record| {
@@ -143,7 +156,15 @@ impl Store {
         let mut fresh = Vec::new();
         let mut repeated = Vec::new();
         let mut unprintable = false;
-        for &media in &c.images {
+        let main = if printed.all || c.images.len() < 2 {
+            None
+        } else {
+            main_image(&c.images, &c.frames, |id| {
+                Ok(self.media_file(id)?.and_then(|d| printable_size(&d)))
+            })?
+        };
+        // když nejde vytisknout žádný, zůstane u zápisu poznámka
+        for &media in c.images.iter().filter(|id| main.is_none_or(|m| m == **id)) {
             let data = self.media_file(media)?;
             let Some((data, (width, height))) =
                 data.and_then(|d| printable_size(&d).map(|size| (d, size)))
@@ -232,9 +253,7 @@ impl Store {
         c: &Citation,
         bio: &Biography,
     ) -> Result<(Vec<String>, String), StoreError> {
-        let (text, url) =
-            self.conn
-                .query_row(&format!("{CITE_SQL} WHERE c.id = ?1"), [c.id], cite_row)?;
+        let (text, url) = self.cited_source(c)?;
         let plain = format!("{text}\n{url}");
         let number = bio
             .sources
@@ -245,17 +264,36 @@ impl Store {
             Some(n) => format!("[{n}] {text}"),
             None => text,
         };
-        // u zápisu bez knihy je místo názvu začátek textu, a ten je celý hned pod snímkem
+        let text = self.unsorted_caption(c)?.unwrap_or(text);
+        let lines = [text, url].into_iter().filter(|l| !l.is_empty()).collect();
+        Ok((lines, plain))
+    }
+
+    /// Popis pramene se stranou a odkaz.
+    fn cited_source(&self, c: &Citation) -> Result<(String, String), StoreError> {
+        Ok(self
+            .conn
+            .query_row(&format!("{CITE_SQL} WHERE c.id = ?1"), [c.id], cite_row)?)
+    }
+
+    /// Popis u snímku zápisu bez knihy: jen strana. Místo názvu má začátek textu, a ten je
+    /// celý hned pod snímkem.
+    fn unsorted_caption(&self, c: &Citation) -> Result<Option<String>, StoreError> {
+        if !crate::sources::is_unsorted(&self.conn, c.source)? {
+            return Ok(None);
+        }
         let page = c.page.trim();
-        let text = if !crate::sources::is_unsorted(&self.conn, c.source)? {
-            text
-        } else if page.is_empty() {
+        Ok(Some(if page.is_empty() {
             String::new()
         } else {
             tr!("bio.page", page = page)
-        };
-        let lines = [text, url].into_iter().filter(|l| !l.is_empty()).collect();
-        Ok((lines, plain))
+        }))
+    }
+
+    /// Popis pramene ke snímku bez čísla ze seznamu pramenů a odkaz (pro web).
+    pub(crate) fn scan_source(&self, c: &Citation) -> Result<(String, String), StoreError> {
+        let (text, url) = self.cited_source(c)?;
+        Ok((self.unsorted_caption(c)?.unwrap_or(text), url))
     }
 
     /// Obsah obrázku: uložený v rodokmenu, nebo z propojeného souboru na disku.

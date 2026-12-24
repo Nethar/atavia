@@ -1,0 +1,309 @@
+//! Snímky pramenů na webu: u každého zápisu jeden obrázek (`sources::main_image`), pod ním
+//! pramen a přepis. Z označeného snímku jen označená část.
+//!
+//! Zápis může dokládat víc osob (rodný list dítěte je i u rodičů). Když ho soukromí skrývá
+//! u jedné z nich, není na webu ani u ostatních, a to i když ta osoba sama na webu není.
+
+use std::collections::{HashMap, HashSet};
+
+use imagesize::ImageType;
+
+use crate::biography::scans::{Record, records_of};
+use crate::card::{CardEvent, PersonCard};
+use crate::media::print::{crop_for_print, for_print, printable_size};
+use crate::model::{FamilyId, PersonId};
+use crate::sources::main_image::main_image;
+use crate::sources::{Citation, ImageFrame};
+use crate::store::{Store, StoreError};
+use crate::web::data::Entry;
+
+use super::model::{Family, MediaId, Model, event_field, media_field};
+use super::privacy::{Field, Privacy};
+use super::{SiteFile, media_bytes};
+
+/// Rámeček bez čísla obrázku (tatáž část téhož obrázku u dvou zápisů je jeden soubor).
+fn part(c: &Citation, media: MediaId) -> Option<ImageFrame> {
+    c.frames
+        .iter()
+        .find(|f| f.media == media)
+        .map(|f| ImageFrame { media: 0, ..*f })
+}
+
+/// Zápisy a obrázky, které na web nesmějí.
+#[derive(Default)]
+pub(super) struct Blocked {
+    citations: HashSet<i64>,
+    shares: HashSet<i64>,
+    /// Označené části skrytých zápisů.
+    parts: HashSet<(MediaId, ImageFrame)>,
+    /// Obrázky skrytých zápisů: celé se neukážou, jiná označená část ano.
+    pages: HashSet<MediaId>,
+    /// Skryté fotky a dokumenty osob.
+    media: HashSet<MediaId>,
+}
+
+impl Blocked {
+    /// `all` jsou všechny osoby rodokmenu; `living` o osobě řekne, zda žije, a `on_web`, zda
+    /// na webu je.
+    pub fn find(
+        all: &[Entry],
+        privacy: &Privacy,
+        living: &HashMap<PersonId, bool>,
+        on_web: impl Fn(PersonId) -> bool,
+    ) -> Self {
+        let mut out = Self::default();
+        let lives = |id: PersonId| living.get(&id) == Some(&true);
+        let left_out = |id: PersonId| lives(id) && !on_web(id);
+        for e in all {
+            let id = e.summary.id;
+            let hide = |f: Field| left_out(id) || privacy.hides(f, lives(id));
+            let record = hide(Field::Registry) || hide(Field::Notes);
+            for ev in &e.card.events {
+                if record || hide(event_field(&ev.kind)) {
+                    ev.citations.iter().for_each(|c| out.add(c));
+                }
+            }
+            // obecný pramen osoby bývá i rodný list
+            if record || hide(Field::Birth) {
+                e.card.citations.iter().for_each(|c| out.add(c));
+            }
+            for m in &e.card.media {
+                if hide(media_field(&m.kind)) {
+                    out.media.insert(m.id);
+                }
+            }
+            for u in &e.card.unions {
+                let partner = u.partner.as_ref().map(|p| p.id);
+                let l = lives(id) || partner.is_some_and(lives);
+                let hidden = left_out(id)
+                    || partner.is_some_and(left_out)
+                    || [
+                        Field::Registry,
+                        Field::Notes,
+                        Field::MarriageDate,
+                        Field::MarriagePlace,
+                    ]
+                    .iter()
+                    .any(|f| privacy.hides(*f, l));
+                if hidden {
+                    u.events
+                        .iter()
+                        .flat_map(|ev| &ev.citations)
+                        .for_each(|c| out.add(c));
+                }
+            }
+        }
+        out
+    }
+
+    fn add(&mut self, c: &Citation) {
+        self.citations.extend(c.id);
+        self.shares.extend(c.share);
+        for &media in &c.images {
+            self.pages.insert(media);
+            if let Some(f) = part(c, media) {
+                self.parts.insert((media, f));
+            }
+        }
+    }
+
+    fn allows(&self, c: &Citation) -> bool {
+        !c.id.is_some_and(|id| self.citations.contains(&id))
+            && !c.share.is_some_and(|s| self.shares.contains(&s))
+            && c.images.iter().all(|m| {
+                !self.media.contains(m)
+                    && match part(c, *m) {
+                        Some(f) => !self.parts.contains(&(*m, f)),
+                        None => !self.pages.contains(m),
+                    }
+            })
+    }
+
+    /// Nechá na kartě jen citace, které na web smějí.
+    pub fn clean(&self, card: &mut PersonCard) {
+        card.citations.retain(|c| self.allows(c));
+        let unions = card.unions.iter_mut().flat_map(|u| &mut u.events);
+        for e in card.events.iter_mut().chain(unions) {
+            e.citations.retain(|c| self.allows(c));
+        }
+    }
+}
+
+/// Zápis se snímkem na stránce osoby nebo svazku.
+pub(super) struct Scan {
+    pub labels: Vec<String>,
+    pub image: Option<Picture>,
+    pub source: String,
+    pub url: String,
+    pub transcript: String,
+}
+
+#[derive(Clone)]
+pub(super) struct Picture {
+    pub path: String,
+    pub width: u32,
+    pub height: u32,
+}
+
+#[derive(Default)]
+pub(super) struct Scans {
+    pub people: HashMap<PersonId, Vec<Scan>>,
+    pub families: HashMap<FamilyId, Vec<Scan>>,
+    pub files: Vec<SiteFile>,
+}
+
+fn plain(events: &[CardEvent]) -> Vec<(&CardEvent, Option<&crate::card::PersonRef>)> {
+    events.iter().map(|e| (e, None)).collect()
+}
+
+fn person_records(card: &PersonCard) -> Vec<Record<'_>> {
+    records_of(plain(&card.events), &card.citations)
+}
+
+fn family_records(f: &Family) -> Vec<Record<'_>> {
+    records_of(plain(&f.events), &[])
+}
+
+/// Počet zápisů se snímky na webu (pro okno exportu, bez čtení obrázků).
+pub(super) fn count(m: &Model) -> usize {
+    let people = m.people.iter().map(|p| person_records(&p.card).len());
+    let families = m.families.values().map(|f| family_records(f).len());
+    people.chain(families).sum()
+}
+
+type Key = (MediaId, Option<ImageFrame>);
+
+/// Vybere u každého zápisu obrázek a připraví ho pro web.
+struct Collector<'a> {
+    store: &'a Store,
+    sizes: HashMap<MediaId, Option<(u32, u32)>>,
+    /// Použité obrázky v pořadí, v jakém přišly.
+    keys: Vec<Key>,
+    index: HashMap<Key, usize>,
+}
+
+impl Collector<'_> {
+    fn scan(&mut self, record: &Record) -> Result<(Scan, Option<usize>), StoreError> {
+        let c = record.citation;
+        let (store, sizes) = (self.store, &mut self.sizes);
+        let media = main_image(&c.images, &c.frames, |id| {
+            if let Some(size) = sizes.get(&id) {
+                return Ok(*size);
+            }
+            let size = media_bytes(store, id)?.and_then(|d| printable_size(&d));
+            sizes.insert(id, size);
+            Ok(size)
+        })?;
+        let image = media.map(|media| {
+            let key = (media, part(c, media));
+            *self.index.entry(key).or_insert_with(|| {
+                self.keys.push(key);
+                self.keys.len() - 1
+            })
+        });
+        let (source, url) = store.scan_source(c)?;
+        let scan = Scan {
+            labels: record.labels.clone(),
+            image: None,
+            source,
+            url,
+            transcript: c.note.trim().to_string(),
+        };
+        Ok((scan, image))
+    }
+
+    fn scans(&mut self, records: &[Record]) -> Result<Vec<(Scan, Option<usize>)>, StoreError> {
+        records.iter().map(|r| self.scan(r)).collect()
+    }
+}
+
+/// Zmenší obrázek a ze snímku s rámečkem vyřízne označenou část.
+fn prepare(data: Vec<u8>, frame: Option<ImageFrame>) -> Option<Vec<u8>> {
+    match frame {
+        Some(f) => crop_for_print(&data, f),
+        None => Some(for_print(data)),
+    }
+}
+
+pub(super) fn collect(store: &Store, m: &Model) -> Result<Scans, StoreError> {
+    let mut c = Collector {
+        store,
+        sizes: HashMap::new(),
+        keys: Vec::new(),
+        index: HashMap::new(),
+    };
+    let mut people = Vec::new();
+    for p in &m.people {
+        people.push((p.id(), c.scans(&person_records(&p.card))?));
+    }
+    let mut families = Vec::new();
+    for f in m.families.values() {
+        families.push((f.id, c.scans(&family_records(f))?));
+    }
+
+    // velké snímky se zmenšují ve víc vláknech, v paměti jich je najednou jen pár
+    let threads = std::thread::available_parallelism().map_or(2, |n| n.get().min(4));
+    let keys: Vec<(usize, Key)> = c.keys.iter().copied().enumerate().collect();
+    let mut out = Scans::default();
+    let mut pictures: HashMap<usize, Picture> = HashMap::new();
+    for chunk in keys.chunks(threads) {
+        let mut loaded = Vec::new();
+        for &(n, (media, frame)) in chunk {
+            if let Some(data) = media_bytes(store, media)? {
+                loaded.push((n, data, frame));
+            }
+        }
+        let ready: Vec<(usize, Option<Vec<u8>>)> = std::thread::scope(|scope| {
+            let jobs: Vec<_> = loaded
+                .into_iter()
+                .map(|(n, data, frame)| (n, scope.spawn(move || prepare(data, frame))))
+                .collect();
+            jobs.into_iter()
+                .map(|(n, job)| (n, job.join().ok().flatten()))
+                .collect()
+        });
+        for (n, data) in ready {
+            let Some(data) = data else { continue };
+            let Some((width, height)) = printable_size(&data) else {
+                continue;
+            };
+            let ext = match imagesize::image_type(&data) {
+                Ok(ImageType::Png) => "png",
+                Ok(ImageType::Gif) => "gif",
+                Ok(ImageType::Webp) => "webp",
+                _ => "jpg",
+            };
+            let path = format!("media/zapis-{}.{ext}", n + 1);
+            out.files.push(SiteFile {
+                path: path.clone(),
+                data,
+            });
+            pictures.insert(
+                n,
+                Picture {
+                    path,
+                    width,
+                    height,
+                },
+            );
+        }
+    }
+    let finish = |scans: Vec<(Scan, Option<usize>)>| -> Vec<Scan> {
+        scans
+            .into_iter()
+            .map(|(scan, n)| Scan {
+                image: n.and_then(|n| pictures.get(&n).cloned()),
+                ..scan
+            })
+            // bez obrázku má smysl jen přepis
+            .filter(|s| s.image.is_some() || !s.transcript.is_empty())
+            .collect()
+    };
+    for (id, scans) in people {
+        out.people.insert(id, finish(scans));
+    }
+    for (id, scans) in families {
+        out.families.insert(id, finish(scans));
+    }
+    Ok(out)
+}
