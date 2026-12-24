@@ -2,7 +2,7 @@
 // karta během vyplňování okna zápisu uloží a načte znovu. Syntetická data.
 import { test } from "node:test";
 import { assert, By, containing, driver, el, gone, Key, menu, newTreeWithPerson, useApp } from "./helpers.mjs";
-import { addRecord, chosenSource, field, inTop, newBook, button, openEvent, openRow, pickSource, press, saveRecord, setTitle, waitRows } from "./records.mjs";
+import { addRecord, chosenSource, field, inTop, newBook, button, openEvent, openRow, pasteImage, pickSource, press, saveRecord, setTitle, waitPhotos, waitRows } from "./records.mjs";
 
 useApp({ inlineCard: true });
 
@@ -254,6 +254,35 @@ NAD 165 Sbírka matrik Severomoravského kraje I • č. pom. • sign. Ka II 20
   await pasteText(await inTop(By.css("[data-source-picker]")), PAGE.replace("\n7\n", "\n8\n"));
   await inTop(containing(`Kniha už v rodokmenu je: „${TITLE}“.`));
   assert.equal(await value("Strana"), "snímek 8");
+  await press("Zrušit");
+  await gone(By.css("[aria-modal]"));
+});
+
+test("nový zápis má kurzor v prameni, seznam se sám nerozbalí a jde tam vložit popis, přepis i fotka", async () => {
+  await addRecord();
+  const picker = await inTop(By.css("[data-source-picker]"));
+  const focus = () => driver.executeScript("return [document.activeElement === arguments[0], !!document.querySelector('[role=listbox]')]", picker);
+  await driver.wait(async () => (await focus())[0], 5000, "kurzor není v prameni");
+  assert.deepEqual(await focus(), [true, false]);
+  // psaním se seznam rozbalí, Escape ho zavře a okno nechá
+  await driver.actions().sendKeys("x").perform();
+  assert.deepEqual(await focus(), [true, true]);
+  await driver.actions().sendKeys(Key.ESCAPE).perform();
+  assert.deepEqual(await focus(), [true, false]);
+
+  // celý přepis: kniha a strana z prvního řádku, text do prázdného přepisu
+  const text = "Matrika N Lhota 1837–1890, Státní oblastní archiv v Hradci Králové, sign. 3134, str. 50\nJan, syn Josefa";
+  await pasteText(picker, text);
+  await inTop(By.css("input.title"));
+  assert.equal(await value("Název"), "Matrika N Lhota 1837–1890");
+  assert.equal(await value("Archiv"), "Státní oblastní archiv v Hradci Králové");
+  assert.equal(await value("Signatura"), "3134");
+  assert.equal(await value("Strana"), "str. 50");
+  assert.equal(await (await inTop(By.css(".field.text textarea"))).getAttribute("value"), text);
+
+  // fotka vložená s kurzorem v prameni je pořád fotka
+  await pasteImage(picker);
+  await waitPhotos(1);
   await press("Zrušit");
   await gone(By.css("[aria-modal]"));
 });

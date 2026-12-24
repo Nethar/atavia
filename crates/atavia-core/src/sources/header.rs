@@ -216,6 +216,18 @@ mod tests {
                 ..CitationHeader::default()
             })
         );
+        assert_eq!(
+            parse_header(
+                "Matrika N Lhota 1837–1890, Státní oblastní archiv v Hradci Králové, sign. 3134, str. 50"
+            ),
+            Some(CitationHeader {
+                title: "Matrika N Lhota 1837–1890".into(),
+                call_number: "3134".into(),
+                page: "str. 50".into(),
+                repository: "Státní oblastní archiv v Hradci Králové".into(),
+                ..CitationHeader::default()
+            })
+        );
         assert_eq!(parse_header("Dopis, který poslal archiv"), None);
         assert_eq!(parse_header("Dne 3. února narozen, 4. pokřtěn"), None);
         assert_eq!(parse_header(""), None);

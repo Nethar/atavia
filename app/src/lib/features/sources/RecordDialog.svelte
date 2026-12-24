@@ -530,12 +530,16 @@
     return !!found;
   }
 
-  /** Text vložený nebo napsaný do výběru pramene. Vrátí, jestli to byl popis zápisu. */
+  /** Text vložený nebo napsaný do výběru pramene. Vrátí, jestli si ho okno vzalo. */
   async function takeLine(text: string): Promise<boolean> {
-    if (text.includes("\n") && (await takeWebPage(text))) return true;
+    const long = text.includes("\n");
+    if (long && (await takeWebPage(text))) return true;
     const line = await invoke<CitationHeader | null>("citation_header", { text }).catch(() => null);
     if (line) await useLine(line);
-    return !!line;
+    // víc řádků je celý přepis (kurzor je po otevření okna v prameni), do prázdného patří celý
+    const transcript = long && !note.trim();
+    if (transcript) addText(text);
+    return !!line || transcript;
   }
 
   // ───── fotky ─────
@@ -763,9 +767,11 @@
 
   const keys = isMac ? "⌘ V" : "Ctrl V";
 
-  /** Bez fotky se začíná psát rovnou do textu. */
+  /** Nový zápis začíná pramenem: ten bývá první, co má uživatel zkopírované. */
+  const focusSource = untrack(() => isNew && !locked && chosen.type === "none");
+  /** S vybraným pramenem a bez fotky se začíná psát rovnou do textu. */
   // svelte-ignore state_referenced_locally
-  let focusText = isNew && !files.length && !paths.length && !images.length;
+  let focusText = isNew && !focusSource && !files.length && !paths.length && !images.length;
   /** Atribut autofocus prohlížeč provede až při vykreslení a vzal by kurzor políčku, do kterého
    *  uživatel mezitím klepl; tady se text zaměří hned, jak je okno na svém místě v stránce. */
   function focusFirst(node: HTMLTextAreaElement) {
@@ -877,6 +883,7 @@
             event={query}
             eventText={queryText}
             disabled={locked}
+            focused={focusSource}
             onpick={pick}
             ondocument={toDocument}
             onnew={async (text) => {
