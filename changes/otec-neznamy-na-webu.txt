@@ -1,0 +1,2 @@
+Vylepšení: Neznámý otec je vidět i na vyexportovaném webu, ve stromu a mezi předky na stránce osoby. U osob se skrytými údaji se neukáže.
+Oprava: Strom na vyexportovaném webu už nekreslí adoptivní, nevlastní a pěstounské rodiče mezi předky.

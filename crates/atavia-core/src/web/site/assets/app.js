@@ -230,6 +230,10 @@
     fam.children.forEach(function (c) { if (!parentsOf[c]) parentsOf[c] = fam; });
   });
 
+  // osoby se zapsaným neznámým otcem; vlastní rodiče dětí, které mají i adoptivní nebo jiné nevlastní
+  var unknown = {}, own = D.own || {};
+  (D.unknown || []).forEach(function (id) { unknown[id] = true; });
+
   var W = 176, H = 52, GX = 18, GY = 46, SVG = "http://www.w3.org/2000/svg";
   var upSel = document.getElementById("strom-nahoru");
   var downSel = document.getElementById("strom-dolu");
@@ -250,7 +254,11 @@
     (unionsOf[id] || []).forEach(function (f) {
       var partner = f.partners.filter(function (p) { return p !== id; })[0];
       var u = { partner: partner, kids: [] };
-      if (partner != null && byId[partner]) node.row++;
+      // místo partnerky bez zapsaného partnera: otec dětí je neznámý
+      u.unknown = partner == null && byId[id].sex !== "m" && f.children.length > 0 &&
+        f.children.every(function (c) { return unknown[c]; });
+      u.beside = u.unknown || (partner != null && !!byId[partner]);
+      if (u.beside) node.row++;
       if (depth > 0) f.children.forEach(function (c) {
         if (byId[c] && !seen[c]) u.kids.push(down(c, depth - 1, seen));
       });
@@ -277,8 +285,8 @@
     var kx = x + (node.width - kidsW) / 2;
     node.unions.forEach(function (u) {
       var anchorX = me.x + W / 2;
-      if (u.partner != null && byId[u.partner]) {
-        out.boxes.push({ id: u.partner, x: px, y: y, partner: true });
+      if (u.beside) {
+        out.boxes.push(u.unknown ? { unknown: true, x: px, y: y } : { id: u.partner, x: px, y: y, partner: true });
         out.lines.push("M" + (me.x + W) + "," + (y + H / 2) + "H" + px);
         anchorX = px - GX / 2;
         px += W + GX;
@@ -288,7 +296,7 @@
       var mid = y + H + GY / 2;
       u.kids.forEach(function (k) {
         var r = placeDown(k, cx, y + H + GY, out);
-        out.lines.push("M" + anchorX + "," + (u.partner != null && byId[u.partner] ? y + H / 2 : y + H) +
+        out.lines.push("M" + anchorX + "," + (u.beside ? y + H / 2 : y + H) +
           "V" + mid + "H" + (r.x + W / 2) + "V" + (y + H + GY));
         cx += k.width + GX;
       });
@@ -299,16 +307,17 @@
   // předci: nad osobou otec vlevo a matka vpravo
   function up(id, depth) {
     var node = { id: id, parents: [] };
-    var f = parentsOf[id];
-    if (depth > 0 && f) {
-      f.partners.forEach(function (p) { if (byId[p]) node.parents.push(up(p, depth - 1)); });
+    var parents = own[id] || (parentsOf[id] ? parentsOf[id].partners : []);
+    if (depth > 0) {
+      if (unknown[id]) node.parents.push({ unknown: true, parents: [], width: W });
+      parents.forEach(function (p) { if (byId[p]) node.parents.push(up(p, depth - 1)); });
     }
     var pw = node.parents.reduce(function (s, p) { return s + p.width; }, 0) + Math.max(0, node.parents.length - 1) * GX;
     node.width = Math.max(W, pw);
     return node;
   }
   function placeUp(node, cx, y, out, skipSelf) {
-    if (!skipSelf) out.boxes.push({ id: node.id, x: cx - W / 2, y: y });
+    if (!skipSelf) out.boxes.push({ id: node.id, unknown: node.unknown, x: cx - W / 2, y: y });
     if (!node.parents.length) return;
     var total = node.parents.reduce(function (s, p) { return s + p.width; }, 0) + (node.parents.length - 1) * GX;
     var x = cx - total / 2;
@@ -351,6 +360,15 @@
       var p = byId[b.id];
       minX = Math.min(minX, b.x); minY = Math.min(minY, b.y);
       maxX = Math.max(maxX, b.x + W); maxY = Math.max(maxY, b.y + H);
+      if (b.unknown) {
+        var u = svgEl("g", { "class": "box unknown", transform: "translate(" + b.x + "," + b.y + ")" });
+        u.appendChild(svgEl("rect", { width: W, height: H, rx: 8 }));
+        var label = svgEl("text", { x: W / 2, y: H / 2 + 5 });
+        label.textContent = T.fatherUnknown;
+        u.appendChild(label);
+        layer.appendChild(u);
+        return;
+      }
       var g = svgEl("g", { "class": "box " + p.sex + (b.root ? " root" : ""), transform: "translate(" + b.x + "," + b.y + ")", tabindex: "0", role: "link" });
       g.appendChild(svgEl("rect", { width: W, height: H, rx: 8 }));
       var tx = 10;

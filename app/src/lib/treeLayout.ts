@@ -81,6 +81,10 @@ export interface BlankBox {
   gen: number;
   /** Otec je zapsaný jako neznámý: větev tu končí a kreslí se to vždy, i bez volby. */
   unknown?: boolean;
+  /** U neznámého otce osoba, ke které od něj vede čára: matka, a není-li zapsaná, dítě. */
+  link?: number;
+  /** Číslo zástupné osoby: stejné u téhož otce nakresleného víckrát. */
+  father?: number;
   rows?: FactRow[];
 }
 
@@ -417,6 +421,9 @@ function uniqueKeys(edges: Edge[]) {
   }
 }
 
+/** Zástupná osoba za neznámého otce. */
+type StandIn = PersonRef & { link: number };
+
 /**
  * Místo neznámých otců (`father_unknown`) dá do rodin zástupné osoby se záporným číslem, aby se
  * rozmístily jako každý jiný otec; `finish` z nich pak udělá rámečky „otec neznámý“. Kdo nemá
@@ -427,8 +434,9 @@ function withUnknownFathers(g: TreeGraph): TreeGraph {
   if (!flagged.size) return g;
   const sex = new Map(g.people.map((p) => [p.id, p.sex]));
   const people = [...g.people];
-  const stand = (id: number) => {
-    people.push({ id, name: "", sex: "Male", birth: null, death: null, living: false, portrait: null });
+  const stand = (id: number, link: number) => {
+    const person: StandIn = { id, name: "", sex: "Male", birth: null, death: null, living: false, portrait: null, link };
+    people.push(person);
     return id;
   };
   const placed = new Set<number>();
@@ -438,12 +446,12 @@ function withUnknownFathers(g: TreeGraph): TreeGraph {
     for (const c of kids) placed.add(c);
     const known = f.partner1 ?? f.partner2;
     if ((f.partner1 !== null && f.partner2 !== null) || (known !== null && sex.get(known) === "Male")) return f;
-    const id = stand(-2 * f.id);
+    const id = stand(-2 * f.id, known ?? kids[0]);
     return f.partner1 === null ? { ...f, partner1: id } : { ...f, partner2: id };
   });
   for (const c of flagged) {
     if (placed.has(c) || !sex.has(c)) continue;
-    families.push({ id: -c, kind: "partners", partner1: stand(-2 * c - 1), partner2: null, position1: 0, position2: 0, children: [c] });
+    families.push({ id: -c, kind: "partners", partner1: stand(-2 * c - 1, c), partner2: null, position1: 0, position2: 0, children: [c] });
   }
   return { ...g, people, families, father_unknown: [] };
 }
@@ -454,7 +462,7 @@ function finish(placed: NodeBox[], edges: Edge[], f: Frame, blanks: BlankBox[] =
   if (nodes.length < placed.length) {
     blanks = [...blanks];
     for (const n of placed) {
-      if (n.person.id < 0) blanks.push({ key: `x${n.key}`, x: n.x, y: n.y, w: n.w ?? f.boxW, sex: "Male", gen: n.gen ?? 0, unknown: true });
+      if (n.person.id < 0) blanks.push({ key: `x${n.key}`, x: n.x, y: n.y, w: n.w ?? f.boxW, sex: "Male", gen: n.gen ?? 0, unknown: true, link: (n.person as StandIn).link, father: n.person.id });
     }
   }
   for (const e of edges) if (e.family !== undefined && e.family < 0) delete e.family;

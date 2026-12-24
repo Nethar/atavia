@@ -312,6 +312,10 @@ impl Model {
                     card.person.portrait = None;
                 }
                 card.groups.clear();
+                // neznámý otec je citlivý údaj o původu: skryje se s narozením i s poznámkami
+                if hide(Field::Birth) || hide(Field::Notes) {
+                    card.father_unknown = false;
+                }
                 // kdy byla osoba vložena, může u malého dítěte prozradit skryté narození
                 if hide(Field::Birth) {
                     card.created_at = None;
