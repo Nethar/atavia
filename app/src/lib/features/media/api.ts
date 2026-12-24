@@ -138,6 +138,27 @@ export function imageUrl(id: number, version = 0): string {
   return `${mediaUrl(id)}?v=${version}`;
 }
 
+/** Celá fotka v plné velikosti jako PNG (jiný formát obrázků schránka nebere). */
+async function fullPng(src: string): Promise<Blob> {
+  const img = new Image();
+  img.crossOrigin = "anonymous";
+  img.src = src;
+  await img.decode();
+  const c = document.createElement("canvas");
+  c.width = img.naturalWidth;
+  c.height = img.naturalHeight;
+  c.getContext("2d")!.drawImage(img, 0, 0);
+  const blob = await new Promise<Blob | null>((r) => c.toBlob(r, "image/png"));
+  if (!blob) throw new Error("PNG");
+  return blob;
+}
+
+/** Zkopíruje fotku do schránky. */
+export function copyPhoto(id: number, version = 0): Promise<void> {
+  // ClipboardItem s příslibem, aby Safari (WebKit) neztratilo oprávnění, než se fotka připraví
+  return navigator.clipboard.write([new ClipboardItem({ "image/png": fullPng(imageUrl(id, version)) })]);
+}
+
 /** Kilobajt, jak ho počítá systém: Průzkumník ve Windows 1024 bajtů, Finder a Linux 1000. */
 export const KILO = isWindows ? 1024 : 1000;
 
