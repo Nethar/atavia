@@ -24,6 +24,7 @@
   import "$lib/theme.css";
   import "$lib/renameBridge";
   import PersonCardView from "$lib/PersonCardView.svelte";
+  import CardName from "$lib/features/card-name/CardName.svelte";
   import PersonEditor from "$lib/PersonEditor.svelte";
   import SettingsDialog from "$lib/SettingsDialog.svelte";
   import BackupsDialog from "$lib/BackupsDialog.svelte";
@@ -1271,6 +1272,7 @@
           <button class:on={view === "card" && !showInfo} onclick={() => ((view = "card"), (showInfo = false))}>{t().tabs.card}</button>
           <!-- ručně upravené stromy (dřív záložka Zobrazení) jsou pod Strom › Moje stromy -->
           <button class:on={(view === "tree" || view === "views") && !showInfo} onclick={() => ((view = lastTreeView), (showInfo = false))}>{t().tabs.tree}</button>
+          <CardName />
         </div>
       {/if}
       {#if treeRoot !== null && (treeShown || treeKept?.person === selected)}

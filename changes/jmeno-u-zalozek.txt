@@ -1,0 +1,1 @@
+Vylepšení: Když kartu osoby odrolujete níž, vidíte jméno s roky nahoře vedle záložek Karta osoby a Strom. Kliknutím na něj se vrátíte na začátek karty.
