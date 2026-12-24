@@ -195,7 +195,7 @@ impl<'c> Analysis<'c> {
             match table.as_str() {
                 "person" => self.touched.people.extend(ints(0)),
                 "person_name" | "event" | "family_child" => {
-                    let person = idx("person_id").map(&ints).unwrap_or_default();
+                    let person = idx("person_id").map(ints).unwrap_or_default();
                     if person.is_empty()
                         && let Some(id) = ints(0).first()
                     {
