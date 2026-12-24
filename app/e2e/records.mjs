@@ -102,6 +102,16 @@ export const pasteImage = (target, text = "") =>
     ++pasted,
     text,
   );
+/** Napodobí Ctrl+V s textem (a případně souborem) mimo textová políčka. */
+export const pasteOutside = (text, file = "") =>
+  driver.executeScript(
+    `const dt = new DataTransfer(); dt.setData("text/plain", arguments[0]);
+     if (arguments[1]) dt.items.add(new File(["x"], arguments[1], { type: "application/pdf" }));
+     const at = document.querySelector("[data-drop-target=record] input[type=checkbox]"); at.focus();
+     at.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));`,
+    text,
+    file,
+  );
 export const photoCount = () =>
   driver.executeScript("return document.querySelectorAll('[data-drop-target=record] .pages button').length || document.querySelectorAll('[data-drop-target=record] .photo').length");
 export const waitPhotos = (n) => driver.wait(async () => (await photoCount()) === n, 10000, `v okně mají být fotky: ${n}`);

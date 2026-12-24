@@ -178,6 +178,8 @@ export const tx = localized({
     /** Rámeček pro vložení výřezu u citace */
     pickFile: "vybrat soubor…",
     pasteNoImage: "Ve schránce není obrázek. Udělejte výřez obrazovky ({{Screenshot}}) a zkuste to znovu.",
+    pasteText: "Ve schránce je text, ne obrázek.",
+    pasteTextAdd: "Připojit k přepisu",
     pasteBusy: "Vkládám…",
     /** Přepis zápisu u citace */
     headerFound: (title: string, sign: string, page: string) =>
@@ -443,6 +445,8 @@ export const tx = localized({
     groupOther: "Ostatné",
     pickFile: "vybrať súbor…",
     pasteNoImage: "V schránke nie je obrázok. Urobte výrez obrazovky ({{Screenshot}}) a skúste to znova.",
+    pasteText: "V schránke je text, nie obrázok.",
+    pasteTextAdd: "Pripojiť k prepisu",
     pasteBusy: "Vkladám…",
     headerFound: (title: string, sign: string, page: string) =>
       `Z prvého riadku: prameň „${title}“${sign ? `, sign. ${sign}` : ""}${page ? `, strana „${page}“` : ""}`,
@@ -716,6 +720,8 @@ export const tx = localized({
     groupOther: "Other",
     pickFile: "choose a file…",
     pasteNoImage: "There is no image on the clipboard. Take a screenshot of the area ({{Screenshot}}) and try again.",
+    pasteText: "The clipboard contains text, not an image.",
+    pasteTextAdd: "Add to the transcription",
     pasteBusy: "Pasting…",
     headerFound: (title: string, sign: string, page: string) =>
       `From the first line: source “${title}”${sign ? `, ref. ${sign}` : ""}${page ? `, page “${page}”` : ""}`,
@@ -924,6 +930,8 @@ export const tx = localized({
     groupOther: "Pozostałe",
     pickFile: "wybierz plik…",
     pasteNoImage: "W schowku nie ma obrazu. Zrób wycinek ekranu ({{Screenshot}}) i spróbuj ponownie.",
+    pasteText: "W schowku jest tekst, nie obraz.",
+    pasteTextAdd: "Dołącz do odpisu",
     pasteBusy: "Wklejam…",
     headerFound: (title: string, sign: string, page: string) =>
       `Z pierwszego wiersza: źródło „${title}”${sign ? `, sygn. ${sign}` : ""}${page ? `, strona „${page}”` : ""}`,
@@ -1134,6 +1142,8 @@ export const tx = localized({
     groupOther: "Outras",
     pickFile: "escolher um ficheiro…",
     pasteNoImage: "Não há nenhuma imagem na área de transferência. Faça um recorte do ecrã ({{Screenshot}}) e tente de novo.",
+    pasteText: "Na área de transferência há texto, não uma imagem.",
+    pasteTextAdd: "Juntar à transcrição",
     pasteBusy: "A inserir…",
     headerFound: (title: string, sign: string, page: string) =>
       `Da primeira linha: fonte «${title}»${sign ? `, cota ${sign}` : ""}${page ? `, página «${page}»` : ""}`,
@@ -1344,6 +1354,8 @@ export const tx = localized({
     groupOther: "Weitere",
     pickFile: "Datei auswählen…",
     pasteNoImage: "In der Zwischenablage ist kein Bild. Machen Sie einen Bildschirmausschnitt ({{Screenshot}}) und versuchen Sie es erneut.",
+    pasteText: "In der Zwischenablage ist Text, kein Bild.",
+    pasteTextAdd: "An die Abschrift anhängen",
     pasteBusy: "Wird eingefügt…",
     headerFound: (title: string, sign: string, page: string) =>
       `Aus der ersten Zeile: Quelle „${title}“${sign ? `, Sign. ${sign}` : ""}${page ? `, Seite „${page}“` : ""}`,
@@ -1554,6 +1566,8 @@ export const tx = localized({
     groupOther: "Autres",
     pickFile: "choisir un fichier…",
     pasteNoImage: "Le presse-papiers ne contient pas d’image. Faites une capture de la zone ({{Screenshot}}) et réessayez.",
+    pasteText: "Le presse-papiers contient du texte, pas une image.",
+    pasteTextAdd: "Ajouter à la transcription",
     pasteBusy: "Insertion…",
     headerFound: (title: string, sign: string, page: string) =>
       `D’après la première ligne : source « ${title} »${sign ? `, cote ${sign}` : ""}${page ? `, page « ${page} »` : ""}`,

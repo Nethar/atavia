@@ -546,6 +546,8 @@
   let viewing = $state<number | null>(null);
   let existing = $state(false);
   let photoMessage = $state("");
+  /** Text vložený mimo políčka, když už přepis něco obsahuje: čeká, jestli se má připojit. */
+  let pastedText = $state("");
   let error = $state("");
   /** Hlášky o fotkách, které už v rodokmenu byly, podle čísla fotky. */
   let notes = $state<Record<number, string>>({});
@@ -568,7 +570,7 @@
   async function add(what: File | string, shrink: boolean) {
     if (locked) return;
     working++;
-    photoMessage = "";
+    photoMessage = pastedText = "";
     error = "";
     try {
       let added: AddedImage;
@@ -625,10 +627,20 @@
     return !!root && !!open[open.length - 1]?.contains(root);
   }
 
+  /** Připíše text do přepisu a ukáže, kam šel. */
+  function addText(text: string) {
+    note = [note.trimEnd(), text].filter(Boolean).join("\n");
+    textOpen = true;
+    photoMessage = pastedText = "";
+    textChanged();
+    tick().then(() => root?.querySelector(".field.text textarea")?.scrollIntoView({ block: "nearest" }));
+  }
+
   function onpaste(e: ClipboardEvent) {
     if (!onTop() || locked) return;
     const pasted = clipboardImages(e);
-    const field = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement;
+    // zaškrtávátko, na které se naposledy klepnulo, text nepřijme
+    const field = e.target instanceof HTMLTextAreaElement || (e.target instanceof HTMLInputElement && e.target.type !== "checkbox");
     // Text (třeba z Wordu) s obrázkem se do políčka vloží jako text. Obrázek zkopírovaný na webu
     // nebo ze složky má u sebe jen svou adresu či jméno souboru, ten je pořád fotka.
     const text = e.clipboardData?.getData("text/plain").trim() ?? "";
@@ -637,11 +649,19 @@
       e.preventDefault();
       addAll(pasted);
     } else if (!field) {
+      photoMessage = pastedText = "";
       if (/^https?:\/\/\S+$/.test(text) && !url.trim()) {
         e.preventDefault();
         url = text;
         addressChanged();
-      } else photoMessage = withKeys(tx().pasteNoImage);
+      } else if (!text || e.clipboardData?.files.length || /^file:\/\//.test(text)) {
+        // nic, nebo soubor, který není obrázek (i ten má u sebe svůj název jako text)
+        photoMessage = withKeys(tx().pasteNoImage);
+      } else {
+        e.preventDefault();
+        if (note.trim()) pastedText = text;
+        else addText(text);
+      }
     }
   }
 
@@ -772,6 +792,10 @@
 {#snippet photoWays(label: string)}
   {#if working}
     {tx().pasteBusy}
+  {:else if pastedText}
+    <span role="status">{tx().pasteText}</span>
+    <button type="button" class="link" onclick={() => addText(pastedText)}>{tx().pasteTextAdd}</button>
+    <button type="button" class="link" onclick={pickPhotos}>{tx().pickFile}</button>
   {:else if photoMessage}
     <span role="status">{photoMessage}</span>
     <button type="button" class="link" onclick={pickPhotos}>{tx().pickFile}</button>

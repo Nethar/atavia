@@ -5,7 +5,7 @@ import { Origin } from "selenium-webdriver";
 import { writeFileSync } from "node:fs";
 import { crc32, deflateSync } from "node:zlib";
 import { assert, By, Key, click, containing, driver, el, gone, menu, modal, useApp } from "./helpers.mjs";
-import { button, addRecord, chosenSource, fact, field, imageFolder, inTop, newBook, openEvent, openRow, pasteImage, pickPhotos, pickSource, press, saveRecord, waitPhotos, waitRows } from "./records.mjs";
+import { button, addRecord, chosenSource, fact, field, imageFolder, inTop, newBook, openEvent, openRow, pasteImage, pasteOutside, pickPhotos, pickSource, press, saveRecord, waitPhotos, waitRows } from "./records.mjs";
 import { familyTree } from "./search-data.mjs";
 
 useApp();
@@ -230,6 +230,29 @@ test("vyplněný přepis se po přidání fotky nesbalí a psaní pokračuje na 
   await (await field("Poznámka")).sendKeys("inv. č. 5");
   await press("▾ Další údaje");
   await inTop(button("▸ Další údaje (1)"));
+  await press("Zrušit");
+  await gone(By.css("[aria-modal]"));
+});
+
+test("text ze schránky se vloží do prázdného přepisu, k vyplněnému se jen nabídne připojit", async () => {
+  await addRecord();
+  await pasteImage(await inTop(By.css("textarea")));
+  await waitPhotos(1);
+  await inTop(button("+ Přepis nebo poznámka"));
+  // soubor, který není obrázek, má u sebe svůj název jako text a do přepisu nepatří
+  await pasteOutside("smlouva.pdf", "smlouva.pdf");
+  await inTop(containing("Ve schránce není obrázek"));
+  await inTop(button("+ Přepis nebo poznámka"));
+  await pasteOutside("Dne 14. února\nAntonín, syn Josefa");
+  const text = await inTop(By.css("textarea"));
+  assert.equal(await text.getAttribute("value"), "Dne 14. února\nAntonín, syn Josefa");
+  assert.equal((await driver.findElements(containing("Ve schránce není obrázek"))).length, 0);
+  await pasteOutside("Svědek Jan");
+  await inTop(containing("Ve schránce je text, ne obrázek."));
+  assert.equal(await text.getAttribute("value"), "Dne 14. února\nAntonín, syn Josefa");
+  await press("Připojit k přepisu");
+  assert.equal(await text.getAttribute("value"), "Dne 14. února\nAntonín, syn Josefa\nSvědek Jan");
+  assert.equal((await driver.findElements(containing("Ve schránce je text"))).length, 0);
   await press("Zrušit");
   await gone(By.css("[aria-modal]"));
 });
