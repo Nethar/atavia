@@ -107,8 +107,10 @@ test("oddávající a svědci mají pevné pořadí a nové políčko je hned u 
     await driver.wait(() => driver.executeScript("return !!document.activeElement.closest('[data-detail]') && !document.activeElement.value"), 5000, "kurzor není v novém políčku");
     await driver.actions().sendKeys(name).perform();
   };
-  await add("svědek", "Adam");
-  await add("svědek", "Bohumil");
+  // dvě políčka pro svědky jsou připravená, tabulátor jde z jednoho do druhého
+  assert.deepEqual(await rows(), ["svědek ", "svědek "]);
+  await (await inModal(By.css("[data-detail] input"))).sendKeys("Adam", Key.TAB);
+  await driver.actions().sendKeys("Bohumil").perform();
   await add("oddávající", "Cyril");
   const order = ["oddávající Cyril", "svědek Adam", "svědek Bohumil"];
   assert.deepEqual(await rows(), order);

@@ -48,6 +48,17 @@ function loadMini(): boolean {
   }
 }
 
+// Předem připravená políčka pro křest, kmotry a svědky, výchozí zapnuto.
+const PREPARED_KEY = "preparedFields";
+
+function loadPrepared(): boolean {
+  try {
+    return localStorage.getItem(PREPARED_KEY) !== "0";
+  } catch {
+    return true;
+  }
+}
+
 // Šířky sloupců karty posunuté čárou: podíly (součet 1), zvlášť pro dva a pro tři sloupce.
 // Podíl místo bodů, aby platil i na jiném monitoru; bez uložené hodnoty výchozí šířky.
 const SHARES_KEY = { 2: "cardColumns2", 3: "cardColumns3" } as const;
@@ -80,6 +91,7 @@ const state = $state({
   years: loadYears(),
   layout: loadLayout(),
   mini: loadMini(),
+  prepared: loadPrepared(),
   sections: { 1: loadSections(1), 2: loadSections(2), 3: loadSections(3) } as Record<Columns, unknown>,
   shares: { 2: loadShares(2), 3: loadShares(3) } as Record<ColumnCount, number[] | null>,
 });
@@ -91,6 +103,7 @@ if (typeof window !== "undefined") {
     if (e.key === YEARS_KEY) state.years = loadYears();
     if (e.key === LAYOUT_KEY) state.layout = loadLayout();
     if (e.key === MINI_KEY) state.mini = loadMini();
+    if (e.key === PREPARED_KEY) state.prepared = loadPrepared();
     for (const n of COLUMNS) if (e.key === SECTIONS_KEY[n]) state.sections[n] = loadSections(n);
     if (e.key === SHARES_KEY[2]) state.shares[2] = loadShares(2);
     if (e.key === SHARES_KEY[3]) state.shares[3] = loadShares(3);
@@ -148,6 +161,20 @@ export function setCardMiniTree(on: boolean): void {
   state.mini = on;
   try {
     localStorage.setItem(MINI_KEY, on ? "1" : "0");
+  } catch {
+    // bez úložiště platí jen do zavření okna
+  }
+}
+
+/** Připravit při zápisu narození a sňatku políčka pro křest, kmotry a svědky (výchozí zapnuto). */
+export function preparedFields(): boolean {
+  return state.prepared;
+}
+
+export function setPreparedFields(on: boolean): void {
+  state.prepared = on;
+  try {
+    localStorage.setItem(PREPARED_KEY, on ? "1" : "0");
   } catch {
     // bez úložiště platí jen do zavření okna
   }

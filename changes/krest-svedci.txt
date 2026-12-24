@@ -1,0 +1,2 @@
+Vylepšení: Při zápisu narození je rovnou připravený i křest se dvěma políčky pro kmotry, u sňatku dvě políčka pro svědky. Prázdná se neuloží a vypnout je jde v Nastavení → Karta osoby.
+Vylepšení: V okně pro přidání příbuzného se úmrtí otevře až odkazem „+ Úmrtí“, protože se většinou dohledává později.

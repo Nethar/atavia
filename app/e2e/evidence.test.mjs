@@ -133,13 +133,11 @@ test("strom předků ukáže, co je doložené, a klik otevře nebo přidá záp
   };
   await clickRow("1.1.1960");
   await inTop(byText("Události: Adam Zkušební", "h2"));
-  assert.deepEqual(await eventKinds(), ["Narození", "Úmrtí"]);
+  // křest je u rozbaleného narození připravený
+  assert.deepEqual(await eventKinds(), ["Narození", "Křest", "Úmrtí"]);
   await inTop(summary("Úmrtí"));
   await inTop(By.xpath("//*[@data-events-window]//*[contains(@class,'record')]//*[.='Zkušební matrika']"));
 
-  // křest přidaný dodatečně jde hned za narození, ne na konec
-  await (await inTop(By.xpath("//*[@data-events-window]//select/option[.='Křest']"))).click();
-  await driver.wait(async () => (await eventKinds()).join() === "Narození,Křest,Úmrtí", 5000);
   await closeEvents();
 
   // žlutý: nový zápis se přidá v okně a po zavření řádek zezelená
@@ -202,7 +200,8 @@ test("strom předků ukáže, co je doložené, a klik otevře nebo přidá záp
   // šedý otevře tytéž události; zavřené bez vyplnění nic nezaloží, vyplněný údaj se hned ukáže
   await clickRow("nevíme");
   await inTop(byText("Události: Berta Zkušební", "h2"));
-  assert.deepEqual(await eventKinds(), ["Narození", "Úmrtí"]);
+  // křest je u rozbaleného narození připravený
+  assert.deepEqual(await eventKinds(), ["Narození", "Křest", "Úmrtí"]);
   await closeEvents();
   assert.equal((await rows()).filter((r) => r.endsWith("nevíme")).length, 2);
   await clickRow("nevíme");

@@ -11,8 +11,10 @@ const second = imageFolder("paste")("strana 2.png");
 const TITLE = "Matrika N Zhoř 1843–1890";
 const addEvent = async (kind, date) => {
   await (await inTop(By.xpath(".//select[option[normalize-space(.)='+ Přidat událost…']]"))).sendKeys(kind);
-  await (await driver.findElements(By.css("[aria-modal] input.date"))).at(-1).sendKeys(date);
-  await (await driver.findElements(By.css('[aria-modal] input[placeholder="Místo"]'))).at(-1).sendKeys("Zhoř");
+  // s narozením se otevře i připravený křest, proto podle názvu události
+  const row = `//*[@aria-modal]//div[contains(@class,'event ')][.//*[contains(@class,'kind')][normalize-space(.)='${kind}']]`;
+  await (await el(By.xpath(`${row}//input[contains(@class,'date')]`))).sendKeys(date);
+  await (await el(By.xpath(`${row}//input[@placeholder='Místo']`))).sendKeys("Zhoř");
 };
 
 test("výřezy z matriky, text zápisu a nabídka pramene", async () => {

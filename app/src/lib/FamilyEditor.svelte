@@ -8,6 +8,8 @@
   import RecordWindow from "./features/sources/RecordWindow.svelte";
   import { createRecordHost } from "./features/sources/recordHost.svelte";
   import { emptyEvent, eventData } from "./edit";
+  import { preparedFields } from "./features/card-edit/prefs.svelte";
+  import { prepareDetails, withoutBlanks } from "./eventDetails";
   import { hasWedding, unionKind } from "./features/union-kind/unionKind";
   import { createQuietCheck } from "./quietCheck.svelte";
   import { FAMILY_EVENT_KINDS, UNION_KINDS, unionLabel } from "./labels";
@@ -28,7 +30,8 @@
   /** Události svazku; pole pro svatbu jsou připravená vždy (nevyplněná se neuloží). */
   function initialEvents(): EventData[] {
     const list = union.events.map(eventData);
-    return list.some((e) => e.kind === "marriage") ? list : [emptyEvent("marriage"), ...list];
+    const all = list.some((e) => e.kind === "marriage") ? list : [emptyEvent("marriage"), ...list];
+    return preparedFields() ? all.map(prepareDetails) : all;
   }
   let events = $state<EventData[]>(initialEvents());
   const records = createRecordHost({ person: () => null, family: () => union.family_id, name: () => "", events: () => events });
@@ -39,9 +42,11 @@
   let chosen = $state<string | null>(null);
   const kind = $derived(chosen ?? unionKind(union.kind, hadWedding, events));
 
+  /** Co se uloží; prázdná políčka (svědek, kterého nikdo nevyplnil) změnou nejsou. */
+  const contents = () => JSON.stringify({ kind, events: withoutBlanks($state.snapshot(events) as EventData[]) });
   // svelte-ignore state_referenced_locally
-  const start = JSON.stringify({ kind, events: $state.snapshot(events) });
-  const dirty = () => JSON.stringify({ kind, events: $state.snapshot(events) }) !== start;
+  const start = contents();
+  const dirty = () => contents() !== start;
 
   let closing = false;
   async function close() {

@@ -1,7 +1,7 @@
 // Přidání rodiče, partnera nebo dítěte k osobě: jaký vztah, nadpis okna a předvyplněná
 // nová osoba (pohlaví, příjmení podle pravidel z nastavení). Používá karta osoby i strom.
 import { t } from "$lib/i18n";
-import { newPersonData } from "./edit";
+import { newPersonForm } from "./cardForm";
 import { surnamePrefill } from "./features/surname-rules/rules";
 import type { ParentFamily, PersonCard, PersonData, Relative, Sex, Union } from "./types";
 
@@ -48,7 +48,7 @@ export function missingOwnParent(fam: ParentFamily | null): Sex | null {
 /** Žádost o nového příbuzného s předvyplněnou osobou. */
 export function addRequest(relative: Relative, title: string, sex: Sex | null, surname = ""): AddRequest {
   const who = isParent(relative) ? "parent" : relative === "partner" ? "partner" : "child";
-  return { relative, title, initial: newPersonData(sex, surnamePrefill(surname, sex, who)) };
+  return { relative, title, initial: newPersonForm(sex, surnamePrefill(surname, sex, who)) };
 }
 
 /** Rodič (nejdřív otec, pak matka), partner nebo dítě; text chyby, když to nejde. */
