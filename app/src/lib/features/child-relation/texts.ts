@@ -18,6 +18,10 @@ export const tx = localized({
     } as Record<string, string[]>,
     relations: { birth: "vlastní", adopted: "adoptivní", step: "nevlastní", foster: "pěstounský" },
     addOther: "Přidat další rodiče",
+    /** Řádek pod rodiči, je-li na místě otce jen adoptivní, nevlastní nebo pěstoun. */
+    addOwnFather: "Přidat vlastního otce",
+    ownFatherUnknown: "vlastní otec neznámý",
+    ownFatherUnknownTitle: "Zapsat, že vlastní otec je neznámý, ne jen nevyplněný",
   },
   sk: {
     heading: { father: "Vzťah dieťaťa k otcovi", mother: "Vzťah dieťaťa k matke" },
@@ -30,6 +34,9 @@ export const tx = localized({
     } as Record<string, string[]>,
     relations: { birth: "vlastný", adopted: "adoptívny", step: "nevlastný", foster: "pestúnsky" },
     addOther: "Pridať ďalších rodičov",
+    addOwnFather: "Pridať vlastného otca",
+    ownFatherUnknown: "vlastný otec neznámy",
+    ownFatherUnknownTitle: "Zapísať, že vlastný otec je neznámy, nie len nevyplnený",
   },
   en: {
     heading: { father: "Child’s relationship to father", mother: "Child’s relationship to mother" },
@@ -42,6 +49,9 @@ export const tx = localized({
     } as Record<string, string[]>,
     relations: { birth: "birth", adopted: "adopted", step: "step", foster: "foster" },
     addOther: "Add another set of parents",
+    addOwnFather: "Add birth father",
+    ownFatherUnknown: "birth father unknown",
+    ownFatherUnknownTitle: "Record that the birth father is unknown, not just missing",
   },
   de: {
     heading: { father: "Verhältnis des Kindes zum Vater", mother: "Verhältnis des Kindes zur Mutter" },
@@ -54,6 +64,9 @@ export const tx = localized({
     } as Record<string, string[]>,
     relations: { birth: "leiblich", adopted: "adoptiert", step: "Stiefkind", foster: "Pflegekind" },
     addOther: "Weitere Eltern hinzufügen",
+    addOwnFather: "Leiblichen Vater hinzufügen",
+    ownFatherUnknown: "leiblicher Vater unbekannt",
+    ownFatherUnknownTitle: "Eintragen, dass der leibliche Vater unbekannt ist, nicht nur nicht erfasst",
   },
   pl: {
     heading: { father: "Relacja dziecka z ojcem", mother: "Relacja dziecka z matką" },
@@ -66,6 +79,9 @@ export const tx = localized({
     } as Record<string, string[]>,
     relations: { birth: "biologiczna", adopted: "adopcyjna", step: "przybrana", foster: "zastępcza" },
     addOther: "Dodaj innych rodziców",
+    addOwnFather: "Dodaj ojca biologicznego",
+    ownFatherUnknown: "ojciec biologiczny nieznany",
+    ownFatherUnknownTitle: "Zapisz, że ojciec biologiczny jest nieznany, a nie tylko niewpisany",
   },
   fr: {
     heading: { father: "Lien de l’enfant avec le père", mother: "Lien de l’enfant avec la mère" },
@@ -78,6 +94,9 @@ export const tx = localized({
     } as Record<string, string[]>,
     relations: { birth: "biologique", adopted: "adoptif", step: "par alliance", foster: "placement familial" },
     addOther: "Ajouter d’autres parents",
+    addOwnFather: "Ajouter le père biologique",
+    ownFatherUnknown: "père biologique inconnu",
+    ownFatherUnknownTitle: "Indiquer que le père biologique est inconnu, et pas seulement non renseigné",
   },
   pt: {
     heading: { father: "Relação da criança com o pai", mother: "Relação da criança com a mãe" },
@@ -90,5 +109,8 @@ export const tx = localized({
     } as Record<string, string[]>,
     relations: { birth: "biológica", adopted: "adotiva", step: "por afinidade", foster: "de acolhimento" },
     addOther: "Adicionar outros pais",
+    addOwnFather: "Adicionar pai biológico",
+    ownFatherUnknown: "pai biológico desconhecido",
+    ownFatherUnknownTitle: "Registar que o pai biológico é desconhecido, e não apenas por preencher",
   },
 });

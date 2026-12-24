@@ -1,0 +1,2 @@
+Vylepšení: U osoby s adoptivním nebo nevlastním otcem či pěstounem jde rovnou na kartě přidat vlastního otce nebo zapsat, že je neznámý.
+Oprava: Shrnutí osoby a tabulky pro Excel uvádějí u adoptivních, nevlastních a pěstounských rodičů jejich vztah, dřív je psaly jako vlastní.

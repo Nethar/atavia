@@ -109,3 +109,29 @@ test("další rodiče: k vlastním přibudou adoptivní", async () => {
   await el(By.xpath("//div[contains(@class,'parent-family')][./div[normalize-space(.)='Adoptivní rodina']]//button[contains(@class,'chip')][contains(., 'Anna')]"));
   assert.equal((await driver.findElements(By.css(".parent-family"))).length, 2);
 });
+
+test("vedle adoptivního otce jde zapsat neznámého i skutečného vlastního otce", async () => {
+  const link = (text) => By.xpath(`//div[contains(@class,'own-father')]//button[normalize-space(.)=${JSON.stringify(text)}]`);
+  const unknown = By.xpath("//div[contains(@class,'own-father')]/span[normalize-space(.)='vlastní otec neznámý']");
+  // Petr má vlastního otce Jana, takže karta nic nenabízí
+  assert.equal((await driver.findElements(By.css(".own-father"))).length, 0);
+  await parentMenu("Jan Zkušební");
+  await click(item("adoptivní"));
+  await el(note("Jan Zkušební", "adoptivní otec"));
+
+  await click(link("vlastní otec neznámý"));
+  await el(unknown);
+  await click(link("zrušit"));
+  await gone(unknown);
+  await click(link("vlastní otec neznámý"));
+  await el(unknown);
+
+  await click(link("+ Přidat vlastního otce"));
+  await type(By.xpath("//*[@aria-modal]//input[@placeholder='Jméno']"), "Karel");
+  await click(By.xpath("//*[@aria-modal]//button[normalize-space(.)='Přidat']"));
+  await gone(By.css("[aria-modal]"));
+  await gone(By.css(".own-father"));
+  // vlastní otec i matka jsou spolu, adoptivní otec zůstal
+  await el(By.xpath("//div[contains(@class,'parent-family')][.//button[contains(@class,'chip')][contains(., 'Karel')]]//button[contains(@class,'chip')][contains(., 'Marie Zkušební')]"));
+  await el(note("Jan Zkušební", "adoptivní otec"));
+});

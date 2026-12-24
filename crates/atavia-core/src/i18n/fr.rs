@@ -384,6 +384,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("summary.lifespan", "durée de vie : {time}"),
     ("summary.father", "père : {name}"),
     ("summary.father_unknown", "père inconnu"),
+    ("summary.own_father_unknown", "père biologique inconnu"),
     ("summary.mother", "mère : {name}"),
     ("summary.siblings", "frères et sœurs"),
     ("summary.half_siblings", "demi-frères et demi-sœurs"),

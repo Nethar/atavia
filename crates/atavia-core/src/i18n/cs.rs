@@ -345,6 +345,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("summary.lifespan", "délka života: {time}"),
     ("summary.father", "otec: {name}"),
     ("summary.father_unknown", "otec neznámý"),
+    ("summary.own_father_unknown", "vlastní otec neznámý"),
     ("summary.mother", "matka: {name}"),
     // nadpis oddílu
     ("summary.siblings", "sourozenci"),
