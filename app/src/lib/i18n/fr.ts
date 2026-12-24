@@ -52,6 +52,7 @@ const messages: Translation = {
     undo: "Annuler",
     redo: "Rétablir",
     saveAs: "Enregistrer sous…",
+    saveCopy: "Enregistrer une copie…",
     edit: "Édition",
     window: "Fenêtre",
     cut: "Couper",

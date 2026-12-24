@@ -73,6 +73,8 @@ export const cs = {
     redo: "Znovu",
     // uloží rodokmen do jiného souboru a dál se pracuje s ním
     saveAs: "Uložit jako…",
+    // uloží celý rodokmen i do dalšího souboru, dál se pracuje v původním
+    saveCopy: "Uložit kopii…",
     // systémová lišta na Macu: nabídka s úpravami textu a kroky Zpět/Znovu
     edit: "Úpravy",
     window: "Okno",
