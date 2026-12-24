@@ -1,9 +1,10 @@
 <script lang="ts">
   // Vestavěný prohlížeč fotek přes celé okno: přiblížení kolečkem a tlačítky, posun tažením,
-  // klepnutí a Esc zavře, šipky ← → listují. Soubor, který program zobrazit neumí, nabídne
+  // klepnutí a Esc zavře, pravé tlačítko nabídne kopírování, šipky ← → listují. Soubor, který program zobrazit neumí, nabídne
   // otevřít v jiném programu.
   import { untrack } from "svelte";
-  import { api, caption, errorText, imageUrl, isViewable } from "./api";
+  import ContextMenu from "$lib/ContextMenu.svelte";
+  import { api, caption, copyPhoto, errorText, imageUrl, isViewable } from "./api";
   import { vx } from "./viewerTexts";
   import type { ImageFrame } from "$lib/types";
 
@@ -107,7 +108,7 @@
   /** Klepnutí zavře hned. Dvojklik je pro prohlížeč jedno klepnutí: ten na malé fotce ji jen
    *  zvětší a ten na zvětšené ji jen zavře (druhé klepnutí by ji pod ním znovu otevřelo). */
   function onclick(e: MouseEvent) {
-    if (failed || dragged || performance.now() - opened < DOUBLE || (e.target as HTMLElement).closest("button")) return;
+    if (failed || menu || dragged || performance.now() - opened < DOUBLE || (e.target as HTMLElement).closest("button")) return;
     const second = (x: MouseEvent) => {
       if (Math.hypot(x.clientX - e.clientX, x.clientY - e.clientY) > 5) return;
       x.preventDefault();
@@ -116,6 +117,30 @@
     window.addEventListener("click", second, true);
     setTimeout(() => window.removeEventListener("click", second, true), DOUBLE);
     close();
+  }
+
+  let menu = $state<{ x: number; y: number } | null>(null);
+  /** Jak dopadlo kopírování, v horní liště. */
+  let status = $state("");
+  let statusTimer: ReturnType<typeof setTimeout> | undefined;
+
+  function oncontextmenu(e: MouseEvent) {
+    e.preventDefault();
+    e.stopPropagation();
+    onup();
+    if (!failed && natural.w) menu = { x: e.clientX, y: e.clientY };
+  }
+
+  async function copy() {
+    clearTimeout(statusTimer);
+    status = vx().copying;
+    try {
+      await copyPhoto(current, version);
+      status = vx().copied;
+    } catch {
+      status = vx().copyFailed;
+    }
+    statusTimer = setTimeout(() => (status = ""), 4000);
   }
 
   function go(delta: number) {
@@ -154,6 +179,12 @@
     // klávesy patří prohlížeči jen tehdy, když je nejvrchnějším oknem
     const open = document.querySelectorAll('[role="dialog"][aria-modal="true"]');
     if (open[open.length - 1] !== dialog) return;
+    if (menu && e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      menu = null;
+      return;
+    }
     const keys: Record<string, () => void> = {
       Escape: close,
       ArrowLeft: () => go(-1),
@@ -186,6 +217,7 @@
   <div class="bar">
     <span class="caption" title={title}>{title}</span>
     {#if list.length > 1}<span class="count">{vx().counter(index + 1, list.length)}</span>{/if}
+    <span class="status" role="status">{status}</span>
     <span class="spacer"></span>
     <button onclick={() => zoomTo(scale / 1.25)} title={vx().zoomOut} aria-label={vx().zoomOut} disabled={failed}>−</button>
     <span class="pct" title={vx().hint}>{Math.round(scale * 100)} %</span>
@@ -208,6 +240,7 @@
     onpointerup={onup}
     onpointercancel={onup}
     {onclick}
+    {oncontextmenu}
   >
     {#if failed}
       <div class="failed">
@@ -245,6 +278,8 @@
   </div>
 </div>
 
+{#if menu}<ContextMenu {...menu} items={[{ label: vx().copy, action: copy }]} onclose={() => (menu = null)} />{/if}
+
 <style>
   .viewer {
     position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column;
@@ -256,6 +291,7 @@
   .caption { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-weight: 600; }
   .count, .pct { color: #c7cad1; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
   .pct { min-width: 3.4rem; text-align: center; }
+  .status { white-space: nowrap; font-size: 0.85rem; }
   .spacer { flex: 1; }
   .stage { position: relative; flex: 1; overflow: hidden; touch-action: none; }
   .stage.closes { cursor: zoom-out; }

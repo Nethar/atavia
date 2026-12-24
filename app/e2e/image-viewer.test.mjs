@@ -57,6 +57,8 @@ test("fotka se zvětší ve vestavěném prohlížeči", async () => {
   assert.equal((await state()).count, "1 / 2");
 
   // přiblížení klávesou +
+  // až po načtení: načtená fotka se přizpůsobí oknu a dřívější přiblížení by zrušila
+  await driver.wait(() => driver.executeScript("return document.querySelector('.stage img')?.style.visibility === 'visible'"), 5000, "fotka se nenačetla");
   const before = (await state()).pct;
   await press("+");
   await driver.wait(async () => (await state()).pct !== before, 3000, "fotka se nepřiblížila");
@@ -78,6 +80,26 @@ test("fotka se zvětší ve vestavěném prohlížeči", async () => {
   await el(viewer);
   await driver.sleep(500);
   assert.ok(await state(), "dvojklik zvětšenou fotku hned zavřel");
+
+  // pravé tlačítko nabídne kopírování a fotku nezavře; kopíruje se celá fotka
+  await driver.executeScript(`const write = navigator.clipboard.write.bind(navigator.clipboard);
+    navigator.clipboard.write = async (items) => {
+      const bitmap = await createImageBitmap(await items[0].getType("image/png"));
+      window.__copied = [bitmap.width, bitmap.height];
+      return write(items);
+    };`);
+  const photo = await el(By.css(".stage img"));
+  const copy = By.xpath("//div[@role='menu']//button[normalize-space(.)='Kopírovat do schránky']");
+  await driver.actions().contextClick(photo).perform();
+  await el(copy);
+  await press(Key.ESCAPE);
+  await gone(copy);
+  assert.ok(await state(), "Escape zavřel s nabídkou i fotku");
+  await driver.actions().contextClick(photo).perform();
+  await click(copy);
+  await el(containing("Zkopírováno do schránky"));
+  assert.deepEqual(await driver.executeScript("return window.__copied"), await driver.executeScript("return [arguments[0].naturalWidth, arguments[0].naturalHeight]", photo));
+  assert.ok(await state(), "kopírování fotku zavřelo");
 
   // šipka vpravo na další fotku, Esc zavře jen prohlížeč
   await press(Key.ARROW_RIGHT);
