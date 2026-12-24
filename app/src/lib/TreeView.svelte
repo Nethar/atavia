@@ -35,6 +35,10 @@
   import TreeFromHere from "./tree/TreeFromHere.svelte";
   import StepDown, { type Side, type StepDownInfo } from "./tree/StepDown.svelte";
   import TreeFind from "./features/tree-find/TreeFind.svelte";
+  import { copyImage } from "./features/tree-image/copy";
+  import CropPicker from "./features/tree-image/CropPicker.svelte";
+  import { tx as imageTx } from "./features/tree-image/texts";
+  import { treeSvg } from "./treeSvg";
   import { findShortcut, viewOf } from "./features/tree-find/find";
   import { tx as findTx } from "./features/tree-find/texts";
   import UnionEdit from "./tree/UnionEdit.svelte";
@@ -703,6 +707,8 @@
       flashTimer = setTimeout(() => (flash = null), 1800);
     });
   }
+  /** Označuje se výřez ke zkopírování (Kopírovat výřez…). */
+  let cropping = $state(false);
   /** Nabídka na pravém tlačítku na pozadí stromu (box má vlastní nabídku). */
   function backgroundMenu(e: MouseEvent) {
     if (e.defaultPrevented) return;
@@ -713,6 +719,8 @@
       items: [
         { label: findTx().menu, shortcut: withKeys("{{Mod+F}}"), action: () => (finding = true) },
         { label: t().tree.fitWindow, action: fitAll },
+        { label: imageTx().copyTree, action: () => void copyImage(() => treeSvg(layout!, { title: printTitle })), disabled: !layout, separator: true },
+        { label: imageTx().copyCrop, action: () => (cropping = true), disabled: !layout },
       ],
     };
   }
@@ -1253,6 +1261,9 @@
   {/if}
   <Scrollbars bounds={layout} {scale} bind:tx bind:ty width={canvasW} height={canvasH} />
   {#if finding && layout}<TreeFind nodes={layout.nodes} onpick={focusNode} onclose={() => { finding = false; canvas?.focus(); }} />{/if}
+  {#if cropping && layout && svg}
+    <CropPicker area={svg} view={{ tx, ty, scale }} onwheel={onWheel} onclose={() => (cropping = false)} oncrop={(crop) => void copyImage(() => treeSvg(layout!, { crop }))} />
+  {/if}
   {#if layout?.legend}<EvidenceLegend extras={layout.legend} />{/if}
   <ZoomCorner {scale} onzoom={zoomCenter} onreset={zoomReset} onfit={fitAll} oncenter={centerOnMarked} help={t().tree.help} tip="tree" />
   </div>

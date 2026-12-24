@@ -125,14 +125,18 @@
     toast = text;
     toastUndo = undoStep;
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => (toast = ""), undoStep ? 8000 : 2500);
+    toastTimer = setTimeout(() => (toast = ""), undoStep ? 8000 : Math.max(2500, text.length * 65));
   }
   $effect(() => {
     if (deletedNotice.n) untrack(() => notify(deletedNotice.text, deletedNotice.step));
   });
 
   $effect(() => {
-    if (copyNotice.n) untrack(() => notify(copyNotice.text));
+    if (!copyNotice.n) return;
+    untrack(() => {
+      notify(copyNotice.text);
+      if (copyNotice.busy) clearTimeout(toastTimer);
+    });
   });
 
   // po přepnutí Jmen žen znovu načíst vše, kde jména skládá jádro (karta, vějíř, výročí …)

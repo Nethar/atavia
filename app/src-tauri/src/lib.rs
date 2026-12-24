@@ -1116,6 +1116,21 @@ async fn export_svg(
     atavia_core::safety::write_bytes_atomic(Path::new(&path), &data).map_err(failed)
 }
 
+/// Obrázek PNG stromu nebo vějíře do schránky. `scale` je počet bodů obrázku na bod obrazovky;
+/// velikost omezuje rozhraní (features/tree-image/size.ts).
+#[tauri::command]
+async fn svg_png(
+    svg: String,
+    scale: f32,
+    state: State<'_, AppState>,
+) -> Result<tauri::ipc::Response, UiError> {
+    let images = svg_images(&svg, &state);
+    let get = |id: i64| images.get(&id).cloned();
+    let mut out = Vec::new();
+    write_png(&svg, scale, 96.0 * scale, &get, &mut out)?;
+    Ok(tauri::ipc::Response::new(out))
+}
+
 /// Vytvoří PDF do dočasné složky a otevře ho v prohlížeči PDF, odkud se vytiskne.
 #[tauri::command]
 async fn print_svg(
@@ -1348,6 +1363,7 @@ pub fn run() {
             view_graph,
             export_svg,
             print_svg,
+            svg_png,
             undo,
             redo,
             history_list,

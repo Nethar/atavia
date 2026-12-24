@@ -22,6 +22,9 @@
   import { withKeys } from "$lib/keys";
   import { fly, type Flight } from "$lib/tree/camera";
   import TreeFind from "$lib/features/tree-find/TreeFind.svelte";
+  import { copyImage } from "$lib/features/tree-image/copy";
+  import CropPicker from "$lib/features/tree-image/CropPicker.svelte";
+  import { tx as imageTx } from "$lib/features/tree-image/texts";
   import { findShortcut } from "$lib/features/tree-find/find";
   import { tx as findTx } from "$lib/features/tree-find/texts";
   import { MAX_SCALE, segmentView } from "./fanView";
@@ -105,6 +108,9 @@
       ? { width: layout.width, height: layout.height + legendHeight(layout), svg: (o) => fanSvg(layout!, { title: o.title }) }
       : null,
   );
+
+  /** Nejmenší písmo ve vějíři (body při 100 %), podle něj se volí rozlišení obrázku. */
+  const smallestText = $derived(Math.min(12, ...(layout?.segments ?? []).flatMap((s) => s.lines.map((l) => l.size))));
 
   // ---- posun a zoom ----
   let svg = $state<SVGSVGElement | null>(null);
@@ -269,6 +275,8 @@
     };
   }
 
+  /** Označuje se výřez ke zkopírování (Kopírovat výřez…). */
+  let cropping = $state(false);
   /** Nabídka na pravém tlačítku na pozadí a prázdné výseči (osoba má vlastní nabídku). */
   function backgroundMenu(e: MouseEvent) {
     if (e.defaultPrevented) return;
@@ -279,6 +287,8 @@
       items: [
         { label: findTx().fan.menu, shortcut: withKeys("{{Mod+F}}"), action: () => (finding = true) },
         { label: t().tree.fitWindow, action: fitAll },
+        { label: imageTx().copyFan, action: () => void copyImage(() => fanSvg(layout!, { title: printTitle }), smallestText), disabled: !layout, separator: true },
+        { label: imageTx().copyCrop, action: () => (cropping = true), disabled: !layout },
       ],
     };
   }
@@ -359,6 +369,9 @@
       <TreeFromHere x={px + s.x * scale} y={py + (s.y + textReach(s)) * scale + 6} onclick={() => onselect(s.slot!.person.id)} />
     {/if}
     {#if finding && layout}<TreeFind fan nodes={findable} onpick={(n) => focusSegment(n.segment)} onclose={() => (finding = false)} />{/if}
+    {#if cropping && layout && svg}
+      <CropPicker area={svg} view={{ tx: px, ty: py, scale }} onwheel={onWheel} onclose={() => (cropping = false)} oncrop={(crop) => void copyImage(() => fanSvg(layout!, { crop }), smallestText)} />
+    {/if}
     {#if layout?.legend.length}
       <div class="legend">
         {#each layout.legend as item (item.label)}
