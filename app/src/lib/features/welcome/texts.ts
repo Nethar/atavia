@@ -5,7 +5,6 @@ export const tx = localized({
   cs: {
     title: "Vítejte v Atavii 2",
     thanks: "Děkuji, že používáte Atavii!",
-    early: "Atavia 2 je v rané fázi vývoje. Všechno podstatné funguje, program se ale dynamicky vyvíjí: přibývají funkce a vzhled i ovládání se ještě můžou měnit.",
     /** Platí: staré soubory se při otevření převedou a uloží jen do nového souboru. */
     copy: "Soubory ze starého Ancestry (.rod, .rodz) se při otevření nemění: Atavia je převede a uloží do nového souboru, takže původní rodokmen zůstane netknutý.",
     /** Navazuje na copy; zálohy dělá maybe_backup, přenosná verze ne (tam se věta neukáže). */
@@ -22,7 +21,6 @@ export const tx = localized({
   sk: {
     title: "Vitajte v Atavii 2",
     thanks: "Ďakujem, že používate Ataviu!",
-    early: "Atavia 2 je v ranej fáze vývoja. Všetko podstatné funguje, program sa však dynamicky vyvíja: pribúdajú funkcie a vzhľad aj ovládanie sa ešte môžu meniť.",
     copy: "Súbory zo starého Ancestry (.rod, .rodz) sa pri otvorení nemenia: Atavia ich prevedie a uloží do nového súboru, takže pôvodný rodokmeň zostane nedotknutý.",
     backups: "Atavia navyše rodokmeň priebežne sama zálohuje.",
     feedback: "Budem veľmi vďačný za každú nájdenú chybu aj za nápady, čo vylepšiť alebo čo vám chýba. Stačí napísať na",
@@ -35,7 +33,6 @@ export const tx = localized({
   en: {
     title: "Welcome to Atavia 2",
     thanks: "Thank you for using Atavia!",
-    early: "Atavia 2 is at an early stage of development. Everything important works, but the program is evolving fast: new features keep coming, and the look and controls may still change.",
     copy: "Files from the old Ancestry (.rod, .rodz) are not changed when you open them: Atavia converts them and saves to a new file, so your original tree stays untouched.",
     backups: "Atavia also backs up your tree automatically as you work.",
     feedback: "I will be very grateful for every bug you find and for any ideas on what to improve or what you miss. Just write to",
@@ -48,7 +45,6 @@ export const tx = localized({
   de: {
     title: "Willkommen bei Atavia 2",
     thanks: "Danke, dass Sie Atavia verwenden!",
-    early: "Atavia 2 steht noch am Anfang seiner Entwicklung. Alles Wesentliche funktioniert, doch das Programm entwickelt sich rasch weiter: Neue Funktionen kommen hinzu, Aussehen und Bedienung können sich noch ändern.",
     copy: "Dateien aus dem alten Ancestry (.rod, .rodz) werden beim Öffnen nicht verändert: Atavia wandelt sie um und speichert sie in einer neuen Datei, Ihr ursprünglicher Stammbaum bleibt also unberührt.",
     backups: "Außerdem sichert Atavia den Stammbaum laufend automatisch.",
     feedback: "Ich bin für jeden gefundenen Fehler und für jede Idee, was sich verbessern ließe oder was Ihnen fehlt, sehr dankbar. Schreiben Sie einfach an",
@@ -61,7 +57,6 @@ export const tx = localized({
   fr: {
     title: "Bienvenue dans Atavia 2",
     thanks: "Merci d’utiliser Atavia !",
-    early: "Atavia 2 en est encore au début de son développement. Tout l’essentiel fonctionne, mais le programme évolue vite : de nouvelles fonctions arrivent, et l’apparence comme les commandes peuvent encore changer.",
     copy: "Les fichiers de l’ancien Ancestry (.rod, .rodz) ne sont pas modifiés à l’ouverture : Atavia les convertit et les enregistre dans un nouveau fichier, votre arbre d’origine reste donc intact.",
     backups: "De plus, Atavia sauvegarde automatiquement votre arbre au fil du travail.",
     feedback: "Je vous serai très reconnaissant pour chaque erreur signalée et pour toute idée d’amélioration ou de ce qui vous manque. Il suffit d’écrire à",
@@ -74,7 +69,6 @@ export const tx = localized({
   pl: {
     title: "Witamy w Atavii 2",
     thanks: "Dziękuję, że korzystasz z Atavii!",
-    early: "Atavia 2 jest na wczesnym etapie rozwoju. Wszystko, co najważniejsze, działa, ale program szybko się rozwija: przybywa funkcji, a wygląd i obsługa mogą się jeszcze zmienić.",
     copy: "Pliki ze starego Ancestry (.rod, .rodz) nie zmieniają się przy otwieraniu: Atavia je konwertuje i zapisuje do nowego pliku, więc oryginalne drzewo zostaje nietknięte.",
     backups: "Atavia dodatkowo sama na bieżąco robi kopie zapasowe drzewa.",
     feedback: "Będę bardzo wdzięczny za każdy znaleziony błąd i za pomysły, co poprawić albo czego brakuje. Wystarczy napisać na",
@@ -87,7 +81,6 @@ export const tx = localized({
   pt: {
     title: "Bem-vindo ao Atavia 2",
     thanks: "Obrigado por usar o Atavia!",
-    early: "O Atavia 2 está numa fase inicial de desenvolvimento. Tudo o que é essencial funciona, mas o programa evolui depressa: surgem novas funções e o aspeto e os comandos ainda podem mudar.",
     copy: "Os ficheiros do antigo Ancestry (.rod, .rodz) não são alterados ao abrir: o Atavia converte-os e guarda-os num ficheiro novo, por isso a sua árvore original fica intacta.",
     backups: "Além disso, o Atavia faz cópias de segurança da árvore automaticamente.",
     feedback: "Ficarei muito grato por cada erro encontrado e por ideias sobre o que melhorar ou o que lhe falta. Basta escrever para",
