@@ -5,7 +5,7 @@ import { after, test } from "node:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { assert, By, byText, click, containing, driver, el, gone, inModal, useApp } from "./helpers.mjs";
+import { assert, By, byText, click, containing, driver, el, gone, inModal, settled, useApp } from "./helpers.mjs";
 
 const dir = mkdtempSync(path.join(os.tmpdir(), "atavia-e2e-list-"));
 const ged = path.join(dir, "seznam.ged");
@@ -125,16 +125,28 @@ test("vybraná osoba není schovaná pod nadpisem skupiny", async () => {
   // osoba dole v seznamu, pak klik na matku na kartě: seznam vyjede nahoru ke skupině Adámek
   await click(By.xpath("//ul[contains(@class,'people')]//button[contains(@data-name,'Osoba68')]"));
   await el(containing("Osoba68", "h1"));
-  await click(By.xpath("//section[contains(@class,'parents')]//button[contains(@class,'chip')][contains(., 'Osoba10')]"));
+  // cesta k výchozí osobě se dopočítá až po kartě a na úzkém okně rodiče posune; klik by minul
+  await settled();
+  // tlačítko je v nízkém okně zpola schované: stisk by kartu posunul a uvolnění dopadlo jinam
+  const mother = By.xpath("//section[contains(@class,'parents')]//button[contains(@class,'chip')][contains(., 'Osoba10')]");
+  await driver.executeScript("arguments[0].scrollIntoView({ block: 'center' })", await el(mother));
+  await settled();
+  await click(mother);
   await el(containing("Osoba10", "h1"));
-  await new Promise((r) => setTimeout(r, 600));
-  const r = await driver.executeScript(`
-    const l = document.querySelector('ul.people'), top = l.getBoundingClientRect().top;
-    const b = document.querySelector('ul.people button.active').getBoundingClientRect();
-    let cover = top;
-    for (const g of l.querySelectorAll('li.group')) { const x = g.getBoundingClientRect(); if (x.top <= top + 1 && x.bottom > cover) cover = x.bottom; }
-    return { button: b.top, cover, scroll: l.scrollTop };`);
-  assert.ok(r.button >= r.cover - 1, JSON.stringify(r));
+  // seznam se posune až s dalším vykresleným snímkem, na vytíženém počítači i po více než půl vteřině
+  let last;
+  const uncovered = async () => {
+    last = await driver.executeScript(`
+      const l = document.querySelector('ul.people'), top = l.getBoundingClientRect().top;
+      const b = document.querySelector('ul.people button.active').getBoundingClientRect();
+      let cover = top;
+      for (const g of l.querySelectorAll('li.group')) { const x = g.getBoundingClientRect(); if (x.top <= top + 1 && x.bottom > cover) cover = x.bottom; }
+      return { button: b.top, cover, bottom: l.getBoundingClientRect().bottom, scroll: l.scrollTop };`);
+    return last.button >= last.cover - 1 && last.button < last.bottom;
+  };
+  await driver.wait(uncovered, 10000).catch(() => assert.fail(JSON.stringify(last)));
+  await settled();
+  assert.ok(await uncovered(), JSON.stringify(last));
 });
 
 test("karta: jméno vedle záložek po odrolování", async () => {
