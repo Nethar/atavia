@@ -938,7 +938,7 @@
   }
   .card :global(section > .head h2) { margin: 0; }
   /* oddíly, kde pod nadpisem přidává místo ještě mezera nebo okraj obsahu */
-  .card :global(.pane > h2), .parents > h2, .unions > h2 { margin-bottom: 0.35rem; }
+  .card :global(section.pane > h2), .card :global(section.parents > h2), .card :global(section.unions > h2) { margin-bottom: 0.35rem; }
   /* nadpis oddílu je zároveň držadlo: oddíl jde přetáhnout jinam na kartě (SectionDrag) */
   .col > :global([data-section] > h2), .col > :global([data-section] > section > h2), .col > :global([data-section] > section > .head) {
     position: relative; cursor: grab; user-select: none; -webkit-user-select: none; touch-action: none;
