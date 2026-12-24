@@ -1,1 +1,0 @@
-Nová funkce: V Nastavení → Vzhled jde zvolit světlá nebo tmavá podoba programu bez ohledu na nastavení počítače.

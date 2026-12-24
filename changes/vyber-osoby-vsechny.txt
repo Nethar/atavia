@@ -1,4 +1,0 @@
-Oprava: Při výběru osoby z rodokmenu (přidání příbuzného, vztah k jiné osobě, slučování, označení obličeje a další okna) seznam nabízí všechny osoby, ne jen prvních 200.
-Oprava: Okna Skupiny a Správa míst ukazují i ve velkém rodokmenu celý seznam osob a míst.
-Oprava: Hledání v pramenech a ve výběru již použitého zápisu najde i starší zápisy, ne jen posledních 400.
-Vylepšení: Výběr osoby najde jméno v libovolném pořadí slov i podle roku úmrtí a jde ovládat šipkami.

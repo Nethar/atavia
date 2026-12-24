@@ -1,2 +1,0 @@
-Oprava: Přepis vyplněný v okně Zápis z pramene se po přidání fotky nesbalí.
-Vylepšení: Zvětšená fotka se zavře klepnutím. Celou a skutečnou velikost přepínají tlačítka nahoře.
