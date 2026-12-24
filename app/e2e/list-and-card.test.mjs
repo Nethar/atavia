@@ -137,18 +137,46 @@ test("vybraná osoba není schovaná pod nadpisem skupiny", async () => {
   assert.ok(r.button >= r.cover - 1, JSON.stringify(r));
 });
 
-test("karta: jméno nahoře po odrolování", async () => {
+test("karta: jméno vedle záložek po odrolování", async () => {
+  await driver.manage().window().setRect({ width: 1000, height: 520 });
   await click(By.xpath("//ul[contains(@class,'people')]//button[contains(@data-name,'Osoba12')]"));
   await el(containing("Osoba12", "h1"));
-  assert.equal((await driver.findElements(By.css("[data-sticky-name]"))).length, 0);
+  const NAME = By.css(".tabs [data-card-name]");
+  const box = () =>
+    driver.executeScript(`
+      const r = (q) => { const x = document.querySelector(q).getBoundingClientRect(); return [x.left, x.top, x.width, x.height]; };
+      return JSON.stringify([r('.tabs'), r('.tabs > button'), r('.tabs > button:nth-of-type(2)'), r('.detail')]);`);
+  assert.equal((await driver.findElements(NAME)).length, 0);
+  const before = await box();
+  // stačí, že odjede nadpis: spodek záhlaví (tlačítka, cesta) je pořád vidět
+  await driver.executeScript(`
+    const d = document.querySelector('.detail');
+    d.scrollTop += document.querySelector('h1').getBoundingClientRect().bottom - d.getBoundingClientRect().top + 2;`);
+  const name = await el(NAME);
+  assert.match(await name.getAttribute("textContent"), /Osoba12[\s\S]*1812/);
+  const left = await driver.executeScript("return document.querySelector('section.person').getBoundingClientRect().bottom - document.querySelector('.detail').getBoundingClientRect().top");
+  assert.ok(left > 0, `záhlaví už není vidět (${left})`);
+  // záložky, výška řádku ani plocha karty se nepohnou
+  assert.equal(await box(), before);
+
+  // dlouhé jméno se zkrátí a nic nevytlačí
+  await driver.executeScript("document.querySelector('[data-card-name] strong').textContent = 'Velmi dlouhé jméno '.repeat(20)");
+  const fit = await driver.executeScript(`
+    const n = document.querySelector('[data-card-name]').getBoundingClientRect(), t = document.querySelector('.tabs').getBoundingClientRect();
+    const s = document.querySelector('[data-card-name] strong');
+    return { inside: n.right <= t.right && n.top >= t.top && n.bottom <= t.bottom, cut: s.scrollWidth > s.clientWidth };`);
+  assert.deepEqual(fit, { inside: true, cut: true });
+  assert.equal(await box(), before);
+
+  await name.click();
+  await gone(NAME);
+  // na stromu jméno karty nezůstane
   await driver.executeScript("const d = document.querySelector('.detail'); d.scrollTop = d.scrollHeight");
-  const bar = await el(By.css("[data-sticky-name]"));
-  assert.match(await bar.getAttribute("textContent"), /Osoba12[\s\S]*1812/);
-  // proužek je u horní hrany plochy karty
-  const pos = await driver.executeScript("return [arguments[0].getBoundingClientRect().top, document.querySelector('.detail').getBoundingClientRect().top]", bar);
-  assert.ok(Math.abs(pos[0] - pos[1]) < 2, JSON.stringify(pos));
-  await bar.click();
-  await gone(By.css("[data-sticky-name]"));
+  await el(NAME);
+  await click(By.xpath("//div[contains(@class,'tabs')]/button[normalize-space(.)='Strom']"));
+  await gone(NAME);
+  await click(By.xpath("//div[contains(@class,'tabs')]/button[normalize-space(.)='Karta osoby']"));
+  await el(containing("Osoba12", "h1"));
 });
 
 test("kompaktní vzhled v Nastavení", async () => {
