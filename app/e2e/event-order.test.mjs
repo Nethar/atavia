@@ -87,3 +87,37 @@ test("událost přidaná, než doběhne uložení předchozí změny, nezmizí",
   await collapse();
   await waitNames(["Narození", "Test 2", "Test 1", "Úmrtí"]);
 });
+
+test("karta načtená během dalšího ukládání rozepsané události nevrátí ani nepřeřadí", async () => {
+  await newTreeWithPerson();
+  await settled();
+  // karta po prvním uložení dorazí, až když běží druhé uložení
+  await driver.executeScript(`
+    const real = window.realFetch = window.fetch;
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    let saves = 0, cards = 0, second;
+    const started = new Promise((r) => (second = r));
+    window.lateCard = 0;
+    window.fetch = async (...args) => {
+      const url = String(args[0]?.url ?? args[0]);
+      const save = url.includes("update_person") ? ++saves : 0;
+      const card = url.includes("person_card") && saves ? ++cards : 0;
+      const answer = await real(...args);
+      if (save === 2) { second(); await sleep(1500); }
+      if (card === 1) { await started; await sleep(300); window.lateCard++; }
+      return answer;
+    };`);
+  try {
+    await addCustom("Test 1", "10.10.1955");
+    await collapse();
+    await addCustom("Test 2", "5.10.1950");
+    await driver.wait(() => driver.executeScript("return window.lateCard > 0"), 8000, "první karta nedorazila");
+    await driver.sleep(400);
+    assert.deepEqual(await names(), ["Narození", "Test 1", "Test 2", "Úmrtí"], "během ukládání");
+    await driver.sleep(2000);
+    await settled();
+    assert.deepEqual(await names(), ["Narození", "Test 1", "Test 2", "Úmrtí"], "po uložení");
+  } finally {
+    await driver.executeScript("window.fetch = window.realFetch;");
+  }
+});

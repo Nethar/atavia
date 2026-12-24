@@ -42,12 +42,13 @@
   import type { Command } from "$lib/palette/jump";
   import { tx as jumpTx } from "$lib/palette/texts";
   import { nativeMenus, nativeOutline, nativeShortcut, setNativeMenus } from "$lib/menu/nativeMenu";
-  import ContextMenu from "$lib/ContextMenu.svelte";
+  import ContextMenu, { type MenuItem } from "$lib/ContextMenu.svelte";
   import { deleteCardPerson } from "$lib/deletePerson";
   import ScopeChoice from "$lib/ScopeChoice.svelte";
   import { confirmOpenElsewhere } from "$lib/openElsewhere";
   import { openPersonMenu, personMenu, type CardAction } from "$lib/personMenu.svelte";
   import { deletedNotice } from "$lib/deleted.svelte";
+  import { copyNotice, copyPhotoItem, photoAt } from "$lib/features/media/photoCopy.svelte";
   import GroupFilter from "$lib/features/groups/GroupFilter.svelte";
   import { listFilter } from "$lib/features/groups/state.svelte";
   import FeatureView from "$lib/features/FeatureView.svelte";
@@ -128,6 +129,10 @@
   }
   $effect(() => {
     if (deletedNotice.n) untrack(() => notify(deletedNotice.text, deletedNotice.step));
+  });
+
+  $effect(() => {
+    if (copyNotice.n) untrack(() => notify(copyNotice.text));
   });
 
   // po přepnutí Jmen žen znovu načíst vše, kde jména skládá jádro (karta, vějíř, výročí …)
@@ -552,14 +557,19 @@
 
   const kin = $derived(kinOf(card));
 
+  let cardAsked = 0;
   async function showPerson(id: number | null) {
+    const asked = ++cardAsked;
     // obnovení téže osoby po úpravě kartu neposouvá, nahoru se jde jen při přechodu na jinou
     const other = id !== card?.person.id;
     selected = id;
-    card = id === null ? null : await invoke<PersonCard | null>("person_card", { id }).catch((e) => {
+    const next = id === null ? null : await invoke<PersonCard | null>("person_card", { id }).catch((e) => {
       error = (e as UiError).message ?? String(e);
       return null;
     });
+    // mezitím se žádalo o novější kartu: opožděná by ji přepsala starými údaji
+    if (asked !== cardAsked) return;
+    card = next;
     if (other) document.querySelector(".detail")?.scrollTo({ top: 0 });
   }
 
@@ -611,8 +621,12 @@
     showPerson(history[index]);
   }
 
-  /** Nabídka „Kopírovat“ u označeného textu (pravé tlačítko). */
-  let copyMenu = $state<{ x: number; y: number; text: string } | null>(null);
+  /** Nabídka „Kopírovat“ u fotky nebo označeného textu (pravé tlačítko). */
+  let copyMenu = $state<{ x: number; y: number; items: MenuItem[] } | null>(null);
+  const copyTextItem = (text: string): MenuItem => ({
+    label: t().menu.copy,
+    action: () => void navigator.clipboard.writeText(text).catch(() => document.execCommand("copy")),
+  });
   let settingsOpen = $state(false);
   let historyOpen = $state(false);
   let backupsFor = $state<{ path: string; damaged: boolean } | null>(null);
@@ -989,19 +1003,15 @@
     if ((e.target as HTMLElement).closest("input, textarea, [contenteditable]")) return;
     // označený text (třeba v okně Hledat online) jde zkopírovat z vlastní malé nabídky
     const text = window.getSelection()?.toString() ?? "";
-    if (!e.defaultPrevented && text.trim()) copyMenu = { x: e.clientX, y: e.clientY, text };
+    if (!e.defaultPrevented) {
+      const photo = photoAt(e);
+      const items = photo ? [copyPhotoItem(photo)] : text.trim() ? [copyTextItem(text)] : null;
+      if (items) copyMenu = { x: e.clientX, y: e.clientY, items };
+    }
     e.preventDefault();
   }}
 />
-{#if copyMenu}
-  {@const text = copyMenu.text}
-  <ContextMenu
-    x={copyMenu.x}
-    y={copyMenu.y}
-    items={[{ label: t().menu.copy, action: () => navigator.clipboard.writeText(text).catch(() => document.execCommand("copy")) }]}
-    onclose={() => (copyMenu = null)}
-  />
-{/if}
+{#if copyMenu}<ContextMenu {...copyMenu} onclose={() => (copyMenu = null)} />{/if}
 
 <div class="app">
   <header>

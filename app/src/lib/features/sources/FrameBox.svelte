@@ -93,7 +93,7 @@
 
 <!-- klávesnicí se fotka zvětší tlačítkem Zvětšit -->
 <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
-<div class="photo" class:drawing onclick={() => !drawing && !justDragged && onzoom()} onpointerdown={(e) => down(e, "new")} onpointermove={move} onpointerup={up} onpointercancel={cancel}>
+<div class="photo" class:drawing onclick={() => !drawing && !justDragged && onzoom()} onpointerdown={(e) => down(e, "new")} onpointermove={move} onpointerup={up} onpointercancel={cancel} oncontextmenu={cancel}>
   <img bind:this={photo} src={imageUrl(media)} alt={tx().imageAlt} draggable="false" />
   {#if frame}
     <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->

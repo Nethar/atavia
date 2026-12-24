@@ -170,6 +170,10 @@ test("portrét v záhlaví karty: nabídka Odebrat, Zpět a výběr z fotek", as
   assert.equal((await driver.findElements(By.css(".card-editor .portrait-editor"))).length, 0);
   const portrait = By.css('section.person .portrait img[src*="media"]');
   await el(portrait);
+  // nabídka portrétu umí i kopírování
+  await click(By.css("section.person .portrait-button"));
+  await click(By.xpath("//div[@role='menu']//button[normalize-space(.)='Kopírovat do schránky']"));
+  await el(containing("Zkopírováno do schránky"));
   await click(By.css("section.person .portrait-button"));
   await click(By.xpath("//div[@role='menu']//button[normalize-space(.)='Odebrat']"));
   await gone(portrait);

@@ -135,7 +135,7 @@
     clearTimeout(statusTimer);
     status = vx().copying;
     try {
-      await copyPhoto(current, version);
+      await copyPhoto(imageUrl(current, version));
       status = vx().copied;
     } catch {
       status = vx().copyFailed;

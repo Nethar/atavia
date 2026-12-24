@@ -176,7 +176,8 @@
       return;
     }
     untrack(() => {
-      if (c.person.id !== id || dirty()) return;
+      // během ukládání je to ještě karta před ním (rozepsaná událost by v ní chyběla); po něm přijde nová
+      if (c.person.id !== id || busy || dirty()) return;
       const next = cardForm(c);
       const shown = $state.snapshot(data) as PersonData;
       next.events = keepOrder(keepDetailRows(next.events, shown.events), shown.events, manual);
