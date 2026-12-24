@@ -18,6 +18,8 @@ export interface MenuActions {
   newTree: () => void;
   open: () => void;
   saveAs: () => void;
+  /** Uloží kopii do dalšího souboru a zůstane v původním. */
+  saveCopy: () => void;
   undo: () => void;
   redo: () => void;
   close: () => void;
@@ -51,11 +53,11 @@ export interface MenuState {
 }
 
 /** Zvláštní místa v rozložení. */
-type Slot = "-" | "#person" | "#wholeTree" | "#jump" | "#printTree" | "#fanChart" | "#textSize" | "#biography" | "#new" | "#open" | "#recent" | "#saveAs" | "#close" | "#undo" | "#redo" | "#import" | "#export" | "#treeInfo" | "#history" | "#settings" | "#quit" | "#tools";
+type Slot = "-" | "#person" | "#wholeTree" | "#jump" | "#printTree" | "#fanChart" | "#textSize" | "#biography" | "#new" | "#open" | "#recent" | "#saveAs" | "#saveCopy" | "#close" | "#undo" | "#redo" | "#import" | "#export" | "#treeInfo" | "#history" | "#settings" | "#quit" | "#tools";
 
 /** Pořadí položek; "-" je oddělovač, "#person" a "#wholeTree" nadpisy skupin, ostatní řetězce jsou id funkcí. */
 const LAYOUT: Record<"file" | "edit" | "tree" | "create" | "views" | "help", (Slot | string)[]> = {
-  file: ["#new", "#open", "#recent", "-", "#saveAs", "#close", "-", "#import", "split", "-", "password", "#settings", "-", "#quit"],
+  file: ["#new", "#open", "#recent", "-", "#saveAs", "#saveCopy", "#close", "-", "#import", "split", "-", "password", "#settings", "-", "#quit"],
   // na Macu doplní systémová lišta Vyjmout, Kopírovat, Vložit a Vybrat vše (nativeMenu.ts)
   edit: ["#undo", "#redo", "-", "#jump", "search"],
   tree: [
@@ -111,6 +113,8 @@ export function buildMenus(s: MenuState, a: MenuActions): TopMenu[] {
         return [{ id: "open", label: m.open, shortcut: mod("O"), accel: "CmdOrCtrl+O", disabled: s.busy, action: a.open }];
       case "#saveAs":
         return [{ id: "saveAs", label: m.saveAs, disabled: !s.hasTree || s.busy, action: a.saveAs }];
+      case "#saveCopy":
+        return [{ id: "saveCopy", label: m.saveCopy, disabled: !s.hasTree || s.busy, action: a.saveCopy }];
       case "#undo":
         return [
           {

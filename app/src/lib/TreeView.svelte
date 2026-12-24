@@ -369,6 +369,11 @@
   });
 
   // vzhled boxů (šablona řádků, šířka, portréty, popisky svateb)
+  /** Upravit rozložení: boxy na místech, kde teď jsou. S „Co je doložené“ nejde, tam mají jiné rozměry. */
+  function saveView() {
+    if (!layout || withFacts) return;
+    onsaveview?.(viewFromLayout(layout, connectors === "slanted" ? "straight" : "square", widths), viewName);
+  }
   const withFacts = $derived(mode === "ancestors" && evidenceOn);
   const boxStyle = $derived<BoxStyle>(withFacts ? evidenceStyle(treeStyle()) : treeStyle());
   let evidence = $state.raw<Evidence>(emptyEvidence());
@@ -1040,7 +1045,7 @@
       {version}
       onopen={onopenview}
       onnew={onnewview}
-      lead={onsaveview && layout && !isFan ? [{ label: `✎ ${t().tree.saveView}…`, action: () => layout && onsaveview(viewFromLayout(layout, connectors === "slanted" ? "straight" : "square"), viewName) }] : []}
+      lead={onsaveview && layout && !isFan ? [{ label: `✎ ${t().tree.saveView}…`, action: saveView, ...(withFacts ? { disabled: true, note: evidenceTx().noEditLayout } : {}) }] : []}
     />
   {/if}
 {/snippet}

@@ -54,6 +54,7 @@ const messages: Translation = {
     undo: "Desfazer",
     redo: "Refazer",
     saveAs: "Guardar como…",
+    saveCopy: "Guardar uma cópia…",
     edit: "Editar",
     window: "Janela",
     cut: "Cortar",

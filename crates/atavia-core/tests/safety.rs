@@ -110,6 +110,40 @@ fn interrupted_save_as_keeps_the_old_file() {
     assert_eq!(count(&target), 3);
 }
 
+/// Uložit kopii: v kopii je všechno i s fotkami, starší kopii nahradí a další úpravy jdou
+/// jen do původního souboru.
+#[test]
+fn copy_is_complete_and_the_original_stays_in_use() {
+    let dir = TempDir::new("kopie");
+    let path = dir.path("rodina.atavia");
+    let copy = dir.path("rodina 2026-12-24.atavia");
+    let photo = dir.path("foto.jpg");
+    let bytes: Vec<u8> = (0..300_000u32).map(|i| (i * 7 % 251) as u8).collect();
+    std::fs::write(&photo, &bytes).unwrap();
+    tree_with(&copy, 1); // starší kopie stejného jména
+
+    let mut store = Store::open(&path).unwrap();
+    let id = store.create_person(&person("Jan")).unwrap();
+    store.create_person(&person("Petr")).unwrap();
+    let new = atavia_core::media::NewMedia {
+        path: photo.to_string_lossy().into_owned(),
+        ..Default::default()
+    };
+    let media = store.add_media(Some(id), &[new]).unwrap();
+    store.save_as(&copy).unwrap();
+    store.create_person(&person("Pavel")).unwrap();
+    assert_eq!(store.stats().unwrap().people, 3);
+
+    verify_file(&copy).unwrap();
+    // fotka je uvnitř kopie, ne jen odkaz na soubor na disku
+    std::fs::remove_file(&photo).unwrap();
+    let copied = Store::open(&copy).unwrap();
+    assert_eq!(copied.stats().unwrap().people, 2);
+    assert_eq!(copied.stored_media(&media).unwrap(), vec![bytes]);
+    drop(store);
+    assert_eq!(count(&path), 3);
+}
+
 #[test]
 fn damaged_file_is_detected_and_restored_from_backup() {
     let dir = TempDir::new("restore");

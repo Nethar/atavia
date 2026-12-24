@@ -96,14 +96,19 @@ test("Ctrl+Shift+S zálohuje rovnou do zapamatované složky", async () => {
   `);
   const given = await el(By.xpath("//div[contains(@class,'card-editor')]//input[@placeholder='Jméno']"));
   await given.sendKeys(Key.END, " Rozepsaný");
-  await press();
-  await press();
+  // dva stisky hned po sobě v jednom kroku: mezi dvěma kroky testu by malá záloha stihla doběhnout
+  await driver.executeScript(`
+    const key = () => (document.activeElement ?? document.body).dispatchEvent(
+      new KeyboardEvent("keydown", { key: "S", code: "KeyS", ctrlKey: true, shiftKey: true, bubbles: true, cancelable: true }));
+    key();
+    key();
+  `);
   await el(containing("nově zapsané soubory", "div[@role='status']"), 30000);
   assert.equal((await driver.findElements(By.css("[aria-modal]"))).length, 0);
   assert.ok(read(dir, ".ged").includes("Rozepsaný"), "rozepsaná změna v záloze chybí");
   await driver.sleep(1500);
   const toasts = await driver.executeScript("return window.__toasts");
-  assert.equal(toasts.filter((t) => t === "Zálohuji do složky…").length, 1, JSON.stringify(toasts));
+  assert.equal(toasts.filter((t) => t.includes("nově zapsané soubory")).length, 1, JSON.stringify(toasts));
 
   // složka zmizela (odpojený disk): nezaloží se znovu, otevře se okno s vysvětlením
   fs.rmSync(dir, { recursive: true, force: true });

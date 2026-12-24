@@ -4,6 +4,8 @@
     label: string;
     action: () => void;
     disabled?: boolean;
+    /** Vysvětlení pod textem položky (třeba proč zrovna nejde). */
+    note?: string;
     /** Oddělovač před položkou. */
     separator?: boolean;
     /** Klávesová zkratka vpravo v položce (už v podobě pro tuto platformu). */
@@ -50,11 +52,13 @@
       aria-checked={item.checked}
       class:choice={item.checked !== undefined}
       disabled={item.disabled}
+      aria-describedby={item.note ? `menu-note-${i}` : undefined}
       onclick={() => {
         onclose();
         item.action();
       }}>{item.label}{#if item.shortcut}<span class="key">{item.shortcut}</span>{/if}</button
     >
+    {#if item.note}<div class="note" id="menu-note-{i}">{item.note}</div>{/if}
   {/each}
 </div>
 
@@ -68,6 +72,7 @@
   button { border: none; background: transparent; text-align: left; padding: 0.35rem 0.7rem; border-radius: 0.3rem; }
   button:not(:disabled):hover { background: color-mix(in srgb, var(--accent) 14%, transparent); }
   .key { float: right; margin-left: 1.5rem; color: var(--muted); }
+  .note { max-width: 19rem; padding: 0 0.7rem 0.35rem; font-size: 0.85rem; color: var(--ink); }
   .heading { padding: 0.25rem 0.7rem 0.1rem; font-size: 0.8rem; color: var(--muted); }
   .choice { padding-left: 1.7rem; position: relative; }
   .choice[aria-checked="true"]::before { content: "✓"; position: absolute; left: 0.7rem; }

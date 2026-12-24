@@ -416,7 +416,10 @@ function manualEdges(data: ViewData, nodes: NodeBox[], comments: LayoutComment[]
 }
 
 /** Zobrazení z hotového stromu: každá osoba jednou, na svém místě. */
-export function viewFromLayout(layout: Layout, lines: LineStyle = "square"): ViewData {
+export function viewFromLayout(layout: Layout, lines: LineStyle = "square", widths?: Map<number, number>): ViewData {
+  // v rozložení má každý box svou šířku podle textu, ve stromu Rodina a na šířku jsou všechny stejné:
+  // střed boxu zůstane na svém místě, aby čáry mezi partnery byly rovné
+  const shift = (person: number, w: number) => (w - (widths?.get(person) ?? w)) / 2;
   const data = emptyView();
   // šikmé spojnice stromu zůstanou i v upraveném rozložení
   data.options.lines = lines;
@@ -424,10 +427,11 @@ export function viewFromLayout(layout: Layout, lines: LineStyle = "square"): Vie
   for (const n of layout.nodes) {
     if (seen.has(n.person.id)) continue;
     seen.add(n.person.id);
+    const w = n.w ?? layout.boxW ?? DEFAULT_W;
     data.boxes.push({
       key: newKey("b"),
       person: n.person.id,
-      x: Math.round(n.x - layout.minX),
+      x: Math.round(n.x - layout.minX + shift(n.person.id, w)),
       y: Math.round(n.y - layout.minY),
     });
   }
