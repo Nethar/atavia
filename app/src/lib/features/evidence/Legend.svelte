@@ -4,10 +4,10 @@
   import { EXTRA_ICONS, type Extra } from "./rows";
   import { tx } from "./texts";
 
-  let { extras }: { extras: Extra[] } = $props();
+  let { extras, height = $bindable(0) }: { extras: Extra[]; /** Výška legendy v px (strom jí nechá místo). */ height?: number } = $props();
 </script>
 
-<div class="legend" data-evidence-legend>
+<div class="legend" data-evidence-legend bind:offsetHeight={height}>
   <span><i class="record">✓</i>{tx().record}</span>
   <span><i class="known"></i>{tx().known}</span>
   <span><i class="unknown"></i>{tx().unknown}</span>

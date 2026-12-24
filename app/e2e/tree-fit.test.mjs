@@ -1,6 +1,6 @@
 // „Celý strom“ nechá kolem stromu stejný okraj jako posuvníky, takže se po něm posuvníky
 // neukážou (dřív se ukázaly a na Windows se pak střídavě ukazovaly a mizely – strom blikal).
-// Plocha stromu nikdy nepřesahuje okno. Data jsou syntetická.
+// Po otevření je celý strom vidět rovnou. Plocha stromu nikdy nepřesahuje okno. Data jsou syntetická.
 import { after, test } from "node:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
@@ -59,6 +59,23 @@ test("po „Celý strom“ nejsou posuvníky a plocha nepřesahuje okno", async 
   await click(By.xpath("//ul[contains(@class,'people')]//button[contains(@data-name,'Jan')]"));
   await click(By.xpath("//div[contains(@class,'tabs')]/button[normalize-space(.)='Strom']"));
   await el(By.css(".canvas svg g.node"));
+  // po otevření je vidět celý strom, i po změně druhu
+  const allInside = () =>
+    driver.executeScript(
+      "const c = document.querySelector('.canvas').getBoundingClientRect(); const n = [...document.querySelectorAll('.canvas svg g.node rect.box')]; return n.length > 1 && n.every((e) => { const r = e.getBoundingClientRect(); return r.left >= c.left && r.right <= c.right && r.top >= c.top && r.bottom <= c.bottom; })",
+    );
+  await driver.wait(allInside, 5000, "po otevření není vidět celý strom");
+  await click(By.css("button[data-mode='descendants']"));
+  await click(By.css("button[data-mode='relatives']"));
+  await driver.wait(allInside, 5000, "po změně druhu není vidět celý strom");
+  // pohled, který si uživatel změní, zůstane
+  const pan = "const s = document.querySelector('.canvas svg'); s.dispatchEvent(new WheelEvent('wheel', { deltaY: 120, bubbles: true, cancelable: true }))";
+  const at = () => driver.executeScript("return document.querySelector('.canvas svg > g').getAttribute('transform')");
+  await driver.executeScript(pan);
+  await driver.sleep(100);
+  const moved = await at();
+  await driver.sleep(1800);
+  assert.equal(await at(), moved, "pohled přeskočil sám");
   for (const [w, h] of [[1280, 800], [1000, 640], [1500, 900]]) {
     await driver.manage().window().setRect({ width: w, height: h });
     await new Promise((r) => setTimeout(r, 300));

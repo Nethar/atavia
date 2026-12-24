@@ -127,15 +127,12 @@ test("všechny generace jedním kliknutím a zpět", async () => {
 });
 
 test("přesun na jinou osobu je plynulý a kolečko ho zastaví", async () => {
-  const center = async (name) => {
-    const [b, c] = await rects(name);
-    return Math.hypot((b[0] + b[2] - c[0] - c[2]) / 2, (b[1] + b[3] - c[1] - c[3]) / 2);
-  };
   await clickSvg(await el(By.xpath("//*[name()='g'][contains(@class,'node')][contains(., 'Muž3 ')]//*[name()='rect'][contains(@class,'box')]")));
   await click(By.css("[data-tree-from]"));
   await el(By.xpath("//*[name()='g'][contains(@class,'node') and contains(@class,'root')][contains(., 'Muž3 ')]"));
   await still();
-  assert.ok((await center("Muž3")) < 3, "hlavní osoba není uprostřed");
+  // strom od jiné osoby je vidět celý
+  for (const name of ["Muž1", "Muž3", "Muž12"]) await visible(name);
 
   for (const n of [8, 7, 6, 5, 4]) {
     await press(FEWER);
