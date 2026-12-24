@@ -48,7 +48,7 @@
   import MyTrees from "./tree/MyTrees.svelte";
   import GenStepper from "./tree/GenStepper.svelte";
   import { ALL_GENERATIONS, BLANK_GENERATIONS, generationRange, type TreeDepth } from "./tree/generations";
-  import { fly, revealView, type Flight, type Rect, type View } from "./tree/camera";
+  import { fly, NORMAL, openingView, revealView, wholeView, type Flight, type Insets, type Rect, type View } from "./tree/camera";
   import SettingsButton from "./tree/SettingsButton.svelte";
   import SettingsPanel from "./tree/SettingsPanel.svelte";
   import BoxOptions from "./tree/BoxOptions.svelte";
@@ -365,7 +365,7 @@
       if (key !== lastKey) return;
       graph = g ? more.reduce<TreeGraph>((acc, m) => (m ? mergeGraphs(acc, m) : acc), g) : null;
       // při změně počtu generací zůstane pohled, jak je (přibudou jen další osoby);
-      // na osobu se vrací jen při jiné osobě nebo jiném druhu stromu
+      // úvodní pohled se vrací jen při jiné osobě nebo jiném druhu stromu
       const viewKey = JSON.stringify({ root: args.root, siblings: args.siblings, line: args.line, showUp, showDown });
       if (changed && viewKey !== lastViewKey) fitPending = true;
       lastViewKey = viewKey;
@@ -605,6 +605,7 @@
     flight?.stop();
     flight = null;
     reveal = null;
+    openingUntil = 0;
   }
   $effect(() => () => flight?.stop());
 
@@ -613,9 +614,9 @@
     if (!r || !svg) return null;
     const rect = svg.getBoundingClientRect();
     return {
-      scale: 0.9,
-      tx: rect.width / 2 - (r.x + (r.w ?? boxW) / 2) * 0.9,
-      ty: rect.height / 2 - (r.y + boxH / 2) * 0.9,
+      scale: NORMAL,
+      tx: rect.width / 2 - (r.x + (r.w ?? boxW) / 2) * NORMAL,
+      ty: rect.height / 2 - (r.y + boxH / 2) * NORMAL,
     };
   }
   function centerOnRoot() {
@@ -663,6 +664,19 @@
     };
   }
 
+  let legendH = $state(0);
+  /** Místo u okrajů plochy pro lupu, legendu, další generace a tlačítko skoku dolů za boxem hlavní osoby. */
+  const room = $derived.by((): Insets => {
+    const side = stepAt?.side;
+    const legend = layout?.legend ? legendH + 12 : 0;
+    const more = moreDown ? (canvasW < 1080 ? 90 : 44) : 0;
+    return {
+      left: side === "left" ? stepWidth + 8 : 0,
+      right: side === "right" ? stepWidth + 8 : 0,
+      top: (side === "above" ? 36 : 0) + (moreUp ? 40 : 0),
+      bottom: (side === "below" ? 36 : 0) + Math.max(36, legend, more),
+    };
+  });
   /** Celý strom do okna. */
   function fitAll() {
     if (!layout || !svg) return;
@@ -670,20 +684,24 @@
     const rect = svg.getBoundingClientRect();
     // okraj jako u posuvníků: po „Celý strom“ se neukážou (dřív se ukázaly a na Windows
     // pak okno blikalo, jak se posuvníky střídavě ukazovaly a mizely)
-    const m = 2 * SCROLL_PAD;
-    // místo pro tlačítko skoku dolů za boxem hlavní osoby
-    const across = stepAt?.side === "left" || stepAt?.side === "right";
-    const roomX = across ? stepWidth + 8 : 0;
-    const roomY = stepAt && !across ? 36 : 0;
-    const w = rect.width - roomX;
-    // dole je i legenda
-    const h = rect.height - roomY - (layout.legend ? (layout.legend.length ? 84 : 60) : 0);
-    scale = Math.min(1, Math.max(0.05, Math.min(w / (layout.width + m), h / (layout.height + m))));
-    tx = (stepAt?.side === "left" ? roomX : 0) + w / 2 - (layout.minX + layout.width / 2) * scale;
-    ty = (stepAt?.side === "above" ? roomY : 0) + h / 2 - (layout.minY + layout.height / 2) * scale;
+    setView(wholeView(layout, rect.width, rect.height, room, SCROLL_PAD, 1));
   }
 
-  // po změně druhu nebo vzhledu stromu zpět na osobu
+  /**
+   * Do kdy (performance.now) se pohled po otevření stromu ještě opravuje: údaje do boxů, tlačítko
+   * skoku dolů a legenda se dočítají až po nakreslení. Akce uživatele to ukončí (viz `stopFlight`).
+   */
+  let openingUntil = 0;
+  const OPENING_MS = 1500;
+  /** Pohled po otevření: celý strom, z velkého čitelná část kolem hlavní osoby. */
+  function startView(): View | null {
+    const r = layout?.nodes.find((n) => n.root);
+    if (!layout || !r || !svg) return null;
+    const rect = svg.getBoundingClientRect();
+    return openingView(layout, rectOf(r), rect.width, rect.height, room, SCROLL_PAD);
+  }
+
+  // po změně druhu nebo vzhledu stromu znovu úvodní pohled
   let lookKey = "";
   $effect(() => {
     const k = `${mode}|${orientation}|${connectors}|${flip}`;
@@ -911,11 +929,11 @@
   }
 
   /**
-   * Nová hlavní osoba doprostřed. Když už ve stromu byla, zůstane nejdřív na místě, kde na ni
-   * uživatel klikl, a pohled k ní plynule dojede. Jinak (i po změně druhu stromu) se ukáže rovnou.
+   * Úvodní pohled na strom od nové hlavní osoby. Když už ve stromu byla, zůstane nejdřív na místě,
+   * kde na ni uživatel klikl, a pohled plynule dojede. Jinak (i po změně druhu stromu) se ukáže rovnou.
    */
   function goToRoot(before: typeof layout) {
-    const to = rootView();
+    const to = startView();
     const r = layout?.nodes.find((n) => n.root);
     if (!to || !r) return;
     const step = stepping;
@@ -930,8 +948,9 @@
       return flyTo(at(r));
     }
     const old = before?.nodes.find((n) => n.person.id === r.person.id && !n.repeat);
-    if (!old || old.root) return centerOnRoot();
     stopFlight();
+    openingUntil = performance.now() + OPENING_MS;
+    if (!old || old.root) return setView(to);
     tx += (old.x - r.x) * scale;
     ty += (old.y - r.y) * scale;
     flyTo(to);
@@ -942,8 +961,10 @@
   $effect(() => {
     const now = layout;
     void canvasW;
+    void canvasH;
+    void room;
     untrack(() => {
-      // skrytý strom (otevřená je karta) nemá rozměry, na osobu se vrátí, až bude vidět
+      // skrytý strom (otevřená je karta) nemá rozměry, úvodní pohled dostane, až bude vidět
       const rect = svg?.getBoundingClientRect();
       const before = shownLayout;
       shownLayout = rect?.width ? now : null;
@@ -951,6 +972,11 @@
       if (fitPending) {
         fitPending = false;
         goToRoot(before);
+      } else if (performance.now() < openingUntil) {
+        const to = startView();
+        if (!to) return;
+        if (flight?.active()) flyTo(to);
+        else setView(to);
       } else if (reveal && before !== now) showAdded(reveal, rect.width, rect.height);
     });
   });
@@ -1269,7 +1295,7 @@
   {#if cropping && layout && svg}
     <CropPicker area={svg} view={{ tx, ty, scale }} onwheel={onWheel} onclose={() => (cropping = false)} oncrop={(crop) => void copyImage(() => treeSvg(layout!, { crop }))} />
   {/if}
-  {#if layout?.legend}<EvidenceLegend extras={layout.legend} />{/if}
+  {#if layout?.legend}<EvidenceLegend extras={layout.legend} bind:height={legendH} />{/if}
   <ZoomCorner {scale} onzoom={zoomCenter} onreset={zoomReset} onfit={fitAll} oncenter={centerOnMarked} help={t().tree.help} tip="tree" />
   </div>
   {#if settingsPanel.open}

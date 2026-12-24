@@ -1,7 +1,7 @@
 // Pohled po přidání generací a počítadlo generací.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { revealView, READABLE } from "./camera.ts";
+import { NORMAL, openingView, revealView, READABLE } from "./camera.ts";
 import { ALL_GENERATIONS, generationRange } from "./generations.ts";
 
 const keep = { x: 0, y: 0, w: 176, h: 66 };
@@ -41,6 +41,37 @@ test("kvůli generacím se strom oddálí i pod čitelnou velikost", () => {
 
 test("oddálený pohled se nepřiblíží", () => {
   assert.equal(revealView({ tx: 0, ty: 0, scale: 0.2 }, 0.2, { x: 0, y: -130, w: 176, h: 66 }, keep, 1000, 800).scale, 0.2);
+});
+
+const room = { left: 0, right: 0, top: 40, bottom: 36 };
+const inside = (v, b, w, h) => {
+  const [x1, y1, x2, y2] = on(v, { x: b.minX, y: b.minY, w: b.width, h: b.height });
+  return x1 >= 0 && y1 >= room.top && x2 <= w && y2 <= h - room.bottom;
+};
+
+test("po otevření je vidět celý strom, malý strom v běžné velikosti", () => {
+  const small = { minX: 0, minY: -130, width: 400, height: 200 };
+  const s = openingView(small, keep, 1000, 800, room, 60);
+  assert.equal(s.scale, NORMAL);
+  assert.ok(inside(s, small, 1000, 800));
+  const wide = { minX: -1200, minY: -520, width: 2400, height: 590 };
+  const w = openingView(wide, keep, 1000, 800, room, 60);
+  assert.ok(w.scale < NORMAL && inside(w, wide, 1000, 800));
+});
+
+test("z velkého stromu předků je hlavní osoba dole a plochu zaplní předci", () => {
+  const b = { minX: -10000, minY: -3000, width: 20000, height: 3066 };
+  const v = openingView(b, keep, 1000, 800, room, 60);
+  const [x1, y1, x2, y2] = on(v, keep);
+  assert.ok(y1 > 600 && y2 <= 800 - room.bottom, `${y1}–${y2}`);
+  assert.ok(Math.abs((x1 + x2) / 2 - 500) < 1);
+  assert.ok(v.scale >= 0.3);
+});
+
+test("uprostřed velkého stromu zůstane hlavní osoba uprostřed", () => {
+  const b = { minX: -10000, minY: -10000, width: 20000, height: 20000 };
+  const [x1, y1, x2, y2] = on(openingView(b, keep, 1000, 800, room, 60), keep);
+  assert.ok(Math.abs((x1 + x2) / 2 - 500) < 1 && Math.abs((y1 + y2) / 2 - (room.top + 800 - room.bottom) / 2) < 1);
 });
 
 test("počítadlo ukazuje nejvýš zapsané generace", () => {
