@@ -11,8 +11,12 @@ function prepare(data: PersonData): PersonData {
   return data;
 }
 
-/** Nová osoba do okna s tlačítkem Přidat. */
-export const newPersonForm = (sex: Sex | null = null, surname = "") => prepare(newPersonData(sex, surname));
+/** Nová osoba do okna s tlačítkem Přidat. Rodič (`baptism` = false) má místo křtu jen odkaz „+ Křest“:
+ *  ze zápisu dítěte se o něm ví hlavně bydliště a povolání, a ta by křest odsunul dolů. */
+export function newPersonForm(sex: Sex | null = null, surname = "", baptism = true): PersonData {
+  const data = newPersonData(sex, surname);
+  return baptism ? prepare(data) : data;
+}
 
 /** Osoba do okna Upravit (úpravy na kartě vypnuté v Nastavení). */
 export const editForm = (card: PersonCard) => prepare(cardToData(card));
