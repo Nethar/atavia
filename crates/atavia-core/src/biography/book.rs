@@ -54,7 +54,7 @@ pub struct BookOptions {
     pub scans: bool,
     /// Ze snímku s označeným zápisem jen označená část; jinak celý s červeným rámečkem.
     pub scan_crop: bool,
-    /// Všechny obrázky zápisu; jinak jen hlavní (označený, jinak výřez, jinak první).
+    /// Všechny obrázky zápisu; jinak jen hlavní (označené, jinak výřez, jinak první).
     pub scan_all: bool,
     /// ID osoby u jména v nadpisu (podle volby seznamu osob v rozhraní).
     pub ids: bool,

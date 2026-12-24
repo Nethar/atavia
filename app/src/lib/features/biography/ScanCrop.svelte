@@ -1,6 +1,6 @@
 <script lang="ts">
   // Co se ze snímků pramene vytiskne: jen část označená rámečkem, nebo celá stránka, a jestli
-  // z víc fotek jednoho zápisu jen ta hlavní, nebo všechny.
+  // z víc fotek jednoho zápisu jen ty hlavní, nebo všechny.
   import { tx } from "./texts";
 
   let { crop = $bindable(), all = $bindable(), disabled = false }: { crop: boolean; all: boolean; disabled?: boolean } = $props();

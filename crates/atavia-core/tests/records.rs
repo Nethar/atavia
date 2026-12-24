@@ -556,6 +556,16 @@ fn one_image_per_record() {
     let (html, _, _) = web(&s, &options);
     assert!(html.contains(r#"width="320" height="50""#), "{html}");
 
+    // zápis přes dvě stránky má označené obě fotky a ukážou se obě
+    let c = citations(&s, jan, "birth").remove(0);
+    s.save_record(&Citation {
+        frames: vec![frame(page), frame(strip)],
+        link: vec![at(birth)],
+        ..c
+    })
+    .unwrap();
+    assert_eq!(web(&s, &options).2.len(), 2);
+
     // bez pravidla sta let je Jan žijící; jeho rodný zápis se neukáže
     // ani u zemřelého otce, ať je Jan na webu, nebo ne
     options.assume_dead_after_100 = false;
@@ -570,5 +580,5 @@ fn one_image_per_record() {
         assert_eq!(summary(&s, &options).unwrap().scans, 0);
     }
     options.privacy = Profile::Relatives.privacy();
-    assert_eq!(web(&s, &options).2.len(), 1);
+    assert_eq!(web(&s, &options).2.len(), 2);
 }

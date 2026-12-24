@@ -1507,7 +1507,7 @@ fn record_dates(card: &crate::card::PersonCard) -> String {
 fn scan_figure(x: &Scan) -> String {
     let title = x.labels.join(" · ");
     let mut s = format!(r#"<figure class="scan"><h3>{}</h3>"#, h(&title));
-    if let Some(i) = &x.image {
+    for i in &x.images {
         let _ = write!(
             s,
             r#"<a{4} href="{0}"><img src="{0}" alt="{1}" width="{2}" height="{3}" loading="lazy"></a>"#,

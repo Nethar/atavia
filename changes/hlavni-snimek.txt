@@ -1,2 +1,2 @@
 Nová funkce: Webové stránky umí u osob a svazků ukázat snímky pramenů s přepisem, volbu najdete v okně Webové stránky na kartě Obsah.
-Vylepšení: Kniha rodu a životopis tisknou z víc fotek jednoho zápisu jen tu hlavní (označenou rámečkem, jinak výřez, jinak první), všechny se vytisknou po zaškrtnutí volby všechny fotky zápisu.
+Vylepšení: Kniha rodu a životopis tisknou z víc fotek jednoho zápisu jen ty označené rámečkem, a není-li označená žádná, jen výřez nebo první fotku, všechny se vytisknou po zaškrtnutí volby všechny fotky zápisu.

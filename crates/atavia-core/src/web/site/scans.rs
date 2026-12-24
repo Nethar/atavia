@@ -1,4 +1,4 @@
-//! Snímky pramenů na webu: u každého zápisu jeden obrázek (`sources::main_image`), pod ním
+//! Snímky pramenů na webu: u každého zápisu jen hlavní obrázky (`sources::main_images`), pod ním
 //! pramen a přepis. Z označeného snímku jen označená část.
 //!
 //! Zápis může dokládat víc osob (rodný list dítěte je i u rodičů). Když ho soukromí skrývá
@@ -12,7 +12,7 @@ use crate::biography::scans::{Record, records_of};
 use crate::card::{CardEvent, PersonCard};
 use crate::media::print::{crop_for_print, for_print, printable_size};
 use crate::model::{FamilyId, PersonId};
-use crate::sources::main_image::main_image;
+use crate::sources::main_images::main_images;
 use crate::sources::{Citation, ImageFrame};
 use crate::store::{Store, StoreError};
 use crate::web::data::Entry;
@@ -132,7 +132,7 @@ impl Blocked {
 /// Zápis se snímkem na stránce osoby nebo svazku.
 pub(super) struct Scan {
     pub labels: Vec<String>,
-    pub image: Option<Picture>,
+    pub images: Vec<Picture>,
     pub source: String,
     pub url: String,
     pub transcript: String,
@@ -173,7 +173,7 @@ pub(super) fn count(m: &Model) -> usize {
 
 type Key = (MediaId, Option<ImageFrame>);
 
-/// Vybere u každého zápisu obrázek a připraví ho pro web.
+/// Vybere u každého zápisu obrázky a připraví je pro web.
 struct Collector<'a> {
     store: &'a Store,
     sizes: HashMap<MediaId, Option<(u32, u32)>>,
@@ -183,10 +183,10 @@ struct Collector<'a> {
 }
 
 impl Collector<'_> {
-    fn scan(&mut self, record: &Record) -> Result<(Scan, Option<usize>), StoreError> {
+    fn scan(&mut self, record: &Record) -> Result<(Scan, Vec<usize>), StoreError> {
         let c = record.citation;
         let (store, sizes) = (self.store, &mut self.sizes);
-        let media = main_image(&c.images, &c.frames, |id| {
+        let media = main_images(&c.images, &c.frames, |id| {
             if let Some(size) = sizes.get(&id) {
                 return Ok(*size);
             }
@@ -194,25 +194,28 @@ impl Collector<'_> {
             sizes.insert(id, size);
             Ok(size)
         })?;
-        let image = media.map(|media| {
-            let key = (media, part(c, media));
-            *self.index.entry(key).or_insert_with(|| {
-                self.keys.push(key);
-                self.keys.len() - 1
+        let images = media
+            .into_iter()
+            .map(|media| {
+                let key = (media, part(c, media));
+                *self.index.entry(key).or_insert_with(|| {
+                    self.keys.push(key);
+                    self.keys.len() - 1
+                })
             })
-        });
+            .collect();
         let (source, url) = store.scan_source(c)?;
         let scan = Scan {
             labels: record.labels.clone(),
-            image: None,
+            images: Vec::new(),
             source,
             url,
             transcript: c.note.trim().to_string(),
         };
-        Ok((scan, image))
+        Ok((scan, images))
     }
 
-    fn scans(&mut self, records: &[Record]) -> Result<Vec<(Scan, Option<usize>)>, StoreError> {
+    fn scans(&mut self, records: &[Record]) -> Result<Vec<(Scan, Vec<usize>)>, StoreError> {
         records.iter().map(|r| self.scan(r)).collect()
     }
 }
@@ -288,15 +291,15 @@ pub(super) fn collect(store: &Store, m: &Model) -> Result<Scans, StoreError> {
             );
         }
     }
-    let finish = |scans: Vec<(Scan, Option<usize>)>| -> Vec<Scan> {
+    let finish = |scans: Vec<(Scan, Vec<usize>)>| -> Vec<Scan> {
         scans
             .into_iter()
             .map(|(scan, n)| Scan {
-                image: n.and_then(|n| pictures.get(&n).cloned()),
+                images: n.iter().filter_map(|n| pictures.get(n).cloned()).collect(),
                 ..scan
             })
             // bez obrázku má smysl jen přepis
-            .filter(|s| s.image.is_some() || !s.transcript.is_empty())
+            .filter(|s| !s.images.is_empty() || !s.transcript.is_empty())
             .collect()
     };
     for (id, scans) in people {

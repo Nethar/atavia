@@ -1,6 +1,6 @@
 //! Snímky pramenů v knize rodu: za životopisem osoby obrázky vložené k citacím (výřezy
 //! z matrik, listiny) v pořadí narození, ostatní události, úmrtí, s popisem pramene a přepisem.
-//! Z víc obrázků jednoho zápisu se tiskne jen ten hlavní (`sources::main_image`), nebo všechny.
+//! Z víc obrázků jednoho zápisu se tiskne jen ty hlavní (`sources::main_images`), nebo všechny.
 //! Každý snímek se tiskne jen jednou; kde se objeví znovu (svatba u druhého z manželů),
 //! je odkaz na stránku.
 
@@ -13,7 +13,7 @@ use crate::calendar::doc::{Block, ScanCrop};
 use crate::card::{CardEvent, MediaId, PersonCard, PersonRef};
 use crate::media::print::printable_size;
 use crate::model::PersonId;
-use crate::sources::main_image::main_image;
+use crate::sources::main_images::main_images;
 use crate::sources::{Citation, ImageFrame};
 use crate::store::{Store, StoreError};
 
@@ -22,7 +22,7 @@ use crate::store::{Store, StoreError};
 pub(super) struct PrintedScans {
     /// ze snímků s rámečkem tisknout jen označenou část
     crop: bool,
-    /// tisknout všechny obrázky zápisu, ne jen hlavní
+    /// tisknout všechny obrázky zápisu, ne jen hlavní (`main_images`)
     all: bool,
     /// otisk obsahu a označená část → číslo, pod kterým se obrázek vytiskl
     images: HashMap<([u8; 32], Option<ImageFrame>), MediaId>,
@@ -157,14 +157,18 @@ impl Store {
         let mut repeated = Vec::new();
         let mut unprintable = false;
         let main = if printed.all || c.images.len() < 2 {
-            None
+            Vec::new()
         } else {
-            main_image(&c.images, &c.frames, |id| {
+            main_images(&c.images, &c.frames, |id| {
                 Ok(self.media_file(id)?.and_then(|d| printable_size(&d)))
             })?
         };
         // když nejde vytisknout žádný, zůstane u zápisu poznámka
-        for &media in c.images.iter().filter(|id| main.is_none_or(|m| m == **id)) {
+        for &media in c
+            .images
+            .iter()
+            .filter(|id| main.is_empty() || main.contains(id))
+        {
             let data = self.media_file(media)?;
             let Some((data, (width, height))) =
                 data.and_then(|d| printable_size(&d).map(|size| (d, size)))
