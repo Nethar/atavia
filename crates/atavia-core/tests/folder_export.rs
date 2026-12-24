@@ -127,10 +127,10 @@ fn backup_folder_layout_and_reexport() {
         gedcom::import_file(out.join("Novákovi.ged"), &GedcomImportOptions::default()).unwrap();
     assert_eq!(back.stats().unwrap().media, 4);
 
-    // cizí soubor ve složce zůstane; beze změn se přepíše jen kopie rodokmenu
+    // cizí soubor ve složce zůstane; beze změn se nepřepíše nic
     std::fs::write(out.join("moje poznámky.txt"), "nechat").unwrap();
     let r = s.export_folder(&out, "Novákovi").unwrap();
-    assert_eq!((r.written, r.removed), (1, 0));
+    assert_eq!((r.written, r.removed), (0, 0));
 
     // přejmenovaná osoba: nová složka, stará zmizí
     s.update_person(jan, &person("Johann", "Novák", "3.3.1850", "1920"))
@@ -193,4 +193,61 @@ fn gedcom_export_sorts_files_into_folders() {
         .unwrap();
     assert!(private.files.iter().all(|(p, _)| !p.contains("Osoby")));
     std::fs::remove_dir_all(files).ok();
+}
+
+/// Záloha na pozadí jde z kopie souboru: kopie má všechno a složka se pozná jako záloha.
+#[test]
+fn export_from_copy_of_open_tree() {
+    for password in [None, Some("tajné")] {
+        let dir = temp_dir(if password.is_some() {
+            "kopie-heslo"
+        } else {
+            "kopie"
+        });
+        let (s, _) = sample(&dir);
+        let file = dir.join("Rod.atavia");
+        s.save_as(&file).unwrap();
+        let mut open = Store::open(&file).unwrap();
+        open.set_password(Some(&file), password).unwrap();
+
+        let copy = dir.join("kopie.atavia");
+        atavia_core::safety::copy_tree_file(&file, password, &copy).unwrap();
+        // otevřený rodokmen se dá dál upravovat a kopie se tím nezmění
+        open.create_person(&person("Pozdní", "Novák", "1900", ""))
+            .unwrap();
+
+        let out = dir.join("záloha");
+        assert!(!atavia_core::folder_export::has_backup(&out));
+        let report = Store::open_with_password(&copy, password)
+            .unwrap()
+            .export_folder(&out, "Rod")
+            .unwrap();
+        assert!(atavia_core::folder_export::has_backup(&out));
+        assert_eq!(report.people, 2);
+        // druhá záloha beze změny nezapíše nic, ani kopii rodokmenu (zaheslovaná je pokaždé
+        // jinak zašifrovaná)
+        std::fs::remove_file(&copy).unwrap();
+        atavia_core::safety::copy_tree_file(&file, password, &copy).unwrap();
+        let s2 = Store::open_with_password(&copy, password).unwrap();
+        let again = s2.export_folder(&out, "Rod").unwrap();
+        // pozdní osoba změnila rodokmen, GEDCOM a tabulku osob
+        assert_eq!(again.written, 3);
+        let third = s2.export_folder(&out, "Rod").unwrap();
+        assert_eq!(third.written, usize::from(password.is_some()));
+        drop(s2);
+        std::fs::remove_file(&copy).unwrap();
+        atavia_core::safety::copy_tree_file(&file, password, &copy).unwrap();
+        let fresh_copy = Store::open_with_password(&copy, password)
+            .unwrap()
+            .export_folder(&out, "Rod")
+            .unwrap();
+        assert_eq!(fresh_copy.written, usize::from(password.is_some()));
+        assert_eq!(
+            report.media_files,
+            s.export_folder(&dir.join("přímo"), "Rod")
+                .unwrap()
+                .media_files
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

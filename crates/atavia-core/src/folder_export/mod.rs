@@ -69,8 +69,8 @@ struct MediaRow {
 /// Složka, kam záloha půjde: zvolená složka, je-li prázdná, nová, nebo už obsahuje
 /// dřívější zálohu; jinak podsložka „<rodokmen> – záloha“, aby se nepřepsaly cizí soubory.
 pub fn target_dir(chosen: &Path, tree_name: &str) -> PathBuf {
-    let reusable = chosen.join(MANIFEST).is_file()
-        || std::fs::read_dir(chosen).map_or(true, |mut d| d.next().is_none());
+    let reusable =
+        has_backup(chosen) || std::fs::read_dir(chosen).map_or(true, |mut d| d.next().is_none());
     if reusable {
         chosen.to_path_buf()
     } else {
@@ -79,6 +79,12 @@ pub fn target_dir(chosen: &Path, tree_name: &str) -> PathBuf {
             name = tree_name_or_default(tree_name)
         )))
     }
+}
+
+/// Je ve složce dřívější záloha? (Zálohovat bez ptaní jde jen do takové; chybí třeba, když
+/// není připojený externí disk.)
+pub fn has_backup(dir: &Path) -> bool {
+    dir.join(MANIFEST).is_file()
 }
 
 fn tree_name_or_default(name: &str) -> String {
@@ -628,8 +634,19 @@ impl Store {
             }
             let changed = match content {
                 Content::Tree => {
-                    self.save_as(&target)?;
-                    true
+                    // nejdřív mimo zálohu, mezi dočasné soubory: stejná kopie se do zálohy
+                    // nezapisuje, ať ji cloudové úložiště nenahrává znovu (zaheslovaná je
+                    // pokaždé jinak zašifrovaná, takže se zapíše vždy)
+                    let fresh = TempFile::new()?;
+                    self.save_as(&fresh.0)?;
+                    let changed = !same_file(&fresh.0, &target);
+                    if changed {
+                        write_atomic(&target, |tmp| {
+                            std::fs::copy(&fresh.0, tmp)?;
+                            Ok(())
+                        })?;
+                    }
+                    changed
                 }
                 Content::Bytes(data) => write_if_changed(&target, &data)?,
                 Content::Blob(id) => {
@@ -707,12 +724,58 @@ fn write_if_changed(target: &Path, data: &[u8]) -> Result<bool, StoreError> {
     Ok(!same)
 }
 
+/// Mají soubory stejný obsah? Čte po částech, kopie rodokmenu může být velká.
 fn same_file(a: &Path, b: &Path) -> bool {
-    match (std::fs::metadata(a), std::fs::metadata(b)) {
-        (Ok(ma), Ok(mb)) if ma.len() == mb.len() => {
-            matches!((std::fs::read(a), std::fs::read(b)), (Ok(x), Ok(y)) if x == y)
+    use std::io::Read;
+    let compare = || -> std::io::Result<bool> {
+        let (a, b) = (std::fs::File::open(a)?, std::fs::File::open(b)?);
+        let mut left = a.metadata()?.len();
+        if left != b.metadata()?.len() {
+            return Ok(false);
         }
-        _ => false,
+        let (mut a, mut b) = (a, b);
+        let (mut x, mut y) = (vec![0; 1 << 20], vec![0; 1 << 20]);
+        while left > 0 {
+            let n = left.min(1 << 20) as usize;
+            a.read_exact(&mut x[..n])?;
+            b.read_exact(&mut y[..n])?;
+            if x[..n] != y[..n] {
+                return Ok(false);
+            }
+            left -= n as u64;
+        }
+        Ok(true)
+    };
+    compare().unwrap_or(false)
+}
+
+/// Dočasný soubor ve vlastní složce (jiní uživatelé počítače do ní nevidí), uklidí se sám.
+struct TempFile(PathBuf);
+
+impl TempFile {
+    fn new() -> std::io::Result<Self> {
+        static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0);
+        let name = format!("atavia-zaloha-{}-{nanos}-{n}", std::process::id());
+        let dir = std::env::temp_dir().join(name);
+        #[cfg_attr(not(unix), allow(unused_mut))]
+        let mut builder = std::fs::DirBuilder::new();
+        #[cfg(unix)]
+        std::os::unix::fs::DirBuilderExt::mode(&mut builder, 0o700);
+        builder.create(&dir)?;
+        Ok(Self(dir.join("rodokmen.atavia")))
+    }
+}
+
+impl Drop for TempFile {
+    fn drop(&mut self) {
+        if let Some(dir) = self.0.parent() {
+            let _ = std::fs::remove_dir_all(dir);
+        }
     }
 }
 

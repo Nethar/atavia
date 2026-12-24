@@ -87,7 +87,9 @@ export function buildMenus(s: MenuState, a: MenuActions): TopMenu[] {
     label: f.label,
     title: f.title,
     feature: f.id,
-    disabled: !s.hasTree && f.needsTree !== false,
+    shortcut: f.keys && shortcut(f.keys.show),
+    accel: f.keys?.accel,
+    disabled: (!s.hasTree && f.needsTree !== false) || f.enabled?.() === false,
     action: () => a.feature(f),
   });
   const unplaced = (menu: Feature["menu"]) => features.filter((f) => f.menu === menu && !placed.has(f.id)).map(featureItem);

@@ -20,8 +20,8 @@ export interface AppApi {
   applyEdited(edited: Edited<unknown>, goTo?: number): void;
   /** Zobrazí nový rodokmen vrácený jádrem (např. po importu), jako by byl otevřen. */
   showTree(tree: TreeOverview): void;
-  /** Krátké oznámení dole v okně. */
-  notify(text: string): void;
+  /** Krátké oznámení dole v okně; `ms` = jak dlouho zůstane (0 = do dalšího oznámení). */
+  notify(text: string, ms?: number): void;
   /** Chybová hláška nahoře v okně. */
   error(message: string): void;
   /** Otevře rodokmen ze souboru (zeptá se na neuložené změny a případně na heslo). */
@@ -68,6 +68,20 @@ export interface Feature {
    * kód všech oken nenačítal při startu programu. Funkce má `component`, nebo `load`.
    */
   load?: () => Promise<{ default: Component<FeatureProps> }>;
+  /** Místo otevření okna příkaz provede rovnou. */
+  run?: (app: AppApi) => void;
+  /** Je příkaz právě k dispozici? Když ne, je položka zašedlá. */
+  enabled?: () => boolean;
+  /**
+   * Klávesová zkratka u položky nabídky. Na Macu ji obsluhuje systémová lišta (patří i do
+   * `nativeShortcut` v menu/nativeMenu.ts), jinde součást `background` funkce.
+   */
+  keys?: {
+    /** Pro zobrazení, zápis jako v $lib/keys („Mod+Shift+S“). */
+    show: string;
+    /** Pro systémovou lištu, zápis Tauri („Shift+CmdOrCtrl+S“). */
+    accel: string;
+  };
   /**
    * Zavolá se po otevření rodokmenu ze souboru (např. připomenutí výročí).
    * Vrátí-li true, hlavní okno hned otevře okno funkce.
