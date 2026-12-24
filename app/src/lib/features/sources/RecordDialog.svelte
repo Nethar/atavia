@@ -20,6 +20,8 @@
   import { sameContent } from "./recordDraft";
   import { START, frameOf, type Rect } from "./frames";
   import FrameBox from "./FrameBox.svelte";
+  import { BookCheck } from "./knownBook.svelte";
+  import KnownBookAsk from "./KnownBookAsk.svelte";
   import EditSourceDialog from "./EditSourceDialog.svelte";
   import OpenLink from "./OpenLink.svelte";
   import PickExistingDialog from "./PickExistingDialog.svelte";
@@ -262,6 +264,11 @@
   /** Archiv, druh nebo obec se předvyplnily samy. */
   let prefilled = $state.raw<Pick<SourceData, "repository" | "scope"> | null>(null);
   let editing = $state(false);
+  const bookCheck = new BookCheck();
+  /** Řádek, podle kterého se vybrala kniha z rodokmenu; jde z něj přesto založit nová. */
+  let knownLine = $state.raw<CitationHeader | null>(null);
+  /** Kniha, místo které chce uživatel založit novou. */
+  let declined = $state<number | null>(null);
 
   const source = $derived(chosen.type === "source" ? realSource(chosen.id) : undefined);
   const sourceTitle = $derived(
@@ -298,6 +305,7 @@
   }
 
   function pick(id: number) {
+    knownLine = null;
     notice = "";
     missing = null;
     setSource(id);
@@ -308,6 +316,8 @@
     notice = "";
     missing = null;
     prefilled = guess;
+    knownLine = null;
+    declined = null;
     chosen = { type: "new", data: { ...emptySource(), ...data } };
     bookNo++;
     bookOpen = true;
@@ -356,8 +366,9 @@
     return documentTitle(kind, who, documentYear(code, facts));
   });
 
-  /** Založí nebo upraví pramen a vrátí jeho číslo (0 = zatím bez knihy). */
-  async function saveSource(): Promise<number> {
+  /** Založí nebo upraví pramen a vrátí jeho číslo (0 = zatím bez knihy, null = uživatel se vrací
+   *  k úpravám). Kniha, která už v rodokmenu je, se podruhé nezaloží. */
+  async function saveSource(ask: boolean): Promise<number | null> {
     if (chosen.type === "source") return chosen.id;
     if (chosen.type === "none") return 0;
     let id: number | null = null;
@@ -366,6 +377,12 @@
       data = $state.snapshot(chosen.data) as SourceData;
       if (!anythingFilled(data)) return 0;
       data.title = fallbackTitle(data, tx().kindShort, tx().registerWord, tx().volumeOf, tx().signShort, tx().untitled);
+      const known = await bookCheck.settle(data, declined, ask);
+      if (known === "cancel") return null;
+      if (known !== "new") {
+        chosen = { type: "source", id: known };
+        return known;
+      }
     } else {
       const saved = chosen.id !== null ? realSource(chosen.id) : undefined;
       id = saved?.id ?? null;
@@ -468,8 +485,20 @@
     if (line.page) page = line.page;
     if (line.existing !== null) {
       notice = tx().lineFound(realSource(line.existing)?.title ?? "");
+      knownLine = line;
       return;
     }
+    await openLine(line);
+  }
+
+  /** „Přesto založit novou“: z téhož řádku se rozbalí nová kniha. */
+  async function addAnyway(line: CitationHeader) {
+    await openLine(line);
+    declined = line.existing;
+  }
+
+  /** Rozbalí novou knihu vyplněnou podle řádku. */
+  async function openLine(line: CitationHeader) {
     if (chosen.type === "new" && fold(chosen.data.title) === fold(line.title)) {
       // tatáž rozepsaná kniha: jen se doplní, co v ní chybí
       const book = chosen.data;
@@ -644,12 +673,15 @@
   const before = untrack(snapshot);
   const dirty = () => !locked && snapshot() !== before && (anything || !isNew);
 
-  async function save(): Promise<boolean> {
+  let running: Promise<boolean> | undefined;
+  /** `ask`: smí se zeptat (při výměně rodokmenu a konci programu ne). */
+  async function save(ask = true): Promise<boolean> {
     if (!ready) return false;
     saving = true;
     error = "";
     try {
-      const id = await saveSource();
+      const id = await saveSource(ask);
+      if (id === null) return false;
       const link: RecordTarget[] = [];
       const unlink: RecordTarget[] = [];
       let elsewhere = 0;
@@ -686,7 +718,15 @@
   }
 
   // Výměna rodokmenu a konec programu: rozepsaný zápis se uloží do původního rodokmenu.
-  onMount(() => onLeave(() => (dirty() && canSave(epoch) ? save() : undefined)));
+  // Čeká-li uložení na odpověď o známé knize, založí se nová, aby se o zápis nepřišlo.
+  onMount(() =>
+    onLeave(() => {
+      if (!dirty() || !canSave(epoch)) return;
+      if (!bookCheck.open) return save(false);
+      bookCheck.open.answer("new");
+      return running;
+    }),
+  );
 
   const hint = $derived.by(() => {
     if (locked) return tx().recordLocked;
@@ -824,7 +864,7 @@
           {#if source && !locked}<button type="button" class="link" title={tx().editSourceTitle} onclick={() => (editing = true)}>{tx().editSource}</button>{/if}
         </div>
         {#if notice}
-          <p class="notice" role="status">{notice}{#if missing}{" "}<button type="button" class="link" onclick={() => startBook({ repository: missing!.data.repository, call_number: missing!.data.call_number })}>{tx().addressCreate}</button>{/if}</p>
+          <p class="notice" role="status">{notice}{#if missing}{" "}<button type="button" class="link" onclick={() => startBook({ repository: missing!.data.repository, call_number: missing!.data.call_number })}>{tx().addressCreate}</button>{:else if knownLine && source?.id === knownLine.existing}{" "}<button type="button" class="link" onclick={() => knownLine && addAnyway(knownLine)}>{tx().lineAddAnyway}</button>{/if}</p>
         {/if}
         {#if source && bookLine}<p class="line">{bookLine}</p>{/if}
         {#if chosen.type === "new"}
@@ -840,6 +880,8 @@
                 eventKind={query?.kind}
                 guess={prefilled}
                 onexisting={pick}
+                onknown={useLine}
+                {declined}
                 onpage={pagePasted}
                 onimage={takeImage}
                 onwebpage={takeWebPage}
@@ -906,10 +948,11 @@
   {#snippet footer()}
     <span class="foot">{hint}</span>
     <button onclick={onclose}>{locked ? tx().close : tx().cancel}</button>
-    {#if !locked}<button class="primary" disabled={!ready} onclick={save}>{tx().save}</button>{/if}
+    {#if !locked}<button class="primary" disabled={!ready} onclick={() => (running = save())}>{tx().save}</button>{/if}
   {/snippet}
 </Modal>
 
+<KnownBookAsk check={bookCheck} />
 {#if editing && chosen.type === "source"}
   <EditSourceDialog id={chosen.id} onclose={() => (editing = false)} />
 {/if}

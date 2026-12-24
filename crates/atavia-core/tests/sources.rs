@@ -1432,3 +1432,39 @@ fn leftover_is_silent_and_gallery_insert_keeps_upload() {
     s.delete_person(petr).unwrap();
     assert!(s.media_item(img).unwrap().is_some());
 }
+
+#[test]
+fn merging_keeps_note_and_link_of_removed_source() {
+    let mut s = Store::in_memory().unwrap();
+    let book = |url: &str, note: &str| SourceData {
+        title: "Matrika N Zhoř 1843–1890".into(),
+        url: url.into(),
+        note: note.into(),
+        ..SourceData::default()
+    };
+    let into = s.create_source(&book("", "")).unwrap();
+    let mut first = book("https://a.example/1", "291 snímků");
+    first.call_number = "3095".into();
+    let first = s.create_source(&first).unwrap();
+    let second = s
+        .create_source(&book("https://b.example/2", "chybí list 12"))
+        .unwrap();
+    let get = |s: &Store, id| s.sources().unwrap().into_iter().find(|x| x.id == id);
+
+    // prázdná políčka se doplní
+    s.merge_sources(into, first).unwrap();
+    let d = get(&s, into).unwrap().data;
+    assert_eq!(
+        (d.url.as_str(), d.note.as_str(), d.call_number.as_str()),
+        ("https://a.example/1", "291 snímků", "3095")
+    );
+    // odlišná poznámka a odkaz se připíšou
+    s.merge_sources(into, second).unwrap();
+    let d2 = get(&s, into).unwrap().data;
+    assert_eq!(d2.url, "https://a.example/1");
+    assert_eq!(d2.note, "291 snímků\nchybí list 12\nhttps://b.example/2");
+    // Zpět vrátí oba prameny
+    s.undo().unwrap();
+    assert_eq!(get(&s, into).unwrap().data, d);
+    assert_eq!(get(&s, second).unwrap().data.note, "chybí list 12");
+}

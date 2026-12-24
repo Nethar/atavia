@@ -20,6 +20,7 @@
   let data = $state(untrack(start));
   let error = $state("");
   let busy = $state(false);
+  const records = untrack(() => sourceById(id)?.records ?? 0);
 
   async function save() {
     busy = true;
@@ -39,6 +40,7 @@
 </script>
 
 <Modal title={tx().editSourceTitle} {onclose}>
+  <p class="shared">{tx().editShared(records)}</p>
   <SourceForm bind:data />
   {#if error}<p class="error">{error}</p>{/if}
   {#snippet footer()}
@@ -48,5 +50,6 @@
 </Modal>
 
 <style>
+  .shared { margin: 0 0 0.6rem; font-size: 0.85rem; color: var(--muted); }
   .error { color: var(--danger); margin: 0.5rem 0 0; }
 </style>

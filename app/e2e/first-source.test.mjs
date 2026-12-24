@@ -1,7 +1,7 @@
 // První pramen v rodokmenu založený přímo na kartě osoby se připojí k události, i když se
 // karta během vyplňování okna zápisu uloží a načte znovu. Syntetická data.
 import { test } from "node:test";
-import { assert, By, containing, driver, el, gone, Key, newTreeWithPerson, useApp } from "./helpers.mjs";
+import { assert, By, containing, driver, el, gone, Key, menu, newTreeWithPerson, useApp } from "./helpers.mjs";
 import { addRecord, chosenSource, field, inTop, newBook, button, openEvent, openRow, pickSource, press, saveRecord, setTitle, waitRows } from "./records.mjs";
 
 useApp({ inlineCard: true });
@@ -65,6 +65,66 @@ test("popis knihy v jednom řádku vložený do výběru pramene knihu založí 
   await driver.wait(async () => (await driver.findElements(By.css("[aria-modal]"))).length === 0, 5000);
 });
 
+test("kniha, která už v rodokmenu je, se podruhé nezaloží", async () => {
+  const TITLE = "Matrika O 1878–1899, Lhota, Zhoř";
+  const LINE = `${TITLE}, sign. Ka II 26, Zemský archiv v Opavě, fol. 8`;
+  const offer = containing("Tuhle knihu už v rodokmenu nejspíš máte", "span");
+  const setField = async (label, text) => {
+    const input = await field(label);
+    await input.clear();
+    await input.sendKeys(text);
+  };
+
+  // celý řádek vložený do názvu nové knihy vybere tu existující
+  await addRecord();
+  await pickSource("+ Nová kniha");
+  await pasteText(await inTop(By.css("input.title")), LINE);
+  await inTop(containing(`Kniha už v rodokmenu je: „${TITLE}“.`));
+  assert.equal(await chosenSource(), TITLE);
+  assert.equal(await value("Strana"), "fol. 8");
+  // přesto jde založit nová; stejná kniha se pak už nenabízí
+  await press("Přesto založit novou");
+  await inTop(By.css("input.title"));
+  assert.equal(await value("Název"), TITLE);
+  await driver.sleep(1000);
+  assert.equal((await driver.findElements(offer)).length, 0);
+  await saveRecord();
+
+  // při psaní se kniha jen nabídne a po dopsání znaku nabídka zmizí
+  await addRecord();
+  await newBook("Oddaní Lhota");
+  await setField("Archiv", "Zemský archiv v Opavě");
+  await setField("Signatura", "Ka II 26");
+  await inTop(offer);
+  await (await field("Signatura")).sendKeys("9");
+  await gone(offer);
+  await setField("Signatura", "Ka II 26");
+  await inTop(offer);
+  await (await field("Strana")).sendKeys("fol. 9");
+  // liší se název: při uložení se program zeptá a použije knihu z rodokmenu
+  await press("Uložit");
+  await press("Použít knihu z rodokmenu");
+  await gone(By.css("[aria-modal]"));
+  await waitRows((r) => r.length === 4 && r.slice(1).every((x) => x[0] === TITLE), "zápis není u existující knihy");
+  await driver.sleep(1200); // karta se ukládá sama
+
+  // sloučení dvojité knihy: stejná je nahoře a rovnou vybraná
+  await menu("Rodokmen", "Prameny…");
+  const books = () => driver.findElements(By.xpath(`//*[@aria-modal]//li/button[contains(., '${TITLE}')]`));
+  await driver.wait(async () => (await books()).length === 2, 5000, "kniha má být dvakrát");
+  await (await books())[0].click();
+  await press("⋯");
+  await (await el(containing("Sloučit do…", "button"))).click();
+  const picked = () => driver.executeScript("const o = document.querySelector('.merge select')?.selectedOptions[0]; return o && [o.textContent, o.parentElement.label]");
+  await driver.wait(async () => (await picked())?.[1] === "Nejspíš tatáž kniha", 5000, "stejná kniha není nabídnutá");
+  assert.match((await picked())[0], /Lhota, Zhoř/);
+  await press("Sloučit");
+  await press("Ano");
+  await driver.wait(async () => (await books()).length === 1, 5000, "knihy se nesloučily");
+  await press("Zavřít");
+  await gone(By.css("[aria-modal]"));
+});
+
 test("řádek se svazkem a stranou se ve výběru i v názvu rozdělí stejně", async () => {
   const LINE = "Matrika O Lhota 1878–1899, svazek V, Zemský archiv v Opavě, sign. Ka II 27, fol. 1, č. 4";
   const check = async () => {
@@ -96,9 +156,9 @@ test("celý popis zápisu vložený do názvu se rozdělí do políček", async 
   await addRecord();
   await pickSource("+ Nová kniha");
   const title = await inTop(By.css("input.title"));
-  await pasteText(title, "Gemeinde Solca 1878, V., Ka II 26, fol. 1, č. 4");
+  await pasteText(title, "Gemeinde Solca 1878, V., Ka II 28, fol. 1, č. 4");
   await inTop(containing("Strana „fol. 1, č. 4“ se doplní do zápisu."));
-  assert.equal(await (await field("Signatura")).getAttribute("value"), "Ka II 26");
+  assert.equal(await (await field("Signatura")).getAttribute("value"), "Ka II 28");
   await driver.wait(async () => (await value("Svazek")) === "V", 5000, "svazek se nedoplnil");
   assert.equal(await value("Obce"), "Solca");
   // popis zápisu není název knihy: název se složí a jde dál měnit políčky, konec období chybí
@@ -108,7 +168,7 @@ test("celý popis zápisu vložený do názvu se rozdělí do políček", async 
   await driver.wait(async () => (await title.getAttribute("value")) === NAME, 5000, "název se nesložil znovu");
   // zabalená kniha je v jednom řádku a políčka nejsou vidět
   await press("▾ Údaje o knize");
-  await inTop(button(`▸ ${NAME}, Zemský archiv v Opavě, Ka II 26`));
+  await inTop(button(`▸ ${NAME}, Zemský archiv v Opavě, Ka II 28`));
   assert.equal(await title.isDisplayed(), false);
   assert.equal(await value("Strana"), "fol. 1, č. 4");
   // totéž z prvního řádku textu

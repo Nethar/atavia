@@ -8,8 +8,9 @@
   import { onMount, untrack } from "svelte";
   import { tx } from "./texts";
   import OpenLink from "./OpenLink.svelte";
-  import { SCOPE_KINDS, emptyScope, isEmptyScope, scopeOfEntry, scopeText, type CitationHeader, type SourceData, type SourceScope } from "./state.svelte";
-  import { composeTitle } from "./titleSync";
+  import { SCOPE_KINDS, emptyScope, isEmptyScope, scopeOfEntry, scopeText, sourceById, sourceLabel, type CitationHeader, type SourceData, type SourceScope } from "./state.svelte";
+  import { knownBook } from "./knownBook.svelte";
+  import { anythingFilled, composeTitle } from "./titleSync";
   import ArchivePicker from "./ArchivePicker.svelte";
   import ArchiveDialog from "./ArchiveDialog.svelte";
 
@@ -23,6 +24,8 @@
     eventKind,
     inline = false,
     guess = null,
+    onknown,
+    declined = null,
   }: {
     data: SourceData;
     /** Rozsah odhadnutý z citací (jen u existujícího pramene). */
@@ -41,6 +44,10 @@
     inline?: boolean;
     /** Archiv a rozsah předvyplněné podle události: název je smí přepsat, dokud je uživatel nezmění. */
     guess?: Pick<SourceData, "repository" | "scope"> | null;
+    /** Vložený řádek popisuje knihu, která už v rodokmenu je: okno zápisu ji rovnou vybere. */
+    onknown?: (line: CitationHeader) => void;
+    /** Kniha, místo které chce uživatel přesto založit novou; znovu se nenabízí. */
+    declined?: number | null;
   } = $props();
 
   const NO_SCOPE: SourceScope = untrack(() => $state.snapshot(guess?.scope) ?? emptyScope());
@@ -181,6 +188,11 @@
     );
     if (taken || (found.page && !onpage)) return;
     clearTimeout(timer);
+    // co uživatel vyplnil ručně, se nezahodí: pak se známá kniha jen nabídne
+    if (onknown && found.existing !== null && found.existing !== declined && ![data.author, data.url, data.note].some((x) => x.trim())) {
+      onknown(found);
+      return;
+    }
     const before = splitFields();
     if (found.call_number) data.call_number = found.call_number;
     if (found.repository) data.repository = found.repository;
@@ -317,6 +329,26 @@
     syncTitle();
   }
 
+  /** Kniha z rodokmenu, která odpovídá tomu, co je zatím vyplněné. Jen se nabídne pod názvem;
+   *  jakmile údaje přestanou sedět, nabídka zmizí. */
+  let known = $state<number | null>(null);
+  let knownTimer: ReturnType<typeof setTimeout> | undefined;
+  $effect(() => {
+    if (!onexisting) return;
+    const draft = $state.snapshot(data) as SourceData;
+    const skip = declined;
+    knownTimer = setTimeout(async () => {
+      const mine = knownTimer;
+      const found = anythingFilled(draft) ? await knownBook(draft) : null;
+      if (mine === knownTimer) known = found && found.id !== skip ? found.id : null;
+    }, 500);
+    return () => {
+      clearTimeout(knownTimer);
+      knownTimer = undefined;
+    };
+  });
+  const knownSource = $derived(known === null ? undefined : sourceById(known));
+
   /** Další údaje se otevřou, jakmile je v nich něco vyplněné (i z archivu). */
   const moreCount = $derived([data.author, data.url, data.note].filter((x) => x.trim()).length);
   const moreFilled = $derived(moreCount > 0);
@@ -398,6 +430,9 @@
       onblur={titleLeft}
     />
     <span class="title-hint">{pastedPage ? tx().pagePasted(pastedPage) : tx().titleHint}{#if split}{" "}<button type="button" class="link" onclick={undoSplit}>{tx().undoSplit}</button>{/if}</span>
+    {#if knownSource}
+      <span class="known" role="status">{tx().archiveExisting(sourceLabel(knownSource))} <button type="button" class="link" onclick={() => onexisting?.(knownSource.id)}>{tx().archiveUseExisting}</button></span>
+    {/if}
   </label>
 
   <div class="last">
@@ -429,6 +464,7 @@
   .more { align-self: flex-start; border: none; background: transparent; color: var(--accent); padding: 0.1rem 0; font-size: 0.85rem; }
   .last { display: flex; justify-content: space-between; gap: 1rem; }
   .title-hint { font-size: 0.75rem; color: var(--muted); }
+  .known { font-size: 0.8rem; color: var(--ink); }
   .url { display: flex; align-items: center; gap: 0.25rem; }
   .url input { flex: 1; min-width: 0; }
   .two { display: grid; grid-template-columns: 2fr 1fr; gap: 0.5rem; }

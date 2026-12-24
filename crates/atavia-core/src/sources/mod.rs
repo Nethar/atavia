@@ -43,6 +43,7 @@ pub mod entries;
 pub mod frame;
 pub mod header;
 pub mod image_name;
+pub mod known;
 pub mod record;
 pub mod registry;
 pub mod scope;
@@ -60,6 +61,7 @@ pub use entries::CitationEntry;
 pub use frame::ImageFrame;
 pub use header::{CitationHeader, parse_header};
 pub use image_name::{ImageName, parse_image_name};
+pub use known::KnownBook;
 pub use record::{RecordGroup, RecordItem, RecordTarget};
 pub use registry::{RegistryGroup, RegistryLine};
 pub use scope::{EventQuery, SourceDefaults, SourceScope, Suggestions, guess_scope};
@@ -626,6 +628,72 @@ type UseRow = (
     String,
 );
 
+/// Přepíše údaje pramene; vrací počet změněných řádků (0 = pramen není).
+fn write_source(c: &Connection, id: SourceId, data: &SourceData) -> rusqlite::Result<usize> {
+    let d = trimmed(data);
+    c.execute(
+        "UPDATE source SET title = ?2, author = ?3, repository = ?4, call_number = ?5,
+                    url = ?6, note = ?7, scope_kinds = ?8, scope_from = ?9, scope_to = ?10,
+                    scope_places = ?11, document = ?12, volume = ?13 WHERE id = ?1",
+        params![
+            id,
+            d.title,
+            d.author,
+            d.repository,
+            d.call_number,
+            d.url,
+            d.note,
+            d.scope.kinds_text(),
+            d.scope.from,
+            d.scope.to,
+            d.scope.places_text(),
+            d.document,
+            d.scope.volume
+        ],
+    )
+}
+
+/// Údaje pramene po sloučení: prázdná políčka `kept` se doplní z `gone`, odlišná poznámka
+/// a odkaz se připíšou do poznámky.
+fn merged(kept: &SourceData, gone: &SourceData) -> SourceData {
+    let mut d = kept.clone();
+    let fill = |to: &mut String, from: &str| {
+        if to.trim().is_empty() {
+            *to = from.trim().to_string();
+        }
+    };
+    fill(&mut d.author, &gone.author);
+    fill(&mut d.repository, &gone.repository);
+    fill(&mut d.call_number, &gone.call_number);
+    fill(&mut d.url, &gone.url);
+    fill(&mut d.scope.volume, &gone.scope.volume);
+    if d.scope.kinds.is_empty() {
+        d.scope.kinds = gone.scope.kinds.clone();
+    }
+    if d.scope.from.is_none() && d.scope.to.is_none() {
+        (d.scope.from, d.scope.to) = (gone.scope.from, gone.scope.to);
+    }
+    if d.scope.places.is_empty() {
+        d.scope.places = gone.scope.places.clone();
+    }
+    let link = if gone.url.trim() == d.url.trim() {
+        ""
+    } else {
+        gone.url.trim()
+    };
+    for extra in [gone.note.trim(), link] {
+        if !extra.is_empty() && !d.note.contains(extra) {
+            let note = d.note.trim_end();
+            d.note = if note.is_empty() {
+                extra.to_string()
+            } else {
+                format!("{note}\n{extra}")
+            };
+        }
+    }
+    d
+}
+
 impl Store {
     /// Všechny prameny rodokmenu seřazené podle názvu.
     pub fn sources(&self) -> Result<Vec<SourceInfo>, StoreError> {
@@ -847,27 +915,7 @@ impl Store {
         }
         let label = tr!("history.source_edit", name = data.title.trim());
         self.edit(&label, |c| {
-            let d = trimmed(data);
-            let n = c.execute(
-                "UPDATE source SET title = ?2, author = ?3, repository = ?4, call_number = ?5,
-                    url = ?6, note = ?7, scope_kinds = ?8, scope_from = ?9, scope_to = ?10,
-                    scope_places = ?11, document = ?12, volume = ?13 WHERE id = ?1",
-                params![
-                    id,
-                    d.title,
-                    d.author,
-                    d.repository,
-                    d.call_number,
-                    d.url,
-                    d.note,
-                    d.scope.kinds_text(),
-                    d.scope.from,
-                    d.scope.to,
-                    d.scope.places_text(),
-                    d.document,
-                    d.scope.volume
-                ],
-            )?;
+            let n = write_source(c, id, data)?;
             if n == 0 {
                 return Err(StoreError::Invalid(tr!("sources.no_source")));
             }
@@ -903,26 +951,34 @@ impl Store {
         })
     }
 
-    /// Spojí pramen `other` do pramene `into`: citace přejdou, `other` zanikne.
+    /// Spojí pramen `other` do pramene `into`: citace přejdou, `other` zanikne. Co v `into`
+    /// chybí, se doplní z `other` (viz `merged`).
     pub fn merge_sources(&mut self, into: SourceId, other: SourceId) -> Result<(), StoreError> {
         if into == other {
             return Ok(());
         }
-        let title = |id: SourceId| -> Result<String, StoreError> {
-            self.conn
-                .query_row("SELECT title FROM source WHERE id = ?1", [id], |r| r.get(0))
-                .map_err(|_| StoreError::Invalid(tr!("sources.no_source")))
+        let sources = self.sources()?;
+        let find = |id: SourceId| {
+            sources
+                .iter()
+                .find(|s| s.id == id)
+                .ok_or_else(|| StoreError::Invalid(tr!("sources.no_source")))
         };
+        let (kept, gone) = (find(into)?, find(other)?);
         let label = tr!(
             "history.source_merge",
-            name = title(other)?,
-            into = title(into)?
+            name = gone.data.title,
+            into = kept.data.title
         );
+        let data = merged(&kept.data, &gone.data);
         self.edit(&label, |c| {
             c.execute(
                 "UPDATE citation SET source_id = ?1 WHERE source_id = ?2",
                 [into, other],
             )?;
+            if data != kept.data {
+                write_source(c, into, &data)?;
+            }
             c.execute("DELETE FROM source WHERE id = ?1", [other])?;
             Ok(())
         })

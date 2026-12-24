@@ -12,6 +12,8 @@
   import { announceDeleted } from "$lib/deleted.svelte";
   import ConfirmButton from "../groups/ConfirmButton.svelte";
   import type { FeatureProps } from "../types";
+  import { BookCheck } from "./knownBook.svelte";
+  import KnownBookAsk from "./KnownBookAsk.svelte";
   import SourceForm from "./SourceForm.svelte";
   import RecordThumb from "./RecordThumb.svelte";
   import {
@@ -53,6 +55,9 @@
   /** Rozpracovaný formulář: nový pramen (id null) nebo úprava vybraného. */
   let form: { id: number | null; data: SourceData } | null = $state(null);
   let mergeInto: number | null = $state(null);
+  /** Prameny, které jsou nejspíš tatáž kniha jako vybraný. */
+  let twins = $state.raw<number[]>([]);
+  const check = new BookCheck();
   let uses: SourceUse[] = $state([]);
   let error = $state("");
   /** Po přejmenování archivu u jedné knihy: nabídka přejmenovat ho i u ostatních. */
@@ -169,7 +174,7 @@
   let merging = $state(false);
   function menuItems(s: SourceInfo): MenuItem[] {
     return [
-      { label: tx().merge, action: () => (merging = true), disabled: books.length < 2 },
+      { label: tx().merge, action: () => startMerge(s), disabled: books.length < 2 },
       { label: tx().deleteSource, action: () => remove(s), separator: true },
     ];
   }
@@ -208,6 +213,14 @@
       }
     }
     if (form.id === null) {
+      const known = await check.settle(data, null);
+      if (known === "cancel" || !form) return false;
+      if (known !== "new") {
+        selectedId = known;
+        form = null;
+        await keep(known);
+        return true;
+      }
       const id = await run<number>("source_create", { data });
       if (id !== undefined) {
         selectedId = id;
@@ -272,6 +285,15 @@
   async function remove(s: SourceInfo) {
     await run("source_delete", { id: s.id }, sourceLabel(s));
     if (!error) selectedId = null;
+  }
+
+  /** Nabídka sloučení: nejspíš tytéž knihy jsou nahoře, jediná je rovnou vybraná. */
+  async function startMerge(s: SourceInfo) {
+    const found = await invoke<number[]>("source_twins", { id: s.id }).catch(() => []);
+    if (selectedId !== s.id) return;
+    twins = found;
+    mergeInto = found.length === 1 ? found[0] : null;
+    merging = true;
   }
 
   async function merge(s: SourceInfo) {
@@ -396,7 +418,16 @@
           <div class="merge">
             <select bind:value={mergeInto} title={tx().mergeHint}>
               <option value={null}>{tx().merge}</option>
-              {#each books.filter((s) => s.id !== selected.id) as s (s.id)}<option value={s.id}>{sourceLabel(s)}</option>{/each}
+              {#if twins.length}
+                <optgroup label={tx().mergeTwins}>
+                  {#each books.filter((s) => twins.includes(s.id)) as s (s.id)}<option value={s.id}>{sourceLabel(s)}</option>{/each}
+                </optgroup>
+                <optgroup label={tx().mergeOthers}>
+                  {#each books.filter((s) => s.id !== selected.id && !twins.includes(s.id)) as s (s.id)}<option value={s.id}>{sourceLabel(s)}</option>{/each}
+                </optgroup>
+              {:else}
+                {#each books.filter((s) => s.id !== selected.id) as s (s.id)}<option value={s.id}>{sourceLabel(s)}</option>{/each}
+              {/if}
             </select>
             {#if mergeInto !== null}
               <ConfirmButton label={tx().mergeConfirm} question={tx().mergeHint} onconfirm={() => merge(selected)} />
@@ -437,6 +468,8 @@
     <button onclick={close}>{t().common.close}</button>
   {/snippet}
 </Modal>
+
+<KnownBookAsk {check} />
 
 {#if menu && selected}<ContextMenu {...menu} items={menuItems(selected)} onclose={() => (menu = null)} />{/if}
 {#if converting}<RegistryDialog {app} onclose={() => (converting = false)} />{/if}

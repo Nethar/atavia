@@ -4,6 +4,7 @@
 
 use serde::{Deserialize, Serialize};
 
+use super::known::find_book;
 use super::{SourceData, SourceId, guess_scope};
 use crate::search::fold;
 use crate::store::{Store, StoreError};
@@ -145,15 +146,7 @@ impl Store {
             scope: guess_scope(&found.title),
             ..SourceData::default()
         };
-        found.existing = self.same_source(&wanted)?;
-        if found.existing.is_none() {
-            let title = fold(&found.title);
-            found.existing = self
-                .sources()?
-                .iter()
-                .find(|s| !s.unsorted && fold(&s.data.title) == title)
-                .map(|s| s.id);
-        }
+        found.existing = find_book(&self.sources()?, &wanted).map(|b| b.id);
         Ok(Some(found))
     }
 }
