@@ -5,9 +5,9 @@ name: Testy ovládání
 on:
   push:
     branches: [main]
-    paths-ignore: ["site/**", "napoveda/**", "**.md"]
+    paths-ignore: ["site/**", "napoveda/**", "changes/**", "**.md"]
   pull_request:
-    paths-ignore: ["site/**", "napoveda/**", "**.md"]
+    paths-ignore: ["site/**", "napoveda/**", "changes/**", "**.md"]
   workflow_dispatch:
 
 concurrency:
