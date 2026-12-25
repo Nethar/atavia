@@ -121,6 +121,16 @@ h2 { font-size: clamp(1.6rem, 3vw, 2.1rem); line-height: 1.2; letter-spacing: -0
 .checks li { display: flex; gap: 0.55rem; margin: 0.45rem 0; }
 .checks .icon { color: var(--green); margin-top: 0.2rem; }
 
+/* Pozvánka k návodu krok za krokem */
+.guide {
+  display: grid; grid-template-columns: 1fr 1.35fr; gap: 2.5rem; align-items: center; margin-top: 2.5rem; padding: 2.2rem;
+  background: linear-gradient(135deg, var(--accent-soft), var(--teal-soft)); border: 1px solid var(--border); border-radius: 1.2rem;
+}
+.guide h3 { font-size: 1.5rem; margin: 0 0 0.7rem; letter-spacing: -0.01em; }
+.guide p { color: var(--muted); font-size: 1.05rem; margin: 0; }
+.guide .button { margin-top: 1.4rem; }
+.guide video { display: block; width: 100%; height: auto; border-radius: 0.8rem; background: #0f2126; box-shadow: var(--shadow); }
+
 .band { background: var(--panel); border-block: 1px solid var(--border); }
 .trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 2rem; }
 .trio .icon { width: 2rem; height: 2rem; color: var(--accent); }
@@ -285,6 +295,7 @@ footer nav { margin: 0; gap: 1.2rem; }
 @media (max-width: 860px) {
   .showcase, .showcase.flip { grid-template-columns: 1fr; gap: 1.5rem; }
   .showcase.flip .text { order: 0; }
+  .guide { grid-template-columns: 1fr; gap: 1.5rem; padding: 1.5rem; }
   .cta { grid-template-columns: 1fr; text-align: left; }
 }
 @media (max-width: 720px) {

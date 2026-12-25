@@ -18,6 +18,7 @@ export const tx = localized({
     resetTips: "Znovu ukázat tipy v oknech",
     tipsReset: "Tipy se znovu ukážou u míst, kterých se týkají.",
     moreHelp: "Celá nápověda",
+    openTutorial: "Otevřít návod",
   },
   sk: {
     helpMenu: "Pomocník (F1)",
@@ -33,6 +34,7 @@ export const tx = localized({
     resetTips: "Znova ukázať tipy v oknách",
     tipsReset: "Tipy sa znova ukážu pri miestach, ktorých sa týkajú.",
     moreHelp: "Celý pomocník",
+    openTutorial: "Otvoriť návod",
   },
   en: {
     helpMenu: "Help (F1)",
@@ -48,6 +50,7 @@ export const tx = localized({
     resetTips: "Show in-window tips again",
     tipsReset: "Tips will appear again next to the places they explain.",
     moreHelp: "Full help",
+    openTutorial: "Open the tutorial",
   },
   de: {
     helpMenu: "Hilfe (F1)",
@@ -63,6 +66,7 @@ export const tx = localized({
     resetTips: "Hinweise im Fenster wieder anzeigen",
     tipsReset: "Die Hinweise erscheinen wieder an den Stellen, die sie erklären.",
     moreHelp: "Ganze Hilfe",
+    openTutorial: "Anleitung öffnen",
   },
   fr: {
     helpMenu: "Aide (F1)",
@@ -78,6 +82,7 @@ export const tx = localized({
     resetTips: "Réafficher les astuces dans les fenêtres",
     tipsReset: "Les astuces réapparaîtront à côté des éléments qu’elles expliquent.",
     moreHelp: "Toute l’aide",
+    openTutorial: "Ouvrir le tutoriel",
   },
   pl: {
     helpMenu: "Pomoc (F1)",
@@ -93,6 +98,7 @@ export const tx = localized({
     resetTips: "Pokaż znowu wskazówki w oknach",
     tipsReset: "Wskazówki znów pojawią się przy miejscach, których dotyczą.",
     moreHelp: "Pełna pomoc",
+    openTutorial: "Otwórz poradnik",
   },
   pt: {
     helpMenu: "Ajuda (F1)",
@@ -108,11 +114,13 @@ export const tx = localized({
     resetTips: "Mostrar de novo as dicas nas janelas",
     tipsReset: "As dicas voltam a aparecer junto dos elementos que explicam.",
     moreHelp: "Ajuda completa",
+    openTutorial: "Abrir o tutorial",
   },
 });
 
 /** Tipy dne: krátké rady k věcem, které nejsou na první pohled vidět. */
 const tipsCs: string[] = [
+  "Začínáte s matrikami? Návod krok za krokem vás provede od prvního pohledu na strom až po zapsaný a doložený záznam, s krátkými videi.",
   "Klávesa F1 otevře nápovědu k oknu, se kterým právě pracujete.",
   "Rodokmen ve formátu Atavia 2 se ukládá sám: každá změna se hned zapíše. Značka ✓ Uloženo v liště to potvrzuje.",
   "Každou úpravu vrátíte tlačítkem ↶ nebo zkratkou {{Mod+Z}}, i smazání osoby. Celý seznam kroků ukáže Rodokmen → Historie změn.",
@@ -156,6 +164,7 @@ const tipsCs: string[] = [
 
 /** Tipps des Tages (Deutsch), gleiche Reihenfolge wie tipsCs. */
 const tipsDe: string[] = [
+  "Neu bei Kirchenbüchern? Eine Schritt-für-Schritt-Anleitung führt Sie vom ersten Blick auf den Baum bis zum belegten Eintrag, mit kurzen Videos. Sie ist auf Tschechisch.",
   "Die Taste F1 öffnet die Hilfe zu dem Fenster, in dem Sie gerade arbeiten.",
   "Ein Stammbaum im Format von Atavia 2 speichert sich selbst: Jede Änderung wird sofort geschrieben. Das Zeichen ✓ Gespeichert in der Leiste bestätigt es.",
   "Jede Änderung nehmen Sie mit ↶ oder {{Mod+Z}} zurück, auch das Löschen einer Person. Die ganze Liste der Schritte zeigt Stammbaum → Änderungsverlauf.",
@@ -199,6 +208,7 @@ const tipsDe: string[] = [
 
 /** Astuces du jour (français), même ordre que tipsCs. */
 const tipsFr: string[] = [
+  "Vous débutez avec les registres paroissiaux ? Un tutoriel pas à pas vous guide du premier regard sur l’arbre jusqu’à l’acte saisi avec sa source, avec de courtes vidéos. Il est en tchèque.",
   "La touche F1 ouvre l’aide de la fenêtre dans laquelle vous travaillez.",
   "Un arbre au format Atavia 2 s’enregistre tout seul : chaque modification est écrite aussitôt. La mention ✓ Enregistré dans la barre le confirme.",
   "Toute modification s’annule avec ↶ ou {{Mod+Z}}, même la suppression d’une personne. Arbre → Historique des modifications affiche la liste complète des étapes.",
@@ -242,6 +252,7 @@ const tipsFr: string[] = [
 
 /** Porady dnia po polsku (ta sama kolejność co po czesku). */
 const tipsPl: string[] = [
+  "Zaczynasz pracę z księgami metrykalnymi? Poradnik krok po kroku prowadzi od pierwszego spojrzenia na drzewo do wpisu potwierdzonego źródłem, z krótkimi filmami. Jest po czesku.",
   "Klawisz F1 otwiera pomoc do okna, w którym właśnie pracujesz.",
   "Drzewo w formacie Atavia 2 zapisuje się samo: każda zmiana jest od razu zapisywana. Potwierdza to znak ✓ Zapisano na pasku.",
   "Każdą zmianę cofniesz przyciskiem ↶ lub skrótem {{Mod+Z}}, nawet usunięcie osoby. Pełną listę kroków pokazuje Drzewo → Historia zmian.",
@@ -285,6 +296,7 @@ const tipsPl: string[] = [
 
 /** Dicas do dia em português europeu (mesma ordem que em checo). */
 const tipsPt: string[] = [
+  "Está a começar com os registos paroquiais? Um tutorial passo a passo leva-o do primeiro olhar para a árvore até ao registo introduzido com a sua fonte, com vídeos curtos. Está em checo.",
   "A tecla F1 abre a ajuda da janela com que está a trabalhar.",
   "Uma árvore no formato Atavia 2 guarda-se sozinha: cada alteração é gravada de imediato. O sinal ✓ Guardado na barra confirma-o.",
   "Qualquer alteração pode ser anulada com o botão ↶ ou com {{Mod+Z}}, até a eliminação de uma pessoa. Árvore → Histórico de alterações mostra a lista completa de passos.",
@@ -331,12 +343,15 @@ const tipsPt: string[] = [
  * Jazyk bez seznamu ukáže tipy česky.
  */
 /** Pořadí tipu o zálohách (ve všech jazycích stejné); přenosná verze zálohy nedělá. */
-const BACKUP_TIP = 4;
+const BACKUP_TIP = 5;
+/** Pořadí tipu o návodu krok za krokem: je první, okno tipů u něj ukáže tlačítko na návod. */
+export const TUTORIAL_TIP = 0;
 
 const tipsByLang: Partial<Record<Lang, string[]>> = {
   de: tipsDe,
   fr: tipsFr,
   sk: [
+    "Začínate s matrikami? Návod krok za krokom vás prevedie od prvého pohľadu na strom až po zapísaný a doložený záznam, s krátkymi videami. Je v češtine.",
     "Kláves F1 otvorí pomocníka k oknu, s ktorým práve pracujete.",
     "Rodokmeň vo formáte Atavia 2 sa ukladá sám: každá zmena sa hneď zapíše. Značka ✓ Uložené na lište to potvrdzuje.",
     "Každú úpravu vrátite tlačidlom ↶ alebo skratkou {{Mod+Z}}, aj zmazanie osoby. Celý zoznam krokov ukáže Rodokmeň → História zmien.",
@@ -378,6 +393,7 @@ const tipsByLang: Partial<Record<Lang, string[]>> = {
     "Tlač a export → Záloha do priečinka uloží rodokmeň, tabuľky a všetky fotky ako obyčajné súbory, prehľadne podľa osôb. Ďalšiu zálohu do toho istého priečinka urobí skratka {{Mod+Shift+S}}.",
   ],
   en: [
+    "New to parish registers? A step-by-step tutorial takes you from the first look at your tree to a record entered with its source, with short videos. It is in Czech.",
     "F1 opens help for the window you are working in.",
     "A family tree in Atavia 2 format saves itself: every change is written straight away. The ✓ Saved mark in the toolbar confirms it.",
     "You can undo any change with the ↶ button or {{Mod+Z}}, even deleting a person. Tree → Change history shows the full list of steps.",

@@ -3,7 +3,7 @@
   import { untrack } from "svelte";
   import Modal from "$lib/Modal.svelte";
   import { nextTipIndex, openHelp, setTipsAtStart, tipsAtStart } from "./help";
-  import { tips, tx } from "./texts";
+  import { TUTORIAL_TIP, tips, tx } from "./texts";
   import { anyTipSeen, resetTips } from "$lib/tips/tips.svelte";
 
   let { onclose }: { onclose: () => void } = $props();
@@ -21,7 +21,12 @@
 <Modal title={tx().tipTitle} {onclose}>
   <div class="tip">
     <span class="bulb" aria-hidden="true">💡</span>
-    <p>{tips()[index]}</p>
+    <div>
+      <p>{tips()[index]}</p>
+      {#if index === TUTORIAL_TIP}
+        <button class="open" onclick={() => openHelp("navod-matriky")}>{tx().openTutorial}</button>
+      {/if}
+    </div>
   </div>
   <p class="muted small">{tx().tipCounter(index + 1, tips().length)}</p>
   <label class="small">
@@ -45,4 +50,5 @@
   .tip { display: flex; gap: 0.75rem; align-items: flex-start; max-width: 30rem; }
   .bulb { font-size: 1.8rem; line-height: 1; }
   .tip p { margin: 0; font-size: 1.05rem; }
+  .open { margin-top: 0.7rem; }
 </style>

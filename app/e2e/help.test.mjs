@@ -57,11 +57,15 @@ test("F1 otevře nápovědu k aktuálnímu oknu a Tip dne jde vypnout", async ()
   await menu("Nápověda", "Nápověda (F1)");
   assert.deepEqual(await opened(), [HELP]);
 
-  // Tip dne: listování a vypnutí při spuštění
+  // Tip dne: první je návod krok za krokem s tlačítkem, dál listování a vypnutí při spuštění
+  await driver.executeScript("localStorage.removeItem('tipIndex')");
   await menu("Nápověda", "Tip dne…");
+  await (await inModal(byText("Otevřít návod", "button"))).click();
+  assert.deepEqual(await opened(), [`${HELP}#navod-matriky`]);
   const counter = await el(containing("Tip ", "p"));
   const first = await counter.getText();
   await (await inModal(byText("Další tip →", "button"))).click();
+  await gone(byText("Otevřít návod", "button"));
   assert.notEqual(await (await el(containing("Tip ", "p"))).getText(), first);
   const box = await inModal(By.xpath(".//label[contains(., 'Zobrazovat tipy při spuštění')]/input"));
   assert.equal(await box.isSelected(), true);

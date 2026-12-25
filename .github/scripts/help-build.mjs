@@ -114,7 +114,7 @@ function layout({ up, title, desc, head = "", main, robots = "" }) {
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>${escape(title)} – Atavia 2 (dříve Ancestry)</title>
   <meta name="description" content="${escape(desc)}" />${robots}${head}
-  <link rel="stylesheet" href="${up}style.css?v=12" />
+  <link rel="stylesheet" href="${up}style.css?v=13" />
   <link rel="icon" href="${up}favicon.ico?v=2" sizes="32x32" />
   <link rel="icon" href="${up}favicon.svg?v=2" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="${up}apple-touch-icon.png?v=2" />
