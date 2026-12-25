@@ -1,1 +1,0 @@
-Oprava: Přepisy zápisů z pramenů se ze souboru GEDCOM z MyHeritage načtou jako čistý text po řádcích, bez značek HTML.

@@ -1,1 +1,0 @@
-Vylepšení: Tabulátor jde v událostech, bydlišti a dalších údajích osoby jen po políčkách a odkazech „+ …“, křížky a ikony přeskočí. Z klávesnice je nahradí zkratky, najdete je v nápovědě.
