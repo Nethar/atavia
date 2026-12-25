@@ -1,4 +1,4 @@
-// Popis události: prázdný je jen odkaz „+ popis“, vyplněný je vidět; u úmrtí je připravená
+// Poznámka k události: prázdná je jen odkaz „+ poznámka“, vyplněná je vidět; u úmrtí je připravená
 // příčina. Syntetická data.
 import { test } from "node:test";
 import { assert, By, byText, click, driver, el, gone, Key, newTreeWithPerson, useApp } from "./helpers.mjs";
@@ -9,7 +9,7 @@ const editor = "//div[contains(@class,'card-editor')]";
 const event = (kind) => `${editor}//div[contains(concat(' ',@class,' '),' event ')][.//*[contains(@class,'kind')][normalize-space(.)='${kind}']]`;
 const summary = (kind) => By.xpath(`${editor}//button[contains(@class,'summary')][.//span[normalize-space(.)='${kind}']]`);
 const collapse = (kind) => click(By.xpath(`${event(kind)}//button[@title='Sbalit na jeden řádek']`));
-const field = (kind) => By.xpath(`${event(kind)}//*[@data-description]/input`);
+const field = (kind) => By.xpath(`${event(kind)}//*[@data-description]//textarea`);
 const link = (kind, text) => By.xpath(`${event(kind)}//button[normalize-space(.)='+ ${text}']`);
 const count = async (by) => (await driver.findElements(by)).length;
 const saved = async () => {
@@ -20,12 +20,12 @@ const saved = async () => {
 test("popis se otevře odkazem s kurzorem v políčku, uloží se a vyplněný zůstane vidět", async () => {
   await newTreeWithPerson();
   await click(summary("Narození"));
-  await el(link("Narození", "popis"));
+  await el(link("Narození", "poznámka"));
   assert.equal(await count(field("Narození")), 0);
-  await click(link("Narození", "popis"));
+  await click(link("Narození", "poznámka"));
   await el(field("Narození"));
   await driver.wait(() => driver.executeScript("return !!document.activeElement.closest('[data-description]')"), 5000, "kurzor je v popisu");
-  assert.equal(await count(link("Narození", "popis")), 0, "druhý popis se nenabízí");
+  assert.equal(await count(link("Narození", "poznámka")), 0, "druhý popis se nenabízí");
   await driver.actions().sendKeys("dvojče", Key.TAB).perform();
   await saved();
   await collapse("Narození");
@@ -40,13 +40,13 @@ test("vymazaný popis nezmizí pod rukama, až po sbalení události", async () 
   assert.equal(await count(field("Narození")), 1);
   await collapse("Narození");
   await click(summary("Narození"));
-  await el(link("Narození", "popis"));
+  await el(link("Narození", "poznámka"));
   assert.equal(await count(field("Narození")), 0);
 });
 
 test("otevřený popis zůstane u své události, když nad ní přibude jiná", async () => {
   await click(summary("Úmrtí"));
-  await click(link("Úmrtí", "popis"));
+  await click(link("Úmrtí", "poznámka"));
   await el(field("Úmrtí"));
   await driver.executeScript(
     "const s = arguments[0]; s.value = 'confirmation'; s.dispatchEvent(new Event('change', { bubbles: true }))",
@@ -57,7 +57,7 @@ test("otevřený popis zůstane u své události, když nad ní přibude jiná",
   assert.equal(await count(field("Úmrtí")), 1);
   await click(By.xpath(`${event("Úmrtí")}//*[@data-description]//button`));
   await gone(field("Úmrtí"));
-  await el(link("Úmrtí", "popis"));
+  await el(link("Úmrtí", "poznámka"));
 });
 
 test("u úmrtí je připravená příčina a druhá se nabídne až po jejím odebrání", async () => {
@@ -75,5 +75,49 @@ test("vlastní událost má popis otevřený rovnou", async () => {
     "const s = arguments[0]; s.value = '__custom'; s.dispatchEvent(new Event('change', { bubbles: true }))",
     await el(By.css(".card-editor .events select")),
   );
-  await el(By.xpath(`${editor}//div[contains(concat(' ',@class,' '),' event ')][.//input[contains(@class,'kind')]]//*[@data-description]/input`));
+  await el(By.xpath(`${editor}//div[contains(concat(' ',@class,' '),' event ')][.//input[contains(@class,'kind')]]//*[@data-description]//textarea`));
+});
+
+const type = (...keys) => driver.actions().sendKeys(...keys).perform();
+
+test("poznámka může mít víc řádků, políčko s ní roste a text se uloží celý", async () => {
+  await newTreeWithPerson();
+  await click(summary("Narození"));
+  await click(link("Narození", "poznámka"));
+  const note = await el(field("Narození"));
+  await driver.wait(() => driver.executeScript("return document.activeElement === arguments[0]", note), 5000, "kurzor je v poznámce");
+  const one = (await note.getRect()).height;
+  await type("dvojče", Key.ENTER, "předčasně", Key.ENTER, "pokřtěn doma");
+  assert.ok((await note.getRect()).height > one * 1.8, "políčko vyrostlo");
+  await type(Key.TAB);
+  await saved();
+  await collapse("Narození");
+  await click(summary("Narození"));
+  assert.equal(await (await el(field("Narození"))).getAttribute("value"), "dvojče\npředčasně\npokřtěn doma");
+});
+
+test("poznámka napovídá texty, které už v rodokmenu jsou", async () => {
+  const fill = async (kind, ...keys) => {
+    await click(summary(kind));
+    await click(link(kind, "poznámka"));
+    await el(field(kind));
+    await driver.sleep(200);
+    await type(...keys);
+  };
+  await click(By.xpath(`${event("Narození")}//*[@data-description]//button`));
+  await click(link("Narození", "poznámka"));
+  await driver.sleep(200);
+  await type("Úřední zápis", Key.TAB);
+  await saved();
+  await driver.executeScript(
+    `let l = document.getElementById('sg-desc-death');
+     if (!l) { l = document.createElement('datalist'); l.id = 'sg-desc-death'; document.body.append(l); }
+     for (const v of ['náhle zemřel', 'zemřel v nemocnici']) l.append(new Option(v, v));`,
+  );
+  await fill("Úmrtí", "zemr");
+  const offers = By.xpath(`${event("Úmrtí")}//*[@role='option']`);
+  await driver.wait(async () => (await count(offers)) === 2, 5000, "nabídka dvou textů");
+  await type(Key.ARROW_DOWN, Key.ENTER);
+  await gone(offers);
+  assert.equal(await (await el(field("Úmrtí"))).getAttribute("value"), "zemřel v nemocnici");
 });

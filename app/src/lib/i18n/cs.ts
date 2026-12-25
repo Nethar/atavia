@@ -1079,8 +1079,8 @@ export const cs = {
     /** Doplňující údaje k události; malým písmenem, píše se za název události. */
     details: {
       cause: "příčina",
-      /** Volná poznámka k události (odkaz „+ popis“). */
-      description: "popis",
+      /** Volná poznámka k události (odkaz „+ poznámka“). */
+      description: "poznámka",
       officiant: "oddávající",
       /** Oddávající u křtu a pohřbu (stejný údaj, jiný název podle události). */
       "officiant.baptism": "křtil",

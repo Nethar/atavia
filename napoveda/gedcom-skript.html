@@ -1,0 +1,227 @@
+<p class="lead">Technický popis pro ty, kdo soubory GEDCOM vytvářejí vlastním skriptem nebo s pomocí AI. Do rodokmenu pak nové
+  nálezy načítáte po částech, bez opisování. Ostatní mohou stránku přeskočit.</p>
+<p class="need"><strong>Jak se soubor načte:</strong> <a href="#zmeny-gedcom">Soubor → Importovat → Spojit s jiným rodokmenem…</a></p>
+
+<h2 id="gedcom-skript-princip">Jak to funguje</h2>
+<ol>
+  <li>Vyexportujete rodokmen do GEDCOM 5.5.1 (<a href="#gedcom">Soubor → Exportovat</a>). Skript z něj zjistí ID osob a přesné názvy pramenů.</li>
+  <li>Skript nebo AI vytvoří malý soubor <strong>jen s novými a změněnými údaji</strong>.</li>
+  <li>Soubor načtete. Atavia pozná osoby podle ID, nové věci přidá a na rozdíly se zeptá.</li>
+</ol>
+<ul>
+  <li><strong>Co v souboru chybí, se nemaže.</strong> Prázdná nebo vynechaná hodnota nic neznamená.</li>
+  <li><strong>Stejný soubor můžete načíst znovu.</strong> Nic se nezdvojí. Znovu se zeptá jen na to, co jste minule odmítli.</li>
+  <li><strong>Celé načtení vrátí jedno Zpět.</strong></li>
+</ul>
+
+<h2 id="gedcom-skript-soubor">Soubor a obrázky</h2>
+<table>
+  <tr><th>Soubor</th><th>Kdy se hodí</th><th>Cesta v <code>FILE</code></th></tr>
+  <tr><td><code>.ged</code></td><td>bez obrázků, nebo jsou obrázky na vašem disku</td><td>úplná, nebo vůči souboru GEDCOM</td></tr>
+  <tr><td><code>.gdz</code></td><td>obrázky mají být součástí souboru</td><td>vůči kořeni balíčku, třeba <code>snimky/strana.jpg</code></td></tr>
+</table>
+<p>Balíček <code>.gdz</code> je obyčejný ZIP, ve kterém je <code>gedcom.ged</code> a obrázky. Ty se vždy uloží přímo do rodokmenu. U souboru
+  <code>.ged</code> si v okně vyberete, zda obrázky vložit, nebo jen odkázat.</p>
+<p>Používejte GEDCOM 5.5.1 v kódování UTF-8. Soubor začíná <code>HEAD</code> a končí <code>TRLR</code>. Delší text pokračuje na dalším řádku
+  značkou <code>CONT</code> o úroveň níž. Zavináč v textu se píše dvakrát (<code>@@</code>).</p>
+
+<h2 id="gedcom-skript-osoby">Osoby a rodiny</h2>
+<table>
+  <tr><th>Řádek</th><th>Význam</th></tr>
+  <tr><td><code>1 REFN 7</code></td><td>ID osoby. U osoby z rodokmenu ho opište z exportu, je i na kartě osoby.</td></tr>
+  <tr><td><code>1 REFN m100</code></td><td>Vlastní ID nové osoby. Dejte do něj písmeno, čísla přiděluje Atavia. Osobě zůstane i pro příště.</td></tr>
+  <tr><td><code>1 NAME Jan /Novák/</code></td><td>Jméno a příjmení. Kromě ID musí souhlasit aspoň jedno z nich.</td></tr>
+  <tr><td><code>1 NAME Marie /Malá/</code><br /><code>2 TYPE birth</code></td><td>Rodné příjmení, uvádí se až za jménem s příjmením po svatbě.</td></tr>
+  <tr><td><code>1 SEX M</code></td><td>Pohlaví: <code>M</code>, <code>F</code>, nebo <code>U</code> pro neznámé.</td></tr>
+  <tr><td><code>1 DEAT Y</code></td><td>Zemřelá osoba, o jejímž úmrtí nic nevíte. Bez toho může být vedená jako žijící.</td></tr>
+  <tr><td><code>1 RELI římskokatolické</code></td><td>Vyznání.</td></tr>
+  <tr><td><code>1 NOTE …</code></td><td>Poznámka osoby.</td></tr>
+  <tr><td><code>0 @r1@ FAM</code></td><td>Rodina: <code>1 HUSB</code>, <code>1 WIFE</code> a <code>1 CHIL</code> odkazují na osoby v souboru.</td></tr>
+  <tr><td><code>1 MARR Y</code></td><td>Manželé, u kterých svatbu neznáte. Bez <code>MARR</code> je nový svazek partnerský.</td></tr>
+</table>
+<ul>
+  <li>Každá osoba, na kterou rodina odkazuje, musí být v souboru. U osob z rodokmenu stačí <code>REFN</code>, <code>NAME</code> a <code>SEX</code>.</li>
+  <li>U rodiny z rodokmenu uveďte oba partnery. Ostatní děti vypisovat nemusíte.</li>
+  <li>Značka záznamu (<code>@r1@</code>) platí jen uvnitř souboru.</li>
+</ul>
+
+<h2 id="gedcom-skript-udalosti">Události</h2>
+<table>
+  <tr><th>Značka</th><th>Událost</th><th>Když už v rodokmenu je</th></tr>
+  <tr><td><code>BIRT</code>, <code>CHR</code>, <code>CONF</code>, <code>DEAT</code>, <code>BURI</code></td><td>narození, křest, biřmování, úmrtí, pohřeb</td><td>doplní se, na rozdíly se program zeptá</td></tr>
+  <tr><td><code>MARR</code>, <code>DIV</code> (u rodiny)</td><td>svatba, rozvod</td><td>doplní se, na rozdíly se program zeptá</td></tr>
+  <tr><td><code>RESI</code>, <code>OCCU</code>, <code>EDUC</code></td><td>bydliště, povolání, vzdělání</td><td>s jiným datem, místem nebo hodnotou přibude jako další</td></tr>
+</table>
+<p>Pod událostí může být:</p>
+<table>
+  <tr><th>Řádek</th><th>Význam</th></tr>
+  <tr><td><code>2 DATE 13 MAR 1850</code></td><td>Datum, měsíce anglickými zkratkami. Také <code>MAR 1850</code>, <code>1850</code>, <code>ABT 1723</code> (okolo), <code>BEF 1836</code>
+    (před), <code>AFT 1840</code> (po), <code>BET 1850 AND 1855</code> (mezi), <code>FROM 1880 TO 1900</code> (od–do).</td></tr>
+  <tr><td><code>2 PLAC Tábor</code></td><td>Místo, pište ho stejně jako v rodokmenu.</td></tr>
+  <tr><td><code>2 NOTE …</code></td><td>Poznámka k události.</td></tr>
+  <tr><td><code>2 CAUS …</code></td><td>Příčina úmrtí.</td></tr>
+  <tr><td><code>2 _GODP</code>, <code>2 _WITN</code>, <code>2 _OFFI</code>, <code>2 _MIDW</code></td><td>Kmotr, svědek, křtící nebo oddávající, porodní bába. Každý člověk má vlastní řádek.</td></tr>
+  <tr><td><code>2 ASSO @o4@</code><br /><code>3 RELA godparent</code><br /><code>3 _PHRASE Petr Dvořák, mlynář</code></td><td>Kmotr, který je sám v rodokmenu, a jeho jméno podle
+    zápisu. U svědka <code>witness</code>.</td></tr>
+  <tr><td><code>2 _UNVERIFIED Y</code></td><td>Údaj <a href="#k-overeni">k ověření</a>.</td></tr>
+</table>
+<p>U svědků nepoužívejte čárku, odděluje jednotlivé lidi. Místo ní pište závorku: <code>Josef Malý (rolník z Tábora)</code>.</p>
+
+<h2 id="gedcom-skript-prameny">Prameny, přepisy a snímky</h2>
+<p>Kniha je samostatný záznam <code>SOUR</code>, archiv záznam <code>REPO</code>. Zápis z knihy patří pod událost:</p>
+<table>
+  <tr><th>Řádek</th><th>Význam</th></tr>
+  <tr><td><code>2 SOUR @s1@</code></td><td>Zápis z knihy <code>@s1@</code>.</td></tr>
+  <tr><td><code>3 PAGE fol. 12</code></td><td>Strana, folio nebo list.</td></tr>
+  <tr><td><code>3 _URL https://…</code></td><td>Odkaz na snímek na webu archivu.</td></tr>
+  <tr><td><code>3 NOTE …</code></td><td>Přepis zápisu.</td></tr>
+  <tr><td><code>3 OBJE</code><br /><code>4 FILE snimky/strana.jpg</code><br /><code>4 TITL Celá strana</code></td><td>Obrázek k zápisu, může jich být víc.</td></tr>
+  <tr><td><code>4 _CROP</code><br /><code>5 LEFT 40</code>, <code>5 TOP 100</code>,<br /><code>5 WIDTH 320</code>, <code>5 HEIGHT 50</code></td><td>Červený rámeček kolem zápisu, v bodech obrázku od levého
+    horního rohu.</td></tr>
+</table>
+<ul>
+  <li><strong>Kniha se pozná</strong> podle názvu, autora, archivu, signatury a svazku. Opište je z exportu přesně, jinak se založí druhá.</li>
+  <li><strong>Zápis se pozná</strong> podle události, knihy a textu v <code>PAGE</code>. Jiná strana, i jen jinak zapsaná, je další zápis.</li>
+  <li>Fotka přímo k osobě je <code>1 OBJE</code> s <code>2 FILE</code>, portrét má navíc <code>2 _PRIM Y</code>.</li>
+</ul>
+
+<h2 id="gedcom-skript-rozdily">Na co se Atavia zeptá</h2>
+<table>
+  <tr><th>V souboru je jiné</th><th>Co se stane</th></tr>
+  <tr><td>jméno, datum, místo, vyznání, příčina úmrtí, rodiče, druh svazku</td><td>vyberete jednu hodnotu</td></tr>
+  <tr><td>přepis nebo odkaz u téhož zápisu</td><td>vyberete jeden; na nový obrázek se neptá, přidá ho</td></tr>
+  <tr><td>poznámka osoby, rodiny nebo události</td><td>nahradit starou, nechat starou, nebo nechat obě</td></tr>
+  <tr><td>poznámka, která obsahuje celou dosavadní a pokračuje</td><td>prodlouží se bez ptaní</td></tr>
+</table>
+<p>Co jste odmítli, ze souboru vyřaďte, jinak se program příště zeptá znovu. Poznámky „Křtil: …“ nebo „Kmotr: …“ tvoří export sám
+  z řádků <code>_OFFI</code> a <code>_GODP</code>, neopisujte je.</p>
+<details><summary>Co souborem nejde</summary>
+<ul>
+  <li>Smazat osobu, událost, vazbu, obrázek nebo starý záznam povolání.</li>
+  <li>Změnit rámeček, který už zápis má, a opravit údaje knihy, která už v rodokmenu je.</li>
+  <li>Zkrátit poznámku na její část a zařadit osobu do skupiny.</li>
+</ul></details>
+
+<h2 id="gedcom-skript-vzor">Úplný vzor</h2>
+<p>Jan Novák (ID 7) a Petr Dvořák (ID 10) v rodokmenu už jsou. Janovi přibude křest se zápisem a dvěma obrázky a k němu oba rodiče i s jejich
+  svatbou.</p>
+<details><summary>Zobrazit vzorový soubor</summary>
+<pre>0 HEAD
+1 SOUR GENEALOGIE
+1 GEDC
+2 VERS 5.5.1
+2 FORM LINEAGE-LINKED
+1 CHAR UTF-8
+0 @o1@ INDI
+1 REFN 7
+1 NAME Jan /Novák/
+1 SEX M
+1 BIRT
+2 DATE 12 MAR 1850
+2 PLAC Tábor č. 5
+1 CHR
+2 DATE 13 MAR 1850
+2 PLAC Tábor
+2 _OFFI P. Václav Malý
+2 ASSO @o4@
+3 RELA godparent
+3 _PHRASE Petr Dvořák, mlynář z Tábora č. 8
+2 _GODP Barbora Veselá, manželka krejčího z Tábora č. 11
+2 _MIDW Anna Tichá
+2 SOUR @s1@
+3 PAGE fol. 12
+3 _URL https://example.com/snimek/12
+3 NOTE Původní znění zápisu, první řádek
+4 CONT druhý řádek
+4 CONT
+4 CONT Česky: překlad zápisu
+4 CONT
+4 CONT Poznámka: rodiče souhlasí se zápisem o svatbě, číslo domu nejisté (5?).
+3 OBJE
+4 FILE snimky/tabor-fol12-strana.jpg
+4 TITL Tábor N, fol. 12, celá strana
+4 _CROP
+5 LEFT 40
+5 TOP 100
+5 WIDTH 320
+5 HEIGHT 50
+3 OBJE
+4 FILE snimky/tabor-fol12-vyrez.jpg
+4 TITL Tábor N, fol. 12, výřez
+0 @o2@ INDI
+1 REFN g1
+1 NAME Matěj /Novák/
+1 SEX M
+1 BIRT
+2 DATE ABT 1820
+2 _UNVERIFIED Y
+2 NOTE K ověření: rok odhadnutý podle svatby
+3 _UNVERIFIED Y
+1 OCCU kovář
+2 DATE 1850
+2 PLAC Tábor č. 5
+1 DEAT Y
+0 @o3@ INDI
+1 REFN g2
+1 NAME Kateřina /Nováková/
+1 NAME Kateřina /Dvořáková/
+2 TYPE birth
+1 SEX F
+1 NOTE Její rodiče zatím neznáme, křest v Táboře 1815–1830 nenalezen.
+1 DEAT Y
+0 @o4@ INDI
+1 REFN 10
+1 NAME Petr /Dvořák/
+1 SEX M
+0 @r1@ FAM
+1 HUSB @o2@
+1 WIFE @o3@
+1 CHIL @o1@
+1 MARR
+2 DATE 4 FEB 1845
+2 PLAC Tábor
+2 _OFFI P. Václav Malý
+2 _WITN Josef Malý (rolník z Tábora č. 7)
+2 _WITN Karel Černý (krejčí z Tábora č. 11)
+0 @s1@ SOUR
+1 TITL Matrika narozených Tábor 1840–1860
+1 REPO @a1@
+2 CALN sign. 5
+0 @a1@ REPO
+1 NAME Státní oblastní archiv v Třeboni
+0 TRLR</pre></details>
+
+<h2 id="gedcom-skript-ai">Zadání pro AI</h2>
+<p>Chcete-li soubory připravovat s Claudem, ChatGPT nebo jinou AI, vložte jí toto zadání a přiložte svůj export GEDCOM. Klepnutím do textu ho
+  označíte celý.</p>
+<p>Export obsahuje i údaje o žijících lidech. Než ho službě předáte, zvažte to, nebo při exportu žijící osoby skryjte.</p>
+<details><summary>Zobrazit zadání</summary>
+<pre style="white-space: pre-wrap; user-select: all">Připravuj mi nálezy z matrik jako soubor GEDCOM 5.5.1 (UTF-8) pro program Atavia. Načítám ho do otevřeného rodokmenu přes Soubor → Importovat → Spojit s jiným rodokmenem…
+
+Podrobný popis formátu a vzorový soubor: https://atavia.nethar.cz/napoveda.html#gedcom-skript
+
+Postup:
+1. Nejdřív si řekni o můj aktuální export GEDCOM. ID osob, názvy knih ani místa neodhaduj, opisuj je z něj.
+2. Nález mi vysvětli: proč je to on, co nesedí, co je nejisté. Soubor vytvoř, až ho potvrdím.
+3. Do souboru dej jen nové a změněné údaje, ne celý rodokmen.
+4. S obrázky vytvoř balíček .gdz (ZIP s gedcom.ged a obrázky, cesty relativní), bez nich soubor .ged.
+5. Napiš, kdo přibude, co se doplní a na které rozdíly se mě Atavia zeptá.
+
+Pravidla:
+- Osoba z rodokmenu: REFN, NAME i SEX přesně podle exportu. Nová osoba: vlastní REFN s písmenem (g1, g2…), nikdy dvakrát stejné.
+- Než založíš novou osobu, ověř, že v exportu není. Při pochybnosti se zeptej.
+- Zemřelý bez údajů o úmrtí má 1 DEAT Y. Manželé bez údajů o svatbě mají 1 MARR Y. Řádek _STAT nepiš.
+- Každá osoba, na kterou se odkazuje, má v souboru svůj záznam. U rodiny uveď oba partnery.
+- Narození a křest jsou dvě události. Neříká-li zápis, které datum uvádí, zeptej se.
+- Bydliště a povolání, které už v rodokmenu je, znovu nepiš.
+- Lidé u události: 2 _GODP kmotr, 2 _WITN svědek, 2 _OFFI křtící nebo oddávající, 2 _MIDW porodní bába. Každý na vlastním řádku, u svědků bez čárek.
+- Zápis z knihy: 2 SOUR, pod ním 3 PAGE strana, 3 _URL odkaz, 3 NOTE přepis, 3 OBJE obrázky. Připoj ho jednou, k hlavní události.
+- Kniha z rodokmenu má TITL, AUTH, _VOLUME, archiv i signaturu opsané do písmene. Totéž platí pro PAGE zápisu, který opravuješ.
+- Rámeček _CROP napiš, jen když polohu zápisu na obrázku opravdu vidíš.
+- Doplnění poznámky: opiš celou starou beze změny a nový text přidej za ni. Oprava: pošli celé nové znění.
+- Neopisuj poznámky „Křtil:“, „Kmotr:“, „Svědci:“, tvoří je program.
+- Co jsem odmítl, už do dalších souborů nedávej.
+- Mazání, změny rámečků a údajů knih souborem nejdou. Vypiš mi je zvlášť jako „ručně v Atavii“.
+
+Před předáním zkontroluj, že úrovně řádků navazují, všechny odkazy @…@ mají svůj záznam, každá osoba má REFN, zavináče v textu jsou zdvojené a obrázky jsou v balíčku pod cestou z FILE.</pre></details>
+<p class="done"><strong>Než soubor načtete,</strong> zkuste napoprvé jediný nález. Kdyby něco nesedělo, vrátíte ho jedním <a href="#zpet">Zpět</a>.</p>

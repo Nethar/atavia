@@ -913,7 +913,7 @@ const messages: Translation = {
     },
     details: {
       cause: "cause",
-      description: "description",
+      description: "note",
       officiant: "célébrant",
       "officiant.baptism": "baptisé par",
       "officiant.confirmation": "confirmé par",

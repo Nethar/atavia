@@ -498,7 +498,7 @@
 
   function eventLine(e: CardEvent): string {
     const day = weekdayOf(e.date);
-    return [day ? `${e.date} (${day})` : e.date, e.place, e.description].filter(Boolean).join(", ");
+    return [day ? `${e.date} (${day})` : e.date, e.place, e.description.replace(/\s*\n\s*/g, " · ")].filter(Boolean).join(", ");
   }
 
   function openLink(e: MouseEvent, url: string) {

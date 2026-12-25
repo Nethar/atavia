@@ -919,7 +919,7 @@ const messages: Translation = {
     },
     details: {
       cause: "przyczyna",
-      description: "opis",
+      description: "notatka",
       officiant: "udzielający ślubu",
       "officiant.baptism": "ochrzcił",
       "officiant.confirmation": "bierzmował",

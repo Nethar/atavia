@@ -109,6 +109,7 @@
         {"soubor": "duplicity", "nazev": "Osoba zapsaná dvakrát"},
         {"soubor": "spojeni", "nazev": "Spojení dvou rodokmenů"},
         {"soubor": "zmeny-gedcom", "nazev": "Načtení změn ze souboru GEDCOM"},
+        {"soubor": "gedcom-skript", "nazev": "GEDCOM pro vlastní skripty a AI"},
         {"soubor": "rodokmen-z-vyberu", "nazev": "Nový rodokmen z části osob"}
       ]
     },

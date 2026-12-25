@@ -52,7 +52,7 @@ test("událost na kartě: z data na místo a odkazy, zpátky stejně", async () 
   await press("Lhota");
   await el(By.xpath(`${inEvent("Narození", editor)}//button[contains(@class,'pin')]`));
   // připravený křest: dva kmotři, pak odkazy; šipka, křížky, kalendář, špendlík ani 🔗 nestojí v cestě
-  const forward = ["+ porodní bába", "+ popis", "+ Pramen", "datum", "Místo", "kmotr", "kmotr", "+ kmotr", "+ křtil", "+ popis", "+ Pramen"];
+  const forward = ["+ porodní bába", "+ poznámka", "+ Pramen", "datum", "Místo", "kmotr", "kmotr", "+ kmotr", "+ křtil", "+ poznámka", "+ Pramen"];
   assert.deepEqual(await walk(forward.length), forward);
   assert.deepEqual(await walk(forward.length, true), ["Místo", ...forward.slice(0, -1)].reverse());
 });
@@ -107,7 +107,7 @@ test("okno Svazek: z data na místo a svědky, křížek události až zkratkou"
   await modal();
   await (await inModal(By.css("input.date"))).click();
   await press("20.11.1827");
-  const forward = ["Místo", "svědek", "svědek", "+ oddávající", "+ svědek", "+ popis", "+ Pramen", "+ Přidat událost…", "Zavřít"];
+  const forward = ["Místo", "svědek", "svědek", "+ oddávající", "+ svědek", "+ poznámka", "+ Pramen", "+ Přidat událost…", "Zavřít"];
   assert.deepEqual(await walk(forward.length), forward);
   await (await inModal(By.css('input[placeholder="Místo"]'))).click();
   await removeRow();

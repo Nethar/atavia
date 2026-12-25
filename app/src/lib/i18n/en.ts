@@ -917,7 +917,7 @@ const messages: Translation = {
     },
     details: {
       cause: "cause",
-      description: "description",
+      description: "note",
       officiant: "officiant",
       "officiant.baptism": "baptized by",
       "officiant.confirmation": "confirmed by",
