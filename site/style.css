@@ -247,13 +247,15 @@ article pre, .help-all pre { max-width: 100%; overflow-x: auto; font-size: 0.9re
   header.top, footer, .crumb, .help aside, .steps-nav { display: none; }
   .help { display: block; }
   body { background: #fff; font-size: 11pt; }
-  .fig, li, tr { break-inside: avoid; }
+  .fig, .clip, li, tr { break-inside: avoid; }
   .fig img { max-height: 16cm; width: auto; }
 }
 /* Obrázky v nápovědě */
 .fig { margin: 1.2rem 0 1.4rem; }
 .fig a { display: inline-block; max-width: 100%; border-radius: 0.8rem; border: 1px solid var(--border); box-shadow: 0 10px 30px -14px rgba(28, 52, 110, 0.35); overflow: hidden; background: #e6eaf0; cursor: zoom-in; line-height: 0; }
 .fig img { display: block; max-width: 100%; height: auto; }
+.clip { margin: 1.2rem 0 1.4rem; }
+.clip video { display: block; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 0.8rem; box-shadow: 0 10px 30px -14px rgba(28, 52, 110, 0.35); background: #0f2126; }
 .fig a:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 /* Číslovaný popis k obrázku; čísla odpovídají oranžovým kolečkům na obrázku */
 ol.legend { list-style: none; counter-reset: legend; padding: 0; margin: 0.6rem 0 1.4rem; }
