@@ -1,4 +1,4 @@
-// Připravená políčka pro křest, kmotry a svědky. Syntetická data.
+// Připravená políčka pro křest, kmotry, svědky a příčinu úmrtí. Syntetická data.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { emptyEvent } from "./edit.ts";
@@ -15,6 +15,13 @@ test("svědci se doplní do dvou, za oddávajícího", () => {
   assert.equal(prepareDetails(three).details.length, 3);
   assert.deepEqual(rows(prepareDetails(event("marriage", [{ kind: "witnesses", value: "Adam a Bohumil" }]))), ["witnesses Adam a Bohumil"]);
   assert.deepEqual(rows(prepareDetails(event("divorce"))), []);
+});
+
+test("u úmrtí je připravená jedna příčina, před zaopatřením", () => {
+  assert.deepEqual(rows(prepareDetails(event("death"))), ["cause"]);
+  assert.deepEqual(rows(prepareDetails(event("death", [{ kind: "last_rites", value: "P. Jan" }]))), ["cause", "last_rites P. Jan"]);
+  assert.deepEqual(rows(prepareDetails(event("death", [{ kind: "cause", value: "sešlost" }]))), ["cause sešlost"]);
+  assert.equal(isBlank(prepareDetails(event("death"))), true);
 });
 
 test("křest se připraví hned za narozením, jen když chybí", () => {

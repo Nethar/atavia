@@ -122,7 +122,7 @@ test("zaškrtnutí Uzamčeno na kartě hned zamkne údaje, bez chybové hlášky
   await driver.wait(async () => given.isEnabled(), 5000, "po odemknutí jde jméno psát");
 });
 
-test("+ příčina u úmrtí přidá políčko, karta neposkočí a příčina se uloží", async () => {
+test("+ zaopatřil u úmrtí přidá políčko, karta neposkočí a připravená příčina se uloží", async () => {
   // pokračuje na osobě z předchozích testů (odemčená, bez úmrtí)
   await driver.manage().window().setRect({ width: 1000, height: 500 });
   const death = `${editor}//div[contains(concat(' ',@class,' '),' event ')][.//*[contains(@class,'kind')][normalize-space(.)='Úmrtí']]`;
@@ -131,7 +131,7 @@ test("+ příčina u úmrtí přidá políčko, karta neposkočí a příčina s
   await settled();
   await openEvent("Úmrtí");
   await settled();
-  const add = await el(By.xpath(`${death}//button[normalize-space(.)='+ příčina']`));
+  const add = await el(By.xpath(`${death}//button[normalize-space(.)='+ zaopatřil']`));
   await driver.executeScript("arguments[0].scrollIntoView({block:'center'})", add);
   await driver.sleep(300);
   // poloha řádku Úmrtí nad tlačítkem (samo tlačítko posune dolů nový řádek)
@@ -143,7 +143,8 @@ test("+ příčina u úmrtí přidá políčko, karta neposkočí a příčina s
   const cause = await el(By.xpath(`${death}//div[contains(@class,'row')][.//span[normalize-space(.)='příčina']]//input`));
   await driver.sleep(1000);
   assert.ok(Math.abs((await top()) - before) < 2, `kliknutí posunulo kartu o ${(await top()) - before} px`);
-  assert.ok(await cause.isDisplayed(), "prázdné políčko příčiny zůstane, dokud se nevyplní");
+  const rites = await el(By.xpath(`${death}//div[contains(@class,'row')][.//span[normalize-space(.)='zaopatřil']]//input`));
+  assert.ok(await rites.isDisplayed(), "prázdné políčko zůstane, dokud se nevyplní");
   await driver.actions().move({ origin: cause }).click().sendKeys("tuberkulóza", Key.TAB).perform();
   // po uložení zůstane příčina i v nově načtené kartě
   await driver.sleep(1000);

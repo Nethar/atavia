@@ -2,7 +2,8 @@
 <h2 id="upravit-udalost">Upravit událost</h2>
 <ol>
   <li>Kliknutím na řádek událost rozbalte.</li>
-  <li>Vyplňte datum (viz <a href="#datum">Zápis dat</a>), místo a popis.</li>
+  <li>Vyplňte datum (viz <a href="#datum">Zápis dat</a>), místo a co je ještě připravené, třeba kmotry nebo příčinu úmrtí.</li>
+  <li>Co nemá vlastní políčko, třeba „dvojče, předčasně“, zapište odkazem <strong>+ popis</strong>. Vyplněný popis je pak vidět vždy.</li>
   <li>Odkazem <strong>+ Pramen</strong> zapište, <a href="#prvni-zapis">odkud údaj máte</a>.</li>
   <li>Šipkou ▾ u názvu ji zase sbalte.</li>
 </ol>
@@ -11,12 +12,12 @@
 <p>Prázdný řádek má místo data šedé „doplnit“. U osoby označené jako <strong>žijící</strong> je v řádku Úmrtí „žije“.
   Úmrtí zapíšete i tam stejně: řádek rozbalte a vyplňte datum. Příznak žijící se odškrtne sám.</p>
 <h2 id="tabulatorem">Vyplňování bez myši</h2>
-<p>Klávesou <kbd>Tab</kbd> jdete jen po políčkách a odkazech <strong>+ …</strong>: z data na místo, popis, kmotry nebo svědky a dál
+<p>Klávesou <kbd>Tab</kbd> jdete jen po políčkách a odkazech <strong>+ …</strong>: z data na místo, kmotry, svědky nebo příčinu, popis a dál
   na další událost. <kbd>⇧ Tab</kbd> / <kbd>Shift Tab</kbd> jde stejně zpátky. Křížky a ikony se přeskočí, z klávesnice je nahradí zkratky:</p>
 <table>
   <tr><th>Mac</th><th>Windows a Linux</th><th>Co udělá</th></tr>
   <tr><td><kbd>⌥ Enter</kbd></td><td><kbd>Alt Enter</kbd></td><td>v datu otevře kalendář, v místě mapu, u kmotra nebo svědka výběr osoby z rodokmenu</td></tr>
-  <tr><td><kbd>⇧ ⌘ ⌫</kbd></td><td><kbd>Ctrl Shift Backspace</kbd></td><td>odebere řádek s kurzorem: svědka, pramen, a z data, místa nebo popisu celou událost</td></tr>
+  <tr><td><kbd>⇧ ⌘ ⌫</kbd></td><td><kbd>Ctrl Shift Backspace</kbd></td><td>odebere řádek s kurzorem: svědka, příčinu, popis nebo pramen, a z data nebo místa celou událost</td></tr>
   <tr><td><kbd>⌥ ↑</kbd></td><td><kbd>Alt ↑</kbd></td><td>sbalí událost na kartě; rozbalí ji <kbd>Enter</kbd></td></tr>
 </table>
 <p>U bydliště, vzdělání a povolání se Tab za políčky zastaví ještě na sponce 📎. K hvězdičce, <strong>od–do</strong>, šipkám ▲▼ a křížku
@@ -33,8 +34,8 @@
   <li>Událost bez data zůstane za tou, za kterou jste ji zapsali.</li>
   <li>Bydliště, vzdělání a povolání mají na kartě pořadí, které jim dáte šipkami ▲▼.</li>
 </ul>
-<h2 id="lide-u-udalosti">Kmotři, svědci a další lidé</h2>
-<p>Odkazy pod datem a místem rozbalené události přidáte, kdo u ní byl. Políčko se objeví hned nad nimi a můžete psát:</p>
+<h2 id="lide-u-udalosti">Kmotři, svědci, příčina úmrtí a popis</h2>
+<p>Odkazy pod datem a místem rozbalené události přidáte, kdo u ní byl a co se k ní ví. Políčko se objeví hned nad nimi a můžete psát:</p>
 <table>
   <tr><th>Událost</th><th>Co jde přidat</th></tr>
   <tr><td>Narození</td><td><strong>+ porodní bába</strong></td></tr>
@@ -43,10 +44,12 @@
   <tr><td>Sňatek</td><td><strong>+ oddávající</strong>, <strong>+ svědek</strong></td></tr>
   <tr><td>Úmrtí</td><td><strong>+ příčina</strong>, <strong>+ zaopatřil</strong></td></tr>
   <tr><td>Pohřeb</td><td><strong>+ pohřbil</strong></td></tr>
+  <tr><td>Každá z nich i rozvod</td><td><strong>+ popis</strong>, volná poznámka přímo k události</td></tr>
 </table>
-<p id="pripravena-policka">U křtu jsou předem připravená dvě políčka pro kmotry a u sňatku dvě pro svědky. Z jednoho do druhého přejdete
-  tabulátorem. Prázdná se neuloží. Nechcete-li je, vypněte <strong>Nastavení → Karta osoby → Připravit políčka pro křest, kmotry
-  a svědky</strong>.</p>
+<p>U vlastní události (<strong>Jiná událost…</strong>) je políčko pro popis otevřené rovnou.</p>
+<p id="pripravena-policka">U křtu jsou předem připravená dvě políčka pro kmotry, u sňatku dvě pro svědky a u úmrtí jedno pro příčinu. Z jednoho do druhého přejdete
+  tabulátorem. Prázdná se neuloží. Nechcete-li je, vypněte <strong>Nastavení → Karta osoby → Připravit políčka pro křest, kmotry,
+  svědky a příčinu úmrtí</strong>.</p>
 <p>Člověka zapíšete jménem, nebo ho propojíte s osobou z rodokmenu. Pořadí je vždy stejné, třeba oddávající před svědky,
   i když ho přidáte až po nich.</p>
 <h2 id="k-overeni">Údaj, který ještě chcete ověřit</h2>
@@ -64,7 +67,7 @@
 <p>Štítek jde spojit s ostatními, třeba <em>okolo 1870</em> a k tomu <em>neověřené</em>. Stejně funguje u bydliště, vzdělání a povolání.
   Když datum neznáte, nechte pole prázdné; štítek se nabídne, jakmile je vyplněné místo nebo popis.</p>
 <figure class="fig"><a href="img/napoveda/k-overeni.webp"><img src="img/napoveda/k-overeni.webp" width="524" height="195" alt="Pole data narození se štítky, poslední štítek neověřené je zapnutý" loading="lazy" decoding="async" /></a></figure>
-<figure class="fig"><a href="img/napoveda/co-overit.webp"><img src="img/napoveda/co-overit.webp" width="479" height="163" alt="Neověřené narození a pod ním žlutá značka neověřené s křížkem a pole s textem datum je jen podle tety" loading="lazy" decoding="async" /></a></figure>
+<figure class="fig"><a href="img/napoveda/co-overit.webp"><img src="img/napoveda/co-overit.webp" width="703" height="179" alt="Neověřené narození a pod ním žlutá značka neověřené s křížkem a pole s textem datum je jen podle tety" loading="lazy" decoding="async" /></a></figure>
 <p>Všechno, co na ověření čeká, najdete v <strong>Přehledy → K ověření</strong> i s tím, co ověřit. Klik na řádek ukáže kartu osoby.</p>
 <details><summary>Značka v jiných programech</summary>
 <p>Do souboru <a href="#gedcom">GEDCOM</a> se značka uloží také, text, co ověřit, jako běžná poznámka u události, kterou přečte každý program. U pramenů takové události se zapíše spolehlivost 1 (sporný pramen).

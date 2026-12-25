@@ -369,9 +369,6 @@ const messages: Translation = {
     deathLiving: "lebt",
     eventSources: (n: number) => (n === 1 ? "1 Quelle" : `${n} Quellen`),
     place: "Ort",
-    occupation: "Beruf",
-    school: "Schule, Fachrichtung",
-    description: "Beschreibung",
     addEvent: "+ Ereignis hinzufügen…",
     otherEvent: "Anderes Ereignis…",
     union: "Verbindung",
@@ -916,6 +913,7 @@ const messages: Translation = {
     },
     details: {
       cause: "Ursache",
+      description: "Beschreibung",
       officiant: "Geistlicher",
       "officiant.baptism": "getauft von",
       "officiant.confirmation": "gefirmt von",

@@ -468,10 +468,6 @@ export const cs = {
     deathLiving: "žije",
     eventSources: (n: number) => `${n} ${pluralCs(n, "pramen", "prameny", "pramenů")}`,
     place: "Místo",
-    /** Popis události podle druhu: u povolání název povolání, u vzdělání škola. */
-    occupation: "Povolání",
-    school: "Škola, obor",
-    description: "Popis",
     addEvent: "+ Přidat událost…",
     otherEvent: "Jiná událost…",
     /** Okno úpravy svazku (manželství, partnerství). */
@@ -1083,6 +1079,8 @@ export const cs = {
     /** Doplňující údaje k události; malým písmenem, píše se za název události. */
     details: {
       cause: "příčina",
+      /** Volná poznámka k události (odkaz „+ popis“). */
+      description: "popis",
       officiant: "oddávající",
       /** Oddávající u křtu a pohřbu (stejný údaj, jiný název podle události). */
       "officiant.baptism": "křtil",
