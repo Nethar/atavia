@@ -106,6 +106,12 @@ export async function film(name) {
       await snap();
       add(after);
     },
+    /** Jen ukáže na prvek, neklikne (třeba na tlačítko, které otevře okno systému: to se natočit nedá). */
+    async point(target, ms = 1200) {
+      const p = await place(target);
+      moveTo(p.x, p.y);
+      add(ms);
+    },
     /** Píše po písmenech do políčka, ve kterém je kurzor. */
     async type(text) {
       for (const c of text) {

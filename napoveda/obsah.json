@@ -1,11 +1,13 @@
 {
   "ukoly": [
+    {"odkaz": "navod-prvni", "text": "Návod: první rodokmen od začátku"},
+    {"odkaz": "navod-ancestry1", "text": "Návod: přechod z Ancestry 1"},
     {"odkaz": "navod-matriky", "text": "Návod: jak doložit předky matrikami"},
-    {"odkaz": "otevreni", "text": "Otevřít rodokmen z Ancestry 1"},
+    {"odkaz": "navod-strom", "text": "Návod: strom na zeď a pro rodinu"},
+    {"odkaz": "navod-pocitac", "text": "Návod: nový počítač a zálohy"},
     {"odkaz": "pribuzni", "text": "Přidat rodiče, partnera nebo dítě"},
     {"odkaz": "prvni-zapis", "text": "Zapsat nález z matriky"},
     {"odkaz": "rodny-list", "text": "Zapsat rodný nebo oddací list"},
-    {"odkaz": "tisk", "text": "Vytisknout strom"},
     {"odkaz": "dotaznik", "text": "Zeptat se příbuzných"},
     {"odkaz": "spojeni", "text": "Připojit rodokmen od příbuzného"},
     {"odkaz": "web", "text": "Ukázat rodokmen příbuzným"},
@@ -26,7 +28,11 @@
     {
       "nazev": "Návody krok za krokem",
       "stranky": [
-        {"soubor": "navod-matriky", "nazev": "Jak doložit předky matrikami"}
+        {"soubor": "navod-prvni", "nazev": "První rodokmen od začátku", "slova": "začátečník začínáme jak začít nový rodokmen založit první kroky"},
+        {"soubor": "navod-ancestry1", "nazev": "Přechod z Ancestry 1", "slova": "starý program převod převést rodz rodx rod ancestry přejít"},
+        {"soubor": "navod-matriky", "nazev": "Jak doložit předky matrikami"},
+        {"soubor": "navod-strom", "nazev": "Strom na zeď a pro rodinu", "slova": "plakát oslava dárek rám tisk vytisknout copy centrum sraz mobil telefon"},
+        {"soubor": "navod-pocitac", "nazev": "Nový počítač a zálohy", "slova": "přenést přestěhovat jiný počítač flashka cloud onedrive icloud ztráta porucha disk"}
       ]
     },
     {
