@@ -51,7 +51,8 @@ test("po „Celý strom“ nejsou posuvníky a plocha nepřesahuje okno", async 
   assert.equal(await invoke("gedcom_import", { path: ged, options: {}, saveTo: saved }), null);
   await driver.executeScript(
     "localStorage.setItem('recentFiles', JSON.stringify([{ path: arguments[0], name: 'Předci' }]));" +
-      "localStorage.setItem('openLastOnStart', 'true');",
+      // druh stromu z předchozího souboru testů (u potomků by tu Jan byl sám)
+      "localStorage.setItem('openLastOnStart', 'true'); localStorage.removeItem('treeLook');",
     saved,
   );
   await driver.navigate().refresh();
