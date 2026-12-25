@@ -7,6 +7,6 @@ pub mod online;
 pub mod unverified;
 
 pub use evidence::{Evidence, EvidenceFact, EvidenceState, PersonEvidence, UnionEvidence};
-pub use gaps::{GenerationStat, LineEnd, TreeGaps};
+pub use gaps::{GenerationStat, LineEnd, SourceGap, TreeGaps};
 pub use online::{Archive, OnlineLink, OnlineSearch, RegisterEvent, RegisterPlace};
 pub use unverified::UnverifiedEvent;

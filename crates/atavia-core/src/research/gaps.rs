@@ -6,10 +6,11 @@ use std::collections::{HashMap, HashSet};
 
 use serde::Serialize;
 
+use super::evidence::{EvidenceFact, EvidenceState};
 use super::online::{Archive, archive_for};
 use crate::card::{CardEvent, PersonCard, PersonRef};
 use crate::date::GenDate;
-use crate::model::PersonId;
+use crate::model::{FamilyId, PersonId};
 use crate::places::gazetteer;
 use crate::store::{Store, StoreError};
 
@@ -54,6 +55,19 @@ pub struct LineEnd {
     pub archive: Option<Archive>,
 }
 
+/// Předek, kterému chybí pramen u narození, svatby nebo úmrtí, nebo má zápis bez obrázku.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct SourceGap {
+    pub person: PersonRef,
+    /// Svazek a druhý z partnerů (jen u svatby).
+    pub family: Option<FamilyId>,
+    pub partner: Option<PersonRef>,
+    /// Pramen je zapsaný obecně u celé osoby (u svatby u některého z partnerů).
+    pub general: bool,
+    /// Druhy událostí se zápisem bez obrázku, každý jednou; prázdný text = zápis u celé osoby.
+    pub records: Vec<String>,
+}
+
 /// Přehled toho, co ve vývodu osoby chybí.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct TreeGaps {
@@ -72,6 +86,14 @@ pub struct TreeGaps {
     pub no_death_date: Vec<PersonRef>,
     /// Předkové bez jediného pramene.
     pub no_sources: Vec<PersonRef>,
+    /// Předkové bez pramene u narození i u křtu.
+    pub no_birth_source: Vec<SourceGap>,
+    /// Manželství předků bez pramene u svatby, každé jednou.
+    pub no_marriage_source: Vec<SourceGap>,
+    /// Zemřelí předkové bez pramene u úmrtí i u pohřbu.
+    pub no_death_source: Vec<SourceGap>,
+    /// Předkové, kteří mají aspoň jeden zápis z pramene bez obrázku.
+    pub no_source_image: Vec<SourceGap>,
 }
 
 fn first<'a>(card: &'a PersonCard, kinds: &[&str]) -> Option<&'a CardEvent> {
@@ -91,6 +113,27 @@ fn has_place(card: &PersonCard, kinds: &[&str]) -> Option<String> {
             .find(|e| e.kind == *k && !e.place.trim().is_empty())
             .map(|e| e.place.trim().to_string())
     })
+}
+
+/// U údaje není žádný zápis z pramene (i neověřený údaj se zápisem pramen má).
+fn unsourced(fact: &EvidenceFact) -> bool {
+    fact.cited.is_empty() && fact.state != EvidenceState::Living
+}
+
+/// U čeho má osoba zápis bez obrázku (viz [`SourceGap::records`]).
+fn records_without_image(card: &PersonCard) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let events = card
+        .events
+        .iter()
+        .chain(card.unions.iter().flat_map(|u| &u.events))
+        .map(|e| (e.kind.as_str(), &e.citations));
+    for (kind, citations) in std::iter::once(("", &card.citations)).chain(events) {
+        if citations.iter().any(|c| c.images.is_empty()) && !out.iter().any(|k| k == kind) {
+            out.push(kind.to_string());
+        }
+    }
+    out
 }
 
 /// Vlastní rodiče (adoptivní nejsou předci).
@@ -230,6 +273,9 @@ impl Store {
         }
         ends.sort_by_key(|e| e.generation);
 
+        let people: Vec<PersonId> = std::iter::once(root).chain(order.iter().copied()).collect();
+        let gaps = self.source_gaps(&people, &cards)?;
+
         Ok(Some(TreeGaps {
             root: cards[&root].person.clone(),
             generations,
@@ -240,11 +286,92 @@ impl Store {
             no_birth_place,
             no_death_date,
             no_sources,
+            no_birth_source: gaps.birth,
+            no_marriage_source: gaps.marriage,
+            no_death_source: gaps.death,
+            no_source_image: gaps.image,
         }))
     }
 }
 
+#[derive(Default)]
+struct SourceGaps {
+    birth: Vec<SourceGap>,
+    marriage: Vec<SourceGap>,
+    death: Vec<SourceGap>,
+    image: Vec<SourceGap>,
+}
+
 impl Store {
+    /// Komu chybí pramen u jednotlivých událostí. Co událost dokládá, určuje [`Store::evidence`],
+    /// stejně jako ve stromu „Co je doložené“.
+    fn source_gaps(
+        &self,
+        people: &[PersonId],
+        cards: &HashMap<PersonId, PersonCard>,
+    ) -> Result<SourceGaps, StoreError> {
+        let mut out = SourceGaps::default();
+        // manželství v pořadí předků, každé jen u prvního z partnerů
+        let mut seen = HashSet::new();
+        let mut families: Vec<FamilyId> = Vec::new();
+        let mut weddings: HashMap<FamilyId, SourceGap> = HashMap::new();
+        for id in people {
+            let card = &cards[id];
+            for u in &card.unions {
+                // u partnerů bez svatby pramen svatby nechybí
+                let wedding = u.kind != "partners" || u.events.iter().any(|e| e.kind == "marriage");
+                if !wedding || !seen.insert(u.family_id) {
+                    continue;
+                }
+                let partner_general = match &u.partner {
+                    Some(p) => match cards.get(&p.id) {
+                        Some(c) => !c.citations.is_empty(),
+                        None => self
+                            .person_card(p.id)?
+                            .is_some_and(|c| !c.citations.is_empty()),
+                    },
+                    None => false,
+                };
+                families.push(u.family_id);
+                weddings.insert(
+                    u.family_id,
+                    SourceGap {
+                        person: card.person.clone(),
+                        family: Some(u.family_id),
+                        partner: u.partner.clone(),
+                        general: !card.citations.is_empty() || partner_general,
+                        records: Vec::new(),
+                    },
+                );
+            }
+        }
+        let evidence = self.evidence(people, &families)?;
+        for p in &evidence.people {
+            let card = &cards[&p.id];
+            let gap = |records| SourceGap {
+                person: card.person.clone(),
+                family: None,
+                partner: None,
+                general: !card.citations.is_empty(),
+                records,
+            };
+            if unsourced(&p.birth) {
+                out.birth.push(gap(Vec::new()));
+            }
+            if unsourced(&p.death) {
+                out.death.push(gap(Vec::new()));
+            }
+            let records = records_without_image(card);
+            if !records.is_empty() {
+                out.image.push(gap(records));
+            }
+        }
+        for u in evidence.unions.iter().filter(|u| unsourced(&u.marriage)) {
+            out.marriage.extend(weddings.remove(&u.id));
+        }
+        Ok(out)
+    }
+
     /// Načte kartu osoby do mezipaměti; vrátí false, když osoba neexistuje.
     fn load_card(
         &self,
