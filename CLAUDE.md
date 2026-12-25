@@ -104,6 +104,8 @@ Na programu pracuje souběžně víc větví. Aby se nepotkávaly, platí:
   podrobnosti oken jen odkážou na příslušnou stránku. Ukázky `site/img/napoveda/navod-*.mp4` a `.webp` se nikdy nestříhají ručně,
   natáčí je ze skutečného programu `app/tutorials/shoot.sh` (asi 2 minuty; scénáře `app/tutorials/*.test.mjs`, titulky jsou v nich).
   PR, který viditelně změní okno z ukázky, ji přetočí. Když se přejmenuje tlačítko, upraví se jeden řádek scénáře.
+- **Obrázky programu na webu** (`site/img/*.webp` na úvodní stránce a ve Funkcích) fotí stejně `app/tutorials/web/shoot.sh`
+  (asi půl minuty); smyšlená rodina je ve scénáři vedle něj.
 - **Web a seznam funkcí** (`site/`, sekce „Co je nového“) jinak upravuje jen správce `main`.
 
 ## Překlady

@@ -121,6 +121,16 @@ h2 { font-size: clamp(1.6rem, 3vw, 2.1rem); line-height: 1.2; letter-spacing: -0
 .checks li { display: flex; gap: 0.55rem; margin: 0.45rem 0; }
 .checks .icon { color: var(--green); margin-top: 0.2rem; }
 
+/* Pozvánka k návodu krok za krokem */
+.guide {
+  display: grid; grid-template-columns: 1fr 1.35fr; gap: 2.5rem; align-items: center; margin-top: 2.5rem; padding: 2.2rem;
+  background: linear-gradient(135deg, var(--accent-soft), var(--teal-soft)); border: 1px solid var(--border); border-radius: 1.2rem;
+}
+.guide h3 { font-size: 1.5rem; margin: 0 0 0.7rem; letter-spacing: -0.01em; }
+.guide p { color: var(--muted); font-size: 1.05rem; margin: 0; }
+.guide .button { margin-top: 1.4rem; }
+.guide video { display: block; width: 100%; height: auto; border-radius: 0.8rem; background: #0f2126; box-shadow: var(--shadow); }
+
 .band { background: var(--panel); border-block: 1px solid var(--border); }
 .trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 2rem; }
 .trio .icon { width: 2rem; height: 2rem; color: var(--accent); }
@@ -244,7 +254,7 @@ article pre, .help-all pre { max-width: 100%; overflow-x: auto; font-size: 0.9re
 .help-all h3 { margin-top: 2.2rem; font-size: 1.4rem; }
 .help-all h4 { margin-top: 1.6rem; font-size: 1.15rem; }
 @media print {
-  header.top, footer, .crumb, .help aside, .steps-nav { display: none; }
+  header.top, footer, .crumb, .help aside, .steps-nav, .clip .play { display: none; }
   .help { display: block; }
   body { background: #fff; font-size: 11pt; }
   .fig, .clip, li, tr { break-inside: avoid; }
@@ -254,7 +264,12 @@ article pre, .help-all pre { max-width: 100%; overflow-x: auto; font-size: 0.9re
 .fig { margin: 1.2rem 0 1.4rem; }
 .fig a { display: inline-block; max-width: 100%; border-radius: 0.8rem; border: 1px solid var(--border); box-shadow: 0 10px 30px -14px rgba(28, 52, 110, 0.35); overflow: hidden; background: #e6eaf0; cursor: zoom-in; line-height: 0; }
 .fig img { display: block; max-width: 100%; height: auto; }
-.clip { margin: 1.2rem 0 1.4rem; }
+.clip { position: relative; margin: 1.2rem 0 1.4rem; }
+.clip .play { position: absolute; inset: 0; width: 100%; padding: 0; border: 0; border-radius: 0.8rem; background: rgba(15, 33, 38, 0.12); cursor: pointer; }
+.clip .play::before { content: ""; position: absolute; left: 50%; top: 50%; width: 5rem; height: 5rem; border-radius: 50%; transform: translate(-50%, -50%); background: var(--accent); box-shadow: 0 0 0 4px #fff, 0 10px 30px rgba(15, 33, 38, 0.45); }
+.clip .play::after { content: ""; position: absolute; left: 50%; top: 50%; transform: translate(-38%, -50%); border-left: 1.7rem solid #fff; border-top: 1.05rem solid transparent; border-bottom: 1.05rem solid transparent; }
+.clip .play:hover { background: rgba(15, 33, 38, 0.22); }
+.clip .play:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 .clip video { display: block; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 0.8rem; box-shadow: 0 10px 30px -14px rgba(28, 52, 110, 0.35); background: #0f2126; }
 .fig a:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 /* Číslovaný popis k obrázku; čísla odpovídají oranžovým kolečkům na obrázku */
@@ -280,6 +295,7 @@ footer nav { margin: 0; gap: 1.2rem; }
 @media (max-width: 860px) {
   .showcase, .showcase.flip { grid-template-columns: 1fr; gap: 1.5rem; }
   .showcase.flip .text { order: 0; }
+  .guide { grid-template-columns: 1fr; gap: 1.5rem; padding: 1.5rem; }
   .cta { grid-template-columns: 1fr; text-align: left; }
 }
 @media (max-width: 720px) {

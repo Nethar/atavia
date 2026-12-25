@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Atavia 2 (dříve Ancestry) – rodokmen pro Windows, macOS a Linux</title>
   <meta name="description" content="Atavia 2 je program pro tvorbu a správu rodokmenu. Zdarma pro Windows, macOS a Linux, otevře i rodokmeny z Ancestry 1." />
-  <link rel="stylesheet" href="style.css?v=10" />
+  <link rel="stylesheet" href="style.css?v=13" />
   <link rel="icon" href="favicon.ico?v=2" sizes="32x32" />
   <link rel="icon" href="favicon.svg?v=2" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2" />
@@ -41,7 +41,7 @@
       </ul>
     </div>
     <div class="wrap">
-      <div class="shot hero-shot"><img src="img/strom.webp" width="2560" height="1600" alt="Atavia 2: strom příbuzenstva s předky a potomky vybrané osoby" /></div>
+      <div class="shot hero-shot"><img src="img/dolozene.webp" width="2000" height="1250" alt="Strom předků v Atavii 2: zelené údaje jsou doložené matrikou, u žlutých zápis chybí a šedé se ještě hledají" /></div>
     </div>
   </div>
 
@@ -69,13 +69,23 @@
         </div>
         <div class="grid">
         <div class="card feature"><span class="badge"><svg class="icon" aria-hidden="true"><use href="icons.svg#person"/></svg></span><h3>Karta osoby</h3><p>Rodiče, sourozenci, partneři a děti na jednom místě. Kliknutím na příbuzného přejdete na jeho kartu.</p></div>
-        <div class="card feature"><span class="badge"><svg class="icon" aria-hidden="true"><use href="icons.svg#tree"/></svg></span><h3>Živé stromy</h3><p>Vývod, rozrod, strom příbuzenstva i rodina. Přibližujte, posouvejte a rozbalujte větve myší.</p></div>
+        <div class="card feature"><span class="badge"><svg class="icon" aria-hidden="true"><use href="icons.svg#tree"/></svg></span><h3>Živé stromy</h3><p>Předci, potomci, příbuzenstvo i vějíř. Barvy ukážou, co už máte doložené a co ještě hledat.</p></div>
         <div class="card feature"><span class="badge"><svg class="icon" aria-hidden="true"><use href="icons.svg#printer"/></svg></span><h3>Tisk a PDF</h3><p>Strom na jednu stránku, na více listů ke slepení nebo jako plakát. Vždy stejně na každém počítači.</p></div>
         <div class="card feature"><span class="badge"><svg class="icon" aria-hidden="true"><use href="icons.svg#book"/></svg></span><h3>Životopis a kniha rodu</h3><p>Z údajů se sestaví souvislý text o životě předka. Kniha rodu spojí celé generace do jednoho PDF.</p></div>
-        <div class="card feature"><span class="badge"><svg class="icon" aria-hidden="true"><use href="icons.svg#quote"/></svg></span><h3>Prameny a citace</h3><p>U každé události uvedete matriku, stranu i odkaz. Kmotři a svědci jsou propojení s osobami.</p></div>
+        <div class="card feature"><span class="badge"><svg class="icon" aria-hidden="true"><use href="icons.svg#quote"/></svg></span><h3>Prameny a citace</h3><p>U každé události uvedete matriku, stranu i výřez zápisu. <a href="napoveda.html#navod-matriky">Návod krok za krokem</a></p></div>
         <div class="card feature"><span class="badge"><svg class="icon" aria-hidden="true"><use href="icons.svg#map"/></svg></span><h3>Místa a mapa</h3><p>Obce s polohou i bez internetu, mapa míst a stěhování rodiny v čase.</p></div>
         </div>
         <p style="text-align:center;margin-top:1.8rem"><a href="funkce.html">Přehled všech funkcí <svg class="icon" aria-hidden="true"><use href="icons.svg#arrow"/></svg></a></p>
+        <div class="guide" id="navod">
+          <div class="text">
+            <span class="eyebrow">Návod krok za krokem</span>
+            <h3>Začínáte s matrikami?</h3>
+            <p>Provedeme vás celou cestou: od jména pradědečka přes nález v matrice až k další generaci. Srozumitelně a s krátkými videi.</p>
+            <ul class="checks"><li><svg class="icon" aria-hidden="true"><use href="icons.svg#check"/></svg><span>Kde začít a který údaj hledat jako první</span></li><li><svg class="icon" aria-hidden="true"><use href="icons.svg#check"/></svg><span>Jak zápis z matriky vložit a co všechno doloží</span></li><li><svg class="icon" aria-hidden="true"><use href="icons.svg#check"/></svg><span>Co dělat, když zápis nemůžete najít</span></li></ul>
+            <a class="button" href="napoveda.html#navod-matriky">Otevřít návod <svg class="icon" aria-hidden="true"><use href="icons.svg#arrow"/></svg></a>
+          </div>
+          <video data-autoplay src="img/napoveda/navod-vyrez.mp4" poster="img/napoveda/navod-vyrez.webp" width="1280" height="872" muted loop playsinline preload="none" aria-label="Ukázka z návodu: vložení stránky matriky a označení zápisu"></video>
+        </div>
       </div>
     </section>
 
@@ -88,16 +98,25 @@
             <p>Karta osoby ukazuje rodiče, sourozence, partnery a děti. Na příbuzného stačí kliknout.</p>
             <ul class="checks"><li><svg class="icon" aria-hidden="true"><use href="icons.svg#check"/></svg><span>Přesná i přibližná data: okolo, před, po, mezi</span></li><li><svg class="icon" aria-hidden="true"><use href="icons.svg#check"/></svg><span>Napovídání jmen, titulů a míst podle vašeho rodokmenu</span></li><li><svg class="icon" aria-hidden="true"><use href="icons.svg#check"/></svg><span>Upozornění na nesmyslné údaje, třeba rodiče mladší než dítě</span></li></ul>
           </div>
-          <div class="shot"><img src="img/karta.webp" width="1854" height="1360" loading="lazy" alt="Karta osoby s rodiči, sourozenci a údaji, které se upravují přímo na kartě" /></div>
+          <div class="shot"><img src="img/karta.webp" width="2000" height="1250" loading="lazy" alt="Karta osoby s rodiči, sourozenci a údaji, které se upravují přímo na kartě" /></div>
         </div>
         <div class="showcase flip">
+          <div class="text">
+            <span class="eyebrow">Vějíř předků</span>
+            <h3>Všichni předci v jednom obrázku</h3>
+            <p>Generace za generací v půlkruhu, otcova linie modře a matčina růžově. Hezký dárek, když ho vytisknete.</p>
+            <ul class="checks"><li><svg class="icon" aria-hidden="true"><use href="icons.svg#check"/></svg><span>Dvojklikem otevřete kartu kteréhokoli předka</span></li><li><svg class="icon" aria-hidden="true"><use href="icons.svg#check"/></svg><span>Prázdná místa pro předky, které ještě neznáte</span></li><li><svg class="icon" aria-hidden="true"><use href="icons.svg#check"/></svg><span>Tisk na jednu stránku i jako plakát</span></li></ul>
+          </div>
+          <div class="shot"><img src="img/vejir.webp" width="2000" height="1250" loading="lazy" alt="Vějířový graf předků s pěti generacemi" /></div>
+        </div>
+        <div class="showcase">
           <div class="text">
             <span class="eyebrow">Životopis</span>
             <h3>Příběh předka, ne jen data</h3>
             <p>Z narození, sňatků, povolání a dětí sestaví program čtivý text s časovou osou a odkazy na prameny.</p>
             <ul class="checks"><li><svg class="icon" aria-hidden="true"><use href="icons.svg#check"/></svg><span>Kniha rodu s fotkami po generacích</span></li><li><svg class="icon" aria-hidden="true"><use href="icons.svg#check"/></svg><span>Uložení do PDF, k tisku i jako text</span></li><li><svg class="icon" aria-hidden="true"><use href="icons.svg#check"/></svg><span>Ve všech sedmi jazycích programu</span></li></ul>
           </div>
-          <div class="shot"><img src="img/zivotopis.webp" width="1668" height="1400" loading="lazy" alt="Okno životopisu s textem o životě osoby a časovou osou" /></div>
+          <div class="shot"><img src="img/zivotopis.webp" width="1668" height="1624" loading="lazy" alt="Okno životopisu s textem o životě osoby a časovou osou" /></div>
         </div>
       </div>
     </section>
@@ -141,7 +160,7 @@
   <script>
     // Ukázky videa se přehrávají, jen když jsou vidět (a ne při omezení pohybu).
     (function () {
-      var videos = document.querySelectorAll(".phone video");
+      var videos = document.querySelectorAll(".phone video, video[data-autoplay]");
       if (matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) {
         videos.forEach(function (v) { v.controls = true; });
         return;

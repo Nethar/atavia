@@ -182,6 +182,9 @@ fn status_from_other_programs_means_both_parents() {
 
 #[test]
 fn merging_trees_brings_marks_of_new_parents_only() {
+    // Vzniká první: spojení přebírá starší datum založení osoby, takže kdyby druhý rodokmen
+    // vznikl o vteřinu dřív, byla by to změna.
+    let mut f = family();
     let mut other = family();
     other
         .store
@@ -199,7 +202,6 @@ fn merging_trees_brings_marks_of_new_parents_only() {
     assert_eq!(marks(&s, petr), (true, false));
 
     // rodokmen s toutéž rodinou bez značky: nic se nezmění
-    let mut f = family();
     let pairs = [
         (other.petr, f.petr),
         (other.pavel, f.pavel),
