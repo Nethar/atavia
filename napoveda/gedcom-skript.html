@@ -88,7 +88,33 @@
 <ul>
   <li><strong>Kniha se pozná</strong> podle názvu, autora, archivu, signatury a svazku. Opište je z exportu přesně, jinak se založí druhá.</li>
   <li><strong>Zápis se pozná</strong> podle události, knihy a textu v <code>PAGE</code>. Jiná strana, i jen jinak zapsaná, je další zápis.</li>
+  <li>Dokládá-li zápis víc údajů, čtěte <a href="#gedcom-skript-zapis">Jeden zápis u víc událostí</a>.</li>
   <li>Fotka přímo k osobě je <code>1 OBJE</code> s <code>2 FILE</code>, portrét má navíc <code>2 _PRIM Y</code>.</li>
+</ul>
+
+<h2 id="gedcom-skript-zapis">Jeden zápis u víc událostí</h2>
+<p>Zápis svatby často dokládá i bydliště nebo věk snoubenců. Celý ho napište jen jednou a přidejte mu <code>3 _UID</code>. U ostatních
+  událostí, i u jiných osob, na něj odkažte stejným číslem:</p>
+<pre>1 MARR
+2 DATE 19 FEB 1838
+2 SOUR @s1@
+3 PAGE str. 57
+3 _UID svatba-1838
+3 NOTE Přepis zápisu
+3 OBJE
+4 FILE snimky/strana57.jpg
+
+1 RESI
+2 PLAC Tábor 46
+2 SOUR @s1@
+3 PAGE str. 57
+3 _UID svatba-1838</pre>
+<p>V programu je to jeden zápis, všude s přepisem i obrázky. Pozdější oprava platí u všech událostí.</p>
+<ul>
+  <li>Číslo nového zápisu si vymyslete. Každý zápis má v souboru jiné, i když jsou dva na téže straně.</li>
+  <li><strong>Zápis, který už v rodokmenu je</strong>, má číslo v exportu. Opište ho k další události; hlavní událost ani přepis v souboru
+    být nemusí.</li>
+  <li>Kniha musí být stejná a <code>PAGE</code> také, jinak vznikne samostatný zápis.</li>
 </ul>
 
 <h2 id="gedcom-skript-id">Oprava podle ID události a knihy</h2>
@@ -251,11 +277,13 @@ Pravidla:
 - Zemřelý bez údajů o úmrtí má 1 DEAT Y. Manželé bez údajů o svatbě mají 1 MARR Y. Řádek _STAT nepiš.
 - Každá osoba, na kterou se odkazuje, má v souboru svůj záznam. U rodiny uveď oba partnery.
 - Narození a křest jsou dvě události. Neříká-li zápis, které datum uvádí, zeptej se.
-- Oprava bydliště, povolání, vzdělání nebo knihy: pošli celé správné znění s _UID opsaným z exportu. Nový záznam je bez _UID, žádné si nevymýšlej.
+- Oprava bydliště, povolání, vzdělání nebo knihy: pošli celé správné znění s _UID opsaným z exportu. Nová událost nebo kniha je bez _UID, žádné si nevymýšlej.
 - Bydliště a povolání, které už v rodokmenu je a nemění se, znovu nepiš.
 - Lidé u události: 2 _GODP kmotr, 2 _WITN svědek, 2 _OFFI křtící nebo oddávající, 2 _MIDW porodní bába. Každý na vlastním řádku, u svědků bez čárek.
 - Kniha prohledaná bez výsledku: u osoby 1 _SEARCH s odkazem na knihu, 2 _EXTENT roky nebo strany, 2 _RESULT not_found. Kniha, kterou zbývá projít, má todo.
-- Zápis z knihy: 2 SOUR, pod ním 3 PAGE strana, 3 _URL odkaz, 3 NOTE přepis, 3 OBJE obrázky. Připoj ho jednou, k hlavní události.
+- Zápis z knihy: 2 SOUR, pod ním 3 PAGE strana, 3 _URL odkaz, 3 NOTE přepis, 3 OBJE obrázky. Celý ho napiš jednou, k hlavní události, a dej mu 3 _UID.
+- Dokládá-li zápis i jiné údaje (bydliště, povolání, narození, i u jiných osob), dej k nim jen 2 SOUR, 3 PAGE a 3 _UID se stejným číslem, bez přepisu a obrázků. Každý jiný zápis má jiné _UID, i když je na téže straně.
+- Zápis, který už v rodokmenu je, připoj k dalšímu údaji tak, že 3 _UID opíšeš z exportu.
 - Kniha z rodokmenu má TITL, AUTH, _VOLUME, archiv i signaturu opsané do písmene. Totéž platí pro PAGE zápisu, který opravuješ.
 - Rámeček _CROP napiš, jen když polohu zápisu na obrázku opravdu vidíš.
 - Doplnění poznámky: opiš celou starou beze změny a nový text přidej za ni. Oprava: pošli celé nové znění.

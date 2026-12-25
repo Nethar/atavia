@@ -293,6 +293,8 @@ struct Ctx<'a> {
     people: HashMap<String, PersonId>,
     /// Média podle záznamu OBJE nebo cesty, aby se stejný soubor nevložil dvakrát.
     media: HashMap<String, i64>,
+    /// Zápisy z pramenů podle čísla `_UID`: stejné číslo = jeden zápis u víc údajů.
+    records: BTreeMap<String, Vec<i64>>,
     /// Obrázky, u kterých soubor neuvádí druh.
     guessed_photos: Vec<i64>,
     skipped: BTreeMap<String, usize>,
@@ -437,7 +439,16 @@ impl<'a> Ctx<'a> {
             frames,
             ..Default::default()
         };
-        crate::sources::add_citation(&w.tx, column, owner, &c)
+        let (id, _) = crate::sources::add_citation(&w.tx, column, owner, &c)?;
+        let uid = uid_of(n).trim();
+        if !uid.is_empty() {
+            self.records.entry(uid.to_string()).or_default().push(id);
+            if self.opts.for_merge {
+                uid::remember(&w.tx, UidKind::SharedRecord, id, uid)?;
+                uid::remember(&w.tx, UidKind::Record, id, uid)?;
+            }
+        }
+        Ok(())
     }
 
     /// Popis pramene: název záznamu SOUR (nebo text) a stránka.
@@ -729,6 +740,7 @@ impl Store {
             source_ids: HashMap::new(),
             people: HashMap::new(),
             media: HashMap::new(),
+            records: BTreeMap::new(),
             guessed_photos: Vec::new(),
             skipped: BTreeMap::new(),
             missing_media: 0,
@@ -1697,6 +1709,10 @@ impl Store {
                     rusqlite::params![ev, kind, value.trim(), p],
                 )?;
             }
+        }
+
+        for ids in std::mem::take(&mut ctx.records).into_values() {
+            crate::sources::record::join(&w.tx, &ids, &[], None)?;
         }
 
         // Obrázek jen u zápisu z pramene je snímek listiny, ne fotka, neříká-li soubor jinak

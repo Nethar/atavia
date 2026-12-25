@@ -1361,6 +1361,8 @@ struct RecordPlan<'a> {
     updates: Vec<(i64, Option<String>, Option<String>)>,
     /// citace tohoto rodokmenu a nový rámeček na jejím obrázku
     frames: Vec<(i64, ImageFrame)>,
+    /// Na co už se u zápisu ptalo: zápis u víc událostí se opraví jednou.
+    asked: HashSet<(i64, String, String)>,
 }
 
 impl<'a> RecordPlan<'a> {
@@ -1370,6 +1372,7 @@ impl<'a> RecordPlan<'a> {
             sources: crate::sources::SourceCopier::new(conn, other)?,
             updates: Vec::new(),
             frames: Vec::new(),
+            asked: HashSet::new(),
         })
     }
 
@@ -1383,8 +1386,13 @@ impl<'a> RecordPlan<'a> {
         for x in
             crate::sources::citation_differences(self.conn, &self.sources, column, target, origin)?
         {
+            let record = crate::sources::record::first_of(self.conn, x.citation)?;
+            let asked = &mut self.asked;
             let mut choose = |field: &str, label: String, values: Option<(String, String)>| {
                 let (own, theirs) = values?;
+                if !asked.insert((record, field.to_string(), theirs.clone())) {
+                    return None;
+                }
                 d.pick(format!("s{}:{field}", x.citation), &label, &own, &theirs)
                     .then_some(theirs)
             };
@@ -1400,6 +1408,10 @@ impl<'a> RecordPlan<'a> {
                 Vec::new()
             };
             for (own, new) in &frames {
+                let new_frame = (record, format!("frame:{}", own.media), format!("{new:?}"));
+                if !self.asked.insert(new_frame) {
+                    continue;
+                }
                 let key = format!("s{}:frame:{}", x.citation, own.media);
                 let label = tr!("merge.record_frame", source = x.source);
                 if d.pick_frame(key, label, *own, *new) {
@@ -2463,6 +2475,7 @@ fn apply(
             touch("SELECT ?2", *t)?;
         }
     }
+    sources.join_records(conn)?;
     sources.copy_unused(conn)?;
     // typ, souřadnice, jiné názvy a nadřazená místa míst
     crate::places::merge::copy_details(conn, other_conn)?;

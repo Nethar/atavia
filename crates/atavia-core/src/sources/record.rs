@@ -2,11 +2,14 @@
 //! V databázi je to sdílená citace u každého z nich (`citation.share_id`); tady se zjišťuje,
 //! co všechno může zápis dokládat, a připojuje se k údajům nebo se od nich odpojuje.
 
+use std::collections::HashMap;
+
 use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 
 use super::{Citation, RecordContent, read_citations, share_of, write_citations};
 use crate::card::{EVENT_ORDER, PersonRef};
+use crate::gedcom::uid::{self, UidKind};
 use crate::model::{FamilyId, PersonId, Sex};
 use crate::store::{Store, StoreError};
 
@@ -110,6 +113,150 @@ pub(super) fn link(
             params![content.source, id, share],
         )?;
         content.write(conn, conn.last_insert_rowid())?;
+    }
+    Ok(())
+}
+
+/// Citace `citation` a všechny ostatní, které jsou s ní jedním zápisem.
+pub(super) fn same_record(conn: &Connection, citation: i64) -> Result<Vec<i64>, StoreError> {
+    Ok(conn
+        .prepare_cached(
+            "SELECT id FROM citation
+             WHERE id = ?1 OR share_id = (SELECT share_id FROM citation WHERE id = ?1) ORDER BY id",
+        )?
+        .query_map([citation], |r| r.get(0))?
+        .collect::<Result<_, _>>()?)
+}
+
+/// Zápis jako jedno číslo: první z citací, které ho tvoří.
+pub(crate) fn first_of(conn: &Connection, citation: i64) -> Result<i64, StoreError> {
+    Ok(same_record(conn, citation)?
+        .first()
+        .copied()
+        .unwrap_or(citation))
+}
+
+/// Zápisy načteného souboru GEDCOM, které podle čísla (`_UID`) už rodokmen `this` má.
+pub(super) fn known(
+    this: &Connection,
+    other: &Connection,
+) -> Result<HashMap<i64, i64>, StoreError> {
+    let mut out = HashMap::new();
+    for (kind, column) in [(UidKind::SharedRecord, "share_id"), (UidKind::Record, "id")] {
+        let mut find = this.prepare(&format!(
+            "SELECT id FROM citation WHERE {column} = ?1 ORDER BY id LIMIT 1"
+        ))?;
+        for (theirs, ours) in uid::known(this, other, kind)? {
+            if let Some(id) = find.query_row([ours], |r| r.get(0)).optional()? {
+                out.insert(theirs, id);
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// Udělá z citací jeden zápis. `own` už u údajů byly, `new` právě přibyly, `anchor` je zápis,
+/// ke kterému mají patřit. Chybějící obsah se doplní; `own` s jiným zněním zůstane samostatná,
+/// `new` převezme znění toho, co už tu je. Jiná kniha nebo strana se nespojí nikdy.
+pub(crate) fn join(
+    conn: &Connection,
+    own: &[i64],
+    new: &[i64],
+    anchor: Option<i64>,
+) -> Result<(), StoreError> {
+    let content = |id: i64| RecordContent::read(conn, id);
+    let fits = |a: &RecordContent, b: &RecordContent| {
+        a.source == b.source && (a.page == b.page || a.page.is_empty() || b.page.is_empty())
+    };
+    // zápis podle čísla platí, jen když souhlasí i kniha a strana
+    let first = own.first().or(new.first()).copied();
+    let mut base = match (anchor, first) {
+        (Some(a), Some(f)) if fits(&content(a)?, &content(f)?) => Some(a),
+        _ => None,
+    };
+    if base.is_none() {
+        let mut best = 0;
+        for &id in if own.is_empty() { new } else { own } {
+            let c = content(id)?;
+            let size = 1
+                + usize::from(!c.note.is_empty())
+                + usize::from(!c.url.is_empty())
+                + c.images.len();
+            if size > best {
+                (best, base) = (size, Some(id));
+            }
+        }
+    }
+    let Some(base) = base else {
+        return Ok(());
+    };
+    let share = |id: i64| -> Result<Option<i64>, StoreError> {
+        Ok(
+            conn.query_row("SELECT share_id FROM citation WHERE id = ?1", [id], |r| {
+                r.get(0)
+            })?,
+        )
+    };
+    let current = share(base)?;
+    let mut whole = content(base)?;
+    let mut members = Vec::new();
+    for (&id, is_new) in own
+        .iter()
+        .map(|id| (id, false))
+        .chain(new.iter().map(|id| (id, true)))
+    {
+        let c = content(id)?;
+        let theirs = share(id)?;
+        let clash = |a: &str, b: &str| !a.is_empty() && !b.is_empty() && a != b;
+        if id == base || members.contains(&id) || !fits(&whole, &c) {
+            continue;
+        }
+        if !is_new
+            && (theirs.is_some() && theirs != current
+                || clash(&whole.note, &c.note)
+                || clash(&whole.url, &c.url))
+        {
+            continue;
+        }
+        for (to, from) in [
+            (&mut whole.page, c.page),
+            (&mut whole.note, c.note),
+            (&mut whole.url, c.url),
+        ] {
+            if to.is_empty() {
+                *to = from;
+            }
+        }
+        for m in c.images {
+            if !whole.images.contains(&m) {
+                whole.images.push(m);
+            }
+        }
+        for f in c.frames {
+            if !whole.frames.iter().any(|x| x.media == f.media) {
+                whole.frames.push(f);
+            }
+        }
+        members.push(id);
+    }
+    if members.is_empty() {
+        return Ok(());
+    }
+    let Some(joined) = share_of(conn, base)? else {
+        return Ok(());
+    };
+    for id in members {
+        if share(id)? != Some(joined) {
+            conn.execute(
+                "UPDATE citation SET share_id = ?2 WHERE id = ?1",
+                params![id, joined],
+            )?;
+        }
+    }
+    for id in same_record(conn, base)? {
+        if content(id)? != whole {
+            whole.write(conn, id)?;
+        }
     }
     Ok(())
 }

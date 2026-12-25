@@ -1171,3 +1171,146 @@ fn number_of_a_deleted_record_is_never_used_again() {
         "{first:?} {second:?}"
     );
 }
+
+/// Zápis svatby: celý u svatby, u bydliště a narození jen odkaz stejným číslem.
+fn wedding_record(dir: &Dir, name: &str, note: &str) -> PathBuf {
+    dir.write("strana57.png", png(300, 200));
+    dir.ged(
+        name,
+        &format!(
+            "0 @A@ INDI\n1 REFN 7\n1 NAME Jan /Zkušební/\n1 RESI\n2 DATE 1878\n2 PLAC Písek 46\n\
+             2 SOUR @S@\n3 PAGE str. 57\n3 _UID zapis-1\n1 FAMS @F@\n\
+             0 @B@ INDI\n1 REFN 8\n1 NAME Marie /Zkušební/\n1 BIRT\n2 SOUR @S@\n3 PAGE str. 57\n3 _UID zapis-1\n\
+             1 CHR\n2 DATE 3 APR 1855\n2 SOUR @S@\n3 PAGE str. 57\n3 _UID zapis-2\n3 NOTE Jiný zápis\n1 FAMS @F@\n\
+             0 @F@ FAM\n1 HUSB @A@\n1 WIFE @B@\n1 MARR\n2 DATE 4 FEB 1878\n2 SOUR @S@\n3 PAGE str. 57\n\
+             3 _UID zapis-1\n3 NOTE {note}\n3 OBJE\n4 FILE strana57.png\n\
+             4 _CROP\n5 LEFT 20\n5 TOP 30\n5 WIDTH 200\n5 HEIGHT 50\n\
+             0 @S@ SOUR\n1 TITL Matrika Písek O 1870–1890"
+        ),
+    )
+}
+
+#[test]
+fn one_record_supports_more_events() {
+    let dir = Dir::new("zapis-vic-udalosti");
+    let mut s = tree(&dir);
+    let file = wedding_record(&dir, "svatba.ged", "Přepis svatby");
+    let (conflicts, _) = load_with(&mut s, &file, false, true);
+    assert!(conflicts.is_empty(), "{conflicts:?}");
+    let check = |s: &Store, note: &str| {
+        let (jan, marie) = (card(s, "7"), card(s, "8"));
+        let main = &event(&jan, "residence").citations[0];
+        let birth = &event(&marie, "birth").citations[0];
+        assert_eq!((main.shared, main.note.as_str()), (2, note));
+        assert_eq!((main.images.len(), main.frames.len()), (1, 1));
+        assert_eq!((birth.share, &birth.note), (main.share, &main.note));
+        assert_eq!(birth.images, main.images);
+        // jiný zápis na téže straně zůstane sám
+        let other = &event(&marie, "baptism").citations[0];
+        assert_eq!((other.shared, other.note.as_str()), (0, "Jiný zápis"));
+    };
+    check(&s, "Přepis svatby");
+    assert_nothing_new(&mut s, &file, false);
+
+    // oprava přepisu: jedna otázka, platí u všech událostí
+    let fixed = wedding_record(&dir, "oprava.ged", "Opravený přepis");
+    let (conflicts, _) = load_with(&mut s, &fixed, false, true);
+    assert_eq!(conflicts.len(), 1, "{conflicts:?}");
+    check(&s, "Opravený přepis");
+    assert_nothing_new(&mut s, &fixed, false);
+}
+
+#[test]
+fn existing_record_is_attached_to_more_events() {
+    let dir = Dir::new("zapis-zpetne");
+    let mut s = tree(&dir);
+    let text = export(&s, GedcomVersion::V551);
+    let block = &text[text.find("2 SOUR @SR").unwrap()..];
+    let record = uid(block, "3 PAGE fol. 1");
+    let job = uid(&text, "1 OCCU kovář");
+    // stačí číslo zápisu; hlavní událost ani přepis v souboru být nemusí
+    let file = dir.ged(
+        "zpetne.ged",
+        &format!(
+            "0 @A@ INDI\n1 REFN 7\n1 NAME Jan /Zkušební/\n1 OCCU kovář\n2 _UID {job}\n2 SOUR @S@\n3 PAGE fol. 1\n3 _UID {record}\n\
+             0 @D@ INDI\n1 REFN 10\n1 NAME Petr /Kmotr/\n1 RESI\n2 PLAC Tábor 19\n2 SOUR @S@\n3 _UID {record}\n\
+             0 @S@ SOUR\n1 TITL Matrika Tábor N 1840–1860\n1 AUTH Fara Tábor\n1 REPO @R@\n2 CALN kniha 5\n0 @R@ REPO\n1 NAME SOA Třeboň"
+        ),
+    );
+    let (conflicts, _) = load(&mut s, &file);
+    assert!(conflicts.is_empty(), "{conflicts:?}");
+    let jan = card(&s, "7");
+    let birth = &event(&jan, "birth").citations;
+    assert_eq!((birth.len(), birth[0].shared), (1, 2));
+    for (who, kind) in [("7", "occupation"), ("10", "residence")] {
+        let c = card(&s, who);
+        let c = &event(&c, kind).citations;
+        assert_eq!(c.len(), 1);
+        assert_eq!(c[0].share, birth[0].share);
+        assert_eq!(
+            (c[0].page.as_str(), c[0].note.as_str()),
+            ("fol. 1", "Přepis křtu")
+        );
+    }
+    assert_nothing_new(&mut s, &file, true);
+}
+
+#[test]
+fn shared_record_survives_export() {
+    let dir = Dir::new("zapis-export");
+    let mut s = tree(&dir);
+    let file = wedding_record(&dir, "svatba.ged", "Přepis svatby");
+    load(&mut s, &file);
+    for version in [GedcomVersion::V551, GedcomVersion::V70] {
+        let path = dir.write("cely.ged", export(&s, version));
+        assert_nothing_new(&mut s, &path, true);
+        let fresh = gedcom::import_file(&path, &GedcomImportOptions::default())
+            .unwrap()
+            .0;
+        let jan = card(&fresh, "7");
+        assert_eq!(event(&jan, "residence").citations[0].shared, 2);
+        assert_eq!(event(&jan, "birth").citations[0].shared, 0);
+    }
+}
+
+/// Zápisy, které v rodokmenu vznikly jako samostatné kopie.
+#[test]
+fn separate_copies_become_one_only_when_they_agree() {
+    let dir = Dir::new("zapis-kopie");
+    let mut s = tree(&dir);
+    let record = |who: &str, name: &str, uid: &str, note: &str| {
+        format!(
+            "0 @X{who}@ INDI\n1 REFN {who}\n1 NAME {name}\n1 DEAT\n2 DATE 1900\n2 SOUR @S@\n3 PAGE 3{uid}{note}\n"
+        )
+    };
+    let book = "0 @S@ SOUR\n1 TITL Matrika Písek Z";
+    let people = [
+        ("7", "Jan /Zkušební/"),
+        ("8", "Marie /Zkušební/"),
+        ("10", "Petr /Kmotr/"),
+    ];
+    let all = |uid: &str, notes: [&str; 3]| {
+        let records: String = people
+            .iter()
+            .zip(notes)
+            .map(|((who, name), note)| record(who, name, uid, note))
+            .collect();
+        records + book
+    };
+    let copies = dir.ged(
+        "kopie.ged",
+        &all("", ["\n3 NOTE Přepis", "\n3 NOTE Přepis", "\n3 NOTE Jinak"]),
+    );
+    load(&mut s, &copies);
+    let file = dir.ged("spojit.ged", &all("\n3 _UID z", ["", "", ""]));
+    let (conflicts, _) = load(&mut s, &file);
+    assert!(conflicts.is_empty(), "{conflicts:?}");
+    let shared = |who: &str| {
+        let c = card(&s, who);
+        let c = &event(&c, "death").citations[0];
+        (c.shared, c.note.clone())
+    };
+    assert_eq!(shared("7"), (1, "Přepis".into()));
+    assert_eq!(shared("8"), (1, "Přepis".into()));
+    assert_eq!(shared("10"), (0, "Jinak".into()));
+}
