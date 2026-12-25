@@ -245,3 +245,35 @@ fn gaps_by_event_agree_with_evidence() {
     let g = s.tree_gaps(root).unwrap().unwrap();
     assert!(g.no_source_image.iter().all(|x| x.person.id != root));
 }
+
+#[test]
+fn unverified_parents_of_shown_children() {
+    let (mut s, _) = store();
+    let child = s.create_person(&person("Cyril", true, vec![])).unwrap();
+    let other = s.create_person(&person("Karel", true, vec![])).unwrap();
+    let relative =
+        |s: &mut Store, of, rel, data| s.add_relative(of, rel, &RelativeSource::New(data)).unwrap();
+    let father = relative(
+        &mut s,
+        child,
+        Relative::Parent,
+        person("Adam", false, vec![]),
+    );
+    let stranger = relative(
+        &mut s,
+        other,
+        Relative::Parent,
+        person("Emil", false, vec![]),
+    );
+    let marks = |s: &Store, people: &[i64]| s.evidence(people, &[]).unwrap().unverified_parents;
+    assert!(marks(&s, &[child, father]).is_empty());
+
+    s.set_parent_unverified(child, father, true).unwrap();
+    s.set_parent_unverified(other, stranger, true).unwrap();
+    assert_eq!(marks(&s, &[child, father]), [(child, father)]);
+    // rozhoduje dítě: bez něj ve výběru značka není
+    assert!(marks(&s, &[father]).is_empty());
+
+    s.set_parent_unverified(child, father, false).unwrap();
+    assert!(marks(&s, &[child, father]).is_empty());
+}

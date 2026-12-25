@@ -27,6 +27,8 @@ interface UnionEvidence { id: number; people: number[]; locked: boolean; marriag
 export interface Evidence {
   people: Map<number, PersonEvidence>;
   unions: Map<number, UnionEvidence>;
+  /** Neověření rodiče: „dítě-rodič“. */
+  unverified: Set<string>;
 }
 
 /** Co se stane po kliknutí na řádek. */
@@ -40,11 +42,15 @@ export interface FactTarget {
   kinds?: string[];
 }
 
-export const emptyEvidence = (): Evidence => ({ people: new Map(), unions: new Map() });
+export const emptyEvidence = (): Evidence => ({ people: new Map(), unions: new Map(), unverified: new Set() });
 
 export async function loadEvidence(people: number[], unions: number[]): Promise<Evidence> {
-  const e = await invoke<{ people: PersonEvidence[]; unions: UnionEvidence[] }>("evidence", { people, unions });
-  return { people: new Map(e.people.map((p) => [p.id, p])), unions: new Map(e.unions.map((u) => [u.id, u])) };
+  const e = await invoke<{ people: PersonEvidence[]; unions: UnionEvidence[]; unverified_parents: [number, number][] }>("evidence", { people, unions });
+  return {
+    people: new Map(e.people.map((p) => [p.id, p])),
+    unions: new Map(e.unions.map((u) => [u.id, u])),
+    unverified: new Set(e.unverified_parents.map(([child, parent]) => `${child}-${parent}`)),
+  };
 }
 
 /** Výška části boxu se jménem a celého boxu se dvěma řádky. */
@@ -176,7 +182,8 @@ export function withEvidence(layout: Layout, e: Evidence, x: Extras): { layout: 
         extra: { kind: e.kind, hint: `${t().boxTokens[e.kind]}: ${e.text}` },
       });
     });
-    return { ...n, rows, headH: HEAD_H };
+    const unsure = n.child !== undefined && e.unverified.has(`${n.child}-${n.person.id}`);
+    return { ...n, rows, headH: HEAD_H, ...(unsure ? { nameMark: tx().unverifiedParent[n.person.sex === "Male" ? "father" : n.person.sex === "Female" ? "mother" : "parent"] } : {}) };
   });
   const pills = layout.edges.flatMap((edge) => {
     const r = pill(layout, edge, e);
@@ -185,5 +192,5 @@ export function withEvidence(layout: Layout, e: Evidence, x: Extras): { layout: 
     return r ? [r] : [];
   });
   const blanks = layout.blanks?.map((b) => b.unknown ? b : ({ ...b, rows: (["birth", "death"] as const).map((name, i) => row(`${name}${b.key}`, name, NOTHING, false, inBox(b.w, i), false)) }));
-  return { layout: { ...layout, nodes, pills, legend: EXTRAS.filter((k) => x.shown.includes(k)), ...(blanks ? { blanks } : {}) }, targets };
+  return { layout: { ...layout, nodes, pills, legend: { extras: EXTRAS.filter((k) => x.shown.includes(k)), unverified: nodes.some((n) => n.nameMark) }, ...(blanks ? { blanks } : {}) }, targets };
 }

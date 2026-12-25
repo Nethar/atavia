@@ -224,6 +224,36 @@ test("strom předků ukáže, co je doložené, a klik otevře nebo přidá záp
   await click(By.css("[data-option=evidence-occupation]"));
   await driver.wait(async () => (await boxHeights())[0] === low, 10000);
 
+  // neověřený otec má podbarvené jméno a legenda to vysvětlí, jen dokud ve stromu někdo takový je
+  const unsure = () =>
+    driver.executeScript(`return {
+      names: [...document.querySelectorAll('svg g.node')].filter((g) => g.querySelector('.name-mark')).map((g) => g.querySelector('title').textContent.split('\\n')[0]),
+      legend: document.querySelector('[data-legend-unverified]')?.textContent ?? null,
+    }`);
+  const boxes = () => driver.executeScript("return [...document.querySelectorAll('svg g.node rect.box')].map((r) => r.getAttribute('width') + 'x' + r.getAttribute('height'))");
+  const toggleUnsure = async () => {
+    await click(byText("Karta osoby", "button"));
+    await click(By.xpath("//ul[contains(@class,'people')]//button[contains(@data-name,'Cyril')]"));
+    await el(containing("Cyril", "h1"));
+    await driver.executeScript(
+      "const r = arguments[0].getBoundingClientRect(); arguments[0].dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.left + 5, clientY: r.top + 5 }));",
+      await el(By.xpath("//section[contains(@class,'parents')]//button[contains(@class,'chip')][contains(.,'Adam')]")),
+    );
+    await click(By.xpath("//div[@role='menu']/button[normalize-space(.)='Neověřeno']"));
+    await click(byText("Strom", "button"));
+    await el(By.css("[data-evidence-legend]"));
+  };
+  assert.deepEqual(await unsure(), { names: [], legend: null });
+  const sizes = await boxes();
+  await toggleUnsure();
+  await driver.wait(async () => (await unsure()).legend !== null, 10000);
+  assert.deepEqual(await unsure(), { names: ["Adam Zkušební (neověřený otec)"], legend: "Jménoneověřený rodič" });
+  assert.deepEqual(await boxes(), sizes);
+  if (process.env.SHOT) writeFileSync(process.env.SHOT, await driver.takeScreenshot(), "base64");
+  await toggleUnsure();
+  await driver.wait(async () => (await unsure()).legend === null, 10000);
+  assert.deepEqual((await unsure()).names, []);
+
   // vypnutím zmizí řádky i legenda
   await click(By.css("[data-option=evidence]"));
   await waitRows([]);
