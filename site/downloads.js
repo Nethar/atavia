@@ -5,12 +5,55 @@
   if (/(^|\/)(index\.html)?$/.test(location.pathname) && moved[location.hash]) location.replace(moved[location.hash]);
 }
 
+// Systém návštěvníka: "Windows", "macOS", "Linux", "phone" (telefon nebo tablet), nebo null.
+const visitorOs = (() => {
+  const ua = navigator.userAgent;
+  // iPad se hlásí jako Mac, pozná se podle dotykové obrazovky
+  if (/Android|iPhone|iPad|iPod/i.test(ua) || (/Mac/i.test(ua) && navigator.maxTouchPoints > 1)) return "phone";
+  return /Windows/i.test(ua) ? "Windows" : /Mac/i.test(ua) ? "macOS" : /Linux/i.test(ua) ? "Linux" : null;
+})();
+if (visitorOs) document.body.dataset.os = visitorOs;
+
 // Tlačítko na úvodní stránce nabídne systém návštěvníka.
 {
-  const ua = navigator.userAgent;
-  const os = /Windows/i.test(ua) ? "Windows" : /Mac/i.test(ua) && !/iPhone|iPad/i.test(ua) ? "macOS" : /Linux/i.test(ua) && !/Android/i.test(ua) ? "Linux" : null;
   const button = document.querySelector("[data-os-button]");
-  if (os && button) button.lastChild.textContent = ` Stáhnout pro ${os}`;
+  if (visitorOs && visitorOs !== "phone" && button) button.lastChild.textContent = ` Stáhnout pro ${visitorOs}`;
+}
+
+// Stránka Stažení: rozbalení dalších souborů a panel pro telefon.
+{
+  const more = document.getElementById("dalsi-soubory");
+  const openForHash = () => {
+    const target = location.hash.length > 1 && document.getElementById(location.hash.slice(1));
+    if (!more || !target || !more.contains(target)) return;
+    more.open = true;
+    target.scrollIntoView();
+  };
+  if (more && !visitorOs) more.open = true;
+  openForHash();
+  addEventListener("hashchange", openForHash);
+
+  const phone = document.getElementById("telefon");
+  if (phone && visitorOs === "phone") {
+    const url = "https://atavia.nethar.cz/stazeni.html";
+    phone.hidden = false;
+    more.querySelector("summary").textContent = "Přesto chci stáhnout soubor sem";
+    if (navigator.share) {
+      document.getElementById("poslat").addEventListener("click", (e) => {
+        e.preventDefault();
+        navigator.share({ title: "Atavia 2", url }).catch(() => {}); // zavřená nabídka sdílení není chyba
+      });
+    }
+    const copy = document.getElementById("kopirovat");
+    copy.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(url);
+        copy.textContent = "Zkopírováno";
+      } catch {
+        copy.textContent = "Nešlo zkopírovat, opište adresu níže";
+      }
+    });
+  }
 }
 
 // Odkazy ke stažení z GitHub Releases: poslední vydaná verze (vydání nightly).
@@ -37,6 +80,8 @@
     const p = document.createElement("p");
     p.innerHTML = `${text} Všechny verze najdete na <a href="${releasesPage}">stránce vydání na GitHubu</a>.`;
     box.append(p);
+    const more = document.getElementById("dalsi-soubory");
+    if (more) more.open = true;
   }
 
   let releases;
@@ -58,8 +103,7 @@
   box.innerHTML = "";
 
   // Hlavní tlačítko pro systém návštěvníka; ostatní soubory zůstávají v seznamu pod ním.
-  const ua = navigator.userAgent;
-  const myOs = /Windows/i.test(ua) ? "Windows" : /Mac/i.test(ua) && !/iPhone|iPad/i.test(ua) ? "macOS" : /Linux/i.test(ua) && !/Android/i.test(ua) ? "Linux" : null;
+  const myOs = visitorOs;
   const main = myOs && KINDS.filter((k) => k.os === myOs && !k.secondary).map((k) => ({ kind: k, asset: release.assets.find((a) => k.test.test(a.name)) })).find((x) => x.asset);
   if (main) {
     const p = document.createElement("p");
@@ -73,7 +117,18 @@
     small.className = "note";
     small.textContent = ` ${main.kind.label}, ${Math.round(main.asset.size / 1e6)} MB`;
     p.append(a, small);
-    document.getElementById("download-main").append(p);
+    const box = document.getElementById("download-main");
+    box.append(p);
+    // Prohlížeč neprozradí, jaký má Mac procesor, proto je druhá možnost hned u tlačítka.
+    const intel = myOs === "macOS" && release.assets.find((x) => /x64\.dmg$/i.test(x.name));
+    if (intel) {
+      const other = document.createElement("p");
+      const link = document.createElement("a");
+      link.href = intel.browser_download_url;
+      link.textContent = "Stáhněte verzi pro Intel";
+      other.append("Máte starší Mac s procesorem Intel (poznáte to v nabídce Apple → O tomto Macu)? ", link, ".");
+      box.append(other);
+    }
   }
 
   const order = ["Windows", "macOS", "Linux"].sort((a, b) => (b === myOs) - (a === myOs));

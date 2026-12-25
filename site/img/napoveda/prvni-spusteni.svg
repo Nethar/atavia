@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 340" width="480" height="340" font-family="Segoe UI, system-ui, -apple-system, Roboto, sans-serif">
+<title>První okno programu</title>
+<rect width="480" height="340" rx="14" fill="#dfe6f1"/>
+<rect x="40" y="40" width="400" height="270" rx="12" fill="#1b2a55" opacity=".12"/><rect x="40" y="35" width="400" height="270" rx="12" fill="#fff"/>
+<g transform="translate(210 65) scale(0.6)"><rect x="4" y="4" width="92" height="92" rx="22" fill="#2f69dc"/><g stroke="#fff" stroke-width="6" stroke-linecap="round" fill="none"><path d="M46 31 31 67M54 31 69 67M37 55H63"/></g><circle cx="50" cy="24" r="9" fill="#fff"/><circle cx="27" cy="75" r="9" fill="#a9c8ff" stroke="#fff" stroke-width="3"/><circle cx="73" cy="75" r="9" fill="#ff9cc4" stroke="#fff" stroke-width="3"/></g>
+<text x="240" y="157" font-size="22" fill="#1b1f27" font-weight="700" text-anchor="middle">Atavia 2</text>
+<rect x="78" y="190" width="172" height="46" rx="9" fill="#2f6fde"/>
+<text x="164" y="219" font-size="17" fill="#fff" font-weight="600" text-anchor="middle">Otevřít rodokmen…</text>
+<rect x="262" y="190" width="144" height="46" rx="9" fill="#fff" stroke="#ccd3de" stroke-width="1.5"/>
+<text x="334" y="219" font-size="17" fill="#1b1f27" font-weight="600" text-anchor="middle">Nový rodokmen</text>
+<rect x="78" y="260" width="230" height="10" rx="5" fill="#e3e8f0"/>
+</svg>

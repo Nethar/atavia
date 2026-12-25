@@ -14,6 +14,7 @@
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="stylesheet" href="style.css?v=13" />
+  <link rel="stylesheet" href="stazeni.css?v=1" />
   <link rel="icon" href="favicon.ico?v=2" sizes="32x32" />
   <link rel="icon" href="favicon.svg?v=2" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2" />
@@ -31,32 +32,87 @@
     </div>
   </header>
 
-  <main class="wrap narrow">
+  <main class="wrap">
     <div class="page-head">
       <span class="eyebrow">Stažení</span>
       <h1>Atavia 2 ke stažení <span class="formerly">(dříve Ancestry)</span></h1>
       <p>Zdarma pro Windows, macOS i Linux. Bez reklam a bez registrace.</p>
     </div>
-    <div class="alpha"><svg class="icon" aria-hidden="true"><use href="icons.svg#shield"/></svg><div>Starý soubor z Ancestry 1 se při otevření nemění a rodokmen se průběžně sám zálohuje.</div></div>
-    <div id="download-main"></div>
-    <aside class="notice" role="note"><span class="notice-icon" aria-hidden="true">ⓘ</span><div>
-      <p><strong>Windows při instalaci ukáže varování „neznámý vydavatel“ nebo modré okno SmartScreen. To je v pořádku.</strong>
-        Atavia je zdarma a zatím nemá placený digitální podpis, proto ji Windows neznají. Klikněte na „Další informace“
-        a „Přesto spustit“. Varování se objeví jen při první instalaci.</p>
-      <p class="notice-sign"><a href="napoveda.html#podpis">Proč to tak je a co dělat, když program zablokují úplně</a></p>
-    </div></aside>
-    <p class="note" id="release-info"></p>
-    <p class="note"><a href="zmeny.html">Co je nového v jednotlivých verzích</a></p>
-    <div class="downloads" id="downloads">
-      <p class="note">Načítám odkazy ke stažení…</p>
+    <div class="card phone" id="telefon" hidden>
+      <h2>Atavia je program pro počítač</h2>
+      <p>Do telefonu ani tabletu ji nainstalovat nejde. Pošlete si odkaz a otevřete ho na počítači.</p>
+      <div class="buttons">
+        <a class="button" id="poslat" href="mailto:?subject=Atavia%202&amp;body=https%3A%2F%2Fatavia.nethar.cz%2Fstazeni.html">Poslat odkaz</a>
+        <button class="button secondary" id="kopirovat" type="button">Zkopírovat adresu</button>
+      </div>
+      <p>Nebo na počítači napište do prohlížeče<br /><span class="address">atavia.nethar.cz</span></p>
     </div>
-    <p class="note">Nové verze si aplikace po instalaci sama nabídne, stáhne a nainstaluje. Postup pro macOS (i když hlásí, že je aplikace poškozená) je
-      v <a href="napoveda.html#macos">nápovědě</a>.</p>
-    <p class="note">Hlásí-li Windows 10 „Tato aplikace nemůže běžet ve vašem počítači“, má počítač 32bitové Windows:
-      použijte instalátor „Starší počítače s 32bitovými Windows 10“ v seznamu výše
-      (<a href="napoveda.html#windows-32bit">podrobněji v nápovědě</a>).</p>
-    <p class="note" id="prenosna">Přenosná verze na flashku se neinstaluje, stačí ji rozbalit. Novou verzi rozbalte přes starou složku,
-      nastavení i rodokmeny zůstanou (<a href="napoveda.html#prenosna-verze">postup v nápovědě</a>).</p>
+
+    <div id="download-main"></div>
+    <p class="note" id="release-info"></p>
+
+    <section class="install" data-for="Windows">
+      <h2>Instalace ve Windows</h2>
+      <ol class="wide-2">
+        <li><h3>Otevřete stažený soubor</h3>
+          <p>Najdete ho vpravo nahoře v prohlížeči nebo ve složce Stažené soubory.</p>
+          <div class="pics"><img src="img/napoveda/stazeny-soubor.svg" width="480" height="340" alt="Stažený instalátor v seznamu stažených souborů" /></div></li>
+        <li><h3>Windows ukáže modré okno, to je v pořádku</h3>
+          <p>Atavia je zdarma a nemá placený digitální podpis, proto ji Windows neznají. Klikněte na <strong>Další informace</strong>
+            a pak na <strong>Přesto spustit</strong>. Stane se to jen při první instalaci.</p>
+          <div class="pics"><img src="img/napoveda/windows-varovani-1.svg" width="480" height="340" alt="Modré okno Windows: klikněte na Další informace" />
+            <img src="img/napoveda/windows-varovani-2.svg" width="480" height="340" alt="Totéž okno po rozbalení: klikněte na Přesto spustit" /></div></li>
+        <li><h3>Dokončete instalaci</h3>
+          <p>Pak otevřete svůj rodokmen, třeba i z Ancestry 1, nebo začněte nový.</p>
+          <div class="pics"><img src="img/napoveda/prvni-spusteni.svg" width="480" height="340" alt="První okno programu: Otevřít rodokmen nebo Nový rodokmen" /></div></li>
+      </ol>
+      <p><a href="napoveda.html#podpis">Proč Windows varují a co dělat, když program zablokují úplně</a></p>
+    </section>
+
+    <section class="install" data-for="macOS">
+      <h2>Instalace na Macu</h2>
+      <ol>
+        <li><h3>Přetáhněte program do Aplikací</h3>
+          <p>Otevřete stažený soubor a přetáhněte ikonu Atavia 2 do složky Aplikace.</p>
+          <div class="pics"><img src="img/napoveda/mac-pretazeni.svg" width="480" height="340" alt="Okno staženého souboru: ikona programu se přetahuje do složky Aplikace" /></div></li>
+        <li><h3>Povolte první spuštění</h3>
+          <p>Mac program napoprvé zastaví. V <strong>Nastavení systému → Soukromí a zabezpečení</strong> klikněte
+            na <strong>Přesto otevřít</strong>.</p>
+          <div class="pics"><img src="img/napoveda/mac-presto-otevrit.svg" width="480" height="340" alt="Soukromí a zabezpečení s tlačítkem Přesto otevřít" /></div></li>
+        <li><h3>Začněte pracovat</h3>
+          <p>Otevřete svůj rodokmen, třeba i z Ancestry 1, nebo začněte nový.</p>
+          <div class="pics"><img src="img/napoveda/prvni-spusteni.svg" width="480" height="340" alt="První okno programu: Otevřít rodokmen nebo Nový rodokmen" /></div></li>
+      </ol>
+      <p>Hlásí-li Mac, že je aplikace poškozená, nemažte ji: <a href="napoveda.html#macos">postup je v nápovědě</a>.</p>
+    </section>
+
+    <section class="install" data-for="Linux">
+      <h2>Instalace v Linuxu</h2>
+      <ol>
+        <li><h3>Vyberte soubor</h3>
+          <p>AppImage běží ve většině distribucí. Pro Debian, Ubuntu a Mint je níže balíček .deb, pro Fedoru a openSUSE .rpm.</p></li>
+        <li><h3>Spusťte ho</h3>
+          <p>AppImage označte ve vlastnostech souboru jako spustitelný a otevřete ho. Balíček nainstalujte jako každý jiný.</p></li>
+        <li><h3>Začněte pracovat</h3>
+          <p>Otevřete svůj rodokmen, třeba i z Ancestry 1, nebo začněte nový.</p></li>
+      </ol>
+    </section>
+
+    <p>Nové verze si program po instalaci sám nabídne a nainstaluje. <a href="zmeny.html">Co je nového v jednotlivých verzích</a></p>
+
+    <details class="more-files" id="dalsi-soubory">
+      <summary>Jiný systém, starší počítač nebo verze na flashku</summary>
+      <div class="downloads" id="downloads">
+        <p class="note">Načítám odkazy ke stažení…</p>
+        <noscript><p><a href="https://github.com/nethar/atavia/releases">Všechny soubory na GitHubu</a></p></noscript>
+      </div>
+      <p>Hlásí-li Windows 10 „Tato aplikace nemůže běžet ve vašem počítači“, má počítač 32bitové Windows:
+        použijte instalátor „Starší počítače s 32bitovými Windows 10“
+        (<a href="napoveda.html#windows-32bit">podrobněji v nápovědě</a>).</p>
+      <p id="prenosna">Přenosná verze na flashku se neinstaluje, stačí ji rozbalit. Novou verzi rozbalte přes starou složku,
+        nastavení i rodokmeny zůstanou (<a href="napoveda.html#prenosna-verze">postup v nápovědě</a>).</p>
+      <p>Postup instalace pro všechny systémy je <a href="napoveda.html#instalace">v nápovědě</a>.</p>
+    </details>
 
     <section id="testovani">
       <h2>Zpětná vazba</h2>
@@ -78,6 +134,6 @@
     </div>
   </footer>
 
-  <script src="downloads.js?v=5"></script>
+  <script src="downloads.js?v=6"></script>
 </body>
 </html>
