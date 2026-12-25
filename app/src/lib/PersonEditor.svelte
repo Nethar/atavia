@@ -3,6 +3,7 @@
   import InfoTip from "./InfoTip.svelte";
   import { tick, untrack, type Snippet } from "svelte";
   import { enterNext } from "./enterNext";
+  import { rowKeys } from "./rowKeys";
   import { t } from "$lib/i18n";
   // Formulář úprav osoby: pohlaví, jména, události, další údaje a poznámky.
   import EventsEditor from "./EventsEditor.svelte";
@@ -230,13 +231,14 @@
 {#snippet namesBlock()}
     {#each data.names as n, i (i)}
       {#if i !== inlineBirth}
+      <div class="name-row" use:rowKeys>
       <div class="name-head">
         <span class="label">{NAME_KINDS.find((k) => k.kind === n.kind)?.label}</span>
         {#if i === 0}
           <!-- co patří do příjmení: najetím myší (při psaní nic nepřekrývá nabídku příjmení) -->
-          <InfoTip text={t().editor.surnameHint} data-surname-info />
+          <InfoTip text={t().editor.surnameHint} data-surname-info tabindex={-1} data-side="row" />
         {/if}
-        {#if i > 0}<button class="icon" title={t().editor.removeName} onclick={() => data.names.splice(i, 1)}>✕</button>{/if}
+        {#if i > 0}<button class="icon" tabindex="-1" data-row-remove title={t().editor.removeName} onclick={() => data.names.splice(i, 1)}>✕</button>{/if}
       </div>
       {#if surnameOnly(n)}
         <!-- rodné příjmení a příjmení po sňatku: tituly a jméno má osoba jen jedny -->
@@ -274,6 +276,7 @@
           {/if}
         </div>
       {/if}
+      </div>
       {/if}
     {/each}
 {/snippet}
@@ -286,15 +289,15 @@
 {#snippet attrsBlock()}
       <div class="attrs" bind:this={attributeRows}>
       {#each data.attributes as a, i (i)}
-        <div class="attr">
+        <div class="attr" use:rowKeys>
           <span class="label">
             {attributeLabel(a.kind, customLabel(a.kind))}
             {#if onedited && /^custom\d$/.test(a.kind)}
-              <button class="icon rename" title={t().editor.nameCustom} onclick={() => (naming = Number(a.kind.slice(6)))}>✎</button>
+              <button class="icon rename" tabindex="-1" title={t().editor.nameCustom} onclick={() => (naming = Number(a.kind.slice(6)))}>✎</button>
             {/if}
           </span>
           <input bind:value={a.value} list="sg-attr-{a.kind}" />
-          <button class="icon" title={t().editor.removeDetail} onclick={() => data.attributes.splice(i, 1)}>✕</button>
+          <button class="icon" tabindex="-1" data-row-remove title={t().editor.removeDetail} onclick={() => data.attributes.splice(i, 1)}>✕</button>
         </div>
       {/each}
       </div>
@@ -414,6 +417,8 @@
     margin: 0; padding: 0.5rem 0.75rem; list-style: none; border-radius: 0.4rem; font-size: 0.85rem;
     background: var(--warn-bg); color: var(--warn-ink); border: 1px solid var(--warn-border);
   }
+  /* jen pro klávesové zkratky řádku, na rozložení nemá vliv */
+  .name-row { display: contents; }
   .form { display: flex; flex-direction: column; gap: 1rem; }
   /* rámečky na kartě osoby (stejné jako ostatní oddíly karty) */
   .pane {

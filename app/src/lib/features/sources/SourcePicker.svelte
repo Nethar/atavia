@@ -4,6 +4,7 @@
   // se posouvá seznam: knihy, které k události sedí, naposledy použité a ostatní. Nic není
   // předvybrané; při psaní Enter bere první nalezenou knihu, nikdy nezakládá novou.
   import { onMount, tick } from "svelte";
+  import { rowKeys } from "$lib/rowKeys";
   import { fold, sourcesState, suggest, type EventQuery, type SourceInfo } from "./state.svelte";
   import { tx } from "./texts";
 
@@ -197,7 +198,7 @@
   </button>
 {/snippet}
 
-<div class="wrap">
+<div class="wrap" use:rowKeys>
   <span class="picker">
     <input
       bind:this={input}
@@ -225,7 +226,7 @@
       {onkeydown}
     />
     {#if label && !disabled}
-      <button type="button" class="clear" title={tx().clearSource} aria-label={tx().clearSource} onmousedown={(e) => e.preventDefault()} onclick={() => (hide(), onclear())}>✕</button>
+      <button type="button" class="clear" tabindex="-1" data-row-remove title={tx().clearSource} aria-label={tx().clearSource} onmousedown={(e) => e.preventDefault()} onclick={() => (hide(), onclear())}>✕</button>
     {/if}
   </span>
 

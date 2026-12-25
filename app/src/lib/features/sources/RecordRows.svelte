@@ -79,9 +79,9 @@
   {/each}
   <span class="adds">
     <button type="button" class="link" title={tx().addRecordTitle} onclick={() => host?.open(event)}>{tx().addCitation}</button>
-    <!-- klepnutí na nápovědu připraví vložení: kurzor pak není v žádném políčku -->
-    <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-    <span class="paste" class:waiting tabindex="0" role="note" onfocus={() => (waiting = true)} onblur={() => (waiting = false)}>
+    <!-- klepnutí na nápovědu připraví vložení: kurzor pak není v žádném políčku. Tabulátor ji přeskočí,
+         vložit jde i z kteréhokoli políčka události nebo z „+ Pramen“ -->
+    <span class="paste" class:waiting tabindex="-1" role="note" onfocus={() => (waiting = true)} onblur={() => (waiting = false)}>
       {waiting ? tx().pasteNowHint : dropping ? tx().dropHint : tx().pasteHint} <kbd>{isMac ? "⌘ V" : "Ctrl V"}</kbd>
     </span>
   </span>

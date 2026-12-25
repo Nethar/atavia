@@ -7,6 +7,7 @@
   import { tick } from "svelte";
   import DatePicker from "./DatePicker.svelte";
   import { tx } from "./texts";
+  import { rowKeys } from "$lib/rowKeys";
   import { markAndJump } from "../unverified/jump";
   import { tx as verifyTx } from "../unverified/texts";
   import type { DateHint, DateKind } from "./types";
@@ -87,6 +88,19 @@
     input.setSelectionRange(text.length, text.length);
   }
 
+  /** Kalendář otevřený z klávesnice si vezme kurzor (na vybraný den); myší zůstane, kde je. */
+  async function togglePicker(e: MouseEvent) {
+    open = !open;
+    if (!open || e.detail > 0) return;
+    await tick();
+    (field.querySelector<HTMLElement>(".picker .day.selected") ?? field.querySelector<HTMLElement>(".picker .day"))?.focus();
+  }
+  function closePicker() {
+    const inside = field.querySelector(".picker")?.contains(document.activeElement);
+    open = false;
+    if (inside) input.focus();
+  }
+
   /** Zapnutí přesune kurzor do „Co ověřit“ (nabídka pod polem se tím zavře), vypnutí ho nechá v datu. */
   function toggleUnverified() {
     if (unverified) unverified = false;
@@ -113,16 +127,17 @@
   }
 </script>
 
-<span class="datefield" bind:this={field} onfocusin={focusIn} onfocusout={focusOut}>
+<span class="datefield" use:rowKeys bind:this={field} onfocusin={focusIn} onfocusout={focusOut}>
   <input class="date" class:bad {placeholder} aria-label={label} bind:value bind:this={input} />
   <button
     type="button"
     class="date-pick"
+    data-side
     tabindex="-1"
     title={tx().pick}
     aria-label={tx().pick}
     aria-expanded={open}
-    onclick={() => (open = !open)}
+    onclick={togglePicker}
   >
     <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
       <rect x="1.5" y="2.5" width="13" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3" />
@@ -134,7 +149,7 @@
     <DatePicker
       {value}
       onpick={picked}
-      onclose={() => (open = false)}
+      onclose={closePicker}
     />
   {/if}
   {#if focused && !open && hint && (variants.length || unverified !== undefined || hint.meaning || (hint.problem && !unfinished))}
