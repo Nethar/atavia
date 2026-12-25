@@ -76,24 +76,48 @@ fn load_gedcom(path: &Path, media_as_links: bool) -> Result<OtherTree, StoreErro
     };
     let (store, report) = crate::gedcom::import_file(path, &opts)?;
     let tree = store.meta(FROM_TREE)?;
-    let mut set = store
-        .conn
-        .prepare("INSERT OR REPLACE INTO meta (key, value) VALUES (?1, '1')")?;
-    set.execute([FROM_GEDCOM])?;
-    if !media_as_links {
-        set.execute([EMBED_MEDIA])?;
-    }
-    drop(set);
-    Ok(OtherTree {
+    store.conn.execute(
+        "INSERT OR REPLACE INTO meta (key, value) VALUES (?1, '1')",
+        [FROM_GEDCOM],
+    )?;
+    let other = OtherTree {
         store,
         temp: None,
         numbered: report.numbered > 0,
         tree,
         warnings: report.warnings,
-    })
+    };
+    other.keep_links(media_as_links)?;
+    Ok(other)
 }
 
 impl OtherTree {
+    /// Zůstanou fotky a soubory ze souboru GEDCOM jen odkazy na disk, nebo se vloží?
+    /// U rodokmenu Atavie volba nic nemění.
+    pub fn keep_links(&self, links: bool) -> Result<(), StoreError> {
+        let conn = &self.store.conn;
+        if links || !has_mark(conn, FROM_GEDCOM)? {
+            conn.execute("DELETE FROM meta WHERE key = ?1", [EMBED_MEDIA])?;
+        } else {
+            conn.execute(
+                "INSERT OR REPLACE INTO meta (key, value) VALUES (?1, '1')",
+                [EMBED_MEDIA],
+            )?;
+        }
+        Ok(())
+    }
+
+    /// Obrázky, které jsou jen na disku vedle souboru GEDCOM (balíček je má v sobě).
+    pub fn has_links(&self) -> Result<bool, StoreError> {
+        let conn = &self.store.conn;
+        Ok(has_mark(conn, FROM_GEDCOM)?
+            && conn.query_row(
+                "SELECT EXISTS (SELECT 1 FROM media WHERE linked_path IS NOT NULL AND data IS NULL)",
+                [],
+                |r| r.get(0),
+            )?)
+    }
+
     /// Dají se osoby poznat podle ID? Export jiného rodokmenu má táž čísla u jiných lidí.
     pub fn ids_match(&self, this: &Store) -> Result<bool, StoreError> {
         let own = crate::gedcom::uid::tree_text(&this.conn)?;

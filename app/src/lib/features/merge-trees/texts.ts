@@ -19,13 +19,9 @@ export const tx = localized({
       `${media} ${pluralCs(media, "nový soubor", "nové soubory", "nových souborů")}` +
       (same ? ` (${same} ${pluralCs(same, "stejný se nezdvojil", "stejné se nezdvojily", "stejných se nezdvojilo")})` : "") +
       ". Celé spojení jde vrátit tlačítkem Zpět.",
-    intro:
-      "Osoby, svazky, fotky a soubory z jiného rodokmenu nebo ze souboru GEDCOM se připojí k tomuto. Shodné osoby program " +
-      "rozpozná sám, můžete je ale opravit. Kde se údaje liší, vyberete správný. Druhý rodokmen se nezmění " +
-      "a celé spojení jde vrátit tlačítkem Zpět.",
-    sameIdent: "Poznávat osoby i podle ID (musí souhlasit aspoň jméno nebo příjmení)",
-    sameIdentHint: "Bez zaškrtnutí se na ID nehledí. U souboru GEDCOM, kde osoby mají ID, se zapne samo.",
-    mediaAsLinks: "U souboru GEDCOM vložit fotky a soubory jen jako odkazy na soubory na disku",
+    mediaLabel: "Fotky a soubory:",
+    mediaEmbed: "vše vložit do rodokmenu",
+    mediaAsLinks: "vše nechat na disku, jen odkazy",
     nothingNew: "V souboru není nic nového, rodokmen se nezměnil.",
     /** Rozbalovací seznam: co se ze souboru GEDCOM nepřevzalo. */
     warnings: (n: number) => `${n} ${pluralCs(n, "upozornění", "upozornění", "upozornění")} k souboru`,
@@ -42,8 +38,8 @@ export const tx = localized({
     tabMatched: (n: number) => `Spojované (${n})`,
     tabSingle: (n: number) => `Samostatné (${n})`,
     search: "Hledat…",
-    rematchTitle: "Znovu rozpoznat shodné osoby",
-    rematch: "shoda podle ID",
+    rematchTitle: "Musí souhlasit i jméno nebo příjmení. Bez zaškrtnutí se osoby poznají jen podle jména a narození.",
+    rematch: "Poznávat osoby i podle ID",
     otherColumn: (name: string) => `Osoba v rodokmenu ${name}`,
     thisColumn: "Shodná osoba v tomto rodokmenu",
     parents: (names: string) => `rodiče ${names}`,
@@ -95,13 +91,9 @@ export const tx = localized({
       `${media} ${pluralCs(media, "nový súbor", "nové súbory", "nových súborov")}` +
       (same ? ` (${same} ${pluralCs(same, "rovnaký sa nezdvojil", "rovnaké sa nezdvojili", "rovnakých sa nezdvojilo")})` : "") +
       ". Celé spojenie sa dá vrátiť tlačidlom Späť.",
-    intro:
-      "Osoby, zväzky, fotky a súbory z iného rodokmeňa alebo zo súboru GEDCOM sa pripoja k tomuto. Zhodné osoby program " +
-      "rozpozná sám, môžete ich však opraviť. Kde sa údaje líšia, vyberiete správny. Druhý rodokmeň sa nezmení " +
-      "a celé spojenie sa dá vrátiť tlačidlom Späť.",
-    sameIdent: "Spoznávať osoby aj podľa ID (musí súhlasiť aspoň meno alebo priezvisko)",
-    sameIdentHint: "Bez zaškrtnutia sa na ID neprihliada. Pri súbore GEDCOM, kde osoby majú ID, sa zapne samo.",
-    mediaAsLinks: "Pri súbore GEDCOM vložiť fotky a súbory len ako odkazy na súbory na disku",
+    mediaLabel: "Fotky a súbory:",
+    mediaEmbed: "všetko vložiť do rodokmeňa",
+    mediaAsLinks: "všetko nechať na disku, len odkazy",
     nothingNew: "V súbore nie je nič nové, rodokmeň sa nezmenil.",
     warnings: (n: number) => `${n} ${pluralCs(n, "upozornenie", "upozornenia", "upozornení")} k súboru`,
     passwordProtected: "Rodokmeň je chránený heslom:",
@@ -116,8 +108,8 @@ export const tx = localized({
     tabMatched: (n: number) => `Spájané (${n})`,
     tabSingle: (n: number) => `Samostatné (${n})`,
     search: "Hľadať…",
-    rematchTitle: "Znova rozpoznať zhodné osoby",
-    rematch: "zhoda podľa ID",
+    rematchTitle: "Spozná osoby aj podľa ID, keď súhlasí aspoň meno alebo priezvisko. Bez zaškrtnutia len podľa mena a narodenia.",
+    rematch: "Spoznávať osoby aj podľa ID",
     otherColumn: (name: string) => `Osoba v rodokmeni ${name}`,
     thisColumn: "Zhodná osoba v tomto rodokmeni",
     parents: (names: string) => `rodičia ${names}`,
@@ -166,13 +158,9 @@ export const tx = localized({
       `${media} new ${media === 1 ? "file" : "files"}` +
       (same ? ` (${same} identical ${same === 1 ? "file was" : "files were"} not duplicated)` : "") +
       ". You can undo the whole merge with Undo.",
-    intro:
-      "People, unions, photos and files from another family tree or a GEDCOM file are added to this one. The program " +
-      "finds matching people itself, but you can correct the matches. Where details differ, you choose the right one. " +
-      "The other family tree is not changed and you can undo the whole merge with Undo.",
-    sameIdent: "Also match people by ID (at least the given name or surname must agree)",
-    sameIdentHint: "When unticked, IDs are ignored. It turns on by itself for a GEDCOM file whose people have IDs.",
-    mediaAsLinks: "For a GEDCOM file, add photos and files only as links to files on disk",
+    mediaLabel: "Photos and files:",
+    mediaEmbed: "embed all in the family tree",
+    mediaAsLinks: "leave all on disk, links only",
     nothingNew: "The file contains nothing new, the family tree has not changed.",
     warnings: (n: number) => `${n} ${n === 1 ? "note" : "notes"} about the file`,
     passwordProtected: "The family tree is password-protected:",
@@ -187,8 +175,8 @@ export const tx = localized({
     tabMatched: (n: number) => `Matched (${n})`,
     tabSingle: (n: number) => `Unmatched (${n})`,
     search: "Search…",
-    rematchTitle: "Find matching people again",
-    rematch: "match by ID",
+    rematchTitle: "Also matches people by ID if at least the given name or surname agrees. When unticked, only by name and birth.",
+    rematch: "Match people by ID too",
     otherColumn: (name: string) => `Person in family tree ${name}`,
     thisColumn: "Matching person in this family tree",
     parents: (names: string) => `parents ${names}`,
@@ -235,13 +223,9 @@ export const tx = localized({
       `${families} ${families === 1 ? "Verbindung" : "Verbindungen"}, ${media} neue ${media === 1 ? "Datei" : "Dateien"}` +
       (same ? ` (${same} gleiche nicht doppelt übernommen)` : "") +
       ". Die ganze Zusammenführung lässt sich mit „Rückgängig“ zurücknehmen.",
-    intro:
-      "Personen, Verbindungen, Fotos und Dateien aus einem anderen Stammbaum oder einer GEDCOM-Datei werden in diesen übernommen. Gleiche Personen erkennt " +
-      "das Programm selbst, Sie können die Zuordnung aber korrigieren. Wo sich Angaben unterscheiden, wählen Sie die richtige. Der andere Stammbaum " +
-      "bleibt unverändert, und die ganze Zusammenführung lässt sich mit „Rückgängig“ zurücknehmen.",
-    sameIdent: "Personen auch nach ID zuordnen (mindestens Vor- oder Nachname muss übereinstimmen)",
-    sameIdentHint: "Ohne Häkchen wird die ID nicht beachtet. Bei einer GEDCOM-Datei, in der Personen IDs haben, schaltet es sich selbst ein.",
-    mediaAsLinks: "Bei einer GEDCOM-Datei Fotos und Dateien nur als Verweise auf Dateien auf der Festplatte übernehmen",
+    mediaLabel: "Fotos und Dateien:",
+    mediaEmbed: "alle in den Stammbaum einfügen",
+    mediaAsLinks: "alle auf der Festplatte lassen, nur Verweise",
     nothingNew: "Die Datei enthält nichts Neues, der Stammbaum ist unverändert.",
     warnings: (n: number) => `${n} ${n === 1 ? "Hinweis" : "Hinweise"} zur Datei`,
     passwordProtected: "Der Stammbaum ist durch ein Passwort geschützt:",
@@ -255,8 +239,8 @@ export const tx = localized({
     tabMatched: (n) => `Zusammengeführt (${n})`,
     tabSingle: (n) => `Eigenständig (${n})`,
     search: "Suchen…",
-    rematchTitle: "Gleiche Personen neu erkennen",
-    rematch: "Zuordnung nach ID",
+    rematchTitle: "Ordnet Personen auch nach ID zu, wenn mindestens Vor- oder Nachname übereinstimmt. Ohne Häkchen nur nach Name und Geburt.",
+    rematch: "Personen auch nach ID erkennen",
     otherColumn: (name) => `Person im Stammbaum ${name}`,
     thisColumn: "Gleiche Person in diesem Stammbaum",
     parents: (names) => `Eltern ${names}`,
@@ -304,13 +288,9 @@ export const tx = localized({
       `${media} ${media > 1 ? "nouveaux fichiers" : "nouveau fichier"}` +
       (same ? ` (${same} en double non repris)` : "") +
       ". Toute la fusion peut être annulée avec le bouton Annuler.",
-    intro:
-      "Les personnes, unions, photos et fichiers d’un autre arbre ou d’un fichier GEDCOM sont ajoutés à celui-ci. Le programme reconnaît lui-même " +
-      "les personnes identiques, mais vous pouvez corriger. Là où les informations diffèrent, vous choisissez la bonne. L’autre arbre " +
-      "n’est pas modifié et toute la fusion peut être annulée avec le bouton Annuler.",
-    sameIdent: "Reconnaître aussi les personnes par leur numéro (au moins le prénom ou le nom doit concorder)",
-    sameIdentHint: "Si la case n’est pas cochée, les numéros sont ignorés. Elle se coche d’elle-même pour un fichier GEDCOM dont les personnes ont un numéro.",
-    mediaAsLinks: "Pour un fichier GEDCOM, ajouter photos et fichiers seulement comme liens vers les fichiers du disque",
+    mediaLabel: "Photos et fichiers :",
+    mediaEmbed: "tout intégrer à l’arbre",
+    mediaAsLinks: "tout laisser sur le disque, liens seulement",
     nothingNew: "Le fichier ne contient rien de nouveau, l’arbre n’a pas changé.",
     warnings: (n: number) => `${n} ${n < 2 ? "remarque" : "remarques"} sur le fichier`,
     passwordProtected: "L’arbre est protégé par un mot de passe :",
@@ -324,8 +304,8 @@ export const tx = localized({
     tabMatched: (n) => `Fusionnées (${n})`,
     tabSingle: (n) => `Seules (${n})`,
     search: "Rechercher…",
-    rematchTitle: "Reconnaître à nouveau les personnes identiques",
-    rematch: "correspondance par numéro",
+    rematchTitle: "Reconnaît aussi les personnes par leur numéro si au moins le prénom ou le nom concorde. Sinon, seulement par le nom et la naissance.",
+    rematch: "Reconnaître aussi par le numéro",
     otherColumn: (name) => `Personne dans l’arbre ${name}`,
     thisColumn: "Personne identique dans cet arbre",
     parents: (names) => `parents ${names}`,
@@ -374,13 +354,9 @@ export const tx = localized({
       `${media} ${pluralPl(media, "nowy plik", "nowe pliki", "nowych plików")}` +
       (same ? ` (${same} ${pluralPl(same, "identyczny nie został zdublowany", "identyczne nie zostały zdublowane", "identycznych nie zostało zdublowanych")})` : "") +
       ". Całe scalenie można cofnąć przyciskiem Cofnij.",
-    intro:
-      "Osoby, związki, zdjęcia i pliki z innego drzewa lub z pliku GEDCOM zostaną dołączone do tego. Te same osoby program " +
-      "rozpozna sam, ale możesz to poprawić. Tam, gdzie dane się różnią, wybierzesz właściwe. Drugie drzewo się nie zmieni, " +
-      "a całe scalenie można cofnąć przyciskiem Cofnij.",
-    sameIdent: "Rozpoznawać osoby także po ID (musi się zgadzać przynajmniej imię lub nazwisko)",
-    sameIdentHint: "Bez zaznaczenia ID nie jest brane pod uwagę. W przypadku pliku GEDCOM, w którym osoby mają ID, włączy się samo.",
-    mediaAsLinks: "W przypadku pliku GEDCOM dodać zdjęcia i pliki tylko jako odnośniki do plików na dysku",
+    mediaLabel: "Zdjęcia i pliki:",
+    mediaEmbed: "wszystko umieścić w drzewie",
+    mediaAsLinks: "wszystko zostawić na dysku, tylko odnośniki",
     nothingNew: "W pliku nie ma nic nowego, drzewo się nie zmieniło.",
     warnings: (n: number) => `${n} ${pluralPl(n, "uwaga", "uwagi", "uwag")} do pliku`,
     passwordProtected: "Drzewo jest chronione hasłem:",
@@ -395,8 +371,8 @@ export const tx = localized({
     tabMatched: (n) => `Scalane (${n})`,
     tabSingle: (n) => `Osobne (${n})`,
     search: "Szukaj…",
-    rematchTitle: "Ponownie rozpoznaj te same osoby",
-    rematch: "zgodność według ID",
+    rematchTitle: "Rozpoznaje osoby także po ID, jeśli zgadza się przynajmniej imię lub nazwisko. Bez zaznaczenia tylko po nazwisku i urodzeniu.",
+    rematch: "Rozpoznawaj osoby także po ID",
     otherColumn: (name) => `Osoba w drzewie ${name}`,
     thisColumn: "Ta sama osoba w tym drzewie",
     parents: (names) => `rodzice ${names}`,
@@ -445,13 +421,9 @@ export const tx = localized({
       `${media} ${media === 1 ? "ficheiro novo" : "ficheiros novos"}` +
       (same ? ` (${same} ${same === 1 ? "idêntico não foi duplicado" : "idênticos não foram duplicados"})` : "") +
       ". Toda a fusão pode ser anulada com o botão Anular.",
-    intro:
-      "As pessoas, uniões, fotografias e ficheiros de outra árvore ou de um ficheiro GEDCOM são acrescentados a esta. O programa reconhece " +
-      "sozinho as pessoas coincidentes, mas pode corrigi-lo. Onde os dados diferem, escolhe o correto. A outra árvore não é alterada " +
-      "e toda a fusão pode ser anulada com o botão Anular.",
-    sameIdent: "Reconhecer as pessoas também pelo ID (pelo menos o nome próprio ou o apelido tem de coincidir)",
-    sameIdentHint: "Sem esta opção, os ID são ignorados. Num ficheiro GEDCOM em que as pessoas têm ID, ativa-se sozinha.",
-    mediaAsLinks: "Num ficheiro GEDCOM, juntar fotografias e ficheiros só como ligações a ficheiros no disco",
+    mediaLabel: "Fotografias e ficheiros:",
+    mediaEmbed: "incorporar tudo na árvore",
+    mediaAsLinks: "deixar tudo no disco, só ligações",
     nothingNew: "O ficheiro não tem nada de novo, a árvore não mudou.",
     warnings: (n: number) => `${n} ${n === 1 ? "aviso" : "avisos"} sobre o ficheiro`,
     passwordProtected: "A árvore está protegida por palavra-passe:",
@@ -466,8 +438,8 @@ export const tx = localized({
     tabMatched: (n) => `A fundir (${n})`,
     tabSingle: (n) => `Isoladas (${n})`,
     search: "Procurar…",
-    rematchTitle: "Reconhecer de novo as pessoas coincidentes",
-    rematch: "coincidência por ID",
+    rematchTitle: "Reconhece as pessoas também pelo ID, se pelo menos o nome próprio ou o apelido coincidirem. Sem esta opção, só pelo nome e nascimento.",
+    rematch: "Reconhecer também pelo ID",
     otherColumn: (name) => `Pessoa na árvore ${name}`,
     thisColumn: "Pessoa coincidente nesta árvore",
     parents: (names) => `pais: ${names}`,

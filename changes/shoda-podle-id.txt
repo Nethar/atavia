@@ -1,1 +1,0 @@
-Vylepšení: Při spojení rodokmenů je u volby shody podle ID vysvětleno, co přesně dělá.

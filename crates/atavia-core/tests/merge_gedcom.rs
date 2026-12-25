@@ -442,6 +442,20 @@ fn files_are_embedded_or_linked() {
     let linked = PathBuf::from(media[0].linked_path.as_deref().unwrap());
     assert_eq!(linked, dir.0.join("snimky").join("a.png"));
     assert_nothing_new(&mut s, &path, true);
+
+    // volba jde změnit i po načtení souboru
+    let other = load_other(&path, None, false).unwrap();
+    assert!(other.has_links().unwrap());
+    for links in [true, false] {
+        other.keep_links(links).unwrap();
+        let mut s = tree(&dir);
+        let pairs = s.merge_proposal(&other.store, MatchOptions { same_ident: true });
+        let pairs = pairs.unwrap().persons;
+        let pairs = pairs.iter().filter_map(|p| Some((p.id, p.matched?)));
+        s.merge_from(&other.store, &pairs.collect(), &Default::default(), "foto")
+            .unwrap();
+        assert_eq!(s.all_media().unwrap()[0].embedded, !links);
+    }
 }
 
 #[test]

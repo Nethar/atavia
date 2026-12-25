@@ -6,6 +6,7 @@
   // Průvodce spojením s jiným rodokmenem: výběr souboru, shodné osoby (automaticky
   // rozpoznané i ručně označené), volba správných údajů tam, kde se liší, a spojení
   // jako jeden krok, který jde vrátit tlačítkem Zpět.
+  import { onMount } from "svelte";
   import { invoke } from "@tauri-apps/api/core";
   import { open } from "@tauri-apps/plugin-dialog";
   import Modal from "$lib/Modal.svelte";
@@ -60,12 +61,16 @@
     changed: boolean;
   }
 
+  /** `file` je vidět jen při načítání, zadání hesla a chybě; soubor se vybírá hned po otevření. */
   let step = $state<"file" | "persons" | "conflicts">("file");
+  let picking = $state(true);
+  /** Soubor GEDCOM odkazuje na obrázky na disku. */
+  let links = $state(false);
   let path = $state("");
   let password = $state("");
   let needsPassword = $state(false);
   let sameIdent = $state(false);
-  /** Jen pro GEDCOM; volba se pamatuje, kdo má fotky na disku, chce odkazy pokaždé. */
+  /** Všechny fotky z GEDCOM jen jako odkazy; volba se pamatuje, kdo je má na disku, chce to tak pokaždé. */
   let mediaAsLinks = $state(localStorage.getItem("merge-media-links") === "1");
   let warnings = $state<string[]>([]);
   let busy = $state(false);
@@ -92,33 +97,37 @@
 
   async function pickFile() {
     const preset = (globalThis as { __mergePick?: string }).__mergePick;
+    picking = true;
     const result =
       preset ??
       (await open({
         multiple: false,
         filters: [{ name: tx().fileFilter, extensions: ["atavia", "ancestry", "rodz", "rodx", "rod", "ged", "gdz", "gedcom"] }],
-      }));
+      }).catch(() => null));
+    picking = false;
     if (typeof result === "string") {
       path = result;
       needsPassword = false;
       password = "";
+      sameIdent = false;
+      step = "file";
       await start();
-    }
+    } else if (!proposal) finish();
   }
+  onMount(pickFile);
 
   async function start() {
     busy = true;
     error = "";
     try {
-      localStorage.setItem("merge-media-links", mediaAsLinks ? "1" : "0");
-      const r = await invoke<{ name: string; proposal: Proposal; same_ident: boolean; warnings: string[] }>("merge_open", {
+      const r = await invoke<{ name: string; proposal: Proposal; same_ident: boolean; links: boolean; warnings: string[] }>("merge_open", {
         path,
         password: password || null,
         options: { same_ident: sameIdent },
-        mediaAsLinks,
       });
       name = r.name;
       sameIdent = r.same_ident;
+      links = r.links;
       warnings = r.warnings;
       setProposal(r.proposal);
       step = "persons";
@@ -240,7 +249,7 @@
     busy = true;
     error = "";
     try {
-      const edited = await invoke<Edited<Report>>("merge_apply", { pairs: pairList, choices });
+      const edited = await invoke<Edited<Report>>("merge_apply", { pairs: pairList, choices, mediaAsLinks });
       app.applyEdited(edited as Edited<unknown>);
       const r = edited.value;
       app.notify(
@@ -263,19 +272,10 @@
   }
 </script>
 
-{#if !choosing}
+{#if !choosing && !(picking && step === "file")}
 <Modal title={name ? tx().titleWith(name) : tx().title} onclose={finish} wide>
   {#if step === "file"}
-    <p>{tx().intro}</p>
-    <label class="check">
-      <input type="checkbox" bind:checked={sameIdent} />
-      {tx().sameIdent}
-    </label>
-    <p class="muted small hint">{tx().sameIdentHint}</p>
-    <label class="check">
-      <input type="checkbox" bind:checked={mediaAsLinks} />
-      {tx().mediaAsLinks}
-    </label>
+    {#if busy}<p class="muted">{tx().loading}</p>{/if}
     {#if needsPassword}
       <form class="password" onsubmit={(e) => { e.preventDefault(); start(); }}>
         <!-- svelte-ignore a11y_autofocus -->
@@ -335,6 +335,25 @@
         {/each}
       </tbody>
     </table>
+    {#if links}
+      <div class="links small" role="radiogroup" aria-label={tx().mediaLabel}>
+        <span class="muted">{tx().mediaLabel}</span>
+        {#each [[false, tx().mediaEmbed], [true, tx().mediaAsLinks]] as [value, label]}
+          <label class="check">
+            <input
+              type="radio"
+              name="merge-media"
+              checked={mediaAsLinks === value}
+              onchange={() => {
+                mediaAsLinks = value as boolean;
+                localStorage.setItem("merge-media-links", value ? "1" : "0");
+              }}
+            />
+            {label}
+          </label>
+        {/each}
+      </div>
+    {/if}
   {:else}
     {#if !conflicts.length}
       <p>{tx().noConflicts}</p>
@@ -407,14 +426,14 @@
 
   {#snippet footer()}
     {#if step === "persons"}
-      <button onclick={() => { step = "file"; invoke("merge_close"); }}>{tx().otherTree}</button>
+      <button onclick={pickFile} disabled={busy}>{tx().otherTree}</button>
     {:else if step === "conflicts"}
       <button onclick={() => (step = "persons")}>{tx().backToPersons}</button>
     {/if}
     <span style="flex: 1"></span>
     <button onclick={finish}>{t().common.cancel}</button>
     {#if step === "file"}
-      <button class="primary" onclick={pickFile} disabled={busy}>{busy ? tx().loading : tx().pick}</button>
+      <button class="primary" onclick={pickFile} disabled={busy}>{tx().pick}</button>
     {:else if step === "persons"}
       <button class="primary" onclick={toConflicts} disabled={busy}>{tx().next}</button>
     {:else}
@@ -453,7 +472,7 @@
 <style>
   p { margin: 0 0 0.75rem; }
   .check { display: flex; gap: 0.4rem; align-items: center; }
-  .hint { margin: 0.15rem 0 0.5rem 1.5rem; }
+  .links { display: flex; flex-wrap: wrap; gap: 0.35rem 1rem; margin-top: 0.75rem; }
   .warnings { margin-bottom: 0.6rem; }
   .warnings ul { margin: 0.3rem 0 0; padding-left: 1.2rem; }
   .password { display: flex; gap: 0.5rem; align-items: center; margin-top: 0.75rem; }
