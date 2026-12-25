@@ -5,7 +5,7 @@
     document.removeEventListener("keydown", box._key);
     if (from) from.focus();
   }
-  document.querySelectorAll(".fig a").forEach(function (a) {
+  document.querySelectorAll(".fig > a").forEach(function (a) {
     a.addEventListener("click", function (e) {
       e.preventDefault();
       var img = a.querySelector("img");
@@ -23,6 +23,19 @@
       box.appendChild(big);
       box.appendChild(x);
       box.addEventListener("click", function () { close(box, a); });
+      // celá stránka matriky: další kliknutí ji ukáže v plné velikosti na místě, kam se kliklo
+      if (a.closest(".scan")) {
+        box.classList.add("page");
+        big.addEventListener("click", function (e) {
+          e.stopPropagation();
+          var r = big.getBoundingClientRect();
+          var x = (e.clientX - r.left) / r.width;
+          var y = (e.clientY - r.top) / r.height;
+          if (!box.classList.toggle("big")) return;
+          box.scrollLeft = x * big.offsetWidth - box.clientWidth / 2;
+          box.scrollTop = y * big.offsetHeight - box.clientHeight / 2;
+        });
+      }
       box._key = function (k) { if (k.key === "Escape") close(box, a); };
       document.addEventListener("keydown", box._key);
       document.body.appendChild(box);
