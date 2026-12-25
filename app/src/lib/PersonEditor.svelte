@@ -1,5 +1,6 @@
 <script lang="ts">
   import { readOnlyNote, treeFile } from "$lib/readOnly.svelte";
+  import Icon from "./Icon.svelte";
   import InfoTip from "./InfoTip.svelte";
   import { tick, untrack, type Snippet } from "svelte";
   import { enterNext } from "./enterNext";
@@ -15,7 +16,9 @@
   import { tx as sourcesTx } from "./features/sources/texts";
   import PeriodsEditor from "./features/person-fields/PeriodsEditor.svelte";
   import CustomLabelsDialog from "./features/person-fields/CustomLabelsDialog.svelte";
+  import NoteLinks from "./features/person-fields/NoteLinks.svelte";
   import NotesWindow from "./features/person-fields/NotesWindow.svelte";
+  import { openLinkAt } from "./features/person-fields/noteLinks";
   import { PERIOD_KINDS } from "./features/person-fields/periods";
   import { tx as fieldsTx } from "./features/person-fields/texts";
   import { emptyName } from "./edit";
@@ -327,15 +330,17 @@
       {/if}
 {/snippet}
 {#snippet enlargeNotes()}
-  <button class="link enlarge" tabindex="-1" title={fieldsTx().enlargeTitle} onclick={() => (notesCaret = 0)}>{fieldsTx().enlarge}</button>
+  <button class="link enlarge" tabindex="-1" title={fieldsTx().enlargeTitle} aria-label={fieldsTx().enlarge} onclick={() => (notesCaret = 0)}><Icon name="enlarge" /></button>
 {/snippet}
 {#snippet notesBlock()}
-      <textarea rows="4" bind:value={noteText} oninput={syncNotes} onkeydown={notesKey} aria-label={t().editor.notes}></textarea>
+      <textarea rows="4" bind:value={noteText} oninput={syncNotes} onkeydown={notesKey} onclick={openLinkAt} aria-label={t().editor.notes}></textarea>
+      <NoteLinks text={noteText} />
       <!-- Matriky (volný text z Ancestry 1) u všech osob, jakmile je má v rodokmenu
            vyplněné aspoň jedna; jinak malý odkaz, doporučená cesta jsou prameny u událostí -->
       {#if usesRegistry || registryOpen || registryText.trim()}
         <h3 class="sub">{t().editor.registry}</h3>
-        <textarea rows="2" bind:value={registryText} oninput={() => ((registryOpen = true), syncNotes())} placeholder={t().editor.registryPlaceholder}></textarea>
+        <textarea rows="2" bind:value={registryText} oninput={() => ((registryOpen = true), syncNotes())} onclick={openLinkAt} placeholder={t().editor.registryPlaceholder}></textarea>
+        <NoteLinks text={registryText} />
       {:else}
         <button class="link add-registry" title={t().editor.addRegistryTitle} onclick={() => (registryOpen = true)}>{t().editor.addRegistry}</button>
       {/if}
@@ -489,10 +494,10 @@
   textarea { width: 100%; box-sizing: border-box; resize: vertical; margin-bottom: 0.5rem; }
   .icon { border: none; background: transparent; color: var(--muted); padding: 0.2rem 0.4rem; }
   .link { border: none; background: transparent; color: var(--accent); padding: 0 0.5rem; font-size: 0.85rem; }
-  /* „Zvětšit“ vpravo na řádku nadpisu Poznámky */
+  /* ikonka velkého okna vpravo na řádku nadpisu Poznámky */
   .notes { position: relative; }
-  .enlarge { position: absolute; right: 0; top: 0; padding: 0; }
-  .pane > .enlarge { right: 1.25rem; top: 0.95rem; }
+  .enlarge { position: absolute; right: 0; top: 0; padding: 0.2rem; }
+  .pane > .enlarge { right: 1.05rem; top: 0.8rem; }
   .add-registry { display: block; padding: 0; margin-bottom: 0.9rem; font-size: 0.85rem; }
   /* podnadpisy v Poznámkách stejně jako popisky Pohlaví a Jméno v rámečku Osoba */
   h3.sub { margin: 0.4rem 0 0.3rem; font-size: 1rem; font-weight: 400; color: var(--muted); }

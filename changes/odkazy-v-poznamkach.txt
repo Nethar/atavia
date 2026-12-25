@@ -1,0 +1,1 @@
+Vylepšení: Adresy webu v Poznámkách a Matrikách se pod políčkem ukážou jako odkazy, které klepnutím otevřete v prohlížeči.
