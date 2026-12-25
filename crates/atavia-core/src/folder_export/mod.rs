@@ -18,6 +18,8 @@ use crate::card::PersonRef;
 use crate::gedcom::{GedcomExportOptions, GedcomVersion};
 use crate::media::paths::safe_ext;
 use crate::safety::{write_atomic, write_bytes_atomic};
+use crate::sources::SourceUse;
+use crate::sources::main_event::main_of;
 use crate::store::{Store, StoreError};
 use crate::web::{Delimiter, Table, TableOptions};
 
@@ -270,7 +272,26 @@ impl Store {
                 t => t.to_string(),
             };
             let mut folder: Option<String> = None;
-            for u in self.source_uses(src.id)? {
+            let uses = self.source_uses(src.id)?;
+            // zápis u víc údajů: snímky se uloží jen jednou, u jeho hlavní události
+            let mut mains: HashMap<i64, i64> = HashMap::new();
+            for share in uses.iter().filter_map(|u| u.share) {
+                if !mains.contains_key(&share)
+                    && let Some(main) = main_of(&self.conn, share)?
+                {
+                    mains.insert(share, main);
+                }
+            }
+            let again = |u: &SourceUse| {
+                u.share
+                    .filter(|s| mains.get(s).is_some_and(|&main| main != u.citation))
+            };
+            let mut order: Vec<usize> = (0..uses.len()).collect();
+            order.sort_by_key(|&i| again(&uses[i]).is_some());
+            let mut saved: HashMap<i64, Vec<String>> = HashMap::new();
+            let mut rows: Vec<Vec<String>> = vec![Vec::new(); uses.len()];
+            for at in order {
+                let u = &uses[at];
                 let mut names_here = Vec::new();
                 for p in &u.people {
                     names_here.push(match person(p.id)? {
@@ -292,7 +313,10 @@ impl Store {
                 }
                 let mut paths = Vec::new();
                 let n = u.images.len();
-                for (i, img) in u.images.iter().enumerate() {
+                let copy = again(u).and_then(|s| saved.get(&s));
+                paths.extend(copy.into_iter().flatten().cloned());
+                let images = if copy.is_some() { &[][..] } else { &u.images };
+                for (i, img) in images.iter().enumerate() {
                     let Some(m) = media.get(img) else { continue };
                     if !ok(m) || (!copies && primary.contains_key(&m.id)) {
                         if let Some(p) = primary.get(&m.id) {
@@ -313,7 +337,12 @@ impl Store {
                     primary.entry(m.id).or_insert_with(|| rel.clone());
                     paths.push(rel);
                 }
-                cite_rows.push(vec![
+                if let Some(share) = u.share
+                    && copy.is_none()
+                {
+                    saved.insert(share, paths.clone());
+                }
+                rows[at] = vec![
                     title.clone(),
                     who,
                     event.unwrap_or_default(),
@@ -321,8 +350,9 @@ impl Store {
                     u.page.trim().to_string(),
                     u.note.trim().to_string(),
                     paths.join(" | "),
-                ]);
+                ];
             }
+            cite_rows.extend(rows);
         }
 
         // Fotky a dokumenty po osobách

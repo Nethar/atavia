@@ -6,7 +6,8 @@ use std::path::{Path, PathBuf};
 
 use atavia_core::gedcom::{self, GedcomExportOptions, GedcomImportOptions};
 use atavia_core::media::NewMedia;
-use atavia_core::sources::SourceData;
+use atavia_core::sources::record::RecordTarget;
+use atavia_core::sources::{Citation, SourceData};
 use atavia_core::{EventData, Name, NameKind, PersonData, Sex, Store};
 
 fn temp_dir(name: &str) -> PathBuf {
@@ -262,5 +263,77 @@ fn export_from_copy_of_open_tree() {
                 .media_files
         );
         let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+/// Zápis u víc událostí: snímek je v záloze jednou, pojmenovaný podle hlavní události.
+#[test]
+fn shared_record_is_saved_once_under_its_main_event() {
+    let files = temp_dir("shared-src");
+    let out = temp_dir("shared-out");
+    let mut s = Store::in_memory().unwrap();
+    let jan = s
+        .create_person(&person("Jan", "Novák", "okolo 1754", "1826"))
+        .unwrap();
+    let book = s
+        .create_source(&SourceData {
+            title: "Matrika NOZ".into(),
+            ..Default::default()
+        })
+        .unwrap();
+    let image = media(&mut s, &files, None, "strana.png", "Strana");
+    let id = |s: &Store, at: usize| s.person_card(jan).unwrap().unwrap().events[at].id;
+    let (birth, death) = (id(&s, 0), id(&s, 1));
+    s.cite_with_media(jan, Some(death), book, "str. 47", image)
+        .unwrap();
+    let names = |s: &Store| {
+        s.export_folder(&out, "Novákovi").unwrap();
+        let mut list: Vec<String> = std::fs::read_dir(out.join("Prameny/Matrika NOZ"))
+            .unwrap()
+            .map(|f| f.unwrap().file_name().into_string().unwrap())
+            .collect();
+        list.sort();
+        list
+    };
+    let (by_death, by_birth) = (
+        ["Novák Jan – úmrtí 1826 – str. 47.png"],
+        ["Novák Jan – narození 1754 – str. 47.png"],
+    );
+    assert_eq!(names(&s), by_death);
+
+    // připojení k dřívější události název nezmění
+    let record = |s: &Store| {
+        let card = s.person_card(jan).unwrap().unwrap();
+        card.events[1].citations[0].clone()
+    };
+    let c: Citation = record(&s);
+    s.save_record(&Citation {
+        link: vec![RecordTarget {
+            event: Some(birth),
+            person: None,
+        }],
+        ..c
+    })
+    .unwrap();
+    assert_eq!(names(&s), by_death);
+    let path = format!("Prameny/Matrika NOZ/{}", by_death[0]);
+    assert!(read(&out, "Novákovi.ged").contains(&format!("1 FILE {path}")));
+    // v tabulce je soubor u obou událostí, dřívější je první
+    let table = read(&out, "citace pramenů.csv");
+    let rows: Vec<&str> = table.lines().filter(|l| l.contains(&path)).collect();
+    assert_eq!(rows.len(), 2, "{table}");
+    assert!(rows[0].contains("1754"));
+
+    // jiná volba snímek přejmenuje a starý smaže
+    let c = record(&s);
+    s.save_record(&Citation {
+        main: false,
+        main_at: Some(birth),
+        ..c
+    })
+    .unwrap();
+    assert_eq!(names(&s), by_birth);
+    for d in [files, out] {
+        std::fs::remove_dir_all(d).ok();
     }
 }

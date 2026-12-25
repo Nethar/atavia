@@ -4,7 +4,7 @@
 import { getContext, setContext } from "svelte";
 import { emptyEvent } from "$lib/edit";
 import type { Citation, EventData } from "$lib/types";
-import type { OwnFact } from "./facts";
+import { HERE, type OwnFact } from "./facts";
 import { applyRecord, recordKey } from "./recordDraft";
 import { emptyRecord } from "./state.svelte";
 import type { RecordResult } from "./RecordDialog.svelte";
@@ -109,7 +109,10 @@ export class RecordHost {
     const lists = [...events.map((e) => e.citations ?? []), ...(general ? [general] : [])].map((l) => $state.snapshot(l) as Citation[]);
     const at = here === -1 ? events.length : here;
     const checked = [...events.map((e, i) => (i === here ? result.here : result.own.has(this.#key(e, i)))), ...(general ? [here === -1 ? result.here : result.own.has("general")] : [])];
-    const next = applyRecord({ lists, here: at, index: r.index, saved: result.record, checked, elsewhere: result.elsewhere, detached: result.detached, picked: result.picked });
+    // hlavní událost: ta, u které se okno otevřelo, jiná z formuláře, nebo mimo něj
+    const mainAt = events.findIndex((e, i) => this.#key(e, i) === result.main);
+    const main = result.main === undefined ? undefined : result.main === HERE ? at : mainAt < 0 ? null : mainAt;
+    const next = applyRecord({ lists, here: at, index: r.index, saved: result.record, checked, elsewhere: result.elsewhere, detached: result.detached, picked: result.picked, main });
     events.forEach((e, i) => {
       if (next[i] !== lists[i]) e.citations = next[i];
     });

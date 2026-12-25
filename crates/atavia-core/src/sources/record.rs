@@ -7,6 +7,7 @@ use std::collections::HashMap;
 use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 
+use super::main_event::main_of;
 use super::{Citation, RecordContent, read_citations, share_of, write_citations};
 use crate::card::{EVENT_ORDER, PersonRef};
 use crate::gedcom::uid::{self, UidKind};
@@ -69,6 +70,9 @@ pub struct RecordItem {
     pub description: String,
     /// Zápis u údaje už je.
     pub checked: bool,
+    /// Hlavní událost zápisu: ta, o které zápis je.
+    #[serde(default)]
+    pub main: bool,
 }
 
 /// Připojí zápis (obsah citace `origin` ve sdílené skupině `share`) k dalším údajům.
@@ -360,6 +364,10 @@ impl Store {
                 found.extend(owners().take(1).map(|p| (p, "other")));
             }
         }
+        let main = match share {
+            Some(s) => main_of(&self.conn, s)?,
+            None => citation,
+        };
         let mut out: Vec<RecordGroup> = Vec::new();
         for (id, relation) in found {
             if out.iter().any(|g| g.person.id == id) {
@@ -377,7 +385,7 @@ impl Store {
                 person,
                 relation: relation.to_string(),
                 locked,
-                items: self.record_items(id, citation, share)?,
+                items: self.record_items(id, citation, share, main)?,
             });
         }
         // společnou událost svazku nabídne jen první z partnerů
@@ -393,19 +401,21 @@ impl Store {
         person: PersonId,
         citation: Option<i64>,
         share: Option<i64>,
+        main: Option<i64>,
     ) -> Result<Vec<RecordItem>, StoreError> {
         let mut stmt = self.conn.prepare_cached(&format!(
             "SELECT e.id, e.kind, coalesce(e.date_text, ''), coalesce(p.name, ''),
                     coalesce(e.description, ''),
                     EXISTS (SELECT 1 FROM citation c WHERE c.event_id = e.id
-                            AND (c.id = ?2 OR c.share_id = ?3))
+                            AND (c.id = ?2 OR c.share_id = ?3)),
+                    EXISTS (SELECT 1 FROM citation c WHERE c.event_id = e.id AND c.id = ?4)
              FROM event e LEFT JOIN place p ON p.id = e.place_id
              WHERE e.person_id = ?1 OR e.family_id IN (
                  SELECT id FROM family WHERE partner1 = ?1 OR partner2 = ?1)
              ORDER BY {EVENT_ORDER}, e.sort_key IS NULL, e.sort_key, e.position, e.id"
         ))?;
         let mut items: Vec<RecordItem> = stmt
-            .query_map(params![person, citation, share], |r| {
+            .query_map(params![person, citation, share, main], |r| {
                 Ok(RecordItem {
                     event: Some(r.get(0)?),
                     kind: Some(r.get(1)?),
@@ -413,6 +423,7 @@ impl Store {
                     place: r.get(3)?,
                     description: r.get(4)?,
                     checked: r.get(5)?,
+                    main: r.get(6)?,
                 })
             })?
             .collect::<Result<_, _>>()?;
@@ -429,6 +440,7 @@ impl Store {
             place: String::new(),
             description: String::new(),
             checked,
+            main: false,
         });
         Ok(items)
     }

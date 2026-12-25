@@ -27,8 +27,11 @@ export interface RecordGroup {
   person: PersonRef;
   relation: "self" | "father" | "mother" | "parent" | "other";
   locked: boolean;
-  items: (Fact & { event: number | null; checked: boolean })[];
+  items: (Fact & { event: number | null; checked: boolean; main: boolean })[];
 }
+
+/** Klíč údaje, u kterého se okno otevřelo. */
+export const HERE = "here";
 
 export const targetKey = (t: RecordTarget) => (t.event ? `e${t.event}` : `p${t.person}`);
 

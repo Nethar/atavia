@@ -582,3 +582,78 @@ fn one_image_per_record() {
     options.privacy = Profile::Relatives.privacy();
     assert_eq!(web(&s, &options).2.len(), 2);
 }
+
+/// Hlavní je událost, u které zápis vznikl; jde zvolit jiná a připojení dalších ji nezmění.
+#[test]
+fn record_has_a_main_event() {
+    let Sample {
+        mut s,
+        source,
+        jan,
+        father,
+        ..
+    } = sample();
+    let (birth, baptism) = (event_id(&s, jan, "birth"), event_id(&s, jan, "baptism"));
+    let work = event_id(&s, father, "occupation");
+    let mains = |s: &Store| {
+        let main = |person, kind| citations(s, person, kind).first().map(|c| c.main);
+        [
+            main(jan, "birth"),
+            main(jan, "baptism"),
+            main(father, "occupation"),
+        ]
+    };
+    s.save_record(&Citation {
+        source,
+        page: "12".into(),
+        link: vec![at(baptism)],
+        ..Default::default()
+    })
+    .unwrap();
+    let c = citations(&s, jan, "baptism")[0].clone();
+    s.save_record(&Citation {
+        link: vec![at(birth), at(work)],
+        ..c
+    })
+    .unwrap();
+    assert_eq!(mains(&s), [Some(false), Some(true), Some(false)]);
+
+    // volba u jiné osoby; oprava textu odjinud ji nechá
+    let c = citations(&s, jan, "birth")[0].clone();
+    s.save_record(&Citation {
+        main_at: Some(work),
+        ..c.clone()
+    })
+    .unwrap();
+    assert_eq!(mains(&s), [Some(false), Some(false), Some(true)]);
+    s.save_record(&Citation {
+        page: "13".into(),
+        ..c.clone()
+    })
+    .unwrap();
+    assert_eq!(mains(&s), [Some(false), Some(false), Some(true)]);
+    let groups = s.record_targets(&[jan], None, &[], c.id, c.share).unwrap();
+    let main: Vec<_> = groups
+        .iter()
+        .flat_map(|g| &g.items)
+        .filter(|i| i.main)
+        .map(|i| i.event)
+        .collect();
+    assert_eq!(main, [Some(work)]);
+
+    // údaj bez zápisu hlavní být nemůže; odpojením hlavního platí zase první
+    s.save_record(&Citation {
+        main_at: Some(999_999),
+        ..c.clone()
+    })
+    .unwrap();
+    assert_eq!(mains(&s), [Some(false), Some(false), Some(true)]);
+    s.save_record(&Citation {
+        unlink: vec![at(work)],
+        ..c
+    })
+    .unwrap();
+    assert_eq!(mains(&s), [Some(false), Some(true), None]);
+    s.undo().unwrap();
+    assert_eq!(mains(&s), [Some(false), Some(false), Some(true)]);
+}

@@ -80,3 +80,15 @@ test("vybraný zápis, který už u jiného údaje je, se nezdvojí a odškrtnut
   const moved = applyRecord({ lists, here: 1, index: null, saved, checked: [false, true], picked }, share);
   assert.deepEqual(moved.map((l) => l.length), [0, 1]);
 });
+
+test("hlavní událost je jen jedna; bez volby zůstane, jaká byla", () => {
+  const lists = [[cite({ id: 1, share: 5, main: false })], [cite({ id: 2, share: 5, main: true })]];
+  const save = (main, saved = cite({ share: 5 })) => applyRecord({ lists, here: 0, index: 0, saved, checked: [true, true], main }, share);
+  const mains = (out) => out.map(([c]) => c.main);
+  assert.deepEqual(mains(save(undefined)), [false, true]);
+  assert.deepEqual(mains(save(0)), [true, false]);
+  // hlavní je u jiné osoby: předá ji jen první z citací
+  const out = save(null, cite({ share: 5, main_at: 7 }));
+  assert.deepEqual(mains(out), [false, false]);
+  assert.deepEqual(out.map(([c]) => c.main_at), [7, undefined]);
+});

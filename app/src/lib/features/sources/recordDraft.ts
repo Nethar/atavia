@@ -47,10 +47,12 @@ export interface DraftSave {
   detached?: boolean;
   /** Zápis vybraný z rodokmenu, jak vypadal před úpravou v okně. */
   picked?: Citation | null;
+  /** Údaj formuláře, který je hlavní událostí zápisu; null = mimo formulář, undefined = beze změny. */
+  main?: number | null;
 }
 
 /** Nové seznamy citací po uložení okna zápisu. */
-export function applyRecord({ lists, here, index, saved, checked, elsewhere = 0, detached = false, picked = null }: DraftSave, share: () => number = newShare): Citation[][] {
+export function applyRecord({ lists, here, index, saved, checked, elsewhere = 0, detached = false, picked = null, main }: DraftSave, share: () => number = newShare): Citation[][] {
   const original = index === null ? null : (lists[here]?.[index] ?? null);
   const oldKey = detached ? null : recordKey(original);
   // u kolika údajů formuláře osamostatněný zápis přestane být sdílený
@@ -74,9 +76,11 @@ export function applyRecord({ lists, here, index, saved, checked, elsewhere = 0,
     // stejný samostatný zápis (zadaný dřív dvakrát) se převezme, nezdvojí
     if (at < 0) at = list.findIndex((c) => recordKey(c) === null && (sameContent(c, content) || (!!original && sameContent(c, original))));
     const next: Citation = { ...content, id: at < 0 ? null : (list[at].id ?? null), shared: count - 1 + elsewhere };
+    next.main = main === undefined ? (list[at]?.main ?? false) : main === i;
     if (linked) {
       delete next.link;
       delete next.unlink;
+      delete next.main_at;
     }
     linked = true;
     return at < 0 ? [...list, next] : list.map((c, k) => (k === at ? next : c));

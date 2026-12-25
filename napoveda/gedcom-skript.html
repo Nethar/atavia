@@ -100,6 +100,7 @@
 2 SOUR @s1@
 3 PAGE str. 57
 3 _UID svatba-1838
+3 EVEN MARR
 3 NOTE Přepis zápisu
 3 OBJE
 4 FILE snimky/strana57.jpg
@@ -114,6 +115,9 @@
   <li>Číslo nového zápisu si vymyslete. Každý zápis má v souboru jiné, i když jsou dva na téže straně.</li>
   <li><strong>Zápis, který už v rodokmenu je</strong>, má číslo v exportu. Opište ho k další události; hlavní událost ani přepis v souboru
     být nemusí.</li>
+  <li><strong>Hlavní událost</strong>, o které zápis je, má pod citací <code>3 EVEN</code> a svou značku (<code>BIRT</code>,
+    <code>BAPM</code>, <code>MARR</code>, <code>DEAT</code>, <code>BURI</code>…). K ostatním událostem <code>EVEN</code> nepište. Bez ní je
+    u nového zápisu hlavní první událost v souboru, u známého zůstane dosavadní. <a href="#hlavni-udalost">K čemu hlavní událost je</a></li>
   <li>Kniha musí být stejná a <code>PAGE</code> také, jinak vznikne samostatný zápis.</li>
 </ul>
 
@@ -281,9 +285,9 @@ Pravidla:
 - Bydliště a povolání, které už v rodokmenu je a nemění se, znovu nepiš.
 - Lidé u události: 2 _GODP kmotr, 2 _WITN svědek, 2 _OFFI křtící nebo oddávající, 2 _MIDW porodní bába. Každý na vlastním řádku, u svědků bez čárek.
 - Kniha prohledaná bez výsledku: u osoby 1 _SEARCH s odkazem na knihu, 2 _EXTENT roky nebo strany, 2 _RESULT not_found. Kniha, kterou zbývá projít, má todo.
-- Zápis z knihy: 2 SOUR, pod ním 3 PAGE strana, 3 _URL odkaz, 3 NOTE přepis, 3 OBJE obrázky. Celý ho napiš jednou, k hlavní události, a dej mu 3 _UID.
-- Dokládá-li zápis i jiné údaje (bydliště, povolání, narození, i u jiných osob), dej k nim jen 2 SOUR, 3 PAGE a 3 _UID se stejným číslem, bez přepisu a obrázků. Každý jiný zápis má jiné _UID, i když je na téže straně.
-- Zápis, který už v rodokmenu je, připoj k dalšímu údaji tak, že 3 _UID opíšeš z exportu.
+- Zápis z knihy: 2 SOUR, pod ním 3 PAGE strana, 3 _URL odkaz, 3 NOTE přepis, 3 OBJE obrázky. Celý ho napiš jednou, k hlavní události (o které zápis je), a dej mu 3 _UID a 3 EVEN se značkou té události, třeba 3 EVEN MARR.
+- Dokládá-li zápis i jiné údaje (bydliště, povolání, narození, i u jiných osob), dej k nim jen 2 SOUR, 3 PAGE a 3 _UID se stejným číslem, bez EVEN, přepisu a obrázků. Každý jiný zápis má jiné _UID, i když je na téže straně.
+- Zápis, který už v rodokmenu je, připoj k dalšímu údaji tak, že 3 _UID opíšeš z exportu. EVEN piš, jen když se má jeho hlavní událost změnit.
 - Kniha z rodokmenu má TITL, AUTH, _VOLUME, archiv i signaturu opsané do písmene. Totéž platí pro PAGE zápisu, který opravuješ.
 - Rámeček _CROP napiš, jen když polohu zápisu na obrázku opravdu vidíš.
 - Doplnění poznámky: opiš celou starou beze změny a nový text přidej za ni. Oprava: pošli celé nové znění.

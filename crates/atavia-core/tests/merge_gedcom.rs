@@ -1314,3 +1314,77 @@ fn separate_copies_become_one_only_when_they_agree() {
     assert_eq!(shared("8"), (1, "Přepis".into()));
     assert_eq!(shared("10"), (0, "Jinak".into()));
 }
+
+/// Hlavní událost zápisu určuje `EVEN`, bez ní první událost v souboru.
+#[test]
+fn main_event_of_a_record_travels_in_gedcom() {
+    let dir = Dir::new("zapis-hlavni");
+    let main = |s: &Store| {
+        let (jan, marie) = (card(s, "7"), card(s, "8"));
+        let is = |c: &PersonCard, kind| event(c, kind).citations[0].main;
+        let wedding = &marie.unions[0].events[0];
+        assert_eq!(wedding.kind, "marriage");
+        [
+            is(&jan, "residence"),
+            is(&marie, "birth"),
+            wedding.citations[0].main,
+        ]
+    };
+    let plain = wedding_record(&dir, "bez.ged", "Přepis svatby");
+    let text = std::fs::read_to_string(&plain).unwrap();
+    let mut s = tree(&dir);
+    load(&mut s, &plain);
+    assert_eq!(main(&s), [true, false, false]);
+
+    // soubor s EVEN hlavní událost známého zápisu změní, i když uvádí jen ji
+    let number = uid(&export(&s, GedcomVersion::V551), "1 RESI");
+    let record = {
+        let all = export(&s, GedcomVersion::V551);
+        let block = &all[all.find("1 MARR").unwrap()..];
+        uid(block, "3 PAGE str. 57")
+    };
+    assert_ne!(number, record);
+    let change = dir.ged(
+        "zmena.ged",
+        &format!(
+            "0 @A@ INDI\n1 REFN 7\n1 NAME Jan /Zkušební/\n1 FAMS @F@\n\
+             0 @B@ INDI\n1 REFN 8\n1 NAME Marie /Zkušební/\n1 FAMS @F@\n\
+             0 @F@ FAM\n1 HUSB @A@\n1 WIFE @B@\n1 MARR\n2 DATE 4 FEB 1878\n2 SOUR @S@\n\
+             3 PAGE str. 57\n3 _UID {record}\n3 EVEN MARR\n\
+             0 @S@ SOUR\n1 TITL Matrika Písek O 1870–1890"
+        ),
+    );
+    load(&mut s, &change);
+    assert_eq!(main(&s), [false, false, true]);
+    assert_nothing_new(&mut s, &change, false);
+    // bez EVEN zůstane, jaká je
+    load(&mut s, &plain);
+    assert_eq!(main(&s), [false, false, true]);
+
+    // export ji píše jednou a načtení ji pozná
+    for version in [GedcomVersion::V551, GedcomVersion::V70] {
+        let text = export(&s, version);
+        assert_eq!(text.matches("3 EVEN ").count(), 1, "{text}");
+        assert!(text.contains("3 EVEN MARR"));
+        let path = dir.write("cely.ged", text);
+        assert_nothing_new(&mut s, &path, true);
+        let fresh = gedcom::import_file(&path, &GedcomImportOptions::default())
+            .unwrap()
+            .0;
+        assert_eq!(main(&fresh), [false, false, true]);
+    }
+
+    // nový zápis se značkou
+    let marked = dir.ged(
+        "s-even.ged",
+        text.split_once("1 CHAR UTF-8\n")
+            .unwrap()
+            .1
+            .replace("0 TRLR", "")
+            .replace("3 NOTE Přepis svatby", "3 EVEN MARR\n3 NOTE Přepis svatby")
+            .as_str(),
+    );
+    let mut s = tree(&dir);
+    load(&mut s, &marked);
+    assert_eq!(main(&s), [false, false, true]);
+}

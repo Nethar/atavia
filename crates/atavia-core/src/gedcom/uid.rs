@@ -5,7 +5,7 @@
 //! Číslo je UUID verze 8 složené z náhodného čísla rodokmenu (`meta`) a čísla řádku, takže se
 //! nikam neukládá a z cizího rodokmenu se nepozná.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use rusqlite::{Connection, OptionalExtension, params};
 
@@ -23,6 +23,8 @@ pub(crate) enum UidKind {
     SharedRecord = 3,
     /// Zápis u jediného údaje (`citation.id`).
     Record = 4,
+    /// Zápis, u kterého soubor uvádí jeho hlavní událost (jen při spojení).
+    MainRecord = 5,
 }
 
 /// Založí číslo rodokmenu, pokud ho ještě nemá. Starší verze programu ho nečtou.
@@ -104,17 +106,33 @@ pub(crate) fn remember(
     Ok(())
 }
 
+/// Je rodokmen načtený ze souboru GEDCOM kvůli spojení?
+fn prepared(other: &Connection) -> Result<bool, StoreError> {
+    Ok(other.query_row(
+        "SELECT EXISTS (SELECT 1 FROM temp.sqlite_master WHERE name = 'merge_uid')",
+        [],
+        |r| r.get(0),
+    )?)
+}
+
+/// Zápisy (čísla citací) načteného souboru, které uvádějí svou hlavní událost.
+pub(crate) fn main_records(other: &Connection) -> Result<HashSet<i64>, StoreError> {
+    if !prepared(other)? {
+        return Ok(HashSet::new());
+    }
+    Ok(other
+        .prepare(&format!("SELECT id FROM {TABLE} WHERE kind = ?1"))?
+        .query_map([UidKind::MainRecord as i64], |r| r.get(0))?
+        .collect::<Result<_, _>>()?)
+}
+
 /// Číslo v načteném souboru → číslo téhož v rodokmenu `this`.
 pub(crate) fn known(
     this: &Connection,
     other: &Connection,
     kind: UidKind,
 ) -> Result<HashMap<i64, i64>, StoreError> {
-    let prepared: bool = other.query_row(
-        "SELECT EXISTS (SELECT 1 FROM temp.sqlite_master WHERE name = 'merge_uid')",
-        [],
-        |r| r.get(0),
-    )?;
+    let prepared = prepared(other)?;
     let Some(tree) = tree_number(this)?.filter(|_| prepared) else {
         return Ok(HashMap::new());
     };
