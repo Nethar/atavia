@@ -1,0 +1,1 @@
+Vylepšení: Stránka Stažení ukazuje instalaci ve třech krocích s obrázky a na telefonu nabídne poslat si odkaz do počítače.
