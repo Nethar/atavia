@@ -16,6 +16,10 @@ pub const TEXTS: &[(&str, &str)] = &[
         "edit.link_self",
         "Não é possível ligar a pessoa a si própria.",
     ),
+    (
+        "history.parent_unverified",
+        "alteração de progenitor não verificado",
+    ),
     ("history.father_unknown", "alteração de pai desconhecido"),
     ("edit.has_father", "A pessoa já tem um pai registado."),
     (

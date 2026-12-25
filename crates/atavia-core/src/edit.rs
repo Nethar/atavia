@@ -56,7 +56,7 @@ fn data_name(data: &PersonData) -> String {
     crate::model::Name::display(&data.names)
 }
 
-fn with_name(label: &str, name: &str) -> String {
+pub(crate) fn with_name(label: &str, name: &str) -> String {
     if name.is_empty() {
         label.to_string()
     } else {
@@ -154,7 +154,7 @@ pub enum RelativeSource {
     New(PersonData),
 }
 
-fn err(msg: String) -> StoreError {
+pub(crate) fn err(msg: String) -> StoreError {
     StoreError::Invalid(msg)
 }
 
@@ -926,6 +926,7 @@ impl Store {
             session.attach(None::<&str>)?;
             let cited = crate::sources::uploads::cited(conn)?;
             let value = f(conn)?;
+            relation::unverified::drop_unlinked(conn)?;
             crate::sources::uploads::drop_abandoned(conn, &cited)?;
             if !session.is_empty() {
                 session.changeset_strm(&mut changes)?;
@@ -1104,7 +1105,7 @@ impl Store {
     }
 
     /// Jméno uložené osoby pro popis kroku v historii.
-    fn stored_name(&self, id: PersonId) -> String {
+    pub(crate) fn stored_name(&self, id: PersonId) -> String {
         self.person_ref(id)
             .ok()
             .flatten()
@@ -1131,7 +1132,7 @@ impl Store {
     }
 
     /// Chyba, pokud je některá z osob uzamčená.
-    fn ensure_unlocked(&self, ids: &[PersonId]) -> Result<(), StoreError> {
+    pub(crate) fn ensure_unlocked(&self, ids: &[PersonId]) -> Result<(), StoreError> {
         for &id in ids {
             if self.is_locked(id)? {
                 return Err(err(tr!("edit.locked", name = self.stored_name(id))));

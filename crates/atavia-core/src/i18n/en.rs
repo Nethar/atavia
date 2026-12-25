@@ -6,6 +6,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("edit.own_parent", "A person cannot be their own parent."),
     ("edit.both_parents", "This person already has both parents."),
     ("edit.link_self", "A person cannot be linked to themselves."),
+    ("history.parent_unverified", "change of unverified parent"),
     ("history.father_unknown", "change of father unknown"),
     (
         "edit.has_father",

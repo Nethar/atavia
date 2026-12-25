@@ -1243,6 +1243,8 @@ impl Store {
         // Vztah dítěte k rodině podle FAMC/PEDI
         let mut pedigree: HashMap<(&str, &str), ChildRelation> = HashMap::new();
         let mut famc_extra: Vec<(&str, &str)> = Vec::new();
+        // Neověření rodiče: (rodina, dítě, otec, matka)
+        let mut suspect: Vec<(&str, &str, bool, bool)> = Vec::new();
         for rec in &indis {
             let Some(x) = rec.xref.as_deref() else {
                 continue;
@@ -1255,6 +1257,10 @@ impl Store {
             for f in rec.children_with("FAMC") {
                 if let Some(p) = f.pointer() {
                     famc_extra.push((p, x));
+                    match suspect_parents(f) {
+                        (false, false) => {}
+                        (father, mother) => suspect.push((p, x, father, mother)),
+                    }
                     let rel = f
                         .children_with("PEDI")
                         .next()
@@ -1277,6 +1283,7 @@ impl Store {
         // Rodiny
         let mut fam_ids: HashMap<&str, i64> = HashMap::new();
         let mut children_of: HashMap<i64, HashSet<PersonId>> = HashMap::new();
+        let mut parents_in: HashMap<&str, (Option<PersonId>, Option<PersonId>)> = HashMap::new();
         for rec in records.iter().filter(|r| r.tag == "FAM") {
             let Some(fx) = rec.xref.as_deref() else {
                 continue;
@@ -1286,6 +1293,7 @@ impl Store {
                 ctx.people.get(p).map(|id| (p, *id))
             };
             let (h, wf) = (person("HUSB"), person("WIFE"));
+            parents_in.insert(fx, (h.map(|p| p.1), wf.map(|p| p.1)));
             for tag in ["HUSB", "WIFE"] {
                 if let Some(p) = rec.child(tag).and_then(Node::pointer)
                     && !ctx.people.contains_key(p)
@@ -1564,6 +1572,17 @@ impl Store {
                 )?;
             }
         }
+        for (fx, cx, father, mother) in suspect {
+            let (Some(&(h, wf)), Some(&child)) = (parents_in.get(fx), ctx.people.get(cx)) else {
+                continue;
+            };
+            for parent in [h.filter(|_| father), wf.filter(|_| mother)]
+                .into_iter()
+                .flatten()
+            {
+                crate::relation::unverified::mark(&w.tx, child, parent)?;
+            }
+        }
         ctx.report.families = fam_ids.len();
 
         for (ev, kind, value, xref) in links {
@@ -1670,6 +1689,23 @@ fn is_step(phrase: &str) -> bool {
     crate::i18n::Lang::ALL
         .iter()
         .any(|&l| crate::i18n::lookup_in(l, &["gedcom.step_phrase"]).to_lowercase() == phrase)
+}
+
+/// Je u vazby na rodinu (`FAMC`) neověřený otec a matka? Vlastní značka rodiče rozliší;
+/// samotný stav „zpochybněno“ z jiného programu platí pro oba.
+fn suspect_parents(famc: &Node) -> (bool, bool) {
+    match famc.value_of("_UNVERIFIED").trim().to_uppercase().as_str() {
+        "HUSB" => (true, false),
+        "WIFE" => (false, true),
+        "BOTH" => (true, true),
+        _ => {
+            let both = famc
+                .value_of("STAT")
+                .trim()
+                .eq_ignore_ascii_case("challenged");
+            (both, both)
+        }
+    }
 }
 
 fn relation(pedi: &str) -> ChildRelation {
