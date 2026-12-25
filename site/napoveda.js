@@ -30,6 +30,24 @@
     });
   });
 
+  // ukázka v návodu: před spuštěním jedno velké tlačítko, ovládání až při přehrávání (zakrývá spodek obrazu)
+  document.querySelectorAll(".clip video").forEach(function (video) {
+    var play = document.createElement("button");
+    play.type = "button";
+    play.className = "play";
+    play.setAttribute("aria-label", "Přehrát: " + (video.getAttribute("aria-label") || "ukázku"));
+    video.controls = false;
+    function start() {
+      play.remove();
+      video.controls = true;
+      video.focus();
+      var started = video.play();
+      if (started) started.catch(function () {});
+    }
+    play.addEventListener("click", start);
+    video.parentNode.appendChild(play);
+  });
+
   // odkaz na místo uvnitř sbalených podrobností je rozbalí
   function unfold() {
     var el = location.hash.length > 1 && document.getElementById(location.hash.slice(1));
