@@ -95,6 +95,13 @@ test("otce a matku jde označit zvlášť", async () => {
 
 test("neověřeného otce ukáže karta dítěte jedním slovem za „otec“", async () => {
   const chip = parent("Jan Zkušební");
+  const resize = (width) => driver.manage().window().setRect({ width, height: 800, x: 0, y: 0 });
+  // slovo nesmí být oříznuté okrajem boxu
+  const visible = () =>
+    driver.executeScript(
+      "const m = document.querySelector('.parents .mark').getBoundingClientRect(), c = document.querySelector('.parents .chip.marked').getBoundingClientRect(); return m.width > 0 && m.right <= c.right && m.bottom <= c.bottom;",
+    );
+  await resize(1440);
   const height = (await (await el(chip)).getRect()).height;
   await parentMenu("Jan Zkušební");
   assert.equal(await (await el(item("Neověřeno"))).getAttribute("aria-checked"), "false");
@@ -103,8 +110,9 @@ test("neověřeného otce ukáže karta dítěte jedním slovem za „otec“", 
   // matky se to netýká a karta otce se nezvětší
   await el(note("Marie Zkušební", "matka"));
   assert.ok((await (await el(chip)).getRect()).height <= height, "box otce se zvětšil");
-  // slovo se vejde celé i v úzkém sloupci
-  assert.equal(await driver.executeScript("const e = document.querySelector('.parents .lead'); return e.scrollWidth <= e.clientWidth;"), true);
+  assert.equal(await visible(), true);
+  await resize(1280);
+  assert.equal(await visible(), true);
   await parentMenu("Marie Zkušební");
   assert.equal(await (await el(item("Neověřeno"))).getAttribute("aria-checked"), "false");
   await driver.executeScript("window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));");

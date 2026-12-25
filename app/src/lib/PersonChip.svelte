@@ -108,12 +108,11 @@
   .second { font-weight: 400; font-size: 0.85em; color: var(--muted); }
   .name { font-weight: 500; font-family: var(--font-name); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .meta { font-size: 0.8rem; color: var(--muted); }
-  /* upozornění zůstane vcelku za „otec“ a roky mohou přejít na druhý řádek; ten se vejde
-     do okraje, takže box není vyšší než bez upozornění */
-  .chip.large.marked { padding-top: 0.2rem; padding-bottom: 0.2rem; min-height: 3.5rem; }
+  /* upozornění se nikdy neořízne, když se nevejde za „otec“, přejde na další řádek. Dva řádky
+     se vejdou do okraje, takže box s nimi není vyšší než bez upozornění (při každém písmu). */
+  .chip.large.marked { padding-top: 0.2rem; padding-bottom: 0.2rem; min-height: 3.5rem; line-height: 1.15; }
   .meta.marked { display: flex; flex-wrap: wrap; column-gap: 0.5em; font-size: 0.75rem; }
-  .lead { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .mark { color: var(--warn-ink); }
+  .mark { color: var(--warn-ink); white-space: nowrap; }
   .chip.ancestor { background: color-mix(in srgb, var(--ancestor-mark, #c0392b) 9%, var(--panel)); border-top-color: color-mix(in srgb, var(--ancestor-mark, #c0392b) 45%, var(--border)); border-right-color: color-mix(in srgb, var(--ancestor-mark, #c0392b) 45%, var(--border)); border-bottom-color: color-mix(in srgb, var(--ancestor-mark, #c0392b) 45%, var(--border)); }
   .chip.young { font-size: 0.85em; padding: 0.25rem 0.5rem; color: var(--muted); }
   .chip.young .name { font-weight: 400; }
