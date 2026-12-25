@@ -10,6 +10,8 @@ use rusqlite::{Connection, OptionalExtension, Row, params};
 use crate::model::{FamilyId, PersonId};
 use crate::store::StoreError;
 
+pub(crate) mod unverified;
+
 pub(crate) const BIRTH: &str = "birth";
 
 /// Dítě v rodině a jeho vztah k oběma rodičům.

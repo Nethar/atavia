@@ -799,6 +799,19 @@ fn set_child_relation(
     })
 }
 
+/// Označí otce nebo matku dítěte jako neověřené, nebo značku zruší.
+#[tauri::command]
+fn set_parent_unverified(
+    child: i64,
+    parent: i64,
+    unverified: bool,
+    state: State<AppState>,
+) -> Result<Edited<()>, UiError> {
+    mutate(&state, |s| {
+        s.set_parent_unverified(child, parent, unverified)
+    })
+}
+
 #[tauri::command]
 fn remove_child(family: i64, child: i64, state: State<AppState>) -> Result<Edited<()>, UiError> {
     mutate(&state, |s| s.remove_child(family, child))
@@ -1336,6 +1349,7 @@ pub fn run() {
             delete_person,
             add_relative,
             set_child_relation,
+            set_parent_unverified,
             remove_child,
             remove_parent_of,
             remove_partner,

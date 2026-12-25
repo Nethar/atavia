@@ -168,6 +168,9 @@ export interface ParentFamily {
   /** Vztah k otci a k matce zvlášť. */
   father_relation: string;
   mother_relation: string;
+  /** Otec nebo matka, které zatím nepotvrzuje pramen. */
+  father_unverified: boolean;
+  mother_unverified: boolean;
   father: PersonRef | null;
   mother: PersonRef | null;
   siblings: PersonRef[];

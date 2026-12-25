@@ -7,6 +7,10 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("edit.own_parent", "Osoba nie może być własnym rodzicem."),
     ("edit.both_parents", "Osoba ma już oboje rodziców."),
     ("edit.link_self", "Nie można połączyć osoby z nią samą."),
+    (
+        "history.parent_unverified",
+        "zmiana „rodzic niepotwierdzony”",
+    ),
     ("history.father_unknown", "zmiana „ojciec nieznany”"),
     ("edit.has_father", "Osoba ma już wpisanego ojca."),
     (

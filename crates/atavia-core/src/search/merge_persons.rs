@@ -455,6 +455,7 @@ fn apply(
 ) -> Result<(), StoreError> {
     let a = &data.persons[&keep];
     let b = &data.persons[&remove];
+    crate::relation::unverified::before_merge(conn, keep, remove)?;
 
     // ── osoba ──
     let all_events: Vec<i64> = a.events.iter().chain(&b.events).map(|e| e.id).collect();

@@ -1,18 +1,18 @@
 <script lang="ts">
   // Co mi v rodokmenu chybí: úplnost vývodu vybrané osoby po generacích, kde
   // linie předků končí (s archivem, kde hledat rodiče) a komu chybí datum, místo
-  // nebo pramen. Přehled je v levém sloupci, klik na osobu ukáže její kartu.
+  // nebo pramen (i zvlášť u narození, svatby a úmrtí). Přehled je v levém sloupci, klik na osobu ukáže její kartu.
   // Výchozí osoba se pamatuje, takže klikání na předky přehled nepřepočítá.
   import { t } from "$lib/i18n";
   import { invoke } from "@tauri-apps/api/core";
   import { untrack } from "svelte";
   import Panel from "$lib/Panel.svelte";
-  import { displayName, lifespan } from "$lib/labels";
+  import { displayName, eventLabel, lifespan } from "$lib/labels";
   import type { FeatureProps } from "../types";
   import { homeOf } from "../home-person/home";
   import { tx as searchTx } from "../search-log/texts";
   import { tx } from "./texts";
-  import { GAP_LISTS, type GapList, type TreeGaps } from "./types";
+  import { GAP_LISTS, PERSON_LISTS, SOURCE_LISTS, type GapList, type PersonList, type SourceList, type TreeGaps } from "./types";
   import { errorText } from "$lib/util";
 
   let { app, onclose }: FeatureProps = $props();
@@ -36,7 +36,11 @@
   });
 
   const count = (g: TreeGaps, l: GapList) => g[l].length;
-  const people = $derived(gaps && list !== "ends" && list !== "repeated" ? gaps[list] : []);
+  const isPersonList = (l: GapList): l is PersonList => (PERSON_LISTS as readonly string[]).includes(l);
+  const isSourceList = (l: GapList): l is SourceList => (SOURCE_LISTS as readonly string[]).includes(l);
+  const people = $derived(gaps && isPersonList(list) ? gaps[list] : []);
+  const sourceGaps = $derived(gaps && isSourceList(list) ? gaps[list] : []);
+  const recordName = (kind: string) => (kind ? eventLabel(kind) : tx().wholePerson);
   // ztráta předků: kolik známých míst ve vývodu obsadili opakovaní předci
   const slotsKnown = $derived(gaps ? gaps.generations.reduce((n, g) => n + g.known, 0) : 0);
   const slotsRepeated = $derived(gaps ? gaps.generations.reduce((n, g) => n + g.repeated, 0) : 0);
@@ -125,6 +129,29 @@
                   {displayName(r.person)} <span class="muted small">{lifespan(r.person)}</span>
                 </span>
                 <span class="msg">{tx().repeatedItem(r.slots, r.generation)}</span>
+              </button>
+            </li>
+          {/each}
+        </ul>
+      {/if}
+    {:else if isSourceList(list)}
+      {#if sourceGaps.length === 0}
+        <p class="ok">{list === "no_source_image" ? tx().allImages : tx().allSourced}</p>
+      {:else}
+        <ul class="items">
+          {#each sourceGaps as g (g.family === null ? `p${g.person.id}` : `f${g.family}`)}
+            <li>
+              <button onclick={() => app.go(g.person.id)} title={tx().showCard}>
+                <span class="who">
+                  <span class="sex {g.person.sex}"></span>
+                  <span>{displayName(g.person)}{#if g.partner}{" ⚭ "}{displayName(g.partner)}{:else}{" "}<span class="muted small">{lifespan(g.person)}</span>{/if}</span>
+                </span>
+                {#if g.records.length}
+                  <span class="msg small">{g.records.map(recordName).join(", ")}</span>
+                {:else if g.general}
+                  <span class="tip small">{tx().generalSource}</span>
+                {/if}
+                {#if g.family === null}{@render searched(g.person.id)}{/if}
               </button>
             </li>
           {/each}

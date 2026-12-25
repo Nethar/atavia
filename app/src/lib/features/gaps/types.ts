@@ -27,6 +27,18 @@ export interface LineEnd {
   archive: Archive | null;
 }
 
+/** Předek bez pramene u události, nebo se zápisem bez obrázku. */
+export interface SourceGap {
+  person: PersonRef;
+  /** Svazek a druhý z partnerů (jen u svatby). */
+  family: number | null;
+  partner: PersonRef | null;
+  /** Pramen je zapsaný obecně u celé osoby. */
+  general: boolean;
+  /** Druhy událostí se zápisem bez obrázku; prázdný text = zápis u celé osoby. */
+  records: string[];
+}
+
 export interface TreeGaps {
   root: PersonRef;
   generations: GenerationStat[];
@@ -39,7 +51,18 @@ export interface TreeGaps {
   no_sources: PersonRef[];
   /** Kolik knih se kvůli osobě prošlo a kolik jich zbývá (jen osoby, které něco zapsané mají). */
   searches: Record<number, { done: number; todo: number }>;
+  no_birth_source: SourceGap[];
+  no_marriage_source: SourceGap[];
+  no_death_source: SourceGap[];
+  no_source_image: SourceGap[];
 }
 
-export type GapList = "ends" | "repeated" | "no_birth_date" | "no_birth_place" | "no_death_date" | "no_sources";
-export const GAP_LISTS: GapList[] = ["ends", "repeated", "no_birth_date", "no_birth_place", "no_death_date", "no_sources"];
+/** Seznamy osob, kterým chybí údaj. */
+export const PERSON_LISTS = ["no_birth_date", "no_birth_place", "no_death_date", "no_sources"] as const;
+/** Seznamy podle pramenů u jednotlivých událostí. */
+export const SOURCE_LISTS = ["no_birth_source", "no_marriage_source", "no_death_source", "no_source_image"] as const;
+export const GAP_LISTS = ["ends", "repeated", ...PERSON_LISTS, ...SOURCE_LISTS] as const;
+
+export type PersonList = (typeof PERSON_LISTS)[number];
+export type SourceList = (typeof SOURCE_LISTS)[number];
+export type GapList = (typeof GAP_LISTS)[number];
