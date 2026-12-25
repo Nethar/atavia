@@ -209,6 +209,27 @@ pub(crate) async fn check_tree(app: tauri::AppHandle) -> Result<Vec<TreeIssue>, 
     read_tree_bg(app, |s| s.check_tree()).await
 }
 
+/// Údaje, které na sebe v souboru správně nenavazují, a zápisy jiných programů.
+#[derive(serde::Serialize)]
+pub(crate) struct FileReport {
+    broken: Vec<atavia_core::links::BrokenLink>,
+    outside: Vec<atavia_core::outside::OutsideChange>,
+    version: &'static str,
+}
+
+/// Kontrola souboru rodokmenu po otevření.
+#[tauri::command]
+pub(crate) async fn check_file(app: tauri::AppHandle) -> Result<FileReport, UiError> {
+    read_tree_bg(app, |s| {
+        Ok(FileReport {
+            broken: s.broken_links()?,
+            outside: s.outside_changes()?,
+            version: env!("CARGO_PKG_VERSION"),
+        })
+    })
+    .await
+}
+
 /// Odškrtne „žijící“ u osob, které podle kontroly už nežijí (jeden krok historie).
 #[tauri::command]
 pub(crate) fn mark_not_living(

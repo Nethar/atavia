@@ -426,6 +426,6 @@ impl Store {
     pub fn compact(&self) -> Result<(), StoreError> {
         self.ensure_writable()?;
         self.conn.execute_batch("VACUUM")?;
-        Ok(())
+        crate::outside::settle(&self.conn, None)
     }
 }

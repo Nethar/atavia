@@ -26,6 +26,7 @@ pub mod names;
 pub mod notice;
 mod numbers;
 pub mod open_marker;
+pub mod outside;
 mod relation;
 pub mod render;
 pub mod safety;
@@ -41,6 +42,7 @@ pub mod calendar;
 pub mod fan;
 pub mod folder_export;
 pub mod gedcom;
+pub mod links;
 pub mod living;
 pub mod lock;
 pub mod media;
@@ -95,6 +97,8 @@ pub fn import_legacy_file(
     let tree = legacy::load(path, password)?;
     let mut store = Store::in_memory()?;
     let report = store.import_legacy(&tree)?;
+    #[cfg(debug_assertions)]
+    links::assert_kept(&store.conn, &[], "převod z Ancestry 1")?;
     Ok((store, report))
 }
 

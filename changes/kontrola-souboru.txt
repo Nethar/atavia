@@ -1,0 +1,1 @@
+Nová funkce: Po otevření rodokmenu program ověří, že údaje v souboru na sebe správně navazují, a když ne, nabídne podrobnosti nebo návrat k záloze.

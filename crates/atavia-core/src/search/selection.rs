@@ -217,6 +217,8 @@ impl Store {
             return Err(StoreError::Invalid(tr!("search.none_selected")));
         }
         let mut conn = self.copy_to_memory()?;
+        #[cfg(debug_assertions)]
+        let broken_before = crate::links::broken(&conn)?;
         conn.pragma_update(None, "foreign_keys", true)?;
         let tx = conn.transaction()?;
         tx.execute_batch("CREATE TEMP TABLE keep (id INTEGER PRIMARY KEY)")?;
@@ -260,8 +262,15 @@ impl Store {
         }
         // zámek chrání původní rodokmen, nový začíná odemčený
         tx.execute("DELETE FROM meta WHERE key = ?1", [crate::lock::META_KEY])?;
+        // zápisy jiných programů se týkaly původního souboru
+        tx.execute(
+            "DELETE FROM meta WHERE key IN (?1, ?2)",
+            [crate::outside::STAMP_KEY, crate::outside::FOUND_KEY],
+        )?;
         tx.execute_batch("DROP TABLE temp.keep; DROP TABLE temp.linked;")?;
         tx.commit()?;
+        #[cfg(debug_assertions)]
+        crate::links::assert_kept(&conn, &broken_before, "rodokmen z výběru")?;
         Ok(Store {
             conn,
             history: Default::default(),
@@ -271,6 +280,7 @@ impl Store {
             change_count: 0,
             read_only: false,
             locked: false,
+            watch: Default::default(),
         })
     }
 }

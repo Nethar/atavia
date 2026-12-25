@@ -128,35 +128,35 @@ impl Store {
         if self.is_read_only() {
             return Ok(());
         }
-        let tx = self.conn.unchecked_transaction()?;
-        tx.execute(
-            "DELETE FROM media_focus WHERE media_id NOT IN (SELECT id FROM media)",
-            [],
-        )?;
-        for f in found {
-            if !(f.ratio.is_finite() && f.ratio > 0.0) {
-                continue;
-            }
-            let center = f
-                .center
-                .filter(|(x, y)| x.is_finite() && y.is_finite())
-                .map(|(x, y)| (x.clamp(0.0, 1.0), y.clamp(0.0, 1.0)));
-            tx.execute(
-                &format!(
-                    "INSERT OR REPLACE INTO media_focus (media_id, stamp, ratio, x, y)
-                     SELECT m.id, ?2, ?3, ?4, ?5 FROM media m WHERE m.id = ?1 AND {STAMP} = ?2"
-                ),
-                params![
-                    f.media,
-                    f.stamp,
-                    f.ratio,
-                    center.map(|c| c.0),
-                    center.map(|c| c.1)
-                ],
+        self.write_aside(|conn| {
+            conn.execute(
+                "DELETE FROM media_focus WHERE media_id NOT IN (SELECT id FROM media)",
+                [],
             )?;
-        }
-        tx.commit()?;
-        Ok(())
+            for f in found {
+                if !(f.ratio.is_finite() && f.ratio > 0.0) {
+                    continue;
+                }
+                let center = f
+                    .center
+                    .filter(|(x, y)| x.is_finite() && y.is_finite())
+                    .map(|(x, y)| (x.clamp(0.0, 1.0), y.clamp(0.0, 1.0)));
+                conn.execute(
+                    &format!(
+                        "INSERT OR REPLACE INTO media_focus (media_id, stamp, ratio, x, y)
+                     SELECT m.id, ?2, ?3, ?4, ?5 FROM media m WHERE m.id = ?1 AND {STAMP} = ?2"
+                    ),
+                    params![
+                        f.media,
+                        f.stamp,
+                        f.ratio,
+                        center.map(|c| c.0),
+                        center.map(|c| c.1)
+                    ],
+                )?;
+            }
+            Ok(())
+        })
     }
 }
 

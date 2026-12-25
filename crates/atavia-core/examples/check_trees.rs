@@ -81,6 +81,10 @@ fn check(path: &Path, password: Option<&str>, tmp: &Path) -> Result<String, Stri
     std::fs::remove_file(&saved).ok();
     store.save_as(&saved).map_err(|e| format!("uložení: {e}"))?;
     let reopened = Store::open(&saved).map_err(|e| format!("znovuotevření: {e}"))?;
+    let broken = reopened.broken_links().map_err(|e| e.to_string())?;
+    if !broken.is_empty() {
+        return Err(format!("vadné odkazy: {broken:?}"));
+    }
     if snapshot(&store)? != snapshot(&reopened)? {
         return Err("po uložení a znovuotevření se data liší".into());
     }

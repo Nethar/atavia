@@ -73,6 +73,9 @@ impl Store {
             self.conn.pragma_update(None, "query_only", locked)?;
         }
         self.locked = locked;
+        if !locked && !self.read_only {
+            self.settle_outside();
+        }
         Ok(())
     }
 
@@ -161,8 +164,10 @@ impl Store {
     pub fn drop_lock(&mut self) -> Result<(), StoreError> {
         self.set_locked_now(false)?;
         self.ensure_writable()?;
-        self.conn
-            .execute("DELETE FROM meta WHERE key = ?1", [META_KEY])?;
+        self.write_aside(|conn| {
+            conn.execute("DELETE FROM meta WHERE key = ?1", [META_KEY])?;
+            Ok(())
+        })?;
         self.change_count += 1;
         Ok(())
     }

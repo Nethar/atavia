@@ -13,6 +13,8 @@
   import { announceDeleted } from "$lib/deleted.svelte";
   import type { Edited } from "$lib/types";
   import { LIMITS_CHANGED } from "../check-limits/limits";
+  import { checkFile, fileCheck } from "../file-check/state.svelte";
+  import { tx as ftx } from "../file-check/texts";
   import { lastCheck, uniqueKeys } from "./state.svelte";
 
   let { app, onclose }: FeatureProps = $props();
@@ -33,6 +35,7 @@
     running = true;
     const path = app.tree?.path;
     const started = performance.now();
+    void checkFile();
     try {
       const issues = await invoke<TreeIssue[]>("check_tree");
       // mezitím otevřený jiný rodokmen: jeho kontrola následuje
@@ -112,6 +115,12 @@
   {#if error}
     <p class="error">{error}</p>
   {:else if lastCheck.issues}
+    {#if fileCheck.report?.broken.length}
+      <div class="fix">
+        <span>{ftx().inCheck}</span>
+        <button onclick={() => (fileCheck.open = true)}>{ftx().show}</button>
+      </div>
+    {/if}
     {#if lastCheck.issues.length === 0}
       <p class="ok">{tx().allOk}</p>
     {:else}

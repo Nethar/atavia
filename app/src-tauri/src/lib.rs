@@ -1453,6 +1453,7 @@ pub fn run() {
             features::search::delete_persons,
             features::search::extract_tree,
             features::search::check_tree,
+            features::search::check_file,
             features::search::mark_not_living,
             features::search::find_duplicates,
             features::search::person_merge_preview,

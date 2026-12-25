@@ -79,6 +79,8 @@ pub struct Store {
     pub(crate) read_only: bool,
     /// Rodokmen je zamčený proti změnám a teď neodemčený (viz `lock.rs`).
     pub(crate) locked: bool,
+    /// Zápisy jiných programů do otevřeného souboru (viz `outside.rs`).
+    pub(crate) watch: crate::outside::Watch,
 }
 
 const SCHEMA: &str = r#"
@@ -461,6 +463,8 @@ impl Store {
             let password = password.ok_or(StoreError::PasswordRequired)?;
             crate::safety::apply_key(&conn, password)?;
         }
+        // dřív, než se do souboru cokoli zapíše (i změna žurnálu přepíše hlavičku)
+        let outside = crate::outside::detect(&conn);
         conn.pragma_update(None, "journal_mode", "DELETE")
             .map_err(damaged)?;
         conn.pragma_update(None, "synchronous", "FULL")
@@ -481,6 +485,12 @@ impl Store {
         if !encrypted && !store.locked {
             crate::notice::ensure(&store.conn).ok();
         }
+        if store.locked {
+            store.watch.pending = outside;
+        } else {
+            crate::outside::settle(&store.conn, outside.as_ref()).ok();
+        }
+        store.watch = crate::outside::Watch::new(&store.conn, store.watch.pending.take());
         Ok(store)
     }
 
@@ -503,6 +513,7 @@ impl Store {
         })
         .map_err(damaged)?;
         crate::safety::check_integrity(&conn)?;
+        let outside = crate::outside::detect(&conn);
         let mut store = match Self::init(conn) {
             // Rodokmen ze starší verze programu potřebuje doplnit tabulky a do souboru to
             // nejde: doplní se v kopii v paměti a prohlíží se ta.
@@ -523,6 +534,7 @@ impl Store {
         // ani do kopie v paměti se nezapisuje, úpravy by se zavřením ztratily
         store.conn.pragma_update(None, "query_only", true)?;
         store.read_only = true;
+        store.watch.pending = outside;
         store.password = password.map(str::to_string);
         Ok(store)
     }
@@ -588,6 +600,7 @@ impl Store {
             change_count: 0,
             read_only: false,
             locked: false,
+            watch: Default::default(),
         })
     }
 
@@ -599,11 +612,13 @@ impl Store {
     }
 
     pub fn set_meta(&self, key: &str, value: &str) -> Result<(), StoreError> {
-        self.conn.execute(
-            "INSERT INTO meta (key, value) VALUES (?1, ?2) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-            [key, value],
-        )?;
-        Ok(())
+        self.write_aside(|conn| {
+            conn.execute(
+                "INSERT INTO meta (key, value) VALUES (?1, ?2) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                [key, value],
+            )?;
+            Ok(())
+        })
     }
 
     pub fn add_person(
