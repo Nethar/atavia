@@ -27,3 +27,5 @@ for png in sorted(Path(src).glob("*.png")):
     image.save(target, quality=84, method=6)
     print(target, image.size, target.stat().st_size // 1024, "kB")
 PY
+# obrázek pro sdílení odkazu na web se skládá z vějíře
+python3 tutorials/web/card.py ../site

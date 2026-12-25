@@ -1,7 +1,7 @@
 // Seznam změn: změny každé verze se rozdělí na skupiny a zobrazí se jen nejnovějších
-// 30 verzí, starší jdou rozbalit tlačítkem. Bez JavaScriptu zůstane prostý seznam.
+// 5 verzí, starší jdou rozbalit tlačítkem. Bez JavaScriptu zůstane prostý seznam.
 (function () {
-  var LIMIT = 30;
+  var LIMIT = 5;
   var SKUPINY = [
     ["nova", "Nová funkce"],
     ["vylepseni", "Vylepšení funkce"],
