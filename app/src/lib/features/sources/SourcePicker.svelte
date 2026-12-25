@@ -29,7 +29,8 @@
     /** Po otevření okna je kurzor tady; seznam se sám nerozbalí, aby nezakryl zbytek okna. */
     focused?: boolean;
     onpick: (id: number) => void;
-    ondocument: () => void;
+    /** Bez ní se „Dokument“ nenabízí. */
+    ondocument?: () => void;
     /** Založit pramen; dostane napsaný text. */
     onnew: (title: string) => void;
     /** Vložený text: popis zápisu v jednom řádku nebo stránku z webu archivu si vezme a vrátí true, jinak se podle něj hledá. */
@@ -68,7 +69,7 @@
   type Option = { type: "source"; source: SourceInfo } | { type: "document" } | { type: "new" };
   type Row = { head: string } | { option: Option; index: number };
   /** Volby nad seznamem; knihy se číslují až za nimi. */
-  const TOP: Option[] = [{ type: "new" }, { type: "document" }];
+  const TOP: Option[] = $derived(ondocument ? [{ type: "new" }, { type: "document" }] : [{ type: "new" }]);
 
   const rows = $derived.by(() => {
     const words = fold(query).split(/[\s,]+/).filter(Boolean);
@@ -147,7 +148,7 @@
     hide();
     input?.blur();
     if (o.type === "source") onpick(o.source.id);
-    else if (o.type === "document") ondocument();
+    else if (o.type === "document") ondocument?.();
     else onnew(text);
   }
 

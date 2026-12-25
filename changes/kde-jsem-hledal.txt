@@ -1,0 +1,1 @@
+Nová funkce: U osoby si v Poznámkách zapíšete, ve kterých knihách jste ji už hledali bez výsledku a které ještě zbývá projít; přehled Co mi chybí pak u předka ukáže, kolik knih je prohledaných a kolik zbývá.

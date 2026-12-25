@@ -417,6 +417,9 @@ impl Store {
                 "_UNSORTED",
                 "_DOCUMENT",
                 "_VOLUME",
+                "_SEARCH",
+                "_EXTENT",
+                "_RESULT",
             ] {
                 out.raw(
                     2,
@@ -593,6 +596,10 @@ impl Store {
         )?;
         let mut notes_stmt =
             conn.prepare("SELECT kind, text FROM note WHERE person_id = ?1 ORDER BY id")?;
+        let titles: HashMap<i64, String> = conn
+            .prepare("SELECT id, title FROM source")?
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
+            .collect::<Result<_, _>>()?;
         let mut links_stmt =
             conn.prepare("SELECT media_id FROM media_link WHERE person_id = ?1 ORDER BY position")?;
 
@@ -902,6 +909,25 @@ impl Store {
                         );
                     } else {
                         out.line(1, "NOTE", t);
+                    }
+                }
+                // „Kde už jsem hledal“: seznam jako poznámka a pro Atavii vlastní značky
+                let searches = crate::sources::searches::read_searches(conn, *id)?;
+                if !searches.is_empty() {
+                    let books: Vec<super::notes::Search<'_>> = searches
+                        .iter()
+                        .map(|s| {
+                            let title = titles.get(&s.source).map_or("", |t| t.trim());
+                            (title, s.extent.as_str(), s.state)
+                        })
+                        .collect();
+                    out.line(1, "NOTE", &super::notes::searches_note(&books));
+                    for s in &searches {
+                        out.raw(1, "_SEARCH", &format!("@SR{}@", s.source));
+                        if !s.extent.is_empty() {
+                            out.line(2, "_EXTENT", &s.extent);
+                        }
+                        out.raw(2, "_RESULT", s.state.code());
                     }
                 }
                 for c in crate::sources::read_citations(conn, "person_id", *id)? {

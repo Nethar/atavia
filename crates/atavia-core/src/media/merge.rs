@@ -2269,6 +2269,7 @@ fn apply(
             &mut sources,
             &mut cited_media,
         )?;
+        crate::sources::searches::copy_searches(conn, *t, *o, &mut sources)?;
         if conn.total_changes() != before {
             touch("SELECT ?2", *t)?;
         }

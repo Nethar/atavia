@@ -617,6 +617,7 @@ fn apply(
         )?;
     }
     dedupe_citations(conn, keep)?;
+    crate::sources::searches::dedupe_searches(conn)?;
     update_views(conn, keep, remove)?;
 
     // dvojice „nejsou totožné“ se slučovanou osobou už nemají smysl

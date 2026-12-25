@@ -4,7 +4,7 @@ import { shownSurname } from "$lib/nameDisplay.svelte";
 import { getContext, setContext } from "svelte";
 import { invoke } from "@tauri-apps/api/core";
 import { tx } from "./texts";
-import type { Citation, Edited, ImageFrame, PersonSummary } from "$lib/types";
+import type { Citation, Edited, ImageFrame, PersonRef, PersonSummary, SourceSearch } from "$lib/types";
 import type { SameMedia } from "../media/api";
 
 /** Co pramen zaznamenává: druhy zápisů (`birth`, `marriage`, `death`), roky a obce. */
@@ -134,6 +134,11 @@ export interface SourceUse {
   citation: number;
   /** Sdílený zápis; null = samostatný. */
   share: number | null;
+}
+
+/** Osoba, kvůli které se kniha procházela nebo ji zbývá projít. */
+export interface SearchUse extends SourceSearch {
+  person: PersonRef;
 }
 
 export const sourcesState = $state({

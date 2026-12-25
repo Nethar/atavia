@@ -18,6 +18,8 @@
   import CustomLabelsDialog from "./features/person-fields/CustomLabelsDialog.svelte";
   import NoteLinks from "./features/person-fields/NoteLinks.svelte";
   import NotesWindow from "./features/person-fields/NotesWindow.svelte";
+  import SearchLog from "./features/search-log/SearchLog.svelte";
+  import { tx as searchTx } from "./features/search-log/texts";
   import { openLinkAt } from "./features/person-fields/noteLinks";
   import { PERIOD_KINDS } from "./features/person-fields/periods";
   import { tx as fieldsTx } from "./features/person-fields/texts";
@@ -69,6 +71,8 @@
     /** Nový příbuzný: podle dat rodiny už nežije (předvyplní „žijící“); null = nepředvyplňovat. */
     relativeLongAgo?: boolean | null;
   } = $props();
+  /** Seznam „Kde už jsem hledal“ otevřený odkazem (prázdný se jinak neukazuje). */
+  let searchOpen = $state(false);
   let naming = $state<number | null | false>(false);
   // okno „Zápis z pramene“ mění rozepsané údaje: jeden zápis může být u víc událostí
   const records = createRecordHost({
@@ -341,8 +345,17 @@
         <h3 class="sub">{t().editor.registry}</h3>
         <textarea rows="2" bind:value={registryText} oninput={() => ((registryOpen = true), syncNotes())} onclick={openLinkAt} placeholder={t().editor.registryPlaceholder}></textarea>
         <NoteLinks text={registryText} />
-      {:else}
-        <button class="link add-registry" title={t().editor.addRegistryTitle} onclick={() => (registryOpen = true)}>{t().editor.addRegistry}</button>
+      {/if}
+      {#if searchOpen || data.searches?.length}
+        <SearchLog bind:searches={() => data.searches ?? [], (v) => (data.searches = v)} events={data.events} adding={searchOpen} onclose={() => (searchOpen = false)} />
+      {/if}
+      {@const registryLink = !(usesRegistry || registryOpen || registryText.trim())}
+      {@const searchLink = !searchOpen && !data.searches?.length}
+      {#if registryLink || searchLink}
+        <div class="more">
+          {#if registryLink}<button class="link" title={t().editor.addRegistryTitle} onclick={() => (registryOpen = true)}>{t().editor.addRegistry}</button>{/if}
+          {#if searchLink}<button class="link" data-open-search title={searchTx().openTitle} onclick={() => (searchOpen = true)}>{searchTx().open}</button>{/if}
+        </div>
       {/if}
       <h3 class="sub">{sourcesTx().personSources}</h3>
       <div class="citations"><RecordRows bind:citations={data.citations} event={null} /></div>
@@ -498,7 +511,8 @@
   .notes { position: relative; }
   .enlarge { position: absolute; right: 0; top: 0; padding: 0.2rem; }
   .pane > .enlarge { right: 1.05rem; top: 0.8rem; }
-  .add-registry { display: block; padding: 0; margin-bottom: 0.9rem; font-size: 0.85rem; }
+  .more { display: flex; flex-wrap: wrap; gap: 0.2rem 1.2rem; margin-bottom: 0.9rem; }
+  .more .link { padding: 0; }
   /* podnadpisy v Poznámkách stejně jako popisky Pohlaví a Jméno v rámečku Osoba */
   h3.sub { margin: 0.4rem 0 0.3rem; font-size: 1rem; font-weight: 400; color: var(--muted); }
   .rename { font-size: 0.8rem; padding: 0 0.2rem; }

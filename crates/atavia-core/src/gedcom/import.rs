@@ -11,11 +11,12 @@ use rusqlite::params;
 use serde::{Deserialize, Serialize};
 
 use super::dates::from_gedcom;
-use super::notes::{is_verify_note, marked_primary, own_notes};
+use super::notes::{Search, is_verify_note, marked_primary, own_notes, own_searches_note};
 use super::parse::{GedFile, Node};
 use crate::date::GenDate;
 use crate::import::{ImportReport, Writer};
 use crate::model::{ChildRelation, EventKind, Name, NameKind, PersonId, UnionKind};
+use crate::sources::SearchState;
 use crate::store::{Store, StoreError, insert_names};
 
 /// Volby importu (jako v Ancestry 1).
@@ -934,10 +935,24 @@ impl Store {
             let mut person_assoc: Vec<&Node> = Vec::new();
             let mut baptism: Option<i64> = None;
             let mut person_sources: Vec<&Node> = Vec::new();
+            // „Kde už jsem hledal“; poznámka s týmž seznamem pro jiné programy se nepřevezme
+            let searched: Vec<(&Node, Search<'_>)> = rec
+                .children_with("_SEARCH")
+                .filter_map(|c| {
+                    let book = c.pointer().and_then(|p| ctx.sources.get(p))?;
+                    let state = SearchState::from_code(c.value_of("_RESULT"));
+                    let extent = c.value_of("_EXTENT").trim();
+                    Some((c, (book.value_of("TITL").trim(), extent, state)))
+                })
+                .collect();
+            let books: Vec<Search<'_>> = searched.iter().map(|(_, s)| *s).collect();
+            let searches_note = own_searches_note(rec, &books);
 
             for c in &rec.children {
                 let tag = c.tag.as_str();
                 match tag {
+                    "NOTE" if searches_note.is_some_and(|n| std::ptr::eq(n, c)) => {}
+                    "_SEARCH" if searched.iter().any(|(n, _)| std::ptr::eq(*n, c)) => {}
                     "NAME" | "SEX" | "RESN" | "FAMC" | "FAMS" | "REFN" | "CHAN" | "CREA"
                     | "_CREA" | "_MARNM" | "_MARN" | "_FATHER_UNKNOWN" => {}
                     "NOTE" | "SNOTE" => {
@@ -1210,6 +1225,17 @@ impl Store {
             for s in person_sources {
                 ctx.cite(&w, s, "person_id", id)?;
             }
+            let mut searches = Vec::new();
+            for (n, (_, extent, state)) in &searched {
+                if let Some(source) = ctx.source_id(&w, n)? {
+                    searches.push(crate::sources::SourceSearch {
+                        source,
+                        extent: extent.to_string(),
+                        state: *state,
+                    });
+                }
+            }
+            crate::sources::searches::add_searches(&w.tx, id, &searches)?;
             // Jiné programy (Gramps …) hlavní fotku neoznačují: portrétem je první fotka osoby.
             // Soubor z Atavie ji označí vždy, takže osoba bez _PRIM tam portrét nemá.
             if portrait.is_none() && !from_atavia && opts.guess_portrait {

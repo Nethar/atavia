@@ -48,6 +48,7 @@ pub(crate) mod main_images;
 pub mod record;
 pub mod registry;
 pub mod scope;
+pub mod searches;
 pub(crate) mod uploads;
 
 use rusqlite::{Connection, OptionalExtension, params};
@@ -66,6 +67,7 @@ pub use known::KnownBook;
 pub use record::{RecordGroup, RecordItem, RecordTarget};
 pub use registry::{RegistryGroup, RegistryLine};
 pub use scope::{EventQuery, SourceDefaults, SourceScope, Suggestions, guess_scope};
+pub use searches::{SearchCount, SearchState, SearchUse, SourceSearch};
 
 pub type SourceId = i64;
 
@@ -977,6 +979,11 @@ impl Store {
                 "UPDATE citation SET source_id = ?1 WHERE source_id = ?2",
                 [into, other],
             )?;
+            c.execute(
+                "UPDATE source_search SET source_id = ?1 WHERE source_id = ?2",
+                [into, other],
+            )?;
+            searches::dedupe_searches(c)?;
             if data != kept.data {
                 write_source(c, into, &data)?;
             }

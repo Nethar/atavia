@@ -37,6 +37,8 @@ export interface TreeGaps {
   no_birth_place: PersonRef[];
   no_death_date: PersonRef[];
   no_sources: PersonRef[];
+  /** Kolik knih se kvůli osobě prošlo a kolik jich zbývá (jen osoby, které něco zapsané mají). */
+  searches: Record<number, { done: number; todo: number }>;
 }
 
 export type GapList = "ends" | "repeated" | "no_birth_date" | "no_birth_place" | "no_death_date" | "no_sources";

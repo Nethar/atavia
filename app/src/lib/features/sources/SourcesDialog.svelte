@@ -33,8 +33,10 @@
     type CitationEntry,
     type SourceData,
     type SourceInfo,
+    type SearchUse,
     type SourceUse,
   } from "./state.svelte";
+  import { tx as searchTx } from "../search-log/texts";
   import { anythingFilled, fallbackTitle } from "./titleSync";
   import { SOURCE_SORTS, archivesOf, followArchive, isFiltered, noFilter, passes, sortSources, type SourceSort } from "./sourceFilter";
   import { tx } from "./texts";
@@ -59,6 +61,8 @@
   let twins = $state.raw<number[]>([]);
   const check = new BookCheck();
   let uses: SourceUse[] = $state([]);
+  /** Osoby, kvůli kterým se kniha procházela („Kde už jsem hledal“). */
+  let searches = $state.raw<SearchUse[]>([]);
   let error = $state("");
   /** Po přejmenování archivu u jedné knihy: nabídka přejmenovat ho i u ostatních. */
   let offer = $state<{ from: string; to: string; books: number } | null>(null);
@@ -133,6 +137,8 @@
     const id = selectedId;
     void app.version;
     uses = [];
+    searches = [];
+    if (id !== null) invoke<SearchUse[]>("source_searches", { id }).then((s) => (searches = selectedId === id ? s : searches)).catch(() => {});
     if (id !== null) invoke<SourceUse[]>("source_uses", { id }).then((u) => (uses = u)).catch(() => {});
   });
 
@@ -455,6 +461,14 @@
             <li class="muted">{tx().usesNone}</li>
           {/each}
         </ul>
+        {#if searches.length}
+          <div class="searched">
+            <h4>{searchTx().searchedFor}</h4>
+            {#each searches as s, i (i)}
+              <span><button class="link" onclick={() => (app.go(s.person.id), close())}>{s.person.name}</button>{#if s.extent}, {s.extent}{/if} <span class="muted">{searchTx().states[s.state]}</span></span>
+            {/each}
+          </div>
+        {/if}
         {#if !selected.unsorted && !(selected.document && records.length)}
           <button class="primary add" onclick={() => openRecord({ record: emptyRecord(selected.id), isNew: true, people: [] })}>{selected.document ? tx().addFromDocument : tx().addFromBook}</button>
         {/if}
@@ -502,6 +516,8 @@
   .offer { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0 0 0.7rem; padding: 0.5rem 0.7rem; border: 1px solid var(--border); border-radius: 0.5rem; background: var(--panel-2); font-size: 0.9rem; }
   .actions, .merge { display: flex; gap: 0.5rem; margin: 0.75rem 0; align-items: center; flex-wrap: wrap; }
   .merge select { max-width: 100%; }
+  .searched { display: flex; flex-direction: column; gap: 0.2rem; margin: 0.6rem 0; }
+  .searched h4 { margin: 0; font-size: 0.9rem; }
   .uses { display: flex; flex-direction: column; gap: 0.5rem; max-height: 50vh; }
   /* celá dlaždice otevírá zápis; jména osob jsou nad ní a vedou na kartu */
   .record { position: relative; display: flex; align-items: center; gap: 0.8rem; border: 1px solid var(--border); border-radius: 0.5rem; background: var(--panel-2); padding: 0.55rem 0.7rem; }

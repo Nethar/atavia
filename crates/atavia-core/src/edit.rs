@@ -90,6 +90,9 @@ pub struct PersonData {
     /// Prameny k osobě obecně; `None` je ponechá beze změny.
     #[serde(default)]
     pub citations: Option<Vec<crate::sources::Citation>>,
+    /// „Kde už jsem hledal“; `None` ponechá beze změny.
+    #[serde(default)]
+    pub searches: Option<Vec<crate::sources::SourceSearch>>,
 }
 
 /// Událost z formuláře. `id` je `None` u nové události.
@@ -149,6 +152,8 @@ pub enum Relative {
 /// Koho připojit: existující osobu, nebo novou.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
+// hodnota žije jen po dobu jednoho příkazu, velikost nevadí
+#[allow(clippy::large_enum_variant)]
 pub enum RelativeSource {
     Existing(PersonId),
     New(PersonData),
@@ -399,6 +404,9 @@ pub(crate) fn write_person(
     }
     if let Some(citations) = &data.citations {
         crate::sources::write_citations(conn, "person_id", id, citations)?;
+    }
+    if let Some(searches) = &data.searches {
+        crate::sources::searches::write_searches(conn, id, searches)?;
     }
     prune_places(conn)
 }

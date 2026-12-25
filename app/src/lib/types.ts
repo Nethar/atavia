@@ -205,6 +205,14 @@ export interface Name {
   kind: "Primary" | "Birth" | "Married" | "Nickname";
 }
 
+/** Kniha, ve které se osoba hledala. Není to pramen osoby. */
+export interface SourceSearch {
+  source: number;
+  /** Prohledané roky nebo strany. */
+  extent: string;
+  state: "not_found" | "todo";
+}
+
 export interface PersonCard {
   person: PersonRef;
   names: Name[];
@@ -224,6 +232,8 @@ export interface PersonCard {
   group_ids: number[];
   /** Prameny k osobě obecně. */
   citations: Citation[];
+  /** Kde už se osoba hledala a kde se ještě hledat má. */
+  searches: SourceSearch[];
   /** Kde je osoba zapsaná u cizích událostí (kmotr, svědek …). */
   roles: EventRole[];
   created_at: string | null;
@@ -266,6 +276,8 @@ export interface PersonData {
   portrait?: PortraitChange | null;
   /** Prameny k osobě obecně; null nebo chybí = beze změny. */
   citations?: Citation[] | null;
+  /** Kde už se hledalo; null nebo chybí = beze změny. */
+  searches?: SourceSearch[] | null;
   /** Jen pro formulář: upravovaná osoba a její současný portrét. */
   person?: { id: number; portrait: number | null };
 }

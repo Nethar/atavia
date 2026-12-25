@@ -5,6 +5,7 @@
 
 use super::parse::Node;
 use crate::i18n::{Lang, language, lookup_in};
+use crate::sources::SearchState;
 
 /// Role u události v pořadí, v jakém jsou v souboru: (druh údaje, jméno).
 type Role<'a> = (&'static str, &'a str);
@@ -155,4 +156,49 @@ pub(super) fn own_notes<'a>(n: &'a Node, event: &str) -> Vec<&'a Node> {
         })
         .map(|(_, c)| c)
         .collect()
+}
+
+/// Kniha v seznamu „Kde už jsem hledal“: název, prohledané roky nebo strany a výsledek.
+pub(super) type Search<'a> = (&'a str, &'a str, SearchState);
+
+fn searches_text(lang: Lang, searches: &[Search<'_>]) -> String {
+    let mut lines = vec![lookup_in(lang, &["gedcom.searches"]).to_string()];
+    lines.extend(searches.iter().map(|(title, extent, state)| {
+        let book = [*title, *extent]
+            .into_iter()
+            .filter(|s| !s.is_empty())
+            .collect::<Vec<_>>()
+            .join(", ");
+        let state = match state {
+            SearchState::NotFound => "gedcom.search_not_found",
+            SearchState::Todo => "gedcom.search_todo",
+        };
+        lookup_in(lang, &["gedcom.search_line"])
+            .replace("{state}", lookup_in(lang, &[state]))
+            .replace("{book}", &book)
+    }));
+    lines.join("\n")
+}
+
+/// Poznámka u osoby se seznamem „Kde už jsem hledal“; vlastní značky `_SEARCH` jiné programy
+/// přeskočí.
+pub(super) fn searches_note(searches: &[Search<'_>]) -> String {
+    searches_text(language(), searches)
+}
+
+/// Poznámka, kterou k seznamu `searches` vytvořil export (v kterémkoli jazyce programu). Stojí
+/// před první značkou `_SEARCH`; poznámka, kterou uživatel změnil, zůstane.
+pub(super) fn own_searches_note<'a>(person: &'a Node, searches: &[Search<'_>]) -> Option<&'a Node> {
+    let first = person.children.iter().position(|c| c.tag == "_SEARCH")?;
+    let expected: Vec<String> = Lang::ALL
+        .iter()
+        .map(|l| searches_text(*l, searches))
+        .collect();
+    person.children[..first].iter().find(|c| {
+        c.tag == "NOTE"
+            && expected.iter().any(|e| {
+                // text se značkami HTML se při načtení čistí
+                e == c.value.trim() || super::html::to_plain(e).is_some_and(|p| p == c.value.trim())
+            })
+    })
 }

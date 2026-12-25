@@ -10,6 +10,7 @@
   import { displayName, lifespan } from "$lib/labels";
   import type { FeatureProps } from "../types";
   import { homeOf } from "../home-person/home";
+  import { tx as searchTx } from "../search-log/texts";
   import { tx } from "./texts";
   import { GAP_LISTS, type GapList, type TreeGaps } from "./types";
   import { errorText } from "$lib/util";
@@ -41,6 +42,11 @@
   const slotsRepeated = $derived(gaps ? gaps.generations.reduce((n, g) => n + g.repeated, 0) : 0);
   const percent = (known: number, expected: number) => Math.round((known / expected) * 100);
 </script>
+
+{#snippet searched(id: number)}
+  {@const s = gaps?.searches[id]}
+  {#if s}<span class="tip small" data-searched>{searchTx().summary(s.done, s.todo)}</span>{/if}
+{/snippet}
 
 <Panel title={tx().title} {onclose}>
   {#if root === null}
@@ -100,6 +106,7 @@
                   {tx().generationShort(e.generation)}
                 </span>
                 <span class="tip small">{tx().tip(e.birth_year, e.place, e.archive?.name ?? null)}</span>
+                {@render searched(e.person.id)}
               </button>
             </li>
           {/each}
@@ -134,6 +141,7 @@
                 <span class="sex {p.sex}"></span>
                 {displayName(p)} <span class="muted small">{lifespan(p)}</span>
               </span>
+              {@render searched(p.id)}
             </button>
           </li>
         {/each}

@@ -2,7 +2,7 @@
 //! a kterým předkům chybí datum, místo nebo pramen. Slouží jako vodítko, koho
 //! a co hledat dál.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use serde::Serialize;
 
@@ -11,6 +11,7 @@ use crate::card::{CardEvent, PersonCard, PersonRef};
 use crate::date::GenDate;
 use crate::model::PersonId;
 use crate::places::gazetteer;
+use crate::sources::{SearchCount, searches};
 use crate::store::{Store, StoreError};
 
 /// Nejvíc generací předků, které přehled prochází.
@@ -72,6 +73,9 @@ pub struct TreeGaps {
     pub no_death_date: Vec<PersonRef>,
     /// Předkové bez jediného pramene.
     pub no_sources: Vec<PersonRef>,
+    /// Kolik knih je u osoby prohledaných a kolik zbývá („Kde už jsem hledal“); jen osoby,
+    /// které nějaký záznam mají.
+    pub searches: BTreeMap<PersonId, SearchCount>,
 }
 
 fn first<'a>(card: &'a PersonCard, kinds: &[&str]) -> Option<&'a CardEvent> {
@@ -240,6 +244,7 @@ impl Store {
             no_birth_place,
             no_death_date,
             no_sources,
+            searches: searches::counts(cards.iter().map(|(id, c)| (*id, c.searches.as_slice()))),
         }))
     }
 }

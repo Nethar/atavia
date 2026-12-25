@@ -398,6 +398,8 @@ fn ensure_additions(conn: &Connection) -> Result<(), StoreError> {
     if !has_column(conn, "source", "volume")? {
         conn.execute_batch("ALTER TABLE source ADD COLUMN volume TEXT NOT NULL DEFAULT ''")?;
     }
+    // „Kde už jsem hledal“ u osoby; starší verze tabulku nečtou ani nemění.
+    conn.execute_batch(crate::sources::searches::SEARCHES_SCHEMA)?;
     // Deník změn: krátký záznam o každé úpravě, který zůstane i po zavření rodokmenu
     // (Historie změn ukáže dřívější změny). Starší verze tabulku nečtou ani nemění.
     crate::changelog::ensure_schema(conn)?;
