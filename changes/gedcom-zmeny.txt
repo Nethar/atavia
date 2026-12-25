@@ -1,0 +1,5 @@
+Nová funkce: Soubor → Importovat → Spojit s jiným rodokmenem… umí i soubor GEDCOM, třeba jen s novými a změněnými osobami; osoby pozná podle ID a opakované načtení nic nezdvojí.
+Vylepšení: Při spojení rodokmenů program nabídne k výběru i rozdílný přepis nebo odkaz u zápisu z pramene a rozdílnou příčinu úmrtí.
+Oprava: Dítě se při spojení rodokmenů mohlo dostat ke dvěma párům vlastních rodičů bez zeptání.
+Oprava: Vlastní údaje se při spojení rodokmenů mohly zapsat pod jiný název, když je každý rodokmen měl v jiném pořadí.
+Oprava: Dva svazky stejných partnerů se při spojení rodokmenů pletly dohromady.

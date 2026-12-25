@@ -1,0 +1,90 @@
+<p class="lead">Vedete si nálezy i jinde, třeba ve vlastní tabulce nebo skriptu? Nové a opravené osoby načtete do otevřeného rodokmenu
+  ze souboru GEDCOM, i opakovaně. Co v souboru není, zůstane v rodokmenu beze změny.</p>
+<h2 id="zmeny-gedcom-nacist">Jak změny načíst</h2>
+<ol>
+  <li>Otevřete svůj rodokmen a zvolte <strong>Soubor → Importovat → Spojit s jiným rodokmenem…</strong></li>
+  <li>Mají-li fotky a snímky zůstat jen na disku, zaškrtněte <strong>U souboru GEDCOM vložit fotky a soubory jen jako odkazy na soubory
+    na disku</strong>. Program si volbu pamatuje.</li>
+  <li>Klikněte na <strong>Vybrat rodokmen…</strong> a vyberte soubor <code>.ged</code> nebo <code>.gdz</code>.</li>
+  <li>Zkontrolujte, kdo se s kým spojí a kdo přibude, a klikněte na <strong>Pokračovat</strong>.</li>
+  <li>U údajů, které se liší, vyberte správné. Opravy ze souboru přijmete všechny najednou odkazem <strong>vše z rodokmenu…</strong></li>
+  <li>Klikněte na <strong>Spojit rodokmeny</strong>.</li>
+</ol>
+<p class="done"><strong>Hotovo.</strong> Celé načtení vrátíte jedním <a href="#zpet">Zpět</a>. Když tentýž soubor načtete znovu, nic se nezdvojí
+  a program oznámí, že v něm není nic nového.</p>
+<h2 id="zmeny-gedcom-id">Jak se osoby poznají</h2>
+<p>Každé osobě dejte v souboru řádek <code>1 REFN</code> s jejím ID, které vidíte v Atavii na kartě osoby. Export GEDCOM z Atavie ho píše
+  také. Mají-li osoby v souboru <code>REFN</code>, shoda podle ID se zapne sama.</p>
+<ul>
+  <li>Kromě ID musí souhlasit aspoň jméno nebo příjmení. Osoba beze jména se pozná jen podle ID.</li>
+  <li>Nové osobě dejte vlastní ID, které v rodokmenu není, nejlépe s písmenem (<code>m100</code>). Atavia nové osoby čísluje, s čísly byste
+    se mohli potkat. ID osobě zůstane a příště se podle něj pozná.</li>
+  <li>Značka záznamu (<code>@o1@</code>) platí jen uvnitř souboru a může být jakákoli.</li>
+</ul>
+<h2 id="zmeny-gedcom-soubor">Jak má soubor vypadat</h2>
+<p>Příklad: Jan s ID 7 už v rodokmenu je, doplní se mu křest se zápisem z matriky a přibude mu otec.</p>
+<pre>0 HEAD
+1 SOUR MUJ-SKRIPT
+1 GEDC
+2 VERS 5.5.1
+1 CHAR UTF-8
+0 @o1@ INDI
+1 REFN 7
+1 NAME Jan /Novák/
+1 SEX M
+1 CHR
+2 DATE 13 MAR 1850
+2 PLAC Tábor
+2 _OFFI P. Václav Malý
+2 _GODP Petr Dvořák
+2 SOUR @s1@
+3 PAGE fol. 12
+3 _URL https://example.com/snimek/12
+3 NOTE Přepis zápisu
+3 OBJE
+4 FILE C:\Matriky\tabor-12.jpg
+4 _CROP
+5 LEFT 40
+5 TOP 100
+5 WIDTH 320
+5 HEIGHT 50
+0 @o2@ INDI
+1 REFN m100
+1 NAME Matěj /Novák/
+1 SEX M
+0 @r1@ FAM
+1 HUSB @o2@
+1 CHIL @o1@
+0 @s1@ SOUR
+1 TITL Matrika narozených Tábor 1840–1860
+1 REPO @a1@
+2 CALN kniha 5
+0 @a1@ REPO
+1 NAME SOA Třeboň
+0 TRLR</pre>
+<ul>
+  <li>Osoba, na kterou odkazuje rodina, musí být v souboru také, stačí <code>REFN</code> a <code>NAME</code>. Ostatní děti rodiny uvádět
+    nemusíte.</li>
+  <li>Svědek svatby je <code>2 _WITN</code>, porodní bába <code>2 _MIDW</code>, příčina úmrtí <code>2 CAUS</code>, vyznání
+    <code>1 RELI</code>. Kmotra, který v rodokmenu je, propojíte řádky <code>2 ASSO @o3@</code> a <code>3 RELA godparent</code>.</li>
+  <li><code>_CROP</code> je rámeček kolem zápisu v bodech obrázku. Obrázek musí být při načtení na disku.</li>
+</ul>
+<h2 id="zmeny-gedcom-pravidla">Co se s údaji stane</h2>
+<table>
+  <tr><th>Údaj v souboru</th><th>V rodokmenu</th></tr>
+  <tr><td>nový</td><td>doplní se</td></tr>
+  <tr><td>jiné jméno, narození, křest, úmrtí, pohřeb, svatba, vyznání nebo rodiče</td><td>vyberete, který platí</td></tr>
+  <tr><td>jiné bydliště nebo povolání</td><td>přibude jako další, starý záznam případně smažte</td></tr>
+  <tr><td>zápis ze stejného pramene a strany</td><td>doplní se, co v něm chybí; u jiného přepisu nebo odkazu vyberete</td></tr>
+  <tr><td>stejný pramen (název, autor, archiv, signatura, svazek)</td><td>nezaloží se podruhé</td></tr>
+  <tr><td>poznámka</td><td>přidá se, pokud ji osoba ještě nemá</td></tr>
+  <tr><td>chybí</td><td>nic se nesmaže</td></tr>
+</table>
+<details><summary>Co se takto načíst nedá</summary>
+<ul>
+  <li>Smazání osoby, události ani vazby; to udělejte v programu.</li>
+  <li>Skupiny osob, GEDCOM je nezná. Zařazení do skupin v rodokmenu zůstane.</li>
+  <li>Změna rámečku, který už zápis má, a oprava údajů pramene, který už v rodokmenu je.</li>
+</ul></details>
+<details><summary>V okně je „upozornění k souboru“</summary>
+<p>Rozbalte ho. Ukáže, které značky GEDCOM program nezná a nepřevzal a která osoba v souboru chybí.</p></details>

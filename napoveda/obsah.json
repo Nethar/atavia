@@ -108,6 +108,7 @@
         {"soubor": "hromadne-upravy", "nazev": "Hromadné úpravy"},
         {"soubor": "duplicity", "nazev": "Osoba zapsaná dvakrát"},
         {"soubor": "spojeni", "nazev": "Spojení dvou rodokmenů"},
+        {"soubor": "zmeny-gedcom", "nazev": "Načtení změn ze souboru GEDCOM"},
         {"soubor": "rodokmen-z-vyberu", "nazev": "Nový rodokmen z části osob"}
       ]
     },

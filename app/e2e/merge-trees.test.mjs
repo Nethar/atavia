@@ -64,3 +64,54 @@ test("spojení s jiným rodokmenem", async () => {
   await click(By.css('button[title^="Zpět: spojení s rodokmenem druhy"]'));
   await el(containing("1 z 1 osob"));
 });
+
+// GEDCOM jen se změnami: osoba se pozná podle čísla, doplní se a podruhé už se nic nezmění.
+test("načtení změn ze souboru GEDCOM", async () => {
+  const ged = path.join(dir, "zmeny.ged");
+  writeFileSync(
+    ged,
+    `0 HEAD
+1 SOUR SKRIPT
+1 GEDC
+2 VERS 5.5.1
+1 CHAR UTF-8
+0 @a@ INDI
+1 REFN 1
+1 NAME Jan /Spojený/
+1 SEX M
+1 DEAT
+2 DATE 5 MAY 1960
+0 @b@ INDI
+1 REFN m1
+1 NAME Božena /Spojená/
+1 SEX F
+1 _VLASTNI x
+0 @f@ FAM
+1 HUSB @a@
+1 WIFE @b@
+0 TRLR
+`,
+  );
+  const load = async () => {
+    await menu("Soubor", "Importovat", "Spojit s jiným rodokmenem…");
+    await driver.executeScript("window.__mergePick = arguments[0]", ged);
+    await (await inModal(inside(byText("Vybrat rodokmen…", "button")))).click();
+  };
+  await load();
+  await el(containing("Spojované (1)"));
+  await el(containing("stejné ID"));
+  await el(containing("1 upozornění k souboru"));
+  await (await inModal(inside(byText("Pokračovat", "button")))).click();
+  await (await inModal(inside(byText("Spojit rodokmeny", "button")))).click();
+  await gone(By.css("[aria-modal]"));
+  await el(containing("2 z 2 osob"));
+
+  await load();
+  await el(containing("Spojované (2)"));
+  await (await inModal(inside(byText("Pokračovat", "button")))).click();
+  await el(containing("žádné údaje neliší"));
+  await (await inModal(inside(byText("Spojit rodokmeny", "button")))).click();
+  await gone(By.css("[aria-modal]"));
+  await el(containing("V souboru není nic nového"));
+  await el(containing("2 z 2 osob"));
+});

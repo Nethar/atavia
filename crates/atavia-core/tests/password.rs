@@ -217,14 +217,14 @@ fn merging_a_protected_tree_needs_password() {
     store.set_password(Some(&path), Some("heslo")).unwrap();
     drop(store);
     assert!(matches!(
-        load_other(&path, None),
+        load_other(&path, None, false),
         Err(ImportError::Store(StoreError::PasswordRequired))
     ));
     assert!(matches!(
-        load_other(&path, Some("jiné")),
+        load_other(&path, Some("jiné"), false),
         Err(ImportError::Store(StoreError::WrongPassword))
     ));
-    let other = load_other(&path, Some("heslo")).unwrap();
+    let other = load_other(&path, Some("heslo"), false).unwrap();
     assert_eq!(names(&other.store), ["Jitka Tajná"]);
 }
 

@@ -1260,6 +1260,9 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("merge.portrait", "Porträt"),
     ("merge.union_kind", "Art der Verbindung"),
     ("merge.parents", "Eltern"),
+    ("merge.cause", "Todesursache"),
+    ("merge.record_note", "Abschrift aus der Quelle {source}"),
+    ("merge.record_url", "Link bei der Quelle {source}"),
     ("merge.attr_other", "Angabe {kind}"),
     ("merge.date.birth", "Geburtsdatum"),
     ("merge.date.baptism", "Taufdatum"),
@@ -1333,6 +1336,10 @@ pub const TEXTS: &[(&str, &str)] = &[
     (
         "gedcom.person_twice",
         "Die Person @{xref}@ kommt in der Datei zweimal vor; die zweite wurde übersprungen.",
+    ),
+    (
+        "gedcom.missing_partner",
+        "Die Familie @{family}@ verweist auf die Person @{person}@, die nicht in der Datei ist.",
     ),
     (
         "gedcom.missing_child",

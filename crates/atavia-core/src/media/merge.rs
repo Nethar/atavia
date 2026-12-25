@@ -9,6 +9,9 @@
 //!    (jde tedy celé vrátit tlačítkem Zpět).
 //!
 //! Shodné fotky a soubory (stejný obsah, nebo stejná cesta u odkazů) se neukládají dvakrát.
+//!
+//! Druhým rodokmenem může být i soubor GEDCOM, třeba jen s novými a změněnými osobami. Co v něm
+//! chybí, zůstává, jak je; opakované načtení téhož souboru nic nezmění.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::Path;
@@ -25,6 +28,57 @@ use crate::store::{Store, StoreError};
 pub struct OtherTree {
     pub store: Store,
     temp: Option<std::path::PathBuf>,
+    /// Osoby mají v souboru GEDCOM vlastní čísla (`REFN`), dají se tedy poznat podle ID.
+    pub numbered: bool,
+    /// Co se ze souboru GEDCOM nepřevzalo.
+    pub warnings: Vec<String>,
+}
+
+/// Údaj `meta` rodokmenu načteného z GEDCOM jen kvůli spojení: co v něm chybí, nic neznamená.
+const FROM_GEDCOM: &str = "merge_from_gedcom";
+/// Údaj `meta`: fotky a soubory, na které GEDCOM odkazuje, se vloží do rodokmenu.
+const EMBED_MEDIA: &str = "merge_embed_media";
+
+fn has_mark(conn: &Connection, key: &str) -> Result<bool, StoreError> {
+    Ok(conn.query_row(
+        "SELECT EXISTS (SELECT 1 FROM meta WHERE key = ?1)",
+        [key],
+        |r| r.get(0),
+    )?)
+}
+
+/// Je to soubor GEDCOM (nebo balíček s ním)?
+pub fn is_gedcom(path: &Path) -> bool {
+    path.extension().is_some_and(|e| {
+        ["ged", "gedcom", "gdz", "zip"]
+            .iter()
+            .any(|x| e.eq_ignore_ascii_case(x))
+    })
+}
+
+/// Načte soubor GEDCOM pro spojení. Média zůstanou odkazy, aby se poznalo, že už v rodokmenu
+/// jsou; vloží se až při spojení (`media_as_links` = nevkládat).
+fn load_gedcom(path: &Path, media_as_links: bool) -> Result<OtherTree, StoreError> {
+    let opts = crate::gedcom::GedcomImportOptions {
+        media_as_links: true,
+        keep_ids: true,
+        guess_portrait: false,
+    };
+    let (store, report) = crate::gedcom::import_file(path, &opts)?;
+    let mut set = store
+        .conn
+        .prepare("INSERT OR REPLACE INTO meta (key, value) VALUES (?1, '1')")?;
+    set.execute([FROM_GEDCOM])?;
+    if !media_as_links {
+        set.execute([EMBED_MEDIA])?;
+    }
+    drop(set);
+    Ok(OtherTree {
+        store,
+        temp: None,
+        numbered: report.numbered > 0,
+        warnings: report.warnings,
+    })
 }
 
 impl Drop for OtherTree {
@@ -42,15 +96,27 @@ impl Drop for OtherTree {
 }
 
 /// Načte druhý rodokmen pro spojení: `.atavia` z kopie, starší formáty
-/// (`.rodz`, `.rodx`, `.rod`) převodem.
-pub fn load_other(path: &Path, password: Option<&str>) -> Result<OtherTree, crate::ImportError> {
+/// (`.rodz`, `.rodx`, `.rod`) a GEDCOM převodem. `media_as_links` platí jen pro GEDCOM.
+pub fn load_other(
+    path: &Path,
+    password: Option<&str>,
+    media_as_links: bool,
+) -> Result<OtherTree, crate::ImportError> {
+    if is_gedcom(path) {
+        return Ok(load_gedcom(path, media_as_links)?);
+    }
     let ext = path
         .extension()
         .map(|e| e.to_string_lossy().to_lowercase())
         .unwrap_or_default();
     if !crate::is_tree_extension(&ext) {
         let store = crate::import_legacy_file(path, password)?.0;
-        return Ok(OtherTree { store, temp: None });
+        return Ok(OtherTree {
+            store,
+            temp: None,
+            numbered: false,
+            warnings: Vec::new(),
+        });
     }
     let copy = std::env::temp_dir().join(format!(
         "atavia-spojeni-{}-{}.atavia",
@@ -63,6 +129,8 @@ pub fn load_other(path: &Path, password: Option<&str>) -> Result<OtherTree, crat
         Ok(store) => Ok(OtherTree {
             store,
             temp: Some(copy),
+            numbered: false,
+            warnings: Vec::new(),
         }),
         Err(e) => {
             let _ = std::fs::remove_file(&copy);
@@ -97,10 +165,47 @@ pub(crate) struct EventRow {
 impl EventRow {
     fn same(&self, o: &EventRow) -> bool {
         self.kind == o.kind
-            && self.date_text.trim() == o.date_text.trim()
+            && self.same_date(o)
             && self.place.trim() == o.place.trim()
             && self.description.trim() == o.description.trim()
     }
+
+    /// Stejné datum, i když je jinak zapsané („12.3.1890“ a „12. 3. 1890“).
+    fn same_date(&self, o: &EventRow) -> bool {
+        let parsed = |e: &EventRow| {
+            e.date_json
+                .as_deref()
+                .and_then(|j| serde_json::from_str::<crate::date::GenDate>(j).ok())
+        };
+        self.date_text.trim() == o.date_text.trim()
+            || matches!((parsed(self), parsed(o)), (Some(a), Some(b)) if a == b)
+    }
+
+    /// Je událost po spojení v databázi už teď přesně taková?
+    fn unchanged(&self, o: &EventRow) -> bool {
+        self.id == o.id
+            && self.kind == o.kind
+            && self.date_text == o.date_text
+            && self.date_json == o.date_json
+            && self.sort_key == o.sort_key
+            && self.place == o.place
+            && self.description == o.description
+            && self.unverified == o.unverified
+            && self.verify_note == o.verify_note
+            && self.details == o.details
+    }
+}
+
+fn events_unchanged(a: &[EventRow], b: &[EventRow]) -> bool {
+    a.len() == b.len() && a.iter().zip(b).all(|(x, y)| x.unchanged(y))
+}
+
+/// Dvojice (událost tohoto rodokmenu, událost druhého) u událostí, které se nezapisují.
+fn origins(events: &[EventRow]) -> Vec<(i64, i64)> {
+    events
+        .iter()
+        .flat_map(|e| e.merged_from.iter().map(|o| (e.id, *o)))
+        .collect()
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -131,6 +236,21 @@ pub(crate) struct PersonRow {
 }
 
 impl PersonRow {
+    /// Je osoba po spojení v databázi už teď přesně taková? Pak se nezapisuje a nezmění se jí
+    /// ani datum poslední změny.
+    fn unchanged(&self, o: &PersonRow) -> bool {
+        self.sex == o.sex
+            && self.living == o.living
+            && self.locked == o.locked
+            && self.father_unknown == o.father_unknown
+            && self.created == o.created
+            && self.names == o.names
+            && self.attributes == o.attributes
+            && self.notes == o.notes
+            && self.groups == o.groups
+            && events_unchanged(&self.events, &o.events)
+    }
+
     pub(crate) fn primary(&self) -> Option<&NameRow> {
         self.names
             .iter()
@@ -147,6 +267,14 @@ impl PersonRow {
         self.primary()
             .map(|n| crate::names::full_name(&n.given, &n.surname, birth))
             .unwrap_or_default()
+    }
+
+    /// Osoba bez jména i příjmení (nebo jen s otazníky).
+    fn nameless(&self) -> bool {
+        self.names
+            .iter()
+            .flat_map(|n| [&n.given, &n.surname])
+            .all(|s| matches!(s.trim(), "" | "?"))
     }
 
     fn given_key(&self) -> String {
@@ -250,8 +378,7 @@ impl TreeData {
     fn birth_family(&self, p: PersonId) -> Option<&FamilyRow> {
         self.families
             .values()
-            .filter(|f| f.children.iter().any(|c| c.0 == p))
-            .min_by_key(|f| f.children.iter().find(|c| c.0 == p).map(|c| c.1 != "birth"))
+            .find(|f| f.children.iter().any(|c| c.0 == p && c.1 == "birth"))
     }
 }
 
@@ -510,6 +637,11 @@ fn propose(
                   taken: &mut HashSet<PersonId>,
                   found: Vec<(PersonId, PersonId)>,
                   reason: &str| {
+        // co už je spojené, další dvojice nezpochybní
+        let found: Vec<_> = found
+            .into_iter()
+            .filter(|(o, t)| !map.contains_key(o) && !taken.contains(t))
+            .collect();
         let mut by_other: HashMap<PersonId, Vec<PersonId>> = HashMap::new();
         let mut by_this: HashMap<PersonId, Vec<PersonId>> = HashMap::new();
         for &(o, t) in &found {
@@ -547,20 +679,35 @@ fn propose(
             .unwrap_or_default()
     };
 
+    // 0. stejné ID i celé jméno; má přednost, protože datum narození může být opravené
+    let by_ident: HashMap<&str, &PersonRow> = this
+        .persons
+        .values()
+        .map(|p| (p.ident.as_str(), p))
+        .collect();
+    if opts.same_ident {
+        let found: Vec<_> = other
+            .persons
+            .values()
+            .filter_map(|o| {
+                let t = by_ident.get(o.ident.as_str())?;
+                (names_match(t, o) && sex_compatible(t, o)).then_some((o.id, t.id))
+            })
+            .collect();
+        accept(&mut map, &mut taken, found, &tr!("merge.reason.same_id"));
+    }
+
     // 1. stejné jméno a celé datum narození
     let found: Vec<_> = other
         .persons
         .values()
         .flat_map(|o| {
-            let date = o
-                .event("birth")
-                .map(|e| e.date_text.trim().to_string())
-                .unwrap_or_default();
+            let birth = o.event("birth").filter(|e| !e.date_text.trim().is_empty());
             candidates(o)
                 .into_iter()
-                .filter(move |t| {
-                    !date.is_empty()
-                        && t.event("birth").map(|e| e.date_text.trim()) == Some(date.as_str())
+                .filter(move |t| match (birth, t.event("birth")) {
+                    (Some(a), Some(b)) => a.same_date(b),
+                    _ => false,
                 })
                 .map(move |t| (o.id, t.id))
         })
@@ -594,11 +741,6 @@ fn propose(
 
     // 3. stejné ID a aspoň jméno nebo příjmení (volba jako v Ancestry 1)
     if opts.same_ident {
-        let by_ident: HashMap<&str, &PersonRow> = this
-            .persons
-            .values()
-            .map(|p| (p.ident.as_str(), p))
-            .collect();
         let found: Vec<_> = other
             .persons
             .values()
@@ -607,7 +749,10 @@ fn propose(
                 let t = by_ident.get(o.ident.as_str())?;
                 let one_same = (!o.given_key().is_empty() && o.given_key() == t.given_key())
                     || !o.surname_keys().is_disjoint(&t.surname_keys());
-                (one_same && sex_compatible(t, o) && !taken.contains(&t.id)).then_some((o.id, t.id))
+                // osoba beze jména (nebo soubor, který ho neuvádí) ID neodporuje
+                let nameless = (o.nameless() || t.nameless()) && compatible(t, o);
+                ((one_same || nameless) && sex_compatible(t, o) && !taken.contains(&t.id))
+                    .then_some((o.id, t.id))
             })
             .collect();
         accept(&mut map, &mut taken, found, &tr!("merge.reason.same_id"));
@@ -729,6 +874,8 @@ pub struct MergeReport {
     pub merged_families: usize,
     pub added_media: usize,
     pub same_media: usize,
+    /// Změnilo se spojením něco? (Opakované načtení téhož souboru nic nemění.)
+    pub changed: bool,
 }
 
 pub(crate) const SINGLE_EVENTS: &[&str] = &[
@@ -824,12 +971,13 @@ impl Decider<'_> {
 
 /// Spojení jedné události jednoho druhu (narození, sňatek …): datum a místo zvlášť.
 fn merge_single_event(d: &mut Decider, key: &str, this: &mut EventRow, other: &EventRow) {
-    let took_date = d.pick(
-        format!("{key}:date"),
-        &event_field_label("date", &this.kind),
-        &this.date_text,
-        &other.date_text,
-    );
+    let took_date = !this.same_date(other)
+        && d.pick(
+            format!("{key}:date"),
+            &event_field_label("date", &this.kind),
+            &this.date_text,
+            &other.date_text,
+        );
     let mut took_other = false;
     if took_date {
         this.date_text = other.date_text.clone();
@@ -866,12 +1014,60 @@ fn merge_single_event(d: &mut Decider, key: &str, this: &mut EventRow, other: &E
     }
     this.verify_note = notes.join("; ");
     this.unverified = keeps || adds;
-    for det in &other.details {
-        if !this.details.contains(det) {
-            this.details.push(det.clone());
-        }
+    // příčina je u události jedna; rozdílnou volí uživatel
+    let cause = |e: &EventRow| e.details.iter().position(|(k, _)| k == "cause");
+    if let (Some(t), Some(o)) = (cause(this), cause(other))
+        && d.pick(
+            format!("{key}:cause"),
+            &tr!("merge.cause"),
+            &this.details[t].1,
+            &other.details[o].1,
+        )
+    {
+        this.details[t].1 = other.details[o].1.clone();
     }
+    add_details(this, other);
     this.merged_from.push(other.origin);
+}
+
+fn is_witness(kind: &str) -> bool {
+    matches!(kind, "witness" | "witnesses")
+}
+
+/// Doplní k události kmotry, svědky a další údaje, které ještě nemá. Svědci mohou být zapsaní
+/// po jednom i všichni v jednom řádku s čárkami, podle toho, odkud údaj je.
+fn add_details(this: &mut EventRow, other: &EventRow) {
+    for det in &other.details {
+        let (kind, value) = (det.0.as_str(), det.1.trim());
+        let same_kind = |k: &str| k == kind || is_witness(k) && is_witness(kind);
+        if kind == "cause" && this.details.iter().any(|(k, _)| k == "cause")
+            || this
+                .details
+                .iter()
+                .any(|(k, v)| same_kind(k) && v.trim() == value)
+        {
+            continue;
+        }
+        if is_witness(kind) {
+            let known: HashSet<String> = this
+                .details
+                .iter()
+                .filter(|(k, _)| is_witness(k))
+                .flat_map(|(_, v)| v.split(','))
+                .map(|p| p.trim().to_string())
+                .collect();
+            let missing: Vec<&str> = value
+                .split(',')
+                .map(str::trim)
+                .filter(|p| !p.is_empty() && !known.contains(*p))
+                .collect();
+            if !missing.is_empty() {
+                this.details.push((det.0.clone(), missing.join(", ")));
+            }
+            continue;
+        }
+        this.details.push(det.clone());
+    }
 }
 
 /// Spojí události: jednorázové po druzích, ostatní (bydliště, povolání …) sjednotí.
@@ -903,9 +1099,176 @@ pub(crate) fn merge_events(
         .filter(|e| !SINGLE_EVENTS.contains(&e.kind.as_str()))
     {
         match this.iter_mut().find(|t| t.same(o)) {
-            Some(t) => t.merged_from.push(o.origin),
+            Some(t) => {
+                add_details(t, o);
+                t.merged_from.push(o.origin);
+            }
             None => this.push(EventRow { id: 0, ..o.clone() }),
         }
+    }
+}
+
+/// Přidá poznámku, jen pokud ji osoba ještě nemá. Má-li osoba začátek delší poznámky, poznámka
+/// se prodlouží; z ostatních se vynechají řádky, které už osoba má.
+fn merge_note(notes: &mut Vec<(String, String)>, kind: &str, text: &str) {
+    let t = text.trim();
+    let own: Vec<usize> = (0..notes.len()).filter(|&i| notes[i].0 == kind).collect();
+    let joined = own
+        .iter()
+        .map(|&i| notes[i].1.trim())
+        .collect::<Vec<_>>()
+        .join("\n");
+    if t.is_empty() || joined.contains(t) {
+        return;
+    }
+    if let [one] = own[..]
+        && !joined.is_empty()
+        && t.contains(&joined)
+    {
+        notes[one].1 = text.to_string();
+        return;
+    }
+    let known: HashSet<&str> = joined.lines().map(str::trim).collect();
+    let rest = t
+        .lines()
+        .filter(|l| l.trim().is_empty() || !known.contains(l.trim()))
+        .collect::<Vec<_>>()
+        .join("\n");
+    if !rest.trim().is_empty() {
+        notes.push((kind.to_string(), rest.trim().to_string()));
+    }
+}
+
+/// Srovná vlastní údaje druhého rodokmenu (`custom1`–`custom5`) s tímto podle názvu: stejně
+/// pojmenovaný může mít v každém jiné číslo. Údaj, na který už nezbylo místo, bude v poznámce.
+/// Vrátí názvy, které tento rodokmen převezme (číslo údaje, název).
+fn align_custom(
+    this: &Store,
+    other: &Store,
+    tree: &TreeData,
+    data: &mut TreeData,
+) -> Result<Vec<(usize, String)>, StoreError> {
+    let own = this.custom_labels()?;
+    let theirs = other.custom_labels()?;
+    let shown = |labels: &[String], i: usize| {
+        if labels[i].trim().is_empty() {
+            tr!("attr.custom", n = i + 1)
+        } else {
+            labels[i].trim().to_string()
+        }
+    };
+    let kind_of = |i: usize| format!("custom{}", i + 1);
+    let used = |t: &TreeData, i: usize| {
+        let kind = kind_of(i);
+        t.persons
+            .values()
+            .any(|p| p.attributes.iter().any(|a| a.0 == kind))
+    };
+    let mut taken: Vec<usize> = Vec::new();
+    let mut new_labels = Vec::new();
+    // číslo údaje v druhém rodokmenu → číslo v tomto (`None` = do poznámky) a název
+    let mut map: HashMap<String, (Option<usize>, String)> = HashMap::new();
+    for i in 0..theirs.len() {
+        let named = !theirs[i].trim().is_empty();
+        if !named && !used(data, i) {
+            continue;
+        }
+        let label = shown(&theirs, i);
+        let same = (0..own.len()).find(|&j| {
+            !taken.contains(&j) && shown(&own, j).to_lowercase() == label.to_lowercase()
+        });
+        let target = same.or_else(|| {
+            let free = |j: usize| {
+                !taken.contains(&j)
+                    && own[j].trim().is_empty()
+                    && !used(tree, j)
+                    // místo pro stejně pojmenovaný údaj, na který teprve dojde
+                    && !(0..theirs.len()).any(|k| k > i && shown(&theirs, k) == shown(&own, j))
+            };
+            Some(i)
+                .filter(|&j| free(j))
+                .or_else(|| (0..own.len()).find(|&j| free(j)))
+        });
+        if let Some(j) = target {
+            taken.push(j);
+            if named && own[j].trim().is_empty() && shown(&own, j) != label {
+                new_labels.push((j + 1, label.clone()));
+            }
+        }
+        map.insert(kind_of(i), (target, label));
+    }
+    for p in data.persons.values_mut() {
+        let mut left = Vec::new();
+        for (kind, value) in std::mem::take(&mut p.attributes) {
+            match map.get(&kind) {
+                Some((Some(j), _)) => p.attributes.push((kind_of(*j), value)),
+                Some((None, label)) => left.push(format!("{label}: {}", value.trim())),
+                None => p.attributes.push((kind, value)),
+            }
+        }
+        if !left.is_empty() {
+            p.notes.push(("note".into(), left.join("\n")));
+        }
+    }
+    Ok(new_labels)
+}
+
+/// Rozdíly v zápisech z pramenů (přepis, odkaz) a jejich nové znění podle voleb.
+struct RecordPlan<'a> {
+    conn: &'a Connection,
+    sources: crate::sources::SourceCopier<'a>,
+    /// citace tohoto rodokmenu, nový přepis, nový odkaz
+    updates: Vec<(i64, Option<String>, Option<String>)>,
+}
+
+impl<'a> RecordPlan<'a> {
+    fn new(conn: &'a Connection, other: &'a Connection) -> Self {
+        Self {
+            conn,
+            sources: crate::sources::SourceCopier::new(other),
+            updates: Vec::new(),
+        }
+    }
+
+    fn compare(
+        &mut self,
+        d: &mut Decider,
+        column: &str,
+        target: i64,
+        origin: i64,
+    ) -> Result<(), StoreError> {
+        for x in
+            crate::sources::citation_differences(self.conn, &self.sources, column, target, origin)?
+        {
+            let mut choose = |field: &str, label: String, values: Option<(String, String)>| {
+                let (own, theirs) = values?;
+                d.pick(format!("s{}:{field}", x.citation), &label, &own, &theirs)
+                    .then_some(theirs)
+            };
+            let note = choose("note", tr!("merge.record_note", source = x.source), x.note);
+            let url = choose("url", tr!("merge.record_url", source = x.source), x.url);
+            if note.is_some() || url.is_some() {
+                self.updates.push((x.citation, note, url));
+            }
+        }
+        Ok(())
+    }
+
+    /// Porovná zápisy u událostí, které byly v obou rodokmenech.
+    fn compare_events(&mut self, d: &mut Decider, events: &[EventRow]) -> Result<(), StoreError> {
+        for e in events.iter().filter(|e| e.id != 0) {
+            for &o in &e.merged_from {
+                self.compare(d, "event_id", e.id, o)?;
+            }
+        }
+        Ok(())
+    }
+
+    fn write(&self, conn: &Connection) -> Result<(), StoreError> {
+        for (citation, note, url) in &self.updates {
+            crate::sources::replace_record_text(conn, *citation, note.as_deref(), url.as_deref())?;
+        }
+        Ok(())
     }
 }
 
@@ -928,6 +1291,18 @@ pub(crate) fn merge_person(
         (a, b) => a.clone().or(b.clone()),
     };
     for on in &other.names {
+        // přezdívek může být víc; stejná se nepřidá, jiná přibude
+        if on.kind == "nickname" {
+            let same = |n: &NameRow| {
+                n.kind == on.kind
+                    && n.given.trim() == on.given.trim()
+                    && n.surname.trim() == on.surname.trim()
+            };
+            if !p.names.iter().any(same) {
+                p.names.push(on.clone());
+            }
+            continue;
+        }
         match p.names.iter_mut().find(|n| n.kind == on.kind) {
             Some(tn) => {
                 let k = format!("{key}:name:{}", on.kind);
@@ -996,10 +1371,7 @@ pub(crate) fn merge_person(
         }
     }
     for (kind, text) in &other.notes {
-        let t = text.trim();
-        if !t.is_empty() && !p.notes.iter().any(|n| &n.0 == kind && n.1.contains(t)) {
-            p.notes.push((kind.clone(), text.clone()));
-        }
+        merge_note(&mut p.notes, kind, text);
     }
     for g in &other.groups {
         if !p.groups.contains(g) {
@@ -1009,8 +1381,14 @@ pub(crate) fn merge_person(
     p
 }
 
-/// Shodná rodina tohoto rodokmenu k rodině druhého (podle partnerů a dětí).
-fn matching_family(this: &TreeData, other_fam: &FamilyRow, map: &MergePairs) -> Option<FamilyId> {
+/// Shodná rodina tohoto rodokmenu k rodině druhého (podle partnerů a dětí). Titíž dva mohli mít
+/// svazků víc: přednost má ten se stejným datem svatby, pak ten, který ještě není spojený (`used`).
+fn matching_family(
+    this: &TreeData,
+    other_fam: &FamilyRow,
+    map: &MergePairs,
+    used: &HashSet<FamilyId>,
+) -> Option<FamilyId> {
     let partners: BTreeSet<PersonId> = other_fam
         .partners()
         .filter_map(|p| map.get(&p).copied())
@@ -1021,14 +1399,36 @@ fn matching_family(this: &TreeData, other_fam: &FamilyRow, map: &MergePairs) -> 
         .iter()
         .filter_map(|c| map.get(&c.0).copied())
         .collect();
+    let whole = partners.len() == 2 && all_partners_matched;
+    if whole {
+        // rodina dítěte, ve které zatím jeden z rodičů chybí, se jen doplní
+        let wedding = |f: &FamilyRow| f.events.iter().find(|e| e.kind == "marriage").cloned();
+        let theirs = wedding(other_fam);
+        let same_wedding = |f: &FamilyRow| match (&theirs, wedding(f)) {
+            (Some(a), Some(b)) => !a.date_text.trim().is_empty() && a.same_date(&b),
+            _ => false,
+        };
+        let exact = this
+            .families
+            .values()
+            .filter(|f| f.partners().collect::<BTreeSet<_>>() == partners)
+            .min_by_key(|f| (!same_wedding(f), used.contains(&f.id), f.id));
+        return exact
+            .or_else(|| {
+                this.families.values().find(|f| {
+                    f.partners().count() < 2
+                        && f.partners().all(|p| partners.contains(&p))
+                        && f.children.iter().any(|c| children.contains(&c.0))
+                })
+            })
+            .map(|f| f.id);
+    }
     this.families
         .values()
         .filter(|f| {
             let fp: BTreeSet<PersonId> = f.partners().collect();
             let share_child = f.children.iter().any(|c| children.contains(&c.0));
-            if partners.len() == 2 && all_partners_matched {
-                fp == partners
-            } else if !partners.is_empty() {
+            if !partners.is_empty() {
                 partners.is_subset(&fp) && (share_child || fp.len() == partners.len())
             } else {
                 share_child && fp.is_empty()
@@ -1231,12 +1631,25 @@ fn next_union_position(conn: &Connection, person: PersonId) -> Result<i64, Store
     )?)
 }
 
+/// Médium vložené v rodokmenu se stejným obsahem.
+fn same_content(conn: &Connection, bytes: &[u8]) -> Result<Option<MediaId>, StoreError> {
+    Ok(conn
+        .query_row(
+            "SELECT id FROM media WHERE data IS NOT NULL AND length(data) = ?1 AND data = ?2 ORDER BY id LIMIT 1",
+            params![bytes.len() as i64, bytes],
+            |r| r.get(0),
+        )
+        .optional()?)
+}
+
 /// Převod fotek a souborů: shodný obsah (nebo shodná cesta u odkazu) se nevkládá znovu.
 struct MediaCopier<'a> {
     other: &'a Connection,
     map: HashMap<MediaId, MediaId>,
     added: usize,
     same: usize,
+    /// Obsah odkazovaných souborů vložit do rodokmenu.
+    embed: bool,
 }
 
 impl MediaCopier<'_> {
@@ -1261,17 +1674,10 @@ impl MediaCopier<'_> {
                 |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?, r.get(6)?)),
             )
             .optional()?;
-        let Some((kind, title, year, comment, file_type, linked, data)) = row else {
+        let Some((kind, title, year, comment, file_type, mut linked, mut data)) = row else {
             return Ok(None);
         };
-        let existing: Option<MediaId> = match (&data, &linked) {
-            (Some(bytes), _) => conn
-                .query_row(
-                    "SELECT id FROM media WHERE data IS NOT NULL AND length(data) = ?1 AND data = ?2 ORDER BY id LIMIT 1",
-                    params![bytes.len() as i64, bytes],
-                    |r| r.get(0),
-                )
-                .optional()?,
+        let mut existing: Option<MediaId> = match (&data, &linked) {
             (None, Some(path)) => conn
                 .query_row(
                     "SELECT id FROM media WHERE data IS NULL AND linked_path = ?1 ORDER BY id LIMIT 1",
@@ -1281,6 +1687,20 @@ impl MediaCopier<'_> {
                 .optional()?,
             _ => None,
         };
+        // soubor, na který GEDCOM odkazuje, už může být v rodokmenu vložený
+        if existing.is_none()
+            && data.is_none()
+            && has_mark(self.other, FROM_GEDCOM)?
+            && let Some(bytes) = linked.as_deref().and_then(|p| std::fs::read(p).ok())
+        {
+            existing = same_content(conn, &bytes)?;
+            if self.embed {
+                data = Some(bytes);
+                linked = None;
+            }
+        } else if let Some(bytes) = &data {
+            existing = same_content(conn, bytes)?;
+        }
         let new_id = match existing {
             Some(m) => {
                 self.same += 1;
@@ -1290,7 +1710,8 @@ impl MediaCopier<'_> {
                         year = CASE WHEN year = '' THEN ?3 ELSE year END,
                         comment = CASE WHEN comment = '' THEN ?4 ELSE comment END,
                         kind = CASE WHEN kind = 'portrait' AND ?5 <> 'portrait' THEN ?5 ELSE kind END
-                     WHERE id = ?1",
+                     WHERE id = ?1 AND (title = '' AND ?2 <> '' OR year = '' AND ?3 <> ''
+                        OR comment = '' AND ?4 <> '' OR kind = 'portrait' AND ?5 <> 'portrait')",
                     params![m, title, year, comment, kind],
                 )?;
                 m
@@ -1329,6 +1750,11 @@ fn same_media(
     Ok(match (get(this, a)?, get(other, b)?) {
         (Some((_, Some(x))), Some((_, Some(y)))) => x == y,
         (Some((Some(x), None)), Some((Some(y), None))) => x == y,
+        // jeden vložený, druhý jen odkaz: rozhodne obsah souboru
+        (Some((Some(path), None)), Some((_, Some(data))))
+        | (Some((_, Some(data))), Some((Some(path), None))) => {
+            std::fs::read(path).is_ok_and(|b| b == data)
+        }
         _ => false,
     })
 }
@@ -1341,7 +1767,8 @@ impl Store {
         pairs: &MergePairs,
     ) -> Result<Vec<MergeConflict>, StoreError> {
         let this = read_tree(&self.conn)?;
-        let data = read_tree(&other.conn)?;
+        let mut data = read_tree(&other.conn)?;
+        align_custom(self, other, &this, &mut data)?;
         let empty = MergeChoices::new();
         let mut d = Decider {
             choices: &empty,
@@ -1349,8 +1776,9 @@ impl Store {
             subject: String::new(),
             person: None,
         };
-        plan_persons(&mut d, &this, &data, pairs, &self.conn, &other.conn)?;
-        plan_families(&mut d, &this, &data, pairs);
+        let mut records = RecordPlan::new(&self.conn, &other.conn);
+        plan_persons(&mut d, &this, &data, pairs, &mut records)?;
+        plan_families(&mut d, &this, &data, pairs, &mut records)?;
         Ok(d.conflicts)
     }
 
@@ -1363,7 +1791,8 @@ impl Store {
         other_name: &str,
     ) -> Result<MergeReport, StoreError> {
         let this = read_tree(&self.conn)?;
-        let data = read_tree(&other.conn)?;
+        let mut data = read_tree(&other.conn)?;
+        let labels = align_custom(self, other, &this, &mut data)?;
         for (o, t) in pairs {
             if !data.persons.contains_key(o) || !this.persons.contains_key(t) {
                 return Err(StoreError::Invalid(tr!("merge.persons_gone")));
@@ -1377,9 +1806,12 @@ impl Store {
         } else {
             tr!("history.merge_with", name = other_name.trim())
         };
-        self.edit(&label, |conn| {
-            apply(conn, &this, &data, pairs, choices, &other.conn)
-        })
+        let before = self.last_step();
+        let mut report = self.edit(&label, |conn| {
+            apply(conn, &this, &data, pairs, choices, &other.conn, &labels)
+        })?;
+        report.changed = self.last_step() != before;
+        Ok(report)
     }
 }
 
@@ -1389,9 +1821,9 @@ fn plan_persons(
     this: &TreeData,
     other: &TreeData,
     pairs: &MergePairs,
-    this_conn: &Connection,
-    other_conn: &Connection,
+    records: &mut RecordPlan,
 ) -> Result<Vec<(PersonRow, Option<MediaId>)>, StoreError> {
+    let (this_conn, other_conn) = (records.conn, records.sources.other());
     let mut out = Vec::new();
     for (o, t) in pairs {
         let (tp, op) = (&this.persons[t], &other.persons[o]);
@@ -1399,6 +1831,8 @@ fn plan_persons(
         d.person = Some(*t);
         let key = format!("p{t}");
         let merged = merge_person(d, &key, tp, op);
+        records.compare_events(d, &merged.events)?;
+        records.compare(d, "person_id", *t, *o)?;
         // Portrét: převezme se, když ho tento rodokmen nemá; různé portréty volí uživatel.
         let mut other_portrait = None;
         if let Some(om) = op.portrait {
@@ -1435,6 +1869,7 @@ enum FamilyPlan {
         this: FamilyId,
         kind: String,
         events: Vec<EventRow>,
+        skip_children: Vec<PersonId>,
     },
     /// Nová rodina; děti, které zůstanou u původních rodičů v tomto rodokmenu, se vynechají.
     New { skip_children: Vec<PersonId> },
@@ -1445,7 +1880,15 @@ fn plan_families(
     this: &TreeData,
     other: &TreeData,
     pairs: &MergePairs,
-) -> Vec<(FamilyId, FamilyPlan)> {
+    records: &mut RecordPlan,
+) -> Result<Vec<(FamilyId, FamilyPlan)>, StoreError> {
+    // GEDCOM jen se změnami nemusí druh svazku uvádět; svazek bez svatby pak nic neříká
+    let partial = has_mark(records.sources.other(), FROM_GEDCOM)?;
+    let rank = |kind: &str| match kind {
+        "divorced" => 2,
+        "married" => 1,
+        _ => 0,
+    };
     let name = |id: PersonId| {
         this.persons
             .get(&id)
@@ -1453,73 +1896,81 @@ fn plan_families(
             .unwrap_or_default()
     };
     let mut out = Vec::new();
+    let mut used = HashSet::new();
     for of in other.families.values() {
-        match matching_family(this, of, pairs) {
+        let target = matching_family(this, of, pairs, &used);
+        used.extend(target);
+        // Dítě, které už v tomto rodokmenu má jiné rodiče: rozhodne uživatel.
+        let mut skip = Vec::new();
+        for (child, relation) in &of.children {
+            let Some(&tc) = pairs.get(child) else {
+                continue;
+            };
+            if relation != "birth" {
+                continue;
+            }
+            let Some(current) = this.birth_family(tc) else {
+                continue;
+            };
+            if Some(current.id) == target {
+                continue;
+            }
+            let this_parents = crate::i18n::join_and(current.partners().map(name).collect());
+            let other_parents = crate::i18n::join_and(
+                of.partners()
+                    .map(|p| match pairs.get(&p) {
+                        Some(&t) => name(t),
+                        None => other
+                            .persons
+                            .get(&p)
+                            .map(|x| x.display())
+                            .unwrap_or_default(),
+                    })
+                    .collect(),
+            );
+            d.subject = name(tc);
+            d.person = Some(tc);
+            let take = d.pick(
+                format!("c{tc}:parents:{}", of.id),
+                &tr!("merge.parents"),
+                &this_parents,
+                &other_parents,
+            );
+            if !take || this_parents.trim().is_empty() && other_parents.trim().is_empty() {
+                skip.push(*child);
+            }
+        }
+        match target {
             Some(tf) => {
                 let fam = &this.families[&tf];
                 d.subject = crate::i18n::join_and(fam.partners().map(name).collect());
                 d.person = fam.partners().next();
                 let key = format!("f{tf}");
                 let mut kind = fam.kind.clone();
-                if d.pick(
-                    format!("{key}:kind"),
-                    &tr!("merge.union_kind"),
-                    union_label(&fam.kind),
-                    union_label(&of.kind),
-                ) {
+                if !(partial && rank(&of.kind) < rank(&fam.kind))
+                    && d.pick(
+                        format!("{key}:kind"),
+                        &tr!("merge.union_kind"),
+                        union_label(&fam.kind),
+                        union_label(&of.kind),
+                    )
+                {
                     kind = of.kind.clone();
                 }
                 let mut events = fam.events.clone();
                 merge_events(d, &key, &mut events, &of.events);
+                records.compare_events(d, &events)?;
                 out.push((
                     of.id,
                     FamilyPlan::Merge {
                         this: tf,
                         kind,
                         events,
+                        skip_children: skip,
                     },
                 ));
             }
             None => {
-                // Dítě, které už v tomto rodokmenu má jiné rodiče: rozhodne uživatel.
-                let mut skip = Vec::new();
-                for (child, relation) in &of.children {
-                    let Some(&tc) = pairs.get(child) else {
-                        continue;
-                    };
-                    if relation != "birth" {
-                        continue;
-                    }
-                    let Some(current) = this.birth_family(tc) else {
-                        continue;
-                    };
-                    let names =
-                        |f: &FamilyRow| crate::i18n::join_and(f.partners().map(name).collect());
-                    let other_parents = crate::i18n::join_and(
-                        of.partners()
-                            .map(|p| match pairs.get(&p) {
-                                Some(&t) => name(t),
-                                None => other
-                                    .persons
-                                    .get(&p)
-                                    .map(|x| x.display())
-                                    .unwrap_or_default(),
-                            })
-                            .collect(),
-                    );
-                    d.subject = name(tc);
-                    d.person = Some(tc);
-                    let this_parents = names(current);
-                    let take = d.pick(
-                        format!("c{tc}:parents:{}", of.id),
-                        &tr!("merge.parents"),
-                        &this_parents,
-                        &other_parents,
-                    );
-                    if !take || this_parents.trim().is_empty() && other_parents.trim().is_empty() {
-                        skip.push(*child);
-                    }
-                }
                 out.push((
                     of.id,
                     FamilyPlan::New {
@@ -1529,7 +1980,7 @@ fn plan_families(
             }
         }
     }
-    out
+    Ok(out)
 }
 
 fn apply(
@@ -1539,6 +1990,7 @@ fn apply(
     pairs: &MergePairs,
     choices: &MergeChoices,
     other_conn: &Connection,
+    labels: &[(usize, String)],
 ) -> Result<MergeReport, StoreError> {
     let mut report = MergeReport::default();
     let mut d = Decider {
@@ -1552,15 +2004,21 @@ fn apply(
         map: HashMap::new(),
         added: 0,
         same: 0,
+        embed: has_mark(other_conn, EMBED_MEDIA)?,
     };
+    let mut records = RecordPlan::new(conn, other_conn);
     // osoba druhého rodokmenu → osoba tohoto
     let mut ids: HashMap<PersonId, PersonId> = pairs.iter().map(|(o, t)| (*o, *t)).collect();
     // událost tohoto rodokmenu ← událost druhého (prameny a propojené osoby)
     let mut event_origins: Vec<(i64, i64)> = Vec::new();
 
     // shodné osoby
-    for (merged, portrait) in plan_persons(&mut d, this, other, pairs, conn, other_conn)? {
-        event_origins.extend(write_person_data(conn, &merged)?);
+    for (merged, portrait) in plan_persons(&mut d, this, other, pairs, &mut records)? {
+        if merged.unchanged(&this.persons[&merged.id]) {
+            event_origins.extend(origins(&merged.events));
+        } else {
+            event_origins.extend(write_person_data(conn, &merged)?);
+        }
         if let Some(om) = portrait
             && let Some(m) = media.copy(conn, om)?
         {
@@ -1642,8 +2100,26 @@ fn apply(
         subject: String::new(),
         person: None,
     };
-    for (of_id, plan) in plan_families(&mut pd, this, other, pairs) {
+    for (of_id, plan) in plan_families(&mut pd, this, other, pairs, &mut records)? {
         let of = &other.families[&of_id];
+        // dítě převzaté k rodičům z druhého rodokmenu opustí původní rodinu
+        let leave_family =
+            |skip: &[PersonId], target: Option<FamilyId>| -> Result<(), StoreError> {
+                for (child, relation) in &of.children {
+                    if relation == "birth"
+                        && !skip.contains(child)
+                        && let Some(&tc) = pairs.get(child)
+                        && let Some(old) = this.birth_family(tc)
+                        && Some(old.id) != target
+                    {
+                        conn.execute(
+                            "DELETE FROM family_child WHERE family_id = ?1 AND person_id = ?2",
+                            params![old.id, tc],
+                        )?;
+                    }
+                }
+                Ok(())
+            };
         let add_children = |fam: FamilyId, skip: &[PersonId]| -> Result<(), StoreError> {
             for (child, relation) in of.children.iter().filter(|c| !skip.contains(&c.0)) {
                 let c = ids[child];
@@ -1680,12 +2156,15 @@ fn apply(
                 this: tf,
                 kind,
                 events,
+                skip_children,
             } => {
                 let fam = &this.families[&tf];
-                conn.execute(
-                    "UPDATE family SET kind = ?2 WHERE id = ?1",
-                    params![tf, kind],
-                )?;
+                if kind != fam.kind {
+                    conn.execute(
+                        "UPDATE family SET kind = ?2 WHERE id = ?1",
+                        params![tf, kind],
+                    )?;
+                }
                 // doplnění chybějícího partnera
                 let have: Vec<PersonId> = fam.partners().collect();
                 for p in of.partners().map(|p| ids[&p]).filter(|p| !have.contains(p)) {
@@ -1702,8 +2181,13 @@ fn apply(
                         )?;
                     }
                 }
-                event_origins.extend(write_events(conn, "family_id", tf, &events)?);
-                add_children(tf, &[])?;
+                if events_unchanged(&events, &fam.events) {
+                    event_origins.extend(origins(&events));
+                } else {
+                    event_origins.extend(write_events(conn, "family_id", tf, &events)?);
+                }
+                leave_family(&skip_children, Some(tf))?;
+                add_children(tf, &skip_children)?;
                 report.merged_families += 1;
             }
             FamilyPlan::New { skip_children } => {
@@ -1721,19 +2205,7 @@ fn apply(
                     e.id = 0;
                 }
                 event_origins.extend(write_events(conn, "family_id", fam, &events)?);
-                // dítě převzaté k rodičům z druhého rodokmenu opustí původní rodinu
-                for (child, relation) in &of.children {
-                    if relation == "birth"
-                        && !skip_children.contains(child)
-                        && let Some(&tc) = pairs.get(child)
-                        && let Some(old) = this.birth_family(tc)
-                    {
-                        conn.execute(
-                            "DELETE FROM family_child WHERE family_id = ?1 AND person_id = ?2",
-                            params![old.id, tc],
-                        )?;
-                    }
-                }
+                leave_family(&skip_children, None)?;
                 add_children(fam, &skip_children)?;
                 report.added_families += 1;
             }
@@ -1747,23 +2219,28 @@ fn apply(
     )?;
 
     // názvy uživatelských polí, které tento rodokmen nemá
-    let labels: Vec<(String, String)> = other_conn
-        .prepare("SELECT key, value FROM meta WHERE key LIKE 'custom%_label' AND value <> ''")?
-        .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
-        .collect::<Result<_, _>>()?;
-    for (k, v) in labels {
+    for (i, label) in labels {
         conn.execute(
             "INSERT INTO meta (key, value) VALUES (?1, ?2)
-             ON CONFLICT(key) DO UPDATE SET value = CASE WHEN value = '' THEN excluded.value ELSE value END",
-            [k, v],
+             ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            [format!("custom{i}_label"), label.clone()],
         )?;
     }
 
+    records.write(conn)?;
     // prameny a osoby propojené u událostí (kmotři, svědci …)
     let mut sources = crate::sources::SourceCopier::new(other_conn);
+    // osobě s novým nebo doplněným zápisem se posune datum poslední změny
+    let touch = |persons: &str, id: i64| {
+        conn.execute(
+            &format!("UPDATE person SET changed_at = ?1 WHERE id IN ({persons})"),
+            params![crate::edit::now_iso(), id],
+        )
+    };
     // obrázky u citací (výřezy z matrik) se převezmou s nimi
     let mut cited_media = |m: MediaId| media.copy(conn, m);
     for (target, origin) in event_origins {
+        let before = conn.total_changes();
         crate::sources::copy_event_links(
             conn,
             other_conn,
@@ -1773,8 +2250,17 @@ fn apply(
             &mut sources,
             &mut cited_media,
         )?;
+        if conn.total_changes() != before {
+            touch(
+                "SELECT person_id FROM event WHERE id = ?2
+                 UNION SELECT f.partner1 FROM event e JOIN family f ON f.id = e.family_id WHERE e.id = ?2
+                 UNION SELECT f.partner2 FROM event e JOIN family f ON f.id = e.family_id WHERE e.id = ?2",
+                target,
+            )?;
+        }
     }
     for (o, t) in &ids {
+        let before = conn.total_changes();
         crate::sources::copy_person_citations(
             conn,
             other_conn,
@@ -1783,6 +2269,9 @@ fn apply(
             &mut sources,
             &mut cited_media,
         )?;
+        if conn.total_changes() != before {
+            touch("SELECT ?2", *t)?;
+        }
     }
     sources.copy_unused(conn)?;
     // typ, souřadnice, jiné názvy a nadřazená místa míst

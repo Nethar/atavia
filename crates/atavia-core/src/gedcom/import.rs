@@ -26,6 +26,8 @@ pub struct GedcomImportOptions {
     pub media_as_links: bool,
     /// Převzít identifikátory osob ze souboru (REFN, jinak značka záznamu).
     pub keep_ids: bool,
+    /// Není-li portrét označený, vzít první fotku osoby.
+    pub guess_portrait: bool,
 }
 
 impl Default for GedcomImportOptions {
@@ -33,6 +35,7 @@ impl Default for GedcomImportOptions {
         Self {
             media_as_links: false,
             keep_ids: true,
+            guess_portrait: true,
         }
     }
 }
@@ -45,6 +48,23 @@ pub enum MediaSource<'a> {
 }
 
 impl MediaSource<'_> {
+    /// Úplná cesta k souboru zadanému relativně k souboru GEDCOM. Odkaz v rodokmenu uloženém
+    /// jinde by jinak nevedl nikam. Úplná cesta zůstane, jak je napsaná.
+    fn locate(&self, path: &str) -> Option<String> {
+        let MediaSource::Dir(dir) = self else {
+            return None;
+        };
+        let clean = path.trim().trim_start_matches("file://").replace('\\', "/");
+        if clean.starts_with('/') || clean.contains(':') || !dir.is_absolute() {
+            return None;
+        }
+        let full = clean
+            .split('/')
+            .filter(|p| !p.is_empty() && *p != ".")
+            .fold(dir.to_path_buf(), |d, part| d.join(part));
+        full.is_file().then(|| full.to_string_lossy().into_owned())
+    }
+
     fn read(&self, path: &str) -> Option<Vec<u8>> {
         let clean = path.trim().trim_start_matches("file://");
         match self {
@@ -524,7 +544,9 @@ impl<'a> Ctx<'a> {
         {
             self.missing_media += 1;
         }
-        let linked = data.is_none().then(|| path.clone());
+        let linked = data
+            .is_none()
+            .then(|| self.media_src.locate(&path).unwrap_or_else(|| path.clone()));
         w.tx.execute(
             "INSERT INTO media (kind, title, year, comment, file_type, linked_path, data) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
             params![kind, title, year, comment, crate::media::paths::safe_ext(&ext), linked, data],
@@ -890,6 +912,9 @@ impl Store {
             let living =
                 !dead && (from_atavia || !birth_year.is_some_and(|y| year_now - y > max_age));
             let ident = opts.keep_ids.then(|| person_ident(rec));
+            if !rec.value_of("REFN").trim().is_empty() {
+                ctx.report.numbered += 1;
+            }
             w.tx.execute(
                 "INSERT INTO person (sex, living, locked, legacy_id, created_at, changed_at, father_unknown) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
                 params![sex, living, locked, ident, timestamp(rec.child("CREA").or_else(|| rec.child("_CREA"))), timestamp(rec.child("CHAN")), father_unknown],
@@ -1001,6 +1026,14 @@ impl Store {
                             ctx.skip(tag);
                             continue;
                         };
+                        // vyznání s datem nebo místem zapisuje export jako obecnou událost
+                        let religion =
+                            from_atavia && tag == "EVEN" && c.value_of("TYPE").trim() == "religion";
+                        let kind = if religion {
+                            EventKind::Custom("religion".into())
+                        } else {
+                            kind
+                        };
                         // „1 DEAT Y“ bez údajů jen říká, že událost nastala
                         if c.value.trim().eq_ignore_ascii_case("Y") && c.children.is_empty() {
                             continue;
@@ -1027,7 +1060,7 @@ impl Store {
                                 }
                             }
                         }
-                        if !ty.is_empty() {
+                        if !ty.is_empty() && !religion {
                             desc.insert(0, ty.to_string());
                         }
                         for n in own_notes(c, kind.code()) {
@@ -1179,7 +1212,7 @@ impl Store {
             }
             // Jiné programy (Gramps …) hlavní fotku neoznačují: portrétem je první fotka osoby.
             // Soubor z Atavie ji označí vždy, takže osoba bez _PRIM tam portrét nemá.
-            if portrait.is_none() && !from_atavia {
+            if portrait.is_none() && !from_atavia && opts.guess_portrait {
                 for &m in &own_media {
                     let kind: String =
                         w.tx.query_row("SELECT kind FROM media WHERE id = ?1", [m], |r| r.get(0))?;
@@ -1253,6 +1286,17 @@ impl Store {
                 ctx.people.get(p).map(|id| (p, *id))
             };
             let (h, wf) = (person("HUSB"), person("WIFE"));
+            for tag in ["HUSB", "WIFE"] {
+                if let Some(p) = rec.child(tag).and_then(Node::pointer)
+                    && !ctx.people.contains_key(p)
+                {
+                    ctx.report.warnings.push(tr!(
+                        "gedcom.missing_partner",
+                        family = fx,
+                        person = p
+                    ));
+                }
+            }
             let not_married = rec.value_of("_STAT").to_uppercase().contains("NOT MARRIED")
                 || rec.value_of("_STAT").to_uppercase().contains("UNMARRIED")
                 || rec.child("MARR").is_some_and(|m| {

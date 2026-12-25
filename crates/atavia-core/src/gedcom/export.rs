@@ -951,8 +951,10 @@ impl Store {
                     out.raw(1, "FAMS", &format!("@F{f}@"));
                 }
             }
-            if let Some(ident) = legacy_id.as_deref().filter(|s| !s.trim().is_empty()) {
-                out.line(1, "REFN", ident);
+            // ID osoby zobrazené v programu; podle něj se pozná při spojení se souborem GEDCOM
+            match legacy_id.as_deref().filter(|s| !s.trim().is_empty()) {
+                Some(ident) => out.line(1, "REFN", ident),
+                None => out.raw(1, "REFN", &id.to_string()),
             }
             if father_unknown.contains(id) {
                 out.raw(1, "_FATHER_UNKNOWN", "Y");

@@ -1,0 +1,649 @@
+//! Načtení souboru GEDCOM do otevřeného rodokmenu („Spojit s jiným rodokmenem“). Soubor může mít
+//! jen nové a změněné osoby; opakované načtení nesmí nic zdvojit. Data jsou syntetická.
+
+use std::path::{Path, PathBuf};
+
+use atavia_core::card::{CardEvent, PersonCard};
+use atavia_core::gedcom::{self, GedcomExportOptions, GedcomImportOptions, GedcomVersion};
+use atavia_core::media::merge::{
+    MatchOptions, MergeChoices, MergeConflict, MergePairs, MergeReport, load_other,
+};
+use atavia_core::{Relative, RelativeSource, Store};
+
+struct Dir(PathBuf);
+
+impl Dir {
+    fn new(name: &str) -> Self {
+        let d =
+            std::env::temp_dir().join(format!("atavia-spojit-ged-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        Dir(d)
+    }
+
+    fn write(&self, name: &str, data: impl AsRef<[u8]>) -> PathBuf {
+        let p = self.0.join(name);
+        std::fs::write(&p, data).unwrap();
+        p
+    }
+
+    /// Soubor GEDCOM s hlavičkou programu, který není Atavia.
+    fn ged(&self, name: &str, records: &str) -> PathBuf {
+        self.write(
+            name,
+            format!(
+                "0 HEAD\n1 SOUR SKRIPT\n1 GEDC\n2 VERS 5.5.1\n1 CHAR UTF-8\n{}\n0 TRLR\n",
+                records.trim()
+            ),
+        )
+    }
+}
+
+impl Drop for Dir {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+fn png(w: u32, h: u32) -> Vec<u8> {
+    let mut out = Vec::new();
+    let mut enc = png::Encoder::new(&mut out, w, h);
+    enc.set_color(png::ColorType::Grayscale);
+    enc.write_header()
+        .unwrap()
+        .write_image_data(&vec![120; (w * h) as usize])
+        .unwrap();
+    out
+}
+
+/// Otevřený rodokmen: Jan (7) a Marie (8) s dcerou Annou (9), kmotr Petr (10).
+const TREE: &str = "
+0 @A@ INDI
+1 REFN 7
+1 NAME Jan /Zkušební/
+2 NICK Honza
+1 SEX M
+1 BIRT
+2 DATE 12 MAR 1850
+2 PLAC Tábor
+2 SOUR @S1@
+3 PAGE fol. 1
+3 NOTE Přepis křtu
+1 OCCU kovář
+2 DATE 1880
+1 RELI římskokatolické
+1 FACT 172 cm
+2 TYPE Výška
+1 NOTE První poznámka
+1 FAMS @F@
+0 @B@ INDI
+1 REFN 8
+1 NAME Marie /Zkušební/
+1 NAME Marie /Nová/
+2 TYPE birth
+1 SEX F
+1 BIRT
+2 DATE 1855
+1 FAMS @F@
+0 @C@ INDI
+1 REFN 9
+1 NAME Anna /Zkušební/
+1 SEX F
+1 BIRT
+2 DATE 1880
+1 FAMC @F@
+0 @D@ INDI
+1 REFN 10
+1 NAME Petr /Kmotr/
+1 SEX M
+0 @F@ FAM
+1 HUSB @A@
+1 WIFE @B@
+1 CHIL @C@
+1 MARR
+2 DATE 4 FEB 1878
+2 PLAC Písek
+2 _WITN Josef Svědek
+2 _WITN Karel Svědek, rolník
+0 @S1@ SOUR
+1 TITL Matrika Tábor N 1840–1860
+1 AUTH Fara Tábor
+1 REPO @R1@
+2 CALN kniha 5
+0 @R1@ REPO
+1 NAME SOA Třeboň
+";
+
+fn tree(dir: &Dir) -> Store {
+    let path = dir.ged("rodokmen.ged", TREE);
+    let mut s = gedcom::import_file(path, &GedcomImportOptions::default())
+        .unwrap()
+        .0;
+    let group = s.create_group("Větev z Tábora").unwrap();
+    s.set_group_member(group, id(&s, "7"), true).unwrap();
+    s
+}
+
+fn id(s: &Store, ident: &str) -> i64 {
+    s.person_summaries()
+        .unwrap()
+        .into_iter()
+        .find(|p| p.ident == ident)
+        .unwrap_or_else(|| panic!("osoba s ID {ident} chybí"))
+        .id
+}
+
+fn card(s: &Store, ident: &str) -> PersonCard {
+    s.person_card(id(s, ident)).unwrap().unwrap()
+}
+
+fn event<'a>(c: &'a PersonCard, kind: &str) -> &'a CardEvent {
+    let mut found = c.events.iter().filter(|e| e.kind == kind);
+    let e = found.next().unwrap_or_else(|| panic!("chybí {kind}"));
+    assert!(found.next().is_none(), "{kind} je dvakrát");
+    e
+}
+
+/// Rozdíly, které by okno ukázalo, a spojení. `take` = vzít hodnoty ze souboru.
+fn load_with(
+    s: &mut Store,
+    path: &Path,
+    links: bool,
+    take: bool,
+) -> (Vec<MergeConflict>, MergeReport) {
+    let other = load_other(path, None, links).unwrap();
+    let options = MatchOptions {
+        same_ident: other.numbered,
+    };
+    let pairs: MergePairs = s
+        .merge_proposal(&other.store, options)
+        .unwrap()
+        .persons
+        .iter()
+        .filter_map(|p| p.matched.map(|m| (p.id, m)))
+        .collect();
+    let conflicts = s.merge_conflicts(&other.store, &pairs).unwrap();
+    let choices: MergeChoices = conflicts.iter().map(|c| (c.key.clone(), take)).collect();
+    let report = s
+        .merge_from(&other.store, &pairs, &choices, "zmeny")
+        .unwrap();
+    (conflicts, report)
+}
+
+fn load(s: &mut Store, path: &Path) -> (Vec<MergeConflict>, MergeReport) {
+    load_with(s, path, true, true)
+}
+
+fn assert_nothing_new(s: &mut Store, path: &Path, links: bool) {
+    let undo = s.history_list();
+    let (conflicts, report) = load_with(s, path, links, true);
+    assert!(conflicts.is_empty(), "{conflicts:?}");
+    assert!(!report.changed, "{report:?}");
+    assert_eq!((report.added_persons, report.added_media), (0, 0));
+    assert_eq!(report.added_families, 0);
+    assert_eq!(format!("{:?}", s.history_list()), format!("{undo:?}"));
+}
+
+#[test]
+fn partial_file_adds_and_corrects_and_repeats_without_change() {
+    let dir = Dir::new("castecny");
+    let mut s = tree(&dir);
+    let scan = dir.write("snimek.png", png(400, 200));
+    let changes = format!(
+        "
+0 @x7@ INDI
+1 REFN 7
+1 NAME Jan /Zkušební/
+2 NICK Jeník
+1 SEX M
+1 BIRT
+2 DATE 13 MAR 1850
+2 SOUR @K1@
+3 PAGE fol. 1
+3 _URL https://example.com/snimek/1
+3 OBJE
+4 FILE {scan}
+4 _CROP
+5 TOP 100
+5 LEFT 40
+5 HEIGHT 50
+5 WIDTH 320
+1 CHR
+2 DATE 13 MAR 1850
+2 PLAC Tábor
+2 _OFFI P. Václav Farář
+2 ASSO @x10@
+3 RELA godparent
+2 _GODP Barbora Kmotrová
+2 SOUR @K1@
+3 PAGE fol. 1
+3 NOTE Dne 13. března pokřtěn Jan
+1 DEAT
+2 DATE 5 MAY 1920
+2 CAUS stáří
+1 BURI
+2 DATE 7 MAY 1920
+1 RESI
+2 DATE FROM 1880 TO 1900
+2 PLAC Tábor č. 5
+1 NOTE Druhá poznámka
+1 OBJE
+2 FILE {scan}
+0 @x9@ INDI
+1 REFN 9
+1 NAME Anna /Zkušební/
+0 @x10@ INDI
+1 REFN 10
+1 NAME Petr /Kmotr/
+0 @otec@ INDI
+1 REFN m100
+1 NAME Matěj /Zkušební/
+1 SEX M
+0 @matka@ INDI
+1 REFN m101
+1 NAME ? /?/
+1 SEX F
+0 @sestra@ INDI
+1 REFN m102
+1 NAME Kateřina /Zkušební/
+1 SEX F
+1 BIRT
+2 DATE 1852
+0 @muz@ INDI
+1 REFN m103
+1 NAME Tomáš /Ženich/
+1 SEX M
+0 @R@ FAM
+1 HUSB @otec@
+1 WIFE @matka@
+1 CHIL @x7@
+1 CHIL @sestra@
+0 @S@ FAM
+1 HUSB @muz@
+1 WIFE @x9@
+1 MARR
+2 DATE 1 JUN 1902
+2 PLAC Tábor
+2 _OFFI P. Jiný Farář
+2 _WITN Jan Svědecký
+2 _WITN Pavel Svědecký
+0 @K1@ SOUR
+1 TITL Matrika Tábor N 1840–1860
+",
+        scan = scan.display()
+    );
+    let path = dir.ged("zmeny.ged", &changes);
+    let (conflicts, report) = load(&mut s, &path);
+    let labels: Vec<_> = conflicts
+        .iter()
+        .map(|c| {
+            (
+                c.label.as_str(),
+                c.this_value.as_str(),
+                c.other_value.as_str(),
+            )
+        })
+        .collect();
+    assert_eq!(labels, [("Datum narození", "12.3.1850", "13.3.1850")]);
+    assert!(report.changed);
+    assert_eq!((report.merged_persons, report.added_persons), (3, 4));
+    assert_eq!((report.added_families, report.added_media), (2, 1));
+
+    let jan = card(&s, "7");
+    // opravené a doplněné
+    let birth = event(&jan, "birth");
+    assert_eq!(
+        (birth.date.as_str(), birth.place.as_str()),
+        ("13.3.1850", "Tábor")
+    );
+    assert_eq!(
+        birth.citations.len(),
+        1,
+        "stejný pramen a strana je tentýž zápis"
+    );
+    let c = &birth.citations[0];
+    assert_eq!(c.note, "Přepis křtu", "přepis, který soubor nemá, zůstal");
+    assert_eq!(c.url, "https://example.com/snimek/1");
+    assert_eq!(c.images.len(), 1);
+    let f = c.frames[0];
+    assert_eq!(
+        (f.left, f.top, f.width, f.height),
+        (100_000, 500_000, 800_000, 250_000)
+    );
+    let baptism = event(&jan, "baptism");
+    let role = |kind: &str| -> Vec<(&str, bool)> {
+        baptism
+            .details
+            .iter()
+            .filter(|d| d.kind == kind)
+            .map(|d| (d.value.as_str(), d.person.is_some()))
+            .collect()
+    };
+    assert_eq!(role("officiant"), [("P. Václav Farář", false)]);
+    assert_eq!(
+        role("godparent"),
+        [("Petr Kmotr", true), ("Barbora Kmotrová", false)]
+    );
+    assert_eq!(baptism.citations[0].source, c.source, "kniha se nezdvojila");
+    assert_eq!(s.sources().unwrap().len(), 1);
+    assert_eq!(event(&jan, "death").details[0].value, "stáří");
+    event(&jan, "burial");
+    event(&jan, "residence");
+    let father = &jan.parents[0];
+    assert_eq!(father.father.as_ref().unwrap().id, id(&s, "m100"));
+    assert_eq!(father.mother.as_ref().unwrap().id, id(&s, "m101"));
+    assert_eq!(father.siblings[0].id, id(&s, "m102"));
+    // co v souboru není, zůstalo
+    assert_eq!(event(&jan, "occupation").description, "kovář");
+    assert_eq!(
+        jan.names
+            .iter()
+            .filter(|n| n.kind == atavia_core::NameKind::Nickname)
+            .count(),
+        2
+    );
+    assert!(jan.attributes.iter().any(|a| a.kind == "religion"));
+    assert!(jan.attributes.iter().any(|a| a.value == "172 cm"));
+    assert_eq!(jan.groups, ["Větev z Tábora"]);
+    let notes: Vec<_> = jan.notes.iter().map(|n| n.text.as_str()).collect();
+    assert_eq!(notes, ["První poznámka", "Druhá poznámka"]);
+    assert_eq!(jan.unions.len(), 1);
+    assert_eq!(jan.unions[0].children.len(), 1);
+    assert_eq!(jan.person.portrait, None, "snímek z matriky není portrét");
+    // odkaz zůstal odkazem na soubor na disku
+    let media = s.all_media().unwrap();
+    assert_eq!(media.len(), 1);
+    assert_eq!(media[0].linked_path.as_deref(), scan.to_str());
+    // svatba dcery
+    let anna = card(&s, "9");
+    assert_eq!(anna.unions[0].partner.as_ref().unwrap().id, id(&s, "m103"));
+    assert_eq!(anna.unions[0].kind, "married");
+    assert_eq!(
+        anna.parents.len(),
+        1,
+        "rodiče, které soubor neuvádí, zůstali"
+    );
+    assert_eq!(s.stats().unwrap().people, 8);
+
+    // totéž znovu nic nezmění, i když má mezitím osoba další údaje
+    assert_nothing_new(&mut s, &path, true);
+    let full = s.export_gedcom(&GedcomExportOptions::default()).unwrap();
+    assert!(full.text.contains("1 REFN m100"));
+
+    // a celé načtení jde vrátit jedním krokem
+    s.undo().unwrap();
+    assert_eq!(s.stats().unwrap().people, 4);
+    assert_eq!(event(&card(&s, "7"), "birth").date, "12.3.1850");
+}
+
+#[test]
+fn whole_export_merged_back_changes_nothing() {
+    let dir = Dir::new("cely");
+    let mut s = tree(&dir);
+    let jan = id(&s, "7");
+    let photo = dir.write("foto.png", png(30, 20));
+    let new = |link| atavia_core::media::NewMedia {
+        path: photo.to_string_lossy().into_owned(),
+        link,
+        ..Default::default()
+    };
+    s.add_media(Some(jan), &[new(false)]).unwrap();
+    for version in [GedcomVersion::V551, GedcomVersion::V70] {
+        let export = s
+            .export_gedcom(&GedcomExportOptions {
+                version,
+                ..Default::default()
+            })
+            .unwrap();
+        let gdz = dir.write("cely.gdz", export.to_gedzip().unwrap());
+        assert_nothing_new(&mut s, &gdz, false);
+        let ged = dir.write("cely.ged", export.bytes());
+        for (rel, data) in &export.files {
+            let p = dir.0.join(rel);
+            std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+            std::fs::write(p, data).unwrap();
+        }
+        // vložená fotka se pozná podle obsahu, i když se mají soubory jen odkazovat
+        assert_nothing_new(&mut s, &ged, false);
+        assert_nothing_new(&mut s, &ged, true);
+    }
+}
+
+#[test]
+fn files_are_embedded_or_linked() {
+    let dir = Dir::new("soubory");
+    std::fs::create_dir_all(dir.0.join("snimky")).unwrap();
+    dir.write("snimky/a.png", png(20, 10));
+    let path = dir.ged(
+        "foto.ged",
+        "0 @x@ INDI\n1 REFN 7\n1 NAME Jan /Zkušební/\n1 OBJE\n2 FILE snimky/a.png\n2 TITL Snímek",
+    );
+    let mut s = tree(&dir);
+    load_with(&mut s, &path, false, true);
+    let media = s.all_media().unwrap();
+    assert!(media[0].embedded && media[0].linked_path.is_none());
+    assert_nothing_new(&mut s, &path, false);
+
+    // odkaz relativní k souboru GEDCOM se uloží jako úplná cesta
+    let mut s = tree(&dir);
+    load_with(&mut s, &path, true, true);
+    let media = s.all_media().unwrap();
+    assert!(!media[0].embedded);
+    let linked = PathBuf::from(media[0].linked_path.as_deref().unwrap());
+    assert_eq!(linked, dir.0.join("snimky").join("a.png"));
+    assert_nothing_new(&mut s, &path, true);
+}
+
+#[test]
+fn numbers_decide_who_is_who() {
+    let dir = Dir::new("cisla");
+    let mut s = tree(&dir);
+    // jmenovec se stejným datem, jaké má mít Jan po opravě
+    let path = dir.ged(
+        "jmenovec.ged",
+        "0 @n@ INDI\n1 REFN 20\n1 NAME Jan /Zkušební/\n1 SEX M\n1 BIRT\n2 DATE 1 JAN 1851\n1 DEAT\n2 DATE 1900",
+    );
+    let (_, report) = load(&mut s, &path);
+    assert_eq!(report.added_persons, 1);
+    let path = dir.ged(
+        "oprava.ged",
+        "0 @n@ INDI\n1 REFN 7\n1 NAME Jan /Zkušební/\n1 BIRT\n2 DATE 1 JAN 1851
+0 @b@ INDI\n1 REFN 8\n1 DEAT\n2 DATE 1930
+0 @c@ INDI\n1 REFN 9\n1 NAME Anna /Přejmenovaná/",
+    );
+    let (_, report) = load(&mut s, &path);
+    assert_eq!(report.added_persons, 0);
+    assert_eq!(event(&card(&s, "7"), "birth").date, "1.1.1851");
+    let marie = card(&s, "8");
+    assert_eq!(event(&marie, "death").date, "1930");
+    assert_eq!(marie.names[0].given, "Marie", "soubor bez jména ho nesmaže");
+    assert!(!marie.person.living);
+    assert_eq!(card(&s, "9").names[0].surname, "Přejmenovaná");
+
+    // úplně jiné jméno pod stejným číslem je jiná osoba
+    let path = dir.ged(
+        "jina.ged",
+        "0 @n@ INDI\n1 REFN 7\n1 NAME Rudolf /Cizí/\n1 SEX M",
+    );
+    let (_, report) = load(&mut s, &path);
+    assert_eq!(report.added_persons, 1);
+}
+
+#[test]
+fn own_choice_keeps_values_of_this_tree() {
+    let dir = Dir::new("volba");
+    let mut s = tree(&dir);
+    let path = dir.ged(
+        "zmeny.ged",
+        "
+0 @x@ INDI
+1 REFN 7
+1 NAME Jan /Zkušební/
+1 BIRT
+2 DATE 1849
+2 SOUR @K@
+3 PAGE fol. 1
+3 NOTE Opravený přepis
+1 DEAT
+2 CAUS souchotiny
+0 @K@ SOUR
+1 TITL Matrika Tábor N 1840–1860
+1 AUTH Fara Tábor
+1 REPO @R@
+2 CALN kniha 5
+0 @R@ REPO
+1 NAME SOA Třeboň",
+    );
+    let (conflicts, _) = load_with(&mut s, &path, true, false);
+    let labels: Vec<_> = conflicts.iter().map(|c| c.label.as_str()).collect();
+    assert_eq!(
+        labels,
+        [
+            "Datum narození",
+            "Přepis z pramene Matrika Tábor N 1840–1860"
+        ]
+    );
+    let birth = event(&card(&s, "7"), "birth").clone();
+    assert_eq!(birth.date, "12.3.1850");
+    assert_eq!(birth.citations[0].note, "Přepis křtu");
+
+    load_with(&mut s, &path, true, true);
+    let birth = event(&card(&s, "7"), "birth").clone();
+    assert_eq!(birth.date, "1849");
+    assert_eq!(birth.citations.len(), 1);
+    assert_eq!(birth.citations[0].note, "Opravený přepis");
+    assert_nothing_new(&mut s, &path, true);
+
+    // jiná příčina úmrtí se nabídne k výběru, nepřidá se jako druhá
+    let path = dir.ged(
+        "pricina.ged",
+        "0 @x@ INDI\n1 REFN 7\n1 NAME Jan /Zkušební/\n1 DEAT\n2 CAUS stáří",
+    );
+    let (conflicts, _) = load(&mut s, &path);
+    assert_eq!(conflicts[0].label, "Příčina úmrtí");
+    let death = event(&card(&s, "7"), "death").clone();
+    assert_eq!(death.details.len(), 1);
+    assert_eq!(death.details[0].value, "stáří");
+}
+
+#[test]
+fn custom_fields_are_matched_by_name() {
+    let dir = Dir::new("vlastni");
+    let mut s = tree(&dir);
+    // v souboru je „Výška“ až druhá, v rodokmenu první
+    let path = dir.ged(
+        "vlastni.ged",
+        "0 @x@ INDI\n1 REFN 7\n1 NAME Jan /Zkušební/\n1 FACT modré\n2 TYPE Oči\n1 FACT 175 cm\n2 TYPE Výška",
+    );
+    let (conflicts, _) = load(&mut s, &path);
+    assert_eq!(conflicts.len(), 1);
+    assert_eq!(
+        (
+            conflicts[0].this_value.as_str(),
+            conflicts[0].other_value.as_str()
+        ),
+        ("172 cm", "175 cm")
+    );
+    let jan = card(&s, "7");
+    let custom: Vec<_> = jan
+        .attributes
+        .iter()
+        .filter(|a| a.kind.starts_with("custom"))
+        .map(|a| (a.label.as_deref().unwrap_or(""), a.value.as_str()))
+        .collect();
+    assert_eq!(custom, [("Výška", "175 cm"), ("Oči", "modré")]);
+    assert_nothing_new(&mut s, &path, true);
+}
+
+#[test]
+fn child_gets_one_pair_of_parents() {
+    let dir = Dir::new("rodice");
+    let mut s = tree(&dir);
+    // Anna patří k jiným rodičům, které už rodokmen má
+    let other = dir.ged(
+        "druzi.ged",
+        "0 @o@ INDI\n1 REFN 20\n1 NAME Adam /Druhý/\n1 SEX M\n0 @m@ INDI\n1 REFN 21\n1 NAME Eva /Druhá/\n1 SEX F
+0 @f@ FAM\n1 HUSB @o@\n1 WIFE @m@\n1 MARR\n2 DATE 1870",
+    );
+    load(&mut s, &other);
+    let path = dir.ged(
+        "presun.ged",
+        "0 @o@ INDI\n1 REFN 20\n1 NAME Adam /Druhý/\n0 @m@ INDI\n1 REFN 21\n1 NAME Eva /Druhá/
+0 @c@ INDI\n1 REFN 9\n1 NAME Anna /Zkušební/\n0 @f@ FAM\n1 HUSB @o@\n1 WIFE @m@\n1 CHIL @c@",
+    );
+    let (conflicts, _) = load_with(&mut s, &path, true, false);
+    assert_eq!(
+        conflicts.len(),
+        1,
+        "druh svazku soubor neuvádí: {conflicts:?}"
+    );
+    assert_eq!(conflicts[0].label, "Rodiče");
+    assert_eq!(card(&s, "9").parents.len(), 1);
+    assert_eq!(
+        card(&s, "9").parents[0].father.as_ref().unwrap().id,
+        id(&s, "7")
+    );
+
+    load(&mut s, &path);
+    let anna = card(&s, "9");
+    assert_eq!(anna.parents.len(), 1);
+    assert_eq!(anna.parents[0].father.as_ref().unwrap().id, id(&s, "20"));
+    assert_eq!(card(&s, "20").unions[0].kind, "married");
+    assert_nothing_new(&mut s, &path, true);
+}
+
+#[test]
+fn second_parent_completes_the_family() {
+    let dir = Dir::new("doplneni");
+    let mut s = tree(&dir);
+    // Petr má v rodokmenu jen otce, matka je tam zatím bez vazby
+    let father = id(&s, "10");
+    s.add_relative(
+        father,
+        Relative::Parent,
+        &RelativeSource::New(atavia_core::PersonData {
+            sex: Some(atavia_core::Sex::Male),
+            names: vec![atavia_core::Name {
+                given: "Ondřej".into(),
+                surname: "Kmotr".into(),
+                ..Default::default()
+            }],
+            ..Default::default()
+        }),
+    )
+    .unwrap();
+    let ondrej = card(&s, "10").parents[0].father.as_ref().unwrap().id;
+    s.set_identifier(ondrej, "30").unwrap();
+    let mother = dir.ged(
+        "matka.ged",
+        "0 @m@ INDI\n1 REFN 31\n1 NAME Ludmila /Kmotrová/\n1 SEX F",
+    );
+    load(&mut s, &mother);
+    let path = dir.ged(
+        "rodina.ged",
+        "0 @o@ INDI\n1 REFN 30\n1 NAME Ondřej /Kmotr/\n0 @m@ INDI\n1 REFN 31\n1 NAME Ludmila /Kmotrová/
+0 @c@ INDI\n1 REFN 10\n1 NAME Petr /Kmotr/\n0 @f@ FAM\n1 HUSB @o@\n1 WIFE @m@\n1 CHIL @c@",
+    );
+    let (conflicts, report) = load(&mut s, &path);
+    assert!(conflicts.is_empty(), "{conflicts:?}");
+    assert_eq!(report.added_families, 0);
+    let petr = card(&s, "10");
+    assert_eq!(petr.parents.len(), 1);
+    assert_eq!(petr.parents[0].mother.as_ref().unwrap().id, id(&s, "31"));
+    assert_nothing_new(&mut s, &path, true);
+}
+
+#[test]
+fn warns_about_people_missing_in_the_file() {
+    let dir = Dir::new("chybi");
+    let path = dir.ged(
+        "chybi.ged",
+        "0 @x@ INDI\n1 NAME Jan /Zkušební/\n0 @f@ FAM\n1 HUSB @x@\n1 WIFE @nikdo@",
+    );
+    let other = load_other(&path, None, true).unwrap();
+    assert!(!other.numbered, "bez REFN se podle ID nepáruje samo");
+    assert_eq!(
+        other.warnings,
+        ["Rodina @f@ odkazuje na osobu @nikdo@, která v souboru není."]
+    );
+}

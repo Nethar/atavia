@@ -905,6 +905,11 @@ fn add_parent_to(
 }
 
 impl Store {
+    /// Značka posledního kroku historie; liší se, právě když mezitím přibyl další krok.
+    pub(crate) fn last_step(&self) -> Option<*const u8> {
+        self.history.undo.last().map(|s| s.changes.as_ptr())
+    }
+
     /// Provede úpravu jako jeden krok historie.
     pub(crate) fn edit<T>(
         &mut self,

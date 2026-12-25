@@ -280,6 +280,10 @@ fn with_session<T>(f: impl FnOnce(&MergeSession) -> Result<T, UiError>) -> Resul
 pub(crate) struct MergeStart {
     name: String,
     proposal: MergeProposal,
+    /// Osoby se poznávají podle ID (u souboru GEDCOM s čísly osob samo).
+    same_ident: bool,
+    /// Co se ze souboru GEDCOM nepřevzalo.
+    warnings: Vec<String>,
 }
 
 /// Otevře druhý rodokmen a navrhne shodné osoby.
@@ -287,7 +291,8 @@ pub(crate) struct MergeStart {
 pub(crate) fn merge_open(
     path: String,
     password: Option<String>,
-    options: MatchOptions,
+    mut options: MatchOptions,
+    media_as_links: bool,
     state: State<AppState>,
 ) -> Result<MergeStart, UiError> {
     let file = Path::new(&path);
@@ -298,7 +303,10 @@ pub(crate) fn merge_open(
     if open_path.as_deref().is_some_and(|p| p == file) {
         return Err(ui_error(atavia_core::tr!("app.same_tree")));
     }
-    let other = load_other(file, password.as_deref().filter(|p| !p.is_empty()))?;
+    let password = password.as_deref().filter(|p| !p.is_empty());
+    let mut other = load_other(file, password, media_as_links)?;
+    options.same_ident |= other.numbered;
+    let warnings = std::mem::take(&mut other.warnings);
     let name = file
         .file_stem()
         .map(|s| s.to_string_lossy().into_owned())
@@ -308,7 +316,12 @@ pub(crate) fn merge_open(
         other,
         name: name.clone(),
     });
-    Ok(MergeStart { name, proposal })
+    Ok(MergeStart {
+        name,
+        proposal,
+        same_ident: options.same_ident,
+        warnings,
+    })
 }
 
 /// Znovu navrhne shodné osoby (po změně voleb).
