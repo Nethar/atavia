@@ -23,6 +23,9 @@ pub struct ImportReport {
     #[serde(default)]
     pub views: usize,
     pub warnings: Vec<String>,
+    /// Kolik osob má v souboru GEDCOM vlastní číslo (`REFN`).
+    #[serde(skip)]
+    pub numbered: usize,
 }
 
 /// Převede datum a čas uložení „d.m.yyyy h:mm:ss“ (nebo americké „m/d/yyyy h:mm:ss AM“) na ISO 8601.

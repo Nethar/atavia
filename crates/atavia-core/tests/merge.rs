@@ -346,7 +346,7 @@ fn other_atavia_file_is_not_modified() {
     }
     let before = std::fs::read(&path).unwrap();
     {
-        let other = load_other(&path, None).unwrap();
+        let other = load_other(&path, None, false).unwrap();
         let (mut this, _) = this_tree();
         this.merge_from(
             &other.store,

@@ -20,10 +20,14 @@ export const tx = localized({
       (same ? ` (${same} ${pluralCs(same, "stejný se nezdvojil", "stejné se nezdvojily", "stejných se nezdvojilo")})` : "") +
       ". Celé spojení jde vrátit tlačítkem Zpět.",
     intro:
-      "Osoby, svazky, fotky a soubory z jiného rodokmenu se připojí k tomuto. Shodné osoby program " +
+      "Osoby, svazky, fotky a soubory z jiného rodokmenu nebo ze souboru GEDCOM se připojí k tomuto. Shodné osoby program " +
       "rozpozná sám, můžete je ale opravit. Kde se údaje liší, vyberete správný. Druhý rodokmen se nezmění " +
       "a celé spojení jde vrátit tlačítkem Zpět.",
     sameIdent: "Osoby se stejným ID považovat za shodné, když souhlasí aspoň jméno nebo příjmení",
+    mediaAsLinks: "U souboru GEDCOM vložit fotky a soubory jen jako odkazy na soubory na disku",
+    nothingNew: "V souboru není nic nového, rodokmen se nezměnil.",
+    /** Rozbalovací seznam: co se ze souboru GEDCOM nepřevzalo. */
+    warnings: (n: number) => `${n} ${pluralCs(n, "upozornění", "upozornění", "upozornění")} k souboru`,
     passwordProtected: "Rodokmen je chráněný heslem:",
     open: "Otevřít",
     summary: (name: string, persons: number, families: number, media: number) =>
@@ -84,10 +88,13 @@ export const tx = localized({
       (same ? ` (${same} ${pluralCs(same, "rovnaký sa nezdvojil", "rovnaké sa nezdvojili", "rovnakých sa nezdvojilo")})` : "") +
       ". Celé spojenie sa dá vrátiť tlačidlom Späť.",
     intro:
-      "Osoby, zväzky, fotky a súbory z iného rodokmeňa sa pripoja k tomuto. Zhodné osoby program " +
+      "Osoby, zväzky, fotky a súbory z iného rodokmeňa alebo zo súboru GEDCOM sa pripoja k tomuto. Zhodné osoby program " +
       "rozpozná sám, môžete ich však opraviť. Kde sa údaje líšia, vyberiete správny. Druhý rodokmeň sa nezmení " +
       "a celé spojenie sa dá vrátiť tlačidlom Späť.",
     sameIdent: "Osoby s rovnakým ID považovať za zhodné, keď súhlasí aspoň meno alebo priezvisko",
+    mediaAsLinks: "Pri súbore GEDCOM vložiť fotky a súbory len ako odkazy na súbory na disku",
+    nothingNew: "V súbore nie je nič nové, rodokmeň sa nezmenil.",
+    warnings: (n: number) => `${n} ${pluralCs(n, "upozornenie", "upozornenia", "upozornení")} k súboru`,
     passwordProtected: "Rodokmeň je chránený heslom:",
     open: "Otvoriť",
     summary: (name: string, persons: number, families: number, media: number) =>
@@ -146,10 +153,13 @@ export const tx = localized({
       (same ? ` (${same} identical ${same === 1 ? "file was" : "files were"} not duplicated)` : "") +
       ". You can undo the whole merge with Undo.",
     intro:
-      "People, unions, photos and files from the other family tree are added to this one. The program " +
+      "People, unions, photos and files from another family tree or a GEDCOM file are added to this one. The program " +
       "finds matching people itself, but you can correct the matches. Where details differ, you choose the right one. " +
       "The other family tree is not changed and you can undo the whole merge with Undo.",
     sameIdent: "Treat people with the same ID as matching if at least the given name or surname agrees",
+    mediaAsLinks: "For a GEDCOM file, add photos and files only as links to files on disk",
+    nothingNew: "The file contains nothing new, the family tree has not changed.",
+    warnings: (n: number) => `${n} ${n === 1 ? "note" : "notes"} about the file`,
     passwordProtected: "The family tree is password-protected:",
     open: "Open",
     summary: (name: string, persons: number, families: number, media: number) =>
@@ -206,10 +216,13 @@ export const tx = localized({
       (same ? ` (${same} gleiche nicht doppelt übernommen)` : "") +
       ". Die ganze Zusammenführung lässt sich mit „Rückgängig“ zurücknehmen.",
     intro:
-      "Personen, Verbindungen, Fotos und Dateien aus einem anderen Stammbaum werden in diesen übernommen. Gleiche Personen erkennt " +
+      "Personen, Verbindungen, Fotos und Dateien aus einem anderen Stammbaum oder einer GEDCOM-Datei werden in diesen übernommen. Gleiche Personen erkennt " +
       "das Programm selbst, Sie können die Zuordnung aber korrigieren. Wo sich Angaben unterscheiden, wählen Sie die richtige. Der andere Stammbaum " +
       "bleibt unverändert, und die ganze Zusammenführung lässt sich mit „Rückgängig“ zurücknehmen.",
     sameIdent: "Personen mit gleicher ID als gleich ansehen, wenn mindestens Vor- oder Nachname übereinstimmt",
+    mediaAsLinks: "Bei einer GEDCOM-Datei Fotos und Dateien nur als Verweise auf Dateien auf der Festplatte übernehmen",
+    nothingNew: "Die Datei enthält nichts Neues, der Stammbaum ist unverändert.",
+    warnings: (n: number) => `${n} ${n === 1 ? "Hinweis" : "Hinweise"} zur Datei`,
     passwordProtected: "Der Stammbaum ist durch ein Passwort geschützt:",
     open: "Öffnen",
     summary: (name, persons, families, media) =>
@@ -266,10 +279,13 @@ export const tx = localized({
       (same ? ` (${same} en double non repris)` : "") +
       ". Toute la fusion peut être annulée avec le bouton Annuler.",
     intro:
-      "Les personnes, unions, photos et fichiers d’un autre arbre sont ajoutés à celui-ci. Le programme reconnaît lui-même " +
+      "Les personnes, unions, photos et fichiers d’un autre arbre ou d’un fichier GEDCOM sont ajoutés à celui-ci. Le programme reconnaît lui-même " +
       "les personnes identiques, mais vous pouvez corriger. Là où les informations diffèrent, vous choisissez la bonne. L’autre arbre " +
       "n’est pas modifié et toute la fusion peut être annulée avec le bouton Annuler.",
     sameIdent: "Considérer comme identiques les personnes de même numéro si au moins le prénom ou le nom concorde",
+    mediaAsLinks: "Pour un fichier GEDCOM, ajouter photos et fichiers seulement comme liens vers les fichiers du disque",
+    nothingNew: "Le fichier ne contient rien de nouveau, l’arbre n’a pas changé.",
+    warnings: (n: number) => `${n} ${n < 2 ? "remarque" : "remarques"} sur le fichier`,
     passwordProtected: "L’arbre est protégé par un mot de passe :",
     open: "Ouvrir",
     summary: (name, persons, families, media) =>
@@ -327,10 +343,13 @@ export const tx = localized({
       (same ? ` (${same} ${pluralPl(same, "identyczny nie został zdublowany", "identyczne nie zostały zdublowane", "identycznych nie zostało zdublowanych")})` : "") +
       ". Całe scalenie można cofnąć przyciskiem Cofnij.",
     intro:
-      "Osoby, związki, zdjęcia i pliki z innego drzewa zostaną dołączone do tego. Te same osoby program " +
+      "Osoby, związki, zdjęcia i pliki z innego drzewa lub z pliku GEDCOM zostaną dołączone do tego. Te same osoby program " +
       "rozpozna sam, ale możesz to poprawić. Tam, gdzie dane się różnią, wybierzesz właściwe. Drugie drzewo się nie zmieni, " +
       "a całe scalenie można cofnąć przyciskiem Cofnij.",
     sameIdent: "Osoby z tym samym ID uznawać za tę samą osobę, jeśli zgadza się przynajmniej imię lub nazwisko",
+    mediaAsLinks: "W przypadku pliku GEDCOM dodać zdjęcia i pliki tylko jako odnośniki do plików na dysku",
+    nothingNew: "W pliku nie ma nic nowego, drzewo się nie zmieniło.",
+    warnings: (n: number) => `${n} ${pluralPl(n, "uwaga", "uwagi", "uwag")} do pliku`,
     passwordProtected: "Drzewo jest chronione hasłem:",
     open: "Otwórz",
     summary: (name, persons, families, media) =>
@@ -389,10 +408,13 @@ export const tx = localized({
       (same ? ` (${same} ${same === 1 ? "idêntico não foi duplicado" : "idênticos não foram duplicados"})` : "") +
       ". Toda a fusão pode ser anulada com o botão Anular.",
     intro:
-      "As pessoas, uniões, fotografias e ficheiros de outra árvore são acrescentados a esta. O programa reconhece " +
+      "As pessoas, uniões, fotografias e ficheiros de outra árvore ou de um ficheiro GEDCOM são acrescentados a esta. O programa reconhece " +
       "sozinho as pessoas coincidentes, mas pode corrigi-lo. Onde os dados diferem, escolhe o correto. A outra árvore não é alterada " +
       "e toda a fusão pode ser anulada com o botão Anular.",
     sameIdent: "Considerar coincidentes as pessoas com o mesmo ID, se pelo menos o nome próprio ou o apelido coincidirem",
+    mediaAsLinks: "Num ficheiro GEDCOM, juntar fotografias e ficheiros só como ligações a ficheiros no disco",
+    nothingNew: "O ficheiro não tem nada de novo, a árvore não mudou.",
+    warnings: (n: number) => `${n} ${n === 1 ? "aviso" : "avisos"} sobre o ficheiro`,
     passwordProtected: "A árvore está protegida por palavra-passe:",
     open: "Abrir",
     summary: (name, persons, families, media) =>

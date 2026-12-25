@@ -50,6 +50,7 @@
     merged_families: number;
     added_media: number;
     same_media: number;
+    changed: boolean;
   }
 
   let step = $state<"file" | "persons" | "conflicts">("file");
@@ -57,6 +58,9 @@
   let password = $state("");
   let needsPassword = $state(false);
   let sameIdent = $state(false);
+  /** Jen pro GEDCOM; volba se pamatuje, kdo má fotky na disku, chce odkazy pokaždé. */
+  let mediaAsLinks = $state(localStorage.getItem("merge-media-links") === "1");
+  let warnings = $state<string[]>([]);
   let busy = $state(false);
   let error = $state("");
   let name = $state("");
@@ -85,7 +89,7 @@
       preset ??
       (await open({
         multiple: false,
-        filters: [{ name: tx().fileFilter, extensions: ["atavia", "ancestry", "rodz", "rodx", "rod"] }],
+        filters: [{ name: tx().fileFilter, extensions: ["atavia", "ancestry", "rodz", "rodx", "rod", "ged", "gdz", "gedcom"] }],
       }));
     if (typeof result === "string") {
       path = result;
@@ -99,12 +103,16 @@
     busy = true;
     error = "";
     try {
-      const r = await invoke<{ name: string; proposal: Proposal }>("merge_open", {
+      localStorage.setItem("merge-media-links", mediaAsLinks ? "1" : "0");
+      const r = await invoke<{ name: string; proposal: Proposal; same_ident: boolean; warnings: string[] }>("merge_open", {
         path,
         password: password || null,
         options: { same_ident: sameIdent },
+        mediaAsLinks,
       });
       name = r.name;
+      sameIdent = r.same_ident;
+      warnings = r.warnings;
       setProposal(r.proposal);
       step = "persons";
     } catch (e) {
@@ -211,7 +219,9 @@
       app.applyEdited(edited as Edited<unknown>);
       const r = edited.value;
       app.notify(
-        tx().done(r.merged_persons, r.added_persons, r.added_families + r.merged_families, r.added_media, r.same_media),
+        r.changed
+          ? tx().done(r.merged_persons, r.added_persons, r.added_families + r.merged_families, r.added_media, r.same_media)
+          : tx().nothingNew,
       );
       finish();
     } catch (e) {
@@ -236,6 +246,10 @@
       <input type="checkbox" bind:checked={sameIdent} />
       {tx().sameIdent}
     </label>
+    <label class="check">
+      <input type="checkbox" bind:checked={mediaAsLinks} />
+      {tx().mediaAsLinks}
+    </label>
     {#if needsPassword}
       <form class="password" onsubmit={(e) => { e.preventDefault(); start(); }}>
         <!-- svelte-ignore a11y_autofocus -->
@@ -248,6 +262,12 @@
       {tx().summary(name, persons.length, proposal?.families ?? 0, proposal?.media ?? 0)}
       <b>{matchedCount}</b>{tx().willMerge(matchedCount)}<b>{persons.length - matchedCount}</b>{tx().willAdd(persons.length - matchedCount)}
     </p>
+    {#if warnings.length}
+      <details class="small warnings">
+        <summary>{tx().warnings(warnings.length)}</summary>
+        <ul>{#each warnings as w}<li>{w}</li>{/each}</ul>
+      </details>
+    {/if}
     <div class="bar">
       <div class="tabs" role="tablist">
         {#each [["all", tx().tabAll(persons.length)], ["matched", tx().tabMatched(matchedCount)], ["single", tx().tabSingle(persons.length - matchedCount)]] as [key, label]}
@@ -375,6 +395,9 @@
 <style>
   p { margin: 0 0 0.75rem; }
   .check { display: flex; gap: 0.4rem; align-items: center; }
+  .check + .check { margin-top: 0.35rem; }
+  .warnings { margin-bottom: 0.6rem; }
+  .warnings ul { margin: 0.3rem 0 0; padding-left: 1.2rem; }
   .password { display: flex; gap: 0.5rem; align-items: center; margin-top: 0.75rem; }
   .bar { display: flex; gap: 0.6rem; align-items: center; margin-bottom: 0.5rem; flex-wrap: wrap; }
   .bar input[type="search"] { flex: 1; min-width: 8rem; }

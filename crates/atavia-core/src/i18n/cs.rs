@@ -1361,6 +1361,9 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("merge.portrait", "Portrét"),
     ("merge.union_kind", "Druh svazku"),
     ("merge.parents", "Rodiče"),
+    ("merge.cause", "Příčina úmrtí"),
+    ("merge.record_note", "Přepis z pramene {source}"),
+    ("merge.record_url", "Odkaz u pramene {source}"),
     ("merge.attr_other", "Údaj {kind}"),
     // rozdílné údaje při spojení rodokmenů; název události ve 2. pádě
     ("merge.date.birth", "Datum narození"),
@@ -1444,6 +1447,10 @@ pub const TEXTS: &[(&str, &str)] = &[
     (
         "gedcom.person_twice",
         "Osoba @{xref}@ je v souboru dvakrát; druhá byla přeskočena.",
+    ),
+    (
+        "gedcom.missing_partner",
+        "Rodina @{family}@ odkazuje na osobu @{person}@, která v souboru není.",
     ),
     (
         "gedcom.missing_child",

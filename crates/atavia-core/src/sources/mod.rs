@@ -1132,6 +1132,102 @@ fn read_source(conn: &Connection, id: SourceId) -> Result<SourceData, StoreError
     )?)
 }
 
+/// Stejný pramen v rodokmenu: název, autor, archiv, signatura a svazek. Údaje, které `d` nemá,
+/// nerozhodují, pokud je pramen toho názvu jen jeden.
+fn find_source(conn: &Connection, d: &SourceData) -> Result<Option<SourceId>, StoreError> {
+    let key = params![
+        d.title,
+        d.author,
+        d.repository,
+        d.call_number,
+        d.scope.volume
+    ];
+    let exact: Option<SourceId> = conn
+        .query_row(
+            "SELECT id FROM source WHERE title = ?1 AND author = ?2 AND repository = ?3
+               AND call_number = ?4 AND volume = ?5 ORDER BY id LIMIT 1",
+            key,
+            |r| r.get(0),
+        )
+        .optional()?;
+    if exact.is_some() {
+        return Ok(exact);
+    }
+    let close: Vec<SourceId> = conn
+        .prepare_cached(
+            "SELECT id FROM source WHERE title = ?1 AND unsorted = 0
+               AND (?2 = '' OR author = ?2) AND (?3 = '' OR repository = ?3)
+               AND (?4 = '' OR call_number = ?4) AND (?5 = '' OR volume = ?5) LIMIT 2",
+        )?
+        .query_map(key, |r| r.get(0))?
+        .collect::<Result<_, _>>()?;
+    Ok(match close[..] {
+        [one] => Some(one),
+        _ => None,
+    })
+}
+
+/// Zápisy, které jsou v obou rodokmenech (stejný pramen i strana) u `target` a `origin`, ale
+/// liší se v přepisu nebo odkazu: číslo citace, pramen, a dvojice hodnot (náš, druhý).
+pub(crate) struct CitationDifference {
+    pub(crate) citation: i64,
+    pub(crate) source: String,
+    pub(crate) note: Option<(String, String)>,
+    pub(crate) url: Option<(String, String)>,
+}
+
+pub(crate) fn citation_differences(
+    conn: &Connection,
+    sources: &SourceCopier<'_>,
+    column: &str,
+    target: i64,
+    origin: i64,
+) -> Result<Vec<CitationDifference>, StoreError> {
+    let theirs = read_citations(sources.other, column, origin)?;
+    if theirs.is_empty() {
+        return Ok(Vec::new());
+    }
+    let ours = read_citations(conn, column, target)?;
+    let mut out = Vec::new();
+    for c in theirs {
+        let Some(source) = sources.find(conn, c.source)? else {
+            continue;
+        };
+        let Some(own) = ours.iter().find(|o| o.source == source && o.page == c.page) else {
+            continue;
+        };
+        let differ = |a: &str, b: &str| {
+            let (x, y) = (a.trim(), b.trim());
+            (!x.is_empty() && !y.is_empty() && x != y).then(|| (x.to_string(), y.to_string()))
+        };
+        let (note, url) = (differ(&own.note, &c.note), differ(&own.url, &c.url));
+        if let (Some(citation), true) = (own.id, note.is_some() || url.is_some()) {
+            out.push(CitationDifference {
+                citation,
+                source: read_source(conn, source)?.title,
+                note,
+                url,
+            });
+        }
+    }
+    Ok(out)
+}
+
+/// Přepíše u zápisu `citation` přepis nebo odkaz, i u ostatních událostí, které zápis sdílejí.
+pub(crate) fn replace_record_text(
+    conn: &Connection,
+    citation: i64,
+    note: Option<&str>,
+    url: Option<&str>,
+) -> Result<(), StoreError> {
+    conn.execute(
+        "UPDATE citation SET note = coalesce(?2, note), url = coalesce(?3, url)
+         WHERE id = ?1 OR share_id = (SELECT share_id FROM citation WHERE id = ?1)",
+        params![citation, note, url],
+    )?;
+    Ok(())
+}
+
 impl<'a> SourceCopier<'a> {
     pub(crate) fn new(other: &'a Connection) -> Self {
         Self {
@@ -1151,27 +1247,30 @@ impl<'a> SourceCopier<'a> {
             return Ok(t);
         }
         let d = read_source(self.other, id)?;
-        let found: Option<SourceId> = {
-            conn.query_row(
-                "SELECT id FROM source WHERE title = ?1 AND author = ?2 AND repository = ?3
-                   AND call_number = ?4 AND volume = ?5 ORDER BY id LIMIT 1",
-                params![
-                    d.title,
-                    d.author,
-                    d.repository,
-                    d.call_number,
-                    d.scope.volume
-                ],
-                |r| r.get(0),
-            )
-            .optional()?
-        };
-        let t = match found {
+        let t = match find_source(conn, &d)? {
             Some(t) => t,
             None => insert_source(conn, &d)?,
         };
         self.map.insert(id, t);
         Ok(t)
+    }
+
+    /// Druhý rodokmen, ze kterého se prameny přebírají.
+    pub(crate) fn other(&self) -> &'a Connection {
+        self.other
+    }
+
+    /// Pramen tohoto rodokmenu stejný jako pramen `id` druhého; nic nezakládá.
+    /// Zápisy bez knihy stejné nejsou, i když jsou pod společným pramenem.
+    pub(crate) fn find(
+        &self,
+        conn: &Connection,
+        id: SourceId,
+    ) -> Result<Option<SourceId>, StoreError> {
+        if is_unsorted(self.other, id)? {
+            return Ok(None);
+        }
+        find_source(conn, &read_source(self.other, id)?)
     }
 
     /// Převezme i prameny, které druhý rodokmen nikde necituje.
@@ -1226,10 +1325,15 @@ pub(crate) fn add_citation(
         .optional()?;
     match present {
         Some(cid) => {
-            if c.images.is_empty() {
-                return Ok(());
-            }
             let mut content = RecordContent::read(conn, cid)?;
+            let before = content.clone();
+            // odkaz a přepis se jen doplní; rozdílné volí uživatel při spojení
+            if content.url.trim().is_empty() {
+                content.url = c.url.clone();
+            }
+            if content.note.trim().is_empty() {
+                content.note = c.note.clone();
+            }
             for m in &c.images {
                 if !content.images.contains(m) {
                     content.images.push(*m);
@@ -1240,7 +1344,9 @@ pub(crate) fn add_citation(
                     content.frames.push(*f);
                 }
             }
-            write_images(conn, cid, &content.images, &content.frames)?;
+            if content != before {
+                content.write(conn, cid)?;
+            }
         }
         None => {
             conn.execute(
@@ -1306,7 +1412,8 @@ pub(crate) fn copy_event_links(
         if let Some(p) = ids.get(&person) {
             conn.execute(
                 "UPDATE event_detail SET person_id = ?4
-                 WHERE event_id = ?1 AND kind = ?2 AND value = ?3 AND person_id IS NULL",
+                 WHERE event_id = ?1 AND value = ?3 AND person_id IS NULL
+                   AND (kind = ?2 OR (?2 IN ('witness', 'witnesses') AND kind IN ('witness', 'witnesses')))",
                 params![target, kind, value, p],
             )?;
         }
