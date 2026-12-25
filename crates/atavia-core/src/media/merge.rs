@@ -2218,6 +2218,16 @@ fn apply(
         [],
     )?;
 
+    // Neověření rodiče: značka přijde jen s nově zapsaným rodičem, vazbu, kterou tento
+    // rodokmen už má, nezpochybní.
+    for (child, parent) in crate::relation::unverified::all(other_conn)? {
+        if let (Some(&c), Some(&p)) = (ids.get(&child), ids.get(&parent))
+            && !this.parents_of(c).contains(&p)
+        {
+            crate::relation::unverified::mark(conn, c, p)?;
+        }
+    }
+
     // názvy uživatelských polí, které tento rodokmen nemá
     for (i, label) in labels {
         conn.execute(

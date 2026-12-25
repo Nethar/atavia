@@ -12,6 +12,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ),
     ("edit.both_parents", "Osoba už má oboch rodičov."),
     ("edit.link_self", "Osobu nemožno pripojiť k sebe samej."),
+    ("history.parent_unverified", "zmena neovereného rodiča"),
     ("history.father_unknown", "zmena údaja otec neznámy"),
     ("edit.has_father", "Osoba už má zapísaného otca."),
     (

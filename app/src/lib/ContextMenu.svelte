@@ -14,6 +14,8 @@
     heading?: string;
     /** Volba ze skupiny: ta platná má zatržítko. */
     checked?: boolean;
+    /** Zatržítko, které se zapíná a vypíná samo, ne volba ze skupiny. */
+    toggle?: boolean;
   }
 
   let { x, y, items, onclose }: { x: number; y: number; items: MenuItem[]; onclose: () => void } = $props();
@@ -48,7 +50,7 @@
     {#if item.separator}<hr />{/if}
     {#if item.heading}<div class="heading">{item.heading}</div>{/if}
     <button
-      role={item.checked === undefined ? "menuitem" : "menuitemradio"}
+      role={item.checked === undefined ? "menuitem" : item.toggle ? "menuitemcheckbox" : "menuitemradio"}
       aria-checked={item.checked}
       class:choice={item.checked !== undefined}
       disabled={item.disabled}

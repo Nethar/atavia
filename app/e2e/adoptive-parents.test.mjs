@@ -92,6 +92,28 @@ test("otce a matku jde označit zvlášť", async () => {
   await el(note("Jan Zkušební", "otec"));
 });
 
+test("neověřeného otce ukáže karta dítěte jedním slovem za „otec“", async () => {
+  const chip = parent("Jan Zkušební");
+  const height = (await (await el(chip)).getRect()).height;
+  await parentMenu("Jan Zkušební");
+  assert.equal(await (await el(item("Neověřeno"))).getAttribute("aria-checked"), "false");
+  await click(item("Neověřeno"));
+  await el(note("Jan Zkušební", "otec · neověřeno"));
+  // matky se to netýká a karta otce se nezvětší
+  await el(note("Marie Zkušební", "matka"));
+  assert.equal((await (await el(chip)).getRect()).height, height);
+  await parentMenu("Marie Zkušební");
+  assert.equal(await (await el(item("Neověřeno"))).getAttribute("aria-checked"), "false");
+  await driver.executeScript("window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));");
+  await parentMenu("Jan Zkušební");
+  assert.equal(await (await el(item("Neověřeno"))).getAttribute("aria-checked"), "true");
+  // vztah zůstává vlastní
+  assert.equal(await (await el(item("vlastní"))).getAttribute("aria-checked"), "true");
+  if (process.env.SHOT) writeFileSync(process.env.SHOT, await driver.takeScreenshot(), "base64");
+  await click(item("Neověřeno"));
+  await el(note("Jan Zkušební", "otec"));
+});
+
 test("další rodiče: k vlastním přibudou adoptivní", async () => {
   await parentMenu("Jan Zkušební");
   await click(item("Přidat další rodiče…"));

@@ -386,6 +386,8 @@ fn ensure_additions(conn: &Connection) -> Result<(), StoreError> {
     if !has_column(conn, "citation_image", "frame")? {
         conn.execute_batch("ALTER TABLE citation_image ADD COLUMN frame TEXT NOT NULL DEFAULT ''")?;
     }
+    // Neověřený otec nebo matka (viz relation/unverified.rs); starší verze tabulku nečtou.
+    crate::relation::unverified::ensure_schema(conn)?;
     // Místo pro zápisy zatím bez knihy; starší verze ho ukážou jako běžný pramen.
     if !has_column(conn, "source", "unsorted")? {
         conn.execute_batch("ALTER TABLE source ADD COLUMN unsorted INTEGER NOT NULL DEFAULT 0")?;

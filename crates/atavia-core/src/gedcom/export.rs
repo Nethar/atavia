@@ -210,6 +210,20 @@ impl Out {
     }
 }
 
+/// HUSB je muž; u dvou žen nebo neznámého pohlaví podle pořadí.
+fn husband_wife<'a>(
+    p1: &'a Option<i64>,
+    p2: &'a Option<i64>,
+    sex_of: &HashMap<i64, String>,
+) -> (&'a Option<i64>, &'a Option<i64>) {
+    let female = |p: &Option<i64>| p.and_then(|x| sex_of.get(&x)).is_some_and(|s| s == "F");
+    if female(p1) && !female(p2) {
+        (p2, p1)
+    } else {
+        (p1, p2)
+    }
+}
+
 /// Citace pramene (`SOUR @SR…@` se stranou, odkazem na snímek, poznámkou
 /// a obrázkem `OBJE`, pokud se obrázek exportuje: `media_ok`). U údaje k ověření má
 /// spolehlivost `QUAY 1` (sporný), aby to poznaly i jiné programy. Označená část snímku je
@@ -547,6 +561,13 @@ impl Store {
         let mut used_media: Vec<i64> = Vec::new();
         let mut export = GedcomExport::default();
 
+        // Neověření rodiče; u skrytých žijících osob se nezapisují
+        let partners_of: HashMap<i64, (Option<i64>, Option<i64>)> = conn
+            .prepare("SELECT id, partner1, partner2 FROM family")?
+            .query_map([], |r| Ok((r.get(0)?, (r.get(1)?, r.get(2)?))))?
+            .collect::<Result<_, _>>()?;
+        let unverified_parents = crate::relation::unverified::all(conn)?;
+
         // Osoby s neznámým otcem (rozšíření _FATHER_UNKNOWN)
         let father_unknown: std::collections::HashSet<i64> = conn
             .prepare("SELECT id FROM person WHERE father_unknown = 1")?
@@ -572,7 +593,12 @@ impl Store {
             })?
             .collect::<Result<_, _>>()?
         };
-        let mut sex_of: HashMap<i64, String> = HashMap::new();
+        let private_ids: std::collections::HashSet<i64> = people
+            .iter()
+            .filter(|p| opts.private_living && p.2)
+            .map(|p| p.0)
+            .collect();
+        let sex_of: HashMap<i64, String> = people.iter().map(|p| (p.0, p.1.clone())).collect();
         let mut names_stmt = conn.prepare(
             "SELECT kind, given, surname, prefix_title, suffix_title FROM person_name WHERE person_id = ?1 ORDER BY position",
         )?;
@@ -760,7 +786,6 @@ impl Store {
         };
 
         for (id, sex, living, locked, legacy_id, portrait, created, changed) in &people {
-            sex_of.insert(*id, sex.clone());
             let private = opts.private_living && *living;
             out.raw(0, &format!("@I{id}@"), "INDI");
             if *locked {
@@ -943,6 +968,25 @@ impl Store {
                             out.raw(3, "PHRASE", crate::i18n::text("gedcom.step_phrase"));
                         }
                     }
+                    // GEDCOM umí zpochybnit jen vazbu na celou rodinu; kterého rodiče se to
+                    // týká, říká vlastní značka (HUSB, WIFE nebo BOTH jako u ADOP)
+                    let (p1, p2) = partners_of.get(f).copied().unwrap_or_default();
+                    let (h, w) = husband_wife(&p1, &p2, &sex_of);
+                    let suspect = |p: &Option<i64>| {
+                        p.is_some_and(|p| {
+                            unverified_parents.contains(&(*id, p))
+                                && !private
+                                && !private_ids.contains(&p)
+                        })
+                    };
+                    let which = match (suspect(h), suspect(w)) {
+                        (true, true) => "BOTH",
+                        (true, false) => "HUSB",
+                        (false, true) => "WIFE",
+                        (false, false) => continue,
+                    };
+                    out.raw(2, "STAT", if v7 { "CHALLENGED" } else { "challenged" });
+                    out.raw(2, "_UNVERIFIED", which);
                 }
             }
             if let Some(list) = fams_of.get_mut(id) {
@@ -995,20 +1039,9 @@ impl Store {
             "SELECT person_id, relation, other_parent, other_relation FROM family_child
              WHERE family_id = ?1 ORDER BY position, person_id",
         )?;
-        let private_ids: std::collections::HashSet<i64> = people
-            .iter()
-            .filter(|p| opts.private_living && p.2)
-            .map(|p| p.0)
-            .collect();
         for (id, kind, p1, p2) in &families {
             out.raw(0, &format!("@F{id}@"), "FAM");
-            // HUSB je muž; u dvou žen nebo neznámého pohlaví podle pořadí
-            let female = |p: &Option<i64>| p.and_then(|x| sex_of.get(&x)).is_some_and(|s| s == "F");
-            let (h, w) = if female(p1) && !female(p2) {
-                (p2, p1)
-            } else {
-                (p1, p2)
-            };
+            let (h, w) = husband_wife(p1, p2, &sex_of);
             if let Some(h) = h {
                 out.raw(1, "HUSB", &format!("@I{h}@"));
             }

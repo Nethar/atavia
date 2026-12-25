@@ -98,6 +98,9 @@ pub struct ParentFamily {
     /// Vztah k otci a k matce zvlášť.
     pub father_relation: String,
     pub mother_relation: String,
+    /// Otec nebo matka, které zatím nepotvrzuje pramen.
+    pub father_unverified: bool,
+    pub mother_unverified: bool,
     pub father: Option<PersonRef>,
     pub mother: Option<PersonRef>,
     pub siblings: Vec<PersonRef>,
@@ -371,6 +374,7 @@ impl Store {
 
         // Rodiny, ve kterých je osoba dítětem.
         let mut parents = Vec::new();
+        let unverified = relation::unverified::of_child(&self.conn, id)?;
         for link in relation::links(&self.conn, id)? {
             let family_id = link.family;
             let mut father = None;
@@ -413,11 +417,15 @@ impl Store {
                     .map_or(link.relation(), |p| link.of(p.id))
                     .to_owned()
             };
+            let is_unverified =
+                |p: &Option<PersonRef>| p.as_ref().is_some_and(|p| unverified.contains(&p.id));
             parents.push(ParentFamily {
                 family_id,
                 relation: link.relation().to_owned(),
                 father_relation: relation_to(&father),
                 mother_relation: relation_to(&mother),
+                father_unverified: is_unverified(&father),
+                mother_unverified: is_unverified(&mother),
                 paternal_half_siblings,
                 maternal_half_siblings,
                 father,

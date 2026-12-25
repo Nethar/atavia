@@ -306,6 +306,7 @@
     const texts = parentsTx();
     const parent = fam[who]!;
     const current = who === "father" ? fam.father_relation : fam.mother_relation;
+    const unverified = who === "father" ? fam.father_unverified : fam.mother_unverified;
     const own = card.parents.find((f) => f.relation === "birth") ?? null;
     const missing = missingOwnParent(own) ?? "Male";
     return [
@@ -319,6 +320,14 @@
           if (relation !== current) run("set_child_relation", { child: p.id, family: fam.family_id, parent: parent.id, relation });
         },
       })),
+      {
+        label: texts.unverifiedChoice,
+        separator: true,
+        checked: unverified,
+        toggle: true,
+        disabled: locked,
+        action: () => run("set_parent_unverified", { child: p.id, parent: parent.id, unverified: !unverified }),
+      },
       {
         label: `${texts.addOther}…`,
         separator: true,
@@ -696,6 +705,7 @@
                 person={fam.father}
                 {onselect}
                 note={parentNote(fam, "father")}
+                mark={fam.father_unverified ? parentsTx().unverified : ""}
                 large
                 onremove={locked ? undefined : () => runCall(scope.removeParent(p, fam, fam.father!))}
                 removeTitle={t().card.unlinkFather}
@@ -709,6 +719,7 @@
                 person={fam.mother}
                 {onselect}
                 note={parentNote(fam, "mother")}
+                mark={fam.mother_unverified ? parentsTx().unverified : ""}
                 large
                 onremove={locked ? undefined : () => runCall(scope.removeParent(p, fam, fam.mother!))}
                 removeTitle={t().card.unlinkMother}

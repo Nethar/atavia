@@ -20,6 +20,7 @@
     person,
     onselect,
     note = "",
+    mark = "",
     ident = "",
     large = false,
     onremove,
@@ -29,6 +30,8 @@
     person: PersonRef;
     onselect: (id: number) => void;
     note?: string;
+    /** Upozornění hned za poznámkou („neověřeno“). */
+    mark?: string;
     /** ID osoby, ukáže se za daty narození a úmrtí. */
     ident?: string;
     large?: boolean;
@@ -49,7 +52,7 @@
 </script>
 
 <span class="wrap" class:large>
-<button class="chip {person.sex}" class:large class:ancestor class:young={!!youngAge} onclick={click} oncontextmenu={(e) => openPersonMenu(e, person.id, menuItems?.())} title={personTitle(person, note, ancestor && marksTx().ancestorTitle, youngAge && marksTx().young(youngAge, person.sex), t().dialogs.goToCard)}>
+<button class="chip {person.sex}" class:large class:ancestor class:young={!!youngAge} onclick={click} oncontextmenu={(e) => openPersonMenu(e, person.id, menuItems?.())} title={personTitle(person, [note, mark].filter(Boolean).join(" · "), ancestor && marksTx().ancestorTitle, youngAge && marksTx().young(youngAge, person.sex), t().dialogs.goToCard)}>
   {#if large}
     <span class="avatar">
       {#if person.portrait}<img src={mediaUrl(person.portrait)} style={imageStyle(1, focusOf(person))} alt="" use:hoverPreview={mediaUrl(person.portrait)} />{:else}<Silhouette sex={person.sex} />{/if}
@@ -58,8 +61,9 @@
   <span class="text">
     <span class="name">{displayName(person)}{#if nameMode.birth && secondSurname(person)}{" "}<span class="second">{secondSurname(person)}</span>{/if}{#if youngAge}<span class="age" data-mark="young">{` (${youngAge})`}</span>{/if}</span>
     <!-- data narození a úmrtí lze vypnout (Nastavení › Karta osoby) -->
-    {#if (cardYears() && lifespan(person)) || note || ident}
-      <span class="meta">{[note, cardYears() ? lifespan(person) : "", ident && `${t().list.id} ${ident}`].filter(Boolean).join(" · ")}</span>
+    {#if (cardYears() && lifespan(person)) || note || mark || ident}
+      {@const rest = [cardYears() ? lifespan(person) : "", ident && `${t().list.id} ${ident}`].filter(Boolean).join(" · ")}
+      <span class="meta" class:marked={!!mark}>{note}{#if mark}{note ? " · " : ""}<span class="mark">{mark}</span>{/if}{(note || mark) && rest ? " · " : ""}{rest}</span>
     {/if}
   </span>
 </button>
@@ -100,6 +104,9 @@
   .second { font-weight: 400; font-size: 0.85em; color: var(--muted); }
   .name { font-weight: 500; font-family: var(--font-name); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .meta { font-size: 0.8rem; color: var(--muted); }
+  /* upozornění nesmí kartu zvětšit: když se řádek nevejde, zkrátí se roky (celé jsou v bublině) */
+  .meta.marked { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mark { color: var(--warn-ink); font-weight: 600; }
   .chip.ancestor { background: color-mix(in srgb, var(--ancestor-mark, #c0392b) 9%, var(--panel)); border-top-color: color-mix(in srgb, var(--ancestor-mark, #c0392b) 45%, var(--border)); border-right-color: color-mix(in srgb, var(--ancestor-mark, #c0392b) 45%, var(--border)); border-bottom-color: color-mix(in srgb, var(--ancestor-mark, #c0392b) 45%, var(--border)); }
   .chip.young { font-size: 0.85em; padding: 0.25rem 0.5rem; color: var(--muted); }
   .chip.young .name { font-weight: 400; }
