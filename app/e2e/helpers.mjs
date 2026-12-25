@@ -252,8 +252,11 @@ before(async () => {
       60000,
     );
   }
+  // Připomenutí výročí by se nad smyšlenými osobami otevřelo podle dnešního data (na konci
+  // prosince kvůli narozeninám 1. ledna) a zakrylo seznam; test calendar si ho zapíná sám.
   await driver.executeScript(
-    `localStorage.setItem("cardEditInline", arguments[0] ? "1" : "0");
+    `localStorage.setItem("calendarSettings", JSON.stringify({ remind: false }));
+     localStorage.setItem("cardEditInline", arguments[0] ? "1" : "0");
      window.dispatchEvent(new StorageEvent("storage", { key: "cardEditInline" }));`,
     inlineCard,
   );
