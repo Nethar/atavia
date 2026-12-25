@@ -139,7 +139,7 @@ test("jiná poznámka ze souboru GEDCOM", async () => {
   await load("Opravené znění");
   await inModal(inside(containing("Původní znění", "div")));
   await inModal(inside(containing("Opravené znění", "div")));
-  await inModal(By.xpath(".//label[contains(@class, 'on') and contains(., 'Nechat obě')]"));
+  await inModal(By.xpath(".//label[contains(concat(' ', @class, ' '), ' on ') and contains(., 'Nechat obě')]"));
   await inModal(inside(containing("Nechat starou", "label")));
   await (await inModal(inside(containing("Nahradit starou novou", "label")))).click();
   await merge();
@@ -150,8 +150,8 @@ test("jiná poznámka ze souboru GEDCOM", async () => {
   await el(containing("V souboru není nic nového"));
 });
 
-// Víc odlišných poznámek najednou: společná volba nahradí všechny, ostatní údaje nechá být.
-test("nahradit všechny poznámky najednou", async () => {
+// Víc odlišných poznámek: volbu z jedné jde použít u všech podobných, ostatní údaje zůstanou.
+test("použít volbu u všech podobných", async () => {
   const ged = path.join(dir, "opravy.ged");
   const people = ["Adam", "Beata", "Cyril"];
   const life = ["Narodil se v chalupě č. 9.", "Vyučil se tkadlcem.", "Oženil se ve 24 letech.", "Měl sedm dětí.", "Zemřel na souchotiny."]
@@ -174,27 +174,25 @@ test("nahradit všechny poznámky najednou", async () => {
   await merge();
 
   await load("Nový životopis:", 1860);
-  const row = (label) => `.//*[@role='radiogroup'][starts-with(@aria-label, '${label}')]`;
-  await inModal(By.xpath(row("Všechny poznámky (3)") + "//label[contains(@class, 'on') and contains(., 'Nechat obě')]"));
-  await (await inModal(By.xpath(row("Všechny poznámky (3)") + "//label[contains(., 'Nahradit starou novou')]"))).click();
-  await inModal(By.xpath(row("Ostatní údaje (3)") + "//label[contains(@class, 'on') and contains(., 'vše z tohoto')]"));
-  const replaced = await driver.findElements(By.xpath("//*[@aria-modal]//*[contains(@class, 'answers')]//label[contains(@class, 'on') and contains(., 'Nahradit')]"));
-  assert.equal(replaced.length, 3);
-  // společná volba zůstane na očích i po posunutí dolů
-  const offset = await driver.executeScript(`
-    const bar = document.querySelector("[aria-modal] .bulk"), body = bar.closest(".body");
-    body.scrollTop = 260;
-    return [body.scrollTop, bar.getBoundingClientRect().top - body.getBoundingClientRect().top];`);
-  assert.ok(offset[0] > 100 && Math.abs(offset[1]) < 2, `posun ${offset}`);
+  // volba se nabídne podobným až u políčka, kde uživatel vybral
+  assert.equal((await driver.findElements(By.xpath("//*[@aria-modal]//button[contains(., 'podobných')]"))).length, 0);
+  await (await inModal(By.xpath("(.//*[contains(@class, 'answers')]//label[contains(., 'Nahradit starou novou')])[2]"))).click();
+  const chosen = (text) => driver.findElements(By.xpath(`//*[@aria-modal]//label[contains(concat(' ', @class, ' '), ' on ') and contains(., '${text}')]`));
+  assert.equal((await chosen("Nahradit starou novou")).length, 1);
   if (process.env.SHOT_NOTES) {
     await driver.sleep(9000);
     writeFileSync(process.env.SHOT_NOTES, await driver.takeScreenshot(), "base64");
   }
+  await (await inModal(inside(byText("Použít u všech podobných (3)", "button")))).click();
+  await inModal(inside(containing("Použito u všech podobných (3)", "span")));
+  assert.equal((await chosen("Nahradit starou novou")).length, 3);
+  // data narození jsou jiný údaj, zůstala na hodnotě tohoto rodokmenu
+  assert.equal((await chosen("tento")).length, 3);
   await merge();
 
   // poznámky už souhlasí, data narození zůstala původní a liší se dál
   await load("Nový životopis:", 1860);
-  await inModal(By.xpath(row("Ostatní údaje (3)")));
+  await inModal(inside(containing("1861", "label")));
   assert.equal((await driver.findElements(By.css("[aria-modal] .conflict.note"))).length, 0);
   await (await inModal(inside(byText("Zrušit", "button")))).click();
   await gone(By.css("[aria-modal]"));
@@ -256,7 +254,7 @@ test("jiný rámeček a odpojení ze souboru GEDCOM", async () => {
   // soubor jen s odpojením: nikdo nepřibude, partnerka odejde ze svazku
   await load("0 _REMOVE\n1 _PERSON m1\n2 NAME Božena /Spojená/\n1 _FROM 1\n2 NAME Jan /Spojený/");
   await inModal(inside(containing("odpojit", "label")));
-  await (await inModal(By.xpath("(.//label[contains(@class, 'option')])[2]"))).click();
+  await (await inModal(inside(byText("vše z rodokmenu ramecek", "button")))).click();
   await merge();
   await load("0 _REMOVE\n1 _PERSON m1\n2 NAME Božena /Spojená/\n1 _FROM 1\n2 NAME Jan /Spojený/");
   await el(containing("žádné údaje neliší"));

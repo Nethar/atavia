@@ -1,1 +1,1 @@
-Vylepšení: Při spojování rodokmenů a načítání GEDCOM jde jednou volbou nahradit všechny poznámky, zvlášť od ostatních údajů, a volba zůstává na očích i při posouvání.
+Vylepšení: Při spojování rodokmenů a načítání GEDCOM jde vybranou volbu, třeba nahrazení staré poznámky novou, použít u všech podobných najednou.

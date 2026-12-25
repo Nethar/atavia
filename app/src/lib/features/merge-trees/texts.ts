@@ -59,9 +59,9 @@ export const tx = localized({
     noteReplaceNth: (n: number) => `Nahradit ${n}. poznámku`,
     /** Nadpis poznámky tohoto rodokmenu, má-li jich osoba víc. */
     noteNth: (n: number) => `tento, ${n}. poznámka`,
-    /** Společná volba pro všechny odlišné poznámky / ostatní údaje. */
-    allNotes: (n: number) => `Všechny poznámky (${n})`,
-    allOthers: (n: number) => `Ostatní údaje (${n})`,
+    /** Odkaz vedle právě vybrané volby; n = kolika políček se týká. */
+    useForSimilar: (n: number) => `Použít u všech podobných (${n})`,
+    usedForSimilar: (n: number) => `Použito u všech podobných (${n}).`,
     severalNotes: (n: number) =>
       `U ${n} ${pluralCs(n, "osoby", "osob", "osob")} je v rodokmenu víc poznámek: kterou nahradit, vyberte u nich sami.`,
     allThis: "vše z tohoto",
@@ -132,9 +132,9 @@ export const tx = localized({
     noteReplace: "Nahradiť starú novou",
     noteReplaceNth: (n) => `Nahradiť ${n}. poznámku`,
     noteNth: (n) => `tento, ${n}. poznámka`,
-    /** Společná volba pro všechny odlišné poznámky / ostatní údaje. */
-    allNotes: (n: number) => `Všetky poznámky (${n})`,
-    allOthers: (n: number) => `Ostatné údaje (${n})`,
+    /** Odkaz vedle právě vybrané volby; n = kolika políček se týká. */
+    useForSimilar: (n: number) => `Použiť pri všetkých podobných (${n})`,
+    usedForSimilar: (n: number) => `Použité pri všetkých podobných (${n}).`,
     severalNotes: (n: number) =>
       `Pri ${n} ${pluralCs(n, "osobe", "osobách", "osobách")} je v rodokmeni viac poznámok: ktorú nahradiť, vyberte pri nich sami.`,
     allThis: "všetko z tohto",
@@ -204,9 +204,9 @@ export const tx = localized({
     noteReplace: "Replace the old one",
     noteReplaceNth: (n) => `Replace note ${n}`,
     noteNth: (n) => `this tree, note ${n}`,
-    /** Společná volba pro všechny odlišné poznámky / ostatní údaje. */
-    allNotes: (n: number) => `All notes (${n})`,
-    allOthers: (n: number) => `Other details (${n})`,
+    /** Odkaz vedle právě vybrané volby; n = kolika políček se týká. */
+    useForSimilar: (n: number) => `Use for all similar ones (${n})`,
+    usedForSimilar: (n: number) => `Used for all similar ones (${n}).`,
     severalNotes: (n: number) =>
       `${n} ${n === 1 ? "person has" : "people have"} several notes in the tree: choose which one to replace for each of them.`,
     allThis: "all from this one",
@@ -273,9 +273,9 @@ export const tx = localized({
     noteReplace: "Alte durch neue ersetzen",
     noteReplaceNth: (n) => `Notiz ${n} ersetzen`,
     noteNth: (n) => `dieser Stammbaum, Notiz ${n}`,
-    /** Společná volba pro všechny odlišné poznámky / ostatní údaje. */
-    allNotes: (n: number) => `Alle Notizen (${n})`,
-    allOthers: (n: number) => `Andere Angaben (${n})`,
+    /** Odkaz vedle právě vybrané volby; n = kolika políček se týká. */
+    useForSimilar: (n: number) => `Für alle ähnlichen übernehmen (${n})`,
+    usedForSimilar: (n: number) => `Für alle ähnlichen übernommen (${n}).`,
     severalNotes: (n: number) =>
       `${n} ${n === 1 ? "Person hat" : "Personen haben"} im Stammbaum mehrere Notizen: Wählen Sie dort selbst, welche ersetzt wird.`,
     allThis: "alles aus diesem",
@@ -343,9 +343,9 @@ export const tx = localized({
     noteReplace: "Remplacer l’ancienne",
     noteReplaceNth: (n) => `Remplacer la note ${n}`,
     noteNth: (n) => `cet arbre, note ${n}`,
-    /** Společná volba pro všechny odlišné poznámky / ostatní údaje. */
-    allNotes: (n: number) => `Toutes les notes (${n})`,
-    allOthers: (n: number) => `Autres informations (${n})`,
+    /** Odkaz vedle právě vybrané volby; n = kolika políček se týká. */
+    useForSimilar: (n: number) => `Appliquer à tous les cas semblables (${n})`,
+    usedForSimilar: (n: number) => `Appliqué à tous les cas semblables (${n}).`,
     severalNotes: (n: number) =>
       `${n} ${n === 1 ? "personne a" : "personnes ont"} plusieurs notes dans l’arbre : choisissez pour chacune celle à remplacer.`,
     allThis: "tout de cet arbre",
@@ -415,9 +415,9 @@ export const tx = localized({
     noteReplace: "Zastąp starą nową",
     noteReplaceNth: (n) => `Zastąp notatkę ${n}`,
     noteNth: (n) => `to drzewo, notatka ${n}`,
-    /** Společná volba pro všechny odlišné poznámky / ostatní údaje. */
-    allNotes: (n: number) => `Wszystkie notatki (${n})`,
-    allOthers: (n: number) => `Inne dane (${n})`,
+    /** Odkaz vedle právě vybrané volby; n = kolika políček se týká. */
+    useForSimilar: (n: number) => `Zastosuj do wszystkich podobnych (${n})`,
+    usedForSimilar: (n: number) => `Zastosowano do wszystkich podobnych (${n}).`,
     severalNotes: (n: number) =>
       `Osoby z kilkoma notatkami w drzewie: ${n}. Wybierz przy nich, którą zastąpić.`,
     allThis: "wszystko z tego",
@@ -487,9 +487,9 @@ export const tx = localized({
     noteReplace: "Substituir a antiga",
     noteReplaceNth: (n) => `Substituir a nota ${n}`,
     noteNth: (n) => `esta árvore, nota ${n}`,
-    /** Společná volba pro všechny odlišné poznámky / ostatní údaje. */
-    allNotes: (n: number) => `Todas as notas (${n})`,
-    allOthers: (n: number) => `Outros dados (${n})`,
+    /** Odkaz vedle právě vybrané volby; n = kolika políček se týká. */
+    useForSimilar: (n: number) => `Aplicar a todos os semelhantes (${n})`,
+    usedForSimilar: (n: number) => `Aplicado a todos os semelhantes (${n}).`,
     severalNotes: (n: number) =>
       `${n} ${n === 1 ? "pessoa tem" : "pessoas têm"} várias notas na árvore: escolha em cada uma qual substituir.`,
     allThis: "tudo desta",
