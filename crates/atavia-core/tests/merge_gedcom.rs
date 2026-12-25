@@ -6,7 +6,8 @@ use std::path::{Path, PathBuf};
 use atavia_core::card::{CardEvent, PersonCard};
 use atavia_core::gedcom::{self, GedcomExportOptions, GedcomImportOptions, GedcomVersion};
 use atavia_core::media::merge::{
-    MatchOptions, MergeChoices, MergeConflict, MergePairs, MergeReport, load_other,
+    MatchOptions, MergeChoice, MergeChoices, MergeConflict, MergePairs, MergeReport, NoteChoice,
+    load_other,
 };
 use atavia_core::{Relative, RelativeSource, Store};
 
@@ -149,8 +150,9 @@ fn load_with(
     s: &mut Store,
     path: &Path,
     links: bool,
-    take: bool,
+    take: impl Into<MergeChoice>,
 ) -> (Vec<MergeConflict>, MergeReport) {
+    let take = take.into();
     let other = load_other(path, None, links).unwrap();
     let options = MatchOptions {
         same_ident: other.numbered,
@@ -284,7 +286,13 @@ fn partial_file_adds_and_corrects_and_repeats_without_change() {
             )
         })
         .collect();
-    assert_eq!(labels, [("Datum narození", "12.3.1850", "13.3.1850")]);
+    assert_eq!(
+        labels,
+        [
+            ("Datum narození", "12.3.1850", "13.3.1850"),
+            ("Poznámka", "První poznámka", "Druhá poznámka")
+        ]
+    );
     assert!(report.changed);
     assert_eq!((report.merged_persons, report.added_persons), (3, 4));
     assert_eq!((report.added_families, report.added_media), (2, 1));
@@ -346,7 +354,7 @@ fn partial_file_adds_and_corrects_and_repeats_without_change() {
     assert!(jan.attributes.iter().any(|a| a.value == "172 cm"));
     assert_eq!(jan.groups, ["Větev z Tábora"]);
     let notes: Vec<_> = jan.notes.iter().map(|n| n.text.as_str()).collect();
-    assert_eq!(notes, ["První poznámka", "Druhá poznámka"]);
+    assert_eq!(notes, ["Druhá poznámka"], "nahradila starou");
     assert_eq!(jan.unions.len(), 1);
     assert_eq!(jan.unions[0].children.len(), 1);
     assert_eq!(jan.person.portrait, None, "snímek z matriky není portrét");
@@ -646,4 +654,167 @@ fn warns_about_people_missing_in_the_file() {
         other.warnings,
         ["Rodina @f@ odkazuje na osobu @nikdo@, která v souboru není."]
     );
+}
+
+fn notes(s: &Store, ident: &str) -> Vec<String> {
+    card(s, ident)
+        .notes
+        .iter()
+        .map(|n| n.text.clone())
+        .collect()
+}
+
+fn note_file(dir: &Dir, name: &str, lines: &str) -> PathBuf {
+    dir.ged(
+        name,
+        &format!("0 @x@ INDI\n1 REFN 7\n1 NAME Jan /Zkušební/\n{lines}"),
+    )
+}
+
+#[test]
+fn different_note_is_replaced_kept_or_both() {
+    let dir = Dir::new("poznamka");
+    let path = note_file(&dir, "p.ged", "1 NOTE Jiné znění\n2 CONT na dvou řádcích");
+    let new = "Jiné znění\nna dvou řádcích";
+    let old = "První poznámka";
+    for (choice, expected) in [
+        (NoteChoice::Replace(0), vec![new]),
+        (NoteChoice::Keep, vec![old]),
+        (NoteChoice::Both, vec![old, new]),
+    ] {
+        let mut s = tree(&dir);
+        let (conflicts, _) = load_with(&mut s, &path, true, MergeChoice::Note(choice));
+        assert_eq!(conflicts.len(), 1);
+        assert_eq!(conflicts[0].notes, [old]);
+        assert_eq!(conflicts[0].other_value, new);
+        assert_eq!(notes(&s, "7"), expected);
+        if choice == NoteChoice::Keep {
+            // odmítnuté znění se nikam neukládá: nic se nezměnilo, příště se zeptá znovu
+            let (conflicts, report) = load_with(&mut s, &path, true, MergeChoice::Note(choice));
+            assert_eq!((conflicts.len(), report.changed), (1, false));
+            assert_eq!(notes(&s, "7"), expected);
+            continue;
+        }
+        // podruhé se už neptá a nic nezmění
+        assert_nothing_new(&mut s, &path, true);
+        assert_eq!(notes(&s, "7"), expected);
+        s.undo().unwrap();
+        assert_eq!(notes(&s, "7"), [old]);
+        let (conflicts, _) = load_with(&mut s, &path, true, MergeChoice::Note(choice));
+        assert_eq!(conflicts.len(), 1);
+    }
+    // bez volby zůstanou obě
+    let mut s = tree(&dir);
+    let other = load_other(&path, None, true).unwrap();
+    let pairs: MergePairs = [(id(&other.store, "7"), id(&s, "7"))].into();
+    s.merge_from(&other.store, &pairs, &MergeChoices::new(), "x")
+        .unwrap();
+    assert_eq!(notes(&s, "7"), [old, new]);
+}
+
+#[test]
+fn longer_or_same_note_does_not_ask() {
+    let dir = Dir::new("delsi");
+    let mut s = tree(&dir);
+    let path = note_file(&dir, "a.ged", "1 NOTE První poznámka\n2 CONT a pokračování");
+    let (conflicts, _) = load(&mut s, &path);
+    assert!(conflicts.is_empty());
+    assert_eq!(notes(&s, "7"), ["První poznámka\na pokračování"]);
+    assert_nothing_new(&mut s, &path, true);
+    let path = note_file(&dir, "b.ged", "1 NOTE První poznámka");
+    assert_nothing_new(&mut s, &path, true);
+}
+
+#[test]
+fn one_of_several_notes_is_replaced() {
+    let dir = Dir::new("vic");
+    let mut s = tree(&dir);
+    for (file, text) in [("a.ged", "Druhá"), ("b.ged", "Třetí")] {
+        let path = note_file(&dir, file, &format!("1 NOTE {text}"));
+        load_with(&mut s, &path, true, MergeChoice::Note(NoteChoice::Both));
+    }
+    assert_eq!(notes(&s, "7"), ["První poznámka", "Druhá", "Třetí"]);
+    // poznámka, kterou soubor uvádí beze změny, se k nahrazení nenabízí
+    let path = note_file(&dir, "c.ged", "1 NOTE Druhá\n1 NOTE Nová");
+    let (conflicts, _) = load_with(
+        &mut s,
+        &path,
+        true,
+        MergeChoice::Note(NoteChoice::Replace(1)),
+    );
+    assert_eq!(conflicts.len(), 1);
+    assert_eq!(conflicts[0].notes, ["První poznámka", "Třetí"]);
+    assert_eq!(notes(&s, "7"), ["První poznámka", "Druhá", "Nová"]);
+    assert_nothing_new(&mut s, &path, true);
+}
+
+#[test]
+fn family_note_asks_once_for_both_partners() {
+    let dir = Dir::new("rodinna");
+    let family = |text: &str| {
+        format!(
+            "0 @a@ INDI\n1 REFN 20\n1 NAME Adam /Druhý/\n1 SEX M\n0 @b@ INDI\n1 REFN 21\n1 NAME Eva /Druhá/\n1 SEX F
+0 @f@ FAM\n1 HUSB @a@\n1 WIFE @b@\n1 NOTE {text}"
+        )
+    };
+    let first = dir.ged("a.ged", &family("Stará o rodině"));
+    let second = dir.ged("b.ged", &family("Nová o rodině"));
+    for (choice, expected) in [
+        (NoteChoice::Replace(0), "Nová o rodině"),
+        (NoteChoice::Keep, "Stará o rodině"),
+    ] {
+        let mut s = tree(&dir);
+        load(&mut s, &first);
+        let (conflicts, _) = load_with(&mut s, &second, true, MergeChoice::Note(choice));
+        assert_eq!(conflicts.len(), 1, "{conflicts:?}");
+        assert!(conflicts[0].shared);
+        assert_eq!(conflicts[0].subject, "Adam Druhý a Eva Druhá");
+        assert_eq!(notes(&s, "20"), [expected]);
+        assert_eq!(notes(&s, "21"), [expected]);
+        if choice != NoteChoice::Keep {
+            assert_nothing_new(&mut s, &second, true);
+        }
+    }
+}
+
+#[test]
+fn event_notes_are_chosen_too() {
+    let dir = Dir::new("udalosti");
+    let file = |name: &str, n: &str| {
+        note_file(
+            &dir,
+            name,
+            &format!(
+                "1 BIRT\n2 NOTE narození {n}\n1 OCCU kovář\n2 DATE 1880\n2 NOTE povolání {n}\n\
+                 1 RESI\n2 DATE 1890\n2 PLAC Tábor\n2 NOTE bydliště {n}\n\
+                 1 CHR\n2 DATE 1850\n2 NOTE Kmotr: Petr\n2 _GODP Petr\n2 _GODP Pavel\n\
+                 2 _UNVERIFIED Y\n2 NOTE K ověření: {n}\n3 _UNVERIFIED Y"
+            ),
+        )
+    };
+    let (first, second) = (file("a.ged", "staré"), file("b.ged", "nové"));
+    for (choice, expected) in [
+        (NoteChoice::Replace(0), "X nové"),
+        (NoteChoice::Keep, "X staré"),
+        (NoteChoice::Both, "X staré\nX nové"),
+    ] {
+        let mut s = tree(&dir);
+        let (conflicts, _) = load(&mut s, &first);
+        assert!(conflicts.is_empty(), "{conflicts:?}");
+        assert_nothing_new(&mut s, &first, true);
+        let (conflicts, _) = load_with(&mut s, &second, true, MergeChoice::Note(choice));
+        assert_eq!(conflicts.len(), 3, "{conflicts:?}");
+        let jan = card(&s, "7");
+        let text = |kind: &str| event(&jan, kind).description.clone();
+        assert_eq!(text("birth"), expected.replace('X', "narození"));
+        assert_eq!(
+            text("occupation"),
+            format!("kovář\n{}", expected.replace('X', "povolání"))
+        );
+        assert_eq!(text("residence"), expected.replace('X', "bydliště"));
+        assert_eq!(text("baptism"), "", "kmotři a „k ověření“ nejsou poznámka");
+        if choice != NoteChoice::Keep {
+            assert_nothing_new(&mut s, &second, true);
+        }
+    }
 }

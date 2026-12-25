@@ -1,5 +1,6 @@
 //! Hledání možných duplicit a sloučení dvou osob jednoho rodokmenu (syntetická data).
 
+use atavia_core::media::merge::MergeChoices;
 use std::collections::HashMap;
 
 use atavia_core::{
@@ -231,10 +232,10 @@ fn merging_spouses_joins_their_unions() {
 fn choices_take_other_values() {
     let mut t = tree();
     let preview = t.s.person_merge_preview(t.jan, t.johann).unwrap();
-    let choices: HashMap<String, bool> = preview
+    let choices: MergeChoices = preview
         .conflicts
         .iter()
-        .map(|c| (c.key.clone(), true))
+        .map(|c| (c.key.clone(), true.into()))
         .collect();
     t.s.merge_persons(t.jan, t.johann, &choices).unwrap();
     let card = t.s.person_card(t.jan).unwrap().unwrap();

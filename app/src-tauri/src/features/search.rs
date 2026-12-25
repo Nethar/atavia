@@ -239,7 +239,7 @@ pub(crate) fn person_merge_preview(
 pub(crate) fn merge_persons(
     keep: i64,
     remove: i64,
-    choices: std::collections::HashMap<String, bool>,
+    choices: atavia_core::media::merge::MergeChoices,
     state: State<AppState>,
 ) -> Result<Edited<()>, UiError> {
     mutate(&state, |s| s.merge_persons(keep, remove, &choices))

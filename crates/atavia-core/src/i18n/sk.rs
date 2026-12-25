@@ -1303,6 +1303,8 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("merge.union_kind", "Druh zväzku"),
     ("merge.parents", "Rodičia"),
     ("merge.cause", "Príčina úmrtia"),
+    ("merge.note", "Poznámka"),
+    ("merge.note_registry", "Matriky"),
     ("merge.record_note", "Prepis z prameňa {source}"),
     ("merge.record_url", "Odkaz pri prameni {source}"),
     ("merge.attr_other", "Údaj {kind}"),

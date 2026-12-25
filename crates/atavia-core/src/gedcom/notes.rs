@@ -3,6 +3,8 @@
 //! přeskočí, poznámku ukážou. Při načtení se poznámky vytvořené exportem poznají a do popisu
 //! události se nedostanou.
 
+use std::collections::HashSet;
+
 use super::parse::Node;
 use crate::i18n::{Lang, language, lookup_in};
 
@@ -100,17 +102,42 @@ fn role_of(n: &Node) -> Option<Role<'_>> {
 
 /// Pořadí poznámky s rolemi mezi řádky události, pokud ji vytvořil export. Export ji píše
 /// před role, takže stejně znějící poznámka uživatele (za nimi) zůstane; jazyk exportu mohl
-/// být jiný než současný.
+/// být jiný než současný. Stačí, když jsou v ní jen lidé, které uvádějí i značky: po přidání
+/// kmotra nebo svědka do souboru poznámka z exportu dál říká jen část téhož.
 fn roles_note_index(n: &Node, event: &str) -> Option<usize> {
     let first = n.children.iter().position(|c| role_of(c).is_some())?;
     let roles: Vec<Role<'_>> = n.children[first..].iter().filter_map(role_of).collect();
-    let expected: Vec<String> = Lang::ALL
+    n.children[..first].iter().position(|c| {
+        c.tag == "NOTE"
+            && Lang::ALL
+                .iter()
+                .any(|l| only_roles(*l, event, &roles, c.value.trim()))
+    })
+}
+
+/// Má text jen řádky, které by z rolí `roles` vytvořil export?
+fn only_roles(lang: Lang, event: &str, roles: &[Role<'_>], text: &str) -> bool {
+    let expected = roles_text(lang, event, roles);
+    if expected == text {
+        return true;
+    }
+    let lines: HashSet<&str> = expected.lines().collect();
+    let empty = roles_text(lang, event, &[("witnesses", "")]);
+    let known: HashSet<&str> = roles
         .iter()
-        .map(|l| roles_text(*l, event, &roles))
+        .filter(|r| r.0 == "witnesses")
+        .flat_map(|r| r.1.split(','))
+        .map(str::trim)
         .collect();
-    n.children[..first]
-        .iter()
-        .position(|c| c.tag == "NOTE" && expected.iter().any(|e| e == c.value.trim()))
+    let witnesses = |line: &str| {
+        line.strip_prefix(empty.trim())
+            .is_some_and(|names| names.split(',').all(|n| known.contains(n.trim())))
+    };
+    !text.is_empty()
+        && text
+            .lines()
+            .map(str::trim)
+            .all(|l| lines.contains(l) || witnesses(l))
 }
 
 fn primary_text(lang: Lang, event: &str) -> &'static str {

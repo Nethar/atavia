@@ -28,6 +28,8 @@ pub struct GedcomImportOptions {
     pub keep_ids: bool,
     /// Není-li portrét označený, vzít první fotku osoby.
     pub guess_portrait: bool,
+    /// Každou poznámku osoby uložit zvlášť (kvůli porovnání při spojení), nespojit je v jednu.
+    pub separate_notes: bool,
 }
 
 impl Default for GedcomImportOptions {
@@ -36,6 +38,7 @@ impl Default for GedcomImportOptions {
             media_as_links: false,
             keep_ids: true,
             guess_portrait: true,
+            separate_notes: false,
         }
     }
 }
@@ -1205,7 +1208,14 @@ impl Store {
                 let pos = contacts[..i].iter().filter(|(k, _)| k == kind).count();
                 w.attribute(id, kind, pos, value)?;
             }
-            w.note(id, "note", &notes)?;
+            let parts = if opts.separate_notes {
+                1
+            } else {
+                notes.len().max(1)
+            };
+            for part in notes.chunks(parts) {
+                w.note(id, "note", part)?;
+            }
             w.note(id, "registry", &registry)?;
             for s in person_sources {
                 ctx.cite(&w, s, "person_id", id)?;
