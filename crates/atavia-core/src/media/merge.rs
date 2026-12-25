@@ -24,6 +24,7 @@ pub use super::merge_notes::{MergeChoice, NoteChoice};
 use super::merge_notes::{merge_description, merge_person_notes, same_but_note};
 use crate::card::MediaId;
 use crate::model::{FamilyId, PersonId};
+use crate::numbers::{NEW_EVENT, NEW_PERSON};
 use crate::sources::ImageFrame;
 use crate::store::{Store, StoreError};
 
@@ -1663,8 +1664,8 @@ pub(crate) fn write_events(
         } else {
             conn.execute(
                 &format!(
-                    "INSERT INTO event (kind, {owner}, date_text, date_json, sort_key, place_id, description, is_primary, position, unverified, verify_note)
-                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)"
+                    "INSERT INTO event (id, kind, {owner}, date_text, date_json, sort_key, place_id, description, is_primary, position, unverified, verify_note)
+                     VALUES ({NEW_EVENT}, ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)"
                 ),
                 params![e.kind, owner_id, e.date_text, e.date_json, e.sort_key, place, e.description, primary, position, e.unverified, e.verify_note],
             )?;
@@ -2197,7 +2198,7 @@ fn apply(
         .filter(|p| !pairs.contains_key(&p.id))
     {
         conn.execute(
-            "INSERT INTO person (sex, living, locked, created_at, changed_at, father_unknown) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+            &format!("INSERT INTO person (id, sex, living, locked, created_at, changed_at, father_unknown) VALUES ({NEW_PERSON}, ?1, ?2, ?3, ?4, ?5, ?6)"),
             params![p.sex, p.living, p.locked, p.created, crate::edit::now_iso(), p.father_unknown],
         )?;
         let id = conn.last_insert_rowid();

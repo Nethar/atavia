@@ -4,6 +4,7 @@
 use std::path::{Path, PathBuf};
 
 use atavia_core::card::{CardEvent, PersonCard};
+use atavia_core::edit::{EventData, PersonData};
 use atavia_core::gedcom::{self, GedcomExportOptions, GedcomImportOptions, GedcomVersion};
 use atavia_core::media::merge::{
     MatchOptions, MergeChoice, MergeChoices, MergeConflict, MergePairs, MergeReport, NoteChoice,
@@ -1081,4 +1082,73 @@ fn numbers_of_another_tree_do_not_match_people() {
     assert!(!matches(&foreign));
     // soubor ze skriptu o svém rodokmenu nic neříká
     assert!(matches(&dir.ged("skript.ged", TREE)));
+}
+
+#[test]
+fn number_of_a_deleted_record_is_never_used_again() {
+    let dir = Dir::new("smazane");
+    let mut s = tree(&dir);
+    let book = |title: &str| atavia_core::sources::SourceData {
+        title: title.into(),
+        ..Default::default()
+    };
+    let old = s.create_source(&book("Stará kniha")).unwrap();
+    let text = export(&s, GedcomVersion::V551);
+    let number = uid(&text, &format!("0 @SR{old}@ SOUR"));
+    s.delete_source(old).unwrap();
+    s.undo().unwrap();
+    assert!(s.sources().unwrap().iter().any(|b| b.id == old));
+    s.redo().unwrap();
+    let new = s.create_source(&book("Nová kniha")).unwrap();
+    assert!(new > old, "{new} > {old}");
+
+    // starší export už na novou knihu nemíří, i po uložení a otevření
+    let file = dir.0.join("strom.atavia");
+    s.save_as(&file).unwrap();
+    drop(s);
+    let mut s = Store::open(&file).unwrap();
+    s.delete_source(new).unwrap();
+    let newest = s.create_source(&book("Nejnovější kniha")).unwrap();
+    assert!(newest > new);
+    let path = dir.ged(
+        "stara.ged",
+        &format!(
+            "0 @A@ INDI\n1 REFN 7\n1 NAME Jan /Zkušební/\n1 BIRT\n2 SOUR @S1@\n3 PAGE fol. 3\n\
+             0 @S1@ SOUR\n1 _UID {number}\n1 TITL Stará kniha"
+        ),
+    );
+    let (conflicts, _) = load(&mut s, &path);
+    assert!(conflicts.is_empty(), "{conflicts:?}");
+    assert!(
+        s.sources()
+            .unwrap()
+            .iter()
+            .any(|b| b.data.title == "Nejnovější kniha")
+    );
+
+    // totéž u osob a událostí
+    let new_person = |s: &mut Store| {
+        let id = s
+            .create_person(&PersonData {
+                names: vec![atavia_core::model::Name {
+                    given: "Dočasný".into(),
+                    ..Default::default()
+                }],
+                events: vec![EventData {
+                    kind: "occupation".into(),
+                    description: "tkadlec".into(),
+                    ..Default::default()
+                }],
+                ..Default::default()
+            })
+            .unwrap();
+        (id, s.person_card(id).unwrap().unwrap().events[0].id)
+    };
+    let first = new_person(&mut s);
+    s.delete_person(first.0).unwrap();
+    let second = new_person(&mut s);
+    assert!(
+        second.0 > first.0 && second.1 > first.1,
+        "{first:?} {second:?}"
+    );
 }

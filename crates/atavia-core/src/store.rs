@@ -7,6 +7,7 @@ use thiserror::Error;
 
 use crate::date::{DateQualifier, GenDate};
 use crate::model::{Name, NameKind, Person, PersonId, PersonSummary, Sex, TreeStats};
+use crate::numbers::NEW_PERSON;
 use crate::web::data::cmp_cs;
 
 /// Verze schématu databáze. Zvyšuje se při změně tabulek, kterou by starší verze
@@ -407,6 +408,8 @@ fn ensure_additions(conn: &Connection) -> Result<(), StoreError> {
     crate::changelog::ensure_schema(conn)?;
     // Číslo rodokmenu pro stálá čísla událostí a knih v GEDCOM; starší verze ho nečtou.
     crate::gedcom::uid::ensure(conn)?;
+    // Nejvyšší číslo smazané osoby, události a knihy, aby ho nedostal jiný záznam.
+    crate::numbers::ensure_schema(conn)?;
     Ok(())
 }
 
@@ -604,7 +607,7 @@ impl Store {
     ) -> Result<PersonId, StoreError> {
         let tx = self.conn.transaction()?;
         tx.execute(
-            "INSERT INTO person (sex, living) VALUES (?1, ?2)",
+            &format!("INSERT INTO person (id, sex, living) VALUES ({NEW_PERSON}, ?1, ?2)"),
             params![sex.code(), living],
         )?;
         let id = tx.last_insert_rowid();

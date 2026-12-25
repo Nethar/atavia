@@ -13,6 +13,7 @@ use serde::{Deserialize, Serialize};
 use crate::card::{CardNote, EventDetail};
 use crate::date::GenDate;
 use crate::model::{ChildRelation, FamilyId, Name, PersonId, Sex, UnionKind};
+use crate::numbers::{NEW_EVENT, NEW_PERSON};
 use crate::relation;
 use crate::store::{Store, StoreError, insert_names};
 
@@ -287,8 +288,8 @@ pub(crate) fn write_events(
             None => {
                 conn.execute(
                     &format!(
-                        "INSERT INTO event (kind, {owner}, date_text, date_json, sort_key, place_id, description, is_primary, position, unverified, verify_note)
-                         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)"
+                        "INSERT INTO event (id, kind, {owner}, date_text, date_json, sort_key, place_id, description, is_primary, position, unverified, verify_note)
+                         VALUES ({NEW_EVENT}, ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)"
                     ),
                     params![
                         kind,
@@ -414,7 +415,7 @@ pub(crate) fn write_person(
 pub(crate) fn insert_person(conn: &Connection, data: &PersonData) -> Result<PersonId, StoreError> {
     let now = now_iso();
     conn.execute(
-        "INSERT INTO person (sex, living, created_at, changed_at) VALUES ('U', 1, ?1, ?1)",
+        &format!("INSERT INTO person (id, sex, living, created_at, changed_at) VALUES ({NEW_PERSON}, 'U', 1, ?1, ?1)"),
         [&now],
     )?;
     let id = conn.last_insert_rowid();
