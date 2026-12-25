@@ -135,7 +135,8 @@ test("už vložené obrázky jde zmenšit v celém rodokmenu a vrátit", async (
   await addsUp();
   if (process.env.SHOT) writeFileSync(process.env.SHOT, await driver.takeScreenshot(), "base64");
   await press("Zmenšit");
-  await el(containing("Hotovo, zmenšen 1 obrázek."));
+  // záloha, převod a zhuštění souboru trvají na pomalém disku i přes deset sekund
+  await el(containing("Hotovo, zmenšen 1 obrázek."), 30000);
   const [before, after] = await addsUp();
   assert.ok(before - after > 0.5, `soubor se nezmenšil: ${before} → ${after}`);
   await press("Zavřít");
