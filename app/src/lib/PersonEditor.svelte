@@ -332,9 +332,12 @@
 {#snippet enlargeNotes()}
   <button class="link enlarge" tabindex="-1" title={fieldsTx().enlargeTitle} aria-label={fieldsTx().enlarge} onclick={() => (notesCaret = 0)}><Icon name="enlarge" /></button>
 {/snippet}
-{#snippet notesBlock()}
+{#snippet notesField()}
       <textarea rows="4" bind:value={noteText} oninput={syncNotes} onkeydown={notesKey} onclick={openLinkAt} aria-label={t().editor.notes}></textarea>
       <NoteLinks text={noteText} />
+{/snippet}
+{#snippet notesBlock()}
+{@render notesField()}
       <!-- Matriky (volný text z Ancestry 1) u všech osob, jakmile je má v rodokmenu
            vyplněné aspoň jedna; jinak malý odkaz, doporučená cesta jsou prameny u událostí -->
       {#if usesRegistry || registryOpen || registryText.trim()}
@@ -419,13 +422,14 @@
       <h3>{t().editor.otherDetails}</h3>
 {@render attrsBlock()}
     </section>
-
-    <section class="notes">
-      <h3>{t().editor.notes}</h3>
-      {@render enlargeNotes()}
-{@render notesBlock()}
-    </section>
   {/if}
+
+  <!-- u nového příbuzného jen volný text, Matriky a prameny k osobě se doplňují na kartě -->
+  <section class="notes">
+    <h3>{t().editor.notes}</h3>
+    {@render enlargeNotes()}
+{#if compact}{@render notesField()}{:else}{@render notesBlock()}{/if}
+  </section>
   </fieldset>
 </div>
 {/if}
