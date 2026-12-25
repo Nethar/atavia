@@ -1,1 +1,1 @@
-Nová funkce: Soubor GEDCOM umí připojit jeden zápis z pramene k více událostem a osobám, i zápis, který už v rodokmenu je; zápis zůstane jeden i po exportu a novém načtení.
+Nová funkce: Jeden zápis z matriky může v souboru GEDCOM patřit k více událostem a osobám.
