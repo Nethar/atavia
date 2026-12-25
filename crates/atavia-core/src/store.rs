@@ -405,6 +405,8 @@ fn ensure_additions(conn: &Connection) -> Result<(), StoreError> {
     // Deník změn: krátký záznam o každé úpravě, který zůstane i po zavření rodokmenu
     // (Historie změn ukáže dřívější změny). Starší verze tabulku nečtou ani nemění.
     crate::changelog::ensure_schema(conn)?;
+    // Číslo rodokmenu pro stálá čísla událostí a knih v GEDCOM; starší verze ho nečtou.
+    crate::gedcom::uid::ensure(conn)?;
     Ok(())
 }
 

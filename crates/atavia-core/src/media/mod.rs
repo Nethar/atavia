@@ -9,6 +9,7 @@ pub mod face_detect;
 pub mod faces;
 pub mod focus;
 pub mod merge;
+pub(crate) mod merge_ids;
 mod merge_notes;
 pub mod paths;
 pub mod print;

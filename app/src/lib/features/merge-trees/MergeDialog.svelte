@@ -11,9 +11,10 @@
   import Modal from "$lib/Modal.svelte";
   import PersonPicker from "$lib/PersonPicker.svelte";
   import { lifespan } from "$lib/labels";
-  import type { Edited } from "$lib/types";
+  import type { Edited, ImageFrame } from "$lib/types";
   import type { FeatureProps } from "../types";
   import { imageUrl } from "../media/api";
+  import RecordThumb from "../sources/RecordThumb.svelte";
   import { errorText } from "$lib/util";
 
   let { app, onclose }: FeatureProps = $props();
@@ -44,6 +45,8 @@
     other_media: number | null;
     /** U poznámek: poznámky tohoto rodokmenu, které jde nahradit; jinak prázdné. */
     notes: string[];
+    /** U rámečku na snímku: dosavadní a nový, oba na obrázku tohoto rodokmenu. */
+    frames: [ImageFrame, ImageFrame] | null;
   }
   /** `true` = hodnota z druhého rodokmenu; u poznámek nechat starou, obě, nebo nahradit n-tou. */
   type Choice = boolean | "keep" | "both" | { replace: number };
@@ -375,14 +378,18 @@
               <span class="label">{c.label}</span>
               <label class="option" class:on={!choices[c.key]}>
                 <input type="radio" name={c.key} checked={!choices[c.key]} onchange={() => (choices[c.key] = false)} />
-                {#if c.this_media !== null}
+                {#if c.frames}
+                  <RecordThumb media={c.frames[0].media} frames={[c.frames[0]]} width={12.5} height={4.5} alt={c.label} />
+                {:else if c.this_media !== null}
                   <img src={imageUrl(c.this_media)} alt={tx().portraitThis} use:hoverPreview={imageUrl(c.this_media)} />
                 {:else}<span class="value">{c.this_value}</span>{/if}
                 <span class="muted small">{tx().thisTree}</span>
               </label>
               <label class="option" class:on={choices[c.key] === true}>
                 <input type="radio" name={c.key} checked={choices[c.key] === true} onchange={() => (choices[c.key] = true)} />
-                {#if c.other_media !== null}
+                {#if c.frames}
+                  <RecordThumb media={c.frames[1].media} frames={[c.frames[1]]} width={12.5} height={4.5} alt={c.label} />
+                {:else if c.other_media !== null}
                   {#if previews[c.other_media]}<img src={previews[c.other_media]} alt={tx().portraitOther} use:hoverPreview={previews[c.other_media]} />{:else}<span class="muted">{tx().image}</span>{/if}
                 {:else}<span class="value">{c.other_value}</span>{/if}
                 <span class="muted small">{name}</span>

@@ -227,6 +227,7 @@ fn plan(
                 other_media: Some(y),
                 notes: Vec::new(),
                 shared: false,
+                frames: None,
             });
             if take { Some(y) } else { Some(x) }
         }

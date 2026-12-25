@@ -305,7 +305,7 @@ pub(crate) fn merge_open(
     }
     let password = password.as_deref().filter(|p| !p.is_empty());
     let mut other = load_other(file, password, media_as_links)?;
-    options.same_ident |= other.numbered;
+    options.same_ident |= read_tree(&state, |s| other.ids_match(s))?;
     let warnings = std::mem::take(&mut other.warnings);
     let name = file
         .file_stem()

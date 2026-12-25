@@ -13,8 +13,10 @@ use serde::{Deserialize, Serialize};
 use super::dates::from_gedcom;
 use super::notes::{Search, is_verify_note, marked_primary, own_notes, own_searches_note};
 use super::parse::{GedFile, Node};
+use super::uid::{self, UidKind};
 use crate::date::GenDate;
 use crate::import::{ImportReport, Writer};
+use crate::media::merge_ids::{Mentioned, Removal, remember_removals};
 use crate::model::{ChildRelation, EventKind, Name, NameKind, PersonId, UnionKind};
 use crate::sources::SearchState;
 use crate::store::{Store, StoreError, insert_names};
@@ -29,8 +31,9 @@ pub struct GedcomImportOptions {
     pub keep_ids: bool,
     /// Není-li portrét označený, vzít první fotku osoby.
     pub guess_portrait: bool,
-    /// Každou poznámku osoby uložit zvlášť (kvůli porovnání při spojení), nespojit je v jednu.
-    pub separate_notes: bool,
+    /// Soubor se načítá kvůli spojení: každá poznámka osoby zvlášť, čísla událostí a knih
+    /// a vazby k odpojení (`_REMOVE`) se zapamatují.
+    pub for_merge: bool,
 }
 
 impl Default for GedcomImportOptions {
@@ -39,7 +42,7 @@ impl Default for GedcomImportOptions {
             media_as_links: false,
             keep_ids: true,
             guess_portrait: true,
-            separate_notes: false,
+            for_merge: false,
         }
     }
 }
@@ -146,6 +149,51 @@ fn split_name(value: &str) -> (String, String, String) {
     }
 }
 
+/// Stálé číslo události nebo knihy.
+fn uid_of(n: &Node) -> &str {
+    match n.value_of("_UID") {
+        "" => n.value_of("UID"),
+        uid => uid,
+    }
+}
+
+/// Záznamy `_REMOVE`: co má spojení zrušit.
+fn removals(records: &[Node]) -> Vec<Removal> {
+    let person = |n: &Node| {
+        let (given, surname, _) = split_name(n.value_of("NAME"));
+        Mentioned {
+            ident: n.value.trim().to_string(),
+            given,
+            surname,
+        }
+    };
+    let mut out = Vec::new();
+    for rec in records.iter().filter(|r| r.tag == "_REMOVE") {
+        for uid in ["_UID", "UID"].iter().flat_map(|t| rec.children_with(t)) {
+            out.push(Removal::Event {
+                uid: uid.value.trim().to_string(),
+            });
+        }
+        let Some(who) = rec.child("_PERSON").map(person) else {
+            continue;
+        };
+        for from in rec.children_with("_FROM").map(person) {
+            let person = who.clone();
+            out.push(Removal::Link { person, from });
+        }
+        for event in rec.children_with("_EVENT") {
+            if let Some(kind) = person_event_kind(event.value.trim()) {
+                let kind = kind.code().to_string();
+                let person = who.clone();
+                if crate::media::merge::SINGLE_EVENTS.contains(&kind.as_str()) {
+                    out.push(Removal::Single { person, kind });
+                }
+            }
+        }
+    }
+    out
+}
+
 /// Událost čeká na ověření: vlastní značka (`2 _UNVERIFIED Y`), nebo má jen prameny,
 /// které jiný program označil za nespolehlivé (`3 QUAY 0`).
 fn marked_unverified(n: &Node) -> bool {
@@ -230,7 +278,7 @@ fn family_event_kind(tag: &str) -> Option<EventKind> {
 /// Značky, které importér zpracuje nebo vědomě přeskočí bez upozornění.
 const QUIET: &[&str] = &[
     "HEAD", "TRLR", "SUBM", "SUBN", "CHAN", "CREA", "RIN", "_UID", "UID", "AFN", "_UPD", "SNOTE",
-    "REPO", "SCHMA", "EXID",
+    "REPO", "SCHMA", "EXID", "_REMOVE",
 ];
 
 struct Ctx<'a> {
@@ -340,6 +388,9 @@ impl<'a> Ctx<'a> {
             return Ok(None);
         }
         let id = crate::sources::insert_source(&w.tx, &data)?;
+        if let (true, Some(rec)) = (self.opts.for_merge, rec) {
+            uid::remember(&w.tx, UidKind::Source, id, uid_of(rec))?;
+        }
         self.source_ids.insert(key, id);
         Ok(Some(id))
     }
@@ -688,6 +739,9 @@ impl Store {
                 .warnings
                 .push(tr!("gedcom.encoding", encoding = file.encoding));
         }
+        if opts.for_merge {
+            uid::prepare(&self.conn)?;
+        }
         let mut w = Writer {
             tx: self.conn.transaction()?,
             places: HashMap::new(),
@@ -958,6 +1012,7 @@ impl Store {
                     "_SEARCH" if searched.iter().any(|(n, _)| std::ptr::eq(*n, c)) => {}
                     "NAME" | "SEX" | "RESN" | "FAMC" | "FAMS" | "REFN" | "CHAN" | "CREA"
                     | "_CREA" | "_MARNM" | "_MARN" | "_FATHER_UNKNOWN" => {}
+                    "_GROUP" => w.group(id, &c.value)?,
                     "NOTE" | "SNOTE" => {
                         let t = ctx.note_text(c);
                         match t.strip_prefix(REGISTRY_PREFIX) {
@@ -1119,6 +1174,9 @@ impl Store {
                         if marked_unverified(c) {
                             w.unverified(ev, &verify_note(c))?;
                         }
+                        if opts.for_merge {
+                            uid::remember(&w.tx, UidKind::Event, ev, uid_of(c))?;
+                        }
                         if kind == EventKind::Baptism && baptism.is_none() {
                             baptism = Some(ev);
                         }
@@ -1223,7 +1281,7 @@ impl Store {
                 let pos = contacts[..i].iter().filter(|(k, _)| k == kind).count();
                 w.attribute(id, kind, pos, value)?;
             }
-            let parts = if opts.separate_notes {
+            let parts = if opts.for_merge {
                 1
             } else {
                 notes.len().max(1)
@@ -1492,6 +1550,9 @@ impl Store {
                         if marked_unverified(c) {
                             w.unverified(ev, &verify_note(c))?;
                         }
+                        if opts.for_merge {
+                            uid::remember(&w.tx, UidKind::Event, ev, uid_of(c))?;
+                        }
                         for o in c.children_with("_OFFI") {
                             w.detail(ev, "officiant", &o.value)?;
                         }
@@ -1639,6 +1700,17 @@ impl Store {
                 "INDI" | "FAM" | "NOTE" | "OBJE" | "SOUR" | "REPO"
             ) {
                 ctx.skip(&r.tag);
+            }
+        }
+
+        if opts.for_merge {
+            remember_removals(&w.tx, &removals(records))?;
+            let tree = head.map_or("", |h| h.value_of("_TREE")).trim();
+            if !tree.is_empty() {
+                w.tx.execute(
+                    "INSERT INTO meta (key, value) VALUES (?1, ?2)",
+                    [crate::media::merge::FROM_TREE, tree],
+                )?;
             }
         }
 

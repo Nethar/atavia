@@ -19,10 +19,12 @@ use std::path::Path;
 use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 
+use super::merge_ids;
 pub use super::merge_notes::{MergeChoice, NoteChoice};
 use super::merge_notes::{merge_description, merge_person_notes, same_but_note};
 use crate::card::MediaId;
 use crate::model::{FamilyId, PersonId};
+use crate::sources::ImageFrame;
 use crate::store::{Store, StoreError};
 
 /// Druhý rodokmen otevřený pro spojení. Soubor `.atavia` se otevírá z dočasné
@@ -32,12 +34,16 @@ pub struct OtherTree {
     temp: Option<std::path::PathBuf>,
     /// Osoby mají v souboru GEDCOM vlastní čísla (`REFN`), dají se tedy poznat podle ID.
     pub numbered: bool,
+    /// Číslo rodokmenu, ze kterého soubor GEDCOM z Atavie pochází.
+    tree: Option<String>,
     /// Co se ze souboru GEDCOM nepřevzalo.
     pub warnings: Vec<String>,
 }
 
 /// Údaj `meta` rodokmenu načteného z GEDCOM jen kvůli spojení: co v něm chybí, nic neznamená.
 const FROM_GEDCOM: &str = "merge_from_gedcom";
+/// Údaj `meta`: číslo rodokmenu, ze kterého GEDCOM vznikl (`HEAD._TREE`).
+pub(crate) const FROM_TREE: &str = "merge_from_tree";
 /// Údaj `meta`: fotky a soubory, na které GEDCOM odkazuje, se vloží do rodokmenu.
 const EMBED_MEDIA: &str = "merge_embed_media";
 
@@ -65,9 +71,10 @@ fn load_gedcom(path: &Path, media_as_links: bool) -> Result<OtherTree, StoreErro
         media_as_links: true,
         keep_ids: true,
         guess_portrait: false,
-        separate_notes: true,
+        for_merge: true,
     };
     let (store, report) = crate::gedcom::import_file(path, &opts)?;
+    let tree = store.meta(FROM_TREE)?;
     let mut set = store
         .conn
         .prepare("INSERT OR REPLACE INTO meta (key, value) VALUES (?1, '1')")?;
@@ -80,8 +87,17 @@ fn load_gedcom(path: &Path, media_as_links: bool) -> Result<OtherTree, StoreErro
         store,
         temp: None,
         numbered: report.numbered > 0,
+        tree,
         warnings: report.warnings,
     })
+}
+
+impl OtherTree {
+    /// Dají se osoby poznat podle ID? Export jiného rodokmenu má táž čísla u jiných lidí.
+    pub fn ids_match(&self, this: &Store) -> Result<bool, StoreError> {
+        let own = crate::gedcom::uid::tree_text(&this.conn)?;
+        Ok(self.numbered && (self.tree.is_none() || self.tree == own))
+    }
 }
 
 impl Drop for OtherTree {
@@ -118,6 +134,7 @@ pub fn load_other(
             store,
             temp: None,
             numbered: false,
+            tree: None,
             warnings: Vec::new(),
         });
     }
@@ -133,6 +150,7 @@ pub fn load_other(
             store,
             temp: Some(copy),
             numbered: false,
+            tree: None,
             warnings: Vec::new(),
         }),
         Err(e) => {
@@ -163,6 +181,8 @@ pub(crate) struct EventRow {
     pub(crate) origin: i64,
     /// Události druhého rodokmenu spojené do této (kvůli pramenům a propojeným osobám).
     pub(crate) merged_from: Vec<i64>,
+    /// Událost tohoto rodokmenu, kterou soubor GEDCOM opravuje (pozná se podle jejího čísla).
+    pub(crate) known: Option<i64>,
 }
 
 impl EventRow {
@@ -407,6 +427,7 @@ fn read_events(conn: &Connection, owner: &str, id: i64) -> rusqlite::Result<Vec<
                 details: Vec::new(),
                 origin: r.get(0)?,
                 merged_from: Vec::new(),
+                known: None,
             })
         })?
         .collect::<Result<_, _>>()?;
@@ -870,6 +891,9 @@ pub struct MergeConflict {
     /// Poznámka rodiny, kterou mají oba partneři; volba platí pro oba.
     #[serde(default)]
     pub shared: bool,
+    /// U rámečku na snímku: dosavadní a nový, oba na obrázku tohoto rodokmenu.
+    #[serde(default)]
+    pub frames: Option<(ImageFrame, ImageFrame)>,
 }
 
 /// Volby u rozdílných údajů podle klíče rozdílu.
@@ -1003,6 +1027,32 @@ impl<'a> Decider<'a> {
             other_media: None,
             notes: Vec::new(),
             shared: false,
+            frames: None,
+        });
+        take
+    }
+}
+
+impl Decider<'_> {
+    /// Jiný rámeček na témž snímku; vrací `true`, má-li platit nový.
+    fn pick_frame(&mut self, key: String, label: String, own: ImageFrame, new: ImageFrame) -> bool {
+        let take = self.takes(&key);
+        // sdílený zápis je u víc událostí, ptá se jednou
+        if self.conflicts.iter().any(|c| c.frames == Some((own, new))) {
+            return take;
+        }
+        self.conflicts.push(MergeConflict {
+            key,
+            subject: self.subject.clone(),
+            person: self.person,
+            label,
+            this_value: String::new(),
+            other_value: String::new(),
+            this_media: Some(own.media),
+            other_media: None,
+            notes: Vec::new(),
+            shared: false,
+            frames: Some((own, new)),
         });
         take
     }
@@ -1140,6 +1190,14 @@ pub(crate) fn merge_events(
         .iter()
         .filter(|e| !SINGLE_EVENTS.contains(&e.kind.as_str()))
     {
+        // oprava údaje, kterých může být víc (bydliště, povolání …)
+        if let Some(t) = this
+            .iter_mut()
+            .find(|t| o.known == Some(t.id) && t.kind == o.kind)
+        {
+            merge_single_event(d, &format!("{key}:event:{}", t.id), t, o);
+            continue;
+        }
         match this.iter_mut().find(|t| t.same(o)) {
             Some(t) => {
                 add_details(t, o);
@@ -1276,15 +1334,18 @@ struct RecordPlan<'a> {
     sources: crate::sources::SourceCopier<'a>,
     /// citace tohoto rodokmenu, nový přepis, nový odkaz
     updates: Vec<(i64, Option<String>, Option<String>)>,
+    /// citace tohoto rodokmenu a nový rámeček na jejím obrázku
+    frames: Vec<(i64, ImageFrame)>,
 }
 
 impl<'a> RecordPlan<'a> {
-    fn new(conn: &'a Connection, other: &'a Connection) -> Self {
-        Self {
+    fn new(conn: &'a Connection, other: &'a Connection) -> Result<Self, StoreError> {
+        Ok(Self {
             conn,
-            sources: crate::sources::SourceCopier::new(other),
+            sources: crate::sources::SourceCopier::new(conn, other)?,
             updates: Vec::new(),
-        }
+            frames: Vec::new(),
+        })
     }
 
     fn compare(
@@ -1307,6 +1368,19 @@ impl<'a> RecordPlan<'a> {
             if note.is_some() || url.is_some() {
                 self.updates.push((x.citation, note, url));
             }
+            // u dvou celých rodokmenů zůstane rámeček tohoto, ptá se jen u souboru se změnami
+            let frames = if d.notes.is_some() {
+                x.frames
+            } else {
+                Vec::new()
+            };
+            for (own, new) in &frames {
+                let key = format!("s{}:frame:{}", x.citation, own.media);
+                let label = tr!("merge.record_frame", source = x.source);
+                if d.pick_frame(key, label, *own, *new) {
+                    self.frames.push((x.citation, *new));
+                }
+            }
         }
         Ok(())
     }
@@ -1324,6 +1398,9 @@ impl<'a> RecordPlan<'a> {
     fn write(&self, conn: &Connection) -> Result<(), StoreError> {
         for (citation, note, url) in &self.updates {
             crate::sources::replace_record_text(conn, *citation, note.as_deref(), url.as_deref())?;
+        }
+        for (citation, frame) in &self.frames {
+            crate::sources::replace_frame(conn, *citation, *frame)?;
         }
         Ok(())
     }
@@ -1796,7 +1873,7 @@ impl MediaCopier<'_> {
 }
 
 /// Jsou dvě média (v tomto a druhém rodokmenu) stejná?
-fn same_media(
+pub(crate) fn same_media(
     this: &Connection,
     a: MediaId,
     other: &Connection,
@@ -1835,7 +1912,10 @@ impl Store {
         align_custom(self, other, &this, &mut data)?;
         let empty = MergeChoices::new();
         let mut d = Decider::for_trees(&empty, &other.conn)?;
-        let mut records = RecordPlan::new(&self.conn, &other.conn);
+        let mut records = RecordPlan::new(&self.conn, &other.conn)?;
+        merge_ids::mark_known_events(&self.conn, &other.conn, &mut data)?;
+        merge_ids::plan_removals(&mut d, &self.conn, &other.conn, &this)?;
+        merge_ids::plan_sources(&mut d, &self.conn, &other.conn)?;
         plan_persons(&mut d, &this, &data, pairs, &mut records)?;
         plan_families(&mut d, &this, &data, pairs, &mut records)?;
         Ok(d.conflicts)
@@ -1866,8 +1946,20 @@ impl Store {
             tr!("history.merge_with", name = other_name.trim())
         };
         let before = self.last_step();
+        merge_ids::mark_known_events(&self.conn, &other.conn, &mut data)?;
+        let removed =
+            merge_ids::plan_removals(&mut Decider::new(choices), &self.conn, &other.conn, &this)?;
         let mut report = self.edit(&label, |conn| {
-            apply(conn, &this, &data, pairs, choices, &other.conn, &labels)
+            // zrušení jako první: spojení pak vychází z toho, co v rodokmenu zbylo
+            let rest;
+            let this = if removed.is_empty() {
+                &this
+            } else {
+                merge_ids::apply_removals(conn, &removed)?;
+                rest = read_tree(conn)?;
+                &rest
+            };
+            apply(conn, this, &data, pairs, choices, &other.conn, &labels)
         })?;
         report.changed = self.last_step() != before;
         Ok(report)
@@ -1920,6 +2012,7 @@ fn plan_persons(
                         other_media: Some(om),
                         notes: Vec::new(),
                         shared: false,
+                        frames: None,
                     });
                 }
                 Some(_) => {}
@@ -2069,7 +2162,11 @@ fn apply(
         same: 0,
         embed: has_mark(other_conn, EMBED_MEDIA)?,
     };
-    let mut records = RecordPlan::new(conn, other_conn);
+    let mut records = RecordPlan::new(conn, other_conn)?;
+    // opravené knihy dřív než zápisy, aby se poznaly i podle nových údajů
+    for (id, source) in merge_ids::plan_sources(&mut d, conn, other_conn)? {
+        crate::sources::write_source(conn, id, &source)?;
+    }
     // osoba druhého rodokmenu → osoba tohoto
     let mut ids: HashMap<PersonId, PersonId> = pairs.iter().map(|(o, t)| (*o, *t)).collect();
     // událost tohoto rodokmenu ← událost druhého (prameny a propojené osoby)
@@ -2296,7 +2393,7 @@ fn apply(
 
     records.write(conn)?;
     // prameny a osoby propojené u událostí (kmotři, svědci …)
-    let mut sources = crate::sources::SourceCopier::new(other_conn);
+    let mut sources = crate::sources::SourceCopier::new(conn, other_conn)?;
     // osobě s novým nebo doplněným zápisem se posune datum poslední změny
     let touch = |persons: &str, id: i64| {
         conn.execute(
