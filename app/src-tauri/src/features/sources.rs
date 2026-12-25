@@ -137,13 +137,15 @@ pub(crate) fn citation_entries(
     read_tree(&state, |s| s.citation_entries(person))
 }
 
-/// Příbuzní osoby a fotky přiřazené lidem (pro seřazení výběru z rodokmenu po lidech).
+/// Osoby zápisu (u svazku partneři), jejich příbuzní a fotky přiřazené lidem, pro seřazení
+/// výběru z rodokmenu po lidech.
 #[tauri::command]
 pub(crate) fn pick_context(
-    person: Option<i64>,
+    people: Vec<i64>,
+    family: Option<i64>,
     state: State<AppState>,
 ) -> Result<atavia_core::sources::PickContext, UiError> {
-    read_tree(&state, |s| s.pick_context(person))
+    read_tree(&state, |s| s.pick_context(&people, family))
 }
 
 /// Které z fotek jsou jen výřez zápisu. Čte obsah fotek, proto mimo hlavní vlákno.

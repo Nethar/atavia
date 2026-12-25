@@ -2,7 +2,7 @@
 // zápis vzniká; lupa, hledání podle jména a jen celé stránky. Jen syntetická data.
 import { test } from "node:test";
 import { writeFileSync } from "node:fs";
-import { assert, By, Key, click, containing, driver, el, gone, useApp } from "./helpers.mjs";
+import { assert, By, Key, byText, click, containing, driver, el, gone, useApp } from "./helpers.mjs";
 import { addRecord, button, field, grayPng, imageFolder, inTop, newBook, openEvent, pickPhotos, press, saveRecord, waitPhotos, windowsLeft } from "./records.mjs";
 import { familyTree } from "./search-data.mjs";
 
@@ -100,4 +100,37 @@ test("výběr z rodokmenu je po lidech a nahoře je osoba, u které zápis vznik
   await windowsLeft(1);
   await waitPhotos(1);
   await (await inTop(button("Zrušit"))).click();
+});
+
+test("u svatby jsou nahoře oba partneři i s obyčejnými fotkami z jejich karet", async () => {
+  await windowsLeft(0);
+  await open("Testovací Jan", "Jan Testovací");
+  await click(byText("+ Přidat partnera", "button"));
+  await (await inTop(By.css('input[placeholder="Jméno"]'))).sendKeys("Anna");
+  await press("Přidat");
+  await windowsLeft(0);
+  // fotka na kartě každého z partnerů, bez pramene
+  const addPhoto = async (name, title, size) => {
+    const failed = await driver.executeAsyncScript(
+      `const [name, file, done] = arguments, id = Number(document.querySelector("ul.people button[data-name*='" + name + "']").dataset.id);
+       window.__TAURI_INTERNALS__.invoke("media_add", { person: id, files: [{ path: file.path, title: file.title, kind: "", year: "", comment: "", link: false }] })
+         .then(() => done(null), (e) => done(String(e?.message ?? e)));`,
+      name,
+      { path: image(`${title}.png`, ...size), title },
+    );
+    assert.equal(failed, null);
+  };
+  await addPhoto("Anna", "Foto Anny", [310, 400]);
+  await addPhoto("Testovací Jan", "Foto Jana", [320, 400]);
+
+  await click(By.xpath("//section[contains(@class,'partners') or .//h2[contains(., 'Partne')]]//button[normalize-space(.)='upravit']"));
+  await press("+ Pramen");
+  await press("vybrat z rodokmenu…");
+  await (await inTop(By.xpath(".//button[@role='tab'][contains(., 'Fotky (5)')]"))).click();
+  const scan = `${BOOK} str. 50 Narození · 1900`;
+  await waitGroups([
+    ["Jan Testovací (*1900)", ["Foto Jana", scan, scan]],
+    ["Anna", ["Foto Anny"]],
+    ["Josef Testovací (*1950) · Jan: otec", ["Výřez z pramene Narození · 1950"]],
+  ]);
 });

@@ -988,7 +988,7 @@
   <EditSourceDialog id={chosen.id} onclose={() => (editing = false)} />
 {/if}
 {#if existing}
-  <PickExistingDialog {people} book={chosen.type === "source" ? chosen.id : null} records={isNew} onrecord={useRecord} onphoto={(id) => addImage(id, null)} onclose={() => (existing = false)} />
+  <PickExistingDialog {people} {family} book={chosen.type === "source" ? chosen.id : null} records={isNew} onrecord={useRecord} onphoto={(id) => addImage(id, null)} onclose={() => (existing = false)} />
 {/if}
 {#if picking}
   <Modal title={tx().otherPersonTitle} onclose={() => (picking = false)}>

@@ -18,14 +18,17 @@
 
   let {
     people = [],
+    family = null,
     book = null,
     records = true,
     onrecord,
     onphoto,
     onclose,
   }: {
-    /** Osoby, u kterých zápis vzniká (u svatby oba partneři). */
+    /** Osoby, u kterých zápis vzniká. */
     people?: number[];
+    /** Svazek, u kterého zápis vzniká (svatba, rozvod); osobami jsou pak oba partneři. */
+    family?: number | null;
     /** Kniha už vybraná v zápisu. */
     book?: number | null;
     /** Nabídnout i zápisy (jen u nového zápisu). */
@@ -69,7 +72,7 @@
         if (!list.length) tab = "photos";
       })
       .catch(fail);
-    invoke<PickContext>("pick_context", { person }).then((c) => (context = c)).catch(fail);
+    invoke<PickContext>("pick_context", { people: $state.snapshot(people), family }).then((c) => (context = c)).catch(fail);
     // naposledy vložené první
     api.all().then((list) => (photos = list.filter(isViewable).sort((a, b) => b.id - a.id))).catch(fail);
   });
@@ -111,7 +114,8 @@
       if (list) list.push(person);
       else owners.set(id, [person]);
     }
-    const items = photos.map((m): Item => {
+    // naposledy vložené první, ať jsou snímkem zápisu, nebo fotkou z karty osoby
+    return photos.map((m): Item => {
       const from = cited.get(m.id) ?? [];
       const uses = from.flatMap((e) => e.uses);
       const who = unique([...from.flatMap((e) => e.people.map((p) => p.id)), ...(owners.get(m.id) ?? [])]);
@@ -121,8 +125,6 @@
       const page = (known ?? from[0])?.page.trim() ?? "";
       return { key: m.id, people: who, sources: from.map((e) => e.source), title, page, uses, text: searchText([title, m.title, m.year, m.comment, ...from.map((e) => e.page)], who, uses) };
     });
-    // snímky zápisů před ostatními fotkami osoby
-    return [...items.filter((i) => i.sources.length), ...items.filter((i) => !i.sources.length)];
   });
 
   $effect(() => {
@@ -133,14 +135,18 @@
   });
 
   const loaded = $derived(!!entries && !!context && (tab === "records" || !!photos));
-  const relation = $derived(new Map((context?.near ?? []).map((k) => [k.id, k.name])));
+  const current = $derived(context?.current ?? []);
+  /** Příbuzenství do nadpisu; u svatby i čí: „Jan: otec“. */
+  const relation = $derived(
+    new Map((context?.near ?? []).map((k) => [k.id, k.name && k.of !== null ? `${sourcesState.people.find((p) => p.id === k.of)?.given || nameOf(k.of)}: ${k.name}` : k.name])),
+  );
   const words = $derived(fold(query).split(/\s+/).filter(Boolean));
   const fitting = $derived(
     (tab === "records" ? recordItems : photoItems).filter(
       (i) => words.every((w) => i.text.includes(w)) && !(tab === "photos" && wholeOnly && clippings?.has(i.key)),
     ),
   );
-  const groups = $derived(loaded ? firstItems(pickGroups(fitting, { current: people, near: (context?.near ?? []).map((k) => k.id), book }), limit) : []);
+  const groups = $derived(loaded ? firstItems(pickGroups(fitting, { current, near: (context?.near ?? []).map((k) => k.id), book }), limit) : []);
 
   function years(id: number): string {
     const p = sourcesState.people.find((x) => x.id === id);
@@ -208,11 +214,11 @@
   {#if error}<p class="error">{error}</p>{/if}
   <div class="list" class:tiles={tab === "photos"}>
     {#each groups as g (`${g.kind}${g.person}`)}
-      <section class:whole={g.kind !== "person" || people.includes(g.person ?? 0)}>
+      <section class:whole={g.kind !== "person" || current.includes(g.person ?? 0)}>
         {#if g.kind === "person" && g.person !== null}
-          <h3 class:current={people.includes(g.person)}>
+          <h3 class:current={current.includes(g.person)}>
             {nameOf(g.person)}
-            <small>{[years(g.person), people.includes(g.person) ? "" : relation.get(g.person)].filter(Boolean).join(" · ")}</small>
+            <small>{[years(g.person), current.includes(g.person) ? "" : relation.get(g.person)].filter(Boolean).join(" · ")}</small>
           </h3>
         {:else}
           <h3>{g.kind === "book" ? tx().pickFromBook : g.kind === "nobody" ? tx().pickNobody : tx().useEntryRecent}</h3>

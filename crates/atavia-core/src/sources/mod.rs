@@ -58,7 +58,7 @@ use crate::media::shrink::{remember_original, to_jpeg};
 use crate::model::PersonId;
 use crate::store::{Store, StoreError};
 pub use archive::{ArchiveRecord, parse_archive};
-pub use entries::{CitationEntry, EntryUse, PickContext};
+pub use entries::{CitationEntry, EntryUse, PickContext, PickKin};
 pub use frame::ImageFrame;
 pub use header::{CitationHeader, parse_header};
 pub use image_name::{ImageName, parse_image_name};
