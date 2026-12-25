@@ -7,6 +7,7 @@ use rusqlite::OptionalExtension;
 use serde::{Deserialize, Serialize};
 
 use super::dates::{date_text, to_gedcom};
+use super::uid::{self, UidKind};
 use crate::card::EVENT_ORDER;
 use crate::date::GenDate;
 use crate::store::{Store, StoreError};
@@ -156,6 +157,10 @@ impl Out {
             self.text.push_str(value);
         }
         self.text.push_str("\r\n");
+    }
+
+    fn uid(&mut self, level: usize, uid: &str) {
+        self.raw(level, if self.v7 { "UID" } else { "_UID" }, uid);
     }
 
     fn date(&mut self, level: usize, json: Option<&str>, text: &str) {
@@ -431,6 +436,8 @@ impl Store {
                 "_UNSORTED",
                 "_DOCUMENT",
                 "_VOLUME",
+                "_GROUP",
+                "_TREE",
                 "_SEARCH",
                 "_EXTENT",
                 "_RESULT",
@@ -448,6 +455,10 @@ impl Store {
         out.line(2, "CORP", "Martin \"Nethar\" Doležal");
         let (today, _) = gedcom_time(&crate::edit::now_iso()).unwrap_or_default();
         out.raw(1, "DATE", &today);
+        // z kterého rodokmenu soubor je: podle něj spojení ví, že ID osob patří jemu
+        if let Some(tree) = uid::tree_text(conn)? {
+            out.raw(1, "_TREE", &tree);
+        }
         let author = meta("author")?;
         if !v7 || !author.trim().is_empty() {
             out.raw(1, "SUBM", "@U1@");
@@ -629,6 +640,12 @@ impl Store {
         let mut links_stmt =
             conn.prepare("SELECT media_id FROM media_link WHERE person_id = ?1 ORDER BY position")?;
 
+        let mut groups_stmt = conn.prepare(
+            "SELECT g.name FROM group_member m JOIN person_group g ON g.id = m.group_id
+             WHERE m.person_id = ?1 AND trim(g.name) <> '' ORDER BY g.id",
+        )?;
+        let tree = uid::tree_number(conn)?;
+
         type Ev = (
             i64,
             String,
@@ -694,6 +711,12 @@ impl Store {
                     ty
                 };
                 out.line(2, "TYPE", &ty);
+            }
+            // číslo události, kterých může být víc: podle něj ji opraví soubor se změnami
+            if let Some(tree) = tree
+                && !crate::media::merge::SINGLE_EVENTS.contains(&kind.as_str())
+            {
+                out.uid(2, &uid::uid_text(tree, UidKind::Event, *id));
             }
             // hlavní položka druhu, který má víc záznamů (např. hlavní bydliště)
             // GEDCOM 5.5.1 pro ni značku nemá a za hlavní bere první záznam; pořadí určuje uživatel,
@@ -1021,6 +1044,11 @@ impl Store {
                     out.raw(1, "FAMS", &format!("@F{f}@"));
                 }
             }
+            if !private {
+                for g in groups_stmt.query_map([id], |r| r.get::<_, String>(0))? {
+                    out.line(1, "_GROUP", g?.trim());
+                }
+            }
             // ID osoby zobrazené v programu; podle něj se pozná při spojení se souborem GEDCOM
             match legacy_id.as_deref().filter(|s| !s.trim().is_empty()) {
                 Some(ident) => out.line(1, "REFN", ident),
@@ -1265,6 +1293,8 @@ impl Store {
             out.line(1, "TITL", &d.title);
             if src.unsorted {
                 out.raw(1, "_UNSORTED", "Y");
+            } else if let Some(tree) = tree {
+                out.uid(1, &uid::uid_text(tree, UidKind::Source, src.id));
             }
             if !d.document.is_empty() {
                 out.line(1, "_DOCUMENT", &d.document);

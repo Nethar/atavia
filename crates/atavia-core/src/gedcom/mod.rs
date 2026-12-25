@@ -9,6 +9,7 @@ pub mod html;
 pub mod import;
 mod notes;
 pub mod parse;
+pub(crate) mod uid;
 
 use std::collections::HashMap;
 use std::io::Read;

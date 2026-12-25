@@ -4,7 +4,7 @@
 
 <h2 id="gedcom-skript-princip">Jak to funguje</h2>
 <ol>
-  <li>Vyexportujete rodokmen do GEDCOM 5.5.1 (<a href="#gedcom">Soubor → Exportovat</a>). Skript z něj zjistí ID osob a přesné názvy pramenů.</li>
+  <li>Vyexportujete rodokmen do GEDCOM 5.5.1 (<a href="#gedcom">Soubor → Exportovat</a>). Skript z něj zjistí ID osob a událostí a přesné názvy pramenů.</li>
   <li>Skript nebo AI vytvoří malý soubor <strong>jen s novými a změněnými údaji</strong>.</li>
   <li>Soubor načtete. Atavia pozná osoby podle ID, nové věci přidá a na rozdíly se zeptá.</li>
 </ol>
@@ -36,6 +36,9 @@
   <tr><td><code>1 DEAT Y</code></td><td>Zemřelá osoba, o jejímž úmrtí nic nevíte. Bez toho může být vedená jako žijící.</td></tr>
   <tr><td><code>1 RELI římskokatolické</code></td><td>Vyznání.</td></tr>
   <tr><td><code>1 NOTE …</code></td><td>Poznámka osoby.</td></tr>
+  <tr><td><code>1 _GROUP Větev z Tábora</code></td><td><a href="#skupiny">Skupina osob</a>, může jich být víc. Chybějící skupina se založí.</td></tr>
+  <tr><td><code>1 _SEARCH @s1@</code><br /><code>2 _EXTENT 1780–1800</code><br /><code>2 _RESULT not_found</code></td><td><a href="#kde-jsem-hledal">Kde už jsem
+    hledal</a>: kniha, prohledané roky nebo strany a výsledek. Kniha, kterou zbývá projít, má <code>todo</code>.</td></tr>
   <tr><td><code>0 @r1@ FAM</code></td><td>Rodina: <code>1 HUSB</code>, <code>1 WIFE</code> a <code>1 CHIL</code> odkazují na osoby v souboru.</td></tr>
   <tr><td><code>1 FAMC @r1@</code><br /><code>2 _UNVERIFIED HUSB</code></td><td>U dítěte: otec je <a href="#neovereny-rodic">neověřený</a>. Matka je
     <code>WIFE</code>, oba <code>BOTH</code>. Platí jen pro rodiče, kterého soubor teprve připojuje.</td></tr>
@@ -52,7 +55,7 @@
   <tr><th>Značka</th><th>Událost</th><th>Když už v rodokmenu je</th></tr>
   <tr><td><code>BIRT</code>, <code>CHR</code>, <code>CONF</code>, <code>DEAT</code>, <code>BURI</code></td><td>narození, křest, biřmování, úmrtí, pohřeb</td><td>doplní se, na rozdíly se program zeptá</td></tr>
   <tr><td><code>MARR</code>, <code>DIV</code> (u rodiny)</td><td>svatba, rozvod</td><td>doplní se, na rozdíly se program zeptá</td></tr>
-  <tr><td><code>RESI</code>, <code>OCCU</code>, <code>EDUC</code></td><td>bydliště, povolání, vzdělání</td><td>s jiným datem, místem nebo hodnotou přibude jako další</td></tr>
+  <tr><td><code>RESI</code>, <code>OCCU</code>, <code>EDUC</code></td><td>bydliště, povolání, vzdělání</td><td>s <a href="#gedcom-skript-id">ID události</a> se opraví, bez něj přibude jako další</td></tr>
 </table>
 <p>Pod událostí může být:</p>
 <table>
@@ -87,11 +90,43 @@
   <li>Fotka přímo k osobě je <code>1 OBJE</code> s <code>2 FILE</code>, portrét má navíc <code>2 _PRIM Y</code>.</li>
 </ul>
 
+<h2 id="gedcom-skript-id">Oprava podle ID události a knihy</h2>
+<p>Bydlišť, povolání i knih může být víc, takže samotný text neřekne, který záznam opravujete. Export proto u každého píše stálé ID:
+  <code>_UID</code> v GEDCOM 5.5.1, <code>UID</code> v GEDCOM 7.</p>
+<pre>1 OCCU mlynář
+2 _UID 3f2a9c10-77b1-8d04-8e01-0000000001a7
+2 DATE 1880</pre>
+<ul>
+  <li><strong>S ID z exportu</strong> jde o opravu. Atavia se zeptá, zda starou hodnotu nahradit.</li>
+  <li><strong>Bez ID</strong> jde o nový záznam. Žádné ID si nevymýšlejte.</li>
+  <li>U knihy patří řádek <code>1 _UID</code> do záznamu <code>SOUR</code>. Opravit tak jde název, autor, archiv, signatura, svazek, odkaz i
+    poznámka.</li>
+  <li>ID platí jen pro rodokmen, ze kterého export je. V jiném se nic neopraví a údaj přibude jako nový.</li>
+</ul>
+
+<h2 id="gedcom-skript-smazat">Odpojení a smazání</h2>
+<p>Co má z rodokmenu pryč, zapište na konec souboru jako samostatný záznam <code>_REMOVE</code>. Jiné programy ho přeskočí celý. Atavia se na
+  každou položku zeptá.</p>
+<table>
+  <tr><th>Záznam</th><th>Co udělá</th></tr>
+  <tr><td><code>0 _REMOVE</code><br /><code>1 _PERSON 10</code><br /><code>2 NAME Petr /Dvořák/</code><br /><code>1 _FROM 7</code><br /><code>2 NAME Jan /Novák/</code></td>
+    <td>Odpojí osobu s ID 10 od osoby s ID 7. <code>_PERSON</code> je rodič nebo partner, který odchází. <code>_FROM</code> je dítě nebo druhý
+    partner, kterému zůstanou společné děti.</td></tr>
+  <tr><td><code>0 _REMOVE</code><br /><code>1 _UID 3f2a9c10-…</code></td><td>Smaže bydliště, povolání nebo jinou událost podle jejího ID.</td></tr>
+  <tr><td><code>0 _REMOVE</code><br /><code>1 _PERSON 10</code><br /><code>2 NAME Petr /Dvořák/</code><br /><code>1 _EVENT BURI</code></td><td>Smaže osobě
+    narození, křest, biřmování, úmrtí nebo pohřeb.</td></tr>
+</table>
+<ul>
+  <li>Osoby se tu píšou svým ID a jménem, ne odkazem. Nesouhlasí-li k ID jméno ani příjmení, nic se nestane.</li>
+  <li>Špatné rodiče vyměníte i bez <code>_REMOVE</code>: uveďte dítě v rodině těch správných.</li>
+</ul>
+
 <h2 id="gedcom-skript-rozdily">Na co se Atavia zeptá</h2>
 <table>
   <tr><th>V souboru je jiné</th><th>Co se stane</th></tr>
   <tr><td>jméno, datum, místo, vyznání, příčina úmrtí, rodiče, druh svazku</td><td>vyberete jednu hodnotu</td></tr>
   <tr><td>přepis nebo odkaz u téhož zápisu</td><td>vyberete jeden; na nový obrázek se neptá, přidá ho</td></tr>
+  <tr><td>rámeček na témž obrázku</td><td>okno ukáže oba výřezy a vyberete jeden</td></tr>
   <tr><td>poznámka osoby, rodiny nebo události</td><td>nahradit starou, nechat starou, nebo nechat obě</td></tr>
   <tr><td>poznámka, která obsahuje celou dosavadní a pokračuje</td><td>prodlouží se bez ptaní</td></tr>
 </table>
@@ -99,9 +134,9 @@
   z řádků <code>_OFFI</code> a <code>_GODP</code>, neopisujte je.</p>
 <details><summary>Co souborem nejde</summary>
 <ul>
-  <li>Smazat osobu, událost, vazbu, obrázek nebo starý záznam povolání.</li>
-  <li>Změnit rámeček, který už zápis má, a opravit údaje knihy, která už v rodokmenu je.</li>
-  <li>Zkrátit poznámku na její část a zařadit osobu do skupiny.</li>
+  <li>Smazat celou osobu, svatbu, rozvod, knihu nebo obrázek.</li>
+  <li>Vyřadit osobu ze skupiny.</li>
+  <li>Zkrátit poznámku na její část.</li>
 </ul></details>
 
 <h2 id="gedcom-skript-vzor">Úplný vzor</h2>
@@ -169,7 +204,7 @@
 1 NAME Kateřina /Dvořáková/
 2 TYPE birth
 1 SEX F
-1 NOTE Její rodiče zatím neznáme, křest v Táboře 1815–1830 nenalezen.
+1 NOTE Její rodiče zatím neznáme.
 1 DEAT Y
 0 @o4@ INDI
 1 REFN 10
@@ -215,15 +250,18 @@ Pravidla:
 - Zemřelý bez údajů o úmrtí má 1 DEAT Y. Manželé bez údajů o svatbě mají 1 MARR Y. Řádek _STAT nepiš.
 - Každá osoba, na kterou se odkazuje, má v souboru svůj záznam. U rodiny uveď oba partnery.
 - Narození a křest jsou dvě události. Neříká-li zápis, které datum uvádí, zeptej se.
-- Bydliště a povolání, které už v rodokmenu je, znovu nepiš.
+- Oprava bydliště, povolání, vzdělání nebo knihy: pošli celé správné znění s _UID opsaným z exportu. Nový záznam je bez _UID, žádné si nevymýšlej.
+- Bydliště a povolání, které už v rodokmenu je a nemění se, znovu nepiš.
 - Lidé u události: 2 _GODP kmotr, 2 _WITN svědek, 2 _OFFI křtící nebo oddávající, 2 _MIDW porodní bába. Každý na vlastním řádku, u svědků bez čárek.
+- Kniha prohledaná bez výsledku: u osoby 1 _SEARCH s odkazem na knihu, 2 _EXTENT roky nebo strany, 2 _RESULT not_found. Kniha, kterou zbývá projít, má todo.
 - Zápis z knihy: 2 SOUR, pod ním 3 PAGE strana, 3 _URL odkaz, 3 NOTE přepis, 3 OBJE obrázky. Připoj ho jednou, k hlavní události.
 - Kniha z rodokmenu má TITL, AUTH, _VOLUME, archiv i signaturu opsané do písmene. Totéž platí pro PAGE zápisu, který opravuješ.
 - Rámeček _CROP napiš, jen když polohu zápisu na obrázku opravdu vidíš.
 - Doplnění poznámky: opiš celou starou beze změny a nový text přidej za ni. Oprava: pošli celé nové znění.
-- Neopisuj poznámky „Křtil:“, „Kmotr:“, „Svědci:“, tvoří je program.
+- Neopisuj poznámky „Křtil:“, „Kmotr:“, „Svědci:“ ani seznam „Kde už jsem hledal“, tvoří je program.
 - Co jsem odmítl, už do dalších souborů nedávej.
-- Mazání, změny rámečků a údajů knih souborem nejdou. Vypiš mi je zvlášť jako „ručně v Atavii“.
+- Odpojit rodiče nebo partnera a smazat událost jde záznamem 0 _REMOVE podle popisu na uvedené stránce, a to jen když to odsouhlasím.
+- Smazat osobu, svatbu, knihu nebo obrázek souborem nejde. Vypiš mi to zvlášť jako „ručně v Atavii“.
 
 Před předáním zkontroluj, že úrovně řádků navazují, všechny odkazy @…@ mají svůj záznam, každá osoba má REFN, zavináče v textu jsou zdvojené a obrázky jsou v balíčku pod cestou z FILE.</pre></details>
 <p class="done"><strong>Než soubor načtete,</strong> zkuste napoprvé jediný nález. Kdyby něco nesedělo, vrátíte ho jedním <a href="#zpet">Zpět</a>.</p>

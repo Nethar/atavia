@@ -163,6 +163,25 @@ impl Writer<'_> {
         Ok(())
     }
 
+    /// Zařadí osobu do skupiny; chybějící skupinu založí.
+    pub(crate) fn group(&self, person: PersonId, name: &str) -> Result<(), StoreError> {
+        let name = name.trim();
+        if name.is_empty() {
+            return Ok(());
+        }
+        self.tx.execute(
+            "INSERT INTO person_group (name) SELECT ?1
+             WHERE NOT EXISTS (SELECT 1 FROM person_group WHERE name = ?1)",
+            [name],
+        )?;
+        self.tx.execute(
+            "INSERT OR IGNORE INTO group_member (group_id, person_id)
+             SELECT id, ?2 FROM person_group WHERE name = ?1 ORDER BY id LIMIT 1",
+            params![name, person],
+        )?;
+        Ok(())
+    }
+
     pub(crate) fn detail(&self, event: i64, kind: &str, value: &str) -> Result<(), StoreError> {
         if !value.trim().is_empty() {
             self.tx.execute(

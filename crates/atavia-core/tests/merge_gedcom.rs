@@ -155,7 +155,7 @@ fn load_with(
     let take = take.into();
     let other = load_other(path, None, links).unwrap();
     let options = MatchOptions {
-        same_ident: other.numbered,
+        same_ident: other.ids_match(s).unwrap(),
     };
     let pairs: MergePairs = s
         .merge_proposal(&other.store, options)
@@ -396,6 +396,7 @@ fn whole_export_merged_back_changes_nothing() {
         ..Default::default()
     };
     s.add_media(Some(jan), &[new(false)]).unwrap();
+    frame_on_birth(&mut s, &dir);
     for version in [GedcomVersion::V551, GedcomVersion::V70] {
         let export = s
             .export_gedcom(&GedcomExportOptions {
@@ -817,4 +818,267 @@ fn event_notes_are_chosen_too() {
             assert_nothing_new(&mut s, &second, true);
         }
     }
+}
+
+fn export(s: &Store, version: GedcomVersion) -> String {
+    s.export_gedcom(&GedcomExportOptions {
+        version,
+        ..Default::default()
+    })
+    .unwrap()
+    .text
+}
+
+/// Číslo záznamu nebo události, která v exportu začíná řádkem `line`.
+fn uid(text: &str, line: &str) -> String {
+    let mut lines = text.lines().skip_while(|l| *l != line).skip(1);
+    lines
+        .find_map(|l| l.split_once("UID ").map(|x| x.1.to_string()))
+        .unwrap_or_else(|| panic!("{line} nemá číslo"))
+}
+
+/// Snímek s rámečkem u zápisu o narození Jana.
+fn frame_on_birth(s: &mut Store, dir: &Dir) -> PathBuf {
+    let image = dir.write("strana.png", png(333, 217));
+    let path = frame_file(dir, "ramecek.ged", (40, 100, 120, 50));
+    load(s, &path);
+    image
+}
+
+fn frame_file(dir: &Dir, name: &str, (left, top, width, height): (u32, u32, u32, u32)) -> PathBuf {
+    dir.ged(
+        name,
+        &format!(
+            "0 @A@ INDI\n1 REFN 7\n1 NAME Jan /Zkušební/\n1 BIRT\n2 SOUR @S1@\n3 PAGE fol. 1\n\
+             3 OBJE\n4 FILE strana.png\n4 _CROP\n5 LEFT {left}\n5 TOP {top}\n5 WIDTH {width}\n\
+             5 HEIGHT {height}\n0 @S1@ SOUR\n1 TITL Matrika Tábor N 1840–1860"
+        ),
+    )
+}
+
+fn frame_of(s: &Store) -> (u32, u32, u32, u32) {
+    let c = card(s, "7");
+    let birth = event(&c, "birth");
+    birth.citations[0].frames[0].to_pixels((333, 217))
+}
+
+#[test]
+fn moved_frame_is_asked_about() {
+    let dir = Dir::new("ramecek");
+    let mut s = tree(&dir);
+    frame_on_birth(&mut s, &dir);
+    assert_eq!(frame_of(&s), (40, 100, 120, 50));
+    let same = frame_file(&dir, "stejny.ged", (40, 100, 120, 50));
+    assert_nothing_new(&mut s, &same, true);
+
+    let moved = frame_file(&dir, "jiny.ged", (10, 20, 200, 60));
+    let (conflicts, report) = load_with(&mut s, &moved, true, false);
+    assert_eq!(conflicts.len(), 1, "{conflicts:?}");
+    assert!(conflicts[0].frames.is_some());
+    assert!(!report.changed);
+    assert_eq!(frame_of(&s), (40, 100, 120, 50));
+    load(&mut s, &moved);
+    assert_eq!(frame_of(&s), (10, 20, 200, 60));
+    assert_nothing_new(&mut s, &moved, true);
+    s.undo().unwrap();
+    assert_eq!(frame_of(&s), (40, 100, 120, 50));
+}
+
+#[test]
+fn numbered_occupation_is_corrected_not_added() {
+    for version in [GedcomVersion::V551, GedcomVersion::V70] {
+        let dir = Dir::new("povolani");
+        let mut s = tree(&dir);
+        let number = uid(&export(&s, version), "1 OCCU kovář");
+        let tag = if version == GedcomVersion::V70 {
+            "UID"
+        } else {
+            "_UID"
+        };
+        let person = "0 @A@ INDI\n1 REFN 7\n1 NAME Jan /Zkušební/\n";
+        let path = dir.ged(
+            "oprava.ged",
+            &format!("{person}1 OCCU mlynář\n2 {tag} {number}\n2 DATE 1882\n2 NOTE ve mlýně"),
+        );
+        // odmítnutá oprava nic nepřidá
+        let (conflicts, report) = load_with(&mut s, &path, true, false);
+        assert_eq!(conflicts.len(), 2, "{conflicts:?}");
+        assert!(report.changed, "poznámka se doplní");
+        s.undo().unwrap();
+        load(&mut s, &path);
+        let c = card(&s, "7");
+        let e = event(&c, "occupation");
+        assert_eq!(
+            (e.description.as_str(), e.date.as_str()),
+            ("mlynář\nve mlýně", "1882")
+        );
+        assert_nothing_new(&mut s, &path, true);
+
+        // bez čísla je to další povolání, cizí číslo nic neopraví
+        let other = dir.ged(
+            "dalsi.ged",
+            &format!("{person}1 OCCU kostelník\n2 {tag} 01234567-89ab-8cde-8f01-000000000001"),
+        );
+        let (conflicts, _) = load(&mut s, &other);
+        assert!(conflicts.is_empty());
+        let c = card(&s, "7");
+        assert_eq!(
+            c.events.iter().filter(|e| e.kind == "occupation").count(),
+            2
+        );
+    }
+}
+
+#[test]
+fn numbered_book_is_corrected_not_added() {
+    let dir = Dir::new("kniha");
+    let mut s = tree(&dir);
+    let book = s.sources().unwrap()[0].id;
+    let text = export(&s, GedcomVersion::V551);
+    let number = uid(&text, &format!("0 @SR{book}@ SOUR"));
+    let path = dir.ged(
+        "kniha.ged",
+        &format!(
+            "0 @A@ INDI\n1 REFN 7\n1 NAME Jan /Zkušební/\n1 BIRT\n2 SOUR @S1@\n3 PAGE fol. 1\n\
+             3 NOTE Opravený přepis\n0 @S1@ SOUR\n1 _UID {number}\n1 TITL Tábor, narození 1840–1861\n\
+             1 REPO @R1@\n2 CALN kniha 5\n0 @R1@ REPO\n1 NAME SOA Třeboň"
+        ),
+    );
+    let (conflicts, _) = load(&mut s, &path);
+    assert_eq!(conflicts.len(), 2, "{conflicts:?}");
+    let books = s.sources().unwrap();
+    assert_eq!(books.len(), 1);
+    assert_eq!(
+        (books[0].id, books[0].data.title.as_str()),
+        (book, "Tábor, narození 1840–1861")
+    );
+    assert_eq!(books[0].data.author, "Fara Tábor", "chybějící údaj zůstane");
+    let c = card(&s, "7");
+    assert_eq!(event(&c, "birth").citations.len(), 1);
+    assert_eq!(event(&c, "birth").citations[0].note, "Opravený přepis");
+    assert_nothing_new(&mut s, &path, true);
+
+    // odmítnutý název: zápis zůstane u téže knihy a druhá se nezaloží
+    let refused = dir.ged(
+        "kniha2.ged",
+        &format!(
+            "0 @A@ INDI\n1 REFN 7\n1 NAME Jan /Zkušební/\n1 BIRT\n2 SOUR @S1@\n3 PAGE fol. 9\n\
+             0 @S1@ SOUR\n1 _UID {number}\n1 TITL Jiný název"
+        ),
+    );
+    load_with(&mut s, &refused, true, false);
+    let books = s.sources().unwrap();
+    assert_eq!(books.len(), 1, "{books:?}");
+    assert_eq!(books[0].citations, 2);
+}
+
+#[test]
+fn groups_travel_in_gedcom() {
+    let dir = Dir::new("skupiny");
+    let mut s = tree(&dir);
+    for version in [GedcomVersion::V551, GedcomVersion::V70] {
+        assert!(export(&s, version).contains("\n1 _GROUP Větev z Tábora\r\n"));
+    }
+    let path = dir.ged(
+        "skupiny.ged",
+        "0 @A@ INDI\n1 REFN 8\n1 NAME Marie /Zkušební/\n1 _GROUP Větev z Tábora\n1 _GROUP Nová",
+    );
+    load(&mut s, &path);
+    let groups = s.groups().unwrap();
+    let mut sizes: Vec<(String, usize)> = groups
+        .iter()
+        .map(|g| (g.name.clone(), g.members as usize))
+        .collect();
+    sizes.sort();
+    assert_eq!(
+        sizes,
+        [("Nová".to_string(), 1), ("Větev z Tábora".to_string(), 2)]
+    );
+    assert_nothing_new(&mut s, &path, true);
+}
+
+const REMOVE_FATHER: &str =
+    "0 _REMOVE\n1 _PERSON 7\n2 NAME Jan /Zkušební/\n1 _FROM 9\n2 NAME Anna /Zkušební/";
+
+#[test]
+fn parent_is_unlinked_only_when_agreed() {
+    let dir = Dir::new("odpojit");
+    let mut s = tree(&dir);
+    let path = dir.ged("odpojit.ged", REMOVE_FATHER);
+    let parents = |s: &Store| {
+        let c = card(s, "9");
+        c.parents
+            .iter()
+            .flat_map(|f| [f.father.as_ref(), f.mother.as_ref()])
+            .flatten()
+            .map(|p| p.id)
+            .collect::<Vec<_>>()
+    };
+    let before = parents(&s);
+    let (conflicts, report) = load_with(&mut s, &path, true, false);
+    assert_eq!(conflicts.len(), 1, "{conflicts:?}");
+    assert!(!report.changed);
+    assert_eq!(parents(&s), before);
+    load(&mut s, &path);
+    assert_eq!(parents(&s), [id(&s, "8")]);
+    assert_nothing_new(&mut s, &path, true);
+    s.undo().unwrap();
+    assert_eq!(parents(&s), before);
+
+    // jméno k ID nesedí: soubor je k jinému rodokmenu
+    let wrong = dir.ged(
+        "cizi.ged",
+        &REMOVE_FATHER.replace("Jan /Zkušební/", "Karel /Cizí/"),
+    );
+    assert_nothing_new(&mut s, &wrong, true);
+}
+
+#[test]
+fn partner_leaves_and_children_stay() {
+    let dir = Dir::new("partner");
+    let mut s = tree(&dir);
+    let path = dir.ged(
+        "partner.ged",
+        &REMOVE_FATHER
+            .replace("_FROM 9", "_FROM 8")
+            .replace("Anna", "Marie"),
+    );
+    let (conflicts, _) = load(&mut s, &path);
+    assert_eq!(conflicts.len(), 1, "{conflicts:?}");
+    assert!(card(&s, "7").unions.is_empty());
+    assert_eq!(card(&s, "8").unions[0].children.len(), 1);
+    assert_nothing_new(&mut s, &path, true);
+}
+
+#[test]
+fn events_are_deleted_when_agreed() {
+    let dir = Dir::new("smazat");
+    let mut s = tree(&dir);
+    let number = uid(&export(&s, GedcomVersion::V551), "1 OCCU kovář");
+    let path = dir.ged(
+        "smazat.ged",
+        &format!(
+            "0 _REMOVE\n1 _UID {number}\n0 _REMOVE\n1 _PERSON 7\n2 NAME Jan /Zkušební/\n1 _EVENT BIRT"
+        ),
+    );
+    let (conflicts, _) = load_with(&mut s, &path, true, false);
+    assert_eq!(conflicts.len(), 2, "{conflicts:?}");
+    assert_eq!(conflicts[0].this_value, "kovář, 1880");
+    assert_eq!(card(&s, "7").events.len(), 2);
+    load(&mut s, &path);
+    assert!(card(&s, "7").events.is_empty());
+    assert_nothing_new(&mut s, &path, true);
+}
+
+#[test]
+fn numbers_of_another_tree_do_not_match_people() {
+    let dir = Dir::new("cizi");
+    let s = tree(&dir);
+    let own = dir.write("vlastni.ged", export(&s, GedcomVersion::V551));
+    let foreign = dir.write("jiny.ged", export(&tree(&dir), GedcomVersion::V551));
+    let matches = |p: &Path| load_other(p, None, true).unwrap().ids_match(&s).unwrap();
+    assert!(matches(&own));
+    assert!(!matches(&foreign));
+    // soubor ze skriptu o svém rodokmenu nic neříká
+    assert!(matches(&dir.ged("skript.ged", TREE)));
 }

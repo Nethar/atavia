@@ -632,7 +632,11 @@ type UseRow = (
 );
 
 /// Přepíše údaje pramene; vrací počet změněných řádků (0 = pramen není).
-fn write_source(c: &Connection, id: SourceId, data: &SourceData) -> rusqlite::Result<usize> {
+pub(crate) fn write_source(
+    c: &Connection,
+    id: SourceId,
+    data: &SourceData,
+) -> rusqlite::Result<usize> {
     let d = trimmed(data);
     c.execute(
         "UPDATE source SET title = ?2, author = ?3, repository = ?4, call_number = ?5,
@@ -1113,7 +1117,25 @@ pub(crate) struct SourceCopier<'a> {
     map: std::collections::HashMap<SourceId, SourceId>,
 }
 
-fn read_source(conn: &Connection, id: SourceId) -> Result<SourceData, StoreError> {
+/// Knihy načteného souboru GEDCOM, které podle čísla (`_UID`) už rodokmen `this` má.
+pub(crate) fn known_sources(
+    this: &Connection,
+    other: &Connection,
+) -> Result<std::collections::HashMap<SourceId, SourceId>, StoreError> {
+    let mut known = crate::gedcom::uid::known(this, other, crate::gedcom::uid::UidKind::Source)?;
+    let mut exists =
+        this.prepare("SELECT EXISTS (SELECT 1 FROM source WHERE id = ?1 AND unsorted = 0)")?;
+    let mut gone = Vec::new();
+    for (theirs, ours) in &known {
+        if !exists.query_row([ours], |r| r.get::<_, bool>(0))? {
+            gone.push(*theirs);
+        }
+    }
+    known.retain(|theirs, _| !gone.contains(theirs));
+    Ok(known)
+}
+
+pub(crate) fn read_source(conn: &Connection, id: SourceId) -> Result<SourceData, StoreError> {
     Ok(conn.query_row(
         "SELECT title, author, repository, call_number, url, note,
                 scope_kinds, scope_from, scope_to, scope_places, document, volume FROM source WHERE id = ?1",
@@ -1181,6 +1203,8 @@ pub(crate) struct CitationDifference {
     pub(crate) source: String,
     pub(crate) note: Option<(String, String)>,
     pub(crate) url: Option<(String, String)>,
+    /// Jinak umístěný rámeček na témž obrázku (náš, druhý; oba s číslem našeho obrázku).
+    pub(crate) frames: Vec<(ImageFrame, ImageFrame)>,
 }
 
 pub(crate) fn citation_differences(
@@ -1208,16 +1232,63 @@ pub(crate) fn citation_differences(
             (!x.is_empty() && !y.is_empty() && x != y).then(|| (x.to_string(), y.to_string()))
         };
         let (note, url) = (differ(&own.note, &c.note), differ(&own.url, &c.url));
-        if let (Some(citation), true) = (own.id, note.is_some() || url.is_some()) {
+        let frames = frame_differences(conn, own, sources.other, &c)?;
+        let any = note.is_some() || url.is_some() || !frames.is_empty();
+        if let (Some(citation), true) = (own.id, any) {
             out.push(CitationDifference {
                 citation,
                 source: read_source(conn, source)?.title,
                 note,
                 url,
+                frames,
             });
         }
     }
     Ok(out)
+}
+
+fn frame_differences(
+    conn: &Connection,
+    own: &Citation,
+    other: &Connection,
+    theirs: &Citation,
+) -> Result<Vec<(ImageFrame, ImageFrame)>, StoreError> {
+    let mut out = Vec::new();
+    for new in &theirs.frames {
+        for old in &own.frames {
+            if !crate::media::merge::same_media(conn, old.media, other, new.media)? {
+                continue;
+            }
+            let new = ImageFrame {
+                media: old.media,
+                ..*new
+            };
+            // v GEDCOM jsou celé body obrázku, takže se týž rámeček může lišit zaokrouhlením
+            let same = *old == new
+                || frame::image_size(conn, old.media)?
+                    .is_some_and(|size| old.to_pixels(size) == new.to_pixels(size));
+            if !same {
+                out.push((*old, new));
+            }
+            break;
+        }
+    }
+    Ok(out)
+}
+
+/// Posune rámeček na obrázku zápisu, i u ostatních událostí, které zápis sdílejí.
+pub(crate) fn replace_frame(
+    conn: &Connection,
+    citation: i64,
+    frame: ImageFrame,
+) -> Result<(), StoreError> {
+    conn.execute(
+        "UPDATE citation_image SET frame = ?3 WHERE media_id = ?2 AND citation_id IN (
+            SELECT id FROM citation
+            WHERE id = ?1 OR share_id = (SELECT share_id FROM citation WHERE id = ?1))",
+        params![citation, frame.media, frame.to_column()],
+    )?;
+    Ok(())
 }
 
 /// Přepíše u zápisu `citation` přepis nebo odkaz, i u ostatních událostí, které zápis sdílejí.
@@ -1236,11 +1307,11 @@ pub(crate) fn replace_record_text(
 }
 
 impl<'a> SourceCopier<'a> {
-    pub(crate) fn new(other: &'a Connection) -> Self {
-        Self {
+    pub(crate) fn new(this: &Connection, other: &'a Connection) -> Result<Self, StoreError> {
+        Ok(Self {
             other,
-            map: Default::default(),
-        }
+            map: known_sources(this, other)?,
+        })
     }
 
     /// Číslo pramene `id` druhého rodokmenu v tomto rodokmenu.
@@ -1274,6 +1345,9 @@ impl<'a> SourceCopier<'a> {
         conn: &Connection,
         id: SourceId,
     ) -> Result<Option<SourceId>, StoreError> {
+        if let Some(&t) = self.map.get(&id) {
+            return Ok(Some(t));
+        }
         if is_unsorted(self.other, id)? {
             return Ok(None);
         }

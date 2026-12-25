@@ -69,6 +69,7 @@ fn ask(d: &mut Decider, key: &str, label: String, own: &[&str], text: &str) -> N
                 other_media: None,
                 notes: own.iter().map(|s| s.to_string()).collect(),
                 shared: false,
+                frames: None,
             });
             key.to_string()
         }
@@ -203,19 +204,30 @@ pub(crate) fn merge_description(
         split(&this.kind, &this.description),
         split(&other.kind, &other.description),
     );
-    if own.0 != new.0 {
+    let mut took_head = false;
+    if own.0 != new.0 && other.known == Some(this.id) {
+        // opravené povolání nebo vzdělání: hodnota se vybírá zvlášť, poznámka pod ní zvlášť
+        let label = crate::i18n::event_label(&this.kind);
+        if d.pick(format!("{key}:value"), &label, &own.0, &new.0) {
+            own.0 = new.0.clone();
+            took_head = true;
+        }
+    } else if own.0 != new.0 {
         (own, new) = (whole(this), whole(other));
     }
     let (head, own) = own;
     let text = new.1;
-    if own.contains(&text) {
-        return false;
-    }
-    let result = if text.contains(&own) {
+    let result = if own.contains(&text) {
+        if !took_head {
+            return false;
+        }
+        own
+    } else if text.contains(&own) {
         text
     } else {
         let label = event_field_label("description", &this.kind);
         match ask(d, &format!("{key}:description"), label, &[&own], &text) {
+            NoteChoice::Keep if took_head => own,
             NoteChoice::Keep => return false,
             NoteChoice::Both => format!("{own}\n{text}"),
             NoteChoice::Replace(_) => text,

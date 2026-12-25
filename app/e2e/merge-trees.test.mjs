@@ -1,5 +1,6 @@
 // Spojení s jiným rodokmenem: ruční označení shodné osoby, spojení a Zpět.
 // Druhý rodokmen je malý syntetický soubor ve formátu Ancestry 1 (.rodx).
+import assert from "node:assert/strict";
 import { test } from "node:test";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import os from "node:os";
@@ -150,4 +151,63 @@ test("jiná poznámka ze souboru GEDCOM", async () => {
   await el(containing("žádné údaje neliší"));
   await merge();
   await el(containing("V souboru není nic nového"));
+});
+
+/** Smyšlená stránka matriky: řádky v různých barvách, aby se výřezy lišily. */
+async function page() {
+  const data = await driver.executeScript(`
+    const c = Object.assign(document.createElement("canvas"), { width: 300, height: 200 });
+    const x = c.getContext("2d");
+    x.fillStyle = "#f1e6c8"; x.fillRect(0, 0, 300, 200);
+    x.font = "16px serif";
+    for (let i = 0; i < 9; i++) { x.fillStyle = i < 4 ? "#3b2a1a" : "#1a3b6a"; x.fillText("Zápis číslo " + (i + 1) + " ze smyšlené matriky", 24, 20 + i * 21); }
+    return c.toDataURL("image/png").split(",")[1];`);
+  return Buffer.from(data, "base64");
+}
+
+// Rámeček na snímku a záznam _REMOVE: okno ukáže oba výřezy a zeptá se, co odpojit.
+test("jiný rámeček a odpojení ze souboru GEDCOM", async () => {
+  await driver.executeScript("window.__mergePick = undefined");
+  const image = path.join(dir, "strana.png");
+  writeFileSync(image, await page());
+  const ged = path.join(dir, "ramecek.ged");
+  const load = async (records) => {
+    writeFileSync(ged, `0 HEAD\n1 SOUR SKRIPT\n1 GEDC\n2 VERS 5.5.1\n1 CHAR UTF-8\n${records}\n0 TRLR\n`);
+    await menu("Soubor", "Importovat", "Spojit s jiným rodokmenem…");
+    await driver.executeScript("window.__mergePick = arguments[0]", ged);
+    await (await inModal(inside(byText("Vybrat rodokmen…", "button")))).click();
+    await (await inModal(inside(byText("Pokračovat", "button")))).click();
+  };
+  const merge = async () => {
+    await (await inModal(inside(byText("Spojit rodokmeny", "button")))).click();
+    await gone(By.css("[aria-modal]"));
+  };
+  const record = (top) =>
+    `0 @a@ INDI\n1 REFN 1\n1 NAME Jan /Spojený/\n1 BIRT\n2 DATE 1890\n2 SOUR @s@\n3 PAGE 5\n3 OBJE\n4 FILE strana.png\n` +
+    `4 _CROP\n5 LEFT 20\n5 TOP ${top}\n5 WIDTH 260\n5 HEIGHT 60\n0 @s@ SOUR\n1 TITL Matrika Brno`;
+  await load(record(20));
+  await el(containing("žádné údaje neliší"));
+  await merge();
+
+  await load(record(120));
+  await inModal(inside(containing("Rámeček na snímku", "span")));
+  const thumbs = await driver.findElements(By.css("[aria-modal] .option .thumb img"));
+  assert.equal(thumbs.length, 2);
+  await driver.wait(async () => (await thumbs[1].getCssValue("visibility")) === "visible", 5000);
+  await (await inModal(By.xpath("(.//label[contains(@class, 'option')])[2]"))).click();
+  if (process.env.SHOT) writeFileSync(process.env.SHOT, await driver.takeScreenshot(), "base64");
+  await merge();
+  await load(record(120));
+  await el(containing("žádné údaje neliší"));
+  await merge();
+
+  // soubor jen s odpojením: nikdo nepřibude, partnerka odejde ze svazku
+  await load("0 _REMOVE\n1 _PERSON m1\n2 NAME Božena /Spojená/\n1 _FROM 1\n2 NAME Jan /Spojený/");
+  await inModal(inside(containing("odpojit", "label")));
+  await (await inModal(inside(byText("vše z rodokmenu ramecek", "button")))).click();
+  await merge();
+  await load("0 _REMOVE\n1 _PERSON m1\n2 NAME Božena /Spojená/\n1 _FROM 1\n2 NAME Jan /Spojený/");
+  await el(containing("žádné údaje neliší"));
+  await merge();
+  await el(containing("2 z 2 osob"));
 });

@@ -1,0 +1,3 @@
+Nová funkce: Soubor GEDCOM se změnami umí opravit i bydliště, povolání, vzdělání a údaje knihy, odpojit špatného rodiče nebo partnera a smazat chybnou událost; na všechno se program zeptá.
+Vylepšení: Skupiny osob se ukládají i do souboru GEDCOM a při načtení se obnoví.
+Vylepšení: Při spojení se souborem GEDCOM si u snímku s jiným rámečkem vyberete podle obou výřezů, který platí.

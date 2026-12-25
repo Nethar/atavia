@@ -488,6 +488,38 @@ pub(crate) fn drop_childless_unions(
     Ok(())
 }
 
+fn leave_union(conn: &Connection, family: FamilyId, person: PersonId) -> Result<(), StoreError> {
+    for column in ["partner1", "partner2"] {
+        conn.execute(
+            &format!("UPDATE family SET {column} = NULL WHERE id = ?1 AND {column} = ?2"),
+            [family, person],
+        )?;
+    }
+    prune_families(conn)
+}
+
+/// Odebere dítěti jednoho rodiče, sourozencům ne. Vrátí rodinu, ve které dítě zůstalo.
+pub(crate) fn unlink_parent(
+    conn: &Connection,
+    child: PersonId,
+    family: FamilyId,
+    parent: PersonId,
+) -> Result<FamilyId, StoreError> {
+    let own = detach_child(conn, family, child)?;
+    leave_union(conn, own, parent)?;
+    Ok(own)
+}
+
+/// Odebere osobu ze svazku; děti zůstanou druhému partnerovi.
+pub(crate) fn unlink_partner(
+    conn: &Connection,
+    family: FamilyId,
+    person: PersonId,
+) -> Result<(), StoreError> {
+    drop_childless_unions(conn, person, Some(family))?;
+    leave_union(conn, family, person)
+}
+
 fn sex_of(conn: &Connection, id: PersonId) -> Result<Sex, StoreError> {
     let code: Option<String> = conn
         .query_row("SELECT sex FROM person WHERE id = ?1", [id], |r| r.get(0))
@@ -1659,16 +1691,8 @@ impl Store {
             if !in_family {
                 return Err(err(tr!("edit.not_partners_child")));
             }
-            let own = detach_child(c, family, child)?;
-            c.execute(
-                "UPDATE family SET partner1 = NULL WHERE id = ?1 AND partner1 = ?2",
-                [own, parent],
-            )?;
-            c.execute(
-                "UPDATE family SET partner2 = NULL WHERE id = ?1 AND partner2 = ?2",
-                [own, parent],
-            )?;
-            prune_families(c)
+            unlink_parent(c, child, family, parent)?;
+            Ok(())
         })
     }
 
@@ -1678,16 +1702,7 @@ impl Store {
         ids.push(person);
         self.ensure_unlocked(&ids)?;
         self.edit(&tr!("history.remove_link"), |c| {
-            drop_childless_unions(c, person, Some(family))?;
-            c.execute(
-                "UPDATE family SET partner1 = NULL WHERE id = ?1 AND partner1 = ?2",
-                [family, person],
-            )?;
-            c.execute(
-                "UPDATE family SET partner2 = NULL WHERE id = ?1 AND partner2 = ?2",
-                [family, person],
-            )?;
-            prune_families(c)
+            unlink_partner(c, family, person)
         })
     }
 
