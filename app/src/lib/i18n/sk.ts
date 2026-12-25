@@ -916,7 +916,7 @@ const messages: Translation = {
     },
     details: {
       cause: "príčina",
-      description: "popis",
+      description: "poznámka",
       officiant: "sobášiaci",
       "officiant.baptism": "krstil",
       "officiant.confirmation": "birmoval",

@@ -3,14 +3,15 @@
   import { rowKeys } from "./rowKeys";
   import { weekdayOf } from "./weekday";
   import { t } from "$lib/i18n";
-  // Seznam událostí ve formuláři: druh, datum, místo, popis a doplňující údaje.
+  // Seznam událostí ve formuláři: druh, datum, místo, poznámka a doplňující údaje.
   import { emptyEvent, unverifiedState } from "./edit";
   import DateField from "./features/date-input/DateField.svelte";
   import RecordRows from "./features/sources/RecordRows.svelte";
   import RecordThumb from "./features/sources/RecordThumb.svelte";
   import PersonLink from "./features/sources/PersonLink.svelte";
   import { tick, untrack } from "svelte";
-  import { detailPlace, filledDetails, isBlank, prepareDetails } from "./eventDetails";
+  import { detailPlace, filledDetails, headLine, isBlank, noteLines, prepareDetails, withHead, withNote } from "./eventDetails";
+  import NoteField from "./NoteField.svelte";
   import { byDate, datedOrder, eventPlace } from "./eventOrder";
   import { invoke } from "@tauri-apps/api/core";
   import { EVENT_DETAILS, SINGLE_EVENT_KINDS, detailLabel, eventLabel } from "./labels";
@@ -56,12 +57,12 @@
   const shown = (i: number) => events.slice(0, i).filter((e) => !exclude.includes(e.kind)).length;
   /** Rozbalené události (podle `shown`). */
   let open = $state(new Set<number>(untrack(() => events.flatMap((e, i) => (opened.includes(e.kind) || (opened.includes("birth") && isReady(e)) ? [shown(i)] : [])))));
-  /** Události s popisem otevřeným odkazem „+ popis“ nebo právě upravovaným (podle `shown`). */
+  /** Události s poznámkou (`description`) otevřenou odkazem „+ poznámka“ nebo právě upravovaným (podle `shown`). */
   let described = $state(new Set<number>());
-  /** Popis se ukazuje vyplněný, nebo když ho uživatel otevřel. U vlastní události je to hlavní
+  /** Poznámka se ukazuje vyplněná, nebo když ji uživatel otevřel. U vlastní události je to hlavní
    *  údaj (nic jiného než datum a místo nemá), proto je u ní vidět vždy. */
   const hasDescription = (e: EventData, i: number) => !!e.description.trim() || described.has(shown(i)) || !kinds.includes(e.kind);
-  /** Přečísluje rozbalené události a otevřené popisy po změně pořadí (null = událost zmizela). */
+  /** Přečísluje rozbalené události a otevřené poznámky po změně pořadí (null = událost zmizela). */
   function renumber(to: (n: number) => number | null) {
     const move = (set: Set<number>) => new Set([...set].map(to).filter((n) => n !== null));
     open = move(open);
@@ -224,7 +225,7 @@
     const box = button.closest(".event");
     showDescription(i);
     await tick();
-    box?.querySelector<HTMLInputElement>("[data-description] > input")?.focus();
+    box?.querySelector<HTMLTextAreaElement>("[data-description] textarea")?.focus();
   }
   function removeDescription(i: number) {
     events[i].description = "";
@@ -293,7 +294,7 @@
         {#if MAIN_FIELD[e.kind]}
           <!-- bydliště, vzdělání, povolání: hlavní je místo nebo text, datum (období) je až pod ním -->
           {@const main = MAIN_FIELD[e.kind]}
-          <input class="main" data-main={main} bind:value={e[main]} placeholder={periodsTx().mainPlaceholder[e.kind]} list={main === "place" ? "places" : `sg-desc-${e.kind}`} />
+          <input class="main" data-main={main} bind:value={() => (main === "place" ? e.place : headLine(e.description)), (v) => (main === "place" ? (e.place = v) : (e.description = withHead(e.description, v)))} placeholder={periodsTx().mainPlaceholder[e.kind]} list={main === "place" ? "places" : `sg-desc-${e.kind}`} />
           {#if main === "place" && e.place.trim()}<MapPin place={e.place} />{/if}
         {:else}
           <DateField bind:value={e.date} bind:unverified={() => unverifiedState(e), (v) => (e.unverified = !!v)} bad={warnings.some((w) => w.event === i)} placeholder={t().editor.datePlaceholder} />
@@ -305,9 +306,19 @@
         {@const second = MAIN_FIELD[e.kind] === "place" ? "description" : "place"}
         <div class="row indent">
           <span class="period-date"><DateField bind:value={e.date} bind:unverified={() => unverifiedState(e), (v) => (e.unverified = !!v)} bad={warnings.some((w) => w.event === i)} placeholder={periodsTx().whenPlaceholder} /></span>
-          <input bind:value={e[second]} placeholder={periodsTx().secondPlaceholder[e.kind]} list={second === "place" ? "places" : `sg-desc-${e.kind}`} />
+          {#if second === "place"}
+            <input bind:value={e.place} placeholder={periodsTx().secondPlaceholder[e.kind]} list="places" />
+          {:else}
+            <NoteField bind:value={e.description} placeholder={periodsTx().secondPlaceholder[e.kind]} list="sg-desc-{e.kind}" />
+          {/if}
           {#if second === "place" && e.place.trim()}<MapPin place={e.place} />{/if}
         </div>
+        {#if second === "place" && e.description.includes("\n")}
+          <div class="row indent note" data-note>
+            <span class="detail-label">{detailLabel("description")}</span>
+            <NoteField bind:value={() => noteLines(e.description), (v) => (e.description = withNote(e.description, v))} label={detailLabel("description")} />
+          </div>
+        {/if}
       {:else}
       <div class="row indent">
         <input bind:value={e.place} placeholder={t().editor.place} list="places" />
@@ -327,10 +338,10 @@
         </div>
       {/each}
       {#if !MAIN_FIELD[e.kind] && hasDescription(e, i)}
-        <!-- vymazaný popis zůstane otevřený, dokud se událost nesbalí, aby políčko nezmizelo pod kurzorem -->
-        <div class="row indent" data-description use:rowKeys>
+        <!-- vymazaná poznámka zůstane otevřená, dokud se událost nesbalí, aby políčko nezmizelo pod kurzorem -->
+        <div class="row indent note" data-description use:rowKeys>
           <span class="detail-label">{detailLabel("description")}</span>
-          <input bind:value={e.description} onfocus={() => showDescription(i)} list="sg-desc-{e.kind}" />
+          <NoteField bind:value={e.description} onfocus={() => showDescription(i)} list="sg-desc-{e.kind}" label={detailLabel("description")} />
           {#if kinds.includes(e.kind)}
             <button class="icon" tabindex="-1" data-row-remove title={t().editor.removeDetail} onclick={() => removeDescription(i)}>✕</button>
           {/if}
@@ -384,6 +395,8 @@
   .away { visibility: hidden; }
   .row { display: flex; gap: 0.4rem; align-items: center; }
   .row > input { flex: 1; min-width: 0; }
+  .row.note { align-items: flex-start; }
+  .row.note > .detail-label { padding-top: 0.35rem; }
   .indent { margin-left: 7rem; }
   .kind { width: 6.5rem; flex: none !important; font-weight: 500; }
   /* šipka je jen v CSS, aby text názvu zůstal „Narození“ */

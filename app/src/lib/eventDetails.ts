@@ -88,3 +88,22 @@ export function keepBlankEvents(fresh: EventData[], shown: EventData[], single: 
   const only = new Set(fresh.filter((e) => single.includes(e.kind) && !isBlank(e)).map((e) => e.kind));
   return keepBlankRows(fresh, shown, (e) => isBlank(e) && !only.has(e.kind), (a, b) => a.kind === b.kind);
 }
+
+/** U povolání a vzdělání je první řádek popisu hlavní údaj („kovář“), další řádky jsou poznámka
+ *  (stejně se zapisují do GEDCOM). */
+export function headLine(description: string): string {
+  return description.split("\n", 1)[0];
+}
+
+export function noteLines(description: string): string {
+  return description.slice(headLine(description).length + 1);
+}
+
+/** Zalomení zůstane i za prázdnou poznámkou, aby políčko nezmizelo pod kurzorem; uložení ho ořízne. */
+export function withHead(description: string, head: string): string {
+  return description.includes("\n") ? `${head}\n${noteLines(description)}` : head;
+}
+
+export function withNote(description: string, note: string): string {
+  return `${headLine(description)}\n${note}`;
+}

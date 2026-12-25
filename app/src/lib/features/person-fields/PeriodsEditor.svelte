@@ -11,6 +11,9 @@
   import type { EventData, Warning } from "../../types";
   import { eventPlace } from "../../eventOrder";
   import RecordRows from "../sources/RecordRows.svelte";
+  import NoteField from "../../NoteField.svelte";
+  import { headLine, noteLines, withHead, withNote } from "../../eventDetails";
+  import { detailLabel } from "../../labels";
   import {
     MAIN_FIELD,
     indexesOf,
@@ -33,7 +36,6 @@
   const main = $derived(MAIN_FIELD[kind]);
   const second = $derived(main === "place" ? "description" : "place");
   const mainList = $derived(main === "place" ? "places" : `sg-desc-${kind}`);
-  const secondList = $derived(second === "place" ? "places" : `sg-desc-${kind}`);
 
   function setPeriod(i: number, part: "from" | "to", value: string) {
     const p = splitPeriod(events[i].date);
@@ -125,7 +127,7 @@
       {/if}
       <input
         class="main"
-        bind:value={events[i][main]}
+        bind:value={() => (main === "place" ? events[i].place : headLine(events[i].description)), (v) => (main === "place" ? (events[i].place = v) : (events[i].description = withHead(events[i].description, v)))}
         placeholder={tx().mainPlaceholder[kind]}
         list={mainList}
         use:focusOnMount={i}
@@ -166,9 +168,19 @@
         </span>
         <button tabindex="-1" data-tool class="span" title={tx().expandTitle} aria-pressed="false" onclick={() => expand(i)}>{tx().expand}</button>
       {/if}
-      <input bind:value={events[i][second]} placeholder={tx().secondPlaceholder[kind]} list={secondList} />
+      {#if second === "place"}
+        <input bind:value={events[i].place} placeholder={tx().secondPlaceholder[kind]} list="places" />
+      {:else}
+        <NoteField bind:value={events[i].description} placeholder={tx().secondPlaceholder[kind]} list="sg-desc-{kind}" />
+      {/if}
       {#if second === "place" && events[i].place.trim()}<MapPin place={events[i].place} />{/if}
     </div>
+    {#if second === "place" && events[i].description.includes("\n")}
+      <!-- poznámka k povolání nebo vzdělání, třeba z GEDCOM -->
+      <div class="row second" data-note>
+        <NoteField bind:value={() => noteLines(events[i].description), (v) => (events[i].description = withNote(events[i].description, v))} placeholder={detailLabel("description")} />
+      </div>
+    {/if}
     {#if events[i].unverified}<div class="second"><VerifyNote bind:event={events[i]} /></div>{/if}
     <!-- na konci pořadí tabulátoru, na obrazovce vpravo od hlavního políčka; tabulátor zastaví jen
          na sponce, mezi ostatními tlačítky řádku se chodí šipkami ← → -->

@@ -1,0 +1,1 @@
+Vylepšení: „Popis“ u události se nově jmenuje „poznámka“, může mít víc řádků a políčko roste s textem.

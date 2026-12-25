@@ -209,6 +209,7 @@ article summary, .help-all summary { cursor: pointer; font-weight: 600; padding:
 article table, .help-all table { width: 100%; margin: 1rem 0; border-collapse: collapse; font-size: 1rem; }
 article :is(th, td), .help-all :is(th, td) { padding: 0.5rem 0.7rem 0.5rem 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--border); }
 code { overflow-wrap: anywhere; }
+article pre, .help-all pre { max-width: 100%; overflow-x: auto; font-size: 0.9rem; line-height: 1.5; }
 .toc-button:focus-visible, .find input:focus-visible, .help summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 /* Hledání v nápovědě */
 .find { position: relative; }
