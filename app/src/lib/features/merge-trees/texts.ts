@@ -59,6 +59,11 @@ export const tx = localized({
     noteReplaceNth: (n: number) => `Nahradit ${n}. poznámku`,
     /** Nadpis poznámky tohoto rodokmenu, má-li jich osoba víc. */
     noteNth: (n: number) => `tento, ${n}. poznámka`,
+    /** Společná volba pro všechny odlišné poznámky / ostatní údaje. */
+    allNotes: (n: number) => `Všechny poznámky (${n})`,
+    allOthers: (n: number) => `Ostatní údaje (${n})`,
+    severalNotes: (n: number) =>
+      `U ${n} ${pluralCs(n, "osoby", "osob", "osob")} je v rodokmenu víc poznámek: kterou nahradit, vyberte u nich sami.`,
     allThis: "vše z tohoto",
     allOther: (name: string) => `vše z rodokmenu ${name}`,
     portraitThis: "Portrét v tomto rodokmenu",
@@ -127,6 +132,11 @@ export const tx = localized({
     noteReplace: "Nahradiť starú novou",
     noteReplaceNth: (n) => `Nahradiť ${n}. poznámku`,
     noteNth: (n) => `tento, ${n}. poznámka`,
+    /** Společná volba pro všechny odlišné poznámky / ostatní údaje. */
+    allNotes: (n: number) => `Všetky poznámky (${n})`,
+    allOthers: (n: number) => `Ostatné údaje (${n})`,
+    severalNotes: (n: number) =>
+      `Pri ${n} ${pluralCs(n, "osobe", "osobách", "osobách")} je v rodokmeni viac poznámok: ktorú nahradiť, vyberte pri nich sami.`,
     allThis: "všetko z tohto",
     allOther: (name: string) => `všetko z rodokmeňa ${name}`,
     portraitThis: "Portrét v tomto rodokmeni",
@@ -194,6 +204,11 @@ export const tx = localized({
     noteReplace: "Replace the old one",
     noteReplaceNth: (n) => `Replace note ${n}`,
     noteNth: (n) => `this tree, note ${n}`,
+    /** Společná volba pro všechny odlišné poznámky / ostatní údaje. */
+    allNotes: (n: number) => `All notes (${n})`,
+    allOthers: (n: number) => `Other details (${n})`,
+    severalNotes: (n: number) =>
+      `${n} ${n === 1 ? "person has" : "people have"} several notes in the tree: choose which one to replace for each of them.`,
     allThis: "all from this one",
     allOther: (name: string) => `all from ${name}`,
     portraitThis: "Portrait in this family tree",
@@ -258,6 +273,11 @@ export const tx = localized({
     noteReplace: "Alte durch neue ersetzen",
     noteReplaceNth: (n) => `Notiz ${n} ersetzen`,
     noteNth: (n) => `dieser Stammbaum, Notiz ${n}`,
+    /** Společná volba pro všechny odlišné poznámky / ostatní údaje. */
+    allNotes: (n: number) => `Alle Notizen (${n})`,
+    allOthers: (n: number) => `Andere Angaben (${n})`,
+    severalNotes: (n: number) =>
+      `${n} ${n === 1 ? "Person hat" : "Personen haben"} im Stammbaum mehrere Notizen: Wählen Sie dort selbst, welche ersetzt wird.`,
     allThis: "alles aus diesem",
     allOther: (name) => `alles aus dem Stammbaum ${name}`,
     portraitThis: "Porträt in diesem Stammbaum",
@@ -323,6 +343,11 @@ export const tx = localized({
     noteReplace: "Remplacer l’ancienne",
     noteReplaceNth: (n) => `Remplacer la note ${n}`,
     noteNth: (n) => `cet arbre, note ${n}`,
+    /** Společná volba pro všechny odlišné poznámky / ostatní údaje. */
+    allNotes: (n: number) => `Toutes les notes (${n})`,
+    allOthers: (n: number) => `Autres informations (${n})`,
+    severalNotes: (n: number) =>
+      `${n} ${n === 1 ? "personne a" : "personnes ont"} plusieurs notes dans l’arbre : choisissez pour chacune celle à remplacer.`,
     allThis: "tout de cet arbre",
     allOther: (name) => `tout de l’arbre ${name}`,
     portraitThis: "Portrait dans cet arbre",
@@ -390,6 +415,11 @@ export const tx = localized({
     noteReplace: "Zastąp starą nową",
     noteReplaceNth: (n) => `Zastąp notatkę ${n}`,
     noteNth: (n) => `to drzewo, notatka ${n}`,
+    /** Společná volba pro všechny odlišné poznámky / ostatní údaje. */
+    allNotes: (n: number) => `Wszystkie notatki (${n})`,
+    allOthers: (n: number) => `Inne dane (${n})`,
+    severalNotes: (n: number) =>
+      `Osoby z kilkoma notatkami w drzewie: ${n}. Wybierz przy nich, którą zastąpić.`,
     allThis: "wszystko z tego",
     allOther: (name) => `wszystko z drzewa ${name}`,
     portraitThis: "Portret w tym drzewie",
@@ -457,6 +487,11 @@ export const tx = localized({
     noteReplace: "Substituir a antiga",
     noteReplaceNth: (n) => `Substituir a nota ${n}`,
     noteNth: (n) => `esta árvore, nota ${n}`,
+    /** Společná volba pro všechny odlišné poznámky / ostatní údaje. */
+    allNotes: (n: number) => `Todas as notas (${n})`,
+    allOthers: (n: number) => `Outros dados (${n})`,
+    severalNotes: (n: number) =>
+      `${n} ${n === 1 ? "pessoa tem" : "pessoas têm"} várias notas na árvore: escolha em cada uma qual substituir.`,
     allThis: "tudo desta",
     allOther: (name) => `tudo da árvore ${name}`,
     portraitThis: "Retrato nesta árvore",

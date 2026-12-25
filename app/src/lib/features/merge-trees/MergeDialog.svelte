@@ -223,15 +223,15 @@
     }, []),
   );
 
-  function all(other: boolean) {
-    choices = Object.fromEntries(conflicts.map((c) => [c.key, c.notes.length ? allNotes(c, other) : other]));
-  }
+  const noteItems = $derived(conflicts.filter((c) => c.notes.length));
+  const otherItems = $derived(conflicts.filter((c) => !c.notes.length));
+  /** Kdo má víc poznámek: není jasné, kterou má nová nahradit, vybírá se u každé zvlášť. */
+  const severalNotes = $derived(noteItems.filter((c) => c.notes.length > 1).length);
 
-  /** U víc poznámek není jasné, kterou má nová nahradit, proto zůstanou všechny. */
-  function allNotes(c: Conflict, other: boolean): Choice {
-    if (!other) return "keep";
-    return c.notes.length === 1 ? { replace: 0 } : "both";
-  }
+  /** Společná volba pro všechny poznámky; „nahradit“ nechá u víc poznámek všechny. */
+  const forNote = (c: Conflict, choice: Choice): Choice => (typeof choice === "object" && c.notes.length > 1 ? "both" : choice);
+  const setAll = (items: Conflict[], pick: (c: Conflict) => Choice) =>
+    (choices = { ...choices, ...Object.fromEntries(items.map((c) => [c.key, pick(c)])) });
 
   function noteOptions(c: Conflict): { label: string; value: Choice }[] {
     return [
@@ -360,9 +360,37 @@
     {:else}
       <p class="muted small">
         {tx().conflictsIntro}
-        <button class="link" onclick={() => all(false)}>{tx().allThis}</button>
-        <button class="link" onclick={() => all(true)}>{tx().allOther(name)}</button>
       </p>
+      {#snippet bulk(label: string, items: Conflict[], options: { label: string; pick: (c: Conflict) => Choice }[])}
+        <div class="bulk-row" role="radiogroup" aria-label={label}>
+          <span class="bulk-label">{label}</span>
+          {#each options as o}
+            {@const on = items.every((c) => sameChoice(choices[c.key], o.pick(c)))}
+            <label class="option" class:on>
+              <input type="radio" name={label} checked={on} onchange={() => setAll(items, o.pick)} />
+              <span class="bulk-text">{o.label}</span>
+            </label>
+          {/each}
+        </div>
+      {/snippet}
+      {#if noteItems.length > 1 || otherItems.length > 1}
+        <div class="bulk">
+          {#if noteItems.length > 1}
+            {@render bulk(tx().allNotes(noteItems.length), noteItems, [
+              { label: tx().noteBoth, pick: () => "both" },
+              { label: tx().noteKeep, pick: () => "keep" },
+              { label: tx().noteReplace, pick: (c) => forNote(c, { replace: 0 }) },
+            ])}
+            {#if severalNotes}<p class="muted small">{tx().severalNotes(severalNotes)}</p>{/if}
+          {/if}
+          {#if otherItems.length > 1}
+            {@render bulk(tx().allOthers(otherItems.length), otherItems, [
+              { label: tx().allThis, pick: () => false },
+              { label: tx().allOther(name), pick: () => true },
+            ])}
+          {/if}
+        </div>
+      {/if}
       <div class="conflicts">
         {#each groups as g}
           <h3>{g.subject || t().common.noName}</h3>
@@ -505,7 +533,14 @@
   .texts { display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; }
   .text { flex: 1; padding: 0.3rem 0.5rem; border: 1px solid var(--border); border-radius: 0.35rem; }
   .answers { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 0.35rem; }
-  .link { border: none; background: transparent; color: var(--accent); padding: 0 0.3rem; font-size: 0.85rem; }
+  .bulk {
+    position: sticky; top: -1rem; z-index: 1; display: flex; flex-direction: column; gap: 0.4rem; margin: 0.5rem 0;
+    padding: 0.5rem; border: 1px solid var(--border); border-radius: 0.5rem; background: var(--panel);
+  }
+  .bulk p { margin: 0; }
+  .bulk-row { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
+  .bulk-label { min-width: 11rem; font-weight: 500; }
+  .bulk-text { max-width: 24rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .muted { color: var(--muted); }
   .small { font-size: 0.85rem; }
   .error { color: var(--danger); margin-top: 0.75rem; }
