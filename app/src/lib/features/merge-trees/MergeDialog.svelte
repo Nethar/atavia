@@ -271,6 +271,7 @@
       <input type="checkbox" bind:checked={sameIdent} />
       {tx().sameIdent}
     </label>
+    <p class="muted small hint">{tx().sameIdentHint}</p>
     <label class="check">
       <input type="checkbox" bind:checked={mediaAsLinks} />
       {tx().mediaAsLinks}
@@ -452,7 +453,7 @@
 <style>
   p { margin: 0 0 0.75rem; }
   .check { display: flex; gap: 0.4rem; align-items: center; }
-  .check + .check { margin-top: 0.35rem; }
+  .hint { margin: 0.15rem 0 0.5rem 1.5rem; }
   .warnings { margin-bottom: 0.6rem; }
   .warnings ul { margin: 0.3rem 0 0; padding-left: 1.2rem; }
   .password { display: flex; gap: 0.5rem; align-items: center; margin-top: 0.75rem; }
