@@ -1286,7 +1286,10 @@ pub(crate) fn merge_person(
     p.living = this.living && other.living;
     p.locked = this.locked || other.locked;
     p.father_unknown = this.father_unknown || other.father_unknown;
+    // GEDCOM 5.5.1 čas ukládá bez „Z“; tentýž čas osobu nemění
+    let utc = |t: &str| t.trim_end_matches('Z').to_string();
     p.created = match (&this.created, &other.created) {
+        (Some(a), Some(b)) if utc(a) == utc(b) => Some(a.clone()),
         (Some(a), Some(b)) => Some(a.min(b).clone()),
         (a, b) => a.clone().or(b.clone()),
     };
