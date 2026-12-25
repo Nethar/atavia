@@ -221,7 +221,8 @@ impl Store {
     pub fn person_ref(&self, id: PersonId) -> Result<Option<PersonRef>, StoreError> {
         Ok(self
             .conn
-            .query_row(PERSON_REF_SQL, [id], |r| {
+            .prepare_cached(PERSON_REF_SQL)?
+            .query_row([id], |r| {
                 let given: String = r.get(6)?;
                 let surname: String = r.get(7)?;
                 let birth_surname: String = r.get(8)?;

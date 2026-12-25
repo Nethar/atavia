@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use rusqlite::{Connection, OpenFlags, OptionalExtension, params};
+use rusqlite::{Connection, OpenFlags, OptionalExtension, config::DbConfig, params};
 use thiserror::Error;
 
 use crate::date::{DateQualifier, GenDate};
@@ -541,6 +541,10 @@ impl Store {
 
     fn init(conn: Connection) -> Result<Self, StoreError> {
         conn.pragma_update(None, "foreign_keys", true)?;
+        // Plán dotazu nezávisí na hodnotách parametrů. Jinak by SQLite připravené dotazy
+        // (`prepare_cached`) po každé změně parametru překládala znovu, což trvá déle
+        // než dotaz sám.
+        conn.set_db_config(DbConfig::SQLITE_DBCONFIG_ENABLE_QPSG, true)?;
         let version: i64 = conn.pragma_query_value(None, "user_version", |r| r.get(0))?;
         let app_id: i32 = conn.pragma_query_value(None, "application_id", |r| r.get(0))?;
         if version > SCHEMA_VERSION {

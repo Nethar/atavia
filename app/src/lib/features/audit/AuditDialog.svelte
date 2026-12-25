@@ -3,35 +3,75 @@
   import { tx } from "./texts";
   import { tx as stx } from "../search/texts";
   // Kontrola celého rodokmenu (v Ancestry 1 „Kontrola rodokmenu“): seznam rozporů,
-  // klik přejde na kartu osoby. Výsledek zůstane do další změny rodokmenu.
+  // klik přejde na kartu osoby. Po každé úpravě rodokmenu se seznam sám obnoví.
   import { invoke } from "@tauri-apps/api/core";
-  import { untrack } from "svelte";
+  import { onDestroy, untrack } from "svelte";
   import Panel from "$lib/Panel.svelte";
   import { displayName, lifespan } from "$lib/labels";
   import type { FeatureProps } from "../types";
   import { ISSUE_KINDS, errorText, type NotLivingReport, type TreeIssue } from "../search/api";
   import { announceDeleted } from "$lib/deleted.svelte";
   import type { Edited } from "$lib/types";
-  import { lastCheck } from "./state.svelte";
+  import { LIMITS_CHANGED } from "../check-limits/limits";
+  import { lastCheck, uniqueKeys } from "./state.svelte";
 
   let { app, onclose }: FeatureProps = $props();
   let busy = $state(false);
   let error = $state("");
 
+  let running = false;
+  let again = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  onDestroy(() => clearTimeout(timer));
+
+  /** Kontrola na pozadí; dosavadní seznam zatím zůstává, takže nic neblikne. */
   async function run() {
-    busy = true;
-    error = "";
+    if (running) {
+      again = true;
+      return;
+    }
+    running = true;
+    const path = app.tree?.path;
+    const started = performance.now();
     try {
-      lastCheck.issues = await invoke<TreeIssue[]>("check_tree");
-      lastCheck.version = app.version;
+      const issues = await invoke<TreeIssue[]>("check_tree");
+      // mezitím otevřený jiný rodokmen: jeho kontrola následuje
+      if (app.tree?.path === path) {
+        lastCheck.issues = issues;
+        lastCheck.path = path;
+        // poslední upozornění vybraného druhu je vyřešené
+        if (!issues.some((i) => i.kind === lastCheck.kind)) lastCheck.kind = "";
+        error = "";
+      }
     } catch (e) {
       error = errorText(e);
     } finally {
-      busy = false;
+      running = false;
+      lastCheck.cost = performance.now() - started;
+      if (again) {
+        again = false;
+        refresh();
+      }
     }
   }
-  untrack(() => {
-    if (lastCheck.version !== app.version || !lastCheck.issues) run();
+
+  /** Běžný rodokmen se zkontroluje hned; velký, až když se chvíli nic nemění, aby kontrola nebrzdila psaní. */
+  function refresh() {
+    clearTimeout(timer);
+    timer = setTimeout(run, lastCheck.cost < 200 ? 0 : Math.min(lastCheck.cost * 3, 3000));
+  }
+
+  $effect(() => {
+    void app.version;
+    const path = app.tree?.path;
+    untrack(() => {
+      if (lastCheck.path !== path) lastCheck.issues = null;
+      refresh();
+    });
+  });
+  $effect(() => {
+    window.addEventListener(LIMITS_CHANGED, refresh);
+    return () => window.removeEventListener(LIMITS_CHANGED, refresh);
   });
 
   const counts = $derived.by(() => {
@@ -40,6 +80,7 @@
     return c;
   });
   const shown = $derived((lastCheck.issues ?? []).filter((i) => !lastCheck.kind || i.kind === lastCheck.kind));
+  const keys = $derived(uniqueKeys(shown));
   const people = $derived(new Set((lastCheck.issues ?? []).map((i) => i.person.id)).size);
 
   // „asi už nežije“: odškrtnout „žijící“ jde všem najednou (uzamčené se nemění)
@@ -54,8 +95,6 @@
       const edited = await invoke<Edited<NotLivingReport>>("mark_not_living", { ids: fixable.map((i) => i.person.id) });
       app.applyEdited(edited);
       announceDeleted(tx().livingDone(edited.value.changed), edited, true);
-      if (living.length === fixable.length) lastCheck.kind = "";
-      await run();
     } catch (e) {
       error = errorText(e);
     } finally {
@@ -70,9 +109,7 @@
 </script>
 
 <Panel title={tx().title} {onclose}>
-  {#if busy && !lastCheck.issues}
-    <p class="muted">{tx().checking}</p>
-  {:else if error}
+  {#if error}
     <p class="error">{error}</p>
   {:else if lastCheck.issues}
     {#if lastCheck.issues.length === 0}
@@ -98,7 +135,7 @@
         </div>
       {/if}
       <ul class="issues">
-        {#each shown as i, n (n)}
+        {#each shown as i, n (keys[n])}
           <li>
             <button onclick={() => open(i.person.id)} title={tx().showCard}>
               <span class="who">
@@ -112,9 +149,10 @@
       </ul>
     {/if}
     <p class="muted small">{tx().hint}</p>
+  {:else}
+    <p class="muted">{tx().checking}</p>
   {/if}
   {#snippet footer()}
-    <button onclick={run} disabled={busy}>{tx().again}</button>
     <button onclick={onclose}>{t().common.close}</button>
   {/snippet}
 </Panel>

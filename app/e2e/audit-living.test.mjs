@@ -73,9 +73,16 @@ test("předci bez dat označení jako žijící: upozornění, odškrtnutí vše
   await el(containing("V rodokmenu se nenašly žádné rozpory."));
   // krok jde vrátit celý najednou
   await click(By.xpath("//*[contains(@class,'toast') or @role='status']//button[normalize-space(.)='Zpět']"));
-  await click(byText("Zkontrolovat znovu", "button"));
   await el(row("Kateřina"));
-  await click(byText("Zavřít", "button"));
+  // oprava na kartě se v seznamu projeví sama, ostatní řádky zůstanou
+  const other = await el(row("Marie"));
+  await click(row("Kateřina"));
+  await el(containing("Kateřina Zkušební", "h1"));
+  await click(By.xpath("//label[normalize-space(.)='žijící']//input"));
   await gone(row("Kateřina"));
+  await el(containing("2 osoby jsou označené jako žijící, ale podle dat už nejspíš nežijí."));
+  assert.ok(await other.isDisplayed());
+  await click(byText("Zavřít", "button"));
+  await gone(row("Marie"));
   assert.equal(await invoke("close_tree", {}), null);
 });

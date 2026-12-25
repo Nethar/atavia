@@ -21,7 +21,6 @@ export const tx = localized({
     livingFix: (n: number) => (n === 1 ? "Odškrtnout „žijící“" : `Odškrtnout „žijící“ u všech\u00a0${n}`),
     livingDone: (n: number) => `Odškrtnuto „žijící“ u ${n} ${pluralCs(n, "osoby", "osob", "osob")}`,
     livingLocked: (n: number) => `Uzamčené osoby se nezmění (${n}).`,
-    again: "Zkontrolovat znovu",
   },
   sk: {
     menu: "Kontrola rodokmeňa…",
@@ -41,7 +40,6 @@ export const tx = localized({
     livingFix: (n) => (n === 1 ? "Zrušiť „žijúci“" : `Zrušiť „žijúci“ pri všetkých\u00a0${n}`),
     livingDone: (n) => `Zrušené „žijúci“ pri ${n} ${pluralCs(n, "osobe", "osobách", "osobách")}`,
     livingLocked: (n) => `Uzamknuté osoby sa nezmenia (${n}).`,
-    again: "Skontrolovať znova",
   },
   en: {
     menu: "Check the tree…",
@@ -61,7 +59,6 @@ export const tx = localized({
     livingFix: (n) => (n === 1 ? "Untick “living”" : `Untick “living” for all\u00a0${n}`),
     livingDone: (n) => `“Living” unticked for ${n} ${n === 1 ? "person" : "people"}`,
     livingLocked: (n) => `Locked people will not be changed (${n}).`,
-    again: "Check again",
   },
   de: {
     menu: "Stammbaum prüfen…",
@@ -81,7 +78,6 @@ export const tx = localized({
     livingFix: (n) => (n === 1 ? "„Lebend“ entfernen" : `„Lebend“ bei allen\u00a0${n} entfernen`),
     livingDone: (n) => `„Lebend“ bei ${n} ${n === 1 ? "Person" : "Personen"} entfernt`,
     livingLocked: (n) => `Gesperrte Personen werden nicht geändert (${n}).`,
-    again: "Erneut prüfen",
   },
   fr: {
     menu: "Vérifier l’arbre…",
@@ -101,7 +97,6 @@ export const tx = localized({
     livingFix: (n) => (n === 1 ? "Décocher « vivant »" : `Décocher « vivant » pour les\u00a0${n}`),
     livingDone: (n) => `« Vivant » décoché pour ${n} ${n > 1 ? "personnes" : "personne"}`,
     livingLocked: (n) => `Les personnes verrouillées ne seront pas modifiées (${n}).`,
-    again: "Vérifier à nouveau",
   },
   pl: {
     menu: "Sprawdzanie drzewa…",
@@ -121,7 +116,6 @@ export const tx = localized({
     livingFix: (n) => (n === 1 ? "Odznacz „żyjący”" : `Odznacz „żyjący” u wszystkich\u00a0${n}`),
     livingDone: (n) => `Odznaczono „żyjący” u ${n} ${pluralPl(n, "osoby", "osób", "osób")}`,
     livingLocked: (n) => `Zablokowane osoby nie zostaną zmienione (${n}).`,
-    again: "Sprawdź ponownie",
   },
   pt: {
     menu: "Verificação da árvore…",
@@ -141,6 +135,5 @@ export const tx = localized({
     livingFix: (n) => (n === 1 ? "Desmarcar «vivo»" : `Desmarcar «vivo» em todas as\u00a0${n}`),
     livingDone: (n) => `«Vivo» desmarcado em ${n} ${n === 1 ? "pessoa" : "pessoas"}`,
     livingLocked: (n) => `As pessoas bloqueadas não serão alteradas (${n}).`,
-    again: "Verificar novamente",
   },
 });
