@@ -476,6 +476,11 @@ impl Store {
             store.password = password.map(str::to_string);
         }
         store.apply_lock()?;
+        // Vzkaz pro AI do staršího souboru. Zamčený ani zaheslovaný rodokmen se kvůli němu
+        // nemění (a do souboru jen pro čtení se sem nedojde); když se nezapíše, nevadí to.
+        if !encrypted && !store.locked {
+            crate::notice::ensure(&store.conn).ok();
+        }
         Ok(store)
     }
 
@@ -561,6 +566,8 @@ impl Store {
             if tables > 0 {
                 return Err(StoreError::NotAtavia);
             }
+            // vzkaz pro AI jako první tabulka v souboru
+            crate::notice::ensure(&conn)?;
             conn.execute_batch(SCHEMA)?;
             conn.execute_batch(crate::views::VIEWS_SCHEMA)?;
             conn.execute_batch(crate::sources::SOURCES_SCHEMA)?;
