@@ -3,7 +3,7 @@ import { localized, pluralCs, pluralPl } from "$lib/i18n";
 
 export const tx = localized({
   cs: {
-    menu: "Spojit s jiným rodokmenem…",
+    menu: "Přidat z GEDCOM nebo jiného rodokmenu…",
     menuTitle: "Připojí osoby, svazky, fotky a soubory z jiného rodokmenu; shodné osoby se spojí",
     title: "Spojit s jiným rodokmenem",
     titleWith: (name: string) => `Spojit s rodokmenem ${name}`,
@@ -77,7 +77,7 @@ export const tx = localized({
     markSame: "Označit jako shodnou",
   },
   sk: {
-    menu: "Spojiť s iným rodokmeňom…",
+    menu: "Pridať z GEDCOM alebo iného rodokmeňa…",
     menuTitle: "Pripojí osoby, zväzky, fotky a súbory z iného rodokmeňa; zhodné osoby sa spoja",
     title: "Spojiť s iným rodokmeňom",
     titleWith: (name: string) => `Spojiť s rodokmeňom ${name}`,
@@ -144,7 +144,7 @@ export const tx = localized({
     markSame: "Označiť ako zhodnú",
   },
   en: {
-    menu: "Merge with another family tree…",
+    menu: "Add from GEDCOM or another family tree…",
     menuTitle: "Adds people, unions, photos and files from another family tree; matching people are merged",
     title: "Merge with another family tree",
     titleWith: (name: string) => `Merge with family tree ${name}`,
@@ -211,7 +211,7 @@ export const tx = localized({
     markSame: "Mark as matching",
   },
   de: {
-    menu: "Mit anderem Stammbaum zusammenführen…",
+    menu: "Aus GEDCOM oder anderem Stammbaum hinzufügen…",
     menuTitle: "Übernimmt Personen, Verbindungen, Fotos und Dateien aus einem anderen Stammbaum; gleiche Personen werden zusammengeführt",
     title: "Mit anderem Stammbaum zusammenführen",
     titleWith: (name) => `Mit dem Stammbaum ${name} zusammenführen`,
@@ -275,7 +275,7 @@ export const tx = localized({
     markSame: "Als gleich markieren",
   },
   fr: {
-    menu: "Fusionner avec un autre arbre…",
+    menu: "Ajouter depuis un GEDCOM ou un autre arbre…",
     menuTitle: "Ajoute les personnes, unions, photos et fichiers d’un autre arbre ; les personnes identiques sont fusionnées",
     title: "Fusionner avec un autre arbre",
     titleWith: (name) => `Fusionner avec l’arbre ${name}`,
@@ -340,7 +340,7 @@ export const tx = localized({
     markSame: "Marquer comme identique",
   },
   pl: {
-    menu: "Scal z innym drzewem…",
+    menu: "Dodaj z GEDCOM lub innego drzewa…",
     menuTitle: "Dołącza osoby, związki, zdjęcia i pliki z innego drzewa; te same osoby zostaną scalone",
     title: "Scal z innym drzewem",
     titleWith: (name) => `Scal z drzewem ${name}`,
@@ -407,7 +407,7 @@ export const tx = localized({
     markSame: "Oznacz jako tę samą",
   },
   pt: {
-    menu: "Fundir com outra árvore…",
+    menu: "Adicionar de GEDCOM ou de outra árvore…",
     menuTitle: "Junta pessoas, uniões, fotografias e ficheiros de outra árvore; as pessoas coincidentes são fundidas",
     title: "Fundir com outra árvore",
     titleWith: (name) => `Fundir com a árvore ${name}`,
