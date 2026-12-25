@@ -1,6 +1,7 @@
 :root {
   --bg: #f7f8fb; --panel: #fff; --text: #1b1f27; --muted: #5d6573; --border: #dde1e8;
-  --accent: #2f6fde; --accent-2: #2355c2; --accent-soft: #eaf1ff; --pink: #e0558f; --pink-soft: #fde9f1;
+  --accent: #2f6fde; --accent-2: #2355c2; --accent-soft: #eaf1ff; --teal: #0e8496; --teal-soft: #e0f4f6;
+  --warn: #c77700; --warn-soft: #fff3dc;
   --green: #1f8a5b; --shadow: 0 18px 50px -18px rgba(28, 52, 110, 0.35);
   --radius: 0.9rem;
   color-scheme: light dark;
@@ -8,7 +9,8 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #15171b; --panel: #1f2227; --text: #e8e9ec; --muted: #9ca3ae; --border: #343841;
-    --accent: #6ea1ff; --accent-2: #4f86f0; --accent-soft: #1f2c45; --pink: #ff8fbd; --pink-soft: #3a2230;
+    --accent: #6ea1ff; --accent-2: #4f86f0; --accent-soft: #1f2c45; --teal: #5fd3e0; --teal-soft: #19343a;
+    --warn: #f0b45a; --warn-soft: #382c1a;
     --green: #4cc38a; --shadow: 0 18px 50px -18px rgba(0, 0, 0, 0.7);
   }
 }
@@ -64,12 +66,12 @@ header.top nav a.on { box-shadow: none; padding-bottom: 0.35rem; background: var
 .hero-band {
   background:
     radial-gradient(60rem 30rem at 85% -10%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%),
-    radial-gradient(40rem 25rem at 0% 10%, color-mix(in srgb, var(--pink) 14%, transparent), transparent 70%);
+    radial-gradient(40rem 25rem at 0% 10%, color-mix(in srgb, var(--teal) 14%, transparent), transparent 70%);
 }
 .hero { padding: 4.5rem 0 2.5rem; text-align: center; }
 .hero .hero-logo { width: 5rem; height: 5rem; filter: drop-shadow(0 10px 24px rgba(35, 85, 194, 0.35)); }
 .hero h1 { font-size: clamp(2.1rem, 5vw, 3.4rem); line-height: 1.1; letter-spacing: -0.02em; margin: 1rem 0 1rem; }
-.hero h1 span { background: linear-gradient(90deg, var(--accent), var(--pink)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.hero h1 span { background: linear-gradient(90deg, var(--accent), var(--teal)); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .hero p { font-size: 1.2rem; color: var(--muted); max-width: 42rem; margin: 0 auto 2rem; }
 .hero .buttons { justify-content: center; }
 .facts { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem 1.6rem; margin: 1.8rem 0 0; padding: 0; list-style: none; color: var(--muted); font-size: 0.95rem; }
@@ -106,7 +108,7 @@ h2 { font-size: clamp(1.6rem, 3vw, 2.1rem); line-height: 1.2; letter-spacing: -0
   background: var(--accent-soft); color: var(--accent); margin-bottom: 0.9rem;
 }
 .feature .badge .icon { width: 1.4rem; height: 1.4rem; }
-.feature:nth-child(3n + 2) .badge { background: var(--pink-soft); color: var(--pink); }
+.feature:nth-child(3n + 2) .badge { background: var(--teal-soft); color: var(--teal); }
 .feature { transition: transform 0.15s, box-shadow 0.15s; }
 .feature:hover { transform: translateY(-2px); box-shadow: 0 12px 30px -18px rgba(0, 0, 0, 0.35); }
 
@@ -127,7 +129,7 @@ h2 { font-size: clamp(1.6rem, 3vw, 2.1rem); line-height: 1.2; letter-spacing: -0
 
 .cta {
   display: grid; grid-template-columns: auto 1fr auto; gap: 1.5rem; align-items: center;
-  background: linear-gradient(135deg, var(--accent-soft), var(--pink-soft)); border: 1px solid var(--border);
+  background: linear-gradient(135deg, var(--accent-soft), var(--teal-soft)); border: 1px solid var(--border);
   border-radius: 1.2rem; padding: 1.8rem 2rem;
 }
 .cta img, .cta > .icon { width: 3.5rem; height: 3.5rem; color: var(--accent); }
@@ -259,7 +261,7 @@ ol.legend > li::before {
   content: counter(legend); position: absolute; left: 0; top: 0.1rem; width: 1.75rem; height: 1.75rem; border-radius: 50%;
   background: #e8590c; color: #fff; font-weight: 700; font-size: 0.95rem; line-height: 1.75rem; text-align: center;
 }
-:is(.help, .help-all) .warn { padding: 0.8rem 1rem; border-radius: 0.6rem; background: var(--pink-soft); border-left: 4px solid var(--pink); }
+:is(.help, .help-all) .warn { padding: 0.8rem 1rem; border-radius: 0.6rem; background: var(--warn-soft); border-left: 4px solid var(--warn); }
 .help .muted { color: var(--muted); }
 .help .small { font-size: 0.9rem; }
 /* Zvětšený obrázek */
