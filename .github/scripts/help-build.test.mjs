@@ -81,3 +81,12 @@ test("dvojí kotva a prostý text", () => {
   assert.throws(() => anchors([{ slug: "a", body: '<p id="b">' }, { slug: "b", body: "" }]));
   assert.equal(plain('<p>Klikněte na <strong>Zpět</strong>.&nbsp;Hotovo</p>'), "Klikněte na Zpět. Hotovo");
 });
+
+test("ukázky v návodech mají video i úvodní obrázek", () => {
+  const html = out.get("napoveda/navod-matriky.html");
+  assert.match(html, /<video[^>]* poster="\.\.\/img\/napoveda\/navod-prehled\.webp" src="\.\.\/img\/napoveda\/navod-prehled\.mp4"/);
+  assert.match(out.get("napoveda/vse.html"), /poster="\.\.\/img\/napoveda\/navod-prehled\.webp"/);
+  const images = imageSet();
+  images.delete("navod-prehled.webp");
+  assert.deepEqual(problems(src, images), ["navod-matriky.html: chybí obrázek navod-prehled.webp."]);
+});

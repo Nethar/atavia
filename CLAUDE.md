@@ -100,6 +100,10 @@ Na programu pracuje souběžně víc větví. Aby se nepotkávaly, platí:
   `site/napoveda.html` a `site/napoveda/` sestavuje `node .github/scripts/help-build.mjs` (pro náhled spustit
   ručně, necommitují se). **Kotva, která jednou existovala, musí fungovat dál**: odkazují na ni starší verze
   programu a e-maily přes `napoveda.html#kotva`. Zrušená se zapíše do `napoveda/stare-odkazy.json` s náhradou.
+- **Návody krok za krokem** (`napoveda/navod-*.html`) provázejí celým postupem (proč a v jakém pořadí), ne jednotlivými okny:
+  podrobnosti oken jen odkážou na příslušnou stránku. Ukázky `site/img/napoveda/navod-*.mp4` a `.webp` se nikdy nestříhají ručně,
+  natáčí je ze skutečného programu `app/tutorials/shoot.sh` (asi 2 minuty; scénáře `app/tutorials/*.test.mjs`, titulky jsou v nich).
+  PR, který viditelně změní okno z ukázky, ji přetočí. Když se přejmenuje tlačítko, upraví se jeden řádek scénáře.
 - **Web a seznam funkcí** (`site/`, sekce „Co je nového“) jinak upravuje jen správce `main`.
 
 ## Překlady

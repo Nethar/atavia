@@ -66,7 +66,7 @@ export function problems({ toc, old, pages, files }, images) {
     for (const [, id] of p.body.matchAll(/href="#([^"]+)"/g)) if (!map.has(id)) out.push(`${p.slug}.html: odkaz na neznámou kotvu „${id}“.`);
     if (/href="napoveda/.test(p.body)) out.push(`${p.slug}.html: na jinou kapitolu odkazujte jen kotvou (#kotva).`);
     if (/<h1|<h3 id/.test(p.body)) out.push(`${p.slug}.html: nadpisy na stránce jsou h2 (název stránky doplní obsah.json).`);
-    for (const [, img] of p.body.matchAll(/(?:src|href)="img\/napoveda\/([^"]+)"/g)) if (images && !images.has(img)) out.push(`${p.slug}.html: chybí obrázek ${img}.`);
+    for (const [, img] of p.body.matchAll(/(?:src|href|poster)="img\/napoveda\/([^"]+)"/g)) if (images && !images.has(img)) out.push(`${p.slug}.html: chybí obrázek ${img}.`);
   }
   return out;
 }
@@ -98,7 +98,7 @@ export const redirectScript = (map) => `(function () {
 function relink(html, map, slug) {
   return html
     .replace(/href="#([^"]+)"/g, (m, id) => (map.get(id) === slug ? (id === slug ? `href="${slug}.html"` : m) : `href="${map.get(id)}.html${map.get(id) === id ? "" : `#${id}`}"`))
-    .replace(/(src|href)="(img\/|[a-z0-9]+\.html)/g, (m, a, u) => (u.endsWith(".html") && map.has(u.slice(0, -5)) ? m : `${a}="../${u}`));
+    .replace(/(src|href|poster)="(img\/|[a-z0-9]+\.html)/g, (m, a, u) => (u.endsWith(".html") && map.has(u.slice(0, -5)) ? m : `${a}="../${u}`));
 }
 
 const description = (p) => {
@@ -114,7 +114,7 @@ function layout({ up, title, desc, head = "", main, robots = "" }) {
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>${escape(title)} – Atavia 2 (dříve Ancestry)</title>
   <meta name="description" content="${escape(desc)}" />${robots}${head}
-  <link rel="stylesheet" href="${up}style.css?v=10" />
+  <link rel="stylesheet" href="${up}style.css?v=11" />
   <link rel="icon" href="${up}favicon.ico?v=2" sizes="32x32" />
   <link rel="icon" href="${up}favicon.svg?v=2" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="${up}apple-touch-icon.png?v=2" />
@@ -218,7 +218,7 @@ function whole({ toc, pages }) {
     p.body
       .replace(/<(\/?)h2/g, "<$1h4")
       .replace(/<details>/g, "<details open>")
-      .replace(/(src|href)="(img\/|[a-z0-9]+\.html)/g, '$1="../$2')
+      .replace(/(src|href|poster)="(img\/|[a-z0-9]+\.html)/g, '$1="../$2')
       .replace(/ loading="lazy"/g, "");
   const main = `  <main class="wrap narrow help-all">
     <p class="crumb"><a href="../napoveda.html">Nápověda</a> › Vše na jedné stránce</p>
