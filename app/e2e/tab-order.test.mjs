@@ -15,7 +15,7 @@ const where = () =>
   driver.executeScript(`
     const a = document.activeElement;
     if (a.matches("input.date")) return "datum" + (a.getAttribute("aria-label") ? ":" + a.getAttribute("aria-label") : "");
-    const label = a.closest("[data-detail]")?.querySelector(".detail-label") ?? a.closest(".attr")?.querySelector(".label");
+    const label = a.closest("[data-detail], [data-description]")?.querySelector(".detail-label") ?? a.closest(".attr")?.querySelector(".label");
     if (a.matches("input") && label) return label.textContent.trim();
     if (a.matches("select")) return a.options[0].textContent.trim();
     return a.placeholder || a.textContent.trim().replace(/\\s+/g, " ") || a.title || a.tagName;`);
@@ -40,19 +40,19 @@ const removeRow = () => chord([Key.CONTROL, Key.SHIFT], Key.BACK_SPACE);
 const side = () => chord([Key.ALT], Key.ENTER);
 const until = (text, message) => driver.wait(async () => (await where()) === text, 5000, message);
 
-test("událost na kartě: z data na místo, popis a odkazy, zpátky stejně", async () => {
+test("událost na kartě: z data na místo a odkazy, zpátky stejně", async () => {
   await newTreeWithPerson();
   // rozbalení z klávesnice postaví kurzor do data
   await driver.executeScript("arguments[0].focus()", await el(summary("Narození")));
   await press(Key.ENTER);
   await until("datum", "po rozbalení je kurzor v datu");
   await press("3.2.1890");
-  assert.deepEqual(await walk(2), ["Místo", "Popis"]);
+  assert.deepEqual(await walk(2), ["Místo", "+ porodní bába"]);
   await driver.actions().keyDown(Key.SHIFT).sendKeys(Key.TAB).keyUp(Key.SHIFT).perform();
   await press("Lhota");
   await el(By.xpath(`${inEvent("Narození", editor)}//button[contains(@class,'pin')]`));
   // připravený křest: dva kmotři, pak odkazy; šipka, křížky, kalendář, špendlík ani 🔗 nestojí v cestě
-  const forward = ["Popis", "+ porodní bába", "+ Pramen", "datum", "Místo", "Popis", "kmotr", "kmotr", "+ kmotr", "+ křtil", "+ Pramen"];
+  const forward = ["+ porodní bába", "+ popis", "+ Pramen", "datum", "Místo", "kmotr", "kmotr", "+ kmotr", "+ křtil", "+ popis", "+ Pramen"];
   assert.deepEqual(await walk(forward.length), forward);
   assert.deepEqual(await walk(forward.length, true), ["Místo", ...forward.slice(0, -1)].reverse());
 });
@@ -97,7 +97,7 @@ test("bydliště: políčka, sponka a mezi tlačítky řádku šipkami", async (
   assert.equal(await where(), "od–do");
 });
 
-test("okno Svazek: z data na místo, popis a svědky, křížek události až zkratkou", async () => {
+test("okno Svazek: z data na místo a svědky, křížek události až zkratkou", async () => {
   await click(By.xpath("//button[normalize-space(.)='+ Přidat partnera']"));
   await modal();
   await (await inModal(By.css('input[placeholder="Jméno"]'))).sendKeys("Eva");
@@ -107,9 +107,9 @@ test("okno Svazek: z data na místo, popis a svědky, křížek události až zk
   await modal();
   await (await inModal(By.css("input.date"))).click();
   await press("20.11.1827");
-  const forward = ["Místo", "Popis", "svědek", "svědek", "+ oddávající", "+ svědek", "+ Pramen", "+ Přidat událost…", "Zavřít"];
+  const forward = ["Místo", "svědek", "svědek", "+ oddávající", "+ svědek", "+ popis", "+ Pramen", "+ Přidat událost…", "Zavřít"];
   assert.deepEqual(await walk(forward.length), forward);
-  await (await inModal(By.css('input[placeholder="Popis"]'))).click();
+  await (await inModal(By.css('input[placeholder="Místo"]'))).click();
   await removeRow();
   await gone(By.xpath(inEvent("Sňatek", box)));
   assert.equal(await where(), "+ Přidat událost…");

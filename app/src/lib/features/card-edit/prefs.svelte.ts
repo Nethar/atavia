@@ -48,7 +48,7 @@ function loadMini(): boolean {
   }
 }
 
-// Předem připravená políčka pro křest, kmotry a svědky, výchozí zapnuto.
+// Předem připravená políčka pro křest, kmotry, svědky a příčinu úmrtí, výchozí zapnuto.
 const PREPARED_KEY = "preparedFields";
 
 function loadPrepared(): boolean {
@@ -166,7 +166,7 @@ export function setCardMiniTree(on: boolean): void {
   }
 }
 
-/** Připravit při zápisu narození a sňatku políčka pro křest, kmotry a svědky (výchozí zapnuto). */
+/** Připravit při zápisu narození, sňatku a úmrtí políčka pro křest, kmotry, svědky a příčinu (výchozí zapnuto). */
 export function preparedFields(): boolean {
   return state.prepared;
 }

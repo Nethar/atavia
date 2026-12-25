@@ -374,9 +374,6 @@ const messages: Translation = {
     deathLiving: "žije",
     eventSources: (n: number) => `${n} ${pluralCs(n, "prameň", "pramene", "prameňov")}`,
     place: "Miesto",
-    occupation: "Povolanie",
-    school: "Škola, odbor",
-    description: "Popis",
     addEvent: "+ Pridať udalosť…",
     otherEvent: "Iná udalosť…",
     union: "Zväzok",
@@ -919,6 +916,7 @@ const messages: Translation = {
     },
     details: {
       cause: "príčina",
+      description: "popis",
       officiant: "sobášiaci",
       "officiant.baptism": "krstil",
       "officiant.confirmation": "birmoval",

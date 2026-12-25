@@ -15,11 +15,12 @@ export function detailPlace(details: { kind: string }[], kind: string): number {
 }
 
 // Políčka připravená předem podle toho, co v matričním zápisu bývá: ke křtu dva kmotři, ke sňatku
-// dva svědci a k narození rovnou křest. Prázdná se neukládají a nejsou změnou k uložení.
+// dva svědci, k úmrtí příčina a k narození rovnou křest. Prázdná se neukládají a nejsou změnou k uložení.
 // Vypnout je jde v Nastavení → Karta osoby (`preparedFields` v card-edit/prefs.svelte.ts).
 const DETAILS: Record<string, { kind: string; count: number }> = {
   baptism: { kind: "godparent", count: 2 },
   marriage: { kind: "witness", count: 2 },
+  death: { kind: "cause", count: 1 },
 };
 
 const filled = (s: string | undefined) => !!s?.trim();
@@ -37,7 +38,7 @@ export function withoutBlanks(events: EventData[]): EventData[] {
   return events.filter((e) => !isBlank(e)).map((e) => ({ ...e, details: filledDetails(e) }));
 }
 
-/** Doplní u události prázdná políčka do obvyklého počtu (dva kmotři, dva svědci). */
+/** Doplní u události prázdná políčka do obvyklého počtu (dva kmotři, dva svědci, příčina úmrtí). */
 export function prepareDetails<T extends EventData>(e: T): T {
   const want = DETAILS[e.kind];
   // svědci zapsaní jedním textem (z Ancestry 1): další políčka by jen mátla

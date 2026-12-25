@@ -56,6 +56,17 @@
   const shown = (i: number) => events.slice(0, i).filter((e) => !exclude.includes(e.kind)).length;
   /** Rozbalené události (podle `shown`). */
   let open = $state(new Set<number>(untrack(() => events.flatMap((e, i) => (opened.includes(e.kind) || (opened.includes("birth") && isReady(e)) ? [shown(i)] : [])))));
+  /** Události s popisem otevřeným odkazem „+ popis“ nebo právě upravovaným (podle `shown`). */
+  let described = $state(new Set<number>());
+  /** Popis se ukazuje vyplněný, nebo když ho uživatel otevřel. U vlastní události je to hlavní
+   *  údaj (nic jiného než datum a místo nemá), proto je u ní vidět vždy. */
+  const hasDescription = (e: EventData, i: number) => !!e.description.trim() || described.has(shown(i)) || !kinds.includes(e.kind);
+  /** Přečísluje rozbalené události a otevřené popisy po změně pořadí (null = událost zmizela). */
+  function renumber(to: (n: number) => number | null) {
+    const move = (set: Set<number>) => new Set([...set].map(to).filter((n) => n !== null));
+    open = move(open);
+    described = move(described);
+  }
   const isOpen = (i: number) => !collapsible || open.has(shown(i)) || warnings.some((w) => w.event === i);
   /** Připravený, ještě nevyplněný křest: otevírá a zavírá se spolu s narozením. */
   function isReady(e: EventData): boolean {
@@ -68,8 +79,10 @@
     const next = new Set(open);
     const at = shown(i);
     const closing = next.has(at);
-    if (closing) next.delete(at);
-    else next.add(at);
+    if (closing) {
+      next.delete(at);
+      hideDescription(i);
+    } else next.add(at);
     if (events[i].kind === "birth") {
       events.forEach((e, n) => {
         if (!isReady(e)) return;
@@ -127,7 +140,7 @@
       goes.set(shown(at[o]), shown(at[n]));
     });
     events = next;
-    open = new Set([...open].map((k) => goes.get(k) ?? k));
+    renumber((k) => goes.get(k) ?? k);
     const to = from === null ? null : (goes.get(from) ?? from);
     if (to === null || to === from) return;
     moved = to;
@@ -169,7 +182,8 @@
     events.splice(at, 0, preparedFields() ? prepareDetails(e) : e);
     // rozbalené události za přidanou se posunou o jednu níž
     const n = shown(at);
-    open = new Set([...[...open].map((k) => (k >= n ? k + 1 : k)), n]);
+    renumber((k) => (k >= n ? k + 1 : k));
+    open = new Set(open).add(n);
   }
 
   /** Události, které nová osoba ještě nemá a otevřou se odkazem. */
@@ -192,11 +206,29 @@
     const n = shown(i);
     events.splice(i, 1);
     // rozbalené události za odebranou se posunou o jednu výš
-    open = new Set([...open].filter((k) => k !== n).map((k) => (k > n ? k - 1 : k)));
+    renumber((k) => (k === n ? null : k > n ? k - 1 : k));
   }
 
+  /** Údaje nabízené odkazem „+ …“; příčina je jen jedna, její odkaz při otevřeném políčku zmizí. */
   function detailKinds(e: EventData): string[] {
-    return EVENT_DETAILS[e.kind] ?? [];
+    return (EVENT_DETAILS[e.kind] ?? []).filter((k) => k !== "cause" || !e.details.some((d) => d.kind === k));
+  }
+
+  function showDescription(i: number) {
+    if (!described.has(shown(i))) described = new Set(described).add(shown(i));
+  }
+  function hideDescription(i: number) {
+    described = new Set([...described].filter((k) => k !== shown(i)));
+  }
+  async function addDescription(i: number, button: HTMLElement) {
+    const box = button.closest(".event");
+    showDescription(i);
+    await tick();
+    box?.querySelector<HTMLInputElement>("[data-description] > input")?.focus();
+  }
+  function removeDescription(i: number) {
+    events[i].description = "";
+    hideDescription(i);
   }
 
   /** Přidá údaj na jeho pevné místo a postaví do něj kurzor. */
@@ -280,7 +312,6 @@
       <div class="row indent">
         <input bind:value={e.place} placeholder={t().editor.place} list="places" />
         {#if e.place.trim()}<MapPin place={e.place} />{/if}
-        <input bind:value={e.description} placeholder={e.kind === "occupation" ? t().editor.occupation : e.kind === "education" ? t().editor.school : t().editor.description} list="sg-desc-{e.kind}" />
       </div>
       {/if}
       {#if e.unverified}<div class="indent"><VerifyNote bind:event={events[i]} /></div>{/if}
@@ -295,12 +326,25 @@
           <button class="icon" tabindex="-1" data-row-remove title={t().editor.removeDetail} onclick={() => e.details.splice(j, 1)}>✕</button>
         </div>
       {/each}
+      {#if !MAIN_FIELD[e.kind] && hasDescription(e, i)}
+        <!-- vymazaný popis zůstane otevřený, dokud se událost nesbalí, aby políčko nezmizelo pod kurzorem -->
+        <div class="row indent" data-description use:rowKeys>
+          <span class="detail-label">{detailLabel("description")}</span>
+          <input bind:value={e.description} onfocus={() => showDescription(i)} list="sg-desc-{e.kind}" />
+          {#if kinds.includes(e.kind)}
+            <button class="icon" tabindex="-1" data-row-remove title={t().editor.removeDetail} onclick={() => removeDescription(i)}>✕</button>
+          {/if}
+        </div>
+      {/if}
       <!-- hned pod údaji, aby se nové políčko objevilo u tlačítka, na které uživatel klepl -->
-      {#if detailKinds(e).length}
+      {#if detailKinds(e).length || (!MAIN_FIELD[e.kind] && !hasDescription(e, i))}
         <div class="row indent add-detail">
           {#each detailKinds(e) as k}
             <button class="link" onclick={(ev) => addDetail(e, k, ev.currentTarget)}>+ {detailLabel(k, e.kind)}</button>
           {/each}
+          {#if !MAIN_FIELD[e.kind] && !hasDescription(e, i)}
+            <button class="link" onclick={(ev) => addDescription(i, ev.currentTarget)}>+ {detailLabel("description")}</button>
+          {/if}
         </div>
       {/if}
       <div class="indent citations">

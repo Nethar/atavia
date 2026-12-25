@@ -1,0 +1,2 @@
+Vylepšení: Políčko pro popis události se ukáže, až když ho otevřete odkazem „+ popis“, nebo když je vyplněné. Místo má díky tomu celý řádek.
+Vylepšení: U úmrtí je rovnou připravené políčko pro příčinu, stejně jako u křtu pro kmotry a u sňatku pro svědky.
