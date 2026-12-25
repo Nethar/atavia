@@ -1,5 +1,6 @@
 // Sestavení nápovědy na webu ze zdrojů ve složce napoveda/:
-//   obsah.json          skupiny, pořadí a názvy stránek, časté úkoly na úvodní stránce
+//   obsah.json          skupiny, pořadí a názvy stránek, časté úkoly na úvodní stránce;
+//                       „slova“ = běžné výrazy, které na stránce nejsou, ale lidé je hledají
 //   <stránka>.html      jen text stránky; odkaz na jinou kapitolu je prosté #kotva,
 //                       obrázky img/napoveda/…, podstránky webu stazeni.html …
 //   stare-odkazy.json   kotvy, které musejí fungovat napořád (starší verze programu, e-maily)
@@ -32,7 +33,7 @@ export function load(dir = join(ROOT, "napoveda")) {
   const toc = JSON.parse(readFileSync(join(dir, "obsah.json"), "utf8"));
   const old = JSON.parse(readFileSync(join(dir, "stare-odkazy.json"), "utf8"));
   const pages = toc.skupiny.flatMap((g) =>
-    g.stranky.map((p) => ({ slug: p.soubor, title: p.nazev, group: g.nazev, body: readFileSync(join(dir, `${p.soubor}.html`), "utf8") })),
+    g.stranky.map((p) => ({ slug: p.soubor, title: p.nazev, words: p.slova ?? "", group: g.nazev, body: readFileSync(join(dir, `${p.soubor}.html`), "utf8") })),
   );
   const files = readdirSync(dir).filter((f) => f.endsWith(".html")).map((f) => f.slice(0, -5));
   return { toc, old, pages, files };
@@ -114,6 +115,12 @@ function layout({ up, title, desc, head = "", main, robots = "" }) {
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>${escape(title)} – Atavia 2 (dříve Ancestry)</title>
   <meta name="description" content="${escape(desc)}" />${robots}${head}
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Atavia 2" />
+  <meta property="og:title" content="${escape(title)} – Atavia 2" />
+  <meta property="og:description" content="${escape(desc)}" />
+  <meta property="og:image" content="https://atavia.nethar.cz/img/sdileni.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
   <link rel="stylesheet" href="${up}style.css?v=13" />
   <link rel="icon" href="${up}favicon.ico?v=2" sizes="32x32" />
   <link rel="icon" href="${up}favicon.svg?v=2" type="image/svg+xml" />
@@ -142,7 +149,7 @@ ${main}
   </footer>
 
   <script src="${up}downloads.js?v=4"></script>
-  <script src="${up}napoveda.js?v=3"></script>
+  <script src="${up}napoveda.js?v=4"></script>
 </body>
 </html>
 `;
@@ -228,12 +235,12 @@ ${toc.skupiny.map((g) => `    <h2>${escape(g.nazev)}</h2>\n${pages.filter((p) =>
   return layout({ up: "../", title: "Celá nápověda", desc: "Celá nápověda k programu Atavia 2 na jedné stránce, vhodná k tisku.", robots: '\n  <meta name="robots" content="noindex" />', main });
 }
 
-/** Podklad pro hledání: každý oddíl každé stránky jako [adresa, stránka, oddíl, text]. */
+/** Podklad pro hledání: každý oddíl každé stránky jako [adresa, stránka, oddíl, text, běžná slova stránky]. */
 export function searchIndex({ pages }) {
   return pages.flatMap((p) =>
-    p.body.split(/(?=<h2 id=)/).filter((s) => plain(s)).map((s) => {
+    p.body.split(/(?=<h2 id=)/).filter((s) => plain(s)).map((s, i) => {
       const h = /^<h2 id="([^"]+)">([\s\S]*?)<\/h2>/.exec(s);
-      return [h ? `${p.slug}.html#${h[1]}` : `${p.slug}.html`, p.title, h ? plain(h[2]) : "", plain(h ? s.slice(h[0].length) : s)];
+      return [h ? `${p.slug}.html#${h[1]}` : `${p.slug}.html`, p.title, h ? plain(h[2]) : "", plain(h ? s.slice(h[0].length) : s), i ? "" : p.words];
     }),
   );
 }

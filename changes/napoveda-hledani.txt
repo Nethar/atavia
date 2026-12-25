@@ -1,0 +1,1 @@
+Vylepšení: Hledání v nápovědě na webu rozumí i běžným slovům, třeba „neznámý vydavatel“, „nejde nainstalovat“ nebo „tiskárna“, a najde i jiné tvary slov.

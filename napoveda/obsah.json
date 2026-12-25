@@ -15,12 +15,12 @@
     {
       "nazev": "Začínáme",
       "stranky": [
-        {"soubor": "instalace", "nazev": "Instalace"},
-        {"soubor": "prenosna-verze", "nazev": "Přenosná verze na flashku"},
-        {"soubor": "podpis", "nazev": "Varování Windows a macOS"},
-        {"soubor": "otevreni", "nazev": "Otevření rodokmenu"},
-        {"soubor": "okno", "nazev": "Hlavní okno"},
-        {"soubor": "rychly-skok", "nazev": "Rychlý skok (Ctrl K)"}
+        {"soubor": "instalace", "nazev": "Instalace", "slova": "nainstalovat instalátor nejde nainstalovat nainstalování stáhnout stažení aktualizovat nová verze setup odinstalovat"},
+        {"soubor": "prenosna-verze", "nazev": "Přenosná verze na flashku", "slova": "flashka usb disk portable bez instalace"},
+        {"soubor": "podpis", "nazev": "Varování Windows a macOS", "slova": "neznámý vydavatel neznámý autor virus vir malware nebezpečný blokuje zablokováno nejde spustit nejde nainstalovat certifikát smartscreen modré okno defender antivirus edge chrome crdownload poškozena koš"},
+        {"soubor": "otevreni", "nazev": "Otevření rodokmenu", "slova": "import starý rodokmen převést převod kde je můj rodokmen začít založit"},
+        {"soubor": "okno", "nazev": "Hlavní okno", "slova": "nabídka menu lišta tlačítka"},
+        {"soubor": "rychly-skok", "nazev": "Rychlý skok (Ctrl K)", "slova": "najít osobu vyhledat nemůžu najít"}
       ]
     },
     {
@@ -32,18 +32,18 @@
     {
       "nazev": "Osoby",
       "stranky": [
-        {"soubor": "seznam-osob", "nazev": "Seznam osob"},
+        {"soubor": "seznam-osob", "nazev": "Seznam osob", "slova": "nemůžu najít osobu řazení abeceda"},
         {"soubor": "karta", "nazev": "Karta osoby"},
         {"soubor": "mini-strom", "nazev": "Záhlaví karty a cesta"},
         {"soubor": "sloupce-karty", "nazev": "Karta ve sloupcích"},
         {"soubor": "upravy", "nazev": "Úpravy osoby"},
         {"soubor": "jmeno-a-pohlavi", "nazev": "Jméno, příjmení a pohlaví"},
-        {"soubor": "udalosti", "nazev": "Události"},
+        {"soubor": "udalosti", "nazev": "Události", "slova": "svatba sňatek křest pohřeb rozvod datum"},
         {"soubor": "bydliste", "nazev": "Bydliště, vzdělání a povolání"},
         {"soubor": "vlastni-udaje", "nazev": "Vlastní údaje"},
         {"soubor": "datum", "nazev": "Zápis dat"},
-        {"soubor": "pribuzni", "nazev": "Přidání příbuzných"},
-        {"soubor": "vazby", "nazev": "Odpojení a smazání"},
+        {"soubor": "pribuzni", "nazev": "Přidání příbuzných", "slova": "rodiče otec matka manželka manžel sourozenec dítě svatba"},
+        {"soubor": "vazby", "nazev": "Odpojení a smazání", "slova": "smazat osobu vymazat odstranit odebrat"},
         {"soubor": "vztahy", "nazev": "Příbuzní a vztahy"},
         {"soubor": "domov", "nazev": "Domovská osoba a zvýraznění"},
         {"soubor": "kontrola", "nazev": "Kontrola údajů"}
@@ -52,8 +52,8 @@
     {
       "nazev": "Fotky",
       "stranky": [
-        {"soubor": "fotky", "nazev": "Fotky a dokumenty"},
-        {"soubor": "portret", "nazev": "Portrét z fotky a výřez"},
+        {"soubor": "fotky", "nazev": "Fotky a dokumenty", "slova": "fotografie obrázek vložit sken dokument"},
+        {"soubor": "portret", "nazev": "Portrét z fotky a výřez", "slova": "fotografie obličej profilová"},
         {"soubor": "obliceje", "nazev": "Lidé na fotkách"}
       ]
     },
@@ -81,9 +81,9 @@
         {"soubor": "stromy", "nazev": "Strom osoby"},
         {"soubor": "nastaveni-stromu", "nazev": "Nastavení stromu"},
         {"soubor": "vzhled-boxu", "nazev": "Vzhled boxů"},
-        {"soubor": "vejir", "nazev": "Vějíř"},
+        {"soubor": "vejir", "nazev": "Vějíř", "slova": "kruhový graf půlkruh"},
         {"soubor": "zobrazeni", "nazev": "Moje stromy"},
-        {"soubor": "tisk", "nazev": "Tisk a PDF"},
+        {"soubor": "tisk", "nazev": "Tisk a PDF", "slova": "vytisknout tiskárna papír pdf plakát obrázek png"},
         {"soubor": "zivotopis", "nazev": "Životopis a kniha rodu"}
       ]
     },
@@ -91,10 +91,10 @@
       "nazev": "Hledání a přehledy",
       "stranky": [
         {"soubor": "prehledy", "nazev": "Přehledy a kde je najít"},
-        {"soubor": "hledani", "nazev": "Hledání"},
+        {"soubor": "hledani", "nazev": "Hledání", "slova": "vyhledat filtr najít osobu"},
         {"soubor": "co-chybi", "nazev": "Co mi v rodokmenu chybí"},
         {"soubor": "hledat-online", "nazev": "Hledat předka online"},
-        {"soubor": "vyroci", "nazev": "Výročí a kalendář"},
+        {"soubor": "vyroci", "nazev": "Výročí a kalendář", "slova": "narozeniny jmeniny připomenout kalendář"},
         {"soubor": "statistika", "nazev": "Statistika"},
         {"soubor": "casova-osa", "nazev": "Časová osa"}
       ]
@@ -114,8 +114,8 @@
       "stranky": [
         {"soubor": "skupiny", "nazev": "Skupiny osob"},
         {"soubor": "hromadne-upravy", "nazev": "Hromadné úpravy"},
-        {"soubor": "duplicity", "nazev": "Osoba zapsaná dvakrát"},
-        {"soubor": "spojeni", "nazev": "Spojení dvou rodokmenů"},
+        {"soubor": "duplicity", "nazev": "Osoba zapsaná dvakrát", "slova": "duplicitní dvojitá osoba dvakrát sloučit osoby"},
+        {"soubor": "spojeni", "nazev": "Spojení dvou rodokmenů", "slova": "sloučit rodokmeny připojit"},
         {"soubor": "zmeny-gedcom", "nazev": "Načtení změn ze souboru GEDCOM"},
         {"soubor": "gedcom-skript", "nazev": "GEDCOM pro vlastní skripty a AI"},
         {"soubor": "rodokmen-z-vyberu", "nazev": "Nový rodokmen z části osob"}
@@ -124,30 +124,30 @@
     {
       "nazev": "Sdílení a export",
       "stranky": [
-        {"soubor": "web", "nazev": "Webové stránky"},
+        {"soubor": "web", "nazev": "Webové stránky", "slova": "internet stránky sdílet příbuzným publikovat"},
         {"soubor": "web-heslo", "nazev": "Web s heslem pro rodinu"},
-        {"soubor": "mobil", "nazev": "Rodokmen v mobilu"},
+        {"soubor": "mobil", "nazev": "Rodokmen v mobilu", "slova": "telefon android iphone tablet"},
         {"soubor": "dotaznik", "nazev": "Dotazník pro příbuzné"},
         {"soubor": "video", "nazev": "Video a obrázky pro sítě"},
-        {"soubor": "gedcom", "nazev": "GEDCOM"},
-        {"soubor": "tabulka", "nazev": "Tabulka pro Excel"}
+        {"soubor": "gedcom", "nazev": "GEDCOM", "slova": "myheritage gramps geni jiný program export import"},
+        {"soubor": "tabulka", "nazev": "Tabulka pro Excel", "slova": "excel csv xlsx"}
       ]
     },
     {
       "nazev": "Bezpečí dat",
       "stranky": [
-        {"soubor": "ukladani", "nazev": "Ukládání"},
-        {"soubor": "zalohy", "nazev": "Zálohy"},
-        {"soubor": "zaloha-slozka", "nazev": "Záloha do složky"},
-        {"soubor": "heslo", "nazev": "Heslo k rodokmenu"},
+        {"soubor": "ukladani", "nazev": "Ukládání", "slova": "uložit kam se ukládá kde je soubor kopie flashka"},
+        {"soubor": "zalohy", "nazev": "Zálohy", "slova": "obnovit ztracený ztratil se rodokmen zmizel poškozený soubor nový počítač přenést"},
+        {"soubor": "zaloha-slozka", "nazev": "Záloha do složky", "slova": "přenést jiný počítač archivovat"},
+        {"soubor": "heslo", "nazev": "Heslo k rodokmenu", "slova": "zapomenuté heslo zašifrovat"},
         {"soubor": "zamek", "nazev": "Zamčení proti změnám"},
-        {"soubor": "zpet", "nazev": "Zpět a znovu"}
+        {"soubor": "zpet", "nazev": "Zpět a znovu", "slova": "vrátit omyl překlep historie undo"}
       ]
     },
     {
       "nazev": "Nastavení",
       "stranky": [
-        {"soubor": "nastaveni", "nazev": "Nastavení a větší písmo"},
+        {"soubor": "nastaveni", "nazev": "Nastavení a větší písmo", "slova": "zvětšit písmo malá písmena špatně vidím jazyk tmavý"},
         {"soubor": "zkratky", "nazev": "Klávesové zkratky"}
       ]
     }

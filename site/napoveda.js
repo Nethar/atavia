@@ -70,6 +70,9 @@
 
   // Hledání nezáleží na diakritice ani velikosti písmen; podklad (hledani.js) se načte až při prvním použití.
   function norm(s) { return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
+  // Kmen slova bez koncovky, aby „flashka“ našla i „flashku“ a „tiskárna“ „tiskárny“.
+  function stem(w) { return w.length < 5 ? w : w.replace(/[aeiouy]+[mhv]?$/, ""); }
+  var SMALL = ["a", "i", "k", "o", "s", "u", "v", "z", "do", "na", "od", "po", "se", "si", "ze", "ke", "ve", "mi", "je", "to", "jak", "pro", "muj", "moje", "mam", "chci", "kde", "kdyz"];
   var index = null;
   var loading = false;
   function load(base, done) {
@@ -81,7 +84,7 @@
     s.src = base + "hledani.js";
     s.onload = function () {
       index = window.HELP_INDEX.map(function (r) {
-        return { url: r[0], page: r[1], part: r[2], text: r[3], title: norm(r[1] + " " + r[2]), body: norm(r[3]) };
+        return { url: r[0], page: r[1], part: r[2], text: r[3], title: norm(r[1] + " " + r[2]), body: norm(r[3]), words: norm(r[4] || "") };
       });
       waiting.splice(0).forEach(function (f) { f(); });
     };
@@ -95,15 +98,24 @@
     var hits = box.querySelector(".hits");
     var base = box.dataset.pages;
     function search() {
-      var words = norm(input.value).split(/\s+/).filter(Boolean);
+      var all = norm(input.value).split(/[^a-z0-9]+/).filter(Boolean);
+      var words = all.filter(function (w) { return SMALL.indexOf(w) < 0; }).map(stem);
+      if (!words.length) words = all;
       hits.textContent = "";
       hits.hidden = !words.length;
       if (!words.length) return;
-      var found = index
-        .filter(function (r) { return words.every(function (w) { return r.title.includes(w) || r.body.includes(w); }); })
+      function has(r, w) { return r.title.includes(w) || r.words.includes(w) || r.body.includes(w); }
+      // když všechna slova nikde nejsou, nabídnou se stránky aspoň s některými
+      var need = words.length;
+      var hit = [];
+      while (need && !hit.length) {
+        hit = index.filter(function (r) { return words.filter(function (w) { return has(r, w); }).length >= need; });
+        if (!hit.length) need--;
+      }
+      var found = hit
         .map(function (r) {
           var score = words.reduce(function (n, w) {
-            return n + (r.title.includes(w) ? 20 : 0) + Math.min(r.body.split(w).length - 1, 5);
+            return n + (r.title.includes(w) ? 20 : 0) + (r.words.includes(w) ? 25 : 0) + Math.min(r.body.split(w).length - 1, 5);
           }, 0);
           return { score: score, r: r };
         })
@@ -113,6 +125,11 @@
         var none = document.createElement("p");
         none.textContent = "Nic se nenašlo. Zkuste jiné slovo.";
         hits.appendChild(none);
+      }
+      if (found.length && need < words.length) {
+        var near = document.createElement("p");
+        near.textContent = "Všechna slova nikde nejsou, nejblíž je tohle:";
+        hits.appendChild(near);
       }
       found.forEach(function (f) {
         var a = document.createElement("a");
@@ -139,6 +156,7 @@
     hits.addEventListener("keydown", function (e) {
       var a = document.activeElement;
       var to = e.key === "ArrowDown" ? a.nextElementSibling : e.key === "ArrowUp" ? a.previousElementSibling || input : null;
+      if (to && to.tagName === "P") to = input;
       if (e.key === "Escape") { hits.hidden = true; input.focus(); }
       if (to) { e.preventDefault(); to.focus(); }
     });
