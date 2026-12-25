@@ -24,6 +24,7 @@ pub use super::merge_notes::{MergeChoice, NoteChoice};
 use super::merge_notes::{merge_description, merge_person_notes, same_but_note};
 use crate::card::MediaId;
 use crate::model::{FamilyId, PersonId};
+use crate::numbers::{NEW_EVENT, NEW_PERSON};
 use crate::sources::ImageFrame;
 use crate::store::{Store, StoreError};
 
@@ -75,24 +76,48 @@ fn load_gedcom(path: &Path, media_as_links: bool) -> Result<OtherTree, StoreErro
     };
     let (store, report) = crate::gedcom::import_file(path, &opts)?;
     let tree = store.meta(FROM_TREE)?;
-    let mut set = store
-        .conn
-        .prepare("INSERT OR REPLACE INTO meta (key, value) VALUES (?1, '1')")?;
-    set.execute([FROM_GEDCOM])?;
-    if !media_as_links {
-        set.execute([EMBED_MEDIA])?;
-    }
-    drop(set);
-    Ok(OtherTree {
+    store.conn.execute(
+        "INSERT OR REPLACE INTO meta (key, value) VALUES (?1, '1')",
+        [FROM_GEDCOM],
+    )?;
+    let other = OtherTree {
         store,
         temp: None,
         numbered: report.numbered > 0,
         tree,
         warnings: report.warnings,
-    })
+    };
+    other.keep_links(media_as_links)?;
+    Ok(other)
 }
 
 impl OtherTree {
+    /// Zůstanou fotky a soubory ze souboru GEDCOM jen odkazy na disk, nebo se vloží?
+    /// U rodokmenu Atavie volba nic nemění.
+    pub fn keep_links(&self, links: bool) -> Result<(), StoreError> {
+        let conn = &self.store.conn;
+        if links || !has_mark(conn, FROM_GEDCOM)? {
+            conn.execute("DELETE FROM meta WHERE key = ?1", [EMBED_MEDIA])?;
+        } else {
+            conn.execute(
+                "INSERT OR REPLACE INTO meta (key, value) VALUES (?1, '1')",
+                [EMBED_MEDIA],
+            )?;
+        }
+        Ok(())
+    }
+
+    /// Obrázky, které jsou jen na disku vedle souboru GEDCOM (balíček je má v sobě).
+    pub fn has_links(&self) -> Result<bool, StoreError> {
+        let conn = &self.store.conn;
+        Ok(has_mark(conn, FROM_GEDCOM)?
+            && conn.query_row(
+                "SELECT EXISTS (SELECT 1 FROM media WHERE linked_path IS NOT NULL AND data IS NULL)",
+                [],
+                |r| r.get(0),
+            )?)
+    }
+
     /// Dají se osoby poznat podle ID? Export jiného rodokmenu má táž čísla u jiných lidí.
     pub fn ids_match(&self, this: &Store) -> Result<bool, StoreError> {
         let own = crate::gedcom::uid::tree_text(&this.conn)?;
@@ -1663,8 +1688,8 @@ pub(crate) fn write_events(
         } else {
             conn.execute(
                 &format!(
-                    "INSERT INTO event (kind, {owner}, date_text, date_json, sort_key, place_id, description, is_primary, position, unverified, verify_note)
-                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)"
+                    "INSERT INTO event (id, kind, {owner}, date_text, date_json, sort_key, place_id, description, is_primary, position, unverified, verify_note)
+                     VALUES ({NEW_EVENT}, ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)"
                 ),
                 params![e.kind, owner_id, e.date_text, e.date_json, e.sort_key, place, e.description, primary, position, e.unverified, e.verify_note],
             )?;
@@ -2197,7 +2222,7 @@ fn apply(
         .filter(|p| !pairs.contains_key(&p.id))
     {
         conn.execute(
-            "INSERT INTO person (sex, living, locked, created_at, changed_at, father_unknown) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+            &format!("INSERT INTO person (id, sex, living, locked, created_at, changed_at, father_unknown) VALUES ({NEW_PERSON}, ?1, ?2, ?3, ?4, ?5, ?6)"),
             params![p.sex, p.living, p.locked, p.created, crate::edit::now_iso(), p.father_unknown],
         )?;
         let id = conn.last_insert_rowid();

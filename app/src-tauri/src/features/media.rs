@@ -282,6 +282,8 @@ pub(crate) struct MergeStart {
     proposal: MergeProposal,
     /// Osoby se poznávají podle ID (u souboru GEDCOM s čísly osob samo).
     same_ident: bool,
+    /// Soubor GEDCOM odkazuje na obrázky na disku; jde vybrat, zda je vložit.
+    links: bool,
     /// Co se ze souboru GEDCOM nepřevzalo.
     warnings: Vec<String>,
 }
@@ -292,7 +294,6 @@ pub(crate) fn merge_open(
     path: String,
     password: Option<String>,
     mut options: MatchOptions,
-    media_as_links: bool,
     state: State<AppState>,
 ) -> Result<MergeStart, UiError> {
     let file = Path::new(&path);
@@ -304,7 +305,7 @@ pub(crate) fn merge_open(
         return Err(ui_error(atavia_core::tr!("app.same_tree")));
     }
     let password = password.as_deref().filter(|p| !p.is_empty());
-    let mut other = load_other(file, password, media_as_links)?;
+    let mut other = load_other(file, password, false)?;
     options.same_ident |= read_tree(&state, |s| other.ids_match(s))?;
     let warnings = std::mem::take(&mut other.warnings);
     let name = file
@@ -312,6 +313,7 @@ pub(crate) fn merge_open(
         .map(|s| s.to_string_lossy().into_owned())
         .unwrap_or_default();
     let proposal = read_tree(&state, |s| s.merge_proposal(&other.store, options))?;
+    let links = other.has_links()?;
     *MERGE.lock().expect("zámek spojování") = Some(MergeSession {
         other,
         name: name.clone(),
@@ -320,6 +322,7 @@ pub(crate) fn merge_open(
         name,
         proposal,
         same_ident: options.same_ident,
+        links,
         warnings,
     })
 }
@@ -360,6 +363,7 @@ pub(crate) fn merge_media(id: i64) -> Result<tauri::ipc::Response, UiError> {
 pub(crate) fn merge_apply(
     pairs: Vec<(i64, i64)>,
     choices: MergeChoices,
+    media_as_links: bool,
     state: State<AppState>,
 ) -> Result<Edited<MergeReport>, UiError> {
     let pairs = pairs_of(pairs);
@@ -367,6 +371,7 @@ pub(crate) fn merge_apply(
     let session = guard
         .as_ref()
         .ok_or_else(|| ui_error(atavia_core::tr!("app.other_tree_closed")))?;
+    session.other.keep_links(media_as_links)?;
     let result = crate::mutate_existing(&state, |s| {
         s.merge_from(&session.other.store, &pairs, &choices, &session.name)
     })?;

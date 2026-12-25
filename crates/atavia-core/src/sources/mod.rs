@@ -57,6 +57,7 @@ use serde::{Deserialize, Serialize};
 use crate::card::PersonRef;
 use crate::media::shrink::{remember_original, to_jpeg};
 use crate::model::PersonId;
+use crate::numbers::NEW_SOURCE;
 use crate::store::{Store, StoreError};
 pub use archive::{ArchiveRecord, parse_archive};
 pub use entries::{CitationEntry, EntryUse, PickContext, PickKin};
@@ -346,7 +347,7 @@ pub(crate) fn unsorted_source(conn: &Connection) -> Result<SourceId, StoreError>
         return Ok(id);
     }
     conn.execute(
-        "INSERT INTO source (title, unsorted) VALUES (?1, 1)",
+        &format!("INSERT INTO source (id, title, unsorted) VALUES ({NEW_SOURCE}, ?1, 1)"),
         [tr!("sources.unsorted_title")],
     )?;
     Ok(conn.last_insert_rowid())
@@ -573,9 +574,11 @@ fn trimmed(d: &SourceData) -> SourceData {
 pub(crate) fn insert_source(conn: &Connection, d: &SourceData) -> Result<SourceId, StoreError> {
     let d = trimmed(d);
     conn.execute(
-        "INSERT INTO source (title, author, repository, call_number, url, note,
+        &format!(
+            "INSERT INTO source (id, title, author, repository, call_number, url, note,
             scope_kinds, scope_from, scope_to, scope_places, document, volume)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
+         VALUES ({NEW_SOURCE}, ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)"
+        ),
         params![
             d.title,
             d.author,

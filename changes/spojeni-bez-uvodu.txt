@@ -1,0 +1,1 @@
+Vylepšení: Spojit s jiným rodokmenem… hned otevře výběr souboru a pak seznam osob, úvodní okno s volbami odpadlo.

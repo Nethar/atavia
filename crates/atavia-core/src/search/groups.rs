@@ -8,6 +8,7 @@ use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 
 use crate::model::PersonId;
+use crate::numbers::NEW_EVENT;
 use crate::store::{Store, StoreError};
 
 use super::fold;
@@ -498,7 +499,7 @@ fn fill_one(
             }
             None => {
                 c.execute(
-                    "INSERT INTO event (kind, person_id, place_id, is_primary) VALUES (?1, ?2, ?3, 1)",
+                    &format!("INSERT INTO event (id, kind, person_id, place_id, is_primary) VALUES ({NEW_EVENT}, ?1, ?2, ?3, 1)"),
                     params![kind, id, place],
                 )?;
                 Ok(true)
@@ -521,8 +522,8 @@ fn fill_one(
             return Ok(false);
         }
         c.execute(
-            "INSERT INTO event (kind, person_id, place_id, description, is_primary)
-             VALUES (?1, ?2, ?3, ?4, NOT EXISTS (SELECT 1 FROM event WHERE person_id = ?2 AND kind = ?1))",
+            &format!("INSERT INTO event (id, kind, person_id, place_id, description, is_primary)
+             VALUES ({NEW_EVENT}, ?1, ?2, ?3, ?4, NOT EXISTS (SELECT 1 FROM event WHERE person_id = ?2 AND kind = ?1))"),
             params![kind, id, place, description],
         )?;
         Ok(true)

@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use super::CUSTOM_FIELDS;
 use crate::model::PersonId;
+use crate::numbers::NEW_EVENT;
 use crate::store::{Store, StoreError};
 
 /// Údaje u událostí, do kterých jde převádět: (událost, údaj, smí jich být víc).
@@ -216,7 +217,7 @@ fn apply(
                 Some(id) => id,
                 None => {
                     conn.execute(
-                        "INSERT INTO event (kind, person_id, is_primary) VALUES (?1, ?2, 1)",
+                        &format!("INSERT INTO event (id, kind, person_id, is_primary) VALUES ({NEW_EVENT}, ?1, ?2, 1)"),
                         params![target.event, step.person],
                     )?;
                     conn.last_insert_rowid()
