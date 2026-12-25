@@ -42,6 +42,7 @@ export function cardToData(card: PersonCard): PersonData {
     notes: card.notes.map((n) => ({ ...n })),
     groups: [...card.group_ids],
     citations: (card.citations ?? []).map((c) => ({ ...c })),
+    searches: (card.searches ?? []).map((s) => ({ ...s })),
     person: { id: card.person.id, portrait: card.person.portrait },
   };
 }

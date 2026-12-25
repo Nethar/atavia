@@ -1526,6 +1526,7 @@ pub fn run() {
             features::sources::source_merge,
             features::sources::source_rename_repository,
             features::sources::source_uses,
+            features::sources::source_searches,
             features::sources::registry_note_count,
             features::sources::registry_plan,
             features::sources::registry_apply,

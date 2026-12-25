@@ -3,7 +3,7 @@
 use atavia_core::media::same::SameMedia;
 use atavia_core::sources::{
     ArchiveRecord, Citation, CitationEntry, EventQuery, ImageName, RecordGroup, RegistryGroup,
-    SourceData, SourceId, SourceInfo, SourceScope, SourceUse, Suggestions,
+    SearchUse, SourceData, SourceId, SourceInfo, SourceScope, SourceUse, Suggestions,
 };
 use tauri::State;
 use tauri::ipc::{InvokeBody, Request};
@@ -63,6 +63,15 @@ pub(crate) fn source_merge(
 #[tauri::command]
 pub(crate) fn source_uses(id: SourceId, state: State<AppState>) -> Result<Vec<SourceUse>, UiError> {
     read_tree(&state, |s| s.source_uses(id))
+}
+
+/// U koho se v knize hledalo a u koho ji zbývá projít.
+#[tauri::command]
+pub(crate) fn source_searches(
+    id: SourceId,
+    state: State<AppState>,
+) -> Result<Vec<SearchUse>, UiError> {
+    read_tree(&state, |s| s.source_searches(id))
 }
 
 /// Kolik osob má poznámku Matriky z Ancestry 1 (nabídka převodu na prameny).

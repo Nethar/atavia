@@ -81,6 +81,8 @@
   import MiniTree from "./features/mini-tree/MiniTree.svelte";
   import { focusOf } from "./features/portrait-focus/focus.svelte";
   import { imageStyle } from "./features/portrait-focus/geometry";
+  import SearchList from "./features/search-log/SearchList.svelte";
+  import { tx as searchTx } from "./features/search-log/texts";
   import PathBar from "./features/mini-tree/PathBar.svelte";
   import type { Trail } from "./features/mini-tree/trail";
 
@@ -666,10 +668,16 @@
         </dl>
       </section>
     {/if}
-    {#if notes.length && !inline}
+    {#if (notes.length || card.searches?.length) && !inline}
       <section use:slot={"notes"}>
-        <h2 class="with-action">{t().card.notes} <SaveTextButton text={notes.map((n) => n.text).join("\n\n")} name={t().card.notesFile(card.person.name)} {onerror} /></h2>
-        {#each notes as n}<p class="note">{@render linked(n.text)}</p>{/each}
+        {#if notes.length}
+          <h2 class="with-action">{t().card.notes} <SaveTextButton text={notes.map((n) => n.text).join("\n\n")} name={t().card.notesFile(card.person.name)} {onerror} /></h2>
+          {#each notes as n}<p class="note">{@render linked(n.text)}</p>{/each}
+        {/if}
+        {#if card.searches?.length}
+          <h2>{searchTx().title}</h2>
+          <SearchList searches={card.searches} />
+        {/if}
       </section>
     {/if}
     {#if registry.length && !inline}

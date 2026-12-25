@@ -64,6 +64,7 @@
         {"soubor": "pramen-z-fotky", "nazev": "Fotka z rodokmenu jako pramen"},
         {"soubor": "sprava-pramenu", "nazev": "Okno Prameny"},
         {"soubor": "hledej-v", "nazev": "Kniha pro chybějící zápis"},
+        {"soubor": "kde-jsem-hledal", "nazev": "Kde už jsem hledal"},
         {"soubor": "prevod-matrik", "nazev": "Převod matrik z Ancestry 1"}
       ]
     },

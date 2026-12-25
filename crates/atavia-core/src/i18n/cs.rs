@@ -1527,6 +1527,11 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("gedcom.event", "Událost"),
     // poznámka u neověřené události v GEDCOM; „: “ před textem musí zůstat (čte se zpět)
     ("gedcom.verify_note", "K ověření: {text}"),
+    // seznam „Kde už jsem hledal“ jako poznámka u osoby (pro jiné programy)
+    ("gedcom.searches", "Kde už jsem hledal:"),
+    ("gedcom.search_line", "{book}: {state}"),
+    ("gedcom.search_not_found", "nenalezeno"),
+    ("gedcom.search_todo", "ještě projít"),
     // osoby v rolích u události jako poznámka v GEDCOM 5.5.1 („Křtil: …“); čte se zpět
     ("gedcom.role_note", "{role}: {names}"),
     // hlavní z více událostí stejného druhu v GEDCOM 5.5.1; čte se zpět, „★ “ musí zůstat

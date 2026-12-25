@@ -182,6 +182,9 @@ pub struct PersonCard {
     pub group_ids: Vec<i64>,
     /// Prameny k osobě obecně (ne ke konkrétní události).
     pub citations: Vec<crate::sources::Citation>,
+    /// Kde už se osoba hledala a co zbývá projít; prameny osoby to nejsou.
+    #[serde(default)]
+    pub searches: Vec<crate::sources::SourceSearch>,
     /// Kde je osoba zapsaná u cizích událostí (kmotr, svědek …).
     pub roles: Vec<crate::sources::EventRole>,
     /// Prarodiče a vnoučata (jen čísla osob, pro zvýraznění příbuzných v seznamu).
@@ -517,6 +520,7 @@ impl Store {
             groups,
             group_ids: self.person_groups(id)?,
             citations: crate::sources::read_citations(&self.conn, "person_id", id)?,
+            searches: crate::sources::searches::read_searches(&self.conn, id)?,
             roles: self.event_roles(id)?,
             grandparents: self.generation(id, true)?,
             grandchildren: self.generation(id, false)?,

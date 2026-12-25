@@ -49,6 +49,8 @@ export interface TreeGaps {
   no_birth_place: PersonRef[];
   no_death_date: PersonRef[];
   no_sources: PersonRef[];
+  /** Kolik knih se kvůli osobě prošlo a kolik jich zbývá (jen osoby, které něco zapsané mají). */
+  searches: Record<number, { done: number; todo: number }>;
   no_birth_source: SourceGap[];
   no_marriage_source: SourceGap[];
   no_death_source: SourceGap[];
