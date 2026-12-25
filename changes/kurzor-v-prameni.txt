@@ -1,1 +1,0 @@
-Vylepšení: Nový zápis z pramene se otevře s kurzorem v políčku Pramen, takže zkopírovaný popis knihy rovnou vložíte.

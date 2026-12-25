@@ -1,1 +1,0 @@
-Vylepšení: Záloha do složky beze změn v rodokmenu nepřepíše soubor GEDCOM jen kvůli novému datu.

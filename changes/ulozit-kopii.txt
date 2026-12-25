@@ -1,1 +1,0 @@
-Nová funkce: Soubor → Uložit kopii… uloží celý rodokmen i s fotkami do dalšího souboru, kam si vyberete, a dál pracujete v původním. Název s dnešním datem i naposledy použitou složku program nabídne sám.

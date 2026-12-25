@@ -1,3 +1,0 @@
-Nová funkce: Webové stránky z rodokmenu jdou zaheslovat (karta Soukromí). Nahrajete je na jakýkoli hosting, návštěvník uvidí jen políčko na heslo a bez něj nepřečte jména, stránky ani fotky.
-Nová funkce: Heslem jde chránit i jeden soubor pro mobil. Otevře se na počítači a v telefonu s Androidem.
-Vylepšení: Při uložení webu do složky se starším webem se smažou všechny jeho stránky, i ty, které už v novém nejsou.

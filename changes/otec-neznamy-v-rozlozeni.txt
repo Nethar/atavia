@@ -1,2 +1,0 @@
-Vylepšení: Rámeček „otec neznámý“ zůstane i po Upravit rozložení, jako komentář připojený čarou, který jde posunout, obarvit nebo smazat.
-Oprava: Ručně přidaná čára v upraveném rozložení je vidět, i když jí nenastavíte barvu.

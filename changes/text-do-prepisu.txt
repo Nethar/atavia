@@ -1,1 +1,0 @@
-Vylepšení: Zkopírovaný text se v okně Zápis z pramene vloží rovnou do prázdného přepisu, k vyplněnému ho jde připojit.

@@ -1,2 +1,0 @@
-Vylepšení: Okno „Vybrat z rodokmenu“ v zápisu z pramene řadí fotky a zápisy po lidech: nahoře je osoba, u které zápis přidáváte, pak její příbuzní a ostatní.
-Vylepšení: U fotek ve výběru z rodokmenu je vidět celý název knihy, strana, osoba a událost, lupa fotku předem zvětší a volba „jen celé stránky“ skryje výřezy.

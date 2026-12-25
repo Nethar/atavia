@@ -1,1 +1,0 @@
-Vylepšení: Strom se po otevření ukáže rovnou celý. Z velkého stromu je vidět co největší čitelná část kolem hlavní osoby. Zblízka osobu dál ukáže tlačítko Na osobu.

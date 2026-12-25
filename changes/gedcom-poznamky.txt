@@ -1,3 +1,0 @@
-Vylepšení: Export GEDCOM 5.5.1 zapíše kněze, kmotry, svědky, porodní bábu i toho, kdo zaopatřil, také jako poznámku u události, takže je ukážou i jiné programy.
-Vylepšení: Hlavní povolání, bydliště a vzdělání už v GEDCOM 5.5.1 nezpůsobí v jiných programech hlášení o neznámé značce.
-Oprava: Při importu GEDCOM se u sňatku načtou všichni oddávající, ne jen první.
