@@ -139,7 +139,7 @@ test("jiná poznámka ze souboru GEDCOM", async () => {
   await load("Opravené znění");
   await inModal(inside(containing("Původní znění", "div")));
   await inModal(inside(containing("Opravené znění", "div")));
-  await inModal(By.xpath(".//label[contains(@class, 'on') and contains(., 'Nechat obě')]"));
+  await inModal(By.xpath(".//label[contains(concat(' ', @class, ' '), ' on ') and contains(., 'Nechat obě')]"));
   await inModal(inside(containing("Nechat starou", "label")));
   await (await inModal(inside(containing("Nahradit starou novou", "label")))).click();
   await merge();
@@ -148,6 +148,54 @@ test("jiná poznámka ze souboru GEDCOM", async () => {
   await el(containing("žádné údaje neliší"));
   await merge();
   await el(containing("V souboru není nic nového"));
+});
+
+// Víc odlišných poznámek: volbu z jedné jde použít u všech podobných, ostatní údaje zůstanou.
+test("použít volbu u všech podobných", async () => {
+  const ged = path.join(dir, "opravy.ged");
+  const people = ["Adam", "Beata", "Cyril"];
+  const life = ["Narodil se v chalupě č. 9.", "Vyučil se tkadlcem.", "Oženil se ve 24 letech.", "Měl sedm dětí.", "Zemřel na souchotiny."]
+    .map((line) => `\n2 CONT ${line}`)
+    .join("");
+  const load = async (note, born) => {
+    const records = people.map(
+      (n, i) => `0 @p${i}@ INDI\n1 REFN n${i}\n1 NAME ${n} /Hromadný/\n1 SEX ${n === "Beata" ? "F" : "M"}\n1 BIRT\n2 DATE ${born + i}\n1 NOTE ${note} ${n}${life}`,
+    );
+    writeFileSync(ged, `0 HEAD\n1 SOUR SKRIPT\n1 GEDC\n2 VERS 5.5.1\n1 CHAR UTF-8\n${records.join("\n")}\n0 TRLR\n`);
+    await driver.executeScript("window.__mergePick = arguments[0]", ged);
+    await menu("Soubor", "Importovat", "Přidat z GEDCOM nebo jiného rodokmenu…");
+    await (await inModal(inside(byText("Pokračovat", "button")))).click();
+  };
+  const merge = async () => {
+    await (await inModal(inside(byText("Spojit rodokmeny", "button")))).click();
+    await gone(By.css("[aria-modal]"));
+  };
+  await load("Starý životopis:", 1850);
+  await merge();
+
+  await load("Nový životopis:", 1860);
+  // volba se nabídne podobným až u políčka, kde uživatel vybral
+  assert.equal((await driver.findElements(By.xpath("//*[@aria-modal]//button[contains(., 'podobných')]"))).length, 0);
+  await (await inModal(By.xpath("(.//*[contains(@class, 'answers')]//label[contains(., 'Nahradit starou novou')])[2]"))).click();
+  const chosen = (text) => driver.findElements(By.xpath(`//*[@aria-modal]//label[contains(concat(' ', @class, ' '), ' on ') and contains(., '${text}')]`));
+  assert.equal((await chosen("Nahradit starou novou")).length, 1);
+  if (process.env.SHOT_NOTES) {
+    await driver.sleep(9000);
+    writeFileSync(process.env.SHOT_NOTES, await driver.takeScreenshot(), "base64");
+  }
+  await (await inModal(inside(byText("Použít u všech podobných (3)", "button")))).click();
+  await inModal(inside(containing("Použito u všech podobných (3)", "span")));
+  assert.equal((await chosen("Nahradit starou novou")).length, 3);
+  // data narození jsou jiný údaj, zůstala na hodnotě tohoto rodokmenu
+  assert.equal((await chosen("tento")).length, 3);
+  await merge();
+
+  // poznámky už souhlasí, data narození zůstala původní a liší se dál
+  await load("Nový životopis:", 1860);
+  await inModal(inside(containing("1861", "label")));
+  assert.equal((await driver.findElements(By.css("[aria-modal] .conflict.note"))).length, 0);
+  await (await inModal(inside(byText("Zrušit", "button")))).click();
+  await gone(By.css("[aria-modal]"));
 });
 
 /** Smyšlená stránka matriky: řádky v různých barvách, aby se výřezy lišily. */
@@ -211,5 +259,5 @@ test("jiný rámeček a odpojení ze souboru GEDCOM", async () => {
   await load("0 _REMOVE\n1 _PERSON m1\n2 NAME Božena /Spojená/\n1 _FROM 1\n2 NAME Jan /Spojený/");
   await el(containing("žádné údaje neliší"));
   await merge();
-  await el(containing("2 z 2 osob"));
+  await el(containing("5 z 5 osob"));
 });

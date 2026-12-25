@@ -233,6 +233,23 @@
     return c.notes.length === 1 ? { replace: 0 } : "both";
   }
 
+  /** Políčko, kde uživatel vybíral naposled: u něj se nabídne stejná volba pro podobné. */
+  let touched = $state<string | null>(null);
+  function choose(c: Conflict, choice: Choice) {
+    choices[c.key] = choice;
+    touched = c.key;
+  }
+  /** Podobné jsou všechny texty s volbou „nechat obě / starou / nahradit“, jinak tentýž údaj u jiných osob. */
+  const similar = (c: Conflict) => conflicts.filter((o) => (c.notes.length ? o.notes.length > 0 : !o.notes.length && o.label === c.label));
+  /** Nahradit jde hromadně jen tam, kde je poznámka jedna; jinak není jasné, kterou. */
+  const unclear = (o: Conflict, choice: Choice) => typeof choice === "object" && o.notes.length > 1;
+  const forSimilar = (choice: Choice): Choice => (typeof choice === "object" ? { replace: 0 } : choice);
+  function applyToSimilar(c: Conflict) {
+    const choice = choices[c.key];
+    const others = similar(c).filter((o) => o.key !== c.key && !unclear(o, choice));
+    choices = { ...choices, ...Object.fromEntries(others.map((o) => [o.key, forSimilar(choice)])) };
+  }
+
   function noteOptions(c: Conflict): { label: string; value: Choice }[] {
     return [
       { label: tx().noteBoth, value: "both" },
@@ -363,6 +380,18 @@
         <button class="link" onclick={() => all(false)}>{tx().allThis}</button>
         <button class="link" onclick={() => all(true)}>{tx().allOther(name)}</button>
       </p>
+      {#snippet similarChoice(c: Conflict)}
+        {@const all = similar(c)}
+        {#if touched === c.key && all.length > 1}
+          {@const choice = choices[c.key]}
+          {@const left = all.filter((o) => o.key !== c.key && unclear(o, choice)).length}
+          {#if all.some((o) => o.key !== c.key && !unclear(o, choice) && !sameChoice(choices[o.key], forSimilar(choice)))}
+            <button class="link" onclick={() => applyToSimilar(c)}>{tx().useForSimilar(all.length - left)}</button>
+          {:else if all.length - left > 1}
+            <span class="muted small similar" role="status">✓ {tx().usedForSimilar(all.length - left)}{#if left}&ensp;{tx().severalNotes(left)}{/if}</span>
+          {/if}
+        {/if}
+      {/snippet}
       <div class="conflicts">
         {#each groups as g}
           <h3>{g.subject || t().common.noName}</h3>
@@ -387,17 +416,18 @@
               <div class="answers">
                 {#each noteOptions(c) as o}
                   <label class="option" class:on={sameChoice(choices[c.key], o.value)}>
-                    <input type="radio" name={c.key} checked={sameChoice(choices[c.key], o.value)} onchange={() => (choices[c.key] = o.value)} />
+                    <input type="radio" name={c.key} checked={sameChoice(choices[c.key], o.value)} onchange={() => choose(c, o.value)} />
                     {o.label}
                   </label>
                 {/each}
+                {@render similarChoice(c)}
               </div>
             </div>
             {:else}
             <div class="conflict">
               <span class="label">{c.label}</span>
               <label class="option" class:on={!choices[c.key]}>
-                <input type="radio" name={c.key} checked={!choices[c.key]} onchange={() => (choices[c.key] = false)} />
+                <input type="radio" name={c.key} checked={!choices[c.key]} onchange={() => choose(c, false)} />
                 {#if c.frames}
                   <RecordThumb media={c.frames[0].media} frames={[c.frames[0]]} width={12.5} height={4.5} alt={c.label} />
                 {:else if c.this_media !== null}
@@ -406,7 +436,7 @@
                 <span class="muted small">{tx().thisTree}</span>
               </label>
               <label class="option" class:on={choices[c.key] === true}>
-                <input type="radio" name={c.key} checked={choices[c.key] === true} onchange={() => (choices[c.key] = true)} />
+                <input type="radio" name={c.key} checked={choices[c.key] === true} onchange={() => choose(c, true)} />
                 {#if c.frames}
                   <RecordThumb media={c.frames[1].media} frames={[c.frames[1]]} width={12.5} height={4.5} alt={c.label} />
                 {:else if c.other_media !== null}
@@ -414,6 +444,7 @@
                 {:else}<span class="value">{c.other_value}</span>{/if}
                 <span class="muted small">{name}</span>
               </label>
+              {#if touched === c.key && similar(c).length > 1}<div class="answers">{@render similarChoice(c)}</div>{/if}
             </div>
             {/if}
           {/each}
@@ -505,6 +536,7 @@
   .texts { display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; }
   .text { flex: 1; padding: 0.3rem 0.5rem; border: 1px solid var(--border); border-radius: 0.35rem; }
   .answers { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 0.35rem; }
+  .similar { align-self: center; }
   .link { border: none; background: transparent; color: var(--accent); padding: 0 0.3rem; font-size: 0.85rem; }
   .muted { color: var(--muted); }
   .small { font-size: 0.85rem; }

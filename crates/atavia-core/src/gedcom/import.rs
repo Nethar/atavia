@@ -293,6 +293,8 @@ struct Ctx<'a> {
     people: HashMap<String, PersonId>,
     /// Média podle záznamu OBJE nebo cesty, aby se stejný soubor nevložil dvakrát.
     media: HashMap<String, i64>,
+    /// Obrázky, u kterých soubor neuvádí druh.
+    guessed_photos: Vec<i64>,
     skipped: BTreeMap<String, usize>,
     missing_media: usize,
     custom_types: Vec<String>,
@@ -608,6 +610,9 @@ impl<'a> Ctx<'a> {
         )?;
         let id = w.tx.last_insert_rowid();
         self.media.insert(key, id);
+        if kind == "photo" && media_type.is_empty() {
+            self.guessed_photos.push(id);
+        }
         self.report.media += 1;
         Ok(Some((id, primary && kind == "photo")))
     }
@@ -724,6 +729,7 @@ impl Store {
             source_ids: HashMap::new(),
             people: HashMap::new(),
             media: HashMap::new(),
+            guessed_photos: Vec::new(),
             skipped: BTreeMap::new(),
             missing_media: 0,
             custom_types: Vec::new(),
@@ -1691,6 +1697,17 @@ impl Store {
                     rusqlite::params![ev, kind, value.trim(), p],
                 )?;
             }
+        }
+
+        // Obrázek jen u zápisu z pramene je snímek listiny, ne fotka, neříká-li soubor jinak
+        for id in std::mem::take(&mut ctx.guessed_photos) {
+            w.tx.execute(
+                "UPDATE media SET kind = 'document' WHERE id = ?1
+                     AND EXISTS (SELECT 1 FROM citation_image WHERE media_id = ?1)
+                     AND NOT EXISTS (SELECT 1 FROM media_link WHERE media_id = ?1)
+                     AND NOT EXISTS (SELECT 1 FROM person WHERE portrait_media_id = ?1)",
+                [id],
+            )?;
         }
 
         // Záznamy nejvyšší úrovně, které se nepřevádějí
