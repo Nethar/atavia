@@ -1,1 +1,0 @@
-Vylepšení: Obrázek u zápisu z pramene načtený z GEDCOM je mezi soubory veden jako dokument, ne jako fotka.

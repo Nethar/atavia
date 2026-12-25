@@ -1,1 +1,0 @@
-Vylepšení: Kontrola rodokmenu se po každé opravě sama obnoví, vyřešené upozornění ze seznamu hned zmizí.

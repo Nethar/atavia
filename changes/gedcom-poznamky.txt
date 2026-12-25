@@ -1,1 +1,0 @@
-Vylepšení: Když má osoba, rodina nebo událost v načítaném souboru GEDCOM jinou poznámku, vyberete, zda novou nahradit starou, nechat starou, nebo nechat obě.

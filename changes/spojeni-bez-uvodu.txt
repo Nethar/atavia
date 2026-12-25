@@ -1,2 +1,0 @@
-Vylepšení: Položky v Soubor → Importovat říkají, zda ze souboru vznikne nový rodokmen, nebo se přidá do otevřeného.
-Vylepšení: Přidání z GEDCOM nebo jiného rodokmenu hned otevře výběr souboru a pak seznam osob, úvodní okno s volbami odpadlo.
