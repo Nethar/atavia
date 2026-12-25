@@ -6,7 +6,7 @@
 // doprava a osoby jedné generace pod sebou. Rozvržení proto pracuje
 // v „logických“ souřadnicích: u = poloha v generaci (šířka), v = hloubka
 // (generace); do souřadnic plochy (x, y) je převádí `Frame`.
-import type { Extra, FactRow } from "./features/evidence/rows";
+import type { FactRow, LegendParts } from "./features/evidence/rows";
 import type { PersonRef, TreeFamily, TreeGraph } from "./types";
 
 export const BOX_W = 176;
@@ -59,6 +59,10 @@ export interface NodeBox {
   alt?: boolean;
   /** Vlastní barva pozadí generace (Vzhled boxů), ve tmavém motivu ztlumená. */
   genFill?: string;
+  /** Dítě, nad kterým box předka stojí (předek může být ve stromu víckrát, pokaždé přes jiné dítě). */
+  child?: number;
+  /** Žlutě podbarvené jméno a jeho důvod do bubliny (neověřený otec nebo matka, Co je doložené). */
+  nameMark?: string;
   /** Barevné řádky pod jménem (Co je doložené) a výška části boxu, kterou má jméno. */
   rows?: FactRow[];
   headH?: number;
@@ -195,7 +199,7 @@ export interface Layout {
   blanks?: BlankBox[];
   /** Barevné řádky u spojnic rodičů a legenda k nim (Co je doložené). */
   pills?: FactRow[];
-  legend?: Extra[];
+  legend?: LegendParts;
   width: number;
   height: number;
   minX: number;
@@ -940,7 +944,7 @@ export function layoutTree(g: TreeGraph, opt: LayoutOptions): Layout {
         placeUp(o, bu, pv, null, undefined, pgen);
         return;
       }
-      const n = addNode(o.id, bu, pv, { ancestor: true, gen: pgen });
+      const n = addNode(o.id, bu, pv, { ancestor: true, gen: pgen, ...(occ.id !== null ? { child: occ.id } : {}) });
       placeUp(o, bu, pv, n);
     });
     const midV = pv + D / 2;

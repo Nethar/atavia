@@ -1,19 +1,20 @@
 <script lang="ts">
   // Legenda volby „Co je doložené“ v rohu stromu; do tisku ji kreslí svg.ts.
   import { t } from "$lib/i18n";
-  import { EXTRA_ICONS, type Extra } from "./rows";
+  import { EXTRA_ICONS, type LegendParts } from "./rows";
   import { tx } from "./texts";
 
-  let { extras, height = $bindable(0) }: { extras: Extra[]; /** Výška legendy v px (strom jí nechá místo). */ height?: number } = $props();
+  let { parts, height = $bindable(0) }: { parts: LegendParts; /** Výška legendy v px (strom jí nechá místo). */ height?: number } = $props();
 </script>
 
 <div class="legend" data-evidence-legend bind:offsetHeight={height}>
   <span><i class="record">✓</i>{tx().record}</span>
   <span><i class="known"></i>{tx().known}</span>
   <span><i class="unknown"></i>{tx().unknown}</span>
+  {#if parts.unverified}<span data-legend-unverified><b class="name">{tx().nameSample}</b>{tx().unverifiedParent.parent}</span>{/if}
   <span class="letters">
     {#each ["birth", "marriage", "death"] as const as k (k)}<span><b>{tx().letters[k]}</b> {tx().names[k]}</span>{/each}
-    {#each extras as k (k)}<span><svg viewBox="4 4 13 12" aria-hidden="true"><path d={EXTRA_ICONS[k]} /></svg> {t().boxTokens[k]}</span>{/each}
+    {#each parts.extras as k (k)}<span><svg viewBox="4 4 13 12" aria-hidden="true"><path d={EXTRA_ICONS[k]} /></svg> {t().boxTokens[k]}</span>{/each}
   </span>
 </div>
 
@@ -28,6 +29,7 @@
   i { width: 1.5rem; height: 1rem; border-radius: 4px; font: 700 0.7rem/1rem var(--font); text-align: center; }
   .record { background: var(--record); color: var(--record-ink); }
   .known { background: var(--known); }
+  .name { padding: 0 0.4rem; border-radius: 4px; background: var(--known); color: var(--known-ink); font: 600 0.75rem/1rem var(--font-name); }
   .unknown { background: var(--nothing); }
   svg { width: 1rem; height: 0.92rem; }
   path { fill: none; stroke: currentColor; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }

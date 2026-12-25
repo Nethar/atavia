@@ -4,7 +4,8 @@
 import { boxGeometry, dupColor, labelY } from "./boxStyle";
 import { focusOf } from "./features/portrait-focus/focus.svelte";
 import { imageRect } from "./features/portrait-focus/geometry";
-import { LEGEND_H, legendSvg, printedSize, rowSvg } from "./features/evidence/svg";
+import { NAME_MARK_SHIFT, PRINT_TONES } from "./features/evidence/rows";
+import { LEGEND_H, legendSvg, nameMarkSvg, printedSize, rowSvg } from "./features/evidence/svg";
 import { YOUNG_PRINT } from "./features/marks/marks.svelte";
 import { BADGE_R, BOX_H as DEFAULT_H, BOX_W as DEFAULT_W, splitName, years, type Layout } from "./treeLayout";
 import { t } from "$lib/i18n";
@@ -100,7 +101,7 @@ export function treeSvg(layout: Layout, opt: TreeSvgOptions = {}): string {
     const [given, surname] = splitName(p.name, portrait && !onTop);
     const lines = (n.lines ?? [{ text: given }, { text: surname, bold: true }, { text: years(p) }]).filter((l) => l.text);
     const geo = boxGeometry(n.w ?? BOX_W, n.headH ?? BOX_H, lines.length, portrait, onTop);
-    const tx = geo.textX;
+    const tx = geo.textX + (n.nameMark ? NAME_MARK_SHIFT : 0);
     const top = geo.firstY;
     const anchor = geo.anchor === "middle" ? ' text-anchor="middle"' : "";
     const bar = p.sex === "Male" ? "#4a86e8" : p.sex === "Female" ? "#e06c9f" : "#9aa1ab";
@@ -127,7 +128,9 @@ export function treeSvg(layout: Layout, opt: TreeSvgOptions = {}): string {
         `<image href="${escapeXml(href)}" xlink:href="${escapeXml(href)}" x="${full.x}" y="${full.y}" width="${full.w}" height="${full.h}" clip-path="url(#${id})" preserveAspectRatio="xMidYMin slice"${photo === "gray" ? ' filter="url(#gray)"' : ""}/>`,
       );
     }
-    const ink = n.ink ? ` fill="${escapeXml(n.ink)}"` : "";
+    if (n.nameMark) out.push(nameMarkSvg(n.w ?? BOX_W));
+    const inkColor = n.nameMark ? PRINT_TONES.known.ink : n.ink;
+    const ink = inkColor ? ` fill="${escapeXml(inkColor)}"` : "";
     const small = !!n.young;
     const style = `${n.bold ? ' font-weight="bold"' : ""}${n.italic ? ' font-style="italic"' : ""}`;
     lines.forEach((l, i) => {

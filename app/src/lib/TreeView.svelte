@@ -1295,7 +1295,7 @@
   {#if cropping && layout && svg}
     <CropPicker area={svg} view={{ tx, ty, scale }} onwheel={onWheel} onclose={() => (cropping = false)} oncrop={(crop) => void copyImage(() => treeSvg(layout!, { crop }))} />
   {/if}
-  {#if layout?.legend}<EvidenceLegend extras={layout.legend} bind:height={legendH} />{/if}
+  {#if layout?.legend}<EvidenceLegend parts={layout.legend} bind:height={legendH} />{/if}
   <ZoomCorner {scale} onzoom={zoomCenter} onreset={zoomReset} onfit={fitAll} oncenter={centerOnMarked} help={t().tree.help} tip="tree" />
   </div>
   {#if settingsPanel.open}

@@ -59,6 +59,8 @@ pub struct UnionEvidence {
 pub struct Evidence {
     pub people: Vec<PersonEvidence>,
     pub unions: Vec<UnionEvidence>,
+    /// Dvojice dítě a jeho neověřený rodič, jen u dětí z `people`.
+    pub unverified_parents: Vec<(PersonId, PersonId)>,
 }
 
 struct Row {
@@ -191,6 +193,11 @@ impl Store {
                 marriage: fact(&rows(&self.conn, "family_id", id)?, &["marriage"]),
             });
         }
+        out.unverified_parents = crate::relation::unverified::all(&self.conn)?
+            .into_iter()
+            .filter(|(child, _)| people.contains(child))
+            .collect();
+        out.unverified_parents.sort_unstable();
         Ok(out)
     }
 

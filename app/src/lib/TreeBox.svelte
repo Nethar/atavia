@@ -9,6 +9,7 @@
   import { t } from "$lib/i18n";
   import { fullPersonName } from "./personTitle";
   import { focusOf } from "./features/portrait-focus/focus.svelte";
+  import { nameMarkBox, NAME_MARK_SHIFT } from "./features/evidence/rows";
   import { imageRect } from "./features/portrait-focus/geometry";
 
   let {
@@ -74,15 +75,19 @@
   />
   {/if}
 {/if}
+{#if node.nameMark}
+  {@const m = nameMarkBox(w)}
+  <rect x={m.x} y={m.y} width={m.w} height={m.h} rx={m.rx} class="name-mark" />
+{/if}
 {#each lines as l, i}
-  <text x={geo.textX} y={geo.firstY + i * 16} text-anchor={geo.anchor} class:bold={l.bold} class:small={node.young} style:fill={node.ink} style:font-weight={node.bold ? 700 : undefined} style:font-style={node.italic ? "italic" : undefined}>{l.text}</text>
+  <text x={geo.textX + (node.nameMark ? NAME_MARK_SHIFT : 0)} y={geo.firstY + i * 16} text-anchor={geo.anchor} class:bold={l.bold} class:small={node.young} class:marked={!!node.nameMark} style:fill={node.ink} style:font-weight={node.bold ? 700 : undefined} style:font-style={node.italic ? "italic" : undefined}>{l.text}</text>
 {/each}
 {#if node.dup}
   <g class="dup" transform="translate(2 2)" style:--dup={dupColor(node.dup)}>
     <circle r="9" /><text y="3.5" text-anchor="middle">{node.dup}</text>
   </g>
 {/if}
-{#if !sample && tip}<title>{node.dup ? `${node.repeat ? t().tree.repeatedAncestor(node.dup) : t().tree.firstAncestor(node.dup)}\n` : ""}{fullPersonName(node.person)}{node.person.birth ? `\n* ${node.person.birth}` : ""}{node.person.death ? `\n† ${node.person.death}` : ""}</title>{/if}
+{#if !sample && tip}<title>{node.dup ? `${node.repeat ? t().tree.repeatedAncestor(node.dup) : t().tree.firstAncestor(node.dup)}\n` : ""}{fullPersonName(node.person)}{node.nameMark ? ` (${node.nameMark})` : ""}{node.person.birth ? `\n* ${node.person.birth}` : ""}{node.person.death ? `\n† ${node.person.death}` : ""}</title>{/if}
 </g>
 
 <style>
@@ -99,6 +104,9 @@
   text.bold { fill: currentColor; font-weight: 600; font-size: 14px; font-family: var(--font-name); }
   :global(.node.colored) text { fill: #4b5058; }
   :global(.node.colored) text.bold { fill: #1d2025; }
+  /* neověřený otec nebo matka (Co je doložené): stejná žlutá jako údaj bez zápisu */
+  .name-mark { fill: var(--known); }
+  text.marked, text.bold.marked { fill: var(--known-ink); }
   .box.repeat { stroke-dasharray: 5 3; }
   /* dítě zemřelé v útlém věku (Vzhled boxů) */
   .box.young { fill: color-mix(in srgb, var(--muted) 10%, var(--panel)); stroke: var(--muted); stroke-width: 2; }

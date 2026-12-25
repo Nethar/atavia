@@ -13,6 +13,18 @@ export const EXTRA_ICONS: Record<Extra, string> = {
   occupation: "M6 8.2h9v6h-9zM8.7 8.2v-1.9h3.6v1.9",
 };
 
+/** Co je v legendě navíc: jen to, co je ve stromu opravdu vidět. */
+export interface LegendParts {
+  extras: Extra[];
+  /** Ve stromu je neověřený otec nebo matka (podbarvené jméno). */
+  unverified: boolean;
+}
+
+/** Podklad jména neověřeného rodiče: za pruhem pohlaví a zarovnaný s řádky pod ním. */
+export const nameMarkBox = (w: number) => ({ x: 10, y: 4, w: w - 17, h: 37, rx: 5 });
+/** O kolik se podbarvené jméno posune, aby se nedotýkalo okraje podkladu. */
+export const NAME_MARK_SHIFT = 3;
+
 export interface FactRow {
   key: string;
   x: number;
