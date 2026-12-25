@@ -15,7 +15,9 @@
   import { tx as sourcesTx } from "./features/sources/texts";
   import PeriodsEditor from "./features/person-fields/PeriodsEditor.svelte";
   import CustomLabelsDialog from "./features/person-fields/CustomLabelsDialog.svelte";
+  import NotesWindow from "./features/person-fields/NotesWindow.svelte";
   import { PERIOD_KINDS } from "./features/person-fields/periods";
+  import { tx as fieldsTx } from "./features/person-fields/texts";
   import { emptyName } from "./edit";
   import type { SlotAction } from "./features/card-edit/slots";
   import { createQuietCheck } from "./quietCheck.svelte";
@@ -145,6 +147,8 @@
 
   let noteText = $state("");
   let registryText = $state("");
+  /** Poznámky otevřené ve velkém okně: kde v něm bude kurzor. */
+  let notesCaret = $state<number | null>(null);
   /** Pole Matriky ukázané odkazem „+ Matriky“, nebo už upravované (smazáním textu nezmizí
    *  pod rukama). Vyplněné se ukazuje vždy, a používá-li ho rodokmen, i prázdné. */
   let registryOpen = $state(false);
@@ -159,6 +163,13 @@
       ...(noteText.trim() ? [{ kind: "note", text: noteText }] : []),
       ...(registryText.trim() ? [{ kind: "registry", text: registryText }] : []),
     ];
+  }
+
+  /** Alt+Enter v poznámkách otevře velké okno na stejném místě textu (viz rowKeys). */
+  function notesKey(e: KeyboardEvent & { currentTarget: HTMLTextAreaElement }) {
+    if (e.key !== "Enter" || !e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.isComposing) return;
+    e.preventDefault();
+    notesCaret = e.currentTarget.selectionStart;
   }
 
   let addingName = $state("");
@@ -315,8 +326,11 @@
         <button class="link" onclick={() => (naming = null)}>{t().editor.customNames}</button>
       {/if}
 {/snippet}
+{#snippet enlargeNotes()}
+  <button class="link enlarge" tabindex="-1" title={fieldsTx().enlargeTitle} onclick={() => (notesCaret = 0)}>{fieldsTx().enlarge}</button>
+{/snippet}
 {#snippet notesBlock()}
-      <textarea rows="4" bind:value={noteText} oninput={syncNotes}></textarea>
+      <textarea rows="4" bind:value={noteText} oninput={syncNotes} onkeydown={notesKey} aria-label={t().editor.notes}></textarea>
       <!-- Matriky (volný text z Ancestry 1) u všech osob, jakmile je má v rodokmenu
            vyplněné aspoň jedna; jinak malý odkaz, doporučená cesta jsou prameny u událostí -->
       {#if usesRegistry || registryOpen || registryText.trim()}
@@ -367,6 +381,8 @@
   </section>
   <section class="pane" data-pane="notes" use:slot={"notes"} use:quiet.watch>
     <h2 class="pane-title">{t().editor.notes}</h2>
+    <!-- mimo fieldset: číst ve velkém okně jde i u uzamčené osoby -->
+    {@render enlargeNotes()}
     <fieldset class="body" disabled={frozen}><div>{@render notesBlock()}</div></fieldset>
   </section>
 {:else}
@@ -399,8 +415,9 @@
 {@render attrsBlock()}
     </section>
 
-    <section>
+    <section class="notes">
       <h3>{t().editor.notes}</h3>
+      {@render enlargeNotes()}
 {@render notesBlock()}
     </section>
   {/if}
@@ -408,6 +425,16 @@
 </div>
 {/if}
 
+{#if notesCaret !== null}
+  <NotesWindow
+    bind:text={noteText}
+    name={[data.names[0]?.given, data.names[0]?.surname].filter((x) => x?.trim()).join(" ")}
+    readonly={frozen}
+    caret={notesCaret}
+    oninput={syncNotes}
+    onclose={() => (notesCaret = null)}
+  />
+{/if}
 {#if naming !== false && onedited}
   <CustomLabelsDialog labels={customLabels} apply={onedited} canMove={lockFreezes} focus={naming} onclose={() => (naming = false)} />
 {/if}
@@ -462,6 +489,10 @@
   textarea { width: 100%; box-sizing: border-box; resize: vertical; margin-bottom: 0.5rem; }
   .icon { border: none; background: transparent; color: var(--muted); padding: 0.2rem 0.4rem; }
   .link { border: none; background: transparent; color: var(--accent); padding: 0 0.5rem; font-size: 0.85rem; }
+  /* „Zvětšit“ vpravo na řádku nadpisu Poznámky */
+  .notes { position: relative; }
+  .enlarge { position: absolute; right: 0; top: 0; padding: 0; }
+  .pane > .enlarge { right: 1.25rem; top: 0.95rem; }
   .add-registry { display: block; padding: 0; margin-bottom: 0.9rem; font-size: 0.85rem; }
   /* podnadpisy v Poznámkách stejně jako popisky Pohlaví a Jméno v rámečku Osoba */
   h3.sub { margin: 0.4rem 0 0.3rem; font-size: 1rem; font-weight: 400; color: var(--muted); }

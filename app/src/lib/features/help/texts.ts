@@ -433,6 +433,7 @@ export function tips(): string[] {
  */
 export const helpAnchors: [string, string][] = [
   ["Upravit osobu", "upravy"],
+  ["Poznámky", "dlouhe-poznamky"],
   ["Nová osoba", "upravy"],
   ["Svazek", "pribuzni"],
   ["Události: ", "co-je-dolozene"],
@@ -562,6 +563,7 @@ export const helpAnchors: [string, string][] = [
   ["Kontrola rodokmeňa", "kontrola"],
   ["Názvy vlastných údajov", "upravy"],
   ["Edit person", "upravy"],
+  ["Notes", "dlouhe-poznamky"],
   ["Photo viewer", "prohlizec"],
   ["New person", "upravy"],
   ["Relationship", "pribuzni"],
