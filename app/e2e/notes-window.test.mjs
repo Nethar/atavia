@@ -1,6 +1,6 @@
 // Poznámky osoby ve velkém okně: čtení od začátku, psaní, uložení po zavření, uzamčená osoba. Syntetická data.
 import { test } from "node:test";
-import { assert, By, click, containing, driver, el, gone, Key, menu, newTreeWithPerson, useApp } from "./helpers.mjs";
+import { assert, By, byText, click, containing, driver, el, gone, inModal, Key, menu, modal, newTreeWithPerson, useApp } from "./helpers.mjs";
 
 useApp({ inlineCard: true });
 
@@ -92,4 +92,25 @@ test("⌘/Ctrl a klepnutí na adresu v políčku ji otevře", async () => {
   assert.deepEqual(await driver.executeScript("return window.__openedLinks.splice(0)"), ["https://example.org/2", "https://example.org/1"]);
   await escape();
   await gone(large);
+});
+
+test("nový příbuzný: poznámky jsou dole v okně, jdou psát i ve velkém okně a uloží se k osobě", async () => {
+  await click(byText("+ Přidat partnera", "button"));
+  await modal();
+  await (await inModal(By.css('input[placeholder="Jméno"]'))).sendKeys("Eva");
+  const field = By.css("[aria-modal] .form .notes textarea");
+  assert.equal(await driver.executeScript("return arguments[0].closest('.form').lastElementChild.lastElementChild.contains(arguments[0])", await el(field)), true);
+  await (await el(field)).sendKeys("Z Lhoty.");
+  await click(By.css("[aria-modal] .form .notes .enlarge"));
+  await el(large);
+  await driver.actions().sendKeys("Sestra Anny. ").perform();
+  // Esc zavře jen velké okno, rozepsaná osoba zůstane
+  await escape();
+  await gone(large);
+  assert.equal(await value(field), "Sestra Anny. Z Lhoty.");
+  await click(By.xpath("//*[@aria-modal]//footer//button[normalize-space(.)='Přidat']"));
+  await gone(By.css("[aria-modal]"));
+  await click(containing("Eva", "button"));
+  await el(containing("Eva", "h1"));
+  await driver.wait(async () => (await value(small)) === "Sestra Anny. Z Lhoty.", 5000, "poznámka je na kartě nové osoby");
 });
