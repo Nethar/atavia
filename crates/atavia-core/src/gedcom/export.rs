@@ -240,10 +240,15 @@ fn write_citation(
     c: &crate::sources::Citation,
     media_ok: &dyn Fn(i64) -> bool,
     unverified: bool,
+    tree: Option<u64>,
 ) -> Result<(), StoreError> {
     out.raw(level, "SOUR", &format!("@SR{}@", c.source));
     if !c.page.is_empty() {
         out.line(level + 1, "PAGE", &c.page);
+    }
+    // stejné číslo u víc údajů = tentýž zápis; GEDCOM tu žádnou standardní značku nemá
+    if let Some(uid) = tree.and_then(|t| uid::record_text(t, c)) {
+        out.raw(level + 1, "_UID", &uid);
     }
     if unverified {
         out.raw(level + 1, "QUAY", "1");
@@ -807,7 +812,15 @@ impl Store {
                 out.assoc(2, &w, "WITN", "_WITN");
             }
             for c in &citations {
-                write_citation(out, conn, 2, c, &|m| media.contains_key(&m), *unverified)?;
+                write_citation(
+                    out,
+                    conn,
+                    2,
+                    c,
+                    &|m| media.contains_key(&m),
+                    *unverified,
+                    tree,
+                )?;
             }
             if !rest.trim().is_empty() {
                 out.line(2, "NOTE", rest.trim());
@@ -979,7 +992,15 @@ impl Store {
                     }
                 }
                 for c in crate::sources::read_citations(conn, "person_id", *id)? {
-                    write_citation(&mut out, conn, 1, &c, &|m| media.contains_key(&m), false)?;
+                    write_citation(
+                        &mut out,
+                        conn,
+                        1,
+                        &c,
+                        &|m| media.contains_key(&m),
+                        false,
+                        tree,
+                    )?;
                 }
                 if let Some(p) = portrait
                     && media.contains_key(p)

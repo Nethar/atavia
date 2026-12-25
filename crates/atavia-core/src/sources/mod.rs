@@ -796,8 +796,8 @@ impl Store {
             ..Default::default()
         };
         self.edit(&label, |c| match event {
-            Some(e) => add_citation(c, "event_id", e, &citation),
-            None => add_citation(c, "person_id", person, &citation),
+            Some(e) => add_citation(c, "event_id", e, &citation).map(drop),
+            None => add_citation(c, "person_id", person, &citation).map(drop),
         })
     }
 
@@ -824,7 +824,9 @@ impl Store {
             source,
             ..Default::default()
         };
-        self.edit(&label, |c| add_citation(c, "event_id", event, &citation))
+        self.edit(&label, |c| {
+            add_citation(c, "event_id", event, &citation).map(drop)
+        })
     }
 
     /// Vloží vybraný nebo přetažený soubor (snímek matriky) do rodokmenu jako dokument;
@@ -1113,11 +1115,17 @@ impl Store {
 
 // ───────────────────── spojování rodokmenů ─────────────────────
 
+/// Převzatý zápis: číslo v druhém rodokmenu, číslo tady a zda tu je nový.
+type Copied = (i64, i64, bool);
+
 /// Převádí prameny druhého rodokmenu do tohoto; stejný pramen (shodné údaje)
 /// se nezakládá dvakrát.
 pub(crate) struct SourceCopier<'a> {
     other: &'a Connection,
     map: std::collections::HashMap<SourceId, SourceId>,
+    /// Zápis druhého rodokmenu → týž zápis tohoto podle čísla ze souboru GEDCOM.
+    known: std::collections::HashMap<i64, i64>,
+    copied: Vec<Copied>,
 }
 
 /// Knihy načteného souboru GEDCOM, které podle čísla (`_UID`) už rodokmen `this` má.
@@ -1314,6 +1322,8 @@ impl<'a> SourceCopier<'a> {
         Ok(Self {
             other,
             map: known_sources(this, other)?,
+            known: record::known(this, other)?,
+            copied: Vec::new(),
         })
     }
 
@@ -1334,6 +1344,54 @@ impl<'a> SourceCopier<'a> {
         };
         self.map.insert(id, t);
         Ok(t)
+    }
+
+    /// Přidá k údaji zápis druhého rodokmenu (pramen a obrázky už mají čísla tohoto).
+    fn add_record(
+        &mut self,
+        conn: &Connection,
+        column: &str,
+        target: i64,
+        mut c: Citation,
+    ) -> Result<(), StoreError> {
+        let Some(origin) = c.id else {
+            return Ok(());
+        };
+        // odkaz na zápis, který už tu je, stranu uvádět nemusí
+        if c.page.is_empty()
+            && let Some(&own) = self.known.get(&origin)
+        {
+            let own = RecordContent::read(conn, own)?;
+            if own.source == c.source {
+                c.page = own.page;
+            }
+        }
+        let (id, new) = add_citation(conn, column, target, &c)?;
+        self.copied.push((origin, id, new));
+        Ok(())
+    }
+
+    /// Zápisy, které jsou v druhém rodokmenu jedním zápisem u víc údajů nebo podle čísla
+    /// patří k zápisu tohoto rodokmenu, budou jedním i tady.
+    pub(crate) fn join_records(&self, conn: &Connection) -> Result<(), StoreError> {
+        let mut groups: std::collections::BTreeMap<(bool, i64), Vec<Copied>> =
+            std::collections::BTreeMap::new();
+        for &copy in &self.copied {
+            let share: Option<i64> = self.other.query_row(
+                "SELECT share_id FROM citation WHERE id = ?1",
+                [copy.0],
+                |r| r.get(0),
+            )?;
+            let key = share.map_or((false, copy.0), |s| (true, s));
+            groups.entry(key).or_default().push(copy);
+        }
+        for group in groups.into_values() {
+            let anchor = group.iter().find_map(|c| self.known.get(&c.0)).copied();
+            let (new, own): (Vec<_>, Vec<_>) = group.iter().partition(|c| c.2);
+            let ids = |list: Vec<&Copied>| list.iter().map(|c| c.1).collect::<Vec<_>>();
+            record::join(conn, &ids(own), &ids(new), anchor)?;
+        }
+        Ok(())
     }
 
     /// Druhý rodokmen, ze kterého se prameny přebírají.
@@ -1373,13 +1431,13 @@ impl<'a> SourceCopier<'a> {
 
 /// Přidá citaci, pokud stejná (pramen a strana) u cíle ještě není; u stejné citace
 /// jen doplní obrázky, které ještě nemá. Zápisy bez knihy pramen a strana nerozliší,
-/// stejné jsou jen s týmž textem a odkazem.
+/// stejné jsou jen s týmž textem a odkazem. Vrátí číslo citace a zda je nová.
 pub(crate) fn add_citation(
     conn: &Connection,
     column: &str,
     id: i64,
     c: &Citation,
-) -> Result<(), StoreError> {
+) -> Result<(i64, bool), StoreError> {
     let extra = if column == "person_id" {
         " AND event_id IS NULL"
     } else {
@@ -1429,8 +1487,11 @@ pub(crate) fn add_citation(
                 }
             }
             if content != before {
-                content.write(conn, cid)?;
+                for x in record::same_record(conn, cid)? {
+                    content.write(conn, x)?;
+                }
             }
+            Ok((cid, false))
         }
         None => {
             conn.execute(
@@ -1440,10 +1501,11 @@ pub(crate) fn add_citation(
                 ),
                 params![source, id, c.page, c.url, c.note],
             )?;
-            write_images(conn, conn.last_insert_rowid(), &c.images, &c.frames)?;
+            let cid = conn.last_insert_rowid();
+            write_images(conn, cid, &c.images, &c.frames)?;
+            Ok((cid, true))
         }
     }
-    Ok(())
 }
 
 /// Obrázky citace z druhého rodokmenu jsou v tomto pod jinými čísly.
@@ -1483,7 +1545,7 @@ pub(crate) fn copy_event_links(
     for mut c in read_citations(other, "event_id", origin)? {
         c.source = sources.copy(conn, c.source)?;
         map_images(&mut c, media)?;
-        add_citation(conn, "event_id", target, &c)?;
+        sources.add_record(conn, "event_id", target, c)?;
     }
     let linked: Vec<(String, String, PersonId)> = other
         .prepare_cached(
@@ -1517,7 +1579,7 @@ pub(crate) fn copy_person_citations(
     for mut c in read_citations(other, "person_id", origin)? {
         c.source = sources.copy(conn, c.source)?;
         map_images(&mut c, media)?;
-        add_citation(conn, "person_id", target, &c)?;
+        sources.add_record(conn, "person_id", target, c)?;
     }
     Ok(())
 }

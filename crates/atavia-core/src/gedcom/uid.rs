@@ -1,4 +1,4 @@
-//! Stálá čísla událostí a knih v GEDCOM (`UID`, v 5.5.1 vlastní `_UID`). Podle nich se při
+//! Stálá čísla událostí, knih a zápisů z pramenů v GEDCOM (`UID`, v 5.5.1 vlastní `_UID`). Podle nich se při
 //! načtení změn ze souboru pozná, že údaj opravuje bydliště, povolání nebo knihu, kterou už
 //! rodokmen má, i když se v něm nic neshoduje.
 //!
@@ -19,6 +19,10 @@ const TABLE: &str = "temp.merge_uid";
 pub(crate) enum UidKind {
     Event = 1,
     Source = 2,
+    /// Zápis z pramene, který dokládá víc údajů (`citation.share_id`).
+    SharedRecord = 3,
+    /// Zápis u jediného údaje (`citation.id`).
+    Record = 4,
 }
 
 /// Založí číslo rodokmenu, pokud ho ještě nemá. Starší verze programu ho nečtou.
@@ -66,6 +70,15 @@ pub(crate) fn parse(tree: u64, kind: UidKind, uid: &str) -> Option<i64> {
     let uid = uid.trim().to_lowercase();
     let id = i64::from_str_radix(uid.rsplit('-').next()?, 16).ok()?;
     (uid == uid_text(tree, kind, id)).then_some(id)
+}
+
+/// Číslo zápisu z pramene; zápis u víc údajů má u všech stejné.
+pub(crate) fn record_text(tree: u64, c: &crate::sources::Citation) -> Option<String> {
+    match (c.share, c.id) {
+        (Some(share), _) => Some(uid_text(tree, UidKind::SharedRecord, share)),
+        (None, Some(id)) => Some(uid_text(tree, UidKind::Record, id)),
+        (None, None) => None,
+    }
 }
 
 /// Připraví rodokmen načítaný kvůli spojení na čísla ze souboru.
