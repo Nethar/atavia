@@ -1140,6 +1140,11 @@ fn number_of_a_deleted_record_is_never_used_again() {
             .any(|b| b.data.title == "Nejnovější kniha")
     );
 
+    // ani po vrácení založení knihy tlačítkem Zpět
+    let undone = s.create_source(&book("Vrácená kniha")).unwrap();
+    s.undo().unwrap();
+    assert!(s.create_source(&book("Další kniha")).unwrap() > undone);
+
     // totéž u osob a událostí
     let new_person = |s: &mut Store| {
         let id = s

@@ -963,6 +963,7 @@ impl Store {
         conn.execute_batch("SAVEPOINT edit")?;
         let mut changes = Vec::new();
         let result = (|| {
+            crate::numbers::remember(conn)?;
             let mut session = Session::new(conn)?;
             session.attach(None::<&str>)?;
             let cited = crate::sources::uploads::cited(conn)?;
@@ -971,6 +972,7 @@ impl Store {
             crate::sources::uploads::drop_abandoned(conn, &cited)?;
             if !session.is_empty() {
                 session.changeset_strm(&mut changes)?;
+                crate::numbers::remember(conn)?;
             }
             Ok(value)
         })();
