@@ -16,8 +16,8 @@
   import { chooseShrink } from "../media/shrink.svelte";
   import { imageUrl, isImagePath, pickFiles, sameKind, sameWhere, type SameMedia } from "../media/api";
   import { tx as mediaTx } from "../media/texts";
-  import { DOCUMENT_KINDS, documentTitle, documentYear, factLabel, targetKey, yearOf, type Fact, type OwnFact, type RecordGroup } from "./facts";
-  import { sameContent } from "./recordDraft";
+  import { DOCUMENT_KINDS, HERE, documentTitle, documentYear, factLabel, targetKey, yearOf, type Fact, type OwnFact, type RecordGroup } from "./facts";
+  import { recordKey, sameContent } from "./recordDraft";
   import { START, frameOf, type Rect } from "./frames";
   import FrameBox from "./FrameBox.svelte";
   import { BookCheck } from "./knownBook.svelte";
@@ -59,6 +59,8 @@
     detached: boolean;
     /** Zápis vybraný z rodokmenu, jak vypadal před úpravou v okně. */
     picked: Citation | null;
+    /** Klíč hlavní události; undefined = nezměnila se. */
+    main?: string;
   }
 
   let {
@@ -166,6 +168,7 @@
   // ───── co zápis dokládá ─────
 
   let found = $state.raw<RecordGroup[]>([]);
+  let loaded = $state(false);
   /** Bez údajů, které už nabízí formulář. */
   const groups = $derived(
     found.map((x) => ({ ...x, items: x.items.filter((i) => !skipped(x, i.event)) })).filter((x) => x.items.length),
@@ -186,7 +189,7 @@
       share: detached || shareWith !== null ? null : share,
     };
     invoke<RecordGroup[]>("record_targets", args)
-      .then((g) => (found = g))
+      .then((g) => ((found = g), (loaded = true)))
       .catch((e) => (error = errorText(e)));
   });
 
@@ -206,6 +209,9 @@
   const itemOn = (g: RecordGroup, i: Item) => marks[keyOf(g, i)] ?? baseOf(g, i);
   const ownOn = (f: OwnFact) => (f.here ? hereMark : (marks[f.key] ?? (taken ? f.citations.some((c) => sameContent(c, taken!)) : f.checked && !detached)));
   const mark = (key: string, on: boolean) => (marks = { ...marks, [key]: on });
+
+  /** Událost mimo formulář podle klíče. */
+  const eventOf = (key: string | undefined) => groups.flatMap((g) => g.items.map((i) => ({ key: keyOf(g, i), event: i.event }))).find((x) => x.key === key)?.event ?? null;
 
   const relationText = (g: RecordGroup) => {
     const who = g.person.name || tx().noName;
@@ -236,6 +242,25 @@
   const ownCount = $derived(own.filter(ownOn).length);
   const anyChecked = $derived(inForm ? ownCount > 0 : facts.length > 0);
   const isShared = $derived((share !== null || shareWith !== null) && facts.length > 1 && !isNew);
+
+  // ───── hlavní událost: o čem zápis je ─────
+
+  /** Zaškrtnuté události; osoba obecně hlavní být nemůže. `was` = hlavní je už teď.
+   *  Volba z rozepsané karty (`main_at`) ještě nemusí být uložená, má proto přednost. */
+  const mains = $derived([
+    ...own.filter((f) => f.kind !== null && ownOn(f)).map((f) => ({ key: f.here ? HERE : f.key, was: wasMain(f) })),
+    ...groups.flatMap((g) => g.items.filter((i) => i.event !== null && itemOn(g, i)).map((i) => ({ key: keyOf(g, i), was: !detached && (start.main_at ? i.event === start.main_at : i.main) }))),
+  ]);
+  function wasMain(f: OwnFact): boolean {
+    if (detached) return false;
+    if (taken) return f.citations.some((c) => !!c.main && sameContent(c, taken!));
+    if (f.here) return !isNew && !!start.main;
+    const key = recordKey(start);
+    return !!key && f.citations.some((c) => !!c.main && recordKey(c) === key);
+  }
+  let mainMark = $state<string | null>(null);
+  /** Zvolená, dosavadní, jinak ta, u které se okno otevřelo (je první). */
+  const mainKey = $derived((mains.find((m) => m.key === mainMark) ?? mains.find((m) => m.was) ?? mains[0])?.key);
 
   let picking = $state(false);
   let picked = $state<number | null>(null);
@@ -693,7 +718,7 @@
   let saving = $state(false);
   const ready = $derived(!locked && !saving && !working && anything && anyChecked);
 
-  const snapshot = () => JSON.stringify([page, url, note, images, frames, chosen, marks, hereMark, detached, shareWith]);
+  const snapshot = () => JSON.stringify([page, url, note, images, frames, chosen, marks, hereMark, detached, shareWith, mainMark]);
   const before = untrack(snapshot);
   const dirty = () => !locked && snapshot() !== before && (anything || !isNew);
 
@@ -717,6 +742,8 @@
           if (on && (detached || !i.checked)) link.push(target);
           if (!on && !detached && i.checked) unlink.push(target);
         }
+      // než se načte, u čeho zápis je, není hlavní událost jistá
+      const mainKnown = mainMark !== null || loaded || (isNew && !taken);
       const result: Citation = {
         id: start.id ?? null,
         source: id,
@@ -729,8 +756,9 @@
         share_with: shareWith,
         link,
         unlink,
+        main_at: mainKnown ? eventOf(mainKey) : null,
       };
-      await onsave({ record: result, own: new Set(own.filter((f) => !f.here && ownOn(f)).map((f) => f.key)), here: hereMark, elsewhere, detached, picked: taken });
+      await onsave({ record: result, own: new Set(own.filter((f) => !f.here && ownOn(f)).map((f) => f.key)), here: hereMark, elsewhere, detached, picked: taken, main: mainKnown ? mainKey : undefined });
       onclose();
       return true;
     } catch (e) {
@@ -783,8 +811,14 @@
 
 <svelte:window onkeydowncapture={escapeEditing} {onpaste} />
 
-{#snippet check(label: string, on: boolean, disabled: boolean, onchange: (v: boolean) => void)}
-  <label class="check" class:disabled><input type="checkbox" checked={on} {disabled} onchange={(e) => onchange(e.currentTarget.checked)} /> <span>{label}</span></label>
+{#snippet check(label: string, on: boolean, disabled: boolean, onchange: (v: boolean) => void, key = "")}
+  <div class="fact">
+    <label class="check" class:disabled><input type="checkbox" checked={on} {disabled} onchange={(e) => onchange(e.currentTarget.checked)} /> <span>{label}</span></label>
+    {#if key && on && mains.length > 1}
+      {@const main = key === mainKey}
+      <button type="button" class="star" class:on={main} aria-pressed={main} aria-label="{tx().mainFact}: {label}" title={tx().mainFactTitle} onclick={() => (mainMark = key)}>{main ? "★" : "☆"}{#if main}<small>{tx().mainFact}</small>{/if}</button>
+    {/if}
+  </div>
 {/snippet}
 
 <!-- osoba obecně je až za událostmi osoby (i za jejím sňatkem z jádra) -->
@@ -952,7 +986,7 @@
       <fieldset class="facts" disabled={locked}>
         <legend>{tx().documents}</legend>
         {#each own.filter((f) => f.kind !== null || f.here) as f (f.key)}
-          {@render check(factLabel(f), ownOn(f), false, (v) => (f.here ? (hereMark = v) : mark(f.key, v)))}
+          {@render check(factLabel(f), ownOn(f), false, (v) => (f.here ? (hereMark = v) : mark(f.key, v)), f.kind === null ? "" : f.here ? HERE : f.key)}
         {/each}
         {#if !selfGroups.length}{@render ownGeneralFact()}{/if}
         {#each [...selfGroups, ...nextGroups] as g (g.person.id)}
@@ -960,7 +994,7 @@
             <p class="person">{relationText(g)}{#if g.locked} <span title={tx().personLocked}>🔒</span>{/if}</p>
           {/if}
           {#each visible(g) as i (keyOf(g, i))}
-            {@render check(factLabel(i), itemOn(g, i), g.locked, (v) => mark(keyOf(g, i), v))}
+            {@render check(factLabel(i), itemOn(g, i), g.locked, (v) => mark(keyOf(g, i), v), i.event === null ? "" : keyOf(g, i))}
           {/each}
           {#if g === selfGroups.at(-1)}{@render ownGeneralFact()}{/if}
           {#if visible(g).length < g.items.length}
@@ -1066,6 +1100,10 @@
   .check { display: flex; gap: 0.5rem; align-items: baseline; font-size: var(--font-size); color: var(--ink); overflow-wrap: anywhere; }
   .check input { flex: none; transform: translateY(0.1rem); }
   .check.disabled { color: var(--muted); }
+  .fact { display: flex; gap: 0.5rem; align-items: baseline; }
+  .star { flex: none; border: none; background: transparent; color: var(--muted); padding: 0 0.2rem; font-size: 1rem; line-height: 1; white-space: nowrap; }
+  .star.on, .star:hover { color: var(--accent); }
+  .star small { margin-left: 0.25rem; font-size: 0.8rem; }
   .facts > .link { margin-top: 0.3rem; }
   .foot { flex: 1; align-self: center; font-size: 0.85rem; color: var(--muted); }
   .error { color: var(--danger); margin: 0.6rem 0 0; }

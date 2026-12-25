@@ -111,6 +111,10 @@ export interface Citation {
   /** Údaje jiných osob, ke kterým se má zápis při uložení připojit nebo od nich odpojit. */
   link?: RecordTarget[];
   unlink?: RecordTarget[];
+  /** Hlavní událost zápisu (o čem zápis je) je ta, u které je tato citace. */
+  main?: boolean;
+  /** Hlavní událost mimo formulář; volí se při uložení zápisu. */
+  main_at?: number | null;
 }
 
 /** Označená část fotky v miliontinách její šířky a výšky (tak, jak je fotka vidět). */

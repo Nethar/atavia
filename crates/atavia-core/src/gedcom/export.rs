@@ -239,7 +239,7 @@ fn write_citation(
     level: usize,
     c: &crate::sources::Citation,
     media_ok: &dyn Fn(i64) -> bool,
-    unverified: bool,
+    event: Option<(&str, bool)>,
     tree: Option<u64>,
 ) -> Result<(), StoreError> {
     out.raw(level, "SOUR", &format!("@SR{}@", c.source));
@@ -250,7 +250,14 @@ fn write_citation(
     if let Some(uid) = tree.and_then(|t| uid::record_text(t, c)) {
         out.raw(level + 1, "_UID", &uid);
     }
-    if unverified {
+    // o čem zápis je; u ostatních údajů téhož zápisu značka není
+    if let Some((tag, _)) = event
+        && c.share.is_some()
+        && c.main
+    {
+        out.raw(level + 1, "EVEN", tag);
+    }
+    if event.is_some_and(|(_, unverified)| unverified) {
         out.raw(level + 1, "QUAY", "1");
     }
     if !c.url.is_empty() {
@@ -304,7 +311,7 @@ fn gedcom_time(iso: &str) -> Option<(String, String)> {
 }
 
 /// Značka GEDCOM pro druh události osoby nebo rodiny.
-fn event_tag(kind: &str) -> (&'static str, Option<&str>) {
+pub(super) fn event_tag(kind: &str) -> (&'static str, Option<&str>) {
     let tag = match kind {
         "birth" => "BIRT",
         "baptism" => "CHR",
@@ -818,7 +825,7 @@ impl Store {
                     2,
                     c,
                     &|m| media.contains_key(&m),
-                    *unverified,
+                    Some((tag, *unverified)),
                     tree,
                 )?;
             }
@@ -998,7 +1005,7 @@ impl Store {
                         1,
                         &c,
                         &|m| media.contains_key(&m),
-                        false,
+                        None,
                         tree,
                     )?;
                 }

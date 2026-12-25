@@ -44,6 +44,7 @@ pub mod frame;
 pub mod header;
 pub mod image_name;
 pub mod known;
+pub(crate) mod main_event;
 pub(crate) mod main_images;
 pub mod record;
 pub mod registry;
@@ -129,6 +130,12 @@ pub struct Citation {
     pub share: Option<i64>,
     /// Kolik dalších údajů zápis sdílí (jen pro zobrazení, při zápisu se nečte).
     pub shared: usize,
+    /// U sdíleného zápisu: událost této citace je hlavní, zápis je o ní. Při zápisu ji `true`
+    /// zvolí, `false` nic nemění. Samostatný zápis je hlavní vždy.
+    pub main: bool,
+    /// Hlavní událost, je-li mimo upravovaný údaj.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub main_at: Option<i64>,
     /// Připojit ke sdílenému zápisu citace s tímto id („Použít zápis, který už máte“).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub share_with: Option<i64>,
@@ -212,6 +219,10 @@ pub(crate) fn read_citations(
     for (mut c, first) in out {
         if let Some(cid) = c.id {
             (c.images, c.frames) = read_images(conn, cid, first)?;
+            c.main = match c.share {
+                Some(share) => main_event::main_of(conn, share)? == Some(cid),
+                None => true,
+            };
         }
         result.push(c);
     }
@@ -377,11 +388,13 @@ pub(crate) fn reset_share_propagation() {
 }
 
 fn next_share(conn: &Connection) -> Result<i64, StoreError> {
-    Ok(conn.query_row(
+    let share = conn.query_row(
         "SELECT coalesce(max(share_id), 0) + 1 FROM citation",
         [],
         |r| r.get(0),
-    )?)
+    )?;
+    main_event::forget(conn, share)?;
+    Ok(share)
 }
 
 /// Číslo sdíleného zápisu citace `with`; když ho ještě nemá, dostane nové.
@@ -542,6 +555,11 @@ pub(crate) fn write_citations(
             }
             record::link(conn, new_id, g, &c.link)?;
             record::unlink(conn, g, &c.unlink)?;
+            match c.main_at {
+                Some(event) => main_event::set_main(conn, g, event)?,
+                None if c.main => main_event::set_main_citation(conn, new_id)?,
+                None => {}
+            }
         }
     }
     Ok(())
@@ -1125,6 +1143,8 @@ pub(crate) struct SourceCopier<'a> {
     map: std::collections::HashMap<SourceId, SourceId>,
     /// Zápis druhého rodokmenu → týž zápis tohoto podle čísla ze souboru GEDCOM.
     known: std::collections::HashMap<i64, i64>,
+    /// Zápisy druhého rodokmenu, u kterých soubor GEDCOM uvádí hlavní událost.
+    main: std::collections::HashSet<i64>,
     copied: Vec<Copied>,
 }
 
@@ -1323,6 +1343,7 @@ impl<'a> SourceCopier<'a> {
             other,
             map: known_sources(this, other)?,
             known: record::known(this, other)?,
+            main: crate::gedcom::uid::main_records(other)?,
             copied: Vec::new(),
         })
     }
@@ -1385,11 +1406,23 @@ impl<'a> SourceCopier<'a> {
             let key = share.map_or((false, copy.0), |s| (true, s));
             groups.entry(key).or_default().push(copy);
         }
-        for group in groups.into_values() {
+        for ((shared, key), group) in groups {
+            let share = shared.then_some(key);
             let anchor = group.iter().find_map(|c| self.known.get(&c.0)).copied();
             let (new, own): (Vec<_>, Vec<_>) = group.iter().partition(|c| c.2);
             let ids = |list: Vec<&Copied>| list.iter().map(|c| c.1).collect::<Vec<_>>();
+            let first = own.is_empty() && anchor.is_none();
             record::join(conn, &ids(own), &ids(new), anchor)?;
+            // zápis, který tu je celý nový, si hlavní událost přinese; u známého ji změní jen
+            // soubor GEDCOM, který ji uvádí
+            let marked = group.iter().map(|c| c.0).find(|id| self.main.contains(id));
+            let main = match share {
+                Some(share) if first && marked.is_none() => main_event::main_of(self.other, share)?,
+                _ => marked,
+            };
+            if let Some(c) = group.iter().find(|c| Some(c.0) == main) {
+                main_event::set_main_citation(conn, c.1)?;
+            }
         }
         Ok(())
     }

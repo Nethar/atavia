@@ -16,6 +16,9 @@ const BOOK = "Matrika N Třebíč 1890–1910";
 const frame = () =>
   driver.executeScript(`const f = document.querySelector('[data-frame]');
     return f && ['left', 'top', 'width', 'height'].map((k) => Math.round(parseFloat(f.style[k])))`);
+/** Hvězdičky u zaškrtnutých údajů: plná je u hlavní události. */
+const stars = () =>
+  driver.executeScript(`return [...document.querySelectorAll(".star")].map((b) => b.firstChild.textContent + " " + b.closest(".fact").querySelector("label").textContent.trim())`);
 const near = (a, b) => a.every((v, i) => Math.abs(v - b[i]) <= 3);
 
 test("rámeček na stránce matriky a údaje, které zápis dokládá", async () => {
@@ -163,7 +166,9 @@ test("rámeček na stránce matriky a údaje, které zápis dokládá", async ()
   // údaj, u kterého se okno otevřelo, je zaškrtnutý; k tomu narození otce
   assert.equal(await (await fact("Narození 1900")).isSelected(), true);
   await inTop(containing("Otec Josef Testovací"));
+  assert.deepEqual(await stars(), [], "u jediného údaje není co volit");
   await (await fact("Narození 1950")).click();
+  assert.deepEqual(await stars(), ["★ Narození 1900", "☆ Narození 1950"]);
   await saveRecord();
   await waitRows((r) => r.length === 1 && r[0][0] === BOOK && r[0][1].includes("i u dalších osob (1)") && r[0][2], "řádek zápisu nesedí");
 
@@ -172,6 +177,14 @@ test("rámeček na stránce matriky a údaje, které zápis dokládá", async ()
   await waitPhotos(1);
   assert.ok(near(await frame(), [25, 25, 50, 50]), `uložený rámeček ${await frame()}`);
   await driver.wait(async () => (await fact("Narození 1950")).isSelected(), 5000, "narození otce není zaškrtnuté");
+
+  // hlavní událost jde změnit i na údaj jiné osoby
+  assert.deepEqual(await stars(), ["★ Narození 1900", "☆ Narození 1950"]);
+  await (await inTop(By.css(".star:not(.on)"))).click();
+  assert.deepEqual(await stars(), ["☆ Narození 1900", "★ Narození 1950"]);
+  await saveRecord();
+  await openRow(0);
+  await driver.wait(async () => (await stars()).join() === "☆ Narození 1900,★ Narození 1950", 5000, "volba hlavní události se neuložila");
   await press("Zrušit");
   await gone(By.css("[aria-modal]"));
 });

@@ -391,6 +391,8 @@ fn ensure_additions(conn: &Connection) -> Result<(), StoreError> {
     }
     // Neověřený otec nebo matka (viz relation/unverified.rs); starší verze tabulku nečtou.
     crate::relation::unverified::ensure_schema(conn)?;
+    // Hlavní událost sdíleného zápisu (viz sources/main_event.rs); starší verze ji nečtou.
+    crate::sources::main_event::ensure_schema(conn)?;
     // Místo pro zápisy zatím bez knihy; starší verze ho ukážou jako běžný pramen.
     if !has_column(conn, "source", "unsorted")? {
         conn.execute_batch("ALTER TABLE source ADD COLUMN unsorted INTEGER NOT NULL DEFAULT 0")?;

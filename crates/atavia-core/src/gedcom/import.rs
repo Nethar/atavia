@@ -295,6 +295,9 @@ struct Ctx<'a> {
     media: HashMap<String, i64>,
     /// Zápisy z pramenů podle čísla `_UID`: stejné číslo = jeden zápis u víc údajů.
     records: BTreeMap<String, Vec<i64>>,
+    /// Zápisy, u kterých už se hlavní událost (`EVEN`) našla, a jejich hlavní citace.
+    main_records: HashSet<String>,
+    main_citations: Vec<i64>,
     /// Obrázky, u kterých soubor neuvádí druh.
     guessed_photos: Vec<i64>,
     skipped: BTreeMap<String, usize>,
@@ -443,6 +446,20 @@ impl<'a> Ctx<'a> {
         let uid = uid_of(n).trim();
         if !uid.is_empty() {
             self.records.entry(uid.to_string()).or_default().push(id);
+            // `EVEN` říká, o jaké události zápis je; hlavní je ta, u které souhlasí
+            let even = n.value_of("EVEN").trim().to_uppercase();
+            if column == "event_id"
+                && let Some(kind) = person_event_kind(&even).or_else(|| family_event_kind(&even))
+            {
+                let owner: String =
+                    w.tx.query_row("SELECT kind FROM event WHERE id = ?1", [owner], |r| {
+                        r.get(0)
+                    })?;
+                let same = kind.code() == owner || super::export::event_tag(&owner).0 == even;
+                if same && self.main_records.insert(uid.to_string()) {
+                    self.main_citations.push(id);
+                }
+            }
             if self.opts.for_merge {
                 uid::remember(&w.tx, UidKind::SharedRecord, id, uid)?;
                 uid::remember(&w.tx, UidKind::Record, id, uid)?;
@@ -741,6 +758,8 @@ impl Store {
             people: HashMap::new(),
             media: HashMap::new(),
             records: BTreeMap::new(),
+            main_records: HashSet::new(),
+            main_citations: Vec::new(),
             guessed_photos: Vec::new(),
             skipped: BTreeMap::new(),
             missing_media: 0,
@@ -1713,6 +1732,12 @@ impl Store {
 
         for ids in std::mem::take(&mut ctx.records).into_values() {
             crate::sources::record::join(&w.tx, &ids, &[], None)?;
+        }
+        for id in std::mem::take(&mut ctx.main_citations) {
+            crate::sources::main_event::set_main_citation(&w.tx, id)?;
+            if opts.for_merge {
+                uid::remember(&w.tx, UidKind::MainRecord, id, "main")?;
+            }
         }
 
         // Obrázek jen u zápisu z pramene je snímek listiny, ne fotka, neříká-li soubor jinak
