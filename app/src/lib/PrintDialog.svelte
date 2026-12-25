@@ -265,7 +265,6 @@
 <style>
   .form { display: flex; flex-direction: column; gap: 0.8rem; }
   label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.85rem; color: var(--muted); }
-  label.row input { font-size: 1rem; }
   fieldset { border: 1px solid var(--border); border-radius: 0.5rem; padding: 0.5rem 0.75rem; display: flex; flex-direction: column; gap: 0.35rem; }
   legend { font-size: 0.85rem; color: var(--muted); padding: 0 0.3rem; }
   fieldset label, label.check { flex-direction: row; align-items: center; gap: 0.5rem; color: inherit; font-size: 0.95rem; }

@@ -1,7 +1,13 @@
 // Odkazy v textu poznámek: adresy https://…, www.… a zápis [text](adresa)
 //. Zbytek zůstává obyčejný text.
 
-export type TextPart = { text: string; url?: string };
+export type TextPart = {
+  text: string;
+  url?: string;
+  /** Kde část v původním textu začíná a končí. */
+  start: number;
+  end: number;
+};
 
 const LINK = /\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)|\b((?:https?:\/\/|www\.)[^\s<>"']+)/gi;
 /** Interpunkce na konci adresy patří spíš do věty („viz https://…/x.“). */
@@ -29,10 +35,24 @@ export function linkify(text: string): TextPart[] {
       url = raw.toLowerCase().startsWith("www.") ? `https://${raw}` : raw;
       end = start + raw.length;
     }
-    if (start > last) parts.push({ text: text.slice(last, start) });
-    parts.push({ text: label, url });
+    if (start > last) parts.push({ text: text.slice(last, start), start: last, end: start });
+    parts.push({ text: label, url, start, end });
     last = end;
   }
-  if (last < text.length) parts.push({ text: text.slice(last) });
+  if (last < text.length) parts.push({ text: text.slice(last), start: last, end: text.length });
   return parts;
+}
+
+/** Odkazy v textu v pořadí, každá adresa jednou; adresa bez pojmenování se ukáže bez https://. */
+export function linksIn(text: string): { label: string; url: string }[] {
+  const links = new Map<string, string>();
+  for (const { text: label, url } of linkify(text)) {
+    if (url && !links.has(url)) links.set(url, label.replace(/^https?:\/\//i, ""));
+  }
+  return [...links].map(([url, label]) => ({ url, label }));
+}
+
+/** Adresa na daném místě textu (klepnutí s klávesou ⌘ nebo Ctrl v políčku). */
+export function linkAt(text: string, at: number): string | undefined {
+  return linkify(text).find((p) => p.url && p.start <= at && at <= p.end)?.url;
 }

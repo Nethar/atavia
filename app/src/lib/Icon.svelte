@@ -7,6 +7,7 @@
     forward: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
     home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v11h14V9"/><path d="M10 20v-6h4v6"/>',
     search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+    enlarge: '<path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="M9 21H3v-6"/><path d="m3 21 7-7"/>',
     // postranní panel: šipka ukazuje, kam se seznam zasune nebo vysune
     panelHide: '<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16"/><path d="m16.5 9-3 3 3 3"/>',
     panelShow: '<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16"/><path d="m13.5 9 3 3-3 3"/>',

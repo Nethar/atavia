@@ -1020,8 +1020,8 @@
   .left, .right { display: flex; flex-direction: column; gap: 0.7rem; min-width: 0; }
   .field { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--muted); min-width: 0; }
   .lead { font-size: 0.85rem; color: var(--muted); }
-  .field input, .field textarea { font-size: 0.95rem; color: var(--ink); min-width: 0; box-sizing: border-box; width: 100%; }
-  .field textarea { resize: vertical; font-family: inherit; line-height: 1.45; }
+  .field input, .field textarea { color: var(--ink); min-width: 0; box-sizing: border-box; width: 100%; }
+  .field textarea { resize: vertical; }
   .field input::placeholder, .field textarea::placeholder { color: var(--muted); opacity: 0.7; }
   .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 0.6rem; }
   .book { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; padding: 0.6rem 0.75rem 0.7rem; border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border)); border-left: 4px solid var(--accent); border-radius: 0.5rem; background: color-mix(in srgb, var(--accent) 7%, transparent); }
@@ -1063,7 +1063,7 @@
   .facts legend { padding: 0; margin-bottom: 0.25rem; font-size: 0.85rem; color: var(--muted); }
   .person { margin: 0.45rem 0 0; font-size: 0.85rem; font-weight: 600; }
   .facts legend + .person { margin-top: 0; }
-  .check { display: flex; gap: 0.5rem; align-items: baseline; font-size: 0.95rem; color: var(--ink); overflow-wrap: anywhere; }
+  .check { display: flex; gap: 0.5rem; align-items: baseline; font-size: var(--font-size); color: var(--ink); overflow-wrap: anywhere; }
   .check input { flex: none; transform: translateY(0.1rem); }
   .check.disabled { color: var(--muted); }
   .facts > .link { margin-top: 0.3rem; }

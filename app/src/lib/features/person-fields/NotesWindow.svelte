@@ -4,6 +4,7 @@
   import { onMount } from "svelte";
   import Modal from "$lib/Modal.svelte";
   import { t } from "$lib/i18n";
+  import { openLinkAt } from "./noteLinks";
 
   let {
     text = $bindable(),
@@ -39,15 +40,13 @@
 </script>
 
 <Modal title={name ? `${t().editor.notes}: ${name}` : t().editor.notes} wide onclose={close}>
-  <textarea bind:this={field} bind:value={text} {readonly} {oninput} aria-label={t().editor.notes} data-notes-window></textarea>
+  <textarea bind:this={field} bind:value={text} {readonly} {oninput} onclick={openLinkAt} aria-label={t().editor.notes} data-notes-window></textarea>
   {#snippet footer()}
     <button onclick={close}>{t().common.close}</button>
   {/snippet}
 </Modal>
 
 <style>
-  textarea {
-    display: block; width: 100%; height: 68vh; box-sizing: border-box; resize: none;
-    padding: 0.8rem 1rem; font-size: 1.05rem; line-height: 1.6;
-  }
+  /* písmo je stejné jako v políčku na kartě */
+  textarea { display: block; width: 100%; height: 68vh; box-sizing: border-box; resize: none; padding: 0.8rem 1rem; }
 </style>

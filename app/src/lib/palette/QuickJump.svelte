@@ -231,7 +231,7 @@
 <style>
   .backdrop { position: fixed; inset: 0; z-index: 60; background: rgb(0 0 0 / 0.3); display: flex; justify-content: center; align-items: flex-start; padding-top: 12vh; }
   .jump { width: min(36rem, 92vw); background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); overflow: hidden; display: flex; flex-direction: column; }
-  input { border: none; border-bottom: 1px solid var(--border); border-radius: 0; padding: 0.85rem 1rem; font-size: 1.05rem; background: transparent; }
+  input { border: none; border-bottom: 1px solid var(--border); border-radius: 0; padding: 0.85rem 1rem; background: transparent; }
   input:focus { outline: none; box-shadow: none; }
   .results { max-height: 55vh; overflow-y: auto; padding: 0.3rem; }
   .head { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); padding: 0.5rem 0.6rem 0.2rem; }

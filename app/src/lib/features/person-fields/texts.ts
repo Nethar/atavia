@@ -1,5 +1,5 @@
 // Texty karty a formuláře osoby: vlastní údaje, období, ukládání poznámek, šířka panelu.
-import { localized, pluralCs } from "$lib/i18n";
+import { localized, pluralCs, pluralPl } from "$lib/i18n";
 
 export const tx = localized({
   cs: {
@@ -77,6 +77,9 @@ export const tx = localized({
     /** Poznámky ve velkém okně (tlačítko u nadpisu Poznámky). */
     enlarge: "Zvětšit",
     enlargeTitle: "Otevřít poznámky ve velkém okně ({{Alt+Enter}})",
+    /** Odkazy pod poznámkou: rozbalení zbytku, když jich je víc než tři. */
+    moreLinks: (n: number) => `a ${pluralCs(n, "další", "další", "dalších")} ${n} ${pluralCs(n, "odkaz", "odkazy", "odkazů")}`,
+    lessLinks: "méně odkazů",
     saveTitle: "Uložit text do souboru",
     save: "Uložit do souboru…",
     textFilter: "Text",
@@ -146,6 +149,8 @@ export const tx = localized({
     sources: "Pramene a obrázky k tomuto údaju",
     enlarge: "Zväčšiť",
     enlargeTitle: "Otvoriť poznámky vo veľkom okne ({{Alt+Enter}})",
+    moreLinks: (n: number) => `a ${pluralCs(n, "ďalší", "ďalšie", "ďalších")} ${n} ${pluralCs(n, "odkaz", "odkazy", "odkazov")}`,
+    lessLinks: "menej odkazov",
     saveTitle: "Uložiť text do súboru",
     save: "Uložiť do súboru…",
     textFilter: "Text",
@@ -214,6 +219,8 @@ export const tx = localized({
     sources: "Sources and images for this entry",
     enlarge: "Enlarge",
     enlargeTitle: "Open the notes in a large window ({{Alt+Enter}})",
+    moreLinks: (n: number) => `and ${n} more ${n === 1 ? "link" : "links"}`,
+    lessLinks: "fewer links",
     saveTitle: "Save text to a file",
     save: "Save to file…",
     textFilter: "Text",
@@ -282,6 +289,8 @@ export const tx = localized({
     sources: "Quellen und Bilder zu diesem Eintrag",
     enlarge: "Vergrößern",
     enlargeTitle: "Notizen in einem großen Fenster öffnen ({{Alt+Enter}})",
+    moreLinks: (n: number) => `und ${n} weitere${n === 1 ? "r Link" : " Links"}`,
+    lessLinks: "weniger Links",
     saveTitle: "Text in eine Datei speichern",
     save: "In Datei speichern…",
     textFilter: "Text",
@@ -350,6 +359,8 @@ export const tx = localized({
     sources: "Sources et images de cette entrée",
     enlarge: "Agrandir",
     enlargeTitle: "Ouvrir les notes dans une grande fenêtre ({{Alt+Enter}})",
+    moreLinks: (n: number) => `et ${n} ${n === 1 ? "autre lien" : "autres liens"}`,
+    lessLinks: "moins de liens",
     saveTitle: "Enregistrer le texte dans un fichier",
     save: "Enregistrer dans un fichier…",
     textFilter: "Texte",
@@ -418,6 +429,8 @@ export const tx = localized({
     sources: "Źródła i obrazy do tego wpisu",
     enlarge: "Powiększ",
     enlargeTitle: "Otwórz notatki w dużym oknie ({{Alt+Enter}})",
+    moreLinks: (n: number) => `i jeszcze ${n} ${pluralPl(n, "link", "linki", "linków")}`,
+    lessLinks: "mniej linków",
     saveTitle: "Zapisz tekst do pliku",
     save: "Zapisz do pliku…",
     textFilter: "Tekst",
@@ -486,6 +499,8 @@ export const tx = localized({
     sources: "Fontes e imagens deste registo",
     enlarge: "Ampliar",
     enlargeTitle: "Abrir as notas numa janela grande ({{Alt+Enter}})",
+    moreLinks: (n: number) => `e mais ${n} ${n === 1 ? "ligação" : "ligações"}`,
+    lessLinks: "menos ligações",
     saveTitle: "Guardar o texto num ficheiro",
     save: "Guardar em ficheiro…",
     textFilter: "Texto",

@@ -498,7 +498,7 @@
   .head { display: flex; align-items: flex-start; gap: 0.5rem; }
   h3 { margin: 0.2rem 0 0; flex: 1; overflow-wrap: anywhere; }
   .info { margin: 0.2rem 0 0.7rem; }
-  .note { white-space: pre-wrap; margin: 0 0 0.7rem; font-size: 0.9rem; }
+  .note { white-space: pre-wrap; margin: 0 0 0.7rem; }
   .offer { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0 0 0.7rem; padding: 0.5rem 0.7rem; border: 1px solid var(--border); border-radius: 0.5rem; background: var(--panel-2); font-size: 0.9rem; }
   .actions, .merge { display: flex; gap: 0.5rem; margin: 0.75rem 0; align-items: center; flex-wrap: wrap; }
   .merge select { max-width: 100%; }

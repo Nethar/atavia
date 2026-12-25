@@ -1,1 +1,1 @@
-Nová funkce: Dlouhé poznámky osoby otevřete tlačítkem Zvětšit ve velkém okně, kde se pohodlně čtou i píšou.
+Nová funkce: Dlouhé poznámky osoby otevřete ikonkou u nadpisu Poznámky ve velkém okně, kde se pohodlně čtou i píšou.

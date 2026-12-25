@@ -56,3 +56,40 @@ test("u uzamčené osoby jde text jen číst", async () => {
   await escape();
   await gone(large);
 });
+
+test("odkazy pod poznámkou: po opuštění políčka, nejvýš tři, zbytek se rozbalí, i u uzamčené osoby", async () => {
+  const lock = By.xpath("//section[@data-pane='person']//label[contains(normalize-space(.),'uzamčeno')]/input");
+  const rows = async () => (await driver.findElements(By.css("[data-note-links] a"))).length;
+  await click(lock);
+  await gone(By.css("section[data-pane='notes'] fieldset:disabled"));
+  assert.equal(await rows(), 0, "text bez adres odkazy nemá");
+  const text = ["https://example.org/1", ...Array.from({ length: 12 }, (_, i) => `https://example.org/${i + 1}`)].join("\n");
+  const field = await el(small);
+  await driver.executeScript(
+    "const f=arguments[0];f.focus();f.value=arguments[1];f.dispatchEvent(new Event('input',{bubbles:true}))",
+    field,
+    text,
+  );
+  await driver.sleep(500);
+  assert.equal(await rows(), 0, "při psaní nic nepřibude");
+  await driver.executeScript("arguments[0].blur()", field);
+  await el(containing("a dalších 9 odkazů", "summary"));
+  assert.equal(await rows(), 3);
+  await driver.sleep(1500);
+  await click(lock);
+  await el(By.css("section[data-pane='notes'] fieldset:disabled"));
+  await click(containing("a dalších 9 odkazů", "summary"));
+  await driver.wait(async () => (await rows()) === 12, 5000);
+  await driver.executeScript("window.__openedLinks = []");
+  await click(By.css("[data-note-links] a[href='https://example.org/2']"));
+  assert.deepEqual(await driver.executeScript("return window.__openedLinks"), ["https://example.org/2"]);
+});
+
+test("⌘/Ctrl a klepnutí na adresu v políčku ji otevře", async () => {
+  await click(enlarge);
+  const window = await el(large);
+  await driver.executeScript("arguments[0].setSelectionRange(5, 5); arguments[0].dispatchEvent(new MouseEvent('click', { ctrlKey: true, bubbles: true }))", window);
+  assert.deepEqual(await driver.executeScript("return window.__openedLinks.splice(0)"), ["https://example.org/2", "https://example.org/1"]);
+  await escape();
+  await gone(large);
+});

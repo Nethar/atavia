@@ -171,7 +171,7 @@
 
 <style>
   .intro { margin-top: 0; }
-  textarea { width: 100%; font: 0.85rem/1.4 ui-monospace, Menlo, Consolas, monospace; }
+  textarea { width: 100%; box-sizing: border-box; }
   .tools { display: flex; gap: 0.5rem; margin: 0.5rem 0; }
   .list { max-height: 55vh; overflow: auto; border: 1px solid var(--border); border-radius: 0.5rem; padding: 0.3rem 0.8rem; }
   h3 { font-size: 0.95rem; margin: 0.7rem 0 0.3rem; }

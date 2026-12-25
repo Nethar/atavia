@@ -61,7 +61,7 @@
   .img { border: none; background: transparent; padding: 0; }
   .thumbs { display: flex; gap: 0.3rem; flex-wrap: wrap; margin: 0.15rem 0; }
   .link { border: none; background: transparent; color: var(--accent); padding: 0 0.2rem; font-size: 0.85rem; }
-  .transcript { display: block; white-space: pre-wrap; color: var(--fg); font-size: 0.82rem; margin: 0.1rem 0 0 1.2rem; }
+  .transcript { display: block; white-space: pre-wrap; color: var(--fg); font-size: var(--font-size); margin: 0.1rem 0 0 1.2rem; }
   .transcript.one { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .toggle { border: none; background: transparent; margin-left: 0.2rem; padding: 0 0 0 1rem; text-align: left; font-family: inherit; position: relative; max-width: calc(100% - 0.2rem); }
   /* šipka je uvnitř odsazení, aby ji zkrácený řádek (overflow: hidden) neořízl */

@@ -249,8 +249,10 @@ button {
 button:disabled { opacity: 0.5; cursor: default; }
 button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); padding: 0.5rem 1rem; }
 button.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 88%, var(--ink)); }
+/* políčka mají všude stejné písmo jako běžný text, i uvnitř menších popisků; okna jim vlastní nedávají */
 input:not([type="radio"]):not([type="checkbox"]), select, textarea {
   font: inherit;
+  font-size: var(--font-size);
   padding: 0.3rem 0.5rem;
   border: var(--line) solid var(--border-strong);
   border-radius: var(--radius);
