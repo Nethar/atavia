@@ -167,9 +167,8 @@ impl<'a> Estimate<'a> {
         Ok(self
             .store
             .conn
-            .query_row("SELECT living FROM person WHERE id = ?1", [id], |r| {
-                r.get(0)
-            })?)
+            .prepare_cached("SELECT living FROM person WHERE id = ?1")?
+            .query_row([id], |r| r.get(0))?)
     }
 
     /// Nejpozdější rok narození nové osoby; `None` = z dat příbuzných nejde určit.

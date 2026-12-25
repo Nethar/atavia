@@ -24,6 +24,9 @@ export const DEFAULT_LIMITS: CheckLimits = {
   father_death: true,
 };
 
+/** Událost okna: jádro už kontroluje podle nových mezí. */
+export const LIMITS_CHANGED = "check-limits-changed";
+
 const STORAGE_KEY = "checkLimits";
 
 function whole(v: unknown, fallback: number, min: number, max: number): number {
@@ -61,6 +64,7 @@ export function loadLimits(): CheckLimits {
 /** Předá meze jádru (kontroly formuláře osoby, svazku a celého rodokmenu). */
 export async function applyLimits(limits: CheckLimits): Promise<void> {
   await invoke("set_check_limits", { limits }).catch(() => {});
+  window.dispatchEvent(new Event(LIMITS_CHANGED));
 }
 
 export async function saveLimits(limits: CheckLimits): Promise<void> {
