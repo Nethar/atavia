@@ -2,16 +2,12 @@
 //! uživatel vybere, jestli novou nahradit starou, nechat starou, nebo nechat obě.
 //!
 //! Poznámku rodiny ukládá program k oběma partnerům. Mají-li ji oba stejnou, ptá se jednou.
-//! Odmítnuté znění si rodokmen pamatuje (`meta`), takže se na ně tentýž soubor podruhé neptá.
 
 use std::collections::HashSet;
 
-use rusqlite::{Connection, params};
 use serde::{Deserialize, Serialize};
 
 use super::merge::{Decider, EventRow, MergeConflict, event_field_label};
-use crate::model::PersonId;
-use crate::store::StoreError;
 
 /// Co udělat s jinak znějící poznámkou.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -40,64 +36,15 @@ impl From<bool> for MergeChoice {
     }
 }
 
-const KEPT: &str = "merge_kept:";
-
-/// Znění poznámek, která uživatel při dřívějším načtení odmítl.
-#[derive(Debug, Default)]
-pub(crate) struct KeptNotes {
-    known: HashSet<String>,
-    new: Vec<String>,
-    /// Partneři právě spojované osoby (poznámka rodiny je u obou).
-    pub(crate) partners: HashSet<PersonId>,
-}
-
-impl KeptNotes {
-    pub(crate) fn read(conn: &Connection) -> Result<Self, StoreError> {
-        let known = conn
-            .prepare("SELECT key FROM meta WHERE substr(key, 1, ?1) = ?2")?
-            .query_map(params![KEPT.len() as i64, KEPT], |r| r.get(0))?
-            .collect::<Result<_, _>>()?;
-        Ok(Self {
-            known,
-            ..Self::default()
-        })
-    }
-
-    pub(crate) fn write(&self, conn: &Connection) -> Result<(), StoreError> {
-        for key in &self.new {
-            conn.execute(
-                "INSERT OR IGNORE INTO meta (key, value) VALUES (?1, '1')",
-                [key],
-            )?;
-        }
-        Ok(())
-    }
-}
-
-/// Zeptá se na poznámku `text`, místo které má rodokmen poznámky `own`. `owner` je osoba nebo
-/// událost, které poznámka patří.
-fn ask(
-    d: &mut Decider,
-    key: &str,
-    owner: &str,
-    label: String,
-    own: &[&str],
-    text: &str,
-) -> NoteChoice {
-    let mark = format!(
-        "{KEPT}{owner}:{}",
-        crate::safety::sha256_hex(text.as_bytes())
-    );
+/// Zeptá se na poznámku `text`, místo které má rodokmen poznámky `own`.
+fn ask(d: &mut Decider, key: &str, label: String, own: &[&str], text: &str) -> NoteChoice {
     let person = d.person;
-    let Some(kept) = d.notes.as_mut() else {
+    let Some(partners) = &d.notes else {
         return NoteChoice::Both;
     };
-    if kept.known.contains(&mark) {
-        return NoteChoice::Keep;
-    }
     // stejná otázka už padla u partnera
     let shared = d.conflicts.iter_mut().find(|c| {
-        c.person.is_some_and(|p| kept.partners.contains(&p))
+        c.person.is_some_and(|p| partners.contains(&p))
             && c.label == label
             && c.other_value == text
             && c.notes == own
@@ -126,17 +73,13 @@ fn ask(
             key.to_string()
         }
     };
-    let choice = match d.choices.get(&key) {
+    match d.choices.get(&key) {
         Some(MergeChoice::Note(NoteChoice::Replace(i))) if *i >= own.len() => NoteChoice::Both,
         Some(MergeChoice::Note(c)) => *c,
         Some(MergeChoice::Take(true)) => NoteChoice::Replace(0),
         Some(MergeChoice::Take(false)) => NoteChoice::Keep,
         None => NoteChoice::Both,
-    };
-    if choice == NoteChoice::Keep {
-        kept.new.push(mark);
     }
-    choice
 }
 
 /// Spojí poznámky osoby (`notes`: druh, text) s poznámkami ze souboru.
@@ -196,15 +139,8 @@ pub(crate) fn merge_person_notes(
                 NoteChoice::Both
             } else {
                 let values: Vec<&str> = open.iter().map(|o| o.1.as_str()).collect();
-                let owner = format!("{key}:{kind}");
-                ask(
-                    d,
-                    &format!("{owner}:{n}"),
-                    &owner,
-                    label.clone(),
-                    &values,
-                    text,
-                )
+                let key = format!("{key}:{kind}:{n}");
+                ask(d, &key, label.clone(), &values, text)
             };
             match choice {
                 NoteChoice::Keep => {}
@@ -278,16 +214,8 @@ pub(crate) fn merge_description(
     let result = if text.contains(&own) {
         text
     } else {
-        let owner = format!("e{}", this.id);
         let label = event_field_label("description", &this.kind);
-        match ask(
-            d,
-            &format!("{key}:description"),
-            &owner,
-            label,
-            &[&own],
-            &text,
-        ) {
+        match ask(d, &format!("{key}:description"), label, &[&own], &text) {
             NoteChoice::Keep => return false,
             NoteChoice::Both => format!("{own}\n{text}"),
             NoteChoice::Replace(_) => text,

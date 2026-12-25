@@ -19,8 +19,8 @@ use std::path::Path;
 use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 
-use super::merge_notes::{KeptNotes, merge_description, merge_person_notes, same_but_note};
 pub use super::merge_notes::{MergeChoice, NoteChoice};
+use super::merge_notes::{merge_description, merge_person_notes, same_but_note};
 use crate::card::MediaId;
 use crate::model::{FamilyId, PersonId};
 use crate::store::{Store, StoreError};
@@ -952,8 +952,9 @@ pub(crate) struct Decider<'a> {
     pub(crate) conflicts: Vec<MergeConflict>,
     pub(crate) subject: String,
     pub(crate) person: Option<PersonId>,
-    /// Ptát se na jinak znějící poznámky (načtení z GEDCOM); jinak zůstanou obě.
-    pub(crate) notes: Option<KeptNotes>,
+    /// Ptát se na jinak znějící poznámky (načtení z GEDCOM); jinak zůstanou obě. Obsahuje
+    /// partnery právě spojované osoby (poznámka rodiny je u obou).
+    pub(crate) notes: Option<HashSet<PersonId>>,
 }
 
 impl<'a> Decider<'a> {
@@ -967,15 +968,11 @@ impl<'a> Decider<'a> {
         }
     }
 
-    /// Pro spojení rodokmenu `conn` s `other`: u souboru GEDCOM se ptá i na poznámky.
-    fn for_trees(
-        choices: &'a MergeChoices,
-        conn: &Connection,
-        other: &Connection,
-    ) -> Result<Self, StoreError> {
+    /// Pro spojení s rodokmenem `other`: u souboru GEDCOM se ptá i na poznámky.
+    fn for_trees(choices: &'a MergeChoices, other: &Connection) -> Result<Self, StoreError> {
         let mut d = Self::new(choices);
         if has_mark(other, FROM_GEDCOM)? {
-            d.notes = Some(KeptNotes::read(conn)?);
+            d.notes = Some(HashSet::new());
         }
         Ok(d)
     }
@@ -1834,7 +1831,7 @@ impl Store {
         let mut data = read_tree(&other.conn)?;
         align_custom(self, other, &this, &mut data)?;
         let empty = MergeChoices::new();
-        let mut d = Decider::for_trees(&empty, &self.conn, &other.conn)?;
+        let mut d = Decider::for_trees(&empty, &other.conn)?;
         let mut records = RecordPlan::new(&self.conn, &other.conn);
         plan_persons(&mut d, &this, &data, pairs, &mut records)?;
         plan_families(&mut d, &this, &data, pairs, &mut records)?;
@@ -1888,8 +1885,8 @@ fn plan_persons(
         let (tp, op) = (&this.persons[t], &other.persons[o]);
         d.subject = tp.display();
         d.person = Some(*t);
-        if let Some(notes) = &mut d.notes {
-            notes.partners = other
+        if let Some(partners) = &mut d.notes {
+            *partners = other
                 .partners_of(*o)
                 .iter()
                 .filter_map(|p| pairs.get(p).copied())
@@ -2061,7 +2058,7 @@ fn apply(
     labels: &[(usize, String)],
 ) -> Result<MergeReport, StoreError> {
     let mut report = MergeReport::default();
-    let mut d = Decider::for_trees(choices, conn, other_conn)?;
+    let mut d = Decider::for_trees(choices, other_conn)?;
     let mut media = MediaCopier {
         other: other_conn,
         map: HashMap::new(),
@@ -2285,9 +2282,6 @@ fn apply(
     }
 
     records.write(conn)?;
-    if let Some(notes) = &d.notes {
-        notes.write(conn)?;
-    }
     // prameny a osoby propojené u událostí (kmotři, svědci …)
     let mut sources = crate::sources::SourceCopier::new(other_conn);
     // osobě s novým nebo doplněným zápisem se posune datum poslední změny

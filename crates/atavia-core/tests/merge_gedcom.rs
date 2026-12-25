@@ -688,10 +688,16 @@ fn different_note_is_replaced_kept_or_both() {
         assert_eq!(conflicts[0].notes, [old]);
         assert_eq!(conflicts[0].other_value, new);
         assert_eq!(notes(&s, "7"), expected);
-        // podruhé se už neptá a nic nezmění, ani po odmítnutí
+        if choice == NoteChoice::Keep {
+            // odmítnuté znění se nikam neukládá: nic se nezměnilo, příště se zeptá znovu
+            let (conflicts, report) = load_with(&mut s, &path, true, MergeChoice::Note(choice));
+            assert_eq!((conflicts.len(), report.changed), (1, false));
+            assert_eq!(notes(&s, "7"), expected);
+            continue;
+        }
+        // podruhé se už neptá a nic nezmění
         assert_nothing_new(&mut s, &path, true);
         assert_eq!(notes(&s, "7"), expected);
-        // jedno Zpět vrátí i volbu, takže se zeptá znovu
         s.undo().unwrap();
         assert_eq!(notes(&s, "7"), [old]);
         let (conflicts, _) = load_with(&mut s, &path, true, MergeChoice::Note(choice));
@@ -765,7 +771,9 @@ fn family_note_asks_once_for_both_partners() {
         assert_eq!(conflicts[0].subject, "Adam Druhý a Eva Druhá");
         assert_eq!(notes(&s, "20"), [expected]);
         assert_eq!(notes(&s, "21"), [expected]);
-        assert_nothing_new(&mut s, &second, true);
+        if choice != NoteChoice::Keep {
+            assert_nothing_new(&mut s, &second, true);
+        }
     }
 }
 
@@ -805,6 +813,8 @@ fn event_notes_are_chosen_too() {
         );
         assert_eq!(text("residence"), expected.replace('X', "bydliště"));
         assert_eq!(text("baptism"), "", "kmotři a „k ověření“ nejsou poznámka");
-        assert_nothing_new(&mut s, &second, true);
+        if choice != NoteChoice::Keep {
+            assert_nothing_new(&mut s, &second, true);
+        }
     }
 }
