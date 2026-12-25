@@ -225,7 +225,7 @@
   .span.on { color: var(--accent); border-color: var(--accent); }
   .span.on { font-weight: 600; }
   .second { margin-left: 1.6rem; margin-bottom: 0.3rem; }
-  .second input { flex: 1; font-size: 0.85rem; }
+  .second input { flex: 1; }
   .prim { width: 1.3rem; flex: none; display: flex; justify-content: center; }
   .star { border: none; background: transparent; color: var(--muted); padding: 0; font-size: 1rem; line-height: 1; }
   .star.on { color: var(--accent); }

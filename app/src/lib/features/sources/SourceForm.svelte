@@ -453,7 +453,6 @@
 <style>
   .form { display: flex; flex-direction: column; gap: 0.5rem; }
   label { display: flex; flex-direction: column; gap: 0.15rem; font-size: 0.85rem; color: var(--muted); }
-  input, textarea { font-size: 0.95rem; }
   /* nápověda v prázdném políčku se nesmí plést s vyplněnou hodnotou */
   input::placeholder, textarea::placeholder { color: var(--muted); opacity: 0.6; font-style: italic; }
   /* vyplněné údaje normální barvou, název složený Atavií šedě: je to jen návrh

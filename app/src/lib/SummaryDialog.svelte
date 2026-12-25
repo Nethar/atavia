@@ -80,9 +80,6 @@
   textarea {
     width: 100%;
     box-sizing: border-box;
-    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-    font-size: 0.85rem;
-    line-height: 1.45;
     resize: vertical;
   }
 </style>

@@ -1,0 +1,1 @@
+Vylepšení: Políčka mají ve všech oknech stejně velké písmo, i přepis zápisu z pramene nebo poznámky ve velkém okně.

@@ -266,7 +266,7 @@
 <style>
   .wrap { position: relative; flex: 1; min-width: 0; }
   .picker { position: relative; display: block; }
-  .picker input { width: 100%; font-size: 0.95rem; color: var(--ink); box-sizing: border-box; text-overflow: ellipsis; }
+  .picker input { width: 100%; color: var(--ink); box-sizing: border-box; text-overflow: ellipsis; }
   .picker input.chosen { padding-right: 1.9rem; }
   .picker input::placeholder { color: var(--muted); opacity: 0.8; }
   .clear { position: absolute; right: 0.2rem; top: 50%; transform: translateY(-50%); border: none; background: transparent; color: var(--muted); padding: 0.2rem 0.4rem; }

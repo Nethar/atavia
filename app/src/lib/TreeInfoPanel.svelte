@@ -184,7 +184,6 @@
   }
   textarea {
     resize: vertical;
-    font: inherit;
   }
   .buttons {
     display: flex;

@@ -361,8 +361,7 @@
   .layout { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; }
   .col { display: flex; flex-direction: column; gap: 0.7rem; min-width: 0; }
   label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--muted); }
-  label input:not([type]), textarea { font-size: 0.95rem; }
-  textarea { resize: vertical; font: inherit; }
+  textarea { resize: vertical; }
   label.check { flex-direction: row; align-items: center; gap: 0.45rem; color: inherit; font-size: 0.9rem; }
   fieldset { border: 1px solid var(--border); border-radius: 0.5rem; padding: 0.4rem 0.75rem 0.6rem; display: flex; flex-direction: column; gap: 0.3rem; }
   legend { font-size: 0.85rem; color: var(--muted); padding: 0 0.3rem; }
