@@ -51,3 +51,37 @@ fn own_export_is_not_changed() {
     assert!(notes.join("\n").contains("<p>Narozen v&nbsp;Brně.</p>"));
     assert_eq!(birth, "<b>U&nbsp;kostela</b>");
 }
+
+#[test]
+fn citation_with_repeatedly_encoded_html_becomes_plain_text() {
+    let path = std::env::temp_dir().join(format!("atavia-html-cite-{}.ged", std::process::id()));
+    let ged = "0 HEAD
+1 SOUR MYHERITAGE
+1 GEDC
+2 VERS 5.5.1
+1 CHAR UTF-8
+0 @I1@ INDI
+1 NAME Jan /Novák/
+1 SOUR @S1@
+2 PAGE Strana 12&amp;lt;br&amp;gt;Řádek 3
+2 DATA
+3 TEXT Jan Novák&amp;lt;br&amp;gt;Narození: 1. ledna 1900&amp;lt;b
+4 CONC r&amp;gt;Otec: &amp;lt;br&amp;gt;Jméno: Josef Novák
+2 NOTE první&amp;lt;br&amp;gt;druhý
+0 @S1@ SOUR
+1 TITL Matrika
+1 TEXT Sbírka&amp;lt;br&amp;gt;matrik
+0 TRLR
+";
+    std::fs::write(&path, ged).unwrap();
+    let (store, _) = gedcom::import_file(&path, &GedcomImportOptions::default()).unwrap();
+    std::fs::remove_file(&path).ok();
+    let source = store.sources().unwrap().remove(0);
+    let uses = store.source_uses(source.id).unwrap();
+    assert_eq!(
+        uses[0].note,
+        "Jan Novák\nNarození: 1. ledna 1900\nOtec:\nJméno: Josef Novák\nprvní\ndruhý"
+    );
+    assert_eq!(uses[0].page, "Strana 12, Řádek 3");
+    assert_eq!(source.data.note, "Sbírka\nmatrik");
+}

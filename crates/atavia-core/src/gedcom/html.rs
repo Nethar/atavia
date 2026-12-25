@@ -10,6 +10,9 @@ use super::parse::{GedFile, Node};
 /// Řádky GEDCOM s delším textem, ve kterých se HTML hledá.
 const TEXT_TAGS: &[&str] = &["NOTE", "SNOTE", "TEXT"];
 
+/// Kolikrát nejvýš se rozkódují entity, než se v textu objeví značky.
+const MAX_DECODE: usize = 3;
+
 /// Vyčistí poznámky a přepisy v celém souboru. Vlastní export se nemění, aby se
 /// rodokmen načetl přesně tak, jak byl uložen.
 pub fn clean_file(file: &mut GedFile) {
@@ -31,6 +34,13 @@ fn clean_node(n: &mut Node) {
             n.value = text;
         }
     }
+    // strana v prameni je jednořádkový údaj
+    if n.tag == "PAGE"
+        && let Some(text) = to_plain(&n.value)
+    {
+        let lines = text.lines().map(str::trim).filter(|l| !l.is_empty());
+        n.value = lines.collect::<Vec<_>>().join(", ");
+    }
     n.children.iter_mut().for_each(clean_node);
 }
 
@@ -46,8 +56,20 @@ pub fn to_plain(text: &str) -> Option<String> {
     if decoded == text {
         return None;
     }
-    // celé HTML zapsané entitami (`&lt;p&gt;…`)
-    Some(render(&decoded).unwrap_or(decoded))
+    // Celé HTML zapsané entitami (`&lt;p&gt;…`), v přepisech z MyHeritage i vícekrát
+    // (`&amp;lt;br&amp;gt;`). Když se značky neobjeví, stačí jedno rozkódování.
+    let mut level = decoded.clone();
+    for _ in 0..MAX_DECODE {
+        if let Some(plain) = render(&level) {
+            return Some(plain);
+        }
+        let next = decode_entities(&level);
+        if next == level {
+            break;
+        }
+        level = next;
+    }
+    Some(decoded)
 }
 
 /// Značky, které oddělují odstavce prázdným řádkem.
@@ -621,6 +643,16 @@ mod tests {
         plain("&lt;p&gt;a&lt;/p&gt;&lt;p&gt;b&lt;/p&gt;", "a\n\nb");
         plain("<p>&amp;lt; &#150;</p>", "&lt; \u{2013}");
         plain("<p>3 < 5 & 7 > 6</p>", "3 < 5 & 7 > 6");
+    }
+
+    #[test]
+    fn decodes_repeatedly_only_to_reach_markup() {
+        plain("a&amp;lt;br&amp;gt;b &amp;amp; c", "a\nb & c");
+        plain("a&amp;amp;lt;br&amp;amp;gt;b", "a\nb");
+        plain("&amp;lt;p&amp;gt;a&amp;lt;/p&amp;gt;b", "a\n\nb");
+        // bez známých značek se rozkóduje jen jednou
+        plain("3 &amp;lt; 5", "3 &lt; 5");
+        plain("&amp;lt;nic&amp;gt;", "&lt;nic&gt;");
     }
 
     #[test]
