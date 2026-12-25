@@ -958,8 +958,12 @@ impl Store {
         f: impl FnOnce(&Connection) -> Result<T, StoreError>,
     ) -> Result<T, StoreError> {
         self.ensure_writable()?;
+        self.notice_outside();
         let conn = &self.conn;
+        let writes_before = conn.total_changes();
         crate::sources::reset_share_propagation();
+        #[cfg(debug_assertions)]
+        let broken_before = crate::links::broken(conn)?;
         conn.execute_batch("SAVEPOINT edit")?;
         let mut changes = Vec::new();
         let result = (|| {
@@ -974,6 +978,8 @@ impl Store {
                 session.changeset_strm(&mut changes)?;
                 crate::numbers::remember(conn)?;
             }
+            #[cfg(debug_assertions)]
+            crate::links::assert_kept(conn, &broken_before, label)?;
             Ok(value)
         })();
         // Záznam do deníku až po uzavření sady změn, aby ho Zpět nevracel spolu s úpravou;
@@ -985,6 +991,9 @@ impl Store {
         };
         match result {
             Ok(value) => {
+                if conn.total_changes() != writes_before {
+                    crate::outside::stamp(conn);
+                }
                 conn.execute_batch("RELEASE edit")?;
                 self.record_changes(&changes);
                 if !changes.is_empty() {
@@ -1010,6 +1019,7 @@ impl Store {
     }
 
     fn apply_changes(&self, changes: &[u8]) -> Result<(), StoreError> {
+        self.notice_outside();
         // Sada změn už obsahuje i důsledky cizích klíčů (kaskádové mazání),
         // proto se při jejím použití nesmí spouštět znovu.
         self.conn.pragma_update(None, "foreign_keys", false)?;
@@ -1019,6 +1029,8 @@ impl Store {
     }
 
     fn apply_changes_inner(&self, changes: &[u8]) -> Result<(), StoreError> {
+        #[cfg(debug_assertions)]
+        let broken_before = crate::links::broken(&self.conn)?;
         self.conn.execute_batch("SAVEPOINT history")?;
         let result = self.conn.apply_strm(
             &mut &changes[..],
@@ -1031,8 +1043,13 @@ impl Store {
                 _ => ConflictAction::SQLITE_CHANGESET_ABORT,
             },
         );
+        #[cfg(debug_assertions)]
+        let result = result.map_err(StoreError::from).and_then(|()| {
+            crate::links::assert_kept(&self.conn, &broken_before, "Zpět nebo Znovu")
+        });
         match result {
             Ok(()) => {
+                crate::outside::stamp(&self.conn);
                 self.conn.execute_batch("RELEASE history")?;
                 Ok(())
             }
@@ -1040,6 +1057,7 @@ impl Store {
                 self.conn
                     .execute_batch("ROLLBACK TO history; RELEASE history")
                     .ok();
+                #[allow(clippy::useless_conversion)] // v ladicím sestavení už je to StoreError
                 Err(e.into())
             }
         }

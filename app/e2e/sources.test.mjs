@@ -18,8 +18,8 @@ test("nový pramen ve správě pramenů", async () => {
   await (await inModal(By.css('input[placeholder^="vyberte nebo"]'))).sendKeys("MZA Brno");
   // odkaz je pod sbalenými Dalšími údaji
   await (await inModal(By.css("button.more[aria-expanded='false']"))).click();
-  // ↗ u odkazu je aktivní jen u platné adresy
-  const open = await inModal(By.css("button.open-link"));
+  // ↗ u odkazu je aktivní jen u platné adresy; údaje se ukážou až po překreslení okna
+  const open = await inTop(By.css("button.open-link"));
   assert.equal(await open.isEnabled(), false);
   const url = await inModal(By.css('input[placeholder="https://…"]'));
   await url.sendKeys("fol. 5");

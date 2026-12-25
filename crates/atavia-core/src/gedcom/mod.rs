@@ -57,6 +57,8 @@ pub fn import_file(
         let dir = path.parent().unwrap_or(Path::new("."));
         store.import_gedcom(&file, &name, MediaSource::Dir(dir), opts)?
     };
+    #[cfg(debug_assertions)]
+    crate::links::assert_kept(&store.conn, &[], "import GEDCOM")?;
     Ok((store, report))
 }
 

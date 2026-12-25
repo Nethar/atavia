@@ -149,6 +149,7 @@ fn export_conn(
 ) -> Result<(), StoreError> {
     if password.is_none() && !source_encrypted {
         conn.execute("VACUUM INTO ?1", [target.to_string_lossy()])?;
+        crate::outside::forget(&Connection::open(target)?)?;
         return Ok(());
     }
     conn.execute(
@@ -162,6 +163,10 @@ fn export_conn(
         let app_id: i32 = conn.pragma_query_value(None, "application_id", |r| r.get(0))?;
         conn.pragma_update(Some("export"), "user_version", version)?;
         conn.pragma_update(Some("export"), "application_id", app_id)?;
+        conn.execute(
+            "DELETE FROM export.meta WHERE key = ?1",
+            [crate::outside::STAMP_KEY],
+        )?;
         Ok(())
     })();
     let detached = conn.execute("DETACH DATABASE export", []);
@@ -298,7 +303,8 @@ pub fn copy_tree_file(
     // po krocích: mezi nimi může program dál zapisovat (kopírování pak začne znovu)
     let backup = rusqlite::backup::Backup::new(&src, &mut dst)?;
     backup.run_to_completion(512, std::time::Duration::from_millis(2), None)?;
-    Ok(())
+    drop(backup);
+    crate::outside::forget(&dst)
 }
 
 impl Store {

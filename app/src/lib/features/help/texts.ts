@@ -505,6 +505,7 @@ export const helpAnchors: [string, string][] = [
   ["Spojit s", "spojeni"],
   ["Shodná osoba", "spojeni"],
   ["Kontrola rodokmenu", "kontrola"],
+  ["Kontrola souboru", "kontrola-souboru"],
   ["Možné duplicity", "duplicity"],
   ["Sloučit dvě osoby", "duplicity"],
   ["Sloučit osobu", "duplicity"],
@@ -579,6 +580,7 @@ export const helpAnchors: [string, string][] = [
   ["Zlúčiť osobu", "duplicity"],
   ["Správa miest", "mista"],
   ["Kontrola rodokmeňa", "kontrola"],
+  ["Kontrola súboru", "kontrola-souboru"],
   ["Názvy vlastných údajov", "upravy"],
   ["Edit person", "upravy"],
   ["Notes", "dlouhe-poznamky"],
@@ -636,5 +638,6 @@ export const helpAnchors: [string, string][] = [
   ["Place manager", "mista"],
   ["Map", "mapa"],
   ["Tree check", "kontrola"],
+  ["File check", "kontrola-souboru"],
   ["Custom field names", "upravy"],
 ];

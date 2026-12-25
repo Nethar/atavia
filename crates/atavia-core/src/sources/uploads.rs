@@ -100,6 +100,6 @@ impl Store {
     /// otevření rodokmenu: během práce může být snímek v rozepsaném zápisu. Není to krok
     /// historie. Vrátí počet smazaných.
     pub fn discard_pending_uploads(&self) -> Result<usize, StoreError> {
-        Ok(self.conn.execute(&delete_sql("1"), [])?)
+        self.write_aside(|conn| Ok(conn.execute(&delete_sql("1"), [])?))
     }
 }

@@ -80,19 +80,21 @@ impl Store {
 
     /// Odebere záznam vrácené úpravy.
     pub(crate) fn unlog(&self, logged: &Logged) {
-        self.conn
-            .execute("DELETE FROM change_log WHERE id = ?1", [logged.id])
-            .ok();
+        self.write_aside(|conn| {
+            Ok(conn.execute("DELETE FROM change_log WHERE id = ?1", [logged.id])?)
+        })
+        .ok();
     }
 
     /// Vrátí záznam znovu provedené úpravy.
     pub(crate) fn relog(&self, logged: &Logged) {
-        self.conn
-            .execute(
+        self.write_aside(|conn| {
+            Ok(conn.execute(
                 "INSERT OR REPLACE INTO change_log (id, at, label, person_id) VALUES (?1, ?2, ?3, ?4)",
                 params![logged.id, logged.at, logged.label, logged.person],
-            )
-            .ok();
+            )?)
+        })
+        .ok();
     }
 
     /// Posledních [`LOG_LIMIT`] záznamů deníku od nejnovějšího, bez záznamů `skip`
