@@ -915,13 +915,45 @@ fn pick_context_orders_relatives_and_knows_photo_owners() {
     let strip = s.add_citation_image("Výřez", "png", &png(600, 60)).unwrap();
     s.assign_media(&[page], &[cizi]).unwrap();
 
-    let ctx = s.pick_context(Some(jan)).unwrap();
+    let ctx = s.pick_context(&[jan], None).unwrap();
     let near: Vec<_> = ctx.near.iter().map(|k| (k.id, k.distance)).collect();
     assert_eq!(near, [(otec, 1), (zena, 1), (ded, 2)]);
     assert_eq!(ctx.near[0].name, "otec");
     assert_eq!(ctx.near[2].name, "děd z otcovy strany");
     assert_eq!(ctx.owners, [(page, cizi)]);
-    assert!(s.pick_context(None).unwrap().near.is_empty());
+    assert!(ctx.near.iter().all(|k| k.of.is_none()));
+    assert!(s.pick_context(&[], None).unwrap().near.is_empty());
+
+    // svatba: osoby se poznají ze svazku, příbuzní jsou obou a je u nich, čí jsou
+    let tchan = s
+        .add_relative(zena, Relative::Parent, &new("Karel", Sex::Male))
+        .unwrap();
+    let family = s.person_card(jan).unwrap().unwrap().unions[0].family_id;
+    let syn = s
+        .add_relative(
+            jan,
+            Relative::Child {
+                family: Some(family),
+            },
+            &new("Petr", Sex::Male),
+        )
+        .unwrap();
+    let ctx = s.pick_context(&[], Some(family)).unwrap();
+    assert_eq!(ctx.current, [jan, zena]);
+    let near: Vec<_> = ctx
+        .near
+        .iter()
+        .map(|k| (k.id, k.name.as_str(), k.of))
+        .collect();
+    assert_eq!(
+        near,
+        [
+            (otec, "otec", Some(jan)),
+            (syn, "syn", None),
+            (tchan, "otec", Some(zena)),
+            (ded, "děd z otcovy strany", Some(jan)),
+        ]
+    );
     assert_eq!(s.clipping_images(&[page, strip]).unwrap(), [strip]);
 }
 

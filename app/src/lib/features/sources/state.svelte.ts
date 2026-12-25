@@ -277,9 +277,12 @@ export interface CitationEntry {
   distance: number | null;
 }
 
-/** Příbuzní osoby a fotky přiřazené lidem, viz `pick_context` v jádře. */
+/** Osoby zápisu, jejich příbuzní a fotky přiřazené lidem, viz `pick_context` v jádře. */
 export interface PickContext {
-  near: { id: number; distance: number; name: string }[];
+  /** Osoby, u kterých zápis vzniká (u svazku oba partneři). */
+  current: number[];
+  /** `of`: čí příbuzný to je, když je osob víc; null = všech stejně. */
+  near: { id: number; distance: number; name: string; of: number | null }[];
   owners: [media: number, person: number][];
 }
 
