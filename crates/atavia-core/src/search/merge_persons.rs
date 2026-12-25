@@ -181,12 +181,9 @@ fn plan(
     if keep == remove {
         return Err(err(tr!("duplicates.same_person")));
     }
-    let mut d = Decider {
-        choices,
-        conflicts: Vec::new(),
-        subject: a.display(),
-        person: Some(keep),
-    };
+    let mut d = Decider::new(choices);
+    d.subject = a.display();
+    d.person = Some(keep);
     let person = merge_person(&mut d, "p", a, b);
 
     // ID: ponechá se ID ponechané osoby, pokud uživatel nevybere jinak
@@ -218,7 +215,7 @@ fn plan(
     // portrét
     let portrait = match (a.portrait, b.portrait) {
         (Some(x), Some(y)) if x != y => {
-            let take = choices.get(PORTRAIT_KEY).copied().unwrap_or(false);
+            let take = d.takes(PORTRAIT_KEY);
             d.conflicts.push(MergeConflict {
                 key: PORTRAIT_KEY.into(),
                 subject: a.display(),
@@ -228,6 +225,8 @@ fn plan(
                 other_value: String::new(),
                 this_media: Some(x),
                 other_media: Some(y),
+                notes: Vec::new(),
+                shared: false,
             });
             if take { Some(y) } else { Some(x) }
         }

@@ -9,6 +9,7 @@ pub mod face_detect;
 pub mod faces;
 pub mod focus;
 pub mod merge;
+mod merge_notes;
 pub mod paths;
 pub mod print;
 pub mod same;

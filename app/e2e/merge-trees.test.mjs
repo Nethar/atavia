@@ -115,3 +115,39 @@ test("načtení změn ze souboru GEDCOM", async () => {
   await el(containing("V souboru není nic nového"));
   await el(containing("2 z 2 osob"));
 });
+
+// Jiná poznámka v GEDCOM: okno ukáže obě znění a nabídne nahradit, nechat starou, nechat obě.
+test("jiná poznámka ze souboru GEDCOM", async () => {
+  const ged = path.join(dir, "poznamka.ged");
+  const load = async (note) => {
+    writeFileSync(
+      ged,
+      `0 HEAD\n1 SOUR SKRIPT\n1 GEDC\n2 VERS 5.5.1\n1 CHAR UTF-8\n0 @a@ INDI\n1 REFN 1\n1 NAME Jan /Spojený/\n1 NOTE ${note}\n0 TRLR\n`,
+    );
+    await menu("Soubor", "Importovat", "Spojit s jiným rodokmenem…");
+    await driver.executeScript("window.__mergePick = arguments[0]", ged);
+    await (await inModal(inside(byText("Vybrat rodokmen…", "button")))).click();
+    await el(containing("Spojované (1)"));
+    await (await inModal(inside(byText("Pokračovat", "button")))).click();
+  };
+  const merge = async () => {
+    await (await inModal(inside(byText("Spojit rodokmeny", "button")))).click();
+    await gone(By.css("[aria-modal]"));
+  };
+  await load("Původní znění");
+  await el(containing("žádné údaje neliší"));
+  await merge();
+
+  await load("Opravené znění");
+  await inModal(inside(containing("Původní znění", "div")));
+  await inModal(inside(containing("Opravené znění", "div")));
+  await inModal(By.xpath(".//label[contains(@class, 'on') and contains(., 'Nechat obě')]"));
+  await inModal(inside(containing("Nechat starou", "label")));
+  await (await inModal(inside(containing("Nahradit starou novou", "label")))).click();
+  await merge();
+
+  await load("Opravené znění");
+  await el(containing("žádné údaje neliší"));
+  await merge();
+  await el(containing("V souboru není nic nového"));
+});

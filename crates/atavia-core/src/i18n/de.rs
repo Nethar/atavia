@@ -1261,6 +1261,8 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("merge.union_kind", "Art der Verbindung"),
     ("merge.parents", "Eltern"),
     ("merge.cause", "Todesursache"),
+    ("merge.note", "Notiz"),
+    ("merge.note_registry", "Kirchenbücher"),
     ("merge.record_note", "Abschrift aus der Quelle {source}"),
     ("merge.record_url", "Link bei der Quelle {source}"),
     ("merge.attr_other", "Angabe {kind}"),

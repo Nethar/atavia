@@ -42,7 +42,11 @@
     other_value: string;
     this_media: number | null;
     other_media: number | null;
+    /** U poznámek: poznámky tohoto rodokmenu, které jde nahradit; jinak prázdné. */
+    notes: string[];
   }
+  /** `true` = hodnota z druhého rodokmenu; u poznámek nechat starou, obě, nebo nahradit n-tou. */
+  type Choice = boolean | "keep" | "both" | { replace: number };
   interface Report {
     added_persons: number;
     merged_persons: number;
@@ -73,7 +77,7 @@
   let choosing = $state<MergePerson | null>(null);
   let chosen = $state<number | null>(null);
   let conflicts = $state<Conflict[]>([]);
-  let choices = $state<Record<string, boolean>>({});
+  let choices = $state<Record<string, Choice>>({});
   let previews = $state<Record<number, string>>({});
 
   const msg = (e: unknown) => errorText(e);
@@ -178,7 +182,7 @@
     error = "";
     try {
       conflicts = await invoke<Conflict[]>("merge_conflicts", { pairs: pairList });
-      choices = Object.fromEntries(conflicts.map((c) => [c.key, choices[c.key] ?? false]));
+      choices = Object.fromEntries(conflicts.map((c) => [c.key, choices[c.key] ?? (c.notes.length ? "both" : false)]));
       for (const c of conflicts) if (c.other_media !== null) loadPreview(c.other_media);
       step = "conflicts";
     } catch (e) {
@@ -208,8 +212,26 @@
   );
 
   function all(other: boolean) {
-    choices = Object.fromEntries(conflicts.map((c) => [c.key, other]));
+    choices = Object.fromEntries(conflicts.map((c) => [c.key, c.notes.length ? allNotes(c, other) : other]));
   }
+
+  /** U víc poznámek není jasné, kterou má nová nahradit, proto zůstanou všechny. */
+  function allNotes(c: Conflict, other: boolean): Choice {
+    if (!other) return "keep";
+    return c.notes.length === 1 ? { replace: 0 } : "both";
+  }
+
+  function noteOptions(c: Conflict): { label: string; value: Choice }[] {
+    return [
+      { label: tx().noteBoth, value: "both" },
+      { label: tx().noteKeep, value: "keep" },
+      ...c.notes.map((_, i) => ({
+        label: c.notes.length === 1 ? tx().noteReplace : tx().noteReplaceNth(i + 1),
+        value: { replace: i },
+      })),
+    ];
+  }
+  const sameChoice = (a: Choice, b: Choice) => JSON.stringify(a) === JSON.stringify(b);
 
   async function merge() {
     busy = true;
@@ -322,23 +344,51 @@
         {#each groups as g}
           <h3>{g.subject || t().common.noName}</h3>
           {#each g.items as c (c.key)}
+            {#if c.notes.length}
+            <div class="conflict note" role="radiogroup" aria-label={c.label}>
+              <span class="label">{c.label}</span>
+              <div class="texts">
+                {#each c.notes as text, i}
+                  <div class="text">
+                    <span class="muted small">{c.notes.length === 1 ? tx().thisTree : tx().noteNth(i + 1)}</span>
+                    <div class="value">{text}</div>
+                  </div>
+                {/each}
+              </div>
+              <div class="texts">
+                <div class="text">
+                  <span class="muted small">{name}</span>
+                  <div class="value">{c.other_value}</div>
+                </div>
+              </div>
+              <div class="answers">
+                {#each noteOptions(c) as o}
+                  <label class="option" class:on={sameChoice(choices[c.key], o.value)}>
+                    <input type="radio" name={c.key} checked={sameChoice(choices[c.key], o.value)} onchange={() => (choices[c.key] = o.value)} />
+                    {o.label}
+                  </label>
+                {/each}
+              </div>
+            </div>
+            {:else}
             <div class="conflict">
               <span class="label">{c.label}</span>
               <label class="option" class:on={!choices[c.key]}>
                 <input type="radio" name={c.key} checked={!choices[c.key]} onchange={() => (choices[c.key] = false)} />
                 {#if c.this_media !== null}
                   <img src={imageUrl(c.this_media)} alt={tx().portraitThis} use:hoverPreview={imageUrl(c.this_media)} />
-                {:else}{c.this_value}{/if}
+                {:else}<span class="value">{c.this_value}</span>{/if}
                 <span class="muted small">{tx().thisTree}</span>
               </label>
-              <label class="option" class:on={choices[c.key]}>
-                <input type="radio" name={c.key} checked={choices[c.key]} onchange={() => (choices[c.key] = true)} />
+              <label class="option" class:on={choices[c.key] === true}>
+                <input type="radio" name={c.key} checked={choices[c.key] === true} onchange={() => (choices[c.key] = true)} />
                 {#if c.other_media !== null}
                   {#if previews[c.other_media]}<img src={previews[c.other_media]} alt={tx().portraitOther} use:hoverPreview={previews[c.other_media]} />{:else}<span class="muted">{tx().image}</span>{/if}
-                {:else}{c.other_value}{/if}
+                {:else}<span class="value">{c.other_value}</span>{/if}
                 <span class="muted small">{name}</span>
               </label>
             </div>
+            {/if}
           {/each}
         {/each}
       </div>
@@ -423,6 +473,11 @@
   .option.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
   .option img { width: 4.5rem; height: 5.5rem; object-fit: cover; border-radius: 0.25rem; }
   .option .small { margin-left: auto; }
+  .value { white-space: pre-line; overflow-wrap: anywhere; min-width: 0; max-height: 16rem; overflow-y: auto; }
+  .conflict.note { margin-bottom: 0.8rem; }
+  .texts { display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; }
+  .text { flex: 1; padding: 0.3rem 0.5rem; border: 1px solid var(--border); border-radius: 0.35rem; }
+  .answers { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 0.35rem; }
   .link { border: none; background: transparent; color: var(--accent); padding: 0 0.3rem; font-size: 0.85rem; }
   .muted { color: var(--muted); }
   .small { font-size: 0.85rem; }

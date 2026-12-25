@@ -196,7 +196,7 @@ fn proposes_matches_merges_and_undoes() {
     );
 
     let mut choices = MergeChoices::new();
-    choices.insert(place.key.clone(), true);
+    choices.insert(place.key.clone(), true.into());
     let report = this.merge_from(&other, &pairs, &choices, "Druhý").unwrap();
     assert_eq!(report.merged_persons, 3);
     assert_eq!(report.added_persons, 5, "Anna, Eva, Karel a dva Josefové");
@@ -283,7 +283,7 @@ fn manual_pairs_and_parent_conflict() {
 
     // volba druhého rodokmenu: Petr přejde ke Karlovi
     let mut choices = MergeChoices::new();
-    choices.insert(parents.key.clone(), true);
+    choices.insert(parents.key.clone(), true.into());
     this.merge_from(&other, &pairs, &choices, "x").unwrap();
     let card = Store::person_card(&this, ids.petr).unwrap().unwrap();
     assert_eq!(card.parents.len(), 1);

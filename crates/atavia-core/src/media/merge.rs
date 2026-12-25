@@ -19,6 +19,8 @@ use std::path::Path;
 use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 
+use super::merge_notes::{KeptNotes, merge_description, merge_person_notes, same_but_note};
+pub use super::merge_notes::{MergeChoice, NoteChoice};
 use crate::card::MediaId;
 use crate::model::{FamilyId, PersonId};
 use crate::store::{Store, StoreError};
@@ -63,6 +65,7 @@ fn load_gedcom(path: &Path, media_as_links: bool) -> Result<OtherTree, StoreErro
         media_as_links: true,
         keep_ids: true,
         guess_portrait: false,
+        separate_notes: true,
     };
     let (store, report) = crate::gedcom::import_file(path, &opts)?;
     let mut set = store
@@ -171,7 +174,7 @@ impl EventRow {
     }
 
     /// Stejné datum, i když je jinak zapsané („12.3.1890“ a „12. 3. 1890“).
-    fn same_date(&self, o: &EventRow) -> bool {
+    pub(super) fn same_date(&self, o: &EventRow) -> bool {
         let parsed = |e: &EventRow| {
             e.date_json
                 .as_deref()
@@ -860,10 +863,17 @@ pub struct MergeConflict {
     /// U portrétů: fotka tohoto a druhého rodokmenu (pro porovnání obrázků).
     pub this_media: Option<MediaId>,
     pub other_media: Option<MediaId>,
+    /// U poznámek: poznámky tohoto rodokmenu, které může nová (`other_value`) nahradit;
+    /// volí se [`NoteChoice`]. U ostatních údajů prázdné.
+    #[serde(default)]
+    pub notes: Vec<String>,
+    /// Poznámka rodiny, kterou mají oba partneři; volba platí pro oba.
+    #[serde(default)]
+    pub shared: bool,
 }
 
-/// Volby u rozdílných údajů: klíč → `true` = převzít hodnotu z druhého rodokmenu.
-pub type MergeChoices = HashMap<String, bool>;
+/// Volby u rozdílných údajů podle klíče rozdílu.
+pub type MergeChoices = HashMap<String, MergeChoice>;
 
 /// Výsledek spojení.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -899,7 +909,7 @@ const SINGLE_ATTRIBUTES: &[&str] = &[
 ];
 
 /// Popisek části události („Datum narození“): `field` je `date`, `place` nebo `description`.
-fn event_field_label(field: &str, kind: &str) -> String {
+pub(super) fn event_field_label(field: &str, kind: &str) -> String {
     crate::i18n::text_opt(&format!("merge.{field}.{kind}")).map_or_else(
         || {
             crate::i18n::fill(
@@ -942,9 +952,39 @@ pub(crate) struct Decider<'a> {
     pub(crate) conflicts: Vec<MergeConflict>,
     pub(crate) subject: String,
     pub(crate) person: Option<PersonId>,
+    /// Ptát se na jinak znějící poznámky (načtení z GEDCOM); jinak zůstanou obě.
+    pub(crate) notes: Option<KeptNotes>,
 }
 
-impl Decider<'_> {
+impl<'a> Decider<'a> {
+    pub(crate) fn new(choices: &'a MergeChoices) -> Self {
+        Self {
+            choices,
+            conflicts: Vec::new(),
+            subject: String::new(),
+            person: None,
+            notes: None,
+        }
+    }
+
+    /// Pro spojení rodokmenu `conn` s `other`: u souboru GEDCOM se ptá i na poznámky.
+    fn for_trees(
+        choices: &'a MergeChoices,
+        conn: &Connection,
+        other: &Connection,
+    ) -> Result<Self, StoreError> {
+        let mut d = Self::new(choices);
+        if has_mark(other, FROM_GEDCOM)? {
+            d.notes = Some(KeptNotes::read(conn)?);
+        }
+        Ok(d)
+    }
+
+    /// Je u rozdílu vybraná hodnota druhého rodokmenu?
+    pub(crate) fn takes(&self, key: &str) -> bool {
+        self.choices.get(key) == Some(&MergeChoice::Take(true))
+    }
+
     /// Vrací `true`, má-li se vzít hodnota druhého rodokmenu.
     pub(crate) fn pick(&mut self, key: String, label: &str, this: &str, other: &str) -> bool {
         let (t, o) = (this.trim(), other.trim());
@@ -954,7 +994,7 @@ impl Decider<'_> {
         if t.is_empty() || t == "?" {
             return true;
         }
-        let take = self.choices.get(&key).copied().unwrap_or(false);
+        let take = self.takes(&key);
         self.conflicts.push(MergeConflict {
             key,
             subject: self.subject.clone(),
@@ -964,6 +1004,8 @@ impl Decider<'_> {
             other_value: o.to_string(),
             this_media: None,
             other_media: None,
+            notes: Vec::new(),
+            shared: false,
         });
         take
     }
@@ -993,7 +1035,9 @@ fn merge_single_event(d: &mut Decider, key: &str, this: &mut EventRow, other: &E
         this.place = other.place.clone();
         took_other = true;
     }
-    if d.pick(
+    if d.notes.is_some() {
+        took_other |= merge_description(d, key, this, other);
+    } else if d.pick(
         format!("{key}:description"),
         &event_field_label("description", &this.kind),
         &this.description,
@@ -1094,12 +1138,28 @@ pub(crate) fn merge_events(
             None => this.push(EventRow { id: 0, ..o.clone() }),
         }
     }
+    let mut rest = Vec::new();
     for o in other
         .iter()
         .filter(|e| !SINGLE_EVENTS.contains(&e.kind.as_str()))
     {
         match this.iter_mut().find(|t| t.same(o)) {
             Some(t) => {
+                add_details(t, o);
+                t.merged_from.push(o.origin);
+            }
+            None if d.notes.is_some() => rest.push(o),
+            None => this.push(EventRow { id: 0, ..o.clone() }),
+        }
+    }
+    // táž událost s jinou poznámkou; přesné shody už mají svou dvojici
+    for o in rest {
+        let similar = this
+            .iter_mut()
+            .find(|t| t.id != 0 && t.merged_from.is_empty() && same_but_note(t, o));
+        match similar {
+            Some(t) => {
+                merge_description(d, &format!("{key}:event:{}", t.id), t, o);
                 add_details(t, o);
                 t.merged_from.push(o.origin);
             }
@@ -1370,8 +1430,12 @@ pub(crate) fn merge_person(
             p.attributes.push((kind.clone(), value.clone()));
         }
     }
-    for (kind, text) in &other.notes {
-        merge_note(&mut p.notes, kind, text);
+    if d.notes.is_some() {
+        merge_person_notes(d, key, &mut p.notes, &other.notes);
+    } else {
+        for (kind, text) in &other.notes {
+            merge_note(&mut p.notes, kind, text);
+        }
     }
     for g in &other.groups {
         if !p.groups.contains(g) {
@@ -1770,12 +1834,7 @@ impl Store {
         let mut data = read_tree(&other.conn)?;
         align_custom(self, other, &this, &mut data)?;
         let empty = MergeChoices::new();
-        let mut d = Decider {
-            choices: &empty,
-            conflicts: Vec::new(),
-            subject: String::new(),
-            person: None,
-        };
+        let mut d = Decider::for_trees(&empty, &self.conn, &other.conn)?;
         let mut records = RecordPlan::new(&self.conn, &other.conn);
         plan_persons(&mut d, &this, &data, pairs, &mut records)?;
         plan_families(&mut d, &this, &data, pairs, &mut records)?;
@@ -1829,6 +1888,13 @@ fn plan_persons(
         let (tp, op) = (&this.persons[t], &other.persons[o]);
         d.subject = tp.display();
         d.person = Some(*t);
+        if let Some(notes) = &mut d.notes {
+            notes.partners = other
+                .partners_of(*o)
+                .iter()
+                .filter_map(|p| pairs.get(p).copied())
+                .collect();
+        }
         let key = format!("p{t}");
         let merged = merge_person(d, &key, tp, op);
         records.compare_events(d, &merged.events)?;
@@ -1840,7 +1906,7 @@ fn plan_persons(
                 None => other_portrait = Some(om),
                 Some(tm) if !same_media(this_conn, tm, other_conn, om)? => {
                     let k = format!("{key}:portrait");
-                    if d.choices.get(&k).copied().unwrap_or(false) {
+                    if d.takes(&k) {
                         other_portrait = Some(om);
                     }
                     d.conflicts.push(MergeConflict {
@@ -1852,6 +1918,8 @@ fn plan_persons(
                         other_value: String::new(),
                         this_media: Some(tm),
                         other_media: Some(om),
+                        notes: Vec::new(),
+                        shared: false,
                     });
                 }
                 Some(_) => {}
@@ -1993,12 +2061,7 @@ fn apply(
     labels: &[(usize, String)],
 ) -> Result<MergeReport, StoreError> {
     let mut report = MergeReport::default();
-    let mut d = Decider {
-        choices,
-        conflicts: Vec::new(),
-        subject: String::new(),
-        person: None,
-    };
+    let mut d = Decider::for_trees(choices, conn, other_conn)?;
     let mut media = MediaCopier {
         other: other_conn,
         map: HashMap::new(),
@@ -2094,13 +2157,7 @@ fn apply(
     }
 
     // rodiny
-    let mut pd = Decider {
-        choices,
-        conflicts: Vec::new(),
-        subject: String::new(),
-        person: None,
-    };
-    for (of_id, plan) in plan_families(&mut pd, this, other, pairs, &mut records)? {
+    for (of_id, plan) in plan_families(&mut d, this, other, pairs, &mut records)? {
         let of = &other.families[&of_id];
         // dítě převzaté k rodičům z druhého rodokmenu opustí původní rodinu
         let leave_family =
@@ -2228,6 +2285,9 @@ fn apply(
     }
 
     records.write(conn)?;
+    if let Some(notes) = &d.notes {
+        notes.write(conn)?;
+    }
     // prameny a osoby propojené u událostí (kmotři, svědci …)
     let mut sources = crate::sources::SourceCopier::new(other_conn);
     // osobě s novým nebo doplněným zápisem se posune datum poslední změny
