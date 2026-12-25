@@ -3,7 +3,7 @@ import { localized, pluralCs, pluralPl } from "$lib/i18n";
 
 export const tx = localized({
   cs: {
-    menu: "GEDCOM…",
+    menu: "Nový rodokmen z GEDCOM…",
     menuTitle: "Načíst rodokmen z jiného programu (GEDCOM 5.5, 5.5.1, 7.0, GEDZIP)",
     title: "Import GEDCOM",
     allFiles: "Všechny soubory",
@@ -18,7 +18,7 @@ export const tx = localized({
     choose: "Vybrat soubor…",
   },
   sk: {
-    menu: "GEDCOM…",
+    menu: "Nový rodokmeň z GEDCOM…",
     menuTitle: "Načítať rodokmeň z iného programu (GEDCOM 5.5, 5.5.1, 7.0, GEDZIP)",
     title: "Import GEDCOM",
     allFiles: "Všetky súbory",
@@ -33,7 +33,7 @@ export const tx = localized({
     choose: "Vybrať súbor…",
   },
   en: {
-    menu: "GEDCOM…",
+    menu: "New family tree from GEDCOM…",
     menuTitle: "Load a family tree from another program (GEDCOM 5.5, 5.5.1, 7.0, GEDZIP)",
     title: "Import GEDCOM",
     allFiles: "All files",
@@ -48,7 +48,7 @@ export const tx = localized({
     choose: "Choose file…",
   },
   de: {
-    menu: "GEDCOM…",
+    menu: "Neuer Stammbaum aus GEDCOM…",
     menuTitle: "Stammbaum aus einem anderen Programm einlesen (GEDCOM 5.5, 5.5.1, 7.0, GEDZIP)",
     title: "GEDCOM-Import",
     allFiles: "Alle Dateien",
@@ -63,7 +63,7 @@ export const tx = localized({
     choose: "Datei wählen…",
   },
   fr: {
-    menu: "GEDCOM…",
+    menu: "Nouvel arbre depuis un GEDCOM…",
     menuTitle: "Importer un arbre d’un autre logiciel (GEDCOM 5.5, 5.5.1, 7.0, GEDZIP)",
     title: "Import GEDCOM",
     allFiles: "Tous les fichiers",
@@ -78,7 +78,7 @@ export const tx = localized({
     choose: "Choisir un fichier…",
   },
   pl: {
-    menu: "GEDCOM…",
+    menu: "Nowe drzewo z GEDCOM…",
     menuTitle: "Wczytaj drzewo z innego programu (GEDCOM 5.5, 5.5.1, 7.0, GEDZIP)",
     title: "Import GEDCOM",
     allFiles: "Wszystkie pliki",
@@ -93,7 +93,7 @@ export const tx = localized({
     choose: "Wybierz plik…",
   },
   pt: {
-    menu: "GEDCOM…",
+    menu: "Nova árvore a partir de GEDCOM…",
     menuTitle: "Abrir uma árvore de outro programa (GEDCOM 5.5, 5.5.1, 7.0, GEDZIP)",
     title: "Importar GEDCOM",
     allFiles: "Todos os ficheiros",

@@ -6,7 +6,7 @@ import { byText, click, containing, el, gone, inModal, By, newTreeWithPerson, us
 useApp();
 
 test("import GEDCOM v nabídce Import", async () => {
-  await menu("Soubor", "Importovat", "GEDCOM…");
+  await menu("Soubor", "Importovat", "Nový rodokmen z GEDCOM…");
   await el(containing("převzít identifikátory osob ze souboru"));
   await (await inModal(byText("Zrušit", "button"))).click();
   await gone(By.css("[aria-modal]"));

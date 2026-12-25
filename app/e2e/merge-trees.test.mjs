@@ -42,7 +42,7 @@ test("spojení s jiným rodokmenem", async () => {
   await el(containing("1 z 1 osob"));
 
   await driver.executeScript("window.__mergePick = arguments[0]", other);
-  await menu("Soubor", "Importovat", "Spojit s jiným rodokmenem…");
+  await menu("Soubor", "Importovat", "Přidat z GEDCOM nebo jiného rodokmenu…");
   await el(containing("Samostatné (3)"));
 
   // Jan v tomto rodokmenu nemá datum narození, shodu označíme ručně
@@ -94,7 +94,7 @@ test("načtení změn ze souboru GEDCOM", async () => {
   );
   const load = async () => {
     await driver.executeScript("window.__mergePick = arguments[0]", ged);
-    await menu("Soubor", "Importovat", "Spojit s jiným rodokmenem…");
+    await menu("Soubor", "Importovat", "Přidat z GEDCOM nebo jiného rodokmenu…");
   };
   await load();
   await el(containing("Spojované (1)"));
@@ -124,7 +124,7 @@ test("jiná poznámka ze souboru GEDCOM", async () => {
       `0 HEAD\n1 SOUR SKRIPT\n1 GEDC\n2 VERS 5.5.1\n1 CHAR UTF-8\n0 @a@ INDI\n1 REFN 1\n1 NAME Jan /Spojený/\n1 NOTE ${note}\n0 TRLR\n`,
     );
     await driver.executeScript("window.__mergePick = arguments[0]", ged);
-    await menu("Soubor", "Importovat", "Spojit s jiným rodokmenem…");
+    await menu("Soubor", "Importovat", "Přidat z GEDCOM nebo jiného rodokmenu…");
     await el(containing("Spojované (1)"));
     await (await inModal(inside(byText("Pokračovat", "button")))).click();
   };
@@ -171,7 +171,7 @@ test("jiný rámeček a odpojení ze souboru GEDCOM", async () => {
   const load = async (records) => {
     writeFileSync(ged, `0 HEAD\n1 SOUR SKRIPT\n1 GEDC\n2 VERS 5.5.1\n1 CHAR UTF-8\n${records}\n0 TRLR\n`);
     await driver.executeScript("window.__mergePick = arguments[0]", ged);
-    await menu("Soubor", "Importovat", "Spojit s jiným rodokmenem…");
+    await menu("Soubor", "Importovat", "Přidat z GEDCOM nebo jiného rodokmenu…");
     await (await inModal(inside(byText("Pokračovat", "button")))).click();
   };
   const merge = async () => {
