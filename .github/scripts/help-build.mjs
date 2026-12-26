@@ -121,7 +121,7 @@ function layout({ up, title, desc, head = "", main, robots = "" }) {
   <meta property="og:description" content="${escape(desc)}" />
   <meta property="og:image" content="https://atavia.nethar.cz/img/sdileni.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
-  <link rel="stylesheet" href="${up}style.css?v=14" />
+  <link rel="stylesheet" href="${up}style.css?v=15" />
   <link rel="icon" href="${up}favicon.ico?v=2" sizes="32x32" />
   <link rel="icon" href="${up}favicon.svg?v=2" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="${up}apple-touch-icon.png?v=2" />
@@ -132,6 +132,7 @@ function layout({ up, title, desc, head = "", main, robots = "" }) {
       <a class="brand" href="${up || "./"}"><img src="${up}logo.svg" alt="" width="30" height="30" /> Atavia 2 <small class="formerly">(dříve Ancestry)</small></a>
       <nav>
         <a href="${up}funkce.html">Funkce</a>
+        <a href="${up}ukazky.html">Ukázky</a>
         <a href="${up}ancestry1.html">Pro uživatele Ancestry 1</a>
         <a class="on" href="${up}napoveda.html">Nápověda</a>
         <a class="button" href="${up}stazeni.html"><svg class="icon" aria-hidden="true"><use href="${up}icons.svg#download"/></svg> Stáhnout</a>

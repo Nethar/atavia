@@ -31,6 +31,8 @@ jobs:
         run: |
           node --test .github/scripts/help-build.test.mjs
           node .github/scripts/help-build.mjs
+      - name: Přidat weby ukázkových rodokmenů
+        run: .github/scripts/samples.sh
       - id: pages
         uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
@@ -81,6 +83,9 @@ jobs:
       - name: Sestavit nápovědu
         if: steps.keys.outputs.ok
         run: node .github/scripts/help-build.mjs
+      - name: Přidat weby ukázkových rodokmenů
+        if: steps.keys.outputs.ok
+        run: .github/scripts/samples.sh
       - name: Nahrát web na Cloudflare
         if: steps.keys.outputs.ok
         # spouští se odsud, protože wrangler hledá složku functions/ (videa po částech) v aktuální složce
