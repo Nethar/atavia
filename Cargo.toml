@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/atavia-core", "crates/atavia-seal", "app/src-tauri"]
 
 [workspace.package]
-version = "2.1.25"
+version = "2.1.26"
 edition = "2024"
 authors = ["Martin \"Nethar\" Doležal"]
 
