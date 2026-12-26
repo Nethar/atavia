@@ -12,6 +12,8 @@ pub mod faces;
 pub mod fan;
 pub mod folder_export;
 pub mod gedcom;
+#[cfg(target_os = "linux")]
+pub mod graphics;
 pub mod home;
 pub mod lock;
 pub mod media;
