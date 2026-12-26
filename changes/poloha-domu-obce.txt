@@ -1,2 +1,2 @@
 Vylepšení: Když ve Správě míst potvrdíte obec, doplní se poloha i ostatním domům téže obce, které ji ještě nemají.
-Vylepšení: Souřadnice zadané ve Správě míst ručně se hned uloží a potvrdí a jedním tlačítkem je dáte i dalším domům téže obce.
+Vylepšení: Souřadnice zadané ve Správě míst ručně se hned uloží a potvrdí a program se zeptá, jestli je dát i dalším domům téže obce.
