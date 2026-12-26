@@ -327,6 +327,9 @@ export interface ShrinkItem {
 
 export interface ShrinkPlan {
   items: ShrinkItem[];
+  /** Kolik fotek a souborů je v rodokmenu uložených a kolik zaberou bajtů (včetně `items`). */
+  stored: number;
+  stored_size: number;
   /** Velikost rodokmenu a prázdné místo v něm (bajty). */
   total: number;
   free: number;
