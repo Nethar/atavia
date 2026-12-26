@@ -1,0 +1,44 @@
+name: Dočasné měření paměti stromu (Mac)
+on:
+  push:
+    branches: [claude/project-thread-73f0li]
+jobs:
+  mac:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { key: pad-mac27, cache-on-failure: true }
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm, cache-dependency-path: app/package-lock.json }
+      - name: Smyšlené stromy
+        run: |
+          python3 -m venv /tmp/v && /tmp/v/bin/pip -q install pillow
+          cp .github/pad-mac/convert.rs crates/atavia-core/examples/pad_convert.rs
+          cargo build -q -p atavia-core --example pad_convert
+          for k in none small; do
+            /tmp/v/bin/python .github/pad-mac/gen.py $k /tmp/$k
+            target/debug/examples/pad_convert /tmp/$k/strom.ged /tmp/$k/strom.atavia
+          done
+      - name: Sestavení
+        run: |
+          python3 .github/pad-mac/patch.py
+          printf '\n[target."cfg(target_os = \\"macos\\")".dependencies.objc2]\nversion = "0.6"\n' >> app/src-tauri/Cargo.toml
+          cd app && npm ci --silent && npm run e2e:build
+      - name: Měření
+        run: |
+          sw_vers; sysctl hw.memsize; mkdir -p /tmp/out
+          r() { bash .github/pad-mac/run.sh "$@" || true; }
+          bash .github/pad-mac/probe.sh
+          export PAD_SCALE=$(cat /tmp/scale)
+          r puvodni /tmp/none/strom.atavia 90 'svg text{text-rendering:auto!important}'
+          r oprava /tmp/none/strom.atavia 90
+          MODE=relatives r puvodni-fotky /tmp/small/strom.atavia 90 'svg text{text-rendering:auto!important}'
+          MODE=relatives r oprava-fotky /tmp/small/strom.atavia 90
+          ls -la ~/Library/Logs/DiagnosticReports
+          mkdir -p /tmp/out/pady; cp ~/Library/Logs/DiagnosticReports/*.ips /tmp/out/pady/ 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: mereni, path: /tmp/out }
