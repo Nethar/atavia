@@ -874,14 +874,7 @@
         <h2 class="title">{place.data.name}</h2>
         <div class="sub">{tx().usedCount(place.events, place.persons)}{#if place.parents.length} · {place.parents.join(" › ")}{/if}</div>
         {#if lastDone}
-          <div class="done" role="status">
-            ✔ {lastDone}
-            {#if typedSame.length && typed}
-              <button data-action="use-typed" title={typedSame.map((p) => p.data.name).join("\n")} onclick={useTyped}>
-                {tx().sameTown(typedSame.length, typed.base)}
-              </button>
-            {/if}
-          </div>
+          <p class="done" role="status">✔ {lastDone}</p>
         {/if}
 
         <div class="tabs" role="tablist" aria-label={tx().title}>
@@ -899,6 +892,20 @@
           </button>
         </div>
         {#if tab === "location"}
+        {#if typed && typedSame.length}
+          <!-- samostatná karta na místě „Kde to je?“, aby nesplynula se zeleným potvrzením -->
+          <div class="card" role="group" aria-label={tx().sameTitle} data-card="same-town">
+            <h4>{tx().sameTitle}</h4>
+            <p class="question">
+              {tx().sameAsk(typed.base)}
+              <span class="sub">{typedSame.slice(0, 12).map((p) => p.data.name).join(" · ")}{typedSame.length > 12 ? " …" : ""}</span>
+            </p>
+            <div class="row actions">
+              <button class="primary" onclick={useTyped}>{tx().sameTown(typedSame.length, typed.base)}</button>
+              <button onclick={() => (typed = null)}>{tx().sameNo}</button>
+            </div>
+          </div>
+        {/if}
         {#if showCard}
           <div class="card" role="group" aria-label={tx().whereTitle}>
             <h4>{tx().whereTitle}</h4>
@@ -1142,7 +1149,6 @@
   .actions { flex-wrap: wrap; }
   .quiet { margin-left: auto; }
   .online { border-top: 1px dashed color-mix(in srgb, #e29a1f 50%, transparent); padding-top: 0.45rem; display: flex; flex-direction: column; gap: 0.3rem; align-items: flex-start; }
-  .done button { display: block; margin-top: 0.4rem; }
   .done { margin: 0.5rem 0; padding: 0.4rem 0.7rem; border: 1.5px solid #3a9a4a; border-radius: 0.5rem; background: color-mix(in srgb, #3a9a4a 8%, var(--bg, #fff)); }
   .tag { font-size: 0.72rem; background: var(--accent-soft, #e6eef7); border-radius: 0.6rem; padding: 0.05rem 0.45rem; white-space: nowrap; }
   tr.group td { font-weight: 600; background: var(--accent-soft, rgb(0 0 0 / 0.04)); }

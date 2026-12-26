@@ -2,7 +2,7 @@
 
 /**
  * Přečte souřadnice z textu: „49.8347, 18.282“, „49,8347 18,282“,
- * „49°50'05" N, 18°16'55" E“ i „N 49°50.083' E 18°16.917'“.
+ * „49.8814361N, 16.4130944E“ (mapy.com), „49°50'05" N, 18°16'55" E“ i „N 49°50.083' E 18°16.917'“.
  * Vrátí null, když text souřadnice neobsahuje nebo jsou mimo rozsah.
  */
 export function parseCoords(text: string): { lat: number; lon: number } | null {
@@ -15,6 +15,14 @@ export function parseCoords(text: string): { lat: number; lon: number } | null {
     const b = num(plain[2] ?? plain[4]);
     return check(a, b);
   }
+  // desetinná čísla s polokoulí bez značky stupňů: „49.8814361N, 16.4130944E“ z mapy.com
+  const number = String.raw`(\d+(?:[.,]\d+)?)`;
+  const north = "([NSJ])";
+  const east = "([EWVZ])";
+  const after = s.match(new RegExp(`^${number}\\s*${north}[\\s,;]*${number}\\s*${east}$`));
+  if (after) return check(signed(after[1], after[2]), signed(after[3], after[4]));
+  const before = s.match(new RegExp(`^${north}\\s*${number}[\\s,;]*${east}\\s*${number}$`));
+  if (before) return check(signed(before[2], before[1]), signed(before[4], before[3]));
   // stupně, minuty, vteřiny s polokoulí před číslem nebo za ním
   const part = /([NSEWSJVZ])?\s*(\d+(?:[.,]\d+)?)\s*°\s*(?:(\d+(?:[.,]\d+)?)\s*'\s*)?(?:(\d+(?:[.,]\d+)?)\s*"\s*)?([NSEWSJVZ])?/g;
   const found: { value: number; hemi: string }[] = [];
@@ -29,6 +37,11 @@ export function parseCoords(text: string): { lat: number; lon: number } | null {
   const lat = a.hemi === "S" ? -a.value : a.value;
   const lon = b.hemi === "W" ? -b.value : b.value;
   return check(lat, lon);
+}
+
+/** Jih a západ (S, J, W, Z) jsou záporné. */
+function signed(value: string, hemi: string): number {
+  return "SJWZ".includes(hemi) ? -num(value) : num(value);
 }
 
 function num(s: string): number {

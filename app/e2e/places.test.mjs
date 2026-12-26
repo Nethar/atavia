@@ -194,7 +194,11 @@ test("ručně zadané souřadnice se hned uloží, potvrdí a nabídnou ostatní
   await el(containing("Poloha zadána: Zkušebníkov 4 (50.03667, 20.10444)"));
   await gone(byText("Nechat bez polohy", "button"));
   await inModal(By.css(".list li button.active .dot.has"));
-  // ostatním domům se poloha dá jen na vyžádání
+  // ostatním domům se poloha dá jen na vyžádání, nabídka je samostatná karta a jde odmítnout
+  const offer = await inModal(By.css('[data-card="same-town"]'));
+  assert.match(await offer.getText(), /Zkušebníkov 7/);
+  await (await inModal(byText("Ne, jen toto místo", "button"))).click();
+  await gone(By.css('[data-card="same-town"]'));
   assert.equal(await coordsOf("Zkušebníkov 7"), "");
   // opuštění pole uloží také
   await (await inModal(By.id("place-coords"))).sendKeys("50.04, 20.11", Key.TAB);
