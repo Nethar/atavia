@@ -5,7 +5,8 @@ hook = '''
             {
                 use tauri::Manager;
                 let w = app.get_webview_window("main").unwrap();
-                let _ = w.maximize();
+                let _ = w.set_size(tauri::LogicalSize::new(1440.0, 900.0));
+                let _ = w.set_position(tauri::LogicalPosition::new(0.0, 30.0));
                 let _ = w.with_webview(|v| unsafe {
                     let view = v.inner() as *mut objc2::runtime::AnyObject;
                     let scale: f64 = 2.0;

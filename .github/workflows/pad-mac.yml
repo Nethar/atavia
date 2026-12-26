@@ -31,11 +31,10 @@ jobs:
         run: |
           sw_vers -productVersion; sysctl hw.memsize; mkdir -p /tmp/out
           r() { bash .github/pad-mac/run.sh "$@" || true; }
-          r none /tmp/none/strom.atavia 40
-          r small /tmp/small/strom.atavia 40
-          r large /tmp/large/strom.atavia 60
-          r large-bez-stinu /tmp/large/strom.atavia 40 '.box{filter:none!important}'
-          r none-bez-stinu /tmp/none/strom.atavia 40 '.box{filter:none!important}'
+          r stin /tmp/none/strom.atavia 100
+          r bez-stinu /tmp/none/strom.atavia 100 '.box{filter:none!important}'
+          MODE=relatives r fotky /tmp/small/strom.atavia 100
+          r fotky-bez-stinu /tmp/small/strom.atavia 100 '.box{filter:none!important}'
           mkdir -p /tmp/out/pady; cp ~/Library/Logs/DiagnosticReports/*.ips /tmp/out/pady/ 2>/dev/null || true
       - uses: actions/upload-artifact@v4
         if: always()

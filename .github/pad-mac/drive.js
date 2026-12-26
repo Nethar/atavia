@@ -14,14 +14,25 @@
   await wait(4000);
   const wheel = (dx, dy, zoom) => svg.dispatchEvent(new WheelEvent("wheel", { deltaX: dx, deltaY: dy, metaKey: zoom, ctrlKey: zoom, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, bubbles: true, cancelable: true }));
   const frame = () => new Promise(requestAnimationFrame);
+  // náhodná procházka: k náhodnému boxu, přiblížit, posouvat po sousedech, oddálit
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const nodes = () => [...svg.querySelectorAll(".node")];
+  const center = async (n) => { // posun boxu do středu dvěma událostmi na snímek
+    const b = n.getBoundingClientRect(); const dx = b.x + b.width / 2 - r.x - r.width / 2, dy = b.y + b.height / 2 - r.y - r.height / 2;
+    const k = Math.min(60, Math.max(8, Math.ceil(Math.hypot(dx, dy) / 60)));
+    for (let i = 0; i < k; i++) { wheel(dx / k / 2, dy / k / 2, false); wheel(dx / k / 2, dy / k / 2, false); await frame(); frames++; }
+  };
+  const near = () => { const all = nodes().map((n) => ({ n, b: n.getBoundingClientRect() })).filter(({ b }) => Math.hypot(b.x - r.x - r.width / 2, b.y - r.y - r.height / 2) < 2500); return all[Math.floor(rnd() * all.length)]?.n; };
+  const zoom = async (d, n) => { for (let i = 0; i < n; i++) { wheel(0, d / 2, true); wheel(0, d / 2, true); await frame(); frames++; } };
   const end = Date.now() + SECS * 1000;
   let frames = 0, round = 0;
   while (Date.now() < end) {
     round++;
-    for (let i = 0; i < 60; i++) { wheel(0, -5, true); await frame(); frames++; }
-    for (let i = 0; i < 60; i++) { wheel(25 * (round % 2 ? 1 : -1), 0, false); await frame(); frames++; }
-    for (let i = 0; i < 60; i++) { wheel(0, 5, true); await frame(); frames++; }
-    for (let i = 0; i < 20; i++) { wheel(25 * (round % 2 ? -1 : 1), 0, false); await frame(); frames++; }
+    const all = nodes();
+    await center(all[Math.floor(rnd() * all.length)]);
+    await zoom(-6, 45);
+    for (let i = 0; i < 6; i++) { const n = near(); if (n) await center(n); }
+    await zoom(6, 45);
     say(`kolo ${round} snimku ${frames} ${g.getAttribute("transform")}`);
   }
   say("hotovo");
