@@ -5,11 +5,12 @@ os.makedirs(out, exist_ok=True)
 G = 8
 N = 2 ** G - 1
 size = {"small": (600, 800), "large": (3000, 4000)}.get(kind)
+JM = ['František Řehoř', 'Žofie Ľudmila', 'Иван', 'Ἰωάννης', 'Jan ⚔', 'Marie 🌹', 'O’Neill', 'יוסף', '王', 'Kateřina (Káča)', 'Josef ½', 'Anna']
 L = ["0 HEAD", "1 SOUR X", "1 GEDC", "2 VERS 5.5.1", "2 FORM LINEAGE-LINKED", "1 CHAR UTF-8"]
 for i in range(1, N + 1):
     male = i % 2 == 0 or i == 1
-    L += [f"0 @I{i}@ INDI", f"1 NAME {'Jan' if male else 'Anna'} /Vzor{i}/", f"1 SEX {'M' if male else 'F'}",
-          "1 BIRT", f"2 DATE {1990 - 28 * (i.bit_length() - 1)}", "2 PLAC Praha"]
+    L += [f"0 @I{i}@ INDI", f"1 NAME {JM[i % len(JM)]} /Vzor{i}/", f"1 SEX {'M' if male else 'F'}",
+          "1 BIRT", f"2 DATE {1990 - 28 * (i.bit_length() - 1)}", "2 PLAC Praha"] + (["1 DEAT", f"2 DATE {2050 - 28 * (i.bit_length() - 1)}", "2 PLAC Kutná Hora"] if i > 3 else [])
     if size:
         random.seed(i)
         im = Image.effect_noise((size[0] // 8, size[1] // 8), 30).resize(size).convert("RGB")

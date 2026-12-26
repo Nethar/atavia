@@ -23,7 +23,7 @@
     for (let i = 0; i < k; i++) { wheel(dx / k / 2, dy / k / 2, false); wheel(dx / k / 2, dy / k / 2, false); await frame(); frames++; }
   };
   const near = () => { const all = nodes().map((n) => ({ n, b: n.getBoundingClientRect() })).filter(({ b }) => Math.hypot(b.x - r.x - r.width / 2, b.y - r.y - r.height / 2) < 2500); return all[Math.floor(rnd() * all.length)]?.n; };
-  const zoom = async (d, n) => { for (let i = 0; i < n; i++) { wheel(0, d / 2, true); wheel(0, d / 2, true); await frame(); frames++; } };
+  const zoom = async (d, n) => { for (let i = 0; i < n; i++) { for (let j = 0; j < 2; j++) wheel(0, d * rnd() * 1.1, true); await frame(); frames++; } };
   const end = Date.now() + SECS * 1000;
   let frames = 0, round = 0;
   while (Date.now() < end) {
@@ -32,7 +32,8 @@
     await center(all[Math.floor(rnd() * all.length)]);
     await zoom(-6, 45);
     for (let i = 0; i < 6; i++) { const n = near(); if (n) await center(n); }
-    await zoom(6, 45);
+    await zoom(6, 30); await zoom(-6, 20); await zoom(6, 35);
+    const k = +g.getAttribute("transform").match(/scale\(([\d.]+)/)[1]; if (k < 0.15) await zoom(-6, 25);
     say(`kolo ${round} snimku ${frames} ${g.getAttribute("transform")}`);
   }
   say("hotovo");
