@@ -84,6 +84,36 @@ test("Jeden soubor k poslání", async () => {
   await gone(By.css("[aria-modal]"));
 });
 
+test("Složka s cizími soubory: nabídne se podsložka", async () => {
+  const fs = await import("node:fs");
+  const os = await import("node:os");
+  const path = await import("node:path");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "atavia-web-"));
+  fs.writeFileSync(path.join(dir, "index.html"), "cizí");
+  const save = async (folder) => {
+    await menu("Tisk a export", "Webové stránky…");
+    await el(containing("Web bude mít 1 osobu"));
+    await driver.executeScript(`window.__webFolder = ${JSON.stringify(folder)}`);
+    await (await inModal(By.xpath(".//button[normalize-space(.)='Uložit…']"))).click();
+    await click(By.xpath('//button[@role="menuitem"][normalize-space(.)="Uložit do složky…"]'));
+  };
+  await save(dir);
+  await el(containing("mohl přepsat: index.html"));
+  await click(byText("Uložit do nové podsložky „web“", "button"));
+  await el(containing("Stránky fungují i bez internetu"));
+  assert.equal(fs.readFileSync(path.join(dir, "index.html"), "utf8"), "cizí");
+  const web = path.join(dir, "web");
+  assert.equal(fs.readdirSync(path.join(web, "osoba")).length, 1);
+  await click(byText("Hotovo", "button"));
+  await gone(By.css("[aria-modal]"));
+
+  // vlastní web se přepíše bez ptaní
+  await save(web);
+  await el(containing("Stránky fungují i bez internetu"));
+  await click(byText("Hotovo", "button"));
+  await gone(By.css("[aria-modal]"));
+});
+
 test("Zaheslovaný soubor: bez hesla se neuloží a jméno v něm není", async () => {
   const fs = await import("node:fs");
   const os = await import("node:os");

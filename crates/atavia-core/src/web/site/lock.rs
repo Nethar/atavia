@@ -14,7 +14,6 @@
 
 use std::fmt::Write as _;
 use std::io::{Error, ErrorKind, Result, Write as _};
-use std::path::Path;
 
 use atavia_seal::{Cipher, base64};
 use serde_json::{Map, Value, json};
@@ -36,7 +35,7 @@ const PACK_MIN: usize = 512 * 1024;
 const PACK_MAX: usize = 8 * 1024 * 1024;
 const PACK_COUNT: usize = 400;
 /// Čím začíná soubor s balíkem (podle toho se pozná i při mazání staršího exportu).
-const DATA_START: &str = "LOCK_DATA(";
+pub(super) const DATA_START: &str = "LOCK_DATA(";
 
 /// Heslo webu. Se stejným heslem i solí vyjde stejný klíč, takže po novém nahrání webu
 /// zůstane otevřený těm, kdo si heslo nechali zapamatovat.
@@ -286,34 +285,6 @@ pub(super) fn protect_single(
     Ok(locked.page(Some(&seal_all(&locked, &packs, progress)?)))
 }
 
-/// Smaže balíky staršího zaheslovaného exportu; jiné soubory ve složce `data` zůstanou.
-pub(super) fn remove_old_data(dir: &Path) -> Result<()> {
-    if !dir.is_dir() {
-        return Ok(());
-    }
-    for entry in std::fs::read_dir(dir)? {
-        let entry = entry?;
-        let name = entry.file_name().to_string_lossy().into_owned();
-        let numbered = name
-            .strip_suffix(".js")
-            .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()));
-        if !numbered || !entry.file_type()?.is_file() {
-            continue;
-        }
-        let mut start = Vec::new();
-        std::io::Read::read_to_end(
-            &mut std::io::Read::take(std::fs::File::open(entry.path())?, DATA_START.len() as u64),
-            &mut start,
-        )?;
-        if start == DATA_START.as_bytes() {
-            std::fs::remove_file(entry.path())?;
-        }
-    }
-    // prázdná složka; s cizími soubory uvnitř zůstane
-    let _ = std::fs::remove_dir(dir);
-    Ok(())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -413,7 +384,7 @@ mod tests {
             ("index.html", b"x"),
             ("osoby.html", b"x"),
             ("osoba-1.html", b"x"),
-            ("assets/data.js", b"x"),
+            ("assets/data.js", b"window.ATAVIA={main:1};"),
             ("media/1.jpg", b"x"),
         ]);
         plain.write_dir(&dir).unwrap();

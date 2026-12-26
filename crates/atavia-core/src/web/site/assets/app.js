@@ -7,6 +7,8 @@
   document.documentElement.classList.add("js");
   // zaheslovaný web (lock.js) má jiné adresy stránek a obrázky teprve rozšifruje
   var LOCK = window.ATAVIA_LOCK;
+  // stránky osob, svazků a médií jsou ve složkách (folders.rs), do kořene webu vede tato cesta
+  var ROOT = document.documentElement.getAttribute("data-root") || "";
   var D = window.ATAVIA || { people: [], families: [], main: null };
   var T = D.texts || {};
   var byId = {};
@@ -25,8 +27,7 @@
   }
   function personUrl(id) {
     if (single) return "#osoba-" + id;
-    var u = "osoba-" + id + ".html";
-    return LOCK ? LOCK.url(u) : u;
+    return LOCK ? LOCK.url("osoba-" + id + ".html") : ROOT + "osoba/" + id + ".html";
   }
   /** Prvek stránky podle id; v jednom souboru je před ním název stránky. */
   function byPage(page, id) { return document.getElementById(single ? page + "--" + id : id); }
@@ -35,7 +36,7 @@
     if (LOCK) return LOCK.image(p.img, set);
     var own = single && document.querySelector("#osoba-" + p.id + " .person-head img");
     if (own) set(own.src);
-    else if (!single) set(p.img);
+    else if (!single) set(ROOT + p.img);
   }
 
   /** Osoby odpovídající dotazu: slova v jménu, jiných jménech nebo letech, za nimi i podle místa. */
@@ -318,7 +319,7 @@
   var photos = {};
   (!single && D.media || []).forEach(function (m) { photos[m[0]] = m; });
   function photoOf(a) {
-    var m = /(?:^|[?#])medium-(\d+)(?:\.html)?$/.exec(a.getAttribute("href"));
+    var m = /(?:^|[?#/])medium[-/](\d+)(?:\.html)?$/.exec(a.getAttribute("href"));
     if (!m) return null;
     var item = { page: a.getAttribute("href"), people: [] };
     var known = photos[m[1]], section = single && document.getElementById("medium-" + m[1]);
@@ -365,7 +366,7 @@
       var img = el("img", { alt: item.title });
       slide.appendChild(img);
       if (item.file && LOCK) LOCK.image(item.file, function (url) { img.src = url; });
-      else img.src = item.file || item.src;
+      else img.src = item.file ? ROOT + item.file : item.src;
     }
     function show(i) {
       if (i === at || !items[i]) return;
