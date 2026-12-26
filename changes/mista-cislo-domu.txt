@@ -1,0 +1,2 @@
+Oprava: Číslo domu se pozná i v zápisech jako „Sloupnice č.303“, „Sloupnice čp.303“ nebo „Sloupnice, č. 303“, takže se u nich nabídne správná obec.
+Vylepšení: Ve Správě míst je u názvu místa tlačítko Přejmenovat a nové místo rovnou čeká na svůj název.
