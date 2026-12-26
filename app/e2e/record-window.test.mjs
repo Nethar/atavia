@@ -82,6 +82,7 @@ test("rámeček na stránce matriky a údaje, které zápis dokládá", async ()
   // bez rámečku fotka jen zvětšuje a tažením rámeček nevznikne
   assert.equal(await cursor(0.5, 0.5), "zoom-in");
   const top = (await photo.getRect()).y;
+  const row = await driver.executeScript("return document.querySelector('.buttons').offsetHeight");
   await press("▭ Označit zápis");
   await clear("Táhněte myší přes zápis");
   assert.equal((await photo.getRect()).y, top, "fotka při přepnutí poskočila");
@@ -97,6 +98,8 @@ test("rámeček na stránce matriky a údaje, které zápis dokládá", async ()
   await inTop(button("▭ Označit znovu"));
   await inTop(containing("Rámeček posunete tažením"));
   assert.equal((await photo.getRect()).y, top, "fotka po nakreslení poskočila");
+  await inTop(button("Nechat jen výřez"));
+  assert.equal(await driver.executeScript("return document.querySelector('.buttons').offsetHeight"), row, "řádek tlačítek se zalomil");
 
   // nad rámečkem se táhne, za okraj a roh se mění velikost, vedle zůstává lupa
   assert.deepEqual(
