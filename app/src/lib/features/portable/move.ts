@@ -32,3 +32,18 @@ export function moveAll(value: unknown, from: string, to: string): unknown {
   }
   return value;
 }
+
+/**
+ * Naposledy otevřené rodokmeny a složky pro zálohu, když se místo rodokmenu `from` otevírá `to`.
+ * `folder`: kde je teď složka pro jeho zálohu; ta, kterou už rodokmen `to` má, zůstane.
+ */
+export function replaceTree(recent: unknown, folders: unknown, from: string, to: string, folder: string | null) {
+  const list: { path: string }[] = Array.isArray(recent) ? recent : [];
+  const known = list.some((f) => f?.path === to);
+  const dirs = { ...(folders as Record<string, string> | null) };
+  if (folder && folder !== dirs[from] && !dirs[to]) dirs[to] = folder;
+  return {
+    recent: known ? list.filter((f) => f?.path !== from) : list.map((f) => (f?.path === from ? { ...f, path: to } : f)),
+    folders: dirs,
+  };
+}
