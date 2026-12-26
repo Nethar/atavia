@@ -9,6 +9,13 @@ test("Okno exportu webu a ochrana soukromí", async () => {
   await menu("Tisk a export", "Webové stránky…");
   await el(containing("Web bude mít 1 osobu"));
 
+  // vyplněný nadpis má plnou barvu textu, i když je v šedém popisku
+  const [filled, text] = await driver.executeScript(
+    "return [arguments[0], document.body].map((e) => getComputedStyle(e).color)",
+    await inModal(By.xpath(".//label[contains(., 'Nadpis webu')]/input")),
+  );
+  assert.equal(filled, text);
+
   // karty Obsah / Soukromí / Vzhled
   await click(byText("Soukromí", "button"));
   // přísnější profil skryje u žijících datum narození

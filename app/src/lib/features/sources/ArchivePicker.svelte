@@ -118,9 +118,6 @@
 <style>
   .picker { position: relative; display: block; }
   .picker input { width: 100%; box-sizing: border-box; padding-right: 1.8rem; text-overflow: ellipsis; }
-  /* silnější než šedá barva popisku kolem políčka v theme.css */
-  .picker.picker input { color: var(--ink); }
-  .picker input::placeholder { color: var(--muted); opacity: 0.6; font-style: italic; }
   .arrow { position: absolute; right: 0.6rem; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
   .list { position: fixed; z-index: 30; overflow-y: auto; box-sizing: border-box; padding: 0.35rem 0; background: var(--panel); border: 1px solid var(--border); border-radius: 0.5rem; box-shadow: var(--shadow-lg); }
   .head { margin: 0.35rem 0.7rem 0.1rem; font-size: 0.72rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }

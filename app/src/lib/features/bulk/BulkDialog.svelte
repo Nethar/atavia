@@ -100,7 +100,6 @@
   .fill { display: flex; gap: 0.6rem; align-items: end; flex-wrap: wrap; }
   .fill label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--muted); }
   .fill .grow { flex: 1; min-width: 12rem; }
-  .fill input, .fill select { color: var(--text); }
   h4 { margin: 0.8rem 0 0.4rem; font-size: 0.9rem; }
   .info { color: var(--ok, #2f7d3a); }
   .error { color: var(--danger); }

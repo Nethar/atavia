@@ -257,6 +257,8 @@ input:not([type="radio"]):not([type="checkbox"]), select, textarea {
   border: var(--line) solid var(--border-strong);
   border-radius: var(--radius);
   background: var(--panel);
-  color: inherit;
+  color: var(--ink); /* vyplněný text naplno i v šedém popisku */
 }
+/* nápověda v prázdném políčku se nesmí plést s vyplněným textem; jinak by její barvu volil systém */
+::placeholder { color: color-mix(in srgb, var(--muted) 70%, transparent); opacity: 1; }
 input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); }
