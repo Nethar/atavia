@@ -1388,3 +1388,127 @@ fn main_event_of_a_record_travels_in_gedcom() {
     load(&mut s, &marked);
     assert_eq!(main(&s), [false, false, true]);
 }
+
+fn witnesses(s: &Store) -> Vec<(String, String)> {
+    let c = card(s, "7");
+    let wedding = &c.unions[0].events[0];
+    wedding
+        .details
+        .iter()
+        .map(|d| (d.kind.clone(), d.value.clone()))
+        .collect()
+}
+
+fn wedding(dir: &Dir, name: &str, lines: &str) -> PathBuf {
+    dir.ged(
+        name,
+        &format!(
+            "0 @a@ INDI\n1 REFN 7\n1 NAME Jan /Zkušební/\n0 @b@ INDI\n1 REFN 8\n\
+             1 NAME Marie /Zkušební/\n0 @f@ FAM\n1 HUSB @a@\n1 WIFE @b@\n1 MARR\n{lines}"
+        ),
+    )
+}
+
+#[test]
+fn every_witness_is_one_whole_person() {
+    let dir = Dir::new("svedci");
+    let mut s = tree(&dir);
+    let old = ["Josef Svědek", "Karel Svědek, rolník"];
+    let one = |v: &str| ("witness".to_string(), v.to_string());
+    assert_eq!(witnesses(&s), old.map(one));
+
+    // stejné povolání i bydliště jako u jiného svědka se neztratí
+    let file = wedding(
+        &dir,
+        "dalsi.ged",
+        "2 _WITN Karel Svědek, rolník\n2 _WITN Emil Nový, rolník, Písek 3\n\
+         2 _WITN Bedřich Horský (?), revírní myslivec, Písek 3",
+    );
+    load(&mut s, &file);
+    let all = [
+        old[0],
+        old[1],
+        "Emil Nový, rolník, Písek 3",
+        "Bedřich Horský (?), revírní myslivec, Písek 3",
+    ];
+    assert_eq!(witnesses(&s), all.map(one));
+    assert_nothing_new(&mut s, &file, true);
+}
+
+#[test]
+fn joint_witnesses_stay_and_are_not_doubled() {
+    let dir = Dir::new("svedci-spolu");
+    let mut s = tree(&dir);
+    // jeden text za všechny: Ancestry 1, nebo soubor načtený starší verzí
+    let joint = "Emil Nový, rolník, Písek, Karel Svědek, rolník";
+    let c = card(&s, "7");
+    let (family, event) = (c.unions[0].family_id, c.unions[0].events[0].clone());
+    let mut set = |value: &str| {
+        let data = EventData {
+            id: Some(event.id),
+            kind: "marriage".into(),
+            date: event.date.clone(),
+            place: event.place.clone(),
+            details: vec![atavia_core::card::EventDetail {
+                kind: "witnesses".into(),
+                value: value.into(),
+                person: None,
+            }],
+            ..Default::default()
+        };
+        s.update_family(family, atavia_core::UnionKind::Married, &[data])
+            .unwrap();
+        witnesses(&s)
+    };
+    // jediný člověk je svědek, i když ho starší verze uložila jako svědky
+    let single = "Bedřich Horský (?), revírní myslivec, Písek 3";
+    assert_eq!(set(single), [("witness".into(), single.to_string())]);
+    let kept = [("witnesses".to_string(), joint.to_string())];
+    assert_eq!(set(joint), kept);
+
+    let file = wedding(
+        &dir,
+        "znovu.ged",
+        "2 _WITN Emil Nový, rolník, Písek\n2 _WITN Karel Svědek, rolník",
+    );
+    assert_nothing_new(&mut s, &file, true);
+
+    // export a zpět: společný text zůstane společný
+    for version in [GedcomVersion::V551, GedcomVersion::V70] {
+        let text = export(&s, version);
+        let path = dir.write("export.ged", &text);
+        let (back, _) = gedcom::import_file(&path, &GedcomImportOptions::default()).unwrap();
+        assert_eq!(witnesses(&back), kept, "{version:?}");
+        assert_nothing_new(&mut s, &path, true);
+    }
+}
+
+#[test]
+fn finer_date_and_place_are_marked() {
+    let dir = Dir::new("presnejsi");
+    let person = |birth: &str, place: &str| {
+        format!(
+            "0 @a@ INDI\n1 REFN 7\n1 NAME Jan /Zkušební/\n1 BIRT\n2 DATE {birth}\n2 PLAC {place}"
+        )
+    };
+    let tree = dir.ged("puvodni.ged", &person("ABT 1754", "Lhota"));
+    let mut s = gedcom::import_file(tree, &GedcomImportOptions::default())
+        .unwrap()
+        .0;
+    let mut finer = |name: &str, birth: &str, place: &str| -> Vec<(String, bool)> {
+        let file = dir.ged(name, &person(birth, place));
+        let (conflicts, _) = load_with(&mut s, &file, true, false);
+        conflicts.into_iter().map(|c| (c.label, c.finer)).collect()
+    };
+    let both = |date, place| {
+        vec![
+            ("Datum narození".to_string(), date),
+            ("Místo narození".to_string(), place),
+        ]
+    };
+    assert_eq!(
+        finer("a.ged", "ABT 3 NOV 1754", "Lhota 22"),
+        both(true, true)
+    );
+    assert_eq!(finer("b.ged", "3 NOV 1755", "Písek"), both(false, false));
+}

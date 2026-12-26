@@ -377,13 +377,11 @@ impl Store {
                         name: with_years(&p),
                         sex: p.sex,
                     }],
-                    // starší zápis: víc jmen v jedné hodnotě, oddělených čárkou
-                    None if kind == "witnesses" => value
-                        .split([',', ';'])
-                        .map(str::trim)
-                        .filter(|s| !s.is_empty())
-                        .map(|s| RolePerson {
-                            name: s.to_string(),
+                    // starší zápis: víc jmen v jedné hodnotě
+                    None if kind == "witnesses" => crate::witness::people(&value)
+                        .into_iter()
+                        .map(|name| RolePerson {
+                            name,
                             sex: Sex::Unknown,
                         })
                         .collect(),

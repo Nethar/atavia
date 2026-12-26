@@ -772,7 +772,7 @@ impl Store {
             {
                 out.line(2, "NOTE", &note);
             }
-            let mut witnesses: Vec<String> = Vec::new();
+            let mut witnesses: Vec<(String, bool)> = Vec::new();
             for (k, v, person) in &details {
                 // osoba z rodokmenu v roli: odkaz na její záznam
                 if let Some(p) = person {
@@ -803,7 +803,9 @@ impl Store {
                     "officiant" => out.assoc(2, v, "OFFICIATOR", "_OFFI"),
                     "midwife" => out.assoc(2, v, "OTHER:midwife", "_MIDW"),
                     "last_rites" => out.assoc(2, v, "OTHER:last rites", "_LRIT"),
-                    "witnesses" | "witness" => witnesses.push(v.clone()),
+                    "witnesses" | "witness" => {
+                        witnesses.push((v.clone(), super::notes::is_joint(k, v)));
+                    }
                     "source" => {
                         if out.v7 {
                             let r = source_ref(v);
@@ -815,8 +817,11 @@ impl Store {
                     other => out.line(2, "NOTE", &format!("{other}: {v}")),
                 }
             }
-            for w in witnesses {
+            for (w, joint) in witnesses {
                 out.assoc(2, &w, "WITN", "_WITN");
+                if joint {
+                    out.raw(3, super::notes::JOINT, "Y");
+                }
             }
             for c in &citations {
                 write_citation(

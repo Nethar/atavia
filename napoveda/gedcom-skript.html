@@ -70,7 +70,7 @@
     zápisu. U svědka <code>witness</code>.</td></tr>
   <tr><td><code>2 _UNVERIFIED Y</code></td><td>Údaj <a href="#k-overeni">k ověření</a>.</td></tr>
 </table>
-<p>U svědků nepoužívejte čárku, odděluje jednotlivé lidi. Místo ní pište závorku: <code>Josef Malý (rolník z Tábora)</code>.</p>
+<p>Za jméno můžete připsat povolání a bydliště: <code>2 _WITN Josef Malý, rolník, Tábor 7</code>. Čárky lidi neoddělují, jeden řádek je vždy jeden člověk.</p>
 
 <h2 id="gedcom-skript-prameny">Prameny, přepisy a snímky</h2>
 <p>Kniha je samostatný záznam <code>SOUR</code>, archiv záznam <code>REPO</code>. Zápis z knihy patří pod událost:</p>
@@ -249,8 +249,8 @@
 2 DATE 4 FEB 1845
 2 PLAC Tábor
 2 _OFFI P. Václav Malý
-2 _WITN Josef Malý (rolník z Tábora č. 7)
-2 _WITN Karel Černý (krejčí z Tábora č. 11)
+2 _WITN Josef Malý, rolník, Tábor 7
+2 _WITN Karel Černý, krejčí, Tábor 11
 0 @s1@ SOUR
 1 TITL Matrika narozených Tábor 1840–1860
 1 REPO @a1@
@@ -287,7 +287,7 @@ Pravidla:
 - Narození a křest jsou dvě události. Neříká-li zápis, které datum uvádí, zeptej se.
 - Oprava bydliště, povolání, vzdělání nebo knihy: pošli celé správné znění s _UID opsaným z exportu. Nová událost nebo kniha je bez _UID, žádné si nevymýšlej.
 - Bydliště a povolání, které už v rodokmenu je a nemění se, znovu nepiš.
-- Lidé u události: 2 _GODP kmotr, 2 _WITN svědek, 2 _OFFI křtící nebo oddávající, 2 _MIDW porodní bába. Každý na vlastním řádku, u svědků bez čárek.
+- Lidé u události: 2 _GODP kmotr, 2 _WITN svědek, 2 _OFFI křtící nebo oddávající, 2 _MIDW porodní bába. Každý na vlastním řádku, za jménem může být povolání a bydliště.
 - Kniha prohledaná bez výsledku: u osoby 1 _SEARCH s odkazem na knihu, 2 _EXTENT roky nebo strany, 2 _RESULT not_found. Kniha, kterou zbývá projít, má todo.
 - Zápis z knihy: 2 SOUR, pod ním 3 PAGE strana, 3 _URL odkaz, 3 NOTE přepis, 3 OBJE obrázky. Celý ho napiš jednou, k hlavní události (o které zápis je), a dej mu 3 _UID a 3 EVEN se značkou té události, třeba 3 EVEN MARR.
 - Dokládá-li zápis i jiné údaje (bydliště, povolání, narození, i u jiných osob), dej k nim jen 2 SOUR, 3 PAGE a 3 _UID se stejným číslem, bez EVEN, přepisu a obrázků. Každý jiný zápis má jiné _UID, i když je na téže straně.

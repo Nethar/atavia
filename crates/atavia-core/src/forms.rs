@@ -92,12 +92,14 @@ fn first<'a>(events: &'a [CardEvent], kind: &str) -> Option<&'a CardEvent> {
 
 fn detail(e: Option<&CardEvent>, kind: &str) -> String {
     e.map(|e| {
-        e.details
+        // starší svědci jsou jedním textem („witnesses“), jinak každý zvlášť
+        let values: Vec<&str> = e
+            .details
             .iter()
-            .filter(|d| d.kind == kind)
+            .filter(|d| d.kind == kind || kind == "witnesses" && d.kind == "witness")
             .map(|d| d.value.as_str())
-            .collect::<Vec<_>>()
-            .join(", ")
+            .collect();
+        crate::witness::join(&values)
     })
     .unwrap_or_default()
 }

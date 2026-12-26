@@ -291,12 +291,7 @@ fn gedcom_roundtrip_keeps_sources() {
         let godparent = ev.details.iter().find(|d| d.kind == "godparent").unwrap();
         assert_eq!(godparent.value, "Carolus Kmotr", "{version:?}");
         assert_eq!(godparent.person, Some(id("Karel")), "{version:?}");
-        // GEDCOM 5.5.1 zná jen svědky jako text (_WITN), proto „witnesses“
-        let witness = ev
-            .details
-            .iter()
-            .find(|d| d.kind.starts_with("witness"))
-            .unwrap();
+        let witness = ev.details.iter().find(|d| d.kind == "witness").unwrap();
         assert_eq!(witness.value, "Josef Svědek", "{version:?}");
     }
 }

@@ -75,6 +75,46 @@ impl GenDate {
         }
     }
 
+    /// Dny, ve kterých událost mohla být (`None` = bez hranice). „Okolo“ se počítá jen s tím,
+    /// co je napsané: „okolo 1754“ je celý rok 1754.
+    fn bounds(&self) -> Option<(Option<i64>, Option<i64>)> {
+        let first = |d: &PartialDate| d.sort_key();
+        let last = |d: &PartialDate| {
+            PartialDate::ymd(d.year, d.month.unwrap_or(12), d.day.unwrap_or(31)).sort_key()
+        };
+        Some(match self {
+            GenDate::Single { date, qualifier } => match qualifier {
+                DateQualifier::Before => (None, Some(first(date) - 1)),
+                DateQualifier::After => (Some(last(date) + 1), None),
+                _ => (Some(first(date)), Some(last(date))),
+            },
+            GenDate::Between { from, to } => (Some(first(from)), Some(last(to))),
+            GenDate::Period { .. } | GenDate::Text(_) => return None,
+        })
+    }
+
+    /// Zpřesňuje toto datum starší údaj `old`, aniž by mu odporovalo („3.11.1754“ a „okolo 1754“,
+    /// „4.5.1806“ a „před 1807“)?
+    pub fn refines(&self, old: &GenDate) -> bool {
+        let exact = |d: &GenDate| {
+            matches!(
+                d,
+                GenDate::Single {
+                    qualifier: DateQualifier::Exact,
+                    ..
+                }
+            )
+        };
+        let (Some((from, to)), Some((old_from, old_to))) = (self.bounds(), old.bounds()) else {
+            return false;
+        };
+        let inside = old_from.is_none_or(|o| from.is_some_and(|f| f >= o))
+            && old_to.is_none_or(|o| to.is_some_and(|t| t <= o));
+        let narrower = (from, to) != (old_from, old_to);
+        // „1754“ a „okolo 3.11.1754“: přesnější den, ale méně jistý
+        inside && (exact(self) || narrower && !exact(old))
+    }
+
     /// Klíč pro chronologické řazení (`None` u čistého textu).
     pub fn sort_key(&self) -> Option<i64> {
         match self {
@@ -89,6 +129,35 @@ impl GenDate {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn finer_date_agrees_with_the_old_one() {
+        let refines = |old: &str, new: &str| {
+            let d = |t: &str| GenDate::parse_legacy(t).unwrap();
+            d(new).refines(&d(old))
+        };
+        for (old, new) in [
+            ("okolo 1754", "okolo 3.11.1754"),
+            ("okolo 1754", "3.11.1754"),
+            ("okolo 1754", "1754"),
+            ("1754", "3.11.1754"),
+            ("11.1754", "3.11.1754"),
+            ("před 1807", "4.5.1806"),
+            ("po 1754", "1755"),
+        ] {
+            assert!(refines(old, new), "{old} → {new}");
+            assert!(!refines(new, old), "{new} → {old}");
+        }
+        for (old, new) in [
+            ("okolo 1754", "3.11.1755"),
+            ("1754", "okolo 3.11.1754"),
+            ("před 1807", "4.5.1807"),
+            ("po 1754", "3.11.1754"),
+            ("1754", "1754"),
+        ] {
+            assert!(old == new || !refines(old, new), "{old} → {new}");
+        }
+    }
 
     #[test]
     fn partial_dates_sort_chronologically() {
