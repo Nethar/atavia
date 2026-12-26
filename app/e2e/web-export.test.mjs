@@ -18,12 +18,11 @@ test("Okno exportu webu a ochrana soukromí", async () => {
 
   // karty Obsah / Soukromí / Vzhled
   await click(byText("Soukromí", "button"));
-  // přísnější profil skryje u žijících datum narození
+  // přísnější profil zobrazí datum narození jen u zemřelých
   // poslední profil v nabídce je „Pro veřejnost (velká ochrana)“
   await (await inModal(By.xpath(".//label[contains(., 'Profil')]/select"))).sendKeys(Key.END);
-  // tabulka údajů je sbalená pod „Podrobně“
-  await click(containing("Podrobně: co skrýt", "summary"));
-  await el(By.css('input[aria-label="Narození a křest: u žijících"]:checked'));
+  // tabulka údajů je vidět hned pod profilem a mění se s ním
+  await el(By.css('input[aria-label="Narození a křest: jen u zemřelých"]:checked'));
 
   // žijící osoby vůbec nezveřejnit
   await (await inModal(By.xpath(".//label[contains(., 'vůbec nedávat')]/input"))).click();
