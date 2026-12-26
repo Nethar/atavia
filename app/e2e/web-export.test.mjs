@@ -16,6 +16,14 @@ test("Okno exportu webu a ochrana soukromí", async () => {
   );
   assert.equal(filled, text);
 
+  // kdo na webu bude: podle hlavní osoby, bez ní se nevybírá
+  const scope = await inModal(By.css('[data-option="scope"]'));
+  await scope.sendKeys(Key.END);
+  await el(containing("Rodiče a předci partnerů na webu nebudou"));
+  await click(byText("zrušit", "button"));
+  await driver.wait(async () => !(await scope.isEnabled()), 5000);
+  assert.equal(await scope.getAttribute("value"), "everyone");
+
   // karty Obsah / Soukromí / Vzhled
   await click(byText("Soukromí", "button"));
   // přísnější profil zobrazí datum narození jen u zemřelých
