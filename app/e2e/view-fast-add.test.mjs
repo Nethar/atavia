@@ -33,6 +33,15 @@ test("osoby přetažené rychle po sobě se neztratí", async () => {
      })().then(() => done(), (e) => done(String(e?.message ?? e)));`,
     COUNT,
   ).then((error) => assert.equal(error ?? null, null));
+  // ukládání běží ve frontě a na pomalém počítači chvíli trvá; počet se pak už nesmí změnit
+  const shown = async () => (await driver.findElements(By.css(".views svg g.node"))).length;
+  await driver.wait(async () => (await shown()) === COUNT, 30000).catch(() => {});
   await settled();
-  assert.equal((await driver.findElements(By.css(".views svg g.node"))).length, COUNT);
+  assert.equal(await shown(), COUNT);
+  // a všechny jsou i uložené v rodokmenu
+  const saved = await driver.executeAsyncScript(
+    `const done = arguments[0]; const { invoke } = window.__TAURI_INTERNALS__;
+     invoke('list_views').then((l) => invoke('get_view', { id: l[0].id })).then((v) => done(v.data.boxes.length), (e) => done(String(e?.message ?? e)));`,
+  );
+  assert.equal(saved, COUNT);
 });
