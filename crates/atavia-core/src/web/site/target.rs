@@ -13,7 +13,7 @@ use serde::Serialize;
 use sha2::{Digest, Sha256};
 
 use super::folders::{FOLDERS, detail_page, is_number};
-use super::{PAGES, lock};
+use super::{ICON, PAGES, lock};
 
 /// Seznam souborů webu. Na prvním řádku má otisk `assets/data.js`: když web ve složce přepsala
 /// starší verze programu, seznam už neplatí.
@@ -45,7 +45,14 @@ fn is_site_name(path: &str) -> bool {
             .is_some_and(|n| PAGES.contains(&n) || detail_page(&path).is_some());
     };
     match folder {
-        "assets" => ["style.css", "app.js", "data.js", "soubory.txt"].contains(&name),
+        "assets" => [
+            "style.css",
+            "app.js",
+            "data.js",
+            "soubory.txt",
+            "atavia.png",
+        ]
+        .contains(&name),
         "data" => name.strip_suffix(".js").is_some_and(is_number),
         "media" => {
             let stem = name.split_once('.').map_or("", |(stem, _)| stem);
@@ -130,7 +137,7 @@ fn old_files(dir: &Path) -> Result<BTreeSet<String>> {
     old.retain(|path| match (&listed, path.starts_with("data/")) {
         (_, true) => pack(path),
         (Some(list), _) => list.contains(path),
-        (None, _) => plain || (locked && path == "index.html"),
+        (None, _) => plain || (locked && [ICON, "index.html"].contains(&path.as_str())),
     });
     Ok(old.into_iter().collect())
 }

@@ -1,6 +1,7 @@
 //! Web chráněný heslem, který funguje na jakémkoli hostingu i z disku.
 //!
-//! Čitelná je jen stránka s políčkem na heslo (`index.html`, bez jmen a názvu rodu). Všechno
+//! Čitelná je jen stránka s políčkem na heslo (`index.html`, bez jmen; název jen na přání)
+//! a logo programu. Všechno
 //! ostatní (stránky, styly, data hledání, fotky i jejich názvy) je v zašifrovaných balících,
 //! které po zadání hesla rozšifruje prohlížeč návštěvníka (`assets/lock.js`).
 //!
@@ -21,7 +22,7 @@ use unicode_normalization::UnicodeNormalization;
 
 use super::html::h;
 use super::single::single_html;
-use super::{Progress, Site, SiteFile, SiteOptions, Step, pages};
+use super::{ICON, ICON_LINK, Progress, Site, SiteFile, SiteOptions, Step, pages};
 
 const PAGE_STYLE: &str = include_str!("assets/lock.css");
 const PAGE_SCRIPT: &str = include_str!("assets/lock.js");
@@ -45,6 +46,10 @@ pub struct Protection {
     /// 32 šestnáctkových číslic; jinak se vytvoří náhodná.
     #[serde(default)]
     pub salt: String,
+    /// Název, který uvidí každý i bez hesla: nad políčkem na heslo a v náhledu odkazu ve zprávě.
+    /// Prázdný = web neprozradí nic.
+    #[serde(default)]
+    pub public_name: String,
 }
 
 fn random<const N: usize>() -> Result<[u8; N]> {
@@ -82,6 +87,7 @@ struct Locked {
     salt: [u8; 16],
     iterations: u32,
     cipher: Cipher,
+    public_name: String,
 }
 
 impl Locked {
@@ -102,6 +108,7 @@ impl Locked {
             salt,
             iterations,
             cipher: Cipher::from_password(&password, &salt, iterations),
+            public_name: protection.public_name.trim().to_string(),
         })
     }
 
@@ -129,6 +136,23 @@ impl Locked {
             "single": data.is_some(),
             "texts": texts,
         });
+        let locked = h(&tr!("web.lock.title"));
+        // náhled odkazu ve zprávě skripty nespouští, bere si název a ikonu odtud
+        let (title, preview, note) = if self.public_name.is_empty() {
+            (locked, String::new(), String::new())
+        } else {
+            let name = h(&self.public_name);
+            let preview = format!(
+                "<meta property=\"og:title\" content=\"{name}\">\n\
+                 <meta property=\"og:description\" content=\"{locked}\">\n"
+            );
+            (name, preview, format!("<p class=\"note\">{locked}</p>\n"))
+        };
+        // jeden soubor vedle sebe žádnou ikonu nemá
+        let icon = match data {
+            None => format!("{ICON_LINK}\n"),
+            Some(_) => String::new(),
+        };
         let mut s = format!(
             r#"<!DOCTYPE html>
 <html lang="{lang}">
@@ -137,13 +161,13 @@ impl Locked {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <title>{title}</title>
-<style id="lock-style">
+{preview}{icon}<style id="lock-style">
 {PAGE_STYLE}</style>
 </head>
 <body>
 <main id="lock" hidden>
 <h1>{title}</h1>
-<form id="form">
+{note}<form id="form">
 <label for="password">{password}</label>
 <input id="password" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required>
 <label class="check"><input id="show" type="checkbox"> {show}</label>
@@ -155,7 +179,6 @@ impl Locked {
 <noscript>{noscript}</noscript>
 "#,
             lang = crate::i18n::language().code(),
-            title = h(&tr!("web.lock.title")),
             password = h(&tr!("web.lock.password")),
             show = h(&tr!("web.lock.show")),
             remember = h(&tr!("web.lock.remember")),
@@ -248,12 +271,16 @@ fn encrypt(
     let packs = pack(
         site.files
             .iter()
+            .filter(|f| f.path != ICON)
             .map(|f| (f.path.as_str(), f.data.as_slice())),
     )?;
-    let mut files = vec![SiteFile {
-        path: "index.html".into(),
-        data: locked.page(None),
-    }];
+    let mut files = vec![
+        SiteFile {
+            path: "index.html".into(),
+            data: locked.page(None),
+        },
+        super::icon(),
+    ];
     for (n, d) in seal_all(&locked, &packs, progress)?.into_iter().enumerate() {
         files.push(SiteFile {
             path: format!("data/{n}.js"),
@@ -311,6 +338,7 @@ mod tests {
         Protection {
             password: password.into(),
             salt: "000102030405060708090a0b0c0d0e0f".into(),
+            public_name: String::new(),
         }
     }
 
@@ -332,6 +360,26 @@ mod tests {
         }
         let html = String::from_utf8_lossy(&web.files[0].data);
         assert!(html.contains(r#"<meta name="robots" content="noindex"#));
+    }
+
+    #[test]
+    fn name_visible_without_password() {
+        let page = |name: &str, data: Option<&[String]>| {
+            let protection = Protection {
+                public_name: name.into(),
+                ..protection("modrá kočka letí")
+            };
+            String::from_utf8(Locked::new(&protection, 10).unwrap().page(data)).unwrap()
+        };
+        let html = page(" Rod <Novotných> ", None);
+        assert!(html.contains("<title>Rod &lt;Novotných&gt;</title>"));
+        assert!(html.contains(r#"<meta property="og:title" content="Rod &lt;Novotných&gt;">"#));
+        assert!(html.contains("<h1>Rod &lt;Novotných&gt;</h1>\n<p class=\"note\">Web je chráněný"));
+        assert!(html.contains(ICON_LINK));
+        // bez názvu jen stejný nadpis pro všechny weby
+        let html = page("  ", None);
+        assert!(html.contains("<title>Web je chráněný heslem</title>") && !html.contains("og:"));
+        assert!(!page("", Some(&[])).contains(ICON));
     }
 
     #[test]
@@ -393,7 +441,8 @@ mod tests {
         locked.write_dir(&dir).unwrap();
         let has = |p: &str| dir.join(p).exists();
         assert!(has("data/0.js") && has("index.html") && has("vlastni.html"));
-        assert!(!has("osoby.html") && !has("osoba-1.html") && !has("assets") && !has("media"));
+        assert!(!has("osoby.html") && !has("osoba-1.html") && !has("media"));
+        assert!(!has("assets/data.js") && has(ICON));
         std::fs::write(dir.join("data/9.js"), "cizí").unwrap();
         plain.write_dir(&dir).unwrap();
         assert!(has("osoby.html") && has("data/9.js") && !has("data/0.js"));

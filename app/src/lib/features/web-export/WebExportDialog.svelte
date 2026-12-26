@@ -54,15 +54,15 @@
   // otevřený těm, kdo si heslo nechali zapamatovat.
   const LOCK_KEY = `atavia.webLock.${start.key.slice("atavia.webExport.".length)}`;
   const MIN_PASSWORD = 8;
-  const lock = $state(loadSettings(LOCK_KEY, { on: false, salt: newSalt() }));
+  const lock = $state(loadSettings(LOCK_KEY, { on: false, salt: newSalt(), named: false, name: "" }));
   let password = $state("");
   const passwordShort = $derived(password.trim().replace(/\s+/g, " ").length < MIN_PASSWORD);
   let passwordInput = $state<HTMLInputElement>();
 
   /** Heslo pro uložení (null = web bez hesla); chybí-li, ukáže políčko a vrátí false. */
-  function protection(): { password: string; salt: string } | null | false {
+  function protection(): { password: string; salt: string; public_name: string } | null | false {
     if (!lock.on) return null;
-    if (!passwordShort) return { password, salt: lock.salt };
+    if (!passwordShort) return { password, salt: lock.salt, public_name: lock.named ? lock.name.trim() || options.title.trim() : "" };
     tab = "privacy";
     error = tx().passwordShort;
     setTimeout(() => passwordInput?.focus());
@@ -349,6 +349,12 @@
               </label>
               <p class="hint">{tx().passwordHint}</p>
               <p class="hint">{tx().passwordNote}</p>
+              <label class="check"><input type="checkbox" bind:checked={lock.named} data-option="public-name" /> {tx().publicName}</label>
+              {#if lock.named}
+                <!-- prázdné políčko = nadpis webu -->
+                <input name="public-name" aria-label={tx().publicName} bind:value={lock.name} placeholder={options.title} />
+              {/if}
+              <p class="hint">{tx().publicNameHint}</p>
             </div>
           {/if}
         </div>

@@ -295,6 +295,18 @@ fn media_bytes(store: &Store, id: i64) -> Result<Option<Vec<u8>>, StoreError> {
     Ok(std::fs::read(&path).ok())
 }
 
+/// Logo programu: ikona karty prohlížeče a obrázek v náhledu odkazu (iMessage si bere
+/// `apple-touch-icon`). `og:image` chce úplnou adresu webu a tu export nezná.
+const ICON: &str = "assets/atavia.png";
+const ICON_LINK: &str = r#"<link rel="icon" type="image/png" href="assets/atavia.png"><link rel="apple-touch-icon" href="assets/atavia.png">"#;
+
+fn icon() -> SiteFile {
+    SiteFile {
+        path: ICON.into(),
+        data: include_bytes!("assets/atavia.png").to_vec(),
+    }
+}
+
 /// Stránky webu mimo stránky osob, svazků a médií.
 const PAGES: [&str; 11] = [
     "index",

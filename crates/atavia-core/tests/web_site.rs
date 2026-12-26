@@ -349,6 +349,7 @@ fn saving_reports_progress_and_can_be_cancelled() {
     let password = Protection {
         password: "modrá kočka letí".into(),
         salt: String::new(),
+        public_name: String::new(),
     };
     let dir = std::env::temp_dir().join(format!("atavia-web-progress-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
