@@ -1751,6 +1751,8 @@ impl Store {
             )?;
         }
 
+        crate::sources::uploads::mark_imported(&w.tx)?;
+
         // Záznamy nejvyšší úrovně, které se nepřevádějí
         for r in records {
             if !matches!(

@@ -4,10 +4,11 @@ use std::path::{Path, PathBuf};
 
 use atavia_core::Store;
 use atavia_core::media::same::FileCheck;
+use atavia_core::media::shrink::LoadedImage;
 use atavia_core::media::{MediaEdit, MediaItem, NewMedia, PathFix, paths};
 use atavia_core::{PersonRef, safety};
 use serde::Serialize;
-use tauri::State;
+use tauri::{Manager, State};
 use tauri_plugin_opener::OpenerExt;
 
 use crate::{AppState, Edited, UiError, mutate, read_tree, ui_error};
@@ -264,6 +265,8 @@ use std::sync::Mutex;
 struct MergeSession {
     other: OtherTree,
     name: String,
+    /// Velké obrázky převedené na JPG; použijí se, když s tím uživatel souhlasí.
+    images: Vec<LoadedImage>,
 }
 
 static MERGE: Mutex<Option<MergeSession>> = Mutex::new(None);
@@ -317,6 +320,7 @@ pub(crate) fn merge_open(
     *MERGE.lock().expect("zámek spojování") = Some(MergeSession {
         other,
         name: name.clone(),
+        images: Vec::new(),
     });
     Ok(MergeStart {
         name,
@@ -358,12 +362,52 @@ pub(crate) fn merge_media(id: i64) -> Result<tauri::ipc::Response, UiError> {
     })
 }
 
+/// Velký obrázek ze souboru GEDCOM pro dotaz, zda ho uložit jako JPG.
+#[derive(Serialize)]
+pub(crate) struct ImageSaving {
+    name: String,
+    before: u64,
+    after: u64,
+}
+
+pub(crate) fn image_savings(images: &[LoadedImage]) -> Vec<ImageSaving> {
+    images
+        .iter()
+        .map(|i| ImageSaving {
+            name: i.name.clone(),
+            before: i.saving.before,
+            after: i.saving.after,
+        })
+        .collect()
+}
+
+/// Velké obrázky ze souboru GEDCOM, které by se vložily a jdou uložit úsporněji jako JPG.
+/// Převod trvá, běží proto mimo hlavní vlákno.
+#[tauri::command]
+pub(crate) async fn merge_savings(
+    media_as_links: bool,
+    app: tauri::AppHandle,
+) -> Result<Vec<ImageSaving>, UiError> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut guard = MERGE.lock().expect("zámek spojování");
+        let session = guard
+            .as_mut()
+            .ok_or_else(|| ui_error(atavia_core::tr!("app.other_tree_closed")))?;
+        session.other.keep_links(media_as_links)?;
+        session.images = read_tree(&app.state::<AppState>(), |s| session.other.shrinkable(s))?;
+        Ok(image_savings(&session.images))
+    })
+    .await
+    .map_err(|e| ui_error(e.to_string()))?
+}
+
 /// Spojí rodokmeny podle dvojic a voleb; jeden krok historie (Zpět ho vrátí celý).
 #[tauri::command]
 pub(crate) fn merge_apply(
     pairs: Vec<(i64, i64)>,
     choices: MergeChoices,
     media_as_links: bool,
+    shrink: Option<bool>,
     state: State<AppState>,
 ) -> Result<Edited<MergeReport>, UiError> {
     let pairs = pairs_of(pairs);
@@ -372,6 +416,11 @@ pub(crate) fn merge_apply(
         .as_ref()
         .ok_or_else(|| ui_error(atavia_core::tr!("app.other_tree_closed")))?;
     session.other.keep_links(media_as_links)?;
+    let images: &[LoadedImage] = match shrink {
+        Some(true) => &session.images,
+        _ => &[],
+    };
+    session.other.shrink(images)?;
     let result = crate::mutate_existing(&state, |s| {
         s.merge_from(&session.other.store, &pairs, &choices, &session.name)
     })?;

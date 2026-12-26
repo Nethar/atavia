@@ -1400,6 +1400,7 @@ pub fn run() {
             features::support::support_usage,
             features::support::support_active,
             // ── GEDCOM (features/gedcom.rs) ──
+            features::gedcom::gedcom_read,
             features::gedcom::gedcom_import,
             features::gedcom::gedcom_export,
             // ── Záloha do složky (features/folder_export.rs) ──
@@ -1485,6 +1486,7 @@ pub fn run() {
             features::media::merge_proposal,
             features::media::merge_conflicts,
             features::media::merge_media,
+            features::media::merge_savings,
             features::media::merge_apply,
             features::media::merge_close,
             // ── Stromy a zobrazení (features/trees.rs) ──

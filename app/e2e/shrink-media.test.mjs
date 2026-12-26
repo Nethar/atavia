@@ -59,7 +59,7 @@ const paste = async (seed) =>
   );
 /** Druhy obrázků v rodokmenu podle okna Fotky a soubory. */
 const types = () =>
-  driver.executeScript(`return [...document.querySelectorAll('[aria-modal] tbody tr')].map((r) => r.children[3].textContent.trim().split(' ')[0]).sort().join()`);
+  driver.executeScript(`return [...document.querySelectorAll('[aria-modal] tbody tr')].map((r) => r.children[4].textContent.trim().split(' ')[0]).sort().join()`);
 const waitTypes = (expected) => driver.wait(async () => (await types()) === expected, 10000, `mají být ${expected}`);
 /** Sloupce tabulky v okně Zmenšit snímky dají dohromady řádek Celý rodokmen; vrátí ho (MB). */
 async function addsUp() {
@@ -152,4 +152,38 @@ test("už vložené obrázky jde zmenšit v celém rodokmenu a vrátit", async (
   await menu("Úpravy", "Zpět");
   await menu("Rodokmen", "Fotky a soubory");
   await waitTypes("JPG,JPG,JPG,JPG,PNG");
+});
+
+test("velké obrázky ze souboru GEDCOM: jedna otázka na celý soubor", async () => {
+  // okno Fotky a soubory zůstalo otevřené po předchozím testu
+  await press("Zavřít");
+  await gone(By.css("[aria-modal]"));
+  await driver.executeScript('localStorage.removeItem("atavia.media")');
+  await newTreeWithPerson();
+  const pages = [21, 22, 23].map((seed) => file(`gedcom-${seed}.png`, seed));
+  const ged = path.join(dir, "strany.ged");
+  const images = pages.map((p) => `3 OBJE\n4 FILE ${p}`).join("\n");
+  writeFileSync(
+    ged,
+    `0 HEAD\n1 SOUR SKRIPT\n1 GEDC\n2 VERS 5.5.1\n1 CHAR UTF-8\n0 @a@ INDI\n1 REFN s1\n1 NAME Alois /Snímkový/\n1 BIRT\n2 SOUR @s@\n${images}\n0 @s@ SOUR\n1 TITL Matrika Lhota\n0 TRLR\n`,
+  );
+  const load = async () => {
+    await driver.executeScript("window.__mergePick = arguments[0]", ged);
+    await menu("Soubor", "Importovat", "Přidat z GEDCOM nebo jiného rodokmenu…");
+    await click(byText("Pokračovat", "button"));
+    await click(byText("Spojit rodokmeny", "button"));
+  };
+  await load();
+  await el(containing("3 soubory zabírají hodně místa"));
+  await click(byText("Ano, převést", "button"));
+  await gone(By.css("[aria-modal]"));
+  await menu("Rodokmen", "Fotky a soubory");
+  await waitTypes("JPG,JPG,JPG");
+  await press("Zavřít");
+  await gone(By.css("[aria-modal]"));
+
+  // tentýž soubor podruhé: obrázky se poznají a program se neptá
+  await load();
+  await el(containing("V souboru není nic nového"));
+  await gone(By.css("[aria-modal]"));
 });

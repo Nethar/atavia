@@ -202,13 +202,32 @@ test("správce souborů: odkazovaný soubor chybí a přepojí se", async () => 
   const linked = path.join(dir, "matrika.pdf");
   writeFileSync(linked, "%PDF-1.4 syntetický");
   await menu("Rodokmen", "Fotky a soubory");
-  await el(containing("Svatba, 1920", "td"));
+  await el(containing("Svatba", "td"));
 
   await pick([linked]);
   await clickIn(inside(byText("Vložit soubory…", "button")));
   await clickIn(By.xpath(".//label[contains(., 'Jen odkaz')]/input"));
   await clickIn(inside(byText("Vložit", "button")));
   await el(containing("matrika", "td"));
+
+  // řazení podle názvu a podle roku (bez roku na konci); volba zůstane i po zavření okna
+  const first = async () => (await inModalWait(By.css("tbody tr:first-child"))).getText();
+  const firstIs = (name) =>
+    driver.wait(async () => {
+      try {
+        return (await first()).includes(name);
+      } catch (e) {
+        if (e.name !== "StaleElementReferenceError") throw e;
+        return false;
+      }
+    }, 10000, `první má být ${name}`);
+  // po vložení se seznam načítá znovu
+  await firstIs("matrika");
+  await clickIn(inside(containing("Rok", "th/button")));
+  await firstIs("Svatba");
+  await closeModal();
+  await menu("Rodokmen", "Fotky a soubory");
+  await firstIs("Svatba");
 
   // soubor se přesune: zavřít a znovu otevřít správce, aby se stav načetl
   const moved = path.join(dir, "matrika-presunuta.pdf");

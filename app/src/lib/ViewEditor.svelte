@@ -133,6 +133,9 @@
 
   // otevřené zobrazení (po úpravě i po Zpět/Znovu se načte znovu)
   let loadedId: number | null = null;
+  // úpravy od otevření a ty, které se ještě ukládají (viz commit)
+  let edits = 0;
+  let unsaved = 0;
   $effect(() => {
     const id = current;
     void version;
@@ -142,9 +145,13 @@
       loadedId = null;
       return;
     }
+    const asked = edits;
     invoke<SavedView | null>("get_view", { id })
       .then((v) => {
         if (current !== id || drag?.kind === "items") return;
+        // mezitím přišla novější úprava: načtený strom ji ještě nemá a další uložení by ji
+        // ztratilo; po jejím uložení se strom načte znovu
+        if (loadedId === id && (unsaved > 0 || edits !== asked)) return;
         if (!v) return;
         if (loadedId !== id) {
           selection = new Set();
@@ -213,8 +220,10 @@
   async function commit(next: ViewData = data!) {
     if (current === null) return;
     data = next;
+    edits++;
+    unsaved++;
     try {
-      const edited = await invoke<Edited<number>>("save_view", { id: current, name, data: $state.snapshot(next) });
+      const edited = await invoke<Edited<number>>("save_view", { id: current, name, data: $state.snapshot(next) }).finally(() => unsaved--);
       onchanged(edited as Edited<unknown>);
     } catch (e) {
       fail(e);
