@@ -463,3 +463,37 @@ fn book_follows_women_names_ids_and_generation_pages() {
         "{bio:?}"
     );
 }
+
+/// Obecná událost se jmenuje podle prvního řádku popisu, ne kódem „event“.
+#[test]
+fn general_event_is_named_by_its_description() {
+    let _lock = LANGUAGE.lock().unwrap_or_else(|e| e.into_inner());
+    set_language(Lang::Cs);
+    let mut s = Store::in_memory().unwrap();
+    let mut person = data(
+        Sex::Male,
+        "Jan",
+        "Novák",
+        &[
+            ("birth", "3.3.1850", "Mirotice"),
+            ("event", "5.6.1880", "Písek"),
+            ("event", "1881", ""),
+            ("emigration", "1890", ""),
+        ],
+    );
+    person.events[1].description = "Zvolen starostou.\nVyhrál o tři hlasy".into();
+    let jan = s.create_person(&person).unwrap();
+    let text = s
+        .biography(jan, &BiographyOptions::default())
+        .unwrap()
+        .unwrap()
+        .paragraphs
+        .join("\n");
+    assert!(
+        text.contains("Zvolen starostou 5. června 1880 v místě Písek"),
+        "{text}"
+    );
+    assert!(text.contains("Vyhrál o tři hlasy."), "{text}");
+    assert!(text.contains("Událost roku 1881."), "{text}");
+    assert!(text.contains("Vystěhování roku 1890."), "{text}");
+}

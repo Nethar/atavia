@@ -491,6 +491,30 @@ mod tests {
         assert!(e.contains("xyz"), "{e}");
     }
 
+    /// Druhy událostí, které zná rozhraní, mají název i v jádru (životopis, web, PDF, video);
+    /// jinak by se tam ukázal jejich anglický kód.
+    #[test]
+    fn event_names_match_interface() {
+        let file =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../app/src/lib/i18n/cs.ts");
+        let Ok(src) = std::fs::read_to_string(file) else {
+            return; // jádro samotné, bez rozhraní
+        };
+        let events = src.split("\n    events: {").nth(1).unwrap();
+        let events = events.split("\n    }").next().unwrap();
+        let kinds: Vec<&str> = events
+            .lines()
+            .filter_map(|l| l.trim().split_once(": \"").map(|(k, _)| k))
+            .collect();
+        assert!(kinds.len() > 30, "{kinds:?}");
+        let known: std::collections::HashSet<&str> = cs::TEXTS.iter().map(|(k, _)| *k).collect();
+        let missing: Vec<_> = kinds
+            .iter()
+            .filter(|k| !known.contains(format!("event.{k}").as_str()))
+            .collect();
+        assert!(missing.is_empty(), "chybí {missing:?}");
+    }
+
     #[test]
     fn keys_exist() {
         let bases: std::collections::HashSet<&str> =
