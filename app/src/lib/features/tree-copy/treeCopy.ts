@@ -1,6 +1,6 @@
 // Uložit kopii: celý rodokmen i s fotkami do dalšího souboru, otevřený zůstává původní.
 import { invoke } from "@tauri-apps/api/core";
-import { save } from "@tauri-apps/plugin-dialog";
+import { save } from "$lib/fileDialog";
 import { t } from "$lib/i18n";
 import { flushEdits } from "$lib/leave";
 import { fileName } from "$lib/recent";

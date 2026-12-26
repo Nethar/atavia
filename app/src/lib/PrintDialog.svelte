@@ -12,7 +12,7 @@
   // Tisk a export stromu: PDF na jednu stránku, na více stránek k slepení
   // nebo jako plakát; obrázek PNG nebo vektorové SVG.
   import { invoke } from "@tauri-apps/api/core";
-  import { save } from "@tauri-apps/plugin-dialog";
+  import { save } from "$lib/fileDialog";
   import Modal from "./Modal.svelte";
   import type { Layout } from "./treeLayout";
   import { printedSize } from "./features/evidence/svg";

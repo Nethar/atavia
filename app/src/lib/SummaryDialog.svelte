@@ -2,7 +2,7 @@
   import { t } from "$lib/i18n";
   // Textové shrnutí osoby nebo svatby (jako v Ancestry 1): uložit, zkopírovat, vytisknout.
   import { invoke } from "@tauri-apps/api/core";
-  import { save } from "@tauri-apps/plugin-dialog";
+  import { save } from "$lib/fileDialog";
   import Modal from "./Modal.svelte";
   import { errorText, escapeXml, safeFileName } from "$lib/util";
 

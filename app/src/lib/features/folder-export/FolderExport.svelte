@@ -1,7 +1,7 @@
 <script lang="ts">
   // Záloha do složky: rodokmen, GEDCOM, tabulky a srovnané fotky a výřezy z matrik.
   import { invoke } from "@tauri-apps/api/core";
-  import { open } from "@tauri-apps/plugin-dialog";
+  import { open } from "$lib/fileDialog";
   import { untrack } from "svelte";
   import CloseSave from "$lib/CloseSave.svelte";
   import Modal from "$lib/Modal.svelte";

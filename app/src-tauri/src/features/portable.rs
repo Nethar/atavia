@@ -61,6 +61,26 @@ pub async fn portable_path(path: String) -> String {
     }
 }
 
+/// Kopie rodokmenu na disku, ze kterého program běží, když je soubor i na původním místě
+/// (celá složka zkopírovaná z `C:\cesta` na `D:\cesta`).
+#[tauri::command]
+pub async fn portable_copy(path: String) -> Option<PathBuf> {
+    atavia_core::media::place::copy_on_program_disk(&path).filter(|_| Path::new(&path).is_file())
+}
+
+/// Kde má okno pro výběr souboru začít: u kopie rodokmenu na disku programu, jinak u rodokmenu
+/// samotného, a když žádný není, ve složce Rodokmeny vedle programu.
+#[tauri::command]
+pub async fn portable_folder(tree: Option<String>) -> Option<PathBuf> {
+    tree.and_then(|tree| {
+        let file = atavia_core::media::place::copy_on_program_disk(&tree)
+            .unwrap_or_else(|| PathBuf::from(tree));
+        file.parent().map(Path::to_path_buf)
+    })
+    .filter(|dir| dir.is_dir())
+    .or_else(trees_dir)
+}
+
 /// Před spuštěním: ověří, že program může běžet, a dočasné soubory přesměruje do `Data`.
 /// Když běžet nemůže, ukáže proč a vrátí `false`. U nainstalovaného programu nic nedělá.
 pub fn prepare() -> bool {

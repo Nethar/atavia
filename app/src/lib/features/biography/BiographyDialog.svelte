@@ -5,7 +5,7 @@
   import ScanCrop from "./ScanCrop.svelte";
   import { t } from "$lib/i18n";
   import { invoke } from "@tauri-apps/api/core";
-  import { save } from "@tauri-apps/plugin-dialog";
+  import { save } from "$lib/fileDialog";
   import Modal from "$lib/Modal.svelte";
   import { mediaUrl } from "$lib/labels";
   import type { FeatureProps } from "../types";

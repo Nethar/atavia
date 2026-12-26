@@ -7,7 +7,7 @@
   import { tx as fieldsTx } from "$lib/features/person-fields/texts";
   import { LIST_WIDTH, loadLayout, saveLayout } from "$lib/features/person-fields/layout";
   import { invoke } from "@tauri-apps/api/core";
-  import { open, save } from "@tauri-apps/plugin-dialog";
+  import { open, save } from "$lib/fileDialog";
   import { chooseTreeFile, isAtaviaFile } from "$lib/treeFile";
   import { showTreeInTitle } from "$lib/windowTitle";
   import type { Update } from "@tauri-apps/plugin-updater";
@@ -17,7 +17,8 @@
   import { installNewest } from "$lib/features/update-check/latest";
   import { describeFailure, reportFailure } from "$lib/features/update-check/failure";
   import { feature as updateCheckFeature } from "$lib/features/update-check";
-  import { currentPath, isPortable, openPortablePage } from "$lib/features/portable/portable";
+  import { currentPath } from "$lib/features/portable/place";
+  import { isPortable, openPortablePage } from "$lib/features/portable/portable";
   import { tx as portableTx } from "$lib/features/portable/texts";
   import { onMount, tick, untrack } from "svelte";
   import Modal from "$lib/Modal.svelte";
@@ -793,7 +794,9 @@
   let convertTo: { from: string; to: string } | null = null;
 
   async function load(path: string, pw: string | null, quiet = false) {
-    path = await currentPath(path);
+    const place = await currentPath(path);
+    if (!place) return;
+    path = place;
     // soubor z Ancestry 1 se převede a hned uloží jako .atavia; původní zůstane beze změny
     let saveTo: string | null = null;
     if (!isAtaviaFile(path)) {

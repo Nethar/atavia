@@ -1,7 +1,7 @@
 // Místo pro nový soubor rodokmenu. Převedený, nový i oddělený rodokmen se hned uloží,
 // aby se nic neztratilo při pádu programu a nemuselo se myslet na „Uložit jako“.
 import { invoke } from "@tauri-apps/api/core";
-import { save } from "@tauri-apps/plugin-dialog";
+import { save } from "$lib/fileDialog";
 import { t } from "$lib/i18n";
 
 /** Proč se okno pro uložení ukazuje (text přímo v okně). */

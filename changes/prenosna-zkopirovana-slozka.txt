@@ -1,0 +1,2 @@
+Oprava: Přenosná verze zkopírovaná na jiný disk nabízí při otevírání souborů složku na tomto disku, ne tu původní.
+Vylepšení: Když je rodokmen na původním místě i na disku s přenosnou verzí, program se zeptá, který z nich otevřít.

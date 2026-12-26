@@ -7,7 +7,7 @@
   // Časová osa: životy osob jako úsečky narození–úmrtí, seřazené po rodinách,
   // spojnice rodičů a sňatků, historické události v pozadí, tisk a export.
   import { invoke } from "@tauri-apps/api/core";
-  import { save } from "@tauri-apps/plugin-dialog";
+  import { save } from "$lib/fileDialog";
   import Modal from "$lib/Modal.svelte";
   import { t } from "$lib/i18n";
   import type { UiError } from "$lib/types";

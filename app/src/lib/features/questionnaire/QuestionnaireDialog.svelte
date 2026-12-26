@@ -2,7 +2,7 @@
   // Vytvoření dotazníku pro příbuzné: osoba, okruh příbuzných, kdo dotazník posílá.
   import { untrack } from "svelte";
   import { invoke } from "@tauri-apps/api/core";
-  import { save } from "@tauri-apps/plugin-dialog";
+  import { save } from "$lib/fileDialog";
   import Modal from "$lib/Modal.svelte";
   import PersonPicker from "$lib/PersonPicker.svelte";
   import type { FeatureProps } from "../types";

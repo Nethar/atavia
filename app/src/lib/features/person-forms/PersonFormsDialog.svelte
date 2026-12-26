@@ -5,7 +5,7 @@
   // pro všechny, pro osoby s méně než X % vyplněných údajů, nebo prázdný
   // formulář k ručnímu vyplnění. Chybějící údaje mají linku k dopsání.
   import { invoke } from "@tauri-apps/api/core";
-  import { save } from "@tauri-apps/plugin-dialog";
+  import { save } from "$lib/fileDialog";
   import Modal from "$lib/Modal.svelte";
   import type { FeatureProps } from "../types";
   import { errorText } from "$lib/util";

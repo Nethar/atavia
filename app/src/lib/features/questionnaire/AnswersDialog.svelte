@@ -2,7 +2,7 @@
   // Odpovědi z dotazníku: vložení textu e-mailu nebo otevření souboru, přehled
   // navržených změn se zaškrtávátky a zapsání vybraných jedním krokem (jde vrátit).
   import { invoke } from "@tauri-apps/api/core";
-  import { open } from "@tauri-apps/plugin-dialog";
+  import { open } from "$lib/fileDialog";
   import Modal from "$lib/Modal.svelte";
   import type { Edited } from "$lib/types";
   import type { FeatureProps } from "../types";

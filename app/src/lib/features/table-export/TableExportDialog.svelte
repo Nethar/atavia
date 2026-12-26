@@ -4,7 +4,7 @@
   // Export osob do tabulky XLSX nebo CSV (náhrada „Export TXT pro Excel“ z Ancestry 1).
   // Volba sloupců a jejich pořadí, výběr podle skupin, náhled a zapamatované nastavení.
   import { invoke } from "@tauri-apps/api/core";
-  import { save } from "@tauri-apps/plugin-dialog";
+  import { save } from "$lib/fileDialog";
   import Modal from "$lib/Modal.svelte";
   import type { FeatureProps } from "../types";
   import GroupFilter from "../web-export/GroupFilter.svelte";

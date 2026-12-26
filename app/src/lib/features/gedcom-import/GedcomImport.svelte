@@ -3,7 +3,7 @@
   import { tx } from "./texts";
   // Import GEDCOM: soubor z jiného programu se převede na nový rodokmen a hned uloží.
   import { invoke } from "@tauri-apps/api/core";
-  import { open } from "@tauri-apps/plugin-dialog";
+  import { open } from "$lib/fileDialog";
   import Modal from "$lib/Modal.svelte";
   import { switchTree } from "$lib/leave";
   import type { TreeOverview, UiError } from "$lib/types";

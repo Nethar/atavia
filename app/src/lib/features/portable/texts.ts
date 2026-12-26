@@ -13,6 +13,11 @@ export const tx = localized({
     /** V okně Aktualizace pod číslem nové verze. */
     updateHint: "Přenosná verze se neaktualizuje sama. Stáhněte si nový ZIP, zavřete Atavii a rozbalte ho přes starou složku. Nastavení i rodokmeny zůstanou.",
     openDownload: "Otevřít stránku Stažení",
+    /** Rodokmen je na původním místě i na disku programu (portable.ts). */
+    twoTitle: "Rodokmen je na dvou místech",
+    twoText: (path: string, copy: string) =>
+      `Rodokmen je v souboru ${path} i na disku, ze kterého běží program: ${copy}. Každý soubor se ukládá zvlášť. Který chcete otevřít?`,
+    twoOpen: (disk: string) => `Otevřít z ${disk}`,
   },
   sk: {
     label: "prenosná verzia",
@@ -21,6 +26,10 @@ export const tx = localized({
     download: (version) => `Stiahnuť verziu ${version}`,
     updateHint: "Prenosná verzia sa neaktualizuje sama. Stiahnite si nový ZIP, zatvorte Ataviu a rozbaľte ho cez starý priečinok. Nastavenia aj rodokmene zostanú.",
     openDownload: "Otvoriť stránku Stiahnutie",
+    twoTitle: "Rodokmeň je na dvoch miestach",
+    twoText: (path, copy) =>
+      `Rodokmeň je v súbore ${path} aj na disku, z ktorého beží program: ${copy}. Každý súbor sa ukladá zvlášť. Ktorý chcete otvoriť?`,
+    twoOpen: (disk) => `Otvoriť z ${disk}`,
   },
   en: {
     label: "portable version",
@@ -29,6 +38,10 @@ export const tx = localized({
     download: (version) => `Download version ${version}`,
     updateHint: "The portable version does not update itself. Download the new ZIP, close Atavia and extract it over the old folder. Your settings and family trees stay.",
     openDownload: "Open the Download page",
+    twoTitle: "The family tree is in two places",
+    twoText: (path, copy) =>
+      `The family tree is in the file ${path} and also on the drive the program runs from: ${copy}. Each file is saved separately. Which one do you want to open?`,
+    twoOpen: (disk) => `Open from ${disk}`,
   },
   de: {
     label: "portable Version",
@@ -37,6 +50,10 @@ export const tx = localized({
     download: (version) => `Version ${version} herunterladen`,
     updateHint: "Die portable Version aktualisiert sich nicht selbst. Laden Sie die neue ZIP-Datei herunter, schließen Sie Atavia und entpacken Sie sie über den alten Ordner. Einstellungen und Stammbäume bleiben erhalten.",
     openDownload: "Download-Seite öffnen",
+    twoTitle: "Der Stammbaum liegt an zwei Orten",
+    twoText: (path, copy) =>
+      `Der Stammbaum liegt in der Datei ${path} und auch auf dem Laufwerk, von dem das Programm läuft: ${copy}. Jede Datei wird getrennt gespeichert. Welche möchten Sie öffnen?`,
+    twoOpen: (disk) => `Von ${disk} öffnen`,
   },
   fr: {
     label: "version portable",
@@ -45,6 +62,10 @@ export const tx = localized({
     download: (version) => `Télécharger la version ${version}`,
     updateHint: "La version portable ne se met pas à jour toute seule. Téléchargez le nouveau ZIP, fermez Atavia et extrayez-le par-dessus l’ancien dossier. Vos réglages et vos arbres sont conservés.",
     openDownload: "Ouvrir la page Téléchargement",
+    twoTitle: "L’arbre se trouve à deux endroits",
+    twoText: (path, copy) =>
+      `L’arbre se trouve dans le fichier ${path} et aussi sur le disque depuis lequel le programme est lancé : ${copy}. Chaque fichier est enregistré séparément. Lequel voulez-vous ouvrir ?`,
+    twoOpen: (disk) => `Ouvrir depuis ${disk}`,
   },
   pl: {
     label: "wersja przenośna",
@@ -53,6 +74,10 @@ export const tx = localized({
     download: (version) => `Pobierz wersję ${version}`,
     updateHint: "Wersja przenośna nie aktualizuje się sama. Pobierz nowy plik ZIP, zamknij Atavię i rozpakuj go do starego folderu. Ustawienia i drzewa pozostaną.",
     openDownload: "Otwórz stronę Pobieranie",
+    twoTitle: "Drzewo jest w dwóch miejscach",
+    twoText: (path, copy) =>
+      `Drzewo jest w pliku ${path}, a także na dysku, z którego działa program: ${copy}. Każdy plik zapisuje się osobno. Który chcesz otworzyć?`,
+    twoOpen: (disk) => `Otwórz z ${disk}`,
   },
   pt: {
     label: "versão portátil",
@@ -61,5 +86,9 @@ export const tx = localized({
     download: (version) => `Transferir a versão ${version}`,
     updateHint: "A versão portátil não se atualiza sozinha. Transfira o novo ZIP, feche o Atavia e extraia-o por cima da pasta antiga. As definições e as árvores mantêm-se.",
     openDownload: "Abrir a página Transferir",
+    twoTitle: "A árvore está em dois locais",
+    twoText: (path, copy) =>
+      `A árvore está no ficheiro ${path} e também no disco a partir do qual o programa está a funcionar: ${copy}. Cada ficheiro é guardado separadamente. Qual quer abrir?`,
+    twoOpen: (disk) => `Abrir de ${disk}`,
   },
 });

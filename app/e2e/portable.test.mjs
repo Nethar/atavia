@@ -83,6 +83,44 @@ test("rodokmen zapamatovaný z jiného disku se otevře z disku programu", { ski
   assert.deepEqual(paths, [saved]);
 });
 
+// Disk s jiným písmenem dělá subst: Q: je tentýž disk, takže rodokmen je na obou místech.
+test("rodokmen na dvou discích: program se zeptá a okno pro soubor začne na jeho disku", { skip: !windows }, async () => {
+  const saved = await driver.executeScript("return JSON.parse(localStorage.getItem('recentFiles'))[0].path");
+  const other = `Q:${saved.slice(2)}`;
+  const recent = () => driver.executeScript("return JSON.parse(localStorage.getItem('recentFiles')).map((f) => f.path)");
+  const start = async () => {
+    await driver.executeScript("localStorage.setItem('recentFiles', JSON.stringify([{ path: arguments[0], name: 'Q' }]))", other);
+    await driver.navigate().refresh();
+  };
+  assert.equal(spawnSync("subst", ["Q:", `${saved.slice(0, 2)}\\`]).status, 0, "subst");
+  try {
+    await start();
+    // zpětná lomítka se do XPath nehodí, cesty se porovnají v textu okna
+    const question = await (await el(containing("Každý soubor se ukládá zvlášť", "p"))).getText();
+    assert.ok(question.includes(other) && question.includes(saved), question);
+    const folder = await driver.executeAsyncScript(
+      "const done = arguments[arguments.length - 1]; window.__TAURI_INTERNALS__.invoke('portable_folder', { tree: arguments[0] }).then(done, (e) => done(String(e)));",
+      other,
+    );
+    assert.equal(folder, path.win32.dirname(saved));
+    await click(byText(`Otevřít z ${saved.slice(0, 2)}`, "button"));
+    await el(containing("Jan Testovací", "h1"), 20000);
+    assert.deepEqual(await recent(), [saved]);
+    // původní soubor jde nechat, příště se neptá
+    await start();
+    await click(byText("Otevřít z Q:", "button"));
+    await el(containing("Jan Testovací", "h1"), 20000);
+    assert.deepEqual(await recent(), [other]);
+    await driver.navigate().refresh();
+    await el(containing("Jan Testovací", "h1"), 20000);
+  } finally {
+    // zavřený rodokmen, aby na Q: nic nedrželo otevřený soubor
+    await driver.executeScript("localStorage.setItem('recentFiles', '[]')");
+    await menu("Soubor", "Zavřít").catch(() => {});
+    spawnSync("subst", ["Q:", "/d"]);
+  }
+});
+
 // WebDriver dává WebView2 vlastní složku dat, proto se umístění ověřuje při obyčejném spuštění.
 test("bez WebDriveru jsou i data WebView2 vedle programu, v profilu nic", { skip: !windows }, async () => {
   // okno z předchozích testů by jinak spuštění převzalo
