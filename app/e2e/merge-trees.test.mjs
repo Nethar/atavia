@@ -75,7 +75,8 @@ test("spojení s jiným rodokmenem", async () => {
   await el(containing("žádné údaje neliší"));
   // název souboru je i v titulku okna; těsně před spojením vznikne záloha
   const tree = await driver.executeScript("return JSON.parse(localStorage.getItem('recentFiles'))[0].path");
-  assert.equal(await call("plugin:window|title", { label: "main" }), `${path.basename(tree)} — Atavia 2`);
+  const name = await driver.executeScript("return document.querySelector('header .tree-name').textContent");
+  assert.equal(await call("plugin:window|title", { label: "main" }), `${name} (soubor ${path.basename(tree)}) — Atavia 2`);
   // zálohy se jmenují podle vteřiny: ta z otevření už musí být starší
   const before = (await call("list_backups", { path: tree }))[0]?.path;
   await driver.sleep(1100);

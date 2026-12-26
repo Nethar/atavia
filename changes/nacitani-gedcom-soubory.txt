@@ -1,4 +1,4 @@
 Oprava: Při načítání změn z GEDCOM se obrázek, který už v rodokmenu je jako odkaz na disk, nepřidá podruhé, ani když je jeho cesta v souboru zapsaná jinak nebo se fotky vkládají do rodokmenu.
 Vylepšení: Těsně před přidáním z GEDCOM nebo jiného rodokmenu si program rodokmen zálohuje, takže se k předchozímu stavu dostanete i po zavření programu.
-Vylepšení: V titulku okna je název souboru otevřeného rodokmenu.
+Vylepšení: V titulku okna je název otevřeného rodokmenu i jméno jeho souboru.
 Vylepšení: Nápověda k načítání změn z GEDCOM přehledně říká, co přes soubor nejde a co se nepřevezme.
