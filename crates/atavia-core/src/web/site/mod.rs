@@ -17,6 +17,7 @@ mod scans;
 mod scope;
 mod single;
 mod stats;
+mod thumbs;
 
 use std::io::{Cursor, Write};
 use std::path::Path;
@@ -235,7 +236,7 @@ pub fn generate_with(
     options: &SiteOptions,
     progress: &Progress,
 ) -> Result<Site, StoreError> {
-    progress.store(Step::Pages, 0, 1)?;
+    progress.store(Step::Media, 0, 1)?;
     let options = completed(options);
     let m = model::Model::build(store, &options)?;
     let mut scans = if options.source_scans {
@@ -243,32 +244,15 @@ pub fn generate_with(
     } else {
         scans::Scans::default()
     };
-    let mut files = pages::render(&m, &options, &scans, progress)?;
+    // náhledy musí být hotové dřív než stránky, které na ně odkazují
+    let mut media = thumbs::load(store, &m, progress)?;
+    let mut files = pages::render(&m, &options, &scans, &media.thumbs, progress)?;
     files.append(&mut scans.files);
-    // obsah fotek a dokumentů
-    let mut media = 0;
-    let ids: Vec<i64> = m
-        .media
-        .keys()
-        .chain(m.portraits.iter().filter(|p| !m.media.contains_key(p)))
-        .copied()
-        .collect();
-    for (i, id) in ids.iter().enumerate() {
-        progress.store(Step::Media, i, ids.len())?;
-        if let Some(data) = media_bytes(store, *id)? {
-            files.push(SiteFile {
-                path: pages::media_file(&m, *id),
-                data,
-            });
-            if m.media.contains_key(id) {
-                media += 1;
-            }
-        }
-    }
+    files.append(&mut media.files);
     Ok(Site {
         files,
         people: m.people.len(),
-        media,
+        media: media.count,
     })
 }
 
@@ -555,8 +539,33 @@ mod tests {
             )
             .unwrap();
 
+        // velká fotka má náhled
+        let mut large = Vec::new();
+        jpeg_encoder::Encoder::new(&mut large, 95)
+            .encode(
+                &vec![90; 1200 * 900 * 3],
+                1200,
+                900,
+                jpeg_encoder::ColorType::Rgb,
+            )
+            .unwrap();
+        s.conn
+            .execute("UPDATE media SET data = ?1 WHERE id = ?2", (&large, b))
+            .unwrap();
+
         let site = generate(&s, &SiteOptions::default()).unwrap();
         let has = |site: &Site, p: &str| site.files.iter().any(|f| f.path == p);
+        let text = |site: &Site, p: &str| {
+            let file = site.files.iter().find(|f| f.path == p).unwrap();
+            String::from_utf8(file.data.clone()).unwrap()
+        };
+        let small = format!("media/nahled-{b}.jpg");
+        assert!(has(&site, &small) && !has(&site, &format!("media/nahled-{a}.jpg")));
+        assert!(text(&site, "fotografie.html").contains(&small));
+        // celá fotka je až na její stránce a v prohlížeči fotek
+        assert!(!text(&site, "fotografie.html").contains(&format!("media/{b}.jpg")));
+        assert!(text(&site, &format!("medium-{b}.html")).contains(&format!("media/{b}.jpg")));
+        assert!(text(&site, "assets/data.js").contains(&format!("[{b},\"media/{b}.jpg\"")));
         assert_eq!(site.media, 2);
         assert!(has(&site, &format!("media/{a}.jpg")));
         assert!(has(&site, &format!("medium-{b}.html")));
@@ -571,7 +580,8 @@ mod tests {
         assert_eq!(site.media, 1);
         assert!(has(&site, &format!("medium-{a}.html")));
         assert!(!has(&site, &format!("medium-{b}.html")));
-        assert!(!has(&site, &format!("media/{b}.jpg")));
+        assert!(!has(&site, &format!("media/{b}.jpg")) && !has(&site, &small));
+        assert!(!text(&site, "assets/data.js").contains("Oba spolu"));
     }
 
     #[test]

@@ -3,6 +3,7 @@
   import { invoke } from "@tauri-apps/api/core";
   import { onDestroy } from "svelte";
   import { canSave, onLeave, treeEpoch } from "$lib/leave";
+  import { tx as nameTx } from "$lib/features/tree-name/texts";
   import { treeFile } from "$lib/readOnly.svelte";
   import type { Edited, UiError } from "$lib/types";
   import { errorText } from "$lib/util";
@@ -19,6 +20,7 @@
     /** Mění se po každé úpravě (i po Zpět), aby se údaje načetly znovu. */
     version: number;
     onedited: (edited: Edited<unknown>) => void;
+    /** Uložený název; prázdný, když ho rodokmen nemá. */
     onname: (name: string) => void;
     onerror: (message: string) => void;
   } = $props();
@@ -40,7 +42,7 @@
     invoke<TreeInfo>("tree_info")
       .then((i) => {
         info = i;
-        if (i.name) onname(i.name);
+        onname(i.name);
       })
       .catch((e) => onerror(errorText(e)));
   });
@@ -77,7 +79,7 @@
     try {
       const edited = await invoke<Edited<null>>("set_tree_info", { info: sent });
       savedJson = JSON.stringify(sent);
-      if (sent.name.trim()) onname(sent.name.trim());
+      onname(sent.name.trim());
       if (finish) draft = null;
       onedited(edited as Edited<unknown>);
     } catch (e) {
@@ -137,6 +139,7 @@
             <input bind:value={draft[f.key]} placeholder={f.placeholder ?? ""} />
           {/if}
         </label>
+        {#if f.key === "name"}<p class="small muted name-note">{nameTx().note}</p>{/if}
       {/each}
       <div class="buttons">
         <button type="submit" class="primary">{t().common.done}</button>
@@ -148,7 +151,11 @@
       <table>
         <tbody>
           {#each filled as f}
-            <tr><td>{f.label}</td><td class="value">{info[f.key]}</td></tr>
+            <tr>
+              <td>{f.label}</td>
+              <td><span class="value">{info[f.key]}</span>
+                {#if f.key === "name"}<p class="small muted name-note">{nameTx().note}</p>{/if}</td>
+            </tr>
           {/each}
         </tbody>
       </table>
@@ -195,6 +202,13 @@
   }
   .small {
     font-size: 0.85rem;
+  }
+  .name-note {
+    margin: 0.15rem 0 0;
+    max-width: 36rem;
+  }
+  form .name-note {
+    margin: 0 0 0 8.5rem;
   }
   .muted {
     opacity: 0.7;

@@ -5,7 +5,8 @@
 //! jednou. Z rodokmenu se odeberou, až když jsou všechny na disku a přečtou se zpět stejné.
 
 use std::collections::HashMap;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf, Prefix};
+use std::sync::OnceLock;
 
 use rusqlite::{Connection, OptionalExtension, params};
 use serde::Serialize;
@@ -15,6 +16,7 @@ use super::shrink::MAX_STEP;
 use super::{MAX_EMBEDDED_SIZE, extension, read_file};
 use crate::card::MediaId;
 use crate::folder_export::{Shared, clean_name, inside};
+use crate::gedcom::files::has_drive;
 use crate::safety::write_bytes_atomic;
 use crate::store::{Store, StoreError};
 
@@ -133,30 +135,128 @@ fn find_under(
     None
 }
 
-/// Odkazované soubory, které na svém místě nejsou, ale leží ve složce vedle rodokmenu.
+/// Disk s písmenem (Windows). Flash disk dostane v každém počítači jiné.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Disk {
+    /// S dvojtečkou, např. `E:`.
+    letter: String,
+    root: PathBuf,
+}
+
+impl Disk {
+    /// Disk, na kterém cesta leží; `None` mimo Windows a u síťových cest.
+    fn of(path: &Path) -> Option<Self> {
+        let path = std::path::absolute(path).ok()?;
+        let Component::Prefix(prefix) = path.components().next()? else {
+            return None;
+        };
+        let (Prefix::Disk(letter) | Prefix::VerbatimDisk(letter)) = prefix.kind() else {
+            return None;
+        };
+        let letter = format!("{}:", char::from(letter));
+        Some(Self {
+            root: PathBuf::from(format!("{letter}\\")),
+            letter,
+        })
+    }
+
+    /// Zbytek cesty za písmenem, když je psaná s jiným písmenem než tento disk.
+    fn rest<'a>(&self, path: &'a str) -> Option<Vec<&'a str>> {
+        let parts = components(path);
+        let ((_, letter), rest) = parts.split_first()?;
+        (has_drive(path)
+            && letter.len() == 2
+            && !letter.eq_ignore_ascii_case(&self.letter)
+            && !rest.is_empty()
+            && rest.iter().all(|(_, p)| *p != ".." && !p.contains(':')))
+        .then(|| rest.iter().map(|(_, p)| *p).collect())
+    }
+
+    /// Soubor na stejném místě tohoto disku. `dirs`: které složky v kořenu disku jsou.
+    fn find(&self, path: &str, dirs: &mut HashMap<String, bool>) -> Option<PathBuf> {
+        let rest = self.rest(path)?;
+        if rest.len() > 1
+            && !*dirs
+                .entry(rest[0].to_string())
+                .or_insert_with(|| self.root.join(rest[0]).is_dir())
+        {
+            return None;
+        }
+        Some(self.place(&rest)).filter(|p| p.is_file())
+    }
+
+    fn place(&self, rest: &[&str]) -> PathBuf {
+        let mut path = self.root.clone();
+        path.extend(rest);
+        path
+    }
+
+    /// Soubor nebo složka na stejném místě tohoto disku, když na původním místě není.
+    fn instead_of(&self, path: &str) -> Option<PathBuf> {
+        let here = self.place(&self.rest(path)?);
+        (here.exists() && !Path::new(path).exists()).then_some(here)
+    }
+}
+
+/// Disk, ze kterého běží přenosná verze.
+static PROGRAM_DISK: OnceLock<Option<Disk>> = OnceLock::new();
+
+/// Přenosná verze řekne, odkud běží: soubory na jejím disku se najdou i pod jiným písmenem.
+pub fn set_portable_root(root: &Path) {
+    PROGRAM_DISK.get_or_init(|| Disk::of(root));
+}
+
+/// Rodokmen nebo složka zapamatovaná s jiným písmenem, která na svém místě není, ale je na
+/// stejném místě disku s přenosnou verzí (`C:\cesta` zkopírovaná na flash disk).
+pub fn on_program_disk(path: &str) -> Option<PathBuf> {
+    PROGRAM_DISK.get()?.as_ref()?.instead_of(path)
+}
+
+/// Odkazované soubory, které na svém místě nejsou, ale leží ve složce vedle rodokmenu, nebo
+/// na stejném místě disku s rodokmenem či s přenosnou verzí (disk má jen jiné písmeno).
 pub(crate) fn moved_with_tree(
     conn: &Connection,
     tree: &Path,
 ) -> Result<Vec<(MediaId, String)>, StoreError> {
-    let Some(base) = std::path::absolute(tree)
+    let base = std::path::absolute(tree)
         .ok()
-        .and_then(|p| p.parent().map(Path::to_path_buf))
-    else {
-        return Ok(Vec::new());
-    };
-    let mut dirs = HashMap::new();
+        .and_then(|p| p.parent().map(Path::to_path_buf));
+    let mut disks: Vec<Disk> = Disk::of(tree).into_iter().collect();
+    if let Some(Some(disk)) = PROGRAM_DISK.get()
+        && !disks.contains(disk)
+    {
+        disks.push(disk.clone());
+    }
+    find_moved(conn, base.as_deref(), &disks)
+}
+
+fn find_moved(
+    conn: &Connection,
+    base: Option<&Path>,
+    disks: &[Disk],
+) -> Result<Vec<(MediaId, String)>, StoreError> {
+    let mut beside = HashMap::new();
+    let mut on_disk = vec![HashMap::new(); disks.len()];
     Ok(linked(conn)?
         .into_iter()
         .filter_map(|(id, path)| {
-            // Původní místo se ověřuje, až když je soubor vedle rodokmenu: dotaz na odpojený
+            // Původní místo se ověřuje, až když se soubor najde jinde: dotaz na odpojený
             // síťový disk může trvat i několik sekund.
-            let found = find_under(&base, &path, 2, &mut dirs)?;
+            let found = base
+                .and_then(|base| find_under(base, &path, 2, &mut beside))
+                .or_else(|| {
+                    disks
+                        .iter()
+                        .zip(&mut on_disk)
+                        .find_map(|(disk, dirs)| disk.find(&path, dirs))
+                })?;
             (!Path::new(&path).exists()).then(|| (id, found.to_string_lossy().into_owned()))
         })
         .collect())
 }
 
-/// Při otevření opraví cesty k souborům, které se přesunuly spolu s rodokmenem. Není to krok
+/// Při otevření opraví cesty k souborům, které se přesunuly spolu s rodokmenem nebo jsou na
+/// disku, který dostal jiné písmeno. Na dalším počítači se stejně najdou znovu. Není to krok
 /// historie. `stamp`: poznamenat si zápis (viz `outside.rs`).
 pub(crate) fn follow_tree(conn: &Connection, tree: &Path, stamp: bool) -> Result<(), StoreError> {
     let moved = moved_with_tree(conn, tree)?;
@@ -483,5 +583,101 @@ impl Store {
             .filter(|(_, path)| !Path::new(path).exists())
             .map(|(_, path)| file_name(&path).to_string())
             .collect())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn finds_files_on_disk_with_another_letter() {
+        let root = std::env::temp_dir().join(format!("atavia-pismeno-{}", std::process::id()));
+        std::fs::remove_dir_all(&root).ok();
+        std::fs::create_dir_all(root.join("Fotky")).unwrap();
+        for file in ["Fotky/a.jpg", "b.jpg"] {
+            std::fs::write(root.join(file), "x").unwrap();
+        }
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch("CREATE TABLE media (id INTEGER, linked_path TEXT, data BLOB)")
+            .unwrap();
+        for (id, path) in [
+            (1, r"E:\Fotky\a.jpg"),
+            (2, "e:/b.jpg"),
+            (3, r"E:\Jinde\a.jpg"),
+            // jiná složka, i když konec cesty souhlasí
+            (4, r"E:\Zaloha\Fotky\a.jpg"),
+            (5, r"\\server\Fotky\a.jpg"),
+            (6, "/Fotky/a.jpg"),
+            (7, r"E:\Fotky\..\b.jpg"),
+            // stejné písmeno: soubor je tam, kde má být, nebo opravdu chybí
+            (8, r"F:\Fotky\a.jpg"),
+        ] {
+            conn.execute("INSERT INTO media VALUES (?1, ?2, NULL)", params![id, path])
+                .unwrap();
+        }
+        let disk = Disk {
+            letter: "F:".into(),
+            root: root.clone(),
+        };
+        let path = |p: &str| root.join(p).to_string_lossy().into_owned();
+        assert_eq!(
+            find_moved(&conn, None, std::slice::from_ref(&disk)).unwrap(),
+            [
+                (1, path(&format!("Fotky{}a.jpg", std::path::MAIN_SEPARATOR))),
+                (2, path("b.jpg"))
+            ]
+        );
+        assert!(find_moved(&conn, None, &[]).unwrap().is_empty());
+        // zapamatovaný rodokmen i složka
+        assert_eq!(disk.instead_of(r"C:\b.jpg"), Some(root.join("b.jpg")));
+        assert_eq!(disk.instead_of(r"C:\Fotky"), Some(root.join("Fotky")));
+        assert_eq!(disk.instead_of(r"C:\Jinde\b.jpg"), None);
+        assert_eq!(disk.instead_of("C:\\"), None);
+        std::fs::remove_dir_all(&root).ok();
+    }
+
+    #[test]
+    fn network_and_relative_places_have_no_letter() {
+        assert_eq!(Disk::of(Path::new(r"\\server\fotky\strom.atavia")), None);
+        #[cfg(not(windows))]
+        assert_eq!(Disk::of(Path::new("strom.atavia")), None);
+    }
+
+    /// Skutečné písmeno disku: odkaz vede na nepřipojený disk Q:, soubor je na stejném místě
+    /// disku s rodokmenem, ale ne ve složce vedle něj.
+    #[cfg(windows)]
+    #[test]
+    fn opening_finds_files_after_letter_changes() {
+        use crate::media::NewMedia;
+        let root = std::env::temp_dir().join(format!("atavia-disk-{}", std::process::id()));
+        std::fs::remove_dir_all(&root).ok();
+        for dir in ["Fotky", "Rodokmeny"] {
+            std::fs::create_dir_all(root.join(dir)).unwrap();
+        }
+        let photo = root.join("Fotky").join("a.jpg");
+        std::fs::write(&photo, "x").unwrap();
+        let photo = photo.to_string_lossy().into_owned();
+        let tree = root.join("Rodokmeny").join("strom.atavia");
+        let mut s = Store::open(&tree).unwrap();
+        let new = NewMedia {
+            path: photo.clone(),
+            link: true,
+            ..Default::default()
+        };
+        s.add_media(None, &[new]).unwrap();
+        s.conn
+            .execute(
+                "UPDATE media SET linked_path = ?1",
+                [format!("Q:{}", &photo[2..])],
+            )
+            .unwrap();
+        assert_eq!(s.missing_media().unwrap(), ["a.jpg"]);
+        drop(s);
+        let s = Store::open(&tree).unwrap();
+        assert!(s.missing_media().unwrap().is_empty());
+        assert_eq!(linked(&s.conn).unwrap()[0].1, photo);
+        drop(s);
+        std::fs::remove_dir_all(&root).ok();
     }
 }

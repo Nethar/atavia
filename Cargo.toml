@@ -52,6 +52,9 @@ opt-level = 3
 opt-level = 3
 [profile.dev.package.atavia-seal]
 opt-level = 3
+# Náhledy fotek na webu (web/site/thumbs.rs).
+[profile.dev.package.image]
+opt-level = 3
 [profile.dev.package.jpeg-encoder]
 opt-level = 3
 [profile.dev.package.zune-jpeg]

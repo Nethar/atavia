@@ -1,7 +1,8 @@
 // Přenosná verze (ZIP na flashku): odkud běží a co se v ní liší. Zálohy nedělá, o nové verzi
 // jen řekne a otevře stránku Stažení. Viz features/portable.rs v src-tauri.
+import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { moveAll } from "./move";
+import { moveAll, replaceTree } from "./move";
 
 /** Složka přenosné verze (vloží ji program před načtením stránky); u nainstalované chybí. */
 const root = (globalThis as { __ATAVIA_PORTABLE__?: string }).__ATAVIA_PORTABLE__ ?? null;
@@ -29,4 +30,28 @@ if (root !== null) {
     }
   }
   if (last !== root) localStorage.setItem(ROOT_KEY, root);
+}
+
+const read = (key: string) => {
+  try {
+    return JSON.parse(localStorage.getItem(key) ?? "null");
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Kde rodokmen je teď. Zapamatovaný z disku počítače (`C:\cesta`) jinde není, ale jeho kopie
+ * může být na stejném místě flash disku; pak se zapamatuje už jen ona i se složkou pro zálohu.
+ */
+export async function currentPath(path: string): Promise<string> {
+  if (!isPortable) return path;
+  const find = (p: string) => invoke<string>("portable_path", { path: p }).catch(() => p);
+  const now = await find(path);
+  if (now === path) return path;
+  const folder = read("folder-export")?.[path];
+  const saved = replaceTree(read("recentFiles"), read("folder-export"), path, now, typeof folder === "string" ? await find(folder) : null);
+  localStorage.setItem("recentFiles", JSON.stringify(saved.recent));
+  localStorage.setItem("folder-export", JSON.stringify(saved.folders));
+  return now;
 }

@@ -134,7 +134,7 @@ fn website_uses_focus() {
     found(&s, 0.5, Some((0.5, 0.25)));
     let text = page(&s);
     assert!(text.contains(r#"style="object-position:50.0% 0.0%""#));
-    assert!(text.contains(",[0.500,0.250,0.500]]"));
+    assert!(text.contains(",[0.500,0.250,0.500],["));
 }
 
 /// Tabulka je jen navíc: soubor bez ní se otevře a verze formátu zůstane stejná.

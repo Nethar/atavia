@@ -152,7 +152,7 @@
     {
       "nazev": "Bezpečí dat",
       "stranky": [
-        {"soubor": "ukladani", "nazev": "Ukládání", "slova": "uložit kam se ukládá kde je soubor kopie flashka"},
+        {"soubor": "ukladani", "nazev": "Ukládání", "slova": "uložit kam se ukládá kde je soubor kopie flashka název rodokmenu přejmenovat přejmenování souboru"},
         {"soubor": "zalohy", "nazev": "Zálohy", "slova": "obnovit ztracený ztratil se rodokmen zmizel poškozený soubor nový počítač přenést"},
         {"soubor": "zaloha-slozka", "nazev": "Záloha do složky", "slova": "přenést jiný počítač archivovat"},
         {"soubor": "heslo", "nazev": "Heslo k rodokmenu", "slova": "zapomenuté heslo zašifrovat"},
