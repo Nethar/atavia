@@ -1,1 +1,2 @@
 Nová funkce: U zápisů z matrik jde nechat jen výřez a celou stranu odebrat, najednou v celém rodokmenu (Rodokmen → Fotky a soubory → Nechat jen výřezy…) i u jednoho zápisu v okně Zápis z pramene. Chybějící výřez se vystřihne podle červeného rámečku.
+Oprava: Když se hned po jednom přidání z GEDCOM otevřelo další, okno mohlo hlásit, že druhý rodokmen už není otevřený.
