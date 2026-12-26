@@ -57,7 +57,8 @@
   import KinSettings from "$lib/features/highlight/KinSettings.svelte";
   import { kinOf, kinStyle, kinTitle } from "$lib/features/highlight/kin.svelte";
   import { backgrounds, featureAfterOpen, features, featuresIn } from "$lib/features/registry";
-  import { hasFilesToOpen } from "$lib/features/open-files";
+  import { openAtStart } from "$lib/features/open-files";
+  import { errorText } from "$lib/util";
   import type { AppApi, Feature } from "$lib/features/types";
   import TreeView from "$lib/TreeView.svelte";
   import ViewEditor from "$lib/ViewEditor.svelte";
@@ -104,6 +105,8 @@
   $effect(() => showTreeInTitle(tree));
   let error = $state("");
   let busy = $state(false);
+  /** Program se spouští a otevírá rodokmen: úvodní obrazovka se ještě neukazuje. */
+  let starting = $state(true);
   let query = $state("");
   let selected = $state<number | null>(null);
   let card = $state<PersonCard | null>(null);
@@ -190,19 +193,16 @@
     }
   }
 
-  onMount(() => {
-    if (preferredLanguage() !== "cs") setLanguage(preferredLanguage());
+  /** Po spuštění: soubor předaný programu (dvojklik), jinak naposledy otevřený rodokmen. */
+  async function openFirst() {
     // Pojistka: když minulé spuštění skončilo pádem při otevírání posledního rodokmenu,
     // neotevře se znovu sám (jinak by program padal při každém spuštění).
-    invoke<string | null>("opening_crashed")
-      .catch(() => null)
-      .then(async (crashed) => {
-        if (crashed) {
-          error = t().app.crashedLast(fileName(crashed));
-          return;
-        }
-        // soubor předaný při spuštění (dvojklik) má přednost před naposledy otevřeným
-        if (!openLast || !recent.length || tree || (await hasFilesToOpen()) || tree) return;
+    const crashed = await invoke<string | null>("opening_crashed").catch(() => null);
+    await openAtStart(
+      (path) => load(path, null),
+      async () => {
+        if (crashed) error = t().app.crashedLast(fileName(crashed));
+        if (crashed || !openLast || !recent.length || tree) return;
         const path = recent[0].path;
         await invoke("opening_mark", { path }).catch(() => null);
         try {
@@ -212,7 +212,13 @@
         } finally {
           await invoke("opening_mark", { path: null }).catch(() => null);
         }
-      });
+      },
+    ).catch((e) => (error = errorText(e)));
+  }
+
+  onMount(() => {
+    if (preferredLanguage() !== "cs") setLanguage(preferredLanguage());
+    openFirst().finally(() => (starting = false));
     // Kontrola nové verze; při vývoji (`tauri dev`) ne, verze tam nemá číslo sestavení.
     // Bez připojení tiše selže.
     // Pak znovu každou hodinu během práce; nalezená verze ukáže totéž tlačítko.
@@ -1427,6 +1433,8 @@
       {/if}
       </div>
     </div>
+  {:else if starting}
+    <p class="opening" role="status">{t().start.opening}</p>
   {:else}
     <div class="empty">
       <h1>Atavia 2</h1>
@@ -1637,6 +1645,9 @@
   td { padding: 0.2rem 1.5rem 0.2rem 0; }
   td:last-child { font-variant-numeric: tabular-nums; }
   .warnings { max-height: 16rem; overflow-y: auto; }
+  /* text se ukáže jen u rodokmenu, který se otevírá déle; jinak by jen problikl */
+  .opening { margin: auto; color: var(--muted); animation: opening-in 0.2s 0.8s both; }
+  @keyframes opening-in { from { opacity: 0; } }
   .empty { margin: auto; text-align: center; max-width: 30rem; }
   .empty :global(h1) { font-family: var(--font-name); }
   .start-buttons { display: flex; gap: 0.5rem; justify-content: center; flex-wrap: wrap; }

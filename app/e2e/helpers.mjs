@@ -325,6 +325,27 @@ after(async () => {
 });
 }
 
+/** Ukončí program a spustí ho znovu, případně se soubory předanými na příkazové řádce. */
+export async function restartApp(args = []) {
+  await driver.quit().catch(() => {});
+  for (let i = 0; i < 50 && running(); i++) await new Promise((r) => setTimeout(r, 200));
+  if (running()) killApp();
+  const caps = new Capabilities();
+  caps.set("tauri:options", { application, args });
+  caps.setBrowserName("wry");
+  for (let attempt = 1; ; attempt++) {
+    try {
+      driver = await new Builder().withCapabilities(caps).usingServer("http://127.0.0.1:4444/").build();
+      return;
+    } catch (e) {
+      if (attempt >= 5) throw e;
+      console.log(`relace se nevytvořila (${e.message}), pokus ${attempt + 1}`);
+      killApp();
+      await new Promise((r) => setTimeout(r, 2000));
+    }
+  }
+}
+
 /**
  * Vybere položku z horní lišty: menu("Tisk a export", "GEDCOM…").
  * První text je nabídka v liště, další položky (podnabídky) v ní.

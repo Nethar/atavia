@@ -200,6 +200,7 @@ const messages: Translation = {
     addFirst: "Pridať prvú osobu",
   },
   start: {
+    opening: "Otvára sa rodokmeň…",
     newTree: "Nový rodokmeň",
     intro: "Otvorte rodokmeň. Program otvorí aj rodokmene zo starších verzií (.ancestry, .rodz, .rodx, .rod).",
     openTree: "Otvoriť rodokmeň…",

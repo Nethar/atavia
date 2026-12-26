@@ -344,12 +344,6 @@ pub fn take_open_files(state: State<PendingFiles>) -> Vec<String> {
     std::mem::take(&mut *state.0.lock().expect("zámek souborů"))
 }
 
-/// Čeká nějaký soubor na otevření?
-#[tauri::command]
-pub fn has_open_files(state: State<PendingFiles>) -> bool {
-    !state.0.lock().expect("zámek souborů").is_empty()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

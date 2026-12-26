@@ -196,6 +196,7 @@ const messages: Translation = {
     addFirst: "Adicionar a primeira pessoa",
   },
   start: {
+    opening: "A abrir a árvore…",
     newTree: "Nova árvore",
     intro: "Abra uma árvore genealógica. O programa também abre árvores de versões anteriores (.ancestry, .rodz, .rodx, .rod).",
     openTree: "Abrir árvore…",
