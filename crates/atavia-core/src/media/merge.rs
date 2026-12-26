@@ -220,13 +220,14 @@ impl EventRow {
 
     /// Stejné datum, i když je jinak zapsané („12.3.1890“ a „12. 3. 1890“).
     pub(super) fn same_date(&self, o: &EventRow) -> bool {
-        let parsed = |e: &EventRow| {
-            e.date_json
-                .as_deref()
-                .and_then(|j| serde_json::from_str::<crate::date::GenDate>(j).ok())
-        };
         self.date_text.trim() == o.date_text.trim()
-            || matches!((parsed(self), parsed(o)), (Some(a), Some(b)) if a == b)
+            || matches!((self.date(), o.date()), (Some(a), Some(b)) if a == b)
+    }
+
+    fn date(&self) -> Option<crate::date::GenDate> {
+        self.date_json
+            .as_deref()
+            .and_then(|j| serde_json::from_str(j).ok())
     }
 
     /// Je událost po spojení v databázi už teď přesně taková?
@@ -919,6 +920,9 @@ pub struct MergeConflict {
     /// U rámečku na snímku: dosavadní a nový, oba na obrázku tohoto rodokmenu.
     #[serde(default)]
     pub frames: Option<(ImageFrame, ImageFrame)>,
+    /// Hodnota druhého rodokmenu tuto jen zpřesňuje („1754“ a „3.11.1754“); okno ji předvybere.
+    #[serde(default)]
+    pub finer: bool,
 }
 
 /// Volby u rozdílných údajů podle klíče rozdílu.
@@ -1053,12 +1057,27 @@ impl<'a> Decider<'a> {
             notes: Vec::new(),
             shared: false,
             frames: None,
+            finer: false,
         });
         take
     }
 }
 
+/// Je místo `new` podrobnější zápis místa `old` („Tábor“ a „Tábor 22“)?
+fn refines_place(old: &str, new: &str) -> bool {
+    new.trim()
+        .strip_prefix(old.trim())
+        .is_some_and(|rest| rest.starts_with([' ', ',']))
+}
+
 impl Decider<'_> {
+    /// Právě zapsaný rozdíl `key` jen zpřesňuje dosavadní hodnotu.
+    fn mark_finer(&mut self, key: &str, finer: bool) {
+        if let Some(c) = self.conflicts.last_mut().filter(|c| c.key == key) {
+            c.finer = finer;
+        }
+    }
+
     /// Jiný rámeček na témž snímku; vrací `true`, má-li platit nový.
     fn pick_frame(&mut self, key: String, label: String, own: ImageFrame, new: ImageFrame) -> bool {
         let take = self.takes(&key);
@@ -1078,6 +1097,7 @@ impl Decider<'_> {
             notes: Vec::new(),
             shared: false,
             frames: Some((own, new)),
+            finer: false,
         });
         take
     }
@@ -1092,18 +1112,28 @@ fn merge_single_event(d: &mut Decider, key: &str, this: &mut EventRow, other: &E
             &this.date_text,
             &other.date_text,
         );
+    if !this.same_date(other)
+        && let (Some(a), Some(b)) = (this.date(), other.date())
+    {
+        d.mark_finer(&format!("{key}:date"), b.refines(&a));
+    }
     let mut took_other = false;
     if took_date {
         this.date_text = other.date_text.clone();
         this.date_json = other.date_json.clone();
         this.sort_key = other.sort_key;
     }
-    if d.pick(
+    let took_place = d.pick(
         format!("{key}:place"),
         &event_field_label("place", &this.kind),
         &this.place,
         &other.place,
-    ) {
+    );
+    d.mark_finer(
+        &format!("{key}:place"),
+        refines_place(&this.place, &other.place),
+    );
+    if took_place {
         this.place = other.place.clone();
         took_other = true;
     }
@@ -1146,43 +1176,20 @@ fn merge_single_event(d: &mut Decider, key: &str, this: &mut EventRow, other: &E
     this.merged_from.push(other.origin);
 }
 
-fn is_witness(kind: &str) -> bool {
-    matches!(kind, "witness" | "witnesses")
-}
-
-/// Doplní k události kmotry, svědky a další údaje, které ještě nemá. Svědci mohou být zapsaní
-/// po jednom i všichni v jednom řádku s čárkami, podle toho, odkud údaj je.
+/// Doplní k události kmotry, svědky a další údaje, které ještě nemá.
 fn add_details(this: &mut EventRow, other: &EventRow) {
-    for det in &other.details {
-        let (kind, value) = (det.0.as_str(), det.1.trim());
-        let same_kind = |k: &str| k == kind || is_witness(k) && is_witness(kind);
-        if kind == "cause" && this.details.iter().any(|(k, _)| k == "cause")
-            || this
-                .details
-                .iter()
-                .any(|(k, v)| same_kind(k) && v.trim() == value)
-        {
+    for (kind, value) in &other.details {
+        if crate::witness::is_witness(kind) {
+            crate::witness::add(&mut this.details, kind, value);
             continue;
         }
-        if is_witness(kind) {
-            let known: HashSet<String> = this
-                .details
-                .iter()
-                .filter(|(k, _)| is_witness(k))
-                .flat_map(|(_, v)| v.split(','))
-                .map(|p| p.trim().to_string())
-                .collect();
-            let missing: Vec<&str> = value
-                .split(',')
-                .map(str::trim)
-                .filter(|p| !p.is_empty() && !known.contains(*p))
-                .collect();
-            if !missing.is_empty() {
-                this.details.push((det.0.clone(), missing.join(", ")));
-            }
-            continue;
+        let known = this
+            .details
+            .iter()
+            .any(|(k, v)| k == kind && (kind == "cause" || v.trim() == value.trim()));
+        if !known {
+            this.details.push((kind.clone(), value.clone()));
         }
-        this.details.push(det.clone());
     }
 }
 
@@ -2050,6 +2057,7 @@ fn plan_persons(
                         notes: Vec::new(),
                         shared: false,
                         frames: None,
+                        finer: false,
                     });
                 }
                 Some(_) => {}

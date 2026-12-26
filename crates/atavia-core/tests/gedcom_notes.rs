@@ -51,15 +51,7 @@ fn events(s: &Store) -> Vec<Event> {
             let details = e
                 .details
                 .into_iter()
-                .map(|d| {
-                    // svědek zapsaný textem se v 5.5.1 vrací jako „witnesses“
-                    let kind = if d.kind == "witness" {
-                        "witnesses".to_string()
-                    } else {
-                        d.kind
-                    };
-                    (kind, d.value, d.person.is_some())
-                })
+                .map(|d| (d.kind, d.value, d.person.is_some()))
                 .collect();
             (e.kind, e.description, e.primary, details)
         })
@@ -194,12 +186,29 @@ fn marriage_roles_round_trip() {
         0 @I1@ INDI\n1 NAME Jan /Zkušební/\n1 SEX M\n1 FAMS @F1@\n\
         0 @I2@ INDI\n1 NAME Marie /Zkušební/\n1 SEX F\n1 FAMS @F1@\n\
         0 @F1@ FAM\n1 HUSB @I1@\n1 WIFE @I2@\n1 MARR\n2 DATE 1 MAY 1880\n\
-        2 _OFFI P. Jan\n2 _OFFI P. Karel\n2 _WITN Josef\n2 _WITN Alois\n2 NOTE Hezký den\n0 TRLR\n";
+        2 _OFFI P. Jan\n2 _OFFI P. Karel\n2 _WITN Josef, rolník\n2 _WITN Alois\n2 NOTE Hezký den\n0 TRLR\n";
     let first = export(&import(text));
     let marriage = "2 NOTE Oddávající: P. Jan\r\n3 CONT Oddávající: P. Karel\r\n\
-        3 CONT Svědci: Josef, Alois\r\n2 _OFFI P. Jan\r\n2 _OFFI P. Karel\r\n\
-        2 _WITN Josef, Alois\r\n2 NOTE Hezký den\r\n";
+        3 CONT Svědci: Josef, rolník; Alois\r\n2 _OFFI P. Jan\r\n2 _OFFI P. Karel\r\n\
+        2 _WITN Josef, rolník\r\n2 _WITN Alois\r\n2 NOTE Hezký den\r\n";
     assert!(first.contains(marriage), "{first}");
     let second = export(&import(&first));
     assert!(second.contains(marriage), "{second}");
+}
+
+/// Poznámka se svědky ze starší verze („Svědci: …“ i u jediného, lidé za čárkou) není popis.
+#[test]
+fn older_witness_notes_are_recognized() {
+    for (note, witnesses) in [
+        ("Svědci: Josef, rolník", "2 _WITN Josef, rolník\n"),
+        ("Svědek: Josef, rolník", "2 _WITN Josef, rolník\n"),
+        (
+            "Svědci: Josef, rolník, Alois",
+            "2 _WITN Josef, rolník\n2 _WITN Alois\n",
+        ),
+        ("Svědci: Josef, Alois", "2 _WITN Josef, Alois\n"),
+    ] {
+        let s = import(&file(&format!("1 CHR\n2 NOTE {note}\n{witnesses}")));
+        assert_eq!(events(&s)[0].1, "", "{note}");
+    }
 }

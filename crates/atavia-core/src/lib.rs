@@ -35,6 +35,7 @@ pub mod suggest;
 pub mod summary;
 pub mod tree;
 pub mod views;
+mod witness;
 
 // Samostatné funkce vyvíjené souběžně, každá ve vlastním adresáři (viz CLAUDE.md).
 pub mod biography;

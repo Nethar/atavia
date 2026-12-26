@@ -12,6 +12,24 @@ use crate::sources::SearchState;
 /// Role u události v pořadí, v jakém jsou v souboru: (druh údaje, jméno).
 type Role<'a> = (&'static str, &'a str);
 
+/// Vlastní značka pod svědkem: řádek drží jedním textem víc lidí („Adam, Bohumil“ z Ancestry 1).
+/// Bez ní je každý řádek jeden svědek i s čárkami.
+pub(super) const JOINT: &str = "_JOINT";
+
+/// Je údaj o svědcích společný text víc lidí (při exportu dostane značku [`JOINT`])?
+pub(super) fn is_joint(kind: &str, value: &str) -> bool {
+    kind == "witnesses" && !crate::witness::is_one(value)
+}
+
+/// Druh údaje pro svědka načteného z řádku `n`.
+pub(super) fn witness_kind(n: &Node) -> &'static str {
+    if n.value_of(JOINT).trim().eq_ignore_ascii_case("Y") {
+        "witnesses"
+    } else {
+        "witness"
+    }
+}
+
 /// Vztah v `ASSO`.`RELA` a jemu odpovídající druh údaje.
 const RELATIONS: [(&str, &str); 5] = [
     ("godparent", "godparent"),
@@ -48,8 +66,10 @@ fn roles_text(lang: Lang, event: &str, roles: &[Role<'_>]) -> String {
         .filter(|r| r.0 == "witnesses")
         .map(|r| r.1)
         .collect();
-    if !witnesses.is_empty() {
-        lines.push(line("witnesses", &witnesses.join(", ")));
+    match witnesses[..] {
+        [] => {}
+        [one] if crate::witness::is_one(one) => lines.push(line("witness", one)),
+        _ => lines.push(line("witnesses", &crate::witness::join(&witnesses))),
     }
     lines.join("\n")
 }
@@ -123,16 +143,23 @@ fn only_roles(lang: Lang, event: &str, roles: &[Role<'_>], text: &str) -> bool {
         return true;
     }
     let lines: HashSet<&str> = expected.lines().collect();
-    let empty = roles_text(lang, event, &[("witnesses", "")]);
+    // starší verze psaly „Svědci: …“ i u jediného člověka a lidi oddělovaly vždy čárkou
+    let labels = ["witness", "witnesses"].map(|role| {
+        lookup_in(lang, &["gedcom.role_note"])
+            .replace("{role}", &role_label(lang, role, event))
+            .replace("{names}", "")
+    });
     let known: HashSet<&str> = roles
         .iter()
         .filter(|r| r.0 == "witnesses")
-        .flat_map(|r| r.1.split(','))
+        .flat_map(|r| r.1.split([',', ';']))
         .map(str::trim)
         .collect();
     let witnesses = |line: &str| {
-        line.strip_prefix(empty.trim())
-            .is_some_and(|names| names.split(',').all(|n| known.contains(n.trim())))
+        labels
+            .iter()
+            .filter_map(|l| line.strip_prefix(l.trim()))
+            .any(|names| names.split([',', ';']).all(|n| known.contains(n.trim())))
     };
     !text.is_empty()
         && text

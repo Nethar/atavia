@@ -988,6 +988,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("detail.cause", "cause"),
     ("detail.officiant", "célébrant"),
     ("detail.witnesses", "témoins"),
+    ("detail.witness", "témoin"),
     ("detail.godparent", "parrain"),
     ("detail.officiant.baptism", "baptisé par"),
     ("detail.officiant.confirmation", "confirmé par"),

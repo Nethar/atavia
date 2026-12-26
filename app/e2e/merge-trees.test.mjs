@@ -261,3 +261,34 @@ test("jiný rámeček a odpojení ze souboru GEDCOM", async () => {
   await merge();
   await el(containing("5 z 5 osob"));
 });
+
+// Přesnější datum je předem vybrané, u nesouhlasného zůstane staré a program to po načtení řekne.
+test("přesnější datum ze souboru GEDCOM", async () => {
+  const ged = path.join(dir, "presnejsi.ged");
+  const load = async (birth) => {
+    writeFileSync(
+      ged,
+      `0 HEAD\n1 SOUR SKRIPT\n1 GEDC\n2 VERS 5.5.1\n1 CHAR UTF-8\n0 @a@ INDI\n1 REFN p1\n1 NAME Dalimil /Přesný/\n1 SEX M\n1 BIRT\n2 DATE ${birth}\n0 TRLR\n`,
+    );
+    await driver.executeScript("window.__mergePick = arguments[0]", ged);
+    await menu("Soubor", "Importovat", "Přidat z GEDCOM nebo jiného rodokmenu…");
+    await (await inModal(inside(byText("Pokračovat", "button")))).click();
+  };
+  const merge = async () => {
+    await (await inModal(inside(byText("Spojit rodokmeny", "button")))).click();
+    await gone(By.css("[aria-modal]"));
+  };
+  const chosen = (text) => inModal(By.xpath(`.//label[contains(concat(' ', @class, ' '), ' on ') and contains(., '${text}')]`));
+  await load("ABT 1754");
+  await merge();
+
+  await load("ABT 3 NOV 1754");
+  await chosen("okolo 3.11.1754");
+  await el(containing("Přesnější datum nebo místo je už vybrané"));
+  await merge();
+
+  await load("1760");
+  await chosen("okolo 3.11.1754");
+  await merge();
+  await el(containing("U 1 údaje zůstala dosavadní hodnota"));
+});

@@ -294,10 +294,11 @@ impl Store {
         for e in &mut events {
             e.details = stmt
                 .query_map([e.id], |r| {
+                    let (value, person): (String, Option<PersonId>) = (r.get(1)?, r.get(2)?);
                     Ok(EventDetail {
-                        kind: r.get(0)?,
-                        value: r.get(1)?,
-                        person: r.get(2)?,
+                        kind: crate::witness::kind_of(r.get(0)?, &value, person.is_some()),
+                        value,
+                        person,
                     })
                 })?
                 .collect::<Result<Vec<_>, _>>()?;
