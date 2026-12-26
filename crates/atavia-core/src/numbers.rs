@@ -1,4 +1,4 @@
-//! Čísla osob, událostí a knih se po smazání znovu nepoužijí. Zapisují se do GEDCOM a soubor
+//! Čísla osob, událostí, knih a snímků se po smazání znovu nepoužijí. Zapisují se do GEDCOM a soubor
 //! se změnami podle nich pozná, čeho se týká, takže nesmí mířit na později založený záznam.
 //!
 //! SQLite by číslo posledního smazaného řádku přidělilo znovu, proto si nejvyšší použité číslo
@@ -15,8 +15,10 @@ pub(crate) const NEW_EVENT: &str = "(SELECT max(last, (SELECT ifnull(max(id), 0)
 pub(crate) const NEW_PERSON: &str = "(SELECT max(last, (SELECT ifnull(max(id), 0) FROM person)) + 1 FROM used_number WHERE kind = 'person')";
 /// Číslo nové knihy.
 pub(crate) const NEW_SOURCE: &str = "(SELECT max(last, (SELECT ifnull(max(id), 0) FROM source)) + 1 FROM used_number WHERE kind = 'source')";
+/// Číslo nové fotky nebo souboru.
+pub(crate) const NEW_MEDIA: &str = "(SELECT max(last, (SELECT ifnull(max(id), 0) FROM media)) + 1 FROM used_number WHERE kind = 'media')";
 
-const TABLES: [&str; 3] = ["person", "event", "source"];
+const TABLES: [&str; 4] = ["person", "event", "source", "media"];
 
 /// Starší verze tabulku nečtou. Zapisuje se, jen když něco chybí, aby šel otevřít i rodokmen
 /// jen pro čtení.

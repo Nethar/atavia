@@ -1399,6 +1399,35 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("merge.remove.partner", "Partner"),
     ("merge.remove.unlink", "odpojit"),
     ("merge.remove.delete", "smazat"),
+    // snímky, které má soubor GEDCOM odebrat nebo vyměnit; kde se snímek používá
+    ("merge.image.person", "Osoba obecně"),
+    ("merge.image.photo", "Fotky a soubory osoby"),
+    // proč se pokyn přeskočil
+    ("merge.image.unknown", "Snímek s ID {uid} v rodokmenu není."),
+    (
+        "merge.image.no_record",
+        "Snímek „{title}“: soubor neuvádí zápis, od kterého ho odebrat.",
+    ),
+    (
+        "merge.image.unknown_record",
+        "Snímek „{title}“: zápis s ID {uid} v rodokmenu není.",
+    ),
+    (
+        "merge.image.not_there",
+        "Snímek „{title}“ u zápisu s ID {uid} už není.",
+    ),
+    (
+        "merge.image.no_file",
+        "Snímek „{title}“: nový obrázek chybí nebo ho nejde přečíst.",
+    ),
+    (
+        "merge.image.same",
+        "Snímek „{title}“ už je tentýž jako nový obrázek.",
+    ),
+    (
+        "merge.image.twice",
+        "Snímek „{title}“ má soubor vyměnit víckrát, platí první výměna.",
+    ),
     ("merge.record_frame", "Rámeček na snímku, {source}"),
     ("merge.attr_other", "Údaj {kind}"),
     // rozdílné údaje při spojení rodokmenů; název události ve 2. pádě

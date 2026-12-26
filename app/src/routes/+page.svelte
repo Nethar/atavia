@@ -48,6 +48,7 @@
   import { confirmOpenElsewhere } from "$lib/openElsewhere";
   import { openPersonMenu, personMenu, type CardAction } from "$lib/personMenu.svelte";
   import { deletedNotice } from "$lib/deleted.svelte";
+  import { mediaMayDiffer } from "$lib/mediaVersion.svelte";
   import { copyNotice, copyPhotoItem, photoAt } from "$lib/features/media/photoCopy.svelte";
   import GroupFilter from "$lib/features/groups/GroupFilter.svelte";
   import { listFilter } from "$lib/features/groups/state.svelte";
@@ -305,6 +306,7 @@
     if (!tree) return;
     try {
       const edited = await invoke<Edited<string | null>>(cmd, {});
+      mediaMayDiffer();
       if (edited.value) notify(cmd === "undo" ? t().app.undone(edited.value) : t().app.redone(edited.value));
       applyEdited(edited as Edited<unknown>);
     } catch (e) {

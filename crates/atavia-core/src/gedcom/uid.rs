@@ -1,9 +1,10 @@
-//! Stálá čísla událostí, knih a zápisů z pramenů v GEDCOM (`UID`, v 5.5.1 vlastní `_UID`). Podle nich se při
+//! Stálá čísla událostí, knih, zápisů z pramenů a snímků v GEDCOM (`UID`, v 5.5.1 vlastní `_UID`). Podle nich se při
 //! načtení změn ze souboru pozná, že údaj opravuje bydliště, povolání nebo knihu, kterou už
 //! rodokmen má, i když se v něm nic neshoduje.
 //!
 //! Číslo je UUID verze 8 složené z náhodného čísla rodokmenu (`meta`) a čísla řádku, takže se
-//! nikam neukládá a z cizího rodokmenu se nepozná.
+//! nikam neukládá a z cizího rodokmenu se nepozná. Jen snímek, který už se souborem GEDCOM
+//! přišel s číslem odjinud, si ho nechá (`media_uid`).
 
 use std::collections::{HashMap, HashSet};
 
@@ -25,6 +26,8 @@ pub(crate) enum UidKind {
     Record = 4,
     /// Zápis, u kterého soubor uvádí jeho hlavní událost (jen při spojení).
     MainRecord = 5,
+    /// Fotka nebo soubor (`media.id`).
+    Media = 6,
 }
 
 /// Založí číslo rodokmenu, pokud ho ještě nemá. Starší verze programu ho nečtou.
@@ -81,6 +84,83 @@ pub(crate) fn record_text(tree: u64, c: &crate::sources::Citation) -> Option<Str
         (None, Some(id)) => Some(uid_text(tree, UidKind::Record, id)),
         (None, None) => None,
     }
+}
+
+pub(crate) fn ensure_schema(conn: &Connection) -> Result<(), StoreError> {
+    conn.execute_batch(
+        "CREATE TABLE IF NOT EXISTS media_uid (
+             media_id INTEGER PRIMARY KEY REFERENCES media(id) ON DELETE CASCADE,
+             uid      TEXT NOT NULL COLLATE NOCASE UNIQUE
+         )",
+    )?;
+    Ok(())
+}
+
+/// Číslo snímku: to, se kterým byl načten, jinak složené z čísla rodokmenu.
+pub(crate) fn media_text(conn: &Connection, id: i64) -> Result<Option<String>, StoreError> {
+    let own: Option<String> = conn
+        .prepare_cached("SELECT uid FROM media_uid WHERE media_id = ?1")?
+        .query_row([id], |r| r.get(0))
+        .optional()?;
+    Ok(match own {
+        Some(uid) => Some(uid),
+        None => tree_number(conn)?.map(|tree| uid_text(tree, UidKind::Media, id)),
+    })
+}
+
+/// Zapamatuje snímku číslo ze souboru. Vlastní číslo tohoto rodokmenu se neukládá (platí jen
+/// pro snímek, ze kterého vzniklo) a číslo, které už jiný snímek má, také ne.
+pub(crate) fn keep_media(conn: &Connection, id: i64, uid: &str) -> Result<(), StoreError> {
+    let uid = uid.trim();
+    let own = tree_number(conn)?.and_then(|tree| parse(tree, UidKind::Media, uid));
+    if !uid.is_empty() && own.is_none() {
+        conn.execute(
+            "INSERT OR IGNORE INTO media_uid (media_id, uid) VALUES (?1, ?2)",
+            params![id, uid],
+        )?;
+    }
+    Ok(())
+}
+
+/// Totéž pro snímek `id`, který vznikl spojením ze snímku `from` druhého rodokmenu.
+pub(crate) fn copy_media(
+    conn: &Connection,
+    id: i64,
+    other: &Connection,
+    from: i64,
+) -> Result<(), StoreError> {
+    let uid: Option<String> = other
+        .query_row(
+            "SELECT uid FROM media_uid WHERE media_id = ?1",
+            [from],
+            |r| r.get(0),
+        )
+        .optional()?;
+    match uid {
+        Some(uid) => keep_media(conn, id, &uid),
+        None => Ok(()),
+    }
+}
+
+/// Snímek tohoto rodokmenu podle čísla.
+pub(crate) fn find_media(conn: &Connection, uid: &str) -> Result<Option<i64>, StoreError> {
+    let uid = uid.trim();
+    let kept: Option<i64> = conn
+        .query_row(
+            "SELECT media_id FROM media_uid WHERE uid = ?1",
+            [uid],
+            |r| r.get(0),
+        )
+        .optional()?;
+    if kept.is_some() {
+        return Ok(kept);
+    }
+    let Some(id) = tree_number(conn)?.and_then(|tree| parse(tree, UidKind::Media, uid)) else {
+        return Ok(None);
+    };
+    Ok(conn
+        .query_row("SELECT id FROM media WHERE id = ?1", [id], |r| r.get(0))
+        .optional()?)
 }
 
 /// Připraví rodokmen načítaný kvůli spojení na čísla ze souboru.

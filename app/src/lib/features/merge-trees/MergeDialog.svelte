@@ -15,7 +15,11 @@
   import { lifespan } from "$lib/labels";
   import type { Edited, ImageFrame } from "$lib/types";
   import type { FeatureProps } from "../types";
-  import { imageUrl } from "../media/api";
+  import { api as mediaApi, imageUrl, sizeLabel } from "../media/api";
+  import { mediaReplaced } from "$lib/mediaVersion.svelte";
+  import ImageChanges from "./ImageChanges.svelte";
+  import { ix } from "./imageTexts";
+  import type { ImagePlan, ImageReport } from "./images";
   import RecordThumb from "../sources/RecordThumb.svelte";
   import { errorText } from "$lib/util";
 
@@ -65,6 +69,7 @@
     added_media: number;
     same_media: number;
     changed: boolean;
+    images: ImageReport;
   }
 
   /** `file` je vidět jen při načítání, zadání hesla a chybě; soubor se vybírá hned po otevření. */
@@ -91,6 +96,8 @@
   let choosing = $state<MergePerson | null>(null);
   let chosen = $state<number | null>(null);
   let conflicts = $state<Conflict[]>([]);
+  /** Snímky, které má soubor odebrat od zápisů nebo vyměnit. */
+  let images = $state<ImagePlan>({ changes: [], skipped: [] });
   let choices = $state<Record<string, Choice>>({});
   let previews = $state<Record<number, string>>({});
 
@@ -137,6 +144,11 @@
       warnings = r.warnings;
       setProposal(r.proposal);
       step = "persons";
+      // soubor jen s pokyny ke snímkům: není koho spojovat
+      if (!r.proposal.persons.length) {
+        const plan = await invoke<ImagePlan>("merge_images");
+        if (plan.changes.length || plan.skipped.length) await toConflicts();
+      }
     } catch (e) {
       const code = (e as { code?: string })?.code;
       if (code === "password_required" || code === "wrong_password") {
@@ -212,7 +224,12 @@
     error = "";
     try {
       conflicts = await invoke<Conflict[]>("merge_conflicts", { pairs: pairList });
-      choices = Object.fromEntries(conflicts.map((c) => [c.key, choices[c.key] ?? (c.notes.length ? "both" : c.finer)]));
+      images = await invoke<ImagePlan>("merge_images");
+      choices = Object.fromEntries([
+        ...conflicts.map((c) => [c.key, choices[c.key] ?? (c.notes.length ? "both" : c.finer)]),
+        ...images.changes.map((c) => [c.key, choices[c.key] ?? false]),
+      ]);
+      for (const c of images.changes) if (c.new_media !== null) loadPreview(c.new_media);
       for (const c of conflicts) if (c.other_media !== null) loadPreview(c.other_media);
       step = "conflicts";
     } catch (e) {
@@ -250,7 +267,7 @@
   }
 
   function all(other: boolean) {
-    choices = Object.fromEntries(conflicts.map((c) => [c.key, c.notes.length ? allNotes(c, other) : other]));
+    choices = { ...choices, ...Object.fromEntries(conflicts.map((c) => [c.key, c.notes.length ? allNotes(c, other) : other])) };
   }
 
   /** U víc poznámek není jasné, kterou má nová nahradit, proto zůstanou všechny. */
@@ -297,20 +314,43 @@
       const edited = await invoke<Edited<Report>>("merge_apply", { pairs: pairList, choices, mediaAsLinks, shrink });
       app.applyEdited(edited as Edited<unknown>);
       const r = edited.value;
-      // co zůstalo při starém, je potřeba říct: jinak by rozdíl nikdo nezjistil
       const kept = conflicts.filter((c) => (c.notes.length ? choices[c.key] === "keep" : !choices[c.key])).length;
-      const done = r.changed
-        ? tx().done(r.merged_persons, r.added_persons, r.added_families + r.merged_families, r.added_media, r.same_media)
-        : kept
-          ? tx().unchanged
-          : tx().nothingNew;
-      app.notify(kept ? `${done} ${tx().kept(kept)}` : done);
+      const imagesDone = await finishImages(r.images);
+      const done = imagesDone && !persons.length
+        ? ix().undo
+        : r.changed
+          ? tx().done(r.merged_persons, r.added_persons, r.added_families + r.merged_families, r.added_media, r.same_media)
+          : kept || images.changes.length
+            ? tx().unchanged
+            : tx().nothingNew;
+      // co zůstalo při starém, je potřeba říct: jinak by rozdíl nikdo nezjistil
+      app.notify([imagesDone, done, kept && tx().kept(kept)].filter(Boolean).join(" "));
       finish();
     } catch (e) {
       error = msg(e);
     } finally {
       busy = false;
     }
+  }
+
+  /** Po odebrání a výměně snímků vrátí disku uvolněné místo a napíše, co se stalo. */
+  async function finishImages(r: ImageReport): Promise<string> {
+    if (r.replaced) mediaReplaced();
+    if (!r.removed && !r.replaced) return "";
+    const parts = [ix().done(r)];
+    if (r.deleted || r.replaced) {
+      try {
+        const compacted = await mediaApi.shrink([]);
+        app.applyEdited(compacted as Edited<unknown>);
+        const { before, after, compact_error } = compacted.value;
+        if (compact_error) parts.push(ix().notFreed);
+        else if (before > after) parts.push(ix().freed(sizeLabel(before - after), sizeLabel(after)));
+      } catch {
+        parts.push(ix().notFreed);
+      }
+    }
+    if (r.left) parts.push(ix().left(r.left));
+    return parts.join(" ");
   }
 
   function finish() {
@@ -404,8 +444,11 @@
       </div>
     {/if}
   {:else}
+    {#if images.changes.length || images.skipped.length}
+      <ImageChanges plan={images} bind:choices {previews} />
+    {/if}
     {#if !conflicts.length}
-      <p>{tx().noConflicts}</p>
+      {#if persons.length || !(images.changes.length || images.skipped.length)}<p>{tx().noConflicts}</p>{/if}
     {:else}
       <p class="muted small">
         {tx().conflictsIntro}

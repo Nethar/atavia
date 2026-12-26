@@ -152,6 +152,40 @@
   <li>Špatné rodiče vyměníte i bez <code>_REMOVE</code>: uveďte dítě v rodině těch správných.</li>
 </ul>
 
+<h2 id="gedcom-skript-snimky">Odebrání a výměna snímku</h2>
+<p>Každý snímek má v exportu stálé ID, řádek <code>1 _UID</code> v záznamu <code>OBJE</code> (v GEDCOM 7 <code>1 UID</code>). Při dalším
+  exportu je stejné. Řádek <code>3 _UID</code> pod citací je ID zápisu. Obě opište z exportu:</p>
+<pre>0 @M12@ OBJE
+1 _UID 3f2a9c10-77b1-8d04-8e06-00000000000c</pre>
+<table>
+  <tr><th>Záznam</th><th>Co udělá</th></tr>
+  <tr><td><code>0 _REMOVE</code><br /><code>1 _IMAGE <em>ID snímku</em></code><br /><code>2 _FROM <em>ID zápisu</em></code></td>
+    <td>Odebere snímek i s rámečkem od zápisu. Řádků <code>_FROM</code> může být víc, bez nich se nestane nic. Zápis, přepis, kniha
+    i ostatní snímky zůstanou.</td></tr>
+  <tr><td><code>0 _REPLACE</code><br /><code>1 _IMAGE <em>ID snímku</em></code><br /><code>2 FILE snimky/lepsi.jpg</code></td>
+    <td>Vymění obrázek za jiný soubor všude, kde se používá. ID i popisek zůstanou, rámeček jen při stejném poměru stran.</td></tr>
+</table>
+<p>Příklad: od zápisu se odebere celá strana a výřez se vymění za lepší. Osoby v souboru být nemusí.</p>
+<pre>0 HEAD
+1 SOUR MUJ-SKRIPT
+1 GEDC
+2 VERS 5.5.1
+1 CHAR UTF-8
+0 _REMOVE
+1 _IMAGE 3f2a9c10-77b1-8d04-8e06-00000000000c
+2 _FROM 3f2a9c10-77b1-8d04-8e04-000000000021
+0 _REPLACE
+1 _IMAGE 3f2a9c10-77b1-8d04-8e06-00000000000d
+2 FILE snimky/lepsi-vyrez.jpg
+0 TRLR</pre>
+<ul>
+  <li>Data obrázku se smažou, až když ho nepoužívá žádný jiný zápis ani osoba.</li>
+  <li>Dokládá-li zápis víc událostí, je to jeden zápis a stačí jeden <code>_FROM</code>.</li>
+  <li>Nový výřez můžete přidat a celou stranu odebrat v témže souboru: výřez jako <code>3 OBJE</code> u zápisu, strana v
+    <code>_REMOVE</code>.</li>
+  <li>Neznámé ID se přeskočí a program ho vypíše. <a href="#zmeny-gedcom-snimky">Jak to vypadá při načtení</a></li>
+</ul>
+
 <h2 id="gedcom-skript-rozdily">Na co se Atavia zeptá</h2>
 <table>
   <tr><th>V souboru je jiné</th><th>Co se stane</th></tr>
@@ -165,7 +199,8 @@
   z řádků <code>_OFFI</code> a <code>_GODP</code>, neopisujte je.</p>
 <details><summary>Co musíte udělat přímo v programu</summary>
 <ul>
-  <li>Smazat celou osobu, svatbu, rozvod, knihu nebo obrázek.</li>
+  <li>Smazat celou osobu, svatbu, rozvod nebo knihu.</li>
+  <li>Odebrat fotku nebo portrét přímo u osoby.</li>
   <li>Vyřadit osobu ze skupiny.</li>
   <li>Zkrátit poznámku na její část.</li>
 </ul></details>
@@ -299,7 +334,8 @@ Pravidla:
 - Neopisuj poznámky „Křtil:“, „Kmotr:“, „Svědci:“ ani seznam „Kde už jsem hledal“, tvoří je program.
 - Co jsem odmítl, už do dalších souborů nedávej.
 - Odpojit rodiče nebo partnera a smazat událost jde záznamem 0 _REMOVE podle popisu na uvedené stránce, a to jen když to odsouhlasím.
-- Smazat osobu, svatbu, knihu nebo obrázek přes soubor nejde. Vypiš mi to zvlášť jako „ručně v Atavii“.
+- Odebrat snímek od zápisu: 0 _REMOVE, 1 _IMAGE s _UID snímku (řádek 1 _UID v záznamu OBJE) a 2 _FROM s _UID zápisu. Vyměnit snímek: 0 _REPLACE, 1 _IMAGE s _UID snímku a 2 FILE s novým souborem. Obě čísla opiš z exportu a dělej to, jen když to odsouhlasím.
+- Smazat osobu, svatbu nebo knihu přes soubor nejde. Vypiš mi to zvlášť jako „ručně v Atavii“.
 
 Před předáním zkontroluj, že úrovně řádků navazují, všechny odkazy @…@ mají svůj záznam, každá osoba má REFN, zavináče v textu jsou zdvojené a obrázky jsou v balíčku pod cestou z FILE.</pre></details>
 <p class="done"><strong>Než soubor načtete,</strong> zkuste napoprvé jediný nález. Kdyby něco nesedělo, vrátíte ho jedním <a href="#zpet">Zpět</a>.</p>

@@ -1393,6 +1393,36 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("merge.remove.partner", "Partenaire"),
     ("merge.remove.unlink", "dissocier"),
     ("merge.remove.delete", "supprimer"),
+    ("merge.image.person", "Personne en général"),
+    ("merge.image.photo", "Photos et fichiers de la personne"),
+    (
+        "merge.image.unknown",
+        "Aucune image avec l’ID {uid} dans l’arbre.",
+    ),
+    (
+        "merge.image.no_record",
+        "Image « {title} » : le fichier n’indique pas l’acte dont il faut la retirer.",
+    ),
+    (
+        "merge.image.unknown_record",
+        "Image « {title} » : aucun acte avec l’ID {uid} dans l’arbre.",
+    ),
+    (
+        "merge.image.not_there",
+        "L’image « {title} » n’est plus jointe à l’acte avec l’ID {uid}.",
+    ),
+    (
+        "merge.image.no_file",
+        "Image « {title} » : la nouvelle image manque ou est illisible.",
+    ),
+    (
+        "merge.image.same",
+        "L’image « {title} » est déjà identique à la nouvelle image.",
+    ),
+    (
+        "merge.image.twice",
+        "Le fichier remplace plusieurs fois l’image « {title} », seul le premier remplacement compte.",
+    ),
     ("merge.record_frame", "Cadre sur l’image, {source}"),
     ("merge.attr_other", "Donnée {kind}"),
     ("merge.date.birth", "Date de naissance"),

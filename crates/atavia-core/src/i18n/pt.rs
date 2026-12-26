@@ -1286,6 +1286,36 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("merge.remove.partner", "Parceiro"),
     ("merge.remove.unlink", "desligar"),
     ("merge.remove.delete", "eliminar"),
+    ("merge.image.person", "Pessoa em geral"),
+    ("merge.image.photo", "Fotografias e ficheiros da pessoa"),
+    (
+        "merge.image.unknown",
+        "Não há nenhuma imagem com o ID {uid} na árvore.",
+    ),
+    (
+        "merge.image.no_record",
+        "Imagem «{title}»: o ficheiro não indica o registo de onde a retirar.",
+    ),
+    (
+        "merge.image.unknown_record",
+        "Imagem «{title}»: não há nenhum registo com o ID {uid} na árvore.",
+    ),
+    (
+        "merge.image.not_there",
+        "A imagem «{title}» já não está no registo com o ID {uid}.",
+    ),
+    (
+        "merge.image.no_file",
+        "Imagem «{title}»: a nova imagem falta ou não pode ser lida.",
+    ),
+    (
+        "merge.image.same",
+        "A imagem «{title}» já é igual à nova imagem.",
+    ),
+    (
+        "merge.image.twice",
+        "O ficheiro substitui a imagem «{title}» várias vezes; vale a primeira substituição.",
+    ),
     ("merge.record_frame", "Moldura na imagem, {source}"),
     ("merge.attr_other", "Dado: {kind}"),
     ("merge.date.birth", "Data de nascimento"),

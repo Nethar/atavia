@@ -1220,6 +1220,36 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("merge.remove.partner", "Partner"),
     ("merge.remove.unlink", "disconnect"),
     ("merge.remove.delete", "delete"),
+    ("merge.image.person", "Person in general"),
+    ("merge.image.photo", "Photos and files of the person"),
+    (
+        "merge.image.unknown",
+        "There is no image with ID {uid} in the family tree.",
+    ),
+    (
+        "merge.image.no_record",
+        "Image “{title}”: the file does not say which record to remove it from.",
+    ),
+    (
+        "merge.image.unknown_record",
+        "Image “{title}”: there is no record with ID {uid} in the family tree.",
+    ),
+    (
+        "merge.image.not_there",
+        "Image “{title}” is no longer at the record with ID {uid}.",
+    ),
+    (
+        "merge.image.no_file",
+        "Image “{title}”: the new image is missing or cannot be read.",
+    ),
+    (
+        "merge.image.same",
+        "Image “{title}” is already the same as the new image.",
+    ),
+    (
+        "merge.image.twice",
+        "The file replaces image “{title}” more than once; the first replacement applies.",
+    ),
     ("merge.record_frame", "Frame on the image, {source}"),
     ("merge.attr_other", "Field {kind}"),
     ("merge.date.birth", "Date of birth"),

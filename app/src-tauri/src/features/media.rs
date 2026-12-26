@@ -353,6 +353,14 @@ pub(crate) fn merge_conflicts(
     with_session(|m| read_tree(&state, |s| s.merge_conflicts(&m.other.store, &pairs)))
 }
 
+/// Snímky, které má soubor GEDCOM odebrat od zápisů nebo vyměnit.
+#[tauri::command]
+pub(crate) fn merge_images(
+    state: State<AppState>,
+) -> Result<atavia_core::media::merge_images::ImagePlan, UiError> {
+    with_session(|m| read_tree(&state, |s| s.merge_images(&m.other.store)))
+}
+
 /// Obrázek z druhého rodokmenu (pro porovnání portrétů).
 #[tauri::command]
 pub(crate) fn merge_media(id: i64) -> Result<tauri::ipc::Response, UiError> {

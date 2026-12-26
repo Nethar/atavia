@@ -122,7 +122,7 @@ pub(super) fn link(
 }
 
 /// Citace `citation` a všechny ostatní, které jsou s ní jedním zápisem.
-pub(super) fn same_record(conn: &Connection, citation: i64) -> Result<Vec<i64>, StoreError> {
+pub(crate) fn same_record(conn: &Connection, citation: i64) -> Result<Vec<i64>, StoreError> {
     Ok(conn
         .prepare_cached(
             "SELECT id FROM citation

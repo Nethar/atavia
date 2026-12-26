@@ -68,22 +68,25 @@ fn focus_is_searched_once_and_outside_history() {
     assert_eq!(s.history_state().undo, undo);
     assert_eq!(s.change_count(), changes);
 
-    // po Zpět dostane nová fotka stejné číslo: starý střed pro ni neplatí
+    // číslo fotky se po Zpět znovu nepoužije, takže starý střed novou fotku nepotká
     let old = f.done[0].media;
     s.undo().unwrap();
     portrait(&mut s, p, "/9j/AAAAAAAA");
     let f = s.portrait_focuses().unwrap();
     assert!(f.done.is_empty());
-    assert_eq!(f.pending[0].media, old);
-    // opožděný výsledek pro původní fotku se zahodí
-    s.save_portrait_focuses(&[FoundFocus {
-        media: old,
-        stamp: "6".into(),
-        ratio: 1.0,
-        center: None,
-    }])
-    .unwrap();
-    assert!(s.portrait_focuses().unwrap().done.is_empty());
+    let new = f.pending[0].media;
+    assert_ne!(new, old);
+    // opožděný výsledek pro původní fotku, nebo pro dřívější obsah téže fotky, se zahodí
+    for media in [old, new] {
+        s.save_portrait_focuses(&[FoundFocus {
+            media,
+            stamp: "3".into(),
+            ratio: 1.0,
+            center: None,
+        }])
+        .unwrap();
+        assert!(s.portrait_focuses().unwrap().done.is_empty());
+    }
 }
 
 #[test]

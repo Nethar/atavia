@@ -137,7 +137,8 @@ export function stem(path: string): string {
 
 /** Adresa obrázku s číslem verze, aby se po přepojení souboru načetl znovu. */
 export function imageUrl(id: number, version = 0): string {
-  return `${mediaUrl(id)}?v=${version}`;
+  const url = mediaUrl(id);
+  return `${url}${url.includes("?") ? "&" : "?"}v=${version}`;
 }
 
 /** Celá fotka v plné velikosti jako PNG (jiný formát obrázků schránka nebere). */

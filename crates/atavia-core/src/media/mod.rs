@@ -10,6 +10,7 @@ pub mod faces;
 pub mod focus;
 pub mod merge;
 pub(crate) mod merge_ids;
+pub mod merge_images;
 mod merge_match;
 mod merge_notes;
 pub mod paths;
@@ -25,6 +26,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::card::{MediaId, PersonRef};
 use crate::model::PersonId;
+use crate::numbers::NEW_MEDIA;
 use crate::store::{Store, StoreError};
 
 /// Největší soubor, který jde vložit do rodokmenu (větší jen odkazem).
@@ -278,8 +280,10 @@ fn insert_media(
         }
     };
     conn.execute(
-        "INSERT INTO media (kind, title, year, comment, file_type, linked_path, data)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+        &format!(
+            "INSERT INTO media (id, kind, title, year, comment, file_type, linked_path, data)
+         VALUES ({NEW_MEDIA}, ?1, ?2, ?3, ?4, ?5, ?6, ?7)"
+        ),
         params![
             kind,
             title,
@@ -396,8 +400,8 @@ pub(crate) fn apply_portrait(
                 return Err(err(tr!("media.portrait_image")));
             };
             conn.execute(
-                "INSERT INTO media (kind, title, year, comment, file_type, linked_path, data)
-                 VALUES ('portrait', ?1, '', '', ?2, NULL, ?3)",
+                &format!("INSERT INTO media (id, kind, title, year, comment, file_type, linked_path, data)
+                 VALUES ({NEW_MEDIA}, 'portrait', ?1, '', '', ?2, NULL, ?3)"),
                 params![title.trim(), file_type, bytes],
             )?;
             Some(conn.last_insert_rowid())

@@ -18,7 +18,7 @@ export function announce(text: string, busy = false) {
 
 /** Adresa fotky z rodokmenu pod ukazatelem, i pod rámečkem nebo popiskem, které jsou přes ni. */
 export function photoAt(e: MouseEvent): string | null {
-  const media = mediaUrl(0).slice(0, -1);
+  const media = mediaUrl(0).split("?")[0].slice(0, -1);
   // fotky v okně nebo na stránce pod tím, na co se kliklo, se nepočítají
   const layer = (el: Element | null) => el?.closest("[aria-modal]") ?? null;
   const own = layer(e.target as Element);

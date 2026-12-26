@@ -1306,6 +1306,36 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("merge.remove.partner", "Partner"),
     ("merge.remove.unlink", "trennen"),
     ("merge.remove.delete", "löschen"),
+    ("merge.image.person", "Person allgemein"),
+    ("merge.image.photo", "Fotos und Dateien der Person"),
+    (
+        "merge.image.unknown",
+        "Ein Bild mit der ID {uid} gibt es im Stammbaum nicht.",
+    ),
+    (
+        "merge.image.no_record",
+        "Bild „{title}“: Die Datei nennt keinen Eintrag, von dem es entfernt werden soll.",
+    ),
+    (
+        "merge.image.unknown_record",
+        "Bild „{title}“: Einen Eintrag mit der ID {uid} gibt es im Stammbaum nicht.",
+    ),
+    (
+        "merge.image.not_there",
+        "Bild „{title}“ ist beim Eintrag mit der ID {uid} nicht mehr vorhanden.",
+    ),
+    (
+        "merge.image.no_file",
+        "Bild „{title}“: Das neue Bild fehlt oder ist nicht lesbar.",
+    ),
+    (
+        "merge.image.same",
+        "Bild „{title}“ stimmt bereits mit dem neuen Bild überein.",
+    ),
+    (
+        "merge.image.twice",
+        "Die Datei ersetzt das Bild „{title}“ mehrfach, es gilt die erste Ersetzung.",
+    ),
     ("merge.record_frame", "Rahmen im Bild, {source}"),
     ("merge.attr_other", "Angabe {kind}"),
     ("merge.date.birth", "Geburtsdatum"),

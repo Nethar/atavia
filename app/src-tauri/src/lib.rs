@@ -1492,6 +1492,7 @@ pub fn run() {
             features::media::merge_open,
             features::media::merge_proposal,
             features::media::merge_conflicts,
+            features::media::merge_images,
             features::media::merge_media,
             features::media::merge_savings,
             features::media::merge_apply,

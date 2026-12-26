@@ -58,7 +58,7 @@ use serde::{Deserialize, Serialize};
 use crate::card::PersonRef;
 use crate::media::shrink::{remember_original, to_jpeg};
 use crate::model::PersonId;
-use crate::numbers::NEW_SOURCE;
+use crate::numbers::{NEW_MEDIA, NEW_SOURCE};
 use crate::store::{Store, StoreError};
 pub use archive::{ArchiveRecord, parse_archive};
 pub use entries::{CitationEntry, EntryUse, PickContext, PickKin};
@@ -916,8 +916,8 @@ impl Store {
                 None => (file_type.as_str(), data),
             };
             c.execute(
-                "INSERT INTO media (kind, title, year, comment, file_type, linked_path, data)
-                 VALUES ('document', ?1, '', '', ?2, NULL, ?3)",
+                &format!("INSERT INTO media (id, kind, title, year, comment, file_type, linked_path, data)
+                 VALUES ({NEW_MEDIA}, 'document', ?1, '', '', ?2, NULL, ?3)"),
                 params![title, file_type, stored],
             )?;
             let id = c.last_insert_rowid();
