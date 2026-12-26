@@ -1306,6 +1306,8 @@ pub fn run() {
     if !features::portable::prepare() {
         return;
     }
+    #[cfg(target_os = "linux")]
+    features::graphics::prepare();
     tauri::Builder::default()
         // jedno okno programu: musí být první zapojený doplněk
         .plugin(features::system::single_instance())
