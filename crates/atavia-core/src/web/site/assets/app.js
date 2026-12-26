@@ -37,6 +37,22 @@
     }
     return out;
   }
+  /** Portrét osoby, nebo silueta (stejně jako `Ctx::portrait` na stránkách). */
+  function portrait(p) {
+    if (!p.img) return el("span", { "class": "portrait small none " + p.sex, "aria-hidden": "true" });
+    var im = el("img", { "class": "portrait small", alt: "" });
+    if (p.focus) {
+      // viditelný čtverec fotky s obličejem uprostřed
+      var part = function (visible, center) {
+        if (visible >= 1) return 50;
+        return Math.min(Math.max(center - visible / 2, 0), 1 - visible) / (1 - visible) * 100;
+      };
+      im.style.objectPosition = part(1 / p.focus[2], p.focus[0]) + "% " + part(p.focus[2], p.focus[1]) + "%";
+    }
+    if (LOCK) LOCK.image(p.img, function (url) { im.src = url; });
+    else im.src = p.img;
+    return im;
+  }
   function resultLink(p) {
     var a = el("a", { href: personUrl(p.id) });
     a.appendChild(el("span", { "class": "person " + p.sex }, p.name));
@@ -44,13 +60,37 @@
     return a;
   }
 
-  // nabídka na mobilu
-  var toggle = document.querySelector(".menu-toggle");
-  var menu = document.querySelector(".menu");
-  if (toggle && menu) toggle.addEventListener("click", function () {
-    var open = menu.classList.toggle("open");
-    toggle.setAttribute("aria-expanded", open ? "true" : "false");
-  });
+  // spodní lišta na mobilu: „Více“ rozbalí nabídku, „Hledat“ ukáže hledání v hlavičce
+  var top = document.querySelector(".top"), menu = document.querySelector(".menu");
+  var more = document.querySelector(".dock .to-more"), find = document.querySelector(".dock .to-find");
+  function showMenu(open) {
+    menu.classList.toggle("open", open);
+    more.setAttribute("aria-expanded", open ? "true" : "false");
+  }
+  if (top && menu && more) {
+    more.setAttribute("role", "button");
+    showMenu(false);
+    more.addEventListener("click", function (e) {
+      e.preventDefault();
+      showMenu(!menu.classList.contains("open"));
+    });
+    document.addEventListener("click", function (e) {
+      if (!more.contains(e.target) && (!menu.contains(e.target) || e.target.closest("a"))) showMenu(false);
+    });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") showMenu(false); });
+  }
+  if (top && find) {
+    var field = document.querySelector(".search-page .big-search input") || top.querySelector(".search input");
+    if (field) find.addEventListener("click", function (e) {
+      e.preventDefault();
+      top.classList.toggle("finding", top.contains(field));
+      field.focus();
+      field.select();
+    });
+    document.addEventListener("click", function (e) {
+      if (!find.contains(e.target) && !e.target.closest(".top .search")) top.classList.remove("finding");
+    });
+  }
 
   // hledání v hlavičce s našeptáváním
   document.querySelectorAll("form.search").forEach(function (form) {
@@ -340,11 +380,11 @@
   function draw(keepView) {
     var root = current();
     host.innerHTML = "";
+    marked = null;
     if (root == null) { host.appendChild(el("p", { "class": "note" }, T.emptyTree)); return; }
     var person = byId[root];
-    document.getElementById("strom-nadpis").textContent = "Strom: " + person.name;
-    document.getElementById("strom-karta").setAttribute("href", personUrl(root));
-    document.title = person.name + " – strom";
+    document.getElementById("strom-nadpis").textContent = (T.tree || "Strom") + ": " + person.name;
+    document.title = person.name + " – " + (T.tree || "Strom");
     var out = { boxes: [], lines: [] };
     var d = down(root, parseInt(downSel.value, 10), {});
     var rootBox = placeDown(d, 0, 0, out);
@@ -369,7 +409,7 @@
         layer.appendChild(u);
         return;
       }
-      var g = svgEl("g", { "class": "box " + p.sex + (b.root ? " root" : ""), transform: "translate(" + b.x + "," + b.y + ")", tabindex: "0", role: "link" });
+      var g = svgEl("g", { "class": "box " + p.sex + (b.root ? " root" : ""), transform: "translate(" + b.x + "," + b.y + ")", tabindex: "0", role: "button" });
       g.appendChild(svgEl("rect", { width: W, height: H, rx: 8 }));
       var tx = 10;
       if (p.img) {
@@ -398,12 +438,15 @@
       var title = svgEl("title", {});
       title.textContent = p.name + (p.years ? " (" + p.years + ")" : "");
       g.appendChild(title);
-      g.addEventListener("click", function () { if (!moved) location.hash = b.id; });
-      g.addEventListener("dblclick", function () { location.href = personUrl(b.id); });
+      // klik jen označí, strom zůstane stát: druhý klik dvojkliku tak patří téže osobě
+      g.addEventListener("click", function () { if (!moved) mark(b.id, g); });
+      g.addEventListener("dblclick", function () { if (!moved) location.href = personUrl(b.id); });
       g.addEventListener("keydown", function (e) {
-        if (e.key === "Enter") location.hash = b.id;
+        if (e.key !== "Enter") return;
+        if (marked === g) location.href = personUrl(b.id); else mark(b.id, g);
       });
       layer.appendChild(g);
+      if (b.root) mark(b.id, g);
     });
     bounds = { x: minX - 30, y: minY - 30, w: maxX - minX + 60, h: maxY - minY + 60 };
     host.appendChild(svg);
@@ -411,18 +454,47 @@
     apply();
   }
 
-  function fitView(rootBox) {
+  // panel pod stromem: označená osoba, její karta a strom od ní
+  var marked = null, panel = el("div", { "class": "tree-panel" });
+  function mark(id, box) {
+    if (marked) marked.classList.remove("marked");
+    marked = box;
+    box.classList.add("marked");
+    var p = byId[id];
+    panel.innerHTML = "";
+    var who = el("a", { "class": "who " + p.sex, href: personUrl(id) });
+    who.appendChild(portrait(p));
+    var text = el("span", { "class": "who-text" });
+    text.appendChild(el("b", {}, p.name));
+    text.appendChild(el("small", {}, p.years));
+    who.appendChild(text);
+    panel.appendChild(who);
+    var buttons = el("div", { "class": "tree-actions" });
+    buttons.appendChild(el("a", { "class": "button", href: personUrl(id) }, T.openCard || "Otevřít kartu"));
+    if (id !== current()) buttons.appendChild(el("a", { "class": "button plain", href: "#" + id }, T.fromHere || "Strom odsud"));
+    panel.appendChild(buttons);
+  }
+  host.parentNode.appendChild(panel);
+
+  /** Místo pro strom: plocha bez panelu. */
+  function area() {
     var r = host.getBoundingClientRect();
+    return { width: r.width, height: Math.max(120, r.height - panel.offsetHeight - 10) };
+  }
+  function fitAll() {
+    var r = area();
     view.k = Math.min(1.2, r.width / bounds.w, r.height / bounds.h);
-    if (view.k < 0.45 && rootBox) {
-      // velký strom: přiblížit na hlavní osobu
-      view.k = 0.75;
-      view.x = r.width / 2 - (rootBox.x + W / 2) * view.k;
-      view.y = r.height / 2 - (rootBox.y + H / 2) * view.k;
-    } else {
-      view.x = (r.width - bounds.w * view.k) / 2 - bounds.x * view.k;
-      view.y = (r.height - bounds.h * view.k) / 2 - bounds.y * view.k;
-    }
+    view.x = (r.width - bounds.w * view.k) / 2 - bounds.x * view.k;
+    view.y = (r.height - bounds.h * view.k) / 2 - bounds.y * view.k;
+  }
+  function fitView(rootBox) {
+    fitAll();
+    if (view.k >= 0.62) return;
+    // velký strom: čitelně, s hlavní osobou uprostřed
+    var r = area();
+    view.k = 0.82;
+    view.x = r.width / 2 - (rootBox.x + W / 2) * view.k;
+    view.y = r.height * 0.6 - (rootBox.y + H / 2) * view.k;
   }
   function apply() {
     if (layer) layer.setAttribute("transform", "translate(" + view.x + "," + view.y + ") scale(" + view.k + ")");
@@ -494,16 +566,12 @@
   document.getElementById("strom-vetsi").addEventListener("click", function () { zoom(1.25); });
   document.getElementById("strom-mensi").addEventListener("click", function () { zoom(0.8); });
   document.getElementById("strom-cely").addEventListener("click", function () {
-    var r = host.getBoundingClientRect();
-    view.k = Math.min(1.2, r.width / bounds.w, r.height / bounds.h);
-    view.x = (r.width - bounds.w * view.k) / 2 - bounds.x * view.k;
-    view.y = (r.height - bounds.h * view.k) / 2 - bounds.y * view.k;
+    fitAll();
     apply();
   });
   upSel.addEventListener("change", function () { draw(false); });
   downSel.addEventListener("change", function () { draw(false); });
   window.addEventListener("hashchange", function () { draw(false); });
-  window.addEventListener("resize", function () { apply(); });
   draw(false);
 })();
 

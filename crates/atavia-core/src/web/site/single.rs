@@ -22,7 +22,7 @@ const EXTRA_STYLE: &str = r##"
 .page { display: none; }
 .page:target, .page:has(:target) { display: block; }
 body:not(:has(:target)) #index { display: block; }
-.menu-toggle, .top .search, .bottom .print, .big-search { display: none !important; }
+.top .search, .bottom .print, .big-search { display: none !important; }
 .site-map { display: none; }
 html:not(.js) .toolbar, html:not(.js) .filter { display: none; }
 .page, .view { scroll-margin-top: 100vh; }
@@ -32,12 +32,6 @@ html:not(.js) .toolbar, html:not(.js) .filter { display: none; }
 .page:has(#rody--generace:target, #rody--generace :target) .view-switch a[data-view="rody--rody"] { background: var(--panel); color: inherit; }
 .page:has(#rody--generace:target, #rody--generace :target) .view-switch a[data-view="rody--generace"] { background: var(--accent); color: #fff; }
 a[href="#strom"], a[href^="#strom--"], a[href="#hledani"], a[href^="#hledani--"] { display: none !important; }
-@media (max-width: 44rem) {
-  .top { flex-wrap: wrap; }
-  .menu { display: flex !important; flex-direction: row; flex-wrap: nowrap; overflow-x: auto; flex-basis: 100%;
-    -webkit-overflow-scrolling: touch; padding-bottom: 0.2rem; }
-  .menu a { white-space: nowrap; }
-}
 "##;
 
 fn page_key(path: &str) -> Option<&str> {
@@ -244,6 +238,9 @@ pub(crate) fn single_html(
     }
     let header = rw.rewrite("index", &header);
     let footer = between("<footer class=\"bottom\">", "</footer>");
+    // lišta je společná všem stránkám, žádná její položka proto není vyznačená
+    let bar = between("<nav class=\"dock\">", "</nav>").replace(" aria-current=\"page\"", "");
+    let bar = rw.rewrite("index", &bar);
     let head_start = index.find("<!DOCTYPE html>").unwrap_or(0);
     let head_end = index.find("<link rel=\"stylesheet\"").unwrap_or(head_start);
     let mut s = index[head_start..head_end].to_string();
@@ -272,7 +269,7 @@ pub(crate) fn single_html(
     }
     let _ = write!(
         s,
-        "</main>\n{footer}\n<script>\n{script}</script>\n</body>\n</html>\n"
+        "</main>\n{footer}\n{bar}\n<script>\n{script}</script>\n</body>\n</html>\n"
     );
     Ok(s.into_bytes())
 }
