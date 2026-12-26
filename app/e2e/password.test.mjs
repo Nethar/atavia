@@ -75,8 +75,23 @@ test("Nastavení hesla a otevření jen s heslem", async () => {
   await el(containing("Heslo není správné."));
   await pw.clear();
   await pw.sendKeys("rodinné tajemství");
+  // DOČASNÁ DIAGNOSTIKA
+  const seen = await driver.executeScript("const i = document.querySelector('form.password input[type=password]'); const b = [...document.querySelectorAll('form.password button')].map((x) => x.textContent + (x.disabled ? '(disabled)' : '')); return JSON.stringify({ v: [...i.value].map((c) => c.codePointAt(0).toString(16)), b });");
+  console.log("DIAG pole:", seen, "očekáváno:", JSON.stringify([..."rodinné tajemství"].map((c) => c.codePointAt(0).toString(16))));
   await click(byText("Otevřít", "button"));
-  await el(containing("Jan Testovací", "h1"));
+  try {
+    await el(containing("Jan Testovací", "h1"));
+  } catch (e) {
+    const after = await driver.executeScript("const i = document.querySelector('form.password input[type=password]'); return JSON.stringify({ v: i ? [...i.value].map((c) => c.codePointAt(0).toString(16)) : null, err: document.querySelector('form.password .error-text')?.textContent });");
+    console.log("DIAG po kliknutí:", after);
+    const direct = await driver.executeAsyncScript(
+      "const done = arguments[arguments.length - 1];" +
+        "window.__TAURI_INTERNALS__.invoke('open_tree', { path: arguments[0], password: 'rodinné tajemství', saveTo: null }).then((t) => done('OK ' + t.name), (e) => done('CHYBA ' + JSON.stringify(e)));",
+      file,
+    );
+    console.log("DIAG přímé otevření se správným heslem:", direct);
+    throw e;
+  }
   second.kill();
   // Zašifrovaný soubor je teď naposledy otevřený rodokmen; po smazání ho další
   // testy při spuštění neotevírají (jinak by nad oknem zůstala výzva k heslu).
