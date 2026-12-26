@@ -44,7 +44,7 @@ test("program otevírá jen existující kapitoly", () => {
 });
 
 test("odkazy z ostatních stránek webu vedou na existující kapitoly", () => {
-  for (const f of ["index", "funkce", "ancestry1", "stazeni", "zmeny"]) {
+  for (const f of ["index", "funkce", "ukazky", "ancestry1", "stazeni", "zmeny"]) {
     const html = readFileSync(new URL(`../../site/${f}.html`, import.meta.url), "utf8");
     for (const [, id] of html.matchAll(/napoveda\.html#([^"]+)"/g)) assert.ok(open(`#${id}`), `${f}.html → ${id}`);
   }
@@ -70,7 +70,7 @@ test("odkazy uvnitř sestavených stránek mají cíl", () => {
       if (/^(https?:|mailto:|(\.\.\/)?(img|style|favicon|icons|apple)|\.\/|\.\.\/$)/.test(href)) continue;
       const [file, hash] = href.split("#");
       const target = file === "" ? path : new URL(file, `http://x/${path}`).pathname.slice(1);
-      if (/^(funkce|ancestry1|stazeni|zmeny)\.html$/.test(target)) continue;
+      if (/^(funkce|ukazky|ancestry1|stazeni|zmeny)\.html$/.test(target)) continue;
       assert.ok(out.has(target), `${path} → ${href}`);
       if (hash) assert.ok(has(out.get(target), hash), `${path} → ${href}`);
     }
