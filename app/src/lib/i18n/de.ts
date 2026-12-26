@@ -194,6 +194,7 @@ const messages: Translation = {
     addFirst: "Erste Person hinzufügen",
   },
   start: {
+    opening: "Stammbaum wird geöffnet …",
     newTree: "Neuer Stammbaum",
     intro: "Öffnen Sie einen Stammbaum. Das Programm öffnet auch Stammbäume aus älteren Versionen (.ancestry, .rodz, .rodx, .rod).",
     openTree: "Stammbaum öffnen…",

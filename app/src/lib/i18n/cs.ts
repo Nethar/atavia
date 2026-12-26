@@ -262,6 +262,7 @@ export const cs = {
 
   /** Úvodní obrazovka bez otevřeného rodokmenu. */
   start: {
+    opening: "Otevírá se rodokmen…",
     newTree: "Nový rodokmen",
     intro: "Otevřete rodokmen. Program otevře i rodokmeny ze starších verzí (.ancestry, .rodz, .rodx, .rod).",
     openTree: "Otevřít rodokmen…",

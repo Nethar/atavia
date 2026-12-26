@@ -1523,7 +1523,7 @@ pub fn run() {
             features::trees::person_forms_pdf,
             // ── Soubor a systém: heslo, otevírání souborů, nápověda (features/system.rs) ──
             features::system::take_open_files,
-            features::system::has_open_files,
+            features::system::test_pending_file,
             features::system::password_state,
             features::system::set_tree_password,
             features::system::automated_test,

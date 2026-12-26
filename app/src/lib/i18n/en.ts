@@ -201,6 +201,7 @@ const messages: Translation = {
     addFirst: "Add the first person",
   },
   start: {
+    opening: "Opening family tree…",
     newTree: "New tree",
     intro: "Open a family tree. Family trees from older versions (.ancestry, .rodz, .rodx, .rod) open too.",
     openTree: "Open a family tree…",

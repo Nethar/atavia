@@ -203,6 +203,7 @@ const messages: Translation = {
     addFirst: "Dodaj pierwszą osobę",
   },
   start: {
+    opening: "Otwieranie drzewa…",
     newTree: "Nowe drzewo",
     intro: "Otwórz drzewo genealogiczne. Program otwiera także drzewa ze starszych wersji (.ancestry, .rodz, .rodx, .rod).",
     openTree: "Otwórz drzewo…",
