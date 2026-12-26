@@ -344,6 +344,15 @@ pub fn take_open_files(state: State<PendingFiles>) -> Vec<String> {
     std::mem::take(&mut *state.0.lock().expect("zámek souborů"))
 }
 
+/// Jen pro testy ovládání: soubor čeká na otevření jako po dvojkliku, když program neběží
+/// (bez události běžícímu oknu; vyzvedne ho až znovu načtené okno).
+#[tauri::command]
+pub fn test_pending_file(state: State<PendingFiles>, path: String) {
+    if automated_test() {
+        state.0.lock().expect("zámek souborů").push(path);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

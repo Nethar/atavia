@@ -1,12 +1,14 @@
 // Spuštění programu souborem (dvojklik na rodokmen, když program neběží): otevře se tento
 // soubor a zůstane otevřený, i když byl naposledy otevřený jiný rodokmen.
+// Spuštění napodobí znovu načtené okno se souborem čekajícím v jádru: ovladač na Windows
+// neumí programu předat soubor na příkazové řádce (čtení příkazové řádky má test v system.rs).
 // Syntetická data.
 import { after, test } from "node:test";
 import { spawn } from "node:child_process";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { assert, By, containing, driver, el, exe, restartApp, useApp } from "./helpers.mjs";
+import { assert, By, containing, driver, el, exe, useApp } from "./helpers.mjs";
 
 const dir = mkdtempSync(path.join(os.tmpdir(), "atavia-e2e-"));
 
@@ -26,6 +28,16 @@ function rodx(name, surname) {
 }
 
 const recentPath = () => driver.executeScript("return JSON.parse(localStorage.getItem('recentFiles') || '[]')[0]?.path");
+/** Okno se načte znovu jako po spuštění programu; `file` = soubor, kterým se program spustil. */
+async function startWith(file) {
+  if (file)
+    await driver.executeAsyncScript(
+      "const done = arguments[arguments.length - 1]; window.__TAURI_INTERNALS__.invoke('test_pending_file', { path: arguments[0] }).then(() => done(), () => done());",
+      file,
+    );
+  await driver.navigate().refresh();
+}
+
 // zápis localStorage se do souboru dostane se zpožděním
 const settle = () => new Promise((r) => setTimeout(r, 2500));
 
@@ -49,9 +61,8 @@ test("soubor předaný při spuštění zůstane otevřený místo naposledy ote
   const chosen = await openRunning(rodx("Vybraný rodokmen", "Vybraný"), "Vybraný");
   const last = await openRunning(rodx("Poslední rodokmen", "Poslední"), "Poslední");
   assert.notEqual(chosen, last);
-  await settle();
 
-  await restartApp([chosen]);
+  await startWith(chosen);
   await el(containing("Bohumil Vybraný", "h1"), 20000);
   // čas na případné přeskočení na naposledy otevřený
   await new Promise((r) => setTimeout(r, 2000));
@@ -60,7 +71,6 @@ test("soubor předaný při spuštění zůstane otevřený místo naposledy ote
 });
 
 test("bez souboru se po spuštění otevře naposledy otevřený rodokmen", async () => {
-  await settle();
-  await restartApp();
+  await startWith();
   await el(containing("Bohumil Vybraný", "h1"), 20000);
 });
