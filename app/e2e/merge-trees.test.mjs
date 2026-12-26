@@ -301,3 +301,35 @@ test("přesnější datum ze souboru GEDCOM", async () => {
   await merge();
   await el(containing("U 1 údaje zůstala dosavadní hodnota"));
 });
+
+// Omylem spojenou osobu jde najít podle jména z obou rodokmenů a odpojit přímo u rozdílů.
+test("hledání podle obou jmen a odpojení u rozdílů", async () => {
+  const ged = path.join(dir, "jmenovec.ged");
+  writeFileSync(ged, "0 HEAD\n1 SOUR SKRIPT\n1 GEDC\n2 VERS 5.5.1\n1 CHAR UTF-8\n0 @a@ INDI\n1 REFN p1\n1 NAME Dalimil /Druhý/\n1 SEX M\n1 BIRT\n2 DATE 1801\n0 @b@ INDI\n1 REFN x9\n1 NAME Jan /Spojený/\n1 SEX M\n1 BIRT\n2 DATE 12 MAR 1890\n0 TRLR\n");
+  await driver.executeScript("window.__mergePick = arguments[0]", ged);
+  await menu("Soubor", "Importovat", "Přidat z GEDCOM nebo jiného rodokmenu…");
+  const search = await inModal(By.css('input[type="search"]'));
+  // Jan se poznal jen podle jména a narození, Dalimil podle ID
+  const rows = () => driver.findElements(By.css("[aria-modal] tbody tr"));
+  await (await inModal(inside(byText("Ke kontrole (1)", "button")))).click();
+  assert.equal((await rows()).length, 1);
+  await inModal(inside(containing("Jan Spojený", "td")));
+  if (process.env.SHOT_CHECK) writeFileSync(process.env.SHOT_CHECK, await driver.takeScreenshot(), "base64");
+  await (await inModal(inside(byText("Všechny (2)", "button")))).click();
+  for (const text of ["druhy", "presny"]) {
+    await search.clear();
+    await search.sendKeys(text);
+    await inModal(inside(containing("Dalimil Druhý", "td")));
+  }
+  await search.clear();
+  await search.sendKeys("nikdotakovy");
+  await inModal(inside(containing("Nikdo nevyhovuje", "td")));
+  await (await inModal(inside(byText("Pokračovat", "button")))).click();
+  await inModal(inside(containing("jmenovec: Dalimil Druhý", "h3")));
+  if (process.env.SHOT_APART) writeFileSync(process.env.SHOT_APART, await driver.takeScreenshot(), "base64");
+  await (await inModal(By.xpath(".//h3[contains(., 'Dalimil')]//button"))).click();
+  await gone(containing("Dalimil Druhý", "h3"));
+  await inModal(inside(containing("Jan Spojený", "h3")));
+  await (await inModal(inside(byText("Zrušit", "button")))).click();
+  await gone(By.css("[aria-modal]"));
+});

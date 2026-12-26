@@ -5,12 +5,13 @@
 //! (`_MARNM`, `_PRIM`, `_FREL`, nevázané poznámky, chybějící odkazy …).
 
 use std::collections::{BTreeMap, HashMap, HashSet};
-use std::path::Path;
 
 use rusqlite::params;
 use serde::{Deserialize, Serialize};
 
 use super::dates::from_gedcom;
+pub use super::files::MediaSource;
+use super::files::{MediaFiles, is_web, link_path};
 use super::notes::{
     Search, is_verify_note, marked_primary, own_notes, own_searches_note, witness_kind,
 };
@@ -45,63 +46,6 @@ impl Default for GedcomImportOptions {
             keep_ids: true,
             guess_portrait: true,
             for_merge: false,
-        }
-    }
-}
-
-/// Zdroj souborů médií: složka vedle souboru GEDCOM, nebo obsah balíčku GEDZIP.
-pub enum MediaSource<'a> {
-    None,
-    Dir(&'a Path),
-    Files(&'a HashMap<String, Vec<u8>>),
-}
-
-impl MediaSource<'_> {
-    /// Úplná cesta k souboru zadanému relativně k souboru GEDCOM. Odkaz v rodokmenu uloženém
-    /// jinde by jinak nevedl nikam. Úplná cesta zůstane, jak je napsaná.
-    fn locate(&self, path: &str) -> Option<String> {
-        let MediaSource::Dir(dir) = self else {
-            return None;
-        };
-        let clean = path.trim().trim_start_matches("file://").replace('\\', "/");
-        if clean.starts_with('/') || clean.contains(':') || !dir.is_absolute() {
-            return None;
-        }
-        let full = clean
-            .split('/')
-            .filter(|p| !p.is_empty() && *p != ".")
-            .fold(dir.to_path_buf(), |d, part| d.join(part));
-        full.is_file().then(|| full.to_string_lossy().into_owned())
-    }
-
-    fn read(&self, path: &str) -> Option<Vec<u8>> {
-        let clean = path.trim().trim_start_matches("file://");
-        match self {
-            MediaSource::None => None,
-            MediaSource::Files(files) => {
-                let norm = clean.replace('\\', "/");
-                files.get(&norm).cloned().or_else(|| {
-                    // podle názvu souboru, když se cesta liší
-                    let name = norm.rsplit('/').next()?;
-                    files
-                        .iter()
-                        .find(|(k, _)| k.rsplit('/').next() == Some(name))
-                        .map(|(_, v)| v.clone())
-                })
-            }
-            MediaSource::Dir(dir) => {
-                let p = Path::new(clean);
-                let candidates = [
-                    p.to_path_buf(),
-                    dir.join(clean),
-                    dir.join(clean.replace('\\', "/")),
-                    dir.join(clean.replace('\\', "/").rsplit('/').next().unwrap_or(clean)),
-                ];
-                candidates
-                    .iter()
-                    .find(|c| c.is_file())
-                    .and_then(|c| std::fs::read(c).ok())
-            }
         }
     }
 }
@@ -285,7 +229,9 @@ const QUIET: &[&str] = &[
 
 struct Ctx<'a> {
     opts: &'a GedcomImportOptions,
-    media_src: MediaSource<'a>,
+    files: MediaFiles<'a>,
+    /// GEDCOM 7 píše cesty k souborům jako adresy URL.
+    v7: bool,
     notes: HashMap<&'a str, &'a Node>,
     objects: HashMap<&'a str, &'a Node>,
     sources: HashMap<&'a str, &'a Node>,
@@ -294,7 +240,7 @@ struct Ctx<'a> {
     source_ids: HashMap<String, i64>,
     people: HashMap<String, PersonId>,
     /// Média podle záznamu OBJE nebo cesty, aby se stejný soubor nevložil dvakrát.
-    media: HashMap<String, i64>,
+    media: HashMap<String, Vec<(i64, bool)>>,
     /// Zápisy z pramenů podle čísla `_UID`: stejné číslo = jeden zápis u víc údajů.
     records: BTreeMap<String, Vec<i64>>,
     /// Zápisy, u kterých už se hlavní událost (`EVEN`) našla, a jejich hlavní citace.
@@ -429,7 +375,7 @@ impl<'a> Ctx<'a> {
         let mut images = Vec::new();
         let mut frames = Vec::new();
         for o in n.children_with("OBJE") {
-            if let Some((m, _)) = self.media(w, o)? {
+            for (m, _) in self.media(w, o)? {
                 images.push(m);
                 frames.extend(crop_of(&w.tx, o, m)?);
             }
@@ -546,14 +492,18 @@ impl<'a> Ctx<'a> {
     }
 
     /// Vloží médium (záznam OBJE nebo vložený odkaz) a vrátí jeho číslo a zda jde o portrét.
-    fn media(&mut self, w: &Writer<'_>, n: &Node) -> Result<Option<(i64, bool)>, StoreError> {
+    /// Jeden OBJE může mít víc souborů; portrétem může být jen první.
+    fn media(&mut self, w: &Writer<'_>, n: &Node) -> Result<Vec<(i64, bool)>, StoreError> {
         let rec: &Node = match n.pointer().and_then(|p| self.objects.get(p)) {
             Some(r) => r,
             None => n,
         };
         let key = match n.pointer() {
             Some(p) => format!("@{p}"),
-            None => rec.value_of("FILE").to_string(),
+            None => {
+                let files: Vec<&str> = rec.children_with("FILE").map(|f| f.value.trim()).collect();
+                files.join("\n")
+            }
         };
         let primary = matches!(
             n.value_of("_PRIM").trim().to_uppercase().as_str(),
@@ -562,16 +512,43 @@ impl<'a> Ctx<'a> {
             rec.value_of("_PRIM").trim().to_uppercase().as_str(),
             "Y" | "YES"
         );
-        if let Some(id) = self.media.get(&key) {
-            return Ok(Some((*id, primary)));
+        if !self.media.contains_key(&key) {
+            let mut ids = Vec::new();
+            for file in rec.children_with("FILE") {
+                ids.extend(self.media_file(w, n, rec, file)?);
+            }
+            // prázdný odkaz se nepamatuje, další bez cesty s ním nemá nic společného
+            if ids.is_empty() {
+                return Ok(Vec::new());
+            }
+            self.media.insert(key.clone(), ids);
         }
-        let Some(file) = rec.child("FILE") else {
-            return Ok(None);
-        };
+        Ok(self.media[&key]
+            .iter()
+            .enumerate()
+            .map(|(i, &(id, photo))| (id, primary && i == 0 && photo))
+            .collect())
+    }
+
+    /// Vloží jeden soubor `file` záznamu `rec`, na který odkazuje `n`. Vrátí jeho číslo a zda
+    /// je to fotka.
+    fn media_file(
+        &mut self,
+        w: &Writer<'_>,
+        n: &Node,
+        rec: &Node,
+        file: &Node,
+    ) -> Result<Option<(i64, bool)>, StoreError> {
         let path = file.value.trim().to_string();
         if path.is_empty() {
             return Ok(None);
         }
+        // Ahnenblatt píše vedle úplné cesty i cestu vůči souboru GEDCOM
+        let paths = [
+            path.as_str(),
+            rec.value_of("_ALTPATH"),
+            file.value_of("_ALTPATH"),
+        ];
         let form = file.child("FORM").or_else(|| rec.child("FORM"));
         let form_value = form.map(|f| f.value.as_str()).unwrap_or("");
         let media_type = form
@@ -619,32 +596,33 @@ impl<'a> Ctx<'a> {
             .collect::<Vec<_>>()
             .join("\n");
         // v balíčku GEDZIP soubory na disku nejsou, takže se vloží vždy
-        let packed = matches!(self.media_src, MediaSource::Files(_));
-        let data = if (self.opts.media_as_links && !packed) || path.starts_with("http") {
+        let web = is_web(&path);
+        let data = if web || (self.opts.media_as_links && !self.files.is_packed()) {
             None
         } else {
-            self.media_src.read(&path)
+            self.files.read(&paths)
         };
-        if data.is_none()
-            && !path.starts_with("http")
-            && matches!(self.media_src, MediaSource::Files(_))
-        {
-            self.missing_media += 1;
-        }
-        let linked = data
-            .is_none()
-            .then(|| self.media_src.locate(&path).unwrap_or_else(|| path.clone()));
+        let linked = if data.is_some() {
+            None
+        } else if web {
+            Some(path.clone())
+        } else {
+            let found = self.files.locate(&paths);
+            if found.is_none() && self.files.is_available() {
+                self.missing_media += 1;
+            }
+            Some(found.unwrap_or_else(|| link_path(&path, self.v7)))
+        };
         w.tx.execute(
             "INSERT INTO media (kind, title, year, comment, file_type, linked_path, data) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
             params![kind, title, year, comment, crate::media::paths::safe_ext(&ext), linked, data],
         )?;
         let id = w.tx.last_insert_rowid();
-        self.media.insert(key, id);
         if kind == "photo" && media_type.is_empty() {
             self.guessed_photos.push(id);
         }
         self.report.media += 1;
-        Ok(Some((id, primary && kind == "photo")))
+        Ok(Some((id, kind == "photo")))
     }
 }
 
@@ -751,7 +729,8 @@ impl Store {
             .unwrap_or_default();
         let mut ctx = Ctx {
             opts,
-            media_src,
+            files: MediaFiles::new(media_src),
+            v7: version.starts_with('7'),
             notes: by_tag("NOTE").into_iter().chain(by_tag("SNOTE")).collect(),
             objects: by_tag("OBJE"),
             sources: by_tag("SOUR"),
@@ -1062,7 +1041,7 @@ impl Store {
                     "SOUR" => person_sources.push(c),
                     "ASSO" => person_assoc.push(c),
                     "OBJE" => {
-                        if let Some((m, prim)) = ctx.media(&w, c)? {
+                        for (m, prim) in ctx.media(&w, c)? {
                             own_media.push(m);
                             if prim && portrait.is_none() {
                                 portrait = Some(m);
@@ -1274,7 +1253,7 @@ impl Store {
                             }
                         }
                         for o in c.children_with("OBJE") {
-                            if let Some((m, _)) = ctx.media(&w, o)? {
+                            for (m, _) in ctx.media(&w, o)? {
                                 media_links.push(m);
                             }
                         }
@@ -1482,7 +1461,7 @@ impl Store {
                         }
                     }
                     "OBJE" => {
-                        if let Some((m, _)) = ctx.media(&w, c)? {
+                        for (m, _) in ctx.media(&w, c)? {
                             family_media.push(m);
                         }
                     }
@@ -1526,7 +1505,7 @@ impl Store {
                             desc.push(ctx.note_text(n));
                         }
                         for o in c.children_with("OBJE") {
-                            if let Some((m, _)) = ctx.media(&w, o)? {
+                            for (m, _) in ctx.media(&w, o)? {
                                 family_media.push(m);
                             }
                         }
@@ -1622,7 +1601,7 @@ impl Store {
                             ctx.cite(&w, s, "event_id", ev)?;
                         }
                         for o in c.children_with("OBJE") {
-                            if let Some((m, _)) = ctx.media(&w, o)? {
+                            for (m, _) in ctx.media(&w, o)? {
                                 family_media.push(m);
                             }
                         }

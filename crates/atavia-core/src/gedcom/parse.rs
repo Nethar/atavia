@@ -186,7 +186,7 @@ fn decode(bytes: &[u8], warnings: &mut Vec<String>) -> (String, String) {
 /// Kódová stránka 852 (DOS Latin 2), horní polovina.
 const CP852_HIGH: &str = "ÇüéâäůćçłëŐőîŹÄĆÉĹĺôöĽľŚśÖÜŤťŁ×čáíóúĄąŽžĘę¬źČş«»░▒▓│┤ÁÂĚŞ╣║╗╝Żż┐└┴┬├─┼Ăă╚╔╩╦╠═╬¤đĐĎËďŇÍÎě┘┌█▄ŢŮ▀ÓßÔŃńňŠšŔÚŕŰýÝţ´\u{ad}˝˛ˇ˘§÷¸°¨˙űŘř■\u{a0}";
 
-fn decode_cp852(bytes: &[u8]) -> String {
+pub(super) fn decode_cp852(bytes: &[u8]) -> String {
     let high: Vec<char> = CP852_HIGH.chars().collect();
     bytes
         .iter()
