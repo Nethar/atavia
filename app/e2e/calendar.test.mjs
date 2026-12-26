@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import os from "node:os";
 import path from "node:path";
-import { rmSync } from "node:fs";
+import { rmSync, writeFileSync } from "node:fs";
 import { assert, By, byText, click, containing, driver, el, gone, inModal, modal, type, useApp, menu, newTree } from "./helpers.mjs";
 
 useApp();
@@ -119,4 +119,37 @@ test("připomenutí výročí po otevření rodokmenu", async () => {
       "window.__TAURI_INTERNALS__.invoke('close_tree').then(() => done(), (e) => done(String(e)));",
   );
   rmSync(file, { force: true });
+});
+
+test("dlouhé jméno ve výročích zůstane ve svém řádku", async () => {
+  await driver.executeScript("localStorage.removeItem('recentFiles'); localStorage.removeItem('openLastOnStart')");
+  await driver.navigate().refresh();
+  await newTree();
+  await modal();
+  await (await inModal(By.css('input[placeholder="Jméno"]'))).sendKeys("Maxmiliána Bartolomějka Klementýna Apolonie");
+  await (await inModal(By.css('input[placeholder="Příjmení"]'))).sendKeys("Kalendářní Předlouhá");
+  await (await inModal(By.css("input.date"))).sendKeys(birth);
+  const living = await inModal(By.xpath(".//label[normalize-space(.)='žijící']/input"));
+  if (await living.isSelected()) await living.click();
+  await (await inModal(byText("Přidat", "button"))).click();
+  await gone(By.css("[aria-modal]"));
+  await tool("Výročí a kalendář");
+  await el(By.css(".list button.person"));
+  const box = await driver.executeScript(`
+    const name = document.querySelector(".list button.person");
+    const cross = name.querySelector("span");
+    const words = document.createRange();
+    words.selectNodeContents(name.firstChild);
+    const lines = [...words.getClientRects()];
+    const row = name.closest("li").getBoundingClientRect(), rect = name.getBoundingClientRect();
+    return {
+      lines: lines.length, top: rect.top - row.top, bottom: row.bottom - rect.bottom,
+      cross: cross?.textContent.trim(), crossOff: cross && Math.abs(cross.getBoundingClientRect().bottom - lines.at(-1).bottom),
+    };`);
+  assert.ok(box.lines >= 2, `jméno se má zalomit, řádků ${box.lines}`);
+  assert.ok(box.top >= 0 && box.bottom >= 0, `jméno přetéká z řádku: ${JSON.stringify(box)}`);
+  assert.equal(box.cross, "†");
+  assert.ok(box.crossOff < 3, "křížek je na posledním řádku jména");
+  if (process.env.SHOT) writeFileSync(process.env.SHOT, await driver.takeScreenshot(), "base64");
+  await close();
 });

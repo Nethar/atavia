@@ -1192,7 +1192,7 @@
   .merge { display: flex; gap: 0.4rem; margin-top: 0.4rem; }
   .merge input { flex: 1; }
   .uses li { display: flex; gap: 0.5rem; align-items: baseline; }
-  .link { border: none; background: transparent; padding: 0; color: var(--accent, inherit); text-decoration: underline; }
+  .link { border: none; background: transparent; padding: 0; color: var(--accent, inherit); text-decoration: underline; text-align: left; }
   .spacer { flex: 1; }
   .danger:not(:disabled) { color: var(--danger); }
   .row { display: flex; gap: 0.4rem; }
