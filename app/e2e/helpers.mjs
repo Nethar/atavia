@@ -74,15 +74,24 @@ export async function modal() {
   const windows = await driver.findElements(By.css("[aria-modal]"));
   return windows.length ? windows[windows.length - 1] : first;
 }
-export async function inModal(locator) {
-  const m = await modal();
-  // XPath „//…“ hledá v celém dokumentu (i v horní liště, kde je třeba tlačítko Zavřít);
-  // nejdřív se proto hledá jen uvnitř okna, a když tam nic není, jako dřív
-  if (locator.using === "xpath" && String(locator.value).startsWith("//")) {
-    const found = await m.findElements(By.xpath("." + locator.value));
-    if (found.length) return found[0];
+/** Prvek v okně, až se objeví: obsah okna se často načítá až po jeho otevření (na Windows pomaleji). */
+export async function inModal(locator, timeout = 5000) {
+  const until = Date.now() + timeout;
+  for (;;) {
+    try {
+      const m = await modal();
+      // XPath „//…“ hledá v celém dokumentu (i v horní liště, kde je třeba tlačítko Zavřít);
+      // nejdřív se proto hledá jen uvnitř okna, a když tam nic není, jako dřív
+      if (locator.using === "xpath" && String(locator.value).startsWith("//")) {
+        const found = await m.findElements(By.xpath("." + locator.value));
+        if (found.length) return found[0];
+      }
+      return await m.findElement(locator);
+    } catch (e) {
+      if ((e.name !== "NoSuchElementError" && !redrawn(e)) || Date.now() > until) throw e;
+      await driver.sleep(50);
+    }
   }
-  return m.findElement(locator);
 }
 /** Tlačítka v patičce okna: text, hlavní (barevné) tlačítko a místo na obrazovce (vodorovně i svisle). */
 export const footerButtons = () =>

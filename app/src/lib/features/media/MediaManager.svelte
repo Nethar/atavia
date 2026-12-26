@@ -1,7 +1,7 @@
 <script lang="ts">
   import { announceDeleted } from "$lib/deleted.svelte";
   import { tx } from "./texts";
-  import { t } from "$lib/i18n";
+  import { locale, t } from "$lib/i18n";
   // Všechny fotky, dokumenty a soubory rodokmenu: hledání, filtry (nepoužité,
   // chybějící soubory …), hromadná záměna části cest a uložení odkazovaných
   // souborů do rodokmenu.
@@ -17,7 +17,6 @@
   import { treeFile } from "$lib/readOnly.svelte";
   import {
     api,
-    caption,
     errorText,
     kindLabel,
     pickFiles,
@@ -26,12 +25,16 @@
     type MediaItem,
     type NewMedia,
   } from "./api";
+  import { MEDIA_COLUMNS, nextSort, parseSort, sortMedia } from "./mediaSort";
 
   let { app, onclose }: FeatureProps = $props();
 
   let all = $state<MediaItem[] | null>(null);
   let query = $state("");
   let filter = $state("all");
+  const SORT_KEY = "atavia.media.sort";
+  let sort = $state(parseSort(localStorage.getItem(SORT_KEY)));
+  $effect(() => localStorage.setItem(SORT_KEY, sort.desc ? `${sort.by} desc` : sort.by));
   let detail = $state<number | null>(null);
   let inserting = $state<string[] | null>(null);
   let shrinking = $state(false);
@@ -59,13 +62,15 @@
     document: (m) => m.kind === "document",
     file: (m) => m.kind === "file",
     portrait: (m) => m.kind === "portrait" || m.portraits > 0,
+    cited: (m) => m.citations > 0,
     unused: (m) => m.persons === 0 && m.portraits === 0 && m.citations === 0,
     linked: (m) => !m.embedded,
     missing: (m) => m.missing,
   };
 
+  const sorted = $derived(sortMedia(all ?? [], sort, locale(), kindLabel));
   const list = $derived(
-    (all ?? []).filter(
+    sorted.filter(
       (m) =>
         FILTERS[filter](m) &&
         (!query.trim() ||
@@ -77,6 +82,16 @@
   );
   const unused = $derived((all ?? []).filter(FILTERS.unused));
   const linkedOk = $derived((all ?? []).filter((m) => !m.embedded && !m.missing));
+
+  /** Kde se soubor používá: „2 osoby, portrét, snímek u 1 zápisu“. */
+  function usage(m: MediaItem): string {
+    const parts = [
+      m.persons ? personsLabel(m.persons) : "",
+      m.portraits ? tx().portraitTag : "",
+      m.citations ? tx().citationTag(m.citations) : "",
+    ].filter(Boolean);
+    return parts.join(", ") || tx().notUsed;
+  }
 
   async function run<T>(action: () => Promise<Edited<T>>): Promise<T | undefined> {
     try {
@@ -193,21 +208,31 @@
       <p class="muted">{all.length ? tx().nothingMatches : tx().managerEmpty}</p>
     {:else}
       <table>
+        <thead>
+          <tr>
+            <th></th>
+            {#each MEDIA_COLUMNS as column (column)}
+              <th aria-sort={sort.by !== column ? undefined : sort.desc ? "descending" : "ascending"}>
+                <button class:on={sort.by === column} onclick={() => (sort = nextSort(sort, column))}>
+                  {tx().managerColumns[column]}<span class="arrow" aria-hidden="true">{sort.by !== column ? "" : sort.desc ? "▼" : "▲"}</span>
+                </button>
+              </th>
+            {/each}
+            <th></th>
+          </tr>
+        </thead>
         <tbody>
           {#each list as m (m.id)}
             <tr onclick={() => (detail = m.id)} class:missing={m.missing}>
               <td class="thumb"><MediaThumb item={m} /></td>
               <td>
-                <div>{caption(m)}</div>
+                <div>{m.title || tx().untitled}</div>
                 {#if m.linked_path}<div class="muted small path" title={m.linked_path}>{m.linked_path}</div>{/if}
               </td>
+              <td class="small">{m.year}</td>
               <td class="muted small">{kindLabel(m.kind)}</td>
-              <td class="muted small">{m.file_type.toUpperCase()} {sizeLabel(m.size)}</td>
-              <td class="small">
-                {m.persons ? personsLabel(m.persons) : m.portraits || m.citations ? "" : tx().notUsed}
-                {#if m.portraits}<span class="muted">{m.persons ? ", " : ""}{tx().portraitTag}</span>{/if}
-                {#if m.citations}<span class="muted">{m.persons || m.portraits ? ", " : ""}{tx().citationTag(m.citations)}</span>{/if}
-              </td>
+              <td class="muted small size">{m.file_type.toUpperCase()} {sizeLabel(m.size)}</td>
+              <td class="small">{usage(m)}</td>
               <td class="small">{m.missing ? tx().missingTag : m.embedded ? "" : tx().linkTag}</td>
             </tr>
           {/each}
@@ -232,10 +257,17 @@
   .tools label { display: flex; gap: 0.3rem; align-items: center; font-size: 0.85rem; }
   .tools input { width: 16rem; }
   table { width: 100%; border-collapse: collapse; }
-  tr { cursor: pointer; border-bottom: 1px solid var(--border); }
-  tr:hover { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+  tr { border-bottom: 1px solid var(--border); }
+  th { position: sticky; top: -1rem; z-index: 1; padding: 0.2rem 0.4rem; text-align: left; background: var(--panel); box-shadow: 1px 0 var(--panel), inset 0 -1px var(--border); }
+  thead tr { border-bottom: none; }
+  th button { padding: 0; border: none; background: none; color: var(--muted); font-size: 0.8rem; font-weight: 600; white-space: nowrap; }
+  th button:hover, th button.on { color: var(--accent); }
+  .arrow { display: inline-block; width: 1em; margin-left: 0.25em; font-size: 0.7em; }
+  tbody tr { cursor: pointer; }
+  tbody tr:hover { background: color-mix(in srgb, var(--accent) 6%, transparent); }
   tr.missing td:last-child { color: var(--danger); }
   td { padding: 0.3rem 0.4rem; vertical-align: middle; }
+  td.size { white-space: nowrap; }
   td.thumb { width: 3.5rem; height: 2.6rem; padding: 0.2rem; }
   td.thumb :global(img), td.thumb :global(.icon) { border-radius: 0.2rem; height: 2.6rem; }
   .path { max-width: 22rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
