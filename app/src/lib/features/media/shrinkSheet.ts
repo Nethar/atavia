@@ -1,4 +1,4 @@
-// Tabulka v okně Zmenšit snímky: skupiny, zbytek rodokmenu a celek v jedné jednotce
+// Tabulky v oknech Zmenšit snímky a přesunu fotek: skupiny, zbytek rodokmenu a celek v jedné jednotce
 // zaokrouhlené tak, aby se sloupce daly na obrazovce sečíst.
 
 export interface SheetGroup {
@@ -30,4 +30,30 @@ export function sheet(groups: SheetGroup[], free: number, total: number, step: n
     rest: [rest, Math.max(0, after - sum(1))],
     total: [before, after],
   };
+}
+
+/** Kolik ušetří zmenšení snímků (okno Zmenšit snímky). */
+export interface Savings {
+  /** Skupiny v pořadí, jak přišly: velikost a kolik by převod ušetřil. */
+  groups: { size: number; saves: number }[];
+  free: number;
+  /** Fotky a soubory, kterým převod nepomůže. */
+  others: number;
+  /** Zbylé údaje rodokmenu. */
+  data: number;
+  total: number;
+  /** Úspora zaškrtnutých skupin a prázdného místa. */
+  saved: number;
+  after: number;
+}
+
+/** Úspora v násobcích `step` bajtů. `stored` = všechny fotky a soubory včetně skupin. */
+export function savings(groups: SheetGroup[], free: number, stored: number, total: number, step: number): Savings {
+  const round = (n: number) => Math.round(n / step);
+  const rows = groups.map((g) => ({ size: round(g.before), saves: round(g.before - g.after) }));
+  const whole = round(total);
+  const rest = Math.max(0, whole - rows.reduce((n, r) => n + r.size, 0) - round(free));
+  const others = Math.min(rest, round(stored - groups.reduce((n, g) => n + g.before, 0)));
+  const saved = round(free) + rows.reduce((n, r, i) => n + (groups[i].on ? r.saves : 0), 0);
+  return { groups: rows, free: round(free), others, data: rest - others, total: whole, saved, after: whole - saved };
 }

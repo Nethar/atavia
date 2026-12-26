@@ -333,6 +333,7 @@ fn shrinks_whole_tree_and_can_be_undone() {
     assert_eq!(group(ShrinkGroup::Other), [photo]);
     let sizes: u64 = plan.items.iter().map(|i| i.size).sum();
     assert!(sizes + plan.free <= plan.total);
+    assert_eq!((plan.stored, plan.stored_size), (8, sizes));
     let saving: u64 = to_jpegs(&s.stored_media(&clippings).unwrap())
         .iter()
         .zip(&images)
