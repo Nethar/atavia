@@ -255,8 +255,8 @@ export async function pickSavePath(name: string, ext: string): Promise<string | 
 export { errorText };
 
 /** Obrázek, který by mohlo jít zmenšit. */
-/** Výřez u pramene ze schránky, jiný obrázek u pramene, obrázek mimo prameny. */
-export type ShrinkGroup = "clipping" | "source" | "other";
+/** Výřez u pramene ze schránky, jiný obrázek u pramene, obrázek mimo prameny, velké JPG u pramenů a mimo ně. */
+export type ShrinkGroup = "clipping" | "source" | "other" | "source_jpeg" | "other_jpeg";
 
 export interface ShrinkItem {
   id: number;

@@ -1,0 +1,1 @@
+Vylepšení: Okno Zmenšit snímky umí zmenšit i velké JPG, třeba celé strany matrik. Rozlišení i rámečky zůstanou a původní soubor program při dalším vložení pozná.

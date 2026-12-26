@@ -1,4 +1,4 @@
-//! Zmenšení obrázků uložených bez ztrát: přehled úspor a převod v celém rodokmenu,
+//! Zmenšení obrázků uložených bez ztrát a velkých JPG: přehled úspor a převod v celém rodokmenu,
 //! dotaz při vkládání velkého souboru z disku.
 
 use std::path::{Path, PathBuf};
@@ -53,7 +53,7 @@ pub(crate) async fn media_shrink_measure(
 ) -> Result<Vec<Option<u64>>, UiError> {
     let images = read_tree_bg(app, move |s| s.stored_media(&ids)).await?;
     background(move || {
-        Ok(shrink::to_jpegs(&images)
+        Ok(shrink::smaller_all(&images)
             .into_iter()
             .map(|jpeg| jpeg.map(|j| j.len() as u64))
             .collect())
