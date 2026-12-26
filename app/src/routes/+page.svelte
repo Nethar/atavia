@@ -82,6 +82,8 @@
   import { readOnlyNote, treeFile } from "$lib/readOnly.svelte";
   import LockBar from "$lib/features/tree-lock/LockBar.svelte";
   import LockToggle from "$lib/features/tree-lock/LockToggle.svelte";
+  import TreeName from "$lib/features/tree-name/TreeName.svelte";
+  import { shownWithoutName } from "$lib/features/tree-name/name";
   import { watchProblems } from "$lib/problems";
   import { tx as homeTx } from "$lib/features/home-person/texts";
   import type {
@@ -334,6 +336,8 @@
     historyPos = -1;
     selected = null;
     card = null;
+    // Údaje o rodokmenu patřily k předchozímu rodokmenu
+    showInfo = false;
     query = "";
     addPerson();
   }
@@ -1051,9 +1055,7 @@
       <button onclick={back} disabled={historyPos <= 0} title={withKeys(t().toolbar.backTitle)} aria-label={withKeys(t().toolbar.backTitle)} class="glyph"><Icon name="back" /></button>
       <button onclick={forward} disabled={historyPos >= history.length - 1} title={withKeys(t().toolbar.forwardTitle)} aria-label={withKeys(t().toolbar.forwardTitle)} class="glyph"><Icon name="forward" /></button>
       <button onclick={goHome} title={homePerson ? homeTx().goHome(fullName(homePerson)) : homeTx().noHome} aria-label={homeTx().home} class="glyph home" class:unset={!homePerson}><Icon name="home" /></button>
-      <span class="title">
-        {tree.name}
-      </span>
+      <TreeName {tree} onopen={() => (showInfo = true)} />
       <span class="saved" title={t().toolbar.savedTitle(tree.path ?? "")}>{t().toolbar.saved}</span>
     {/if}
     <span class="spacer"></span>
@@ -1356,7 +1358,7 @@
         <TreeInfoPanel
           version={treeVersion}
           onedited={(e) => applyEdited(e)}
-          onname={(n) => tree && (tree.name = n)}
+          onname={(n) => tree && (tree.name = n || shownWithoutName(tree))}
           onerror={(m) => (error = m)}
         />
         <LockToggle {tree} onchanged={lockChanged} onerror={(m) => (error = m)} />
@@ -1533,10 +1535,9 @@
   header .settings-btn { display: inline-flex; align-items: center; gap: 0.35rem; }
   /* pravá skupina (aktualizace, nastavení) se při zalomení přesune celá */
   .header-end { display: flex; align-items: center; gap: 0.2rem; margin-left: auto; }
-  .title { margin-left: 0.6rem; font-weight: 600; font-family: var(--font-name); max-width: 18rem; overflow: hidden; text-overflow: ellipsis; }
   .spacer { flex: 1; }
   header .update, header .update:hover:not(:disabled) { background: var(--ok); color: #fff; border-color: var(--ok); }
-  .saved { margin-left: 0.5rem; font-size: 0.8rem; padding: 0.1rem 0.55rem; border-radius: 1rem; color: var(--ok); background: var(--ok-bg); cursor: default; }
+  .saved { margin-left: 0.05rem; font-size: 0.8rem; padding: 0.1rem 0.55rem; border-radius: 1rem; color: var(--ok); background: var(--ok-bg); cursor: default; }
   .copy { margin-top: 0.3rem; font-size: 0.85rem; }
   .muted { color: var(--muted); }
   .small { font-size: 0.85rem; }
