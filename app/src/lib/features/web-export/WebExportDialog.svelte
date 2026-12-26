@@ -117,6 +117,26 @@
     return () => clearTimeout(t);
   });
 
+  /** Karta okna (pamatuje se). */
+  let tab = $state<"content" | "privacy" | "look">((localStorage.getItem("webExportTab") as "content") ?? "content");
+  $effect(() => localStorage.setItem("webExportTab", tab));
+
+  /** Úvodní stránka webu pro náhledy motivů; tvoří se, jen když je karta Vzhled vidět. */
+  let home = $state("");
+  /** Motiv se do náhledu dosazuje až tady, jeho změna proto stránku znovu netvoří. */
+  const homeOptions = $derived(JSON.stringify({ ...options, theme: "classic" }));
+  $effect(() => {
+    if (tab !== "look") return;
+    const o = JSON.parse(homeOptions);
+    void app.version;
+    let current = true;
+    invoke<string>("web_export_home", { options: o })
+      .then((html) => current && (home = html))
+      .catch((e) => (error = errorText(e)));
+    return () => (current = false);
+  });
+  const homeIn = (theme: string) => home.replace('data-theme="classic"', `data-theme="${theme}"`);
+
   async function run(label: string, f: () => Promise<void>) {
     error = "";
     busy = label;
@@ -176,10 +196,6 @@
       mobile = true;
     });
   };
-
-  /** Karta okna (pamatuje se). */
-  let tab = $state<"content" | "privacy" | "look">((localStorage.getItem("webExportTab") as "content") ?? "content");
-  $effect(() => localStorage.setItem("webExportTab", tab));
 
   /** Nabídka tlačítka Uložit…: do složky, ZIP, pro mobil. */
   let saveMenu = $state(false);
@@ -306,19 +322,28 @@
       </div>
 
       <div class="pane look" class:hidden={tab !== "look"}>
-        <div class="swatches" role="radiogroup" aria-label={tx().theme}>
-          {#each choices?.themes ?? [] as th (th.id)}
-            <button class="swatch {th.id}" class:on={options.theme === th.id} role="radio" aria-checked={options.theme === th.id} onclick={() => (options.theme = th.id)}><span></span>{th.label}</button>
-          {/each}
+        <!-- každá karta je zmenšená skutečná úvodní stránka webu v daném motivu -->
+        <div class="themes">
+          <div class="group" role="radiogroup" aria-label={tx().theme}>
+            {#each choices?.themes ?? [] as th (th.id)}
+              <div class="theme" class:on={options.theme === th.id}>
+                <div class="page">
+                  {#if home}<iframe title={th.label} srcdoc={homeIn(th.id)} sandbox="" tabindex="-1" aria-hidden="true" scrolling="no"></iframe>{/if}
+                </div>
+                <button role="radio" aria-checked={options.theme === th.id} title={th.id === "classic" ? tx().classicTitle : undefined}
+                  onclick={() => (options.theme = th.id)}>{th.label}</button>
+              </div>
+            {/each}
+          </div>
+          <label>{tx().maps}
+            <select bind:value={options.maps}>
+              <option value="mapy_cz">{tx().mapsCz}</option>
+              <option value="google">{tx().mapsGoogle}</option>
+              <option value="open_street_map">{tx().mapsOsm}</option>
+              <option value="none">{tx().mapsNone}</option>
+            </select>
+          </label>
         </div>
-        <label>{tx().maps}
-          <select bind:value={options.maps}>
-            <option value="mapy_cz">{tx().mapsCz}</option>
-            <option value="google">{tx().mapsGoogle}</option>
-            <option value="open_street_map">{tx().mapsOsm}</option>
-            <option value="none">{tx().mapsNone}</option>
-          </select>
-        </label>
       </div>
     </div>
   {/if}
@@ -387,15 +412,18 @@
   .lbl { font-size: 0.85rem; color: var(--muted); }
   .hint, .note { margin: 0; font-size: 0.8rem; color: var(--muted); }
   .scans-hint { padding-left: 1.6rem; }
-  .swatches { display: flex; gap: 0.5rem; flex-wrap: wrap; }
-  .swatch { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.9rem; padding: 0.3rem 0.8rem 0.3rem 0.3rem; border-radius: 1.2rem; }
-  .swatch.on { outline: 2px solid var(--accent); }
-  .swatch span { width: 1.4rem; height: 1.4rem; border-radius: 50%; border: 1px solid rgb(0 0 0 / 0.15); }
-  .swatch.classic span { background: linear-gradient(135deg, #1f3550 50%, #2f6fb3 50%); }
-  .swatch.garden span { background: linear-gradient(135deg, #2f5a2b 50%, #3f7d3a 50%); }
-  .swatch.chronicle span { background: linear-gradient(135deg, #4a3620 50%, #f4ecdc 50%); }
-  .swatch.brick span { background: linear-gradient(135deg, #7d2f1f 50%, #a8432b 50%); }
-  .swatch.night span { background: linear-gradient(135deg, #101318 50%, #e0b04a 50%); }
+  .themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 0.75rem; }
+  /* motivy i výběr map jsou v jedné mřížce, mapy vyplní volné místo za posledním motivem */
+  .group { display: contents; }
+  .theme { position: relative; border: 1px solid var(--border); border-radius: 0.6rem; overflow: hidden; }
+  .theme.on { outline: 2px solid var(--accent); }
+  /* stránka třikrát širší než karta, zmenšená na třetinu */
+  .page { aspect-ratio: 8 / 5; overflow: hidden; border-bottom: 1px solid var(--border); }
+  .page iframe { width: 300%; height: 300%; border: 0; transform: scale(0.33334); transform-origin: 0 0; pointer-events: none; display: block; }
+  .theme button { width: 100%; border: 0; border-radius: 0; background: transparent; padding: 0.35rem; font-size: 0.9rem; }
+  .theme.on button { font-weight: 600; }
+  /* kliknout jde na celou kartu */
+  .theme button::after { content: ""; position: absolute; inset: 0; }
   .summary { margin: 0.8rem 0 0; font-size: 0.9rem; }
   .done p { margin: 0 0 0.6rem; }
   .error { margin: 0.5rem 0 0; color: var(--danger); }

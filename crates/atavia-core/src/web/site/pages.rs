@@ -142,6 +142,27 @@ fn navigation(m: &Model, o: &SiteOptions) -> Vec<NavItem> {
     nav
 }
 
+/// Úvodní stránka sama o sobě pro náhled motivu: styly uvnitř, bez skriptů.
+pub(super) fn home_alone(m: &Model, o: &SiteOptions) -> String {
+    let scans = Scans::default();
+    let page = index(&Ctx {
+        m,
+        o,
+        nav: navigation(m, o),
+        home: None,
+        scans: &scans,
+    });
+    // náhled ukazuje základní podobu motivu, ne tmavou podle nastavení počítače
+    let style = STYLE.replace("(prefers-color-scheme: dark)", "not all");
+    String::from_utf8_lossy(&page.data)
+        .replace(
+            r#"<link rel="stylesheet" href="assets/style.css">"#,
+            &format!("<style>{style}</style>"),
+        )
+        .replace(r#"<script src="assets/data.js" defer></script>"#, "")
+        .replace(r#"<script src="assets/app.js" defer></script>"#, "")
+}
+
 pub(crate) fn render(m: &Model, o: &SiteOptions, scans: &Scans) -> Vec<SiteFile> {
     let nav = navigation(m, o);
     let c = Ctx {

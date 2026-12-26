@@ -6,7 +6,7 @@ pub mod table;
 mod xlsx;
 
 pub use data::{Selection, group_names};
-pub use site::{Site, SiteOptions, SiteSummary, generate, summary};
+pub use site::{Site, SiteOptions, SiteSummary, generate, home_preview, summary};
 pub use table::{
     Column, ColumnInfo, Delimiter, Table, TableOptions, build_table, columns, table_preview,
 };

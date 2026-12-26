@@ -17,6 +17,7 @@ test("Okno exportu webu a ochrana soukromí", async () => {
   assert.equal(filled, text);
 
   // kdo na webu bude: podle hlavní osoby, bez ní se nevybírá
+  await click(byText("Obsah", "button"));
   const scope = await inModal(By.css('[data-option="scope"]'));
   await scope.sendKeys(Key.END);
   await el(containing("Rodiče a předci partnerů na webu nebudou"));
@@ -35,6 +36,14 @@ test("Okno exportu webu a ochrana soukromí", async () => {
   // žijící osoby vůbec nezveřejnit
   await (await inModal(By.xpath(".//label[contains(., 'vůbec nedávat')]/input"))).click();
   await el(containing("Web bude mít 0 osob"));
+
+  // karta Vzhled: zmenšená úvodní stránka v každém motivu, klik na náhled motiv vybere
+  await click(byText("Vzhled", "button"));
+  await el(By.css(".theme iframe"));
+  const pages = await driver.executeScript("return [...document.querySelectorAll('.theme iframe')].map((f) => f.srcdoc)");
+  assert.deepEqual(pages.map((p) => /data-theme="(\w+)"/.exec(p)[1]), ["classic", "garden", "chronicle", "brick", "night"]);
+  await click(byText("Noc", "button"));
+  await el(By.xpath("//button[@role='radio'][@aria-checked='true'][normalize-space(.)='Noc']"));
 
   // řazení podle rodného příjmení se dá zapnout (karta Obsah)
   await click(byText("Obsah", "button"));
