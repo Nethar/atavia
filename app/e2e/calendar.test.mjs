@@ -134,9 +134,9 @@ test("dlouhé jméno ve výročích zůstane ve svém řádku", async () => {
   await (await inModal(byText("Přidat", "button"))).click();
   await gone(By.css("[aria-modal]"));
   await tool("Výročí a kalendář");
-  await el(By.css("[aria-modal] .list .person"));
+  await el(By.css(".list button.person"));
   const box = await driver.executeScript(`
-    const name = document.querySelector("[aria-modal] .list .person");
+    const name = document.querySelector(".list button.person");
     const cross = name.querySelector("span");
     const words = document.createRange();
     words.selectNodeContents(name.firstChild);
