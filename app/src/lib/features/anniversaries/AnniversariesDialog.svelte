@@ -183,8 +183,7 @@
       {:else if showDay}{a.day ? `${a.day}.` : "?"}{/if}
     </span>
     <span class="who">
-      {#each a.persons as p, i (p.id)}{#if i > 0}<span class="muted">{tx().and}</span>{/if}<button class="person" onclick={() => go(p.id)}>{p.name}</button>{/each}
-      {#if !a.living}<span class="muted" title={tx().deceased}> †</span>{/if}
+      {#each a.persons as p, i (p.id)}{#if i > 0}<span class="muted">{tx().and}</span>{/if}<button class="person" onclick={() => go(p.id)}>{p.name}{#if !a.living && i === a.persons.length - 1}<span class="muted" title={tx().deceased}>&nbsp;†</span>{/if}</button>{/each}
     </span>
     <span class="what">
       {a.label}{#if a.round}<span class="badge" title={tx().round}>{tx().roundBadge}</span>{/if}
@@ -324,8 +323,9 @@
   .filter label, .way label { display: block; margin: 0.15rem 0; }
   .filter summary { cursor: pointer; color: var(--muted); }
   .list { list-style: none; margin: 0; padding: 0; }
+  /* ne baseline: tlačítko se jménem má účaří až na posledním řádku a zalomené jméno by vyjelo nad řádek */
   .list li {
-    display: grid; grid-template-columns: 4.5rem 1fr 1fr; gap: 0.5rem; align-items: baseline;
+    display: grid; grid-template-columns: 4.5rem 1fr 1fr; gap: 0.5rem; align-items: start;
     padding: 0.35rem 0.25rem; border-bottom: 1px solid var(--border);
   }
   .list li.round .what { font-weight: 600; }
