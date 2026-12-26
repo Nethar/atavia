@@ -51,6 +51,16 @@ pub fn trees_dir() -> Option<PathBuf> {
     Some(dir)
 }
 
+/// Kde zapamatovaný rodokmen nebo složka je teď: na původním místě, nebo na stejném místě
+/// disku, ze kterého program běží (viz `portable.ts`).
+#[tauri::command]
+pub async fn portable_path(path: String) -> String {
+    match atavia_core::media::place::on_program_disk(&path) {
+        Some(here) => here.to_string_lossy().into_owned(),
+        None => path,
+    }
+}
+
 /// Před spuštěním: ověří, že program může běžet, a dočasné soubory přesměruje do `Data`.
 /// Když běžet nemůže, ukáže proč a vrátí `false`. U nainstalovaného programu nic nedělá.
 pub fn prepare() -> bool {

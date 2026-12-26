@@ -69,6 +69,20 @@ test("data programu jsou vedle něj", async () => {
   assert.equal(await driver.executeScript("return window.__ATAVIA_PORTABLE__"), path.dirname(program));
 });
 
+test("rodokmen zapamatovaný z jiného disku se otevře z disku programu", { skip: !windows }, async () => {
+  const saved = await driver.executeScript(
+    "const list = JSON.parse(localStorage.getItem('recentFiles')); const path = list[0].path;" +
+      "list[0].path = 'Q:' + path.slice(2);" +
+      "localStorage.setItem('recentFiles', JSON.stringify(list.slice(0, 1))); return path;",
+  );
+  assert.equal(saved.slice(0, 2).toLowerCase(), program.slice(0, 2).toLowerCase(), "rodokmen a program jsou na různých discích");
+  await menu("Soubor", "Zavřít");
+  await click(By.css(".recent button.link"));
+  await gone(By.css(".recent"));
+  const paths = await driver.executeScript("return JSON.parse(localStorage.getItem('recentFiles')).map((f) => f.path)");
+  assert.deepEqual(paths, [saved]);
+});
+
 // WebDriver dává WebView2 vlastní složku dat, proto se umístění ověřuje při obyčejném spuštění.
 test("bez WebDriveru jsou i data WebView2 vedle programu, v profilu nic", { skip: !windows }, async () => {
   // okno z předchozích testů by jinak spuštění převzalo

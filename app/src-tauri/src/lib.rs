@@ -1530,6 +1530,7 @@ pub fn run() {
             features::system::close_ready,
             features::system::opening_mark,
             features::system::opening_crashed,
+            features::portable::portable_path,
             // ── Karta osoby a ovládání (features/person.rs) ──
             features::person::set_custom_label,
             features::person::custom_labels,
