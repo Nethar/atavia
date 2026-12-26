@@ -1,1 +1,0 @@
-Oprava: Na Linuxu s grafickou kartou NVIDIA už text v dlouhých poznámkách a dalších posuvných oblastech nevypadá zdvojeně.

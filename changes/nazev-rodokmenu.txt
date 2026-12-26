@@ -1,2 +1,0 @@
-Vylepšení: Kliknutím na název rodokmenu nahoře v okně otevřete jeho údaje, kde ho můžete změnit; po najetí myší uvidíte i jméno souboru.
-Oprava: Když jste nový rodokmen založili z otevřených Údajů o rodokmenu, zůstaly Údaje otevřené místo karty první osoby.

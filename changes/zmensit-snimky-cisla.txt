@@ -1,1 +1,0 @@
-Vylepšení: Okno Zmenšit snímky ukazuje u každé skupiny, kolik se ušetří, a pod tabulkou výslednou velikost rodokmenu.

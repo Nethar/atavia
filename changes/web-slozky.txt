@@ -1,3 +1,0 @@
-Vylepšení: Uložený web má stránky osob, svazků a fotek přehledně v podsložkách, vedle úvodní stránky zůstaly jen hlavní přehledy.
-Vylepšení: Když jsou ve složce vybrané pro web jiné soubory, Atavia na to upozorní a nabídne uložení do nové podsložky.
-Oprava: Nové uložení webu do stejné složky už nesmaže vlastní soubory, které jste si dali do její podsložky media.

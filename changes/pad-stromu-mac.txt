@@ -1,1 +1,0 @@
-Oprava: Na Macu s macOS 27 už okno při přibližování a posouvání stromu nespadne.

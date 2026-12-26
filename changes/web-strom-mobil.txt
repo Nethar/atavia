@@ -1,2 +1,0 @@
-Vylepšení: Strom na webu se v telefonu ukáže jako rodina kolem jedné osoby na šířku obrazovky a klepnutím se přechází k dalším příbuzným; široký strom zůstal na přepínači.
-Vylepšení: Web uložený jako jeden soubor má i strom a hledání. Volba se teď jmenuje Jeden soubor k poslání.

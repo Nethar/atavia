@@ -1,1 +1,0 @@
-Oprava: Dlouhé jméno ve Výročích se zalomí uvnitř svého řádku a nepřekrývá předchozí řádek ani nadpis měsíce, křížek u zemřelých zůstává u jména.

@@ -1,1 +1,0 @@
-Oprava: Přenosná verze otevře naposledy otevřený rodokmen z flash disku, když v jiném počítači není na původním místě a na flash disku je ve stejné složce.

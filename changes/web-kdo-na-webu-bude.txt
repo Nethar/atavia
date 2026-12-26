@@ -1,2 +1,0 @@
-Nová funkce: V okně Webové stránky jde vybrat, že na webu budou jen předci hlavní osoby, nebo celá její příbuzná rodina bez předků partnerů.
-Oprava: Dva zaheslované weby z jednoho rodokmenu na stejném hostingu si už navzájem nepřepisují zapamatované heslo.

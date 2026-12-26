@@ -1,2 +1,0 @@
-Nová funkce: Soubor GEDCOM se změnami umí odebrat snímek od zápisu z pramene nebo ho vyměnit za jiný. Okno ukáže, co se smaže úplně a co zůstane jinde, a vy zaškrtnete, co se má provést.
-Vylepšení: Export GEDCOM píše u každého snímku stálé ID, takže se na něj dá při dalším načtení odkázat.

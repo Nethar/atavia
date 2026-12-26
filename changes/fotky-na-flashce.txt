@@ -1,1 +1,0 @@
-Vylepšení: Když flash disk dostane v jiném počítači jiné písmeno, program na něm sám najde i fotky a dokumenty, na které rodokmen odkazuje.

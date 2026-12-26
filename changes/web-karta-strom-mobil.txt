@@ -1,4 +1,0 @@
-Vylepšení: Na webu má stránka osoby hned pod jménem rodinu s portréty a odkazy na části stránky; život je časová osa s věkem, svatbami a narozením dětí.
-Vylepšení: Web se na mobilu ovládá stálou lištou dole (Úvod, Hledat, Strom, Osoby, Více) a hlavička zabírá jen jeden řádek.
-Vylepšení: Klik ve stromu na webu osobu jen označí a nabídne Otevřít kartu a Strom odsud, stejně jako v programu.
-Oprava: Dvojklik ve stromu na webu otevřel často kartu někoho jiného.

@@ -1,2 +1,0 @@
-Oprava: Rodokmen otevřený dvojklikem zůstane otevřený, program po spuštění nepřeskočí na naposledy otevřený.
-Oprava: Při spuštění už neproblikne úvodní obrazovka, když se rovnou otevírá rodokmen.

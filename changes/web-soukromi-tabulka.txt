@@ -1,1 +1,0 @@
-Vylepšení: V okně Webové stránky je na kartě Soukromí hned vedle profilu vidět, které údaje web zobrazí u všech, které jen u zemřelých a které u nikoho.
