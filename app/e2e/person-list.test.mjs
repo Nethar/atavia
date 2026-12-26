@@ -1,7 +1,7 @@
 // Seznam osob vlevo: hledání po slovech v libovolném pořadí (i podle místa narození),
 // zvýraznění nalezeného a skupiny podle příjmení. Syntetická data.
 import { test } from "node:test";
-import { assert, By, driver, el, useApp } from "./helpers.mjs";
+import { assert, By, byText, containing, driver, el, gone, inModal, modal, newTree, useApp } from "./helpers.mjs";
 import { familyTree } from "./search-data.mjs";
 
 useApp();
@@ -34,4 +34,17 @@ test("hledání po slovech a skupiny podle příjmení", async () => {
 
   await search("josef 1900");
   await driver.wait(async () => (await names()).length === 0, 5000);
+});
+
+test("osoba jen s křestním jménem je ve skupině bez příjmení", async () => {
+  await newTree();
+  await modal();
+  await (await inModal(By.css('input[placeholder="Jméno"]'))).sendKeys("Zeus");
+  await (await inModal(By.xpath(".//label[contains(., 'muž')]/input"))).click();
+  await (await inModal(byText("Přidat", "button"))).click();
+  await gone(By.css("[aria-modal]"));
+  await el(containing("Zeus", "h1"));
+  const group = await driver.executeScript("return [...document.querySelectorAll('ul.people li.group span')].map((s) => s.textContent).join(' ')");
+  assert.equal(group, "(bez příjmení) 1");
+  assert.deepEqual(await names(), ["Zeus"]);
 });

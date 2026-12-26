@@ -16,6 +16,7 @@ const messages: Translation = {
     no: "Non",
     dismiss: "masquer",
     noName: "(sans nom)",
+    noSurname: "(sans nom de famille)",
     discardQuestion: "Abandonner les modifications non enregistrées ?",
     keepEditing: "Continuer la saisie",
     discard: "Abandonner",
