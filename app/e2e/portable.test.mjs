@@ -95,7 +95,9 @@ test("rodokmen na dvou discích: program se zeptá a okno pro soubor začne na j
   assert.equal(spawnSync("subst", ["Q:", `${saved.slice(0, 2)}\\`]).status, 0, "subst");
   try {
     await start();
-    await el(containing(other, "p"));
+    // zpětná lomítka se do XPath nehodí, cesty se porovnají v textu okna
+    const question = await (await el(containing("Každý soubor se ukládá zvlášť", "p"))).getText();
+    assert.ok(question.includes(other) && question.includes(saved), question);
     const folder = await driver.executeAsyncScript(
       "const done = arguments[arguments.length - 1]; window.__TAURI_INTERNALS__.invoke('portable_folder', { tree: arguments[0] }).then(done, (e) => done(String(e)));",
       other,

@@ -28,7 +28,7 @@
 {/if}
 
 <style>
-  .text { margin: 0 0 0.9rem; max-width: 34rem; }
+  .text { margin: 0 0 0.9rem; max-width: 34rem; overflow-wrap: anywhere; }
   .options { display: flex; flex-direction: column; gap: 0.5rem; }
   .options button { text-align: left; padding: 0.55rem 0.8rem; white-space: normal; }
 </style>
