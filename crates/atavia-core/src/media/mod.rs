@@ -5,6 +5,7 @@
 //! portrét osoby je odkaz `person.portrait_media_id`. Všechny úpravy jdou přes
 //! [`Store::edit`], takže je lze vrátit (Zpět/Znovu) a jsou v historii změn.
 
+pub mod crop_only;
 pub mod face_detect;
 pub mod faces;
 pub mod focus;

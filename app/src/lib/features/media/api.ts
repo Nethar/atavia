@@ -6,6 +6,7 @@ import type { Edited, PersonRef, PortraitChange } from "$lib/types";
 import { locale, t } from "$lib/i18n";
 import { isWindows } from "$lib/keys";
 import type { AppApi } from "../types";
+import type { CropOrder, CropPlan } from "./cropOnly";
 import { tx as placeTx } from "./placeTexts";
 import { tx } from "./texts";
 import { errorText } from "$lib/util";
@@ -370,6 +371,9 @@ export const api = {
   /** Velikosti po převodu; null = převod by nepomohl. */
   shrinkMeasure: (ids: number[]) => invoke<(number | null)[]>("media_shrink_measure", { ids }),
   shrink: (ids: number[]) => invoke<Edited<Shrunk>>("media_shrink", { ids }),
+  cropPlan: () => invoke<CropPlan>("media_crop_plan"),
+  /** Odloží zálohu, nechá u zápisů jen výřezy a zmenší soubor rodokmenu. */
+  keepCrops: (orders: CropOrder[]) => invoke<Edited<Shrunk>>("media_keep_crops", { orders }),
   places: () => invoke<MediaPlaces>("media_places"),
   outPlan: () => invoke<OutPlan>("media_out_plan"),
   folderCheck: (dir: string) => invoke<FolderCheck>("media_folder_check", { dir }),

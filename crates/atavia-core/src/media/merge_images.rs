@@ -133,13 +133,13 @@ pub struct ImageReport {
     pub left: usize,
 }
 
-struct Current {
-    title: String,
-    size: u64,
-    linked: bool,
+pub(super) struct Current {
+    pub title: String,
+    pub size: u64,
+    pub linked: bool,
 }
 
-fn current(conn: &Connection, id: MediaId) -> Result<Current, StoreError> {
+pub(super) fn current(conn: &Connection, id: MediaId) -> Result<Current, StoreError> {
     Ok(conn.query_row(
         "SELECT title, ifnull(length(data), 0), data IS NULL FROM media WHERE id = ?1",
         [id],
@@ -174,7 +174,7 @@ fn record(conn: &Connection, tree: u64, uid: &str) -> Result<Option<i64>, StoreE
 }
 
 /// Všechna použití snímku v rodokmenu.
-fn uses_of(
+pub(super) fn uses_of(
     conn: &Connection,
     tree: &TreeData,
     media: MediaId,
@@ -255,7 +255,7 @@ fn uses_of(
 }
 
 /// Obsah média: uložený, nebo ze souboru na disku.
-fn content(conn: &Connection, id: MediaId) -> Result<Option<Vec<u8>>, StoreError> {
+pub(super) fn content(conn: &Connection, id: MediaId) -> Result<Option<Vec<u8>>, StoreError> {
     let (data, path): (Option<Vec<u8>>, Option<String>) = conn.query_row(
         "SELECT data, linked_path FROM media WHERE id = ?1",
         [id],
@@ -487,7 +487,7 @@ pub(super) fn replace(
                 [change.media],
             )?;
         }
-        touch(conn, change)?;
+        touch(conn, &change.uses)?;
         done += 1;
     }
     Ok(done)
@@ -505,35 +505,51 @@ pub(super) fn remove(
         let Some(record) = change.uses.first().and_then(|u| u.record) else {
             continue;
         };
-        for citation in crate::sources::record::same_record(conn, record)? {
-            conn.execute(
-                "DELETE FROM citation_image WHERE citation_id = ?1 AND media_id = ?2",
-                [citation, change.media],
-            )?;
-            // sloupec pro starší verze drží první snímek zápisu
-            conn.execute(
-                "UPDATE citation SET media_id = (SELECT media_id FROM citation_image
-                     WHERE citation_id = ?1 ORDER BY position LIMIT 1)
-                 WHERE id = ?1 AND media_id = ?2",
-                [citation, change.media],
-            )?;
-        }
-        touch(conn, change)?;
+        detach(conn, record, change.media)?;
+        touch(conn, &change.uses)?;
         report.removed += 1;
     }
     let media: HashSet<MediaId> = removals().map(|c| c.media).collect();
-    for id in media {
-        report.deleted += conn.execute(
-            &format!("DELETE FROM media WHERE id IN (SELECT m.id FROM media m WHERE m.id = ?1 AND {UNUSED})"),
-            [id],
+    report.deleted += drop_unused(conn, &media)?;
+    Ok(())
+}
+
+/// Odebere snímek od všech citací zápisu.
+pub(super) fn detach(conn: &Connection, record: i64, media: MediaId) -> Result<(), StoreError> {
+    for citation in crate::sources::record::same_record(conn, record)? {
+        conn.execute(
+            "DELETE FROM citation_image WHERE citation_id = ?1 AND media_id = ?2",
+            [citation, media],
+        )?;
+        // sloupec pro starší verze drží první snímek zápisu
+        conn.execute(
+            "UPDATE citation SET media_id = (SELECT media_id FROM citation_image
+                 WHERE citation_id = ?1 ORDER BY position LIMIT 1)
+             WHERE id = ?1 AND media_id = ?2",
+            [citation, media],
         )?;
     }
     Ok(())
 }
 
+/// Smaže ty ze snímků, které už nikdo nepoužívá. Vrátí jejich počet.
+pub(super) fn drop_unused(
+    conn: &Connection,
+    media: &HashSet<MediaId>,
+) -> Result<usize, StoreError> {
+    let mut delete = conn.prepare_cached(&format!(
+        "DELETE FROM media WHERE id IN (SELECT m.id FROM media m WHERE m.id = ?1 AND {UNUSED})"
+    ))?;
+    let mut deleted = 0;
+    for id in media {
+        deleted += delete.execute([id])?;
+    }
+    Ok(deleted)
+}
+
 /// Osobám, kterých se změna týká, posune datum poslední změny.
-fn touch(conn: &Connection, change: &ImageChange) -> Result<(), StoreError> {
-    let people: HashSet<PersonId> = change.uses.iter().filter_map(|u| u.person).collect();
+pub(super) fn touch(conn: &Connection, uses: &[ImageUse]) -> Result<(), StoreError> {
+    let people: HashSet<PersonId> = uses.iter().filter_map(|u| u.person).collect();
     for person in people {
         conn.execute(
             "UPDATE person SET changed_at = ?2 WHERE id = ?1",

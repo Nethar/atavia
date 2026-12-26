@@ -31,7 +31,7 @@ pub(crate) fn ensure_schema(conn: &Connection) -> Result<(), StoreError> {
 }
 
 /// Zapamatuje si, že snímek vznikl vložením u pramene.
-pub(super) fn mark(conn: &Connection, media: i64, from_file: bool) -> Result<(), StoreError> {
+pub(crate) fn mark(conn: &Connection, media: i64, from_file: bool) -> Result<(), StoreError> {
     conn.execute(
         "INSERT OR IGNORE INTO citation_upload (media_id, from_file) VALUES (?1, ?2)",
         (media, from_file),
@@ -49,6 +49,18 @@ pub(crate) fn mark_imported(conn: &Connection) -> Result<(), StoreError> {
            AND NOT EXISTS (SELECT 1 FROM media_link WHERE media_id = m.id)
            AND NOT EXISTS (SELECT 1 FROM person WHERE portrait_media_id = m.id)",
         [],
+    )?;
+    Ok(())
+}
+
+/// Totéž pro jeden snímek: má-li ho jen zápis, odejde s posledním zápisem.
+pub(crate) fn mark_record_only(conn: &Connection, media: i64) -> Result<(), StoreError> {
+    conn.execute(
+        "INSERT OR IGNORE INTO citation_upload (media_id)
+         SELECT m.id FROM media m WHERE m.id = ?1
+           AND NOT EXISTS (SELECT 1 FROM media_link WHERE media_id = m.id)
+           AND NOT EXISTS (SELECT 1 FROM person WHERE portrait_media_id = m.id)",
+        [media],
     )?;
     Ok(())
 }

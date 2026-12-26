@@ -806,6 +806,27 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("history.media_delete_n#many", "zmazanie {n} súborov"),
     ("history.media_reorder", "zmena poradia fotiek osoby {name}"),
     ("history.media_relink", "zmena cesty {what}"),
+    (
+        "history.keep_crops#one",
+        "výrez namiesto celej strany pri {n} zápise",
+    ),
+    (
+        "history.keep_crops#few",
+        "výrez namiesto celej strany pri {n} zápisoch",
+    ),
+    (
+        "history.keep_crops#many",
+        "výrez namiesto celej strany pri {n} zápisoch",
+    ),
+    ("history.crop_image", "vystrihnutie výrezu z celej strany"),
+    ("media.crop.title", "{title}, výrez"),
+    ("media.crop.untitled", "Výrez"),
+    ("media.crop.page_suffix", "celá strana"),
+    (
+        "media.crop.unreadable",
+        "Snímka „{title}“ sa nedá prečítať, výrez z nej vystrihnúť nejde.",
+    ),
+    ("backup.before_crops", "pred odobratím celých strán"),
     ("history.media_shrink#one", "zmenšenie {n} snímky"),
     ("history.media_shrink#few", "zmenšenie {n} snímok"),
     ("history.media_shrink#many", "zmenšenie {n} snímok"),

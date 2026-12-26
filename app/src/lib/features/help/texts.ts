@@ -472,6 +472,7 @@ export const helpAnchors: [string, string][] = [
   ["Fotky a soubory", "prehled-souboru"],
   ["Kde jsou fotky a soubory uložené", "kde-jsou-fotky"],
   ["Přesunout fotky do složky", "kde-jsou-fotky"],
+  ["Nechat jen výřezy", "nechat-jen-vyrezy"],
   ["Vrátit fotky do rodokmenu", "fotky-zpatky"],
   ["Vložit", "fotky"],
   ["Přiřadit osobě", "fotky"],
