@@ -8,6 +8,7 @@
   import { switchTree } from "$lib/leave";
   import type { TreeOverview, UiError } from "$lib/types";
   import type { FeatureProps } from "../types";
+  import { shrinkLoaded, type ImageSaving } from "../media/shrink.svelte";
   import { errorText } from "$lib/util";
   import { chooseTreeFile } from "$lib/treeFile";
 
@@ -41,11 +42,9 @@
     busy = true;
     failed = "";
     try {
-      const tree = await switchTree(() => invoke<TreeOverview>("gedcom_import", {
-        path,
-        options: { media_as_links: mediaAsLinks, keep_ids: keepIds },
-        saveTo,
-      }));
+      const options = { media_as_links: mediaAsLinks, keep_ids: keepIds };
+      const shrink = await shrinkLoaded(() => invoke<ImageSaving[]>("gedcom_read", { path, options }));
+      const tree = await switchTree(() => invoke<TreeOverview>("gedcom_import", { path, options, saveTo, shrink }));
       app.showTree(tree);
       const n = tree.report?.warnings.length ?? 0;
       app.notify(

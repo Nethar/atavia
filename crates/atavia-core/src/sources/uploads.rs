@@ -1,10 +1,11 @@
-//! Úklid snímků vložených přímo u pramene (výřezy z matrik). Tabulka `citation_upload`
+//! Úklid snímků vložených přímo u pramene (výřezy z matrik) nebo načtených z GEDCOM jen
+//! k zápisu. Tabulka `citation_upload`
 //! si je pamatuje. Když takový snímek přestane používat poslední zápis (odebrání od
 //! zápisu, smazání zápisu, události, osoby nebo pramene), smaže se v témže kroku, takže
 //! ho Zpět vrátí. Snímek, který se k zápisu vůbec nepřipojil (okno zavřené bez uložení),
 //! se smaže při dalším otevření rodokmenu. Fotky a soubory vložené jinde se samy nemažou.
 
-use rusqlite::Connection;
+use rusqlite::{Connection, OptionalExtension};
 
 use crate::store::{Store, StoreError, has_column};
 
@@ -36,6 +37,40 @@ pub(super) fn mark(conn: &Connection, media: i64, from_file: bool) -> Result<(),
         (media, from_file),
     )?;
     Ok(())
+}
+
+/// Zapamatuje si snímky načtené z GEDCOM, které má jen zápis u pramene, ne osoba.
+pub(crate) fn mark_imported(conn: &Connection) -> Result<(), StoreError> {
+    conn.execute(
+        "INSERT OR IGNORE INTO citation_upload (media_id)
+         SELECT m.id FROM media m
+         WHERE (EXISTS (SELECT 1 FROM citation_image WHERE media_id = m.id)
+                OR EXISTS (SELECT 1 FROM citation WHERE media_id = m.id))
+           AND NOT EXISTS (SELECT 1 FROM media_link WHERE media_id = m.id)
+           AND NOT EXISTS (SELECT 1 FROM person WHERE portrait_media_id = m.id)",
+        [],
+    )?;
+    Ok(())
+}
+
+/// Snímek `new` vznikl spojením ze snímku `id` druhého rodokmenu: převezme, že patří jen k zápisu.
+pub(crate) fn copy_mark(
+    conn: &Connection,
+    new: i64,
+    other: &Connection,
+    id: i64,
+) -> Result<(), StoreError> {
+    let from_file: Option<bool> = other
+        .query_row(
+            "SELECT from_file FROM citation_upload WHERE media_id = ?1",
+            [id],
+            |r| r.get(0),
+        )
+        .optional()?;
+    match from_file {
+        Some(from_file) => mark(conn, new, from_file),
+        None => Ok(()),
+    }
 }
 
 /// Soubor vložený i jinde než u pramene je běžná fotka a sám se už nesmaže.

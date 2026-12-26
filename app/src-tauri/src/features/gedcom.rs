@@ -1,28 +1,79 @@
 //! Import a export GEDCOM.
 
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 
 use atavia_core::gedcom::{self, GedcomExportOptions, GedcomImportOptions};
+use atavia_core::media::shrink::LoadedImage;
+use atavia_core::{ImportReport, Store};
 use serde::Serialize;
 use tauri::State;
 
+use super::media::{ImageSaving, image_savings};
 use crate::{AppState, TreeOverview, UiError, read_tree_bg, replace_tree, save_target, ui_error};
 
-/// Načte GEDCOM (`.ged`, `.gdz`) jako nový rodokmen a uloží ho do `save_to`.
+/// Soubor načtený kvůli dotazu na velké obrázky; [`gedcom_import`] ho už nečte znovu.
+struct Loaded {
+    path: String,
+    store: Store,
+    report: ImportReport,
+    images: Vec<LoadedImage>,
+}
+
+static LOADED: Mutex<Option<Loaded>> = Mutex::new(None);
+
+/// Načte GEDCOM a vrátí velké obrázky, které jdou uložit úsporněji jako JPG.
+#[tauri::command]
+pub async fn gedcom_read(
+    path: String,
+    options: GedcomImportOptions,
+) -> Result<Vec<ImageSaving>, UiError> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let (store, report) = gedcom::import_file(&path, &options)?;
+        let images = store.loaded_images()?;
+        let savings = image_savings(&images);
+        *LOADED.lock().expect("zámek importu") = Some(Loaded {
+            path,
+            store,
+            report,
+            images,
+        });
+        Ok(savings)
+    })
+    .await
+    .map_err(|e| ui_error(e.to_string()))?
+}
+
+/// Načte GEDCOM (`.ged`, `.gdz`) jako nový rodokmen a uloží ho do `save_to`. Po [`gedcom_read`]
+/// použije už načtený rodokmen a při `shrink` = ano
+/// v něm velké obrázky uloží jako JPG. Bez `shrink` se soubor nečetl předem, načte se teď.
 /// Běží mimo hlavní vlákno, aby okno u velkých souborů nezamrzlo a ukázalo, že načítá.
 #[tauri::command]
 pub async fn gedcom_import(
     path: String,
     options: GedcomImportOptions,
     save_to: String,
+    shrink: Option<bool>,
     app: tauri::AppHandle,
     state: State<'_, AppState>,
 ) -> Result<TreeOverview, UiError> {
     let target = save_target(save_to, &state)?;
-    let (store, report) =
-        tauri::async_runtime::spawn_blocking(move || gedcom::import_file(&path, &options))
-            .await
-            .map_err(|e| ui_error(e.to_string()))??;
+    let loaded = LOADED
+        .lock()
+        .expect("zámek importu")
+        .take()
+        .filter(|l| shrink.is_some() && l.path == path);
+    let (store, report) = tauri::async_runtime::spawn_blocking(move || {
+        let Some(loaded) = loaded else {
+            return Ok(gedcom::import_file(&path, &options)?);
+        };
+        if shrink == Some(true) {
+            loaded.store.shrink_loaded(&loaded.images)?;
+        }
+        Ok::<_, UiError>((loaded.store, loaded.report))
+    })
+    .await
+    .map_err(|e| ui_error(e.to_string()))??;
     replace_tree(store, Some(report), target, &app, &state)
 }
 
