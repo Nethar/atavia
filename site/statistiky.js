@@ -264,7 +264,7 @@
   {
     const table = document.getElementById("table");
     const head = html("tr", undefined, html("thead", undefined, table));
-    for (const h of ["Verze", "Vydáno", "Celkem", "Windows", "macOS", "z toho aktualizace", "Linux", "Za 1 den", "Za 3 dny", "Za 7 dní", "Nejvíc za den"])
+    for (const h of ["Verze", "Vydáno", "Celkem", "Windows", "Linux", "macOS", "Za 1 den", "Za 3 dny", "Za 7 dní", "Nejvíc za den"])
       html("th", h, head);
     const body = html("tbody", undefined, table);
     const within = (v, n) => {
@@ -281,9 +281,8 @@
         timeFmt.format(new Date(v.released)),
         num(v.total) + (v.before ? "*" : ""),
         num(v.windows),
-        num(v.macos + v.macUpdate),
-        num(v.macUpdate),
         num(v.linux),
+        num(v.macos + v.macUpdate),
         within(v, 1),
         within(v, 3),
         within(v, 7),
