@@ -65,6 +65,17 @@ pub(crate) fn wait_for_backup() {
     }
 }
 
+/// Zálohuje dnešní stav a počká na dokončení (před velkým zásahem do rodokmenu). Když se od
+/// poslední zálohy nic nezměnilo, nová se nedělá.
+pub(crate) fn backup_now(app: &tauri::AppHandle, state: &AppState) {
+    if let Some(tree) = state.tree.lock().expect("zámek stavu").as_mut()
+        && tree.backed_up_changes != Some(tree.store.change_count())
+    {
+        maybe_backup(app, tree, true);
+    }
+    wait_for_backup();
+}
+
 fn maybe_backup(app: &tauri::AppHandle, tree: &mut OpenTree, force: bool) {
     use std::sync::atomic::Ordering;
     const RUNNING: &std::sync::atomic::AtomicBool = &BACKUP_RUNNING;

@@ -22,6 +22,15 @@ const press = (label) => click(By.xpath(`//*[@aria-modal]//button[normalize-spac
 const dir = mkdtempSync(path.join(os.tmpdir(), "atavia-e2e-merge-"));
 const other = path.join(dir, "druhy.rodx");
 
+/** Volání příkazu programu, vrátí jeho výsledek. */
+const call = (cmd, args) =>
+  driver.executeAsyncScript(
+    "const done = arguments[arguments.length - 1];" +
+      "window.__TAURI_INTERNALS__.invoke(arguments[0], arguments[1]).then(done, (e) => done(String(e?.message ?? e)));",
+    cmd,
+    args,
+  );
+
 const person = (n, given, surname, sex, birth, parents = "") =>
   `<Person><Number>${n}</Number><ID>${n}</ID><FirstName>${given}</FirstName><LastName>${surname}</LastName>` +
   `<Gender>${sex}</Gender><Locked>false</Locked><IsLiving>false</IsLiving>` +
@@ -64,10 +73,17 @@ test("spojení s jiným rodokmenem", async () => {
 
   await press("Pokračovat");
   await el(containing("žádné údaje neliší"));
+  // název souboru je i v titulku okna; těsně před spojením vznikne záloha
+  const tree = await driver.executeScript("return JSON.parse(localStorage.getItem('recentFiles'))[0].path");
+  assert.equal(await call("plugin:window|title", { label: "main" }), `${path.basename(tree)} — Atavia 2`);
+  // zálohy se jmenují podle vteřiny: ta z otevření už musí být starší
+  const before = (await call("list_backups", { path: tree }))[0]?.path;
+  await driver.sleep(1100);
   await press("Spojit rodokmeny");
   await gone(By.css("[aria-modal]"));
   await el(containing("3 z 3 osob"));
   await el(containing("Anna Spojená"));
+  assert.notEqual((await call("list_backups", { path: tree }))[0].path, before);
 
   // celé spojení vrátí jeden krok Zpět
   await click(By.css('button[title^="Zpět: spojení s rodokmenem druhy"]'));

@@ -458,6 +458,78 @@ fn files_are_embedded_or_linked() {
     }
 }
 
+/// Co podle nápovědy (Co se načte a co ne) soubor u známých osob nezmění.
+#[test]
+fn file_does_not_change_parentage_or_lock() {
+    let dir = Dir::new("nejde");
+    let mut s = tree(&dir);
+    let lock = dir.ged(
+        "zamek.ged",
+        "0 @a@ INDI\n1 REFN 7\n1 NAME Jan /Zkušební/\n1 RESN locked",
+    );
+    load(&mut s, &lock);
+    assert!(card(&s, "7").locked);
+
+    let path = dir.ged(
+        "nejde.ged",
+        "0 @a@ INDI\n1 REFN 7\n1 NAME Jan /Zkušební/\n1 FAMS @f@\n\
+         0 @b@ INDI\n1 REFN 8\n1 NAME Marie /Zkušební/\n1 FAMS @f@\n\
+         0 @c@ INDI\n1 REFN 9\n1 NAME Anna /Zkušební/\n1 FAMC @f@\n2 PEDI adopted\n\
+         0 @f@ FAM\n1 HUSB @a@\n1 WIFE @b@\n1 CHIL @c@",
+    );
+    assert_nothing_new(&mut s, &path, true);
+    assert!(card(&s, "7").locked);
+}
+
+/// Soubor se změnami: snímek u Jana.
+fn photo_file(dir: &Dir, name: &str, version: &str, file: &str) -> PathBuf {
+    dir.write(
+        name,
+        format!(
+            "0 HEAD\n1 GEDC\n2 VERS {version}\n1 CHAR UTF-8\n0 @x@ INDI\n1 REFN 7\n1 NAME Jan /Zkušební/\n1 OBJE\n2 FILE {file}\n0 TRLR\n"
+        ),
+    );
+    dir.0.join(name)
+}
+
+#[test]
+fn linked_file_is_not_added_again() {
+    let dir = Dir::new("odkaz-jinak");
+    dir.write("Snímek 1.png", png(20, 10));
+    let file = dir.0.join("Snímek 1.png").to_string_lossy().into_owned();
+    let first = photo_file(&dir, "prvni.ged", "5.5.1", &file);
+    let mut s = tree(&dir);
+    load_with(&mut s, &first, true, true);
+    assert_eq!(
+        s.all_media().unwrap()[0].linked_path.as_deref(),
+        Some(file.as_str())
+    );
+
+    // tentýž soubor zapsaný jako URL, jako v exportu GEDCOM 7
+    let slashes = file.replace('\\', "/").replace(' ', "%20");
+    let url = format!("file:///{}", slashes.trim_start_matches('/'));
+    let again = photo_file(&dir, "url.ged", "7.0", &url);
+    // kopie s jiným názvem má stejný obsah
+    dir.write("kopie.png", png(20, 10));
+    let copy = photo_file(&dir, "kopie.ged", "5.5.1", "kopie.png");
+    for path in [&again, &copy] {
+        for links in [true, false] {
+            assert_nothing_new(&mut s, path, links);
+            let media = s.all_media().unwrap();
+            assert_eq!(media.len(), 1);
+            assert!(!media[0].embedded);
+        }
+    }
+
+    // soubor na disku chybí: rozhodne cesta z Windows bez ohledu na zápis
+    let first = photo_file(&dir, "win.ged", "5.5.1", r"C:\Slozka\snimek.jpg");
+    let mut s = tree(&dir);
+    load_with(&mut s, &first, true, true);
+    let again = photo_file(&dir, "win7.ged", "7.0", "file:///c:/slozka/Snimek.jpg");
+    assert_nothing_new(&mut s, &again, true);
+    assert_nothing_new(&mut s, &again, false);
+}
+
 #[test]
 fn numbers_decide_who_is_who() {
     let dir = Dir::new("cisla");

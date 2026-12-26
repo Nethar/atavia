@@ -9,6 +9,7 @@
   import { invoke } from "@tauri-apps/api/core";
   import { open, save } from "@tauri-apps/plugin-dialog";
   import { chooseTreeFile, isAtaviaFile } from "$lib/treeFile";
+  import { showFileInTitle } from "$lib/windowTitle";
   import type { Update } from "@tauri-apps/plugin-updater";
   import { relaunch } from "@tauri-apps/plugin-process";
   import { startHourlyCheck } from "$lib/features/update-check/hourly";
@@ -98,6 +99,7 @@
     treeFile.locked = !tree?.read_only && !!tree?.lock.locked;
     treeFile.readOnly = !!tree?.read_only || treeFile.locked;
   });
+  $effect(() => showFileInTitle(tree?.path));
   let error = $state("");
   let busy = $state(false);
   let query = $state("");

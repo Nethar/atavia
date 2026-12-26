@@ -3,12 +3,14 @@
 //! u stejně velkých souborů, takže je hledání rychlé i s mnoha velkými fotkami.
 //! Zmenšený obrázek (`shrink.rs`) se pozná i podle souboru, ze kterého vznikl.
 
+use std::cell::OnceCell;
 use std::collections::HashMap;
 
-use rusqlite::{Connection, OptionalExtension, params};
+use rusqlite::{Connection, params};
 use serde::{Deserialize, Serialize};
 
 use super::MediaItem;
+use super::paths::path_key;
 use super::shrink::originals_of_size;
 use crate::card::{MediaId, PersonRef};
 use crate::model::PersonId;
@@ -57,6 +59,75 @@ fn of_size(
     Ok(ids)
 }
 
+/// Odkazy na soubory na disku; nejdřív ty, které má osoba.
+fn linked(
+    conn: &Connection,
+    person: Option<PersonId>,
+) -> Result<Vec<(MediaId, String)>, StoreError> {
+    Ok(conn
+        .prepare_cached(
+            "SELECT id, linked_path FROM media m WHERE data IS NULL AND linked_path IS NOT NULL
+             ORDER BY EXISTS (SELECT 1 FROM media_link WHERE media_id = m.id AND person_id = ?1) DESC, id",
+        )?
+        .query_map([person], |r| Ok((r.get(0)?, r.get(1)?)))?
+        .collect::<Result<_, _>>()?)
+}
+
+/// Odkazy na disk připravené k hledání mnoha souborů při spojování rodokmenů.
+#[derive(Default)]
+pub(crate) struct Links {
+    all: Vec<(MediaId, String)>,
+    by_path: HashMap<String, MediaId>,
+    /// Podle velikosti souboru; zjistí se z disku až při prvním hledání podle obsahu.
+    by_size: OnceCell<HashMap<u64, Vec<usize>>>,
+}
+
+impl Links {
+    pub fn new(conn: &Connection) -> Result<Self, StoreError> {
+        let mut links = Self {
+            all: linked(conn, None)?,
+            ..Self::default()
+        };
+        for i in 0..links.all.len() {
+            let (id, path) = &links.all[i];
+            links.by_path.entry(path_key(path)).or_insert(*id);
+        }
+        Ok(links)
+    }
+
+    /// Přidá odkaz vložený během spojování; najde se už jen podle cesty, ne podle obsahu.
+    pub fn add(&mut self, id: MediaId, path: &str) {
+        self.by_path.entry(path_key(path)).or_insert(id);
+    }
+
+    /// Odkaz na stejnou cestu, i když je jinak zapsaná.
+    pub fn path(&self, path: &str) -> Option<MediaId> {
+        self.by_path.get(&path_key(path)).copied()
+    }
+
+    /// Odkaz na soubor se stejným obsahem.
+    pub fn content(&self, data: &[u8]) -> Option<MediaId> {
+        let by_size = self.by_size.get_or_init(|| {
+            let mut out: HashMap<u64, Vec<usize>> = HashMap::new();
+            for (i, (_, path)) in self.all.iter().enumerate() {
+                if let Ok(m) = std::fs::metadata(path)
+                    && m.is_file()
+                    && m.len() > 0
+                {
+                    out.entry(m.len()).or_default().push(i);
+                }
+            }
+            out
+        });
+        by_size
+            .get(&(data.len() as u64))?
+            .iter()
+            .map(|&i| &self.all[i])
+            .find(|(_, path)| std::fs::read(path).is_ok_and(|d| d == data))
+            .map(|(id, _)| *id)
+    }
+}
+
 /// Odkazy na soubory dané velikosti, které na disku jsou; nejdřív ty, které má osoba.
 fn linked_of_size(
     conn: &Connection,
@@ -66,14 +137,7 @@ fn linked_of_size(
     if size == 0 {
         return Ok(Vec::new());
     }
-    let all: Vec<(MediaId, String)> = conn
-        .prepare_cached(
-            "SELECT id, linked_path FROM media m WHERE data IS NULL AND linked_path IS NOT NULL
-             ORDER BY EXISTS (SELECT 1 FROM media_link WHERE media_id = m.id AND person_id = ?1) DESC, id",
-        )?
-        .query_map([person], |r| Ok((r.get(0)?, r.get(1)?)))?
-        .collect::<Result<_, _>>()?;
-    Ok(all
+    Ok(linked(conn, person)?
         .into_iter()
         .filter(|(_, p)| std::fs::metadata(p).is_ok_and(|m| m.is_file() && m.len() == size))
         .collect())
@@ -127,17 +191,12 @@ pub(crate) fn find_file(
     person: Option<PersonId>,
 ) -> Result<Option<MediaId>, StoreError> {
     if link {
-        let linked = conn
-            .query_row(
-                "SELECT id FROM media m WHERE data IS NULL AND linked_path = ?1
-                 ORDER BY EXISTS (SELECT 1 FROM media_link WHERE media_id = m.id AND person_id = ?2) DESC, id
-                 LIMIT 1",
-                params![path, person],
-                |r| r.get(0),
-            )
-            .optional()?;
-        if linked.is_some() {
-            return Ok(linked);
+        let key = path_key(path);
+        let same = linked(conn, person)?
+            .into_iter()
+            .find(|(_, p)| path_key(p) == key);
+        if let Some((id, _)) = same {
+            return Ok(Some(id));
         }
     }
     let Ok(meta) = std::fs::metadata(path) else {

@@ -5,7 +5,7 @@
 
 pub mod dates;
 pub mod export;
-mod files;
+pub(crate) mod files;
 pub mod html;
 pub mod import;
 mod notes;

@@ -410,12 +410,15 @@ pub(crate) async fn merge_savings(
 }
 
 /// Spojí rodokmeny podle dvojic a voleb; jeden krok historie (Zpět ho vrátí celý).
-#[tauri::command]
+/// Těsně předtím se rodokmen zálohuje, protože Zpět funguje jen do zavření programu. Na zálohu
+/// se čeká, proto příkaz běží mimo hlavní vlákno.
+#[tauri::command(async)]
 pub(crate) fn merge_apply(
     pairs: Vec<(i64, i64)>,
     choices: MergeChoices,
     media_as_links: bool,
     shrink: Option<bool>,
+    app: tauri::AppHandle,
     state: State<AppState>,
 ) -> Result<Edited<MergeReport>, UiError> {
     let pairs = pairs_of(pairs);
@@ -429,6 +432,7 @@ pub(crate) fn merge_apply(
         _ => &[],
     };
     session.other.shrink(images)?;
+    crate::backup_now(&app, &state);
     let result = crate::mutate_existing(&state, |s| {
         s.merge_from(&session.other.store, &pairs, &choices, &session.name)
     })?;
