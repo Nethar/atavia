@@ -832,21 +832,32 @@ impl<'a> Writer<'a> {
         {
             let (date, place) = when_where(e);
             let label = crate::i18n::event_label(&e.kind);
-            let label = match e.description.trim() {
-                "" => label,
-                d => format!("{label} ({d})"),
+            let description = e.description.trim();
+            // obecná událost: název je první řádek popisu („Zvolení králem 11. 7. 1346 …“),
+            // další řádky jsou samostatné věty za ním
+            let (label, more) = match (e.kind.as_str(), description) {
+                (_, "") => (label, ""),
+                ("event", d) => {
+                    let (name, more) = d.split_once('\n').unwrap_or((d, ""));
+                    (name.trim().trim_end_matches('.').to_string(), more.trim())
+                }
+                (_, d) => (format!("{label} ({d})"), ""),
             };
             // jen osoby bez data a místa: „Biřmování. Biřmoval …“
             let people = self.roles_sentences(e);
-            if date.is_empty()
-                && place.is_empty()
-                && e.description.trim().is_empty()
-                && people.is_empty()
-            {
+            if date.is_empty() && place.is_empty() && description.is_empty() && people.is_empty() {
                 continue;
             }
             let s = tr!("bio.event", label = label, date = date, place = place);
             para.push(self.sentence(s, Some(e.id)));
+            if !more.is_empty() {
+                let end = if more.ends_with(['.', '!', '?']) {
+                    ""
+                } else {
+                    "."
+                };
+                para.push(format!("{more}{end}"));
+            }
             para.extend(people);
         }
         if !para.is_empty() {
