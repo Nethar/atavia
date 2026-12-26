@@ -49,6 +49,7 @@
     }
   });
 
+  const isJpeg = (key: ShrinkGroup) => key === "source_jpeg" || key === "other_jpeg";
   const ready = $derived(!!plan && measured >= plan.items.length);
   const groups = $derived(
     (["clipping", "source", "other", "source_jpeg", "other_jpeg"] as const)
@@ -92,7 +93,9 @@
         <tr>
           <td>
             <label><input type="checkbox" bind:checked={chosen[g.key]} disabled={working || !!result} /> {tx()[g.key]}</label>
-            {#if !g.on && !result}<p class="muted hint">{tx().couldSave(sizeLabel(g.before - g.after))} {g.key.endsWith("_jpeg") ? tx().jpegHint : tx().originalHint}</p>{/if}
+            {#if !result && (!g.on || isJpeg(g.key))}
+              <p class="muted hint">{g.on ? "" : tx().couldSave(sizeLabel(g.before - g.after))} {isJpeg(g.key) ? tx().jpegHint : tx().originalHint}</p>
+            {/if}
           </td>
           <td>{g.ids.length}</td>
           <td>{size(numbers.groups[i][0])}</td>
@@ -121,7 +124,7 @@
   {:else if nothing}
     <p>{tx().nothing}</p>
   {:else}
-    <p>{tx().intro}</p>
+    {#if groups.some((g) => !isJpeg(g.key))}<p>{tx().intro}</p>{/if}
     {@render table()}
     <p class="muted">{tx().keeps} {plan?.backup ? tx().backupFirst : tx().undoFirst}</p>
   {/if}
