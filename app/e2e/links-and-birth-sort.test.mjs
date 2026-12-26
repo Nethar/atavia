@@ -60,6 +60,8 @@ test("rodokmen s vdanou ženou", async () => {
 });
 
 test("odkazy v poznámkách jsou klikací", async () => {
+  // karta se po zavření okna překreslí s malým zpožděním (na Windows delším)
+  await el(By.css("p.note a"));
   const links = await driver.executeScript(
     "return [...document.querySelectorAll('p.note a')].map((a) => [a.textContent, a.getAttribute('href')])",
   );
