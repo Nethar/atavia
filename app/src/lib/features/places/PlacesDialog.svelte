@@ -505,6 +505,15 @@
     tab = next;
   }
 
+  /** Pole s názvem na kartě Údaje a názvy, název označený k přepsání. */
+  async function editName() {
+    tab = "details";
+    await tick();
+    const input = document.querySelector<HTMLInputElement>("#place-name");
+    input?.focus();
+    input?.select();
+  }
+
   async function addPlace() {
     if (!(await flush())) return;
     const base = tx().newPlaceName;
@@ -514,7 +523,9 @@
       query = "";
       onlyVariants = false;
       noCoords = false;
-      select(places.find((p) => p.data.name === name)?.id ?? null);
+      await select(places.find((p) => p.data.name === name)?.id ?? null);
+      // nové místo hned čeká na svůj název
+      await editName();
     }
   }
 
@@ -871,7 +882,10 @@
       {:else if !place}
         <p class="hint">{tx().nothingSelected}</p>
       {:else}
-        <h2 class="title">{place.data.name}</h2>
+        <div class="heading">
+          <h2 class="title">{place.data.name}</h2>
+          <button class="rename" data-action="rename" title={tx().renamePlace} onclick={editName}>✎ {tx().renamePlace}</button>
+        </div>
         <div class="sub">{tx().usedCount(place.events, place.persons)}{#if place.parents.length} · {place.parents.join(" › ")}{/if}</div>
         {#if lastDone}
           <p class="done" role="status">✔ {lastDone}</p>
@@ -1141,6 +1155,10 @@
   .dot.wait { background: #e29a1f; border-color: #e29a1f; }
   .legend { display: flex; flex-wrap: wrap; gap: 0.2rem 0.7rem; font-size: 0.75rem; color: var(--muted); }
   .legend span { display: flex; gap: 0.3rem; align-items: center; }
+  .heading { display: flex; align-items: baseline; justify-content: space-between; gap: 0.6rem; }
+  .heading .title { min-width: 0; overflow-wrap: anywhere; }
+  .heading .rename { flex: none; border: none; background: transparent; padding: 0.1rem 0.3rem; color: var(--muted); font-size: 0.85rem; }
+  .heading .rename:hover { color: var(--accent); }
   h2.title { margin: 0; font-size: 1.25rem; }
   .card { border: 2px solid #e29a1f; background: color-mix(in srgb, #e29a1f 9%, var(--bg, #fff)); border-radius: 0.6rem; padding: 0.7rem 0.9rem; margin: 0.8rem 0; display: flex; flex-direction: column; gap: 0.45rem; }
   .card h4 { margin: 0; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; color: #a86a00; }

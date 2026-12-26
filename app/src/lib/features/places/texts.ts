@@ -6,6 +6,7 @@ export const tx = localized({
   cs: {
     byTown: "Seskupit podle obce",
     byTownTitle: "Adresy a části obce pod svou obcí (podle „Leží v“ nebo názvu)",
+    renamePlace: "Přejmenovat",
     renameTown: "Přejmenovat obec…",
     renameHeading: (town: string) => `Přejmenovat obec „${town}“`,
     newTownName: "Nový název obce",
@@ -143,6 +144,7 @@ export const tx = localized({
   sk: {
     byTown: "Zoskupiť podľa obce",
     byTownTitle: "Adresy a časti obce pod svojou obcou (podľa „Leží v“ alebo názvu)",
+    renamePlace: "Premenovať",
     renameTown: "Premenovať obec…",
     renameHeading: (town: string) => `Premenovať obec „${town}“`,
     newTownName: "Nový názov obce",
@@ -275,6 +277,7 @@ export const tx = localized({
   en: {
     byTown: "Group by town",
     byTownTitle: "Addresses and parts of a town under their town (by “Lies in” or by name)",
+    renamePlace: "Rename",
     renameTown: "Rename town…",
     renameHeading: (town: string) => `Rename town “${town}”`,
     newTownName: "New town name",
@@ -407,6 +410,7 @@ export const tx = localized({
   de: {
     byTown: "Nach Ort gruppieren",
     byTownTitle: "Adressen und Ortsteile unter ihrem Ort (nach „Liegt in“ oder Name)",
+    renamePlace: "Umbenennen",
     renameTown: "Ort umbenennen…",
     renameHeading: (town: string) => `Ort „${town}“ umbenennen`,
     newTownName: "Neuer Ortsname",
@@ -539,6 +543,7 @@ export const tx = localized({
   fr: {
     byTown: "Grouper par commune",
     byTownTitle: "Adresses et parties de commune sous leur commune (selon « Situé dans » ou le nom)",
+    renamePlace: "Renommer",
     renameTown: "Renommer la commune…",
     renameHeading: (town: string) => `Renommer la commune « ${town} »`,
     newTownName: "Nouveau nom de la commune",
@@ -671,6 +676,7 @@ export const tx = localized({
   pl: {
     byTown: "Grupuj według miejscowości",
     byTownTitle: "Adresy i części miejscowości pod swoją miejscowością (według „Leży w” lub nazwy)",
+    renamePlace: "Zmień nazwę",
     renameTown: "Zmień nazwę miejscowości…",
     renameHeading: (town: string) => `Zmień nazwę miejscowości „${town}”`,
     newTownName: "Nowa nazwa miejscowości",
@@ -803,6 +809,7 @@ export const tx = localized({
   pt: {
     byTown: "Agrupar por localidade",
     byTownTitle: "Moradas e partes de uma localidade sob a sua localidade (por “Fica em” ou pelo nome)",
+    renamePlace: "Mudar o nome",
     renameTown: "Renomear localidade…",
     renameHeading: (town: string) => `Renomear localidade “${town}”`,
     newTownName: "Novo nome da localidade",

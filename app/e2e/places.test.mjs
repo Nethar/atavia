@@ -249,6 +249,24 @@ test("po změně názvu se poloha hledá podle nového názvu", async () => {
   await closeModal();
 });
 
+test("místo jde přejmenovat přímo u jeho názvu a nové místo čeká na název", async () => {
+  const focused = () => driver.executeScript(
+    "const a = document.activeElement; return a?.id === 'place-name' && a.selectionStart === 0 && a.selectionEnd === a.value.length ? a.value : null");
+  await openTool("Správa míst…");
+  await selectPlace("Zkušebníkov 13");
+  await (await inModal(By.css('[data-action="rename"]'))).click();
+  await driver.wait(async () => (await focused()) === "Zkušebníkov 13", 5000);
+  await (await inModal(By.id("place-name"))).sendKeys("Zkušebníkov 14");
+  await selectPlace("Zkušebníkov 4");
+  await selectPlace("Zkušebníkov 14");
+  await openTab("Poloha");
+  await (await inModal(By.css(".list > button:last-of-type"))).click();
+  await driver.wait(async () => (await focused()) === "Nové místo", 5000);
+  await (await inModal(byText("Smazat místo", "button"))).click();
+  await gone(By.xpath('//ul[@role="listbox"]//span[normalize-space(.)="Nové místo"]'));
+  await closeModal();
+});
+
 test("na nízké obrazovce se celé okno nevejde jen posouváním, seznam i detail se posouvají zvlášť", async () => {
   const rect = await driver.manage().window().getRect();
   try {

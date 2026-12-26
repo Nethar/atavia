@@ -199,11 +199,18 @@ pub fn is_known_town(name: &str) -> bool {
 }
 
 /// Oddělí od názvu místa číslo domu: „Sloupnice 303“, „Sloupnice č.p. 303“,
-/// „Sloupnice čp. 303/2“, „Sloupnice, č. 12a“ → („Sloupnice“, „303“ …).
+/// „Sloupnice čp. 303/2“, „Sloupnice, č. 12a“ → („Sloupnice“, „303“ …). Označení může
+/// být i nalepené na číslo („Sloupnice č.303“) nebo oddělené pevnou mezerou.
 /// Vrátí `None`, když název žádné číslo domu nekončí.
 pub fn split_house_number(name: &str) -> Option<(String, String)> {
-    let name = name.trim();
-    let (head, last) = name.rsplit_once(|c: char| c.is_whitespace() || c == ',')?;
+    let name = name.replace(['\u{a0}', '\u{202f}'], " ");
+    let (head, last) = name
+        .trim()
+        .rsplit_once(|c: char| c.is_whitespace() || c == ',')?;
+    // „č.303“, „čp.303“: označení nalepené na číslo patří k názvu před ním, kde se odřízne
+    let (label, last) = last.split_at(last.find(|c: char| c.is_ascii_digit())?);
+    let head = head.trim_end_matches([' ', ',']);
+    let labelled = format!("{head} {label}");
     let mut chars = last.chars().peekable();
     // číslo: číslice, případně /číslice a jedno písmeno na konci („12a“, „303/2“)
     if !chars.peek().is_some_and(|c| c.is_ascii_digit()) {
@@ -219,7 +226,7 @@ pub fn split_house_number(name: &str) -> Option<(String, String)> {
         return None;
     }
     // označení před číslem („č.p.“, „čp.“, „č. p.“, „č.“, „č.ev.“, „čo.“, „No.“)
-    let mut base = head.trim_end_matches([' ', ',']).to_string();
+    let mut base = labelled.trim_end_matches([' ', ',']).to_string();
     loop {
         let folded = fold(&base);
         let Some(cut) = [
@@ -243,6 +250,10 @@ pub fn split_house_number(name: &str) -> Option<(String, String)> {
         base = base.trim_end_matches([' ', ',']).to_string();
     }
     let base = base.trim().to_string();
+    // text před číslicemi není označení čísla domu („Sloupnice x303“)
+    if !label.is_empty() && base.len() > head.len() {
+        return None;
+    }
     // obec musí mít název z písmen („Praha 2“ zůstane, jen když ho seznam obcí zná)
     if base.is_empty() || !base.chars().any(|c| c.is_alphabetic()) {
         return None;
@@ -487,7 +498,12 @@ fn propose(
         }
         q
     };
-    let (mut hits, mut house, mut base_name) = match lookup(&query(name), OPTIONS) {
+    // „Sloupnice, č. 303“: za čárkou je jen číslo domu, ne upřesnění obce
+    let whole = match split_house_number(name) {
+        Some((base, _)) if name.contains(',') && !base.contains(',') => Vec::new(),
+        _ => lookup(&query(name), OPTIONS),
+    };
+    let (mut hits, mut house, mut base_name) = match whole {
         hits if !hits.is_empty() => (hits, None, name.trim().to_string()),
         _ => match split_house_number(name) {
             Some((base, number)) => (lookup(&query(&base), OPTIONS), Some(number), base),
@@ -565,6 +581,25 @@ mod tests {
             Some("Horní Sloupnice|12a")
         );
         assert_eq!(s("Brno 303/2").as_deref(), Some("Brno|303/2"));
+        // označení nalepené na číslo a pevná mezera
+        for n in [
+            "Sloupnice č.303",
+            "Sloupnice čp.303",
+            "Sloupnice č.p.303",
+            "Sloupnice č. p.303",
+            "Sloupnice, č.303",
+            "Sloupnice, č. 303",
+            "Sloupnice,č.p.303",
+            "Sloupnice\u{a0}303",
+            "Sloupnice č.\u{a0}303",
+            "Sloupnice č.\u{a0}p.\u{a0}303",
+        ] {
+            assert_eq!(s(n).as_deref(), Some("Sloupnice|303"), "{n}");
+        }
+        assert_eq!(s("Sloupnice x303"), None);
+        assert_eq!(s("Sloupnice A4"), None);
+        assert_eq!(s("Sloupnice č.303b/"), None);
+        assert_eq!(s("č.303"), None);
         assert_eq!(s("Sloupnice"), None);
         assert_eq!(s("Sloupnice 3a4"), None);
         assert_eq!(s("123"), None);
@@ -593,6 +628,12 @@ mod tests {
         assert_eq!(p.hit.name, "Tábor");
         assert_eq!(p.house.as_deref(), Some("303"));
         assert_eq!(p.base_name, "Tábor");
+        for n in ["Tábor č.303", "Tábor čp.303", "Tábor, č. 303", "Tábor, 303"] {
+            let p = propose(n, &[], None).expect("návrh");
+            assert_eq!(p.hit.name, "Tábor", "{n}");
+            assert_eq!(p.house.as_deref(), Some("303"), "{n}");
+            assert_eq!(p.base_name, "Tábor", "{n}");
+        }
         let p = propose("Tábor", &[], None).expect("návrh");
         assert_eq!(p.house, None);
         // víc obcí téhož jména: nejbližší k ostatním místům rodokmenu
