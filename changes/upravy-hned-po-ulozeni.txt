@@ -1,1 +1,0 @@
-Oprava: Úpravy osoby otevřené hned po uložení předchozích úprav už nepřepíšou právě uložené údaje.

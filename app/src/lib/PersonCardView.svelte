@@ -166,17 +166,28 @@
   /** Údaje osoby se upravují přímo na kartě (jako v Ancestry 1), viz features/card-edit. */
   const inline = $derived(inlineCardEditing());
 
+  /** Karta osoby načtená znovu: těsně po uložení je `card` ještě ta před ním a okno s jejími
+   *  údaji by je dalším uložením vrátilo. Null, když se mezitím přešlo na jinou osobu. */
+  async function freshCard(): Promise<PersonCard | null> {
+    const id = p.id;
+    try {
+      const now = await invoke<PersonCard | null>("person_card", { id });
+      return p.id === id ? now : null;
+    } catch (e) {
+      onerror((e as UiError).message ?? String(e));
+      return null;
+    }
+  }
+
   // Otevřené dialogy
   let editing = $state<PersonData | null>(null);
   // Stav formuláře po otevření; zavření okna (Zavřít, křížek, Esc, klik mimo okno)
   // změněné údaje uloží jako jeden krok, který jde vrátit tlačítkem Zpět.
   let editingStart = "";
   async function openEditor() {
-    // hned po předchozí úpravě může být na kartě ještě starý stav a uložení by ji přepsalo
-    const id = card.person.id;
-    const fresh = await invoke<PersonCard | null>("person_card", { id }).catch(() => null);
-    if (id !== card.person.id) return;
-    editing = editForm(fresh ?? card);
+    const now = await freshCard();
+    if (!now || editing) return;
+    editing = editForm(now);
     editingStart = "";
     // až po prvním vykreslení, kdy formulář doplní odvozené údaje (žijící …)
     setTimeout(() => (editingStart = JSON.stringify($state.snapshot(editing))));
@@ -399,6 +410,12 @@
       ok = await run<number>("add_relative", { anchor: p.id, relative: adding.relative, source, alone }, () => undefined);
     }
     if (ok) adding = null;
+  }
+
+  async function openUnion(family: number) {
+    const now = await freshCard();
+    if (!now || now.locked || editingUnion) return;
+    editingUnion = now.unions.find((u) => u.family_id === family) ?? null;
   }
 
   async function saveUnion(kind: string, events: EventData[]) {
@@ -788,7 +805,7 @@
         <div class="union">
           <div class="label">
             {card.unions.length > 1 ? `${i + 1}. ` : ""}{unionLabel(u.kind)}
-            <button class="link" disabled={locked} title={lockTitle} onclick={() => (editingUnion = u)}>{t().card.editUnion}</button>
+            <button class="link" disabled={locked} title={lockTitle} onclick={() => openUnion(u.family_id)}>{t().card.editUnion}</button>
             <button class="link" onclick={() => (summary = { title: t().card.unionSummaryDialog, family: u.family_id, file: t().card.unionFile(p.name, u.partner?.name ?? null) })}>{t().card.unionSummary}</button>
             {#if u.partner && !locked}
               <button class="link" onclick={() => startSetPartner(u)} title={t().card.changePartnerTitle}>{t().card.changePartnerShort}</button>
