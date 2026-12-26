@@ -2,7 +2,7 @@
 // Druhý rodokmen je malý syntetický soubor ve formátu Ancestry 1 (.rodx).
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { By, byText, click, containing, driver, el, gone, inModal as findInModal, modal, useApp, menu, newTree } from "./helpers.mjs";
@@ -348,4 +348,86 @@ test("hledání podle obou jmen a odpojení u rozdílů", async () => {
   await inModal(inside(containing("Jan Spojený", "h3")));
   await (await inModal(inside(byText("Zrušit", "button")))).click();
   await gone(By.css("[aria-modal]"));
+});
+
+// Soubor GEDCOM, který má odebrat snímek od zápisu a jiný vyměnit: nic se neprovede bez
+// zaškrtnutí, celé načtení vrátí jedno Zpět.
+test("odebrání a výměna snímku souborem GEDCOM", async () => {
+  const image = (name, w, h, color) =>
+    driver
+      .executeScript(
+        "const c = document.createElement('canvas'); c.width = arguments[0]; c.height = arguments[1]; const x = c.getContext('2d');" +
+          "x.fillStyle = arguments[2]; x.fillRect(0, 0, c.width, c.height); x.fillStyle = '#5b4a32';" +
+          "for (let y = 12; y < c.height - 6; y += 14) x.fillRect(14, y, c.width * (0.6 + 0.3 * Math.abs(Math.sin(y))), 3);" +
+          "return c.toDataURL('image/png').split(',')[1]",
+        w, h, color,
+      )
+      .then((data) => writeFileSync(path.join(dir, name), data, "base64"));
+  await image("strana.png", 420, 300, "#efe3c8");
+  await image("vyrez.png", 300, 90, "#f4ecd8");
+  await image("lepsi.png", 300, 120, "#ffffff");
+  const head = "0 HEAD\n1 SOUR SKRIPT\n1 GEDC\n2 VERS 5.5.1\n1 CHAR UTF-8\n";
+  const wedding = (n, man, woman, page, images) =>
+    `0 @m${n}@ INDI\n1 REFN o${n}m\n1 NAME ${man}\n1 SEX M\n1 DEAT Y\n0 @z${n}@ INDI\n1 REFN o${n}z\n1 NAME ${woman}\n1 SEX F\n1 DEAT Y\n` +
+    `0 @f${n}@ FAM\n1 HUSB @m${n}@\n1 WIFE @z${n}@\n1 MARR\n2 DATE 185${n}\n2 SOUR @s@\n3 PAGE ${page}\n3 _UID zapis-${n}\n${images.map((i) => `3 OBJE @${i}@\n`).join("")}`;
+  const media = (id, file, title) => `0 @${id}@ OBJE\n1 FILE ${file}\n2 FORM png\n2 TITL ${title}\n1 _UID ${id}-1\n`;
+  const ged = path.join(dir, "snimky.ged");
+  const load = async (records) => {
+    writeFileSync(ged, `${head}${records}0 TRLR\n`);
+    await driver.executeScript("window.__mergePick = arguments[0]", ged);
+    await menu("Soubor", "Importovat", "Přidat z GEDCOM nebo jiného rodokmenu…");
+  };
+  await load(
+    wedding(1, "Matouš /Snímkový/", "Klára /Snímková/", "str. 5", ["strana", "vyrez"]) +
+      wedding(2, "Vavřinec /Obrázkový/", "Ludmila /Obrázková/", "str. 5, dole", ["strana"]) +
+      media("strana", "strana.png", "Celá strana") +
+      media("vyrez", "vyrez.png", "Výřez zápisu") +
+      "0 @s@ SOUR\n1 TITL Matrika oddaných Tábor 1840–1860\n",
+  );
+  await press("Pokračovat");
+  await press("Spojit rodokmeny");
+  await gone(By.css("[aria-modal]"));
+
+  // ID zápisu se opisuje z exportu
+  const exported = path.join(dir, "export.ged");
+  await driver.executeAsyncScript(
+    "const done = arguments[1]; window.__TAURI_INTERNALS__.invoke('gedcom_export', { path: arguments[0], options: {} }).then(done, (e) => done(String(e?.message ?? e)))",
+    exported,
+  );
+  const lines = readFileSync(exported, "utf8").split(/\r?\n/);
+  const uid = lines.slice(lines.indexOf("3 PAGE str. 5")).find((l) => l.startsWith("3 _UID ")).slice(7);
+
+  // soubor jen s pokyny, bez osob: seznam snímků se ukáže rovnou
+  const orders =
+    `0 _REMOVE\n1 _IMAGE strana-1\n2 _FROM ${uid}\n0 _REMOVE\n1 _IMAGE neznamy\n2 _FROM ${uid}\n` +
+    "0 _REPLACE\n1 _IMAGE vyrez-1\n2 FILE lepsi.png\n";
+  await load(orders);
+  await el(containing("Snímky k odebrání a výměně", "h3"));
+  await inModal(inside(containing("Obrázek zůstane u:", "span")));
+  await inModal(inside(containing("Přeskočeno: 1", "summary")));
+  const boxes = () => driver.findElements(By.css("[aria-modal] .images input[type=checkbox]"));
+  const states = async () => Promise.all((await boxes()).map((b) => b.isSelected()));
+  assert.deepEqual(await states(), [false, false, false]);
+  await (await boxes())[0].click();
+  assert.deepEqual(await states(), [true, true, true]);
+  await inModal(inside(containing("Vybráno: 2.", "span")));
+  if (process.env.SHOT_IMAGES) writeFileSync(process.env.SHOT_IMAGES, await driver.takeScreenshot(), "base64");
+  await press("Spojit rodokmeny");
+  await gone(By.css("[aria-modal]"));
+  await el(containing("odebráno 1, vyměněno 1"));
+
+  // totéž podruhé: snímek už u zápisu není a druhý už je vyměněný
+  await load(orders);
+  await inModal(inside(containing("Přeskočeno: 3", "summary")));
+  await press("Zrušit");
+  await gone(By.css("[aria-modal]"));
+
+  // Zpět vrátí všechno, takže soubor má zase co dělat; teď se nic nevybere a nic se nestane
+  await click(By.css('button[title^="Zpět: spojení s rodokmenem snimky"]'));
+  await load(orders);
+  await inModal(inside(containing("Přeskočeno: 1", "summary")));
+  assert.deepEqual(await states(), [false, false, false]);
+  await press("Spojit rodokmeny");
+  await gone(By.css("[aria-modal]"));
+  await el(containing("Rodokmen se nezměnil."));
 });

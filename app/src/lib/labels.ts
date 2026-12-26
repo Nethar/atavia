@@ -1,4 +1,5 @@
 // Popisky pro kódy z jádra (druhy událostí, údajů, vztahů).
+import { mediaVersion } from "./mediaVersion.svelte";
 import { otherSurname, shownSurname } from "./nameDisplay.svelte";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import type { PersonRef, Sex } from "./types";
@@ -45,7 +46,8 @@ export function bySex(sex: Sex, male: string, female: string, unknown = male): s
 
 /** Adresa obrázku uloženého v rodokmenu (fotka, dokument, portrét). */
 export function mediaUrl(id: number): string {
-  return convertFileSrc(String(id), "media");
+  const url = convertFileSrc(String(id), "media");
+  return mediaVersion() ? `${url}?r=${mediaVersion()}` : url;
 }
 
 /** Jméno osoby s příjmením podle volby Nastavení › Vzhled › Jména žen. */

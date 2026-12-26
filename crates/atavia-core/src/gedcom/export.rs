@@ -1311,6 +1311,9 @@ impl Store {
             if !m.comment.trim().is_empty() {
                 out.line(1, "NOTE", m.comment.trim());
             }
+            if let Some(uid) = uid::media_text(conn, id)? {
+                out.uid(1, &uid);
+            }
         }
 
         for (i, s) in sources.iter().enumerate() {

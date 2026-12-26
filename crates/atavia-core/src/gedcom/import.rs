@@ -20,6 +20,7 @@ use super::uid::{self, UidKind};
 use crate::date::GenDate;
 use crate::import::{ImportReport, Writer};
 use crate::media::merge_ids::{Mentioned, Removal, remember_removals};
+use crate::media::merge_images::{ImageOrder, remember_orders};
 use crate::model::{ChildRelation, EventKind, Name, NameKind, PersonId, UnionKind};
 use crate::sources::SearchState;
 use crate::store::{Store, StoreError, insert_names};
@@ -115,6 +116,10 @@ fn removals(records: &[Node]) -> Vec<Removal> {
     };
     let mut out = Vec::new();
     for rec in records.iter().filter(|r| r.tag == "_REMOVE") {
+        // odebírá se jen snímek, ne událost (`image_removals`)
+        if removes_image(rec) {
+            continue;
+        }
         for uid in ["_UID", "UID"].iter().flat_map(|t| rec.children_with(t)) {
             out.push(Removal::Event {
                 uid: uid.value.trim().to_string(),
@@ -134,6 +139,35 @@ fn removals(records: &[Node]) -> Vec<Removal> {
                 if crate::media::merge::SINGLE_EVENTS.contains(&kind.as_str()) {
                     out.push(Removal::Single { person, kind });
                 }
+            }
+        }
+    }
+    out
+}
+
+/// Týká se záznam `_REMOVE` jen snímku? Rozumí se i zápisu s číslem na prvním místě
+/// (`1 _UID` zápis, `2 _IMAGE` snímek); ani ten nesmí smazat událost.
+fn removes_image(rec: &Node) -> bool {
+    rec.child("_IMAGE").is_some() || rec.children.iter().any(|c| c.child("_IMAGE").is_some())
+}
+
+/// Snímky, které se mají odebrat od zápisů.
+fn image_removals(records: &[Node]) -> Vec<ImageOrder> {
+    let text = |n: &Node| n.value.trim().to_string();
+    let mut out = Vec::new();
+    for rec in records.iter().filter(|r| r.tag == "_REMOVE") {
+        for image in rec.children_with("_IMAGE") {
+            out.push(ImageOrder::Remove {
+                image: text(image),
+                from: image.children_with("_FROM").map(text).collect(),
+            });
+        }
+        for record in ["_UID", "UID"].iter().flat_map(|t| rec.children_with(t)) {
+            for image in record.children_with("_IMAGE") {
+                out.push(ImageOrder::Remove {
+                    image: text(image),
+                    from: vec![text(record)],
+                });
             }
         }
     }
@@ -224,7 +258,7 @@ fn family_event_kind(tag: &str) -> Option<EventKind> {
 /// Značky, které importér zpracuje nebo vědomě přeskočí bez upozornění.
 const QUIET: &[&str] = &[
     "HEAD", "TRLR", "SUBM", "SUBN", "CHAN", "CREA", "RIN", "_UID", "UID", "AFN", "_UPD", "SNOTE",
-    "REPO", "SCHMA", "EXID", "_REMOVE",
+    "REPO", "SCHMA", "EXID", "_REMOVE", "_REPLACE",
 ];
 
 struct Ctx<'a> {
@@ -620,6 +654,13 @@ impl<'a> Ctx<'a> {
         let id = w.tx.last_insert_rowid();
         if kind == "photo" && media_type.is_empty() {
             self.guessed_photos.push(id);
+        }
+        if rec
+            .children_with("FILE")
+            .next()
+            .is_some_and(|f| std::ptr::eq(f, file))
+        {
+            uid::keep_media(&w.tx, id, uid_of(rec))?;
         }
         self.report.media += 1;
         Ok(Some((id, kind == "photo")))
@@ -1744,6 +1785,20 @@ impl Store {
 
         if opts.for_merge {
             remember_removals(&w.tx, &removals(records))?;
+            let mut orders = image_removals(records);
+            for rec in records.iter().filter(|r| r.tag == "_REPLACE") {
+                for image in rec.children_with("_IMAGE") {
+                    let media = match image.child("FILE") {
+                        Some(file) => ctx.media_file(&w, image, image, file)?.map(|m| m.0),
+                        None => None,
+                    };
+                    orders.push(ImageOrder::Replace {
+                        image: image.value.trim().to_string(),
+                        media,
+                    });
+                }
+            }
+            remember_orders(&w.tx, &orders)?;
             let tree = head.map_or("", |h| h.value_of("_TREE")).trim();
             if !tree.is_empty() {
                 w.tx.execute(

@@ -20,6 +20,7 @@ use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 
 use super::merge_ids;
+use super::merge_images::{self, ImageReport};
 use super::merge_match::{against, common_parent};
 pub use super::merge_notes::{MergeChoice, NoteChoice};
 use super::merge_notes::{merge_description, merge_person_notes, same_but_note};
@@ -30,7 +31,7 @@ use super::shrink::{
 };
 use crate::card::MediaId;
 use crate::model::{FamilyId, PersonId};
-use crate::numbers::{NEW_EVENT, NEW_PERSON};
+use crate::numbers::{NEW_EVENT, NEW_MEDIA, NEW_PERSON};
 use crate::sources::ImageFrame;
 use crate::store::{Store, StoreError};
 
@@ -960,7 +961,7 @@ impl Store {
         Ok(MergeProposal {
             persons,
             families: data.families.len(),
-            media: media as usize,
+            media: media as usize - merge_images::replacements(&other.conn)?.len(),
         })
     }
 }
@@ -1015,6 +1016,9 @@ pub struct MergeReport {
     pub same_media: usize,
     /// Změnilo se spojením něco? (Opakované načtení téhož souboru nic nemění.)
     pub changed: bool,
+    /// Snímky odebrané od zápisů a vyměněné.
+    #[serde(default)]
+    pub images: ImageReport,
 }
 
 pub(crate) const SINGLE_EVENTS: &[&str] = &[
@@ -1999,8 +2003,10 @@ impl MediaCopier<'_> {
                     None => (file_type.as_str(), data.as_ref()),
                 };
                 conn.execute(
-                    "INSERT INTO media (kind, title, year, comment, file_type, linked_path, data)
-                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+                    &format!(
+                        "INSERT INTO media (id, kind, title, year, comment, file_type, linked_path, data)
+                         VALUES ({NEW_MEDIA}, ?1, ?2, ?3, ?4, ?5, ?6, ?7)"
+                    ),
                     params![kind, title, year, comment, file_type, linked, stored],
                 )?;
                 self.added += 1;
@@ -2012,6 +2018,7 @@ impl MediaCopier<'_> {
                     remember_original(conn, new, original)?;
                 }
                 crate::sources::uploads::copy_mark(conn, new, self.other, id)?;
+                crate::gedcom::uid::copy_media(conn, new, self.other, id)?;
                 new
             }
         };
@@ -2113,6 +2120,11 @@ impl Store {
         merge_ids::mark_known_events(&self.conn, &other.conn, &mut data)?;
         let removed =
             merge_ids::plan_removals(&mut Decider::new(choices), &self.conn, &other.conn, &this)?;
+        let (images, left) = merge_images::chosen(
+            merge_images::plan(&self.conn, &other.conn, &this)?,
+            choices,
+            merge_images::LIMIT,
+        );
         let mut report = self.edit(&label, |conn| {
             // zrušení jako první: spojení pak vychází z toho, co v rodokmenu zbylo
             let rest;
@@ -2123,7 +2135,19 @@ impl Store {
                 rest = read_tree(conn)?;
                 &rest
             };
-            apply(conn, this, &data, pairs, choices, &other.conn, &labels)
+            let mut report = apply(
+                conn,
+                this,
+                &data,
+                pairs,
+                choices,
+                &other.conn,
+                &labels,
+                &images,
+            )?;
+            report.images.left = left;
+            merge_images::remove(conn, &images, &mut report.images)?;
+            Ok(report)
         })?;
         report.changed = self.last_step() != before;
         Ok(report)
@@ -2309,6 +2333,7 @@ fn plan_families(
     Ok(out)
 }
 
+#[allow(clippy::too_many_arguments)]
 fn apply(
     conn: &Connection,
     this: &TreeData,
@@ -2317,6 +2342,7 @@ fn apply(
     choices: &MergeChoices,
     other_conn: &Connection,
     labels: &[(usize, String)],
+    images: &[merge_images::ImageChange],
 ) -> Result<MergeReport, StoreError> {
     let mut report = MergeReport::default();
     let mut d = Decider::for_trees(choices, other_conn)?;
@@ -2333,6 +2359,9 @@ fn apply(
             |r| r.get(0),
         )?,
     };
+    // výměna jako první, aby se nový obrázek u zápisu poznal a nevložil podruhé
+    report.images.replaced =
+        merge_images::replace(conn, other_conn, images, media.embed, |id| media.jpeg(id))?;
     let mut records = RecordPlan::new(conn, other_conn)?;
     // opravené knihy dřív než zápisy, aby se poznaly i podle nových údajů
     for (id, source) in merge_ids::plan_sources(&mut d, conn, other_conn)? {
@@ -2420,7 +2449,8 @@ fn apply(
         )?
         .query_map([], |r| r.get(0))?
         .collect::<Result<_, _>>()?;
-    for m in unused {
+    let replacements = merge_images::replacements(other_conn)?;
+    for m in unused.into_iter().filter(|m| !replacements.contains(m)) {
         media.copy(conn, m)?;
     }
 

@@ -21,7 +21,8 @@
 <h2 id="zmeny-gedcom-nejde">Co se načte a co ne</h2>
 <p>Přes soubor <strong>nejde</strong>, udělejte to přímo v programu:</p>
 <ul>
-  <li>smazat celou osobu, svatbu, rozvod, knihu nebo obrázek,</li>
+  <li>smazat celou osobu, svatbu, rozvod nebo knihu,</li>
+  <li>odebrat fotku nebo portrét přímo u osoby (<a href="#zmeny-gedcom-snimky">snímek u zápisu z pramene</a> odebrat jde),</li>
   <li>vyřadit osobu ze skupiny (zařadit ji do skupiny jde),</li>
   <li>zkrátit poznámku na její část,</li>
   <li>změnit pohlaví, které už osoba má (s jiným by přibyla jako nová osoba), nebo z vlastního dítěte u týchž rodičů udělat adoptivní a naopak,</li>
@@ -108,6 +109,7 @@
   <tr><td>jiné bydliště nebo povolání</td><td>přibude jako další, <a href="#gedcom-skript-id">s ID z exportu</a> se opraví původní</td></tr>
   <tr><td>jiný rámeček na témž snímku</td><td>vyberete podle obou výřezů</td></tr>
   <tr><td><a href="#gedcom-skript-smazat">pokyn k odpojení nebo smazání</a></td><td>program se zeptá</td></tr>
+  <tr><td>pokyn odebrat nebo vyměnit snímek</td><td>provede se, jen když ho <a href="#zmeny-gedcom-snimky">zaškrtnete</a></td></tr>
   <tr><td>zápis ze stejného pramene a strany</td><td>doplní se, co v něm chybí; u jiného přepisu nebo odkazu vyberete</td></tr>
   <tr><td>stejný pramen (název, autor, archiv, signatura, svazek)</td><td>nezaloží se podruhé</td></tr>
   <tr><td>delší poznámka, která obsahuje celou dosavadní</td><td>dosavadní se prodlouží</td></tr>
@@ -115,6 +117,26 @@
     starou</strong>, nebo <strong>Nechat obě</strong></td></tr>
   <tr><td>chybí</td><td>nic se nesmaže</td></tr>
 </table>
+<h2 id="zmeny-gedcom-snimky">Odebrání a výměna snímků</h2>
+<p>Soubor může také odebrat snímek od zápisu z pramene, třeba celou stranu, když stačí výřez, nebo ho vyměnit za lepší. Jak takový pokyn
+  zapsat, je v kapitole <a href="#gedcom-skript-snimky">GEDCOM pro vlastní skripty a AI</a>.</p>
+<ol>
+  <li>Soubor načtěte <a href="#zmeny-gedcom-nacist">stejně jako jiné změny</a>. Seznam snímků je nad rozdíly v údajích. Je-li v souboru jen
+    odebrání a výměna, ukáže se hned.</li>
+  <li>Zaškrtněte, co se má provést, nebo nahoře <strong>Vybrat vše</strong>. Dokud nic nezaškrtnete, snímky zůstanou, jak jsou.</li>
+  <li>Klikněte na <strong>Spojit rodokmeny</strong>.</li>
+</ol>
+<figure class="fig"><a href="img/napoveda/snimky-importem.webp"><img src="img/napoveda/snimky-importem.webp" width="834" height="458" alt="Okno se seznamem snímků: dva se odeberou od zápisu, z toho jeden zůstane jinde a druhý se smaže úplně, třetí se vymění" loading="lazy" decoding="async" /></a></figure>
+<p class="done"><strong>Hotovo.</strong> Program napíše, kolik místa se uvolnilo a jak je soubor rodokmenu velký. Snímky i ostatní změny vrátí
+  jedno <a href="#zpet">Zpět</a>.</p>
+<ul>
+  <li><strong>Obrázek zůstane u:</strong> používá ho ještě jiný zápis nebo osoba. Odebere se jen od uvedeného zápisu.</li>
+  <li><strong>Obrázek se smaže úplně:</strong> nikde jinde použitý není, soubor rodokmenu se o něj zmenší.</li>
+  <li><strong>Výměna</strong> platí všude, kde se snímek používá. Popisek zůstane. Červený rámeček také, má-li nový obrázek stejný poměr stran;
+    jinak vás okno upozorní, že se zruší.</li>
+  <li><strong>Obrázek uložený na disku:</strong> v rodokmenu se odebere nebo změní jen odkaz, soubor na disku se nikdy nemaže.</li>
+  <li><strong>Přeskočeno:</strong> pokyny, které nemají co změnit, a proč. Třeba snímek, který v rodokmenu není.</li>
+</ul>
 <details><summary>Jak se vybírá mezi poznámkami</summary>
 <ul>
   <li>Okno ukáže obě znění celá. Dokud nic nezměníte, zůstanou obě.</li>

@@ -412,7 +412,9 @@ fn ensure_additions(conn: &Connection) -> Result<(), StoreError> {
     crate::changelog::ensure_schema(conn)?;
     // Číslo rodokmenu pro stálá čísla událostí a knih v GEDCOM; starší verze ho nečtou.
     crate::gedcom::uid::ensure(conn)?;
-    // Nejvyšší použité číslo osoby, události a knihy, aby ho po smazání nedostal jiný záznam.
+    // Vlastní stálé číslo snímku načteného z GEDCOM; starší verze tabulku nečtou.
+    crate::gedcom::uid::ensure_schema(conn)?;
+    // Nejvyšší použité číslo osoby, události, knihy a snímku, aby ho po smazání nedostal jiný záznam.
     crate::numbers::ensure_schema(conn)?;
     Ok(())
 }

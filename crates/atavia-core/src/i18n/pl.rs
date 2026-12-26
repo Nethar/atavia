@@ -1324,6 +1324,33 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("merge.remove.partner", "Partner"),
     ("merge.remove.unlink", "odłączyć"),
     ("merge.remove.delete", "usunąć"),
+    ("merge.image.person", "Osoba ogólnie"),
+    ("merge.image.photo", "Zdjęcia i pliki osoby"),
+    ("merge.image.unknown", "W drzewie nie ma obrazu o ID {uid}."),
+    (
+        "merge.image.no_record",
+        "Obraz „{title}”: plik nie podaje zapisu, z którego należy go usunąć.",
+    ),
+    (
+        "merge.image.unknown_record",
+        "Obraz „{title}”: w drzewie nie ma zapisu o ID {uid}.",
+    ),
+    (
+        "merge.image.not_there",
+        "Obrazu „{title}” przy zapisie o ID {uid} już nie ma.",
+    ),
+    (
+        "merge.image.no_file",
+        "Obraz „{title}”: nowego obrazu brakuje lub nie można go odczytać.",
+    ),
+    (
+        "merge.image.same",
+        "Obraz „{title}” jest już taki sam jak nowy obraz.",
+    ),
+    (
+        "merge.image.twice",
+        "Plik wymienia obraz „{title}” kilka razy, obowiązuje pierwsza wymiana.",
+    ),
     ("merge.record_frame", "Ramka na skanie, {source}"),
     ("merge.attr_other", "Dane: {kind}"),
     ("merge.date.birth", "Data urodzenia"),

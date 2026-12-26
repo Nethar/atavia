@@ -1339,6 +1339,36 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("merge.remove.partner", "Partner"),
     ("merge.remove.unlink", "odpojiť"),
     ("merge.remove.delete", "zmazať"),
+    ("merge.image.person", "Osoba všeobecne"),
+    ("merge.image.photo", "Fotky a súbory osoby"),
+    (
+        "merge.image.unknown",
+        "Snímka s ID {uid} v rodokmeni nie je.",
+    ),
+    (
+        "merge.image.no_record",
+        "Snímka „{title}“: súbor neuvádza zápis, od ktorého ju odobrať.",
+    ),
+    (
+        "merge.image.unknown_record",
+        "Snímka „{title}“: zápis s ID {uid} v rodokmeni nie je.",
+    ),
+    (
+        "merge.image.not_there",
+        "Snímka „{title}“ pri zápise s ID {uid} už nie je.",
+    ),
+    (
+        "merge.image.no_file",
+        "Snímka „{title}“: nový obrázok chýba alebo sa nedá prečítať.",
+    ),
+    (
+        "merge.image.same",
+        "Snímka „{title}“ už je rovnaká ako nový obrázok.",
+    ),
+    (
+        "merge.image.twice",
+        "Snímku „{title}“ má súbor vymeniť viackrát, platí prvá výmena.",
+    ),
     ("merge.record_frame", "Rámček na snímke, {source}"),
     ("merge.attr_other", "Údaj {kind}"),
     ("merge.date.birth", "Dátum narodenia"),
