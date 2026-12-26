@@ -57,6 +57,7 @@ pub fn prepare() -> bool {
     let Some(root) = root() else {
         return !started_from_archive();
     };
+    atavia_core::media::place::set_portable_root(root);
     let temp = root.join(DATA_DIR).join(TEMP_DIR);
     if !is_writable(&temp) {
         #[cfg(windows)]
