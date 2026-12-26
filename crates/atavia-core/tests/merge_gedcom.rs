@@ -1666,3 +1666,39 @@ fn big_images_from_gedcom_become_jpg() {
     assert_eq!(frame(&new), kept);
     assert_eq!(new.history_list().done.len(), 0);
 }
+
+/// Velké JPG zmenšené až v rodokmenu se při dalším načtení téhož souboru GEDCOM pozná.
+#[test]
+fn shrunk_jpeg_is_recognized_in_gedcom() {
+    let dir = Dir::new("zmenseni-jpg");
+    let (w, h) = (1600, 1200);
+    let mut noise = 5_u32;
+    let pixels: Vec<u8> = (0..u32::from(w) * u32::from(h))
+        .map(|_| {
+            noise = noise.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+            150 + ((noise >> 16) % 64) as u8
+        })
+        .collect();
+    let mut page = Vec::new();
+    jpeg_encoder::Encoder::new(&mut page, 95)
+        .encode(&pixels, w, h, jpeg_encoder::ColorType::Luma)
+        .unwrap();
+    let scan = dir.write("strana.jpg", page);
+    let file = dir.ged(
+        "zmeny.ged",
+        &format!(
+            "0 @a@ INDI\n1 REFN 7\n1 NAME Jan /Zkušební/\n1 BIRT\n2 SOUR @s@\n3 PAGE fol. 9\n\
+             3 OBJE\n4 FILE {}\n4 _CROP\n5 LEFT 160\n5 TOP 120\n5 WIDTH 800\n5 HEIGHT 600\n\
+             0 @s@ SOUR\n1 TITL Matrika Tábor N 1840–1860",
+            scan.display()
+        ),
+    );
+    let mut s = tree(&dir);
+    load_with(&mut s, &file, false, true);
+    let ids: Vec<i64> = s.all_media().unwrap().iter().map(|m| m.id).collect();
+    assert_eq!(ids.len(), 1);
+    assert_eq!(s.shrink_media(&ids).unwrap(), 1);
+    let (_, report) = load_with(&mut s, &file, false, true);
+    assert!(!report.changed, "{report:?}");
+    assert_eq!(s.all_media().unwrap().len(), 1);
+}

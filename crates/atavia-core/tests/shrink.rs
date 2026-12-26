@@ -1,6 +1,6 @@
 //! Ukládání výřezů jako JPG a zmenšení už vložených obrázků. Jen vymyšlená data.
 
-use atavia_core::media::shrink::{ShrinkGroup, file_saving, to_jpeg, to_jpegs};
+use atavia_core::media::shrink::{ShrinkGroup, file_saving, recompress, to_jpeg, to_jpegs};
 use atavia_core::media::{NewMedia, PortraitChange};
 use atavia_core::safety::Backups;
 use atavia_core::sources::{Citation, ImageFrame, SourceData};
@@ -434,4 +434,156 @@ fn locked_tree_stays_unchanged() {
     assert!(matches!(store.compact(), Err(StoreError::Locked)));
     assert_eq!(store.stored_media(&[image]).unwrap(), [data]);
     std::fs::remove_dir_all(dir).ok();
+}
+
+/// Hrubší zrno: velký obrázek je velký i jako JPG.
+fn coarse(width: u32, height: u32, seed: u32) -> Vec<u8> {
+    let mut noise = seed.wrapping_mul(2_654_435_761) | 1;
+    (0..width * height)
+        .flat_map(|_| {
+            noise ^= noise << 13;
+            noise ^= noise >> 17;
+            noise ^= noise << 5;
+            let grain = 150 + (noise % 50) as u8;
+            [grain, grain - 10, grain - 40]
+        })
+        .collect()
+}
+
+/// Velké JPG jako strana matriky, uložené ve zbytečně vysoké kvalitě, s natočením v EXIF
+/// a s barevným profilem.
+fn large_jpeg(seed: u32) -> Vec<u8> {
+    let (w, h) = (1600, 1200);
+    let mut out = Vec::new();
+    let mut encoder = jpeg_encoder::Encoder::new(&mut out, 96);
+    let mut profile = vec![7; 200];
+    profile[16..20].copy_from_slice(b"RGB ");
+    encoder.add_icc_profile(&profile).unwrap();
+    encoder.add_app_segment(1, EXIF_TURNED.to_vec()).unwrap();
+    encoder
+        .encode(
+            &coarse(w.into(), h.into(), seed),
+            w,
+            h,
+            jpeg_encoder::ColorType::Rgb,
+        )
+        .unwrap();
+    assert!(out.len() > 1_000_000, "{}", out.len());
+    out
+}
+
+const EXIF_TURNED: &[u8] =
+    b"Exif\0\0MM\0\x2a\0\0\0\x08\0\x01\x01\x12\0\x03\0\0\0\x01\0\x06\0\0\0\0\0\0";
+
+fn contains(data: &[u8], part: &[u8]) -> bool {
+    data.windows(part.len()).any(|w| w == part)
+}
+
+#[test]
+fn large_jpeg_is_saved_smaller_only_once() {
+    use image::ImageDecoder;
+    let page = large_jpeg(40);
+    let small = recompress(&page).unwrap();
+    assert!(small.len() * 5 <= page.len() * 4);
+    let mut decoder =
+        image::codecs::jpeg::JpegDecoder::new(std::io::Cursor::new(&small[..])).unwrap();
+    assert_eq!(decoder.dimensions(), (1600, 1200));
+    // natočení i barevný profil zůstaly
+    assert_eq!(
+        decoder.orientation().unwrap(),
+        image::metadata::Orientation::Rotate90
+    );
+    assert_eq!(decoder.icc_profile().unwrap().unwrap().len(), 200);
+    assert!(contains(&small, EXIF_TURNED));
+    let new = image::DynamicImage::from_decoder(decoder)
+        .unwrap()
+        .into_rgb8();
+    let old = coarse(1600, 1200, 40);
+    let difference: u64 = new
+        .iter()
+        .zip(&old)
+        .map(|(a, b)| u64::from(a.abs_diff(*b)))
+        .sum();
+    assert!(difference < 12 * old.len() as u64, "{difference}");
+
+    // už zmenšený obrázek se podruhé nezhorší, ani kdyby byl velký
+    assert_eq!(recompress(&small), None);
+    let mut big = Vec::new();
+    jpeg_encoder::Encoder::new(&mut big, 77)
+        .encode(
+            &coarse(4000, 4000, 41),
+            4000,
+            4000,
+            jpeg_encoder::ColorType::Rgb,
+        )
+        .unwrap();
+    assert!(big.len() > 1_000_000);
+    assert_eq!(recompress(&big), None);
+
+    // co by se převodem ztratilo nebo je poškozené, zůstane
+    let video = [&page[..], b"ftypmp4"].concat();
+    assert_eq!(recompress(&video), None);
+    assert_eq!(recompress(&page[..page.len() - 1000]), None);
+    let several = [&page[..2], b"\xff\xe2\0\x08MPF\0ab", &page[2..]].concat();
+    assert_eq!(recompress(&several), None);
+    assert_eq!(recompress(b"neni obrazek"), None);
+}
+
+#[test]
+fn large_jpegs_in_tree_shrink_and_are_recognized() {
+    let mut s = Store::in_memory().unwrap();
+    let page = large_jpeg(50);
+    let scan = s.add_citation_image("Strana", "jpg", &page).unwrap();
+    let person = cited(&mut s, scan);
+    let dir = temp("jpeg");
+    let photo = dir.join("foto.JPEG");
+    std::fs::write(&photo, large_jpeg(51)).unwrap();
+    let photo = NewMedia {
+        path: photo.to_string_lossy().into_owned(),
+        ..Default::default()
+    };
+    let photo = s.add_media(Some(person), &[photo]).unwrap()[0];
+    let groups = |s: &Store| -> Vec<(i64, ShrinkGroup)> {
+        let mut items: Vec<_> = s
+            .shrink_plan()
+            .unwrap()
+            .items
+            .iter()
+            .map(|i| (i.id, i.group))
+            .collect();
+        items.sort_by_key(|i| i.0);
+        items
+    };
+    let all = [
+        (scan, ShrinkGroup::SourceJpeg),
+        (photo, ShrinkGroup::OtherJpeg),
+    ];
+    assert_eq!(groups(&s), all);
+
+    assert_eq!(s.shrink_media(&[scan]).unwrap(), 1);
+    let small = s.stored_media(&[scan]).unwrap().remove(0);
+    assert!(small.len() < page.len());
+    let c = citation(&s, person);
+    assert_eq!((c.images, c.frames), (vec![scan], vec![frame(scan)]));
+    // původní soubor se pozná a podruhé se nic nezmenší
+    assert_eq!(s.add_citation_image("Strana", "jpg", &page).unwrap(), scan);
+    assert_eq!(s.shrink_media(&[scan]).unwrap(), 0);
+    assert_eq!(s.stored_media(&[scan]).unwrap(), [small]);
+    s.undo().unwrap();
+    assert_eq!(s.stored_media(&[scan]).unwrap(), [page]);
+    std::fs::remove_dir_all(dir).ok();
+}
+
+/// PNG převedené na velké JPG a pak ještě zmenšené se dál pozná podle PNG, které je na disku.
+#[test]
+fn png_shrunk_twice_is_recognized() {
+    let mut s = Store::in_memory().unwrap();
+    let image = png(2400, 2000, png::ColorType::Rgb, &coarse(2400, 2000, 60));
+    let id = s.add_pasted_image("Výřez", "png", &image).unwrap();
+    cited(&mut s, id);
+    let first = s.stored_media(&[id]).unwrap().remove(0);
+    assert!(is_jpeg(&first));
+    assert_eq!(s.shrink_media(&[id]).unwrap(), 1);
+    assert!(s.stored_media(&[id]).unwrap()[0].len() < first.len());
+    assert_eq!(s.add_pasted_image("", "png", &image).unwrap(), id);
 }

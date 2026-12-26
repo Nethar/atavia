@@ -1,6 +1,6 @@
 // Úsporné ukládání obrázků: výřez ze schránky se uloží jako JPG sám, na velký soubor z disku se
-// program zeptá (jednou pro všechny, odpověď si umí zapamatovat) a už vložené obrázky zmenší
-// najednou v celém rodokmenu.
+// program zeptá (jednou pro všechny, odpověď si umí zapamatovat) a už vložené obrázky, na přání
+// i velké JPG, zmenší najednou v celém rodokmenu.
 import { test } from "node:test";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import os from "node:os";
@@ -152,6 +152,56 @@ test("už vložené obrázky jde zmenšit v celém rodokmenu a vrátit", async (
   await menu("Úpravy", "Zpět");
   await menu("Rodokmen", "Fotky a soubory");
   await waitTypes("JPG,JPG,JPG,JPG,PNG");
+});
+
+test("velké JPG se zmenší, jen když je uživatel zaškrtne", async () => {
+  await press("Zavřít");
+  await gone(By.css("[aria-modal]"));
+  await driver.executeScript('localStorage.removeItem("atavia.media")');
+  await newTreeWithPerson();
+  // zrnitá strana uložená ve zbytečně vysoké kvalitě
+  const page = await driver.executeAsyncScript(`
+    const done = arguments[arguments.length - 1];
+    const canvas = Object.assign(document.createElement("canvas"), { width: 1600, height: 1200 });
+    const image = new ImageData(1600, 1200);
+    let noise = 1;
+    for (let i = 0; i < image.data.length; i += 4) {
+      noise = (Math.imul(noise, 1103515245) + 12345) >>> 0;
+      image.data.fill(150 + ((noise >>> 16) % 64), i, i + 3);
+      image.data[i + 3] = 255;
+    }
+    canvas.getContext("2d").putImageData(image, 0, 0);
+    done(canvas.toDataURL("image/jpeg", 0.96).split(",")[1]);`);
+  const scan = path.join(dir, "strana.jpg");
+  writeFileSync(scan, Buffer.from(page, "base64"));
+  await menu("Rodokmen", "Fotky a soubory");
+  const insert = async () => {
+    await pick([scan]);
+    await (await inTop(button("Vložit soubory…"))).click();
+  };
+  await insert();
+  await press("Vložit");
+  await waitTypes("JPG");
+
+  await (await inTop(button("Zmenšit snímky…"))).click();
+  const large = await inTop(By.xpath(".//label[contains(., 'Velké JPG mimo prameny')]/input"));
+  assert.equal(await large.isSelected(), false);
+  assert.equal(await (await inTop(button("Zmenšit"))).isEnabled(), false);
+  await large.click();
+  await addsUp();
+  if (process.env.SHOT_JPG) writeFileSync(process.env.SHOT_JPG, await driver.takeScreenshot(), "base64");
+  await press("Zmenšit");
+  await el(containing("Hotovo, zmenšen 1 obrázek."), 30000);
+  await addsUp();
+  await press("Zavřít");
+
+  // podruhé se nenabídne a původní soubor se pozná
+  await (await inTop(button("Zmenšit snímky…"))).click();
+  await el(containing("Není co zmenšit"));
+  await press("Zavřít");
+  await insert();
+  await el(By.css("p.same"));
+  await (await inTop(button("Zavřít"))).click();
 });
 
 test("velké obrázky ze souboru GEDCOM: jedna otázka na celý soubor", async () => {

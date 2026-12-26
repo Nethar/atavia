@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Zmenšení obrázků uložených bez ztrát (hlavně výřezů matrik u pramenů) v celém rodokmenu.
+  // Zmenšení obrázků uložených bez ztrát (hlavně výřezů matrik u pramenů) a velkých JPG v celém rodokmenu.
   // Napřed spočítá skutečnou úsporu, převede až po potvrzení.
   import { onDestroy, onMount } from "svelte";
   import { locale, t } from "$lib/i18n";
@@ -21,8 +21,9 @@
   /** Velikost po převodu podle čísla obrázku; jen ty, kterým převod pomůže. */
   let after = $state<Record<number, number>>({});
   let measured = $state(0);
-  /** Výřezy ze schránky se nabídnou rovnou, u ostatních může jít o přesný originál z disku. */
-  const chosen = $state<Record<ShrinkGroup, boolean>>({ clipping: true, source: false, other: false });
+  /** Výřezy ze schránky se nabídnou rovnou, u ostatních může jít o přesný originál z disku
+      a JPG se dalším uložením nepatrně zhorší. */
+  const chosen = $state<Record<ShrinkGroup, boolean>>({ clipping: true, source: false, other: false, source_jpeg: false, other_jpeg: false });
   let working = $state(false);
   let result = $state<Shrunk | null>(null);
   let alive = true;
@@ -50,7 +51,7 @@
 
   const ready = $derived(!!plan && measured >= plan.items.length);
   const groups = $derived(
-    (["clipping", "source", "other"] as const)
+    (["clipping", "source", "other", "source_jpeg", "other_jpeg"] as const)
       .map((key) => {
         const items = (plan?.items ?? []).filter((m) => m.group === key && after[m.id] !== undefined);
         const sum = (f: (m: ShrinkItem) => number) => items.reduce((n, m) => n + f(m), 0);
@@ -91,7 +92,7 @@
         <tr>
           <td>
             <label><input type="checkbox" bind:checked={chosen[g.key]} disabled={working || !!result} /> {tx()[g.key]}</label>
-            {#if !g.on && !result}<p class="muted hint">{tx().couldSave(sizeLabel(g.before - g.after))} {tx().originalHint}</p>{/if}
+            {#if !g.on && !result}<p class="muted hint">{tx().couldSave(sizeLabel(g.before - g.after))} {g.key.endsWith("_jpeg") ? tx().jpegHint : tx().originalHint}</p>{/if}
           </td>
           <td>{g.ids.length}</td>
           <td>{size(numbers.groups[i][0])}</td>

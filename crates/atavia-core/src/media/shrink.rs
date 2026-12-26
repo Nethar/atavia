@@ -1,4 +1,5 @@
-//! Zmenšení obrázků uložených bez ztrát (PNG, BMP, TIFF) převodem na JPG.
+//! Zmenšení obrázků uložených bez ztrát (PNG, BMP, TIFF) převodem na JPG a na přání i velkých JPG
+//! uložených ve zbytečně vysoké kvalitě ([`recompress`]).
 //!
 //! Výřez obrazovky ze schránky je PNG, které fotku stránky matriky ukládá bez ztrát a zabere
 //! i čtyřikrát víc místa než kvalitní JPG. Nové výřezy se proto rovnou ukládají jako JPG
@@ -18,6 +19,13 @@ use crate::store::{Store, StoreError};
 
 /// Kvalita, při které zůstane písmo ostré (barvy se od 90 výš ukládají v plném rozlišení).
 const QUALITY: u8 = 92;
+/// Kvalita zmenšených JPG. Stejnou mají skeny, které vydávají archivy: strana matriky znovu uložená
+/// ve vyšší kvalitě se vrátí na původní velikost skoro beze ztráty, vyšší hodnota by z ní ubrala víc.
+const JPEG_QUALITY: u8 = 77;
+/// Součet hodnot jasové kvantizační tabulky při [`JPEG_QUALITY`]; hrubší JPG má součet větší.
+const JPEG_LUMA_SUM: u32 = 1692;
+/// Menší JPG se nenabízejí.
+const MIN_JPEG_SIZE: i64 = 1_000_000;
 /// Nejvíc bajtů obrázku po rozbalení.
 const MAX_DECODED: usize = 1 << 30;
 /// Menší obrázky se do nabídky nepočítají, úspora by nebyla znát.
@@ -39,6 +47,10 @@ pub enum ShrinkGroup {
     Source,
     /// Obrázek, který u žádného pramene není.
     Other,
+    /// Velké JPG u pramene.
+    SourceJpeg,
+    /// Velké JPG, které u žádného pramene není.
+    OtherJpeg,
 }
 
 /// Obrázek uložený v rodokmenu, který by mohlo jít zmenšit.
@@ -107,7 +119,132 @@ pub fn to_jpeg(data: &[u8]) -> Option<Vec<u8>> {
     encoder
         .encode(&raw.pixels, raw.width, raw.height, raw.color)
         .ok()?;
-    (out.len() as u64 * 10 <= data.len() as u64 * 8).then_some(out)
+    saves_enough(data, &out).then_some(out)
+}
+
+/// Ušetří převod aspoň pětinu?
+fn saves_enough(data: &[u8], out: &[u8]) -> bool {
+    out.len() as u64 * 10 <= data.len() as u64 * 8
+}
+
+/// Velké JPG uložené znovu v kvalitě [`JPEG_QUALITY`] ve stejném rozlišení, i s údaji o snímku
+/// (natočení, datum, barevný profil). `None`, když už úsporné je, neušetřila by se aspoň pětina
+/// nebo by se převodem něco ztratilo (poškozený soubor, tiskové barvy, další snímky či video
+/// za obrázkem). Zmenšený obrázek se proto podruhé nezmenší.
+pub fn recompress(data: &[u8]) -> Option<Vec<u8>> {
+    use image::{DynamicImage, ImageDecoder};
+    use jpeg_encoder::ColorType;
+    let head = JpegHead::read(data)?;
+    let end = data.iter().rposition(|&b| b != 0)? + 1;
+    if (data.len() as i64) < MIN_JPEG_SIZE
+        || head.luma_sum >= JPEG_LUMA_SUM
+        || !data[..end].ends_with(&[0xff, 0xd9])
+    {
+        return None;
+    }
+    let mut decoder = image::codecs::jpeg::JpegDecoder::new(std::io::Cursor::new(data)).ok()?;
+    let (width, height) = decoder.dimensions();
+    if decoder.total_bytes() > MAX_DECODED as u64 {
+        return None;
+    }
+    let mut limits = image::Limits::default();
+    limits.max_alloc = Some(MAX_DECODED as u64);
+    decoder.set_limits(limits).ok()?;
+    let (pixels, color) = match DynamicImage::from_decoder(decoder).ok()? {
+        DynamicImage::ImageLuma8(gray) => (gray.into_raw(), ColorType::Luma),
+        DynamicImage::ImageRgb8(rgb) => (rgb.into_raw(), ColorType::Rgb),
+        _ => return None,
+    };
+    let mut out = Vec::new();
+    let mut encoder = jpeg_encoder::Encoder::new(&mut out, JPEG_QUALITY);
+    encoder.set_optimized_huffman_tables(true);
+    for (number, body) in head.kept {
+        encoder.add_app_segment(number, body.to_vec()).ok()?;
+    }
+    let (width, height) = (u16::try_from(width).ok()?, u16::try_from(height).ok()?);
+    encoder.encode(&pixels, width, height, color).ok()?;
+    saves_enough(data, &out).then_some(out)
+}
+
+/// Co je potřeba vědět z hlaviček JPG před převodem.
+struct JpegHead<'a> {
+    /// Součet jasové kvantizační tabulky: čím menší, tím vyšší kvalita.
+    luma_sum: u32,
+    /// Údaje o snímku, které se přenesou: číslo bloku APP a obsah.
+    kept: Vec<(u8, &'a [u8])>,
+}
+
+impl<'a> JpegHead<'a> {
+    /// `None` = není to běžné osmibitové JPG (šedé nebo barevné) s jediným snímkem.
+    fn read(data: &'a [u8]) -> Option<Self> {
+        let (mut luma_sum, mut kept, mut usual) = (0, Vec::new(), false);
+        let mut at = 2;
+        if !data.starts_with(&[0xff, 0xd8]) {
+            return None;
+        }
+        loop {
+            let head = data.get(at..at + 4)?;
+            if head[0] != 0xff {
+                return None;
+            }
+            // výplň před značkou
+            if head[1] == 0xff {
+                at += 1;
+                continue;
+            }
+            let len = usize::from(u16::from_be_bytes([head[2], head[3]]));
+            let body = data.get(at + 4..at + 2 + len)?;
+            match head[1] {
+                // začátek obrazových dat
+                0xda => break,
+                0xdb => luma_sum = luma_table_sum(body)?.unwrap_or(luma_sum),
+                // rozměry: osm bitů, jedna nebo tři složky
+                0xc0..=0xc2 => {
+                    usual = body.first() == Some(&8) && matches!(body.get(5), Some(1 | 3))
+                }
+                // několik snímků v jednom souboru
+                0xe2 if body.starts_with(b"MPF\0") => return None,
+                // EXIF a XMP, barevný profil, popisky IPTC
+                0xe1 | 0xe2 | 0xed => kept.push((head[1] & 0xf, body)),
+                _ => {}
+            }
+            at += 2 + len;
+        }
+        (usual && luma_sum > 0).then_some(Self { luma_sum, kept })
+    }
+}
+
+/// Součet tabulky číslo 0 z bloku DQT (v jednom bloku jich může být víc); `Some(None)`, když v něm není.
+fn luma_table_sum(mut body: &[u8]) -> Option<Option<u32>> {
+    let mut found = None;
+    while let Some((&kind, rest)) = body.split_first() {
+        let wide = kind >> 4 != 0;
+        let (table, next) = rest.split_at_checked(if wide { 128 } else { 64 })?;
+        if kind & 0xf == 0 {
+            found = Some(if wide {
+                let values = table.as_chunks::<2>().0.iter();
+                values.map(|&v| u32::from(u16::from_be_bytes(v))).sum()
+            } else {
+                table.iter().map(|&v| u32::from(v)).sum()
+            });
+        }
+        body = next;
+    }
+    Some(found)
+}
+
+/// Zmenšený obrázek uložený v rodokmenu, ať je bez ztrát, nebo velké JPG.
+fn smaller(data: &[u8]) -> Option<Vec<u8>> {
+    if data.starts_with(&[0xff, 0xd8]) {
+        recompress(data)
+    } else {
+        to_jpeg(data)
+    }
+}
+
+/// Zmenší víc uložených obrázků najednou na všech jádrech procesoru.
+pub fn smaller_all(images: &[Vec<u8>]) -> Vec<Option<Vec<u8>>> {
+    parallel(images, batch_size(), |image| smaller(image))
 }
 
 /// BMP a jednostránkový TIFF.
@@ -397,14 +534,15 @@ fn stored(conn: &Connection, id: MediaId) -> Result<Vec<u8>, StoreError> {
         .unwrap_or_default())
 }
 
-/// Zapamatuje si, z jakého souboru zmenšený obrázek vznikl.
+/// Zapamatuje si, z jakého souboru zmenšený obrázek vznikl. Při dalším zmenšení platí dál
+/// ten první: právě ho má uživatel na disku.
 pub(crate) fn remember_original(
     conn: &Connection,
     id: MediaId,
     original: &[u8],
 ) -> Result<(), StoreError> {
     conn.prepare_cached(
-        "INSERT OR REPLACE INTO media_original (media_id, size, sha256) VALUES (?1, ?2, ?3)",
+        "INSERT OR IGNORE INTO media_original (media_id, size, sha256) VALUES (?1, ?2, ?3)",
     )?
     .execute(params![
         id,
@@ -434,8 +572,8 @@ impl Store {
         Ok((count * size).max(0) as u64)
     }
 
-    /// Obrázky uložené v rodokmenu bez ztrát a prázdné místo v něm. Kolik se ušetří, řekne až převod
-    /// ([`Self::stored_media`] a [`to_jpegs`]).
+    /// Obrázky uložené v rodokmenu bez ztrát, velké JPG a prázdné místo v něm. Kolik se ušetří, řekne
+    /// až převod ([`Self::stored_media`] a [`smaller_all`]).
     pub fn shrink_plan(&self) -> Result<ShrinkPlan, StoreError> {
         // Starší verze si u snímku nepamatovaly, jestli je ze schránky, nebo z disku; za výřez
         // se bere dokument u pramene, který si uživatel nepřidal i k osobě.
@@ -447,19 +585,23 @@ impl Store {
                     OR EXISTS (SELECT 1 FROM citation WHERE media_id = m.id),
                     m.kind = 'document' AND coalesce(u.from_file, 0) = 0
                     AND (u.media_id IS NOT NULL
-                         OR NOT EXISTS (SELECT 1 FROM media_link WHERE media_id = m.id))
+                         OR NOT EXISTS (SELECT 1 FROM media_link WHERE media_id = m.id)),
+                    lower(m.file_type) IN ('jpg', 'jpeg')
                  FROM media m LEFT JOIN citation_upload u ON u.media_id = m.id
                  WHERE lower(m.file_type) IN ('png', 'bmp', 'tif', 'tiff') AND length(m.data) >= ?1
+                    OR lower(m.file_type) IN ('jpg', 'jpeg') AND length(m.data) >= ?2
                  ORDER BY length(m.data) DESC, m.id",
             )?
-            .query_map([MIN_SIZE], |r| {
+            .query_map([MIN_SIZE, MIN_JPEG_SIZE], |r| {
                 Ok(ShrinkItem {
                     id: r.get(0)?,
                     size: r.get::<_, i64>(1)? as u64,
-                    group: match (r.get(2)?, r.get(3)?) {
-                        (true, true) => ShrinkGroup::Clipping,
-                        (true, false) => ShrinkGroup::Source,
-                        (false, _) => ShrinkGroup::Other,
+                    group: match (r.get(4)?, r.get(2)?, r.get(3)?) {
+                        (true, true, _) => ShrinkGroup::SourceJpeg,
+                        (true, false, _) => ShrinkGroup::OtherJpeg,
+                        (false, true, true) => ShrinkGroup::Clipping,
+                        (false, true, false) => ShrinkGroup::Source,
+                        (false, false, _) => ShrinkGroup::Other,
                     },
                 })
             })?
@@ -495,7 +637,7 @@ impl Store {
         Ok(())
     }
 
-    /// Převede obrázky na JPG jedním krokem, který jde vrátit Zpět. Co převodem neušetří, zůstane.
+    /// Zmenší obrázky (převede na JPG, velká JPG uloží úsporněji) jedním krokem, který jde vrátit Zpět. Co převodem neušetří, zůstane.
     /// Vrátí počet převedených; nad [`MAX_STEP`] zbytek zůstane na další krok. Soubor
     /// rodokmenu se zmenší až po [`Self::compact`].
     pub fn shrink_media(&mut self, ids: &[MediaId]) -> Result<usize, StoreError> {
@@ -512,7 +654,7 @@ impl Store {
                     .iter()
                     .map(|&id| stored(c, id))
                     .collect::<Result<Vec<_>, _>>()?;
-                for ((&id, image), jpeg) in ids.iter().zip(&images).zip(to_jpegs(&images)) {
+                for ((&id, image), jpeg) in ids.iter().zip(&images).zip(smaller_all(&images)) {
                     let Some(jpeg) = jpeg else { continue };
                     replace_with_jpeg(c, id, image, &jpeg)?;
                     done += 1;
