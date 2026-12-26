@@ -3,7 +3,7 @@ name: Zkouška hesla (dočasné)
 # Dočasně: opakuje na Windows část testů s testem hesla a vypíše, co je v poli hesla.
 on:
   push:
-    branches: [claude/zkouska-hesla]
+    branches: [claude/project-thread-ze2nn4]
 
 jobs:
   e2e:
