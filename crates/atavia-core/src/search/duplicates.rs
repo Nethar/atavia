@@ -260,7 +260,7 @@ fn given_tokens(given: &str) -> Vec<String> {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum GivenMatch {
+pub(crate) enum GivenMatch {
     None,
     /// Jen počáteční písmeno („J.“ a „Jan“).
     Initial,
@@ -311,17 +311,16 @@ fn given_match_keys(a: &GivenKey, b: &GivenKey) -> GivenMatch {
     GivenMatch::None
 }
 
-#[cfg(test)]
-fn given_match(a: &str, b: &str) -> GivenMatch {
+pub(crate) fn given_match(a: &str, b: &str) -> GivenMatch {
     given_match_keys(&given_key(a), &given_key(b))
 }
 
 /// Příjmení k porovnání: bez přechýlení (Nováková → novák) a se sjednoceným pravopisem.
-fn surname_key(s: &str) -> String {
+pub(crate) fn surname_key(s: &str) -> String {
     normalize(&surname_base(&super::fold(s.trim())))
 }
 
-fn levenshtein(a: &str, b: &str) -> usize {
+pub(crate) fn levenshtein(a: &str, b: &str) -> usize {
     let a: Vec<char> = a.chars().collect();
     let b: Vec<char> = b.chars().collect();
     let mut prev: Vec<usize> = (0..=b.len()).collect();
@@ -337,7 +336,7 @@ fn levenshtein(a: &str, b: &str) -> usize {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum SurnameMatch {
+pub(crate) enum SurnameMatch {
     /// Jedno z příjmení chybí.
     Unknown,
     None,
@@ -345,7 +344,7 @@ enum SurnameMatch {
     Same,
 }
 
-fn surname_match(a: &BTreeSet<String>, b: &BTreeSet<String>) -> SurnameMatch {
+pub(crate) fn surname_match(a: &BTreeSet<String>, b: &BTreeSet<String>) -> SurnameMatch {
     if a.is_empty() || b.is_empty() {
         return SurnameMatch::Unknown;
     }
