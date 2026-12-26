@@ -59,7 +59,7 @@ const paste = async (seed) =>
   );
 /** Druhy obrázků v rodokmenu podle okna Fotky a soubory. */
 const types = () =>
-  driver.executeScript(`return [...document.querySelectorAll('[aria-modal] tbody tr')].map((r) => r.children[3].textContent.trim().split(' ')[0]).sort().join()`);
+  driver.executeScript(`return [...document.querySelectorAll('[aria-modal] tbody tr')].map((r) => r.children[4].textContent.trim().split(' ')[0]).sort().join()`);
 const waitTypes = (expected) => driver.wait(async () => (await types()) === expected, 10000, `mají být ${expected}`);
 /** Sloupce tabulky v okně Zmenšit snímky dají dohromady řádek Celý rodokmen; vrátí ho (MB). */
 async function addsUp() {
