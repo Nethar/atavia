@@ -57,6 +57,10 @@ test("zásah jiného programu se oznámí jednou a zmizí po obnovení zálohy",
   assert.deepEqual([clean.broken, clean.outside], [[], []]);
   await noWindow();
   await close();
+  // Záloha z otevření vzniká na pozadí a jmenuje se podle vteřiny: musí být hotová a mít jinou
+  // vteřinu než záloha po zásahu, jinak by ji ta další přepsala.
+  await driver.wait(async () => (await call("list_backups", { path: file })).value.length > 0, 10000);
+  await new Promise((r) => setTimeout(r, 1100));
 
   const db = new DatabaseSync(file, { enableForeignKeyConstraints: false });
   db.exec("INSERT INTO event (id, kind, person_id) VALUES (71, 'birth', 999)");

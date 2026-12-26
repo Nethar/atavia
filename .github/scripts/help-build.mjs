@@ -121,7 +121,7 @@ function layout({ up, title, desc, head = "", main, robots = "" }) {
   <meta property="og:description" content="${escape(desc)}" />
   <meta property="og:image" content="https://atavia.nethar.cz/img/sdileni.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
-  <link rel="stylesheet" href="${up}style.css?v=13" />
+  <link rel="stylesheet" href="${up}style.css?v=14" />
   <link rel="icon" href="${up}favicon.ico?v=2" sizes="32x32" />
   <link rel="icon" href="${up}favicon.svg?v=2" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="${up}apple-touch-icon.png?v=2" />
@@ -149,7 +149,7 @@ ${main}
   </footer>
 
   <script src="${up}downloads.js?v=4"></script>
-  <script src="${up}napoveda.js?v=4"></script>
+  <script src="${up}napoveda.js?v=5"></script>
 </body>
 </html>
 `;

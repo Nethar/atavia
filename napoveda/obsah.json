@@ -3,6 +3,7 @@
     {"odkaz": "navod-prvni", "text": "Návod: první rodokmen od začátku"},
     {"odkaz": "navod-ancestry1", "text": "Návod: přechod z Ancestry 1"},
     {"odkaz": "navod-matriky", "text": "Návod: jak doložit předky matrikami"},
+    {"odkaz": "navod-cteni", "text": "Návod: jak číst matriky"},
     {"odkaz": "navod-strom", "text": "Návod: strom na zeď a pro rodinu"},
     {"odkaz": "navod-pocitac", "text": "Návod: nový počítač a zálohy"},
     {"odkaz": "pribuzni", "text": "Přidat rodiče, partnera nebo dítě"},
@@ -33,6 +34,15 @@
         {"soubor": "navod-matriky", "nazev": "Jak doložit předky matrikami"},
         {"soubor": "navod-strom", "nazev": "Strom na zeď a pro rodinu", "slova": "plakát oslava dárek rám tisk vytisknout copy centrum sraz mobil telefon"},
         {"soubor": "navod-pocitac", "nazev": "Nový počítač a zálohy", "slova": "přenést přestěhovat jiný počítač flashka cloud onedrive icloud ztráta porucha disk"}
+      ]
+    },
+    {
+      "nazev": "Jak číst matriky",
+      "stranky": [
+        {"soubor": "navod-cteni", "nazev": "Jak číst matriky na ukázkách", "slova": "přečíst nepřečtu rozluštit luštit staré písmo zápis přepis matrika čtení čeština latina polština"},
+        {"soubor": "cteni-slovnicek", "nazev": "Slovníček k matrikám", "slova": "překlad přeložit latina němčina slovník zkratky měsíce 7bris povolání nemoc příčina smrti"},
+        {"soubor": "cteni-knihy", "nazev": "Která kniha a kde hledat", "slova": "archiv archivy polsko slovensko rakousko německo zahraničí matriční úřad značení knih signatura folio index rejstřík"},
+        {"soubor": "cteni-kurent", "nazev": "Kurent, staré německé písmo", "slova": "švabach kurrent německy německá matrika písmena abeceda přečíst"}
       ]
     },
     {
