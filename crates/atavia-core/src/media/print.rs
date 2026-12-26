@@ -79,6 +79,13 @@ pub fn crop_for_print(data: &[u8], frame: ImageFrame) -> Option<Vec<u8>> {
     )
 }
 
+/// Celý obrázek v plné velikosti jako RGB a jeho rozměry.
+pub(super) fn rgb(data: &[u8]) -> Option<(Vec<u8>, u32, u32)> {
+    let size = printable_size(data)?;
+    let full = decode(data, size, exif_orientation(data))?;
+    Some((shrink(&full, size), size.0, size.1))
+}
+
 fn resample(
     data: &[u8],
     (w, h): (u32, u32),

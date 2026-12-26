@@ -15,6 +15,7 @@ pub mod gedcom;
 pub mod home;
 pub mod lock;
 pub mod media;
+pub mod media_crops;
 pub mod media_place;
 pub mod open_marker;
 pub mod person;

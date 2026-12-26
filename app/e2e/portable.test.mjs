@@ -34,7 +34,18 @@ function unpack(name) {
 
 let program;
 useApp({ prepare: () => (program = unpack("okno")) });
-after(() => rmSync(work, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 }));
+after(async () => {
+  // Prohlížeč na Windows drží složky ještě chvíli po konci programu a maxRetries u prázdné
+  // zamčené složky (EBUSY z rmdir) nečeká, proto se celé mazání zkouší znovu.
+  for (let left = 20; ; left--) {
+    try {
+      return rmSync(work, { recursive: true, force: true });
+    } catch (e) {
+      if (!left) throw e;
+      await new Promise((done) => setTimeout(done, 250));
+    }
+  }
+});
 
 test("O programu říká, že jde o přenosnou verzi", async () => {
   await menu("Nápověda", "O programu");
