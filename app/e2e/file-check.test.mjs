@@ -34,6 +34,8 @@ const close = async () => {
   await menu("Soubor", "Zavřít");
   await el(byText("Nový rodokmen", "button"));
 };
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+const backups = async () => (await call("list_backups", { path: file })).value;
 const noWindow = () => gone(By.css("[aria-modal]"));
 
 after(async () => {
@@ -51,7 +53,13 @@ test("zásah jiného programu se oznámí jednou a zmizí po obnovení zálohy",
   assert.equal((await call("new_tree", { path: file })).error, undefined);
   assert.equal((await call("create_person", { data: person })).error, undefined);
   await call("close_tree");
+  // záloha má v názvu čas na sekundy: každé otevření potřebuje vlastní sekundu
+  await pause(1100);
+  const before = await backups();
   await opened();
+  await driver.wait(async () => (await backups()).length > before.length, 10000);
+  // zálohy ze zakládání pryč, nejstarší je pak celý rodokmen před zásahem
+  for (const b of before) rmSync(b.path, { force: true });
   // v pořádku: žádné okno
   const clean = (await call("check_file")).value;
   assert.deepEqual([clean.broken, clean.outside], [[], []]);
@@ -62,6 +70,7 @@ test("zásah jiného programu se oznámí jednou a zmizí po obnovení zálohy",
   await driver.wait(async () => (await call("list_backups", { path: file })).value.length > 0, 10000);
   await new Promise((r) => setTimeout(r, 1100));
 
+  await pause(1100);
   const db = new DatabaseSync(file, { enableForeignKeyConstraints: false });
   db.exec("INSERT INTO event (id, kind, person_id) VALUES (71, 'birth', 999)");
   db.close();

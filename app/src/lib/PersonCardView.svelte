@@ -171,8 +171,12 @@
   // Stav formuláře po otevření; zavření okna (Zavřít, křížek, Esc, klik mimo okno)
   // změněné údaje uloží jako jeden krok, který jde vrátit tlačítkem Zpět.
   let editingStart = "";
-  function openEditor() {
-    editing = editForm(card);
+  async function openEditor() {
+    // hned po předchozí úpravě může být na kartě ještě starý stav a uložení by ji přepsalo
+    const id = card.person.id;
+    const fresh = await invoke<PersonCard | null>("person_card", { id }).catch(() => null);
+    if (id !== card.person.id) return;
+    editing = editForm(fresh ?? card);
     editingStart = "";
     // až po prvním vykreslení, kdy formulář doplní odvozené údaje (žijící …)
     setTimeout(() => (editingStart = JSON.stringify($state.snapshot(editing))));
