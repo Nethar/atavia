@@ -1226,10 +1226,9 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("web.lead.media#many", "{n} fotografií a dokumentů"),
     // tlačítko
     ("web.search", "Hledat"),
-    ("web.search_by_name", "Hledat osobu podle jména"),
     ("web.search_title", "Hledání"),
     // nápověda v poli hledání
-    ("web.search_hint", "Jméno, příjmení nebo rok"),
+    ("web.search_hint", "Jméno, rok nebo místo"),
     // {list} je odkaz web.person_list
     (
         "web.search_needs_js",
@@ -1237,6 +1236,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ),
     ("web.person_list", "Seznam osob"),
     ("web.main_person", "Hlavní osoba"),
+    ("web.home.closest", "Nejbližší rodina"),
     ("web.relation.title", "Vztah k hlavní osobě"),
     ("web.relation.main", "hlavní osoba"),
     ("web.show_in_tree", "Zobrazit ve stromu"),
@@ -1316,6 +1316,12 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("web.media.kind", "Druh"),
     ("web.media.year", "Rok"),
     ("web.media.download", "Stáhnout soubor"),
+    // prohlížeč fotek přes celou obrazovku; {n} je pořadí fotky, {total} jejich počet
+    ("web.viewer.close", "Zavřít"),
+    ("web.viewer.previous", "Předchozí"),
+    ("web.viewer.next", "Další"),
+    ("web.viewer.details", "Podrobnosti"),
+    ("web.viewer.position", "{n} z {total}"),
     // před rodným příjmením pod jménem osoby
     ("web.person.born_as@m", "rozený"),
     ("web.person.born_as@f", "rozená"),

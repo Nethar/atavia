@@ -1,0 +1,2 @@
+Vylepšení: Na webu se hledá i podle místa a výsledky s portréty se ukazují už při psaní.
+Vylepšení: Úvodní stránka webu ukazuje nejbližší rodinu hlavní osoby a seznam osob má portréty a místo narození.

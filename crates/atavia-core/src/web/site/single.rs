@@ -269,7 +269,8 @@ pub(crate) fn single_html(
     }
     let _ = write!(
         s,
-        "</main>\n{footer}\n{bar}\n<script>\n{script}</script>\n</body>\n</html>\n"
+        "</main>\n{footer}\n{bar}\n<script>\nwindow.ATAVIA_TEXTS={};\n{script}</script>\n</body>\n</html>\n",
+        super::pages::script_texts()
     );
     Ok(s.into_bytes())
 }

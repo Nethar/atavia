@@ -314,7 +314,7 @@ fn saving_reports_progress_and_can_be_cancelled() {
             seen.borrow_mut().push((step, part));
             stop != Some(step)
         };
-        let steps = [Step::Pages, Step::Encrypt, Step::Write];
+        let steps = [Step::Media, Step::Pages, Step::Encrypt, Step::Write];
         let progress = Progress::new(&steps, &report);
         let done = generate_with(&f.store, &options, &progress)
             .map_err(|e| e.to_string())
@@ -325,7 +325,7 @@ fn saving_reports_progress_and_can_be_cancelled() {
             });
         (done.is_ok(), seen.into_inner())
     };
-    for stop in [Step::Pages, Step::Encrypt, Step::Write] {
+    for stop in [Step::Media, Step::Pages, Step::Encrypt, Step::Write] {
         assert!(!save(Some(stop)).0, "{stop:?}");
         assert!(dir.join("osoby.html").is_file() && !dir.join("data").exists());
     }
@@ -335,7 +335,10 @@ fn saving_reports_progress_and_can_be_cancelled() {
     assert!(seen.iter().all(|(_, p)| (0.0..=1.0).contains(p)));
     let mut steps: Vec<Step> = seen.iter().map(|(s, _)| *s).collect();
     steps.dedup();
-    assert_eq!(steps, [Step::Pages, Step::Encrypt, Step::Write]);
+    assert_eq!(
+        steps,
+        [Step::Media, Step::Pages, Step::Encrypt, Step::Write]
+    );
     std::fs::remove_dir_all(dir).unwrap();
 }
 
@@ -1189,6 +1192,39 @@ fn scope_by_main_person() {
         names(Some(wife), Scope::Family),
         ["Já", "Manželka", "Tchán", "Švagr", "Dítě"]
     );
+}
+
+/// Úvod ukazuje nejbližší rodinu hlavní osoby, seznam a data hledání místa; místa žijících jen
+/// tehdy, když je smí ukázat i stránka osoby.
+#[test]
+fn home_family_and_search_by_place() {
+    let f = family();
+    let export = |privacy| {
+        let options = SiteOptions {
+            main_person: Some(f.grandpa),
+            privacy,
+            ..Default::default()
+        };
+        generate(&f.store, &options).unwrap()
+    };
+    let site = export(Profile::Relatives.privacy());
+    let index = text(&site, "index.html");
+    assert!(index.contains("Nejbližší rodina"));
+    assert!(index.contains("Anna Vzorová") && index.contains("Karel Vzorový"));
+    assert!(!index.contains("Žofie"), "vnučka mezi nejbližší nepatří");
+
+    let data = text(&site, "assets/data.js");
+    assert!(
+        data.contains(r#"["Chrudim","Pardubice"]"#),
+        "každé místo jednou"
+    );
+    assert!(data.contains("Tajné Město"));
+    let list = text(&site, "osoby.html");
+    assert!(list.contains(r#"<span class="from">Hlinsko</span>"#));
+
+    let site = export(Profile::Public.privacy());
+    assert!(!text(&site, "assets/data.js").contains("Tajné Město"));
+    assert!(!text(&site, "osoby.html").contains("Tajné Město"));
 }
 
 #[test]

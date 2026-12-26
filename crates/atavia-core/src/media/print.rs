@@ -80,7 +80,7 @@ pub fn crop_for_print(data: &[u8], frame: ImageFrame) -> Option<Vec<u8>> {
 }
 
 /// Celý obrázek v plné velikosti jako RGB a jeho rozměry.
-pub(super) fn rgb(data: &[u8]) -> Option<(Vec<u8>, u32, u32)> {
+pub(crate) fn rgb(data: &[u8]) -> Option<(Vec<u8>, u32, u32)> {
     let size = printable_size(data)?;
     let full = decode(data, size, exif_orientation(data))?;
     Some((shrink(&full, size), size.0, size.1))
@@ -182,7 +182,7 @@ fn shrink(img: &Pixmap, (tw, th): (u32, u32)) -> Vec<u8> {
 }
 
 /// Natočení fotky z hlavičky EXIF v JPEG (1–8); 1 = beze změny nebo neuvedené.
-fn exif_orientation(data: &[u8]) -> u16 {
+pub(crate) fn exif_orientation(data: &[u8]) -> u16 {
     find_orientation(data)
         .filter(|o| (1..=8).contains(o))
         .unwrap_or(1)

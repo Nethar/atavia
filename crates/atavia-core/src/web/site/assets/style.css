@@ -57,6 +57,8 @@ h3 { font-size: 1rem; margin: 0.9rem 0 0.3rem; }
 .results { position: absolute; right: 0; top: 2.4rem; width: min(24rem, 90vw); max-height: 70vh; overflow: auto;
   background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 0.8rem 2rem rgb(0 0 0 / 0.2); }
 .results a { display: flex; gap: 0.6rem; align-items: center; padding: 0.45rem 0.8rem; color: var(--text); }
+.results .who { border: 0; border-radius: 0; min-height: 0; }
+.results .who .portrait.small { width: 2.3rem; height: 2.3rem; }
 .results a:hover, .results a.active { background: color-mix(in srgb, var(--accent) 12%, transparent); text-decoration: none; }
 .results .empty { padding: 0.6rem 0.8rem; color: var(--muted); }
 
@@ -112,6 +114,7 @@ ul.people li { padding: 0.12rem 0; }
 .tile strong { color: var(--accent); font-size: 1.05rem; }
 .tile span { color: var(--muted); font-size: 0.9rem; }
 .main-person { display: flex; gap: 1rem; align-items: center; }
+.main-person + h3 { margin-top: 1.1rem; }
 .main-person h2 { margin: 0.1rem 0 0.4rem; }
 .cloud { line-height: 2; margin: 0; }
 .cloud a { margin-right: 0.15rem; }
@@ -123,6 +126,11 @@ ul.people li { padding: 0.12rem 0; }
 .letter { column-span: all; border-bottom: 2px solid var(--accent); padding-bottom: 0.2rem; margin: 1.4rem 0 0.6rem; }
 .surname, .place { break-inside: avoid; margin-bottom: 0.9rem; }
 .surname h3, .place h3 { margin: 0 0 0.2rem; font-size: 1rem; }
+/* seznam osob: malý portrét, jméno s roky a místo */
+.surname li { display: flex; align-items: center; gap: 0.6rem; padding: 0.15rem 0; }
+.surname .portrait.small { width: 1.9rem; height: 1.9rem; border: 0; box-shadow: none; }
+.surname .line { min-width: 0; line-height: 1.35; }
+.surname .from { color: var(--muted); font-size: 0.85em; }
 .surname ul, .place ul { list-style: none; margin: 0; padding: 0 0 0 0.6rem; border-left: 2px solid var(--border); }
 .view-switch { display: inline-flex; gap: 0; margin: 0 0 1rem; border: 1px solid var(--border); border-radius: 0.4rem; overflow: hidden; }
 .view-switch a { padding: 0.35rem 0.9rem; background: var(--panel); color: inherit; font-size: 0.9rem; text-decoration: none; }
@@ -141,8 +149,8 @@ ul.people li { padding: 0.12rem 0; }
 .hierarchy .found, .hierarchy details:target > summary, .hierarchy div.node:target { animation: found 2.5s ease-out; border-radius: 0.3rem; }
 @keyframes found { 0%, 40% { background: color-mix(in srgb, var(--accent) 30%, transparent); } 100% { background: transparent; } }
 .hierarchy .partner { margin-left: 0.4rem; font-size: 0.92em; }
-.results-list { list-style: none; padding: 0; }
-.results-list li { padding: 0.3rem 0; border-bottom: 1px solid var(--border); }
+.results-list { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); gap: 0.5rem; }
+.results-list .who { background: var(--panel); }
 
 /* tabulka */
 .table-wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); }
@@ -218,6 +226,31 @@ table.events tr + tr > * { border-top: 1px solid var(--border); }
 .thumb .caption { padding: 0.35rem 0.5rem; font-size: 0.85rem; }
 .media-view { margin: 0 0 1rem; }
 .media-view img { max-width: 100%; max-height: 75vh; border-radius: 0.5rem; }
+
+/* prohlížeč fotek přes celou obrazovku */
+.viewing { overflow: hidden; }
+.viewer { width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #0c0e11; color: #fff; overflow: hidden; }
+.viewer[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.viewer button { background: none; border: 0; color: #fff; }
+.viewer button:focus-visible, .viewer a:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+.viewer-head { display: flex; justify-content: space-between; align-items: center; padding: 0.2rem 0.3rem 0.2rem 1rem; color: #c9ced6; }
+.viewer .viewer-close { width: 3rem; height: 3rem; font-size: 1.3rem; }
+.viewer-roll { display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.viewer-roll > div { flex: 0 0 100%; height: 100%; min-height: 0; display: grid; place-items: center; scroll-snap-align: center; scroll-snap-stop: always; overflow: hidden; }
+.viewer-roll img { width: 100%; height: 100%; object-fit: contain; min-height: 0; }
+.viewer-caption { display: grid; gap: 0.5rem; justify-items: center; text-align: center; padding: 0.7rem 1rem calc(1rem + env(safe-area-inset-bottom, 0px)); max-height: 38vh; overflow-y: auto; }
+.viewer-caption p { margin: 0; max-width: 46rem; color: #c9ced6; font-size: 0.95rem; white-space: pre-line; }
+.viewer-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem; }
+.viewer-links a { padding: 0.35rem 0.85rem; border: 1px solid #4a525e; border-radius: 2rem; color: #fff; font-size: 0.92rem; }
+.viewer-links a:hover { background: rgb(255 255 255 / 0.12); text-decoration: none; }
+.viewer-links .more { border-color: transparent; color: #c9ced6; }
+.viewer .viewer-step { position: absolute; right: 0.8rem; top: 42%; width: 3rem; height: 3rem; padding: 0; border-radius: 50%; background: rgb(0 0 0 / 0.55); font-size: 1.6rem; line-height: 1; }
+.viewer .viewer-step.back { right: auto; left: 0.8rem; }
+.viewer .viewer-step:disabled { visibility: hidden; }
+/* prstem se listuje posunem */
+@media (max-width: 52rem) and (pointer: coarse) {
+  .viewer .viewer-step { display: none; }
+}
 
 /* snímky pramenů: výřez z matriky je nízký a dlouhý, proto přes celou šířku */
 .scan { margin: 0 0 1.4rem; }
@@ -409,6 +442,12 @@ table.year td:hover { z-index: 5; }
   .tree { height: calc(100dvh - 15.5rem); min-height: 22rem; }
   .filter, .tree-bar select { font-size: 1rem; }
   .map { font-size: 0.85rem; padding: 0.15rem 0.45rem; }
+  .surname li, .place li, .generation li { padding: 0.35rem 0; }
+  .surname .portrait.small { width: 2.4rem; height: 2.4rem; }
+  /* rejstřík písmen zůstává nahoře a posouvá se do stran */
+  .letters { position: sticky; top: 3rem; z-index: 3; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -1rem 0.6rem; padding: 0.5rem 1rem; background: var(--bg); }
+  .letters a { flex: none; min-width: 2.5rem; padding: 0.4rem 0.5rem; }
+  .letter { scroll-margin-top: 3.4rem; }
 }
 @media (max-width: 44rem) {
   main { padding-top: 1rem; }
@@ -425,10 +464,16 @@ table.year td:hover { z-index: 5; }
   .relatives .who { gap: 0.5rem; padding: 0.4rem 0.5rem; }
   .relatives .who b { font-size: 0.92rem; }
   .relatives .who small { font-size: 0.82rem; }
+  .gallery, .gallery.small { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
   .relatives .portrait.small { width: 2.5rem; height: 2.5rem; }
   .relatives .role + .years::before { content: none; }
   .relatives .role { display: block; }
   .tree-panel { right: 0.6rem; flex-direction: column; align-items: stretch; }
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+  .tile { padding: 0.7rem 0.8rem; }
+  .tile span { font-size: 0.82rem; line-height: 1.35; }
+  .hero { padding-top: 0; }
+  .big-search { margin-bottom: 1rem; }
   .tree-bar { gap: 0.5rem 0.8rem; }
   .tree-bar h1 { font-size: 1.2rem; }
 }
