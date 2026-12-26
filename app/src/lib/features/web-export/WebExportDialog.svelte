@@ -74,6 +74,7 @@
   /** Postup ukládání nebo náhledu; null = nic neběží. */
   let progress = $state<SaveProgress | null>(null);
   let cancelled = $state(false);
+  let previewing = $state(false);
   let job = 0;
   let done = $state<WebExportResult | null>(null);
   let pickMain = $state(false);
@@ -141,8 +142,9 @@
   const homeIn = (theme: string) => home.replace('data-theme="classic"', `data-theme="${theme}"`);
 
   /** Pustí ukládání s ukazatelem; `f` dostane, co příkaz k hlášení postupu potřebuje. */
-  async function run(f: (track: { job: number; progress: Channel<SaveProgress> }) => Promise<void>) {
+  async function run(f: (track: { job: number; progress: Channel<SaveProgress> }) => Promise<void>, forPreview = false) {
     error = "";
+    previewing = forPreview;
     cancelled = false;
     progress = { step: "pages", part: 0 };
     job = 1 + Math.floor(Math.random() * 0xfffffffe);
@@ -160,12 +162,15 @@
     }
   }
 
+  /** Rozepsaná složka nesmí zůstat napůl, zápis na disk se proto už nepřerušuje. */
+  const cancellable = $derived(!cancelled && progress?.step !== "write");
   function cancel() {
+    if (!cancellable) return;
     cancelled = true;
     invoke("web_export_cancel", { job });
   }
 
-  const preview = () => run((track) => invoke("web_export_preview", { options: $state.snapshot(options), ...track }));
+  const preview = () => run((track) => invoke("web_export_preview", { options: $state.snapshot(options), ...track }), true);
 
   const toFolder = async () => {
     const lockWith = protection();
@@ -227,6 +232,8 @@
 
 <svelte:window onpointerdown={(e) => saveMenu && !(e.target as Element).closest?.(".save") && (saveMenu = false)} />
 
+<!-- během ukládání okno nereaguje, postup je v okně nad ním -->
+<div class="under" inert={!!progress}>
 <Modal title={tx().title} {onclose} wide>
   {#if done}
     <div class="done">
@@ -362,14 +369,7 @@
     </div>
   {/if}
 
-  {#if progress}
-    <!-- na místě souhrnu, aby okno neměnilo velikost -->
-    <p class="summary saving">
-      <span role="status">{tx().steps[progress.step]}</span>
-      <progress max="1" value={progress.part}></progress>
-      <span class="percent">{Math.round(progress.part * 100)} %</span>
-    </p>
-  {:else if summary && !done}
+  {#if summary && !done}
     <p class="summary">{tx().summary(summary.people, summary.living, summary.pages, summary.media)}</p>
   {/if}
   {#if error}<p class="error">{error}</p>{/if}
@@ -378,9 +378,6 @@
     {#if done}
       {#if done.index}<button onclick={() => invoke("web_export_open", { path: done!.index })}>{tx().openBrowser}</button>{/if}
       <button class="primary" onclick={onclose}>{tx().finish}</button>
-    {:else if progress}
-      <!-- rozepsanou složku nejde nechat napůl, zápis se proto už nepřerušuje -->
-      <button onclick={cancel} disabled={cancelled || progress.step === "write"}>{tx().cancelSave}</button>
     {:else}
       <button onclick={preview}>{tx().preview}</button>
       <span class="save">
@@ -396,6 +393,19 @@
     {/if}
   {/snippet}
 </Modal>
+</div>
+
+{#if progress}
+  <div class="saving">
+    <Modal title={previewing ? tx().previewTitle : tx().savingTitle} onclose={cancel} keepOnBackdrop>
+      <p class="step"><span role="status">{tx().steps[progress.step]}</span> <span>{Math.round(progress.part * 100)} %</span></p>
+      <progress max="1" value={progress.part}></progress>
+      {#snippet footer()}
+        <button onclick={cancel} disabled={!cancellable}>{tx().cancelSave}</button>
+      {/snippet}
+    </Modal>
+  </div>
+{/if}
 
 <style>
   .row-select { display: flex; align-items: center; gap: 0.5rem; font-size: 0.9rem; }
@@ -449,11 +459,12 @@
   /* kliknout jde na celou kartu */
   .theme button::after { content: ""; position: absolute; inset: 0; }
   .summary { margin: 0.8rem 0 0; font-size: 0.9rem; }
-  .saving { display: flex; align-items: center; gap: 0.6rem; }
-  /* pevná šířka textu: ukazatel se při změně kroku neposouvá */
-  .saving [role="status"] { flex: 0 1 17rem; }
-  .saving progress { flex: 1; min-width: 6rem; }
-  .percent { min-width: 3rem; text-align: right; }
+  .under { display: contents; }
+  /* okno s postupem se objeví až po chvilce, při rychlém uložení tak jen neproblikne */
+  .saving { position: relative; z-index: 21; animation: appear 0.15s 0.25s backwards; }
+  @keyframes appear { from { opacity: 0; } }
+  .step { display: flex; justify-content: space-between; gap: 1rem; margin: 0 0 0.5rem; }
+  progress { width: 100%; }
   .done p { margin: 0 0 0.6rem; }
   .error { margin: 0.5rem 0 0; color: var(--danger); }
   @media (max-width: 46rem) { .layout { grid-template-columns: 1fr; } }

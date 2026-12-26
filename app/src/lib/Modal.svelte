@@ -17,6 +17,7 @@
     huge = false,
     dirty,
     keepOnLeave = false,
+    keepOnBackdrop = false,
   }: {
     title: string;
     onclose: () => void;
@@ -29,6 +30,8 @@
     dirty?: () => boolean;
     /** Okno při výměně rodokmenu nezavírat (výměnu provádí samo). */
     keepOnLeave?: boolean;
+    /** Klik mimo okno ho nezavře (okno s běžící prací). */
+    keepOnBackdrop?: boolean;
   } = $props();
 
   onMount(() => onLeave(() => (keepOnLeave ? undefined : onclose())));
@@ -54,7 +57,7 @@
 
 <svelte:window {onkeydown} />
 
-<div class="backdrop" role="presentation" onmousedown={(e) => e.target === e.currentTarget && requestClose()}>
+<div class="backdrop" role="presentation" onmousedown={(e) => e.target === e.currentTarget && !keepOnBackdrop && requestClose()}>
   <div class="modal" class:wide class:huge role="dialog" aria-modal="true" aria-label={title} bind:this={dialog}>
     <header><h2>{title}</h2><button class="close" onclick={requestClose} aria-label={t().common.close}>✕</button></header>
     <div class="body">{@render children()}</div>
