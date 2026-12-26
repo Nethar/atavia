@@ -20,6 +20,9 @@ export interface BookOptions extends BiographyOptions {
   generations: number;
   /** Potomci (čísla podle d'Abovilla), předci (podle Kekuleho), nebo obojí. */
   direction: BookDirection;
+  /** Portrét u životopisu. */
+  portraits: boolean;
+  /** Další fotografie osoby (kromě portrétu). */
   photos: boolean;
   timeline: boolean;
   /** Každá generace na novou stránku. */
@@ -65,6 +68,7 @@ export function loadOptions(): BookOptions {
     title: "",
     generations: 10,
     direction: "descendants",
+    portraits: true,
     photos: true,
     timeline: false,
     generation_pages: true,
@@ -79,7 +83,9 @@ export function loadOptions(): BookOptions {
   try {
     // dřívější verze ukládaly místo směru jen volbu předků (`ancestors`)
     const { ancestors, ...saved } = JSON.parse(localStorage.getItem("biography") ?? "{}");
-    return { ...defaults, ...(ancestors ? { direction: "ancestors" } : {}), ...saved, title: "" };
+    // a portréty s fotografiemi měly společnou volbu (`photos`)
+    const portraits = saved.portraits ?? saved.photos ?? defaults.portraits;
+    return { ...defaults, ...(ancestors ? { direction: "ancestors" } : {}), ...saved, portraits, title: "" };
   } catch {
     return defaults;
   }

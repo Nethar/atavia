@@ -119,6 +119,7 @@
         <label><input type="checkbox" bind:checked={options.sources} /> {tx().sources}</label>
         <label><input type="checkbox" bind:checked={options.notes} /> {tx().notes}</label>
         <label><input type="checkbox" bind:checked={options.roles} /> {tx().roles}</label>
+        <label><input type="checkbox" bind:checked={options.portraits} /> {tx().portraits} (PDF)</label>
         <label><input type="checkbox" bind:checked={options.photos} /> {tx().photos} (PDF)</label>
         <label><input type="checkbox" bind:checked={options.timeline} /> {tx().timeline} (PDF)</label>
         <label><input type="checkbox" bind:checked={options.scans} /> {tx().scans} (PDF)</label>

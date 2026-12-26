@@ -314,12 +314,12 @@ fn book_has_portrait_only_where_it_can_be_drawn() {
         create("Emil", Some(broken)),
         create("Otto", None),
     ];
-    let portraits = |photos: bool| -> Vec<Option<(f32, f32)>> {
+    let portraits = |portraits: bool| -> Vec<Option<(f32, f32)>> {
         people
             .iter()
             .map(|p| {
                 let options = BookOptions {
-                    photos,
+                    portraits,
                     ..Default::default()
                 };
                 let doc = s.family_book(*p, &options).unwrap().unwrap();
@@ -333,6 +333,49 @@ fn book_has_portrait_only_where_it_can_be_drawn() {
     // skutečný poměr stran; bez portrétu ani u nečitelného souboru nezbude prázdné místo
     assert_eq!(portraits(true), [Some((82.5, 165.0)), None, None]);
     assert_eq!(portraits(false), [None, None, None]);
+}
+
+#[test]
+fn book_portraits_and_photos_are_separate() {
+    use atavia_core::biography::BookOptions;
+    use atavia_core::calendar::doc::Block;
+    use atavia_core::media::{NewMedia, PortraitChange};
+    let _lock = LANGUAGE.lock().unwrap_or_else(|e| e.into_inner());
+    set_language(Lang::Cs);
+    let mut s = Store::in_memory().unwrap();
+    // PNG 2 × 4 body
+    let image = "iVBORw0KGgoAAAANSUhEUgAAAAIAAAAECAAAAACBhLHlAAAADUlEQVR4nGNoaGCAIQAYDAQBPLlW0wAAAABJRU5ErkJggg==";
+    let mut d = data(Sex::Male, "Karel", "Zkušební", &[]);
+    d.portrait = Some(PortraitChange::Image {
+        data: image.into(),
+        title: String::new(),
+    });
+    let karel = s.create_person(&d).unwrap();
+    let file = std::env::temp_dir().join(format!("atavia-kniha-{}.png", std::process::id()));
+    std::fs::write(&file, b"fotka").unwrap();
+    let photo = NewMedia {
+        path: file.to_string_lossy().into_owned(),
+        kind: "photo".into(),
+        ..Default::default()
+    };
+    s.add_media(Some(karel), &[photo]).unwrap();
+    std::fs::remove_file(&file).ok();
+    let shown = |portraits: bool, photos: bool| {
+        let options = BookOptions {
+            portraits,
+            photos,
+            ..Default::default()
+        };
+        let doc = s.family_book(karel, &options).unwrap().unwrap();
+        let has = |f: fn(&Block) -> bool| doc.blocks.iter().any(f);
+        (
+            has(|b| matches!(b, Block::Portrait { .. })),
+            has(|b| matches!(b, Block::Photos { .. })),
+        )
+    };
+    for (portraits, photos) in [(true, true), (true, false), (false, true), (false, false)] {
+        assert_eq!(shown(portraits, photos), (portraits, photos));
+    }
 }
 
 #[test]
