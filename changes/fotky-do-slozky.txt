@@ -1,0 +1,2 @@
+Nová funkce: Fotky a soubory uložené v rodokmenu jde přesunout do přehledně roztříděné složky na disku a kdykoli zase vrátit (Rodokmen → Fotky a soubory → Změnit uložení…).
+Vylepšení: Když přesunete složku s odkazovanými fotkami spolu s rodokmenem, program fotky najde sám, a jinde mu ji ukážete jen jednou.

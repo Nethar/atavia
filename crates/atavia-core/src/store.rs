@@ -481,6 +481,8 @@ impl Store {
         if encrypted {
             store.password = password.map(str::to_string);
         }
+        // Složka s fotkami přesunutá spolu s rodokmenem; ani když se nové cesty nezapíšou, nevadí to.
+        crate::media::place::follow_tree(&store.conn, path, outside.is_none()).ok();
         store.apply_lock()?;
         // Vzkaz pro AI do staršího souboru. Zamčený ani zaheslovaný rodokmen se kvůli němu
         // nemění (a do souboru jen pro čtení se sem nedojde); když se nezapíše, nevadí to.
@@ -516,23 +518,33 @@ impl Store {
         .map_err(damaged)?;
         crate::safety::check_integrity(&conn)?;
         let outside = crate::outside::detect(&conn);
+        let in_memory = || -> Result<Self, StoreError> {
+            let source = Connection::open_with_flags(
+                path,
+                OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
+            )?;
+            if let Some(password) = password {
+                crate::safety::apply_key(&source, password)?;
+            }
+            Self::init(crate::safety::copy_to_memory(&source, password)?)
+        };
         let mut store = match Self::init(conn) {
             // Rodokmen ze starší verze programu potřebuje doplnit tabulky a do souboru to
             // nejde: doplní se v kopii v paměti a prohlíží se ta.
             Err(StoreError::Sqlite(e))
                 if e.sqlite_error_code() == Some(rusqlite::ErrorCode::ReadOnly) =>
             {
-                let source = Connection::open_with_flags(
-                    path,
-                    OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
-                )?;
-                if let Some(password) = password {
-                    crate::safety::apply_key(&source, password)?;
-                }
-                Self::init(crate::safety::copy_to_memory(&source, password)?)?
+                in_memory()?
             }
             other => other?,
         };
+        // nové cesty k přesunutým fotkám také jen v paměti
+        if crate::media::place::moved_with_tree(&store.conn, path).is_ok_and(|m| !m.is_empty()) {
+            if store.conn.path().is_some_and(|p| !p.is_empty()) {
+                store = in_memory()?;
+            }
+            crate::media::place::follow_tree(&store.conn, path, false).ok();
+        }
         // ani do kopie v paměti se nezapisuje, úpravy by se zavřením ztratily
         store.conn.pragma_update(None, "query_only", true)?;
         store.read_only = true;

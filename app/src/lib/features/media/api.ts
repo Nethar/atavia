@@ -5,6 +5,8 @@ import { mediaUrl } from "$lib/labels";
 import type { Edited, PersonRef, PortraitChange } from "$lib/types";
 import { locale, t } from "$lib/i18n";
 import { isWindows } from "$lib/keys";
+import type { AppApi } from "../types";
+import { tx as placeTx } from "./placeTexts";
 import { tx } from "./texts";
 import { errorText } from "$lib/util";
 
@@ -169,6 +171,13 @@ export function sizeLabel(bytes: number | null): string {
   return `${(bytes / KILO / KILO).toLocaleString(locale(), { maximumFractionDigits: 1 })} MB`;
 }
 
+/** Jednotka pro tabulku velikostí, která se má dát sečíst: velké rodokmeny v desetinách MB, malé v kB. */
+export function sizeUnit(total: number): { step: number; label: (n: number) => string } {
+  return total >= KILO * KILO
+    ? { step: (KILO * KILO) / 10, label: (n) => `${(n / 10).toLocaleString(locale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })} MB` }
+    : { step: KILO, label: (n) => `${n.toLocaleString(locale())} kB` };
+}
+
 /** Popis média do seznamu: název a rok. */
 export function caption(m: Pick<MediaItem, "title" | "year">): string {
   return [m.title, m.year].filter(Boolean).join(", ") || tx().untitled;
@@ -221,7 +230,7 @@ export function savePrefs(p: Partial<Prefs>) {
 }
 
 // Testy ovládání nemohou klikat v systémových dialozích; podstrčí cesty přes window.
-type TestHooks = { __mediaPick?: string[]; __mediaSave?: string };
+type TestHooks = { __mediaPick?: string[]; __mediaSave?: string; __mediaFolder?: string };
 const hooks = () => globalThis as unknown as TestHooks;
 
 export async function pickFiles(images = false, multiple = true): Promise<string[]> {
@@ -252,7 +261,58 @@ export async function pickSavePath(name: string, ext: string): Promise<string | 
   });
 }
 
+export async function pickFolder(title: string, start?: string): Promise<string | null> {
+  const preset = hooks().__mediaFolder;
+  if (preset) {
+    hooks().__mediaFolder = undefined;
+    return preset;
+  }
+  const path = await open({ directory: true, title, defaultPath: start || undefined });
+  return typeof path === "string" ? path : null;
+}
+
+/** Nechá uživatele ukázat přesunutou složku a opraví cesty k chybějícím souborům. Vrátí, zda se něco našlo. */
+export async function locateMissing(app: AppApi): Promise<boolean> {
+  try {
+    const dir = await pickFolder(placeTx().findTitle);
+    if (!dir) return false;
+    const edited = await invoke<Edited<number>>("media_locate", { dir });
+    if (edited.value) app.applyEdited(edited as Edited<unknown>);
+    app.notify(edited.value ? placeTx().found(edited.value) : placeTx().notFound);
+    return edited.value > 0;
+  } catch (e) {
+    app.error(errorText(e));
+    return false;
+  }
+}
+
 export { errorText };
+
+/** Kde leží soubory rodokmenu. */
+export interface MediaPlaces {
+  total: number;
+  free: number;
+  encrypted: boolean;
+  /** Společná složka odkazovaných souborů, které na disku jsou, a těch, které chybí. */
+  folder: string | null;
+  missing_folder: string | null;
+  /** Před přesunem se uloží záloha. */
+  backup: boolean;
+}
+
+export type FolderCounts = Record<"sources" | "people" | "shared" | "other", number>;
+
+/** Navržená složka a kolik souborů přijde kam (s portréty v rodokmenu a bez nich). */
+export interface OutPlan {
+  dir: string;
+  keep: FolderCounts;
+  all: FolderCounts;
+}
+
+export interface FolderCheck {
+  state: "empty" | "ours" | "used";
+  subfolder: string;
+}
 
 /** Obrázek, který by mohlo jít zmenšit. */
 /** Výřez u pramene ze schránky, jiný obrázek u pramene, obrázek mimo prameny, velké JPG u pramenů a mimo ně. */
@@ -309,6 +369,11 @@ export const api = {
   /** Velikosti po převodu; null = převod by nepomohl. */
   shrinkMeasure: (ids: number[]) => invoke<(number | null)[]>("media_shrink_measure", { ids }),
   shrink: (ids: number[]) => invoke<Edited<Shrunk>>("media_shrink", { ids }),
+  places: () => invoke<MediaPlaces>("media_places"),
+  outPlan: () => invoke<OutPlan>("media_out_plan"),
+  folderCheck: (dir: string) => invoke<FolderCheck>("media_folder_check", { dir }),
+  moveOut: (dir: string, keepPortraits: boolean) => invoke<Edited<Shrunk>>("media_move_out", { dir, keepPortraits }),
+  moveIn: () => invoke<Edited<Shrunk>>("media_move_in"),
   /** Úspora u vybraných souborů; null = není proč se ptát. */
   fileSavings: (paths: string[]) => invoke<(FileSaving | null)[]>("file_savings", { paths }),
   save: (id: number, path: string) => invoke<null>("media_save", { id, path }),

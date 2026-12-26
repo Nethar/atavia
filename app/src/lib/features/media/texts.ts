@@ -184,12 +184,8 @@ export const tx = localized({
     /** Sloupec stavu: soubor chybí / je jen odkazem. */
     missingTag: "chybí",
     linkTag: "odkaz",
-    managerHint: "Kliknutím otevřete detail; šipkami ← → listujete.",
     pathsChanged: (n: number) => `Cesta změněna u ${n} ${pluralCs(n, "souboru", "souborů", "souborů")}.`,
     noPathMatches: "Žádná cesta nezačíná zadaným textem.",
-    embedAsk: (n: number) =>
-      `Uložit ${n} ${pluralCs(n, "odkazovaný soubor", "odkazované soubory", "odkazovaných souborů")} přímo do rodokmenu? Rodokmen se zvětší, ale soubory pak nebudou záviset na disku.`,
-    embeddedN: (n: number) => `Do rodokmenu ${pluralCs(n, "uložen", "uloženy", "uloženo")} ${n} ${pluralCs(n, "soubor", "soubory", "souborů")}.`,
     deleteUnusedAsk: (n: number) =>
       `Smazat ${n} ${pluralCs(n, "fotku nebo soubor", "fotky a soubory", "fotek a souborů")}, ${pluralCs(n, "který", "které", "které")} nemá žádná osoba? Krok jde vrátit tlačítkem Zpět.`,
     deleteUnusedTitle: "Smazat nepoužívané",
@@ -340,12 +336,8 @@ export const tx = localized({
     portraitTag: "portrét",
     missingTag: "chýba",
     linkTag: "odkaz",
-    managerHint: "Kliknutím otvoríte detail; šípkami ← → listujete.",
     pathsChanged: (n: number) => `Cesta zmenená pri ${n} ${pluralCs(n, "súbore", "súboroch", "súboroch")}.`,
     noPathMatches: "Žiadna cesta nezačína zadaným textom.",
-    embedAsk: (n: number) =>
-      `Uložiť ${n} ${pluralCs(n, "odkazovaný súbor", "odkazované súbory", "odkazovaných súborov")} priamo do rodokmeňa? Rodokmeň sa zväčší, ale súbory potom nebudú závisieť od disku.`,
-    embeddedN: (n: number) => `Do rodokmeňa ${pluralCs(n, "uložený", "uložené", "uložených")} ${n} ${pluralCs(n, "súbor", "súbory", "súborov")}.`,
     deleteUnusedAsk: (n: number) =>
       `Zmazať ${n} ${pluralCs(n, "fotku alebo súbor", "fotky a súbory", "fotiek a súborov")}, ${pluralCs(n, "ktorý", "ktoré", "ktoré")} nemá žiadna osoba? Krok sa dá vrátiť tlačidlom Späť.`,
     deleteUnusedTitle: "Zmazať nepoužívané",
@@ -495,12 +487,8 @@ export const tx = localized({
     portraitTag: "portrait",
     missingTag: "missing",
     linkTag: "link",
-    managerHint: "Click to open details; browse with the ← → arrows.",
     pathsChanged: (n: number) => `Path changed for ${n} ${n === 1 ? "file" : "files"}.`,
     noPathMatches: "No path starts with the text you entered.",
-    embedAsk: (n: number) =>
-      `Store ${n} linked ${n === 1 ? "file" : "files"} directly in the family tree? The family tree will grow, but the files will no longer depend on the disk.`,
-    embeddedN: (n: number) => `${n} ${n === 1 ? "file" : "files"} stored in the family tree.`,
     deleteUnusedAsk: (n: number) =>
       `Delete ${n} ${n === 1 ? "photo or file that is" : "photos and files that are"} not attached to anyone? You can undo this with Undo.`,
     deleteUnusedTitle: "Delete unused",
@@ -651,12 +639,8 @@ export const tx = localized({
     portraitTag: "Porträt",
     missingTag: "fehlt",
     linkTag: "Verweis",
-    managerHint: "Ein Klick öffnet die Details; mit ← → blättern Sie.",
     pathsChanged: (n) => `Pfad bei ${n} ${n === 1 ? "Datei" : "Dateien"} geändert.`,
     noPathMatches: "Kein Pfad beginnt mit dem eingegebenen Text.",
-    embedAsk: (n) =>
-      `${n} ${n === 1 ? "verwiesene Datei" : "verwiesene Dateien"} direkt im Stammbaum speichern? Der Stammbaum wird größer, die Dateien hängen dann aber nicht mehr von der Festplatte ab.`,
-    embeddedN: (n) => `${n} ${n === 1 ? "Datei" : "Dateien"} im Stammbaum gespeichert.`,
     deleteUnusedAsk: (n) =>
       `${n} ${n === 1 ? "Foto oder Datei" : "Fotos und Dateien"} ohne zugeordnete Person löschen? Der Schritt lässt sich mit „Rückgängig“ zurücknehmen.`,
     deleteUnusedTitle: "Unbenutzte löschen",
@@ -806,12 +790,8 @@ export const tx = localized({
     portraitTag: "portrait",
     missingTag: "manquant",
     linkTag: "lien",
-    managerHint: "Cliquez pour ouvrir le détail ; les flèches ← → permettent de feuilleter.",
     pathsChanged: (n) => `Chemin modifié pour ${n} ${n > 1 ? "fichiers" : "fichier"}.`,
     noPathMatches: "Aucun chemin ne commence par ce texte.",
-    embedAsk: (n) =>
-      `Enregistrer ${n} ${n > 1 ? "fichiers liés" : "fichier lié"} directement dans l’arbre ? L’arbre sera plus volumineux, mais les fichiers ne dépendront plus du disque.`,
-    embeddedN: (n) => `${n} ${n > 1 ? "fichiers enregistrés" : "fichier enregistré"} dans l’arbre.`,
     deleteUnusedAsk: (n) =>
       `Supprimer ${n} ${n > 1 ? "photos et fichiers associés" : "photo ou fichier associé"} à aucune personne ? Vous pourrez revenir en arrière avec le bouton Annuler.`,
     deleteUnusedTitle: "Supprimer les éléments inutilisés",
@@ -961,12 +941,8 @@ export const tx = localized({
     portraitTag: "portret",
     missingTag: "brak",
     linkTag: "odnośnik",
-    managerHint: "Kliknij, aby otworzyć szczegóły; strzałkami ← → przeglądasz kolejne.",
     pathsChanged: (n) => `Zmieniono ścieżkę ${n} ${pluralPl(n, "pliku", "plików", "plików")}.`,
     noPathMatches: "Żadna ścieżka nie zaczyna się od podanego tekstu.",
-    embedAsk: (n) =>
-      `Zapisać ${n} ${pluralPl(n, "plik z odnośnika", "pliki z odnośników", "plików z odnośników")} bezpośrednio w drzewie? Drzewo się powiększy, ale pliki nie będą już zależeć od dysku.`,
-    embeddedN: (n) => `Zapisano w drzewie ${n} ${pluralPl(n, "plik", "pliki", "plików")}.`,
     deleteUnusedAsk: (n) =>
       `Usunąć ${n} ${pluralPl(n, "zdjęcie lub plik", "zdjęcia i pliki", "zdjęć i plików")}, ${n === 1 ? "którego" : "których"} nie ma żadna osoba? Ten krok można cofnąć przyciskiem Cofnij.`,
     deleteUnusedTitle: "Usuń nieużywane",
@@ -1116,12 +1092,8 @@ export const tx = localized({
     portraitTag: "retrato",
     missingTag: "em falta",
     linkTag: "ligação",
-    managerHint: "Clique para abrir o detalhe; percorra com as setas ← →.",
     pathsChanged: (n) => `Caminho alterado em ${n} ${n === 1 ? "ficheiro" : "ficheiros"}.`,
     noPathMatches: "Nenhum caminho começa pelo texto indicado.",
-    embedAsk: (n) =>
-      `Guardar ${n} ${n === 1 ? "ficheiro ligado" : "ficheiros ligados"} diretamente na árvore? A árvore fica maior, mas os ficheiros deixam de depender do disco.`,
-    embeddedN: (n) => `${n} ${n === 1 ? "ficheiro guardado" : "ficheiros guardados"} na árvore.`,
     deleteUnusedAsk: (n) =>
       `Eliminar ${n} ${n === 1 ? "fotografia ou ficheiro que não pertence" : "fotografias e ficheiros que não pertencem"} a nenhuma pessoa? Este passo pode ser anulado com o botão Anular.`,
     deleteUnusedTitle: "Eliminar não utilizados",

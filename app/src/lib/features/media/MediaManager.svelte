@@ -5,20 +5,23 @@
   // Všechny fotky, dokumenty a soubory rodokmenu: hledání, filtry (nepoužité,
   // chybějící soubory …), hromadná záměna části cest a uložení odkazovaných
   // souborů do rodokmenu.
-  import { ask } from "@tauri-apps/plugin-dialog";
   import Modal from "$lib/Modal.svelte";
   import type { Edited } from "$lib/types";
   import type { FeatureProps } from "../types";
   import InsertMedia from "./InsertMedia.svelte";
   import MediaDetail from "./MediaDetail.svelte";
+  import MediaPlace from "./MediaPlace.svelte";
   import MediaThumb from "./MediaThumb.svelte";
   import ShrinkDialog from "./ShrinkDialog.svelte";
+  import { tx as placeTx } from "./placeTexts";
   import { tx as shrinkTx } from "./shrinkTexts";
   import { treeFile } from "$lib/readOnly.svelte";
   import {
     api,
     errorText,
+    fileName,
     kindLabel,
+    locateMissing,
     pickFiles,
     personsLabel,
     sizeLabel,
@@ -38,11 +41,17 @@
   let detail = $state<number | null>(null);
   let inserting = $state<string[] | null>(null);
   let shrinking = $state(false);
+  /** Okno, kde jsou soubory uložené, nebo rovnou návrat do rodokmenu. */
+  let placing = $state<"places" | "in" | null>(null);
+  /** Složka, ve které byly soubory, které teď chybí. */
+  let missingFolder = $state<string | null>(null);
   let replacing = $state<{ from: string; to: string } | null>(null);
 
   async function load() {
     try {
-      all = await api.all();
+      const items = await api.all();
+      missingFolder = items.some((m) => m.missing) ? (await api.places()).missing_folder : null;
+      all = items;
     } catch (e) {
       app.error(errorText(e));
     }
@@ -81,6 +90,7 @@
     Object.fromEntries(Object.entries(FILTERS).map(([k, f]) => [k, (all ?? []).filter(f).length])),
   );
   const unused = $derived((all ?? []).filter(FILTERS.unused));
+  const embedded = $derived((all ?? []).filter((m) => m.embedded));
   const linkedOk = $derived((all ?? []).filter((m) => !m.embedded && !m.missing));
 
   /** Kde se soubor používá: „2 osoby, portrét, snímek u 1 zápisu“. */
@@ -122,16 +132,6 @@
     if (n) replacing = null;
   }
 
-  async function embedAll() {
-    const yes = await ask(
-      tx().embedAsk(linkedOk.length),
-      { title: tx().embed, okLabel: t().common.save, cancelLabel: t().common.cancel },
-    );
-    if (!yes) return;
-    const n = await run(() => api.embed(linkedOk.map((m) => m.id)));
-    if (n !== undefined) app.notify(tx().embeddedN(n));
-  }
-
   async function deleteUnused() {
     const what = tx().filesN(unused.length);
     await run(async () => {
@@ -168,6 +168,8 @@
   <InsertMedia paths={inserting} oninsert={insert} onclose={() => (inserting = null)} />
 {:else if shrinking}
   <ShrinkDialog {app} onclose={() => (shrinking = false)} />
+{:else if placing}
+  <MediaPlace {app} start={placing} onclose={() => (placing = null)} />
 {:else}
   <Modal title={tx().managerTitle} {onclose} wide>
     <div class="toolbar">
@@ -176,6 +178,12 @@
       {#if all?.length && !treeFile.readOnly}<button onclick={() => (shrinking = true)} title={shrinkTx().buttonTitle}>{shrinkTx().button}</button>{/if}
       <button onclick={startInsert}>{tx().insertFiles}</button>
     </div>
+    {#if counts.missing && !treeFile.readOnly}
+      <div class="lost">
+        <span>{missingFolder ? placeTx().missingFrom(counts.missing, fileName(missingFolder)) : placeTx().missing(counts.missing)}</span>
+        <button onclick={() => locateMissing(app)}>{placeTx().find}</button>
+      </div>
+    {/if}
     <div class="filters" role="tablist">
       {#each Object.keys(FILTERS) as key}
         {#if key === "all" || counts[key]}
@@ -195,7 +203,7 @@
           <button onclick={() => (replacing = null)}>{t().common.cancel}</button>
         {:else}
           <button onclick={startReplace}>{tx().replaceAll}</button>
-          {#if linkedOk.length}<button onclick={embedAll}>{tx().embedLinked(linkedOk.length)}</button>{/if}
+          {#if linkedOk.length}<button onclick={() => (placing = "in")}>{tx().embedLinked(linkedOk.length)}</button>{/if}
         {/if}
       </div>
     {:else if filter === "unused" && unused.length}
@@ -240,7 +248,14 @@
       </table>
     {/if}
     {#snippet footer()}
-      <span class="muted small">{tx().managerHint}</span>
+      {#if all?.length}
+        <span class="muted small">
+          {embedded.length === all.length
+            ? placeTx().inTree(embedded.length, sizeLabel(embedded.reduce((n, m) => n + (m.size ?? 0), 0)))
+            : placeTx().mixed(embedded.length, all.length - embedded.length)}
+          {#if !treeFile.readOnly}<button class="link" onclick={() => (placing = "places")}>{placeTx().change}</button>{/if}
+        </span>
+      {/if}
       <span style="flex: 1"></span>
       <button onclick={onclose}>{t().common.close}</button>
     {/snippet}
@@ -274,4 +289,8 @@
   .muted { color: var(--muted); }
   .small { font-size: 0.8rem; }
   .danger { color: var(--danger); }
+  .lost { display: flex; gap: 0.75rem; align-items: center; margin-bottom: 0.6rem; padding: 0.5rem 0.75rem; border-radius: var(--radius); background: var(--warn-bg); color: var(--warn-ink); }
+  .lost span { flex: 1; overflow-wrap: anywhere; }
+  .lost button { flex: none; color: var(--ink); }
+  .link { padding: 0; border: none; background: none; color: var(--accent); }
 </style>

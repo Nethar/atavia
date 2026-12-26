@@ -1231,7 +1231,7 @@ impl Store {
             let exported: std::collections::HashSet<i64> = used_media.iter().copied().collect();
             self.media_layout(
                 dir,
-                false,
+                crate::folder_export::Shared::FirstPerson,
                 |id, has_data, _| has_data && exported.contains(&id),
                 &[],
             )?

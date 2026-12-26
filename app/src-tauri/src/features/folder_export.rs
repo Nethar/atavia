@@ -14,7 +14,7 @@ use tauri_plugin_opener::OpenerExt;
 use crate::{AppState, UiError, ui_error};
 
 /// Název souboru otevřeného rodokmenu bez přípony (pojmenuje kopii a GEDCOM).
-fn tree_stem(state: &State<AppState>) -> String {
+pub(super) fn tree_stem(state: &State<AppState>) -> String {
     let guard = state.tree.lock().expect("zámek stavu");
     guard
         .as_ref()

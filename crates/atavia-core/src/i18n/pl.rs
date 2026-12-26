@@ -790,6 +790,27 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("history.media_shrink#one", "zmniejszenie {n} obrazu"),
     ("history.media_shrink#few", "zmniejszenie {n} obrazów"),
     ("history.media_shrink#many", "zmniejszenie {n} obrazów"),
+    (
+        "history.media_out#one",
+        "przeniesienie {n} pliku do folderu",
+    ),
+    (
+        "history.media_out#few",
+        "przeniesienie {n} plików do folderu",
+    ),
+    (
+        "history.media_out#many",
+        "przeniesienie {n} plików do folderu",
+    ),
+    (
+        "media.folder_used",
+        "Folder {path} nie jest pusty. Wybierz inny.",
+    ),
+    (
+        "media.bad_copy",
+        "Plik {path} nie zapisał się poprawnie, dlatego w drzewie nic się nie zmieniło.",
+    ),
+    ("media.folder_name", "{name} – pliki"),
     ("history.media_embed", "zapisanie {what} w drzewie"),
     ("history.media_embed_n#one", "zapisanie {n} pliku w drzewie"),
     (
@@ -1470,6 +1491,14 @@ pub const TEXTS: &[(&str, &str)] = &[
         "legacy.union_without_partners",
         "Pominięto związek bez partnerów.",
     ),
+    ("folder_export.dir_people", "Osoby"),
+    ("folder_export.dir_sources", "Źródła"),
+    ("folder_export.dir_other", "Pozostałe pliki"),
+    ("folder_export.no_name", "Bez nazwiska {id}"),
+    ("folder_export.no_title", "Bez tytułu {id}"),
+    ("folder_export.born", "z d. {surname}"),
+    ("folder_export.dir_shared", "Wspólne zdjęcia"),
+    ("backup.before_media_out", "przed przeniesieniem zdjęć"),
     ("backup.before_shrink", "przed zmniejszeniem obrazów"),
     ("backup.before_restore", "przed przywróceniem"),
     // ── przyczyny zgonu ──

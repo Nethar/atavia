@@ -2,11 +2,11 @@
   // Zmenšení obrázků uložených bez ztrát (hlavně výřezů matrik u pramenů) a velkých JPG v celém rodokmenu.
   // Napřed spočítá skutečnou úsporu, převede až po potvrzení.
   import { onDestroy, onMount } from "svelte";
-  import { locale, t } from "$lib/i18n";
+  import { t } from "$lib/i18n";
   import Modal from "$lib/Modal.svelte";
   import type { Edited } from "$lib/types";
   import type { FeatureProps } from "../types";
-  import { api, errorText, KILO, sizeLabel, type ShrinkGroup, type ShrinkItem, type ShrinkPlan, type Shrunk } from "./api";
+  import { api, errorText, sizeLabel, sizeUnit, type ShrinkGroup, type ShrinkItem, type ShrinkPlan, type Shrunk } from "./api";
   import { sheet } from "./shrinkSheet";
   import { tx } from "./shrinkTexts";
 
@@ -64,11 +64,9 @@
   const ids = $derived(groups.flatMap((g) => (g.on ? g.ids : [])));
   const nothing = $derived(ready && !groups.length && !free);
 
-  /** Velké rodokmeny v desetinách MB, malé v kB; všechna čísla ve stejné jednotce, aby se dala sečíst. */
-  const inMega = $derived((plan?.total ?? 0) >= KILO * KILO);
-  const numbers = $derived(sheet(groups, free, result?.before ?? plan?.total ?? 0, inMega ? (KILO * KILO) / 10 : KILO, result?.after));
-  const size = (n: number) =>
-    inMega ? `${(n / 10).toLocaleString(locale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })} MB` : `${n.toLocaleString(locale())} kB`;
+  const unit = $derived(sizeUnit(plan?.total ?? 0));
+  const size = $derived(unit.label);
+  const numbers = $derived(sheet(groups, free, result?.before ?? plan?.total ?? 0, unit.step, result?.after));
 
   async function shrink() {
     working = true;
