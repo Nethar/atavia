@@ -23,6 +23,8 @@ use super::merge_ids;
 use super::merge_match::{against, common_parent};
 pub use super::merge_notes::{MergeChoice, NoteChoice};
 use super::merge_notes::{merge_description, merge_person_notes, same_but_note};
+use super::paths::path_key;
+use super::same::Links;
 use super::shrink::{
     LoadedImage, lossless_images, originals_of_size, remember_original, worth_shrinking,
 };
@@ -119,16 +121,20 @@ impl OtherTree {
             return Ok(Vec::new());
         }
         let images = lossless_images(conn, has_mark(conn, EMBED_MEDIA)?)?;
+        let links = Links::new(&this.conn)?;
         worth_shrinking(&images, |id| {
             let (data, path): (Option<Vec<u8>>, Option<String>) = conn.query_row(
                 "SELECT data, linked_path FROM media WHERE id = ?1",
                 [id],
                 |r| Ok((r.get(0)?, r.get(1)?)),
             )?;
+            if path.as_deref().and_then(|p| links.path(p)).is_some() {
+                return Ok(Vec::new());
+            }
             let data = data
                 .or_else(|| std::fs::read(path?).ok())
                 .unwrap_or_default();
-            Ok(match same_content(&this.conn, &data)? {
+            Ok(match same_content(&this.conn, &links, &data)? {
                 Some(_) => Vec::new(),
                 None => data,
             })
@@ -1886,9 +1892,14 @@ fn next_union_position(conn: &Connection, person: PersonId) -> Result<i64, Store
     )?)
 }
 
-/// Médium vložené v rodokmenu se stejným obsahem, nebo zmenšené z tohoto obsahu.
-fn same_content(conn: &Connection, bytes: &[u8]) -> Result<Option<MediaId>, StoreError> {
-    super::same::find_data(conn, bytes, None)
+/// Médium vložené v rodokmenu se stejným obsahem nebo zmenšené z tohoto obsahu, případně odkaz
+/// na stejný soubor na disku.
+fn same_content(
+    conn: &Connection,
+    links: &Links,
+    bytes: &[u8],
+) -> Result<Option<MediaId>, StoreError> {
+    Ok(super::same::find_data(conn, bytes, None)?.or_else(|| links.content(bytes)))
 }
 
 /// Převod fotek a souborů: shodný obsah (nebo shodná cesta u odkazu) se nevkládá znovu.
@@ -1899,6 +1910,8 @@ struct MediaCopier<'a> {
     same: usize,
     /// Obsah odkazovaných souborů vložit do rodokmenu.
     embed: bool,
+    /// Odkazy na disk v tomto rodokmenu.
+    links: Links,
     /// Některé obrázky se mají uložit jako JPG (viz [`OtherTree::shrink`]).
     shrink: bool,
 }
@@ -1944,13 +1957,7 @@ impl MediaCopier<'_> {
             return Ok(None);
         };
         let mut existing: Option<MediaId> = match (&data, &linked) {
-            (None, Some(path)) => conn
-                .query_row(
-                    "SELECT id FROM media WHERE data IS NULL AND linked_path = ?1 ORDER BY id LIMIT 1",
-                    [path],
-                    |r| r.get(0),
-                )
-                .optional()?,
+            (None, Some(path)) => self.links.path(path),
             _ => None,
         };
         // soubor, na který GEDCOM odkazuje, už může být v rodokmenu vložený
@@ -1959,13 +1966,13 @@ impl MediaCopier<'_> {
             && has_mark(self.other, FROM_GEDCOM)?
             && let Some(bytes) = linked.as_deref().and_then(|p| std::fs::read(p).ok())
         {
-            existing = same_content(conn, &bytes)?;
+            existing = same_content(conn, &self.links, &bytes)?;
             if self.embed {
                 data = Some(bytes);
                 linked = None;
             }
         } else if let Some(bytes) = &data {
-            existing = same_content(conn, bytes)?;
+            existing = same_content(conn, &self.links, bytes)?;
         }
         let new_id = match existing {
             Some(m) => {
@@ -1998,6 +2005,9 @@ impl MediaCopier<'_> {
                 )?;
                 self.added += 1;
                 let new = conn.last_insert_rowid();
+                if let (None, Some(path)) = (&data, &linked) {
+                    self.links.add(new, path);
+                }
                 if let (Some(_), Some(original)) = (&jpeg, &data) {
                     remember_original(conn, new, original)?;
                 }
@@ -2038,7 +2048,10 @@ pub(crate) fn same_media(
     };
     Ok(match (get(this, a)?, get(other, b)?) {
         (Some((_, Some(x))), Some((_, Some(y)))) => equal(&x, &y)?,
-        (Some((Some(x), None)), Some((Some(y), None))) => x == y,
+        (Some((Some(x), None)), Some((Some(y), None))) => {
+            path_key(&x) == path_key(&y)
+                || matches!((std::fs::read(x), std::fs::read(y)), (Ok(a), Ok(b)) if a == b)
+        }
         // jeden vložený, druhý jen odkaz: rozhodne obsah souboru
         (Some((Some(path), None)), Some((_, Some(data)))) => {
             std::fs::read(path).is_ok_and(|b| b == data)
@@ -2313,6 +2326,7 @@ fn apply(
         added: 0,
         same: 0,
         embed: has_mark(other_conn, EMBED_MEDIA)?,
+        links: Links::new(conn)?,
         shrink: other_conn.query_row(
             "SELECT EXISTS (SELECT 1 FROM sqlite_temp_master WHERE name = 'merge_jpeg')",
             [],
