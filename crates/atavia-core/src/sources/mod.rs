@@ -66,6 +66,7 @@ pub use frame::ImageFrame;
 pub use header::{CitationHeader, parse_header};
 pub use image_name::{ImageName, parse_image_name};
 pub use known::KnownBook;
+pub(crate) use main_images::is_strip;
 pub use record::{RecordGroup, RecordItem, RecordTarget};
 pub use registry::{RegistryGroup, RegistryLine};
 pub use scope::{EventQuery, SourceDefaults, SourceScope, Suggestions, guess_scope};

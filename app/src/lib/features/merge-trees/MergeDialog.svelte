@@ -1,3 +1,8 @@
+<script module lang="ts">
+  /** Zavírání předchozího rodokmenu; nový se otevře až po něm, jinak by zavřelo i ten nový. */
+  let closing: Promise<unknown> = Promise.resolve();
+</script>
+
 <script lang="ts">
   import { hoverPreview } from "$lib/features/media/hoverPreview";
   import { shownSurname } from "$lib/nameDisplay.svelte";
@@ -133,6 +138,7 @@
     busy = true;
     error = "";
     try {
+      await closing;
       const r = await invoke<{ name: string; proposal: Proposal; same_ident: boolean; links: boolean; warnings: string[] }>("merge_open", {
         path,
         password: password || null,
@@ -359,7 +365,7 @@
   }
 
   function finish() {
-    invoke("merge_close").catch(() => {});
+    closing = invoke("merge_close").catch(() => {});
     for (const url of Object.values(previews)) URL.revokeObjectURL(url);
     onclose();
   }

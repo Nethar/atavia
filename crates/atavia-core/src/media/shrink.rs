@@ -18,7 +18,7 @@ use crate::card::MediaId;
 use crate::store::{Store, StoreError};
 
 /// Kvalita, při které zůstane písmo ostré (barvy se od 90 výš ukládají v plném rozlišení).
-const QUALITY: u8 = 92;
+pub(super) const QUALITY: u8 = 92;
 /// Kvalita zmenšených JPG. Stejnou mají skeny, které vydávají archivy: strana matriky znovu uložená
 /// ve vyšší kvalitě se vrátí na původní velikost skoro beze ztráty, vyšší hodnota by z ní ubrala víc.
 const JPEG_QUALITY: u8 = 77;
@@ -83,13 +83,13 @@ pub(crate) fn ensure_schema(conn: &Connection) -> Result<(), StoreError> {
 }
 
 /// Rozbalený obrázek: osmibitová šedá nebo RGB bez průhlednosti.
-struct Raw {
-    pixels: Vec<u8>,
-    width: u16,
-    height: u16,
-    color: jpeg_encoder::ColorType,
+pub(super) struct Raw {
+    pub pixels: Vec<u8>,
+    pub width: u16,
+    pub height: u16,
+    pub color: jpeg_encoder::ColorType,
     /// Barevný profil ICC.
-    profile: Option<Vec<u8>>,
+    pub profile: Option<Vec<u8>>,
 }
 
 /// PNG, BMP nebo TIFF převedený na JPG ve stejném rozlišení, s bílým pozadím místo
@@ -309,7 +309,7 @@ fn single_page_tiff(data: &[u8]) -> bool {
     })() == Some(0)
 }
 
-fn decode_png(data: &[u8]) -> Option<Raw> {
+pub(super) fn decode_png(data: &[u8]) -> Option<Raw> {
     let mut decoder = png::Decoder::new_with_limits(
         std::io::Cursor::new(data),
         png::Limits { bytes: MAX_DECODED },
@@ -499,7 +499,7 @@ pub fn to_jpegs(images: &[Vec<u8>]) -> Vec<Option<Vec<u8>>> {
 }
 
 /// Výsledky `f` pro všechny položky, spočítané v nejvýš `threads` vláknech.
-fn parallel<T: Sync, R: Send>(
+pub(super) fn parallel<T: Sync, R: Send>(
     items: &[T],
     threads: usize,
     f: impl Fn(&T) -> Option<R> + Sync,
@@ -522,7 +522,7 @@ fn parallel<T: Sync, R: Send>(
 }
 
 /// Kolik obrázků se drží v paměti a převádí současně.
-fn batch_size() -> usize {
+pub(super) fn batch_size() -> usize {
     std::thread::available_parallelism().map_or(2, |n| n.get().min(8))
 }
 

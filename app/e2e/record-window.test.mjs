@@ -82,6 +82,7 @@ test("rámeček na stránce matriky a údaje, které zápis dokládá", async ()
   // bez rámečku fotka jen zvětšuje a tažením rámeček nevznikne
   assert.equal(await cursor(0.5, 0.5), "zoom-in");
   const top = (await photo.getRect()).y;
+  const row = await driver.executeScript("return document.querySelector('.buttons').offsetHeight");
   await press("▭ Označit zápis");
   await clear("Táhněte myší přes zápis");
   assert.equal((await photo.getRect()).y, top, "fotka při přepnutí poskočila");
@@ -97,6 +98,8 @@ test("rámeček na stránce matriky a údaje, které zápis dokládá", async ()
   await inTop(button("▭ Označit znovu"));
   await inTop(containing("Rámeček posunete tažením"));
   assert.equal((await photo.getRect()).y, top, "fotka po nakreslení poskočila");
+  await inTop(button("Nechat jen výřez"));
+  assert.equal(await driver.executeScript("return document.querySelector('.buttons').offsetHeight"), row, "řádek tlačítek se zalomil");
 
   // nad rámečkem se táhne, za okraj a roh se mění velikost, vedle zůstává lupa
   assert.deepEqual(
@@ -168,6 +171,8 @@ test("rámeček na stránce matriky a údaje, které zápis dokládá", async ()
   await inTop(containing("Otec Josef Testovací"));
   assert.deepEqual(await stars(), [], "u jediného údaje není co volit");
   await (await fact("Narození 1950")).click();
+  // hvězdičky se vykreslí až po zpracování kliknutí, na pomalém stroji o chvíli později
+  await driver.wait(async () => (await stars()).length, 5000).catch(() => {});
   assert.deepEqual(await stars(), ["★ Narození 1900", "☆ Narození 1950"]);
   await saveRecord();
   await waitRows((r) => r.length === 1 && r[0][0] === BOOK && r[0][1].includes("i u dalších osob (1)") && r[0][2], "řádek zápisu nesedí");

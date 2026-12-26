@@ -779,6 +779,26 @@ pub const TEXTS: &[(&str, &str)] = &[
         "alteração da ordem das fotografias de {name}",
     ),
     ("history.media_relink", "alteração do caminho {what}"),
+    (
+        "history.keep_crops#one",
+        "recorte em vez da página inteira em {n} registo",
+    ),
+    (
+        "history.keep_crops#other",
+        "recorte em vez da página inteira em {n} registos",
+    ),
+    ("history.crop_image", "recorte da página inteira"),
+    ("media.crop.title", "{title}, recorte"),
+    ("media.crop.untitled", "Recorte"),
+    ("media.crop.page_suffix", "página inteira"),
+    (
+        "media.crop.unreadable",
+        "Não é possível ler a imagem “{title}”, por isso não se pode recortar.",
+    ),
+    (
+        "backup.before_crops",
+        "antes de remover as páginas inteiras",
+    ),
     ("history.media_shrink#one", "redução de {n} imagem"),
     ("history.media_shrink#other", "redução de {n} imagens"),
     (

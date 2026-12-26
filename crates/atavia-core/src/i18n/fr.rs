@@ -856,6 +856,26 @@ pub const TEXTS: &[(&str, &str)] = &[
         "modification de l’ordre des photos de {name}",
     ),
     ("history.media_relink", "modification du chemin {what}"),
+    (
+        "history.keep_crops#one",
+        "extrait au lieu de la page entière pour {n} acte",
+    ),
+    (
+        "history.keep_crops#other",
+        "extrait au lieu de la page entière pour {n} actes",
+    ),
+    (
+        "history.crop_image",
+        "découpe d’un extrait de la page entière",
+    ),
+    ("media.crop.title", "{title}, extrait"),
+    ("media.crop.untitled", "Extrait"),
+    ("media.crop.page_suffix", "page entière"),
+    (
+        "media.crop.unreadable",
+        "L’image « {title} » est illisible, impossible d’en découper un extrait.",
+    ),
+    ("backup.before_crops", "avant le retrait des pages entières"),
     ("history.media_shrink#one", "réduction de {n} image"),
     ("history.media_shrink#other", "réduction de {n} images"),
     (
