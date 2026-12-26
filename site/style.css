@@ -146,8 +146,10 @@ h2 { font-size: clamp(1.6rem, 3vw, 2.1rem); line-height: 1.2; letter-spacing: -0
 .shots a:first-child { grid-column: 1 / -1; }
 .shots a:hover span { color: var(--text); }
 .shots img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; object-position: top; border: 1px solid var(--border); border-radius: 0.6rem; margin-bottom: 0.35rem; }
-.sample-zoom { padding: 0; border: 0; border-radius: 0.6rem; max-width: 96vw; max-height: 94vh; background: none; cursor: zoom-out; }
-.sample-zoom img { display: block; max-width: 96vw; max-height: 94vh; }
+/* Rozměry určuje poměr stran (--ratio), ne obrázek: některé prohlížeče by okno jinak nechaly malé. */
+.sample-zoom { --ratio: 1.6; box-sizing: border-box; width: min(97vw, calc(95vh * var(--ratio))); height: auto; aspect-ratio: var(--ratio); max-width: none; max-height: none; margin: auto; padding: 0; border: 0; border-radius: 0.6rem; overflow: hidden; background: #fff; cursor: zoom-out; }
+.sample-zoom:focus, .sample-zoom:focus-visible { outline: none; }
+.sample-zoom img { display: block; width: 100%; height: 100%; max-width: none; }
 .sample-zoom::backdrop { background: rgba(0, 0, 0, 0.75); }
 
 .band { background: var(--panel); border-block: 1px solid var(--border); }
