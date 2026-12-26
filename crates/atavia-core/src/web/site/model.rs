@@ -238,7 +238,9 @@ fn highlights_input(
 
 impl Model {
     pub fn build(store: &Store, options: &SiteOptions) -> Result<Self, StoreError> {
-        let data = Dataset::load(store, &options.selection)?;
+        let mut data = Dataset::load(store, &options.selection)?;
+        let scope = options.scope.people(store, options.main_person)?;
+        let in_scope = |id: &PersonId| scope.as_ref().is_none_or(|s| s.contains(id));
         let today = today();
         let privacy: &Privacy = &options.privacy;
 
@@ -260,13 +262,14 @@ impl Model {
                 .collect();
             let selected: HashSet<PersonId> = data.people.iter().map(|e| e.summary.id).collect();
             Some(Blocked::find(all, privacy, &living, |id| {
-                selected.contains(&id) && !(privacy.omit_living && living[&id])
+                selected.contains(&id) && in_scope(&id) && !(privacy.omit_living && living[&id])
             }))
         } else {
             None
         };
 
         // 1. kdo je na webu a kdo žije
+        data.people.retain(|e| in_scope(&e.summary.id));
         let mut living: HashMap<PersonId, bool> = HashMap::new();
         let mut raw = Vec::new();
         for e in data.people {

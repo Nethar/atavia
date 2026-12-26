@@ -44,6 +44,9 @@ export type Field = string;
 export type Theme = "classic" | "garden" | "chronicle" | "brick" | "night";
 export type MapProvider = "mapy_cz" | "google" | "open_street_map" | "none";
 
+/** Kdo na web patří podle hlavní osoby; bez ní platí všichni. */
+export type Scope = "everyone" | "ancestors" | "family";
+
 export interface Privacy {
   rules: { field: Field; hide: Hide }[];
   omit_living: boolean;
@@ -71,6 +74,7 @@ export interface SiteOptions {
   privacy: Privacy;
   assume_dead_after_100: boolean;
   main_person: number | null;
+  scope: Scope;
   maps: MapProvider;
   sections: Sections;
   person_tree: boolean;

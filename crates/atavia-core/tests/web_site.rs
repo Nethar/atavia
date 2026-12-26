@@ -989,3 +989,87 @@ fn unknown_father_is_shown_unless_hidden() {
     assert!(data.contains("unknown:[]"), "{data}");
     assert!(!html.contains(slot));
 }
+
+/// Dva rody spojené sňatkem: každý manžel má na svém webu svou rodinu, ne rodinu druhého.
+#[test]
+fn scope_by_main_person() {
+    use atavia_core::web::site::Scope;
+    let mut s = Store::in_memory().unwrap();
+    let new = |given: &str, sex| RelativeSource::New(person(given, "Rodový", sex, false, vec![]));
+    let me = s
+        .create_person(&person("Já", "Rodový", Sex::Male, false, vec![]))
+        .unwrap();
+    let mut add = |of: PersonId, how: Relative, given: &str, sex| {
+        s.add_relative(of, how, &new(given, sex)).unwrap()
+    };
+    let father = add(me, Relative::Parent, "Otec", Sex::Male);
+    let grandpa = add(father, Relative::Parent, "Děda", Sex::Male);
+    let uncle = add(
+        grandpa,
+        Relative::Child { family: None },
+        "Strýc",
+        Sex::Male,
+    );
+    let aunt = add(uncle, Relative::Partner, "Teta", Sex::Female);
+    add(aunt, Relative::Parent, "Tetin", Sex::Male);
+    let wife = add(me, Relative::Partner, "Manželka", Sex::Female);
+    let her_father = add(wife, Relative::Parent, "Tchán", Sex::Male);
+    add(
+        her_father,
+        Relative::Child { family: None },
+        "Švagr",
+        Sex::Male,
+    );
+    // dítě je z manželství obou
+    let family = s.person_card(me).unwrap().unwrap().unions[0].family_id;
+    s.add_relative(
+        me,
+        Relative::Child {
+            family: Some(family),
+        },
+        &new("Dítě", Sex::Female),
+    )
+    .unwrap();
+
+    let names = |main: Option<PersonId>, scope: Scope| {
+        let options = SiteOptions {
+            main_person: main,
+            scope,
+            ..Default::default()
+        };
+        let site = generate(&s, &options).unwrap();
+        assert_eq!(summary(&s, &options).unwrap().people, site.people);
+        // na vynechané osoby nikde nevede odkaz ani není jejich jméno
+        let all = all_text(&site);
+        let everyone = [
+            "Já",
+            "Otec",
+            "Děda",
+            "Strýc",
+            "Teta",
+            "Tetin",
+            "Manželka",
+            "Tchán",
+            "Švagr",
+            "Dítě",
+        ];
+        let shown: Vec<&str> = everyone
+            .into_iter()
+            .filter(|n| all.contains(&format!("{n} Rodový")))
+            .collect();
+        assert_eq!(shown.len(), site.people);
+        shown
+    };
+    assert_eq!(names(Some(me), Scope::Everyone).len(), 10);
+    assert_eq!(names(None, Scope::Family).len(), 10);
+    assert_eq!(names(Some(9999), Scope::Ancestors).len(), 10);
+    assert_eq!(names(Some(me), Scope::Ancestors), ["Já", "Otec", "Děda"]);
+    assert_eq!(
+        names(Some(me), Scope::Family),
+        ["Já", "Otec", "Děda", "Strýc", "Teta", "Manželka", "Dítě"]
+    );
+    assert_eq!(
+        names(Some(wife), Scope::Family),
+        ["Já", "Manželka", "Tchán", "Švagr", "Dítě"]
+    );
+}

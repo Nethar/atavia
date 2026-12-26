@@ -13,6 +13,7 @@ mod model;
 mod pages;
 pub mod privacy;
 mod scans;
+mod scope;
 mod single;
 mod stats;
 
@@ -30,6 +31,7 @@ pub use lock::Protection;
 pub(crate) use html::{detail_label, parent_label, relation_label};
 pub(crate) use pages::capitalize_first;
 pub use privacy::{Field, FieldRule, Hide, Privacy, Profile};
+pub use scope::Scope;
 
 /// Barevný vzhled webu.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -137,6 +139,8 @@ pub struct SiteOptions {
     pub assume_dead_after_100: bool,
     /// Hlavní osoba: kořen hierarchického seznamu a výchozí osoba stromu.
     pub main_person: Option<PersonId>,
+    /// Kdo na web patří podle hlavní osoby (výběr podle skupin platí navíc).
+    pub scope: Scope,
     pub maps: MapProvider,
     pub sections: Sections,
     /// Na stránce osoby vývod předků (tři generace).
@@ -163,6 +167,7 @@ impl Default for SiteOptions {
             privacy: Privacy::default(),
             assume_dead_after_100: true,
             main_person: None,
+            scope: Scope::default(),
             maps: MapProvider::default(),
             sections: Sections::default(),
             person_tree: true,

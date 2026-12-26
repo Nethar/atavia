@@ -4,7 +4,10 @@
   "use strict";
   // { id, salt, iterations, single, texts } zapsané při vytvoření webu
   var L = window.LOCK, T = L.texts, C = LOCK_CRYPTO;
-  var STORE = "web-" + L.salt;
+  // Klíč se pamatuje pro každou adresu zvlášť: na jednom hostingu může být víc webů z téhož
+  // rodokmenu (se stejnou solí) a každý s jiným heslem.
+  var SHARED = "web-" + L.salt;
+  var STORE = SHARED + location.pathname.replace(/[^/]*$/, L.single ? "$&" : "");
   var subtle = window.crypto && window.crypto.subtle;
   var encoder = new TextEncoder(), decoder = new TextDecoder();
   var key = null, native = null, files = null, channel = null;
@@ -25,7 +28,7 @@
   var disk = location.protocol === "file:";
   function stored() {
     var value = null;
-    try { value = sessionStorage.getItem(STORE) || localStorage.getItem(STORE); } catch (e) { /* vypnuté */ }
+    try { value = sessionStorage.getItem(STORE) || localStorage.getItem(STORE) || localStorage.getItem(SHARED); } catch (e) { /* vypnuté */ }
     if (!value && disk && window.name.indexOf(STORE + " ") === 0) value = window.name.slice(STORE.length + 1);
     return value;
   }
@@ -36,9 +39,10 @@
       if (remember) localStorage.setItem(STORE, value);
     } catch (e) { /* jen se nezapamatuje */ }
   }
-  function forget() {
+  /** `all`: i klíč zapamatovaný ze starších webů, který nerozlišoval adresu. */
+  function forget(all) {
     if (disk) window.name = "";
-    try { sessionStorage.removeItem(STORE); localStorage.removeItem(STORE); } catch (e) { /* nic uloženého */ }
+    try { sessionStorage.removeItem(STORE); localStorage.removeItem(STORE); if (all) localStorage.removeItem(SHARED); } catch (e) { /* nic uloženého */ }
   }
   /** Klíč z hesla. Mezery navíc a způsob zápisu diakritiky nerozhodují (stejně v lock.rs). */
   function derive(password) {
@@ -182,7 +186,7 @@
         lock.title = T.lockTitle;
         lock.className = "lock-again";
         footer.appendChild(lock);
-        lock.addEventListener("click", function () { forget(); location.reload(); });
+        lock.addEventListener("click", function () { forget(true); location.reload(); });
       }
 
       var root = document.documentElement;
@@ -312,7 +316,7 @@
   var known = stored();
   if (known) {
     open(fromBase64(known)).then(show).catch(function (e) {
-      // heslo se od minule změnilo
+      // heslo se od minule změnilo, nebo klíč patří jinému webu
       if (e && e.kind === "key") { forget(); ask(); } else report(e);
     });
   } else {

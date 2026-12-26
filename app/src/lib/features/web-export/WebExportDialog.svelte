@@ -14,7 +14,7 @@
   import { errorText } from "$lib/util";
   import {
     emptySelection, loadSettings, newSalt, safeFileName, saveSettings,
-    type Hide, type SiteOptions, type SiteSummary, type WebExportChoices, type WebExportResult,
+    type Hide, type Scope, type SiteOptions, type SiteSummary, type WebExportChoices, type WebExportResult,
   } from "./types";
 
   let { app, onclose }: FeatureProps = $props();
@@ -36,6 +36,7 @@
     privacy: { rules: [], omit_living: false },
     assume_dead_after_100: true,
     main_person: start.selected,
+    scope: "everyone",
     maps: "mapy_cz",
     sections: { hierarchy: true, table: true, places: true, map: true, statistics: true, photos: true, documents: true, files: true, tree: true },
     person_tree: true,
@@ -188,6 +189,7 @@
     { label: tx().saveMobile, action: toMobile, title: tx().mobileTitle },
   ];
 
+  const SCOPES: Scope[] = ["everyone", "ancestors", "family"];
   const SECTIONS: (keyof SiteOptions["sections"])[] = [
     "hierarchy", "table", "tree", "places", "map", "statistics", "photos", "documents", "files",
   ];
@@ -231,6 +233,14 @@
             </div>
             {#if pickMain}<PersonPicker people={app.people} bind:selected={options.main_person} />{/if}
             <p class="hint">{tx().mainHint}</p>
+            <!-- bez hlavní osoby není podle koho vybírat, platí všichni -->
+            <label>{tx().scope}
+              <select data-option="scope" disabled={options.main_person === null}
+                bind:value={() => (options.main_person === null ? "everyone" : options.scope), (v) => (options.scope = v)}>
+                {#each SCOPES as s (s)}<option value={s}>{tx().scopes[s]}</option>{/each}
+              </select>
+            </label>
+            {#if options.main_person !== null && options.scope !== "everyone"}<p class="hint">{tx().scopeHints[options.scope]}</p>{/if}
           </div>
           <div class="col">
             <fieldset>
