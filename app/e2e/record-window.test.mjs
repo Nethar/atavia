@@ -168,6 +168,8 @@ test("rámeček na stránce matriky a údaje, které zápis dokládá", async ()
   await inTop(containing("Otec Josef Testovací"));
   assert.deepEqual(await stars(), [], "u jediného údaje není co volit");
   await (await fact("Narození 1950")).click();
+  // hvězdičky se vykreslí až po zpracování kliknutí, na pomalém stroji o chvíli později
+  await driver.wait(async () => (await stars()).length, 5000).catch(() => {});
   assert.deepEqual(await stars(), ["★ Narození 1900", "☆ Narození 1950"]);
   await saveRecord();
   await waitRows((r) => r.length === 1 && r[0][0] === BOOK && r[0][1].includes("i u dalších osob (1)") && r[0][2], "řádek zápisu nesedí");

@@ -721,6 +721,23 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("history.media_delete_n#other", "delete {n} files"),
     ("history.media_reorder", "reorder photos of {name}"),
     ("history.media_relink", "change path of {what}"),
+    (
+        "history.keep_crops#one",
+        "keep only the clipping in {n} record",
+    ),
+    (
+        "history.keep_crops#other",
+        "keep only the clippings in {n} records",
+    ),
+    ("history.crop_image", "cut a clipping from the whole page"),
+    ("media.crop.title", "{title}, clipping"),
+    ("media.crop.untitled", "Clipping"),
+    ("media.crop.page_suffix", "whole page"),
+    (
+        "media.crop.unreadable",
+        "The image “{title}” cannot be read, so no clipping can be cut from it.",
+    ),
+    ("backup.before_crops", "before removing whole pages"),
     ("history.media_shrink#one", "shrink {n} image"),
     ("history.media_shrink#other", "shrink {n} images"),
     ("history.media_out#one", "move {n} file to a folder"),

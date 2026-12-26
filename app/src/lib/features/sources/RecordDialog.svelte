@@ -16,6 +16,7 @@
   import { chooseShrink } from "../media/shrink.svelte";
   import { imageUrl, isImagePath, pickFiles, sameKind, sameWhere, type SameMedia } from "../media/api";
   import { tx as mediaTx } from "../media/texts";
+  import { cx } from "../media/cropOnlyTexts";
   import { DOCUMENT_KINDS, HERE, documentTitle, documentYear, factLabel, targetKey, yearOf, type Fact, type OwnFact, type RecordGroup } from "./facts";
   import { recordKey, sameContent } from "./recordDraft";
   import { START, frameOf, type Rect } from "./frames";
@@ -635,6 +636,32 @@
     current = Math.max(0, Math.min(current, images.length - 1));
   }
 
+  /** Má zápis výřez, nebo stranu s rámečkem, ze které se výřez vystřihne? */
+  let cropPossible = $state(false);
+  $effect(() => {
+    const asked = { images: $state.snapshot(images), frames: $state.snapshot(frames) };
+    cropPossible = false;
+    if (locked || !asked.images.length || (asked.images.length === 1 && !asked.frames.length)) return;
+    let wanted = true;
+    invoke<boolean>("record_crop_possible", asked).then((yes) => wanted && (cropPossible = yes), () => {});
+    return () => (wanted = false);
+  });
+  async function keepCrop() {
+    working++;
+    error = "";
+    try {
+      const kept = (await invoke<Edited<{ images: number[]; frames: ImageFrame[] }>>("record_keep_crop", { images, frames })).value;
+      images = kept.images;
+      frames = kept.frames;
+      framing = null;
+      current = 0;
+    } catch (e) {
+      error = errorText(e);
+    } finally {
+      working--;
+    }
+  }
+
   function useRecord(e: CitationEntry) {
     shareWith = e.citation;
     taken = { source: e.source, page: e.page, url: e.url, note: e.note, images: [...e.images], frames: [...e.frames] };
@@ -883,6 +910,7 @@
             {#if frame}<button type="button" onclick={() => (setFrame(null), (framing = null))}>{tx().frameRemove}</button>{/if}
           {/if}
           <button type="button" onclick={() => (viewing = images[current])}>{tx().zoomPhoto}</button>
+          {#if cropPossible}<button type="button" title={cx().recordTitle} disabled={working > 0} onclick={keepCrop}>{cx().recordButton}</button>{/if}
           {#if !locked}<button type="button" class="quiet" onclick={() => removeImage(images[current])}>{tx().removePhoto}</button>{/if}
         </div>
         {#if !locked}

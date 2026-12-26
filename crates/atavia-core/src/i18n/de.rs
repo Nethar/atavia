@@ -784,6 +784,23 @@ pub const TEXTS: &[(&str, &str)] = &[
         "Neue Reihenfolge der Fotos von {name}",
     ),
     ("history.media_relink", "Pfadänderung {what}"),
+    (
+        "history.keep_crops#one",
+        "Ausschnitt statt ganzer Seite bei {n} Eintrag",
+    ),
+    (
+        "history.keep_crops#other",
+        "Ausschnitt statt ganzer Seite bei {n} Einträgen",
+    ),
+    ("history.crop_image", "Ausschneiden aus der ganzen Seite"),
+    ("media.crop.title", "{title}, Ausschnitt"),
+    ("media.crop.untitled", "Ausschnitt"),
+    ("media.crop.page_suffix", "ganze Seite"),
+    (
+        "media.crop.unreadable",
+        "Das Bild „{title}“ kann nicht gelesen werden, daher ist kein Ausschnitt möglich.",
+    ),
+    ("backup.before_crops", "vor dem Entfernen ganzer Seiten"),
     ("history.media_shrink#one", "Verkleinern von {n} Bild"),
     ("history.media_shrink#other", "Verkleinern von {n} Bildern"),
     (

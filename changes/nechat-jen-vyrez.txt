@@ -1,0 +1,1 @@
+Nová funkce: U zápisů z matrik jde nechat jen výřez a celou stranu odebrat, najednou v celém rodokmenu (Rodokmen → Fotky a soubory → Nechat jen výřezy…) i u jednoho zápisu v okně Zápis z pramene. Chybějící výřez se vystřihne podle červeného rámečku.

@@ -15,6 +15,8 @@
   import ShrinkDialog from "./ShrinkDialog.svelte";
   import { tx as placeTx } from "./placeTexts";
   import { tx as shrinkTx } from "./shrinkTexts";
+  import CropOnlyDialog from "./CropOnlyDialog.svelte";
+  import { cx } from "./cropOnlyTexts";
   import { treeFile } from "$lib/readOnly.svelte";
   import {
     api,
@@ -41,6 +43,7 @@
   let detail = $state<number | null>(null);
   let inserting = $state<string[] | null>(null);
   let shrinking = $state(false);
+  let cropping = $state(false);
   /** Okno, kde jsou soubory uložené, nebo rovnou návrat do rodokmenu. */
   let placing = $state<"places" | "in" | null>(null);
   /** Složka, ve které byly soubory, které teď chybí. */
@@ -168,6 +171,8 @@
   <InsertMedia paths={inserting} oninsert={insert} onclose={() => (inserting = null)} />
 {:else if shrinking}
   <ShrinkDialog {app} onclose={() => (shrinking = false)} />
+{:else if cropping}
+  <CropOnlyDialog {app} onclose={() => (cropping = false)} />
 {:else if placing}
   <MediaPlace {app} start={placing} onclose={() => (placing = null)} />
 {:else}
@@ -176,6 +181,7 @@
       <!-- svelte-ignore a11y_autofocus -->
       <input type="search" bind:value={query} placeholder={tx().managerSearch} autofocus />
       {#if all?.length && !treeFile.readOnly}<button onclick={() => (shrinking = true)} title={shrinkTx().buttonTitle}>{shrinkTx().button}</button>{/if}
+      {#if counts.cited && !treeFile.readOnly}<button onclick={() => (cropping = true)} title={cx().buttonTitle}>{cx().button}</button>{/if}
       <button onclick={startInsert}>{tx().insertFiles}</button>
     </div>
     {#if counts.missing && !treeFile.readOnly}

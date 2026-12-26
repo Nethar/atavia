@@ -787,6 +787,27 @@ pub const TEXTS: &[(&str, &str)] = &[
         "zmiana kolejności zdjęć osoby {name}",
     ),
     ("history.media_relink", "zmiana ścieżki {what}"),
+    (
+        "history.keep_crops#one",
+        "wycinek zamiast całej strony przy {n} zapisie",
+    ),
+    (
+        "history.keep_crops#few",
+        "wycinek zamiast całej strony przy {n} zapisach",
+    ),
+    (
+        "history.keep_crops#many",
+        "wycinek zamiast całej strony przy {n} zapisach",
+    ),
+    ("history.crop_image", "wycięcie wpisu z całej strony"),
+    ("media.crop.title", "{title}, wycinek"),
+    ("media.crop.untitled", "Wycinek"),
+    ("media.crop.page_suffix", "cała strona"),
+    (
+        "media.crop.unreadable",
+        "Nie można odczytać obrazu „{title}”, więc nie da się z niego wyciąć wpisu.",
+    ),
+    ("backup.before_crops", "przed usunięciem całych stron"),
     ("history.media_shrink#one", "zmniejszenie {n} obrazu"),
     ("history.media_shrink#few", "zmniejszenie {n} obrazów"),
     ("history.media_shrink#many", "zmniejszenie {n} obrazów"),
