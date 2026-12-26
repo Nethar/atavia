@@ -258,41 +258,41 @@
         </div>
       </div>
 
-      <div class="pane privacy" class:hidden={tab !== "privacy"}>
-        <label class="profile">{tx().profile}
-          <select value={profile ?? ""} onchange={(e) => setProfile(e.currentTarget.value)}>
-            {#each choices?.profiles ?? [] as p (p.id)}<option value={p.id}>{p.label}</option>{/each}
-            {#if profile === null}<option value="">{tx().custom}</option>{/if}
-          </select>
-        </label>
-        <label class="check"><input type="checkbox" bind:checked={options.privacy.omit_living} /> {tx().omitLiving}</label>
-        <label class="check"><input type="checkbox" bind:checked={options.assume_dead_after_100} /> {tx().deadAfter100}</label>
-        <details>
-          <summary>{tx().details}</summary>
-          <table>
-            <thead><tr><th>{tx().hideField}</th><th>{tx().hide.never}</th><th>{tx().hide.living}</th><th>{tx().hide.always}</th></tr></thead>
-            <tbody>
-              {#each choices?.fields ?? [] as f (f.id)}
-                <tr>
-                  <td>{f.label}</td>
-                  {#each ["never", "living", "always"] as const as h (h)}
-                    <td><input type="radio" name={`hide-${f.id}`} aria-label={`${f.label}: ${tx().hide[h]}`} checked={hideOf(f.id) === h} onchange={() => setHide(f.id, h)} /></td>
-                  {/each}
-                </tr>
-              {/each}
-            </tbody>
-          </table>
-        </details>
-        <label class="check" title={tx().protectTitle}><input type="checkbox" bind:checked={lock.on} data-option="protect" /> {tx().protect}</label>
-        {#if lock.on}
-          <div class="protect">
-            <label>{tx().webPassword}
-              <input name="web-password" bind:this={passwordInput} bind:value={password} autocomplete="off" autocapitalize="none" spellcheck="false" oninput={() => (error = "")} />
-            </label>
-            <p class="hint">{tx().passwordHint}</p>
-            <p class="hint">{tx().passwordNote}</p>
-          </div>
-        {/if}
+      <!-- vlevo volby i heslo, vpravo tabulka: co profil zobrazí, je vidět hned a bez posouvání -->
+      <div class="pane layout privacy" class:hidden={tab !== "privacy"}>
+        <div class="col">
+          <label class="profile">{tx().profile}
+            <select value={profile ?? ""} onchange={(e) => setProfile(e.currentTarget.value)}>
+              {#each choices?.profiles ?? [] as p (p.id)}<option value={p.id}>{p.label}</option>{/each}
+              {#if profile === null}<option value="">{tx().custom}</option>{/if}
+            </select>
+          </label>
+          <label class="check"><input type="checkbox" bind:checked={options.privacy.omit_living} /> {tx().omitLiving}</label>
+          <label class="check"><input type="checkbox" bind:checked={options.assume_dead_after_100} /> {tx().deadAfter100}</label>
+          <label class="check" title={tx().protectTitle}><input type="checkbox" bind:checked={lock.on} data-option="protect" /> {tx().protect}</label>
+          {#if lock.on}
+            <div class="protect">
+              <label>{tx().webPassword}
+                <input name="web-password" bind:this={passwordInput} bind:value={password} autocomplete="off" autocapitalize="none" spellcheck="false" oninput={() => (error = "")} />
+              </label>
+              <p class="hint">{tx().passwordHint}</p>
+              <p class="hint">{tx().passwordNote}</p>
+            </div>
+          {/if}
+        </div>
+        <table>
+          <thead><tr><th>{tx().showField}</th><th>{tx().show.never}</th><th>{tx().show.living}</th><th>{tx().show.always}</th></tr></thead>
+          <tbody>
+            {#each choices?.fields ?? [] as f (f.id)}
+              <tr>
+                <td>{f.label}</td>
+                {#each ["never", "living", "always"] as const as h (h)}
+                  <td><input type="radio" name={`hide-${f.id}`} aria-label={`${f.label}: ${tx().show[h]}`} checked={hideOf(f.id) === h} onchange={() => setHide(f.id, h)} /></td>
+                {/each}
+              </tr>
+            {/each}
+          </tbody>
+        </table>
       </div>
 
       <div class="pane look" class:hidden={tab !== "look"}>
@@ -355,8 +355,7 @@
   .pane { grid-area: 1 / 1; display: flex; flex-direction: column; gap: 0.7rem; min-width: 0; }
   .pane.hidden { visibility: hidden; pointer-events: none; }
   .profile { max-width: 22rem; }
-  .protect { display: flex; flex-direction: column; gap: 0.4rem; max-width: 34rem; padding-left: 1.6rem; }
-  details summary { cursor: pointer; font-size: 0.9rem; }
+  .protect { display: flex; flex-direction: column; gap: 0.4rem; padding-left: 1.6rem; }
   .look label { max-width: 22rem; }
   .layout { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; }
   .col { display: flex; flex-direction: column; gap: 0.7rem; min-width: 0; }
@@ -365,9 +364,12 @@
   label.check { flex-direction: row; align-items: center; gap: 0.45rem; color: inherit; font-size: 0.9rem; }
   fieldset { border: 1px solid var(--border); border-radius: 0.5rem; padding: 0.4rem 0.75rem 0.6rem; display: flex; flex-direction: column; gap: 0.3rem; }
   legend { font-size: 0.85rem; color: var(--muted); padding: 0 0.3rem; }
-  .privacy table { border-collapse: collapse; font-size: 0.85rem; margin: 0.3rem 0; }
-  .privacy th { font-weight: normal; color: var(--muted); font-size: 0.78rem; padding: 0 0.4rem; text-align: center; }
+  .privacy { align-content: start; align-items: start; }
+  .privacy table { border-collapse: collapse; font-size: 0.85rem; }
+  .privacy th { font-weight: normal; color: var(--muted); font-size: 0.78rem; padding: 0 0.4rem 0.2rem; text-align: center; vertical-align: bottom; }
   .privacy th:first-child { text-align: left; padding-left: 0; }
+  /* zalomit se smí jen nejdelší záhlaví („jen u zemřelých“) */
+  .privacy th:nth-child(2), .privacy th:nth-child(4) { white-space: nowrap; }
   .privacy td { padding: 0.05rem 0.4rem; }
   .privacy td:first-child { padding-left: 0; }
   .privacy td:not(:first-child) { text-align: center; }
