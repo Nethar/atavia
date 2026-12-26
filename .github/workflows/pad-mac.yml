@@ -4,13 +4,16 @@ on:
     branches: [claude/project-thread-73f0li]
 jobs:
   mac:
-    runs-on: xcode-27
+    strategy:
+      fail-fast: false
+      matrix: { os: [macos-latest, xcode-27] }
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-        with: { key: pad-mac27, cache-on-failure: true }
+        with: { key: pad-${{ matrix.os }}, cache-on-failure: true }
       - uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm, cache-dependency-path: app/package-lock.json }
       - name: Smyšlené stromy
@@ -33,12 +36,12 @@ jobs:
           r() { bash .github/pad-mac/run.sh "$@" || true; }
           bash .github/pad-mac/probe.sh
           export PAD_SCALE=$(cat /tmp/scale)
-          r puvodni /tmp/none/strom.atavia 90 'svg text{text-rendering:auto!important}'
-          r oprava /tmp/none/strom.atavia 90
-          MODE=relatives r puvodni-fotky /tmp/small/strom.atavia 90 'svg text{text-rendering:auto!important}'
-          MODE=relatives r oprava-fotky /tmp/small/strom.atavia 90
+          r puvodni /tmp/none/strom.atavia ${{ matrix.os == 'xcode-27' && 90 || 25 }} 'svg text{text-rendering:auto!important}'
+          r oprava /tmp/none/strom.atavia ${{ matrix.os == 'xcode-27' && 90 || 25 }}
+          MODE=relatives r puvodni-fotky /tmp/small/strom.atavia ${{ matrix.os == 'xcode-27' && 90 || 25 }} 'svg text{text-rendering:auto!important}'
+          MODE=relatives r oprava-fotky /tmp/small/strom.atavia ${{ matrix.os == 'xcode-27' && 90 || 25 }}
           ls -la ~/Library/Logs/DiagnosticReports
           mkdir -p /tmp/out/pady; cp ~/Library/Logs/DiagnosticReports/*.ips /tmp/out/pady/ 2>/dev/null || true
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: mereni, path: /tmp/out }
+        with: { name: 'mereni-${{ matrix.os }}', path: /tmp/out }
