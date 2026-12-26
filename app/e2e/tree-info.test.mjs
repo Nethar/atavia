@@ -1,9 +1,14 @@
 // Údaje o rodokmenu (Rodokmen › Údaje o rodokmenu): úprava a vrácení přes Zpět.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { By, Key, byText, click, containing, el, gone, newTreeWithPerson, type, useApp, menu } from "./helpers.mjs";
+import { By, Key, byText, click, containing, driver, el, gone, newTreeWithPerson, type, useApp, menu } from "./helpers.mjs";
 
 useApp();
+
+const windowTitle = () =>
+  driver.executeAsyncScript(
+    "const done = arguments[0]; window.__TAURI_INTERNALS__.invoke('plugin:window|title', { label: 'main' }).then(done, (e) => done(String(e)))",
+  );
 
 test("údaje o rodokmenu jdou upravit a vrátit", async () => {
   await newTreeWithPerson();
@@ -42,10 +47,14 @@ test("název v horní liště otevře údaje a jeho změna nepřejmenuje soubor"
   await click(byText("Hotovo", "button"));
   await el(byText("Rod Testovacích", "button"));
   assert.equal(await (await el(name)).getAttribute("title"), hint);
+  // v titulku okna je název i soubor
+  await driver.wait(async () => (await windowTitle()) === `Rod Testovacích (soubor ${file}) — Atavia 2`, 5000);
 
   // bez názvu se ukáže jméno souboru bez přípony
   await click(byText("Upravit", "button"));
   await (await el(By.xpath("//label[span='Název']/input"))).sendKeys(Key.chord(Key.CONTROL, "a"), Key.BACK_SPACE);
   await click(byText("Hotovo", "button"));
   await el(By.xpath(`//header//button[contains(@class,'tree-name')][normalize-space(.)='${file.replace(/\.atavia$/, "")}']`));
+  // soubor zůstává v titulku, i když se jmenuje stejně jako rodokmen
+  await driver.wait(async () => (await windowTitle()) === `${file.replace(/\.atavia$/, "")} (soubor ${file}) — Atavia 2`, 5000);
 });
