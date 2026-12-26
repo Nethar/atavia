@@ -212,12 +212,22 @@ test("správce souborů: odkazovaný soubor chybí a přepojí se", async () => 
 
   // řazení podle názvu a podle roku (bez roku na konci); volba zůstane i po zavření okna
   const first = async () => (await inModalWait(By.css("tbody tr:first-child"))).getText();
-  assert.match(await first(), /matrika/);
+  const firstIs = (name) =>
+    driver.wait(async () => {
+      try {
+        return (await first()).includes(name);
+      } catch (e) {
+        if (e.name !== "StaleElementReferenceError") throw e;
+        return false;
+      }
+    }, 10000, `první má být ${name}`);
+  // po vložení se seznam načítá znovu
+  await firstIs("matrika");
   await clickIn(inside(containing("Rok", "th/button")));
-  await driver.wait(async () => /Svatba/.test(await first()), 5000);
+  await firstIs("Svatba");
   await closeModal();
   await menu("Rodokmen", "Fotky a soubory");
-  await driver.wait(async () => /Svatba/.test(await first()), 5000);
+  await firstIs("Svatba");
 
   // soubor se přesune: zavřít a znovu otevřít správce, aby se stav načetl
   const moved = path.join(dir, "matrika-presunuta.pdf");
