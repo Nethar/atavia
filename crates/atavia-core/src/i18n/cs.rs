@@ -1277,6 +1277,12 @@ pub const TEXTS: &[(&str, &str)] = &[
     // tlačítka u označené osoby ve stromu na webu
     ("web.tree.open_card", "Otevřít kartu"),
     ("web.tree.from_here", "Strom odsud"),
+    ("web.tree.near", "Kolem osoby"),
+    ("web.tree.wide", "Široký strom"),
+    (
+        "web.tree.near_hint",
+        "Klepnutím na příbuzného se posunete k němu. Šipka v rohu znamená, že rodina tam pokračuje.",
+    ),
     // popis stromu pro čtečky obrazovky
     (
         "web.tree.aria",

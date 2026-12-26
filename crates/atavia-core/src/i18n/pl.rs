@@ -1223,6 +1223,12 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("web.tree.whole", "Całe drzewo"),
     ("web.tree.open_card", "Otwórz kartę"),
     ("web.tree.from_here", "Drzewo od tej osoby"),
+    ("web.tree.near", "Wokół osoby"),
+    ("web.tree.wide", "Szerokie drzewo"),
+    (
+        "web.tree.near_hint",
+        "Dotknij krewnego, aby przejść do niego. Strzałka w rogu oznacza, że rodzina ma tam dalszy ciąg.",
+    ),
     (
         "web.tree.aria",
         "Interaktywne drzewo: przeciągnij, aby przesunąć, kółkiem myszy przybliżysz, kliknięcie zaznacza osobę",

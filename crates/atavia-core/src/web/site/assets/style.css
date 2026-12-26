@@ -368,7 +368,7 @@ table.year td:hover { z-index: 5; }
 .dock .to-more { --icon: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>'); }
 
 /* strom */
-.tree-page main { max-width: none; }
+.tree-page main, .single main:has(> #strom:target, > #strom :target) { max-width: none; }
 .tree-bar { display: flex; flex-wrap: wrap; gap: 0.8rem; align-items: center; margin-bottom: 0.6rem; }
 .tree-bar h1 { margin: 0; flex: 1 1 100%; font-size: 1.4rem; }
 .tree-bar label { font-size: 0.9rem; color: var(--muted); }
@@ -479,8 +479,53 @@ table.year td:hover { z-index: 5; }
 }
 /* dva prsty přibližují lépe než tlačítka */
 @media (max-width: 44rem) and (pointer: coarse) {
-  #strom-mensi, #strom-vetsi { display: none; }
+  .tree-bar .zoom button[aria-label] { display: none; }
 }
+/* strom na telefonu: rodina kolem osoby na šířku obrazovky, široký strom na přepínači */
+.near, .tree-modes, .open-card { display: none; }
+@media (max-width: 44rem) {
+  .tree-modes { display: inline-flex; border: 1px solid var(--accent); border-radius: 0.5rem; overflow: hidden; }
+  .tree-modes button { font: inherit; font-size: 0.92rem; padding: 0.45rem 0.7rem; border: 0; border-radius: 0; background: var(--panel); color: var(--accent); cursor: pointer; }
+  .tree-modes button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+  .near-tree .tree-bar label, .near-tree .tree-bar .zoom, .near-tree .tree, .near-tree .tree-panel, .near-tree .tree-frame + .note { display: none; }
+  .near-tree .open-card { display: inline-block; margin-left: auto; padding: 0.45rem 0.8rem; font-size: 0.92rem; }
+  .near-tree .near { display: block; }
+}
+.near-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+.near-row.four { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.35rem; }
+.near-row.one { grid-template-columns: minmax(0, 14rem); justify-content: center; }
+.near-row.again { margin-top: 1rem; }
+.near-row.couple { position: relative; }
+.near-row.couple::before { content: ""; position: absolute; left: calc(50% - 0.3rem); width: 0.6rem; top: 50%; border-top: 1.5px solid var(--muted); }
+.near-row.kids { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem; }
+.near-row.kids .kin { flex: 0 0 min(7.6rem, calc((100% - 0.8rem) / 3)); }
+.joint { display: block; width: 100%; height: 1.3rem; }
+.joint path { fill: none; stroke: var(--muted); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.kin { position: relative; display: flex; align-items: center; gap: 0.5rem; min-width: 0; padding: 0.5rem; background: var(--panel); border: 1px solid var(--border); border-top: 3px solid var(--sex); border-radius: 0.6rem; color: var(--text); --sex: var(--unknown); }
+.kin.m { --sex: var(--male); }
+.kin.f { --sex: var(--female); }
+.kin:hover { text-decoration: none; border-color: var(--sex); }
+.kin.tall { flex-direction: column; gap: 0.25rem; padding: 0.45rem 0.2rem; text-align: center; }
+.kin.root { border: 2.5px solid var(--sex); background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
+.kin.nobody { justify-content: center; color: var(--muted); font-size: 0.85rem; font-style: italic; text-align: center; }
+.kin .portrait.small { flex: none; width: 2.7rem; height: 2.7rem; border: 0; box-shadow: none; }
+.kin-text { min-width: 0; max-width: 100%; }
+.kin b { display: block; font-size: 0.92rem; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
+.kin small { display: block; color: var(--muted); font-size: 0.8rem; }
+.kin.tall b { font-size: 0.8rem; }
+.kin.tall small { font-size: 0.74rem; }
+/* šipka: za touto osobou rodina pokračuje */
+.kin.goes::after { content: ""; position: absolute; width: 0.42rem; height: 0.42rem; border: solid var(--sex); border-width: 2px 0 0 2px; }
+.kin.up.goes::after { top: 0.4rem; right: 0.45rem; transform: rotate(45deg); }
+.kin.down.goes::after { bottom: 0.45rem; right: 0.45rem; transform: rotate(225deg); }
+.near h2 { margin: 1.4rem 0 0.5rem; font-size: 1rem; text-align: center; }
+.near .note { text-align: center; }
+@media (prefers-reduced-motion: no-preference) {
+  .near.from-above { animation: near-in 0.22s ease-out; --from: 0, -2.5rem; }
+  .near.from-below { animation: near-in 0.22s ease-out; --from: 0, 2.5rem; }
+  .near.from-side { animation: near-in 0.22s ease-out; --from: 2.5rem, 0; }
+}
+@keyframes near-in { from { opacity: 0; transform: translate(var(--from)); } }
 
 /* tisk */
 @media print {

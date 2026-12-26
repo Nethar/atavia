@@ -4,8 +4,8 @@
 //! ten, na který vede odkaz (`#osoba-12`, CSS `:target`), takže prohlížení funguje
 //! i bez JavaScriptu, třeba v náhledu souborů v telefonu. Obrázky jsou vložené
 //! přímo do souboru (data URI). Skript webu je v souboru také, kvůli filtrům, řazení
-//! a rozbalení větví; kde skripty neběží, tyto prvky se neukážou. Interaktivní strom,
-//! hledání a mapa v jednom souboru nejsou.
+//! a rozbalení větví i kvůli stromu a hledání; kde skripty neběží, tyto prvky se neukážou.
+//! Mapa v jednom souboru není.
 
 use std::collections::{HashMap, HashSet};
 use std::fmt::Write;
@@ -15,23 +15,21 @@ use atavia_seal::base64;
 
 use super::{Progress, Site, SiteOptions, Step};
 
-/// Stránky, které v jednom souboru nejsou (potřebují vlastní skripty a adresu).
-const LEFT_OUT: [&str; 2] = ["strom", "hledani"];
-
 const EXTRA_STYLE: &str = r##"
 .page { display: none; }
 .page:target, .page:has(:target) { display: block; }
 body:not(:has(:target)) #index { display: block; }
-.top .search, .bottom .print, .big-search { display: none !important; }
+.bottom .print { display: none !important; }
 .site-map { display: none; }
-html:not(.js) .toolbar, html:not(.js) .filter { display: none; }
+html:not(.js) :is(.toolbar, .filter) { display: none; }
+html:not(.js) :is(.top .search, .big-search, a[href="#strom"], a[href^="#strom--"], a[href="#hledani"]) { display: none !important; }
+.tree-place { position: absolute; }
 .page, .view { scroll-margin-top: 100vh; }
 :where(.page [id]) { scroll-margin-top: 7.5rem; }
 .page:has(#rody--generace:target, #rody--generace :target) #rody--rody { display: none; }
 .page #rody--generace:target, .page #rody--generace:has(:target) { display: block !important; }
 .page:has(#rody--generace:target, #rody--generace :target) .view-switch a[data-view="rody--rody"] { background: var(--panel); color: inherit; }
 .page:has(#rody--generace:target, #rody--generace :target) .view-switch a[data-view="rody--generace"] { background: var(--accent); color: #fff; }
-a[href="#strom"], a[href^="#strom--"], a[href="#hledani"], a[href^="#hledani--"] { display: none !important; }
 "##;
 
 fn page_key(path: &str) -> Option<&str> {
@@ -107,13 +105,9 @@ impl Rewriter<'_> {
         };
         let target = target.split('?').next().unwrap_or(target);
         match page_key(target) {
-            Some(key) if self.pages.contains(key) || LEFT_OUT.contains(&key) => match frag {
-                // odkaz na místo na jiné stránce (kotva), jinak na stránku samotnou
-                Some(f)
-                    if !f.is_empty() && !LEFT_OUT.contains(&key) && f.parse::<i64>().is_err() =>
-                {
-                    format!("#{key}--{f}")
-                }
+            Some(key) if self.pages.contains(key) => match frag {
+                // odkaz na místo na jiné stránce (kotva) nebo na strom od osoby (doplní ho app.js)
+                Some(f) if !f.is_empty() => format!("#{key}--{f}"),
                 _ => format!("#{key}"),
             },
             Some(_) => "#index".into(),
@@ -193,9 +187,6 @@ pub(crate) fn single_html(
         .iter()
         .filter_map(|f| {
             let key = page_key(&f.path)?;
-            if LEFT_OUT.contains(&key) {
-                return None;
-            }
             Some((key, std::str::from_utf8(&f.data).ok()?))
         })
         .collect();
@@ -215,7 +206,7 @@ pub(crate) fn single_html(
         uris: HashMap::new(),
     };
 
-    // záhlaví a nabídka z úvodní stránky (bez hledání), patička také
+    // záhlaví a nabídka z úvodní stránky, patička také
     let index = pages
         .iter()
         .find(|(k, _)| *k == "index")
@@ -231,11 +222,7 @@ pub(crate) fn single_html(
             })
             .unwrap_or_default()
     };
-    let mut header = between("<header class=\"top\">", "</header>");
-    // hledání potřebuje samostatnou stránku se skriptem
-    if let (Some(a), Some(b)) = (header.find("<form"), header.find("</form>")) {
-        header.replace_range(a..b + "</form>".len(), "");
-    }
+    let header = between("<header class=\"top\">", "</header>");
     let header = rw.rewrite("index", &header);
     let footer = between("<footer class=\"bottom\">", "</footer>");
     // lišta je společná všem stránkám, žádná její položka proto není vyznačená
@@ -267,10 +254,16 @@ pub(crate) fn single_html(
             rw.rewrite(key, content)
         );
     }
+    // údaje pro strom a hledání; „<“ je jen v textech a nesmí ukončit skript
+    let data = site
+        .files
+        .iter()
+        .find(|f| f.path == "assets/data.js")
+        .map(|f| String::from_utf8_lossy(&f.data).replace('<', "\\u003c"))
+        .unwrap_or_default();
     let _ = write!(
         s,
-        "</main>\n{footer}\n{bar}\n<script>\nwindow.ATAVIA_TEXTS={};\n{script}</script>\n</body>\n</html>\n",
-        super::pages::script_texts()
+        "</main>\n{footer}\n{bar}\n<script>\n{data}\n{script}</script>\n</body>\n</html>\n"
     );
     Ok(s.into_bytes())
 }
@@ -281,7 +274,10 @@ mod tests {
 
     #[test]
     fn links_become_anchors() {
-        let pages: HashSet<String> = ["osoba-1", "osoby"].iter().map(|s| s.to_string()).collect();
+        let pages: HashSet<String> = ["osoba-1", "osoby", "strom"]
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
         let png: &[u8] = b"\x89PNG";
         let media: HashMap<&str, &[u8]> = [("media/5.png", png)].into_iter().collect();
         let mut rw = Rewriter {
@@ -297,7 +293,7 @@ mod tests {
         assert!(out.contains(r##"href="#osoba-1""##), "{out}");
         assert!(out.contains(r##"href="#osoby--l-A""##), "{out}");
         assert!(out.contains(r##"id="osoby--l-A""##), "{out}");
-        assert!(out.contains(r##"href="#strom""##), "{out}");
+        assert!(out.contains(r##"href="#strom--1""##), "{out}");
         assert!(
             out.contains(r##"src="data:image/png;base64,iVBORw==""##),
             "{out}"

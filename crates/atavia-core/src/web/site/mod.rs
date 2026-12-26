@@ -588,7 +588,7 @@ mod tests {
     fn single_file() {
         let mut s = Store::in_memory().unwrap();
         let a = person(&mut s, "Starý", false);
-        let b = person(&mut s, "Mladý", false);
+        let b = person(&mut s, "Mladý </script>", false);
         let pic = photo(&s, "Spolu", &[a, b]);
         let site = generate(&s, &SiteOptions::default()).unwrap();
         let html = String::from_utf8(site.to_single_html(&SiteOptions::default())).unwrap();
@@ -608,11 +608,18 @@ mod tests {
         }
         assert!(!html.contains("src=\"media/"));
         assert!(!html.contains("<script src"));
+        // text z rodokmenu skript nepřeruší
+        assert_eq!(html.matches("</script>").count(), 1);
         // skript je vložený, prvky, které ovládá, mají id své stránky
         assert!(html.contains("document.body.classList.contains(\"single\")"));
         assert!(html.contains(r##"data-filter="#osoby--seznam li""##));
         assert!(html.contains(r##"href="#rody--generace" data-view="rody--generace""##));
         assert!(html.contains(r#"id="rody--generace""#));
-        assert!(!html.contains(r#"id="strom""#));
+        // strom a hledání mají stránku i data
+        assert!(html.contains(r#"<section class="page" id="strom">"#));
+        assert!(
+            html.contains(r#"id="strom--strom""#) && html.contains(r#"id="hledani--vysledky""#)
+        );
+        assert!(html.contains(&format!("[{a},\"Starý")) && html.contains("window.ATAVIA={main:"));
     }
 }

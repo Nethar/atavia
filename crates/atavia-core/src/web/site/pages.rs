@@ -286,7 +286,7 @@ fn places_of(p: &Person) -> Vec<&str> {
 }
 
 /// Texty, které ukazuje skript webu, jako objekt JavaScriptu.
-pub(super) fn script_texts() -> String {
+fn script_texts() -> String {
     let texts = [
         ("noName", "common.no_name"),
         ("nothing", "web.js.nothing_found"),
@@ -296,6 +296,8 @@ pub(super) fn script_texts() -> String {
         ("tree", "web.nav.tree"),
         ("openCard", "web.tree.open_card"),
         ("fromHere", "web.tree.from_here"),
+        ("nearHint", "web.tree.near_hint"),
+        ("siblings", "web.family.siblings"),
         ("close", "web.viewer.close"),
         ("previous", "web.viewer.previous"),
         ("next", "web.viewer.next"),
@@ -1095,6 +1097,7 @@ fn tree_page(c: &Ctx) -> SiteFile {
         "tree-page",
         &format!(
             r##"<div class="tree-bar"><h1 id="strom-nadpis">{}</h1>
+<span class="tree-modes"><button data-mode="near">{}</button><button data-mode="wide">{}</button></span>
 <label>{} <select id="strom-nahoru"><option>0</option><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option></select></label>
 <label>{} <select id="strom-dolu"><option>0</option><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option></select></label>
 <span class="zoom"><button id="strom-mensi" aria-label="{}">−</button><button id="strom-cely">{}</button><button id="strom-vetsi" aria-label="{}">+</button></span>
@@ -1103,6 +1106,8 @@ fn tree_page(c: &Ctx) -> SiteFile {
 <p class="note">{}</p>
 <noscript><p>{}</p></noscript>"##,
             l10n("web.nav.tree"),
+            l10n("web.tree.near"),
+            l10n("web.tree.wide"),
             l10n("web.tree.ancestors"),
             l10n("web.tree.descendants"),
             l10n("web.tree.zoom_out"),

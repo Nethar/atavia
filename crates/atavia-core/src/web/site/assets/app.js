@@ -8,8 +8,7 @@
   // zaheslovaný web (lock.js) má jiné adresy stránek a obrázky teprve rozšifruje
   var LOCK = window.ATAVIA_LOCK;
   var D = window.ATAVIA || { people: [], families: [], main: null };
-  // v jednom souboru data.js není, texty jsou vedle skriptu
-  var T = D.texts || window.ATAVIA_TEXTS || {};
+  var T = D.texts || {};
   var byId = {};
   D.people.forEach(function (p) {
     byId[p[0]] = { id: p[0], name: p[1] || T.noName, years: p[2], sex: p[3], img: p[4], keys: p[5], focus: p[6], places: p[7] || [] };
@@ -24,7 +23,20 @@
     if (text != null) e.textContent = text;
     return e;
   }
-  function personUrl(id) { var u = "osoba-" + id + ".html"; return LOCK ? LOCK.url(u) : u; }
+  function personUrl(id) {
+    if (single) return "#osoba-" + id;
+    var u = "osoba-" + id + ".html";
+    return LOCK ? LOCK.url(u) : u;
+  }
+  /** Prvek stránky podle id; v jednom souboru je před ním název stránky. */
+  function byPage(page, id) { return document.getElementById(single ? page + "--" + id : id); }
+  /** Obrázek osoby. V jednom souboru je vložený jen jednou, na její stránce. */
+  function picture(p, set) {
+    if (LOCK) return LOCK.image(p.img, set);
+    var own = single && document.querySelector("#osoba-" + p.id + " .person-head img");
+    if (own) set(own.src);
+    else if (!single) set(p.img);
+  }
 
   /** Osoby odpovídající dotazu: slova v jménu, jiných jménech nebo letech, za nimi i podle místa. */
   function search(q, limit) {
@@ -63,8 +75,7 @@
       };
       im.style.objectPosition = part(1 / p.focus[2], p.focus[0]) + "% " + part(p.focus[2], p.focus[1]) + "%";
     }
-    if (LOCK) LOCK.image(p.img, function (url) { im.src = url; });
-    else im.src = p.img;
+    picture(p, function (url) { im.src = url; });
     return im;
   }
   function resultLink(found) {
@@ -98,7 +109,7 @@
     document.addEventListener("keydown", function (e) { if (e.key === "Escape") showMenu(false); });
   }
   if (top && find) {
-    var field = document.querySelector(".search-page .big-search input") || top.querySelector(".search input");
+    var field = (!single && document.querySelector(".search-page .big-search input")) || top.querySelector(".search input");
     if (field) find.addEventListener("click", function (e) {
       e.preventDefault();
       top.classList.toggle("finding", top.contains(field));
@@ -140,12 +151,18 @@
       }
     });
     document.addEventListener("click", function (e) { if (!form.contains(e.target)) box.hidden = true; });
+    // v jednom souboru se po výběru nic nenačítá, našeptávání je třeba zavřít
+    box.addEventListener("click", function (e) {
+      if (!e.target.closest("a")) return;
+      box.hidden = true;
+      top.classList.remove("finding");
+    });
   });
 
   // stránka hledání: výsledky se mění hned při psaní
-  var list = document.getElementById("vysledky");
+  var list = byPage("hledani", "vysledky");
   if (list) {
-    var question = document.querySelector(".search-page .big-search input");
+    var question = list.parentNode.querySelector(".big-search input");
     var fill = function () {
       var found = search(question.value, 500);
       list.textContent = "";
@@ -155,7 +172,19 @@
     question.value = new URLSearchParams(LOCK ? LOCK.query() : location.search).get("q") || "";
     question.addEventListener("input", fill);
     fill();
-    if (!question.value) question.focus();
+    if (!question.value && !single) question.focus();
+    // v jednom souboru stránku hledání nikdo nenačte, dotaz se jí předá tady
+    if (single) document.addEventListener("submit", function (e) {
+      var q = e.target.querySelector('input[name="q"]');
+      if (!q) return;
+      e.preventDefault();
+      question.value = q.value;
+      fill();
+      q.blur();
+      document.querySelectorAll(".results").forEach(function (r) { r.hidden = true; });
+      if (top) top.classList.remove("finding");
+      location.hash = "hledani";
+    });
   }
 
   // stránka Rody: přepínač Podle rodů / Podle generací (pamatuje se v adrese #generace)
@@ -284,10 +313,10 @@
   showNode(location.hash);
 
   // ── prohlížeč fotek přes celou obrazovku ──
-  // Údaje o fotkách má data.js. V jednom souboru nejsou, tam se vezmou ze stránky fotky, která je
-  // v něm celá. Kde prohlížeč nefunguje, vede dlaždice na stránku fotky jako dřív.
+  // Údaje o fotkách má data.js. V jednom souboru se vezmou ze stránky fotky, která je v něm celá
+  // i s obrázkem. Kde prohlížeč nefunguje, vede dlaždice na stránku fotky jako dřív.
   var photos = {};
-  (D.media || []).forEach(function (m) { photos[m[0]] = m; });
+  (!single && D.media || []).forEach(function (m) { photos[m[0]] = m; });
   function photoOf(a) {
     var m = /(?:^|[?#])medium-(\d+)(?:\.html)?$/.exec(a.getAttribute("href"));
     if (!m) return null;
@@ -423,8 +452,9 @@
   });
 
   // ── interaktivní strom ──
-  var host = document.getElementById("strom");
+  var host = byPage("strom", "strom");
   if (!host) return;
+  function treeUrl(id) { return "#" + (single ? "strom--" : "") + id; }
   var parentsOf = {}, unionsOf = {}, famById = {};
   D.families.forEach(function (f) {
     var fam = { id: f[0], partners: f[1], children: f[2] };
@@ -438,8 +468,9 @@
   (D.unknown || []).forEach(function (id) { unknown[id] = true; });
 
   var W = 176, H = 52, GX = 18, GY = 46, SVG = "http://www.w3.org/2000/svg";
-  var upSel = document.getElementById("strom-nahoru");
-  var downSel = document.getElementById("strom-dolu");
+  var heading = byPage("strom", "strom-nadpis"), page = heading.closest(".page, main");
+  var upSel = byPage("strom", "strom-nahoru");
+  var downSel = byPage("strom", "strom-dolu");
   var view = { x: 0, y: 0, k: 1 };
   var svg, layer, bounds;
 
@@ -535,19 +566,142 @@
   }
 
   function current() {
-    var id = parseInt(location.hash.slice(1), 10);
+    var id = parseInt(location.hash.replace(/^#(strom--)?/, ""), 10);
     if (byId[id]) return id;
     return byId[D.main] ? D.main : (D.people[0] && D.people[0][0]);
   }
 
+  // ── pohled pro telefon: rodina kolem jedné osoby na šířku obrazovky ──
+  // Prarodiče, rodiče, osoba s partnerem a děti mají stálá místa, do stran se nic neposouvá.
+  // Klepnutím na příbuzného se posune doprostřed on. Široký strom je na přepínači.
+  var narrow = window.matchMedia("(max-width: 44rem)"), mode = "near", shown = null;
+  var near = el("div", { "class": "near" });
+  try { if (localStorage.getItem("atavia.tree") === "wide") mode = "wide"; } catch (e) { /* vypnuté úložiště */ }
+  host.parentNode.insertBefore(near, host);
+  var card = el("a", { "class": "button open-card" }, T.openCard);
+  page.querySelector(".tree-bar").appendChild(card);
+  var modes = page.querySelectorAll("[data-mode]");
+  modes.forEach(function (b) {
+    b.addEventListener("click", function () {
+      mode = b.getAttribute("data-mode");
+      try { localStorage.setItem("atavia.tree", mode); } catch (e) { /* platí do zavření stránky */ }
+      draw(false);
+    });
+  });
+
+  /** Vlastní rodiče na stálých místech: otec vlevo, matka vpravo; `null`, kde nikdo zapsaný není. */
+  function parentPair(id) {
+    var pair = [unknown[id] ? "unknown" : null, null];
+    (own[id] || (parentsOf[id] ? parentsOf[id].partners : [])).forEach(function (p) {
+      if (!byId[p]) return;
+      var place = byId[p].sex === "f" ? 1 : 0;
+      if (pair[place]) place = 1 - place;
+      if (!pair[place]) pair[place] = p;
+    });
+    return pair;
+  }
+  function hasParents(id) { return parentPair(id).some(function (p) { return p > 0; }); }
+  function hasKids(id) {
+    return (unionsOf[id] || []).some(function (f) { return f.children.some(function (c) { return byId[c]; }); });
+  }
+  /** Osoba v pohledu; šipka ukazuje, že za ní rodina pokračuje. */
+  function kin(id, kind) {
+    if (id == null) return el("span");
+    if (id === "unknown") return el("span", { "class": "kin nobody" }, T.fatherUnknown);
+    var p = byId[id];
+    var goes = kind.indexOf("up") >= 0 ? hasParents(id) : kind.indexOf("down") >= 0 && hasKids(id);
+    var a = el("a", { "class": "kin " + p.sex + " " + kind + (goes ? " goes" : ""), href: kind === "root" ? personUrl(id) : treeUrl(id) });
+    a.appendChild(portrait(p));
+    var text = el("span", { "class": "kin-text" });
+    text.appendChild(el("b", {}, p.name));
+    text.appendChild(el("small", {}, p.years));
+    a.appendChild(text);
+    return a;
+  }
+  /** Spojnice mezi řadami; `lines` jsou dvojice [odkud, kam] v procentech šířky. */
+  function joint(lines) {
+    var s = svgEl("svg", { "class": "joint", viewBox: "0 0 100 10", preserveAspectRatio: "none", "aria-hidden": "true" });
+    lines.forEach(function (l) { s.appendChild(svgEl("path", { d: "M" + l[0] + ",0V5H" + l[1] + "V10" })); });
+    return s;
+  }
+  function row(kind, items) {
+    var r = el("div", { "class": "near-row " + kind });
+    items.forEach(function (x) { r.appendChild(x); });
+    return r;
+  }
+  function drawNear(root) {
+    near.textContent = "";
+    var parents = parentPair(root), grand = [], up = [], lines = [];
+    parents.forEach(function (p, i) {
+      var pair = p > 0 ? parentPair(p) : [null, null];
+      pair.forEach(function (g, j) {
+        grand.push(g);
+        if (g) up.push([12.5 + 50 * i + 25 * j, 25 + 50 * i]);
+      });
+    });
+    var unions = unionsOf[root] || [];
+    function besides(f) {
+      var partner = f.partners.filter(function (p) { return p !== root && byId[p]; })[0];
+      if (partner != null) return partner;
+      return byId[root].sex !== "m" && f.children.length && f.children.every(function (c) { return unknown[c]; }) ? "unknown" : null;
+    }
+    var first = unions.length ? besides(unions[0]) : null;
+    var middle = first ? 25 : 50;
+    if (up.length) {
+      near.appendChild(row("four", grand.map(function (g) { return kin(g, "tall up"); })));
+      near.appendChild(joint(up));
+    }
+    if (parents[0] || parents[1]) {
+      near.appendChild(row("two", parents.map(function (p) { return kin(p, "wide"); })));
+      parents.forEach(function (p, i) { if (p) lines.push([25 + 50 * i, middle]); });
+      near.appendChild(joint(lines));
+    }
+    near.appendChild(row(first ? "two couple" : "one", first ? [kin(root, "root"), kin(first, "wide up")] : [kin(root, "root")]));
+    unions.forEach(function (f, i) {
+      var partner = besides(f);
+      var kids = f.children.filter(function (c) { return byId[c]; });
+      // další svazek má partnera nad dětmi; bez zapsaného partnera je tam znovu osoba sama
+      if (i && (partner || kids.length)) near.appendChild(row("one again", [partner ? kin(partner, "wide up") : kin(root, "root")]));
+      if (!kids.length) return;
+      near.appendChild(joint([[50, 50]]));
+      near.appendChild(row("kids", kids.map(function (c) { return kin(c, "tall down"); })));
+    });
+    var siblings = (parentsOf[root] ? parentsOf[root].children : []).filter(function (c) { return c !== root && byId[c]; });
+    if (siblings.length) {
+      near.appendChild(el("h2", {}, T.siblings));
+      near.appendChild(row("kids", siblings.map(function (c) { return kin(c, "tall down"); })));
+    }
+    near.appendChild(el("p", { "class": "note" }, T.nearHint));
+    // obsah přijede ze strany, na kterou se šlo
+    var from = "";
+    if (shown != null && shown !== root) {
+      if (parentPair(shown).indexOf(root) >= 0 || parentPair(shown).some(function (p) { return p > 0 && parentPair(p).indexOf(root) >= 0; })) from = "from-above";
+      else if (parentPair(root).indexOf(shown) >= 0) from = "from-below";
+      else from = "from-side";
+      scrollTo(0, 0);
+    }
+    near.className = "near";
+    void near.offsetWidth;
+    near.className = "near " + from;
+    shown = root;
+  }
+
   function draw(keepView) {
+    // v jednom souboru se strom kreslí, až když je vidět
+    if (single && !/^#strom(--|$)/.test(location.hash)) return;
     var root = current();
+    var small = narrow.matches && mode === "near";
+    page.classList.toggle("near-tree", small);
+    modes.forEach(function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-mode") === mode ? "true" : "false"); });
     host.innerHTML = "";
+    near.textContent = "";
     marked = null;
-    if (root == null) { host.appendChild(el("p", { "class": "note" }, T.emptyTree)); return; }
+    if (root == null) { page.classList.remove("near-tree"); host.appendChild(el("p", { "class": "note" }, T.emptyTree)); return; }
     var person = byId[root];
-    document.getElementById("strom-nadpis").textContent = T.tree + ": " + person.name;
-    document.title = person.name + " – " + T.tree;
+    heading.textContent = T.tree + ": " + person.name;
+    if (!single) document.title = person.name + " – " + T.tree;
+    card.setAttribute("href", personUrl(root));
+    if (small) return drawNear(root);
     var out = { boxes: [], lines: [] };
     var d = down(root, parseInt(downSel.value, 10), {});
     var rootBox = placeDown(d, 0, 0, out);
@@ -587,8 +741,7 @@
           x: 8 - (p.focus ? shift(iw, p.focus[0]) : 0), y: H / 2 - 18 - (p.focus ? shift(ih, p.focus[1]) : 0),
           width: iw, height: ih, "clip-path": "url(#" + clip + ")", preserveAspectRatio: "xMidYMin slice"
         });
-        if (LOCK) LOCK.image(p.img, function (url) { im.setAttribute("href", url); });
-        else im.setAttribute("href", p.img);
+        picture(p, function (url) { im.setAttribute("href", url); });
         g.appendChild(im);
         tx = 50;
       }
@@ -634,7 +787,7 @@
     panel.appendChild(who);
     var buttons = el("div", { "class": "tree-actions" });
     buttons.appendChild(el("a", { "class": "button", href: personUrl(id) }, T.openCard));
-    if (id !== current()) buttons.appendChild(el("a", { "class": "button plain", href: "#" + id }, T.fromHere));
+    if (id !== current()) buttons.appendChild(el("a", { "class": "button plain", href: treeUrl(id) }, T.fromHere));
     panel.appendChild(buttons);
   }
   host.parentNode.appendChild(panel);
@@ -726,15 +879,39 @@
     e.preventDefault();
     apply();
   });
-  document.getElementById("strom-vetsi").addEventListener("click", function () { zoom(1.25); });
-  document.getElementById("strom-mensi").addEventListener("click", function () { zoom(0.8); });
-  document.getElementById("strom-cely").addEventListener("click", function () {
+  byPage("strom", "strom-vetsi").addEventListener("click", function () { zoom(1.25); });
+  byPage("strom", "strom-mensi").addEventListener("click", function () { zoom(0.8); });
+  byPage("strom", "strom-cely").addEventListener("click", function () {
     fitAll();
     apply();
   });
   upSel.addEventListener("change", function () { draw(false); });
   downSel.addEventListener("change", function () { draw(false); });
   window.addEventListener("hashchange", function () { draw(false); });
+  if (narrow.addEventListener) narrow.addEventListener("change", function () { draw(false); });
+  if (single) {
+    // Stránku vybírá CSS podle :target, takže strom od osoby musí mít v dokumentu svoje místo.
+    var place = function (hash) {
+      if (!/^#strom--\d+$/.test(hash) || document.getElementById(hash.slice(1))) return;
+      page.insertBefore(el("i", { id: hash.slice(1), "class": "tree-place" }), page.firstChild);
+      return true;
+    };
+    document.addEventListener("click", function (e) {
+      var a = e.target.closest && e.target.closest('a[href^="#strom--"]');
+      if (a) place(a.getAttribute("href"));
+    }, true);
+    // spodní lišta je jedna pro celý soubor: ze stránky osoby vede do stromu od ní
+    var toTree = document.querySelector(".dock .to-tree");
+    var follow = function () {
+      var m = /^#osoba-(\d+)/.exec(location.hash);
+      if (toTree) toTree.setAttribute("href", m ? treeUrl(m[1]) : "#strom");
+    };
+    window.addEventListener("hashchange", follow);
+    follow();
+    // soubor otevřený rovnou na stromu osoby; na zaheslovaném webu adresu zopakuje lock.js
+    var start = location.hash;
+    if (place(start) && !LOCK) { location.replace("#"); location.replace(start); }
+  }
   draw(false);
 })();
 

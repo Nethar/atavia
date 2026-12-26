@@ -195,7 +195,7 @@
     });
   };
 
-  /** Jeden soubor HTML pro mobil (bez stromu a hledání, obrázky uvnitř). */
+  /** Jeden soubor HTML k poslání (obrázky uvnitř, bez mapy). */
   let mobile = $state(false);
   const toMobile = async () => {
     const lockWith = protection();
@@ -216,7 +216,7 @@
     });
   };
 
-  /** Nabídka tlačítka Uložit…: do složky, ZIP, pro mobil. */
+  /** Nabídka tlačítka Uložit…: do složky, ZIP, jeden soubor. */
   let saveMenu = $state(false);
   const saveItems = () => [
     { label: tx().saveFolder, action: toFolder },

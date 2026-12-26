@@ -61,7 +61,7 @@ test("Okno exportu webu a ochrana soukromí", async () => {
   await gone(By.css("[aria-modal]"));
 });
 
-test("Jeden soubor pro mobil", async () => {
+test("Jeden soubor k poslání", async () => {
   const fs = await import("node:fs");
   const os = await import("node:os");
   const path = await import("node:path");
@@ -72,7 +72,7 @@ test("Jeden soubor pro mobil", async () => {
   await driver.executeScript(`window.__webSave = ${JSON.stringify(file)}`);
   // jedno tlačítko Uložit… s nabídkou podoby
   await (await inModal(By.xpath(".//button[normalize-space(.)='Uložit…']"))).click();
-  await click(By.xpath('//button[@role="menuitem"][normalize-space(.)="Jeden soubor pro mobil…"]'));
+  await click(By.xpath('//button[@role="menuitem"][normalize-space(.)="Jeden soubor k poslání…"]'));
   await el(containing("uložit do mobilu"));
   const html = fs.readFileSync(file, "utf8");
   assert.match(html, /<section class="page" id="index">/);
@@ -94,7 +94,7 @@ test("Zaheslovaný soubor: bez hesla se neuloží a jméno v něm není", async 
   await driver.executeScript(`window.__webSave = ${JSON.stringify(file)}`);
   const save = async () => {
     await (await inModal(By.xpath(".//button[normalize-space(.)='Uložit…']"))).click();
-    await click(By.xpath('//button[@role="menuitem"][normalize-space(.)="Jeden soubor pro mobil…"]'));
+    await click(By.xpath('//button[@role="menuitem"][normalize-space(.)="Jeden soubor k poslání…"]'));
   };
   await click(byText("Soukromí", "button"));
   await (await inModal(By.css('[data-option="protect"]'))).click();

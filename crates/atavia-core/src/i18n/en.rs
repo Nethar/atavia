@@ -1111,6 +1111,12 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("web.tree.whole", "Whole tree"),
     ("web.tree.open_card", "Open page"),
     ("web.tree.from_here", "Tree from here"),
+    ("web.tree.near", "Around a person"),
+    ("web.tree.wide", "Wide tree"),
+    (
+        "web.tree.near_hint",
+        "Tap a relative to move to them. An arrow in the corner means the family continues there.",
+    ),
     (
         "web.tree.aria",
         "Interactive tree: drag to move, use the mouse wheel to zoom, click a person to select them",

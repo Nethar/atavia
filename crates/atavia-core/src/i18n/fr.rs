@@ -1283,6 +1283,12 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("web.tree.whole", "Arbre entier"),
     ("web.tree.open_card", "Ouvrir la fiche"),
     ("web.tree.from_here", "Arbre à partir d’ici"),
+    ("web.tree.near", "Autour d’une personne"),
+    ("web.tree.wide", "Arbre large"),
+    (
+        "web.tree.near_hint",
+        "Touchez un parent pour passer à lui. Une flèche dans le coin indique que la famille continue.",
+    ),
     (
         "web.tree.aria",
         "Arbre interactif : faites glisser pour déplacer, utilisez la molette pour zoomer, cliquez sur une personne pour la sélectionner",
