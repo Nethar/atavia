@@ -206,8 +206,8 @@ pub struct SiteSummary {
     pub scans: usize,
 }
 
-/// Vytvoří web z rodokmenu.
-pub fn generate(store: &Store, options: &SiteOptions) -> Result<Site, StoreError> {
+/// Nastavení s doplněným nadpisem a dnešním datem.
+fn completed(options: &SiteOptions) -> SiteOptions {
     let mut options = options.clone();
     if options.title.trim().is_empty() {
         options.title = "Rodokmen".into();
@@ -219,6 +219,12 @@ pub fn generate(store: &Store, options: &SiteOptions) -> Result<Site, StoreError
         today.month.unwrap_or(1),
         today.year
     );
+    options
+}
+
+/// Vytvoří web z rodokmenu.
+pub fn generate(store: &Store, options: &SiteOptions) -> Result<Site, StoreError> {
+    let options = completed(options);
     let m = model::Model::build(store, &options)?;
     let mut scans = if options.source_scans {
         scans::collect(store, &m)?
@@ -266,6 +272,14 @@ pub fn summary(store: &Store, options: &SiteOptions) -> Result<SiteSummary, Stor
             0
         },
     })
+}
+
+/// Skutečná úvodní stránka jako jedno HTML pro náhled motivů v okně exportu (bez portrétů).
+pub fn home_preview(store: &Store, options: &SiteOptions) -> Result<String, StoreError> {
+    let options = completed(options);
+    let mut m = model::Model::build(store, &options)?;
+    m.portraits.clear();
+    Ok(pages::home_alone(&m, &options))
 }
 
 /// Obsah média: uložený v rodokmenu, nebo odkazovaný soubor.

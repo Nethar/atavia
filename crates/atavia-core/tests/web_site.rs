@@ -1,7 +1,7 @@
 //! Export webu na vymyšlené rodině: stránky, odkazy a ochrana soukromí.
 
 use atavia_core::web::site::{Field, FieldRule, Hide, Profile};
-use atavia_core::web::{SiteOptions, generate, summary};
+use atavia_core::web::{SiteOptions, generate, home_preview, summary};
 use atavia_core::{
     AttributeData, ChildRelation, EventData, Name, NameKind, PersonData, PersonId, Relative,
     RelativeSource, Sex, Store,
@@ -1072,4 +1072,22 @@ fn scope_by_main_person() {
         names(Some(wife), Scope::Family),
         ["Já", "Manželka", "Tchán", "Švagr", "Dítě"]
     );
+}
+
+#[test]
+fn home_preview_is_the_real_page_and_stands_alone() {
+    let f = family();
+    let options = SiteOptions {
+        title: "Vzorovi".into(),
+        main_person: Some(f.grandpa),
+        ..Default::default()
+    };
+    let html = home_preview(&f.store, &options).unwrap();
+    // motiv se dosazuje v okně exportu
+    assert!(html.contains(r#"data-theme="classic""#));
+    assert!(html.contains("<h1>Vzorovi</h1>") && html.contains("Václav"));
+    // styly jsou uvnitř a nic se nenačítá zvenčí
+    assert!(html.contains("--accent:"));
+    assert!(!html.contains("<script") && !html.contains("<link") && !html.contains("<img"));
+    assert!(!html.contains("prefers-color-scheme"));
 }

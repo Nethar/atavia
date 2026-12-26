@@ -141,6 +141,15 @@ pub async fn web_export_summary(
     read_tree(&state, |s| web::summary(s, &options))
 }
 
+/// Úvodní stránka webu pro náhledy motivů.
+#[tauri::command]
+pub async fn web_export_home(
+    options: SiteOptions,
+    app: tauri::AppHandle,
+) -> Result<String, UiError> {
+    read_tree_bg(app, move |s| web::home_preview(s, &options)).await
+}
+
 #[derive(Serialize)]
 pub struct WebExportResult {
     people: usize,
