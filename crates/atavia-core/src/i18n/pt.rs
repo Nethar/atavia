@@ -1233,6 +1233,14 @@ pub const TEXTS: &[(&str, &str)] = &[
         "merge.reason.name_birth_year",
         "mesmo nome e ano de nascimento",
     ),
+    (
+        "merge.doubt.parents",
+        "pais diferentes, verifique se é a mesma pessoa",
+    ),
+    (
+        "merge.doubt.birth_surname",
+        "apelido de nascimento diferente, verifique se é a mesma pessoa",
+    ),
     ("merge.reason.same_id", "mesmo ID"),
     ("merge.reason.relative", "parente de uma pessoa coincidente"),
     ("merge.persons_gone", "As pessoas a fundir já não existem."),

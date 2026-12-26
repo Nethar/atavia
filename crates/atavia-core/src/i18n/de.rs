@@ -1244,6 +1244,14 @@ pub const TEXTS: &[(&str, &str)] = &[
         "merge.reason.name_birth_year",
         "gleicher Name und gleiches Geburtsjahr",
     ),
+    (
+        "merge.doubt.parents",
+        "andere Eltern, bitte prüfen, ob es dieselbe Person ist",
+    ),
+    (
+        "merge.doubt.birth_surname",
+        "anderer Geburtsname, bitte prüfen, ob es dieselbe Person ist",
+    ),
     ("merge.reason.same_id", "gleiche Kennung"),
     (
         "merge.reason.relative",

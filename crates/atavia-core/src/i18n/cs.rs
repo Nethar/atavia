@@ -1349,6 +1349,14 @@ pub const TEXTS: &[(&str, &str)] = &[
         "stejné jméno a rok narození",
     ),
     // stejný identifikátor osoby v obou rodokmenech
+    (
+        "merge.doubt.parents",
+        "jiní rodiče, zkontrolujte, zda jde o téhož člověka",
+    ),
+    (
+        "merge.doubt.birth_surname",
+        "jiné rodné příjmení, zkontrolujte, zda jde o téhož člověka",
+    ),
     ("merge.reason.same_id", "stejné ID"),
     ("merge.reason.relative", "příbuzný shodné osoby"),
     ("merge.persons_gone", "Spojované osoby už neexistují."),

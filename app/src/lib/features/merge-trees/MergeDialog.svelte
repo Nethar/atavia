@@ -30,6 +30,9 @@
     parents: string;
     matched: number | null;
     reason: string;
+    /** Co u navržené shodné osoby nesouhlasí (třeba jiní rodiče); jinak prázdné. */
+    doubt: string;
+    by_id: boolean;
   }
   interface Proposal {
     persons: MergePerson[];
@@ -83,7 +86,7 @@
   /** osoba druhého rodokmenu → osoba tohoto (null = samostatná) */
   let pairs = $state<Record<number, number | null>>({});
   let reasons = $state<Record<number, string>>({});
-  let filter = $state<"all" | "matched" | "single">("all");
+  let filter = $state<"all" | "matched" | "check" | "single">("all");
   let query = $state("");
   let choosing = $state<MergePerson | null>(null);
   let chosen = $state<number | null>(null);
@@ -166,13 +169,25 @@
     return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   }
 
-  const persons = $derived(proposal?.persons ?? []);
+  /** Navržená shoda, která stojí za kontrolu: nepoznala se podle ID, nebo u ní něco nesouhlasí. */
+  const risky = (p: MergePerson) => p.matched !== null && (!p.by_id || !!p.doubt);
+  // tyto dvojice nahoře, v dlouhém seznamu by zapadly
+  const persons = $derived([...(proposal?.persons ?? [])].sort((a, b) => Number(risky(b)) - Number(risky(a))));
+  const toCheck = (p: MergePerson) => risky(p) && pairs[p.id] === p.matched;
+  const checkCount = $derived(persons.filter(toCheck).length);
+  /** Bez ID by se tu opakovaly všechny spojované osoby. */
+  const showCheck = $derived(filter === "check" || (checkCount > 0 && persons.some((p) => p.by_id)));
+  /** Hledá se i podle jména shodné osoby; příjmení po sňatku a rodné mívá každý rodokmen jiné. */
+  const matchText = (id: number | null) => {
+    const p = thisPerson(id);
+    return p ? `${p.given} ${p.surname} ${p.given} ${p.birth_surname}` : "";
+  };
   const matchedCount = $derived(persons.filter((p) => pairs[p.id] != null).length);
   const visible = $derived(
     persons.filter(
       (p) =>
-        (filter === "all" || (filter === "matched") === (pairs[p.id] != null)) &&
-        (!query.trim() || fold(`${p.name} ${p.lifespan} ${p.ident}`).includes(fold(query.trim()))),
+        (filter === "all" || (filter === "check" ? toCheck(p) : (filter === "matched") === (pairs[p.id] != null))) &&
+        (!query.trim() || fold(`${p.name} ${p.lifespan} ${p.ident} ${matchText(pairs[p.id] ?? null)}`).includes(fold(query.trim()))),
     ),
   );
   const pairList = $derived(
@@ -218,13 +233,21 @@
   }
 
   const groups = $derived(
-    conflicts.reduce<{ subject: string; items: Conflict[] }[]>((acc, c) => {
+    conflicts.reduce<{ subject: string; person: number | null; items: Conflict[] }[]>((acc, c) => {
       const last = acc[acc.length - 1];
-      if (last && last.subject === c.subject) last.items.push(c);
-      else acc.push({ subject: c.subject, items: [c] });
+      if (last && last.subject === c.subject && last.person === c.person) last.items.push(c);
+      else acc.push({ subject: c.subject, person: c.person, items: [c] });
       return acc;
     }, []),
   );
+
+  /** Osoba druhého rodokmenu, která se spojuje s osobou `id` tohoto. */
+  const otherOf = (id: number | null) => (id === null ? undefined : persons.find((p) => pairs[p.id] === id));
+  /** Omylem spojená osoba se odpojí přímo u rozdílů; ostatní volby zůstanou. */
+  async function separate(other: MergePerson) {
+    setPair(other.id, null);
+    await toConflicts();
+  }
 
   function all(other: boolean) {
     choices = Object.fromEntries(conflicts.map((c) => [c.key, c.notes.length ? allNotes(c, other) : other]));
@@ -321,8 +344,8 @@
     {/if}
     <div class="bar">
       <div class="tabs" role="tablist">
-        {#each [["all", tx().tabAll(persons.length)], ["matched", tx().tabMatched(matchedCount)], ["single", tx().tabSingle(persons.length - matchedCount)]] as [key, label]}
-          <button role="tab" class:on={filter === key} aria-selected={filter === key} onclick={() => (filter = key as typeof filter)}>{label}</button>
+        {#each [["all", tx().tabAll(persons.length)], ["matched", tx().tabMatched(matchedCount)], ...(showCheck ? [["check", tx().tabCheck(checkCount), tx().tabCheckTitle]] : []), ["single", tx().tabSingle(persons.length - matchedCount)]] as [key, label, title]}
+          <button role="tab" {title} class:on={filter === key} aria-selected={filter === key} onclick={() => (filter = key as typeof filter)}>{label}</button>
         {/each}
       </div>
       <input type="search" bind:value={query} placeholder={tx().search} />
@@ -344,6 +367,7 @@
               {#if match !== null}
                 <div>{thisName(match)} <span class="muted small">{thisPerson(match) ? lifespan(thisPerson(match)!) : ""}</span></div>
                 <div class="muted small">{reasons[p.id]}</div>
+                {#if p.doubt && match === p.matched}<div class="doubt small">⚠ {p.doubt}</div>{/if}
               {:else}
                 <span class="muted">{tx().newPerson}</span>
               {/if}
@@ -403,7 +427,16 @@
       {/snippet}
       <div class="conflicts">
         {#each groups as g}
-          <h3>{g.subject || t().common.noName}</h3>
+          {@const other = otherOf(g.person)}
+          <h3>
+            {g.subject || t().common.noName}
+            {#if other}
+              {#if other.name !== g.subject}
+                <span class="muted small">{[tx().inFile(name, other.name || t().common.noName), other.lifespan].filter(Boolean).join(" · ")}</span>
+              {/if}
+              <button class="link" onclick={() => separate(other)} disabled={busy} title={tx().separateTitle}>{tx().notSame}</button>
+            {/if}
+          </h3>
           {#each g.items as c (c.key)}
             {#if c.notes.length}
             <div class="conflict note" role="radiogroup" aria-label={c.label}>
@@ -531,6 +564,7 @@
   .sex.M { background: var(--male); }
   .sex.F { background: var(--female); }
   .conflicts h3 { font-size: 0.9rem; margin: 0.9rem 0 0.3rem; }
+  .conflicts h3 .muted { font-weight: 400; margin-left: 0.4rem; }
   .conflict { display: grid; grid-template-columns: 10rem 1fr 1fr; gap: 0.5rem; align-items: stretch; margin-bottom: 0.35rem; }
   .conflict .label { color: var(--muted); font-size: 0.85rem; padding-top: 0.35rem; }
   .option {
@@ -548,6 +582,7 @@
   .similar { align-self: center; }
   .link { border: none; background: transparent; color: var(--accent); padding: 0 0.3rem; font-size: 0.85rem; }
   .muted { color: var(--muted); }
+  .doubt { color: var(--danger); }
   .small { font-size: 0.85rem; }
   .error { color: var(--danger); margin-top: 0.75rem; }
 </style>

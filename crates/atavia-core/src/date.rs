@@ -93,6 +93,27 @@ impl GenDate {
         })
     }
 
+    /// Pořadové číslo dne, je-li datum celé a jisté (pro počet dní mezi dvěma daty).
+    pub fn exact_day(&self) -> Option<i64> {
+        let GenDate::Single {
+            date:
+                PartialDate {
+                    year,
+                    month: Some(month),
+                    day: Some(day),
+                },
+            qualifier: DateQualifier::Exact,
+        } = self
+        else {
+            return None;
+        };
+        // rok začínající březnem, aby přestupný den byl na konci
+        let (month, day) = (i64::from(*month), i64::from(*day));
+        let year = i64::from(*year) - i64::from(month <= 2);
+        let days = (153 * ((month + 9) % 12) + 2) / 5 + day;
+        Some(365 * year + year.div_euclid(4) - year.div_euclid(100) + year.div_euclid(400) + days)
+    }
+
     /// Zpřesňuje toto datum starší údaj `old`, aniž by mu odporovalo („3.11.1754“ a „okolo 1754“,
     /// „4.5.1806“ a „před 1807“)?
     pub fn refines(&self, old: &GenDate) -> bool {

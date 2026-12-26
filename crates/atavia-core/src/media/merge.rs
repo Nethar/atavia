@@ -20,6 +20,7 @@ use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 
 use super::merge_ids;
+use super::merge_match::{against, common_parent};
 pub use super::merge_notes::{MergeChoice, NoteChoice};
 use super::merge_notes::{merge_description, merge_person_notes, same_but_note};
 use super::shrink::{
@@ -267,7 +268,7 @@ impl EventRow {
             || matches!((self.date(), o.date()), (Some(a), Some(b)) if a == b)
     }
 
-    fn date(&self) -> Option<crate::date::GenDate> {
+    pub(super) fn date(&self) -> Option<crate::date::GenDate> {
         self.date_json
             .as_deref()
             .and_then(|j| serde_json::from_str(j).ok())
@@ -467,7 +468,7 @@ impl TreeData {
     }
 
     /// Rodina, ve které je osoba vlastním dítětem.
-    fn birth_family(&self, p: PersonId) -> Option<&FamilyRow> {
+    pub(super) fn birth_family(&self, p: PersonId) -> Option<&FamilyRow> {
         self.families
             .values()
             .find(|f| f.children.iter().any(|c| c.0 == p && c.1 == "birth"))
@@ -706,6 +707,12 @@ pub struct MergePerson {
     pub matched: Option<PersonId>,
     /// Proč se osoby považují za shodné.
     pub reason: String,
+    /// Co u navržené shodné osoby (poznané podle ID) nesouhlasí a je dobré zkontrolovat.
+    #[serde(default)]
+    pub doubt: String,
+    /// Shodná osoba se poznala podle ID, ne jen podle jména, narození nebo příbuzných.
+    #[serde(default)]
+    pub by_id: bool,
 }
 
 /// Návrh spojení: osoby druhého rodokmenu s navrženými shodnými osobami.
@@ -766,7 +773,11 @@ fn propose(
             .map(|v| {
                 v.iter()
                     .copied()
-                    .filter(|t| names_match(t, o) && compatible(t, o))
+                    .filter(|t| {
+                        names_match(t, o)
+                            && compatible(t, o)
+                            && against(this, t, other, o).is_none()
+                    })
                     .collect()
             })
             .unwrap_or_default()
@@ -789,6 +800,11 @@ fn propose(
             .collect();
         accept(&mut map, &mut taken, found, &tr!("merge.reason.same_id"));
     }
+    // Soubor, který zná ID osob tohoto rodokmenu, dává neznámé ID osobám, které v něm nejsou.
+    let knows_ids = !map.is_empty();
+    let is_new = |o: &PersonRow| {
+        knows_ids && !o.ident.is_empty() && !by_ident.contains_key(o.ident.as_str())
+    };
 
     // 1. stejné jméno a celé datum narození
     let found: Vec<_> = other
@@ -796,12 +812,15 @@ fn propose(
         .values()
         .flat_map(|o| {
             let birth = o.event("birth").filter(|e| !e.date_text.trim().is_empty());
+            // „1856“ v obou rodokmenech je jen stejný rok
+            let sure = !is_new(o) || birth.and_then(|b| b.date()?.exact_day()).is_some();
             candidates(o)
                 .into_iter()
                 .filter(move |t| match (birth, t.event("birth")) {
                     (Some(a), Some(b)) => a.same_date(b),
                     _ => false,
                 })
+                .filter(move |t| sure || common_parent(this, t, other, o))
                 .map(move |t| (o.id, t.id))
         })
         .collect();
@@ -821,7 +840,8 @@ fn propose(
             candidates(o)
                 .into_iter()
                 .filter(|t| !taken.contains(&t.id))
-                .filter(move |t| o.year("birth").is_some() && t.year("birth") == o.year("birth"))
+                .filter(|t| o.year("birth").is_some() && t.year("birth") == o.year("birth"))
+                .filter(|t| !is_new(o) || common_parent(this, t, other, o))
                 .map(move |t| (o.id, t.id))
         })
         .collect();
@@ -872,6 +892,7 @@ fn propose(
                         if !op.given_key().is_empty()
                             && op.given_key() == tp.given_key()
                             && compatible(tp, op)
+                            && against(this, tp, other, op).is_none()
                         {
                             found.push((*oc, *tc));
                         }
@@ -902,6 +923,7 @@ impl Store {
             .persons
             .values()
             .map(|p| {
+                let found = map.get(&p.id);
                 let parents = data
                     .parents_of(p.id)
                     .iter()
@@ -916,8 +938,13 @@ impl Store {
                     lifespan: p.lifespan(),
                     ident: p.ident.clone(),
                     parents,
-                    matched: map.get(&p.id).map(|m| m.0),
-                    reason: map.get(&p.id).map(|m| m.1.clone()).unwrap_or_default(),
+                    matched: found.map(|m| m.0),
+                    by_id: found.is_some_and(|m| m.1 == tr!("merge.reason.same_id")),
+                    reason: found.map(|m| m.1.clone()).unwrap_or_default(),
+                    doubt: found
+                        .and_then(|m| against(&this, this.persons.get(&m.0)?, &data, p))
+                        .map(|a| a.warning())
+                        .unwrap_or_default(),
                 }
             })
             .collect();

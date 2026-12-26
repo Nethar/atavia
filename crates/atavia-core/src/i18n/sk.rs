@@ -1291,6 +1291,14 @@ pub const TEXTS: &[(&str, &str)] = &[
         "merge.reason.name_birth_year",
         "rovnaké meno a rok narodenia",
     ),
+    (
+        "merge.doubt.parents",
+        "iní rodičia, skontrolujte, či ide o toho istého človeka",
+    ),
+    (
+        "merge.doubt.birth_surname",
+        "iné rodné priezvisko, skontrolujte, či ide o toho istého človeka",
+    ),
     ("merge.reason.same_id", "rovnaké ID"),
     ("merge.reason.relative", "príbuzný zhodnej osoby"),
     ("merge.persons_gone", "Spájané osoby už neexistujú."),

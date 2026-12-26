@@ -1666,3 +1666,141 @@ fn big_images_from_gedcom_become_jpg() {
     assert_eq!(frame(&new), kept);
     assert_eq!(new.history_list().done.len(), 0);
 }
+
+/// Koho navrhne spojit: ID v souboru → ID v rodokmenu, a co u něj nesouhlasí.
+fn proposed(tree: &str, file: &str) -> Vec<(String, String, String)> {
+    let dir = Dir::new(&format!("shoda-{}", file.len() * 31 + tree.len()));
+    let mut s = Store::in_memory().unwrap();
+    load(&mut s, &dir.ged("strom.ged", tree));
+    let other = load_other(&dir.ged("soubor.ged", file), None, true).unwrap();
+    let options = MatchOptions {
+        same_ident: other.ids_match(&s).unwrap(),
+    };
+    let proposal = s.merge_proposal(&other.store, options).unwrap();
+    let ident = |id: i64| {
+        let people = s.person_summaries().unwrap();
+        people.iter().find(|p| p.id == id).unwrap().ident.clone()
+    };
+    let mut out: Vec<_> = proposal
+        .persons
+        .into_iter()
+        .filter_map(|p| Some((p.ident, ident(p.matched?), p.doubt)))
+        .collect();
+    out.sort();
+    out
+}
+
+/// Dcera s rodiči: (ID, jméno, další řádky jmen, narození, otec, matka).
+fn daughter(id: &str, names: &str, birth: &str, father: &str, mother: &str) -> String {
+    let parent = |tag: &str, name: &str, sex: &str| match name {
+        "" => (String::new(), String::new()),
+        name => (
+            format!("0 @{id}{tag}@ INDI\n1 REFN {id}{tag}\n1 NAME {name}\n1 SEX {sex}\n"),
+            format!("1 {tag} @{id}{tag}@\n"),
+        ),
+    };
+    let (f, husb) = parent("HUSB", father, "M");
+    let (m, wife) = parent("WIFE", mother, "F");
+    let family = match (father, mother) {
+        ("", "") => String::new(),
+        _ => format!("0 @{id}FAM@ FAM\n{husb}{wife}1 CHIL @{id}@\n"),
+    };
+    format!(
+        "0 @{id}@ INDI\n1 REFN {id}\n1 NAME {names}\n1 SEX F\n1 BIRT\n2 DATE {birth}\n{f}{m}{family}"
+    )
+}
+
+fn matched(tree: &str, file: &str, id: &str) -> bool {
+    proposed(tree, file).iter().any(|(o, _, _)| o == id)
+}
+
+/// Provdaná žena a jiná, která se s týmž příjmením narodila ve stejném roce.
+#[test]
+fn married_surname_is_not_a_birth_surname() {
+    let tree = daughter(
+        "1",
+        "Klára /Vrbová/\n1 NAME Klára /Smrková/\n2 TYPE married",
+        "2 OCT 1856",
+        "Jan /Vrba/",
+        "Kristina /Habrová/",
+    );
+    let other = |birth, father, mother| daughter("g1", "Klára /Smrková/", birth, father, mother);
+    let (father, mother) = ("Antonín /Smrk/", "Anna /Lípová/");
+    assert!(!matched(&tree, &other("25 NOV 1856", father, mother), "g1"));
+    // stačí kterýkoli z těch údajů: rodiče, rodné příjmení podle otce, celé datum
+    assert!(!matched(&tree, &other("1856", father, mother), "g1"));
+    assert!(!matched(&tree, &other("1856", father, ""), "g1"));
+    assert!(!matched(&tree, &other("25 NOV 1856", "", ""), "g1"));
+    // zapsaná příjmením po sňatku, jinak nic neodporuje
+    assert!(matched(&tree, &other("1856", "", ""), "g1"));
+    assert!(matched(&tree, &other("2 OCT 1856", "", ""), "g1"));
+}
+
+/// Překlepy, cizí tvary jmen, opravené datum a chybějící údaje shodu neruší.
+#[test]
+fn small_differences_do_not_part_the_same_person() {
+    let tree = daughter(
+        "1",
+        "Klára /Vrbová/",
+        "2 OCT 1856",
+        "Jan /Vrba/",
+        "Kristina /Habrová/",
+    );
+    let same = |birth, father, mother| {
+        matched(
+            &tree,
+            &daughter("g1", "Klára /Vrbová/", birth, father, mother),
+            "g1",
+        )
+    };
+    assert!(same("12 OCT 1856", "Johann /Wrba/", "Christina /Habrowa/"));
+    assert!(same("20 NOV 1856", "Jan /Vrba/", "Kristýna /Habrová/"));
+    assert!(same("5 OCT 1856", "", ""), "křest místo narození");
+    assert!(same("2 OCT 1856", "Josef /Vrba/", "Marie /Habrová/"));
+    assert!(same("1856", "Jan /Vrba/", "Marie /Dubová/"));
+    assert!(same("1856", "", "Kristina /Vrbová/"));
+    // sestřenice téhož jména a další dítě po smrti prvního
+    assert!(!same("1856", "Josef /Vrba/", "Marie /Dubová/"));
+    assert!(!same("1 DEC 1857", "Jan /Vrba/", "Kristina /Habrová/"));
+}
+
+/// Stejné ID spojí i osoby s jinými údaji, protože je soubor může opravovat, ale upozorní.
+#[test]
+fn same_number_with_other_parents_warns() {
+    let tree = daughter(
+        "1",
+        "Klára /Vrbová/",
+        "2 OCT 1856",
+        "Jan /Vrba/",
+        "Kristina /Habrová/",
+    );
+    let file = |birth, father, mother| {
+        daughter("1", "Klára /Vrbová/", birth, father, mother)
+            .replace("1HUSB\n", "x1\n")
+            .replace("1WIFE\n", "x2\n")
+    };
+    let doubt = |file: &str| {
+        let found = proposed(&tree, file);
+        found.into_iter().find(|p| p.0 == "1").unwrap().2
+    };
+    assert_eq!(doubt(&file("3 MAR 1857", "", "")), "");
+    assert!(doubt(&file("3 MAR 1857", "Josef /Dub/", "Marie /Dubová/")).contains("jiní rodiče"));
+}
+
+/// Soubor, který zná ID osob rodokmenu, dal osobě nové ID: samotné jméno a rok pak nestačí.
+#[test]
+fn new_number_in_a_file_with_known_numbers_is_a_new_person() {
+    let known = "0 @k@ INDI\n1 REFN 50\n1 NAME Petr /Buk/\n1 SEX M\n";
+    let tree = format!(
+        "{known}{}",
+        daughter("1", "Klára /Vrbová/", "1856", "Jan /Vrba/", "")
+    );
+    let klara = |father| daughter("g1", "Klára /Vrbová/", "1856", father, "");
+    assert!(matched(&tree, &klara(""), "g1"));
+    assert!(!matched(&tree, &format!("{known}{}", klara("")), "g1"));
+    assert!(matched(
+        &tree,
+        &format!("{known}{}", klara("Jan /Vrba/")),
+        "g1"
+    ));
+}
