@@ -1,0 +1,2 @@
+Nová funkce: Fotky na webu se otevírají přes celou obrazovku, listuje se v nich šipkami nebo prstem a pod fotkou je popis a odkazy na osoby.
+Vylepšení: Web používá zmenšené náhledy fotek, takže se načítá mnohem rychleji a jeden soubor pro mobil je menší.

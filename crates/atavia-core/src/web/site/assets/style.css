@@ -219,6 +219,31 @@ table.events tr + tr > * { border-top: 1px solid var(--border); }
 .media-view { margin: 0 0 1rem; }
 .media-view img { max-width: 100%; max-height: 75vh; border-radius: 0.5rem; }
 
+/* prohlížeč fotek přes celou obrazovku */
+.viewing { overflow: hidden; }
+.viewer { width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #0c0e11; color: #fff; overflow: hidden; }
+.viewer[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.viewer button { background: none; border: 0; color: #fff; }
+.viewer button:focus-visible, .viewer a:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+.viewer-head { display: flex; justify-content: space-between; align-items: center; padding: 0.2rem 0.3rem 0.2rem 1rem; color: #c9ced6; }
+.viewer .viewer-close { width: 3rem; height: 3rem; font-size: 1.3rem; }
+.viewer-roll { display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.viewer-roll > div { flex: 0 0 100%; height: 100%; min-height: 0; display: grid; place-items: center; scroll-snap-align: center; scroll-snap-stop: always; overflow: hidden; }
+.viewer-roll img { width: 100%; height: 100%; object-fit: contain; min-height: 0; }
+.viewer-caption { display: grid; gap: 0.5rem; justify-items: center; text-align: center; padding: 0.7rem 1rem calc(1rem + env(safe-area-inset-bottom, 0px)); max-height: 38vh; overflow-y: auto; }
+.viewer-caption p { margin: 0; max-width: 46rem; color: #c9ced6; font-size: 0.95rem; white-space: pre-line; }
+.viewer-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem; }
+.viewer-links a { padding: 0.35rem 0.85rem; border: 1px solid #4a525e; border-radius: 2rem; color: #fff; font-size: 0.92rem; }
+.viewer-links a:hover { background: rgb(255 255 255 / 0.12); text-decoration: none; }
+.viewer-links .more { border-color: transparent; color: #c9ced6; }
+.viewer .viewer-step { position: absolute; right: 0.8rem; top: 42%; width: 3rem; height: 3rem; padding: 0; border-radius: 50%; background: rgb(0 0 0 / 0.55); font-size: 1.6rem; line-height: 1; }
+.viewer .viewer-step.back { right: auto; left: 0.8rem; }
+.viewer .viewer-step:disabled { visibility: hidden; }
+/* prstem se listuje posunem */
+@media (max-width: 52rem) and (pointer: coarse) {
+  .viewer .viewer-step { display: none; }
+}
+
 /* snímky pramenů: výřez z matriky je nízký a dlouhý, proto přes celou šířku */
 .scan { margin: 0 0 1.4rem; }
 .scan h3 { margin: 0 0 0.4rem; }
@@ -425,6 +450,7 @@ table.year td:hover { z-index: 5; }
   .relatives .who { gap: 0.5rem; padding: 0.4rem 0.5rem; }
   .relatives .who b { font-size: 0.92rem; }
   .relatives .who small { font-size: 0.82rem; }
+  .gallery, .gallery.small { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
   .relatives .portrait.small { width: 2.5rem; height: 2.5rem; }
   .relatives .role + .years::before { content: none; }
   .relatives .role { display: block; }

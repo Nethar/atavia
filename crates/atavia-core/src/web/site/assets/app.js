@@ -8,7 +8,8 @@
   // zaheslovaný web (lock.js) má jiné adresy stránek a obrázky teprve rozšifruje
   var LOCK = window.ATAVIA_LOCK;
   var D = window.ATAVIA || { people: [], families: [], main: null };
-  var T = D.texts || { noName: "(bez jména)", nothing: "Nic nenalezeno", emptyTree: "Strom je prázdný.", treeOf: "Strom osoby" };
+  // v jednom souboru data.js není, texty jsou vedle skriptu
+  var T = D.texts || window.ATAVIA_TEXTS || {};
   var byId = {};
   D.people.forEach(function (p) {
     byId[p[0]] = { id: p[0], name: p[1] || T.noName, years: p[2], sex: p[3], img: p[4], keys: p[5], focus: p[6] };
@@ -259,6 +260,145 @@
   });
   showNode(location.hash);
 
+  // ── prohlížeč fotek přes celou obrazovku ──
+  // Údaje o fotkách má data.js. V jednom souboru nejsou, tam se vezmou ze stránky fotky, která je
+  // v něm celá. Kde prohlížeč nefunguje, vede dlaždice na stránku fotky jako dřív.
+  var photos = {};
+  (D.media || []).forEach(function (m) { photos[m[0]] = m; });
+  function photoOf(a) {
+    var m = /(?:^|[?#])medium-(\d+)(?:\.html)?$/.exec(a.getAttribute("href"));
+    if (!m) return null;
+    var item = { page: a.getAttribute("href"), people: [] };
+    var known = photos[m[1]], section = single && document.getElementById("medium-" + m[1]);
+    if (known) {
+      item.file = known[1];
+      item.title = known[2];
+      item.year = known[3];
+      known[4].forEach(function (id) { if (byId[id]) item.people.push([personUrl(id), byId[id].name]); });
+      item.comment = known[5];
+    } else if (section) {
+      var img = section.querySelector(".media-view img"), year = a.querySelector(".caption .years");
+      if (!img) return null;
+      if (img.hasAttribute("data-media")) item.file = img.getAttribute("data-media");
+      else item.src = img.getAttribute("src");
+      item.title = section.querySelector("h1").textContent;
+      item.year = year ? year.textContent : "";
+      section.querySelectorAll("dl a.person").forEach(function (p) { item.people.push([p.getAttribute("href"), p.textContent]); });
+      var comment = section.querySelector(".comment");
+      item.comment = comment ? comment.textContent : "";
+    } else return null;
+    return item;
+  }
+  var viewer = null;
+  function buildViewer() {
+    var box = el("dialog", { "class": "viewer" });
+    var head = el("div", { "class": "viewer-head" });
+    var count = el("span");
+    var close = el("button", { type: "button", "class": "viewer-close", "aria-label": T.close }, "✕");
+    var roll = el("div", { "class": "viewer-roll" }), caption = el("div", { "class": "viewer-caption" });
+    var before = el("button", { type: "button", "class": "viewer-step back", "aria-label": T.previous }, "‹");
+    var after = el("button", { type: "button", "class": "viewer-step", "aria-label": T.next }, "›");
+    head.appendChild(count);
+    head.appendChild(close);
+    [head, roll, caption, before, after].forEach(function (x) { box.appendChild(x); });
+    document.body.appendChild(box);
+    var items = [], at = -1, pushed = false, leaving = false, place = 0;
+    // návrat v historii posune v jednom souboru stránku na začátek, proto se posun vrátí zpátky
+    function restore() { requestAnimationFrame(function () { if (!box.open) scrollTo(0, place); }); }
+
+    /** Fotka se načte, až když se k ní blíží. */
+    function load(i) {
+      var slide = roll.children[i], item = items[i];
+      if (!slide || slide.firstChild) return;
+      var img = el("img", { alt: item.title });
+      slide.appendChild(img);
+      if (item.file && LOCK) LOCK.image(item.file, function (url) { img.src = url; });
+      else img.src = item.file || item.src;
+    }
+    function show(i) {
+      if (i === at || !items[i]) return;
+      at = i;
+      [i, i + 1, i - 1].forEach(load);
+      var item = items[i];
+      count.textContent = T.ofCount.replace("{n}", i + 1).replace("{total}", items.length);
+      caption.textContent = "";
+      caption.appendChild(el("strong", {}, item.title + (item.year ? ", " + item.year : "")));
+      if (item.comment) caption.appendChild(el("p", {}, item.comment));
+      var links = el("div", { "class": "viewer-links" });
+      item.people.forEach(function (p) { links.appendChild(el("a", { href: p[0] }, p[1])); });
+      links.appendChild(el("a", { "class": "more", href: item.page }, T.details));
+      caption.appendChild(links);
+      before.disabled = i === 0;
+      after.disabled = i === items.length - 1;
+    }
+    function go(i, smooth) {
+      if (!items[i]) return;
+      roll.scrollTo({ left: i * roll.clientWidth, behavior: smooth ? "smooth" : "auto" });
+      show(i);
+    }
+    var settle;
+    roll.addEventListener("scroll", function () {
+      clearTimeout(settle);
+      settle = setTimeout(function () { show(Math.round(roll.scrollLeft / Math.max(1, roll.clientWidth))); }, 60);
+    });
+    window.addEventListener("resize", function () { if (box.open) go(at, false); });
+    before.addEventListener("click", function () { go(at - 1, true); });
+    after.addEventListener("click", function () { go(at + 1, true); });
+    box.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowRight") go(at + 1, true);
+      else if (e.key === "ArrowLeft") go(at - 1, true);
+      else return;
+      e.preventDefault();
+    });
+    close.addEventListener("click", function () { box.close(); });
+    // tlačítko Zpět v telefonu zavře prohlížeč, ne stránku
+    window.addEventListener("popstate", function () {
+      if (box.open) {
+        pushed = false;
+        box.close();
+      } else if (!leaving) return;
+      leaving = false;
+      restore();
+    });
+    box.addEventListener("close", function () {
+      document.documentElement.classList.remove("viewing");
+      roll.textContent = "";
+      if (pushed) { pushed = false; leaving = true; history.back(); }
+    });
+    // odkaz nahradí v historii prohlížeč: Zpět z další stránky vede na tuhle
+    caption.addEventListener("click", function (e) {
+      var a = e.target.closest("a");
+      if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      e.preventDefault();
+      var replace = pushed;
+      pushed = false;
+      box.close();
+      if (replace) location.replace(a.getAttribute("href")); else location.href = a.getAttribute("href");
+    });
+    return function (list, i) {
+      items = list;
+      place = window.scrollY;
+      at = -1;
+      roll.textContent = "";
+      items.forEach(function () { roll.appendChild(el("div")); });
+      document.documentElement.classList.add("viewing");
+      box.showModal();
+      try { history.pushState({ viewer: true }, ""); pushed = true; } catch (e) { pushed = false; }
+      go(i, false);
+      close.focus();
+    };
+  }
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("a.thumb.image");
+    if (!a || e.ctrlKey || e.metaKey || e.shiftKey || !window.HTMLDialogElement) return;
+    var links = Array.prototype.slice.call(a.closest(".gallery").querySelectorAll("a.thumb.image"));
+    var list = links.map(photoOf);
+    if (list.some(function (x) { return !x; })) return;
+    e.preventDefault();
+    viewer = viewer || buildViewer();
+    viewer(list, links.indexOf(a));
+  });
+
   // ── interaktivní strom ──
   var host = document.getElementById("strom");
   if (!host) return;
@@ -383,8 +523,8 @@
     marked = null;
     if (root == null) { host.appendChild(el("p", { "class": "note" }, T.emptyTree)); return; }
     var person = byId[root];
-    document.getElementById("strom-nadpis").textContent = (T.tree || "Strom") + ": " + person.name;
-    document.title = person.name + " – " + (T.tree || "Strom");
+    document.getElementById("strom-nadpis").textContent = T.tree + ": " + person.name;
+    document.title = person.name + " – " + T.tree;
     var out = { boxes: [], lines: [] };
     var d = down(root, parseInt(downSel.value, 10), {});
     var rootBox = placeDown(d, 0, 0, out);
@@ -470,8 +610,8 @@
     who.appendChild(text);
     panel.appendChild(who);
     var buttons = el("div", { "class": "tree-actions" });
-    buttons.appendChild(el("a", { "class": "button", href: personUrl(id) }, T.openCard || "Otevřít kartu"));
-    if (id !== current()) buttons.appendChild(el("a", { "class": "button plain", href: "#" + id }, T.fromHere || "Strom odsud"));
+    buttons.appendChild(el("a", { "class": "button", href: personUrl(id) }, T.openCard));
+    if (id !== current()) buttons.appendChild(el("a", { "class": "button plain", href: "#" + id }, T.fromHere));
     panel.appendChild(buttons);
   }
   host.parentNode.appendChild(panel);

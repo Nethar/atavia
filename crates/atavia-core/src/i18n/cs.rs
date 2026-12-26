@@ -1316,6 +1316,12 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("web.media.kind", "Druh"),
     ("web.media.year", "Rok"),
     ("web.media.download", "Stáhnout soubor"),
+    // prohlížeč fotek přes celou obrazovku; {n} je pořadí fotky, {total} jejich počet
+    ("web.viewer.close", "Zavřít"),
+    ("web.viewer.previous", "Předchozí"),
+    ("web.viewer.next", "Další"),
+    ("web.viewer.details", "Podrobnosti"),
+    ("web.viewer.position", "{n} z {total}"),
     // před rodným příjmením pod jménem osoby
     ("web.person.born_as@m", "rozený"),
     ("web.person.born_as@f", "rozená"),

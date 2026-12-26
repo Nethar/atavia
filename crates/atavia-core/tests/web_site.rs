@@ -314,7 +314,7 @@ fn saving_reports_progress_and_can_be_cancelled() {
             seen.borrow_mut().push((step, part));
             stop != Some(step)
         };
-        let steps = [Step::Pages, Step::Encrypt, Step::Write];
+        let steps = [Step::Media, Step::Pages, Step::Encrypt, Step::Write];
         let progress = Progress::new(&steps, &report);
         let done = generate_with(&f.store, &options, &progress)
             .map_err(|e| e.to_string())
@@ -325,7 +325,7 @@ fn saving_reports_progress_and_can_be_cancelled() {
             });
         (done.is_ok(), seen.into_inner())
     };
-    for stop in [Step::Pages, Step::Encrypt, Step::Write] {
+    for stop in [Step::Media, Step::Pages, Step::Encrypt, Step::Write] {
         assert!(!save(Some(stop)).0, "{stop:?}");
         assert!(dir.join("osoby.html").is_file() && !dir.join("data").exists());
     }
@@ -335,7 +335,10 @@ fn saving_reports_progress_and_can_be_cancelled() {
     assert!(seen.iter().all(|(_, p)| (0.0..=1.0).contains(p)));
     let mut steps: Vec<Step> = seen.iter().map(|(s, _)| *s).collect();
     steps.dedup();
-    assert_eq!(steps, [Step::Pages, Step::Encrypt, Step::Write]);
+    assert_eq!(
+        steps,
+        [Step::Media, Step::Pages, Step::Encrypt, Step::Write]
+    );
     std::fs::remove_dir_all(dir).unwrap();
 }
 

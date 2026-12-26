@@ -225,7 +225,7 @@ pub async fn web_export_save(
     app: tauri::AppHandle,
 ) -> Result<Option<WebExportResult>, UiError> {
     let single = single.unwrap_or(false);
-    let mut steps = vec![Step::Pages, Step::Media];
+    let mut steps = vec![Step::Media, Step::Pages];
     if single {
         steps.push(Step::Pack);
     }
@@ -288,7 +288,7 @@ pub async fn web_export_preview(
     app: tauri::AppHandle,
 ) -> Result<(), UiError> {
     let handle = app.clone();
-    let steps = vec![Step::Pages, Step::Media, Step::Write];
+    let steps = vec![Step::Media, Step::Pages, Step::Write];
     let index = with_progress(job, steps, progress, move |progress| {
         let site = read_tree(&handle.state::<AppState>(), |s| {
             web::generate_with(s, &options, progress)

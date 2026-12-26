@@ -38,7 +38,7 @@ pub(crate) fn media_file(m: &Model, id: i64) -> String {
     )
 }
 
-fn is_image(m: &Model, id: i64) -> bool {
+pub(super) fn is_image(m: &Model, id: i64) -> bool {
     matches!(
         m.exts.get(&id).map(String::as_str),
         Some("jpg" | "png" | "gif" | "webp" | "svg" | "bmp" | "avif")
@@ -52,9 +52,19 @@ struct Ctx<'a> {
     /// Vztahy k hlavní osobě (je-li vybraná a na webu).
     home: Option<HomeRelations>,
     scans: &'a Scans,
+    /// Zmenšené náhledy fotek podle média.
+    thumbs: &'a HashMap<i64, String>,
 }
 
 impl Ctx<'_> {
+    /// Obrázek do dlaždice nebo portrétu: náhled, a není-li, celý soubor.
+    fn thumb(&self, id: i64) -> String {
+        self.thumbs
+            .get(&id)
+            .cloned()
+            .unwrap_or_else(|| media_file(self.m, id))
+    }
+
     fn page(&self, path: &str, current: &str, title: &str, class: &str, content: &str) -> SiteFile {
         SiteFile {
             path: path.into(),
@@ -86,7 +96,7 @@ impl Ctx<'_> {
         match p.portrait.filter(|id| self.m.portraits.contains(id)) {
             Some(id) => format!(
                 r#"<img class="{class}" src="{}" alt="" loading="lazy"{}>"#,
-                media_file(self.m, id),
+                self.thumb(id),
                 // portrét na webu je kruh
                 self.m
                     .focuses
@@ -156,12 +166,14 @@ fn navigation(m: &Model, o: &SiteOptions) -> Vec<NavItem> {
 /// Úvodní stránka sama o sobě pro náhled motivu: styly uvnitř, bez skriptů.
 pub(super) fn home_alone(m: &Model, o: &SiteOptions) -> String {
     let scans = Scans::default();
+    let thumbs = HashMap::new();
     let page = index(&Ctx {
         m,
         o,
         nav: navigation(m, o),
         home: None,
         scans: &scans,
+        thumbs: &thumbs,
     });
     // náhled ukazuje základní podobu motivu, ne tmavou podle nastavení počítače
     let style = STYLE.replace("(prefers-color-scheme: dark)", "not all");
@@ -178,6 +190,7 @@ pub(crate) fn render(
     m: &Model,
     o: &SiteOptions,
     scans: &Scans,
+    thumbs: &HashMap<i64, String>,
     progress: &Progress,
 ) -> Result<Vec<SiteFile>, StoreError> {
     let total = page_count(m, o);
@@ -188,6 +201,7 @@ pub(crate) fn render(
         nav,
         home: m.home_relations(o.main_person),
         scans,
+        thumbs,
     };
     let mut files = vec![
         SiteFile {
@@ -258,6 +272,38 @@ fn js_str(s: &str) -> String {
     serde_json::to_string(s).unwrap_or_else(|_| "\"\"".into())
 }
 
+/// Texty, které ukazuje skript webu, jako objekt JavaScriptu.
+pub(super) fn script_texts() -> String {
+    let texts = [
+        ("noName", "common.no_name"),
+        ("nothing", "web.js.nothing_found"),
+        ("emptyTree", "web.js.empty_tree"),
+        ("treeOf", "web.js.tree_of"),
+        ("fatherUnknown", "summary.father_unknown"),
+        ("tree", "web.nav.tree"),
+        ("openCard", "web.tree.open_card"),
+        ("fromHere", "web.tree.from_here"),
+        ("close", "web.viewer.close"),
+        ("previous", "web.viewer.previous"),
+        ("next", "web.viewer.next"),
+        ("details", "web.viewer.details"),
+        ("ofCount", "web.viewer.position"),
+    ];
+    let all: Vec<String> = texts
+        .iter()
+        .map(|(name, key)| format!("{name}:{}", js_str(crate::i18n::text(key))))
+        .collect();
+    format!("{{{}}}", all.join(","))
+}
+
+/// Začátek delšího textu; celý je na stránce média.
+fn shortened(s: &str, max: usize) -> String {
+    match s.char_indices().nth(max) {
+        Some((end, _)) => format!("{}…", s[..end].trim_end()),
+        None => s.to_string(),
+    }
+}
+
 /// `assets/data.js`: osoby a rodiny pro hledání a interaktivní strom.
 fn data_js(c: &Ctx) -> String {
     let mut s = String::from("window.ATAVIA={main:");
@@ -284,7 +330,7 @@ fn data_js(c: &Ctx) -> String {
         let img = r
             .portrait
             .filter(|id| c.m.portraits.contains(id))
-            .map(|id| media_file(c.m, id))
+            .map(|id| c.thumb(id))
             .unwrap_or_default();
         // kam v portrétu míří kruh ve stromu: střed a poměr stran
         let focus =
@@ -339,18 +385,27 @@ fn data_js(c: &Ctx) -> String {
             let _ = write!(s, "{}:[{}],", p.id(), own.join(","));
         }
     }
-    let _ = writeln!(
-        s,
-        "}},texts:{{noName:{},nothing:{},emptyTree:{},treeOf:{},fatherUnknown:{},tree:{},openCard:{},fromHere:{}}}}};",
-        js_str(crate::i18n::text("common.no_name")),
-        js_str(crate::i18n::text("web.js.nothing_found")),
-        js_str(crate::i18n::text("web.js.empty_tree")),
-        js_str(crate::i18n::text("web.js.tree_of")),
-        js_str(crate::i18n::text("summary.father_unknown")),
-        js_str(crate::i18n::text("web.nav.tree")),
-        js_str(crate::i18n::text("web.tree.open_card")),
-        js_str(crate::i18n::text("web.tree.from_here")),
-    );
+    // fotky pro prohlížeč přes celou obrazovku: [číslo, soubor, název, rok, [osoby], popis]
+    s.push_str("},media:[\n");
+    for item in c.m.media.values().filter(|x| is_image(c.m, x.info.id)) {
+        let people: Vec<String> = item
+            .people
+            .iter()
+            .filter(|id| c.m.person(**id).is_some())
+            .map(|id| id.to_string())
+            .collect();
+        let _ = writeln!(
+            s,
+            "[{},{},{},{},[{}],{}],",
+            item.info.id,
+            js_str(&media_file(c.m, item.info.id)),
+            js_str(&media_title(item)),
+            js_str(item.info.year.trim()),
+            people.join(","),
+            js_str(&shortened(item.info.comment.trim(), 400)),
+        );
+    }
+    let _ = writeln!(s, "],texts:{}}};", script_texts());
     s
 }
 
@@ -1234,18 +1289,25 @@ fn places(c: &Ctx) -> SiteFile {
 
 // ── fotky, dokumenty, soubory ──
 
+fn media_title(item: &super::model::Media) -> String {
+    let title = item.info.title.trim();
+    if title.is_empty() {
+        let kind = match item.info.kind.as_str() {
+            "photo" => "web.media.photo",
+            "document" => "web.media.document",
+            _ => "web.media.file",
+        };
+        format!("{} {}", crate::i18n::text(kind), item.info.id)
+    } else {
+        title.to_string()
+    }
+}
+
 fn media_thumb(c: &Ctx, item: &super::model::Media) -> String {
     let id = item.info.id;
-    let title = if item.info.title.trim().is_empty() {
-        format!("{} {id}", kind_label(&item.info.kind))
-    } else {
-        item.info.title.clone()
-    };
+    let title = media_title(item);
     let visual = if is_image(c.m, id) {
-        format!(
-            r#"<img src="{}" alt="" loading="lazy">"#,
-            media_file(c.m, id)
-        )
+        format!(r#"<img src="{}" alt="" loading="lazy">"#, c.thumb(id))
     } else {
         format!(
             r#"<span class="file-icon">{}</span>"#,
@@ -1258,7 +1320,9 @@ fn media_thumb(c: &Ctx, item: &super::model::Media) -> String {
         )
     };
     format!(
-        r#"<a class="thumb" href="{}">{visual}<span class="caption">{}{}</span></a>"#,
+        r#"<a class="thumb{}" href="{}">{visual}<span class="caption">{}{}</span></a>"#,
+        // fotku otevře prohlížeč přes celou obrazovku, bez skriptů vede odkaz na její stránku
+        if is_image(c.m, id) { " image" } else { "" },
         media_page_url(id),
         h(&title),
         if item.info.year.trim().is_empty() {
@@ -1291,11 +1355,7 @@ fn gallery(c: &Ctx, kind: &str, href: &str, title: &str) -> SiteFile {
 
 fn media_page(c: &Ctx, item: &super::model::Media) -> SiteFile {
     let id = item.info.id;
-    let title = if item.info.title.trim().is_empty() {
-        format!("{} {id}", kind_label(&item.info.kind))
-    } else {
-        item.info.title.clone()
-    };
+    let title = media_title(item);
     let file = media_file(c.m, id);
     let mut s = format!(r#"<h1>{}</h1>"#, h(&title));
     if is_image(c.m, id) {
@@ -1336,7 +1396,11 @@ fn media_page(c: &Ctx, item: &super::model::Media) -> SiteFile {
     }
     s.push_str("</dl>");
     if !item.info.comment.trim().is_empty() {
-        s.push_str(&paragraphs(&item.info.comment));
+        let _ = write!(
+            s,
+            r#"<div class="comment">{}</div>"#,
+            paragraphs(&item.info.comment)
+        );
     }
     let _ = write!(
         s,
