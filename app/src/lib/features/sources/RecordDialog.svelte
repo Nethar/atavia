@@ -1054,9 +1054,8 @@
   .left, .right { display: flex; flex-direction: column; gap: 0.7rem; min-width: 0; }
   .field { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--muted); min-width: 0; }
   .lead { font-size: 0.85rem; color: var(--muted); }
-  .field input, .field textarea { color: var(--ink); min-width: 0; box-sizing: border-box; width: 100%; }
+  .field input, .field textarea { min-width: 0; box-sizing: border-box; width: 100%; }
   .field textarea { resize: vertical; }
-  .field input::placeholder, .field textarea::placeholder { color: var(--muted); opacity: 0.7; }
   .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 0.6rem; }
   .book { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; padding: 0.6rem 0.75rem 0.7rem; border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border)); border-left: 4px solid var(--accent); border-radius: 0.5rem; background: color-mix(in srgb, var(--accent) 7%, transparent); }
   h3 { margin: 0; font-size: 0.95rem; font-weight: 600; color: var(--ink); }

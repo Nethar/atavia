@@ -267,9 +267,8 @@
 <style>
   .wrap { position: relative; flex: 1; min-width: 0; }
   .picker { position: relative; display: block; }
-  .picker input { width: 100%; color: var(--ink); box-sizing: border-box; text-overflow: ellipsis; }
+  .picker input { width: 100%; box-sizing: border-box; text-overflow: ellipsis; }
   .picker input.chosen { padding-right: 1.9rem; }
-  .picker input::placeholder { color: var(--muted); opacity: 0.8; }
   .clear { position: absolute; right: 0.2rem; top: 50%; transform: translateY(-50%); border: none; background: transparent; color: var(--muted); padding: 0.2rem 0.4rem; }
   .list { position: fixed; z-index: 30; display: flex; flex-direction: column; overflow: hidden; box-sizing: border-box; background: var(--panel); border: 1px solid var(--border); border-radius: 0.5rem; box-shadow: var(--shadow-lg); }
   .top { flex: none; padding: 0.35rem 0; border-bottom: 1px solid var(--border); }

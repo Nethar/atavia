@@ -190,8 +190,7 @@
   li { margin-bottom: 0.3rem; }
   img { display: block; max-width: 100%; max-height: 17rem; border: 1px solid var(--border); border-radius: 0.4rem; }
   label { display: flex; flex-direction: column; gap: 0.15rem; font-size: 0.85rem; color: var(--muted); }
-  textarea { color: var(--ink); resize: vertical; }
-  textarea::placeholder { color: var(--muted); opacity: 0.6; font-style: italic; }
+  textarea { resize: vertical; }
   h3 { margin: 0.6rem 0 0.3rem; font-size: 0.95rem; }
   dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 0.8rem; margin: 0; font-size: 0.9rem; }
   dt { color: var(--muted); }

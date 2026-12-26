@@ -374,7 +374,6 @@
   .buttons, .row { display: flex; gap: 0.4rem; flex-wrap: wrap; }
   .fields { display: flex; flex-direction: column; gap: 0.6rem; }
   label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--muted); }
-  label :global(input), label select, label textarea { color: var(--fg, inherit); }
   .year { width: 6rem; }
   textarea { resize: vertical; }
   .info { display: flex; flex-direction: column; gap: 0.3rem; }

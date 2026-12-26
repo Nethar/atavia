@@ -1,0 +1,1 @@
+Vylepšení: Vyplněný text v políčkách má ve všech oknech plnou barvu a nápověda v prázdných políčkách je všude stejně šedá, takže se nepletou.

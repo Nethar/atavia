@@ -453,11 +453,8 @@
 <style>
   .form { display: flex; flex-direction: column; gap: 0.5rem; }
   label { display: flex; flex-direction: column; gap: 0.15rem; font-size: 0.85rem; color: var(--muted); }
-  /* nápověda v prázdném políčku se nesmí plést s vyplněnou hodnotou */
-  input::placeholder, textarea::placeholder { color: var(--muted); opacity: 0.6; font-style: italic; }
-  /* vyplněné údaje normální barvou, název složený Atavií šedě: je to jen návrh
+  /* název složený Atavií šedě: je to jen návrh
      (`.form label`: silnější než společné pravidlo políček v theme.css) */
-  .form label input, .form label textarea { color: var(--ink); }
   .form label .title.auto { color: var(--muted); }
   .form:focus { outline: none; }
   .more { align-self: flex-start; border: none; background: transparent; color: var(--accent); padding: 0.1rem 0; font-size: 0.85rem; }
