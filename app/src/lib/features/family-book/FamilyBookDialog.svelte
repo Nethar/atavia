@@ -95,6 +95,7 @@
       <input type="text" bind:value={options.title} placeholder={tx().bookNameHint} />
     </label>
     <fieldset>
+      <label><input type="checkbox" bind:checked={options.portraits} /> {tx().portraits}</label>
       <label><input type="checkbox" bind:checked={options.photos} /> {tx().photos}</label>
       <label><input type="checkbox" bind:checked={options.timeline} /> {tx().timeline}</label>
       <label><input type="checkbox" bind:checked={options.generation_pages} /> {tx().generationPages}</label>

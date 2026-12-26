@@ -44,7 +44,9 @@ pub struct BookOptions {
     pub generations: u32,
     /// Potomci, předci, nebo obojí.
     pub direction: BookDirection,
-    /// Portrét a další fotografie osob.
+    /// Portrét u životopisu.
+    pub portraits: bool,
+    /// Další fotografie osob (kromě portrétu).
     pub photos: bool,
     /// Tabulka časové osy u každé osoby.
     pub timeline: bool,
@@ -68,6 +70,7 @@ impl Default for BookOptions {
             title: String::new(),
             generations: 10,
             direction: BookDirection::default(),
+            portraits: true,
             photos: true,
             timeline: false,
             generation_pages: true,
@@ -269,7 +272,7 @@ impl Store {
                 } else {
                     None
                 };
-                let portrait = match bio.portrait.filter(|_| options.photos) {
+                let portrait = match bio.portrait.filter(|_| options.portraits) {
                     Some(media) => self.portrait_block(media)?,
                     None => None,
                 };
