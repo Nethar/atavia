@@ -1,2 +1,3 @@
 Vylepšení: Když ve Správě míst potvrdíte obec, doplní se poloha i ostatním domům téže obce, které ji ještě nemají.
 Vylepšení: Souřadnice zadané ve Správě míst ručně se hned uloží a potvrdí a program se zeptá, jestli je dát i dalším domům téže obce.
+Vylepšení: Souřadnice ve Správě míst jdou vložit i tak, jak je kopírují mapy.com, třeba 49.8814361N, 16.4130944E.
