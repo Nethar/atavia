@@ -1,0 +1,25 @@
+# jen pro měření: program každých 0,3 s spustí skript z /tmp/pad.js; měřítko displeje 2 (Retina)
+p = "app/src-tauri/src/lib.rs"
+s = open(p).read()
+hook = '''
+            {
+                use tauri::Manager;
+                let w = app.get_webview_window("main").unwrap();
+                let _ = w.maximize();
+                let _ = w.with_webview(|v| unsafe {
+                    let view = v.inner() as *mut objc2::runtime::AnyObject;
+                    let scale: f64 = 2.0;
+                    let _: () = objc2::msg_send![view, _setOverrideDeviceScaleFactor: scale];
+                });
+                std::thread::spawn(move || loop {
+                    std::thread::sleep(std::time::Duration::from_millis(300));
+                    if let Ok(js) = std::fs::read_to_string("/tmp/pad.js") {
+                        let _ = std::fs::remove_file("/tmp/pad.js");
+                        let _ = w.eval(&js);
+                    }
+                });
+            }
+'''
+k = "            features::support::start();\n"
+assert k in s
+open(p, "w").write(s.replace(k, k + hook, 1))
