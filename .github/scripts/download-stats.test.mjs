@@ -13,6 +13,9 @@ test("verze a druh podle názvu souboru", () => {
   assert.equal(versionOf("Atavia.2_2.1.20_x64-portable.zip"), "2.1.20");
   assert.equal(kindOf("Ancestry.2_aarch64.app.tar.gz"), "macUpdate");
   assert.equal(kindOf("Ancestry.2_2.0.95_amd64.AppImage"), "linux");
+  assert.equal(kindOf("update_Atavia.2_2.1.27_x64-setup.exe"), "winUpdate");
+  assert.equal(kindOf("update_Atavia.2_2.1.27_amd64.deb"), "linuxUpdate");
+  assert.equal(versionOf("update_Atavia.2-2.1.27-1.x86_64.rpm"), "2.1.27");
   assert.equal(kindOf("latest.json"), "check");
   assert.equal(kindOf("latest-hourly.json"), "hourly");
 });
@@ -57,4 +60,23 @@ test("řada počtů drží jen první týden po vydání, poslední dva dny a po
     trimSeries(series, "2026-01-01T09:00:00Z", "2026-02-02T00:00:00Z").map(([, n]) => n),
     [1, 2, 4, 5],
   );
+});
+
+test("aktualizace zvlášť od nových instalací; starší verze bez kopií se nerozlišují", () => {
+  const file = (id, n, c, v) => ({ r: "nightly", id, n, v, a: "2026-12-27T08:00:00Z", c });
+  const [old, split] = aggregate([
+    { t: "2026-12-27T07:00:00Z", assets: [] },
+    {
+      t: "2026-12-27T10:00:00Z",
+      assets: [
+        file(1, "Atavia.2_2.1.26_x64-setup.exe", 9, "2.1.26"),
+        file(2, "Atavia.2_2.1.27_x64-setup.exe", 3, "2.1.27"),
+        file(3, "update_Atavia.2_2.1.27_x64-setup.exe", 20, "2.1.27"),
+        file(4, "update_Atavia.2_2.1.27_amd64.deb", 2, "2.1.27"),
+      ],
+    },
+  ]).versions;
+  assert.equal(old.split, false);
+  assert.equal(split.split, true);
+  assert.deepEqual([split.windows, split.winUpdate, split.linuxUpdate, split.total], [3, 20, 2, 25]);
 });

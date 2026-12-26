@@ -89,6 +89,8 @@ if (visitorOs) document.body.dataset.os = visitorOs;
     const res = await fetch("https://api.github.com/repos/nethar/atavia/releases?per_page=20");
     if (!res.ok) throw new Error(res.status);
     releases = await res.json();
+    // kopie instalaček jen pro aktualizace (kvůli statistikám), na webu se nenabízejí
+    for (const r of releases) r.assets = r.assets.filter((a) => !a.name.startsWith("update_"));
   } catch {
     fallback("Odkazy se nepodařilo načíst.");
     return;
