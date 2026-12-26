@@ -1,0 +1,38 @@
+name: Dočasné měření paměti stromu (Mac)
+on:
+  push:
+    branches: [claude/project-thread-73f0li]
+jobs:
+  mac:
+    strategy:
+      fail-fast: false
+      matrix:
+        photos: [none, small, large]
+    name: Strom ${{ matrix.photos }}
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { key: pad-mac }
+      - name: Smyšlený strom
+        run: |
+          python3 -m venv /tmp/v && /tmp/v/bin/pip -q install pillow
+          /tmp/v/bin/python .github/pad-mac/gen.py ${{ matrix.photos }} /tmp/strom
+          cp .github/pad-mac/convert.rs crates/atavia-core/examples/pad_convert.rs
+          cargo run -q -p atavia-core --example pad_convert -- /tmp/strom/strom.ged /tmp/strom/strom.atavia
+          ls -la /tmp/strom | head -4
+      - name: Vydaný program
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          mkdir /tmp/app && gh release download nightly -p '*_aarch64.app.tar.gz' -D /tmp/app
+          tar xzf /tmp/app/*.tar.gz -C /tmp/app
+          xattr -cr /tmp/app/*.app
+      - name: Přibližování a posouvání
+        run: |
+          swiftc -O .github/pad-mac/drive.swift -o /tmp/drive
+          bash .github/pad-mac/run.sh "$(ls -d /tmp/app/*.app)" /tmp/strom/strom.atavia
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "mereni-${{ matrix.photos }}", path: /tmp/out }
