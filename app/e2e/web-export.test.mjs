@@ -104,12 +104,38 @@ test("Zaheslovaný soubor: bez hesla se neuloží a jméno v něm není", async 
   await el(containing("aspoň 8 znaků"));
   assert.equal(fs.existsSync(file), false);
   await (await inModal(By.css('input[name="web-password"]'))).sendKeys("modrá kočka letí");
+  // zrušené ukládání nic neuloží a okno se vrátí; na malém rodokmenu je tlačítko vidět jen chvíli,
+  // stiskne ho proto pozorovatel stránky
+  // dokud ukládání běží, okno pod ukazatelem nereaguje
+  await driver.executeScript(`
+    window.__steps = [];
+    const seen = new MutationObserver(() => {
+      const line = document.querySelector(".saving [role=status]");
+      if (!line) return;
+      window.__steps.push(line.textContent);
+      window.__inert = !!document.querySelector("[aria-modal] select").closest("[inert]");
+      if (window.__cancelSave) {
+        window.__cancelSave = false;
+        [...document.querySelectorAll("[aria-modal] button")].find((b) => b.textContent.trim() === "Zrušit").click();
+      }
+    });
+    window.__cancelSave = true;
+    seen.observe(document.body, { subtree: true, childList: true, characterData: true });
+  `);
+  await save();
+  await driver.wait(async () => (await driver.executeScript("return window.__steps.length")) > 0, 5000);
+  await gone(By.css(".saving"));
+  assert.equal(await driver.executeScript("return window.__inert"), true);
+  assert.equal(await driver.executeScript("return !!document.querySelector('[inert]')"), false);
+  await inModal(By.xpath(".//button[normalize-space(.)='Uložit…']"));
+  assert.equal(fs.existsSync(file), false);
   await save();
   await el(containing("Soubor je zaheslovaný"), 30000);
   const html = fs.readFileSync(file, "utf8");
   assert.match(html, /<input id="password"/);
   assert.match(html, /name="robots" content="noindex/);
   assert.doesNotMatch(html, /Testovac|modrá/);
+  assert.ok((await driver.executeScript("return window.__steps")).includes("Šifruji…"));
   await click(byText("Hotovo", "button"));
   await gone(By.css("[aria-modal]"));
 });

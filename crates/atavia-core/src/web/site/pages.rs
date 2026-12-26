@@ -13,7 +13,8 @@ use super::lifespan::lifespan;
 use super::model::{Model, Person, point};
 use super::scans::{Scan, Scans};
 use super::stats::age;
-use super::{SiteFile, SiteOptions, stats};
+use super::{Progress, SiteFile, SiteOptions, Step, stats};
+use crate::store::StoreError;
 
 /// Přeložený text pro HTML (už ošetřený).
 fn l10n(key: &str) -> String {
@@ -163,7 +164,13 @@ pub(super) fn home_alone(m: &Model, o: &SiteOptions) -> String {
         .replace(r#"<script src="assets/app.js" defer></script>"#, "")
 }
 
-pub(crate) fn render(m: &Model, o: &SiteOptions, scans: &Scans) -> Vec<SiteFile> {
+pub(crate) fn render(
+    m: &Model,
+    o: &SiteOptions,
+    scans: &Scans,
+    progress: &Progress,
+) -> Result<Vec<SiteFile>, StoreError> {
+    let total = page_count(m, o);
     let nav = navigation(m, o);
     let c = Ctx {
         m,
@@ -221,15 +228,18 @@ pub(crate) fn render(m: &Model, o: &SiteOptions, scans: &Scans) -> Vec<SiteFile>
         }
     }
     for (i, p) in m.people.iter().enumerate() {
+        progress.store(Step::Pages, files.len(), total)?;
         files.push(person_page(&c, p, i));
     }
     for f in m.families.values() {
+        progress.store(Step::Pages, files.len(), total)?;
         files.push(family_page(&c, f));
     }
     for item in m.media.values() {
+        progress.store(Step::Pages, files.len(), total)?;
         files.push(media_page(&c, item));
     }
-    files
+    Ok(files)
 }
 
 // ── data pro hledání a strom ──

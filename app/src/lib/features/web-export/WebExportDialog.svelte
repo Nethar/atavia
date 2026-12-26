@@ -5,7 +5,7 @@
   // Export rodokmenu jako webové stránky (náhrada programu Ancestry2HTML).
   // Nastavení se pamatuje pro každý rodokmen zvlášť.
   import { untrack } from "svelte";
-  import { invoke } from "@tauri-apps/api/core";
+  import { Channel, invoke } from "@tauri-apps/api/core";
   import { open, save } from "@tauri-apps/plugin-dialog";
   import Modal from "$lib/Modal.svelte";
   import PersonPicker from "$lib/PersonPicker.svelte";
@@ -14,7 +14,7 @@
   import { errorText } from "$lib/util";
   import {
     emptySelection, loadSettings, newSalt, safeFileName, saveSettings,
-    type Hide, type Scope, type SiteOptions, type SiteSummary, type WebExportChoices, type WebExportResult,
+    type Hide, type SaveProgress, type Scope, type SiteOptions, type SiteSummary, type WebExportChoices, type WebExportResult,
   } from "./types";
 
   let { app, onclose }: FeatureProps = $props();
@@ -71,7 +71,11 @@
   let choices = $state<WebExportChoices | null>(null);
   let summary = $state<SiteSummary | null>(null);
   let error = $state("");
-  let busy = $state("");
+  /** Postup ukládání nebo náhledu; null = nic neběží. */
+  let progress = $state<SaveProgress | null>(null);
+  let cancelled = $state(false);
+  let previewing = $state(false);
+  let job = 0;
   let done = $state<WebExportResult | null>(null);
   let pickMain = $state(false);
 
@@ -137,29 +141,44 @@
   });
   const homeIn = (theme: string) => home.replace('data-theme="classic"', `data-theme="${theme}"`);
 
-  async function run(label: string, f: () => Promise<void>) {
+  /** Pustí ukládání s ukazatelem; `f` dostane, co příkaz k hlášení postupu potřebuje. */
+  async function run(f: (track: { job: number; progress: Channel<SaveProgress> }) => Promise<void>, forPreview = false) {
     error = "";
-    busy = label;
+    previewing = forPreview;
+    cancelled = false;
+    progress = { step: "pages", part: 0 };
+    job = 1 + Math.floor(Math.random() * 0xfffffffe);
+    const channel = new Channel<SaveProgress>();
+    // opožděná zpráva už nesmí ukazatel znovu ukázat
+    channel.onmessage = (p) => progress && (progress = p);
     try {
-      await f();
+      await f({ job, progress: channel });
       saveSettings(KEY, $state.snapshot(options));
       saveSettings(LOCK_KEY, $state.snapshot(lock));
     } catch (e: any) {
       error = errorText(e);
     } finally {
-      busy = "";
+      progress = null;
     }
   }
 
-  const preview = () => run(tx().preparing, () => invoke("web_export_preview", { options: $state.snapshot(options) }));
+  /** Rozepsaná složka nesmí zůstat napůl, zápis na disk se proto už nepřerušuje. */
+  const cancellable = $derived(!cancelled && progress?.step !== "write");
+  function cancel() {
+    if (!cancellable) return;
+    cancelled = true;
+    invoke("web_export_cancel", { job });
+  }
+
+  const preview = () => run((track) => invoke("web_export_preview", { options: $state.snapshot(options), ...track }), true);
 
   const toFolder = async () => {
     const lockWith = protection();
     if (lockWith === false) return;
     const path = await open({ directory: true, title: tx().folderDialog });
     if (typeof path !== "string") return;
-    await run(tx().saving, async () => {
-      done = await invoke<WebExportResult>("web_export_save", { options: $state.snapshot(options), path, zip: false, protection: lockWith });
+    await run(async (track) => {
+      done = await invoke<WebExportResult | null>("web_export_save", { options: $state.snapshot(options), path, zip: false, protection: lockWith, ...track });
     });
   };
 
@@ -171,8 +190,8 @@
       filters: [{ name: tx().zipFilter, extensions: ["zip"] }],
     });
     if (!path) return;
-    await run(tx().saving, async () => {
-      done = await invoke<WebExportResult>("web_export_save", { options: $state.snapshot(options), path, zip: true, protection: lockWith });
+    await run(async (track) => {
+      done = await invoke<WebExportResult | null>("web_export_save", { options: $state.snapshot(options), path, zip: true, protection: lockWith, ...track });
     });
   };
 
@@ -189,11 +208,11 @@
       filters: [{ name: tx().mobileFilter, extensions: ["html"] }],
     });
     if (!path) return;
-    await run(tx().saving, async () => {
-      done = await invoke<WebExportResult>("web_export_save", {
-        options: $state.snapshot(options), path, zip: false, single: true, protection: lockWith,
+    await run(async (track) => {
+      done = await invoke<WebExportResult | null>("web_export_save", {
+        options: $state.snapshot(options), path, zip: false, single: true, protection: lockWith, ...track,
       });
-      mobile = true;
+      mobile = !!done;
     });
   };
 
@@ -213,6 +232,8 @@
 
 <svelte:window onpointerdown={(e) => saveMenu && !(e.target as Element).closest?.(".save") && (saveMenu = false)} />
 
+<!-- během ukládání okno nereaguje, postup je v okně nad ním -->
+<div class="under" inert={!!progress}>
 <Modal title={tx().title} {onclose} wide>
   {#if done}
     <div class="done">
@@ -358,9 +379,9 @@
       {#if done.index}<button onclick={() => invoke("web_export_open", { path: done!.index })}>{tx().openBrowser}</button>{/if}
       <button class="primary" onclick={onclose}>{tx().finish}</button>
     {:else}
-      <button onclick={preview} disabled={!!busy}>{tx().preview}</button>
+      <button onclick={preview}>{tx().preview}</button>
       <span class="save">
-        <button class="primary" onclick={() => (saveMenu = !saveMenu)} disabled={!!busy} title={tx().saveTitle} aria-haspopup="menu" aria-expanded={saveMenu}>{busy || tx().save}</button>
+        <button class="primary" onclick={() => (saveMenu = !saveMenu)} title={tx().saveTitle} aria-haspopup="menu" aria-expanded={saveMenu}>{tx().save}</button>
         {#if saveMenu}
           <div class="save-menu" role="menu">
             {#each saveItems() as item (item.label)}
@@ -372,6 +393,19 @@
     {/if}
   {/snippet}
 </Modal>
+</div>
+
+{#if progress}
+  <div class="saving">
+    <Modal title={previewing ? tx().previewTitle : tx().savingTitle} onclose={cancel} keepOnBackdrop>
+      <p class="step"><span role="status">{tx().steps[progress.step]}</span> <span>{Math.round(progress.part * 100)} %</span></p>
+      <progress max="1" value={progress.part}></progress>
+      {#snippet footer()}
+        <button onclick={cancel} disabled={!cancellable}>{tx().cancelSave}</button>
+      {/snippet}
+    </Modal>
+  </div>
+{/if}
 
 <style>
   .row-select { display: flex; align-items: center; gap: 0.5rem; font-size: 0.9rem; }
@@ -425,6 +459,12 @@
   /* kliknout jde na celou kartu */
   .theme button::after { content: ""; position: absolute; inset: 0; }
   .summary { margin: 0.8rem 0 0; font-size: 0.9rem; }
+  .under { display: contents; }
+  /* okno s postupem se objeví až po chvilce, při rychlém uložení tak jen neproblikne */
+  .saving { position: relative; z-index: 21; animation: appear 0.15s 0.25s backwards; }
+  @keyframes appear { from { opacity: 0; } }
+  .step { display: flex; justify-content: space-between; gap: 1rem; margin: 0 0 0.5rem; }
+  progress { width: 100%; }
   .done p { margin: 0 0 0.6rem; }
   .error { margin: 0.5rem 0 0; color: var(--danger); }
   @media (max-width: 46rem) { .layout { grid-template-columns: 1fr; } }

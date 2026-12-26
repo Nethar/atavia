@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/atavia-core", "app/src-tauri"]
+members = ["crates/atavia-core", "crates/atavia-seal", "app/src-tauri"]
 
 [workspace.package]
 version = "2.1.25"
@@ -18,7 +18,7 @@ zip = "9"
 encoding_rs = "0.8"
 # zálohy: fotky a dokumenty se ukládají jednou podle otisku SHA-256
 sha2 = "0.11"
-# zaheslovaný web (web/site/lock.rs)
+# zaheslovaný web (web/site/lock.rs, crates/atavia-seal)
 aes-gcm = "0.11"
 pbkdf2 = { version = "0.13", features = ["hmac"] }
 getrandom = "0.4"
@@ -49,6 +49,8 @@ opt-level = 3
 # několik sekund každý (media/print.rs).
 # Klíč zaheslovaného webu se počítá schválně dlouho (web/site/lock.rs).
 [profile.dev.package.sha2]
+opt-level = 3
+[profile.dev.package.atavia-seal]
 opt-level = 3
 [profile.dev.package.jpeg-encoder]
 opt-level = 3

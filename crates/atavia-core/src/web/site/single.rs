@@ -9,8 +9,11 @@
 
 use std::collections::{HashMap, HashSet};
 use std::fmt::Write;
+use std::io::Result;
 
-use super::{Site, SiteOptions};
+use atavia_seal::base64;
+
+use super::{Progress, Site, SiteOptions, Step};
 
 /// Stránky, které v jednom souboru nejsou (potřebují vlastní skripty a adresu).
 const LEFT_OUT: [&str; 2] = ["strom", "hledani"];
@@ -61,28 +64,6 @@ fn mime(path: &str) -> &'static str {
         "txt" => "text/plain",
         _ => "application/octet-stream",
     }
-}
-
-/// Base64 (RFC 4648) pro data URI.
-pub(crate) fn base64(data: &[u8]) -> String {
-    const ABC: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    let mut out = String::with_capacity(data.len().div_ceil(3) * 4);
-    for chunk in data.chunks(3) {
-        let b = [
-            chunk[0],
-            *chunk.get(1).unwrap_or(&0),
-            *chunk.get(2).unwrap_or(&0),
-        ];
-        let n = (u32::from(b[0]) << 16) | (u32::from(b[1]) << 8) | u32::from(b[2]);
-        for i in 0..4 {
-            if i <= chunk.len() {
-                out.push(ABC[(n >> (18 - 6 * i)) as usize & 63] as char);
-            } else {
-                out.push('=');
-            }
-        }
-    }
-    out
 }
 
 /// Obsah `<main>` stránky běžného webu.
@@ -211,7 +192,8 @@ pub(crate) fn single_html(
     style: &str,
     script: &str,
     embed: bool,
-) -> Vec<u8> {
+    progress: &Progress,
+) -> Result<Vec<u8>> {
     let mut pages: Vec<(&str, &str)> = site
         .files
         .iter()
@@ -277,7 +259,8 @@ pub(crate) fn single_html(
         s,
         "<style>\n{style}\n{EXTRA_STYLE}</style>\n</head>\n<body class=\"single\">\n{header}\n<main>\n"
     );
-    for (key, html) in &pages {
+    for (i, (key, html)) in pages.iter().enumerate() {
+        progress.at(Step::Pack, i, pages.len())?;
         let Some(content) = main_content(html) else {
             continue;
         };
@@ -291,21 +274,12 @@ pub(crate) fn single_html(
         s,
         "</main>\n{footer}\n<script>\n{script}</script>\n</body>\n</html>\n"
     );
-    s.into_bytes()
+    Ok(s.into_bytes())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn base64_matches_rfc() {
-        assert_eq!(base64(b""), "");
-        assert_eq!(base64(b"f"), "Zg==");
-        assert_eq!(base64(b"fo"), "Zm8=");
-        assert_eq!(base64(b"foo"), "Zm9v");
-        assert_eq!(base64(b"foobar"), "Zm9vYmFy");
-    }
 
     #[test]
     fn links_become_anchors() {
