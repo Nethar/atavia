@@ -4,13 +4,13 @@ on:
     branches: [claude/project-thread-73f0li]
 jobs:
   mac:
-    runs-on: macos-latest
+    runs-on: xcode-27
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-        with: { key: pad-mac, cache-on-failure: true }
+        with: { key: pad-mac27, cache-on-failure: true }
       - uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm, cache-dependency-path: app/package-lock.json }
       - name: Smyšlené stromy
@@ -29,12 +29,14 @@ jobs:
           cd app && npm ci --silent && npm run e2e:build
       - name: Měření
         run: |
-          sw_vers -productVersion; sysctl hw.memsize; mkdir -p /tmp/out
+          sw_vers; sysctl hw.memsize; mkdir -p /tmp/out
           r() { bash .github/pad-mac/run.sh "$@" || true; }
-          r stin /tmp/none/strom.atavia 100
-          r bez-stinu /tmp/none/strom.atavia 100 '.box{filter:none!important}'
-          MODE=relatives r fotky /tmp/small/strom.atavia 100
-          r fotky-bez-stinu /tmp/small/strom.atavia 100 '.box{filter:none!important}'
+          MODE=relatives r puvodni /tmp/small/strom.atavia 90
+          r puvodni-predci /tmp/none/strom.atavia 90
+          MODE=relatives r geometric /tmp/small/strom.atavia 90 'svg text{text-rendering:geometricPrecision!important}'
+          r geometric-predci /tmp/none/strom.atavia 90 'svg text{text-rendering:geometricPrecision!important}'
+          r bez-stinu /tmp/none/strom.atavia 60 '.box{filter:none!important}'
+          ls -la ~/Library/Logs/DiagnosticReports
           mkdir -p /tmp/out/pady; cp ~/Library/Logs/DiagnosticReports/*.ips /tmp/out/pady/ 2>/dev/null || true
       - uses: actions/upload-artifact@v4
         if: always()

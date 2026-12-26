@@ -17,7 +17,7 @@ done
 screencapture -x $out/$name-konec.jpg
 wp=$(pgrep -P 1 -f com.apple.WebKit.WebContent | head -1); sudo vmmap -summary "$wp" > $out/$name.vmmap.txt 2>&1
 kill $app; sleep 2
-echo "==== $name"; cat $out/$name.js.txt 2>/dev/null | (head -3; echo ...; tail -2); awk 'NR%6==1' $out/$name.pamet.txt
+echo "==== $name  WebContent: $(grep -o "WebContent [0-9]*" $out/$name.pamet.txt | sort | uniq -c | sort -rn | head -4 | tr "\n" ";")"; cat $out/$name.js.txt 2>/dev/null | (head -3; echo ...; tail -2); awk 'NR%6==1' $out/$name.pamet.txt
 log show --start "$start" --style compact --predicate 'subsystem == "com.apple.WebKit" OR sender CONTAINS "WebKit"' > $out/$name.log 2>/dev/null
 grep -iE 'exceed|didTerminate|processDidTerminate|memory limit|crash|critical|pressure' $out/$name.log | cut -c1-240 | head -15
 gzip -f $out/$name.log
