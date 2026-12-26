@@ -5,9 +5,16 @@ import { test } from "node:test";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { By, byText, click, containing, driver, el, gone, inModal, modal, useApp, menu, newTree } from "./helpers.mjs";
+import { By, byText, click, containing, driver, el, gone, inModal as findInModal, modal, useApp, menu, newTree } from "./helpers.mjs";
 
 useApp();
+
+/** Prvek v okně; obsah okna se po každém kroku teprve načítá, proto se na něj počká. */
+async function inModal(locator) {
+  let found = null;
+  await driver.wait(async () => (found = await findInModal(locator).catch(() => null)), 10000, `v okně chybí ${locator}`);
+  return found;
+}
 
 const inside = (locator) => By.xpath("." + locator.value);
 const dir = mkdtempSync(path.join(os.tmpdir(), "atavia-e2e-merge-"));

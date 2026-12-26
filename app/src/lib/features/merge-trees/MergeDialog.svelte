@@ -10,6 +10,7 @@
   import { invoke } from "@tauri-apps/api/core";
   import { open } from "@tauri-apps/plugin-dialog";
   import Modal from "$lib/Modal.svelte";
+  import { shrinkLoaded, type ImageSaving } from "../media/shrink.svelte";
   import PersonPicker from "$lib/PersonPicker.svelte";
   import { lifespan } from "$lib/labels";
   import type { Edited, ImageFrame } from "$lib/types";
@@ -268,7 +269,9 @@
     busy = true;
     error = "";
     try {
-      const edited = await invoke<Edited<Report>>("merge_apply", { pairs: pairList, choices, mediaAsLinks });
+      // velké obrázky, které se vloží, uložit jako JPG? Když se úspora nezjistí, zůstanou, jak jsou.
+      const shrink = await shrinkLoaded(() => invoke<ImageSaving[]>("merge_savings", { mediaAsLinks }).catch(() => []));
+      const edited = await invoke<Edited<Report>>("merge_apply", { pairs: pairList, choices, mediaAsLinks, shrink });
       app.applyEdited(edited as Edited<unknown>);
       const r = edited.value;
       // co zůstalo při starém, je potřeba říct: jinak by rozdíl nikdo nezjistil
