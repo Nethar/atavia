@@ -16,6 +16,7 @@ const messages: Translation = {
     no: "Nie",
     dismiss: "zavrieť",
     noName: "(bez mena)",
+    noSurname: "(bez priezviska)",
     discardQuestion: "Zahodiť rozpísané zmeny?",
     keepEditing: "Pokračovať v úpravách",
     discard: "Zahodiť",

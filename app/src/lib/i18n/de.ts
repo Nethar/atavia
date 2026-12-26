@@ -16,6 +16,7 @@ const messages: Translation = {
     no: "Nein",
     dismiss: "ausblenden",
     noName: "(ohne Namen)",
+    noSurname: "(ohne Nachnamen)",
     discardQuestion: "Nicht gespeicherte Änderungen verwerfen?",
     keepEditing: "Weiter bearbeiten",
     discard: "Verwerfen",

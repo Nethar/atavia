@@ -17,6 +17,7 @@ const messages: Translation = {
     no: "No",
     dismiss: "dismiss",
     noName: "(no name)",
+    noSurname: "(no surname)",
     discardQuestion: "Discard unsaved changes?",
     keepEditing: "Keep editing",
     discard: "Discard",

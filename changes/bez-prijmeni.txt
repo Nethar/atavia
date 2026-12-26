@@ -1,0 +1,1 @@
+Oprava: Lidé, kteří mají jen křestní jméno, jsou v seznamu osob pod nadpisem „(bez příjmení)“, ne „(bez jména)“.
