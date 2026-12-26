@@ -65,6 +65,9 @@ pub struct ShrinkItem {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ShrinkPlan {
     pub items: Vec<ShrinkItem>,
+    /// Kolik fotek a souborů je v rodokmenu uložených a kolik zaberou bajtů (včetně `items`).
+    pub stored: usize,
+    pub stored_size: u64,
     /// Velikost rodokmenu v bajtech.
     pub total: u64,
     /// Místo po smazaných souborech, které v rodokmenu zůstalo prázdné.
@@ -606,8 +609,15 @@ impl Store {
                 })
             })?
             .collect::<Result<_, _>>()?;
+        let (stored, stored_size) = self.conn.query_row(
+            "SELECT count(*), coalesce(sum(length(data)), 0) FROM media WHERE data IS NOT NULL",
+            [],
+            |r| Ok((r.get::<_, i64>(0)? as usize, r.get::<_, i64>(1)? as u64)),
+        )?;
         Ok(ShrinkPlan {
             items,
+            stored,
+            stored_size,
             total: self.pages("page_count")?,
             free: self.pages("freelist_count")?,
         })

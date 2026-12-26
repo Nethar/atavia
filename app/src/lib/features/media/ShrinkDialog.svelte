@@ -6,8 +6,8 @@
   import Modal from "$lib/Modal.svelte";
   import type { Edited } from "$lib/types";
   import type { FeatureProps } from "../types";
-  import { api, errorText, sizeLabel, sizeUnit, type ShrinkGroup, type ShrinkItem, type ShrinkPlan, type Shrunk } from "./api";
-  import { sheet } from "./shrinkSheet";
+  import { api, errorText, sizeUnit, type ShrinkGroup, type ShrinkItem, type ShrinkPlan, type Shrunk } from "./api";
+  import { savings } from "./shrinkSheet";
   import { tx } from "./shrinkTexts";
 
   let { app, onclose }: FeatureProps = $props();
@@ -66,7 +66,11 @@
 
   const unit = $derived(sizeUnit(plan?.total ?? 0));
   const size = $derived(unit.label);
-  const numbers = $derived(sheet(groups, free, result?.before ?? plan?.total ?? 0, unit.step, result?.after));
+  const numbers = $derived(savings(groups, free, plan?.stored_size ?? 0, plan?.total ?? 0, unit.step));
+  /** Fotky a soubory, kterým převod nepomůže. */
+  const others = $derived((plan?.stored ?? 0) - groups.reduce((n, g) => n + g.ids.length, 0));
+  /** Velikost v jednotce tabulky z bajtů. */
+  const exact = (bytes: number) => size(Math.round(bytes / unit.step));
 
   async function shrink() {
     working = true;
@@ -85,26 +89,25 @@
 
 {#snippet table()}
   <table>
-    <thead><tr><th></th><th>{tx().count}</th><th>{tx().now}</th><th>{tx().then}</th></tr></thead>
+    <thead><tr><th></th><th>{tx().count}</th><th>{tx().size}</th><th>{tx().saves}</th></tr></thead>
     <tbody>
       {#each groups as g, i (g.key)}
         <tr>
           <td>
-            <label><input type="checkbox" bind:checked={chosen[g.key]} disabled={working || !!result} /> {tx()[g.key]}</label>
-            {#if !result && (!g.on || isJpeg(g.key))}
-              <p class="muted hint">{g.on ? "" : tx().couldSave(sizeLabel(g.before - g.after))} {isJpeg(g.key) ? tx().jpegHint : tx().originalHint}</p>
-            {/if}
+            <label><input type="checkbox" bind:checked={chosen[g.key]} disabled={working} /> {tx()[g.key]}</label>
+            {#if !g.on && !isJpeg(g.key)}<p class="muted hint">{tx().originalHint}</p>{/if}
           </td>
           <td>{g.ids.length}</td>
-          <td>{size(numbers.groups[i][0])}</td>
-          <td>{size(numbers.groups[i][1])}</td>
+          <td>{size(numbers.groups[i].size)}</td>
+          <td class:off={!g.on}>{size(numbers.groups[i].saves)}</td>
         </tr>
       {/each}
-      {#if free}<tr><td class="plain">{tx().free}</td><td></td><td>{size(numbers.free[0])}</td><td>{size(0)}</td></tr>{/if}
-      <tr><td class="plain">{tx().rest}</td><td></td><td>{size(numbers.rest[0])}</td><td>{size(numbers.rest[1])}</td></tr>
+      {#if free}<tr><td class="plain">{tx().free}</td><td></td><td>{size(numbers.free)}</td><td>{size(numbers.free)}</td></tr>{/if}
+      {#if others}<tr><td class="plain">{tx().others}</td><td>{others}</td><td>{size(numbers.others)}</td><td></td></tr>{/if}
+      <tr><td class="plain">{tx().data}</td><td></td><td>{size(numbers.data)}</td><td></td></tr>
     </tbody>
     <tfoot>
-      <tr><th scope="row">{tx().whole}</th><td></td><td>{size(numbers.total[0])}</td><td>{result ? size(numbers.total[1]) : tx().about(size(numbers.total[1]))}</td></tr>
+      <tr><th scope="row">{tx().whole}</th><td></td><td>{size(numbers.total)}</td><td>{size(numbers.saved)}</td></tr>
     </tfoot>
   </table>
 {/snippet}
@@ -113,7 +116,7 @@
 <Modal title={tx().title} onclose={() => !working && onclose()}>
   {#if result}
     <p role="status">{tx().done(result.count)}</p>
-    {@render table()}
+    {#if result.after < result.before}<p class="outcome">{tx().shrunk(exact(result.before), exact(result.after))}</p>{/if}
     {#if result.count < ids.length}<p>{tx().left(ids.length - result.count)}</p>{/if}
     {#if result.count}<p class="muted">{plan?.backup ? tx().undoBackup : tx().undoOnly}</p>{/if}
   {:else if !ready}
@@ -124,6 +127,8 @@
   {:else}
     {#if groups.some((g) => !isJpeg(g.key))}<p>{tx().intro}</p>{/if}
     {@render table()}
+    <p class="outcome">{numbers.saved ? tx().will(size(numbers.total), size(numbers.after)) : tx().choose}</p>
+    {#if groups.some((g) => isJpeg(g.key))}<p class="muted">{tx().jpegHint}</p>{/if}
     <p class="muted">{tx().keeps} {plan?.backup ? tx().backupFirst : tx().undoFirst}</p>
   {/if}
   {#snippet footer()}
@@ -146,6 +151,7 @@
   label { display: flex; gap: 0.5rem; align-items: baseline; }
   .plain, .hint { padding-left: 1.6rem !important; }
   .hint { margin: 0.1rem 0 0; font-size: 0.85rem; }
-  .muted { color: var(--muted); }
+  .muted, .off { color: var(--muted); }
+  .outcome { font-weight: 600; }
   progress { width: 100%; }
 </style>
