@@ -1,7 +1,7 @@
 // Správa míst: údaje místa, další názvy, sloučení variant a smazání nepoužitého místa.
 // Data jsou syntetická.
 import { test } from "node:test";
-import { assert, By, byText, click, containing, driver, el, gone, inModal, modal, useApp, newTree } from "./helpers.mjs";
+import { assert, By, byText, click, containing, driver, el, gone, inModal, Key, modal, useApp, newTree } from "./helpers.mjs";
 import { closeModal, openTool } from "./search-data.mjs";
 
 useApp();
@@ -155,6 +155,61 @@ test("číslo domu: potvrzení obce jedním klepnutím", async () => {
   // dům se zařadil pod existující obec Tábor
   await openTab("Údaje a názvy");
   assert.equal(await (await inModal(By.id("place-parent"))).getAttribute("value"), "Tábor");
+  await closeModal();
+});
+
+/** Souřadnice místa z jeho karty Poloha. */
+async function coordsOf(name) {
+  await selectPlace(name);
+  return (await inModal(By.id("place-coords"))).getAttribute("value");
+}
+
+test("potvrzená obec platí i pro ostatní domy téže obce", async () => {
+  for (const n of ["Litomyšl 12", "Litomyšl 15", "Litomyšl č.p. 20", "Choceň 7"]) await addResidence(n);
+  await openTool("Správa míst…");
+  await selectPlace("Litomyšl 12");
+  await openTab("Poloha");
+  await el(containing("Použít i pro další 2 místa obce Litomyšl", "label"));
+  const same = await inModal(By.css('[data-option="same-town"] input'));
+  assert.equal(await same.isSelected(), true);
+  await (await inModal(byText("✓ Ano, je to Litomyšl", "button"))).click();
+  await el(containing("Hotovo: Litomyšl 12 a další 2 místa"));
+  for (const n of ["Litomyšl 15", "Litomyšl č.p. 20"]) assert.match(await coordsOf(n), /^49\.8/);
+  // jiná obec zůstane bez polohy
+  assert.equal(await coordsOf("Choceň 7"), "");
+  // zařazení pod obec platí i pro ostatní domy
+  await selectPlace("Litomyšl 15");
+  await openTab("Údaje a názvy");
+  assert.equal(await (await inModal(By.id("place-parent"))).getAttribute("value"), "Litomyšl");
+  await closeModal();
+});
+
+test("ručně zadané souřadnice se hned uloží, potvrdí a nabídnou ostatním domům", async () => {
+  for (const n of ["Zkušebníkov 4", "Zkušebníkov 7"]) await addResidence(n);
+  await openTool("Správa míst…");
+  await selectPlace("Zkušebníkov 4");
+  await openTab("Poloha");
+  await inModal(byText("Nechat bez polohy", "button"));
+  await (await inModal(By.id("place-coords"))).sendKeys("50.036667, 20.104444", Key.ENTER);
+  await el(containing("Poloha zadána: Zkušebníkov 4 (50.03667, 20.10444)"));
+  await gone(byText("Nechat bez polohy", "button"));
+  await inModal(By.css(".list li button.active .dot.has"));
+  // ostatním domům se poloha dá jen na vyžádání
+  assert.equal(await coordsOf("Zkušebníkov 7"), "");
+  // opuštění pole uloží také
+  await (await inModal(By.id("place-coords"))).sendKeys("50.04, 20.11", Key.TAB);
+  await el(containing("Poloha zadána: Zkušebníkov 7"));
+  await closeModal();
+  await addResidence("Zkušebníkov 13");
+  await openTool("Správa míst…");
+  await selectPlace("Zkušebníkov 4");
+  const input = await inModal(By.id("place-coords"));
+  await input.clear();
+  await input.sendKeys("50.05, 20.12", Key.ENTER);
+  await (await el(byText("Použít i pro 1 další místo obce Zkušebníkov", "button"))).click();
+  await el(containing("Poloha zadána: Zkušebníkov 4 a 1 další místo"));
+  assert.equal(await coordsOf("Zkušebníkov 13"), "50.05, 20.12");
+  assert.equal(await coordsOf("Zkušebníkov 7"), "50.04, 20.11");
   await closeModal();
 });
 

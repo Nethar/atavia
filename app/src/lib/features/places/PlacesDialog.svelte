@@ -81,10 +81,14 @@
   let searchText = $state("");
   let hits = $state<GazetteerHit[] | null>(null);
   let nest = $state(true);
+  /** Potvrzená obec platí i pro ostatní místa téže obce bez souřadnic. */
+  let withSame = $state(true);
   let addresses = $state<AddressHit[] | null>(null);
   let addressBusy = $state(false);
   let addressChoice = $state(0);
   let lastDone = $state("");
+  /** Právě ručně zadaná poloha: nabídne se i ostatním místům téže obce (`base`). */
+  let typed = $state<{ id: number; lat: number; lon: number; base: string } | null>(null);
   /** Karta detailu místa; zůstává stejná i při přepnutí na jiné místo. */
   let tab = $state<"location" | "details" | "merge" | "uses">("location");
   // hromadné doplnění
@@ -160,9 +164,32 @@
     searching ? (hits ?? []) : suggestion ? (suggestion.ambiguous ? suggestion.options : [suggestion.hit]) : [],
   );
   /** Číslo domu v názvu vybraného místa (i když ho seznam obcí nezná). */
-  const house = $derived(suggestion?.house ?? (place ? houseOf(place.data.name) : null));
+  const house = $derived(place ? houseNumber(place) : null);
   const showCard = $derived(
     !!place && (place.data.lat === null || renamed.has(place.id)) && !dismissed.has(place.id),
+  );
+  /** Ostatní místa téže obce, která ještě nemají souřadnice (další domy, obec sama). Při ručním
+   *  hledání stačí stejný název i nadřazené místo, jinak musí obec patřit i k jejich návrhu. */
+  const sameTown = $derived.by(() => {
+    const hit = cardHits[choice];
+    if (!place || !showCard || !hit) return [];
+    return withoutCoords(place, baseOf(place)).filter((p) => {
+      const own = suggestionOf.get(p.id);
+      const offered = !!own && [own.hit, ...own.options].some((h) => h.lat === hit.lat && h.lon === hit.lon);
+      return offered || (searching && p.data.parent === place.data.parent);
+    });
+  });
+  /** Místa, která potvrzení karty doplní kromě vybraného. */
+  const alsoFill = $derived(withSame ? sameTown : []);
+  /** Je mezi doplňovanými místy dům, který se dá zařadit pod obec? */
+  const canNest = $derived(
+    !!place && [place, ...alsoFill].some((p) => houseNumber(p) !== null && p.data.parent === null),
+  );
+  /** Ostatní místa obce, kterým jde dát právě ručně zadanou polohu. */
+  const typedSame = $derived(
+    place && typed?.id === place.id
+      ? withoutCoords(place, typed.base).filter((p) => p.data.parent === place.data.parent)
+      : [],
   );
   const pending = $derived(suggestions.length);
   const coords = $derived(parseCoords(coordsText));
@@ -181,10 +208,31 @@
     return { name: "", kind: "", lat: null, lon: null, parent: null, note: "", names: [] };
   }
 
-  /** „Sloupnice 303“, „Sloupnice č.p. 303“ → „303“ (jinak null). */
-  function houseOf(name: string): string | null {
+  /** „Sloupnice 303“, „Sloupnice č.p. 303“ → „Sloupnice“ a „303“ (bez čísla null). */
+  function splitHouse(name: string): { base: string; house: string | null } {
     const m = /^(.*\p{L}.*?)[\s,]+(?:(?:č\.?\s*p\.?|č\.?\s*ev\.?|č\.)\s*)?(\d+(?:\/\d+)?\p{L}?)$/iu.exec(name.trim());
-    return m ? m[2] : null;
+    return m ? { base: m[1], house: m[2] } : { base: name.trim(), house: null };
+  }
+
+  function proposalOf(p: PlaceInfo): CoordinateProposal | null {
+    return suggestionOf.get(p.id) ?? renamed.get(p.id) ?? null;
+  }
+
+  function houseNumber(p: PlaceInfo): string | null {
+    return proposalOf(p)?.house ?? splitHouse(p.data.name).house;
+  }
+
+  /** Název obce v názvu místa, bez čísla domu. */
+  function baseOf(p: PlaceInfo): string {
+    return proposalOf(p)?.base_name ?? splitHouse(p.data.name).base;
+  }
+
+  /** Jiná místa s obcí tohoto názvu, která nemají souřadnice (kromě ponechaných bez polohy). */
+  function withoutCoords(than: PlaceInfo, base: string) {
+    const b = fold(base);
+    return places.filter(
+      (p) => p.id !== than.id && p.data.lat === null && !dismissed.has(p.id) && fold(baseOf(p)) === b,
+    );
   }
 
   async function loadTowns() {
@@ -274,11 +322,13 @@
 
   async function select(id: number | null) {
     current = id;
+    if (typed?.id !== id) typed = null;
     hits = null;
     searching = false;
     showAll = false;
     choice = 0;
     nest = true;
+    withSame = true;
     addresses = null;
     addressChoice = 0;
     error = "";
@@ -381,7 +431,17 @@
     if (await run("place_merge", { target: target.id, others: [id] }, tx().merged)) await select(target.id);
   }
 
-  async function save(reselect = true): Promise<boolean> {
+  /** Ukládání místa jdou po sobě, aby se dvě současná nepřepsala. */
+  let saving: Promise<unknown> = Promise.resolve();
+  function inTurn<T>(job: () => Promise<T>): Promise<T> {
+    const next = saving.then(job);
+    saving = next.catch(() => {});
+    return next;
+  }
+
+  const save = (reselect = true) => inTurn(() => saveForm(reselect));
+
+  async function saveForm(reselect: boolean): Promise<boolean> {
     if (current === null) return true;
     if (coordsBad) {
       error = tx().coordsBad;
@@ -514,21 +574,72 @@
     };
   }
 
+  /** Ručně zadané souřadnice se uloží hned: karta „Kde to je?“ zmizí a ukáže se potvrzení.
+   *  Ukládá se jen poloha, ostatní údaje můžou být rozepsané. */
+  const saveCoords = () => inTurn(storeCoords);
+
+  async function storeCoords() {
+    if (!place || (coordsText.trim() !== "" && !coords)) return;
+    const { id, data } = place;
+    if (coordsText.trim() === formatCoords(data.lat, data.lon)) return;
+    const base = baseOf(place);
+    const next = { ...$state.snapshot(data), lat: coords?.lat ?? null, lon: coords?.lon ?? null };
+    if (!(await run("place_update", { id, data: next }, tx().saved))) return;
+    await afterUpdate(id, data);
+    if (current !== id) return;
+    const now = byId.get(id)?.data;
+    if (now?.lat == null || now.lon === null) {
+      lastDone = "";
+      typed = null;
+      return;
+    }
+    coordsText = formatCoords(now.lat, now.lon);
+    lastDone = tx().located(now.name, coordsText);
+    typed = { id, lat: now.lat, lon: now.lon, base };
+  }
+
+  /** Po opuštění pole se chvíli počká, aby se tlačítko, na které se právě kliká, neposunulo. */
+  function coordsLeft() {
+    const id = current;
+    setTimeout(() => {
+      if (current === id) saveCoords();
+    }, 250);
+  }
+
+  /** Dá ručně zadanou polohu i ostatním místům téže obce. */
+  async function useTyped() {
+    if (!typed || !place || !typedSame.length) return;
+    const { lat, lon } = typed;
+    const name = place.data.name;
+    const items = typedSame.map((p) => ({
+      place: p.id, lat, lon, kind: houseNumber(p) !== null ? "address" : "", municipality: null,
+    }));
+    if (await run("place_set_coords", { items }, tx().coordsAdded)) {
+      lastDone = tx().located(tx().withOthers(name, items.length), formatCoords(lat, lon));
+      typed = null;
+    }
+  }
+
   /** Potvrzení v kartě: uloží se hned (jde vrátit tlačítkem Zpět). */
   async function confirm(exact?: AddressHit) {
-    if (current === null || !place || !(await flush())) return;
+    if (current === null || !place) return;
     const hit = cardHits[choice];
     if (!hit && !exact) return;
     const id = current;
     const name = place.data.name;
+    // přesná adresa patří jen vybranému domu, obec i ostatním místům téže obce
+    const others = exact ? [] : alsoFill;
     const items = [
       hit
         ? item(id, house !== null, hit, nest, exact)
         : { place: id, lat: exact!.lat, lon: exact!.lon, kind: "address", municipality: null },
+      ...others.map((p) => item(p.id, houseNumber(p) !== null, hit!, nest)),
     ];
+    if (!(await flush())) return;
     if (await run("place_set_coords", { items }, tx().coordsAdded)) {
+      typed = null;
       renamed = new Map([...renamed].filter(([x]) => x !== id));
-      lastDone = tx().done(name, exact ? exact.label : `${hit!.name} (${hitArea(hit!)})`);
+      lastDone = tx().done(tx().withOthers(name, others.length), exact ? exact.label : `${hit!.name} (${hitArea(hit!)})`);
       select(id);
     }
   }
@@ -762,7 +873,16 @@
       {:else}
         <h2 class="title">{place.data.name}</h2>
         <div class="sub">{tx().usedCount(place.events, place.persons)}{#if place.parents.length} · {place.parents.join(" › ")}{/if}</div>
-        {#if lastDone}<p class="done">✔ {lastDone}</p>{/if}
+        {#if lastDone}
+          <div class="done" role="status">
+            ✔ {lastDone}
+            {#if typedSame.length && typed}
+              <button data-action="use-typed" title={typedSame.map((p) => p.data.name).join("\n")} onclick={useTyped}>
+                {tx().sameTown(typedSame.length, typed.base)}
+              </button>
+            {/if}
+          </div>
+        {/if}
 
         <div class="tabs" role="tablist" aria-label={tx().title}>
           <button role="tab" aria-selected={tab === "location"} class:active={tab === "location"} onclick={() => openTab("location")}>
@@ -822,10 +942,17 @@
               <button title={tx().mapy} onclick={openMapy}>mapy.com</button>
               <button class="quiet" onclick={dismiss}>{place.data.lat === null ? tx().leave : tx().keepLocation}</button>
             </div>
-            {#if house && place.data.parent === null && cardHits.length}
+            {#if sameTown.length && !addresses?.length}
+              <label class="check" data-option="same-town">
+                <input type="checkbox" bind:checked={withSame} />
+                {tx().sameTown(sameTown.length, baseOf(place))}
+                <span class="sub names">{sameTown.slice(0, 12).map((p) => p.data.name).join(" · ")}{sameTown.length > 12 ? " …" : ""}</span>
+              </label>
+            {/if}
+            {#if canNest && cardHits.length}
               <label class="check">
                 <input type="checkbox" bind:checked={nest} />
-                {tx().nest(place.data.name, cardHits[choice]?.name ?? "")}
+                {alsoFill.length ? tx().nestAll : tx().nest(place.data.name, cardHits[choice]?.name ?? "")}
               </label>
             {/if}
             <div class="online">
@@ -861,6 +988,9 @@
                 placeholder={tx().coordsPlaceholder}
                 title={tx().coordsHint}
                 class:bad={coordsBad}
+                onchange={coordsLeft}
+                onkeydown={(e) => e.key === "Enter" && saveCoords()}
+                oninput={(e) => (e as unknown as InputEvent).inputType === "insertFromPaste" && saveCoords()}
               />
               <button title={tx().mapy} onclick={openMapy}>mapy.com</button>
             </div>
@@ -1012,6 +1142,7 @@
   .actions { flex-wrap: wrap; }
   .quiet { margin-left: auto; }
   .online { border-top: 1px dashed color-mix(in srgb, #e29a1f 50%, transparent); padding-top: 0.45rem; display: flex; flex-direction: column; gap: 0.3rem; align-items: flex-start; }
+  .done button { display: block; margin-top: 0.4rem; }
   .done { margin: 0.5rem 0; padding: 0.4rem 0.7rem; border: 1.5px solid #3a9a4a; border-radius: 0.5rem; background: color-mix(in srgb, #3a9a4a 8%, var(--bg, #fff)); }
   .tag { font-size: 0.72rem; background: var(--accent-soft, #e6eef7); border-radius: 0.6rem; padding: 0.05rem 0.45rem; white-space: nowrap; }
   tr.group td { font-weight: 600; background: var(--accent-soft, rgb(0 0 0 / 0.04)); }
@@ -1033,6 +1164,7 @@
   .year { width: 4.5rem; }
   .x { border: none; background: transparent; }
   .check { display: block; font-size: 0.9rem; }
+  .check .names { display: block; padding-left: 1.5rem; }
   .merge { display: flex; gap: 0.4rem; margin-top: 0.4rem; }
   .merge input { flex: 1; }
   .uses li { display: flex; gap: 0.5rem; align-items: baseline; }
