@@ -60,7 +60,12 @@ const paste = async (seed) =>
 /** Druhy obrázků v rodokmenu podle okna Fotky a soubory. */
 const types = () =>
   driver.executeScript(`return [...document.querySelectorAll('[aria-modal] tbody tr')].map((r) => r.children[4].textContent.trim().split(' ')[0]).sort().join()`);
-const waitTypes = (expected) => driver.wait(async () => (await types()) === expected, 10000, `mají být ${expected}`);
+const waitTypes = async (expected) => {
+  let last;
+  await driver.wait(async () => (last = await types()) === expected, 10000).catch((e) => {
+    throw Object.assign(e, { message: `mají být ${expected}, jsou ${last}\n${e.message}` });
+  });
+};
 /** Sloupce tabulky v okně Zmenšit snímky dají dohromady řádek Celý rodokmen; vrátí ho (MB):
     velikost a úsporu zaškrtnutých skupin. */
 async function addsUp() {
