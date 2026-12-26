@@ -252,6 +252,56 @@ pub(crate) struct NavItem {
     pub label: &'static str,
 }
 
+/// Spodní lišta na mobilu: `path` je adresa stránky, `current` položka nabídky, pod kterou patří.
+/// „Více“ rozbalí nabídku; bez skriptů vede na dlaždice částí webu na úvodní stránce.
+pub(crate) fn dock(nav: &[NavItem], path: &str, current: &str) -> String {
+    let tree = match path
+        .strip_prefix("osoba-")
+        .and_then(|p| p.strip_suffix(".html"))
+    {
+        Some(id) => format!("strom.html#{id}"),
+        None => "strom.html".into(),
+    };
+    let has = |href: &str| nav.iter().any(|n| n.href == href);
+    let mut items = vec![
+        ("home", "index.html", "web.nav.home"),
+        ("find", "hledani.html", "web.search"),
+    ];
+    if has("strom.html") {
+        items.push(("tree", &tree, "web.nav.tree"));
+    }
+    items.push(("people", "osoby.html", "web.nav.people"));
+    if nav.len() > 1 {
+        items.push(("more", "index.html#casti", "web.nav.more"));
+    }
+    let here = if path == "index.html" || path == "hledani.html" {
+        path
+    } else {
+        current
+    };
+    let known = items.iter().any(|(_, href, _)| page_of(href) == here);
+    let mut s = String::from(r#"<nav class="dock">"#);
+    for (kind, href, label) in &items {
+        let on = if *kind == "more" {
+            !known
+        } else {
+            page_of(href) == here
+        };
+        let _ = write!(
+            s,
+            r#"<a class="to-{kind}" href="{href}"{}>{}</a>"#,
+            if on { r#" aria-current="page""# } else { "" },
+            h(crate::i18n::text(label))
+        );
+    }
+    s.push_str("</nav>");
+    s
+}
+
+fn page_of(href: &str) -> &str {
+    href.split('#').next().unwrap_or(href)
+}
+
 /// Rámec stránky: hlavička s nabídkou a hledáním, obsah, patička.
 pub(crate) fn page(
     options: &SiteOptions,
@@ -260,6 +310,7 @@ pub(crate) fn page(
     title: &str,
     body_class: &str,
     content: &str,
+    dock: &str,
 ) -> String {
     let site = h(&options.title);
     let full_title = if title.is_empty() || title == options.title {
@@ -302,8 +353,7 @@ pub(crate) fn page(
 <a class="skip" href="#obsah">{skip}</a>
 <header class="top">
   <a class="brand" href="index.html">{site}</a>
-  <button class="menu-toggle" aria-label="{menu_label}" aria-expanded="false">☰</button>
-  <nav class="menu">{menu}</nav>
+  <nav class="menu" aria-label="{menu_label}">{menu}</nav>
   <form class="search" role="search" action="hledani.html">
     <input type="search" name="q" placeholder="{search}…" aria-label="{search}" autocomplete="off">
     <div class="results" hidden></div>
@@ -317,6 +367,7 @@ pub(crate) fn page(
   <span>{made_with}</span>
   <button class="print" onclick="window.print()">{print}</button>
 </footer>
+{dock}
 </body>
 </html>
 "##,

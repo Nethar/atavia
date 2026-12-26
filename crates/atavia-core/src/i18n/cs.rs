@@ -1187,6 +1187,9 @@ pub const TEXTS: &[(&str, &str)] = &[
     ),
     // ── export webu: stránky ──
     // položka hlavní nabídky webu a nadpis seznamu
+    // spodní lišta webu na mobilu: úvodní stránka a rozbalení celé nabídky (krátce)
+    ("web.nav.home", "Úvod"),
+    ("web.nav.more", "Více"),
     ("web.nav.people", "Osoby"),
     // potomci po generacích (hierarchický seznam)
     ("web.nav.lineages", "Rody"),
@@ -1271,15 +1274,17 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("web.tree.zoom_out", "Zmenšit"),
     ("web.tree.zoom_in", "Zvětšit"),
     ("web.tree.whole", "Celý strom"),
-    ("web.tree.person_card", "Karta osoby"),
+    // tlačítka u označené osoby ve stromu na webu
+    ("web.tree.open_card", "Otevřít kartu"),
+    ("web.tree.from_here", "Strom odsud"),
     // popis stromu pro čtečky obrazovky
     (
         "web.tree.aria",
-        "Interaktivní strom: táhnutím posunete, kolečkem myši přiblížíte, kliknutím na osobu ji dáte doprostřed",
+        "Interaktivní strom: táhnutím posunete, kolečkem myši přiblížíte, kliknutím osobu označíte",
     ),
     (
         "web.tree.hint",
-        "Kliknutím na osobu ji dáte doprostřed stromu, dvojklikem otevřete její kartu. Strom lze posouvat tažením a přibližovat kolečkem myši nebo prsty.",
+        "Kliknutím osobu označíte a dole ve stromu se nabídne její karta nebo strom od ní. Dvojklik otevře kartu rovnou. Strom lze posouvat tažením a přibližovat kolečkem myši nebo prsty.",
     ),
     (
         "web.tree.needs_js",
@@ -1321,7 +1326,14 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("web.person.died_aged@m", "zemřel ve věku {age}"),
     ("web.person.died_aged@f", "zemřela ve věku {age}"),
     ("web.person.died_aged", "zemřel(a) ve věku {age}"),
-    ("web.person.events", "Životní události"),
+    // nadpis časové osy na stránce osoby
+    ("web.person.life", "Život"),
+    // popis odkazů na části stránky pro čtečky obrazovky
+    ("web.person.parts", "Části stránky"),
+    // řádek časové osy rodiče, za ním jméno dítěte
+    ("web.life.child_born@m", "Narození syna"),
+    ("web.life.child_born@f", "Narození dcery"),
+    ("web.life.child_born", "Narození dítěte"),
     // řádek pod životními událostmi; {time} je třeba „68 let 4 měsíce 6 dní (24 964 dní)“
     ("web.person.lifespan", "Délka života: {time}"),
     (

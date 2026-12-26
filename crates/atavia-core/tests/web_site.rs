@@ -955,8 +955,9 @@ fn person_page_labels_only_first_of_same_kind() {
         &format!("osoba-{id}.html"),
     );
     for label in ["Bydliště", "Povolání"] {
-        assert_eq!(page.matches(&format!(">{label}</th>")).count(), 1);
-        assert_eq!(page.matches(&format!(r#"aria-label="{label}""#)).count(), 1);
+        assert_eq!(page.matches(&format!("<b>{label}</b>")).count(), 1);
+        let hidden = format!(r#"<b class="unseen">{label}</b>"#);
+        assert_eq!(page.matches(&hidden).count(), 1);
     }
     assert_eq!(page.matches("<dt>Telefon</dt>").count(), 1);
     assert_eq!(page.matches("<dd><a href=\"tel:").count(), 2);
@@ -979,7 +980,71 @@ fn person_page_labels_only_first_of_same_kind() {
     let shown = plain(&page);
     assert!(shown.contains("Chrudim, 1880 – 1900"));
     assert!(shown.contains("1880, Chrudim"));
-    assert!(page.contains("<td>rolník, "));
+    assert!(page.contains(r#"<div class="what">rolník, "#));
+}
+
+/// Do časové osy patří i svatby a vlastní děti, s věkem osoby a podle data.
+#[test]
+fn timeline_mixes_family_events() {
+    let mut l = line(true);
+    let options = SiteOptions {
+        main_person: Some(l.eva),
+        ..Default::default()
+    };
+    let axis = |store: &Store, id: PersonId| {
+        let page = text(
+            &generate(store, &options).unwrap(),
+            &format!("osoba-{id}.html"),
+        );
+        let start = page.find(r#"<ol class="timeline">"#).unwrap();
+        page[start..].split("</ol>").next().unwrap().to_string()
+    };
+    let mother = axis(&l.store, l.mother);
+    let place = |t: &str| {
+        mother
+            .find(t)
+            .unwrap_or_else(|| panic!("chybí {t}: {mother}"))
+    };
+    assert!(place("Narození<") < place("Narození dcery"), "{mother}");
+    assert!(mother.contains("28 let"), "{mother}");
+    // adoptované dítě se osobě nenarodilo
+    let family = l.store.person_card(l.eva).unwrap().unwrap().parents[0].family_id;
+    l.store
+        .set_child_relation(l.eva, family, l.father, ChildRelation::Adopted)
+        .unwrap();
+    let father = text(
+        &generate(&l.store, &options).unwrap(),
+        &format!("osoba-{}.html", l.father),
+    );
+    assert!(!father.contains("Narození dcery"), "{father}");
+    assert!(axis(&l.store, l.mother).contains("Narození dcery"));
+}
+
+/// Spodní lišta: ze stránky osoby vede do jejího stromu a bez stromu na webu položku nemá.
+#[test]
+fn bottom_bar_follows_sections() {
+    let f = family();
+    let mut options = SiteOptions::default();
+    let page = format!("osoba-{}.html", f.grandpa);
+    let site = generate(&f.store, &options).unwrap();
+    let bar = |html: String| {
+        let start = html.find(r#"<nav class="dock">"#).unwrap();
+        html[start..].split("</nav>").next().unwrap().to_string()
+    };
+    let person = bar(text(&site, &page));
+    assert!(person.contains(&format!(r#"href="strom.html#{}""#, f.grandpa)));
+    assert!(person.contains(r#"href="osoby.html" aria-current="page""#));
+    let home = bar(text(&site, "index.html"));
+    assert!(home.contains(r#"href="index.html" aria-current="page""#));
+    // bez skriptů vede „Více“ na dlaždice na úvodní stránce
+    assert!(text(&site, "index.html").contains(r#"id="casti""#));
+    assert!(
+        bar(text(&site, "statistika.html"))
+            .contains(r##"href="index.html#casti" aria-current="page""##)
+    );
+    options.sections.tree = false;
+    let site = generate(&f.store, &options).unwrap();
+    assert!(!bar(text(&site, &page)).contains("strom.html"));
 }
 
 #[test]
