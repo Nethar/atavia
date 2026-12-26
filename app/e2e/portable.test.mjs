@@ -76,9 +76,9 @@ test("rodokmen zapamatovaný z jiného disku se otevře z disku programu", { ski
       "localStorage.setItem('recentFiles', JSON.stringify(list.slice(0, 1))); return path;",
   );
   assert.equal(saved.slice(0, 2).toLowerCase(), program.slice(0, 2).toLowerCase(), "rodokmen a program jsou na různých discích");
-  await menu("Soubor", "Zavřít");
-  await click(By.css(".recent button.link"));
-  await gone(By.css(".recent"));
+  // po spuštění se sám otevře naposledy otevřený; okno záloh z předchozího testu tím zmizí
+  await driver.navigate().refresh();
+  await el(containing("Jan Testovací", "h1"), 20000);
   const paths = await driver.executeScript("return JSON.parse(localStorage.getItem('recentFiles')).map((f) => f.path)");
   assert.deepEqual(paths, [saved]);
 });
