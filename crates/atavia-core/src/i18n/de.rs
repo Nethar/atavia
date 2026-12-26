@@ -786,6 +786,23 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("history.media_relink", "Pfadänderung {what}"),
     ("history.media_shrink#one", "Verkleinern von {n} Bild"),
     ("history.media_shrink#other", "Verkleinern von {n} Bildern"),
+    (
+        "history.media_out#one",
+        "Verschieben von {n} Datei in einen Ordner",
+    ),
+    (
+        "history.media_out#other",
+        "Verschieben von {n} Dateien in einen Ordner",
+    ),
+    (
+        "media.folder_used",
+        "Der Ordner {path} ist nicht leer. Wählen Sie einen anderen.",
+    ),
+    (
+        "media.bad_copy",
+        "Die Datei {path} wurde nicht richtig geschrieben, im Stammbaum blieb deshalb alles unverändert.",
+    ),
+    ("media.folder_name", "{name} – Dateien"),
     ("history.media_embed", "Speichern {what} im Stammbaum"),
     (
         "history.media_embed_n#one",
@@ -1459,6 +1476,14 @@ pub const TEXTS: &[(&str, &str)] = &[
         "legacy.union_without_partners",
         "Eine Partnerschaft ohne Partner wurde übersprungen.",
     ),
+    ("folder_export.dir_people", "Personen"),
+    ("folder_export.dir_sources", "Quellen"),
+    ("folder_export.dir_other", "Weitere Dateien"),
+    ("folder_export.no_name", "Ohne Namen {id}"),
+    ("folder_export.no_title", "Ohne Titel {id}"),
+    ("folder_export.born", "geb. {surname}"),
+    ("folder_export.dir_shared", "Gemeinsame Fotos"),
+    ("backup.before_media_out", "vor dem Verschieben der Fotos"),
     ("backup.before_shrink", "vor dem Verkleinern der Bilder"),
     ("backup.before_restore", "vor der Wiederherstellung"),
     (

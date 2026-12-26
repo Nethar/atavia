@@ -68,7 +68,7 @@
     {
       "nazev": "Fotky",
       "stranky": [
-        {"soubor": "fotky", "nazev": "Fotky a dokumenty", "slova": "fotografie obrázek vložit sken dokument"},
+        {"soubor": "fotky", "nazev": "Fotky a dokumenty", "slova": "fotografie obrázek vložit sken dokument převést externí odkaz složka"},
         {"soubor": "portret", "nazev": "Portrét z fotky a výřez", "slova": "fotografie obličej profilová"},
         {"soubor": "obliceje", "nazev": "Lidé na fotkách"}
       ]

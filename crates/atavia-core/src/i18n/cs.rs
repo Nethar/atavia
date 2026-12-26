@@ -826,6 +826,18 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("history.media_shrink#one", "zmenšení {n} snímku"),
     ("history.media_shrink#few", "zmenšení {n} snímků"),
     ("history.media_shrink#many", "zmenšení {n} snímků"),
+    ("history.media_out#one", "přesun {n} souboru do složky"),
+    ("history.media_out#few", "přesun {n} souborů do složky"),
+    ("history.media_out#many", "přesun {n} souborů do složky"),
+    (
+        "media.folder_used",
+        "Složka {path} není prázdná. Vyberte jinou.",
+    ),
+    (
+        "media.bad_copy",
+        "Soubor {path} se nezapsal správně, v rodokmenu proto všechno zůstalo beze změny.",
+    ),
+    ("media.folder_name", "{name} – soubory"),
     ("history.media_embed", "uložení {what} do rodokmenu"),
     (
         "history.media_embed_n#one",
@@ -1605,6 +1617,7 @@ pub const TEXTS: &[(&str, &str)] = &[
         "Partnerství bez partnerů bylo přeskočeno.",
     ),
     // část názvu souboru: „Rodokmen před obnovením 2026-12-17 10-00-00.atavia“
+    ("backup.before_media_out", "před přesunem fotek"),
     ("backup.before_shrink", "před zmenšením snímků"),
     ("backup.before_restore", "před obnovením"),
     (
@@ -1981,6 +1994,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("folder_export.no_title", "Bez názvu {id}"),
     ("folder_export.dir_people", "Osoby"),
     ("folder_export.dir_sources", "Prameny"),
+    ("folder_export.dir_shared", "Společné fotky"),
     ("folder_export.dir_other", "Ostatní soubory"),
     ("folder_export.csv_people", "osoby"),
     ("folder_export.csv_citations", "citace pramenů"),

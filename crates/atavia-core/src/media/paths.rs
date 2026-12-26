@@ -25,7 +25,7 @@ pub fn file_name(path: &str) -> &str {
 }
 
 /// Části cesty s jejich začátkem v původním textu.
-fn components(path: &str) -> Vec<(usize, &str)> {
+pub(super) fn components(path: &str) -> Vec<(usize, &str)> {
     let mut out = Vec::new();
     let mut start = 0;
     for (i, c) in path.char_indices() {

@@ -723,6 +723,17 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("history.media_relink", "change path of {what}"),
     ("history.media_shrink#one", "shrink {n} image"),
     ("history.media_shrink#other", "shrink {n} images"),
+    ("history.media_out#one", "move {n} file to a folder"),
+    ("history.media_out#other", "move {n} files to a folder"),
+    (
+        "media.folder_used",
+        "The folder {path} is not empty. Choose another one.",
+    ),
+    (
+        "media.bad_copy",
+        "The file {path} was not written correctly, so nothing in the family tree was changed.",
+    ),
+    ("media.folder_name", "{name} – files"),
     ("history.media_embed", "store {what} in the family tree"),
     (
         "history.media_embed_n#one",
@@ -1389,6 +1400,7 @@ pub const TEXTS: &[(&str, &str)] = &[
         "legacy.union_without_partners",
         "A partnership without partners was skipped.",
     ),
+    ("backup.before_media_out", "before moving photos"),
     ("backup.before_shrink", "before shrinking images"),
     ("backup.before_restore", "before restore"),
     (
@@ -1743,6 +1755,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("folder_export.no_title", "Untitled {id}"),
     ("folder_export.dir_people", "People"),
     ("folder_export.dir_sources", "Sources"),
+    ("folder_export.dir_shared", "Group photos"),
     ("folder_export.dir_other", "Other files"),
     ("folder_export.csv_people", "people"),
     ("folder_export.csv_citations", "source citations"),

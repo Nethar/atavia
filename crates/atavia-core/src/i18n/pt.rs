@@ -781,6 +781,23 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("history.media_relink", "alteração do caminho {what}"),
     ("history.media_shrink#one", "redução de {n} imagem"),
     ("history.media_shrink#other", "redução de {n} imagens"),
+    (
+        "history.media_out#one",
+        "transferência de {n} ficheiro para uma pasta",
+    ),
+    (
+        "history.media_out#other",
+        "transferência de {n} ficheiros para uma pasta",
+    ),
+    (
+        "media.folder_used",
+        "A pasta {path} não está vazia. Escolha outra.",
+    ),
+    (
+        "media.bad_copy",
+        "O ficheiro {path} não foi gravado corretamente, por isso nada mudou na árvore.",
+    ),
+    ("media.folder_name", "{name} – ficheiros"),
     ("history.media_embed", "gravação {what} na árvore"),
     (
         "history.media_embed_n#one",
@@ -1432,6 +1449,14 @@ pub const TEXTS: &[(&str, &str)] = &[
         "legacy.union_without_partners",
         "Foi ignorada uma união sem cônjuges.",
     ),
+    ("folder_export.dir_people", "Pessoas"),
+    ("folder_export.dir_sources", "Fontes"),
+    ("folder_export.dir_other", "Outros ficheiros"),
+    ("folder_export.no_name", "Sem nome {id}"),
+    ("folder_export.no_title", "Sem título {id}"),
+    ("folder_export.born", "n. {surname}"),
+    ("folder_export.dir_shared", "Fotografias de grupo"),
+    ("backup.before_media_out", "antes de mover as fotografias"),
     ("backup.before_shrink", "antes da redução das imagens"),
     ("backup.before_restore", "antes da reposição"),
     ("suggest.death_cause.1", "desconhecida"),

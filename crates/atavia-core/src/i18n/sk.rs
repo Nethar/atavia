@@ -809,6 +809,18 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("history.media_shrink#one", "zmenšenie {n} snímky"),
     ("history.media_shrink#few", "zmenšenie {n} snímok"),
     ("history.media_shrink#many", "zmenšenie {n} snímok"),
+    ("history.media_out#one", "presun {n} súboru do priečinka"),
+    ("history.media_out#few", "presun {n} súborov do priečinka"),
+    ("history.media_out#many", "presun {n} súborov do priečinka"),
+    (
+        "media.folder_used",
+        "Priečinok {path} nie je prázdny. Vyberte iný.",
+    ),
+    (
+        "media.bad_copy",
+        "Súbor {path} sa nezapísal správne, v rodokmeni preto všetko zostalo bez zmeny.",
+    ),
+    ("media.folder_name", "{name} – súbory"),
     ("history.media_embed", "uloženie {what} do rodokmeňa"),
     (
         "history.media_embed_n#one",
@@ -1534,6 +1546,7 @@ pub const TEXTS: &[(&str, &str)] = &[
         "legacy.union_without_partners",
         "Partnerstvo bez partnerov bolo preskočené.",
     ),
+    ("backup.before_media_out", "pred presunom fotiek"),
     ("backup.before_shrink", "pred zmenšením snímok"),
     ("backup.before_restore", "pred obnovením"),
     (
@@ -1904,6 +1917,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("folder_export.no_title", "Bez názvu {id}"),
     ("folder_export.dir_people", "Osoby"),
     ("folder_export.dir_sources", "Pramene"),
+    ("folder_export.dir_shared", "Spoločné fotky"),
     ("folder_export.dir_other", "Ostatné súbory"),
     ("folder_export.csv_people", "osoby"),
     ("folder_export.csv_citations", "citácie prameňov"),

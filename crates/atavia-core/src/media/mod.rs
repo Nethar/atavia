@@ -13,6 +13,7 @@ pub(crate) mod merge_ids;
 mod merge_match;
 mod merge_notes;
 pub mod paths;
+pub mod place;
 pub mod print;
 pub mod same;
 pub mod shrink;

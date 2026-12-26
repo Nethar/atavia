@@ -858,6 +858,23 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("history.media_relink", "modification du chemin {what}"),
     ("history.media_shrink#one", "réduction de {n} image"),
     ("history.media_shrink#other", "réduction de {n} images"),
+    (
+        "history.media_out#one",
+        "déplacement de {n} fichier vers un dossier",
+    ),
+    (
+        "history.media_out#other",
+        "déplacement de {n} fichiers vers un dossier",
+    ),
+    (
+        "media.folder_used",
+        "Le dossier {path} n’est pas vide. Choisissez-en un autre.",
+    ),
+    (
+        "media.bad_copy",
+        "Le fichier {path} n’a pas été écrit correctement, rien n’a donc été modifié dans l’arbre.",
+    ),
+    ("media.folder_name", "{name} – fichiers"),
     ("history.media_embed", "enregistrement {what} dans l’arbre"),
     (
         "history.media_embed_n#one",
@@ -1552,6 +1569,14 @@ pub const TEXTS: &[(&str, &str)] = &[
         "legacy.union_without_partners",
         "Une union sans conjoints a été ignorée.",
     ),
+    ("folder_export.dir_people", "Personnes"),
+    ("folder_export.dir_sources", "Sources"),
+    ("folder_export.dir_other", "Autres fichiers"),
+    ("folder_export.no_name", "Sans nom {id}"),
+    ("folder_export.no_title", "Sans titre {id}"),
+    ("folder_export.born", "née {surname}"),
+    ("folder_export.dir_shared", "Photos de groupe"),
+    ("backup.before_media_out", "avant déplacement des photos"),
     ("backup.before_shrink", "avant réduction des images"),
     ("backup.before_restore", "avant restauration"),
     (

@@ -224,17 +224,29 @@ pub(crate) struct Layout {
     dirs: [String; 3],
 }
 
+/// Kam přijde fotka, kterou má víc osob.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Shared {
+    /// Kopie do složky každé osoby; i jinak se médium uloží všude, kde se používá.
+    Copies,
+    /// Každé médium jen jednou, společná fotka k první osobě.
+    FirstPerson,
+    /// Každé médium jen jednou, společné fotky do vlastní složky.
+    OwnFolder,
+}
+
 impl Store {
-    /// Rozmístí média do složek pod `prefix` (prázdný = kořen). `copies`: společná fotka
-    /// u každé osoby, jinak každé médium jen jednou. `include` vybere média, která se
+    /// Rozmístí média do složek pod `prefix` (prázdný = kořen). `shared` určuje místo
+    /// společných fotek. `include` vybere média, která se
     /// ukládají; ostatní se přeskočí. `reserved` jsou názvy, které už jsou obsazené.
     pub(crate) fn media_layout(
         &self,
         prefix: &str,
-        copies: bool,
+        shared: Shared,
         include: impl Fn(i64, bool, Option<&str>) -> bool,
         reserved: &[String],
     ) -> Result<Layout, StoreError> {
+        let copies = shared == Shared::Copies;
         let mut names = Names::default();
         for r in reserved {
             names.used.insert(r.to_lowercase());
@@ -252,6 +264,7 @@ impl Store {
         let sources_dir = sub(tr!("folder_export.dir_sources"));
         let people_dir = sub(tr!("folder_export.dir_people"));
         let other_dir = sub(tr!("folder_export.dir_other"));
+        let shared_dir = sub(tr!("folder_export.dir_shared"));
         let mut people_cache: HashMap<i64, Option<PersonRef>> = HashMap::new();
         let mut person = |id: i64| -> Result<Option<PersonRef>, StoreError> {
             if let Some(r) = people_cache.get(&id) {
@@ -358,7 +371,12 @@ impl Store {
         // Fotky a dokumenty po osobách
         let mut folders: HashMap<i64, String> = HashMap::new();
         let mut people_of: HashMap<i64, Vec<String>> = HashMap::new();
-        for (media_id, person_id) in self.media_owners()? {
+        let owners = self.media_owners()?;
+        let mut owner_count: HashMap<i64, usize> = HashMap::new();
+        for (media_id, _) in &owners {
+            *owner_count.entry(*media_id).or_default() += 1;
+        }
+        for (media_id, person_id) in owners {
             let Some(m) = media.get(&media_id) else {
                 continue;
             };
@@ -369,10 +387,14 @@ impl Store {
             if !ok(m) || (!copies && primary.contains_key(&m.id)) {
                 continue;
             }
-            let folder = folders
-                .entry(person_id)
-                .or_insert_with(|| names.take(&people_dir, &person_folder(&r), ""))
-                .clone();
+            let folder = if shared == Shared::OwnFolder && owner_count[&media_id] > 1 {
+                shared_dir.clone()
+            } else {
+                folders
+                    .entry(person_id)
+                    .or_insert_with(|| names.take(&people_dir, &person_folder(&r), ""))
+                    .clone()
+            };
             let rel = names.take(&folder, &media_stem(m), &m.ext);
             files.push((rel.clone(), m.id));
             primary.entry(m.id).or_insert(rel);
@@ -437,7 +459,7 @@ impl Store {
         let missing = std::cell::RefCell::new(Vec::<String>::new());
         let layout = self.media_layout(
             "",
-            true,
+            Shared::Copies,
             |_, has_data, linked| {
                 if has_data {
                     return true;
@@ -743,7 +765,7 @@ impl Store {
 }
 
 /// Cesta uvnitř složky zálohy (žádné `..` ani absolutní cesty ze seznamu souborů).
-fn inside(dir: &Path, rel: &str) -> Option<PathBuf> {
+pub(crate) fn inside(dir: &Path, rel: &str) -> Option<PathBuf> {
     let rel = Path::new(rel);
     rel.components()
         .all(|c| matches!(c, Component::Normal(_)))

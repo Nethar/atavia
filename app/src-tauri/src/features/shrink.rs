@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 
 use atavia_core::media::shrink::{self, FileSaving, ShrinkPlan};
+use atavia_core::{Store, StoreError};
 use serde::Serialize;
 use tauri::Manager;
 
@@ -68,6 +69,23 @@ pub(crate) async fn media_shrink(
     ids: Vec<i64>,
     app: tauri::AppHandle,
 ) -> Result<Edited<Shrunk>, UiError> {
+    change_stored(
+        app,
+        !ids.is_empty(),
+        atavia_core::tr!("backup.before_shrink"),
+        move |s| s.shrink_media(&ids),
+    )
+    .await
+}
+
+/// Odloží zálohu s popisem `label` (jen s `backup`), provede úpravu uložených
+/// souborů a vrátí disku uvolněné místo.
+pub(crate) async fn change_stored(
+    app: tauri::AppHandle,
+    backup: bool,
+    label: String,
+    change: impl FnOnce(&mut Store) -> Result<usize, StoreError> + Send + 'static,
+) -> Result<Edited<Shrunk>, UiError> {
     background(move || {
         let state = app.state::<AppState>();
         let (path, password) = {
@@ -77,9 +95,9 @@ pub(crate) async fn media_shrink(
             (tree.path.clone(), tree.store.password().map(str::to_string))
         };
         if let (false, Some(path), Some(root)) =
-            (ids.is_empty(), path.as_deref(), crate::backups_root(&app))
+            (!backup, path.as_deref(), crate::backups_root(&app))
         {
-            set_aside(&root, path, password.as_deref())?;
+            set_aside(&root, path, password.as_deref(), &label)?;
         }
         let size = |path: &Option<PathBuf>| {
             path.as_ref()
@@ -89,7 +107,7 @@ pub(crate) async fn media_shrink(
         crate::wait_for_backup();
         mutate(&state, |s| {
             let before = size(&path);
-            let count = s.shrink_media(&ids)?;
+            let count = change(s)?;
             let compact_error = s.compact().err().map(|e| e.to_string());
             Ok(Shrunk {
                 count,
@@ -102,15 +120,11 @@ pub(crate) async fn media_shrink(
     .await
 }
 
-/// Záloha stavu před zmenšením; běžná záloha se mezitím nespustí.
-fn set_aside(root: &Path, path: &Path, password: Option<&str>) -> Result<(), UiError> {
+/// Záloha stavu před úpravou; běžná záloha se mezitím nespustí.
+fn set_aside(root: &Path, path: &Path, password: Option<&str>, label: &str) -> Result<(), UiError> {
     crate::wait_for_backup();
     BACKUP_RUNNING.store(true, Ordering::Release);
-    let result = atavia_core::safety::Backups::new(root, path).set_aside(
-        path,
-        password,
-        &atavia_core::tr!("backup.before_shrink"),
-    );
+    let result = atavia_core::safety::Backups::new(root, path).set_aside(path, password, label);
     BACKUP_RUNNING.store(false, Ordering::Release);
     result?;
     Ok(())

@@ -35,7 +35,7 @@ const MIN_FILE_SAVING: u64 = 500_000;
 /// Přípony obrázků ukládaných bez ztrát.
 const LOSSLESS: &[&str] = &["png", "bmp", "tif", "tiff"];
 /// Kolik bajtů se převede jedním krokem: krok Zpět drží původní obsah v paměti.
-const MAX_STEP: u64 = 500_000_000;
+pub(super) const MAX_STEP: u64 = 500_000_000;
 
 /// Skupina obrázku v přehledu úspor; každý obrázek je právě v jedné.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -564,7 +564,7 @@ pub(super) fn originals_of_size(
 }
 
 impl Store {
-    fn pages(&self, pragma: &str) -> Result<u64, StoreError> {
+    pub(super) fn pages(&self, pragma: &str) -> Result<u64, StoreError> {
         let count: i64 = self.conn.pragma_query_value(None, pragma, |r| r.get(0))?;
         let size: i64 = self
             .conn
