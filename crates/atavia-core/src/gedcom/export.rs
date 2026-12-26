@@ -7,6 +7,7 @@ use rusqlite::OptionalExtension;
 use serde::{Deserialize, Serialize};
 
 use super::dates::{date_text, to_gedcom};
+use super::files::to_url;
 use super::uid::{self, UidKind};
 use crate::card::EVENT_ORDER;
 use crate::date::GenDate;
@@ -1284,7 +1285,8 @@ impl Store {
                 m.file_type.clone()
             };
             out.raw(0, &format!("@M{id}@"), "OBJE");
-            out.line(1, "FILE", &path);
+            let url = if v7 { to_url(&path) } else { path };
+            out.line(1, "FILE", &url);
             out.raw(2, "FORM", &media_form(&ext, v7));
             let medi = match m.kind.as_str() {
                 "photo" | "portrait" => "photo",
