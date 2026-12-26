@@ -12,6 +12,7 @@ mod lock;
 mod model;
 mod pages;
 pub mod privacy;
+mod progress;
 mod scans;
 mod scope;
 mod single;
@@ -31,6 +32,7 @@ pub use lock::Protection;
 pub(crate) use html::{detail_label, parent_label, relation_label};
 pub(crate) use pages::capitalize_first;
 pub use privacy::{Field, FieldRule, Hide, Privacy, Profile};
+pub use progress::{Progress, Step};
 pub use scope::Scope;
 
 /// Barevný vzhled webu.
@@ -224,6 +226,16 @@ fn completed(options: &SiteOptions) -> SiteOptions {
 
 /// Vytvoří web z rodokmenu.
 pub fn generate(store: &Store, options: &SiteOptions) -> Result<Site, StoreError> {
+    generate_with(store, options, &Progress::none())
+}
+
+/// Vytvoří web z rodokmenu a průběžně hlásí postup.
+pub fn generate_with(
+    store: &Store,
+    options: &SiteOptions,
+    progress: &Progress,
+) -> Result<Site, StoreError> {
+    progress.store(Step::Pages, 0, 1)?;
     let options = completed(options);
     let m = model::Model::build(store, &options)?;
     let mut scans = if options.source_scans {
@@ -231,15 +243,18 @@ pub fn generate(store: &Store, options: &SiteOptions) -> Result<Site, StoreError
     } else {
         scans::Scans::default()
     };
-    let mut files = pages::render(&m, &options, &scans);
+    let mut files = pages::render(&m, &options, &scans, progress)?;
     files.append(&mut scans.files);
     // obsah fotek a dokumentů
     let mut media = 0;
-    for id in m
+    let ids: Vec<i64> = m
         .media
         .keys()
         .chain(m.portraits.iter().filter(|p| !m.media.contains_key(p)))
-    {
+        .copied()
+        .collect();
+    for (i, id) in ids.iter().enumerate() {
+        progress.store(Step::Media, i, ids.len())?;
         if let Some(data) = media_bytes(store, *id)? {
             files.push(SiteFile {
                 path: pages::media_file(&m, *id),
@@ -346,8 +361,15 @@ impl Site {
     /// Pokud ve složce je starší export, nejdřív se smaže: na webu by zůstaly osoby, které
     /// už do něj nepatří, a vedle zaheslovaného webu i čitelné stránky.
     pub fn write_dir(&self, dir: &Path) -> std::io::Result<()> {
+        self.write_dir_with(dir, &Progress::none())
+    }
+
+    /// `write_dir` s postupem. Přerušit jde jen před prvním zápisem, složka proto nezůstane napůl.
+    pub fn write_dir_with(&self, dir: &Path, progress: &Progress) -> std::io::Result<()> {
+        progress.at(Step::Write, 0, self.files.len())?;
         remove_old_export(dir)?;
-        for f in &self.files {
+        for (i, f) in self.files.iter().enumerate() {
+            let _ = progress.at(Step::Write, i, self.files.len());
             let path = dir.join(&f.path);
             if let Some(parent) = path.parent() {
                 std::fs::create_dir_all(parent)?;
@@ -360,12 +382,29 @@ impl Site {
     /// Web jako jediný soubor HTML pro mobil (stránky jako oddíly, obrázky uvnitř,
     /// bez interaktivního stromu a hledání).
     pub fn to_single_html(&self, options: &SiteOptions) -> Vec<u8> {
-        single::single_html(self, options, pages::STYLE, pages::SCRIPT, true)
+        self.to_single_html_with(options, &Progress::none())
+            .unwrap_or_default()
+    }
+
+    pub fn to_single_html_with(
+        &self,
+        options: &SiteOptions,
+        progress: &Progress,
+    ) -> std::io::Result<Vec<u8>> {
+        single::single_html(self, options, pages::STYLE, pages::SCRIPT, true, progress)
     }
 
     /// Zaheslovaný web: stránka s políčkem na heslo a zašifrované soubory `data/N.js`.
     pub fn protected(&self, protection: &Protection) -> std::io::Result<Site> {
-        lock::protect(self, protection)
+        self.protected_with(protection, &Progress::none())
+    }
+
+    pub fn protected_with(
+        &self,
+        protection: &Protection,
+        progress: &Progress,
+    ) -> std::io::Result<Site> {
+        lock::protect(self, protection, progress)
     }
 
     /// Zaheslovaný web jako jediný soubor HTML.
@@ -374,18 +413,32 @@ impl Site {
         options: &SiteOptions,
         protection: &Protection,
     ) -> std::io::Result<Vec<u8>> {
-        lock::protect_single(self, options, protection)
+        self.to_protected_single_html_with(options, protection, &Progress::none())
+    }
+
+    pub fn to_protected_single_html_with(
+        &self,
+        options: &SiteOptions,
+        protection: &Protection,
+        progress: &Progress,
+    ) -> std::io::Result<Vec<u8>> {
+        lock::protect_single(self, options, protection, progress)
     }
 
     /// Web jako archiv ZIP (vše ve složce `folder`).
     pub fn to_zip(&self, folder: &str) -> std::io::Result<Vec<u8>> {
+        self.to_zip_with(folder, &Progress::none())
+    }
+
+    pub fn to_zip_with(&self, folder: &str, progress: &Progress) -> std::io::Result<Vec<u8>> {
         let mut buf = Cursor::new(Vec::new());
         let mut zip = zip::ZipWriter::new(&mut buf);
         let deflate = zip::write::SimpleFileOptions::default()
             .compression_method(zip::CompressionMethod::Deflated);
         let stored = zip::write::SimpleFileOptions::default()
             .compression_method(zip::CompressionMethod::Stored);
-        for f in &self.files {
+        for (i, f) in self.files.iter().enumerate() {
+            progress.at(Step::Pack, i, self.files.len())?;
             let packed = f.path.starts_with("media/")
                 && !f.path.ends_with(".svg")
                 && !f.path.ends_with(".txt");

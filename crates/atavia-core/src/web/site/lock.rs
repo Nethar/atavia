@@ -16,14 +16,13 @@ use std::fmt::Write as _;
 use std::io::{Error, ErrorKind, Result, Write as _};
 use std::path::Path;
 
-use aes_gcm::aead::{Aead, KeyInit, Payload};
-use aes_gcm::{Aes256Gcm, Nonce};
+use atavia_seal::{Cipher, base64};
 use serde_json::{Map, Value, json};
 use unicode_normalization::UnicodeNormalization;
 
 use super::html::h;
-use super::single::{base64, single_html};
-use super::{Site, SiteFile, SiteOptions, pages};
+use super::single::single_html;
+use super::{Progress, Site, SiteFile, SiteOptions, Step, pages};
 
 const PAGE_STYLE: &str = include_str!("assets/lock.css");
 const PAGE_SCRIPT: &str = include_str!("assets/lock.js");
@@ -83,7 +82,7 @@ struct Locked {
     id: String,
     salt: [u8; 16],
     iterations: u32,
-    cipher: Aes256Gcm,
+    cipher: Cipher,
 }
 
 impl Locked {
@@ -99,31 +98,20 @@ impl Locked {
             Some(s) => s,
             None => random()?,
         };
-        let mut key = [0u8; 32];
-        pbkdf2::pbkdf2_hmac::<sha2::Sha256>(password.as_bytes(), &salt, iterations, &mut key);
         Ok(Self {
             id: hex(&random::<8>()?),
             salt,
             iterations,
-            cipher: Aes256Gcm::new(&key.into()),
+            cipher: Cipher::from_password(&password, &salt, iterations),
         })
     }
 
     /// Zašifrovaný balík v base64.
     fn seal(&self, n: usize, data: &[u8]) -> Result<String> {
-        let nonce = random::<12>()?;
         let aad = format!("{}/{n}", self.id);
-        let sealed = self
-            .cipher
-            .encrypt(
-                &Nonce::from(nonce),
-                Payload {
-                    msg: data,
-                    aad: aad.as_bytes(),
-                },
-            )
-            .map_err(|e| Error::other(e.to_string()))?;
-        Ok(base64(&[nonce.as_slice(), &sealed].concat()))
+        self.cipher
+            .seal(random()?, aad.as_bytes(), data)
+            .map_err(|e| Error::other(e.to_string()))
     }
 
     /// Stránka s políčkem na heslo; `data` jsou balíky webu v jednom souboru.
@@ -235,19 +223,28 @@ fn pack<'a>(files: impl Iterator<Item = (&'a str, &'a [u8])> + Clone) -> Result<
     Ok(packs)
 }
 
-fn seal_all(locked: &Locked, packs: &[Vec<u8>]) -> Result<Vec<String>> {
+fn seal_all(locked: &Locked, packs: &[Vec<u8>], progress: &Progress) -> Result<Vec<String>> {
     packs
         .iter()
         .enumerate()
-        .map(|(n, d)| locked.seal(n, d))
+        .map(|(n, d)| {
+            progress.at(Step::Encrypt, n, packs.len())?;
+            locked.seal(n, d)
+        })
         .collect()
 }
 
-pub(super) fn protect(site: &Site, protection: &Protection) -> Result<Site> {
-    protect_with(site, protection, ITERATIONS)
+pub(super) fn protect(site: &Site, protection: &Protection, progress: &Progress) -> Result<Site> {
+    encrypt(site, protection, ITERATIONS, progress)
 }
 
-fn protect_with(site: &Site, protection: &Protection, iterations: u32) -> Result<Site> {
+fn encrypt(
+    site: &Site,
+    protection: &Protection,
+    iterations: u32,
+    progress: &Progress,
+) -> Result<Site> {
+    progress.at(Step::Encrypt, 0, 1)?;
     let locked = Locked::new(protection, iterations)?;
     let packs = pack(
         site.files
@@ -258,7 +255,7 @@ fn protect_with(site: &Site, protection: &Protection, iterations: u32) -> Result
         path: "index.html".into(),
         data: locked.page(None),
     }];
-    for (n, d) in seal_all(&locked, &packs)?.into_iter().enumerate() {
+    for (n, d) in seal_all(&locked, &packs, progress)?.into_iter().enumerate() {
         files.push(SiteFile {
             path: format!("data/{n}.js"),
             data: format!("{DATA_START}{n},\"{d}\")\n").into_bytes(),
@@ -275,16 +272,18 @@ pub(super) fn protect_single(
     site: &Site,
     options: &SiteOptions,
     protection: &Protection,
+    progress: &Progress,
 ) -> Result<Vec<u8>> {
     let locked = Locked::new(protection, ITERATIONS)?;
-    let page = single_html(site, options, pages::STYLE, pages::SCRIPT, false);
+    let page = single_html(site, options, pages::STYLE, pages::SCRIPT, false, progress)?;
+    progress.at(Step::Encrypt, 0, 1)?;
     let media = site
         .files
         .iter()
         .filter(|f| f.path.starts_with("media/"))
         .map(|f| (f.path.as_str(), f.data.as_slice()));
     let packs = pack(std::iter::once(("index.html", page.as_slice())).chain(media))?;
-    Ok(locked.page(Some(&seal_all(&locked, &packs)?)))
+    Ok(locked.page(Some(&seal_all(&locked, &packs, progress)?)))
 }
 
 /// Smaže balíky staršího zaheslovaného exportu; jiné soubory ve složce `data` zůstanou.
@@ -331,6 +330,10 @@ mod tests {
             people: 1,
             media: 0,
         }
+    }
+
+    fn protect_with(site: &Site, protection: &Protection, iterations: u32) -> Result<Site> {
+        encrypt(site, protection, iterations, &Progress::none())
     }
 
     fn protection(password: &str) -> Protection {

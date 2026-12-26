@@ -1,0 +1,1 @@
+Vylepšení: Při ukládání webových stránek a přípravě náhledu je vidět, co se právě dělá a kolik procent je hotovo, a ukládání jde zrušit.

@@ -5,7 +5,7 @@
   // Export rodokmenu jako webové stránky (náhrada programu Ancestry2HTML).
   // Nastavení se pamatuje pro každý rodokmen zvlášť.
   import { untrack } from "svelte";
-  import { invoke } from "@tauri-apps/api/core";
+  import { Channel, invoke } from "@tauri-apps/api/core";
   import { open, save } from "@tauri-apps/plugin-dialog";
   import Modal from "$lib/Modal.svelte";
   import PersonPicker from "$lib/PersonPicker.svelte";
@@ -14,7 +14,7 @@
   import { errorText } from "$lib/util";
   import {
     emptySelection, loadSettings, newSalt, safeFileName, saveSettings,
-    type Hide, type Scope, type SiteOptions, type SiteSummary, type WebExportChoices, type WebExportResult,
+    type Hide, type SaveProgress, type Scope, type SiteOptions, type SiteSummary, type WebExportChoices, type WebExportResult,
   } from "./types";
 
   let { app, onclose }: FeatureProps = $props();
@@ -71,7 +71,10 @@
   let choices = $state<WebExportChoices | null>(null);
   let summary = $state<SiteSummary | null>(null);
   let error = $state("");
-  let busy = $state("");
+  /** Postup ukládání nebo náhledu; null = nic neběží. */
+  let progress = $state<SaveProgress | null>(null);
+  let cancelled = $state(false);
+  let job = 0;
   let done = $state<WebExportResult | null>(null);
   let pickMain = $state(false);
 
@@ -137,29 +140,40 @@
   });
   const homeIn = (theme: string) => home.replace('data-theme="classic"', `data-theme="${theme}"`);
 
-  async function run(label: string, f: () => Promise<void>) {
+  /** Pustí ukládání s ukazatelem; `f` dostane, co příkaz k hlášení postupu potřebuje. */
+  async function run(f: (track: { job: number; progress: Channel<SaveProgress> }) => Promise<void>) {
     error = "";
-    busy = label;
+    cancelled = false;
+    progress = { step: "pages", part: 0 };
+    job = 1 + Math.floor(Math.random() * 0xfffffffe);
+    const channel = new Channel<SaveProgress>();
+    // opožděná zpráva už nesmí ukazatel znovu ukázat
+    channel.onmessage = (p) => progress && (progress = p);
     try {
-      await f();
+      await f({ job, progress: channel });
       saveSettings(KEY, $state.snapshot(options));
       saveSettings(LOCK_KEY, $state.snapshot(lock));
     } catch (e: any) {
       error = errorText(e);
     } finally {
-      busy = "";
+      progress = null;
     }
   }
 
-  const preview = () => run(tx().preparing, () => invoke("web_export_preview", { options: $state.snapshot(options) }));
+  function cancel() {
+    cancelled = true;
+    invoke("web_export_cancel", { job });
+  }
+
+  const preview = () => run((track) => invoke("web_export_preview", { options: $state.snapshot(options), ...track }));
 
   const toFolder = async () => {
     const lockWith = protection();
     if (lockWith === false) return;
     const path = await open({ directory: true, title: tx().folderDialog });
     if (typeof path !== "string") return;
-    await run(tx().saving, async () => {
-      done = await invoke<WebExportResult>("web_export_save", { options: $state.snapshot(options), path, zip: false, protection: lockWith });
+    await run(async (track) => {
+      done = await invoke<WebExportResult | null>("web_export_save", { options: $state.snapshot(options), path, zip: false, protection: lockWith, ...track });
     });
   };
 
@@ -171,8 +185,8 @@
       filters: [{ name: tx().zipFilter, extensions: ["zip"] }],
     });
     if (!path) return;
-    await run(tx().saving, async () => {
-      done = await invoke<WebExportResult>("web_export_save", { options: $state.snapshot(options), path, zip: true, protection: lockWith });
+    await run(async (track) => {
+      done = await invoke<WebExportResult | null>("web_export_save", { options: $state.snapshot(options), path, zip: true, protection: lockWith, ...track });
     });
   };
 
@@ -189,11 +203,11 @@
       filters: [{ name: tx().mobileFilter, extensions: ["html"] }],
     });
     if (!path) return;
-    await run(tx().saving, async () => {
-      done = await invoke<WebExportResult>("web_export_save", {
-        options: $state.snapshot(options), path, zip: false, single: true, protection: lockWith,
+    await run(async (track) => {
+      done = await invoke<WebExportResult | null>("web_export_save", {
+        options: $state.snapshot(options), path, zip: false, single: true, protection: lockWith, ...track,
       });
-      mobile = true;
+      mobile = !!done;
     });
   };
 
@@ -348,7 +362,14 @@
     </div>
   {/if}
 
-  {#if summary && !done}
+  {#if progress}
+    <!-- na místě souhrnu, aby okno neměnilo velikost -->
+    <p class="summary saving">
+      <span role="status">{tx().steps[progress.step]}</span>
+      <progress max="1" value={progress.part}></progress>
+      <span class="percent">{Math.round(progress.part * 100)} %</span>
+    </p>
+  {:else if summary && !done}
     <p class="summary">{tx().summary(summary.people, summary.living, summary.pages, summary.media)}</p>
   {/if}
   {#if error}<p class="error">{error}</p>{/if}
@@ -357,10 +378,13 @@
     {#if done}
       {#if done.index}<button onclick={() => invoke("web_export_open", { path: done!.index })}>{tx().openBrowser}</button>{/if}
       <button class="primary" onclick={onclose}>{tx().finish}</button>
+    {:else if progress}
+      <!-- rozepsanou složku nejde nechat napůl, zápis se proto už nepřerušuje -->
+      <button onclick={cancel} disabled={cancelled || progress.step === "write"}>{tx().cancelSave}</button>
     {:else}
-      <button onclick={preview} disabled={!!busy}>{tx().preview}</button>
+      <button onclick={preview}>{tx().preview}</button>
       <span class="save">
-        <button class="primary" onclick={() => (saveMenu = !saveMenu)} disabled={!!busy} title={tx().saveTitle} aria-haspopup="menu" aria-expanded={saveMenu}>{busy || tx().save}</button>
+        <button class="primary" onclick={() => (saveMenu = !saveMenu)} title={tx().saveTitle} aria-haspopup="menu" aria-expanded={saveMenu}>{tx().save}</button>
         {#if saveMenu}
           <div class="save-menu" role="menu">
             {#each saveItems() as item (item.label)}
@@ -425,6 +449,11 @@
   /* kliknout jde na celou kartu */
   .theme button::after { content: ""; position: absolute; inset: 0; }
   .summary { margin: 0.8rem 0 0; font-size: 0.9rem; }
+  .saving { display: flex; align-items: center; gap: 0.6rem; }
+  /* pevná šířka textu: ukazatel se při změně kroku neposouvá */
+  .saving [role="status"] { flex: 0 1 17rem; }
+  .saving progress { flex: 1; min-width: 6rem; }
+  .percent { min-width: 3rem; text-align: right; }
   .done p { margin: 0 0 0.6rem; }
   .error { margin: 0.5rem 0 0; color: var(--danger); }
   @media (max-width: 46rem) { .layout { grid-template-columns: 1fr; } }

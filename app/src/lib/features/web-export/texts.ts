@@ -8,8 +8,8 @@ export const tx = localized({
     title: "Webové stránky",
     /** Výchozí nadpis webu; parametr je název rodokmenu (může být prázdný). */
     defaultTitle: (name: string) => (name ? `Rodokmen – ${name}` : "Rodokmen"),
-    preparing: "Připravuji náhled…",
-    saving: "Ukládám…",
+    steps: { pages: "Tvořím stránky…", media: "Načítám fotky a soubory…", encrypt: "Šifruji…", pack: "Skládám soubor…", write: "Zapisuji na disk…" },
+    cancelSave: "Zrušit",
     folderDialog: "Složka pro webové stránky",
     zipFilter: "Archiv ZIP",
     sections: {
@@ -122,8 +122,8 @@ export const tx = localized({
     menuTitle: "Rodokmeň ako webové stránky: zoznamy, stránky osôb, strom, miesta, fotografie a štatistika",
     title: "Webové stránky",
     defaultTitle: (name: string) => (name ? `Rodokmeň – ${name}` : "Rodokmeň"),
-    preparing: "Pripravujem náhľad…",
-    saving: "Ukladám…",
+    steps: { pages: "Vytváram stránky…", media: "Načítavam fotky a súbory…", encrypt: "Šifrujem…", pack: "Skladám súbor…", write: "Zapisujem na disk…" },
+    cancelSave: "Zrušiť",
     folderDialog: "Priečinok pre webové stránky",
     zipFilter: "Archív ZIP",
     sections: {
@@ -228,8 +228,8 @@ export const tx = localized({
     menuTitle: "Family tree as a website: lists, person pages, chart, places, photos and statistics",
     title: "Website",
     defaultTitle: (name: string) => (name ? `${name} family tree` : "Family tree"),
-    preparing: "Preparing preview…",
-    saving: "Saving…",
+    steps: { pages: "Creating pages…", media: "Loading photos and files…", encrypt: "Encrypting…", pack: "Putting the file together…", write: "Writing to disk…" },
+    cancelSave: "Cancel",
     folderDialog: "Folder for the website",
     zipFilter: "ZIP archive",
     sections: {
@@ -332,8 +332,8 @@ export const tx = localized({
     menuTitle: "Stammbaum als Webseiten: Listen, Personenseiten, Baum, Orte, Fotos und Statistik",
     title: "Webseiten",
     defaultTitle: (name) => (name ? `Stammbaum – ${name}` : "Stammbaum"),
-    preparing: "Vorschau wird vorbereitet…",
-    saving: "Wird gespeichert…",
+    steps: { pages: "Seiten werden erstellt…", media: "Fotos und Dateien werden geladen…", encrypt: "Wird verschlüsselt…", pack: "Datei wird zusammengestellt…", write: "Wird auf die Festplatte geschrieben…" },
+    cancelSave: "Abbrechen",
     folderDialog: "Ordner für die Webseiten",
     zipFilter: "ZIP-Archiv",
     sections: {
@@ -436,8 +436,8 @@ export const tx = localized({
     menuTitle: "L’arbre sous forme de site web : listes, pages des personnes, arbre, lieux, photos et statistiques",
     title: "Site web",
     defaultTitle: (name) => (name ? `Généalogie – ${name}` : "Généalogie"),
-    preparing: "Préparation de l’aperçu…",
-    saving: "Enregistrement…",
+    steps: { pages: "Création des pages…", media: "Chargement des photos et des fichiers…", encrypt: "Chiffrement…", pack: "Assemblage du fichier…", write: "Écriture sur le disque…" },
+    cancelSave: "Annuler",
     folderDialog: "Dossier du site web",
     zipFilter: "Archive ZIP",
     sections: {
@@ -540,8 +540,8 @@ export const tx = localized({
     menuTitle: "Drzewo jako strona internetowa: listy, strony osób, drzewo, miejsca, zdjęcia i statystyka",
     title: "Strona internetowa",
     defaultTitle: (name) => (name ? `Drzewo genealogiczne – ${name}` : "Drzewo genealogiczne"),
-    preparing: "Przygotowuję podgląd…",
-    saving: "Zapisywanie…",
+    steps: { pages: "Tworzenie stron…", media: "Wczytywanie zdjęć i plików…", encrypt: "Szyfrowanie…", pack: "Składanie pliku…", write: "Zapisywanie na dysku…" },
+    cancelSave: "Anuluj",
     folderDialog: "Folder na stronę internetową",
     zipFilter: "Archiwum ZIP",
     sections: {
@@ -644,8 +644,8 @@ export const tx = localized({
     menuTitle: "A árvore como páginas web: listas, páginas das pessoas, árvore, locais, fotografias e estatística",
     title: "Páginas web",
     defaultTitle: (name) => (name ? `Árvore genealógica – ${name}` : "Árvore genealógica"),
-    preparing: "A preparar a pré-visualização…",
-    saving: "A guardar…",
+    steps: { pages: "A criar as páginas…", media: "A carregar fotografias e ficheiros…", encrypt: "A encriptar…", pack: "A compor o ficheiro…", write: "A escrever no disco…" },
+    cancelSave: "Cancelar",
     folderDialog: "Pasta para as páginas web",
     zipFilter: "Arquivo ZIP",
     sections: {

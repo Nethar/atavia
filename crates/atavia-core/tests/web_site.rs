@@ -287,6 +287,58 @@ fn site_zip_and_folder() {
     std::fs::remove_dir_all(dir).unwrap();
 }
 
+/// Postup jen roste, projde všechny kroky a zrušené ukládání nechá složku, jak byla.
+#[test]
+fn saving_reports_progress_and_can_be_cancelled() {
+    use atavia_core::web::generate_with;
+    use atavia_core::web::site::{Progress, Protection, Step};
+    use std::cell::RefCell;
+
+    let f = family();
+    let options = SiteOptions::default();
+    let password = Protection {
+        password: "modrá kočka letí".into(),
+        salt: String::new(),
+    };
+    let dir = std::env::temp_dir().join(format!("atavia-web-progress-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    generate(&f.store, &options)
+        .unwrap()
+        .write_dir(&dir)
+        .unwrap();
+
+    // stop = krok, na jehož začátku se uložení zruší
+    let save = |stop: Option<Step>| {
+        let seen = RefCell::new(Vec::new());
+        let report = |step: Step, part: f64| {
+            seen.borrow_mut().push((step, part));
+            stop != Some(step)
+        };
+        let steps = [Step::Pages, Step::Encrypt, Step::Write];
+        let progress = Progress::new(&steps, &report);
+        let done = generate_with(&f.store, &options, &progress)
+            .map_err(|e| e.to_string())
+            .and_then(|s| {
+                s.protected_with(&password, &progress)
+                    .and_then(|s| s.write_dir_with(&dir, &progress))
+                    .map_err(|e| e.to_string())
+            });
+        (done.is_ok(), seen.into_inner())
+    };
+    for stop in [Step::Pages, Step::Encrypt, Step::Write] {
+        assert!(!save(Some(stop)).0, "{stop:?}");
+        assert!(dir.join("osoby.html").is_file() && !dir.join("data").exists());
+    }
+    let (done, seen) = save(None);
+    assert!(done && dir.join("data/0.js").is_file() && !dir.join("osoby.html").exists());
+    assert!(seen.windows(2).all(|w| w[0].1 <= w[1].1));
+    assert!(seen.iter().all(|(_, p)| (0.0..=1.0).contains(p)));
+    let mut steps: Vec<Step> = seen.iter().map(|(s, _)| *s).collect();
+    steps.dedup();
+    assert_eq!(steps, [Step::Pages, Step::Encrypt, Step::Write]);
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
 /// Mapa míst: jen místa se souřadnicemi, která jsou na webu; skryté místo žijící
 /// osoby se na mapu nedostane. Odkazy do map vedou na souřadnice.
 #[test]

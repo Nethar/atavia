@@ -1,10 +1,13 @@
 //! Export rodokmenu jako webové stránky a tabulky.
 
+use std::cell::Cell;
 use std::path::Path;
+use std::sync::atomic::{AtomicU32, Ordering};
 
 use atavia_core::web::{self, ColumnInfo, Delimiter, Table, TableOptions};
 use serde::{Deserialize, Serialize};
-use tauri::State;
+use tauri::ipc::Channel;
+use tauri::{Manager, State};
 
 use crate::{AppState, UiError, read_tree, read_tree_bg, ui_error};
 
@@ -79,7 +82,7 @@ pub async fn table_export_save(
 
 // ── webové stránky ──
 
-use atavia_core::web::site::{Field, Privacy, Profile, Protection, Theme};
+use atavia_core::web::site::{Field, Privacy, Profile, Progress, Protection, Step, Theme};
 use atavia_core::web::{SiteOptions, SiteSummary};
 use tauri_plugin_opener::OpenerExt;
 
@@ -158,64 +161,149 @@ pub struct WebExportResult {
     index: Option<String>,
 }
 
+/// Postup ukládání webu pro ukazatel v okně.
+#[derive(Clone, Serialize)]
+pub struct WebExportProgress {
+    step: Step,
+    /// Hotový díl celé práce (0 až 1).
+    part: f64,
+}
+
+/// Číslo ukládání, které má skončit (tlačítko Zrušit).
+static CANCELLED: AtomicU32 = AtomicU32::new(0);
+
+/// Zruší ukládání s číslem `job`. Do složky se nezapíše nic, dokud není celý web připravený.
+#[tauri::command]
+pub fn web_export_cancel(job: u32) {
+    CANCELLED.store(job, Ordering::Relaxed);
+}
+
+/// Pustí `work` mimo hlavní vlákno s ukazatelem postupu; `None` = zrušeno.
+async fn with_progress<T: Send + 'static>(
+    job: u32,
+    steps: Vec<Step>,
+    channel: Channel<WebExportProgress>,
+    work: impl FnOnce(&Progress) -> Result<T, UiError> + Send + 'static,
+) -> Result<Option<T>, UiError> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let sent = Cell::new(None);
+        let stopped = Cell::new(false);
+        let report = |step: Step, part: f64| {
+            // oknu stačí celá procenta
+            let now = (step, (part * 100.0) as u32);
+            if sent.replace(Some(now)) != Some(now) {
+                let _ = channel.send(WebExportProgress { step, part });
+            }
+            if CANCELLED.load(Ordering::Relaxed) == job {
+                stopped.set(true);
+            }
+            !stopped.get()
+        };
+        match work(&Progress::new(&steps, &report)) {
+            Ok(done) => Ok(Some(done)),
+            Err(_) if stopped.get() => Ok(None),
+            Err(e) => Err(e),
+        }
+    })
+    .await
+    .map_err(|e| ui_error(e.to_string()))?
+}
+
 /// Uloží web do složky, jako archiv ZIP (`zip` = true, `path` je soubor), nebo jako jediný
 /// soubor HTML pro mobil (`single` = true, `path` je soubor). S `protection` web zaheslovaný.
+/// `None` = uživatel ukládání zrušil.
 #[tauri::command]
+#[allow(clippy::too_many_arguments)]
 pub async fn web_export_save(
     options: SiteOptions,
     path: String,
     zip: bool,
     single: Option<bool>,
     protection: Option<Protection>,
-    state: State<'_, AppState>,
-) -> Result<WebExportResult, UiError> {
-    let site = read_tree(&state, |s| web::generate(s, &options))?;
-    let target = Path::new(&path);
-    let io = |e: std::io::Error| ui_error(atavia_core::tr!("app.web_failed", detail = e));
-    let site = match &protection {
-        Some(p) if !single.unwrap_or(false) => site.protected(p).map_err(io)?,
-        _ => site,
-    };
-    let index = if single.unwrap_or(false) {
-        let html = match &protection {
-            Some(p) => site.to_protected_single_html(&options, p).map_err(io)?,
-            None => site.to_single_html(&options),
+    job: u32,
+    progress: Channel<WebExportProgress>,
+    app: tauri::AppHandle,
+) -> Result<Option<WebExportResult>, UiError> {
+    let single = single.unwrap_or(false);
+    let mut steps = vec![Step::Pages, Step::Media];
+    if single {
+        steps.push(Step::Pack);
+    }
+    if protection.is_some() {
+        steps.push(Step::Encrypt);
+    }
+    if zip {
+        steps.push(Step::Pack);
+    }
+    steps.push(Step::Write);
+    with_progress(job, steps, progress, move |progress| {
+        let site = read_tree(&app.state::<AppState>(), |s| {
+            web::generate_with(s, &options, progress)
+        })?;
+        let target = Path::new(&path);
+        let io = |e: std::io::Error| ui_error(atavia_core::tr!("app.web_failed", detail = e));
+        let site = match &protection {
+            Some(p) if !single => site.protected_with(p, progress).map_err(io)?,
+            _ => site,
         };
-        write_file(&path, &html)?;
-        Some(path.clone())
-    } else if zip {
-        // název složky je po nahrání vidět v adrese, zaheslovaný web proto nenese jméno rodokmenu
-        let folder = target
-            .file_stem()
-            .filter(|_| protection.is_none())
-            .map(|s| s.to_string_lossy().into_owned())
-            .unwrap_or_else(|| "web".into());
-        write_file(&path, &site.to_zip(&folder).map_err(io)?)?;
-        None
-    } else {
-        site.write_dir(target).map_err(io)?;
-        Some(target.join("index.html").to_string_lossy().into_owned())
-    };
-    Ok(WebExportResult {
-        people: site.people,
-        media: site.media,
-        index,
+        let index = if single {
+            let html = match &protection {
+                Some(p) => site.to_protected_single_html_with(&options, p, progress),
+                None => site.to_single_html_with(&options, progress),
+            }
+            .map_err(io)?;
+            progress.at(Step::Write, 0, 1).map_err(io)?;
+            write_file(&path, &html)?;
+            Some(path.clone())
+        } else if zip {
+            // název složky je po nahrání vidět v adrese, zaheslovaný web proto nenese jméno rodokmenu
+            let folder = target
+                .file_stem()
+                .filter(|_| protection.is_none())
+                .map(|s| s.to_string_lossy().into_owned())
+                .unwrap_or_else(|| "web".into());
+            let data = site.to_zip_with(&folder, progress).map_err(io)?;
+            progress.at(Step::Write, 0, 1).map_err(io)?;
+            write_file(&path, &data)?;
+            None
+        } else {
+            site.write_dir_with(target, progress).map_err(io)?;
+            Some(target.join("index.html").to_string_lossy().into_owned())
+        };
+        Ok(WebExportResult {
+            people: site.people,
+            media: site.media,
+            index,
+        })
     })
+    .await
 }
 
 /// Náhled: web se vytvoří v dočasné složce a otevře v prohlížeči.
 #[tauri::command]
 pub async fn web_export_preview(
     options: SiteOptions,
+    job: u32,
+    progress: Channel<WebExportProgress>,
     app: tauri::AppHandle,
-    state: State<'_, AppState>,
 ) -> Result<(), UiError> {
-    let site = read_tree(&state, |s| web::generate(s, &options))?;
-    let dir = std::env::temp_dir().join("atavia-nahled-webu");
-    let _ = std::fs::remove_dir_all(&dir);
-    site.write_dir(&dir)
-        .map_err(|e| ui_error(atavia_core::tr!("app.preview_failed", detail = e)))?;
-    open_page(&app, &dir.join("index.html").to_string_lossy())
+    let handle = app.clone();
+    let steps = vec![Step::Pages, Step::Media, Step::Write];
+    let index = with_progress(job, steps, progress, move |progress| {
+        let site = read_tree(&handle.state::<AppState>(), |s| {
+            web::generate_with(s, &options, progress)
+        })?;
+        let dir = std::env::temp_dir().join("atavia-nahled-webu");
+        let _ = std::fs::remove_dir_all(&dir);
+        site.write_dir_with(&dir, progress)
+            .map_err(|e| ui_error(atavia_core::tr!("app.preview_failed", detail = e)))?;
+        Ok(dir.join("index.html"))
+    })
+    .await?;
+    match index {
+        Some(page) => open_page(&app, &page.to_string_lossy()),
+        None => Ok(()),
+    }
 }
 
 /// Otevře hlavní stránku uloženého webu v prohlížeči.
