@@ -1,2 +1,0 @@
-Vylepšení: V okně Fotky a soubory seřadíte seznam kliknutím na záhlaví sloupce: podle názvu, roku, druhu, velikosti nebo použití.
-Vylepšení: V okně Fotky a soubory jde vybrat jen snímky u zápisů z pramenů.

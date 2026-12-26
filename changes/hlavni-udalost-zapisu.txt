@@ -1,2 +1,0 @@
-Nová funkce: U zápisu, který dokládá víc událostí, jde hvězdičkou zvolit hlavní událost.
-Vylepšení: Snímek zápisu u víc událostí je v záloze do složky jen jednou a jmenuje se podle hlavní události.

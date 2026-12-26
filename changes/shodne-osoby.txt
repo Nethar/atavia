@@ -1,5 +1,0 @@
-Oprava: Při spojování rodokmenů a načítání GEDCOM se samy nespojí dvě různé osoby se stejným jménem, které mají jiné rodiče, jiné rodné příjmení nebo jiné celé datum narození.
-Vylepšení: Při spojování rodokmenů hledání najde osobu i podle jména z otevřeného rodokmenu.
-Vylepšení: Při spojování rodokmenů ukáže záložka Ke kontrole jen dvojice, které se nepoznaly podle ID nebo u nich něco nesedí.
-Vylepšení: Při spojování rodokmenů program upozorní na osoby se stejným ID, které mají jiné rodiče nebo rodné příjmení.
-Vylepšení: U rozdílů je vidět, jak se osoba jmenuje v připojovaném rodokmenu, a omylem spojenou osobu tam jde rovnou odpojit.

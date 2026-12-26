@@ -1,1 +1,0 @@
-Nová funkce: Jeden zápis z matriky může v souboru GEDCOM patřit k více událostem a osobám.

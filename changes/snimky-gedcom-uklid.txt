@@ -1,3 +1,0 @@
-Vylepšení: Snímek načtený z GEDCOM jen k zápisu z pramene se smaže spolu s posledním zápisem, stejně jako snímek vložený v programu.
-Vylepšení: Velké obrázky PNG, BMP a TIFF z GEDCOM jde uložit úsporněji jako JPG, program se zeptá jednou na celý soubor.
-Oprava: Snímek, který jste v rodokmenu zmenšili, se při dalším načtení téhož souboru nepřidá podruhé.
