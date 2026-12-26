@@ -1158,6 +1158,8 @@
       class="password"
       onsubmit={(e) => {
         e.preventDefault();
+        // hláška z minulého pokusu zmizí, aby bylo poznat, že se heslo zkouší znovu
+        passwordError = "";
         load(passwordFor!, password);
       }}
     >

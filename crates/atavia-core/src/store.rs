@@ -462,11 +462,13 @@ impl Store {
         if path.exists() && !crate::safety::is_writable(path) {
             return Self::open_read_only(path, password.filter(|_| encrypted), encrypted, &damaged);
         }
-        let conn = Connection::open(path)?;
-        if encrypted {
+        let (conn, password) = if encrypted {
             let password = password.ok_or(StoreError::PasswordRequired)?;
-            crate::safety::apply_key(&conn, password)?;
-        }
+            let (conn, key) = crate::safety::unlock(&|| Connection::open(path), password)?;
+            (conn, Some(key))
+        } else {
+            (Connection::open(path)?, None)
+        };
         // dřív, než se do souboru cokoli zapíše (i změna žurnálu přepíše hlavičku)
         let outside = crate::outside::detect(&conn);
         conn.pragma_update(None, "journal_mode", "DELETE")
@@ -481,7 +483,7 @@ impl Store {
         }
         let mut store = Self::init(conn)?;
         if encrypted {
-            store.password = password.map(str::to_string);
+            store.password = password;
         }
         // Složka s fotkami přesunutá spolu s rodokmenem; ani když se nové cesty nezapíšou, nevadí to.
         crate::media::place::follow_tree(&store.conn, path, outside.is_none()).ok();
@@ -507,13 +509,21 @@ impl Store {
         encrypted: bool,
         damaged: &dyn Fn(rusqlite::Error) -> StoreError,
     ) -> Result<Self, StoreError> {
-        let conn = Connection::open_with_flags(
-            path,
-            OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
-        )?;
-        if encrypted {
-            crate::safety::apply_key(&conn, password.ok_or(StoreError::PasswordRequired)?)?;
-        }
+        let open = || {
+            Connection::open_with_flags(
+                path,
+                OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
+            )
+        };
+        // heslo v té podobě, která soubor otevřela
+        let (conn, key) = if encrypted {
+            let (conn, key) =
+                crate::safety::unlock(&open, password.ok_or(StoreError::PasswordRequired)?)?;
+            (conn, Some(key))
+        } else {
+            (open()?, None)
+        };
+        let password = key.as_deref();
         conn.query_row("SELECT count(*) FROM sqlite_master", [], |r| {
             r.get::<_, i64>(0)
         })
@@ -574,7 +584,9 @@ impl Store {
 
     /// Souhlasí heslo s heslem rodokmenu? Bez hesla souhlasí jen žádné.
     pub fn password_matches(&self, password: Option<&str>) -> bool {
-        self.password.as_deref() == password.filter(|p| !p.is_empty())
+        // stejné heslo může přijít v jiné podobě znaků (viz `normalized_password`)
+        let normalized = |p: Option<&str>| p.map(crate::safety::normalized_password);
+        normalized(self.password.as_deref()) == normalized(password.filter(|p| !p.is_empty()))
     }
 
     fn init(conn: Connection) -> Result<Self, StoreError> {
