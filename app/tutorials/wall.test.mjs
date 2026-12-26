@@ -71,9 +71,9 @@ scene("navod-strom-mobil", async (name) => {
   await cam.say("Na kartě Soukromí rozhodněte, co má být u žijících skryté.");
   await cam.click(button("Soukromí"), { after: 1800 });
   cam.poster();
-  await cam.say("Klikněte na Uložit… a vyberte Jeden soubor pro mobil…");
+  await cam.say("Klikněte na Uložit… a vyberte Jeden soubor k poslání…");
   await cam.click(button("Uložit…"));
-  await cam.click(By.xpath('//button[@role="menuitem"][normalize-space(.)="Jeden soubor pro mobil…"]'), { after: 200 });
+  await cam.click(By.xpath('//button[@role="menuitem"][normalize-space(.)="Jeden soubor k poslání…"]'), { after: 200 });
   await el(containing("uložit do mobilu"));
   await cam.refresh(300);
   await cam.say("Hotový soubor pošlete e-mailem nebo přes chat.");

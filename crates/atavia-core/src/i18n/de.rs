@@ -1186,6 +1186,12 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("web.tree.whole", "Ganzer Baum"),
     ("web.tree.open_card", "Personenblatt öffnen"),
     ("web.tree.from_here", "Baum ab hier"),
+    ("web.tree.near", "Um eine Person"),
+    ("web.tree.wide", "Breiter Baum"),
+    (
+        "web.tree.near_hint",
+        "Tippen Sie auf Verwandte, um zu ihnen zu wechseln. Ein Pfeil in der Ecke zeigt, dass die Familie dort weitergeht.",
+    ),
     (
         "web.tree.aria",
         "Interaktiver Baum: Ziehen verschiebt, das Mausrad vergrößert, ein Klick markiert eine Person",

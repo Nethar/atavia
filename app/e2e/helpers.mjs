@@ -8,7 +8,7 @@ import os from "node:os";
 import path from "node:path";
 import { before, after } from "node:test";
 import assert from "node:assert/strict";
-import { Builder, By, Capabilities, Key, until } from "selenium-webdriver";
+import { Builder, By, Capabilities, Key, until, WebElement } from "selenium-webdriver";
 
 const root = path.resolve(import.meta.dirname, "../..");
 // Adresář sestavení může nastavení Cargo umístit jinam než do target/ v repozitáři.
@@ -28,6 +28,38 @@ export const containing = (text, tag = "*") => By.xpath(`//${tag}[contains(norma
     jako „Could not parse element info“; hledání nic nemění, takže se smí zopakovat. */
 const redrawn = (e) => e.name === "StaleElementReferenceError" || /Could not parse element info/.test(e.message);
 
+/** Pro ladění v CI: co okno právě ukazuje. */
+async function report(what) {
+  const shown = await driver
+    .executeScript(
+      "const w = [...document.querySelectorAll('[aria-modal]')].at(-1);" +
+        "return `${location.href} ${innerWidth}x${innerHeight} | ` + (w ? '[okno] ' + w.innerText.slice(0, 600) + ' | ' : '') + document.body.innerText.slice(0, 600)",
+    )
+    .catch((e) => `(obsah okna nejde přečíst: ${e.message})`);
+  console.log(what, "| okno:", String(shown).replace(/\s+/g, " "));
+}
+
+/** Klik míří na místo, kde prvek byl při dotazu. Když se okno zrovna přerovnává (přibyla hláška,
+    dočetla se data), trefil by vedlejší prvek nebo nic, a na pomalém Windows se to stává.
+    Před každým kliknutím se proto počká, až prvek dva snímky po sobě stojí, nejvýš sekundu. */
+const nativeClick = WebElement.prototype.click;
+WebElement.prototype.click = async function () {
+  await this.getDriver().executeAsyncScript(
+    `const [e, done] = arguments, end = Date.now() + 1000;
+     // skryté okno snímky nekreslí, pak rozhodne časovač
+     const frame = (f) => { let ran = false; const once = () => ran || ((ran = true), f()); requestAnimationFrame(once); setTimeout(once, 100); };
+     const place = () => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].join(); };
+     const check = (before, same) => frame(() => {
+       const now = place();
+       if (now !== before) same = 0; else same++;
+       if (same >= 2 || Date.now() > end) done(); else check(now, same);
+     });
+     check(place(), 0);`,
+    this,
+  );
+  return nativeClick.call(this);
+};
+
 export async function el(locator, timeout = 10000) {
   try {
     // Prvek se mezi nalezením a kontrolou viditelnosti může překreslit; pak se najde znovu.
@@ -41,13 +73,7 @@ export async function el(locator, timeout = 10000) {
       }
     }
   } catch (err) {
-    // pro ladění v CI: co okno právě ukazuje
-    if (err.name === "TimeoutError") {
-      const shown = await driver
-        .executeScript("return `${location.href} ${innerWidth}x${innerHeight} | ` + document.body.innerText.slice(0, 600)")
-        .catch((e) => `(obsah okna nejde přečíst: ${e.message})`);
-      console.log("nenalezeno:", locator.toString(), "| okno:", String(shown).replace(/\s+/g, " "));
-    }
+    if (err.name === "TimeoutError") await report(`nenalezeno: ${locator}`);
     throw err;
   }
 }
@@ -120,14 +146,19 @@ export async function clickSvg(element) {
 }
 export async function gone(locator, timeout = 10000) {
   // Během překreslení může WebKit hlásit „stale element“; pak to zkusíme znovu.
-  await driver.wait(async () => {
-    try {
-      return (await driver.findElements(locator)).length === 0;
-    } catch (e) {
-      if (redrawn(e)) return false;
-      throw e;
-    }
-  }, timeout);
+  try {
+    await driver.wait(async () => {
+      try {
+        return (await driver.findElements(locator)).length === 0;
+      } catch (e) {
+        if (redrawn(e)) return false;
+        throw e;
+      }
+    }, timeout);
+  } catch (err) {
+    if (err.name === "TimeoutError") await report(`nezmizelo: ${locator}`);
+    throw err;
+  }
 }
 
 /** Přijímá tauri-driver spojení na portu 4444? */

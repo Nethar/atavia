@@ -130,7 +130,7 @@ async function browse({ folder, file }) {
   await el(containing("Web bude mít 2 osoby"));
   await driver.executeScript(`window.__webSave = ${JSON.stringify(web)}`);
   await (await inModal(By.xpath(".//button[normalize-space(.)='Uložit…']"))).click();
-  await click(By.xpath('//button[@role="menuitem"][normalize-space(.)="Jeden soubor pro mobil…"]'));
+  await click(By.xpath('//button[@role="menuitem"][normalize-space(.)="Jeden soubor k poslání…"]'));
   await el(containing("uložit do mobilu"));
   assert.match(readFileSync(web, "utf8"), /Josef/);
   await closeWindow();
