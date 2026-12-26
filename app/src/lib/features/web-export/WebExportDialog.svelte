@@ -12,9 +12,10 @@
   import type { FeatureProps } from "../types";
   import GroupFilter from "./GroupFilter.svelte";
   import { errorText } from "$lib/util";
+  import { chooseScope } from "$lib/scopeQuestion.svelte";
   import {
     emptySelection, loadSettings, newSalt, safeFileName, saveSettings,
-    type Hide, type SaveProgress, type Scope, type SiteOptions, type SiteSummary, type WebExportChoices, type WebExportResult,
+    type Hide, type SaveProgress, type SaveTarget, type Scope, type SiteOptions, type SiteSummary, type WebExportChoices, type WebExportResult,
   } from "./types";
 
   let { app, onclose }: FeatureProps = $props();
@@ -172,11 +173,35 @@
 
   const preview = () => run((track) => invoke("web_export_preview", { options: $state.snapshot(options), ...track }), true);
 
+  /** Vybraná složka, nebo její nová podsložka, když jsou ve vybrané cizí soubory; null = zrušeno. */
+  async function safeFolder(path: string): Promise<string | null> {
+    error = "";
+    try {
+      const target = await invoke<SaveTarget>("web_export_target", { path });
+      if (!target.ask) return path;
+      const name = target.subfolder.split(/[\\/]/).pop()!;
+      const shown = target.overwrites.slice(0, 5).join(", ") + (target.overwrites.length > 5 ? "…" : "");
+      const choice = await chooseScope({
+        title: tx().foreignTitle,
+        text: shown ? tx().foreignOverwrite(shown) : tx().foreignText,
+        options: [{ label: tx().intoSubfolder(name), primary: true }, { label: tx().intoFolder }],
+      });
+      return choice === null ? null : choice === 0 ? target.subfolder : path;
+    } catch (e: any) {
+      error = errorText(e);
+      return null;
+    }
+  }
+
   const toFolder = async () => {
     const lockWith = protection();
     if (lockWith === false) return;
-    const path = await open({ directory: true, title: tx().folderDialog });
-    if (typeof path !== "string") return;
+    // Testy ovládání podstrčí složku, nativní okno výběru se v nich ovládat nedá.
+    const hook = window as unknown as { __webFolder?: string };
+    const picked = hook.__webFolder ?? await open({ directory: true, title: tx().folderDialog });
+    if (typeof picked !== "string") return;
+    const path = await safeFolder(picked);
+    if (!path) return;
     await run(async (track) => {
       done = await invoke<WebExportResult | null>("web_export_save", { options: $state.snapshot(options), path, zip: false, protection: lockWith, ...track });
     });

@@ -6,6 +6,7 @@
 //! a hledání. Výběr osob podle skupin a ochrana soukromí (údaje skryté nikdy,
 //! u žijících, nebo vždy).
 
+mod folders;
 mod html;
 mod lifespan;
 mod lock;
@@ -17,6 +18,7 @@ mod scans;
 mod scope;
 mod single;
 mod stats;
+mod target;
 mod thumbs;
 
 use std::io::{Cursor, Write};
@@ -35,6 +37,7 @@ pub(crate) use pages::capitalize_first;
 pub use privacy::{Field, FieldRule, Hide, Privacy, Profile};
 pub use progress::{Progress, Step};
 pub use scope::Scope;
+pub use target::{Target, survey};
 
 /// Barevný vzhled webu.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -307,41 +310,9 @@ const PAGES: [&str; 11] = [
     "soubory",
 ];
 
-/// Smaže ze složky soubory staršího exportu, obyčejného i zaheslovaného.
-fn remove_old_export(dir: &Path) -> std::io::Result<()> {
-    let assets = dir.join("assets");
-    if assets.join("data.js").is_file() {
-        for entry in std::fs::read_dir(dir)? {
-            let entry = entry?;
-            let name = entry.file_name().to_string_lossy().into_owned();
-            let generated = name.strip_suffix(".html").is_some_and(|n| {
-                PAGES.contains(&n)
-                    || ["osoba-", "svazek-", "medium-"]
-                        .iter()
-                        .any(|p| n.starts_with(p))
-            });
-            if generated && entry.file_type()?.is_file() {
-                std::fs::remove_file(entry.path())?;
-            }
-        }
-        let media = dir.join("media");
-        if media.is_dir() {
-            std::fs::remove_dir_all(media)?;
-        }
-        for name in ["style.css", "app.js", "data.js"] {
-            let file = assets.join(name);
-            if file.is_file() {
-                std::fs::remove_file(file)?;
-            }
-        }
-        // prázdná složka; s cizími soubory uvnitř zůstane
-        let _ = std::fs::remove_dir(assets);
-    }
-    lock::remove_old_data(&dir.join("data"))
-}
-
 impl Site {
-    /// Zapíše web do složky. Soubory webu se přepíší, jiné soubory ve složce zůstanou.
+    /// Zapíše web do složky. Soubory webu se přepíší, jiné soubory ve složce zůstanou (co je
+    /// v ní cizího, zjistí předem `survey`).
     /// Pokud ve složce je starší export, nejdřív se smaže: na webu by zůstaly osoby, které
     /// už do něj nepatří, a vedle zaheslovaného webu i čitelné stránky.
     pub fn write_dir(&self, dir: &Path) -> std::io::Result<()> {
@@ -351,14 +322,22 @@ impl Site {
     /// `write_dir` s postupem. Přerušit jde jen před prvním zápisem, složka proto nezůstane napůl.
     pub fn write_dir_with(&self, dir: &Path, progress: &Progress) -> std::io::Result<()> {
         progress.at(Step::Write, 0, self.files.len())?;
-        remove_old_export(dir)?;
+        target::remove_old_export(dir)?;
+        let mut written = Vec::with_capacity(self.files.len());
+        let layout = folders::Layout::new(self);
         for (i, f) in self.files.iter().enumerate() {
             let _ = progress.at(Step::Write, i, self.files.len());
-            let path = dir.join(&f.path);
-            if let Some(parent) = path.parent() {
+            let (path, data) = layout.place(f);
+            let file = dir.join(&path);
+            if let Some(parent) = file.parent() {
                 std::fs::create_dir_all(parent)?;
             }
-            std::fs::write(path, &f.data)?;
+            std::fs::write(file, data)?;
+            written.push(path);
+        }
+        let data = self.files.iter().find(|f| f.path == "assets/data.js");
+        if let Some((path, list)) = target::manifest(&written, data.map(|f| f.data.as_slice())) {
+            std::fs::write(dir.join(path), list)?;
         }
         Ok(())
     }
@@ -421,18 +400,20 @@ impl Site {
             .compression_method(zip::CompressionMethod::Deflated);
         let stored = zip::write::SimpleFileOptions::default()
             .compression_method(zip::CompressionMethod::Stored);
+        let layout = folders::Layout::new(self);
         for (i, f) in self.files.iter().enumerate() {
             progress.at(Step::Pack, i, self.files.len())?;
             let packed = f.path.starts_with("media/")
                 && !f.path.ends_with(".svg")
                 && !f.path.ends_with(".txt");
+            let (path, data) = layout.place(f);
             let name = if folder.is_empty() {
-                f.path.clone()
+                path
             } else {
-                format!("{folder}/{}", f.path)
+                format!("{folder}/{path}")
             };
             zip.start_file(name, if packed { stored } else { deflate })?;
-            zip.write_all(&f.data)?;
+            zip.write_all(&data)?;
         }
         zip.finish()?;
         Ok(buf.into_inner())

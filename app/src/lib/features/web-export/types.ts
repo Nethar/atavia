@@ -106,6 +106,16 @@ export interface WebExportResult {
   index: string | null;
 }
 
+/** Co je ve složce vybrané pro web. */
+export interface SaveTarget {
+  /** Jsou v ní cizí soubory, je potřeba se zeptat. */
+  ask: boolean;
+  /** Cizí soubory se stejným jménem, jaké mají soubory webu. */
+  overwrites: string[];
+  /** Nová podsložka, kam web uložit místo toho. */
+  subfolder: string;
+}
+
 /** Česky skloňovaný počet (1 osoba, 2 osoby, 5 osob). */
 export function count(n: number, one: string, few: string, many: string): string {
   return `${n} ${n === 1 ? one : n >= 2 && n <= 4 ? few : many}`;

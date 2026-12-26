@@ -264,6 +264,35 @@ fn privacy_hides_living_details() {
     );
 }
 
+/// Odkazy zapsaného webu, které nevedou na žádný jeho soubor.
+fn broken_links(dir: &std::path::Path) -> Vec<String> {
+    let mut broken = Vec::new();
+    for folder in ["", "osoba", "svazek", "medium"] {
+        let Ok(entries) = std::fs::read_dir(dir.join(folder)) else {
+            continue;
+        };
+        for page in entries.map(|e| e.unwrap().path()) {
+            if page.extension().is_none_or(|e| e != "html") {
+                continue;
+            }
+            let html = std::fs::read_to_string(&page).unwrap();
+            for attr in [" href=\"", " src=\"", " action=\""] {
+                for part in html.split(attr).skip(1) {
+                    let link = part.split('"').next().unwrap();
+                    let target = link.split(['#', '?']).next().unwrap();
+                    if !target.is_empty()
+                        && !target.contains(':')
+                        && !page.parent().unwrap().join(target).is_file()
+                    {
+                        broken.push(format!("{}: {link}", page.display()));
+                    }
+                }
+            }
+        }
+    }
+    broken
+}
+
 #[test]
 fn site_zip_and_folder() {
     let f = family();
@@ -271,16 +300,37 @@ fn site_zip_and_folder() {
     let zip = site.to_zip("web").unwrap();
     let mut archive = zip::ZipArchive::new(std::io::Cursor::new(zip)).unwrap();
     assert!(archive.by_name("web/index.html").is_ok());
+    let person = format!("web/osoba/{}.html", f.living);
+    assert!(archive.by_name(&person).is_ok());
 
     let dir = std::env::temp_dir().join(format!("atavia-web-test-{}", std::process::id()));
     site.write_dir(&dir).unwrap();
     assert!(dir.join("assets/app.js").is_file());
-    // nový export do stejné složky smaže stránky osob, které už na web nepatří
-    std::fs::write(dir.join("osoba-999.html"), "stará").unwrap();
-    std::fs::write(dir.join("vlastni.html"), "moje").unwrap();
+    // osoby a svazky mají vlastní složky, v kořenu jsou jen hlavní stránky
+    let person = dir.join(format!("osoba/{}.html", f.living));
+    assert!(person.is_file() && dir.join("svazek").is_dir());
+    let root: Vec<String> = std::fs::read_dir(&dir)
+        .unwrap()
+        .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+        .collect();
+    assert!(!root.iter().any(|n| n.contains('-')), "{root:?}");
+    assert_eq!(broken_links(&dir), Vec::<String>::new());
+    // cizí soubory zůstanou, i když leží ve složkách webu
+    let foreign = [
+        "vlastni.html",
+        "osoba-babicka.html",
+        "osoba/997.html",
+        "media/logo.png",
+    ];
+    std::fs::create_dir_all(dir.join("media")).unwrap();
+    for name in foreign {
+        std::fs::write(dir.join(name), "moje").unwrap();
+    }
     site.write_dir(&dir).unwrap();
-    assert!(!dir.join("osoba-999.html").exists());
-    assert!(dir.join("vlastni.html").exists());
+    assert!(person.is_file());
+    for name in foreign {
+        assert!(dir.join(name).exists(), "{name}");
+    }
     if let Ok(out) = std::env::var("WEB_OUT") {
         site.write_dir(std::path::Path::new(&out)).unwrap();
     }

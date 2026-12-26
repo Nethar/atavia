@@ -42,9 +42,25 @@
 <p>Během ukládání se přes okno otevře ukazatel: co se právě dělá a kolik procent je hotovo. Tlačítkem <strong>Zrušit</strong> ho můžete zastavit,
   dokud se nezačne zapisovat na disk; dřív uložený web pak zůstane beze změny.</p>
 <p class="done"><strong>Hotovo.</strong> Takhle vypadá stránka osoby. Web funguje i bez internetu, stačí otevřít
-  <code>index.html</code>.</p>
+  <code>index.html</code>. Stránky osob, svazků a fotek jsou v podsložkách, proto přenášejte vždycky celou složku.</p>
 <figure class="fig"><a href="img/napoveda/web-osoba.webp"><img src="img/napoveda/web-osoba.webp" width="800" height="523" alt="Hotový web v prohlížeči: stránka Jaroslava Dvořáka s odkazy na části stránky, rodinou s portréty a časovou osou života" loading="lazy" decoding="async" /></a></figure>
 <h2 id="web-podrobnosti">Podrobnosti</h2>
+<details><summary>Co je ve složce webu</summary>
+<table>
+  <tr><th>Soubor nebo složka</th><th>Co v ní je</th></tr>
+  <tr><td><code>index.html</code></td><td>úvodní stránka; vedle ní jsou seznam osob, strom, místa a další přehledy</td></tr>
+  <tr><td><code>osoba</code>, <code>svazek</code>, <code>medium</code></td><td>stránky jednotlivých osob, svazků, fotek a dokumentů</td></tr>
+  <tr><td><code>media</code></td><td>samotné obrázky a soubory</td></tr>
+  <tr><td><code>assets</code></td><td>vzhled webu, údaje pro strom a hledání</td></tr>
+</table>
+<p>Na hostingu před nahráním nové verze smažte staré soubory webu, jinak tam zůstanou i stránky osob, které už na web nepatří.</p></details>
+<details><summary>Ukládání do složky, kde už něco je</summary>
+<ul>
+  <li><strong>Je tam web z dřívějška</strong>: Atavia smaže soubory, které tam při minulém uložení sama zapsala, a uloží nové. Vaše vlastní
+    soubory zůstanou.</li>
+  <li><strong>Jsou tam jiné soubory</strong>: Atavia se zeptá. Tlačítkem <strong>Uložit do nové podsložky „web“</strong> uložíte web zvlášť,
+    <strong>Uložit přímo sem</strong> ho uloží mezi ně. Které soubory by přitom mohl přepsat, je v otázce napsané.</li>
+</ul></details>
 <details><summary>Zobrazit jen některé údaje</summary>
 <p>V tabulce na kartě <strong>Soukromí</strong> u každého údaje zvolte, zda ho zobrazit u všech, jen u zemřelých, nebo u nikoho. Profil se tím
   změní na <strong>Vlastní nastavení</strong>.</p></details>

@@ -82,7 +82,9 @@ pub async fn table_export_save(
 
 // ── webové stránky ──
 
-use atavia_core::web::site::{Field, Privacy, Profile, Progress, Protection, Step, Theme};
+use atavia_core::web::site::{
+    Field, Privacy, Profile, Progress, Protection, Step, Target, Theme, survey,
+};
 use atavia_core::web::{SiteOptions, SiteSummary};
 use tauri_plugin_opener::OpenerExt;
 
@@ -207,6 +209,12 @@ async fn with_progress<T: Send + 'static>(
     })
     .await
     .map_err(|e| ui_error(e.to_string()))?
+}
+
+/// Co je ve vybrané složce: cizí soubory, které by uložení webu přepsalo, a volná podsložka.
+#[tauri::command]
+pub async fn web_export_target(path: String) -> Result<Target, UiError> {
+    survey(Path::new(&path)).map_err(|e| ui_error(atavia_core::tr!("app.web_failed", detail = e)))
 }
 
 /// Uloží web do složky, jako archiv ZIP (`zip` = true, `path` je soubor), nebo jako jediný
