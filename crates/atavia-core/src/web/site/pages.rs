@@ -182,6 +182,7 @@ pub(super) fn home_alone(m: &Model, o: &SiteOptions) -> String {
             r#"<link rel="stylesheet" href="assets/style.css">"#,
             &format!("<style>{style}</style>"),
         )
+        .replace(super::ICON_LINK, "")
         .replace(r#"<script src="assets/data.js" defer></script>"#, "")
         .replace(r#"<script src="assets/app.js" defer></script>"#, "")
 }
@@ -204,6 +205,7 @@ pub(crate) fn render(
         thumbs,
     };
     let mut files = vec![
+        super::icon(),
         SiteFile {
             path: "assets/style.css".into(),
             data: STYLE.as_bytes().to_vec(),

@@ -345,7 +345,9 @@ pub(crate) fn page(
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="generator" content="Atavia 2">
 <title>{full_title}</title>
+<meta property="og:title" content="{full_title}">
 <link rel="stylesheet" href="assets/style.css">
+{icon}
 <script src="assets/data.js" defer></script>
 <script src="assets/app.js" defer></script>
 </head>
@@ -371,6 +373,7 @@ pub(crate) fn page(
 </body>
 </html>
 "##,
+        icon = super::ICON_LINK,
         theme = options.theme.code(),
         lang = crate::i18n::language().code(),
         skip = h(&tr!("web.skip_to_content")),

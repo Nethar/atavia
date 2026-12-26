@@ -1,0 +1,2 @@
+Nová funkce: U webu s heslem jde povolit název viditelný i bez hesla, který příbuzní uvidí v náhledu odkazu ve zprávě a nad políčkem na heslo.
+Vylepšení: Uložený web má logo Atavie jako ikonu karty v prohlížeči a v náhledu odkazu ve Zprávách na iPhonu a Macu.

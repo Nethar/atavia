@@ -84,6 +84,8 @@ export const tx = localized({
     passwordHint: "Zvolte tři nebo čtyři náhodná slova. Zašifrované soubory si může kdokoli stáhnout a heslo na nich zkoušet, krátké by uhodl.",
     passwordNote: "Heslo si zapište, Atavia si ho neukládá. Při příštím uložení zadejte stejné, jinak přestane platit to, které příbuzní znají.",
     passwordShort: "Heslo webu musí mít aspoň 8 znaků.",
+    publicName: "Ukázat název i bez hesla",
+    publicNameHint: "Uvidí ho každý, kdo má odkaz: nad políčkem na heslo a v náhledu odkazu ve zprávě. Bez zaškrtnutí web neprozradí nic.",
     protectedNote: "Web je zaheslovaný a vyhledávače ho nezařadí. Příbuzným pošlete odkaz a heslo, nejlépe každé zvlášť. Je-li na hostingu starší web bez hesla, nejdřív ho tam celý smažte.",
     protectedMobileNote: "Soubor je zaheslovaný. Na počítači a v telefonu s Androidem se otevře v prohlížeči. Na iPhonu se neotevře, tam pošlete odkaz na zaheslovaný web.",
     summary: (people: number, living: number, pages: number, media: number) =>
@@ -201,6 +203,8 @@ export const tx = localized({
     passwordHint: "Zvoľte tri alebo štyri náhodné slová. Zašifrované súbory si môže ktokoľvek stiahnuť a heslo na nich skúšať, krátke by uhádol.",
     passwordNote: "Heslo si zapíšte, Atavia si ho neukladá. Pri ďalšom uložení zadajte rovnaké, inak prestane platiť to, ktoré príbuzní poznajú.",
     passwordShort: "Heslo webu musí mať aspoň 8 znakov.",
+    publicName: "Ukázať názov aj bez hesla",
+    publicNameHint: "Uvidí ho každý, kto má odkaz: nad políčkom na heslo a v náhľade odkazu v správe. Bez zaškrtnutia web neprezradí nič.",
     protectedNote: "Web je zaheslovaný a vyhľadávače ho nezaradia. Príbuzným pošlite odkaz a heslo, najlepšie každé zvlášť. Ak je na hostingu starší web bez hesla, najprv ho tam celý zmažte.",
     protectedMobileNote: "Súbor je zaheslovaný. Na počítači a v telefóne s Androidom sa otvorí v prehliadači. Na iPhone sa neotvorí, tam pošlite odkaz na zaheslovaný web.",
     summary: (people: number, living: number, pages: number, media: number) =>
@@ -314,6 +318,8 @@ export const tx = localized({
     passwordHint: "Choose three or four random words. Anyone can download the encrypted files and try passwords on them, so a short one could be guessed.",
     passwordNote: "Write the password down; Atavia does not store it. Enter the same one next time you save, otherwise the one your relatives know will stop working.",
     passwordShort: "The website password must have at least 8 characters.",
+    publicName: "Show the title without the password",
+    publicNameHint: "Anyone with the link will see it: above the password field and in link previews in messages. Leave it off and the site reveals nothing.",
     protectedNote: "The website is password-protected and search engines will not list it. Send your relatives the link and the password, preferably separately. If an older website without a password is on your web host, delete all of it there first.",
     protectedMobileNote: "The file is password-protected. It opens in a browser on a computer or an Android phone. It will not open on an iPhone; send a link to the password-protected website instead.",
     summary: (people: number, living: number, pages: number, media: number) =>
@@ -425,6 +431,8 @@ export const tx = localized({
     passwordHint: "Wählen Sie drei oder vier zufällige Wörter. Die verschlüsselten Dateien kann jeder herunterladen und daran Passwörter ausprobieren, ein kurzes wäre bald erraten.",
     passwordNote: "Notieren Sie das Passwort, Atavia speichert es nicht. Geben Sie beim nächsten Speichern dasselbe ein, sonst gilt das Passwort nicht mehr, das Ihre Verwandten kennen.",
     passwordShort: "Das Passwort der Webseiten muss mindestens 8 Zeichen haben.",
+    publicName: "Titel auch ohne Passwort anzeigen",
+    publicNameHint: "Jeder mit dem Link sieht ihn: über dem Passwortfeld und in der Linkvorschau in Nachrichten. Ohne Häkchen verrät die Website nichts.",
     protectedNote: "Die Webseiten sind passwortgeschützt und werden von Suchmaschinen nicht aufgenommen. Schicken Sie den Verwandten Link und Passwort, am besten getrennt. Liegen beim Webhoster noch ältere Seiten ohne Passwort, löschen Sie diese dort zuerst vollständig.",
     protectedMobileNote: "Die Datei ist passwortgeschützt. Auf dem Computer und auf Android-Handys öffnet sie sich im Browser. Auf dem iPhone lässt sie sich nicht öffnen; schicken Sie dort den Link zu den geschützten Webseiten.",
     summary: (people, living, pages, media) =>
@@ -536,6 +544,8 @@ export const tx = localized({
     passwordHint: "Choisissez trois ou quatre mots au hasard. Tout le monde peut télécharger les fichiers chiffrés et y essayer des mots de passe ; un mot de passe court serait deviné.",
     passwordNote: "Notez le mot de passe, Atavia ne le conserve pas. Saisissez le même au prochain enregistrement, sinon celui que vos proches connaissent ne fonctionnera plus.",
     passwordShort: "Le mot de passe du site doit comporter au moins 8 caractères.",
+    publicName: "Afficher le titre sans mot de passe",
+    publicNameHint: "Toute personne ayant le lien le verra : au-dessus du champ du mot de passe et dans l’aperçu du lien dans les messages. Si la case n’est pas cochée, le site ne révèle rien.",
     protectedNote: "Le site est protégé par un mot de passe et les moteurs de recherche ne le référenceront pas. Envoyez à vos proches le lien et le mot de passe, de préférence séparément. Si un ancien site sans mot de passe se trouve chez l’hébergeur, supprimez-le d’abord entièrement.",
     protectedMobileNote: "Le fichier est protégé par un mot de passe. Il s’ouvre dans un navigateur sur ordinateur et sur téléphone Android. Il ne s’ouvre pas sur iPhone : envoyez plutôt le lien vers le site protégé.",
     summary: (people, living, pages, media) =>
@@ -647,6 +657,8 @@ export const tx = localized({
     passwordHint: "Wybierz trzy lub cztery przypadkowe słowa. Zaszyfrowane pliki może pobrać każdy i próbować na nich haseł, krótkie dałoby się odgadnąć.",
     passwordNote: "Zapisz sobie hasło, Atavia go nie przechowuje. Przy następnym zapisie podaj to samo, inaczej hasło znane krewnym przestanie działać.",
     passwordShort: "Hasło strony musi mieć co najmniej 8 znaków.",
+    publicName: "Pokaż tytuł także bez hasła",
+    publicNameHint: "Zobaczy go każdy, kto ma link: nad polem hasła i w podglądzie linku w wiadomości. Bez zaznaczenia strona niczego nie zdradza.",
     protectedNote: "Strona jest zabezpieczona hasłem i nie pojawi się w wyszukiwarkach. Wyślij krewnym link i hasło, najlepiej osobno. Jeśli na serwerze jest starsza strona bez hasła, najpierw usuń ją stamtąd w całości.",
     protectedMobileNote: "Plik jest zabezpieczony hasłem. Na komputerze i w telefonie z Androidem otworzy się w przeglądarce. Na iPhonie się nie otworzy, tam wyślij link do strony zabezpieczonej hasłem.",
     summary: (people, living, pages, media) =>
@@ -758,6 +770,8 @@ export const tx = localized({
     passwordHint: "Escolha três ou quatro palavras ao acaso. Qualquer pessoa pode descarregar os ficheiros cifrados e experimentar palavras-passe; uma curta seria adivinhada.",
     passwordNote: "Anote a palavra-passe, a Atavia não a guarda. Na próxima vez que guardar o site, escreva a mesma; caso contrário, a que os familiares conhecem deixa de funcionar.",
     passwordShort: "A palavra-passe do site deve ter pelo menos 8 caracteres.",
+    publicName: "Mostrar o título sem palavra-passe",
+    publicNameHint: "Quem tiver a ligação vai vê-lo: por cima do campo da palavra-passe e na pré-visualização da ligação nas mensagens. Se não assinalar, o site não revela nada.",
     protectedNote: "O site está protegido por palavra-passe e os motores de pesquisa não o vão listar. Envie aos familiares a ligação e a palavra-passe, de preferência em separado. Se houver no alojamento um site mais antigo sem palavra-passe, apague-o primeiro por completo.",
     protectedMobileNote: "O ficheiro está protegido por palavra-passe. No computador e em telemóveis Android abre no navegador. No iPhone não abre; envie antes a ligação para o site protegido.",
     summary: (people, living, pages, media) =>

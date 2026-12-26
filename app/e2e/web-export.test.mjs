@@ -134,6 +134,12 @@ test("Zaheslovaný soubor: bez hesla se neuloží a jméno v něm není", async 
   await el(containing("aspoň 8 znaků"));
   assert.equal(fs.existsSync(file), false);
   await (await inModal(By.css('input[name="web-password"]'))).sendKeys("modrá kočka letí");
+  // název bez hesla je na přání, prázdné políčko znamená nadpis webu
+  const named = await inModal(By.css('[data-option="public-name"]'));
+  assert.equal(await named.isSelected(), false);
+  await named.click();
+  assert.ok(await (await inModal(By.css('input[name="public-name"]'))).getAttribute("placeholder"));
+  await named.click();
   // zrušené ukládání nic neuloží a okno se vrátí; na malém rodokmenu je tlačítko vidět jen chvíli,
   // stiskne ho proto pozorovatel stránky
   // dokud ukládání běží, okno pod ukazatelem nereaguje
@@ -165,6 +171,7 @@ test("Zaheslovaný soubor: bez hesla se neuloží a jméno v něm není", async 
   assert.match(html, /<input id="password"/);
   assert.match(html, /name="robots" content="noindex/);
   assert.doesNotMatch(html, /Testovac|modrá/);
+  assert.match(html, /<title>Web je chráněný heslem</);
   assert.ok((await driver.executeScript("return window.__steps")).includes("Šifruji…"));
   await click(byText("Hotovo", "button"));
   await gone(By.css("[aria-modal]"));
