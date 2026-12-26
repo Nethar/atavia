@@ -104,4 +104,4 @@ jobs:
           key: safety-2
           save-if: ${{ github.ref == 'refs/heads/main' }}
           cache-on-failure: true
-      - run: cargo test -p atavia-core --lib safety
+      - run: cargo test -p atavia-core --lib -- safety media::place

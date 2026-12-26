@@ -146,7 +146,7 @@
     error = "";
     previewing = forPreview;
     cancelled = false;
-    progress = { step: "pages", part: 0 };
+    progress = { step: "media", part: 0 };
     job = 1 + Math.floor(Math.random() * 0xfffffffe);
     const channel = new Channel<SaveProgress>();
     // opožděná zpráva už nesmí ukazatel znovu ukázat

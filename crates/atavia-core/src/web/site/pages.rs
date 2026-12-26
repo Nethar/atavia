@@ -4,6 +4,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt::Write;
 
 use crate::card::{CardEvent, PersonRef};
+use crate::date::PartialDate;
 use crate::kin::HomeRelations;
 use crate::model::{NameKind, PersonId, Sex};
 use crate::web::data::{cmp_cs, initial_cs};
@@ -37,7 +38,7 @@ pub(crate) fn media_file(m: &Model, id: i64) -> String {
     )
 }
 
-fn is_image(m: &Model, id: i64) -> bool {
+pub(super) fn is_image(m: &Model, id: i64) -> bool {
     matches!(
         m.exts.get(&id).map(String::as_str),
         Some("jpg" | "png" | "gif" | "webp" | "svg" | "bmp" | "avif")
@@ -51,13 +52,32 @@ struct Ctx<'a> {
     /// Vztahy k hlavní osobě (je-li vybraná a na webu).
     home: Option<HomeRelations>,
     scans: &'a Scans,
+    /// Zmenšené náhledy fotek podle média.
+    thumbs: &'a HashMap<i64, String>,
 }
 
 impl Ctx<'_> {
+    /// Obrázek do dlaždice nebo portrétu: náhled, a není-li, celý soubor.
+    fn thumb(&self, id: i64) -> String {
+        self.thumbs
+            .get(&id)
+            .cloned()
+            .unwrap_or_else(|| media_file(self.m, id))
+    }
+
     fn page(&self, path: &str, current: &str, title: &str, class: &str, content: &str) -> SiteFile {
         SiteFile {
             path: path.into(),
-            data: page(self.o, &self.nav, current, title, class, content).into_bytes(),
+            data: page(
+                self.o,
+                &self.nav,
+                current,
+                title,
+                class,
+                content,
+                &dock(&self.nav, path, current),
+            )
+            .into_bytes(),
         }
     }
 
@@ -76,7 +96,7 @@ impl Ctx<'_> {
         match p.portrait.filter(|id| self.m.portraits.contains(id)) {
             Some(id) => format!(
                 r#"<img class="{class}" src="{}" alt="" loading="lazy"{}>"#,
-                media_file(self.m, id),
+                self.thumb(id),
                 // portrét na webu je kruh
                 self.m
                     .focuses
@@ -146,12 +166,14 @@ fn navigation(m: &Model, o: &SiteOptions) -> Vec<NavItem> {
 /// Úvodní stránka sama o sobě pro náhled motivu: styly uvnitř, bez skriptů.
 pub(super) fn home_alone(m: &Model, o: &SiteOptions) -> String {
     let scans = Scans::default();
+    let thumbs = HashMap::new();
     let page = index(&Ctx {
         m,
         o,
         nav: navigation(m, o),
         home: None,
         scans: &scans,
+        thumbs: &thumbs,
     });
     // náhled ukazuje základní podobu motivu, ne tmavou podle nastavení počítače
     let style = STYLE.replace("(prefers-color-scheme: dark)", "not all");
@@ -168,6 +190,7 @@ pub(crate) fn render(
     m: &Model,
     o: &SiteOptions,
     scans: &Scans,
+    thumbs: &HashMap<i64, String>,
     progress: &Progress,
 ) -> Result<Vec<SiteFile>, StoreError> {
     let total = page_count(m, o);
@@ -178,6 +201,7 @@ pub(crate) fn render(
         nav,
         home: m.home_relations(o.main_person),
         scans,
+        thumbs,
     };
     let mut files = vec![
         SiteFile {
@@ -248,6 +272,51 @@ fn js_str(s: &str) -> String {
     serde_json::to_string(s).unwrap_or_else(|_| "\"\"".into())
 }
 
+/// Místa z událostí osoby a jejích svateb, každé jednou (pro hledání podle místa).
+fn places_of(p: &Person) -> Vec<&str> {
+    let mut out: Vec<&str> = Vec::new();
+    let weddings = p.card.unions.iter().flat_map(|u| &u.events);
+    for e in p.card.events.iter().chain(weddings) {
+        let place = e.place.trim();
+        if !place.is_empty() && !out.contains(&place) {
+            out.push(place);
+        }
+    }
+    out
+}
+
+/// Texty, které ukazuje skript webu, jako objekt JavaScriptu.
+pub(super) fn script_texts() -> String {
+    let texts = [
+        ("noName", "common.no_name"),
+        ("nothing", "web.js.nothing_found"),
+        ("emptyTree", "web.js.empty_tree"),
+        ("treeOf", "web.js.tree_of"),
+        ("fatherUnknown", "summary.father_unknown"),
+        ("tree", "web.nav.tree"),
+        ("openCard", "web.tree.open_card"),
+        ("fromHere", "web.tree.from_here"),
+        ("close", "web.viewer.close"),
+        ("previous", "web.viewer.previous"),
+        ("next", "web.viewer.next"),
+        ("details", "web.viewer.details"),
+        ("ofCount", "web.viewer.position"),
+    ];
+    let all: Vec<String> = texts
+        .iter()
+        .map(|(name, key)| format!("{name}:{}", js_str(crate::i18n::text(key))))
+        .collect();
+    format!("{{{}}}", all.join(","))
+}
+
+/// Začátek delšího textu; celý je na stránce média.
+fn shortened(s: &str, max: usize) -> String {
+    match s.char_indices().nth(max) {
+        Some((end, _)) => format!("{}…", s[..end].trim_end()),
+        None => s.to_string(),
+    }
+}
+
 /// `assets/data.js`: osoby a rodiny pro hledání a interaktivní strom.
 fn data_js(c: &Ctx) -> String {
     let mut s = String::from("window.ATAVIA={main:");
@@ -274,24 +343,29 @@ fn data_js(c: &Ctx) -> String {
         let img = r
             .portrait
             .filter(|id| c.m.portraits.contains(id))
-            .map(|id| media_file(c.m, id))
+            .map(|id| c.thumb(id))
             .unwrap_or_default();
         // kam v portrétu míří kruh ve stromu: střed a poměr stran
         let focus =
             c.m.focuses
                 .get(&p.id())
                 .filter(|_| !img.is_empty())
-                .map(|f| format!(",[{:.3},{:.3},{:.3}]", f.x, f.y, f.ratio))
-                .unwrap_or_default();
+                .map(|f| format!("[{:.3},{:.3},{:.3}]", f.x, f.y, f.ratio))
+                .unwrap_or_else(|| "0".into());
         let _ = writeln!(
             s,
-            "[{},{},{},{},{},{}{focus}],",
+            "[{},{},{},{},{},{},{focus},[{}]],",
             p.id(),
             js_str(&r.name),
             js_str(&ref_years(r)),
             js_str(sex_class(r.sex)),
             js_str(&img),
             js_str(&keys.join(" ")),
+            places_of(p)
+                .into_iter()
+                .map(js_str)
+                .collect::<Vec<_>>()
+                .join(","),
         );
     }
     s.push_str("],families:[\n");
@@ -329,15 +403,27 @@ fn data_js(c: &Ctx) -> String {
             let _ = write!(s, "{}:[{}],", p.id(), own.join(","));
         }
     }
-    let _ = writeln!(
-        s,
-        "}},texts:{{noName:{},nothing:{},emptyTree:{},treeOf:{},fatherUnknown:{}}}}};",
-        js_str(crate::i18n::text("common.no_name")),
-        js_str(crate::i18n::text("web.js.nothing_found")),
-        js_str(crate::i18n::text("web.js.empty_tree")),
-        js_str(crate::i18n::text("web.js.tree_of")),
-        js_str(crate::i18n::text("summary.father_unknown")),
-    );
+    // fotky pro prohlížeč přes celou obrazovku: [číslo, soubor, název, rok, [osoby], popis]
+    s.push_str("},media:[\n");
+    for item in c.m.media.values().filter(|x| is_image(c.m, x.info.id)) {
+        let people: Vec<String> = item
+            .people
+            .iter()
+            .filter(|id| c.m.person(**id).is_some())
+            .map(|id| id.to_string())
+            .collect();
+        let _ = writeln!(
+            s,
+            "[{},{},{},{},[{}],{}],",
+            item.info.id,
+            js_str(&media_file(c.m, item.info.id)),
+            js_str(&media_title(item)),
+            js_str(item.info.year.trim()),
+            people.join(","),
+            js_str(&shortened(item.info.comment.trim(), 400)),
+        );
+    }
+    let _ = writeln!(s, "],texts:{}}};", script_texts());
     s
 }
 
@@ -369,7 +455,7 @@ fn index(c: &Ctx) -> SiteFile {
     let _ = write!(
         s,
         r#"<form class="big-search" action="hledani.html"><input type="search" name="q" placeholder="{}…" aria-label="{}"><button>{}</button></form></section>"#,
-        l10n("web.search_by_name"),
+        l10n("web.search_hint"),
         l10n("web.search_person"),
         l10n("web.search")
     );
@@ -377,7 +463,7 @@ fn index(c: &Ctx) -> SiteFile {
     if let Some(main) = c.o.main_person.and_then(|id| m.person(id)) {
         let _ = write!(
             s,
-            r#"<section class="card main-person">{}<div><p class="kicker">{}</p><h2>{}</h2>{}</div></section>"#,
+            r#"<section class="card"><div class="main-person">{}<div><p class="kicker">{}</p><h2>{}</h2>{}</div></div>{}</section>"#,
             c.portrait(&main.card.person, "portrait"),
             l10n("web.main_person"),
             person_link(&main.card.person),
@@ -389,11 +475,13 @@ fn index(c: &Ctx) -> SiteFile {
                 )
             } else {
                 String::new()
-            }
+            },
+            relatives(&l10n("web.home.closest"), &closest_family(c, main))
         );
     }
 
-    s.push_str(r#"<div class="tiles">"#);
+    // sem vede „Více“ ze spodní lišty, když v prohlížeči neběží skripty
+    s.push_str(r#"<div class="tiles" id="casti">"#);
     let descriptions = [
         ("osoby.html", "web.tile.people"),
         ("rody.html", "web.tile.lineages"),
@@ -511,7 +599,19 @@ fn list(c: &Ctx) -> SiteFile {
             );
             surname = Some(sn);
         }
-        let _ = write!(s, "<li>{}</li>", person_link(&p.card.person));
+        // místo narození (nebo jiné první) je vidět i kvůli filtrování podle místa
+        let place = first_event(p, "birth")
+            .map(|e| e.place.trim())
+            .filter(|t| !t.is_empty())
+            .or_else(|| places_of(p).first().copied())
+            .map(|t| format!(r#"<span class="from">{}</span>"#, h(t)))
+            .unwrap_or_default();
+        let _ = write!(
+            s,
+            r#"<li>{}<span class="line">{} {place}</span></li>"#,
+            c.portrait(&p.card.person, "portrait small"),
+            person_link(&p.card.person)
+        );
     }
     if surname.is_some() {
         s.push_str("</ul></section>");
@@ -998,8 +1098,8 @@ fn tree_page(c: &Ctx) -> SiteFile {
 <label>{} <select id="strom-nahoru"><option>0</option><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option></select></label>
 <label>{} <select id="strom-dolu"><option>0</option><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option></select></label>
 <span class="zoom"><button id="strom-mensi" aria-label="{}">−</button><button id="strom-cely">{}</button><button id="strom-vetsi" aria-label="{}">+</button></span>
-<a id="strom-karta" class="button" href="#">{}</a></div>
-<div id="strom" class="tree" tabindex="0" aria-label="{}"></div>
+</div>
+<div class="tree-frame"><div id="strom" class="tree" tabindex="0" aria-label="{}"></div></div>
 <p class="note">{}</p>
 <noscript><p>{}</p></noscript>"##,
             l10n("web.nav.tree"),
@@ -1008,7 +1108,6 @@ fn tree_page(c: &Ctx) -> SiteFile {
             l10n("web.tree.zoom_out"),
             l10n("web.tree.whole"),
             l10n("web.tree.zoom_in"),
-            l10n("web.tree.person_card"),
             l10n("web.tree.aria"),
             l10n("web.tree.hint"),
             l10n("web.tree.needs_js"),
@@ -1221,18 +1320,25 @@ fn places(c: &Ctx) -> SiteFile {
 
 // ── fotky, dokumenty, soubory ──
 
+fn media_title(item: &super::model::Media) -> String {
+    let title = item.info.title.trim();
+    if title.is_empty() {
+        let kind = match item.info.kind.as_str() {
+            "photo" => "web.media.photo",
+            "document" => "web.media.document",
+            _ => "web.media.file",
+        };
+        format!("{} {}", crate::i18n::text(kind), item.info.id)
+    } else {
+        title.to_string()
+    }
+}
+
 fn media_thumb(c: &Ctx, item: &super::model::Media) -> String {
     let id = item.info.id;
-    let title = if item.info.title.trim().is_empty() {
-        format!("{} {id}", kind_label(&item.info.kind))
-    } else {
-        item.info.title.clone()
-    };
+    let title = media_title(item);
     let visual = if is_image(c.m, id) {
-        format!(
-            r#"<img src="{}" alt="" loading="lazy">"#,
-            media_file(c.m, id)
-        )
+        format!(r#"<img src="{}" alt="" loading="lazy">"#, c.thumb(id))
     } else {
         format!(
             r#"<span class="file-icon">{}</span>"#,
@@ -1245,7 +1351,9 @@ fn media_thumb(c: &Ctx, item: &super::model::Media) -> String {
         )
     };
     format!(
-        r#"<a class="thumb" href="{}">{visual}<span class="caption">{}{}</span></a>"#,
+        r#"<a class="thumb{}" href="{}">{visual}<span class="caption">{}{}</span></a>"#,
+        // fotku otevře prohlížeč přes celou obrazovku, bez skriptů vede odkaz na její stránku
+        if is_image(c.m, id) { " image" } else { "" },
         media_page_url(id),
         h(&title),
         if item.info.year.trim().is_empty() {
@@ -1278,11 +1386,7 @@ fn gallery(c: &Ctx, kind: &str, href: &str, title: &str) -> SiteFile {
 
 fn media_page(c: &Ctx, item: &super::model::Media) -> SiteFile {
     let id = item.info.id;
-    let title = if item.info.title.trim().is_empty() {
-        format!("{} {id}", kind_label(&item.info.kind))
-    } else {
-        item.info.title.clone()
-    };
+    let title = media_title(item);
     let file = media_file(c.m, id);
     let mut s = format!(r#"<h1>{}</h1>"#, h(&title));
     if is_image(c.m, id) {
@@ -1323,7 +1427,11 @@ fn media_page(c: &Ctx, item: &super::model::Media) -> SiteFile {
     }
     s.push_str("</dl>");
     if !item.info.comment.trim().is_empty() {
-        s.push_str(&paragraphs(&item.info.comment));
+        let _ = write!(
+            s,
+            r#"<div class="comment">{}</div>"#,
+            paragraphs(&item.info.comment)
+        );
     }
     let _ = write!(
         s,
@@ -1361,7 +1469,12 @@ fn events_table(events: &[CardEvent], c: &Ctx) -> String {
 }
 
 fn event_cell(e: &CardEvent, c: &Ctx) -> String {
-    let mut s = String::from("<td>");
+    format!("<td>{}</td>", event_text(e, c))
+}
+
+/// Popis, datum a místo události, odkaz do mapy a podrobnosti.
+fn event_text(e: &CardEvent, c: &Ctx) -> String {
+    let mut s = String::new();
     let mut parts = Vec::new();
     if !e.description.trim().is_empty() {
         parts.push(h(e.description.trim()));
@@ -1393,19 +1506,266 @@ fn event_cell(e: &CardEvent, c: &Ctx) -> String {
             );
         }
     }
-    s.push_str("</td>");
     s
 }
 
-fn refs_list(title: &str, refs: &[PersonRef]) -> String {
-    if refs.is_empty() {
+/// Řádek časové osy.
+struct Moment {
+    date: Option<PartialDate>,
+    kind: String,
+    label: String,
+    /// Věk osoby („28 let“), je-li známý.
+    age: String,
+    /// Obsah řádku (už HTML).
+    text: String,
+}
+
+/// Události od úmrtí dál: do osy se před ně řadí i svatby a děti s datem, i když samy datum nemají.
+fn after_life(kind: &str) -> bool {
+    matches!(kind, "death" | "burial" | "cremation")
+}
+
+/// Časová osa života: události osoby, její svatby a narození vlastních dětí. Pořadí událostí
+/// osoby zůstává, ostatní se mezi ně zařadí podle data.
+fn timeline(c: &Ctx, p: &Person) -> String {
+    let birth = first_event(p, "birth").and_then(|e| point(&e.date));
+    let death = first_event(p, "death").and_then(|e| point(&e.date));
+    let key = |d: PartialDate| (d.year, d.month.unwrap_or(0), d.day.unwrap_or(0));
+    // věk jen u toho, co se stalo za života
+    let aged = |kind: &str, date: Option<PartialDate>| {
+        let (Some(b), Some(d)) = (birth, date) else {
+            return String::new();
+        };
+        if matches!(kind, "birth" | "baptism" | "burial" | "cremation")
+            || death.is_some_and(|x| key(d) > key(x) && d.year != x.year)
+        {
+            return String::new();
+        }
+        match age(b, d) {
+            Some(n) if n > 0 => trn!("time.years", n),
+            _ => String::new(),
+        }
+    };
+    let mut moments: Vec<Moment> = p
+        .card
+        .events
+        .iter()
+        .map(|e| {
+            let date = point(&e.date);
+            Moment {
+                date,
+                kind: e.kind.clone(),
+                label: event_label(&e.kind),
+                age: aged(&e.kind, date),
+                text: event_text(e, c),
+            }
+        })
+        .collect();
+
+    let mut others = Vec::new();
+    for u in &p.card.unions {
+        for e in &u.events {
+            let Some(date) = point(&e.date) else { continue };
+            let partner = u
+                .partner
+                .as_ref()
+                .map(|q| format!("{} · ", person_name_link(q)))
+                .unwrap_or_default();
+            others.push(Moment {
+                date: Some(date),
+                kind: e.kind.clone(),
+                label: event_label(&e.kind),
+                age: aged(&e.kind, Some(date)),
+                text: partner + &event_text(e, c),
+            });
+        }
+        // děti, kterým osoba není vlastním rodičem, se jí nenarodily
+        for ch in u
+            .children
+            .iter()
+            .filter(|ch| !u.child_relations.contains_key(&ch.id))
+        {
+            let Some(e) = c.m.person(ch.id).and_then(|q| first_event(q, "birth")) else {
+                continue;
+            };
+            let Some(date) = point(&e.date) else { continue };
+            others.push(Moment {
+                date: Some(date),
+                kind: "child".into(),
+                label: crate::i18n::text_sex("web.life.child_born", Some(ch.sex)).to_string(),
+                age: aged("child", Some(date)),
+                text: format!("{} · {}", person_name_link(ch), h(&date_place(e))),
+            });
+        }
+    }
+    others.sort_by_key(|x| x.date.map(key));
+    for x in others {
+        let at = moments
+            .iter()
+            .position(|y| match (y.date, x.date) {
+                (Some(there), Some(this)) => key(there) > key(this),
+                _ => after_life(&y.kind),
+            })
+            .unwrap_or(moments.len());
+        moments.insert(at, x);
+    }
+
+    // popisek má jen první z událostí stejného druhu jdoucích po sobě, u dalších je pro čtečky
+    let mut s = String::from(r#"<ol class="timeline">"#);
+    let mut previous = None;
+    for x in &moments {
+        let _ = write!(
+            s,
+            r#"<li><span class="when">{}</span><div><b{}>{}</b>{}<div class="what">{}</div></div></li>"#,
+            x.date.map(|d| d.year.to_string()).unwrap_or_default(),
+            if previous == Some(&x.label) {
+                r#" class="unseen""#
+            } else {
+                ""
+            },
+            h(&x.label),
+            if x.age.is_empty() {
+                String::new()
+            } else {
+                format!(r#" <span class="age">{}</span>"#, h(&x.age))
+            },
+            x.text
+        );
+        previous = Some(&x.label);
+    }
+    s.push_str("</ol>");
+    if moments.is_empty() { String::new() } else { s }
+}
+
+/// Osoba jako dlaždice s portrétem; `role` je vztah k osobě na stránce („otec“).
+fn person_tile(c: &Ctx, r: &PersonRef, role: &str) -> String {
+    let name = if r.name.trim().is_empty() {
+        crate::i18n::text("common.no_name")
+    } else {
+        &r.name
+    };
+    let years = ref_years(r);
+    let mut under = String::new();
+    if !role.is_empty() {
+        let _ = write!(under, r#"<span class="role">{}</span> "#, h(role));
+    }
+    if !years.is_empty() {
+        let _ = write!(under, r#"<span class="years">{}</span>"#, h(&years));
+    }
+    format!(
+        r#"<a class="who {}" href="{}">{}<span class="who-text"><b>{}</b><small>{under}</small></span></a>"#,
+        sex_class(r.sex),
+        person_url(r.id),
+        c.portrait(r, "portrait small"),
+        h(name)
+    )
+}
+
+/// Skupina příbuzných s nadpisem (už HTML).
+fn relatives(title: &str, tiles: &str) -> String {
+    if tiles.is_empty() {
         return String::new();
     }
-    let mut s = format!(r#"<h3>{}</h3><ul class="people">"#, h(title));
-    for r in refs {
-        let _ = write!(s, "<li>{}</li>", person_link(r));
+    format!(r#"<h3>{title}</h3><div class="relatives">{tiles}</div>"#)
+}
+
+/// Rodiče, partneři a děti osoby na úvodní stránku.
+fn closest_family(c: &Ctx, p: &Person) -> String {
+    let mut s = String::new();
+    if let Some(f) = own_parents(p) {
+        for (role, r) in [
+            ("web.role.father", f.own_father()),
+            ("web.role.mother", f.own_mother()),
+        ] {
+            if let Some(r) = r {
+                s.push_str(&person_tile(c, r, crate::i18n::text(role)));
+            }
+        }
     }
-    s.push_str("</ul>");
+    for u in &p.card.unions {
+        if let Some(q) = &u.partner {
+            let role = crate::i18n::text_sex(partner_role_key(&u.kind), Some(q.sex));
+            s.push_str(&person_tile(c, q, role));
+        }
+    }
+    for ch in p.card.unions.iter().flat_map(|u| &u.children) {
+        let role = crate::i18n::text_sex("web.role.child", Some(ch.sex));
+        s.push_str(&person_tile(c, ch, role));
+    }
+    s
+}
+
+/// Rodina osoby: rodiče, svazky s dětmi a sourozenci.
+fn family_section(c: &Ctx, p: &Person) -> String {
+    let card = &p.card;
+    let mut s = String::new();
+    for f in &card.parents {
+        let mut tiles = String::new();
+        for (role, relation, r) in [
+            ("web.role.father", &f.father_relation, &f.father),
+            ("web.role.mother", &f.mother_relation, &f.mother),
+        ] {
+            if let Some(r) = r {
+                // liší-li se vztah k otci a k matce, je u toho, kdo není vlastní
+                let role = match (f.common_relation(), parent_label(relation, r.sex)) {
+                    (None, Some(label)) => label,
+                    _ => crate::i18n::text(role),
+                };
+                tiles.push_str(&person_tile(c, r, role));
+            }
+        }
+        s.push_str(&relatives(
+            &h(&capitalize_first(relation_label(
+                f.common_relation().unwrap_or("birth"),
+            ))),
+            &tiles,
+        ));
+    }
+    for u in &card.unions {
+        let marriage = u
+            .events
+            .iter()
+            .find(|e| e.kind == "marriage")
+            .map(date_place)
+            .filter(|t| !t.is_empty())
+            .map(|t| format!(r#" <span class="date">⚭ {}</span>"#, h(&t)))
+            .unwrap_or_default();
+        let title = format!(
+            r#"<a href="{}">{}</a>{marriage}"#,
+            family_url(u.family_id),
+            union_label(&u.kind)
+        );
+        let mut tiles = String::new();
+        if let Some(q) = &u.partner {
+            let role = crate::i18n::text_sex(partner_role_key(&u.kind), Some(q.sex));
+            tiles.push_str(&person_tile(c, q, role));
+        }
+        for ch in &u.children {
+            let role = crate::i18n::text_sex("web.role.child", Some(ch.sex));
+            tiles.push_str(&person_tile(c, ch, role));
+        }
+        if tiles.is_empty() {
+            let _ = write!(s, "<h3>{title}</h3>");
+        } else {
+            s.push_str(&relatives(&title, &tiles));
+        }
+    }
+    for f in &card.parents {
+        for (title, list) in [
+            ("web.family.siblings", &f.siblings),
+            (
+                "web.family.paternal_half_siblings",
+                &f.paternal_half_siblings,
+            ),
+            (
+                "web.family.maternal_half_siblings",
+                &f.maternal_half_siblings,
+            ),
+        ] {
+            let tiles: String = list.iter().map(|r| person_tile(c, r, "")).collect();
+            s.push_str(&relatives(&l10n(title), &tiles));
+        }
+    }
     s
 }
 
@@ -1441,7 +1801,7 @@ fn pedigree(c: &Ctx, p: &Person) -> String {
     }
     let rows = 1 << (gens.len() - 1);
     let mut s = format!(
-        r#"<section class="card pedigree-card"><h2>{}</h2><div class="pedigree" style="--cols:{};--rows:{rows}">"#,
+        r#"<section class="card pedigree-card" id="predci"><h2>{}</h2><div class="pedigree" style="--cols:{};--rows:{rows}">"#,
         l10n("web.tree.ancestors"),
         gens.len()
     );
@@ -1486,8 +1846,8 @@ fn pedigree(c: &Ctx, p: &Person) -> String {
     s
 }
 
-/// Řádek „Vztah k hlavní osobě“: čím jí osoba je a celá cesta od ní s odkazy.
-fn home_relation(c: &Ctx, p: &Person) -> String {
+/// Vztah k hlavní osobě: krátce do záhlaví (čím jí osoba je) a oddíl s celou cestou a odkazy.
+fn home_relation(c: &Ctx, p: &Person) -> Option<(String, String)> {
     let parent_name = |child: PersonId, parent: PersonId| {
         c.m.person(child)?.card.parents.iter().find_map(|f| {
             [
@@ -1507,13 +1867,10 @@ fn home_relation(c: &Ctx, p: &Person) -> String {
             families.any(|f| f.siblings.iter().any(|s| s.id == b))
         })
     };
-    let Some((name, steps)) = c
+    let (name, steps) = c
         .home
         .as_ref()
-        .and_then(|home| home.to(p.id(), parent_name, full_siblings))
-    else {
-        return String::new();
-    };
+        .and_then(|home| home.to(p.id(), parent_name, full_siblings))?;
     let path: Vec<String> = steps
         .iter()
         .filter_map(|step| {
@@ -1539,11 +1896,12 @@ fn home_relation(c: &Ctx, p: &Person) -> String {
     let name = name
         .map(|n| format!(": <strong>{}</strong>", h(&n)))
         .unwrap_or_default();
-    format!(
-        r#"<section class="card home-relation"><h2>{}{name}</h2><p>{}</p></section>"#,
-        l10n("web.relation.title"),
+    let title = format!("{}{name}", l10n("web.relation.title"));
+    let section = format!(
+        r#"<section class="card home-relation" id="vztah"><h2>{title}</h2><p>{}</p></section>"#,
         path.join(" — ")
-    )
+    );
+    Some((title, section))
 }
 
 /// Den z časové značky („2026-12-22T10:00:00Z“) jako „22. 12. 2026“.
@@ -1721,25 +2079,43 @@ fn person_page(c: &Ctx, p: &Person, i: usize) -> SiteFile {
     if !life.is_empty() {
         let _ = write!(s, r#"<p class="life">{}</p>"#, life.join(" · "));
     }
+    let relation = home_relation(c, p);
+    if let Some((title, _)) = &relation {
+        let _ = write!(
+            s,
+            r##"<p class="relation"><a href="#vztah">{title}</a></p>"##
+        );
+    }
     if c.nav.iter().any(|n| n.href == "strom.html") {
         let _ = write!(
             s,
-            r#"<p><a class="button" href="strom.html#{}">{}</a></p>"#,
+            r#"<p class="to-tree"><a class="button" href="strom.html#{}">{}</a></p>"#,
             p.id(),
             l10n("web.show_in_tree")
         );
     }
     s.push_str("</div></header>");
-    s.push_str(&home_relation(c, p));
-    s.push_str(r#"<div class="person-grid"><div class="col">"#);
 
-    // události
-    if !card.events.is_empty() {
+    // oddíly stránky a k nim odkazy hned pod jménem
+    let mut parts: Vec<(&str, String)> = Vec::new();
+    let mut family_card = String::new();
+    let family = family_section(c, p);
+    if !family.is_empty() {
+        let title = l10n("web.family.title");
+        parts.push(("rodina", title.clone()));
+        family_card = format!(
+            r#"<section class="card family" id="rodina"><h2>{title}</h2>{family}</section>"#
+        );
+    }
+
+    // vlevo život a údaje
+    let mut left = String::new();
+    let life = timeline(c, p);
+    if !life.is_empty() {
+        let title = l10n("web.person.life");
         let _ = write!(
-            s,
-            r#"<section class="card"><h2>{}</h2>{}{}</section>"#,
-            l10n("web.person.events"),
-            events_table(&card.events, c),
+            left,
+            r#"<section class="card" id="zivot"><h2>{title}</h2>{life}{}</section>"#,
             lifespan(
                 birth.map(|e| e.date.as_str()),
                 death.map(|e| e.date.as_str()),
@@ -1747,6 +2123,7 @@ fn person_page(c: &Ctx, p: &Person, i: usize) -> SiteFile {
                 c.m.today
             )
         );
+        parts.push(("zivot", title));
     }
 
     // další jména a údaje
@@ -1768,14 +2145,15 @@ fn person_page(c: &Ctx, p: &Person, i: usize) -> SiteFile {
         })
         .collect();
     if !card.attributes.is_empty() || !other_names.is_empty() {
+        let title = l10n("web.person.facts");
         let _ = write!(
-            s,
-            r#"<section class="card"><h2>{}</h2><dl class="facts">"#,
-            l10n("web.person.facts")
+            left,
+            r#"<section class="card" id="udaje"><h2>{title}</h2><dl class="facts">"#
         );
+        parts.push(("udaje", title));
         if !other_names.is_empty() {
             let _ = write!(
-                s,
+                left,
                 "<dt>{}</dt><dd>{}</dd>",
                 l10n("web.person.other_names"),
                 other_names.join("<br>")
@@ -1800,18 +2178,19 @@ fn person_page(c: &Ctx, p: &Person, i: usize) -> SiteFile {
             // víc údajů stejného druhu za sebou má společný popisek
             let label = attribute_label(&a.kind, a.label.as_deref());
             if previous.as_ref() != Some(&label) {
-                let _ = write!(s, "<dt>{}</dt>", h(&label));
+                let _ = write!(left, "<dt>{}</dt>", h(&label));
             }
-            let _ = write!(s, "<dd>{value}</dd>");
+            let _ = write!(left, "<dd>{value}</dd>");
             previous = Some(label);
         }
-        s.push_str("</dl></section>");
+        left.push_str("</dl></section>");
     }
 
-    // poznámky a matriky
-    for (kind, title) in [
-        ("note", "web.person.notes"),
-        ("registry", "web.person.registry"),
+    // vpravo poznámky, matriky a média
+    let mut right = String::new();
+    for (kind, anchor, title) in [
+        ("note", "poznamky", "web.person.notes"),
+        ("registry", "matriky", "web.person.registry"),
     ] {
         let notes: String = card
             .notes
@@ -1820,19 +2199,18 @@ fn person_page(c: &Ctx, p: &Person, i: usize) -> SiteFile {
             .map(|n| paragraphs(&n.text))
             .collect();
         if !notes.is_empty() {
+            let title = l10n(title);
             let _ = write!(
-                s,
-                r#"<section class="card"><h2>{}</h2>{notes}</section>"#,
-                l10n(title)
+                right,
+                r#"<section class="card" id="{anchor}"><h2>{title}</h2>{notes}</section>"#
             );
+            parts.push((anchor, title));
         }
     }
-
-    // média
-    for (kind, title) in [
-        ("photo", "web.nav.photos"),
-        ("document", "web.nav.documents"),
-        ("file", "web.files_title"),
+    for (kind, anchor, title) in [
+        ("photo", "fotografie", "web.nav.photos"),
+        ("document", "dokumenty", "web.nav.documents"),
+        ("file", "soubory", "web.files_title"),
     ] {
         let items: Vec<String> = card
             .media
@@ -1845,105 +2223,61 @@ fn person_page(c: &Ctx, p: &Person, i: usize) -> SiteFile {
             .map(|x| media_thumb(c, x))
             .collect();
         if !items.is_empty() {
+            let title = l10n(title);
             let _ = write!(
-                s,
-                r#"<section class="card"><h2>{}</h2><div class="gallery small">{}</div></section>"#,
-                l10n(title),
+                right,
+                r#"<section class="card" id="{anchor}"><h2>{title}</h2><div class="gallery small">{}</div></section>"#,
                 items.concat()
             );
+            parts.push((
+                anchor,
+                format!(r#"{title} <span class="count">{}</span>"#, items.len()),
+            ));
         }
     }
-    s.push_str(r#"</div><div class="col">"#);
+    let scans = person_scans(c, p);
+    if !scans.is_empty() {
+        parts.push(("prameny", l10n("web.person.scans")));
+    }
+    let mut ancestors = if c.o.person_tree {
+        pedigree(c, p)
+    } else {
+        String::new()
+    };
+    if !ancestors.is_empty() {
+        parts.push(("predci", l10n("web.tree.ancestors")));
+    }
 
-    // rodina
-    let mut family = String::new();
-    for f in &card.parents {
-        let _ = write!(
-            family,
-            "<h3>{}</h3><ul class=\"people\">",
-            capitalize_first(relation_label(f.common_relation().unwrap_or("birth")))
-        );
-        for (role, relation, r) in [
-            (l10n("web.role.father"), &f.father_relation, &f.father),
-            (l10n("web.role.mother"), &f.mother_relation, &f.mother),
-        ] {
-            if let Some(r) = r {
-                // liší-li se vztah k otci a k matce, je u toho, kdo není vlastní
-                let role = match (f.common_relation(), parent_label(relation, r.sex)) {
-                    (None, Some(label)) => h(label).to_string(),
-                    _ => role.to_string(),
-                };
-                let _ = write!(
-                    family,
-                    r#"<li><span class="role">{role}</span> {}</li>"#,
-                    person_link(r)
-                );
-            }
-        }
-        family.push_str("</ul>");
-        family.push_str(&refs_list(
-            crate::i18n::text("web.family.siblings"),
-            &f.siblings,
-        ));
-        family.push_str(&refs_list(
-            crate::i18n::text("web.family.paternal_half_siblings"),
-            &f.paternal_half_siblings,
-        ));
-        family.push_str(&refs_list(
-            crate::i18n::text("web.family.maternal_half_siblings"),
-            &f.maternal_half_siblings,
-        ));
-    }
-    for u in &card.unions {
-        let marriage = u
-            .events
-            .iter()
-            .find(|e| e.kind == "marriage")
-            .map(date_place)
-            .filter(|t| !t.is_empty());
-        let _ = write!(
-            family,
-            r#"<div class="union"><h3><a href="{}">{}</a></h3>"#,
-            family_url(u.family_id),
-            union_label(&u.kind)
-        );
-        if let Some(q) = &u.partner {
-            let _ = write!(
-                family,
-                r#"<p><span class="role">{}</span> {}</p>"#,
-                partner_role(&u.kind, q.sex),
-                person_link(q)
-            );
-        }
-        if let Some(mg) = marriage {
-            let _ = write!(family, r#"<p class="date">⚭ {}</p>"#, h(&mg));
-        }
-        if !u.children.is_empty() {
-            family.push_str(r#"<ul class="people children">"#);
-            for ch in &u.children {
-                let _ = write!(
-                    family,
-                    r#"<li><span class="role">{}</span> {}</li>"#,
-                    l10n_sex("web.role.child", ch.sex),
-                    person_link(ch)
-                );
-            }
-            family.push_str("</ul>");
-        }
-        family.push_str("</div>");
-    }
-    if !family.is_empty() {
+    if parts.len() > 1 {
         let _ = write!(
             s,
-            r#"<section class="card family"><h2>{}</h2>{family}</section>"#,
-            l10n("web.family.title")
+            r#"<nav class="jump" aria-label="{}">"#,
+            l10n("web.person.parts")
+        );
+        for (anchor, title) in &parts {
+            let _ = write!(s, r##"<a href="#{anchor}">{title}</a>"##);
+        }
+        s.push_str("</nav>");
+    }
+    s.push_str(&family_card);
+    // vývod vyplní pravý sloupec, když v něm nic jiného není
+    if right.is_empty() {
+        right = std::mem::take(&mut ancestors);
+    }
+    if left.is_empty() || right.is_empty() {
+        s.push_str(&left);
+        s.push_str(&right);
+    } else {
+        let _ = write!(
+            s,
+            r#"<div class="person-grid"><div class="col">{left}</div><div class="col">{right}</div></div>"#
         );
     }
-    if c.o.person_tree {
-        s.push_str(&pedigree(c, p));
+    s.push_str(&scans);
+    s.push_str(&ancestors);
+    if let Some((_, section)) = &relation {
+        s.push_str(section);
     }
-    s.push_str("</div></div>");
-    s.push_str(&person_scans(c, p));
     s.push_str(&record_dates(card));
 
     // předchozí a další osoba v abecedním seznamu
@@ -1985,15 +2319,12 @@ pub(crate) fn capitalize_first(s: &str) -> String {
     }
 }
 
-fn partner_role(kind: &str, sex: Sex) -> String {
-    l10n_sex(
-        match kind {
-            "married" => "web.role.spouse",
-            "divorced" => "web.role.former_spouse",
-            _ => "web.role.partner",
-        },
-        sex,
-    )
+fn partner_role_key(kind: &str) -> &'static str {
+    match kind {
+        "married" => "web.role.spouse",
+        "divorced" => "web.role.former_spouse",
+        _ => "web.role.partner",
+    }
 }
 
 // ── svazek ──
@@ -2034,20 +2365,18 @@ fn family_page(c: &Ctx, f: &super::model::Family) -> SiteFile {
         .map(|p| p.card.person.clone())
         .collect();
     if !children.is_empty() {
+        let tiles: String = children
+            .iter()
+            .map(|ch| {
+                let role = crate::i18n::text_sex("web.role.child", Some(ch.sex));
+                person_tile(c, ch, role)
+            })
+            .collect();
         let _ = write!(
             s,
-            r#"<section class="card"><h2>{}</h2><ul class="people">"#,
+            r#"<section class="card"><h2>{}</h2><div class="relatives">{tiles}</div></section>"#,
             l10n("web.family.children")
         );
-        for ch in &children {
-            let _ = write!(
-                s,
-                r#"<li><span class="role">{}</span> {}</li>"#,
-                l10n_sex("web.role.child", ch.sex),
-                person_link(ch)
-            );
-        }
-        s.push_str("</ul></section>");
     }
     if let Some(scans) = c.scans.families.get(&f.id).filter(|s| !s.is_empty()) {
         s.push_str(&scans_section(

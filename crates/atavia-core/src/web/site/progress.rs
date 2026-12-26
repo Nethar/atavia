@@ -11,10 +11,10 @@ use crate::store::StoreError;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Step {
+    /// Čtení fotek a souborů z rodokmenu a jejich náhledy.
+    Media,
     /// Sestavení stránek osob, svazků a médií.
     Pages,
-    /// Čtení fotek a souborů z rodokmenu.
-    Media,
     /// Šifrování zaheslovaného webu.
     Encrypt,
     /// Skládání archivu ZIP nebo jednoho souboru.
@@ -27,8 +27,7 @@ impl Step {
     /// Díl ukazatele, zhruba podle času.
     fn weight(self) -> f64 {
         match self {
-            Step::Pages => 4.0,
-            Step::Media => 1.0,
+            Step::Pages | Step::Media => 3.0,
             Step::Encrypt | Step::Pack => 3.0,
             Step::Write => 2.0,
         }
