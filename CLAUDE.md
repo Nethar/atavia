@@ -106,6 +106,9 @@ Na programu pracuje souběžně víc větví. Aby se nepotkávaly, platí:
   PR, který viditelně změní okno z ukázky, ji přetočí. Když se přejmenuje tlačítko, upraví se jeden řádek scénáře.
 - **Obrázky programu na webu** (`site/img/*.webp` na úvodní stránce a ve Funkcích) fotí stejně `app/tutorials/web/shoot.sh`
   (asi půl minuty); smyšlená rodina je ve scénáři vedle něj.
+- **Ukázkové rodokmeny** (`site/ukazky.html`): rodokmeny, knihy rodu a weby z nich nejsou v repozitáři, ale jako soubory
+  vydání s tagem `ukazky` (`<klíč>.atavia`, `<klíč>-kniha.pdf`, `<klíč>-web.zip`). Weby přidá při nasazení
+  `.github/scripts/samples.sh`; když některý ve vydání chybí, web se nenasadí.
 - **Web a seznam funkcí** (`site/`, sekce „Co je nového“) jinak upravuje jen správce `main`.
 
 ## Překlady

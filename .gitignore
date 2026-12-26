@@ -14,5 +14,8 @@
 /site/napoveda.html
 /site/napoveda/
 
+# Weby ukázkových rodokmenů přidává až nasazení (.github/scripts/samples.sh)
+/site/ukazky/
+
 # Pracovní soubory nástroje wrangler (web na Cloudflare Pages)
 .wrangler/
