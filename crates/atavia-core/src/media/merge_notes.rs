@@ -70,6 +70,7 @@ fn ask(d: &mut Decider, key: &str, label: String, own: &[&str], text: &str) -> N
                 notes: own.iter().map(|s| s.to_string()).collect(),
                 shared: false,
                 frames: None,
+                finer: false,
             });
             key.to_string()
         }

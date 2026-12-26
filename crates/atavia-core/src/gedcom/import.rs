@@ -11,7 +11,9 @@ use rusqlite::params;
 use serde::{Deserialize, Serialize};
 
 use super::dates::from_gedcom;
-use super::notes::{Search, is_verify_note, marked_primary, own_notes, own_searches_note};
+use super::notes::{
+    Search, is_verify_note, marked_primary, own_notes, own_searches_note, witness_kind,
+};
 use super::parse::{GedFile, Node};
 use super::uid::{self, UidKind};
 use crate::date::GenDate;
@@ -1228,7 +1230,7 @@ impl Store {
                                 "_OFFI" => "officiant",
                                 "_MIDW" => "midwife",
                                 "_LRIT" => "last_rites",
-                                "_WITN" => "witnesses",
+                                "_WITN" => witness_kind(a),
                                 "ASSO" => "",
                                 _ => continue,
                             };
@@ -1243,7 +1245,7 @@ impl Store {
                             {
                                 "godparent"
                             } else if role.contains("witn") || role.contains("svěd") {
-                                "witness"
+                                witness_kind(a)
                             } else if role.contains("midw")
                                 || role.contains("porod")
                                 || role.contains("hebamme")
@@ -1593,16 +1595,14 @@ impl Store {
                         for o in c.children_with("_OFFI") {
                             w.detail(ev, "officiant", &o.value)?;
                         }
-                        let witnesses: Vec<String> = c
-                            .children_with("_WITN")
-                            .map(|x| x.value.trim().to_string())
-                            .collect();
-                        w.detail(ev, "witnesses", &witnesses.join(", "))?;
+                        for x in c.children_with("_WITN") {
+                            w.detail(ev, witness_kind(x), &x.value)?;
+                        }
                         for a in c.children_with("ASSO") {
                             let role = assoc_role(a);
                             let kind = if role.contains("witn") || role.contains("svěd") {
                                 // svědek zapsaný odkazem nebo jménem jako samostatná osoba
-                                "witness"
+                                witness_kind(a)
                             } else if role.contains("offic")
                                 || role.contains("priest")
                                 || role.contains("clergy")
@@ -1750,6 +1750,8 @@ impl Store {
                 [id],
             )?;
         }
+
+        crate::sources::uploads::mark_imported(&w.tx)?;
 
         // Záznamy nejvyšší úrovně, které se nepřevádějí
         for r in records {

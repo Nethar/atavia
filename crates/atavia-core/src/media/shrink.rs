@@ -246,8 +246,95 @@ pub fn file_saving(path: &str) -> Option<FileSaving> {
         return None;
     }
     let after = to_jpeg(&std::fs::read(path).ok()?)?.len() as u64;
-    (after * 2 <= before && before - after >= MIN_FILE_SAVING)
-        .then_some(FileSaving { before, after })
+    worth_it(before, after).then_some(FileSaving { before, after })
+}
+
+/// Stojí převod souboru z disku za řeč?
+fn worth_it(before: u64, after: u64) -> bool {
+    after * 2 <= before && before - after >= MIN_FILE_SAVING
+}
+
+/// Velký obrázek ze souboru GEDCOM, který jde uložit jako úsporné JPG. Převod je hotový,
+/// aby se po odpovědi uživatele nedělal znovu.
+#[derive(Debug, Clone)]
+pub struct LoadedImage {
+    pub id: MediaId,
+    /// Název fotky, nebo souboru na disku.
+    pub name: String,
+    pub saving: FileSaving,
+    pub(super) jpeg: Vec<u8>,
+}
+
+/// Které z obrázků `(id, název)` se vyplatí převést; obsah čte `load`, najednou jen pár.
+pub(super) fn worth_shrinking(
+    images: &[(MediaId, String)],
+    mut load: impl FnMut(MediaId) -> Result<Vec<u8>, StoreError>,
+) -> Result<Vec<LoadedImage>, StoreError> {
+    let mut out = Vec::new();
+    for images in images.chunks(batch_size().min(3)) {
+        let data = images
+            .iter()
+            .map(|(id, _)| load(*id))
+            .collect::<Result<Vec<_>, _>>()?;
+        for (((id, name), data), jpeg) in images.iter().zip(&data).zip(to_jpegs(&data)) {
+            let Some(jpeg) = jpeg else { continue };
+            let saving = FileSaving {
+                before: data.len() as u64,
+                after: jpeg.len() as u64,
+            };
+            if worth_it(saving.before, saving.after) {
+                out.push(LoadedImage {
+                    id: *id,
+                    name: name.clone(),
+                    saving,
+                    jpeg,
+                });
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// Obrázky bez ztrát v rodokmenu načteném z GEDCOM: číslo a název. Odkazy na disk jen s `links`.
+pub(super) fn lossless_images(
+    conn: &Connection,
+    links: bool,
+) -> Result<Vec<(MediaId, String)>, StoreError> {
+    let rows: Vec<(MediaId, String, Option<String>)> = conn
+        .prepare(
+            "SELECT id, title, linked_path FROM media
+             WHERE lower(file_type) IN ('png', 'bmp', 'tif', 'tiff')
+               AND (length(data) >= ?1 OR ?2 AND data IS NULL AND linked_path IS NOT NULL)
+             ORDER BY id",
+        )?
+        .query_map(params![MIN_FILE_SAVING as i64, links], |r| {
+            Ok((r.get(0)?, r.get(1)?, r.get(2)?))
+        })?
+        .collect::<Result<_, _>>()?;
+    Ok(rows
+        .into_iter()
+        .map(|(id, title, path)| {
+            let file = path
+                .as_deref()
+                .and_then(|p| p.rsplit(['/', '\\']).next())
+                .unwrap_or_default();
+            let name = [title.trim(), file].into_iter().find(|n| !n.is_empty());
+            let name = name.map_or_else(|| crate::tr!("sources.image_title"), str::to_string);
+            (id, name)
+        })
+        .collect())
+}
+
+/// Uloží převedený obrázek místo původního.
+fn replace_with_jpeg(
+    conn: &Connection,
+    id: MediaId,
+    original: &[u8],
+    jpeg: &[u8],
+) -> Result<(), StoreError> {
+    conn.prepare_cached("UPDATE media SET data = ?2, file_type = 'jpg' WHERE id = ?1")?
+        .execute(params![id, jpeg])?;
+    remember_original(conn, id, original)
 }
 
 /// Totéž pro víc souborů; najednou se jich v paměti drží jen pár, mohou být velké.
@@ -389,6 +476,25 @@ impl Store {
         ids.iter().map(|&id| stored(&self.conn, id)).collect()
     }
 
+    /// Velké obrázky v právě načteném, ještě neuloženém rodokmenu, které se vyplatí převést na JPG.
+    pub fn loaded_images(&self) -> Result<Vec<LoadedImage>, StoreError> {
+        worth_shrinking(&lossless_images(&self.conn, false)?, |id| {
+            stored(&self.conn, id)
+        })
+    }
+
+    /// Převede obrázky v právě načteném, ještě neuloženém rodokmenu. Není to krok historie.
+    pub fn shrink_loaded(&self, images: &[LoadedImage]) -> Result<(), StoreError> {
+        for image in images {
+            let original = stored(&self.conn, image.id)?;
+            replace_with_jpeg(&self.conn, image.id, &original, &image.jpeg)?;
+        }
+        if !images.is_empty() {
+            self.conn.execute_batch("VACUUM")?;
+        }
+        Ok(())
+    }
+
     /// Převede obrázky na JPG jedním krokem, který jde vrátit Zpět. Co převodem neušetří, zůstane.
     /// Vrátí počet převedených; nad [`MAX_STEP`] zbytek zůstane na další krok. Soubor
     /// rodokmenu se zmenší až po [`Self::compact`].
@@ -408,11 +514,7 @@ impl Store {
                     .collect::<Result<Vec<_>, _>>()?;
                 for ((&id, image), jpeg) in ids.iter().zip(&images).zip(to_jpegs(&images)) {
                     let Some(jpeg) = jpeg else { continue };
-                    c.prepare_cached(
-                        "UPDATE media SET data = ?2, file_type = 'jpg' WHERE id = ?1",
-                    )?
-                    .execute(params![id, jpeg])?;
-                    remember_original(c, id, image)?;
+                    replace_with_jpeg(c, id, image, &jpeg)?;
                     done += 1;
                     bytes += image.len() as u64;
                 }

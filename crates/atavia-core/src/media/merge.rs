@@ -22,6 +22,9 @@ use serde::{Deserialize, Serialize};
 use super::merge_ids;
 pub use super::merge_notes::{MergeChoice, NoteChoice};
 use super::merge_notes::{merge_description, merge_person_notes, same_but_note};
+use super::shrink::{
+    LoadedImage, lossless_images, originals_of_size, remember_original, worth_shrinking,
+};
 use crate::card::MediaId;
 use crate::model::{FamilyId, PersonId};
 use crate::numbers::{NEW_EVENT, NEW_PERSON};
@@ -102,6 +105,46 @@ impl OtherTree {
             conn.execute(
                 "INSERT OR REPLACE INTO meta (key, value) VALUES (?1, '1')",
                 [EMBED_MEDIA],
+            )?;
+        }
+        Ok(())
+    }
+
+    /// Velké obrázky ze souboru GEDCOM, které by se vložily a vyplatí se převést na JPG. Ty, které
+    /// v rodokmenu `this` už jsou, se nevkládají, a proto se nepočítají.
+    pub fn shrinkable(&self, this: &Store) -> Result<Vec<LoadedImage>, StoreError> {
+        let conn = &self.store.conn;
+        if !has_mark(conn, FROM_GEDCOM)? {
+            return Ok(Vec::new());
+        }
+        let images = lossless_images(conn, has_mark(conn, EMBED_MEDIA)?)?;
+        worth_shrinking(&images, |id| {
+            let (data, path): (Option<Vec<u8>>, Option<String>) = conn.query_row(
+                "SELECT data, linked_path FROM media WHERE id = ?1",
+                [id],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )?;
+            let data = data
+                .or_else(|| std::fs::read(path?).ok())
+                .unwrap_or_default();
+            Ok(match same_content(&this.conn, &data)? {
+                Some(_) => Vec::new(),
+                None => data,
+            })
+        })
+    }
+
+    /// Které obrázky se při spojení uloží jako JPG (jen ty z posledního volání).
+    pub fn shrink(&self, images: &[LoadedImage]) -> Result<(), StoreError> {
+        let conn = &self.store.conn;
+        conn.execute_batch(
+            "CREATE TEMP TABLE IF NOT EXISTS merge_jpeg (media_id INTEGER PRIMARY KEY, data BLOB NOT NULL);
+             DELETE FROM merge_jpeg",
+        )?;
+        for image in images {
+            conn.execute(
+                "INSERT INTO merge_jpeg (media_id, data) VALUES (?1, ?2)",
+                params![image.id, image.jpeg],
             )?;
         }
         Ok(())
@@ -220,13 +263,14 @@ impl EventRow {
 
     /// Stejné datum, i když je jinak zapsané („12.3.1890“ a „12. 3. 1890“).
     pub(super) fn same_date(&self, o: &EventRow) -> bool {
-        let parsed = |e: &EventRow| {
-            e.date_json
-                .as_deref()
-                .and_then(|j| serde_json::from_str::<crate::date::GenDate>(j).ok())
-        };
         self.date_text.trim() == o.date_text.trim()
-            || matches!((parsed(self), parsed(o)), (Some(a), Some(b)) if a == b)
+            || matches!((self.date(), o.date()), (Some(a), Some(b)) if a == b)
+    }
+
+    fn date(&self) -> Option<crate::date::GenDate> {
+        self.date_json
+            .as_deref()
+            .and_then(|j| serde_json::from_str(j).ok())
     }
 
     /// Je událost po spojení v databázi už teď přesně taková?
@@ -919,6 +963,9 @@ pub struct MergeConflict {
     /// U rámečku na snímku: dosavadní a nový, oba na obrázku tohoto rodokmenu.
     #[serde(default)]
     pub frames: Option<(ImageFrame, ImageFrame)>,
+    /// Hodnota druhého rodokmenu tuto jen zpřesňuje („1754“ a „3.11.1754“); okno ji předvybere.
+    #[serde(default)]
+    pub finer: bool,
 }
 
 /// Volby u rozdílných údajů podle klíče rozdílu.
@@ -1053,12 +1100,27 @@ impl<'a> Decider<'a> {
             notes: Vec::new(),
             shared: false,
             frames: None,
+            finer: false,
         });
         take
     }
 }
 
+/// Je místo `new` podrobnější zápis místa `old` („Tábor“ a „Tábor 22“)?
+fn refines_place(old: &str, new: &str) -> bool {
+    new.trim()
+        .strip_prefix(old.trim())
+        .is_some_and(|rest| rest.starts_with([' ', ',']))
+}
+
 impl Decider<'_> {
+    /// Právě zapsaný rozdíl `key` jen zpřesňuje dosavadní hodnotu.
+    fn mark_finer(&mut self, key: &str, finer: bool) {
+        if let Some(c) = self.conflicts.last_mut().filter(|c| c.key == key) {
+            c.finer = finer;
+        }
+    }
+
     /// Jiný rámeček na témž snímku; vrací `true`, má-li platit nový.
     fn pick_frame(&mut self, key: String, label: String, own: ImageFrame, new: ImageFrame) -> bool {
         let take = self.takes(&key);
@@ -1078,6 +1140,7 @@ impl Decider<'_> {
             notes: Vec::new(),
             shared: false,
             frames: Some((own, new)),
+            finer: false,
         });
         take
     }
@@ -1092,18 +1155,28 @@ fn merge_single_event(d: &mut Decider, key: &str, this: &mut EventRow, other: &E
             &this.date_text,
             &other.date_text,
         );
+    if !this.same_date(other)
+        && let (Some(a), Some(b)) = (this.date(), other.date())
+    {
+        d.mark_finer(&format!("{key}:date"), b.refines(&a));
+    }
     let mut took_other = false;
     if took_date {
         this.date_text = other.date_text.clone();
         this.date_json = other.date_json.clone();
         this.sort_key = other.sort_key;
     }
-    if d.pick(
+    let took_place = d.pick(
         format!("{key}:place"),
         &event_field_label("place", &this.kind),
         &this.place,
         &other.place,
-    ) {
+    );
+    d.mark_finer(
+        &format!("{key}:place"),
+        refines_place(&this.place, &other.place),
+    );
+    if took_place {
         this.place = other.place.clone();
         took_other = true;
     }
@@ -1146,43 +1219,20 @@ fn merge_single_event(d: &mut Decider, key: &str, this: &mut EventRow, other: &E
     this.merged_from.push(other.origin);
 }
 
-fn is_witness(kind: &str) -> bool {
-    matches!(kind, "witness" | "witnesses")
-}
-
-/// Doplní k události kmotry, svědky a další údaje, které ještě nemá. Svědci mohou být zapsaní
-/// po jednom i všichni v jednom řádku s čárkami, podle toho, odkud údaj je.
+/// Doplní k události kmotry, svědky a další údaje, které ještě nemá.
 fn add_details(this: &mut EventRow, other: &EventRow) {
-    for det in &other.details {
-        let (kind, value) = (det.0.as_str(), det.1.trim());
-        let same_kind = |k: &str| k == kind || is_witness(k) && is_witness(kind);
-        if kind == "cause" && this.details.iter().any(|(k, _)| k == "cause")
-            || this
-                .details
-                .iter()
-                .any(|(k, v)| same_kind(k) && v.trim() == value)
-        {
+    for (kind, value) in &other.details {
+        if crate::witness::is_witness(kind) {
+            crate::witness::add(&mut this.details, kind, value);
             continue;
         }
-        if is_witness(kind) {
-            let known: HashSet<String> = this
-                .details
-                .iter()
-                .filter(|(k, _)| is_witness(k))
-                .flat_map(|(_, v)| v.split(','))
-                .map(|p| p.trim().to_string())
-                .collect();
-            let missing: Vec<&str> = value
-                .split(',')
-                .map(str::trim)
-                .filter(|p| !p.is_empty() && !known.contains(*p))
-                .collect();
-            if !missing.is_empty() {
-                this.details.push((det.0.clone(), missing.join(", ")));
-            }
-            continue;
+        let known = this
+            .details
+            .iter()
+            .any(|(k, v)| k == kind && (kind == "cause" || v.trim() == value.trim()));
+        if !known {
+            this.details.push((kind.clone(), value.clone()));
         }
-        this.details.push(det.clone());
     }
 }
 
@@ -1809,15 +1859,9 @@ fn next_union_position(conn: &Connection, person: PersonId) -> Result<i64, Store
     )?)
 }
 
-/// Médium vložené v rodokmenu se stejným obsahem.
+/// Médium vložené v rodokmenu se stejným obsahem, nebo zmenšené z tohoto obsahu.
 fn same_content(conn: &Connection, bytes: &[u8]) -> Result<Option<MediaId>, StoreError> {
-    Ok(conn
-        .query_row(
-            "SELECT id FROM media WHERE data IS NOT NULL AND length(data) = ?1 AND data = ?2 ORDER BY id LIMIT 1",
-            params![bytes.len() as i64, bytes],
-            |r| r.get(0),
-        )
-        .optional()?)
+    super::same::find_data(conn, bytes, None)
 }
 
 /// Převod fotek a souborů: shodný obsah (nebo shodná cesta u odkazu) se nevkládá znovu.
@@ -1828,9 +1872,26 @@ struct MediaCopier<'a> {
     same: usize,
     /// Obsah odkazovaných souborů vložit do rodokmenu.
     embed: bool,
+    /// Některé obrázky se mají uložit jako JPG (viz [`OtherTree::shrink`]).
+    shrink: bool,
 }
 
 impl MediaCopier<'_> {
+    /// Obrázek převedený na JPG, má-li se uložit místo původního.
+    fn jpeg(&self, id: MediaId) -> Result<Option<Vec<u8>>, StoreError> {
+        if !self.shrink {
+            return Ok(None);
+        }
+        Ok(self
+            .other
+            .query_row(
+                "SELECT data FROM merge_jpeg WHERE media_id = ?1",
+                [id],
+                |r| r.get(0),
+            )
+            .optional()?)
+    }
+
     fn copy(&mut self, conn: &Connection, id: MediaId) -> Result<Option<MediaId>, StoreError> {
         if let Some(&m) = self.map.get(&id) {
             return Ok(Some(m));
@@ -1895,13 +1956,26 @@ impl MediaCopier<'_> {
                 m
             }
             None => {
+                let jpeg = match &data {
+                    Some(_) => self.jpeg(id)?,
+                    None => None,
+                };
+                let (file_type, stored) = match &jpeg {
+                    Some(jpeg) => ("jpg", Some(jpeg)),
+                    None => (file_type.as_str(), data.as_ref()),
+                };
                 conn.execute(
                     "INSERT INTO media (kind, title, year, comment, file_type, linked_path, data)
                      VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
-                    params![kind, title, year, comment, file_type, linked, data],
+                    params![kind, title, year, comment, file_type, linked, stored],
                 )?;
                 self.added += 1;
-                conn.last_insert_rowid()
+                let new = conn.last_insert_rowid();
+                if let (Some(_), Some(original)) = (&jpeg, &data) {
+                    remember_original(conn, new, original)?;
+                }
+                crate::sources::uploads::copy_mark(conn, new, self.other, id)?;
+                new
             }
         };
         self.map.insert(id, new_id);
@@ -1925,14 +1999,27 @@ pub(crate) fn same_media(
         )
         .optional()?)
     };
+    // zmenšený obrázek je stále týž soubor, ze kterého vznikl
+    let equal = |stored: &[u8], bytes: &[u8]| -> Result<bool, StoreError> {
+        Ok(stored == bytes || {
+            let originals = originals_of_size(this, bytes.len() as u64)?;
+            originals.iter().any(|(id, _)| *id == a) && {
+                let sha = crate::safety::sha256_hex(bytes);
+                originals.iter().any(|(id, s)| *id == a && *s == sha)
+            }
+        })
+    };
     Ok(match (get(this, a)?, get(other, b)?) {
-        (Some((_, Some(x))), Some((_, Some(y)))) => x == y,
+        (Some((_, Some(x))), Some((_, Some(y)))) => equal(&x, &y)?,
         (Some((Some(x), None)), Some((Some(y), None))) => x == y,
         // jeden vložený, druhý jen odkaz: rozhodne obsah souboru
-        (Some((Some(path), None)), Some((_, Some(data))))
-        | (Some((_, Some(data))), Some((Some(path), None))) => {
+        (Some((Some(path), None)), Some((_, Some(data)))) => {
             std::fs::read(path).is_ok_and(|b| b == data)
         }
+        (Some((_, Some(data))), Some((Some(path), None))) => match std::fs::read(path) {
+            Ok(b) => equal(&data, &b)?,
+            Err(_) => false,
+        },
         _ => false,
     })
 }
@@ -2050,6 +2137,7 @@ fn plan_persons(
                         notes: Vec::new(),
                         shared: false,
                         frames: None,
+                        finer: false,
                     });
                 }
                 Some(_) => {}
@@ -2198,6 +2286,11 @@ fn apply(
         added: 0,
         same: 0,
         embed: has_mark(other_conn, EMBED_MEDIA)?,
+        shrink: other_conn.query_row(
+            "SELECT EXISTS (SELECT 1 FROM sqlite_temp_master WHERE name = 'merge_jpeg')",
+            [],
+            |r| r.get(0),
+        )?,
     };
     let mut records = RecordPlan::new(conn, other_conn)?;
     // opravené knihy dřív než zápisy, aby se poznaly i podle nových údajů

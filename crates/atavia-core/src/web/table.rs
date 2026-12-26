@@ -354,12 +354,14 @@ pub(crate) fn event_text(e: &CardEvent) -> String {
 
 fn detail(e: Option<&CardEvent>, kind: &str) -> String {
     e.map(|e| {
-        e.details
+        // starší svědci jsou jedním textem („witnesses“), jinak každý zvlášť
+        let values: Vec<&str> = e
+            .details
             .iter()
-            .filter(|d| d.kind == kind)
+            .filter(|d| d.kind == kind || kind == "witnesses" && d.kind == "witness")
             .map(|d| d.value.as_str())
-            .collect::<Vec<_>>()
-            .join(", ")
+            .collect();
+        crate::witness::join(&values)
     })
     .unwrap_or_default()
 }
@@ -721,17 +723,10 @@ fn cell(entry: &Entry, data: &Dataset, lookup: &Lookup, column: Column) -> Strin
                 .map(|e| detail(Some(e), "officiant"))
                 .collect(),
         ),
-        // svědci z Ancestry 1 jsou jedním textem („witnesses“), jinak každý zvlášť
         Column::Witnesses => join(
             marriages()
                 .into_iter()
-                .map(|e| {
-                    [detail(Some(e), "witnesses"), detail(Some(e), "witness")]
-                        .into_iter()
-                        .filter(|t| !t.is_empty())
-                        .collect::<Vec<_>>()
-                        .join(", ")
-                })
+                .map(|e| detail(Some(e), "witnesses"))
                 .collect(),
         ),
         Column::UnionKinds => card

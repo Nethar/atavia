@@ -5,12 +5,13 @@
   <li>Otevřete svůj rodokmen a zvolte <strong>Soubor → Importovat → Přidat z GEDCOM nebo jiného rodokmenu…</strong></li>
   <li>Vyberte soubor <code>.ged</code> nebo <code>.gdz</code>.</li>
   <li>Zkontrolujte, kdo se s kým spojí a kdo přibude, a klikněte na <strong>Pokračovat</strong>.</li>
-  <li>U údajů, které se liší, vyberte správné. Stejnou volbu dáte ostatním
+  <li>U údajů, které se liší, vyberte správné. Přesnější datum nebo místo je už vybrané, jinak je označená dosavadní hodnota. Stejnou volbu dáte ostatním
     odkazem <strong>Použít u všech podobných</strong>, úplně všechno ze souboru přijmete nahoře odkazem <strong>vše z rodokmenu…</strong></li>
   <li>Klikněte na <strong>Spojit rodokmeny</strong>.</li>
 </ol>
 <p class="done"><strong>Hotovo.</strong> Celé načtení vrátíte jedním <a href="#zpet">Zpět</a>. Když tentýž soubor načtete znovu, nic se nezdvojí
   a program oznámí, že v něm není nic nového.</p>
+<p>Nechali jste někde dosavadní hodnotu? Program po načtení napíše, u kolika údajů zůstala.</p>
 <p>Pod seznamem osob vyberete, co s fotkami a soubory ze souboru <code>.ged</code>: <strong>vše vložit do rodokmenu</strong> (tak je to
   nastavené), nebo <strong>vše nechat na disku, jen odkazy</strong>. Program si volbu pamatuje.</p>
 <h2 id="zmeny-gedcom-id">Jak se osoby poznají</h2>
@@ -68,7 +69,7 @@
 <ul>
   <li>Osoba, na kterou odkazuje rodina, musí být v souboru také, stačí <code>REFN</code> a <code>NAME</code>. Ostatní děti rodiny uvádět
     nemusíte.</li>
-  <li>Svědek svatby je <code>2 _WITN</code>, porodní bába <code>2 _MIDW</code>, příčina úmrtí <code>2 CAUS</code>, vyznání
+  <li>Svědek svatby je <code>2 _WITN</code>, každý na svém řádku i s povoláním a bydlištěm, porodní bába <code>2 _MIDW</code>, příčina úmrtí <code>2 CAUS</code>, vyznání
     <code>1 RELI</code>. Kmotra, který v rodokmenu je, propojíte řádky <code>2 ASSO @o3@</code> a <code>3 RELA godparent</code>.</li>
   <li><code>_CROP</code> je rámeček kolem zápisu v bodech obrázku. Obrázek musí být při načtení na disku.</li>
 </ul>
@@ -77,6 +78,7 @@
   <tr><th>Údaj v souboru</th><th>V rodokmenu</th></tr>
   <tr><td>nový</td><td>doplní se</td></tr>
   <tr><td>jiné jméno, narození, křest, úmrtí, pohřeb, svatba, vyznání nebo rodiče</td><td>vyberete, který platí</td></tr>
+  <tr><td>přesnější datum (<em>okolo 1754</em> a <em>3.11.1754</em>) nebo místo (<em>Tábor</em> a <em>Tábor 22</em>)</td><td>nové je předem vybrané, můžete to změnit</td></tr>
   <tr><td>jiné bydliště nebo povolání</td><td>přibude jako další, <a href="#gedcom-skript-id">s ID z exportu</a> se opraví původní</td></tr>
   <tr><td>jiný rámeček na témž snímku</td><td>vyberete podle obou výřezů</td></tr>
   <tr><td><a href="#gedcom-skript-smazat">pokyn k odpojení nebo smazání</a></td><td>program se zeptá</td></tr>

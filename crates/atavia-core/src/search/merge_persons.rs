@@ -228,6 +228,7 @@ fn plan(
                 notes: Vec::new(),
                 shared: false,
                 frames: None,
+                finer: false,
             });
             if take { Some(y) } else { Some(x) }
         }

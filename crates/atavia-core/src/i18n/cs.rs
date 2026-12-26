@@ -960,6 +960,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("detail.cause", "příčina"),
     ("detail.officiant", "oddávající"),
     ("detail.witnesses", "svědci"),
+    ("detail.witness", "svědek"),
     // kmotr nebo kmotra u křtu
     ("detail.godparent", "kmotr"),
     ("detail.officiant.baptism", "křtil"),

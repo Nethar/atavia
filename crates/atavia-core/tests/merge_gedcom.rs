@@ -1388,3 +1388,281 @@ fn main_event_of_a_record_travels_in_gedcom() {
     load(&mut s, &marked);
     assert_eq!(main(&s), [false, false, true]);
 }
+
+fn witnesses(s: &Store) -> Vec<(String, String)> {
+    let c = card(s, "7");
+    let wedding = &c.unions[0].events[0];
+    wedding
+        .details
+        .iter()
+        .map(|d| (d.kind.clone(), d.value.clone()))
+        .collect()
+}
+
+fn wedding(dir: &Dir, name: &str, lines: &str) -> PathBuf {
+    dir.ged(
+        name,
+        &format!(
+            "0 @a@ INDI\n1 REFN 7\n1 NAME Jan /Zkušební/\n0 @b@ INDI\n1 REFN 8\n\
+             1 NAME Marie /Zkušební/\n0 @f@ FAM\n1 HUSB @a@\n1 WIFE @b@\n1 MARR\n{lines}"
+        ),
+    )
+}
+
+#[test]
+fn every_witness_is_one_whole_person() {
+    let dir = Dir::new("svedci");
+    let mut s = tree(&dir);
+    let old = ["Josef Svědek", "Karel Svědek, rolník"];
+    let one = |v: &str| ("witness".to_string(), v.to_string());
+    assert_eq!(witnesses(&s), old.map(one));
+
+    // stejné povolání i bydliště jako u jiného svědka se neztratí
+    let file = wedding(
+        &dir,
+        "dalsi.ged",
+        "2 _WITN Karel Svědek, rolník\n2 _WITN Emil Nový, rolník, Písek 3\n\
+         2 _WITN Bedřich Horský (?), revírní myslivec, Písek 3",
+    );
+    load(&mut s, &file);
+    let all = [
+        old[0],
+        old[1],
+        "Emil Nový, rolník, Písek 3",
+        "Bedřich Horský (?), revírní myslivec, Písek 3",
+    ];
+    assert_eq!(witnesses(&s), all.map(one));
+    assert_nothing_new(&mut s, &file, true);
+}
+
+#[test]
+fn joint_witnesses_stay_and_are_not_doubled() {
+    let dir = Dir::new("svedci-spolu");
+    let mut s = tree(&dir);
+    // jeden text za všechny: Ancestry 1, nebo soubor načtený starší verzí
+    let joint = "Emil Nový, rolník, Písek, Karel Svědek, rolník";
+    let c = card(&s, "7");
+    let (family, event) = (c.unions[0].family_id, c.unions[0].events[0].clone());
+    let mut set = |value: &str| {
+        let data = EventData {
+            id: Some(event.id),
+            kind: "marriage".into(),
+            date: event.date.clone(),
+            place: event.place.clone(),
+            details: vec![atavia_core::card::EventDetail {
+                kind: "witnesses".into(),
+                value: value.into(),
+                person: None,
+            }],
+            ..Default::default()
+        };
+        s.update_family(family, atavia_core::UnionKind::Married, &[data])
+            .unwrap();
+        witnesses(&s)
+    };
+    // jediný člověk je svědek, i když ho starší verze uložila jako svědky
+    let single = "Bedřich Horský (?), revírní myslivec, Písek 3";
+    assert_eq!(set(single), [("witness".into(), single.to_string())]);
+    let kept = [("witnesses".to_string(), joint.to_string())];
+    assert_eq!(set(joint), kept);
+
+    let file = wedding(
+        &dir,
+        "znovu.ged",
+        "2 _WITN Emil Nový, rolník, Písek\n2 _WITN Karel Svědek, rolník",
+    );
+    assert_nothing_new(&mut s, &file, true);
+
+    // export a zpět: společný text zůstane společný
+    for version in [GedcomVersion::V551, GedcomVersion::V70] {
+        let text = export(&s, version);
+        let path = dir.write("export.ged", &text);
+        let (back, _) = gedcom::import_file(&path, &GedcomImportOptions::default()).unwrap();
+        assert_eq!(witnesses(&back), kept, "{version:?}");
+        assert_nothing_new(&mut s, &path, true);
+    }
+}
+
+#[test]
+fn finer_date_and_place_are_marked() {
+    let dir = Dir::new("presnejsi");
+    let person = |birth: &str, place: &str| {
+        format!(
+            "0 @a@ INDI\n1 REFN 7\n1 NAME Jan /Zkušební/\n1 BIRT\n2 DATE {birth}\n2 PLAC {place}"
+        )
+    };
+    let tree = dir.ged("puvodni.ged", &person("ABT 1754", "Lhota"));
+    let mut s = gedcom::import_file(tree, &GedcomImportOptions::default())
+        .unwrap()
+        .0;
+    let mut finer = |name: &str, birth: &str, place: &str| -> Vec<(String, bool)> {
+        let file = dir.ged(name, &person(birth, place));
+        let (conflicts, _) = load_with(&mut s, &file, true, false);
+        conflicts.into_iter().map(|c| (c.label, c.finer)).collect()
+    };
+    let both = |date, place| {
+        vec![
+            ("Datum narození".to_string(), date),
+            ("Místo narození".to_string(), place),
+        ]
+    };
+    assert_eq!(
+        finer("a.ged", "ABT 3 NOV 1754", "Lhota 22"),
+        both(true, true)
+    );
+    assert_eq!(finer("b.ged", "3 NOV 1755", "Písek"), both(false, false));
+}
+
+/// Kolik fotek a souborů zůstane v rodokmenu, když se smaže pramen načteného zápisu.
+fn media_without_record(s: &mut Store) -> usize {
+    let c = card(s, "7");
+    let record = event(&c, "birth")
+        .citations
+        .iter()
+        .find(|c| c.page == "fol. 9")
+        .unwrap();
+    s.delete_source(record.source).unwrap();
+    s.all_media().unwrap().len()
+}
+
+#[test]
+fn image_loaded_only_for_a_record_leaves_with_it() {
+    let dir = Dir::new("uklid");
+    let scan = dir.write("snimek.png", png(40, 20));
+    let photo = dir.write("foto.png", png(30, 30));
+    let file = dir.ged(
+        "zmeny.ged",
+        &format!(
+            "0 @a@ INDI\n1 REFN 7\n1 NAME Jan /Zkušební/\n1 BIRT\n2 SOUR @s@\n3 PAGE fol. 9\n\
+             3 OBJE\n4 FILE {scan}\n3 OBJE\n4 FILE {photo}\n1 OBJE\n2 FILE {photo}\n\
+             0 @s@ SOUR\n1 TITL Matrika Tábor N 1840–1860",
+            scan = scan.display(),
+            photo = photo.display()
+        ),
+    );
+    for links in [true, false] {
+        // fotka osoby zůstane, snímek jen u zápisu ne; Zpět ho vrátí
+        let mut s = tree(&dir);
+        load_with(&mut s, &file, links, true);
+        assert_eq!(s.all_media().unwrap().len(), 2);
+        assert_eq!(s.discard_pending_uploads().unwrap(), 0);
+        assert_eq!(media_without_record(&mut s), 1, "odkazy: {links}");
+        s.undo().unwrap();
+        assert_eq!(s.all_media().unwrap().len(), 2);
+
+        // soubor, který v rodokmenu byl už před načtením, zůstane
+        let mut s = tree(&dir);
+        let own = atavia_core::media::NewMedia {
+            path: scan.to_string_lossy().into_owned(),
+            link: links,
+            ..Default::default()
+        };
+        s.add_media(None, &[own]).unwrap();
+        load_with(&mut s, &file, links, true);
+        assert_eq!(s.all_media().unwrap().len(), 2);
+        assert_eq!(media_without_record(&mut s), 2, "odkazy: {links}");
+    }
+
+    // totéž u nového rodokmenu z GEDCOM
+    let mut s = gedcom::import_file(&file, &GedcomImportOptions::default())
+        .unwrap()
+        .0;
+    assert_eq!(media_without_record(&mut s), 1);
+}
+
+/// Zrnitý obrázek jako fotka staré matriky: v PNG velký, v JPG malý.
+fn big_png(seed: u32) -> Vec<u8> {
+    let (w, h) = (1600, 1000);
+    let mut noise = seed;
+    let pixels: Vec<u8> = (0..w * h)
+        .map(|_| {
+            noise = noise.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+            190 + ((noise >> 16) % 8) as u8
+        })
+        .collect();
+    let mut out = Vec::new();
+    let mut enc = png::Encoder::new(&mut out, w, h);
+    enc.set_color(png::ColorType::Grayscale);
+    // bez komprese, aby velikost nezávisela na knihovně
+    enc.set_compression(png::Compression::NoCompression);
+    enc.write_header()
+        .unwrap()
+        .write_image_data(&pixels)
+        .unwrap();
+    out
+}
+
+fn types(s: &Store) -> Vec<String> {
+    s.all_media()
+        .unwrap()
+        .into_iter()
+        .map(|m| m.file_type)
+        .collect()
+}
+
+#[test]
+fn big_images_from_gedcom_become_jpg() {
+    let dir = Dir::new("zmenseni");
+    let scan = dir.write("strana.png", big_png(1));
+    let small = dir.write("maly.png", png(30, 30));
+    let file = dir.ged(
+        "zmeny.ged",
+        &format!(
+            "0 @a@ INDI\n1 REFN 7\n1 NAME Jan /Zkušební/\n1 BIRT\n2 SOUR @s@\n3 PAGE fol. 9\n\
+             3 OBJE\n4 FILE {scan}\n4 _CROP\n5 LEFT 160\n5 TOP 100\n5 WIDTH 800\n5 HEIGHT 500\n\
+             1 OBJE\n2 FILE {small}\n0 @s@ SOUR\n1 TITL Matrika Tábor N 1840–1860",
+            scan = scan.display(),
+            small = small.display()
+        ),
+    );
+    let merge = |s: &mut Store, path: &Path, links: bool| -> (usize, MergeReport) {
+        let other = load_other(path, None, links).unwrap();
+        let images = other.shrinkable(s).unwrap();
+        other.shrink(&images).unwrap();
+        let options = MatchOptions { same_ident: true };
+        let proposal = s.merge_proposal(&other.store, options).unwrap();
+        let pairs: MergePairs = proposal
+            .persons
+            .iter()
+            .filter_map(|p| p.matched.map(|m| (p.id, m)))
+            .collect();
+        let report = s
+            .merge_from(&other.store, &pairs, &MergeChoices::new(), "zmeny")
+            .unwrap();
+        (images.len(), report)
+    };
+    let mut s = tree(&dir);
+    assert_eq!(merge(&mut s, &file, false).0, 1);
+    let mut kinds = types(&s);
+    kinds.sort();
+    assert_eq!(kinds, ["jpg", "png"]);
+    let frame = |s: &Store| {
+        let c = card(s, "7");
+        let cites = &event(&c, "birth").citations;
+        let frame = &cites.iter().find(|c| c.page == "fol. 9").unwrap().frames[0];
+        format!("{:?}", (frame.left, frame.top, frame.width, frame.height))
+    };
+    let kept = frame(&s);
+    assert_eq!(kept, "(100000, 100000, 500000, 500000)");
+
+    // podruhé se původní soubor pozná: nic se nepřidá, na nic se neptá
+    let (asked, report) = merge(&mut s, &file, false);
+    assert_eq!((asked, report.changed), (0, false), "{report:?}");
+    assert_eq!(frame(&s), kept);
+    assert_eq!(types(&s).len(), 2);
+
+    // jen odkazy na disk se nepřevádějí
+    let mut linked = tree(&dir);
+    assert_eq!(merge(&mut linked, &file, true).0, 0);
+    assert_eq!(types(&linked), ["png", "png"]);
+
+    // nový rodokmen z GEDCOM
+    let (new, _) = gedcom::import_file(&file, &GedcomImportOptions::default()).unwrap();
+    let images = new.loaded_images().unwrap();
+    assert_eq!(images.len(), 1);
+    assert!(images[0].saving.after * 2 <= images[0].saving.before);
+    new.shrink_loaded(&images).unwrap();
+    assert_eq!(types(&new).iter().filter(|t| *t == "jpg").count(), 1);
+    assert_eq!(frame(&new), kept);
+    assert_eq!(new.history_list().done.len(), 0);
+}

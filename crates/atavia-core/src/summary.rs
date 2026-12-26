@@ -122,7 +122,10 @@ fn first<'a>(events: &'a [CardEvent], kind: &str) -> Option<&'a CardEvent> {
 fn detail(e: &CardEvent, kind: &str) -> Vec<String> {
     e.details
         .iter()
-        .filter(|d| d.kind == kind && !d.value.trim().is_empty())
+        .filter(|d| {
+            (d.kind == kind || kind == "witnesses" && d.kind == "witness")
+                && !d.value.trim().is_empty()
+        })
         .map(|d| d.value.trim().to_string())
         .collect()
 }
@@ -523,7 +526,10 @@ impl Store {
             }
             let witnesses = detail(w, "witnesses");
             if !witnesses.is_empty() {
-                out.push(tr!("summary.witnesses", names = witnesses.join(", ")));
+                out.push(tr!(
+                    "summary.witnesses",
+                    names = crate::witness::join(&witnesses)
+                ));
             }
         }
         if let Some(d) = first(&u.events, "divorce").filter(|d| !date_place(d).is_empty()) {

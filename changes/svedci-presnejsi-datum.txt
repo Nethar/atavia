@@ -1,0 +1,5 @@
+Oprava: Svědci z GEDCOM se načtou každý zvlášť a celí, i s povoláním a bydlištěm za čárkou.
+Oprava: Když je svědek jediný, na kartě osoby je u něj „svědek“, ne „svědci“.
+Oprava: Souhrn a rodinný arch ukážou i svědky zapsané po jednom.
+Vylepšení: Při přidání z GEDCOM nebo jiného rodokmenu je přesnější datum nebo místo předem vybrané.
+Vylepšení: Po spojení rodokmenů program napíše, u kolika údajů zůstala dosavadní hodnota.

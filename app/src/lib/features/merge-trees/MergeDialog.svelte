@@ -10,6 +10,7 @@
   import { invoke } from "@tauri-apps/api/core";
   import { open } from "@tauri-apps/plugin-dialog";
   import Modal from "$lib/Modal.svelte";
+  import { shrinkLoaded, type ImageSaving } from "../media/shrink.svelte";
   import PersonPicker from "$lib/PersonPicker.svelte";
   import { lifespan } from "$lib/labels";
   import type { Edited, ImageFrame } from "$lib/types";
@@ -48,6 +49,8 @@
     notes: string[];
     /** U rámečku na snímku: dosavadní a nový, oba na obrázku tohoto rodokmenu. */
     frames: [ImageFrame, ImageFrame] | null;
+    /** Druhá hodnota dosavadní jen zpřesňuje („1754“ a „3.11.1754“), je proto předem vybraná. */
+    finer: boolean;
   }
   /** `true` = hodnota z druhého rodokmenu; u poznámek nechat starou, obě, nebo nahradit n-tou. */
   type Choice = boolean | "keep" | "both" | { replace: number };
@@ -194,7 +197,7 @@
     error = "";
     try {
       conflicts = await invoke<Conflict[]>("merge_conflicts", { pairs: pairList });
-      choices = Object.fromEntries(conflicts.map((c) => [c.key, choices[c.key] ?? (c.notes.length ? "both" : false)]));
+      choices = Object.fromEntries(conflicts.map((c) => [c.key, choices[c.key] ?? (c.notes.length ? "both" : c.finer)]));
       for (const c of conflicts) if (c.other_media !== null) loadPreview(c.other_media);
       step = "conflicts";
     } catch (e) {
@@ -266,14 +269,19 @@
     busy = true;
     error = "";
     try {
-      const edited = await invoke<Edited<Report>>("merge_apply", { pairs: pairList, choices, mediaAsLinks });
+      // velké obrázky, které se vloží, uložit jako JPG? Když se úspora nezjistí, zůstanou, jak jsou.
+      const shrink = await shrinkLoaded(() => invoke<ImageSaving[]>("merge_savings", { mediaAsLinks }).catch(() => []));
+      const edited = await invoke<Edited<Report>>("merge_apply", { pairs: pairList, choices, mediaAsLinks, shrink });
       app.applyEdited(edited as Edited<unknown>);
       const r = edited.value;
-      app.notify(
-        r.changed
-          ? tx().done(r.merged_persons, r.added_persons, r.added_families + r.merged_families, r.added_media, r.same_media)
-          : tx().nothingNew,
-      );
+      // co zůstalo při starém, je potřeba říct: jinak by rozdíl nikdo nezjistil
+      const kept = conflicts.filter((c) => (c.notes.length ? choices[c.key] === "keep" : !choices[c.key])).length;
+      const done = r.changed
+        ? tx().done(r.merged_persons, r.added_persons, r.added_families + r.merged_families, r.added_media, r.same_media)
+        : kept
+          ? tx().unchanged
+          : tx().nothingNew;
+      app.notify(kept ? `${done} ${tx().kept(kept)}` : done);
       finish();
     } catch (e) {
       error = msg(e);
@@ -377,6 +385,7 @@
     {:else}
       <p class="muted small">
         {tx().conflictsIntro}
+        {#if conflicts.some((c) => c.finer)}{tx().finerIntro}{/if}
         <button class="link" onclick={() => all(false)}>{tx().allThis}</button>
         <button class="link" onclick={() => all(true)}>{tx().allOther(name)}</button>
       </p>

@@ -937,6 +937,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("detail.cause", "príčina"),
     ("detail.officiant", "sobášiaci"),
     ("detail.witnesses", "svedkovia"),
+    ("detail.witness", "svedok"),
     ("detail.godparent", "krstný rodič"),
     ("detail.officiant.baptism", "krstil"),
     ("detail.officiant.confirmation", "birmoval"),
