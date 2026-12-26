@@ -385,6 +385,8 @@ table.year td:hover { z-index: 5; }
 .tree { position: relative; height: min(72vh, 52rem); background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; touch-action: none; cursor: grab; }
 .tree.dragging { cursor: grabbing; }
 .tree svg { width: 100%; height: 100%; display: block; }
+/* Safari: text se při přibližování jen zvětší; jinak pro každé přiblížení vytvoří nové písmo a v Safari 27 může spadnout */
+@supports (font: -apple-system-body) { .tree svg text { text-rendering: geometricPrecision; } }
 .tree .box rect { fill: var(--panel); stroke: var(--border); stroke-width: 1.5; }
 .tree .box.m rect { stroke: var(--male); }
 .tree .box.f rect { stroke: var(--female); }

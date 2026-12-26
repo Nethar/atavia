@@ -228,6 +228,12 @@
 /* Základ pro celé okno. Okno samo se nikdy neposouvá (posouvají se jen seznam, karta a strom):
    kolečko myši nad horní lištou jinak na Linuxu posunulo celý obsah a ukázalo posuvník okna. */
 html, body { height: 100%; overflow: hidden; }
+/* macOS (WebKit): text ve stromu se při přibližování jen zvětší. Bez toho WebKit pro každé přiblížení
+   vytvoří nové písmo, a když jich má v paměti moc, okno v macOS 27 při kreslení textu spadne.
+   Dotaz na -apple-system-body platí jen ve WebKitu od Applu. */
+@supports (font: -apple-system-body) {
+  svg text { text-rendering: geometricPrecision; }
+}
 body {
   margin: 0;
   font-family: var(--font);
