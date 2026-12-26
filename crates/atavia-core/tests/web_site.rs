@@ -1194,6 +1194,39 @@ fn scope_by_main_person() {
     );
 }
 
+/// Úvod ukazuje nejbližší rodinu hlavní osoby, seznam a data hledání místa; místa žijících jen
+/// tehdy, když je smí ukázat i stránka osoby.
+#[test]
+fn home_family_and_search_by_place() {
+    let f = family();
+    let export = |privacy| {
+        let options = SiteOptions {
+            main_person: Some(f.grandpa),
+            privacy,
+            ..Default::default()
+        };
+        generate(&f.store, &options).unwrap()
+    };
+    let site = export(Profile::Relatives.privacy());
+    let index = text(&site, "index.html");
+    assert!(index.contains("Nejbližší rodina"));
+    assert!(index.contains("Anna Vzorová") && index.contains("Karel Vzorový"));
+    assert!(!index.contains("Žofie"), "vnučka mezi nejbližší nepatří");
+
+    let data = text(&site, "assets/data.js");
+    assert!(
+        data.contains(r#"["Chrudim","Pardubice"]"#),
+        "každé místo jednou"
+    );
+    assert!(data.contains("Tajné Město"));
+    let list = text(&site, "osoby.html");
+    assert!(list.contains(r#"<span class="from">Hlinsko</span>"#));
+
+    let site = export(Profile::Public.privacy());
+    assert!(!text(&site, "assets/data.js").contains("Tajné Město"));
+    assert!(!text(&site, "osoby.html").contains("Tajné Město"));
+}
+
 #[test]
 fn home_preview_is_the_real_page_and_stands_alone() {
     let f = family();

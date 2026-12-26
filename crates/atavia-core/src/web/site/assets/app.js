@@ -12,7 +12,7 @@
   var T = D.texts || window.ATAVIA_TEXTS || {};
   var byId = {};
   D.people.forEach(function (p) {
-    byId[p[0]] = { id: p[0], name: p[1] || T.noName, years: p[2], sex: p[3], img: p[4], keys: p[5], focus: p[6] };
+    byId[p[0]] = { id: p[0], name: p[1] || T.noName, years: p[2], sex: p[3], img: p[4], keys: p[5], focus: p[6], places: p[7] || [] };
   });
 
   function norm(s) {
@@ -26,17 +26,30 @@
   }
   function personUrl(id) { var u = "osoba-" + id + ".html"; return LOCK ? LOCK.url(u) : u; }
 
-  /** Osoby odpovídající dotazu (všechna slova v jménu, jiných jménech nebo letech). */
+  /** Osoby odpovídající dotazu: slova v jménu, jiných jménech nebo letech, za nimi i podle místa. */
   function search(q, limit) {
     var words = norm(q).split(/\s+/).filter(Boolean);
     if (!words.length) return [];
-    var out = [];
+    var out = [], byPlace = [];
     for (var i = 0; i < D.people.length && out.length < limit; i++) {
       var p = byId[D.people[i][0]];
-      var hay = norm(p.name + " " + p.keys + " " + p.years);
-      if (words.every(function (w) { return hay.indexOf(w) >= 0; })) out.push(p);
+      if (p.hay == null) {
+        p.hay = norm(p.name + " " + p.keys + " " + p.years);
+        p.where = p.places.map(norm);
+      }
+      var rest = words.filter(function (w) { return p.hay.indexOf(w) < 0; });
+      if (!rest.length) { out.push({ person: p }); continue; }
+      if (byPlace.length >= limit) continue;
+      // co není v jménu, musí být v místech; ukáže se první, které odpovídá
+      if (!rest.every(function (w) { return p.where.some(function (t) { return t.indexOf(w) >= 0; }); })) continue;
+      var best = 0, most = -1;
+      p.where.forEach(function (t, n) {
+        var hits = rest.filter(function (w) { return t.indexOf(w) >= 0; }).length;
+        if (hits > most) { most = hits; best = n; }
+      });
+      byPlace.push({ person: p, place: p.places[best] });
     }
-    return out;
+    return out.concat(byPlace).slice(0, limit);
   }
   /** Portrét osoby, nebo silueta (stejně jako `Ctx::portrait` na stránkách). */
   function portrait(p) {
@@ -54,10 +67,14 @@
     else im.src = p.img;
     return im;
   }
-  function resultLink(p) {
-    var a = el("a", { href: personUrl(p.id) });
-    a.appendChild(el("span", { "class": "person " + p.sex }, p.name));
-    if (p.years) a.appendChild(el("span", { "class": "years" }, p.years));
+  function resultLink(found) {
+    var p = found.person;
+    var a = el("a", { href: personUrl(p.id), "class": "who " + p.sex });
+    a.appendChild(portrait(p));
+    var text = el("span", { "class": "who-text" });
+    text.appendChild(el("b", {}, p.name));
+    text.appendChild(el("small", {}, [p.years, found.place].filter(Boolean).join(" · ")));
+    a.appendChild(text);
     return a;
   }
 
@@ -125,14 +142,20 @@
     document.addEventListener("click", function (e) { if (!form.contains(e.target)) box.hidden = true; });
   });
 
-  // stránka hledání
+  // stránka hledání: výsledky se mění hned při psaní
   var list = document.getElementById("vysledky");
   if (list) {
-    var q = new URLSearchParams(LOCK ? LOCK.query() : location.search).get("q") || "";
-    document.querySelectorAll('input[name="q"]').forEach(function (i) { i.value = q; });
-    var found = search(q, 500);
-    if (q && !found.length) list.appendChild(el("li", {}, T.nothing + "."));
-    found.forEach(function (p) { var li = el("li"); li.appendChild(resultLink(p)); list.appendChild(li); });
+    var question = document.querySelector(".search-page .big-search input");
+    var fill = function () {
+      var found = search(question.value, 500);
+      list.textContent = "";
+      if (question.value.trim() && !found.length) list.appendChild(el("li", {}, T.nothing + "."));
+      found.forEach(function (x) { var li = el("li"); li.appendChild(resultLink(x)); list.appendChild(li); });
+    };
+    question.value = new URLSearchParams(LOCK ? LOCK.query() : location.search).get("q") || "";
+    question.addEventListener("input", fill);
+    fill();
+    if (!question.value) question.focus();
   }
 
   // stránka Rody: přepínač Podle rodů / Podle generací (pamatuje se v adrese #generace)

@@ -272,6 +272,19 @@ fn js_str(s: &str) -> String {
     serde_json::to_string(s).unwrap_or_else(|_| "\"\"".into())
 }
 
+/// Místa z událostí osoby a jejích svateb, každé jednou (pro hledání podle místa).
+fn places_of(p: &Person) -> Vec<&str> {
+    let mut out: Vec<&str> = Vec::new();
+    let weddings = p.card.unions.iter().flat_map(|u| &u.events);
+    for e in p.card.events.iter().chain(weddings) {
+        let place = e.place.trim();
+        if !place.is_empty() && !out.contains(&place) {
+            out.push(place);
+        }
+    }
+    out
+}
+
 /// Texty, které ukazuje skript webu, jako objekt JavaScriptu.
 pub(super) fn script_texts() -> String {
     let texts = [
@@ -337,17 +350,22 @@ fn data_js(c: &Ctx) -> String {
             c.m.focuses
                 .get(&p.id())
                 .filter(|_| !img.is_empty())
-                .map(|f| format!(",[{:.3},{:.3},{:.3}]", f.x, f.y, f.ratio))
-                .unwrap_or_default();
+                .map(|f| format!("[{:.3},{:.3},{:.3}]", f.x, f.y, f.ratio))
+                .unwrap_or_else(|| "0".into());
         let _ = writeln!(
             s,
-            "[{},{},{},{},{},{}{focus}],",
+            "[{},{},{},{},{},{},{focus},[{}]],",
             p.id(),
             js_str(&r.name),
             js_str(&ref_years(r)),
             js_str(sex_class(r.sex)),
             js_str(&img),
             js_str(&keys.join(" ")),
+            places_of(p)
+                .into_iter()
+                .map(js_str)
+                .collect::<Vec<_>>()
+                .join(","),
         );
     }
     s.push_str("],families:[\n");
@@ -437,7 +455,7 @@ fn index(c: &Ctx) -> SiteFile {
     let _ = write!(
         s,
         r#"<form class="big-search" action="hledani.html"><input type="search" name="q" placeholder="{}…" aria-label="{}"><button>{}</button></form></section>"#,
-        l10n("web.search_by_name"),
+        l10n("web.search_hint"),
         l10n("web.search_person"),
         l10n("web.search")
     );
@@ -445,7 +463,7 @@ fn index(c: &Ctx) -> SiteFile {
     if let Some(main) = c.o.main_person.and_then(|id| m.person(id)) {
         let _ = write!(
             s,
-            r#"<section class="card main-person">{}<div><p class="kicker">{}</p><h2>{}</h2>{}</div></section>"#,
+            r#"<section class="card"><div class="main-person">{}<div><p class="kicker">{}</p><h2>{}</h2>{}</div></div>{}</section>"#,
             c.portrait(&main.card.person, "portrait"),
             l10n("web.main_person"),
             person_link(&main.card.person),
@@ -457,7 +475,8 @@ fn index(c: &Ctx) -> SiteFile {
                 )
             } else {
                 String::new()
-            }
+            },
+            relatives(&l10n("web.home.closest"), &closest_family(c, main))
         );
     }
 
@@ -580,7 +599,19 @@ fn list(c: &Ctx) -> SiteFile {
             );
             surname = Some(sn);
         }
-        let _ = write!(s, "<li>{}</li>", person_link(&p.card.person));
+        // místo narození (nebo jiné první) je vidět i kvůli filtrování podle místa
+        let place = first_event(p, "birth")
+            .map(|e| e.place.trim())
+            .filter(|t| !t.is_empty())
+            .or_else(|| places_of(p).first().copied())
+            .map(|t| format!(r#"<span class="from">{}</span>"#, h(t)))
+            .unwrap_or_default();
+        let _ = write!(
+            s,
+            r#"<li>{}<span class="line">{} {place}</span></li>"#,
+            c.portrait(&p.card.person, "portrait small"),
+            person_link(&p.card.person)
+        );
     }
     if surname.is_some() {
         s.push_str("</ul></section>");
@@ -1636,6 +1667,32 @@ fn relatives(title: &str, tiles: &str) -> String {
         return String::new();
     }
     format!(r#"<h3>{title}</h3><div class="relatives">{tiles}</div>"#)
+}
+
+/// Rodiče, partneři a děti osoby na úvodní stránku.
+fn closest_family(c: &Ctx, p: &Person) -> String {
+    let mut s = String::new();
+    if let Some(f) = own_parents(p) {
+        for (role, r) in [
+            ("web.role.father", f.own_father()),
+            ("web.role.mother", f.own_mother()),
+        ] {
+            if let Some(r) = r {
+                s.push_str(&person_tile(c, r, crate::i18n::text(role)));
+            }
+        }
+    }
+    for u in &p.card.unions {
+        if let Some(q) = &u.partner {
+            let role = crate::i18n::text_sex(partner_role_key(&u.kind), Some(q.sex));
+            s.push_str(&person_tile(c, q, role));
+        }
+    }
+    for ch in p.card.unions.iter().flat_map(|u| &u.children) {
+        let role = crate::i18n::text_sex("web.role.child", Some(ch.sex));
+        s.push_str(&person_tile(c, ch, role));
+    }
+    s
 }
 
 /// Rodina osoby: rodiče, svazky s dětmi a sourozenci.
