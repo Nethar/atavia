@@ -264,7 +264,7 @@
   {
     const table = document.getElementById("table");
     const head = html("tr", undefined, html("thead", undefined, table));
-    for (const h of ["Verze", "Vydáno", "Celkem", "Windows", "Linux", "macOS", "Za 1 den", "Za 3 dny", "Za 7 dní", "Nejvíc za den"])
+    for (const h of ["Verze", "Vydáno", "Celkem", "Windows", "Linux", "macOS", "Nové instalace", "Aktualizace", "Za 1 den", "Za 3 dny", "Za 7 dní", "Nejvíc za den"])
       html("th", h, head);
     const body = html("tbody", undefined, table);
     const within = (v, n) => {
@@ -274,15 +274,19 @@
       return num(pt?.[1] ?? 0);
     };
     const addRow = (v) => {
+      const winUpdate = v.winUpdate ?? 0, linuxUpdate = v.linuxUpdate ?? 0;
+      const updates = winUpdate + linuxUpdate + v.macUpdate;
       const row = html("tr", undefined, body);
       const best = Object.entries(v.daily).sort((a, b) => b[1] - a[1])[0];
       [
         v.version,
         timeFmt.format(new Date(v.released)),
         num(v.total) + (v.before ? "*" : ""),
-        num(v.windows),
-        num(v.linux),
+        num(v.windows + winUpdate),
+        num(v.linux + linuxUpdate),
         num(v.macos + v.macUpdate),
+        v.split ? num(v.total - updates) : "–",
+        v.split ? num(updates) : "–",
         within(v, 1),
         within(v, 3),
         within(v, 7),
@@ -309,6 +313,6 @@
       }
     };
     show(FIRST);
-    if (!versions.length) html("td", "Zatím žádná data.", html("tr", undefined, body), { colSpan: 11 });
+    if (!versions.length) html("td", "Zatím žádná data.", html("tr", undefined, body), { colSpan: 12 });
   }
 })();

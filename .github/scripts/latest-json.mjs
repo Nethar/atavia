@@ -3,7 +3,7 @@
 // Použití: node latest-json.mjs <tag> [verze]   (proměnné GITHUB_TOKEN a GITHUB_REPOSITORY; DRY_RUN=1 jen vypíše)
 // S verzí bere jen soubory této verze: ve vydání můžou být ještě soubory předchozí verze,
 // které se smažou až po zápisu latest.json.
-import { pickAssets } from "./updater-platforms.mjs";
+import { pickAssets, updateCopyName } from "./updater-platforms.mjs";
 
 const [tag, wanted] = process.argv.slice(2);
 const repo = process.env.GITHUB_REPOSITORY;
@@ -23,6 +23,51 @@ const releases = await (await api("/releases?per_page=50")).json();
 const release = releases.find((r) => r.tag_name === tag);
 if (!release) throw new Error(`Vydání ${tag} nenalezeno`);
 
+const uploadUrl = release.upload_url.replace(/\{.*\}$/, "");
+
+async function remove(name) {
+  for (const old of release.assets.filter((a) => a.name === name)) {
+    await api(`/releases/assets/${old.id}`, { method: "DELETE" });
+  }
+}
+
+async function upload(name, type, body) {
+  const res = await fetch(`${uploadUrl}?name=${encodeURIComponent(name)}`, {
+    method: "POST",
+    headers: { ...headers, "Content-Type": type },
+    body,
+  });
+  if (!res.ok) throw new Error(`Nahrání ${name}: ${res.status} ${await res.text()}`);
+  return res.json();
+}
+
+// Adresa souboru pro aktualizaci: kopie instalačky pod jiným názvem (viz updateCopyName).
+// Když se kopie nepovede, aktualizace stáhnou původní soubor; jde jen o statistiky.
+const urls = new Map();
+async function updateUrl(asset) {
+  const copy = updateCopyName(asset.name);
+  if (!copy || process.env.DRY_RUN) return asset.browser_download_url;
+  if (!urls.has(asset.name)) {
+    let url = asset.browser_download_url;
+    try {
+      const res = await api(`/releases/assets/${asset.id}`, { headers: { Accept: "application/octet-stream" } });
+      const data = Buffer.from(await res.arrayBuffer());
+      if (data.length !== asset.size) throw new Error(`staženo ${data.length} z ${asset.size} bajtů`);
+      await remove(copy);
+      const uploaded = await upload(copy, "application/octet-stream", data);
+      if (uploaded.name !== copy || uploaded.size !== asset.size || uploaded.state !== "uploaded")
+        throw new Error(`nahráno jako ${uploaded.name}, ${uploaded.size} bajtů, ${uploaded.state}`);
+      // stejný obsah = platí i podpis původního souboru
+      if (asset.digest && uploaded.digest && asset.digest !== uploaded.digest) throw new Error("jiný otisk než původní soubor");
+      url = uploaded.browser_download_url;
+    } catch (e) {
+      console.log(`::warning::Kopie ${copy} pro aktualizace se nepovedla, použije se původní soubor: ${e.message}`);
+    }
+    urls.set(asset.name, url);
+  }
+  return urls.get(asset.name);
+}
+
 // Který soubor dostane která instalace: updater-platforms.mjs (s testem).
 const platforms = {};
 for (const [key, name] of Object.entries(pickAssets(release.assets.map((a) => a.name), wanted))) {
@@ -33,7 +78,7 @@ for (const [key, name] of Object.entries(pickAssets(release.assets.map((a) => a.
     continue;
   }
   const signature = await (await api(`/releases/assets/${sig.id}`, { headers: { Accept: "application/octet-stream" } })).text();
-  platforms[key] = { signature, url: asset.browser_download_url };
+  platforms[key] = { signature, url: await updateUrl(asset) };
 }
 if (!Object.keys(platforms).length) throw new Error("Žádné podepsané soubory");
 
@@ -57,16 +102,8 @@ if (process.env.DRY_RUN) {
 }
 // Totéž ještě jako latest-hourly.json: na ten se program ptá každou hodinu během práce,
 // takže počet stažení latest.json dál odpovídá počtu spuštění (statistiky stahování).
-const upload = release.upload_url.replace(/\{.*\}$/, "");
 for (const name of ["latest.json", "latest-hourly.json"]) {
-  for (const old of release.assets.filter((a) => a.name === name)) {
-    await api(`/releases/assets/${old.id}`, { method: "DELETE" });
-  }
-  const res = await fetch(`${upload}?name=${name}`, {
-    method: "POST",
-    headers: { ...headers, "Content-Type": "application/json" },
-    body: json,
-  });
-  if (!res.ok) throw new Error(`Nahrání ${name}: ${res.status} ${await res.text()}`);
+  await remove(name);
+  await upload(name, "application/json", json);
 }
 console.log(json);

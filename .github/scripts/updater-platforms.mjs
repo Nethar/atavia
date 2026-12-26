@@ -14,13 +14,26 @@ export const PLATFORMS = {
   "windows-i686": /_x86-setup\.exe$/,
 };
 
+/**
+ * Kopie instalačky, kterou stahují jen aktualizace (nahrává ji latest-json.mjs). Obsah i podpis
+ * jsou stejné, jiný název je jen kvůli statistikám: GitHub počítá stažení podle souborů, takže se
+ * nové instalace z webu dají odlišit od aktualizací. Zbytek názvu i přípona zůstávají (program
+ * podle přípony hlídá druh balíčku) a v seznamu souborů vydání je kopie až na konci.
+ */
+export const UPDATE_PREFIX = "update_";
+
+/** Název kopie pro aktualizace; macOS má pro aktualizace vlastní soubor (.app.tar.gz), kopii nepotřebuje. */
+export function updateCopyName(name) {
+  return name.endsWith(".app.tar.gz") ? null : UPDATE_PREFIX + name;
+}
+
 /** Soubor vydání (název) pro každý klíč; `version` omezí výběr na soubory této verze. */
 export function pickAssets(names, version) {
   // .rpm má verzi mezi pomlčkami (Atavia.2-2.0.172-1.x86_64.rpm), ostatní mezi podtržítky.
   const ofVersion = (name) => !version || name.includes(`_${version}_`) || name.includes(`-${version}-`);
   const picked = {};
   for (const [key, test] of Object.entries(PLATFORMS)) {
-    const name = names.find((n) => test.test(n) && ofVersion(n));
+    const name = names.find((n) => !n.startsWith(UPDATE_PREFIX) && test.test(n) && ofVersion(n));
     if (name) picked[key] = name;
   }
   return picked;

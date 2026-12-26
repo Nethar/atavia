@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { pickAssets } from "./updater-platforms.mjs";
+import { pickAssets, updateCopyName } from "./updater-platforms.mjs";
 
 const v = "2.1.11";
 const names = [
@@ -43,4 +43,12 @@ test("ostatní systémy", () => {
   assert.equal(picked["darwin-x86_64"], `Atavia.2_${v}_x64.app.tar.gz`);
   assert.equal(picked["linux-x86_64-deb"], `Atavia.2_${v}_amd64.deb`);
   assert.equal(picked["linux-x86_64-rpm"], `Atavia.2-${v}-1.x86_64.rpm`);
+});
+
+test("kopie pro aktualizace: přípona zůstává a opakovaný běh vybere zase původní soubor", () => {
+  assert.equal(updateCopyName(`Atavia.2_${v}_x64-setup.exe`), `update_Atavia.2_${v}_x64-setup.exe`);
+  assert.equal(updateCopyName(`Atavia.2_${v}_amd64.deb`), `update_Atavia.2_${v}_amd64.deb`);
+  assert.equal(updateCopyName(`Atavia.2_${v}_x64.app.tar.gz`), null);
+  const copies = names.map(updateCopyName).filter(Boolean);
+  assert.deepEqual(pickAssets([...copies, ...names], v), pickAssets(names, v));
 });

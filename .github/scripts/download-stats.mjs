@@ -10,6 +10,7 @@
 // Proměnné GITHUB_TOKEN (nebo GH_TOKEN) a GITHUB_REPOSITORY; DRY_RUN=1 snímek jen vypíše.
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { UPDATE_PREFIX } from "./updater-platforms.mjs";
 
 export const BRANCH = "download-stats";
 const repo = process.env.GITHUB_REPOSITORY ?? "nethar/atavia";
@@ -40,15 +41,16 @@ export function versionOf(name) {
   return name.match(/[_-](\d+\.\d+\.\d+(?:-(?:alpha|beta|rc)\.\d+)?)[_-]/)?.[1] ?? null;
 }
 
-/** Druh souboru: instalačka podle systému, aktualizace macOS, kontrola při spuštění, hodinová kontrola, nebo nic. */
+/** Druh souboru: instalačka podle systému, aktualizace podle systému, kontrola při spuštění, hodinová kontrola, nebo nic. */
 export function kindOf(name) {
   if (name === "latest.json") return "check"; // při spuštění = počet spuštění
   if (name === "latest-hourly.json") return "hourly"; // každou hodinu běhu ≈ hodiny práce
   if (/\.sig$/.test(name)) return null; // podpisy stahuje jen sestavení latest.json
   if (/\.app\.tar\.gz$/.test(name)) return "macUpdate";
   if (/\.(dmg)$/.test(name)) return "macos";
-  if (/(\.msi|\.exe|-portable\.zip)$/.test(name)) return "windows";
-  if (/\.(deb|rpm|AppImage)$/.test(name)) return "linux";
+  const update = name.startsWith(UPDATE_PREFIX); // kopie, kterou stahují jen aktualizace
+  if (/(\.msi|\.exe|-portable\.zip)$/.test(name)) return update ? "winUpdate" : "windows";
+  if (/\.(deb|rpm|AppImage)$/.test(name)) return update ? "linuxUpdate" : "linux";
   return null;
 }
 
@@ -160,6 +162,9 @@ export function aggregate(snapshots) {
         macos: 0,
         linux: 0,
         macUpdate: 0,
+        winUpdate: 0,
+        linuxUpdate: 0,
+        split: false, // nové instalace jdou odlišit od aktualizací na všech systémech
         daily: {},
         series: [],
       });
@@ -183,6 +188,7 @@ export function aggregate(snapshots) {
       const v = version(a.v);
       if (!v.released || a.a < v.released) v.released = a.a;
       touched.add(v);
+      if (kind === "winUpdate" || kind === "linuxUpdate") v.split = true;
       if (!delta) continue;
       v.total += delta;
       v[kind] += delta;
