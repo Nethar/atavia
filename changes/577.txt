@@ -1,0 +1,2 @@
+Oprava: Rodokmen chráněný heslem s diakritikou se otevře, i když systém heslo zapíše jinou podobou znaků (například heslo vložené z jiného programu).
+Vylepšení: Soubor, který zrovna dopisuje jiný program, se při otevírání chvíli zkouší znovu a neohlásí se hned jako špatné heslo.

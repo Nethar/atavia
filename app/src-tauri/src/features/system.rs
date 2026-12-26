@@ -443,7 +443,9 @@ pub fn set_tree_password(
     tree.store.set_password(tree.path.as_deref(), new)?;
     if let (Some(path), Some(root)) = (tree.path.as_ref(), crate::backups_root(&app)) {
         let backups = atavia_core::safety::Backups::new(&root, path);
-        if let Err(e) = backups.change_password(old.as_deref(), new) {
+        // nové heslo v podobě, jakou dostal rodokmen (jednotná podoba znaků)
+        let key = tree.store.password().map(str::to_string);
+        if let Err(e) = backups.change_password(old.as_deref(), key.as_deref()) {
             eprintln!("Zálohy se nepodařilo převést na nové heslo: {e}");
         }
         // čerstvá záloha už s novým heslem

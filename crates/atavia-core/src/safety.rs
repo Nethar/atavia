@@ -115,6 +115,55 @@ pub(crate) fn apply_key(conn: &Connection, password: &str) -> Result<(), StoreEr
     Ok(())
 }
 
+/// Heslo v jednotné podobě znaků (NFC). Písmeno s čárkou jde zapsat jedním znakem
+/// i písmenem a samostatnou čárkou; podle systému a způsobu zadání (klávesnice, vložení
+/// odjinud) přijde jedno nebo druhé, a soubor se zašifruje přesně zadanými bajty.
+pub(crate) fn normalized_password(password: &str) -> String {
+    use unicode_normalization::UnicodeNormalization;
+    password.nfc().collect()
+}
+
+/// Podoby hesla, kterými se zkusí otevřít zašifrovaný soubor: jak bylo zadané, jednotná
+/// podoba (nová hesla se tak ukládají) a rozložená podoba (soubory zašifrované dřív
+/// heslem zadaným rozloženě, třeba vloženým z jiného programu).
+fn password_forms(password: &str) -> Vec<String> {
+    use unicode_normalization::UnicodeNormalization;
+    let mut forms = vec![password.to_string()];
+    for form in [password.nfc().collect::<String>(), password.nfd().collect()] {
+        if !forms.contains(&form) {
+            forms.push(form);
+        }
+    }
+    forms
+}
+
+/// Otevře zašifrovaný soubor heslem: `open` založí nové spojení. Vrátí spojení a podobu
+/// hesla, která soubor otevřela. Špatné heslo je jen to, se kterým soubor nejde přečíst
+/// v žádné podobě ani na druhý pokus: soubor, který zrovna jiný program dopisuje nebo
+/// drží, se po chvíli zkusí znovu, aby se neohlásil jako špatné heslo.
+pub(crate) fn unlock(
+    open: &dyn Fn() -> rusqlite::Result<Connection>,
+    password: &str,
+) -> Result<(Connection, String), StoreError> {
+    for attempt in 0..2 {
+        if attempt > 0 {
+            std::thread::sleep(std::time::Duration::from_millis(300));
+        }
+        for form in password_forms(password) {
+            let conn = open()?;
+            apply_key(&conn, &form)?;
+            match conn.query_row("SELECT count(*) FROM sqlite_master", [], |r| {
+                r.get::<_, i64>(0)
+            }) {
+                Ok(_) => return Ok((conn, form)),
+                Err(e) if e.sqlite_error_code() == Some(rusqlite::ErrorCode::NotADatabase) => {}
+                Err(e) => return Err(StoreError::Sqlite(e)),
+            }
+        }
+    }
+    Err(StoreError::WrongPassword)
+}
+
 /// Ověří, že soubor je nepoškozený rodokmen Atavia 2 bez hesla.
 pub fn verify_file(path: &Path) -> Result<(), StoreError> {
     verify_file_with(path, None)
@@ -123,10 +172,12 @@ pub fn verify_file(path: &Path) -> Result<(), StoreError> {
 /// Ověří, že soubor je nepoškozený rodokmen Atavia 2; zašifrovaný se otevře heslem.
 pub fn verify_file_with(path: &Path, password: Option<&str>) -> Result<(), StoreError> {
     let encrypted = is_encrypted(path);
-    let conn = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
-    if encrypted {
-        apply_key(&conn, password.ok_or(StoreError::PasswordRequired)?)?;
-    }
+    let open = || Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY);
+    let conn = if encrypted {
+        unlock(&open, password.ok_or(StoreError::PasswordRequired)?)?.0
+    } else {
+        open()?
+    };
     let app_id: i32 = conn
         .pragma_query_value(None, "application_id", |r| r.get(0))
         .map_err(|e| match e.sqlite_error_code() {
@@ -362,6 +413,8 @@ impl Store {
             return Err(StoreError::Invalid("Heslo nesmí být prázdné.".into()));
         }
         self.ensure_writable()?;
+        let password = password.map(normalized_password);
+        let password = password.as_deref();
         let Some(path) = path else {
             self.password = password.map(str::to_string);
             return Ok(());
@@ -1334,5 +1387,67 @@ mod backup_cap_tests {
             CAP_KEEP
         );
         std::fs::remove_dir_all(&root).ok();
+    }
+}
+
+#[cfg(test)]
+mod password_form_tests {
+    //! Heslo s diakritikou zadané v jiné podobě znaků (jeden znak „é“, nebo „e“
+    //! a samostatná čárka) otevře rodokmen stejně.
+    use super::*;
+
+    const COMPOSED: &str = "rodinn\u{e9} tajemstv\u{ed}";
+    const DECOMPOSED: &str = "rodinne\u{301} tajemstvi\u{301}";
+
+    fn dir(name: &str) -> PathBuf {
+        let d = std::env::temp_dir().join(format!("atavia-pwform-{name}-{}", std::process::id()));
+        std::fs::remove_dir_all(&d).ok();
+        std::fs::create_dir_all(&d).unwrap();
+        d
+    }
+
+    #[test]
+    fn password_in_other_unicode_form_opens_tree() {
+        let d = dir("nfc");
+        let tree = d.join("rodokmen.atavia");
+        {
+            let mut s = Store::open(&tree).unwrap();
+            s.set_password(Some(&tree), Some(DECOMPOSED)).unwrap();
+            // nové heslo se ukládá v jednotné podobě
+            assert_eq!(s.password(), Some(COMPOSED));
+            assert!(s.password_matches(Some(DECOMPOSED)));
+            assert!(s.password_matches(Some(COMPOSED)));
+            assert!(!s.password_matches(Some("rodinne tajemstvi")));
+        }
+        for typed in [COMPOSED, DECOMPOSED] {
+            let s = Store::open_with_password(&tree, Some(typed)).unwrap();
+            assert_eq!(s.password(), Some(COMPOSED));
+        }
+        verify_file_with(&tree, Some(DECOMPOSED)).unwrap();
+        assert!(matches!(
+            Store::open_with_password(&tree, Some("rodinne tajemstvi")),
+            Err(StoreError::WrongPassword)
+        ));
+        std::fs::remove_dir_all(&d).ok();
+    }
+
+    #[test]
+    fn older_file_with_decomposed_password_still_opens() {
+        // soubor zašifrovaný dřív přesně zadanými bajty rozložené podoby
+        let d = dir("nfd");
+        let tree = d.join("rodokmen.atavia");
+        let old = d.join("stary.atavia");
+        Store::open(&tree)
+            .unwrap()
+            .export_to(&old, Some(DECOMPOSED))
+            .unwrap();
+        assert!(is_encrypted(&old));
+        let s = Store::open_with_password(&old, Some(COMPOSED)).unwrap();
+        // pamatuje si podobu, která soubor otevřela (zálohy, Uložit jako)
+        assert_eq!(s.password(), Some(DECOMPOSED));
+        assert!(s.password_matches(Some(COMPOSED)));
+        drop(s);
+        verify_file_with(&old, Some(COMPOSED)).unwrap();
+        std::fs::remove_dir_all(&d).ok();
     }
 }
