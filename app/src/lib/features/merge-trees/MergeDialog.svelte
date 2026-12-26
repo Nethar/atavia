@@ -313,6 +313,11 @@
     }
   }
 
+  /** Zavření uživatelem; rozběhnuté spojení už zrušit nejde, a proto se na něj počká. */
+  function close() {
+    if (!(busy && step === "conflicts")) finish();
+  }
+
   function finish() {
     invoke("merge_close").catch(() => {});
     for (const url of Object.values(previews)) URL.revokeObjectURL(url);
@@ -321,7 +326,7 @@
 </script>
 
 {#if !choosing && !(picking && step === "file")}
-<Modal title={name ? tx().titleWith(name) : tx().title} onclose={finish} wide>
+<Modal title={name ? tx().titleWith(name) : tx().title} onclose={close} wide>
   {#if step === "file"}
     {#if busy}<p class="muted">{tx().loading}</p>{/if}
     {#if needsPassword}

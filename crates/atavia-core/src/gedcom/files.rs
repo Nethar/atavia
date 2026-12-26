@@ -73,9 +73,15 @@ impl<'a> MediaFiles<'a> {
             return None;
         };
         let found = self.find_on_disk(dir, paths)?;
-        found
-            .is_absolute()
-            .then(|| found.to_string_lossy().into_owned())
+        found.is_absolute().then(|| {
+            let path = found.to_string_lossy();
+            // `file:///C:/…` stejně, jak cestu píše Windows
+            if has_drive(&path) {
+                path.replace('/', "\\")
+            } else {
+                path.into_owned()
+            }
+        })
     }
 
     fn find_packed(&self, files: &'a HashMap<String, Vec<u8>>, paths: &[&str]) -> Option<&'a str> {
@@ -183,7 +189,7 @@ fn parts(path: &str) -> Vec<&str> {
 }
 
 /// Začíná cesta diskem Windows (`C:`)?
-fn has_drive(path: &str) -> bool {
+pub(crate) fn has_drive(path: &str) -> bool {
     let b = path.as_bytes();
     b.len() > 1
         && b[0].is_ascii_alphabetic()
@@ -197,7 +203,7 @@ fn is_absolute(path: &str) -> bool {
 }
 
 /// Adresa souboru na webu?
-pub(super) fn is_web(path: &str) -> bool {
+pub(crate) fn is_web(path: &str) -> bool {
     let low = path.trim().to_ascii_lowercase();
     ["http://", "https://", "ftp://"]
         .iter()
@@ -220,7 +226,7 @@ fn variants(paths: &[&str]) -> Vec<String> {
 }
 
 /// Cesta z adresy `file:`; u jiného zápisu `None`. Znaky `%20` nechává.
-fn strip_file_url(url: &str) -> Option<String> {
+pub(crate) fn strip_file_url(url: &str) -> Option<String> {
     let scheme = url.get(..5)?;
     if !scheme.eq_ignore_ascii_case("file:") {
         return None;
@@ -244,7 +250,7 @@ fn strip_file_url(url: &str) -> Option<String> {
 }
 
 /// Převede `%C5%99` na znaky; když v textu nic takového není, `None`.
-fn percent_decode(text: &str) -> Option<String> {
+pub(crate) fn percent_decode(text: &str) -> Option<String> {
     let bytes = text.as_bytes();
     let hex = |i: usize| bytes.get(i).and_then(|b| (*b as char).to_digit(16));
     let mut out = Vec::with_capacity(bytes.len());

@@ -9,11 +9,35 @@
     odkazem <strong>Použít u všech podobných</strong>, úplně všechno ze souboru přijmete nahoře odkazem <strong>vše z rodokmenu…</strong></li>
   <li>Klikněte na <strong>Spojit rodokmeny</strong>.</li>
 </ol>
-<p class="done"><strong>Hotovo.</strong> Celé načtení vrátíte jedním <a href="#zpet">Zpět</a>. Když tentýž soubor načtete znovu, nic se nezdvojí
+<p class="done"><strong>Hotovo.</strong> Celé načtení vrátíte jedním <a href="#zpet">Zpět</a>, dokud program nezavřete. Když tentýž soubor načtete znovu, nic se nezdvojí
   a program oznámí, že v něm není nic nového.</p>
 <p>Nechali jste někde dosavadní hodnotu? Program po načtení napíše, u kolika údajů zůstala.</p>
+<p>Těsně před načtením si program rodokmen sám zálohuje. Načtení proto vrátíte i po zavření programu: v <strong>Rodokmen → Údaje
+  o rodokmenu → Zálohy…</strong> <a href="#zalohy">obnovte</a> poslední zálohu z doby před načtením. Zmizí tím i to, co jste v rodokmenu
+  změnili potom.</p>
 <p>Pod seznamem osob vyberete, co s fotkami a soubory ze souboru <code>.ged</code>: <strong>vše vložit do rodokmenu</strong> (tak je to
-  nastavené), nebo <strong>vše nechat na disku, jen odkazy</strong>. Program si volbu pamatuje.</p>
+  nastavené), nebo <strong>vše nechat na disku, jen odkazy</strong>. Program si volbu pamatuje.
+  Soubor, který už v rodokmenu je, ať jako odkaz, nebo vložený, zůstane, jak je, a podruhé nepřibude.</p>
+<h2 id="zmeny-gedcom-nejde">Co se načte a co ne</h2>
+<p>Přes soubor <strong>nejde</strong>, udělejte to přímo v programu:</p>
+<ul>
+  <li>smazat celou osobu, svatbu, rozvod, knihu nebo obrázek,</li>
+  <li>vyřadit osobu ze skupiny (zařadit ji do skupiny jde),</li>
+  <li>zkrátit poznámku na její část,</li>
+  <li>změnit pohlaví, které už osoba má (s jiným by přibyla jako nová osoba), nebo z vlastního dítěte u týchž rodičů udělat adoptivní a naopak,</li>
+  <li>zrušit zámek osoby nebo „otec neznámý“,</li>
+  <li>přepsat souřadnice, které už místo má (chybějící se doplní).</li>
+</ul>
+<p>Do otevřeného rodokmenu se ze souboru GEDCOM <strong>nepřevezmou</strong>:</p>
+<ul>
+  <li>uložené stromy a jejich vzhled,</li>
+  <li>název, autora a poznámku rodokmenu, domovskou osobu a nastavení programu,</li>
+  <li>označené obličeje na fotkách,</li>
+  <li>typ místa, poznámku k místu a nadřazené místo.</li>
+</ul>
+<p><strong>Načte se</strong> ostatní, co Atavia do GEDCOM zapisuje: osoby a vazby, události, kmotři a svědci, prameny se snímky, poznámky,
+  skupiny, a také méně časté údaje jako „otec neznámý“, adoptivní, nevlastní a svěřené děti, zamčené osoby, „k ověření“ atd.</p>
+<p>Co v souboru chybí, se nikdy nesmaže.</p>
 <h2 id="zmeny-gedcom-id">Jak se osoby poznají</h2>
 <p>Každé osobě dejte v souboru řádek <code>1 REFN</code> s jejím ID, které vidíte v Atavii na kartě osoby. Export GEDCOM z Atavie ho píše
   také. Mají-li osoby v souboru <code>REFN</code>, shoda podle ID se zapne sama.
@@ -98,12 +122,6 @@
   <li>Poznámku rodiny ukládá Atavia k oběma partnerům. Mají-li ji stejnou, zeptá se jednou.</li>
   <li>Co odmítnete volbou <strong>Nechat starou</strong>, na to se program zeptá i příště, je-li to v souboru pořád. Ze souboru to proto vyřaďte.</li>
   <li>Je-li v souboru jen část dosavadní poznámky, nic se nezmění. Zkrátit ji můžete na kartě osoby.</li>
-</ul></details>
-<details><summary>Co musíte udělat přímo v programu</summary>
-<ul>
-  <li>Smazat celou osobu, svatbu, rozvod, knihu nebo obrázek.</li>
-  <li>Vyřadit osobu ze skupiny. Zařadit ji do skupiny přes soubor můžete.</li>
-  <li>Zkrátit poznámku na její část.</li>
 </ul></details>
 <details><summary>V okně je „upozornění k souboru“</summary>
 <p>Rozbalte ho. Ukáže, které značky GEDCOM program nezná a nepřevzal a která osoba v souboru chybí.</p></details>

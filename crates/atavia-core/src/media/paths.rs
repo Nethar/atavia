@@ -3,6 +3,8 @@
 //! Cesty v rodokmenu mohou pocházet z Windows (`C:\Fotky\a.jpg`) i z macOS nebo
 //! Linuxu (`/Users/…/a.jpg`), proto se dělí podle obou oddělovačů.
 
+use crate::gedcom::files::{has_drive, is_web, percent_decode, strip_file_url};
+
 fn is_sep(c: char) -> bool {
     c == '/' || c == '\\'
 }
@@ -111,9 +113,53 @@ pub fn changed_prefix(old: &str, new: &str) -> Option<(String, String)> {
     Some((from, to))
 }
 
+/// Cesta k porovnání: tentýž soubor dá totéž, ať je zapsaný jako `C:\Fotky\a.jpg`,
+/// `C:/Fotky/a.jpg`, nebo `file:///C:/Fotky/a.jpg`. Na Windows nezáleží na velikosti písmen.
+pub(crate) fn path_key(path: &str) -> String {
+    use unicode_normalization::UnicodeNormalization;
+    let path = path.trim();
+    if is_web(path) {
+        return path.to_string();
+    }
+    let path = match strip_file_url(path) {
+        Some(p) => percent_decode(&p).unwrap_or(p),
+        None => path.to_string(),
+    };
+    let path: String = path.nfc().collect();
+    // na jiných systémech smí být zpětné lomítko v názvu a velikost písmen rozhoduje
+    if has_drive(&path) || path.starts_with("\\\\") || path.starts_with("//") {
+        path.replace('\\', "/").to_lowercase()
+    } else {
+        path
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn same_path_written_differently() {
+        let key = path_key(r"C:\Fotky\Řeka 1.jpg");
+        for path in [
+            "C:/Fotky/Řeka 1.jpg",
+            "file:///C:/Fotky/%C5%98eka%201.jpg",
+            r"c:\fotky\ŘEKA 1.JPG",
+            "C:/Fotky/R\u{30c}eka 1.jpg",
+        ] {
+            assert_eq!(path_key(path), key, "{path}");
+        }
+        assert_eq!(
+            path_key("file://server/f/a.jpg"),
+            path_key(r"\\Server\f\a.jpg")
+        );
+        assert_eq!(path_key("file:///home/a%20b.jpg"), "/home/a b.jpg");
+        assert_ne!(path_key("/home/a.jpg"), path_key("/home/A.jpg"));
+        assert_ne!(
+            path_key("https://x.cz/a.jpg"),
+            path_key("https://x.cz/A.jpg")
+        );
+    }
 
     #[test]
     fn names() {
