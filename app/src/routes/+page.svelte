@@ -1266,7 +1266,7 @@
           {#key compact}
           {#each virt.visible as row (row.key)}
             {#if "group" in row}
-              <li class="group small" aria-hidden="true" use:virt.measure={row.key}><span>{@render hl(row.group || t().common.noName)}</span><span>{row.count}</span></li>
+              <li class="group small" aria-hidden="true" use:virt.measure={row.key}><span>{@render hl(row.group || t().common.noSurname)}</span><span>{row.count}</span></li>
             {:else}
             {@const p = row.person}
             <li use:virt.measure={row.key}>
