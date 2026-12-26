@@ -5,6 +5,7 @@
 
 pub mod dates;
 pub mod export;
+mod files;
 pub mod html;
 pub mod import;
 mod notes;
@@ -16,7 +17,8 @@ use std::io::Read;
 use std::path::Path;
 
 pub use export::{GedcomExport, GedcomExportOptions, GedcomVersion};
-pub use import::{GedcomImportOptions, MediaSource};
+pub use files::MediaSource;
+pub use import::GedcomImportOptions;
 pub use parse::{GedFile, Node};
 
 use crate::import::ImportReport;
@@ -35,7 +37,7 @@ pub fn import_file(
         .unwrap_or_default();
     let mut store = Store::in_memory()?;
     let report = if bytes.starts_with(b"PK") {
-        let files = read_zip(&bytes)?;
+        let (mut files, odd) = read_zip(&bytes)?;
         let ged = files
             .iter()
             .find(|(k, _)| k.eq_ignore_ascii_case("gedcom.ged"))
@@ -49,6 +51,7 @@ pub fn import_file(
         let mut file = parse::parse(&ged);
         check(&file)?;
         html::clean_file(&mut file);
+        files::fix_names(&mut files, odd, &file);
         store.import_gedcom(&file, &name, MediaSource::Files(&files), opts)?
     } else {
         let mut file = parse::parse(&bytes);
@@ -75,19 +78,38 @@ fn check(file: &GedFile) -> Result<(), StoreError> {
     }
 }
 
-fn read_zip(bytes: &[u8]) -> Result<HashMap<String, Vec<u8>>, StoreError> {
+/// Soubory balíčku podle názvu.
+type Packed = HashMap<String, Vec<u8>>;
+/// Názvy v balíčku, které nejsou v UTF-8, s původními bajty.
+type OddNames = Vec<(String, Vec<u8>)>;
+
+/// Přečte celý balíček.
+fn read_zip(bytes: &[u8]) -> Result<(Packed, OddNames), StoreError> {
     let io = |e: zip::result::ZipError| StoreError::Io(std::io::Error::other(e));
     let mut zip = zip::ZipArchive::new(std::io::Cursor::new(bytes)).map_err(io)?;
     let mut files = HashMap::new();
+    let mut odd = Vec::new();
     for i in 0..zip.len() {
         let mut f = zip.by_index(i).map_err(io)?;
         if f.is_dir() {
             continue;
         }
-        let name = f.name().map_err(io)?.replace('\\', "/");
+        // UTF-8 poznáme i v balíčku, který ho neoznačuje
+        let name = match std::str::from_utf8(f.name_raw()) {
+            Ok(name) => name.replace('\\', "/"),
+            Err(_) => {
+                let raw = f.name_raw().to_vec();
+                let name = match f.name() {
+                    Ok(name) => name.replace('\\', "/"),
+                    Err(_) => String::from_utf8_lossy(&raw).replace('\\', "/"),
+                };
+                odd.push((name.clone(), raw));
+                name
+            }
+        };
         let mut data = Vec::new();
         f.read_to_end(&mut data)?;
         files.insert(name, data);
     }
-    Ok(files)
+    Ok((files, odd))
 }

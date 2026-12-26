@@ -1,0 +1,3 @@
+Oprava: Z GEDCOM a balíčku GEDZIP se načtou i fotky, které mají v názvu mezeru nebo háčky a čárky.
+Vylepšení: Při načtení GEDCOM se najdou i fotky přenesené z jiného počítače nebo disku, když jsou ve složce vedle souboru, a program napíše, kolik se jich nenašlo.
+Oprava: Když má GEDCOM u jednoho záznamu víc souborů, načtou se všechny.
