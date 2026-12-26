@@ -1,0 +1,1 @@
+Oprava: Když se okno Upravit nebo Svazek otevřelo znovu hned po uložení, mohlo ukázat staré údaje a dalším uložením vrátit předchozí změnu.
