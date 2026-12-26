@@ -160,15 +160,41 @@ impl Disk {
         })
     }
 
-    /// Soubor na stejném místě tohoto disku, když je cesta `path` psaná s jiným písmenem.
-    fn find(&self, path: &str, dirs: &mut HashMap<String, bool>) -> Option<PathBuf> {
+    /// Zbytek cesty za písmenem, když je psaná s jiným písmenem než tento disk.
+    fn rest<'a>(&self, path: &'a str) -> Option<Vec<&'a str>> {
         let parts = components(path);
         let ((_, letter), rest) = parts.split_first()?;
-        if !has_drive(path) || letter.len() != 2 || letter.eq_ignore_ascii_case(&self.letter) {
+        (has_drive(path)
+            && letter.len() == 2
+            && !letter.eq_ignore_ascii_case(&self.letter)
+            && !rest.is_empty()
+            && rest.iter().all(|(_, p)| *p != ".." && !p.contains(':')))
+        .then(|| rest.iter().map(|(_, p)| *p).collect())
+    }
+
+    /// Soubor na stejném místě tohoto disku. `dirs`: které složky v kořenu disku jsou.
+    fn find(&self, path: &str, dirs: &mut HashMap<String, bool>) -> Option<PathBuf> {
+        let rest = self.rest(path)?;
+        if rest.len() > 1
+            && !*dirs
+                .entry(rest[0].to_string())
+                .or_insert_with(|| self.root.join(rest[0]).is_dir())
+        {
             return None;
         }
-        // celá cesta za písmenem, ne jen její konec
-        find_under(&self.root, &path[rest.first()?.0..], rest.len(), dirs)
+        Some(self.place(&rest)).filter(|p| p.is_file())
+    }
+
+    fn place(&self, rest: &[&str]) -> PathBuf {
+        let mut path = self.root.clone();
+        path.extend(rest);
+        path
+    }
+
+    /// Soubor nebo složka na stejném místě tohoto disku, když na původním místě není.
+    fn instead_of(&self, path: &str) -> Option<PathBuf> {
+        let here = self.place(&self.rest(path)?);
+        (here.exists() && !Path::new(path).exists()).then_some(here)
     }
 }
 
@@ -178,6 +204,12 @@ static PROGRAM_DISK: OnceLock<Option<Disk>> = OnceLock::new();
 /// Přenosná verze řekne, odkud běží: soubory na jejím disku se najdou i pod jiným písmenem.
 pub fn set_portable_root(root: &Path) {
     PROGRAM_DISK.get_or_init(|| Disk::of(root));
+}
+
+/// Rodokmen nebo složka zapamatovaná s jiným písmenem, která na svém místě není, ale je na
+/// stejném místě disku s přenosnou verzí (`C:\cesta` zkopírovaná na flash disk).
+pub fn on_program_disk(path: &str) -> Option<PathBuf> {
+    PROGRAM_DISK.get()?.as_ref()?.instead_of(path)
 }
 
 /// Odkazované soubory, které na svém místě nejsou, ale leží ve složce vedle rodokmenu, nebo
@@ -590,13 +622,18 @@ mod tests {
         };
         let path = |p: &str| root.join(p).to_string_lossy().into_owned();
         assert_eq!(
-            find_moved(&conn, None, &[disk]).unwrap(),
+            find_moved(&conn, None, std::slice::from_ref(&disk)).unwrap(),
             [
                 (1, path(&format!("Fotky{}a.jpg", std::path::MAIN_SEPARATOR))),
                 (2, path("b.jpg"))
             ]
         );
         assert!(find_moved(&conn, None, &[]).unwrap().is_empty());
+        // zapamatovaný rodokmen i složka
+        assert_eq!(disk.instead_of(r"C:\b.jpg"), Some(root.join("b.jpg")));
+        assert_eq!(disk.instead_of(r"C:\Fotky"), Some(root.join("Fotky")));
+        assert_eq!(disk.instead_of(r"C:\Jinde\b.jpg"), None);
+        assert_eq!(disk.instead_of("C:\\"), None);
         std::fs::remove_dir_all(&root).ok();
     }
 

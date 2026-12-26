@@ -34,17 +34,23 @@ test("upozornění až po opuštění políčka, bez poskočení karty", async (
   const death = await el(By.xpath(`${event("Úmrtí")}//input[contains(@class,'date')]`));
   await death.click();
   const before = { top: await top(), width: await width(death) };
+  // zlomek bodu (posun stránky na Windows se zaokrouhluje) není vidět; řádek textu ano
+  const stays = async (what) => {
+    const moved = (await top()) - before.top;
+    assert.ok(Math.abs(moved) < 1, `${what} (posun ${moved})`);
+    assert.equal(await width(death), before.width, what);
+  };
   for (const part of ["1.", "6.", "1", "9", "4"]) {
     await death.sendKeys(part);
     // déle než prodleva kontroly (0,3 s), kratší než pauza, po které se pole ozve (2 s)
     await new Promise((r) => setTimeout(r, 600));
     assert.equal(await count(WARNINGS), 0, `při psaní „${await death.getAttribute("value")}“ nic nevaruje`);
-    assert.deepEqual({ top: await top(), width: await width(death) }, before, "pole se při psaní nehýbe");
+    await stays("pole se při psaní nehýbe");
   }
   // delší pauza: pole samo řekne, co je na datu divné, karta se dál nehýbe
   await el(By.css(".card-editor .problem"));
   assert.equal(await count(".card-editor .warnings, .card-editor .warning"), 0);
-  assert.equal(await top(), before.top);
+  await stays("pole se nehýbe ani po upozornění");
 
   await death.sendKeys("5");
   await gone(By.css(".card-editor .problem"));
