@@ -17,7 +17,8 @@
   import { installNewest } from "$lib/features/update-check/latest";
   import { describeFailure, reportFailure } from "$lib/features/update-check/failure";
   import { feature as updateCheckFeature } from "$lib/features/update-check";
-  import { currentPath, isPortable, openPortablePage } from "$lib/features/portable/portable";
+  import { currentPath } from "$lib/features/portable/place";
+  import { isPortable, openPortablePage } from "$lib/features/portable/portable";
   import { tx as portableTx } from "$lib/features/portable/texts";
   import { onMount, tick, untrack } from "svelte";
   import Modal from "$lib/Modal.svelte";
