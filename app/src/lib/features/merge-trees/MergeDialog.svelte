@@ -13,7 +13,7 @@
   // jako jeden krok, který jde vrátit tlačítkem Zpět.
   import { onMount } from "svelte";
   import { invoke } from "@tauri-apps/api/core";
-  import { open } from "@tauri-apps/plugin-dialog";
+  import { open } from "$lib/fileDialog";
   import Modal from "$lib/Modal.svelte";
   import { shrinkLoaded, type ImageSaving } from "../media/shrink.svelte";
   import PersonPicker from "$lib/PersonPicker.svelte";

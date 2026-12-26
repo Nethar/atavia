@@ -1,6 +1,6 @@
 // Fotky, dokumenty, soubory a portréty: typy, příkazy jádra a pomůcky.
 import { invoke } from "@tauri-apps/api/core";
-import { open, save } from "@tauri-apps/plugin-dialog";
+import { open, save } from "$lib/fileDialog";
 import { mediaUrl } from "$lib/labels";
 import type { Edited, PersonRef, PortraitChange } from "$lib/types";
 import { locale, t } from "$lib/i18n";

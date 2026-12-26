@@ -2,7 +2,7 @@
   import { tx } from "./texts";
   // Uloží doplňující text (poznámky, matriky) do textového souboru, jako v Ancestry 1.
   import { invoke } from "@tauri-apps/api/core";
-  import { save } from "@tauri-apps/plugin-dialog";
+  import { save } from "$lib/fileDialog";
   import { errorText } from "$lib/util";
 
   let {

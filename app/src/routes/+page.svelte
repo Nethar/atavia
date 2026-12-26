@@ -7,7 +7,7 @@
   import { tx as fieldsTx } from "$lib/features/person-fields/texts";
   import { LIST_WIDTH, loadLayout, saveLayout } from "$lib/features/person-fields/layout";
   import { invoke } from "@tauri-apps/api/core";
-  import { open, save } from "@tauri-apps/plugin-dialog";
+  import { open, save } from "$lib/fileDialog";
   import { chooseTreeFile, isAtaviaFile } from "$lib/treeFile";
   import { showTreeInTitle } from "$lib/windowTitle";
   import type { Update } from "@tauri-apps/plugin-updater";
@@ -793,7 +793,9 @@
   let convertTo: { from: string; to: string } | null = null;
 
   async function load(path: string, pw: string | null, quiet = false) {
-    path = await currentPath(path);
+    const place = await currentPath(path);
+    if (!place) return;
+    path = place;
     // soubor z Ancestry 1 se převede a hned uloží jako .atavia; původní zůstane beze změny
     let saveTo: string | null = null;
     if (!isAtaviaFile(path)) {

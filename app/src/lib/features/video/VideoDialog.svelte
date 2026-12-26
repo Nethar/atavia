@@ -10,7 +10,7 @@
   // stejné snímky v plném rozlišení do MP4, „Uložit obrázek…“ jeden snímek do PNG.
   import CloseSave from "$lib/CloseSave.svelte";
   import { invoke } from "@tauri-apps/api/core";
-  import { save } from "@tauri-apps/plugin-dialog";
+  import { save } from "$lib/fileDialog";
   import Modal from "$lib/Modal.svelte";
   import { today } from "../anniversaries/calendar";
   import PlacesDialog from "../places/PlacesDialog.svelte";

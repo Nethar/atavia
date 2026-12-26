@@ -3,7 +3,7 @@
   import { tx } from "./texts";
   // Export GEDCOM 5.5.1 nebo 7.0, s fotkami ve složce vedle souboru nebo v balíčku GEDZIP.
   import { invoke } from "@tauri-apps/api/core";
-  import { save } from "@tauri-apps/plugin-dialog";
+  import { save } from "$lib/fileDialog";
   import Modal from "$lib/Modal.svelte";
   import type { UiError } from "$lib/types";
   import type { FeatureProps } from "../types";

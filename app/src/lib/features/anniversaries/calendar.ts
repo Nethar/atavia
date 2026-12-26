@@ -3,7 +3,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { t } from "$lib/i18n";
 import { tx } from "./texts";
-import { save } from "@tauri-apps/plugin-dialog";
+import { save } from "$lib/fileDialog";
 import type { AppApi } from "../types";
 import { errorText } from "$lib/util";
 

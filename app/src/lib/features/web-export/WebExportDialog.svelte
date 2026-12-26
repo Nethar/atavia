@@ -6,7 +6,7 @@
   // Nastavení se pamatuje pro každý rodokmen zvlášť.
   import { untrack } from "svelte";
   import { Channel, invoke } from "@tauri-apps/api/core";
-  import { open, save } from "@tauri-apps/plugin-dialog";
+  import { open, save } from "$lib/fileDialog";
   import Modal from "$lib/Modal.svelte";
   import PersonPicker from "$lib/PersonPicker.svelte";
   import type { FeatureProps } from "../types";

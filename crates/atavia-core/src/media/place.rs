@@ -196,6 +196,11 @@ impl Disk {
         let here = self.place(&self.rest(path)?);
         (here.exists() && !Path::new(path).exists()).then_some(here)
     }
+
+    /// Kopie souboru na stejném místě tohoto disku, i když je soubor i na původním místě.
+    fn copy_of(&self, path: &str) -> Option<PathBuf> {
+        Some(self.place(&self.rest(path)?)).filter(|p| p.is_file())
+    }
 }
 
 /// Disk, ze kterého běží přenosná verze.
@@ -210,6 +215,11 @@ pub fn set_portable_root(root: &Path) {
 /// stejném místě disku s přenosnou verzí (`C:\cesta` zkopírovaná na flash disk).
 pub fn on_program_disk(path: &str) -> Option<PathBuf> {
     PROGRAM_DISK.get()?.as_ref()?.instead_of(path)
+}
+
+/// Kopie rodokmenu na stejném místě disku s přenosnou verzí; původní soubor může být také.
+pub fn copy_on_program_disk(path: &str) -> Option<PathBuf> {
+    PROGRAM_DISK.get()?.as_ref()?.copy_of(path)
 }
 
 /// Odkazované soubory, které na svém místě nejsou, ale leží ve složce vedle rodokmenu, nebo
@@ -634,6 +644,9 @@ mod tests {
         assert_eq!(disk.instead_of(r"C:\Fotky"), Some(root.join("Fotky")));
         assert_eq!(disk.instead_of(r"C:\Jinde\b.jpg"), None);
         assert_eq!(disk.instead_of("C:\\"), None);
+        assert_eq!(disk.copy_of(r"C:\b.jpg"), Some(root.join("b.jpg")));
+        assert_eq!(disk.copy_of(r"C:\Fotky"), None);
+        assert_eq!(disk.copy_of(r"F:\b.jpg"), None);
         std::fs::remove_dir_all(&root).ok();
     }
 

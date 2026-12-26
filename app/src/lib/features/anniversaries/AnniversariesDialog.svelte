@@ -4,7 +4,7 @@
   // Výročí narození, úmrtí a svatby pro zvolený den či měsíc, nejbližší výročí,
   // kalendář výročí do PDF a .ics a připomenutí po otevření rodokmenu.
   import { invoke } from "@tauri-apps/api/core";
-  import { save } from "@tauri-apps/plugin-dialog";
+  import { save } from "$lib/fileDialog";
   import Modal from "$lib/Modal.svelte";
   import Panel from "$lib/Panel.svelte";
   import type { FeatureProps } from "../types";

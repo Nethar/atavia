@@ -1534,6 +1534,8 @@ pub fn run() {
             features::system::opening_mark,
             features::system::opening_crashed,
             features::portable::portable_path,
+            features::portable::portable_copy,
+            features::portable::portable_folder,
             // ── Karta osoby a ovládání (features/person.rs) ──
             features::person::set_custom_label,
             features::person::custom_labels,
