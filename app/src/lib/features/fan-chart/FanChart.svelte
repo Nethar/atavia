@@ -21,6 +21,7 @@
   import { treeRequest } from "$lib/tree/treeRequest.svelte";
   import { withKeys } from "$lib/keys";
   import { fly, type Flight } from "$lib/tree/camera";
+  import { wheelPan } from "$lib/tree/wheel";
   import TreeFind from "$lib/features/tree-find/TreeFind.svelte";
   import { copyImage } from "$lib/features/tree-image/copy";
   import CropPicker from "$lib/features/tree-image/CropPicker.svelte";
@@ -167,8 +168,9 @@
     const r = svg!.getBoundingClientRect();
     if (e.ctrlKey || e.metaKey) zoomAt(Math.exp(-e.deltaY * 0.01), e.clientX - r.left, e.clientY - r.top);
     else {
-      px -= e.deltaX;
-      py -= e.deltaY;
+      const { dx, dy } = wheelPan(e);
+      px -= dx;
+      py -= dy;
     }
   }
 

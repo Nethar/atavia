@@ -20,6 +20,7 @@
   import { treeSvg } from "./treeSvg";
   import { findShortcut, viewOf } from "./features/tree-find/find";
   import { fly, type Flight } from "./tree/camera";
+  import { wheelPan } from "./tree/wheel";
   import { tx as findTx } from "./features/tree-find/texts";
   import MyTrees from "./tree/MyTrees.svelte";
   import { tx as fanTx } from "./features/fan-chart/texts";
@@ -337,8 +338,9 @@
     const rect = svg!.getBoundingClientRect();
     if (e.ctrlKey || e.metaKey) zoomAt(Math.exp(-e.deltaY * 0.01), e.clientX - rect.left, e.clientY - rect.top);
     else {
-      tx -= e.deltaX;
-      ty -= e.deltaY;
+      const { dx, dy } = wheelPan(e);
+      tx -= dx;
+      ty -= dy;
     }
   }
 

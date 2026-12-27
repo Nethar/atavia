@@ -1,0 +1,1 @@
+Vylepšení: Shift a kolečko myši posouvá strom, vějíř i Moje stromy doleva a doprava.
