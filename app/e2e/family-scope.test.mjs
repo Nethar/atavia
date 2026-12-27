@@ -67,6 +67,14 @@ const father = async () => {
     }
   }
 };
+/** Počká, až karta ukáže otce `name` (null = žádného). Úprava čeká na zápis na disk, a ten na
+ *  Windows, kde zároveň běží záloha po otevření, trvá i několik vteřin. */
+async function fatherIs(name, step) {
+  let now;
+  await driver
+    .wait(async () => ((now = await father()), name === null ? now === null : (now ?? "").includes(name)), 20000)
+    .catch(() => assert.fail(`${step}: otec má být ${name}, je ${now}`));
+}
 /** ✕ u otce: tlačítko se ukáže až po najetí myší na kartičku. */
 async function unlinkFather() {
   const wrap = await el(By.xpath("//section[contains(@class,'parents')]//span[contains(@class,'wrap')][.//button[contains(@class,'chip') and contains(@class,'Male')]]"));
@@ -107,14 +115,14 @@ test("otec jen jedné sestře, nebo oběma", async () => {
   // … a „Jen osobě Helena“ odebere otce jen jí
   await unlinkFather();
   await choose("Jen osobě Helena");
-  await driver.wait(async () => (await father()) === null, 5000);
+  await fatherIs(null, "Helena bez otce");
   await open("Kateřina");
   assert.match((await father()) ?? "", /Jan Tajmar/);
 
   // Helena má teď vlastní rodinu jen s matkou: nový otec se týká jen jí, bez otázky
   await open("Helena");
   await addFather("Josef");
-  await driver.wait(async () => /Josef/.test((await father()) ?? ""), 5000);
+  await fatherIs("Josef", "Helena s novým otcem");
   assert.equal((await driver.findElements(By.css("button[data-scope]"))).length, 0);
   await open("Kateřina");
   assert.match((await father()) ?? "", /Jan Tajmar/);
@@ -124,14 +132,14 @@ test("otec jen jedné sestře, nebo oběma", async () => {
   await addFather("Karel");
   await choose("Jen osobě Eva");
   await gone(By.css("[aria-modal]"));
-  await driver.wait(async () => /Karel/.test((await father()) ?? ""), 5000);
+  await fatherIs("Karel", "Eva s novým otcem");
   await open("Olga");
   assert.equal(await father(), null);
 
   // ✕ u otce Kateřiny: Kateřina je teď jediné dítě rodiny, otázka nebude
   await open("Kateřina");
   await unlinkFather();
-  await driver.wait(async () => (await father()) === null, 5000);
+  await fatherIs(null, "Kateřina bez otce");
   assert.equal((await driver.findElements(By.css("button[data-scope]"))).length, 0);
 
   assert.equal(await invoke("close_tree", {}), null);
