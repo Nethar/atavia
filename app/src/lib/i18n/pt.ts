@@ -113,6 +113,12 @@ const messages: Translation = {
     readOnly: "Não é possível escrever neste ficheiro (é só de leitura ou está numa pasta sem permissão de escrita), as alterações não seriam guardadas.",
     readOnlySave: "Guardar noutro local…",
     readOnlyEdit: "A árvore está aberta só para leitura e não pode ser alterada. Para a editar, guarde-a noutro local.",
+    restoreFromBackup: "Restaurar de uma cópia de segurança…",
+    backupFailed: (detail: string) =>
+      `Não foi possível criar a cópia de segurança da árvore (${detail}). A árvore está guardada, mas sem uma cópia recente; verifique o espaço livre no disco.`,
+    unexpected: (detail: string) => `Algo correu mal: ${detail}`,
+    crashedLast: (name: string) =>
+      `Da última vez, o programa terminou ao abrir a árvore «${name}», por isso desta vez ela não foi aberta automaticamente. Abra-a manualmente ou restaure-a de uma cópia de segurança.`,
     undone: (step) => `Anulado: ${step}`,
     redone: (step) => `Refeito: ${step}`,
     savedAsView: "A árvore foi guardada em «As minhas árvores». Pode agora mover as caixas, colori-las e acrescentar comentários.",
@@ -697,7 +703,7 @@ const messages: Translation = {
     widthNormal: "normal",
     widthWide: "largas",
     scopeDefault: "Este é o aspeto predefinido: aplica-se a todas as árvores automáticas e cada nova árvore organizada recebe-o. As árvores já guardadas em As minhas árvores não mudam.",
-    scopeView: (_name: string) => `Esta alteração aplica-se apenas a esta árvore guardada. O aspeto predefinido de todas as árvores define-se no separador Árvore → Aspeto das caixas.`,
+    scopeView: (_name: string) => `Esta alteração aplica-se apenas a esta árvore guardada. À direita vê o aspeto desta árvore e o aspeto predefinido, usado pelas árvores automáticas e por cada nova árvore guardada; os botões por baixo das pré-visualizações copiam-no num sentido ou no outro.`,
     title: "Aspeto das caixas",
     presets: "Modelos prontos:",
     presetNameYears: "Nome e anos",
@@ -833,6 +839,7 @@ const messages: Translation = {
     italic: "Itálico",
     removeLine: "Apagar linha",
     lineBendTitle: "Arraste para mover a dobra da linha",
+    lineBendResetTitle: "Arraste para mover a dobra da linha; faça duplo clique para a repor ao centro",
     emptyHint: "A vista está vazia. Adicione a primeira pessoa ou arraste-a da lista à esquerda.",
     help:
       "Para adicionar uma pessoa, arraste-a da lista à esquerda. Arraste as caixas para as mover; Shift+clique ou Shift+arrastar seleciona várias, as setas deslocam as selecionadas. " +

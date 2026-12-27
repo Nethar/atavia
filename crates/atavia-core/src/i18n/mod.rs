@@ -1,7 +1,7 @@
 //! Překlady textů, které vytváří jádro: hlášky, kroky historie, souhrny, PDF, export.
 //!
 //! Zdrojem je čeština (`cs.rs`); ostatní jazyky (`sk.rs`, `en.rs` …) mají stejné
-//! klíče a smí v nich něco chybět – chybějící text se vezme z češtiny.
+//! klíče. Chybějící text by se vzal z češtiny, úplnost hlídá test `all_texts_are_translated`.
 //! Jazyk nastavuje rozhraní příkazem `set_language` při spuštění a po každé změně.
 //!
 //! Text je šablona s parametry v `{složených}` závorkách:
@@ -455,31 +455,38 @@ mod tests {
         }
     }
 
-    /// Oblasti textů, které jsou přeložené do všech jazyků. Chybějící klíč by se tiše
-    /// vzal z češtiny, takže se tu hlídá, aby v nich žádný jazyk nic nevynechal.
-    /// Oblast se sem přidá, jakmile ji přeloží všechny jazyky.
-    const COMPLETE_AREAS: &[&str] = &["bio.", "pdf."];
-
+    /// Chybějící klíč by se tiše vzal z češtiny, takže se tu hlídá, aby žádný jazyk nic
+    /// nevynechal. Texty rozhraní hlídá `.github/scripts/translations.mjs --strict`.
     #[test]
-    fn complete_areas_are_translated() {
+    fn all_texts_are_translated() {
+        let mut missing = Vec::new();
         for lang in Lang::ALL {
             let keys: std::collections::HashSet<&str> =
                 lang.texts().iter().map(|(k, _)| *k).collect();
             let bases: std::collections::HashSet<&str> = keys.iter().map(|k| base(k)).collect();
             for (key, _) in cs::TEXTS {
-                if !COMPLETE_AREAS.iter().any(|a| key.starts_with(a)) {
+                // lidové názvy výročí má každý jazyk jen ty, které jeho tradice zná
+                if key.starts_with("wedding.") {
                     continue;
                 }
-                // tvary podle pohlaví: buď stejný tvar, nebo základní klíč bez tvaru;
+                // tvary podle pohlaví: buď stejný tvar, nebo základní klíč bez tvaru
+                // (ten může jazyk nahradit všemi třemi tvary);
                 // množné číslo má každý jazyk vlastní, stačí některý tvar
                 let ok = if key.contains('@') {
                     keys.contains(key) || keys.contains(base(key))
                 } else {
                     bases.contains(base(key))
                 };
-                assert!(ok, "{}.rs: chybí překlad {key}", lang.code());
+                if !ok {
+                    missing.push(format!("{}.rs: {key}", lang.code()));
+                }
             }
         }
+        assert!(
+            missing.is_empty(),
+            "chybí překlady:\n{}",
+            missing.join("\n")
+        );
     }
 
     /// Každý klíč použitý v kódu (`tr!("…")`, `trn!`, `trs!`) je v češtině.

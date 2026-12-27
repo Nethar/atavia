@@ -111,6 +111,12 @@ const messages: Translation = {
     readOnly: "In diese Datei kann nicht geschrieben werden (sie ist schreibgeschützt oder liegt in einem Ordner ohne Schreibrecht), Änderungen würden nicht gespeichert.",
     readOnlySave: "An anderem Ort speichern…",
     readOnlyEdit: "Der Stammbaum ist nur zum Lesen geöffnet und lässt sich nicht ändern. Zum Bearbeiten speichern Sie ihn an einem anderen Ort.",
+    restoreFromBackup: "Aus Sicherung wiederherstellen…",
+    backupFailed: (detail: string) =>
+      `Die Sicherung des Stammbaums konnte nicht erstellt werden (${detail}). Der Stammbaum ist gespeichert, aber ohne aktuelle Sicherung; prüfen Sie den freien Speicherplatz.`,
+    unexpected: (detail: string) => `Etwas ist schiefgegangen: ${detail}`,
+    crashedLast: (name: string) =>
+      `Beim letzten Mal wurde das Programm beim Öffnen des Stammbaums „${name}“ beendet, deshalb wurde er diesmal nicht automatisch geöffnet. Öffnen Sie ihn selbst oder stellen Sie ihn aus einer Sicherung wieder her.`,
     undone: (step) => `Rückgängig gemacht: ${step}`,
     redone: (step) => `Wiederholt: ${step}`,
     savedAsView: "Der Baum ist unter „Meine Bäume“ gespeichert. Sie können jetzt Kästchen verschieben, einfärben und Kommentare hinzufügen.",
@@ -697,7 +703,7 @@ const messages: Translation = {
     widthNormal: "normal",
     widthWide: "breit",
     scopeDefault: "Das ist das Standardaussehen: Es gilt für alle automatischen Bäume und jeder neu angeordnete Baum bekommt es. Bereits in „Meine Bäume“ gespeicherte Bäume bleiben unverändert.",
-    scopeView: (_name: string) => `Diese Änderung gilt nur für diesen gespeicherten Baum. Das Standardaussehen für alle Bäume legen Sie auf der Registerkarte Baum → Aussehen der Kästchen fest.`,
+    scopeView: (_name: string) => `Diese Änderung gilt nur für diesen gespeicherten Baum. Rechts sehen Sie das Aussehen dieses Baums und das Standardaussehen, das automatische und jeder neu gespeicherte Baum bekommen; mit den Schaltflächen unter den Vorschauen übertragen Sie es in die eine oder andere Richtung.`,
     title: "Aussehen der Kästchen",
     presets: "Fertige Vorlagen:",
     presetNameYears: "Name und Jahre",
@@ -833,6 +839,7 @@ const messages: Translation = {
     italic: "Kursiv",
     removeLine: "Linie löschen",
     lineBendTitle: "Ziehen verschiebt den Knick der Linie",
+    lineBendResetTitle: "Ziehen verschiebt den Knick der Linie, ein Doppelklick setzt ihn zurück in die Mitte",
     emptyHint: "Die Ansicht ist leer. Fügen Sie die erste Person hinzu oder ziehen Sie sie aus der Liste links hierher.",
     help:
       "Personen fügen Sie hinzu, indem Sie sie aus der Liste links hierher ziehen. Kästchen verschieben Sie durch Ziehen, Umschalt+Klick oder Umschalt+Ziehen wählt mehrere aus, die Pfeiltasten verschieben die Auswahl. " +
