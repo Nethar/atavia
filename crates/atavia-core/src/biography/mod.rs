@@ -574,6 +574,16 @@ impl Refs {
         }
     }
 
+    /// Sourozenec má číslo, jen stojí-li v knize vedle výchozí osoby.
+    fn sibling(&self, id: PersonId, item: String) -> String {
+        match self {
+            Refs::Numbers(n) if n.get(&id).is_some_and(|n| book::is_root_number(n)) => {
+                self.parent(id, item)
+            }
+            _ => item,
+        }
+    }
+
     fn partner(&self, id: PersonId, item: String) -> String {
         match self {
             Refs::Pages(ids) if ids.contains(&id) => format!("{item} ({})", page_mark(id)),
@@ -774,10 +784,11 @@ impl<'a> Writer<'a> {
             }
             let siblings = pf.siblings.len();
             if siblings > 0 {
+                let sibling = |p: &PersonRef| self.refs.sibling(p.id, with_years(p));
                 para.push(trn!(
                     "bio.siblings",
                     siblings,
-                    list = join_and(pf.siblings.iter().map(with_years).collect())
+                    list = join_and(pf.siblings.iter().map(sibling).collect())
                 ));
             }
         }
