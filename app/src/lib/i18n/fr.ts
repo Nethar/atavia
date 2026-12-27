@@ -111,6 +111,12 @@ const messages: Translation = {
     readOnly: "Impossible d’écrire dans ce fichier (il est en lecture seule ou dans un dossier sans droit d’écriture), les modifications ne seraient pas enregistrées.",
     readOnlySave: "Enregistrer ailleurs…",
     readOnlyEdit: "L’arbre est ouvert en lecture seule et ne peut pas être modifié. Pour le modifier, enregistrez-le ailleurs.",
+    restoreFromBackup: "Restaurer depuis une sauvegarde…",
+    backupFailed: (detail: string) =>
+      `La sauvegarde de l’arbre a échoué (${detail}). L’arbre est enregistré, mais sans sauvegarde récente ; vérifiez l’espace libre sur le disque.`,
+    unexpected: (detail: string) => `Un problème est survenu : ${detail}`,
+    crashedLast: (name: string) =>
+      `La dernière fois, le programme s’est arrêté à l’ouverture de l’arbre « ${name} », il n’a donc pas été ouvert automatiquement cette fois-ci. Ouvrez-le vous-même ou restaurez-le depuis une sauvegarde.`,
     undone: (step) => `Annulé : ${step}`,
     redone: (step) => `Rétabli : ${step}`,
     savedAsView: "L’arbre est enregistré dans « Mes arbres ». Vous pouvez maintenant déplacer les cases, les colorer et ajouter des commentaires.",
@@ -697,7 +703,7 @@ const messages: Translation = {
     widthNormal: "standard",
     widthWide: "larges",
     scopeDefault: "C’est l’apparence par défaut : elle s’applique à tous les arbres automatiques et à chaque nouvel arbre disposé. Les arbres déjà enregistrés dans Mes arbres ne changent pas.",
-    scopeView: (_name: string) => `Cette modification ne s’applique qu’à cet arbre enregistré. L’apparence par défaut de tous les arbres se règle dans l’onglet Arbre → Apparence des cases.`,
+    scopeView: (_name: string) => `Cette modification ne s’applique qu’à cet arbre enregistré. À droite figurent l’apparence de cet arbre et l’apparence par défaut, celle des arbres automatiques et de chaque nouvel arbre enregistré ; les boutons sous les aperçus la copient dans un sens ou dans l’autre.`,
     title: "Apparence des cases",
     presets: "Modèles prêts à l’emploi :",
     presetNameYears: "Nom et années",
@@ -833,6 +839,7 @@ const messages: Translation = {
     italic: "Italique",
     removeLine: "Supprimer le trait",
     lineBendTitle: "Faites glisser pour déplacer le coude du trait",
+    lineBendResetTitle: "Faites glisser pour déplacer le coude du trait, double-cliquez pour le recentrer",
     emptyHint: "La vue est vide. Ajoutez une première personne ou faites-la glisser depuis la liste de gauche.",
     help:
       "Ajoutez une personne en la faisant glisser depuis la liste à gauche. Déplacez les cases en les faisant glisser ; Maj+clic ou Maj+glisser en sélectionne plusieurs, les flèches déplacent la sélection. " +

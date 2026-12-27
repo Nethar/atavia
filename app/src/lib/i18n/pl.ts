@@ -120,6 +120,12 @@ const messages: Translation = {
     readOnly: "W tym pliku nie można zapisywać (jest tylko do odczytu albo w folderze bez prawa zapisu), zmiany nie zostałyby zapisane.",
     readOnlySave: "Zapisz gdzie indziej…",
     readOnlyEdit: "Drzewo jest otwarte tylko do odczytu i nie można go zmieniać. Aby je edytować, zapisz je w innym miejscu.",
+    restoreFromBackup: "Przywróć z kopii zapasowej…",
+    backupFailed: (detail: string) =>
+      `Nie udało się utworzyć kopii zapasowej drzewa (${detail}). Drzewo jest zapisane, ale bez aktualnej kopii; sprawdź wolne miejsce na dysku.`,
+    unexpected: (detail: string) => `Coś się nie udało: ${detail}`,
+    crashedLast: (name: string) =>
+      `Ostatnim razem program zakończył działanie podczas otwierania drzewa „${name}”, dlatego tym razem nie otworzyło się ono samo. Otwórz je ręcznie albo przywróć z kopii zapasowej.`,
     undone: (step) => `Cofnięto: ${step}`,
     redone: (step) => `Ponowiono: ${step}`,
     savedAsView: "Drzewo zapisano w „Moje drzewa”. Możesz teraz przesuwać pola, kolorować je i dodawać komentarze.",
@@ -704,7 +710,7 @@ const messages: Translation = {
     widthNormal: "podstawowa",
     widthWide: "szerokie",
     scopeDefault: "To jest wygląd domyślny: obowiązuje we wszystkich drzewach automatycznych i dostaje go każde nowo ułożone drzewo. Drzewa już zapisane w Moich drzewach się nie zmienią.",
-    scopeView: (_name: string) => `Ta zmiana dotyczy tylko tego zapisanego drzewa. Domyślny wygląd wszystkich drzew ustawisz na karcie Drzewo → Wygląd ramek.`,
+    scopeView: (_name: string) => `Ta zmiana dotyczy tylko tego zapisanego drzewa. Po prawej widać wygląd tego drzewa i wygląd domyślny, który mają drzewa automatyczne i każde nowo zapisane drzewo; przyciskami pod podglądami przeniesiesz go w jedną lub drugą stronę.`,
     title: "Wygląd ramek",
     presets: "Gotowe szablony:",
     presetNameYears: "Imię i lata",
@@ -840,6 +846,7 @@ const messages: Translation = {
     italic: "Kursywa",
     removeLine: "Usuń linię",
     lineBendTitle: "Przeciągnij, aby przesunąć załamanie linii",
+    lineBendResetTitle: "Przeciągnij, aby przesunąć załamanie linii; dwukrotne kliknięcie przywróci je na środek",
     emptyHint: "Widok jest pusty. Dodaj pierwszą osobę albo przeciągnij ją z listy po lewej.",
     help:
       "Osobę dodasz, przeciągając ją z listy po lewej. Ramki przesuwa się przeciąganiem, Shift+klik lub Shift+przeciąganie zaznacza kilka ramek, strzałki przesuwają zaznaczone. " +

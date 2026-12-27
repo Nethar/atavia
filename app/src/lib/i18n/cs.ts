@@ -987,6 +987,7 @@ export const cs = {
     italic: "Kurzíva",
     removeLine: "Smazat čáru",
     lineBendTitle: "Táhnutím posunete zlom čáry",
+    lineBendResetTitle: "Táhnutím posunete zlom čáry, dvojklikem ho vrátíte doprostřed",
     emptyHint: "Zobrazení je prázdné. Přidejte první osobu, nebo ji přetáhněte ze seznamu vlevo.",
     help:
       "Osobu přidáte přetažením ze seznamu vlevo. Boxy přesunete tažením, Shift+klik nebo Shift+tažení vybere víc boxů, šipky posouvají vybrané. " +

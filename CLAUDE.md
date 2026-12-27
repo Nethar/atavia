@@ -128,7 +128,7 @@ Program je v jazycích cs, sk, en, de, pl, fr, pt (`app/src/lib/i18n`). Zdrojem 
   napsat do `cs.ts` komentář, kde se text zobrazuje.
 - **Texty z jádra** (hlášky, kroky historie, shrnutí, PDF, exporty) jsou v
   `crates/atavia-core/src/i18n/cs.rs` jako dvojice `("oblast.klíč", "šablona {parametr}")`,
-  ostatní jazyky ve stejně stavěných `sk.rs`, `en.rs` … (chybějící klíč se vezme z češtiny).
+  ostatní jazyky ve stejně stavěných `sk.rs`, `en.rs` … (ve všech stejné klíče).
   V kódu `tr!("klíč", parametr = hodnota)`, s množným číslem `trn!("klíč", n)`
   (tvary `klíč#one`, `#few`, `#many`, `#other`), podle pohlaví `trs!("klíč", Some(sex))`
   (tvary `klíč@m`, `@f`, `@u`). Jazyk jádru nastavuje rozhraní (`set_language`).
@@ -139,5 +139,8 @@ Program je v jazycích cs, sk, en, de, pl, fr, pt (`app/src/lib/i18n`). Zdrojem 
   nový jazyk přidá soubor a větev v `kin/mod.rs`.
 - Lidové názvy výročí svatby (`wedding.N`) se berou jen z vlastního jazyka (bez
   náhrady češtinou); jazyk uvede jen ta výročí, která jeho tradice zná.
-- Chybějící překlad se doplní z češtiny, takže nový text stačí napsat česky;
-  ostatní jazyky se doplní zvlášť.
+- **Každý nový nebo změněný text se překládá hned, v témže PR, do všech jazyků** (sk, en, de, pl, fr, pt)
+  podle `app/src/lib/i18n/GLOSSARY.md`; při změně významu českého textu se upraví i jeho překlady.
+  Chybějící překlad by se ukázal česky, proto na něm CI skončí chybou: `node .github/scripts/translations.mjs --strict`
+  (rozhraní i jádro, vypíše chybějící klíče) a test jádra `all_texts_are_translated`. Text, který je ve všech
+  jazycích stejný (zkratka, jen parametry), se zapíše do `SAME_EVERYWHERE` ve skriptu.
