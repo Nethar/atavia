@@ -65,6 +65,24 @@ pub fn import_file(
     Ok((store, report))
 }
 
+/// Nejvíc příkladů pod jedním upozorněním.
+const EXAMPLES: usize = 5;
+
+/// Upozornění `head` s příklady, každý na vlastním řádku; `total` je počet všech případů.
+fn with_examples(head: String, examples: &[String], total: usize) -> String {
+    let mut out = head;
+    for example in examples {
+        out.push('\n');
+        // příklad je vždy jeden řádek, i když je v textu zalomení
+        out.push_str(&example.replace(['\n', '\r'], " "));
+    }
+    if total > examples.len() {
+        out.push('\n');
+        out.push_str(&trn!("gedcom.more_examples", total - examples.len()));
+    }
+    out
+}
+
 /// Ověří, že jde opravdu o GEDCOM.
 fn check(file: &GedFile) -> Result<(), StoreError> {
     if file

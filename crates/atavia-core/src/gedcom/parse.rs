@@ -4,6 +4,8 @@
 //! nezalomené pokračování textu i chybně deklarované kódování. Každá oprava
 //! se zapíše do upozornění.
 
+use crate::calendar::age::grouped;
+use crate::i18n::language;
 use encoding_rs::{Encoding, UTF_16BE, UTF_16LE, WINDOWS_1250, WINDOWS_1252};
 use unicode_normalization::UnicodeNormalization;
 
@@ -324,11 +326,37 @@ fn split_line(line: &str) -> Option<(usize, Option<String>, String, String)> {
     Some((level, xref, tag.to_uppercase(), value))
 }
 
+/// Řádky textu s čísly, jak je ukáže textový editor: konec `\r\n` se počítá jednou
+/// a prázdné řádky se počítají také.
+fn numbered_lines(text: &str) -> impl Iterator<Item = (usize, &str)> {
+    let mut number = 1;
+    let mut after_cr = false;
+    text.split_inclusive(['\n', '\r']).filter_map(move |piece| {
+        // `\n` hned za `\r` patří k témuž konci řádku
+        if std::mem::replace(&mut after_cr, piece.ends_with('\r')) && piece == "\n" {
+            return None;
+        }
+        number += 1;
+        Some((number - 1, piece.trim_end_matches(['\n', '\r'])))
+    })
+}
+
+/// Začátek řádku do upozornění.
+fn excerpt(line: &str) -> String {
+    const MAX: usize = 40;
+    let line = line.trim();
+    match line.char_indices().nth(MAX) {
+        Some((end, _)) => format!("{}…", line[..end].trim_end()),
+        None => line.to_string(),
+    }
+}
+
 fn parse_lines(text: &str, warnings: &mut Vec<String>) -> Vec<Node> {
     // Zásobník otevřených uzlů: (úroveň, uzel)
     let mut stack: Vec<(usize, Node)> = Vec::new();
     let mut records: Vec<Node> = Vec::new();
     let mut bad_lines = 0usize;
+    let mut bad_examples: Vec<String> = Vec::new();
     let mut level_fixes = 0usize;
 
     fn close_to(stack: &mut Vec<(usize, Node)>, records: &mut Vec<Node>, level: usize) {
@@ -344,7 +372,7 @@ fn parse_lines(text: &str, warnings: &mut Vec<String>) -> Vec<Node> {
         }
     }
 
-    for raw in text.split(['\n', '\r']) {
+    for (number, raw) in numbered_lines(text) {
         if raw.trim().is_empty() {
             continue;
         }
@@ -355,6 +383,13 @@ fn parse_lines(text: &str, warnings: &mut Vec<String>) -> Vec<Node> {
                 node.value.push_str(raw.trim_end());
             }
             bad_lines += 1;
+            if bad_examples.len() < super::EXAMPLES {
+                bad_examples.push(tr!(
+                    "gedcom.bad_line",
+                    line = grouped(number as i64, language()),
+                    text = excerpt(raw)
+                ));
+            }
             continue;
         };
         let parent_level = stack.last().map(|(l, _)| *l);
@@ -391,7 +426,11 @@ fn parse_lines(text: &str, warnings: &mut Vec<String>) -> Vec<Node> {
     }
     close_to(&mut stack, &mut records, 0);
     if bad_lines > 0 {
-        warnings.push(trn!("gedcom.bad_lines", bad_lines));
+        warnings.push(super::with_examples(
+            trn!("gedcom.bad_lines", bad_lines),
+            &bad_examples,
+            bad_lines,
+        ));
     }
     if level_fixes > 0 {
         warnings.push(trn!("gedcom.level_fixes", level_fixes));
@@ -422,6 +461,43 @@ mod tests {
         let name = indi.child("NAME").unwrap();
         assert_eq!(name.child("GIVN").unwrap().value, "A\nvolny text");
         assert_eq!(g.warnings.len(), 2);
+    }
+
+    /// Číslo řádku je stejné jako v textovém editoru, ať má soubor jakékoli konce řádků.
+    #[test]
+    fn bad_lines_are_listed() {
+        let lines = [
+            "0 HEAD",
+            "",
+            "0 @I1@ INDI",
+            "1 NOTE Text",
+            "a pak se odstěhovali do Brna, kde pracoval jako tkadlec",
+            "  druhý ",
+            "1 SEX M",
+            "třetí",
+            "čtvrtý",
+            "pátý",
+            "šestý",
+            "sedmý",
+            "0 TRLR",
+        ];
+        for end in ["\n", "\r\n", "\r"] {
+            let g = parse(lines.join(end).as_bytes());
+            assert_eq!(g.warnings.len(), 1);
+            let shown: Vec<&str> = g.warnings[0].lines().collect();
+            assert_eq!(
+                shown[1..],
+                [
+                    "ř. 5: „a pak se odstěhovali do Brna, kde pracov…“",
+                    "ř. 6: „druhý“",
+                    "ř. 8: „třetí“",
+                    "ř. 9: „čtvrtý“",
+                    "ř. 10: „pátý“",
+                    "… a 2 další",
+                ],
+                "{end:?}"
+            );
+        }
     }
 
     #[test]

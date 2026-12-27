@@ -81,6 +81,7 @@
   import { handleClose, saveBeforeClosing, switchTree } from "$lib/leave";
   import { saveTreeCopy } from "$lib/features/tree-copy/treeCopy";
   import { tx as copyTx } from "$lib/features/tree-copy/texts";
+  import ImportWarnings from "$lib/ImportWarnings.svelte";
   import { readOnlyNote, treeFile } from "$lib/readOnly.svelte";
   import LockBar from "$lib/features/tree-lock/LockBar.svelte";
   import LockToggle from "$lib/features/tree-lock/LockToggle.svelte";
@@ -1402,9 +1403,7 @@
           {#if tree.report.warnings.length}
             <details>
               <summary>{t().info.warnings(tree.report.warnings.length)}</summary>
-              <ul class="warnings small">
-                {#each tree.report.warnings as w}<li>{w}</li>{/each}
-              </ul>
+              <div class="small"><ImportWarnings warnings={tree.report.warnings} /></div>
             </details>
           {:else}
             <p class="small">{t().info.noWarnings}</p>
@@ -1649,7 +1648,6 @@
   table { border-collapse: collapse; }
   td { padding: 0.2rem 1.5rem 0.2rem 0; }
   td:last-child { font-variant-numeric: tabular-nums; }
-  .warnings { max-height: 16rem; overflow-y: auto; }
   /* text se ukáže jen u rodokmenu, který se otevírá déle; jinak by jen problikl */
   .opening { margin: auto; color: var(--muted); animation: opening-in 0.2s 0.8s both; }
   @keyframes opening-in { from { opacity: 0; } }

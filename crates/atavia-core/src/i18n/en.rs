@@ -1406,11 +1406,11 @@ pub const TEXTS: &[(&str, &str)] = &[
     ),
     (
         "gedcom.missing_media#one",
-        "{n} media file was not found; it is kept as a link.",
+        "{n} media file was not found; it is kept as a link (see {where}):",
     ),
     (
         "gedcom.missing_media#other",
-        "{n} media files were not found; they are kept as links.",
+        "{n} media files were not found; they are kept as links (see {where}):",
     ),
     (
         "gedcom.skipped",
@@ -1434,12 +1434,20 @@ pub const TEXTS: &[(&str, &str)] = &[
     ),
     (
         "gedcom.bad_lines#one",
-        "{n} line was not valid GEDCOM; it was appended to the previous text.",
+        "{n} line was not valid GEDCOM; it was appended to the previous text:",
     ),
     (
         "gedcom.bad_lines#other",
-        "{n} lines were not valid GEDCOM; they were appended to the previous text.",
+        "{n} lines were not valid GEDCOM; they were appended to the previous text:",
     ),
+    // příklady pod upozorněním: kde soubory najít, číslo řádku v souboru a jeho začátek, kolik jich zbývá
+    (
+        "gedcom.missing_media_where",
+        "Tree → Photos and files → Missing files",
+    ),
+    ("gedcom.bad_line", "line {line}: “{text}”"),
+    ("gedcom.more_examples#one", "… and {n} more"),
+    ("gedcom.more_examples#other", "… and {n} more"),
     ("gedcom.level_fixes#one", "Fixed {n} incorrect line level."),
     (
         "gedcom.level_fixes#other",

@@ -15,6 +15,7 @@
   import { invoke } from "@tauri-apps/api/core";
   import { open } from "$lib/fileDialog";
   import Modal from "$lib/Modal.svelte";
+  import ImportWarnings from "$lib/ImportWarnings.svelte";
   import { shrinkLoaded, type ImageSaving } from "../media/shrink.svelte";
   import PersonPicker from "$lib/PersonPicker.svelte";
   import { lifespan } from "$lib/labels";
@@ -402,7 +403,7 @@
     {#if warnings.length}
       <details class="small warnings">
         <summary>{tx().warnings(warnings.length)}</summary>
-        <ul>{#each warnings as w}<li>{w}</li>{/each}</ul>
+        <ImportWarnings {warnings} />
       </details>
     {/if}
     <div class="bar">
@@ -618,7 +619,6 @@
   .check { display: flex; gap: 0.4rem; align-items: center; }
   .links { display: flex; flex-wrap: wrap; gap: 0.35rem 1rem; margin-top: 0.75rem; }
   .warnings { margin-bottom: 0.6rem; }
-  .warnings ul { margin: 0.3rem 0 0; padding-left: 1.2rem; }
   .password { display: flex; gap: 0.5rem; align-items: center; margin-top: 0.75rem; }
   .bar { display: flex; gap: 0.6rem; align-items: center; margin-bottom: 0.5rem; flex-wrap: wrap; }
   .bar input[type="search"] { flex: 1; min-width: 8rem; }

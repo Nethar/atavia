@@ -1544,15 +1544,15 @@ pub const TEXTS: &[(&str, &str)] = &[
     ),
     (
         "gedcom.missing_media#one",
-        "{n} súbor médií sa nenašiel; je uložený ako odkaz.",
+        "{n} súbor médií sa nenašiel; je uložený ako odkaz (nájdete ho v {where}):",
     ),
     (
         "gedcom.missing_media#few",
-        "{n} súbory médií sa nenašli; sú uložené ako odkazy.",
+        "{n} súbory médií sa nenašli; sú uložené ako odkazy (nájdete ich v {where}):",
     ),
     (
         "gedcom.missing_media#many",
-        "{n} súborov médií sa nenašlo; sú uložené ako odkazy.",
+        "{n} súborov médií sa nenašlo; sú uložené ako odkazy (nájdete ich v {where}):",
     ),
     (
         "gedcom.skipped",
@@ -1573,16 +1573,25 @@ pub const TEXTS: &[(&str, &str)] = &[
     ),
     (
         "gedcom.bad_lines#one",
-        "{n} riadok nemal platný tvar GEDCOM; bol pripojený k predchádzajúcemu textu.",
+        "{n} riadok nemal platný tvar GEDCOM; bol pripojený k predchádzajúcemu textu:",
     ),
     (
         "gedcom.bad_lines#few",
-        "{n} riadky nemali platný tvar GEDCOM; boli pripojené k predchádzajúcemu textu.",
+        "{n} riadky nemali platný tvar GEDCOM; boli pripojené k predchádzajúcemu textu:",
     ),
     (
         "gedcom.bad_lines#many",
-        "{n} riadkov nemalo platný tvar GEDCOM; boli pripojené k predchádzajúcemu textu.",
+        "{n} riadkov nemalo platný tvar GEDCOM; boli pripojené k predchádzajúcemu textu:",
     ),
+    // příklady pod upozorněním: kde soubory najít, číslo řádku v souboru a jeho začátek, kolik jich zbývá
+    (
+        "gedcom.missing_media_where",
+        "Rodokmeň → Fotky a súbory → Chýbajúce súbory",
+    ),
+    ("gedcom.bad_line", "r. {line}: „{text}“"),
+    ("gedcom.more_examples#one", "… a {n} ďalší"),
+    ("gedcom.more_examples#few", "… a {n} ďalšie"),
+    ("gedcom.more_examples#many", "… a ďalších {n}"),
     (
         "gedcom.level_fixes#one",
         "Opravená {n} chybná úroveň riadku.",

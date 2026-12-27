@@ -27,7 +27,9 @@
   let failed = $state("");
 
   async function choose() {
-    const path = await open({
+    // testy ovládání předají cesty (soubor GEDCOM, nový rodokmen) rovnou, okna systému ovládat nejdou
+    const preset = (globalThis as { __gedcomPick?: [string, string] }).__gedcomPick;
+    const path = preset?.[0] ?? await open({
       multiple: false,
       directory: false,
       filters: [
@@ -36,7 +38,7 @@
       ],
     });
     if (typeof path !== "string") return;
-    const saveTo = await chooseTreeFile("import", "", path);
+    const saveTo = preset?.[1] ?? await chooseTreeFile("import", "", path);
     if (!saveTo) return;
     localStorage.setItem("gedcom-import", JSON.stringify({ mediaAsLinks, keepIds }));
     busy = true;

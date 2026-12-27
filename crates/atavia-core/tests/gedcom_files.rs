@@ -258,7 +258,37 @@ fn missing_files_are_reported() {
         links(&store),
         [r"G:\Media\U lesa.jpg", "https://example.com/a%20b.jpg"]
     );
-    assert_eq!(warnings.len(), 1, "{warnings:?}");
+    // upozornění ukáže tutéž cestu, jakou má odkaz; adresa na webu nechybí
+    assert_eq!(
+        warnings,
+        [
+            "1 soubor médií se nenašel; je uložený jako odkaz (najdete ho v Rodokmen → Fotky a soubory → Chybějící soubory):\nG:\\Media\\U lesa.jpg"
+        ]
+    );
+}
+
+/// Vypíše se nejvýš 5 chybějících souborů a kolik jich zbývá, i při přidávání do rodokmenu.
+#[test]
+fn only_first_missing_files_are_listed() {
+    let dir = TempDir::new("chybi-hodne");
+    let files: Vec<String> = (1..=11).map(|i| file(&format!("foto{i}.jpg"))).collect();
+    let files: Vec<&str> = files.iter().map(String::as_str).collect();
+    let path = dir.write("rodina.ged", ged("5.5.1", &files).as_bytes());
+    let (_, warnings) = load(&path);
+    let shown: Vec<&str> = warnings[0].lines().collect();
+    assert_eq!(
+        shown[1..],
+        [
+            "foto1.jpg",
+            "foto2.jpg",
+            "foto3.jpg",
+            "foto4.jpg",
+            "foto5.jpg",
+            "… a dalších 6"
+        ]
+    );
+    let other = atavia_core::media::merge::load_other(&path, None, false).unwrap();
+    assert_eq!(other.warnings, warnings);
 }
 
 /// Export GEDCOM 7 píše `FILE` jako platnou adresu a načte se zpátky celý.
