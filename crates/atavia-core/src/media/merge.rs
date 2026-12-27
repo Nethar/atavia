@@ -273,7 +273,7 @@ impl EventRow {
     }
 
     /// Stejné datum, i když je jinak zapsané („12.3.1890“ a „12. 3. 1890“).
-    pub(super) fn same_date(&self, o: &EventRow) -> bool {
+    pub(crate) fn same_date(&self, o: &EventRow) -> bool {
         self.date_text.trim() == o.date_text.trim()
             || matches!((self.date(), o.date()), (Some(a), Some(b)) if a == b)
     }
@@ -1134,6 +1134,27 @@ impl<'a> Decider<'a> {
         self.choices.get(key) == Some(&MergeChoice::Take(true))
     }
 
+    /// Klíč otázky a zda už padla. Druhý rodokmen může mít k jednomu údaji víc hodnot (dva
+    /// zápisy z téže strany, dvě jména téhož druhu); klíč musí být u každé jiný. Další hodnota
+    /// ho odvodí ze svého znění, ne z pořadí, které by se mohlo podle voleb měnit.
+    pub(super) fn question(
+        &self,
+        key: String,
+        value: &str,
+        same: impl Fn(&MergeConflict) -> bool,
+    ) -> (String, bool) {
+        let find = |key: &str| self.conflicts.iter().find(|c| c.key == key);
+        match find(&key) {
+            None => (key, false),
+            Some(c) if same(c) => (key, true),
+            Some(_) => {
+                let key = format!("{key}#{value}");
+                let asked = find(&key).is_some();
+                (key, asked)
+            }
+        }
+    }
+
     /// Vrací `true`, má-li se vzít hodnota druhého rodokmenu.
     pub(crate) fn pick(&mut self, key: String, label: &str, this: &str, other: &str) -> bool {
         let (t, o) = (this.trim(), other.trim());
@@ -1143,7 +1164,11 @@ impl<'a> Decider<'a> {
         if t.is_empty() || t == "?" {
             return true;
         }
+        let (key, asked) = self.question(key, o, |c| c.other_value == o);
         let take = self.takes(&key);
+        if asked {
+            return take;
+        }
         self.conflicts.push(MergeConflict {
             key,
             subject: self.subject.clone(),
@@ -1171,15 +1196,22 @@ fn refines_place(old: &str, new: &str) -> bool {
 }
 
 impl Decider<'_> {
-    /// Právě zapsaný rozdíl `key` jen zpřesňuje dosavadní hodnotu.
-    fn mark_finer(&mut self, key: &str, finer: bool) {
-        if let Some(c) = self.conflicts.last_mut().filter(|c| c.key == key) {
+    /// Právě zapsaný rozdíl `key` s hodnotou `other` jen zpřesňuje dosavadní hodnotu.
+    fn mark_finer(&mut self, key: &str, other: &str, finer: bool) {
+        let asked = |c: &&mut MergeConflict| {
+            c.other_value == other.trim()
+                && c.key
+                    .strip_prefix(key)
+                    .is_some_and(|rest| rest.is_empty() || rest.starts_with('#'))
+        };
+        if let Some(c) = self.conflicts.last_mut().filter(asked) {
             c.finer = finer;
         }
     }
 
     /// Jiný rámeček na témž snímku; vrací `true`, má-li platit nový.
     fn pick_frame(&mut self, key: String, label: String, own: ImageFrame, new: ImageFrame) -> bool {
+        let (key, _) = self.question(key, &format!("{new:?}"), |c| c.frames == Some((own, new)));
         let take = self.takes(&key);
         // sdílený zápis je u víc událostí, ptá se jednou
         if self.conflicts.iter().any(|c| c.frames == Some((own, new))) {
@@ -1218,7 +1250,7 @@ fn merge_single_event(d: &mut Decider, key: &str, this: &mut EventRow, other: &E
     if !this.same_date(other)
         && let (Some(a), Some(b)) = (this.date(), other.date())
     {
-        d.mark_finer(&format!("{key}:date"), b.refines(&a));
+        d.mark_finer(&format!("{key}:date"), &other.date_text, b.refines(&a));
     }
     let mut took_other = false;
     if took_date {
@@ -1234,6 +1266,7 @@ fn merge_single_event(d: &mut Decider, key: &str, this: &mut EventRow, other: &E
     );
     d.mark_finer(
         &format!("{key}:place"),
+        &other.place,
         refines_place(&this.place, &other.place),
     );
     if took_place {
@@ -1715,61 +1748,78 @@ fn known_family(this: &TreeData, other_fam: &FamilyRow, map: &MergePairs) -> Opt
     })
 }
 
-/// Shodná rodina tohoto rodokmenu k rodině druhého (podle partnerů a dětí). Titíž dva mohli mít
-/// svazků víc: přednost má ten se stejným datem svatby, pak ten, který ještě není spojený (`used`).
-fn matching_family(
-    this: &TreeData,
-    other_fam: &FamilyRow,
-    map: &MergePairs,
-    used: &HashSet<FamilyId>,
-) -> Option<FamilyId> {
-    let partners: BTreeSet<PersonId> = other_fam
-        .partners()
-        .filter_map(|p| map.get(&p).copied())
-        .collect();
-    let all_partners_matched = other_fam.partners().count() == partners.len();
-    let children: BTreeSet<PersonId> = other_fam
-        .children
-        .iter()
-        .filter_map(|c| map.get(&c.0).copied())
-        .collect();
-    let whole = partners.len() == 2 && all_partners_matched;
-    if whole {
-        // rodina dítěte, ve které zatím jeden z rodičů chybí, se jen doplní
-        let wedding = |f: &FamilyRow| f.events.iter().find(|e| e.kind == "marriage").cloned();
-        let theirs = wedding(other_fam);
-        let same_wedding = |f: &FamilyRow| match (&theirs, wedding(f)) {
-            (Some(a), Some(b)) => !a.date_text.trim().is_empty() && a.same_date(&b),
-            _ => false,
-        };
-        let exact = this
-            .families
-            .values()
-            .filter(|f| f.partners().collect::<BTreeSet<_>>() == partners)
-            .min_by_key(|f| (!same_wedding(f), used.contains(&f.id), f.id));
-        return exact
-            .or_else(|| {
-                this.families.values().find(|f| {
-                    f.partners().count() < 2
-                        && f.partners().all(|p| partners.contains(&p))
-                        && f.children.iter().any(|c| children.contains(&c.0))
-                })
-            })
-            .map(|f| f.id);
+/// Jak dobře rodina `of` druhého rodokmenu odpovídá rodině `f` tohoto (menší = lépe);
+/// `None` = nemůže to být táž rodina.
+fn family_rank(f: &FamilyRow, of: &FamilyRow, map: &MergePairs) -> Option<u8> {
+    let ours: BTreeSet<PersonId> = f.partners().collect();
+    let theirs: BTreeSet<PersonId> = of.partners().filter_map(|p| map.get(&p).copied()).collect();
+    let new = of.partners().count() - theirs.len();
+    if ours.union(&theirs).count() + new > 2 {
+        return None;
     }
-    this.families
-        .values()
-        .filter(|f| {
-            let fp: BTreeSet<PersonId> = f.partners().collect();
-            let share_child = f.children.iter().any(|c| children.contains(&c.0));
-            if !partners.is_empty() {
-                partners.is_subset(&fp) && (share_child || fp.len() == partners.len())
-            } else {
-                share_child && fp.is_empty()
+    if theirs.len() == 2 && ours == theirs {
+        let wedding = |f: &FamilyRow| {
+            f.events
+                .iter()
+                .find(|e| e.kind == "marriage" && !e.date_text.trim().is_empty())
+                .cloned()
+        };
+        return Some(match (wedding(f), wedding(of)) {
+            (Some(a), Some(b)) if a.same_date(&b) => 0,
+            (Some(_), Some(_)) => 2,
+            _ => 1,
+        });
+    }
+    let share_child = of.children.iter().any(|(c, _)| {
+        map.get(c)
+            .is_some_and(|c| f.children.iter().any(|x| x.0 == *c))
+    });
+    // u úplné dvojice se doplní rodič, který v rodině dítěte zatím chybí
+    let fits = theirs.is_subset(&ours) || theirs.len() == 2 && ours.is_subset(&theirs);
+    if share_child && fits && (!theirs.is_empty() || ours.is_empty()) {
+        return Some(3);
+    }
+    // jen týž jeden partner: nový partner není rodičem dětí, u kterých ho soubor neuvádí
+    (!theirs.is_empty() && ours == theirs && (new == 0 || f.children.is_empty())).then_some(4)
+}
+
+/// Shodné rodiny: rodina druhého rodokmenu → rodina tohoto (podle čísla svatby, partnerů a dětí).
+/// Rodina tohoto rodokmenu se použije nejvýš jednou, jinak by se slily různé svazky téže osoby;
+/// dostane ji ta, která jí odpovídá nejlépe, bez ohledu na pořadí v souboru.
+fn matching_families(
+    this: &TreeData,
+    other: &TreeData,
+    map: &MergePairs,
+) -> HashMap<FamilyId, FamilyId> {
+    let mut found: HashMap<FamilyId, FamilyId> = HashMap::new();
+    let mut used: HashSet<FamilyId> = HashSet::new();
+    for of in other.families.values() {
+        if let Some(f) = known_family(this, of, map).filter(|f| !used.contains(f)) {
+            found.insert(of.id, f);
+            used.insert(f);
+        }
+    }
+    let mut of_person: HashMap<PersonId, Vec<FamilyId>> = HashMap::new();
+    for f in this.families.values() {
+        for p in f.partners().chain(f.children.iter().map(|c| c.0)) {
+            of_person.entry(p).or_default().push(f.id);
+        }
+    }
+    let mut candidates: BTreeSet<(u8, FamilyId, FamilyId)> = BTreeSet::new();
+    for of in other.families.values() {
+        let people = of.partners().chain(of.children.iter().map(|c| c.0));
+        for f in people.filter_map(|p| of_person.get(map.get(&p)?)).flatten() {
+            if let Some(rank) = family_rank(&this.families[f], of, map) {
+                candidates.insert((rank, of.id, *f));
             }
-        })
-        .map(|f| f.id)
-        .min()
+        }
+    }
+    for (_, of, f) in candidates {
+        if !found.contains_key(&of) && used.insert(f) {
+            found.insert(of, f);
+        }
+    }
+    found
 }
 
 pub(crate) fn place_id(conn: &Connection, name: &str) -> Result<Option<i64>, StoreError> {
@@ -2320,19 +2370,9 @@ fn plan_families(
             .unwrap_or_default()
     };
     let mut out = Vec::new();
-    // svazky poznané podle čísla mají přednost, ostatní je už nedostanou
-    let known: HashMap<FamilyId, FamilyId> = other
-        .families
-        .values()
-        .filter_map(|of| Some((of.id, known_family(this, of, pairs)?)))
-        .collect();
-    let mut used: HashSet<FamilyId> = known.values().copied().collect();
+    let matched = matching_families(this, other, pairs);
     for of in other.families.values() {
-        let target = known
-            .get(&of.id)
-            .copied()
-            .or_else(|| matching_family(this, of, pairs, &used));
-        used.extend(target);
+        let target = matched.get(&of.id).copied();
         // Dítě, které už v tomto rodokmenu má jiné rodiče: rozhodne uživatel.
         let mut skip = Vec::new();
         for (child, relation) in &of.children {

@@ -133,27 +133,34 @@ fn side(store: &Store, data: &TreeData, id: PersonId) -> Result<MergeSide, Store
 /// (svazek ponechané osoby, svazek slučované osoby).
 fn family_pairs(data: &TreeData, keep: PersonId, remove: PersonId) -> Vec<(FamilyId, FamilyId)> {
     let partner_of = |f: &FamilyRow, me: PersonId| f.partners().find(|&x| x != me);
-    let mut out = Vec::new();
-    let mut used = BTreeSet::new();
-    for fb in data
-        .families
-        .values()
-        .filter(|f| f.partners().any(|x| x == remove))
-    {
-        let Some(other) = partner_of(fb, remove) else {
-            continue;
-        };
-        if other == keep {
-            continue;
-        }
-        if let Some(fa) = data.families.values().find(|f| {
-            f.id != fb.id
-                && !used.contains(&f.id)
-                && f.partners().any(|x| x == keep)
-                && partner_of(f, keep) == Some(other)
-        }) {
-            used.insert(fa.id);
-            out.push((fa.id, fb.id));
+    let wedding = |f: &FamilyRow| f.events.iter().find(|e| e.kind == "marriage").cloned();
+    let same_wedding = |a: &FamilyRow, b: &FamilyRow| match (wedding(a), wedding(b)) {
+        (Some(a), Some(b)) => !a.date_text.trim().is_empty() && a.same_date(&b),
+        _ => false,
+    };
+    let mut out: Vec<(FamilyId, FamilyId)> = Vec::new();
+    // titíž dva mohli mít svazků víc: nejdřív se spojí ty se stejným datem svatby
+    for by_date in [true, false] {
+        for fb in data
+            .families
+            .values()
+            .filter(|f| f.partners().any(|x| x == remove))
+        {
+            let Some(other) = partner_of(fb, remove) else {
+                continue;
+            };
+            if other == keep || out.iter().any(|x| x.1 == fb.id) {
+                continue;
+            }
+            if let Some(fa) = data.families.values().find(|f| {
+                f.id != fb.id
+                    && !out.iter().any(|x| x.0 == f.id)
+                    && f.partners().any(|x| x == keep)
+                    && partner_of(f, keep) == Some(other)
+                    && (!by_date || same_wedding(f, fb))
+            }) {
+                out.push((fa.id, fb.id));
+            }
         }
     }
     out

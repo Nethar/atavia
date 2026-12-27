@@ -41,9 +41,15 @@ pub(super) fn plan_sources(
         .into_iter()
         .collect();
     known.sort();
-    let mut out = Vec::new();
+    let mut out: Vec<(SourceId, SourceData)> = Vec::new();
     for (theirs, ours) in known {
-        let own = crate::sources::read_source(this, ours)?;
+        // knihu může soubor uvádět dvakrát, druhá oprava navazuje na první
+        let earlier = out.iter().position(|x| x.0 == ours).map(|i| out.remove(i));
+        let corrected = earlier.is_some();
+        let own = match earlier {
+            Some((_, source)) => source,
+            None => crate::sources::read_source(this, ours)?,
+        };
         let new = crate::sources::read_source(other, theirs)?;
         let mut merged = own.clone();
         d.subject = own.title.clone();
@@ -63,7 +69,7 @@ pub(super) fn plan_sources(
                 *value = new.trim().to_string();
             }
         }
-        if merged != own {
+        if corrected || merged != own {
             out.push((ours, merged));
         }
     }

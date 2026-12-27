@@ -69,6 +69,11 @@ pub(super) fn mark_events(other: &Connection, data: &mut TreeData) -> Result<(),
 /// Nabídne zrušení; `values` jsou klíče rozdílů, na jejichž volbě závisí, co soubor potvrzuje.
 fn ask(d: &mut Decider, key: String, label: String, note: String, values: Vec<String>) -> bool {
     let take = d.takes(&key);
+    // tutéž událost nebo vazbu může soubor potvrzovat dvakrát, ptá se jednou
+    if let Some(c) = d.conflicts.iter_mut().find(|c| c.key == key) {
+        c.verifies.get_or_insert_default().extend(values);
+        return take;
+    }
     d.conflicts.push(MergeConflict {
         key,
         subject: d.subject.clone(),
@@ -101,7 +106,12 @@ pub(super) fn ask_event(
     }
     let values = d.conflicts[asked..]
         .iter()
-        .filter(|c| [":date", ":place"].iter().any(|f| c.key.ends_with(f)))
+        .filter(|c| {
+            // další hodnota téhož údaje má za klíčem ještě „#hodnota“ (viz `Decider::question`)
+            c.key.strip_prefix(key).is_some_and(|rest| {
+                [":date", ":place"].contains(&rest.split('#').next().unwrap_or_default())
+            })
+        })
         .map(|c| c.key.clone())
         .collect();
     let mut event = crate::i18n::event_label(&this.kind).to_string();

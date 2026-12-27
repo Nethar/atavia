@@ -445,3 +445,77 @@ fn place_details_are_added_not_overwritten() {
     this.undo().unwrap();
     assert_eq!(id(&this, "Brno").data.lat, None);
 }
+
+#[test]
+fn two_wives_from_another_atavia_file_do_not_share_one_union() {
+    let vit = || person("Vít", "Vdovec", Sex::Male, "1750", "");
+    let dora = || person("Dora", "Vdovcová", Sex::Female, "1799", "");
+    let mut this = Store::in_memory().unwrap();
+    let father = this.create_person(&vit()).unwrap();
+    this.add_relative(
+        father,
+        Relative::Child { family: None },
+        &RelativeSource::New(dora()),
+    )
+    .unwrap();
+
+    let mut other = Store::in_memory().unwrap();
+    let man = other.create_person(&vit()).unwrap();
+    for (name, date) in [("Alena", "1777"), ("Běta", "1796")] {
+        let wife = other
+            .add_relative(
+                man,
+                Relative::Partner,
+                &RelativeSource::New(person(name, "Nová", Sex::Female, "", "")),
+            )
+            .unwrap();
+        let family = other.person_card(wife).unwrap().unwrap().unions[0].family_id;
+        other
+            .update_family(
+                family,
+                atavia_core::UnionKind::Married,
+                &[event("marriage", date, "")],
+            )
+            .unwrap();
+        if name == "Běta" {
+            other
+                .add_relative(
+                    man,
+                    Relative::Child {
+                        family: Some(family),
+                    },
+                    &RelativeSource::New(dora()),
+                )
+                .unwrap();
+        }
+    }
+    let dir = std::env::temp_dir().join(format!("atavia-dve-manzelky-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("druhy.atavia");
+    other.save_as(&path).unwrap();
+    let loaded = load_other(&path, None, false).unwrap();
+
+    let pairs: BTreeMap<i64, i64> = this
+        .merge_proposal(&loaded.store, MatchOptions::default())
+        .unwrap()
+        .persons
+        .iter()
+        .filter_map(|p| Some((p.id, p.matched?)))
+        .collect();
+    assert_eq!(pairs.len(), 2);
+    let conflicts = this.merge_conflicts(&loaded.store, &pairs).unwrap();
+    assert_eq!(conflicts.len(), 1, "jen druh svazku: {conflicts:?}");
+    this.merge_from(&loaded.store, &pairs, &MergeChoices::new(), "druhy")
+        .unwrap();
+    let mut unions: Vec<_> = this
+        .person_card(father)
+        .unwrap()
+        .unwrap()
+        .unions
+        .iter()
+        .map(|u| (u.partner.as_ref().unwrap().given.clone(), u.children.len()))
+        .collect();
+    unions.sort();
+    assert_eq!(unions, [("Alena".to_string(), 0), ("Běta".to_string(), 1)]);
+    let _ = std::fs::remove_dir_all(&dir);
+}
