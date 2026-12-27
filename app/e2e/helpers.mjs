@@ -345,6 +345,22 @@ export async function menu(top, ...items) {
 /** Nový rodokmen (Soubor › Nový rodokmen). */
 export const newTree = () => menu("Soubor", "Nový rodokmen");
 
+/**
+ * Počká, až bude kurzor v políčku Jméno nové osoby. Založení rodokmenu a osoby zapisuje na disk, a ten
+ * je na Windows v CI občas o několik sekund pozadu. Když kurzor nepřijde ani tak, vypíše, kde je.
+ */
+export async function nameFocused() {
+  const start = Date.now();
+  const focused = () => driver.executeScript("const e = document.activeElement; return [e?.tagName, e?.placeholder, e?.className].join(' | ')");
+  try {
+    await driver.wait(async () => (await focused()).split(" | ")[1] === "Jméno", 20000, "kurzor není ve jméně");
+  } catch (e) {
+    await report(`kurzor je jinde: ${await focused()}`);
+    throw e;
+  }
+  if (Date.now() - start > 2000) console.log(`kurzor ve jméně až za ${Date.now() - start} ms`);
+}
+
 /** Nový rodokmen s osobou „Jan Testovací“ (pro testy, které potřebují data). */
 export async function newTreeWithPerson() {
   await newTree();
@@ -352,7 +368,7 @@ export async function newTreeWithPerson() {
   if (await driver.executeScript("return localStorage.getItem('cardEditInline') === '1'")) {
     const card = "//div[contains(@class,'card-editor')]";
     await el(By.xpath(`${card}//input[@placeholder='Jméno']`));
-    await driver.wait(async () => (await driver.switchTo().activeElement().getAttribute("placeholder")) === "Jméno", 5000, "kurzor není ve jméně");
+    await nameFocused();
     await driver.switchTo().activeElement().sendKeys("Jan", Key.TAB);
     // Po uložení jména se karta překreslí; příjmení napsané do ještě starého políčka
     // by se (hlavně na pomalejším Windows) ztratilo. Píše se až po uložení jména.
