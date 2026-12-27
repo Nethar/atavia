@@ -1326,3 +1326,40 @@ fn no_portraits_no_silhouettes() {
         assert!(with.contains("class=\"portrait small none") && with.contains("portraits:true"));
     }
 }
+
+/// Krátká poznámka stojí ve sloupci vedle života, dlouhá pod oběma sloupci.
+#[test]
+fn long_notes_take_the_full_width() {
+    let page = |text: &str| {
+        let mut store = Store::in_memory().unwrap();
+        let mut data = person(
+            "Jan",
+            "Vzorový",
+            Sex::Male,
+            false,
+            vec![event("birth", "1880", "Chrudim")],
+        );
+        for (kind, text) in [("note", text), ("registry", "N Chrudim, fol. 12")] {
+            data.notes.push(atavia_core::card::CardNote {
+                kind: kind.into(),
+                text: text.into(),
+            });
+        }
+        let id = store.create_person(&data).unwrap();
+        let site = generate(&store, &SiteOptions::default()).unwrap();
+        let path = format!("osoba-{id}.html");
+        let file = site.files.iter().find(|f| f.path == path).unwrap();
+        String::from_utf8(file.data.clone()).unwrap()
+    };
+    let short = page("Vyučil se kovářem.");
+    assert!(short.contains(r#"<section class="card" id="poznamky">"#));
+    for text in ["Dlouhý životopis. ".repeat(60), "zápis\n".repeat(20)] {
+        let long = page(&text);
+        let notes = long
+            .find(r#"<section class="card long" id="poznamky">"#)
+            .unwrap();
+        // sloupce končí matrikou, poznámka je až za nimi
+        assert!(long.find(r#"id="matriky""#).unwrap() < notes);
+        assert!(long.contains("</section></div></div><section class=\"card long\""));
+    }
+}
