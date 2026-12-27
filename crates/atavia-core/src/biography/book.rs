@@ -68,12 +68,25 @@ pub struct BookEstimate {
     /// Přibližný počet stran a velikost souboru v bajtech.
     pub pages: usize,
     pub bytes: usize,
+    /// Snímky se uloží úsporně, aby soubor nebyl obří (`COMPACT_FROM`); `bytes` s tím počítá.
+    pub compact: bool,
 }
 
 /// Z kolika osob rovnoměrně z celé knihy se odhaduje její velikost.
 const SAMPLE: usize = 80;
 /// Kolik bajtů má v PDF stránka textu (změřeno na knize s 5 000 osobami).
 const PAGE_BYTES: usize = 25_000;
+/// Od jaké velikosti souboru se snímky pramenů ukládají úsporně.
+const COMPACT_FROM: usize = 1_000_000_000;
+
+/// Velikost souboru z textu a obrázků v běžné a úsporné kvalitě; a zda platí ta úsporná.
+fn file_size(text: usize, images: usize, compact_images: usize) -> (usize, bool) {
+    let compact = text + images >= COMPACT_FROM && compact_images < images;
+    (
+        text + if compact { compact_images } else { images },
+        compact,
+    )
+}
 
 /// Generace (nebo písmeno abecedy) v knize: nadpis a osoby s čísly; v abecední knize bez čísel.
 struct Level {
@@ -305,7 +318,7 @@ impl Store {
             return Ok(BookEstimate::default());
         };
         let pages = layout_pages(&doc);
-        let mut images = 0;
+        let (mut images, mut compact_images) = (0, 0);
         for (id, place) in page_images(&pages) {
             let crop = doc.crops.iter().find(|c| c.key == id);
             let Some(data) = self.media_file(crop.map_or(id, |c| c.media))? else {
@@ -314,13 +327,19 @@ impl Store {
             let Some(mut size) = crate::media::print::printable_size(&data) else {
                 continue;
             };
-            let mut len = data.len();
+            let mut len = if crate::media::print::is_webp(&data) {
+                usize::MAX
+            } else {
+                data.len()
+            };
             if let Some(frame) = crop.and_then(|c| c.frame) {
                 let (_, _, w, h) = frame.to_pixels(size);
                 size = (w, h);
                 len = usize::MAX;
             }
-            images += crate::media::print::printed_bytes(len, size, place);
+            let bytes = |compact| crate::media::print::printed_bytes(len, size, place, compact);
+            images += bytes(false);
+            compact_images += bytes(true);
         }
         let whole = |part: usize| {
             if sampled {
@@ -338,10 +357,12 @@ impl Store {
         } else {
             pages.len()
         };
+        let (bytes, compact) = file_size(pages * PAGE_BYTES, whole(images), whole(compact_images));
         Ok(BookEstimate {
             people: people.len(),
             pages,
-            bytes: pages * PAGE_BYTES + whole(images),
+            bytes,
+            compact,
         })
     }
 
@@ -634,4 +655,23 @@ fn person_blocks(
         }
     }
     blocks.push(Block::Gap);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_a_huge_book_saves_on_images() {
+        assert_eq!(
+            file_size(30, 900_000_000, 500_000_000),
+            (900_000_030, false)
+        );
+        assert_eq!(
+            file_size(30, 5_000_000_000, 3_000_000_000),
+            (3_000_000_030, true)
+        );
+        // obří text bez snímků nemá na čem ušetřit
+        assert_eq!(file_size(2_000_000_000, 5, 5), (2_000_000_005, false));
+    }
 }

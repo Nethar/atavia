@@ -39,10 +39,11 @@ pub async fn family_book_estimate(
 
 /// Obrázky na stránkách zmenšené pro tisk. Čtou a zmenšují se po jednom v několika vláknech,
 /// takže v paměti nejsou všechny snímky v plné velikosti a rodokmen je zamčený jen při čtení.
-/// Záporná čísla jsou označené části snímků z `crops`.
+/// Záporná čísla jsou označené části snímků z `crops`; `compact` = snímky uložit úsporně.
 fn print_images(
     pages: &[String],
     crops: &[ScanCrop],
+    compact: bool,
     app: &AppState,
     progress: &BookProgress,
 ) -> std::io::Result<HashMap<i64, Vec<u8>>> {
@@ -66,8 +67,8 @@ fn print_images(
         };
         let (_, data) = data?;
         match frame {
-            Some(f) => print::crop_for_print(&data, f, place),
-            None => Some(print::for_print(data, place)),
+            Some(f) => print::crop_for_print(&data, f, place, compact),
+            None => Some(print::for_print(data, place, compact)),
         }
     };
     let (next, stop) = (AtomicUsize::new(0), AtomicBool::new(false));
@@ -126,9 +127,12 @@ pub async fn family_book_pdf(
         }
         let book = read_tree(&state, |s| s.family_book_with(person, &options, progress))?
             .ok_or_else(|| ui_error(atavia_core::tr!("app.no_person_matches")))?;
+        // rozhoduje týž odhad, který ukázalo okno
+        let compact =
+            options.scans && read_tree(&state, |s| s.book_estimate(person, &options))?.compact;
         let error = |e: std::io::Error| ui_error(e.to_string());
         let pages = doc::layout_pages(&book);
-        let images = print_images(&pages, &book.crops, &state, progress).map_err(error)?;
+        let images = print_images(&pages, &book.crops, compact, &state, progress).map_err(error)?;
         let pdf = atavia_core::render::svgs_to_pdf_with(
             &pages,
             &book.title,

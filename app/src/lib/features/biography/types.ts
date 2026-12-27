@@ -19,7 +19,7 @@ export type BookDirection = "descendants" | "ancestors" | "both" | "everyone";
 export type BookStep = "people" | "images" | "pages" | "write";
 
 /** Jak velká kniha bude; strany a velikost souboru v bajtech jsou odhad. */
-export interface BookEstimate { people: number; pages: number; bytes: number }
+export interface BookEstimate { people: number; pages: number; bytes: number; compact: boolean }
 
 export interface BookOptions extends BiographyOptions {
   title: string;
