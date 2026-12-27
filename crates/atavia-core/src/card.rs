@@ -1,7 +1,7 @@
 //! Karta osoby: všechny údaje o jedné osobě a jejích nejbližších příbuzných
 //! pohromadě, jak je zobrazuje hlavní okno (rodiče, sourozenci, partneři, děti).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 
 use rusqlite::{OptionalExtension, params};
 use serde::{Deserialize, Serialize};
@@ -404,7 +404,7 @@ impl Store {
                 let Some(parent) = parent else {
                     return Ok(Vec::new());
                 };
-                let ids: Vec<PersonId> = self
+                let mut ids: Vec<PersonId> = self
                     .conn
                     .prepare(
                         "SELECT fc.person_id FROM family f JOIN family_child fc ON fc.family_id = f.id
@@ -413,6 +413,9 @@ impl Store {
                     )?
                     .query_map(params![parent.id, family_id, id], |r| r.get(0))?
                     .collect::<Result<_, _>>()?;
+                // dítě může být ve víc svazcích rodiče (rodiče se vzali podruhé), vypíše se jednou
+                let mut seen = HashSet::new();
+                ids.retain(|&c| seen.insert(c));
                 self.refs(ids)
             };
             let paternal_half_siblings = half(&father)?;

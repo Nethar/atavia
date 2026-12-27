@@ -1,5 +1,6 @@
 //! Příbuzní a pojmenování vztahů na vymyšlené rodině.
 
+use atavia_core::gedcom::{self, GedcomImportOptions};
 use atavia_core::kin::Kin;
 use atavia_core::{
     Name, NameKind, PersonData, PersonId, Relative, RelativeSource, Sex, Store, UnionKind,
@@ -269,4 +270,75 @@ fn parents_who_are_cousins() {
     // nepříbuzní rodiče
     assert!(t.0.parents_kinship(son, sw).unwrap().is_none());
     let _ = z;
+}
+
+/// Boris a Beata se rozvedli a znovu vzali, Karel je zapsaný v obou svazcích.
+/// Marek je Borisův syn s Danou.
+const REMARRIED: &str = "0 HEAD
+1 GEDC
+2 VERS 5.5.1
+1 CHAR UTF-8
+0 @I1@ INDI
+1 NAME Boris /Testovací/
+1 SEX M
+0 @I2@ INDI
+1 NAME Beata /Testovací/
+1 SEX F
+0 @I3@ INDI
+1 NAME Karel /Testovací/
+1 SEX M
+0 @I4@ INDI
+1 NAME Dana /Testovací/
+1 SEX F
+0 @I5@ INDI
+1 NAME Marek /Testovací/
+1 SEX M
+0 @F1@ FAM
+1 HUSB @I1@
+1 WIFE @I2@
+1 CHIL @I3@
+1 MARR
+2 DATE 3 DEC 1938
+1 DIV Y
+0 @F2@ FAM
+1 HUSB @I1@
+1 WIFE @I2@
+1 CHIL @I3@
+1 MARR
+2 DATE 11 JUL 1942
+0 @F3@ FAM
+1 HUSB @I1@
+1 WIFE @I4@
+1 CHIL @I5@
+0 TRLR
+";
+
+#[test]
+fn couple_married_again_after_divorce() {
+    let path = std::env::temp_dir().join(format!("atavia-remarried-{}.ged", std::process::id()));
+    std::fs::write(&path, REMARRIED).unwrap();
+    let (store, _) = gedcom::import_file(&path, &GedcomImportOptions::default()).unwrap();
+    let _ = std::fs::remove_file(&path);
+    let t = T(store);
+    let id = |given: &str| {
+        let ids = t.0.person_ids().unwrap();
+        ids.into_iter()
+            .find(|&p| t.0.person_ref(p).unwrap().unwrap().name.contains(given))
+            .unwrap()
+    };
+    let (boris, beata) = (id("Boris"), id("Beata"));
+    let card = t.0.person_card(boris).unwrap().unwrap();
+    assert_eq!(card.unions.len(), 3);
+    assert_eq!(t.names(boris, Kin::Partners), ["Beata", "Dana"]);
+    // platí nová svatba, ne dřívější rozvod
+    assert_eq!(t.rel(boris, beata), "manželka");
+    assert_eq!(t.rel(beata, boris), "manžel");
+    // dítě zapsané v obou svazcích je nevlastním sourozencem jen jednou
+    let card = t.0.person_card(id("Marek")).unwrap().unwrap();
+    let half: Vec<_> = card.parents[0]
+        .paternal_half_siblings
+        .iter()
+        .map(|p| p.id)
+        .collect();
+    assert_eq!(half, [id("Karel")]);
 }
