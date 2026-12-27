@@ -2,6 +2,9 @@
   // Okno s událostmi osoby otevřené ze stromu kliknutím na řádek N nebo Z.
   // Ukládá se stejnou úpravou jako karta osoby. Uzamčená osoba otevře kartu.
   import { invoke } from "@tauri-apps/api/core";
+  import { t } from "$lib/i18n";
+  import { displayName } from "$lib/labels";
+  import { trackSave } from "$lib/features/closing/closing.svelte";
   import EventsWindow from "$lib/EventsWindow.svelte";
   import { treeFile } from "$lib/readOnly.svelte";
   import type { Edited, PersonCard, PersonData } from "$lib/types";
@@ -46,7 +49,10 @@
   async function save(data: PersonData) {
     let ok = false;
     try {
-      onedited(await invoke<Edited<unknown>>("update_person", { id: person, data }));
+      onedited(await trackSave(
+          () => ({ title: `${t().editor.events}: ${card ? displayName(card.person) : ""}`, lines: [] }),
+          () => invoke<Edited<unknown>>("update_person", { id: person, data }),
+        ));
       ok = true;
     } catch (e) {
       onerror(errorText(e));

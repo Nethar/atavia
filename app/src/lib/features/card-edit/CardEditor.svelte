@@ -18,6 +18,8 @@
   import { tx } from "./texts";
   import { errorText } from "$lib/util";
   import { canSave, onLeave, treeEpoch } from "$lib/leave";
+  import { trackSave } from "$lib/features/closing/closing.svelte";
+  import { personChange } from "$lib/features/closing/person";
   import type { SlotAction } from "./slots";
 
   let {
@@ -82,6 +84,11 @@
     const dated = (e: { kind: string }) => datedOrder(e.kind) && !manual.includes(e.kind);
     return JSON.stringify([{ ...d, events: d.events.filter((e) => !dated(e)) }, d.events.filter(dated).map((e) => JSON.stringify(e)).sort()]);
   }
+  /** Údaje zpět z podoby pro porovnání (na pořadí událostí nezáleží). */
+  function parsed(text: string): PersonData {
+    const [d, dated] = JSON.parse(text) as [PersonData, string[]];
+    return { ...d, events: [...d.events, ...dated.map((e) => JSON.parse(e))] };
+  }
   const current = () => contents(json());
   const dirty = () => saved !== null && current() !== saved;
 
@@ -109,7 +116,10 @@
     const own = contents(sent);
     saved = own;
     try {
-      const edited = await invoke<Edited<unknown>>("update_person", { id, data: JSON.parse(sent) });
+      const edited = await trackSave(
+        () => personChange(card.person, before && parsed(before), JSON.parse(sent)),
+        () => invoke<Edited<unknown>>("update_person", { id, data: JSON.parse(sent) }),
+      );
       status = "saved";
       onchanged(edited);
     } catch (e) {

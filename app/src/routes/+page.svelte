@@ -78,7 +78,7 @@
   import { compareIdent } from "$lib/features/other-settings/prefs.svelte";
   import { homeOf, openingPerson, setHome } from "$lib/features/home-person/home";
   import { pruneVisited } from "$lib/visited";
-  import { flushEdits, handleClose, switchTree } from "$lib/leave";
+  import { handleClose, saveBeforeClosing, switchTree } from "$lib/leave";
   import { saveTreeCopy } from "$lib/features/tree-copy/treeCopy";
   import { tx as copyTx } from "$lib/features/tree-copy/texts";
   import { readOnlyNote, treeFile } from "$lib/readOnly.svelte";
@@ -173,7 +173,7 @@
       let done = 0;
       updating = t().toolbar.downloading;
       // instalace program ukončí (na Windows už během stahování): rozepsané se uloží předem
-      await flushEdits();
+      await saveBeforeClosing("program");
       // před stažením znovu zjistí nejnovější verzi: starší soubory mohlo vydání mezitím nahradit
       update = await installNewest(update, () => checkUpdate(), (e) => {
         if (e.event === "Started") {

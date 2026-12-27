@@ -4,6 +4,7 @@
   // Stejné okno se otevírá z úprav osoby a svazku (tam se jen změní rozepsaný formulář),
   // z karty, z Pramenů a z Fotek a souborů.
   import { invoke } from "@tauri-apps/api/core";
+  import { trackSave } from "$lib/features/closing/closing.svelte";
   import { getCurrentWebview } from "@tauri-apps/api/webview";
   import { onMount, tick, untrack } from "svelte";
   import { isMac, withKeys } from "$lib/keys";
@@ -394,6 +395,8 @@
 
   /** Založí nebo upraví pramen a vrátí jeho číslo (0 = zatím bez knihy, null = uživatel se vrací
    *  k úpravám). Kniha, která už v rodokmenu je, se podruhé nezaloží. */
+  const unsavedSource = (data: SourceData) => () => ({ title: data.title, lines: [] });
+
   async function saveSource(ask: boolean): Promise<number | null> {
     if (chosen.type === "source") return chosen.id;
     if (chosen.type === "none") return 0;
@@ -415,9 +418,9 @@
       data = { ...(saved ? sourceData(saved) : emptySource()), title: docTitle, document: chosen.kind.trim() || tx().document, repository: chosen.repository.trim() };
       if (saved && JSON.stringify(data) === JSON.stringify(sourceData(saved))) return saved.id;
     }
-    if (id !== null) await invoke<Edited<null>>("source_update", { id, data });
+    if (id !== null) await trackSave(unsavedSource(data), () => invoke<Edited<null>>("source_update", { id, data }));
     else {
-      id = (await invoke<Edited<number>>("source_create", { data })).value;
+      id = (await trackSave(unsavedSource(data), () => invoke<Edited<number>>("source_create", { data }))).value;
       // při opakovaném uložení po chybě se pramen nezaloží podruhé
       if (chosen.type === "new") chosen = { type: "source", id };
       else chosen.id = id;

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { t } from "$lib/i18n";
+  import { trackSave } from "$lib/features/closing/closing.svelte";
   import { tx } from "./texts";
   // Názvy vlastních údajů osob (v Ancestry 1 tlačítko „Definuj“). Platí pro celý
   // rodokmen; uloží se při zavření okna (Zavřít, křížek, Esc, klik mimo okno, Enter)
@@ -54,7 +55,10 @@
     try {
       for (let i = 0; i < 5; i++) {
         if (values[i].trim() !== (labels[i] ?? "").trim()) {
-          apply(await invoke<Edited<unknown>>("set_custom_label", { index: i + 1, label: values[i] }));
+          apply(await trackSave(
+              () => ({ title: tx().title, lines: [values[i].trim() || "–"] }),
+              () => invoke<Edited<unknown>>("set_custom_label", { index: i + 1, label: values[i] }),
+            ));
         }
       }
       onclose();

@@ -11,7 +11,7 @@
   import FailureNotice from "./FailureNotice.svelte";
   import { isPortable, openPortablePage } from "../portable/portable";
   import { tx as portableTx } from "../portable/texts";
-  import { flushEdits } from "$lib/leave";
+  import { saveBeforeClosing } from "$lib/leave";
   import { relaunch } from "@tauri-apps/plugin-process";
   import Modal from "$lib/Modal.svelte";
   import type { AppInfo } from "$lib/types";
@@ -50,7 +50,7 @@
       let done = 0;
       progress = t().toolbar.downloading;
       // instalace program ukončí (na Windows už během stahování): rozepsané se uloží předem
-      await flushEdits();
+      await saveBeforeClosing("program");
       update = await installNewest(update, () => checkUpdate(), (e) => {
         if (e.event === "Started") {
           // při náhradní nabídce se stahuje znovu od začátku

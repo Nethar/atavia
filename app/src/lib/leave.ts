@@ -7,6 +7,7 @@
 
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { savingNow, whileClosing, type Closes } from "$lib/features/closing/closing.svelte";
 
 type Hook = () => unknown;
 
@@ -16,8 +17,14 @@ let epoch = 0;
 /** Právě se rodokmen vyměňuje: úpravy se neposílají. */
 let switching = false;
 
-/** Nejdéle tolik se čeká na jedno uložení, aby se zavírání nikdy nezaseklo. */
+/** Nejdéle tolik se čeká na okno, které nic neukládá, aby se zavírání nikdy nezaseklo. */
 const HOOK_TIMEOUT_MS = 3000;
+
+/** Vyprší, když se `HOOK_TIMEOUT_MS` v kuse nic neukládá; na běžící uložení a na odpověď
+ *  uživatele (`trackSave`) se čeká. */
+async function idle(done: () => boolean): Promise<void> {
+  for (let ms = 0; ms < HOOK_TIMEOUT_MS && !done(); ms = savingNow() ? 0 : ms + 100) await new Promise((r) => setTimeout(r, 100));
+}
 
 /**
  * Zaregistruje uložení rozepsané úpravy (okno, karta …). Vrací funkci, která ho zase odebere.
@@ -49,11 +56,21 @@ export async function flushEdits(): Promise<void> {
   await new Promise((r) => setTimeout(r));
   for (const fn of [...hooks].reverse()) {
     try {
-      await Promise.race([Promise.resolve().then(fn), new Promise((r) => setTimeout(r, HOOK_TIMEOUT_MS))]);
+      let done = false;
+      await Promise.race([Promise.resolve().then(fn).finally(() => (done = true)), idle(() => done)]);
     } catch (e) {
       console.error("Uložení před zavřením", e);
     }
   }
+}
+
+/** Totéž před zavřením: co se uložit nepodaří, na to se program zeptá (features/closing). */
+export function saveBeforeClosing(closes: Closes): Promise<void> {
+  return whileClosing(closes, async () => {
+    await flushEdits();
+    // uložení, na které okno při zavření nečekalo
+    while (savingNow()) await new Promise((r) => setTimeout(r, 50));
+  });
 }
 
 /**
@@ -62,7 +79,7 @@ export async function flushEdits(): Promise<void> {
  * nedostanou. Když se výměna nepovede, původní rodokmen zůstává a ukládá se dál.
  */
 export async function switchTree<T>(change: () => Promise<T>): Promise<T> {
-  await flushEdits();
+  await saveBeforeClosing("tree");
   switching = true;
   try {
     const result = await change();
@@ -83,7 +100,7 @@ export function handleClose(): () => void {
     if (closing) return;
     closing = true;
     try {
-      await flushEdits();
+      await saveBeforeClosing("program");
     } finally {
       await invoke("close_ready").catch(() => null);
     }

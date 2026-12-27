@@ -2,6 +2,8 @@
   // Okno Svazek otevřené ze stromu kliknutím na svatbu: totéž okno a tytéž úpravy jako „upravit“
   // u partnera na kartě osoby. Uzamčený svazek a rodokmen jen pro čtení otevřou kartu.
   import { invoke } from "@tauri-apps/api/core";
+  import { t } from "$lib/i18n";
+  import { trackSave } from "$lib/features/closing/closing.svelte";
   import FamilyEditor from "$lib/FamilyEditor.svelte";
   import { treeFile } from "$lib/readOnly.svelte";
   import type { Edited, EventData, PersonCard, Union } from "$lib/types";
@@ -47,7 +49,10 @@
   async function save(kind: string, events: EventData[]) {
     let ok = false;
     try {
-      onedited(await invoke<Edited<unknown>>("update_family", { family, kind, events }));
+      onedited(await trackSave(
+          () => ({ title: t().editor.union, lines: [] }),
+          () => invoke<Edited<unknown>>("update_family", { family, kind, events }),
+        ));
       ok = true;
     } catch (e) {
       onerror(errorText(e));
