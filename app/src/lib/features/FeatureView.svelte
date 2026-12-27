@@ -2,6 +2,7 @@
   // Okno funkce: hned (`component`), nebo až po načtení jeho kódu (`load`).
   import type { Component } from "svelte";
   import type { AppApi, Feature, FeatureProps } from "./types";
+  import Guard from "./diagnostics/Guard.svelte";
   import { errorText } from "$lib/util";
 
   let { feature, app, onclose }: { feature: Feature; app: AppApi; onclose: () => void } = $props();
@@ -32,5 +33,7 @@
 </script>
 
 {#if View}
-  <View {app} {onclose} />
+  <Guard part="window" where={`okno ${feature.id}`} key={feature} float={!feature.panel} {onclose}>
+    <View {app} {onclose} />
+  </Guard>
 {/if}

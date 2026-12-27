@@ -116,7 +116,6 @@ const messages: Translation = {
     restoreFromBackup: "Restaurar de uma cópia de segurança…",
     backupFailed: (detail: string) =>
       `Não foi possível criar a cópia de segurança da árvore (${detail}). A árvore está guardada, mas sem uma cópia recente; verifique o espaço livre no disco.`,
-    unexpected: (detail: string) => `Algo correu mal: ${detail}`,
     crashedLast: (name: string) =>
       `Da última vez, o programa terminou ao abrir a árvore «${name}», por isso desta vez ela não foi aberta automaticamente. Abra-a manualmente ou restaure-a de uma cópia de segurança.`,
     undone: (step) => `Anulado: ${step}`,

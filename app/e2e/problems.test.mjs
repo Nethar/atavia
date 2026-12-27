@@ -1,4 +1,4 @@
-// Skryté problémy se ukážou: nepovedená záloha a chyba v okně, kterou nic nezachytilo.
+// Skryté problémy se ukážou: nepovedená záloha. Chyby programu má diagnostics.test.mjs.
 import { test } from "node:test";
 import { assert, byText, containing, driver, el, useApp } from "./helpers.mjs";
 
@@ -17,12 +17,4 @@ test("nepovedená záloha se oznámí jen jednou", async () => {
   await emit();
   await new Promise((r) => setTimeout(r, 1000));
   assert.equal((await driver.findElements(containing("Zálohu rodokmenu se nepodařilo"))).length, 0);
-});
-
-test("nezachycená chyba v okně se ukáže v pruhu", async () => {
-  // událost vyvolaná přímo: odmítnutí ze skriptu testu WebView2 na Windows okně nepředá
-  await driver.executeScript(
-    "const p = Promise.reject(new Error('zkušební chyba')); p.catch(() => {}); window.dispatchEvent(new PromiseRejectionEvent('unhandledrejection', { promise: p, reason: new Error('zkušební chyba') }));",
-  );
-  await el(containing("Něco se nepovedlo: zkušební chyba"));
 });

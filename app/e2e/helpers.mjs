@@ -85,6 +85,8 @@ export async function click(locator) {
       await (await el(locator)).click();
       return;
     } catch (e) {
+      // do výpisu, které okno prvek překrylo
+      if (e.name === "ElementClickInterceptedError") await report(`překryto: ${locator}`);
       if (e.name !== "StaleElementReferenceError" || attempt >= 3) throw e;
     }
   }

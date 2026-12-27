@@ -8,6 +8,7 @@
 pub mod biography;
 pub mod calendar;
 pub mod date_input;
+pub mod diagnostics;
 pub mod faces;
 pub mod fan;
 pub mod folder_export;

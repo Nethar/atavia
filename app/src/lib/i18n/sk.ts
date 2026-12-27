@@ -128,7 +128,6 @@ const messages: Translation = {
     restoreFromBackup: "Obnoviť zo zálohy…",
     backupFailed: (detail: string) =>
       `Zálohu rodokmeňa sa nepodarilo vytvoriť (${detail}). Rodokmeň je uložený, ale bez čerstvej zálohy; skontrolujte miesto na disku.`,
-    unexpected: (detail: string) => `Niečo sa nepodarilo: ${detail}`,
     crashedLast: (name: string) =>
       `Minule sa program pri otváraní rodokmeňa „${name}“ ukončil, preto sa tentoraz neotvoril sám. Otvorte ho ručne alebo ho obnovte zo zálohy.`,
     newPerson: "Nová osoba",

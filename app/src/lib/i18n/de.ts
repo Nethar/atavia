@@ -114,7 +114,6 @@ const messages: Translation = {
     restoreFromBackup: "Aus Sicherung wiederherstellen…",
     backupFailed: (detail: string) =>
       `Die Sicherung des Stammbaums konnte nicht erstellt werden (${detail}). Der Stammbaum ist gespeichert, aber ohne aktuelle Sicherung; prüfen Sie den freien Speicherplatz.`,
-    unexpected: (detail: string) => `Etwas ist schiefgegangen: ${detail}`,
     crashedLast: (name: string) =>
       `Beim letzten Mal wurde das Programm beim Öffnen des Stammbaums „${name}“ beendet, deshalb wurde er diesmal nicht automatisch geöffnet. Öffnen Sie ihn selbst oder stellen Sie ihn aus einer Sicherung wieder her.`,
     undone: (step) => `Rückgängig gemacht: ${step}`,

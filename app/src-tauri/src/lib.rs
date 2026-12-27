@@ -1355,6 +1355,7 @@ fn context() -> tauri::Context<tauri::Wry> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    features::diagnostics::watch_crashes();
     // přenosná verze: složky vedle programu; bez nich nebo bez WebView2 spustit nejde
     if !features::portable::prepare() {
         return;
@@ -1399,7 +1400,7 @@ pub fn run() {
             media_response(ctx.app_handle(), request.uri().path())
         })
         .register_asynchronous_uri_scheme_protocol("maptile", features::places::tile_protocol)
-        .invoke_handler(tauri::generate_handler![
+        .invoke_handler(features::diagnostics::recorded(tauri::generate_handler![
             app_info,
             rename::rename_bridge_take,
             set_language,
@@ -1586,6 +1587,10 @@ pub fn run() {
             features::system::closing_save,
             features::system::opening_mark,
             features::system::opening_crashed,
+            // ── Popis chyby pro autora (features/diagnostics.rs) ──
+            features::diagnostics::system_info,
+            features::diagnostics::take_crash,
+            features::diagnostics::test_crash,
             features::portable::portable_path,
             features::portable::portable_copy,
             features::portable::portable_folder,
@@ -1688,7 +1693,7 @@ pub fn run() {
             // ── Rodokmen otevřený jinde (features/open_marker.rs) ──
             features::open_marker::tree_open_elsewhere,
             // ── konec funkcí ──
-        ])
+        ]))
         .build(context())
         .expect("chyba při spuštění aplikace")
         .run(|app, event| {

@@ -7,6 +7,7 @@
   // (import, obnova zálohy), má `keepOnLeave`.
   import { onMount, type Snippet } from "svelte";
   import { onLeave } from "$lib/leave";
+  import Guard from "$lib/features/diagnostics/Guard.svelte";
 
   let {
     title,
@@ -60,7 +61,7 @@
 <div class="backdrop" role="presentation" onmousedown={(e) => e.target === e.currentTarget && !keepOnBackdrop && requestClose()}>
   <div class="modal" class:wide class:huge role="dialog" aria-modal="true" aria-label={title} bind:this={dialog}>
     <header><h2>{title}</h2><button class="close" onclick={requestClose} aria-label={t().common.close}>✕</button></header>
-    <div class="body">{@render children()}</div>
+    <div class="body"><Guard part="window" where="obsah okna">{@render children()}</Guard></div>
     {#if asking}
       <div class="discard" role="alertdialog" aria-label={t().common.discardQuestion}>
         <span>{t().common.discardQuestion}</span>
