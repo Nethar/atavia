@@ -54,11 +54,16 @@ pub(crate) fn backups_root(app: &tauri::AppHandle) -> Option<PathBuf> {
 pub(crate) static BACKUP_RUNNING: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
 
-/// Počká (nejvýš 30 s), až doběhne záloha na pozadí. Volá se před nahrazením
+/// Zálohy, které čekají ve frontě, až doběhne běžící (zálohy při otevření a změně hesla se
+/// nevynechávají, ale program na ně nečeká).
+static BACKUPS_QUEUED: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+/// Počká (nejvýš 30 s), až doběhne záloha na pozadí (i ty, které čekají ve frontě). Volá se před nahrazením
 /// souboru rodokmenu: na Windows nejde přejmenovat soubor, který jiné spojení čte.
 pub(crate) fn wait_for_backup() {
     let start = std::time::Instant::now();
-    while BACKUP_RUNNING.load(std::sync::atomic::Ordering::Acquire)
+    while (BACKUP_RUNNING.load(std::sync::atomic::Ordering::Acquire)
+        || BACKUPS_QUEUED.load(std::sync::atomic::Ordering::Acquire) > 0)
         && start.elapsed() < std::time::Duration::from_secs(30)
     {
         std::thread::sleep(std::time::Duration::from_millis(50));
@@ -90,10 +95,11 @@ fn maybe_backup(app: &tauri::AppHandle, tree: &mut OpenTree, force: bool) {
         return;
     }
     if force {
-        // záloha při otevření nebo změně hesla se nevynechává: počká na běžící
-        wait_for_backup();
-    }
-    if RUNNING.swap(true, Ordering::AcqRel) {
+        // Záloha při otevření nebo změně hesla se nevynechává, ale program na běžící zálohu
+        // nečeká (dřív otevření rodokmenu stálo, dokud nedoběhla záloha předchozího stavu):
+        // zařadí se do fronty a pustí se, až běžící doběhne.
+        BACKUPS_QUEUED.fetch_add(1, Ordering::AcqRel);
+    } else if BACKUPS_QUEUED.load(Ordering::Acquire) > 0 || RUNNING.swap(true, Ordering::AcqRel) {
         return;
     }
     tree.last_backup = Some(std::time::Instant::now());
@@ -102,12 +108,30 @@ fn maybe_backup(app: &tauri::AppHandle, tree: &mut OpenTree, force: bool) {
     let app = app.clone();
     // záloha se čte ze souboru vlastním spojením, takže program mezitím dál pracuje
     std::thread::spawn(move || {
+        if force {
+            let queued = std::time::Instant::now();
+            while RUNNING.swap(true, Ordering::AcqRel) {
+                std::thread::sleep(std::time::Duration::from_millis(50));
+            }
+            BACKUPS_QUEUED.fetch_sub(1, Ordering::AcqRel);
+            // do výpisu (testy ovládání ho ukazují): proč se záloha zdržela
+            if queued.elapsed() > std::time::Duration::from_secs(1) {
+                eprintln!(
+                    "Záloha čekala na předchozí {} ms",
+                    queued.elapsed().as_millis()
+                );
+            }
+        }
+        let started = std::time::Instant::now();
         let result = atavia_core::safety::Backups::new(&root, &path).create_from_file(
             &path,
             password.as_deref(),
             BACKUPS_RECENT,
             BACKUPS_DAILY,
         );
+        if started.elapsed() > std::time::Duration::from_secs(3) {
+            eprintln!("Záloha trvala {} ms", started.elapsed().as_millis());
+        }
         if let Err(e) = result {
             eprintln!("Zálohu se nepodařilo pořídit: {e}");
             // okno to oznámí: bez zálohy by uživatel o problému (plný disk, práva) nevěděl
@@ -265,6 +289,7 @@ fn open_tree(
     let is_new = path
         .extension()
         .is_some_and(|e| atavia_core::is_tree_extension(&e.to_string_lossy()));
+    let opening = std::time::Instant::now();
     let (tree, report) = if is_new {
         (
             OpenTree {
@@ -294,6 +319,12 @@ fn open_tree(
     }
     let result = overview(&tree, report)?;
     *state.tree.lock().expect("zámek stavu") = Some(tree);
+    if opening.elapsed() > std::time::Duration::from_secs(2) {
+        eprintln!(
+            "Otevření rodokmenu trvalo {} ms",
+            opening.elapsed().as_millis()
+        );
+    }
     Ok(result)
 }
 
