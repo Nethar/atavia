@@ -19,7 +19,7 @@ def font(weight, size):
 
 # pozadí: přechod jako na úvodní stránce webu
 card = Image.linear_gradient("L").rotate(90).resize((W, H))
-card = Image.composite(Image.new("RGB", (W, H), "#dcf3f4"), Image.new("RGB", (W, H), "#e6eeff"), card)
+card = Image.composite(Image.new("RGB", (W, H), "#fbe9f1"), Image.new("RGB", (W, H), "#e6eeff"), card)
 
 shot = Image.open(site / "img/vejir.webp").convert("RGB")
 shot = shot.resize((830, round(830 * shot.height / shot.width)), Image.LANCZOS)
