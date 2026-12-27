@@ -4,7 +4,7 @@
 //! Název místa (`place.name`) je text, který se zobrazuje u událostí; změna názvu
 //! se tedy projeví u všech událostí najednou.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
@@ -151,22 +151,15 @@ impl Store {
                 names.entry(id).or_default().push(n);
             }
         }
+        let mut uses = place_use_counts(conn)?;
         let mut stmt = conn.prepare(
-            "WITH uses AS (
-                 SELECT e.place_id AS place, e.id AS event,
-                        coalesce(e.person_id, f.partner1) AS p1, f.partner2 AS p2
-                 FROM event e LEFT JOIN family f ON f.id = e.family_id
-                 WHERE e.place_id IS NOT NULL)
-             SELECT p.id, p.name, coalesce(p.kind,''), p.lat, p.lon, p.parent, coalesce(p.note,''),
-                    (SELECT count(*) FROM uses WHERE place = p.id),
-                    (SELECT count(DISTINCT x) FROM (
-                        SELECT p1 AS x FROM uses WHERE place = p.id AND p1 IS NOT NULL
-                        UNION SELECT p2 FROM uses WHERE place = p.id AND p2 IS NOT NULL))
-             FROM place p",
+            "SELECT id, name, coalesce(kind,''), lat, lon, parent, coalesce(note,'') FROM place",
         )?;
         let rows = stmt.query_map([], |r| {
+            let id = r.get(0)?;
+            let (events, persons) = uses.remove(&id).unwrap_or_default();
             Ok(PlaceInfo {
-                id: r.get(0)?,
+                id,
                 data: PlaceData {
                     name: r.get(1)?,
                     kind: r.get(2)?,
@@ -177,14 +170,12 @@ impl Store {
                     names: Vec::new(),
                 },
                 parents: Vec::new(),
-                events: r.get::<_, i64>(7)? as usize,
-                persons: r.get::<_, i64>(8)? as usize,
+                events,
+                persons,
             })
         })?;
         let mut places = rows.collect::<Result<Vec<_>, _>>()?;
-        places.sort_by(|a, b| {
-            crate::web::data::cmp_cs(&a.data.name, &b.data.name).then_with(|| a.id.cmp(&b.id))
-        });
+        places.sort_by_cached_key(|p| (crate::web::data::cs_key(&p.data.name), p.id));
         let by_id: HashMap<i64, (String, Option<i64>)> = places
             .iter()
             .map(|p| (p.id, (p.data.name.clone(), p.data.parent)))
@@ -401,8 +392,10 @@ impl Store {
     /// Každá skupina má aspoň dvě místa; nejpoužívanější je první.
     pub fn place_variants(&self) -> Result<Vec<Vec<i64>>, StoreError> {
         let mut stmt = self.conn.prepare(
-            "SELECT p.id, p.name, (SELECT count(*) FROM event e WHERE e.place_id = p.id) AS n
-             FROM place p ORDER BY n DESC, p.id",
+            "SELECT p.id, p.name FROM place p
+             LEFT JOIN (SELECT place_id, count(*) AS n FROM event
+                        WHERE place_id IS NOT NULL GROUP BY place_id) u ON u.place_id = p.id
+             ORDER BY coalesce(u.n, 0) DESC, p.id",
         )?;
         let rows = stmt.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?)))?;
         let mut groups: BTreeMap<String, Vec<i64>> = BTreeMap::new();
@@ -425,6 +418,28 @@ impl Store {
             .filter(|g| g.len() > 1)
             .collect())
     }
+}
+
+/// Počet událostí a různých osob (u svazku oba partneři) podle místa. Události se projdou
+/// jen jednou: počítat je pro každé místo zvlášť trvalo u tisíců míst minuty.
+fn place_use_counts(conn: &Connection) -> Result<HashMap<i64, (usize, usize)>, StoreError> {
+    let mut found: HashMap<i64, (usize, HashSet<i64>)> = HashMap::new();
+    let mut stmt = conn.prepare(
+        "SELECT e.place_id, coalesce(e.person_id, f.partner1), f.partner2
+         FROM event e LEFT JOIN family f ON f.id = e.family_id
+         WHERE e.place_id IS NOT NULL",
+    )?;
+    let mut rows = stmt.query([])?;
+    while let Some(r) = rows.next()? {
+        let (events, persons) = found.entry(r.get(0)?).or_default();
+        *events += 1;
+        persons.extend(r.get::<_, Option<i64>>(1)?);
+        persons.extend(r.get::<_, Option<i64>>(2)?);
+    }
+    Ok(found
+        .into_iter()
+        .map(|(place, (events, persons))| (place, (events, persons.len())))
+        .collect())
 }
 
 /// Klíč pro hledání variant: malá písmena bez diakritiky, jen písmena a číslice,

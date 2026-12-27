@@ -1,0 +1,1 @@
+Oprava: Správa míst u velkých rodokmenů s tisíci míst se načte i ukládá rychle, dřív to trvalo i několik minut.
