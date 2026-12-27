@@ -1964,3 +1964,126 @@ fn added_children_are_sorted_by_birth() {
     s.undo().unwrap();
     assert_eq!(children(&s), order);
 }
+
+/// Svatby Jana a Marie: datum a místo.
+fn weddings(s: &Store) -> Vec<(String, String)> {
+    let mut list: Vec<(String, String)> = card(s, "7")
+        .unions
+        .iter()
+        .flat_map(|u| &u.events)
+        .filter(|e| e.kind == "marriage")
+        .map(|e| (e.date.clone(), e.place.clone()))
+        .collect();
+    list.sort();
+    list
+}
+
+#[test]
+fn second_wedding_is_corrected_by_its_number() {
+    let dir = Dir::new("dve-svatby");
+    let couple = "0 @o@ INDI\n1 REFN 7\n1 NAME Jan /Zkušební/\n1 SEX M\n0 @m@ INDI\n1 REFN 8\n1 NAME Marie /Zkušební/\n1 SEX F\n";
+    let first = "0 @f1@ FAM\n1 HUSB @o@\n1 WIFE @m@\n1 MARR\n2 DATE 1938\n2 PLAC Praha\n";
+    let second = "0 @f2@ FAM\n1 HUSB @o@\n1 WIFE @m@\n1 MARR\n2 DATE 1942\n2 PLAC Písek\n";
+    let path = dir.ged("dve.ged", &format!("{couple}{first}{second}"));
+    let mut s = gedcom::import_file(&path, &GedcomImportOptions::default())
+        .unwrap()
+        .0;
+    let text = export(&s, GedcomVersion::V551);
+    let number = |date: &str| {
+        let marr = text.split("1 MARR").find(|p| p.contains(date)).unwrap();
+        uid(&format!("x{marr}"), "x")
+    };
+    let fix = |uid: &str, partner: &str| {
+        format!("{couple}{partner}0 @f@ FAM\n1 HUSB @o@\n1 WIFE @w@\n1 MARR\n2 _UID {uid}\n2 PLAC Beroun\n")
+            .replace("@w@", if partner.is_empty() { "@m@" } else { "@n@" })
+    };
+
+    // bez data rozhoduje číslo, ne první svatba v pořadí
+    let path = dir.ged("oprava.ged", &fix(&number("2 DATE 1942"), ""));
+    let (conflicts, _) = load_with(&mut s, &path, true, true);
+    assert_eq!(conflicts.len(), 1, "{conflicts:?}");
+    assert_eq!(conflicts[0].this_value, "Písek");
+    let wedding = |date: &str, place: &str| (date.to_string(), place.to_string());
+    assert_eq!(
+        weddings(&s),
+        [wedding("1938", "Praha"), wedding("1942", "Beroun")]
+    );
+    assert_nothing_new(&mut s, &path, true);
+
+    // jiná svatba bez čísla v témže souboru opravovanou neobsadí
+    let both = format!(
+        "{couple}0 @f0@ FAM\n1 HUSB @o@\n1 WIFE @m@\n1 MARR\n2 PLAC Praha\n0 @f@ FAM\n1 HUSB @o@\n1 WIFE @m@\n1 MARR\n2 _UID {}\n2 PLAC Tábor\n",
+        number("2 DATE 1942")
+    );
+    let path = dir.ged("obe.ged", &both);
+    let (conflicts, _) = load_with(&mut s, &path, true, true);
+    assert_eq!(conflicts.len(), 1, "{conflicts:?}");
+    assert_eq!(
+        weddings(&s),
+        [wedding("1938", "Praha"), wedding("1942", "Tábor")]
+    );
+
+    // číslo opsané k jinému páru svatbu nezmění
+    let other = "0 @n@ INDI\n1 REFN n1\n1 NAME Eva /Jiná/\n1 SEX F\n";
+    let path = dir.ged("jiny-par.ged", &fix(&number("2 DATE 1942"), other));
+    let (conflicts, report) = load_with(&mut s, &path, true, true);
+    assert!(conflicts.is_empty(), "{conflicts:?}");
+    assert_eq!(report.added_families, 1);
+
+    // svatba se souborem nemaže
+    let path = dir.ged(
+        "smazat.ged",
+        &format!("0 _REMOVE\n1 _UID {}", number("2 DATE 1942")),
+    );
+    assert_nothing_new(&mut s, &path, true);
+}
+
+#[test]
+fn place_note_travels_in_gedcom() {
+    let dir = Dir::new("poznamka-mista");
+    let mut s = tree(&dir);
+    let note = |s: &Store, name: &str| {
+        let places = s.places_overview().unwrap();
+        let p = places.iter().find(|p| p.data.name == name).unwrap();
+        p.data.note.clone()
+    };
+    let file = |name: &str, text: &str| {
+        dir.ged(
+            name,
+            &format!("0 @o@ INDI\n1 REFN 7\n1 NAME Jan /Zkušební/\n1 SEX M\n1 BIRT\n2 PLAC Tábor\n3 NOTE {text}"),
+        )
+    };
+    // místo bez poznámky ji dostane bez ptaní
+    let first = file("a.ged", "Dříve Hradiště\n4 CONT u Lužnice");
+    let (conflicts, _) = load_with(&mut s, &first, true, true);
+    assert!(conflicts.is_empty(), "{conflicts:?}");
+    assert_eq!(note(&s, "Tábor"), "Dříve Hradiště\nu Lužnice");
+    assert_nothing_new(&mut s, &first, true);
+
+    // export ji zapíše a zpětné načtení nic nezmění
+    for version in [GedcomVersion::V551, GedcomVersion::V70] {
+        let text = export(&s, version);
+        assert!(text.contains("3 NOTE Dříve Hradiště\r\n4 CONT u Lužnice"));
+        let path = dir.write("zpet.ged", &text);
+        assert_nothing_new(&mut s, &path, true);
+        let (copy, _) = gedcom::import_file(&path, &GedcomImportOptions::default()).unwrap();
+        assert_eq!(note(&copy, "Tábor"), "Dříve Hradiště\nu Lužnice");
+    }
+
+    // jiné znění: uživatel vybírá jako u ostatních poznámek
+    let second = file("b.ged", "Město na jihu");
+    for (choice, expected) in [
+        (NoteChoice::Keep, "Dříve Hradiště\nu Lužnice"),
+        (NoteChoice::Replace(0), "Město na jihu"),
+        (NoteChoice::Both, "Dříve Hradiště\nu Lužnice\nMěsto na jihu"),
+    ] {
+        let (conflicts, report) = load_with(&mut s, &second, true, MergeChoice::Note(choice));
+        assert_eq!(conflicts.len(), 1, "{conflicts:?}");
+        assert_eq!(conflicts[0].subject, "Tábor");
+        assert_eq!(conflicts[0].notes, ["Dříve Hradiště\nu Lužnice"]);
+        assert_eq!(note(&s, "Tábor"), expected);
+        if report.changed {
+            s.undo().unwrap();
+        }
+    }
+}

@@ -7,6 +7,7 @@ use rusqlite::{Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 
 use super::merge::{Decider, EventRow, TreeData, fold};
+use super::merge_notes::merge_text;
 use crate::gedcom::uid::{self, UidKind};
 use crate::model::{FamilyId, PersonId};
 use crate::sources::{SourceData, SourceId};
@@ -64,6 +65,44 @@ pub(super) fn plan_sources(
         }
         if merged != own {
             out.push((ours, merged));
+        }
+    }
+    Ok(out)
+}
+
+/// Poznámky míst, které soubor uvádí jinak: číslo místa v tomto rodokmenu a nové znění podle
+/// voleb. Místu bez poznámky ji doplní [`crate::places::merge::copy_details`].
+pub(super) fn plan_places(
+    d: &mut Decider,
+    this: &Connection,
+    other: &Connection,
+) -> Result<Vec<(i64, String)>, StoreError> {
+    let mut out = Vec::new();
+    if d.notes.is_none() {
+        return Ok(out);
+    }
+    let noted = |conn: &Connection| -> Result<Vec<(i64, String, String)>, StoreError> {
+        Ok(conn
+            .prepare(
+                "SELECT id, name, note FROM place WHERE trim(coalesce(note, '')) <> '' ORDER BY name",
+            )?
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
+            .collect::<Result<_, _>>()?)
+    };
+    let own: HashMap<String, (i64, String)> = noted(this)?
+        .into_iter()
+        .map(|(id, name, note)| (name, (id, note)))
+        .collect();
+    for (_, name, text) in noted(other)? {
+        let Some((id, note)) = own.get(&name) else {
+            continue;
+        };
+        d.person = None;
+        let key = format!("l{id}:note");
+        let label = tr!("merge.place_note");
+        d.subject = name;
+        if let Some(note) = merge_text(d, &key, label, note, &text) {
+            out.push((*id, note));
         }
     }
     Ok(out)
@@ -202,7 +241,10 @@ pub(super) fn plan_removals(
                     .find_map(|p| Some((p.id, p.display(), p.events.iter().find(|e| e.id == id)?)));
                 let family = || {
                     this.families.values().find_map(|f| {
-                        let e = f.events.iter().find(|e| e.id == id)?;
+                        // svatbu a rozvod soubor jen opravuje, mažou se v programu
+                        let e = f.events.iter().find(|e| {
+                            e.id == id && !matches!(e.kind.as_str(), "marriage" | "divorce")
+                        })?;
                         let names = crate::i18n::join_and(f.partners().map(name).collect());
                         Some((f.partners().next()?, names, e))
                     })

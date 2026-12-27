@@ -168,6 +168,28 @@ fn tr_label(kind: &str) -> String {
     }
 }
 
+/// Nové znění poznámky místa nebo jiného jednoho textu; `None`, když se nic nemění.
+pub(super) fn merge_text(
+    d: &mut Decider,
+    key: &str,
+    label: String,
+    own: &str,
+    text: &str,
+) -> Option<String> {
+    let (own, text) = (own.trim(), text.trim());
+    if own.contains(text) {
+        return None;
+    }
+    if text.contains(own) {
+        return Some(text.to_string());
+    }
+    match ask(d, key, label, &[own], text) {
+        NoteChoice::Keep => None,
+        NoteChoice::Both => Some(format!("{own}\n{text}")),
+        NoteChoice::Replace(_) => Some(text.to_string()),
+    }
+}
+
 /// U povolání, vzdělání a obecné události je první řádek popisu její hodnota, zbytek poznámka.
 fn split(kind: &str, description: &str) -> (String, String) {
     let text = description.trim();

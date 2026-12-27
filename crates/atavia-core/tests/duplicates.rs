@@ -245,3 +245,43 @@ fn choices_take_other_values() {
         card.names
     );
 }
+
+#[test]
+fn children_of_joined_unions_are_sorted_by_birth() {
+    let mut s = Store::in_memory().unwrap();
+    let jan = s
+        .create_person(&person("Jan", "Novák", Sex::Male, "1850", ""))
+        .unwrap();
+    let couple = |s: &mut Store, eva: &str, births: [&str; 2]| {
+        let wife = s
+            .add_relative(
+                jan,
+                Relative::Partner,
+                &RelativeSource::New(person(eva, "Nováková", Sex::Female, "1855", "")),
+            )
+            .unwrap();
+        let family = s.person_card(wife).unwrap().unwrap().unions[0].family_id;
+        for birth in births {
+            s.add_relative(
+                wife,
+                Relative::Child {
+                    family: Some(family),
+                },
+                &RelativeSource::New(person(birth, "Novák", Sex::Male, birth, "")),
+            )
+            .unwrap();
+        }
+        wife
+    };
+    let eva = couple(&mut s, "Eva", ["1880", "1886"]);
+    let eva2 = couple(&mut s, "Eva", ["1878", "1883"]);
+    s.merge_persons(eva, eva2, &MergeChoices::new()).unwrap();
+    let card = s.person_card(eva).unwrap().unwrap();
+    assert_eq!(card.unions.len(), 1);
+    let order: Vec<String> = card.unions[0]
+        .children
+        .iter()
+        .map(|c| s.person_card(c.id).unwrap().unwrap().names[0].given.clone())
+        .collect();
+    assert_eq!(order, ["1878", "1880", "1883", "1886"]);
+}

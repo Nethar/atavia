@@ -1453,6 +1453,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("merge.source.volume", "Volume"),
     ("merge.source.url", "Lien vers la source"),
     ("merge.source.note", "Note sur la source"),
+    ("merge.place_note", "Note sur le lieu"),
     ("merge.remove.parent", "Parent"),
     ("merge.remove.partner", "Partenaire"),
     ("merge.remove.unlink", "dissocier"),
