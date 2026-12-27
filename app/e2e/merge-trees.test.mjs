@@ -433,3 +433,32 @@ test("odebrání a výměna snímku souborem GEDCOM", async () => {
   await gone(By.css("[aria-modal]"));
   await el(containing("Rodokmen se nezměnil."));
 });
+
+// Vdovec s dcerou bez matky a v souboru dvě nové manželky: okno se dřív zastavilo na seznamu osob.
+test("dvě nové manželky jedné osoby", async () => {
+  const ged = path.join(dir, "vdovec.ged");
+  const load = async (people, families) => {
+    writeFileSync(
+      ged,
+      `0 HEAD\n1 SOUR SKRIPT\n1 GEDC\n2 VERS 5.5.1\n1 CHAR UTF-8
+0 @v@ INDI\n1 REFN v1\n1 NAME Vít /Vdovec/\n1 SEX M\n0 @d@ INDI\n1 REFN v2\n1 NAME Dora /Vdovcová/\n1 SEX F
+${people}${families}0 TRLR\n`,
+    );
+    await driver.executeScript("window.__mergePick = arguments[0]", ged);
+    await menu("Soubor", "Importovat", "Přidat z GEDCOM nebo jiného rodokmenu…");
+    await press("Pokračovat");
+  };
+  await load("", "0 @f@ FAM\n1 HUSB @v@\n1 CHIL @d@\n");
+  await press("Spojit rodokmeny");
+  await gone(By.css("[aria-modal]"));
+
+  await load(
+    "0 @a@ INDI\n1 REFN v3\n1 NAME Alena /První/\n1 SEX F\n0 @b@ INDI\n1 REFN v4\n1 NAME Běta /Druhá/\n1 SEX F\n",
+    "0 @f1@ FAM\n1 HUSB @v@\n1 WIFE @a@\n1 MARR\n2 DATE 1777\n0 @f2@ FAM\n1 HUSB @v@\n1 WIFE @b@\n1 CHIL @d@\n1 MARR\n2 DATE 1796\n",
+  );
+  await el(containing("Druh svazku"));
+  await press("Spojit rodokmeny");
+  await gone(By.css("[aria-modal]"));
+  await el(containing("Alena"));
+  await el(containing("Běta"));
+});

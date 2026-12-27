@@ -166,6 +166,9 @@ fn load_with(
         .filter_map(|p| p.matched.map(|m| (p.id, m)))
         .collect();
     let conflicts = s.merge_conflicts(&other.store, &pairs).unwrap();
+    // okno podle klíčů rozdíly rozlišuje, dva stejné by ho zastavily
+    let keys: std::collections::BTreeSet<&str> = conflicts.iter().map(|c| c.key.as_str()).collect();
+    assert_eq!(keys.len(), conflicts.len(), "{conflicts:?}");
     let choices: MergeChoices = conflicts.iter().map(|c| (c.key.clone(), take)).collect();
     let report = s
         .merge_from(&other.store, &pairs, &choices, "zmeny")
@@ -2086,4 +2089,230 @@ fn place_note_travels_in_gedcom() {
             s.undo().unwrap();
         }
     }
+}
+
+/// Svazky osoby: křestní jméno partnera, datum svatby, křestní jména dětí.
+fn unions(s: &Store, ident: &str) -> Vec<(String, String, Vec<String>)> {
+    let mut list: Vec<_> = card(s, ident)
+        .unions
+        .iter()
+        .map(|u| {
+            let partner = u
+                .partner
+                .as_ref()
+                .map(|p| p.given.clone())
+                .unwrap_or_default();
+            let wedding = u.events.iter().find(|e| e.kind == "marriage");
+            (
+                partner,
+                wedding.map(|e| e.date.clone()).unwrap_or_default(),
+                u.children.iter().map(|c| c.given.clone()).collect(),
+            )
+        })
+        .collect();
+    list.sort();
+    list
+}
+
+fn union(partner: &str, wedding: &str, children: &[&str]) -> (String, String, Vec<String>) {
+    let children = children.iter().map(|c| c.to_string()).collect();
+    (partner.into(), wedding.into(), children)
+}
+
+const WIDOWER: &str = "0 @v@ INDI\n1 REFN 40\n1 NAME Vít /Vdovec/\n1 SEX M
+0 @d@ INDI\n1 REFN 41\n1 NAME Dora /Vdovcová/\n1 SEX F
+0 @f@ FAM\n1 HUSB @v@\n1 CHIL @d@";
+
+#[test]
+fn two_new_wives_do_not_share_one_union() {
+    let people = "0 @v@ INDI\n1 REFN 40\n1 NAME Vít /Vdovec/\n1 SEX M
+0 @d@ INDI\n1 REFN 41\n1 NAME Dora /Vdovcová/\n1 SEX F
+0 @a@ INDI\n1 REFN 42\n1 NAME Alena /První/\n1 SEX F
+0 @b@ INDI\n1 REFN 43\n1 NAME Běta /Druhá/\n1 SEX F\n";
+    let first = "0 @f1@ FAM\n1 HUSB @v@\n1 WIFE @a@\n1 MARR\n2 DATE 1777\n";
+    let second = "0 @f2@ FAM\n1 HUSB @v@\n1 WIFE @b@\n1 CHIL @d@\n1 MARR\n2 DATE 1796\n";
+    // na pořadí svateb v souboru nezáleží
+    for (name, families) in [
+        ("poradi-a", format!("{first}{second}")),
+        ("poradi-b", format!("{second}{first}")),
+    ] {
+        let dir = Dir::new(name);
+        let base = dir.ged("vdovec.ged", WIDOWER);
+        let mut s = gedcom::import_file(base, &GedcomImportOptions::default())
+            .unwrap()
+            .0;
+        let path = dir.ged("svatby.ged", &format!("{people}{families}"));
+        let (conflicts, report) = load(&mut s, &path);
+        assert_eq!(conflicts.len(), 1, "jen druh svazku: {conflicts:?}");
+        assert_eq!((report.merged_families, report.added_families), (1, 1));
+        assert_eq!(
+            unions(&s, "40"),
+            [
+                union("Alena", "1777", &[]),
+                union("Běta", "1796", &["Dora"])
+            ]
+        );
+        assert_nothing_new(&mut s, &path, true);
+    }
+}
+
+#[test]
+fn new_wife_is_not_mother_of_children_the_file_leaves_out() {
+    let dir = Dir::new("macecha");
+    let base = dir.ged("vdovec.ged", WIDOWER);
+    let mut s = gedcom::import_file(base, &GedcomImportOptions::default())
+        .unwrap()
+        .0;
+    let path = dir.ged(
+        "svatba.ged",
+        "0 @v@ INDI\n1 REFN 40\n1 NAME Vít /Vdovec/\n1 SEX M
+0 @a@ INDI\n1 REFN 42\n1 NAME Alena /První/\n1 SEX F
+0 @f1@ FAM\n1 HUSB @v@\n1 WIFE @a@\n1 MARR\n2 DATE 1777",
+    );
+    load(&mut s, &path);
+    assert_eq!(
+        unions(&s, "40"),
+        [union("", "", &["Dora"]), union("Alena", "1777", &[])]
+    );
+    assert_nothing_new(&mut s, &path, true);
+}
+
+#[test]
+fn other_wife_does_not_disappear_in_a_full_union() {
+    let dir = Dir::new("jina-matka");
+    let mut s = tree(&dir);
+    // Anna má v rodokmenu matku Marii, soubor uvádí jinou a k ní dalšího syna
+    let path = dir.ged(
+        "jina.ged",
+        "0 @o@ INDI\n1 REFN 7\n1 NAME Jan /Zkušební/\n1 SEX M
+0 @e@ INDI\n1 REFN 50\n1 NAME Eva /Jiná/\n1 SEX F
+0 @c@ INDI\n1 REFN 9\n1 NAME Anna /Zkušební/\n1 SEX F
+0 @n@ INDI\n1 REFN 51\n1 NAME Ota /Zkušební/\n1 SEX M
+0 @f@ FAM\n1 HUSB @o@\n1 WIFE @e@\n1 CHIL @c@\n1 CHIL @n@\n1 MARR\n2 DATE 1890",
+    );
+    let (conflicts, _) = load_with(&mut s, &path, true, false);
+    assert_eq!(conflicts.len(), 1, "{conflicts:?}");
+    assert_eq!(conflicts[0].label, "Rodiče");
+    assert_eq!(
+        unions(&s, "7"),
+        [
+            union("Eva", "1890", &["Ota"]),
+            union("Marie", "4.2.1878", &["Anna"])
+        ]
+    );
+}
+
+#[test]
+fn second_wedding_of_the_same_couple_is_added() {
+    let dir = Dir::new("znovu-svatba");
+    let mut s = tree(&dir);
+    let path = dir.ged(
+        "znovu.ged",
+        "0 @o@ INDI\n1 REFN 7\n1 NAME Jan /Zkušební/\n1 SEX M
+0 @m@ INDI\n1 REFN 8\n1 NAME Marie /Zkušební/\n1 SEX F
+0 @f1@ FAM\n1 HUSB @o@\n1 WIFE @m@\n1 MARR\n2 DATE 1890
+0 @f2@ FAM\n1 HUSB @o@\n1 WIFE @m@\n1 MARR\n2 DATE 4 FEB 1878",
+    );
+    let (conflicts, report) = load(&mut s, &path);
+    assert!(conflicts.is_empty(), "{conflicts:?}");
+    assert_eq!((report.merged_families, report.added_families), (1, 1));
+    assert_eq!(
+        unions(&s, "7"),
+        [
+            union("Marie", "1890", &[]),
+            union("Marie", "4.2.1878", &["Anna"])
+        ]
+    );
+    assert_nothing_new(&mut s, &path, true);
+}
+
+#[test]
+fn more_values_for_one_detail_are_separate_questions() {
+    let dir = Dir::new("vic-hodnot");
+    let mut s = tree(&dir);
+    let job = |note: &str| {
+        format!("1 OCCU kovář\n2 DATE 1880\n2 SOUR @s@\n3 PAGE fol. 2\n3 NOTE {note}\n")
+    };
+    let file = |lines: &str| {
+        format!(
+            "0 @a@ INDI\n1 REFN 7\n1 NAME Jan /Zkušební/\n1 SEX M\n{lines}0 @s@ SOUR\n1 TITL Sčítání 1880"
+        )
+    };
+    let path = dir.ged("zapis.ged", &file(&job("Původní")));
+    load(&mut s, &path);
+
+    // dvě vyznání, dvakrát totéž povolání s jiným přepisem a dvakrát totéž odpojení
+    let unlink =
+        "0 _REMOVE\n1 _PERSON 8\n2 NAME Marie /Zkušební/\n1 _FROM 9\n2 NAME Anna /Zkušební/";
+    let lines = format!(
+        "1 RELI evangelické\n1 RELI bez vyznání\n{}{}",
+        job("Druhý"),
+        job("Třetí")
+    );
+    let path = dir.ged("vic.ged", &format!("{}\n{unlink}\n{unlink}", file(&lines)));
+    let (conflicts, report) = load_with(&mut s, &path, true, false);
+    let values: Vec<&str> = conflicts.iter().map(|c| c.other_value.as_str()).collect();
+    assert_eq!(
+        values,
+        ["odpojit", "evangelické", "bez vyznání", "Druhý", "Třetí"]
+    );
+    assert!(!report.changed);
+
+    // každá hodnota má vlastní volbu: platí ta, kterou uživatel vybral
+    let other = load_other(&path, None, true).unwrap();
+    let pairs: MergePairs = s
+        .merge_proposal(&other.store, MatchOptions { same_ident: true })
+        .unwrap()
+        .persons
+        .iter()
+        .filter_map(|p| p.matched.map(|m| (p.id, m)))
+        .collect();
+    let choices: MergeChoices = s
+        .merge_conflicts(&other.store, &pairs)
+        .unwrap()
+        .iter()
+        .map(|c| {
+            let take = ["bez vyznání", "Třetí"].contains(&c.other_value.as_str());
+            (c.key.clone(), take.into())
+        })
+        .collect();
+    s.merge_from(&other.store, &pairs, &choices, "zmeny")
+        .unwrap();
+    let text = export(&s, GedcomVersion::V551);
+    assert!(text.contains("1 RELI bez vyznání"), "{text}");
+    assert!(text.contains("Třetí") && !text.contains("Druhý"), "{text}");
+}
+
+#[test]
+fn merged_spouse_keeps_both_weddings() {
+    // Jan si Marii vzal dvakrát; druhá podoba Marie zná jen pozdější svatbu
+    let dir = Dir::new("duplicita-svatby");
+    let base = dir.ged(
+        "dvakrat.ged",
+        "0 @o@ INDI\n1 REFN 7\n1 NAME Jan /Zkušební/\n1 SEX M
+0 @m@ INDI\n1 REFN 8\n1 NAME Marie /Zkušební/\n1 SEX F
+0 @n@ INDI\n1 REFN 9\n1 NAME Maria /Zkušební/\n1 SEX F
+0 @c@ INDI\n1 REFN 10\n1 NAME Ota /Zkušební/\n1 SEX M
+0 @f1@ FAM\n1 HUSB @o@\n1 WIFE @m@\n1 MARR\n2 DATE 1870
+0 @f2@ FAM\n1 HUSB @o@\n1 WIFE @m@\n1 MARR\n2 DATE 1878
+0 @f3@ FAM\n1 HUSB @o@\n1 WIFE @n@\n1 CHIL @c@\n1 MARR\n2 DATE 1878",
+    );
+    let mut s = gedcom::import_file(base, &GedcomImportOptions::default())
+        .unwrap()
+        .0;
+    let (keep, remove) = (id(&s, "8"), id(&s, "9"));
+    let preview = s.person_merge_preview(keep, remove).unwrap();
+    assert!(
+        preview.conflicts.iter().all(|c| c.other_value != "1878"),
+        "{:?}",
+        preview.conflicts
+    );
+    s.merge_persons(keep, remove, &Default::default()).unwrap();
+    assert_eq!(
+        unions(&s, "7"),
+        [
+            union("Marie", "1870", &[]),
+            union("Marie", "1878", &["Ota"])
+        ]
+    );
 }

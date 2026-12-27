@@ -236,7 +236,7 @@
         <button class="link" onclick={() => all(true)}>{tx().allRemove}</button>
       </p>
       <div class="conflicts">
-        {#each groups as g (g.subject)}
+        {#each groups as g}
           {#if g.subject}<h3>{g.subject}</h3>{/if}
           {#each g.items as c (c.key)}
             <div class="conflict" data-key={c.key}>

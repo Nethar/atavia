@@ -39,6 +39,9 @@ impl From<bool> for MergeChoice {
 /// Zeptá se na poznámku `text`, místo které má rodokmen poznámky `own`.
 fn ask(d: &mut Decider, key: &str, label: String, own: &[&str], text: &str) -> NoteChoice {
     let person = d.person;
+    let (key, asked) = d.question(key.to_string(), text, |c| {
+        c.other_value == text && c.notes == own
+    });
     let Some(partners) = &d.notes else {
         return NoteChoice::Both;
     };
@@ -57,9 +60,10 @@ fn ask(d: &mut Decider, key: &str, label: String, own: &[&str], text: &str) -> N
             }
             c.key.clone()
         }
+        None if asked => key,
         None => {
             d.conflicts.push(MergeConflict {
-                key: key.to_string(),
+                key: key.clone(),
                 subject: d.subject.clone(),
                 person,
                 label,
@@ -72,7 +76,7 @@ fn ask(d: &mut Decider, key: &str, label: String, own: &[&str], text: &str) -> N
                 frames: None,
                 finer: false,
             });
-            key.to_string()
+            key
         }
     };
     match d.choices.get(&key) {
