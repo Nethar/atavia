@@ -1,2 +1,0 @@
-Oprava: Když byl soubor rodokmenu déle zamčený zálohou nebo jiným programem, mohly se další úpravy po zavření ztratit.
-Vylepšení: Karta osoby se na pomalém disku ukáže hned a běžící záloha tolik nezdržuje ukládání.

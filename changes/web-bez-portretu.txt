@@ -1,1 +1,0 @@
-Vylepšení: Web, na kterém se portréty nemají zobrazit u nikoho, ukazuje jen jména bez prázdných koleček.

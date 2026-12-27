@@ -1,1 +1,0 @@
-Vylepšení: Když se při zavírání nepodaří uložit poslední změnu, program ukáže, co uložené není a proč, a nabídne to zkusit znovu.

@@ -1,1 +1,0 @@
-Oprava: Rodokmen se otevře hned, i když zrovna běží záloha (otevření se dřív mohlo zdržet až o půl minuty).

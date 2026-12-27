@@ -1,3 +1,0 @@
-Nová funkce: Kniha rodu umí i všechny osoby rodokmenu podle abecedy, u rodičů, partnerů a dětí je číslo stránky (Tisk a export → Kniha rodu, volba Všichni abecedně).
-Vylepšení: Okno Kniha rodu předem ukáže, kolik bude mít kniha asi stran a jak velký bude soubor, a při vytváření ukazuje postup s tlačítkem Zrušit.
-Vylepšení: Soubor PDF s knihou rodu, ve které jsou portréty a fotky, je výrazně menší.

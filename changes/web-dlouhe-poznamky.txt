@@ -1,1 +1,0 @@
-Vylepšení: Dlouhé poznámky jsou na webu na stránce osoby přes celou šířku, takže stránka není zbytečně dlouhá.

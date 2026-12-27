@@ -1,1 +1,0 @@
-Vylepšení: U obří Knihy rodu (přes 1 GB) se snímky pramenů uloží v nižší kvalitě, písmo na nich zůstane čitelné a okno na to předem upozorní.
