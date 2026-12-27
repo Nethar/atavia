@@ -86,6 +86,10 @@ test("karty dětí a ostatních osob jdou otevřít dál", async () => {
   assert.equal(half.length, 1, "nevlastní bratr z obou svazků jen jednou");
   await open("Karel", "Karel Dvojitý");
   await open("Lída", "Lída Dvojitá");
+  // Karel je Lídin vlastní bratr, Marek nevlastní po otci
+  const parents = await (await el(By.css("section.parents"))).getAttribute("textContent");
+  assert.match(parents, /sourozenci[^]*Karel[^]*po otci[^]*Marek/i);
+  assert.doesNotMatch(parents, /nevlastní sourozenci po matce/i);
   await open("Adam", "Adam Sám");
 });
 

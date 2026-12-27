@@ -771,7 +771,7 @@
                 <PersonChip
                   person={s}
                   {onselect}
-                  onremove={() => runCall(scope.removeChild(fam.family_id, s, [fam.father, fam.mother]))}
+                  onremove={() => runCall(scope.removeChild(fam.sibling_families[s.id] ?? fam.family_id, s, [fam.father, fam.mother]))}
                   removeTitle={t().card.unlinkSibling}
                 />
               {/each}

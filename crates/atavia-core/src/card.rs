@@ -103,7 +103,10 @@ pub struct ParentFamily {
     pub mother_unverified: bool,
     pub father: Option<PersonRef>,
     pub mother: Option<PersonRef>,
+    /// Vlastní sourozenci, i z dalších svazků týchž dvou rodičů (rozvod a nová svatba).
     pub siblings: Vec<PersonRef>,
+    /// Sourozenci z jiného svazku týchž rodičů a rodina, ve které jsou zapsaní.
+    pub sibling_families: BTreeMap<PersonId, FamilyId>,
     /// Nevlastní sourozenci po otci (z jeho dalších svazků).
     pub paternal_half_siblings: Vec<PersonRef>,
     /// Nevlastní sourozenci po matce (z jejích dalších svazků).
@@ -307,6 +310,23 @@ impl Store {
         Ok(events)
     }
 
+    /// Všechny svazky téže dvojice (po rozvodu se mohla vzít znovu) v pořadí, jak šly po sobě.
+    /// S jedním známým partnerem jen rodina sama.
+    pub(crate) fn couple_families(&self, family: FamilyId) -> Result<Vec<FamilyId>, StoreError> {
+        let ids = self
+            .conn
+            .prepare_cached(
+                "SELECT o.id FROM family f JOIN family o ON o.id = f.id
+                     OR (o.partner1 = f.partner1 AND o.partner2 = f.partner2)
+                     OR (o.partner1 = f.partner2 AND o.partner2 = f.partner1)
+                 WHERE f.id = ?1
+                 ORDER BY CASE WHEN o.partner1 = f.partner1 THEN o.position1 ELSE o.position2 END, o.id",
+            )?
+            .query_map([family], |r| r.get(0))?
+            .collect::<Result<_, _>>()?;
+        Ok(ids)
+    }
+
     fn children_of(&self, family: FamilyId) -> Result<Vec<PersonId>, StoreError> {
         let mut stmt = self.conn.prepare(
             "SELECT person_id FROM family_child WHERE family_id = ?1 ORDER BY position, person_id",
@@ -395,11 +415,20 @@ impl Store {
                     _ => father = Some(r),
                 }
             }
-            let siblings = self.refs(
-                self.children_of(family_id)?
-                    .into_iter()
-                    .filter(|&c| c != id),
-            )?;
+            let own_family = self.children_of(family_id)?;
+            let mut sibling_ids = Vec::new();
+            let mut sibling_families = BTreeMap::new();
+            for family in self.couple_families(family_id)? {
+                for child in self.children_of(family)? {
+                    if child == id || sibling_ids.contains(&child) {
+                        continue;
+                    }
+                    sibling_ids.push(child);
+                    if !own_family.contains(&child) {
+                        sibling_families.insert(child, family);
+                    }
+                }
+            }
             let half = |parent: &Option<PersonRef>| -> Result<Vec<PersonRef>, StoreError> {
                 let Some(parent) = parent else {
                     return Ok(Vec::new());
@@ -413,13 +442,15 @@ impl Store {
                     )?
                     .query_map(params![parent.id, family_id, id], |r| r.get(0))?
                     .collect::<Result<_, _>>()?;
-                // dítě může být ve víc svazcích rodiče (rodiče se vzali podruhé), vypíše se jednou
-                let mut seen = HashSet::new();
+                // dítě může být ve víc svazcích rodiče, vypíše se jednou; děti obou rodičů
+                // jsou vlastní sourozenci
+                let mut seen: HashSet<PersonId> = sibling_ids.iter().copied().collect();
                 ids.retain(|&c| seen.insert(c));
                 self.refs(ids)
             };
             let paternal_half_siblings = half(&father)?;
             let maternal_half_siblings = half(&mother)?;
+            let siblings = self.refs(sibling_ids)?;
             let relation_to = |p: &Option<PersonRef>| {
                 p.as_ref()
                     .map_or(link.relation(), |p| link.of(p.id))
@@ -439,6 +470,7 @@ impl Store {
                 father,
                 mother,
                 siblings,
+                sibling_families,
             });
         }
 
