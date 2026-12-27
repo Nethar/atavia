@@ -1,0 +1,3 @@
+Vylepšení: Děti přidané ze souboru GEDCOM nebo jiného rodokmenu se zařadí mezi sourozence podle data narození.
+Vylepšení: Když dítěti doplníte nebo změníte datum narození, samo se zařadí na správné místo mezi sourozence.
+Vylepšení: Při přidávání z GEDCOM nebo jiného rodokmenu je u lišících se údajů jasně vidět, co je původní a co importované.

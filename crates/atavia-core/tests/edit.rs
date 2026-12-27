@@ -827,3 +827,39 @@ fn event_details_have_fixed_order() {
         .collect();
     assert_eq!(values, ["Bohumil", "Adam", "farář", "x"]);
 }
+
+#[test]
+fn changed_birth_moves_child_among_siblings() {
+    let mut s = Store::in_memory().unwrap();
+    let father = s
+        .create_person(&person("Jan", "Novák", Sex::Male, "1890"))
+        .unwrap();
+    let mut add = |given: &str, birth: &str| {
+        s.add_relative(
+            father,
+            Relative::Child { family: None },
+            &RelativeSource::New(person(given, "Novák", Sex::Male, birth)),
+        )
+        .unwrap()
+    };
+    let (petr, karel, ota) = (add("Petr", "1920"), add("Karel", "1925"), add("Ota", ""));
+    let kids = |s: &Store| -> Vec<_> {
+        let card = s.person_card(father).unwrap().unwrap();
+        card.unions[0].children.iter().map(|c| c.id).collect()
+    };
+    assert_eq!(kids(&s), [petr, karel, ota]);
+    // doplněné datum
+    s.update_person(ota, &person("Ota", "Novák", Sex::Male, "3.4.1922"))
+        .unwrap();
+    assert_eq!(kids(&s), [petr, ota, karel]);
+    // změněné datum
+    s.update_person(petr, &person("Petr", "Novák", Sex::Male, "1930"))
+        .unwrap();
+    assert_eq!(kids(&s), [ota, karel, petr]);
+    // smazané datum
+    s.update_person(ota, &person("Ota", "Novák", Sex::Male, ""))
+        .unwrap();
+    assert_eq!(kids(&s), [karel, petr, ota]);
+    s.undo().unwrap();
+    assert_eq!(kids(&s), [ota, karel, petr]);
+}

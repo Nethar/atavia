@@ -2377,7 +2377,9 @@ fn apply(
         if merged.unchanged(&this.persons[&merged.id]) {
             event_origins.extend(origins(&merged.events));
         } else {
+            let birth = crate::edit::birth_key(conn, merged.id)?;
             event_origins.extend(write_person_data(conn, &merged)?);
+            crate::edit::reorder_after_birth(conn, merged.id, birth)?;
         }
         if let Some(om) = portrait
             && let Some(m) = media.copy(conn, om)?
@@ -2476,6 +2478,7 @@ fn apply(
                 Ok(())
             };
         let add_children = |fam: FamilyId, skip: &[PersonId]| -> Result<(), StoreError> {
+            let mut any = false;
             for (child, relation) in of.children.iter().filter(|c| !skip.contains(&c.0)) {
                 let c = ids[child];
                 let added = conn.execute(
@@ -2483,6 +2486,7 @@ fn apply(
                      VALUES (?1, ?2, ?3, (SELECT coalesce(max(position) + 1, 0) FROM family_child WHERE family_id = ?1))",
                     params![fam, c, relation],
                 )?;
+                any |= added > 0;
                 // jiný vztah k jednomu z rodičů (vlastní matka, adoptivní otec)
                 let other: Option<(PersonId, String)> = other_conn
                     .query_row(
@@ -2503,6 +2507,10 @@ fn apply(
                         params![fam, c, parent, relation],
                     )?;
                 }
+            }
+            // jen když dítě přibylo, jinak by opakované načtení něco změnilo
+            if any {
+                crate::edit::reorder_children(conn, fam)?;
             }
             Ok(())
         };

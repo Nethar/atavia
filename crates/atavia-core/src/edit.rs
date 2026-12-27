@@ -396,7 +396,9 @@ pub(crate) fn write_person(
             params![id, n.kind, n.text.trim_end()],
         )?;
     }
+    let birth = birth_key(conn, id)?;
     write_events(conn, "person_id", id, &data.events)?;
+    reorder_after_birth(conn, id, birth)?;
     if let Some(groups) = &data.groups {
         crate::search::groups::set_person_groups(conn, id, groups)?;
     }
@@ -652,7 +654,7 @@ pub(crate) fn add_child(
 }
 
 /// Seřadí děti v rodině podle data narození (děti bez data zůstanou na konci).
-fn reorder_children(conn: &Connection, family: FamilyId) -> Result<(), StoreError> {
+pub(crate) fn reorder_children(conn: &Connection, family: FamilyId) -> Result<(), StoreError> {
     let mut stmt = conn.prepare(
         "SELECT fc.person_id FROM family_child fc
          WHERE fc.family_id = ?1
@@ -667,6 +669,35 @@ fn reorder_children(conn: &Connection, family: FamilyId) -> Result<(), StoreErro
             "UPDATE family_child SET position = ?3 WHERE family_id = ?1 AND person_id = ?2 AND position <> ?3",
             params![family, id, pos as i64],
         )?;
+    }
+    Ok(())
+}
+
+/// Datum narození, podle kterého se osoba řadí mezi sourozence.
+pub(crate) fn birth_key(conn: &Connection, person: PersonId) -> Result<Option<i64>, StoreError> {
+    Ok(conn.query_row(
+        "SELECT min(sort_key) FROM event WHERE person_id = ?1 AND kind = 'birth'",
+        [person],
+        |r| r.get(0),
+    )?)
+}
+
+/// Změnilo-li se datum narození (`before` je `birth_key` před úpravou), zařadí osobu znovu
+/// mezi sourozence. Jiné úpravy pořadí dětí nemění.
+pub(crate) fn reorder_after_birth(
+    conn: &Connection,
+    person: PersonId,
+    before: Option<i64>,
+) -> Result<(), StoreError> {
+    if birth_key(conn, person)? == before {
+        return Ok(());
+    }
+    let families: Vec<FamilyId> = conn
+        .prepare("SELECT family_id FROM family_child WHERE person_id = ?1")?
+        .query_map([person], |r| r.get(0))?
+        .collect::<Result<_, _>>()?;
+    for family in families {
+        reorder_children(conn, family)?;
     }
     Ok(())
 }

@@ -64,7 +64,7 @@
     /** Druhá hodnota dosavadní jen zpřesňuje („1754“ a „3.11.1754“), je proto předem vybraná. */
     finer: boolean;
   }
-  /** `true` = hodnota z druhého rodokmenu; u poznámek nechat starou, obě, nebo nahradit n-tou. */
+  /** `true` = hodnota z druhého rodokmenu; u poznámek nechat původní, obě, nebo nahradit n-tou. */
   type Choice = boolean | "keep" | "both" | { replace: number };
   interface Report {
     added_persons: number;
@@ -83,6 +83,7 @@
   /** Soubor GEDCOM odkazuje na obrázky na disku. */
   let links = $state(false);
   let path = $state("");
+  const fileName = $derived(path.split(/[\\/]/).pop() ?? "");
   let password = $state("");
   let needsPassword = $state(false);
   let sameIdent = $state(false);
@@ -288,7 +289,7 @@
     choices[c.key] = choice;
     touched = c.key;
   }
-  /** Podobné jsou všechny texty s volbou „nechat obě / starou / nahradit“, jinak tentýž údaj u jiných osob. */
+  /** Podobné jsou všechny texty s volbou „nechat obě / původní / použít importovanou“, jinak tentýž údaj u jiných osob. */
   const similar = (c: Conflict) => conflicts.filter((o) => (c.notes.length ? o.notes.length > 0 : !o.notes.length && o.label === c.label));
   /** Nahradit jde hromadně jen tam, kde je poznámka jedna; jinak není jasné, kterou. */
   const unclear = (o: Conflict, choice: Choice) => typeof choice === "object" && o.notes.length > 1;
@@ -372,7 +373,7 @@
 </script>
 
 {#if !choosing && !(picking && step === "file")}
-<Modal title={name ? tx().titleWith(name) : tx().title} onclose={close} wide>
+<Modal title={name ? tx().titleWith(fileName) : tx().title} onclose={close} wide>
   {#if step === "file"}
     {#if busy}<p class="muted">{tx().loading}</p>{/if}
     {#if needsPassword}
@@ -465,7 +466,7 @@
         {tx().conflictsIntro}
         {#if conflicts.some((c) => c.finer)}{tx().finerIntro}{/if}
         <button class="link" onclick={() => all(false)}>{tx().allThis}</button>
-        <button class="link" onclick={() => all(true)}>{tx().allOther(name)}</button>
+        <button class="link" onclick={() => all(true)}>{tx().allOther}</button>
       </p>
       {#snippet similarChoice(c: Conflict)}
         {@const all = similar(c)}
@@ -498,14 +499,14 @@
               <div class="texts">
                 {#each c.notes as text, i}
                   <div class="text">
-                    <span class="muted small">{c.notes.length === 1 ? tx().thisTree : tx().noteNth(i + 1)}</span>
+                    <span class="muted small">{c.notes.length === 1 ? tx().noteThis : tx().noteNth(i + 1)}</span>
                     <div class="value">{text}</div>
                   </div>
                 {/each}
               </div>
               <div class="texts">
                 <div class="text">
-                  <span class="muted small">{name}</span>
+                  <span class="muted small">{tx().noteImported}</span>
                   <div class="value">{c.other_value}</div>
                 </div>
               </div>
@@ -538,7 +539,7 @@
                 {:else if c.other_media !== null}
                   {#if previews[c.other_media]}<img src={previews[c.other_media]} alt={tx().portraitOther} use:hoverPreview={previews[c.other_media]} />{:else}<span class="muted">{tx().image}</span>{/if}
                 {:else}<span class="value">{c.other_value}</span>{/if}
-                <span class="muted small">{name}</span>
+                <span class="muted small">{tx().imported}</span>
               </label>
               {#if touched === c.key && similar(c).length > 1}<div class="answers">{@render similarChoice(c)}</div>{/if}
             </div>

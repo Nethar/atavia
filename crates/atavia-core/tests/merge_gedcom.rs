@@ -1912,3 +1912,55 @@ fn new_number_in_a_file_with_known_numbers_is_a_new_person() {
         "g1"
     ));
 }
+
+/// ID dětí první rodiny Jana (7) v pořadí, jak jsou na kartě.
+fn children(s: &Store) -> Vec<String> {
+    let people = s.person_summaries().unwrap();
+    card(s, "7").unions[0]
+        .children
+        .iter()
+        .map(|c| people.iter().find(|p| p.id == c.id).unwrap().ident.clone())
+        .collect()
+}
+
+#[test]
+fn added_children_are_sorted_by_birth() {
+    let dir = Dir::new("poradi-deti");
+    let mut s = tree(&dir);
+    let family = "0 @o@ INDI\n1 REFN 7\n1 NAME Jan /Zkušební/\n1 SEX M\n0 @m@ INDI\n1 REFN 8\n1 NAME Marie /Zkušební/\n1 SEX F";
+    let child = |id: &str, name: &str, birth: &str| {
+        let birth = if birth.is_empty() {
+            String::new()
+        } else {
+            format!("\n1 BIRT\n2 DATE {birth}")
+        };
+        format!("\n0 @{id}@ INDI\n1 REFN {id}\n1 NAME {name} /Zkušební/\n1 SEX M{birth}")
+    };
+    let links = |ids: &[&str]| {
+        let list: String = ids.iter().map(|i| format!("\n1 CHIL @{i}@")).collect();
+        format!("\n0 @f@ FAM\n1 HUSB @o@\n1 WIFE @m@{list}")
+    };
+    let path = dir.ged(
+        "deti.ged",
+        &format!(
+            "{family}{}{}{}{}{}",
+            child("m1", "Cyril", "1899"),
+            child("m2", "Bez", ""),
+            child("m3", "Adam", "1 JAN 1860"),
+            child("m4", "Data", ""),
+            links(&["m1", "m2", "m3", "m4"])
+        ),
+    );
+    load(&mut s, &path);
+    let order = children(&s);
+    assert_eq!(order, ["m3", "9", "m1", "m2", "m4"]);
+    assert_nothing_new(&mut s, &path, true);
+    assert_eq!(children(&s), order);
+
+    // doplněné datum narození přesune dítě na jeho místo
+    let path = dir.ged("datum.ged", child("m4", "Data", "1855").trim());
+    load(&mut s, &path);
+    assert_eq!(children(&s)[0], "m4");
+    s.undo().unwrap();
+    assert_eq!(children(&s), order);
+}
