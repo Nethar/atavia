@@ -1,0 +1,4 @@
+Oprava: Měl-li pár víc svateb, soubor GEDCOM s číslem svatby z exportu opraví tu správnou, i když v něm není datum.
+Vylepšení: Poznámka k místu se zapíše do GEDCOM a načte se z něj zpět, i při přidání do otevřeného rodokmenu.
+Vylepšení: Správa míst u adresy z registru ČÚZK připomene, že registr zná jen dnešní čísla domů.
+Vylepšení: Po sloučení osoby zapsané dvakrát se děti ze spojeného svazku seřadí podle data narození.

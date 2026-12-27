@@ -503,11 +503,14 @@ fn apply(
             [fa],
             |r| r.get(0),
         )?;
-        conn.execute(
+        let added = conn.execute(
             "INSERT OR IGNORE INTO family_child (family_id, person_id, relation, position, other_parent, other_relation)
              SELECT ?1, person_id, relation, position + ?3, other_parent, other_relation FROM family_child WHERE family_id = ?2",
             [*fa, *fb, next],
         )?;
+        if added > 0 {
+            crate::edit::reorder_children(conn, *fa)?;
+        }
         for (table, col) in references(conn, "family")? {
             if table == "family_child" || table == "event" {
                 continue;

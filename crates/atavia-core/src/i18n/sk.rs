@@ -1400,6 +1400,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("merge.source.volume", "Zväzok"),
     ("merge.source.url", "Odkaz na knihu"),
     ("merge.source.note", "Poznámka ku knihe"),
+    ("merge.place_note", "Poznámka k miestu"),
     ("merge.remove.parent", "Rodič"),
     ("merge.remove.partner", "Partner"),
     ("merge.remove.unlink", "odpojiť"),

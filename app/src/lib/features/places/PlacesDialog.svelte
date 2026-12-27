@@ -984,6 +984,7 @@
                       <label><input type="radio" name="address" checked={addressChoice === i} onchange={() => (addressChoice = i)} /> {a.label}</label>
                     {/each}
                   </div>
+                  <span class="sub">{tx().addressToday}</span>
                   <button class="primary" onclick={() => confirm(addresses![addressChoice])}>{tx().useAddress}</button>
                 {:else}
                   <span class="sub">{tx().noAddress}</span>

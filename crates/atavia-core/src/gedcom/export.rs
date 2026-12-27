@@ -133,7 +133,7 @@ impl Out {
         }
     }
 
-    /// Jiné názvy a souřadnice místa pod řádkem PLAC.
+    /// Jiné názvy, souřadnice a poznámka místa pod řádkem PLAC.
     fn place_details(&mut self, level: usize, d: &crate::places::gedcom::PlaceDetails) {
         use crate::places::gedcom::format_coord;
         for (name, lang) in &d.names {
@@ -146,6 +146,9 @@ impl Out {
             self.raw(level, "MAP", "");
             self.raw(level + 1, "LATI", &format_coord(lat, 'N', 'S'));
             self.raw(level + 1, "LONG", &format_coord(lon, 'E', 'W'));
+        }
+        if !d.note.is_empty() {
+            self.line(level, "NOTE", &d.note);
         }
     }
 
@@ -725,9 +728,11 @@ impl Store {
                 };
                 out.line(2, "TYPE", &ty);
             }
-            // číslo události, kterých může být víc: podle něj ji opraví soubor se změnami
+            // číslo události, kterých může být víc: podle něj ji opraví soubor se změnami; titíž
+            // partneři mohli mít svateb víc
             if let Some(tree) = tree
-                && !crate::media::merge::SINGLE_EVENTS.contains(&kind.as_str())
+                && (matches!(kind.as_str(), "marriage" | "divorce")
+                    || !crate::media::merge::SINGLE_EVENTS.contains(&kind.as_str()))
             {
                 out.uid(2, &uid::uid_text(tree, UidKind::Event, *id));
             }

@@ -1,7 +1,7 @@
 // Jednotné ovládání: nová osoba rovnou na kartě, nabídka na pravém tlačítku u osoby,
 // Zpět v nabídce Rodokmen a mazání bez dotazu s tlačítkem Zpět v oznámení. Syntetická data.
 import { test } from "node:test";
-import { assert, By, byText, click, containing, driver, el, gone, Key, menu, newTreeWithPerson, useApp, addWoman, settled } from "./helpers.mjs";
+import { assert, By, byText, click, containing, driver, el, gone, Key, menu, newTreeWithPerson, useApp, addWoman, settled, nameFocused } from "./helpers.mjs";
 
 useApp({ inlineCard: true });
 
@@ -16,11 +16,7 @@ async function personMenu(name, item) {
 test("nová osoba se založí rovnou a jméno se píše do karty", async () => {
   await newTreeWithPerson();
   await addWoman();
-  await driver.wait(
-    async () => (await driver.switchTo().activeElement().getAttribute("placeholder")) === "Jméno",
-    5000,
-    "kurzor není ve jméně nové osoby",
-  );
+  await nameFocused();
   assert.equal((await driver.findElements(By.css("[aria-modal]"))).length, 0, "bez okna s tlačítkem Přidat");
   await driver.switchTo().activeElement().sendKeys("Marie", Key.TAB);
   await (await el(By.xpath(`${editor}//input[@placeholder='Příjmení']`))).sendKeys("Zkušební", Key.TAB);
@@ -59,11 +55,7 @@ test("smazání osoby se neptá a jde vrátit z oznámení", async () => {
 
 test("po smazání se vrátí naposledy zobrazená osoba a šipka zpět nevede na prázdnou kartu", async () => {
   await addWoman();
-  await driver.wait(
-    async () => (await driver.switchTo().activeElement().getAttribute("placeholder")) === "Jméno",
-    5000,
-    "kurzor není ve jméně nové osoby",
-  );
+  await nameFocused();
   await driver.switchTo().activeElement().sendKeys("eva", Key.TAB);
   await el(containing("eva", "h1"));
   await settled();

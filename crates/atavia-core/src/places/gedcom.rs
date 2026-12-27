@@ -1,5 +1,5 @@
-//! Údaje míst v GEDCOM: souřadnice (`PLAC` › `MAP` › `LATI`/`LONG`) a jiné názvy
-//! (7.0 `TRAN` s `LANG`, v 5.5.1 vlastní značka `_TRAN`).
+//! Údaje míst v GEDCOM: souřadnice (`PLAC` › `MAP` › `LATI`/`LONG`), poznámka (`PLAC` › `NOTE`)
+//! a jiné názvy (7.0 `TRAN` s `LANG`, v 5.5.1 vlastní značka `_TRAN`).
 
 use std::collections::HashMap;
 
@@ -8,17 +8,18 @@ use rusqlite::{Connection, params};
 use crate::gedcom::Node;
 use crate::store::StoreError;
 
-/// Souřadnice a jiné názvy jednoho místa.
+/// Souřadnice, poznámka a jiné názvy jednoho místa.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub(crate) struct PlaceDetails {
     pub coords: Option<(f64, f64)>,
     /// Jiné názvy s jazykem (BCP 47, může být prázdný).
     pub names: Vec<(String, String)>,
+    pub note: String,
 }
 
 impl PlaceDetails {
     fn is_empty(&self) -> bool {
-        self.coords.is_none() && self.names.is_empty()
+        self.coords.is_none() && self.names.is_empty() && self.note.is_empty()
     }
 }
 
@@ -53,6 +54,12 @@ pub(crate) fn load(conn: &Connection) -> Result<HashMap<String, PlaceDetails>, S
             out.entry(place).or_default().names.push((name, lang));
         }
     }
+    let mut stmt =
+        conn.prepare("SELECT name, note FROM place WHERE trim(coalesce(note, '')) <> ''")?;
+    for row in stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))? {
+        let (name, note) = row?;
+        out.entry(name).or_default().note = note.trim().to_string();
+    }
     Ok(out)
 }
 
@@ -85,8 +92,8 @@ pub(crate) fn parse_coord(text: &str, positive: char, negative: char) -> Option<
     v.is_finite().then_some(sign * v)
 }
 
-/// Údaje jednoho řádku PLAC.
-fn details_of(plac: &Node) -> PlaceDetails {
+/// Údaje jednoho řádku PLAC. `text` vrátí znění poznámky (i odkazem na záznam).
+fn details_of(plac: &Node, text: &dyn Fn(&Node) -> String) -> PlaceDetails {
     let mut d = PlaceDetails::default();
     if let Some(map) = plac.child("MAP") {
         let lat = parse_coord(map.value_of("LATI"), 'N', 'S');
@@ -109,21 +116,47 @@ fn details_of(plac: &Node) -> PlaceDetails {
                 .push((name.to_string(), tran.value_of("LANG").trim().to_string()));
         }
     }
+    for n in plac
+        .children
+        .iter()
+        .filter(|c| c.tag == "NOTE" || c.tag == "SNOTE")
+    {
+        add_note(&mut d.note, &text(n));
+    }
     d
 }
 
+/// Připíše poznámku, pokud v dosavadní ještě není.
+fn add_note(note: &mut String, text: &str) {
+    let text = text.trim();
+    if text.is_empty() || note.contains(text) {
+        return;
+    }
+    if text.contains(note.as_str()) {
+        note.clear();
+    }
+    if !note.is_empty() {
+        note.push('\n');
+    }
+    note.push_str(text);
+}
+
 /// Projde všechny záznamy a posbírá údaje míst podle názvu (první souřadnice vyhrávají,
-/// jiné názvy se slučují bez opakování).
-pub(crate) fn collect(records: &[Node]) -> HashMap<String, PlaceDetails> {
-    fn walk(node: &Node, out: &mut HashMap<String, PlaceDetails>) {
+/// jiné názvy a poznámky se slučují bez opakování).
+pub(crate) fn collect(
+    records: &[Node],
+    text: &dyn Fn(&Node) -> String,
+) -> HashMap<String, PlaceDetails> {
+    fn walk(node: &Node, text: &dyn Fn(&Node) -> String, out: &mut HashMap<String, PlaceDetails>) {
         if node.tag == "PLAC" {
             let name = node.value.trim();
-            let d = details_of(node);
+            let d = details_of(node, text);
             if !name.is_empty() && !d.is_empty() {
                 let e = out.entry(name.to_string()).or_default();
                 if e.coords.is_none() {
                     e.coords = d.coords;
                 }
+                add_note(&mut e.note, &d.note);
                 for n in d.names {
                     if !e.names.iter().any(|(m, _)| m == &n.0) {
                         e.names.push(n);
@@ -132,12 +165,12 @@ pub(crate) fn collect(records: &[Node]) -> HashMap<String, PlaceDetails> {
             }
         }
         for c in &node.children {
-            walk(c, out);
+            walk(c, text, out);
         }
     }
     let mut out = HashMap::new();
     for r in records {
-        walk(r, &mut out);
+        walk(r, text, &mut out);
     }
     out
 }
@@ -156,6 +189,12 @@ pub(crate) fn apply(
             conn.execute(
                 "UPDATE place SET lat = ?2, lon = ?3 WHERE id = ?1 AND lat IS NULL",
                 params![id, lat, lon],
+            )?;
+        }
+        if !d.note.is_empty() {
+            conn.execute(
+                "UPDATE place SET note = ?2 WHERE id = ?1 AND trim(coalesce(note, '')) = ''",
+                params![id, d.note],
             )?;
         }
         for (alt, lang) in &d.names {

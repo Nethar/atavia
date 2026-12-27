@@ -56,6 +56,7 @@
   <tr><th>Značka</th><th>Událost</th><th>Když už v rodokmenu je</th></tr>
   <tr><td><code>BIRT</code>, <code>CHR</code>, <code>CONF</code>, <code>DEAT</code>, <code>BURI</code></td><td>narození, křest, biřmování, úmrtí, pohřeb</td><td>doplní se, na rozdíly se program zeptá</td></tr>
   <tr><td><code>MARR</code>, <code>DIV</code> (u rodiny)</td><td>svatba, rozvod</td><td>doplní se, na rozdíly se program zeptá</td></tr>
+  <tr><td><code>MARR</code> u páru, který měl svateb víc</td><td>další svatba týchž dvou</td><td>s <a href="#gedcom-skript-id">ID události</a> se opraví ta správná, bez něj se vybere podle data</td></tr>
   <tr><td><code>RESI</code>, <code>OCCU</code>, <code>EDUC</code></td><td>bydliště, povolání, vzdělání</td><td>s <a href="#gedcom-skript-id">ID události</a> se opraví, bez něj přibude jako další</td></tr>
 </table>
 <p>Pod událostí může být:</p>
@@ -63,7 +64,7 @@
   <tr><th>Řádek</th><th>Význam</th></tr>
   <tr><td><code>2 DATE 13 MAR 1850</code></td><td>Datum, měsíce anglickými zkratkami. Také <code>MAR 1850</code>, <code>1850</code>, <code>ABT 1723</code> (okolo), <code>BEF 1836</code>
     (před), <code>AFT 1840</code> (po), <code>BET 1850 AND 1855</code> (mezi), <code>FROM 1880 TO 1900</code> (od–do).</td></tr>
-  <tr><td><code>2 PLAC Tábor</code></td><td>Místo, pište ho stejně jako v rodokmenu.</td></tr>
+  <tr><td><code>2 PLAC Tábor</code></td><td>Místo, pište ho stejně jako v rodokmenu. Může mít <a href="#gedcom-skript-mista">souřadnice a poznámku</a>.</td></tr>
   <tr><td><code>2 NOTE …</code></td><td>Poznámka k události.</td></tr>
   <tr><td><code>2 CAUS …</code></td><td>Příčina úmrtí.</td></tr>
   <tr><td><code>2 _GODP</code>, <code>2 _WITN</code>, <code>2 _OFFI</code>, <code>2 _MIDW</code></td><td>Kmotr, svědek, křtící nebo oddávající, porodní bába. Každý člověk má vlastní řádek.</td></tr>
@@ -72,6 +73,22 @@
   <tr><td><code>2 _UNVERIFIED Y</code></td><td>Údaj <a href="#k-overeni">k ověření</a>.</td></tr>
 </table>
 <p>Za jméno můžete připsat povolání a bydliště: <code>2 _WITN Josef Malý, rolník, Tábor 7</code>. Čárky lidi neoddělují, jeden řádek je vždy jeden člověk.</p>
+
+<h2 id="gedcom-skript-mista">Souřadnice a poznámka místa</h2>
+<p>Patří pod řádek <code>PLAC</code> u kterékoli události. Platí pro místo jako celek, stačí je tedy uvést jednou:</p>
+<pre>1 RESI
+2 DATE 1880
+2 PLAC Tábor č. 5
+3 MAP
+4 LATI N49.4144
+4 LONG E14.6578
+3 NOTE Dům u brány, zbořený roku 1901</pre>
+<ul>
+  <li><strong>Souřadnice</strong> se píšou ve stupních s desetinnou tečkou: <code>N</code> nebo <code>S</code> pro šířku, <code>E</code> nebo
+    <code>W</code> pro délku. Doplní se jen místu, které je ještě nemá. Jiné změníte ve <a href="#mista">Správě míst</a>.</li>
+  <li><strong>Poznámka</strong> se doplní místu, které žádnou nemá. Je-li tam jiná, program se zeptá. Poznámka k události patří o úroveň výš, na
+    řádek <code>2 NOTE</code>.</li>
+</ul>
 
 <h2 id="gedcom-skript-prameny">Prameny, přepisy a snímky</h2>
 <p>Kniha je samostatný záznam <code>SOUR</code>, archiv záznam <code>REPO</code>. Zápis z knihy patří pod událost:</p>
@@ -123,7 +140,7 @@
 </ul>
 
 <h2 id="gedcom-skript-id">Oprava podle ID události a knihy</h2>
-<p>Bydlišť, povolání i knih může být víc, takže samotný text neřekne, který záznam opravujete. Export proto u každého píše stálé ID:
+<p>Bydlišť, povolání, svateb i knih může být víc, takže samotný text neřekne, který záznam opravujete. Export proto u každého píše stálé ID:
   <code>_UID</code> v GEDCOM 5.5.1, <code>UID</code> v GEDCOM 7.</p>
 <pre>1 OCCU mlynář
 2 _UID 3f2a9c10-77b1-8d04-8e01-0000000001a7
@@ -193,7 +210,7 @@
   <tr><td>jméno, datum, místo, vyznání, příčina úmrtí, rodiče, druh svazku</td><td>vyberete jednu hodnotu</td></tr>
   <tr><td>přepis nebo odkaz u téhož zápisu</td><td>vyberete jeden; na nový obrázek se neptá, přidá ho</td></tr>
   <tr><td>rámeček na témž obrázku</td><td>okno ukáže oba výřezy a vyberete jeden</td></tr>
-  <tr><td>poznámka osoby, rodiny nebo události</td><td>nahradit starou, nechat starou, nebo nechat obě</td></tr>
+  <tr><td>poznámka osoby, rodiny, události nebo místa</td><td>nechat obě, nechat původní, nebo použít importovanou</td></tr>
   <tr><td>poznámka, která obsahuje celou dosavadní a pokračuje</td><td>prodlouží se bez ptaní</td></tr>
 </table>
 <p>Co jste odmítli, ze souboru vyřaďte, jinak se program příště zeptá znovu. Poznámky „Křtil: …“ nebo „Kmotr: …“ tvoří export sám
@@ -317,6 +334,8 @@ Pravidla:
 - Narození a křest jsou dvě události. Neříká-li zápis, které datum uvádí, zeptej se.
 - Oprava bydliště, povolání, vzdělání nebo knihy: pošli celé správné znění s _UID opsaným z exportu. Nová událost nebo kniha je bez _UID, žádné si nevymýšlej.
 - Bydliště a povolání, které už v rodokmenu je a nemění se, znovu nepiš.
+- Měl-li pár víc svateb, opiš k opravované svatbě _UID z exportu.
+- Místo: název podle exportu. Pod 2 PLAC může být 3 MAP se 4 LATI N49.4144 a 4 LONG E14.6578 (jen místu, které souřadnice v exportu nemá) a 3 NOTE poznámka k místu. Souřadnice neodhaduj.
 - Lidé u události: 2 _GODP kmotr, 2 _WITN svědek, 2 _OFFI křtící nebo oddávající, 2 _MIDW porodní bába. Každý na vlastním řádku, za jménem může být povolání a bydliště.
 - Kniha prohledaná bez výsledku: u osoby 1 _SEARCH s odkazem na knihu, 2 _EXTENT roky nebo strany, 2 _RESULT not_found. Kniha, kterou zbývá projít, má todo.
 - Zápis z knihy: 2 SOUR, pod ním 3 PAGE strana, 3 _URL odkaz, 3 NOTE přepis, 3 OBJE obrázky. Celý ho napiš jednou, k hlavní události (o které zápis je), a dej mu 3 _UID a 3 EVEN se značkou té události, třeba 3 EVEN MARR.

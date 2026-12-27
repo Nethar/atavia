@@ -1281,6 +1281,25 @@ pub(crate) fn merge_events(
     other: &[EventRow],
 ) {
     for kind in SINGLE_EVENTS {
+        // číslo události má přednost, ať už je hlavní, nebo ne
+        let mut by_number = false;
+        for o in other.iter().filter(|e| e.kind == *kind) {
+            if let Some(t) = this
+                .iter_mut()
+                .find(|t| t.kind == o.kind && o.known == Some(t.id))
+            {
+                let key = if t.primary {
+                    format!("{key}:event:{kind}")
+                } else {
+                    format!("{key}:event:{}", t.id)
+                };
+                merge_single_event(d, &key, t, o);
+                by_number = true;
+            }
+        }
+        if by_number {
+            continue;
+        }
         let Some(o) = other
             .iter()
             .filter(|e| e.kind == *kind)
@@ -1644,6 +1663,25 @@ pub(crate) fn merge_person(
         }
     }
     p
+}
+
+/// Rodina tohoto rodokmenu, jejíž svatbu nebo rozvod soubor uvádí číslem z exportu. Partneři
+/// si nesmí odporovat, číslo opsané k jinému páru nic neznamená.
+fn known_family(this: &TreeData, other_fam: &FamilyRow, map: &MergePairs) -> Option<FamilyId> {
+    let theirs: BTreeSet<PersonId> = other_fam
+        .partners()
+        .filter_map(|p| map.get(&p).copied())
+        .collect();
+    let new = other_fam.partners().count() - theirs.len();
+    other_fam.events.iter().find_map(|o| {
+        let id = o.known?;
+        let f = this
+            .families
+            .values()
+            .find(|f| f.events.iter().any(|t| t.id == id && t.kind == o.kind))?;
+        let ours: BTreeSet<PersonId> = f.partners().collect();
+        (!ours.is_disjoint(&theirs) && ours.union(&theirs).count() + new <= 2).then_some(f.id)
+    })
 }
 
 /// Shodná rodina tohoto rodokmenu k rodině druhého (podle partnerů a dětí). Titíž dva mohli mít
@@ -2089,6 +2127,7 @@ impl Store {
         merge_ids::plan_sources(&mut d, &self.conn, &other.conn)?;
         plan_persons(&mut d, &this, &data, pairs, &mut records)?;
         plan_families(&mut d, &this, &data, pairs, &mut records)?;
+        merge_ids::plan_places(&mut d, &self.conn, &other.conn)?;
         Ok(d.conflicts)
     }
 
@@ -2246,9 +2285,18 @@ fn plan_families(
             .unwrap_or_default()
     };
     let mut out = Vec::new();
-    let mut used = HashSet::new();
+    // svazky poznané podle čísla mají přednost, ostatní je už nedostanou
+    let known: HashMap<FamilyId, FamilyId> = other
+        .families
+        .values()
+        .filter_map(|of| Some((of.id, known_family(this, of, pairs)?)))
+        .collect();
+    let mut used: HashSet<FamilyId> = known.values().copied().collect();
     for of in other.families.values() {
-        let target = matching_family(this, of, pairs, &used);
+        let target = known
+            .get(&of.id)
+            .copied()
+            .or_else(|| matching_family(this, of, pairs, &used));
         used.extend(target);
         // Dítě, které už v tomto rodokmenu má jiné rodiče: rozhodne uživatel.
         let mut skip = Vec::new();
@@ -2367,6 +2415,7 @@ fn apply(
     for (id, source) in merge_ids::plan_sources(&mut d, conn, other_conn)? {
         crate::sources::write_source(conn, id, &source)?;
     }
+    let place_notes = merge_ids::plan_places(&mut d, conn, other_conn)?;
     // osoba druhého rodokmenu → osoba tohoto
     let mut ids: HashMap<PersonId, PersonId> = pairs.iter().map(|(o, t)| (*o, *t)).collect();
     // událost tohoto rodokmenu ← událost druhého (prameny a propojené osoby)
@@ -2651,6 +2700,12 @@ fn apply(
     sources.copy_unused(conn)?;
     // typ, souřadnice, jiné názvy a nadřazená místa míst
     crate::places::merge::copy_details(conn, other_conn)?;
+    for (id, note) in place_notes {
+        conn.execute(
+            "UPDATE place SET note = ?2 WHERE id = ?1",
+            params![id, note],
+        )?;
+    }
 
     report.added_media = media.added;
     report.same_media = media.same;

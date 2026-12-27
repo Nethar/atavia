@@ -1868,8 +1868,9 @@ impl Store {
              UPDATE event SET is_primary = 1 WHERE id IN
                  (SELECT min(id) FROM event GROUP BY person_id, family_id, kind HAVING max(is_primary) = 0);",
         )?;
-        // souřadnice a jiné názvy míst (PLAC › MAP, TRAN)
-        crate::places::gedcom::apply(&w.tx, &w.places, &crate::places::gedcom::collect(records))?;
+        // souřadnice, poznámky a jiné názvy míst (PLAC › MAP, NOTE, TRAN)
+        let details = crate::places::gedcom::collect(records, &|n| ctx.note_text(n));
+        crate::places::gedcom::apply(&w.tx, &w.places, &details)?;
         ctx.report.events = w.events;
         let report = ctx.report;
         w.tx.commit()?;
