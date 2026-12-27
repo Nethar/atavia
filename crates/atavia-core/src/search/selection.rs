@@ -64,10 +64,15 @@ impl Links {
             }
         }
         let mut stmt = conn.prepare("SELECT family_id, person_id FROM family_child")?;
-        let mut kids: HashMap<i64, Vec<PersonId>> = HashMap::new();
+        // sourozenci jsou děti téže dvojice, i když se vzala víckrát; jinak děti téže rodiny
+        let couple = |family: i64| match families.get(&family).map(Vec::as_slice) {
+            Some(&[a, b]) => (a.min(b), Some(a.max(b))),
+            _ => (family, None),
+        };
+        let mut kids: HashMap<(i64, Option<i64>), Vec<PersonId>> = HashMap::new();
         for row in stmt.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, PersonId>(1)?)))? {
             let (family, child) = row?;
-            kids.entry(family).or_default().push(child);
+            kids.entry(couple(family)).or_default().push(child);
             for &p in families.get(&family).into_iter().flatten() {
                 links.parents.entry(child).or_default().push(p);
                 links.children.entry(p).or_default().push(child);
