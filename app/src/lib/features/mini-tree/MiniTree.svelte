@@ -21,11 +21,13 @@
 
   const family = $derived(card.parents[0] ?? null);
   const siblings = $derived(family?.siblings.filter((s) => s.id !== card.person.id) ?? []);
-  const partners = $derived(card.unions.map((u) => u.partner).filter((p): p is PersonRef => !!p));
-  const children = $derived.by(() => {
+  /** Každá osoba jen jednou: dvojice může mít víc svazků (rozvod a nová svatba) a dítě být v obou. */
+  function once(people: PersonRef[]): PersonRef[] {
     const seen = new Set<number>();
-    return card.unions.flatMap((u) => u.children).filter((c) => !seen.has(c.id) && !!seen.add(c.id));
-  });
+    return people.filter((p) => !seen.has(p.id) && !!seen.add(p.id));
+  }
+  const partners = $derived(once(card.unions.map((u) => u.partner).filter((p): p is PersonRef => !!p)));
+  const children = $derived(once(card.unions.flatMap((u) => u.children)));
 
   /** Rok narození (*1860), bez data narození rok úmrtí (†1920). */
   function year(p: PersonRef): string {

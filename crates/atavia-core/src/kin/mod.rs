@@ -190,11 +190,23 @@ impl Graph {
         let spouses: Vec<PersonId> = ids.iter().flat_map(|&i| self.spouses(i)).collect();
         ids.into_iter().chain(spouses).collect()
     }
+    /// Druh svazku dvojice. Když jich má víc (rozvod a nová svatba), platí manželství,
+    /// jinak první z nich.
     fn union_kind(&self, a: PersonId, b: PersonId) -> &str {
-        self.partners
+        let mut kinds = self
+            .partners
             .get(&a)
-            .and_then(|v| v.iter().find(|(p, _)| *p == b))
-            .map_or("partners", |(_, k)| k.as_str())
+            .into_iter()
+            .flatten()
+            .filter(|(p, _)| *p == b)
+            .map(|(_, k)| k.as_str());
+        let first = kinds.next().unwrap_or("partners");
+        let married = UnionKind::Married.code();
+        if first == married || kinds.any(|k| k == married) {
+            married
+        } else {
+            first
+        }
     }
 
     fn siblings(&self, id: PersonId) -> Vec<PersonId> {

@@ -1,0 +1,2 @@
+Oprava: Karta osoby se otevře i tehdy, když má dva svazky s týmž partnerem (rozvod a nová svatba), a nezablokuje karty ostatních.
+Oprava: Vztah dvojice, která se po rozvodu znovu vzala, se píše jako manžel a manželka, ne jako bývalí manželé.
