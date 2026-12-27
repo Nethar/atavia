@@ -5,8 +5,8 @@
   <li>Otevřete svůj rodokmen a zvolte <strong>Soubor → Importovat → Přidat z GEDCOM nebo jiného rodokmenu…</strong></li>
   <li>Vyberte soubor <code>.ged</code> nebo <code>.gdz</code>.</li>
   <li>Zkontrolujte, kdo se s kým spojí a kdo přibude (hlavně v záložce <strong>Ke kontrole</strong>, pokud tam je), a klikněte na <strong>Pokračovat</strong>.</li>
-  <li>U údajů, které se liší, vyberte správné. Přesnější datum nebo místo je už vybrané, jinak je označená dosavadní hodnota. Stejnou volbu dáte ostatním
-    odkazem <strong>Použít u všech podobných</strong>, úplně všechno ze souboru přijmete nahoře odkazem <strong>vše z rodokmenu…</strong></li>
+  <li>U údajů, které se liší, vyberte, které platí: <em>původní</em> z rodokmenu, nebo <em>importované</em> ze souboru. Přesnější datum nebo místo je už vybrané, jinak je označená původní hodnota. Stejnou volbu dáte ostatním
+    odkazem <strong>Použít u všech podobných</strong>, úplně všechno ze souboru přijmete nahoře odkazem <strong>vše importované</strong>.</li>
   <li>Klikněte na <strong>Spojit rodokmeny</strong>.</li>
 </ol>
 <p class="done"><strong>Hotovo.</strong> Celé načtení vrátíte jedním <a href="#zpet">Zpět</a>, dokud program nezavřete. Když tentýž soubor načtete znovu, nic se nezdvojí
@@ -106,6 +106,7 @@
   <tr><td>nový</td><td>doplní se</td></tr>
   <tr><td>jiné jméno, narození, křest, úmrtí, pohřeb, svatba, vyznání nebo rodiče</td><td>vyberete, který platí</td></tr>
   <tr><td>přesnější datum (<em>okolo 1754</em> a <em>3.11.1754</em>) nebo místo (<em>Tábor</em> a <em>Tábor 22</em>)</td><td>nové je předem vybrané, můžete to změnit</td></tr>
+  <tr><td>nové dítě v rodině</td><td>zařadí se mezi sourozence podle data narození, děti bez data jsou na konci</td></tr>
   <tr><td>jiné bydliště nebo povolání</td><td>přibude jako další, <a href="#gedcom-skript-id">s ID z exportu</a> se opraví původní</td></tr>
   <tr><td>jiný rámeček na témž snímku</td><td>vyberete podle obou výřezů</td></tr>
   <tr><td><a href="#gedcom-skript-smazat">pokyn k odpojení nebo smazání</a></td><td>program se zeptá</td></tr>
@@ -113,8 +114,8 @@
   <tr><td>zápis ze stejného pramene a strany</td><td>doplní se, co v něm chybí; u jiného přepisu nebo odkazu vyberete</td></tr>
   <tr><td>stejný pramen (název, autor, archiv, signatura, svazek)</td><td>nezaloží se podruhé</td></tr>
   <tr><td>delší poznámka, která obsahuje celou dosavadní</td><td>dosavadní se prodlouží</td></tr>
-  <tr><td>jinak znějící poznámka osoby, rodiny nebo události</td><td>vyberete: <strong>Nahradit starou novou</strong>, <strong>Nechat
-    starou</strong>, nebo <strong>Nechat obě</strong></td></tr>
+  <tr><td>jinak znějící poznámka osoby, rodiny nebo události</td><td>vyberete: <strong>Nechat obě</strong>, <strong>Nechat
+    původní</strong>, nebo <strong>Použít importovanou</strong></td></tr>
   <tr><td>chybí</td><td>nic se nesmaže</td></tr>
 </table>
 <h2 id="zmeny-gedcom-snimky">Odebrání a výměna snímků</h2>
@@ -126,7 +127,7 @@
   <li>Zaškrtněte, co se má provést, nebo nahoře <strong>Vybrat vše</strong>. Dokud nic nezaškrtnete, snímky zůstanou, jak jsou.</li>
   <li>Klikněte na <strong>Spojit rodokmeny</strong>.</li>
 </ol>
-<figure class="fig"><a href="img/napoveda/snimky-importem.webp"><img src="img/napoveda/snimky-importem.webp" width="834" height="458" alt="Okno se seznamem snímků: dva se odeberou od zápisu, z toho jeden zůstane jinde a druhý se smaže úplně, třetí se vymění" loading="lazy" decoding="async" /></a></figure>
+<figure class="fig"><a href="img/napoveda/snimky-importem.webp"><img src="img/napoveda/snimky-importem.webp" width="800" height="440" alt="Okno se seznamem snímků: dva se odeberou od zápisu, z toho jeden zůstane jinde a druhý se smaže úplně, třetí se vymění" loading="lazy" decoding="async" /></a></figure>
 <p class="done"><strong>Hotovo.</strong> Program napíše, kolik místa se uvolnilo a jak je soubor rodokmenu velký. Snímky i ostatní změny vrátí
   jedno <a href="#zpet">Zpět</a>.</p>
 <ul>
@@ -138,11 +139,12 @@
   <li><strong>Přeskočeno:</strong> pokyny, které nemají co změnit, a proč. Třeba snímek, který v rodokmenu není.</li>
 </ul>
 <details><summary>Jak se vybírá mezi poznámkami</summary>
+<figure class="fig"><a href="img/napoveda/gedcom-poznamky.webp"><img src="img/napoveda/gedcom-poznamky.webp" width="800" height="417" alt="Rozdílné poznámky dvou osob: vlevo původní, vpravo importovaná, pod nimi volby Nechat obě, Nechat původní a Použít importovanou" loading="lazy" decoding="async" /></a></figure>
 <ul>
   <li>Okno ukáže obě znění celá. Dokud nic nezměníte, zůstanou obě.</li>
-  <li>Má-li osoba poznámek víc, vyberete, kterou nová nahradí. Poznámky, které jsou i v souboru, se nenabízejí.</li>
+  <li>Má-li osoba poznámek víc, vyberete, kterou nahradí ta ze souboru, třeba <strong>Importovanou místo 1.</strong> Poznámky, které jsou i v souboru, se nenabízejí.</li>
   <li>Poznámku rodiny ukládá Atavia k oběma partnerům. Mají-li ji stejnou, zeptá se jednou.</li>
-  <li>Co odmítnete volbou <strong>Nechat starou</strong>, na to se program zeptá i příště, je-li to v souboru pořád. Ze souboru to proto vyřaďte.</li>
+  <li>Co odmítnete volbou <strong>Nechat původní</strong>, na to se program zeptá i příště, je-li to v souboru pořád. Ze souboru to proto vyřaďte.</li>
   <li>Je-li v souboru jen část dosavadní poznámky, nic se nezmění. Zkrátit ji můžete na kartě osoby.</li>
 </ul></details>
 <details><summary>V okně je „upozornění k souboru“</summary>

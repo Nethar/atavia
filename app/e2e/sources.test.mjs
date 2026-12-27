@@ -16,6 +16,8 @@ test("nový pramen ve správě pramenů", async () => {
   await (await inModal(button("+ Nový pramen"))).click();
   await (await inModal(By.css('input[placeholder^="např. Matrika"]'))).sendKeys("Matrika N 1900 Třebíč");
   await (await inModal(By.css('input[placeholder^="vyberte nebo"]'))).sendKeys("MZA Brno");
+  // čtvrt vteřiny po napsání názvu se doplní rozsah a formulář se posune; klik by minul
+  await inTop(containing("✨ Atavia doplnila políčka", "p"));
   // odkaz je pod sbalenými Dalšími údaji
   await (await inModal(By.css("button.more[aria-expanded='false']"))).click();
   // ↗ u odkazu je aktivní jen u platné adresy; údaje se ukážou až po překreslení okna

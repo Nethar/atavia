@@ -459,6 +459,7 @@ fn apply(
     crate::relation::unverified::before_merge(conn, keep, remove)?;
 
     // ── osoba ──
+    let birth = crate::edit::birth_key(conn, keep)?;
     let all_events: Vec<i64> = a.events.iter().chain(&b.events).map(|e| e.id).collect();
     let mut links = detail_links(conn, &all_events)?;
     let moved: Vec<i64> = plan
@@ -549,6 +550,8 @@ fn apply(
             )?;
         }
     }
+
+    crate::edit::reorder_after_birth(conn, keep, birth)?;
 
     // ── partnerství ──
     for col in ["partner1", "partner2"] {
