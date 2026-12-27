@@ -1282,6 +1282,19 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("merge.remove.partner", "Partner"),
     ("merge.remove.unlink", "disconnect"),
     ("merge.remove.delete", "delete"),
+    ("merge.verified.event", "Remove “to verify”: {event}"),
+    (
+        "merge.verified.parent@m",
+        "Remove “to verify”: father {name}",
+    ),
+    (
+        "merge.verified.parent@f",
+        "Remove “to verify”: mother {name}",
+    ),
+    (
+        "merge.verified.parent@u",
+        "Remove “to verify”: parent {name}",
+    ),
     ("merge.image.person", "Person in general"),
     ("merge.image.photo", "Photos and files of the person"),
     (

@@ -14,6 +14,7 @@ pub(crate) mod merge_ids;
 pub mod merge_images;
 mod merge_match;
 mod merge_notes;
+pub(crate) mod merge_verified;
 pub mod paths;
 pub mod place;
 pub mod print;

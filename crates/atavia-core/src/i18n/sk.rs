@@ -1405,6 +1405,19 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("merge.remove.partner", "Partner"),
     ("merge.remove.unlink", "odpojiť"),
     ("merge.remove.delete", "zmazať"),
+    ("merge.verified.event", "Zrušiť „na overenie“: {event}"),
+    (
+        "merge.verified.parent@m",
+        "Zrušiť „na overenie“: otec {name}",
+    ),
+    (
+        "merge.verified.parent@f",
+        "Zrušiť „na overenie“: matka {name}",
+    ),
+    (
+        "merge.verified.parent@u",
+        "Zrušiť „na overenie“: rodič {name}",
+    ),
     ("merge.image.person", "Osoba všeobecne"),
     ("merge.image.photo", "Fotky a súbory osoby"),
     (

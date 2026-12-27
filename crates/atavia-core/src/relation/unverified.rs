@@ -62,6 +62,18 @@ pub(crate) fn mark(conn: &Connection, child: PersonId, parent: PersonId) -> Resu
     Ok(())
 }
 
+pub(crate) fn unmark(
+    conn: &Connection,
+    child: PersonId,
+    parent: PersonId,
+) -> Result<(), StoreError> {
+    conn.execute(
+        "DELETE FROM parent_unverified WHERE child_id = ?1 AND parent_id = ?2",
+        [child, parent],
+    )?;
+    Ok(())
+}
+
 /// Odpojený rodič značku ztratí, aby se neobjevila, až ho někdo připojí znovu.
 pub(crate) fn drop_unlinked(conn: &Connection) -> Result<(), StoreError> {
     conn.execute(
@@ -118,11 +130,7 @@ impl Store {
             if unverified {
                 mark(c, child, parent)
             } else {
-                c.execute(
-                    "DELETE FROM parent_unverified WHERE child_id = ?1 AND parent_id = ?2",
-                    [child, parent],
-                )?;
-                Ok(())
+                unmark(c, child, parent)
             }
         })
     }
