@@ -1,0 +1,1 @@
+Nová funkce: Přidání z GEDCOM umí zrušit označení „k ověření“ u události i u rodiče, značkou _VERIFIED v souboru.

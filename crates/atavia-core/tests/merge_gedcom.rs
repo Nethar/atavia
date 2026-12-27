@@ -2087,3 +2087,226 @@ fn place_note_travels_in_gedcom() {
         }
     }
 }
+
+/// Anna (9) s oběma rodiči a řádky pod `FAMC`; `father` je celý záznam otce.
+fn parents_file(dir: &Dir, name: &str, father: &str, mark: &str) -> PathBuf {
+    dir.ged(
+        name,
+        &format!(
+            "0 @A@ INDI\n{father}\n1 SEX M\n0 @B@ INDI\n1 REFN 8\n1 NAME Marie /Zkušební/\n1 SEX F\n\
+             0 @C@ INDI\n1 REFN 9\n1 NAME Anna /Zkušební/\n1 SEX F\n1 FAMC @F@\n{mark}\n\
+             0 @F@ FAM\n1 HUSB @A@\n1 WIFE @B@\n1 CHIL @C@"
+        ),
+    )
+}
+
+#[test]
+fn verified_parent_loses_the_mark() {
+    let dir = Dir::new("overeny-rodic");
+    let jan = "1 REFN 7\n1 NAME Jan /Zkušební/";
+    let both = |s: &mut Store| {
+        for parent in ["7", "8"] {
+            s.set_parent_unverified(id(s, "9"), id(s, parent), true)
+                .unwrap();
+        }
+    };
+    let marked = |s: &Store| {
+        let ged = export(s, GedcomVersion::V551);
+        assert_eq!(ged.contains("STAT challenged"), ged.contains("_UNVERIFIED"));
+        assert!(!ged.contains("_VERIFIED "));
+        ged.lines()
+            .find_map(|l| l.strip_prefix("2 _UNVERIFIED "))
+            .unwrap_or("")
+            .to_string()
+    };
+    for (mark, asked, left) in [
+        ("2 _VERIFIED HUSB", 1, "WIFE"),
+        ("2 _VERIFIED WIFE", 1, "HUSB"),
+        ("2 _VERIFIED BOTH", 2, ""),
+        // řádky opsané z exportu nevadí
+        (
+            "2 _UNVERIFIED BOTH\n2 STAT challenged\n2 _VERIFIED HUSB",
+            1,
+            "WIFE",
+        ),
+        ("2 PEDI birth", 0, "BOTH"),
+    ] {
+        let mut s = tree(&dir);
+        both(&mut s);
+        let file = parents_file(&dir, "a.ged", jan, mark);
+        // nesouhlas nic nezmění
+        let (conflicts, report) = load_with(&mut s, &file, true, false);
+        assert_eq!(conflicts.len(), asked, "{mark}: {conflicts:?}");
+        assert!(!report.changed);
+        assert_eq!(marked(&s), "BOTH");
+
+        let (conflicts, report) = load(&mut s, &file);
+        assert!(conflicts.iter().all(|c| c.verifies == Some(vec![])));
+        assert_eq!(report.changed, asked > 0);
+        assert_eq!(marked(&s), left, "{mark}");
+        assert_nothing_new(&mut s, &file, true);
+        if asked > 0 {
+            s.undo().unwrap();
+            assert_eq!(marked(&s), "BOTH");
+        }
+    }
+
+    // jiný otec v souboru: značky dosavadního se to netýká
+    let mut s = tree(&dir);
+    both(&mut s);
+    let petr = "1 REFN 10\n1 NAME Petr /Kmotr/";
+    let file = parents_file(&dir, "b.ged", petr, "2 _VERIFIED HUSB");
+    let (conflicts, _) = load_with(&mut s, &file, true, false);
+    assert!(
+        conflicts.iter().all(|c| c.verifies.is_none()),
+        "{conflicts:?}"
+    );
+    assert_eq!(marked(&s), "BOTH");
+}
+
+#[test]
+fn verified_parent_is_named_in_the_question() {
+    let dir = Dir::new("overeny-popis");
+    let mut s = tree(&dir);
+    s.set_parent_unverified(id(&s, "9"), id(&s, "7"), true)
+        .unwrap();
+    let jan = "1 REFN 7\n1 NAME Jan /Zkušební/";
+    let file = parents_file(&dir, "a.ged", jan, "2 _VERIFIED HUSB");
+    let (conflicts, _) = load(&mut s, &file);
+    assert_eq!(conflicts[0].label, "Zrušit „k ověření“: otec Jan Zkušební");
+    assert_eq!(conflicts[0].subject, "Anna Zkušební");
+}
+
+/// Rodokmen, ve kterém čeká na ověření Janovo narození a obě povolání a svatba.
+fn unverified_events(dir: &Dir) -> Store {
+    let mark = "2 _UNVERIFIED Y\n2 NOTE K ověření: proč\n3 _UNVERIFIED Y";
+    let text = TREE
+        .replace("2 PLAC Tábor\n", &format!("2 PLAC Tábor\n{mark}\n"))
+        .replace(
+            "1 OCCU kovář\n2 DATE 1880\n",
+            &format!("1 OCCU kovář\n2 DATE 1880\n{mark}\n1 OCCU mlynář\n{mark}\n"),
+        )
+        .replace("2 PLAC Písek\n", &format!("2 PLAC Písek\n{mark}\n"));
+    gedcom::import_file(
+        dir.ged("neoverene.ged", &text),
+        &GedcomImportOptions::default(),
+    )
+    .unwrap()
+    .0
+}
+
+/// Události, které čekají na ověření: druh a co ověřit.
+fn waiting(s: &Store) -> Vec<String> {
+    let jan = card(s, "7");
+    let own = jan.events.iter();
+    own.chain(jan.unions.iter().flat_map(|u| &u.events))
+        .filter(|e| e.unverified)
+        .map(|e| format!("{} {} {}", e.kind, e.description, e.verify_note))
+        .collect()
+}
+
+#[test]
+fn verified_event_loses_the_mark_and_its_note() {
+    let dir = Dir::new("overena-udalost");
+    let s = unverified_events(&dir);
+    let all = waiting(&s);
+    assert_eq!(all.len(), 4, "{all:?}");
+    let ged = export(&s, GedcomVersion::V551);
+    let miller = uid(&ged, "1 OCCU mlynář");
+    let wedding = uid(&ged, "1 MARR");
+
+    let cases = [
+        ("1 BIRT\n2 _VERIFIED Y".to_string(), "birth"),
+        (
+            "1 BIRT\n2 DATE 12 MAR 1850\n2 PLAC Tábor\n2 _VERIFIED Y".into(),
+            "birth",
+        ),
+        (
+            format!("1 OCCU mlynář\n2 _UID {miller}\n2 _VERIFIED Y"),
+            "occupation mlynář",
+        ),
+        (
+            format!("1 OCCU\n2 _UID {miller}\n2 _VERIFIED Y"),
+            "occupation mlynář",
+        ),
+        (
+            "1 OCCU kovář\n2 DATE 1880\n2 _VERIFIED Y".into(),
+            "occupation kovář",
+        ),
+    ];
+    for (lines, gone) in cases {
+        let mut s = unverified_events_of(&s, &dir);
+        let file = note_file(&dir, "a.ged", &lines);
+        let (conflicts, report) = load_with(&mut s, &file, true, false);
+        assert_eq!(conflicts.len(), 1, "{lines}: {conflicts:?}");
+        assert_eq!(conflicts[0].this_value, "K ověření: proč");
+        assert!(!report.changed);
+        load(&mut s, &file);
+        let left: Vec<_> = all
+            .iter()
+            .filter(|e| !e.starts_with(gone))
+            .cloned()
+            .collect();
+        assert_eq!(waiting(&s), left, "{lines}");
+        assert!(left.len() == 3);
+        assert_nothing_new(&mut s, &file, true);
+    }
+
+    let mut s = unverified_events_of(&s, &dir);
+    let file = dir.ged(
+        "svatba.ged",
+        &format!(
+            "0 @A@ INDI\n1 REFN 7\n1 NAME Jan /Zkušební/\n1 SEX M\n\
+             0 @B@ INDI\n1 REFN 8\n1 NAME Marie /Zkušební/\n1 SEX F\n\
+             0 @F@ FAM\n1 HUSB @A@\n1 WIFE @B@\n1 MARR\n2 _UID {wedding}\n2 _VERIFIED Y"
+        ),
+    );
+    load(&mut s, &file);
+    assert!(waiting(&s).iter().all(|e| !e.starts_with("marriage")));
+    assert_eq!(waiting(&s).len(), 3);
+}
+
+/// Kopie rodokmenu se stejnými čísly událostí.
+fn unverified_events_of(s: &Store, dir: &Dir) -> Store {
+    let path = dir.0.join("kopie.atavia");
+    let _ = std::fs::remove_file(&path);
+    s.save_as(&path).unwrap();
+    Store::open(&path).unwrap()
+}
+
+#[test]
+fn verified_mark_belongs_to_the_values_of_the_file() {
+    let dir = Dir::new("overene-hodnoty");
+    let file = note_file(
+        &dir,
+        "a.ged",
+        "1 BIRT\n2 DATE 13 MAR 1850\n2 PLAC Písek\n2 _VERIFIED Y",
+    );
+    let mut s = unverified_events(&dir);
+    let (conflicts, _) = load(&mut s, &file);
+    let mark = conflicts.iter().find(|c| c.verifies.is_some()).unwrap();
+    // okno podle nich pozná, že s původní hodnotou má zůstat i značka
+    let values: Vec<_> = conflicts
+        .iter()
+        .filter(|c| c.verifies.is_none())
+        .map(|c| c.key.clone())
+        .collect();
+    assert_eq!(values.len(), 2);
+    assert_eq!(mark.verifies.as_ref(), Some(&values));
+    let jan = card(&s, "7");
+    assert!(!event(&jan, "birth").unverified);
+    assert_eq!(event(&jan, "birth").place, "Písek");
+}
+
+#[test]
+fn verified_mark_alone_adds_no_event() {
+    let dir = Dir::new("overene-nic");
+    let mut s = tree(&dir);
+    // křest ani bydliště Jan nemá, narození už na ověření nečeká
+    let file = note_file(
+        &dir,
+        "a.ged",
+        "1 BIRT\n2 _VERIFIED Y\n1 CHR\n2 _VERIFIED Y\n1 RESI\n2 _UID nic\n2 _VERIFIED Y",
+    );
+    assert_nothing_new(&mut s, &file, true);
+}

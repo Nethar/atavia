@@ -1458,6 +1458,19 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("merge.remove.partner", "Partenaire"),
     ("merge.remove.unlink", "dissocier"),
     ("merge.remove.delete", "supprimer"),
+    ("merge.verified.event", "Retirer « à vérifier » : {event}"),
+    (
+        "merge.verified.parent@m",
+        "Retirer « à vérifier » : père {name}",
+    ),
+    (
+        "merge.verified.parent@f",
+        "Retirer « à vérifier » : mère {name}",
+    ),
+    (
+        "merge.verified.parent@u",
+        "Retirer « à vérifier » : parent {name}",
+    ),
     ("merge.image.person", "Personne en général"),
     ("merge.image.photo", "Photos et fichiers de la personne"),
     (

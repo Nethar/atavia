@@ -1390,6 +1390,22 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("merge.remove.partner", "Partner"),
     ("merge.remove.unlink", "odłączyć"),
     ("merge.remove.delete", "usunąć"),
+    (
+        "merge.verified.event",
+        "Usuń oznaczenie „do sprawdzenia”: {event}",
+    ),
+    (
+        "merge.verified.parent@m",
+        "Usuń oznaczenie „do sprawdzenia”: ojciec {name}",
+    ),
+    (
+        "merge.verified.parent@f",
+        "Usuń oznaczenie „do sprawdzenia”: matka {name}",
+    ),
+    (
+        "merge.verified.parent@u",
+        "Usuń oznaczenie „do sprawdzenia”: rodzic {name}",
+    ),
     ("merge.image.person", "Osoba ogólnie"),
     ("merge.image.photo", "Zdjęcia i pliki osoby"),
     ("merge.image.unknown", "W drzewie nie ma obrazu o ID {uid}."),
