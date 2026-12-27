@@ -1,4 +1,5 @@
-<p><strong>Co je digitální podpis.</strong> Je to něco jako ověřený podpis výrobce na programu.
+<h2 id="podpis-proc">Proč systém varuje</h2>
+<p><strong>Digitální podpis</strong> je něco jako ověřený podpis výrobce na programu.
   Vývojář si koupí certifikát od certifikační autority, ta ověří jeho totožnost, a programy
   podepsané tímto certifikátem pak Windows a macOS poznají. U programu bez podpisu systém neví,
   kdo ho vydal, a proto varuje. Neznamená to, že je program nebezpečný.</p>
@@ -8,30 +9,44 @@
   využívat řešení zdarma. Placené podpisy si tak dovolit nemůžu. Aktualizace jsou ale podepsané
   vlastním klíčem: program před instalací ověří, že nová verze pochází od autora, a jinou
   nenainstaluje.</p>
-<p><strong>Prohlížeč: „se běžně nestahuje“.</strong> Edge nebo Chrome může instalátor
+<h2 id="podpis-prohlizec">Prohlížeč: „se běžně nestahuje“</h2>
+<p>Edge nebo Chrome může instalátor
   při stažení zadržet s hláškou, že se soubor běžně nestahuje. Ve složce Stažené soubory pak
   zůstane jen nedokončený soubor „Nepotvrzeno … .crdownload“. V Edgi otevřete vpravo nahoře
   Stažené soubory, najeďte myší na instalátor, klikněte na tři tečky „…“ a „Ponechat“, v dalším
   okně na „Zobrazit více“ a „Přesto ponechat“. V Chromu klikněte u stahování na „Ponechat“
   (případně „Přesto stáhnout“). Nedokončené soubory .crdownload můžete smazat.</p>
-<p><strong>Windows: modré okno SmartScreen.</strong> Klikněte na „Další informace“ a pak
+<h2 id="podpis-smartscreen">Windows: modré okno SmartScreen</h2>
+<p>Klikněte na „Další informace“ a pak
   „Přesto spustit“. Stačí jednou při první instalaci.</p>
 <figure class="fig"><a href="img/napoveda/windows-varovani-1.svg"><img src="img/napoveda/windows-varovani-1.svg" width="480" height="340" alt="Modré okno Windows: nejdřív klikněte na Další informace" loading="lazy" decoding="async" /></a></figure>
 <figure class="fig"><a href="img/napoveda/windows-varovani-2.svg"><img src="img/napoveda/windows-varovani-2.svg" width="480" height="340" alt="Totéž okno po rozbalení: pak klikněte na Přesto spustit" loading="lazy" decoding="async" /></a></figure>
-<p><strong>Windows 11: Inteligentní řízení aplikací.</strong> Pokud se objeví hláška
-  „Inteligentní řízení aplikací zablokovalo aplikaci, která může být nebezpečná“ a tlačítko
-  pro spuštění chybí, je v počítači zapnutá tato funkce. Pouští jen podepsané programy a výjimku
-  pro jeden program povolit nedovoluje. Dá se jen vypnout:
-  <strong>Start → Nastavení → Ochrana osobních údajů a zabezpečení → Zabezpečení Windows →
-  Řízení aplikací a prohlížeče → Nastavení inteligentního řízení aplikací → Vypnuto</strong>.
-  Vypnutí platí pro celý počítač, ostatní ochrana Windows (antivirus, SmartScreen) dál funguje.
+<h2 id="zablokovano">Windows 11 instalaci zablokovaly</h2>
+<p>Když se místo modrého okna objeví tohle a tlačítko pro spuštění chybí, je v počítači zapnuté
+  <strong>Inteligentní řízení aplikací</strong>:</p>
+<figure class="fig"><a href="img/napoveda/windows-inteligentni-rizeni.svg"><img src="img/napoveda/windows-inteligentni-rizeni.svg" width="480" height="340" alt="Okno Windows: Inteligentní řízení aplikací zablokovalo aplikaci, která může být nebezpečná. Tlačítka Získat aplikace ze Storu a OK" loading="lazy" decoding="async" /></a></figure>
+<p>Tato funkce pouští jen programy, které Windows znají nebo které mají digitální podpis. Výjimku pro jeden program
+  povolit nejde, dá se jen celá vypnout:</p>
+<ol>
+  <li>Nainstalujte aktualizace Windows: <strong>Start → Nastavení → Windows Update</strong>. Na aktualizovaných
+    Windows 11 jde funkci později zase zapnout, na starších verzích jen po přeinstalování systému.</li>
+  <li>Otevřete <strong>Start → Nastavení → Ochrana osobních údajů a zabezpečení → Zabezpečení Windows →
+    Řízení aplikací a prohlížeče → Nastavení inteligentního řízení aplikací</strong>.</li>
+  <li>Zvolte <strong>Vypnuto</strong>.</li>
+  <li>Spusťte instalátor Atavie znovu, obyčejným dvojklikem.</li>
+</ol>
+<p class="warn"><strong>„Spustit jako správce“ nepomůže.</strong> Instalace se zablokuje i tak. Někdy se místo okna
+  na obrázku objeví jen hláška „Při vykonávání programu došlo k chybě! (5)“. I tehdy může být příčinou tato funkce.</p>
+<p>Vypnutí platí pro celý počítač, ostatní ochrana Windows (antivirus, SmartScreen) dál funguje.
   Na většině počítačů s Windows 11 je tato funkce vypnutá a Atavia na nich běží bez potíží;
   zapnutá bývá hlavně na nově koupených nebo čistě nainstalovaných počítačích.</p>
-<p><strong>Antivirus.</strong> Některé antiviry (třeba Avast) nepodepsaný program při instalaci
+<h2 id="podpis-antivirus">Antivirus</h2>
+<p>Některé antiviry (třeba Avast) nepodepsaný program při instalaci
   nebo aktualizaci důkladněji prověřují. Může to trvat několik minut, výjimečně i hodiny,
   než program zase pustí. Je to jen opatrnost antiviru vůči programu bez podpisu; po dokončení
   kontroly program normálně funguje. Stačí počkat, případně v antiviru program označit jako důvěryhodný.</p>
-<p id="macos"><strong>macOS.</strong> Při prvním spuštění klikněte na aplikaci ve složce Aplikace pravým
+<h2 id="macos">macOS</h2>
+<p>Při prvním spuštění klikněte na aplikaci ve složce Aplikace pravým
   tlačítkem a zvolte „Otevřít“. V novějších macOS se místo toho objeví jen upozornění; aplikaci pak
   povolíte v <strong>Nastavení systému → Soukromí a zabezpečení</strong> tlačítkem
   <strong>Přesto otevřít</strong>.</p>
@@ -48,4 +63,5 @@
 </ol>
 <p>Příkaz jen odebere značku „staženo z internetu“, nic jiného nemění. Stačí to udělat jednou,
   další verze si program nainstaluje sám.</p>
-<p><strong>Linux</strong> nic takového nehlásí.</p>
+<h2 id="podpis-linux">Linux</h2>
+<p>Linux nic takového nehlásí.</p>
