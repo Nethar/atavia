@@ -59,7 +59,13 @@ WebElement.prototype.click = async function () {
      check(place(), 0);`,
     this,
   );
-  return nativeClick.call(this);
+  try {
+    return await nativeClick.call(this);
+  } catch (e) {
+    // do výpisu, co prvek překrylo
+    if (e.name === "ElementClickInterceptedError") await report(`překryto: ${e.message.split("\n")[0]}`);
+    throw e;
+  }
 };
 
 export async function el(locator, timeout = 10000) {
@@ -87,8 +93,6 @@ export async function click(locator) {
       await (await el(locator)).click();
       return;
     } catch (e) {
-      // do výpisu, které okno prvek překrylo
-      if (e.name === "ElementClickInterceptedError") await report(`překryto: ${locator}`);
       if (e.name !== "StaleElementReferenceError" || attempt >= 3) throw e;
     }
   }

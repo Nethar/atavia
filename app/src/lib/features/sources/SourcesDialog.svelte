@@ -383,7 +383,8 @@
 
     <div class="detail">
       {#if form}
-        <SourceForm bind:data={form.data} onexisting={form.id === null ? (id) => { form = null; selectedId = id; } : undefined} inferred={form.id === null ? null : (sourcesState.list.find((s) => s.id === form!.id)?.inferred ?? null)} />
+        <!-- formulář po zavření ještě dočítá odhad z názvu, `form` už pak není -->
+        <SourceForm bind:data={() => form?.data as SourceData, (data) => form && (form.data = data)} onexisting={form.id === null ? (id) => { form = null; selectedId = id; } : undefined} inferred={form.id === null ? null : (sourcesState.list.find((s) => s.id === form!.id)?.inferred ?? null)} />
         <div class="actions">
           {#if form.id === null}
             <button onclick={() => (form = null)}>{tx().cancel}</button>
