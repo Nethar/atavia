@@ -12,6 +12,7 @@ use crate::web::data::{cmp_cs, initial_cs};
 use super::html::*;
 use super::lifespan::lifespan;
 use super::model::{Model, Person, point};
+use super::privacy::{Field, Hide};
 use super::scans::{Scan, Scans};
 use super::stats::age;
 use super::{Progress, SiteFile, SiteOptions, Step, stats};
@@ -92,6 +93,12 @@ impl Ctx<'_> {
             .collect()
     }
 
+    /// Web s portréty ukazuje u osob bez fotky siluetu. Skrývá-li soukromí portréty u všech,
+    /// byly by siluety úplně všude, stránky pak mají jen jména.
+    fn has_portraits(&self) -> bool {
+        self.o.privacy.rule(Field::Portrait) != Hide::Always
+    }
+
     fn portrait(&self, p: &PersonRef, class: &str) -> String {
         match p.portrait.filter(|id| self.m.portraits.contains(id)) {
             Some(id) => format!(
@@ -104,6 +111,7 @@ impl Ctx<'_> {
                     .map(|f| format!(r#" style="object-position:{}""#, f.object_position(1.0)))
                     .unwrap_or_default()
             ),
+            None if !self.has_portraits() => String::new(),
             None => format!(
                 r#"<span class="{class} none {}" aria-hidden="true"></span>"#,
                 sex_class(p.sex)
@@ -427,7 +435,12 @@ fn data_js(c: &Ctx) -> String {
             js_str(&shortened(item.info.comment.trim(), 400)),
         );
     }
-    let _ = writeln!(s, "],texts:{}}};", script_texts());
+    let _ = writeln!(
+        s,
+        "],portraits:{},texts:{}}};",
+        c.has_portraits(),
+        script_texts()
+    );
     s
 }
 

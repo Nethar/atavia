@@ -519,6 +519,8 @@ table.year td:hover { z-index: 5; }
 /* šipka: za touto osobou rodina pokračuje */
 .kin.goes::after { content: ""; position: absolute; width: 0.42rem; height: 0.42rem; border: solid var(--sex); border-width: 2px 0 0 2px; }
 .kin.up.goes::after { top: 0.4rem; right: 0.45rem; transform: rotate(45deg); }
+/* bez portrétu by šipka stála na jménu */
+.kin.tall.up.goes:not(:has(.portrait)) { padding-top: 1rem; }
 .kin.down.goes::after { bottom: 0.45rem; right: 0.45rem; transform: rotate(225deg); }
 .near h2 { margin: 1.4rem 0 0.5rem; font-size: 1rem; text-align: center; }
 .near .note { text-align: center; }

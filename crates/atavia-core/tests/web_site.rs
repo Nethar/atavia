@@ -1295,3 +1295,34 @@ fn home_preview_is_the_real_page_and_stands_alone() {
     assert!(!html.contains("<script") && !html.contains("<link") && !html.contains("<img"));
     assert!(!html.contains("prefers-color-scheme"));
 }
+
+/// Portréty u nikoho: místo nich nejsou ani siluety. Skryté jen u žijících siluetu nechají,
+/// aby nešlo poznat, kdo žije.
+#[test]
+fn no_portraits_no_silhouettes() {
+    let f = family();
+    let text = |hide: Hide| {
+        let mut options = SiteOptions {
+            main_person: Some(f.living),
+            ..Default::default()
+        };
+        options.privacy.rules = vec![FieldRule {
+            field: Field::Portrait,
+            hide,
+        }];
+        let site = generate(&f.store, &options).unwrap();
+        let pages: String = site
+            .files
+            .iter()
+            .filter(|x| x.path.ends_with(".html") || x.path.ends_with("data.js"))
+            .map(|x| String::from_utf8_lossy(&x.data).into_owned())
+            .collect();
+        pages
+    };
+    let without = text(Hide::Always);
+    assert!(!without.contains("class=\"portrait") && without.contains("portraits:false"));
+    for hide in [Hide::Living, Hide::Never] {
+        let with = text(hide);
+        assert!(with.contains("class=\"portrait small none") && with.contains("portraits:true"));
+    }
+}
