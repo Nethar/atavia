@@ -3,7 +3,8 @@
 use atavia_core::gedcom::{self, GedcomImportOptions};
 use atavia_core::kin::Kin;
 use atavia_core::{
-    Name, NameKind, PersonData, PersonId, Relative, RelativeSource, Sex, Store, UnionKind,
+    Name, NameKind, PersonData, PersonId, PersonRef, Relative, RelativeSource, Sex, Store,
+    UnionKind, tree::TreeOptions,
 };
 
 fn data(given: &str, sex: Sex) -> PersonData {
@@ -273,7 +274,7 @@ fn parents_who_are_cousins() {
 }
 
 /// Boris a Beata se rozvedli a znovu vzali, Karel je zapsaný v obou svazcích.
-/// Marek je Borisův syn s Danou.
+/// Lída jen ve druhém. Marek je Borisův syn s Danou.
 const REMARRIED: &str = "0 HEAD
 1 GEDC
 2 VERS 5.5.1
@@ -293,10 +294,17 @@ const REMARRIED: &str = "0 HEAD
 0 @I5@ INDI
 1 NAME Marek /Testovací/
 1 SEX M
+0 @I6@ INDI
+1 NAME Lída /Testovací/
+1 SEX F
+0 @I7@ INDI
+1 NAME Zdeněk /Testovací/
+1 SEX M
 0 @F1@ FAM
 1 HUSB @I1@
 1 WIFE @I2@
 1 CHIL @I3@
+1 CHIL @I7@
 1 MARR
 2 DATE 3 DEC 1938
 1 DIV Y
@@ -304,6 +312,7 @@ const REMARRIED: &str = "0 HEAD
 1 HUSB @I1@
 1 WIFE @I2@
 1 CHIL @I3@
+1 CHIL @I6@
 1 MARR
 2 DATE 11 JUL 1942
 0 @F3@ FAM
@@ -340,5 +349,29 @@ fn couple_married_again_after_divorce() {
         .iter()
         .map(|p| p.id)
         .collect();
-    assert_eq!(half, [id("Karel")]);
+    assert_eq!(half, [id("Karel"), id("Zdeněk"), id("Lída")]);
+
+    // děti týchž rodičů z různých svazků jsou vlastní sourozenci
+    let (zdenek, lida, marek) = (id("Zdeněk"), id("Lída"), id("Marek"));
+    let family = &t.0.person_card(zdenek).unwrap().unwrap().parents[0];
+    let ids = |v: &[PersonRef]| v.iter().map(|p| p.id).collect::<Vec<_>>();
+    assert_eq!(ids(&family.siblings), [id("Karel"), lida]);
+    assert_eq!(family.sibling_families.len(), 1);
+    assert_ne!(family.sibling_families[&lida], family.family_id);
+    assert_eq!(ids(&family.paternal_half_siblings), [marek]);
+    assert!(family.maternal_half_siblings.is_empty());
+    assert_eq!(t.rel(zdenek, lida), "sestra");
+    assert_eq!(t.rel(zdenek, marek), "nevlastní bratr");
+
+    // strom se sourozenci je ukáže všechny pod jedněmi rodiči a každého jednou
+    let options = TreeOptions {
+        siblings: true,
+        ..Default::default()
+    };
+    let graph = t.0.tree_graph(zdenek, 1, 1, &options).unwrap().unwrap();
+    assert_eq!(graph.families.len(), 1);
+    assert_eq!(graph.families[0].children, [id("Karel"), zdenek, lida]);
+    // širší rodina také
+    let wide = t.0.family_tree(zdenek, None, true, false).unwrap().unwrap();
+    assert_eq!(wide.graph.families[0].children, [id("Karel"), zdenek, lida]);
 }

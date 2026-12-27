@@ -46,7 +46,8 @@ test("Nastavení hesla a otevření jen s heslem", async () => {
   await el(containing("Hesla se neshodují."));
   await fill("repeat", "rodinné tajemství");
   await (await inModal(byText("Nastavit heslo", "button"))).click();
-  await gone(By.css("[aria-modal]"));
+  // program před nahrazením souboru počká na zálohu na pozadí (až 30 s), pak převádí i zálohy
+  await gone(By.css("[aria-modal]"), 45000);
 
   // uložení (místo dialogu pro výběr souboru přímo příkazem programu)
   await driver.executeAsyncScript(

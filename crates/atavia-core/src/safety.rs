@@ -186,6 +186,9 @@ pub fn verify_file_with(path: &Path, password: Option<&str>) -> Result<(), Store
 
 /// Zkopíruje celou databázi spojení do nového souboru `target`, zašifrovaného
 /// heslem `password` (nebo bez hesla). Soubor `target` nesmí existovat.
+///
+/// Na potvrzení disku se nečeká, protože by zdroj zůstal po tu dobu zamčený pro zápis.
+/// Trvalé uložení cíle zajistí volající (`write_atomic`, `sync_file`).
 fn export_conn(
     conn: &Connection,
     target: &Path,
@@ -202,6 +205,7 @@ fn export_conn(
         rusqlite::params![target.to_string_lossy(), password.unwrap_or("")],
     )?;
     let result = (|| -> Result<(), StoreError> {
+        conn.pragma_update(Some("export"), "synchronous", "OFF")?;
         conn.query_row("SELECT sqlcipher_export('export')", [], |_| Ok(()))?;
         // verzi a značku formátu sqlcipher_export nepřenáší vždy, proto výslovně
         let version: i64 = conn.pragma_query_value(None, "user_version", |r| r.get(0))?;
@@ -328,6 +332,9 @@ pub fn write_bytes_atomic(target: &Path, data: &[u8]) -> Result<(), StoreError> 
 
 /// Kopie souboru rodokmenu `tree_path` do nového souboru `target` (zaheslovaný zůstane
 /// zašifrovaný). Čte vlastním spojením, takže program mezitím s rodokmenem dál pracuje.
+///
+/// Na potvrzení disku se u kopie nečeká: rodokmen by po tu dobu zůstal zamčený a program by
+/// do něj nemohl zapisovat. Má-li kopie přežít výpadek proudu, volá se uvnitř `write_atomic`.
 pub fn copy_tree_file(
     tree_path: &Path,
     password: Option<&str>,
@@ -345,6 +352,7 @@ pub fn copy_tree_file(
     let src = Connection::open_with_flags(tree_path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
     src.busy_timeout(wait)?;
     let mut dst = Connection::open(target)?;
+    dst.pragma_update(None, "synchronous", "OFF")?;
     // po krocích: mezi nimi může program dál zapisovat (kopírování pak začne znovu)
     let backup = rusqlite::backup::Backup::new(&src, &mut dst)?;
     backup.run_to_completion(512, std::time::Duration::from_millis(2), None)?;
@@ -657,6 +665,8 @@ impl Backups {
     fn snapshot_without_media(&self, tree_path: &Path, target: &Path) -> Result<(), StoreError> {
         copy_tree_file(tree_path, None, target)?;
         let dst = Connection::open(target)?;
+        // rozdělaná kopie: na disk ji uloží `write_atomic`, až bude hotová
+        dst.pragma_update(None, "synchronous", "OFF")?;
         dst.execute_batch(
             "CREATE TABLE backup_media (
                  media_id INTEGER PRIMARY KEY,

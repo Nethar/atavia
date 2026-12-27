@@ -205,18 +205,18 @@ impl Store {
     ) -> Result<T, StoreError> {
         let conn = &self.conn;
         self.notice_outside();
-        conn.execute_batch("SAVEPOINT aside")?;
+        let savepoint = crate::savepoint::Savepoint::begin(conn, "aside")?;
         let before = conn.total_changes();
         match f(conn) {
             Ok(value) => {
                 if conn.total_changes() != before {
                     stamp(conn);
                 }
-                conn.execute_batch("RELEASE aside")?;
+                savepoint.commit()?;
                 Ok(value)
             }
             Err(e) => {
-                conn.execute_batch("ROLLBACK TO aside; RELEASE aside").ok();
+                savepoint.rollback();
                 Err(e)
             }
         }

@@ -34,6 +34,8 @@ pub(crate) struct OpenTree {
     pub(crate) last_backup: Option<std::time::Instant>,
     /// Počet úprav rodokmenu při poslední záloze (bez změn se znovu nezálohuje).
     pub(crate) backed_up_changes: Option<u64>,
+    /// Naposledy zobrazená osoba, která ještě není zapsaná v souboru (features/last_person.rs).
+    pub(crate) shown: Option<i64>,
 }
 
 /// Jak často se při práci pořizuje záloha a kolik jich zůstává.
@@ -253,7 +255,10 @@ pub(crate) fn overview(
         stats: store.stats()?,
         report,
         people: store.person_summaries()?,
-        active_person: store.meta("active_person")?.and_then(|s| s.parse().ok()),
+        active_person: match tree.shown {
+            Some(id) => Some(id),
+            None => store.meta("active_person")?.and_then(|s| s.parse().ok()),
+        },
         home_person: store.meta("home_person")?.and_then(|s| s.parse().ok()),
         history: store.history_state(),
         custom_labels: store.custom_labels()?,
@@ -278,6 +283,8 @@ fn open_tree(
     state: State<AppState>,
 ) -> Result<TreeOverview, UiError> {
     let path = PathBuf::from(path);
+    // týž rodokmen se může otevírat znovu
+    features::last_person::write_open(&state);
     // Chybějící soubor (přesunutý nebo smazaný, třeba ze seznamu naposledy otevřených)
     // by SQLite tiše založil jako prázdný rodokmen.
     if !path.is_file() {
@@ -297,6 +304,7 @@ fn open_tree(
                 path: Some(path),
                 last_backup: None,
                 backed_up_changes: None,
+                shown: None,
             },
             None,
         )
@@ -361,6 +369,9 @@ fn restore_backup(
         if open.store.is_tree_locked() {
             return Err(atavia_core::StoreError::Locked.into());
         }
+        if let Some(open) = guard.as_mut() {
+            features::last_person::write(open);
+        }
         *guard = None;
     }
     let password = password.as_deref().filter(|p| !p.is_empty());
@@ -375,6 +386,7 @@ fn restore_backup(
         path: Some(target),
         last_backup: None,
         backed_up_changes: None,
+        shown: None,
     };
     let result = overview(&tree, None)?;
     *guard = Some(tree);
@@ -434,6 +446,7 @@ fn save_into(store: Store, path: PathBuf) -> Result<OpenTree, UiError> {
         path: Some(path),
         last_backup: None,
         backed_up_changes: None,
+        shown: None,
     })
 }
 
@@ -495,6 +508,7 @@ fn save_tree_as(
     }
     let mut guard = state.tree.lock().expect("zámek stavu");
     let current = guard.as_mut().ok_or_else(no_tree)?;
+    features::last_person::write(current);
     // Uložit jako do právě otevřeného souboru: změny už v něm jsou (ukládají se průběžně).
     // Přepsat ho nejde: na Windows otevřený soubor nejde nahradit.
     if current.path.as_deref().is_some_and(|p| same_file(p, &path)) {
@@ -516,6 +530,7 @@ fn save_tree_as(
         path: Some(path),
         last_backup: None,
         backed_up_changes: None,
+        shown: None,
     };
     maybe_backup(&app, &mut tree, true);
     let result = overview(&tree, None)?;
@@ -523,18 +538,22 @@ fn save_tree_as(
     Ok(result)
 }
 
-/// Karta osoby: údaje, události, rodiče, sourozenci, partneři, děti a média.
+/// Karta osoby: údaje, události, rodiče, sourozenci, partneři, děti a média. S `shown` ji
+/// ukazuje hlavní okno a rodokmen se příště otevře na ní.
 #[tauri::command]
-fn person_card(id: i64, state: State<AppState>) -> Result<Option<PersonCard>, UiError> {
-    let guard = state.tree.lock().expect("zámek stavu");
-    let Some(tree) = guard.as_ref() else {
+fn person_card(
+    id: i64,
+    shown: Option<bool>,
+    app: tauri::AppHandle,
+    state: State<AppState>,
+) -> Result<Option<PersonCard>, UiError> {
+    let mut guard = state.tree.lock().expect("zámek stavu");
+    let Some(tree) = guard.as_mut() else {
         return Ok(None);
     };
     let card = tree.store.person_card(id)?;
-    if card.is_some() && tree.path.is_some() && !tree.store.is_read_only() {
-        // Zapamatuje si naposledy zobrazenou osobu, aby se příště otevřela znovu.
-        // Když to nejde (plný disk, zamčený soubor), kartu to ukázat nebrání.
-        let _ = tree.store.set_meta("active_person", &id.to_string());
+    if card.is_some() && shown == Some(true) {
+        features::last_person::remember(&app, tree, id);
     }
     Ok(card)
 }
@@ -766,6 +785,7 @@ pub(crate) fn replace_tree(
     state: &State<AppState>,
 ) -> Result<TreeOverview, UiError> {
     let mut tree = save_into(store, save_to)?;
+    features::last_person::write_open(state);
     maybe_backup(app, &mut tree, true);
     let result = overview(&tree, report)?;
     *state.tree.lock().expect("zámek stavu") = Some(tree);
@@ -1302,6 +1322,7 @@ fn history_go(steps: i64, state: State<AppState>) -> Result<Edited<Option<String
 /// poslední zálohy něco změnilo, pořídí se ještě záloha posledního stavu.
 #[tauri::command]
 fn close_tree(app: tauri::AppHandle, state: State<AppState>) {
+    features::last_person::write_open(&state);
     let mut guard = state.tree.lock().expect("zámek stavu");
     if let Some(tree) = guard
         .as_mut()
@@ -1671,6 +1692,7 @@ pub fn run() {
         .run(|app, event| {
             features::system::on_run_event(app, &event);
             features::open_marker::on_run_event(app, &event);
+            features::last_person::on_run_event(app, &event);
             features::support::on_run_event(app, &event);
             features::portable::on_run_event(&event);
         });

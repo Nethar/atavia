@@ -8,13 +8,17 @@ import type { ParentFamily, PersonCard, PersonRef, PersonSummary, Relative, Rela
 
 type Call = { cmd: string; args: Record<string, unknown> } | null;
 
+/** Sourozenci zapsaní ve stejné rodině: jen jich se změna rodičů dotkne také. */
+const sharing = (fam: ParentFamily) => fam.siblings.filter((s) => !(s.id in fam.sibling_families));
+
 /** ✕ u otce nebo matky na kartě dítěte. */
 export async function removeParent(child: PersonRef, fam: ParentFamily, parent: PersonRef): Promise<Call> {
   const all: Call = { cmd: "remove_partner", args: { family: fam.family_id, person: parent.id } };
-  if (!fam.siblings.length) return all;
+  const siblings = sharing(fam);
+  if (!siblings.length) return all;
   const c = await chooseScope({
     title: t().scope.removeParentTitle,
-    text: `${parent.name}. ${t().scope.shared(names(fam.siblings))}`,
+    text: `${parent.name}. ${t().scope.shared(names(siblings))}`,
     options: [{ label: t().scope.onlyThis(child.name) }, { label: t().scope.withSiblings(child.name) }],
   });
   if (c === null) return null;
@@ -32,11 +36,12 @@ export async function parentAlone(card: PersonCard, relative: Relative, parentNa
       : typeof relative === "object" && "parent_in" in relative
         ? card.parents.find((f) => f.family_id === relative.parent_in.family)
         : undefined;
-  if (!fam?.siblings.length) return false;
+  const siblings = fam ? sharing(fam) : [];
+  if (!siblings.length) return false;
   const child = card.person.name;
   const c = await chooseScope({
     title: t().scope.addParentTitle,
-    text: `${parentName}. ${t().scope.shared(names(fam.siblings))}`,
+    text: `${parentName}. ${t().scope.shared(names(siblings))}`,
     options: [{ label: t().scope.onlyThis(child) }, { label: t().scope.withSiblings(child) }],
   });
   return c === null ? null : c === 0;

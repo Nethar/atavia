@@ -2206,8 +2206,11 @@ fn person_page(c: &Ctx, p: &Person, i: usize) -> SiteFile {
         left.push_str("</dl></section>");
     }
 
-    // vpravo poznámky, matriky a média
+    // vpravo poznámky, matriky a média; dlouhý text by v užším sloupci stránku neúměrně
+    // prodloužil, proto je pod oběma sloupci přes celou šířku
     let mut right = String::new();
+    let mut long_notes = String::new();
+    let mut long_parts = Vec::new();
     for (kind, anchor, title) in [
         ("note", "poznamky", "web.person.notes"),
         ("registry", "matriky", "web.person.registry"),
@@ -2220,11 +2223,22 @@ fn person_page(c: &Ctx, p: &Person, i: usize) -> SiteFile {
             .collect();
         if !notes.is_empty() {
             let title = l10n(title);
-            let _ = write!(
-                right,
-                r#"<section class="card" id="{anchor}"><h2>{title}</h2>{notes}</section>"#
+            let long = is_long(
+                card.notes
+                    .iter()
+                    .filter(|n| n.kind == kind)
+                    .map(|n| n.text.as_str()),
             );
-            parts.push((anchor, title));
+            let (place, list, class) = if long {
+                (&mut long_notes, &mut long_parts, "card long")
+            } else {
+                (&mut right, &mut parts, "card")
+            };
+            let _ = write!(
+                place,
+                r#"<section class="{class}" id="{anchor}"><h2>{title}</h2>{notes}</section>"#
+            );
+            list.push((anchor, title));
         }
     }
     for (kind, anchor, title) in [
@@ -2255,6 +2269,7 @@ fn person_page(c: &Ctx, p: &Person, i: usize) -> SiteFile {
             ));
         }
     }
+    parts.append(&mut long_parts);
     let scans = person_scans(c, p);
     if !scans.is_empty() {
         parts.push(("prameny", l10n("web.person.scans")));
@@ -2293,6 +2308,7 @@ fn person_page(c: &Ctx, p: &Person, i: usize) -> SiteFile {
             r#"<div class="person-grid"><div class="col">{left}</div><div class="col">{right}</div></div>"#
         );
     }
+    s.push_str(&long_notes);
     s.push_str(&scans);
     s.push_str(&ancestors);
     if let Some((_, section)) = &relation {
@@ -2329,6 +2345,17 @@ fn person_page(c: &Ctx, p: &Person, i: usize) -> SiteFile {
         "person",
         &s,
     )
+}
+
+/// Zabral by text v užším sloupci stránky osoby víc než asi půl obrazovky?
+fn is_long<'a>(texts: impl Iterator<Item = &'a str>) -> bool {
+    const LINE: usize = 50;
+    const MAX_LINES: usize = 14;
+    let lines: usize = texts
+        .flat_map(str::lines)
+        .map(|l| l.chars().count().div_ceil(LINE).max(1))
+        .sum();
+    lines > MAX_LINES
 }
 
 pub(crate) fn capitalize_first(s: &str) -> String {

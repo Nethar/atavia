@@ -460,11 +460,23 @@ impl<'a> Builder<'a> {
         Ok(children)
     }
 
-    /// Děti rodiny, ze které osoba pochází, i s ní samotnou.
+    /// Děti rodiny, ze které osoba pochází, i s ní samotnou. Když se její rodiče vzali
+    /// víckrát, patří k nim i děti z ostatních svazků téže dvojice.
     fn siblings(&self, link: &ChildLink) -> Result<Vec<PersonId>, StoreError> {
         let (p1, p2) = link.own_parents();
         let parents: Vec<PersonId> = p1.into_iter().chain(p2).collect();
-        self.shown_children(link.family, &parents)
+        if parents.len() < 2 {
+            return self.shown_children(link.family, &parents);
+        }
+        let mut all = Vec::new();
+        for family in self.store.couple_families(link.family)? {
+            for child in self.shown_children(family, &parents)? {
+                if !all.contains(&child) {
+                    all.push(child);
+                }
+            }
+        }
+        Ok(all)
     }
 
     /// Širší rodina nad rodičem partnera: jeho rodiče, sourozenci s partnery a jejich děti.
@@ -660,10 +672,8 @@ impl Store {
         if options.siblings
             && let Some(link) = b.own_family(root)?
         {
-            let family = link.family;
-            for sibling in b.siblings(&link)? {
+            for sibling in b.all_siblings(&link)? {
                 if sibling != root {
-                    b.add_child(family, sibling)?;
                     b.descendants(sibling, down, &mut seen)?;
                 }
             }

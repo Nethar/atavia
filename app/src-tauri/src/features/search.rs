@@ -188,6 +188,7 @@ pub(crate) fn extract_tree(
     state: State<AppState>,
 ) -> Result<TreeOverview, UiError> {
     let target = crate::save_target(save_to, &state)?;
+    crate::features::last_person::write_open(&state);
     let store = read_tree(&state, |s| {
         let name = s.meta("name")?.unwrap_or_else(|| "Rodokmen".into());
         let part = s.extract(&ids)?;

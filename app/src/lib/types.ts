@@ -177,7 +177,10 @@ export interface ParentFamily {
   mother_unverified: boolean;
   father: PersonRef | null;
   mother: PersonRef | null;
+  /** Vlastní sourozenci, i z dalších svazků týchž rodičů (rozvod a nová svatba). */
   siblings: PersonRef[];
+  /** Sourozenci z jiného svazku týchž rodičů a rodina, ve které jsou zapsaní. */
+  sibling_families: Record<number, number>;
   /** Nevlastní sourozenci po otci a po matce (z jejich dalších svazků). */
   paternal_half_siblings: PersonRef[];
   maternal_half_siblings: PersonRef[];
