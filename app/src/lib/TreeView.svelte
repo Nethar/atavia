@@ -49,6 +49,7 @@
   import GenStepper from "./tree/GenStepper.svelte";
   import { ALL_GENERATIONS, BLANK_GENERATIONS, generationRange, type TreeDepth } from "./tree/generations";
   import { fly, NORMAL, openingView, revealView, wholeView, type Flight, type Insets, type Rect, type View } from "./tree/camera";
+  import { wheelPan } from "./tree/wheel";
   import SettingsButton from "./tree/SettingsButton.svelte";
   import SettingsPanel from "./tree/SettingsPanel.svelte";
   import BoxOptions from "./tree/BoxOptions.svelte";
@@ -783,8 +784,9 @@
     if (e.ctrlKey || e.metaKey) {
       zoomAt(Math.exp(-e.deltaY * 0.01), e.clientX - rect.left, e.clientY - rect.top);
     } else {
-      tx -= e.deltaX;
-      ty -= e.deltaY;
+      const { dx, dy } = wheelPan(e);
+      tx -= dx;
+      ty -= dy;
     }
   }
 

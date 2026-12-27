@@ -77,6 +77,16 @@ test("po „Celý strom“ nejsou posuvníky a plocha nepřesahuje okno", async 
   const moved = await at();
   await driver.sleep(1800);
   assert.equal(await at(), moved, "pohled přeskočil sám");
+  // se Shiftem kolečko posouvá jen do stran: nahoru doleva (obsah jde doprava)
+  const place = async () => (await at()).match(/-?[\d.]+(?:e-?\d+)?/g).map(Number);
+  const before = await place();
+  await driver.executeScript(
+    "document.querySelector('.canvas svg').dispatchEvent(new WheelEvent('wheel', { deltaY: -120, shiftKey: true, bubbles: true, cancelable: true }))",
+  );
+  await driver.sleep(100);
+  const after = await place();
+  assert.ok(Math.abs(after[0] - before[0] - 120) < 0.01, `posun do stran: ${before} → ${after}`);
+  assert.deepEqual(after.slice(1), before.slice(1), "Shift s kolečkem nemá posouvat svisle ani měnit zvětšení");
   for (const [w, h] of [[1280, 800], [1000, 640], [1500, 900]]) {
     await driver.manage().window().setRect({ width: w, height: h });
     await new Promise((r) => setTimeout(r, 300));

@@ -18,6 +18,7 @@
   import { timelineSvg, type Backdrop } from "./timelineSvg";
   import type { HistoryEvent, TimelineData } from "./types";
   import { errorText } from "$lib/util";
+  import { wheelPan } from "$lib/tree/wheel";
 
   let { app, onclose }: FeatureProps = $props();
 
@@ -134,7 +135,8 @@
   function wheel(e: WheelEvent) {
     if (!scroller) return;
     e.preventDefault();
-    scroller.scrollBy(e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX, e.shiftKey && !e.deltaX ? 0 : e.deltaY);
+    const { dx, dy } = wheelPan(e);
+    scroller.scrollBy(dx, dy);
   }
   function syncScroll() {
     if (!scroller) return;
