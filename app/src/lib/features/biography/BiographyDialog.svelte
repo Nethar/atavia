@@ -7,10 +7,12 @@
   import { invoke } from "@tauri-apps/api/core";
   import { save } from "$lib/fileDialog";
   import Modal from "$lib/Modal.svelte";
+  import WorkWindow from "$lib/WorkWindow.svelte";
+  import { Work } from "$lib/work.svelte";
   import { mediaUrl } from "$lib/labels";
   import type { FeatureProps } from "../types";
   import { tx } from "./texts";
-  import { loadOptions, nameOptions, plainText, safeFileName, storeOptions, type Biography } from "./types";
+  import { loadOptions, nameOptions, plainText, safeFileName, storeOptions, type Biography, type BookStep } from "./types";
   import { nameMode } from "$lib/nameDisplay.svelte";
   import { errorText } from "$lib/util";
 
@@ -18,7 +20,7 @@
 
   let options = $state(loadOptions());
   let bio = $state<Biography | null>(null);
-  let busy = $state(false);
+  const work = new Work<BookStep>("people");
   let copied = $state(false);
   let error = $state("");
 
@@ -56,19 +58,18 @@
 
   async function pdf(path: string | null) {
     if (app.selected === null) return;
-    busy = true;
     error = "";
     try {
-      const pages = await invoke<number>("family_book_pdf", {
+      const pages = await work.run((track) => invoke<number | null>("family_book_pdf", {
         person: app.selected,
-        options: { ...options, ...nameOptions(), generations: 1 },
+        // životopis je kniha s jedinou osobou, ať je v okně Kniha rodu zvolené cokoli
+        options: { ...options, ...nameOptions(), direction: "descendants", generations: 1 },
         path,
-      });
-      if (path) app.notify(tx().saved(pages));
+        ...track,
+      }));
+      if (path && pages !== null) app.notify(tx().saved(pages));
     } catch (e) {
       error = errorText(e);
-    } finally {
-      busy = false;
     }
   }
 
@@ -82,6 +83,7 @@
   }
 </script>
 
+<div class="under" inert={!!work.progress}>
 <Modal title={tx().title} {onclose} wide>
   <div class="bio">
     {#if !bio}
@@ -132,12 +134,15 @@
     <button onclick={onclose}>{t().common.close}</button>
     <button onclick={copy} disabled={!bio}>{copied ? tx().copied : tx().copy}</button>
     <button onclick={saveText} disabled={!bio}>{tx().saveText}</button>
-    <button onclick={savePdf} disabled={!bio || busy}>{tx().savePdf}</button>
-    <button class="primary" onclick={() => pdf(null)} disabled={!bio || busy}>{busy ? tx().preparing : tx().print}</button>
+    <button onclick={savePdf} disabled={!bio}>{tx().savePdf}</button>
+    <button class="primary" onclick={() => pdf(null)} disabled={!bio}>{tx().print}</button>
   {/snippet}
 </Modal>
+</div>
+<WorkWindow {work} title={tx().workTitle} steps={tx().steps} cancelLabel={tx().cancelWork} />
 
 <style>
+  .under { display: contents; }
   .bio { display: flex; flex-direction: column; gap: 0.75rem; }
   article { max-height: 60vh; overflow: auto; line-height: 1.5; padding-right: 0.5rem; }
   h3 { margin: 0 0 0.5rem; }

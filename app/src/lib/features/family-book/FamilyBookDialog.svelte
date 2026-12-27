@@ -1,21 +1,28 @@
 <script lang="ts">
   // Kniha rodu: vybraná osoba a její potomci, předci nebo obojí po generacích, každý se životopisem,
-  // portrétem a fotkami; čísla osob (1.2.3, u předků 1, 2, 3 …) a odkazy. Výsledek je PDF.
+  // portrétem a fotkami; čísla osob (1.2.3, u předků 1, 2, 3 …) a odkazy. Nebo všechny osoby
+  // rodokmenu podle abecedy s čísly stránek. Výsledek je PDF.
   import ScanCrop from "../biography/ScanCrop.svelte";
-  import { t } from "$lib/i18n";
+  import { locale, t } from "$lib/i18n";
   import { invoke } from "@tauri-apps/api/core";
   import { save } from "$lib/fileDialog";
   import Modal from "$lib/Modal.svelte";
+  import WorkWindow from "$lib/WorkWindow.svelte";
+  import { Work } from "$lib/work.svelte";
+  import { sizeLabel } from "../media/api";
   import type { FeatureProps } from "../types";
   import { tx } from "../biography/texts";
-  import { loadOptions, nameOptions, safeFileName, storeOptions } from "../biography/types";
+  import { generationCount, loadOptions, nameOptions, safeFileName, storeOptions, type BookEstimate, type BookStep } from "../biography/types";
   import { errorText } from "$lib/util";
 
   let { app, onclose }: FeatureProps = $props();
 
   let options = $state(loadOptions());
-  let count = $state<number | null>(null);
-  let busy = $state(false);
+  /** Od kolika stran nebo jak velkého souboru okno upozorní, že je kniha na prohlížení velká. */
+  const LARGE = { pages: 500, bytes: 200_000_000 };
+
+  let estimate = $state<BookEstimate | null>(null);
+  const work = new Work<BookStep>("people");
   let error = $state("");
 
   const person = $derived(app.people.find((p) => p.id === app.selected) ?? null);
@@ -25,47 +32,62 @@
     { value: "descendants", label: tx().descendants, intro: tx().bookIntro, file: tx().fileBook },
     { value: "ancestors", label: tx().ancestors, intro: tx().ancestorsIntro, file: tx().fileAncestors },
     { value: "both", label: tx().both, intro: tx().bothIntro, file: tx().fileBoth },
+    { value: "everyone", label: tx().everyone, intro: tx().everyoneIntro, file: tx().fileEveryone },
   ]);
   const direction = $derived(directions.find((d) => d.value === options.direction) ?? directions[0]);
+  /** Abecední kniha výchozí osobu nemá. */
+  const everyone = $derived(direction.value === "everyone");
+  const ready = $derived(everyone ? app.people.length > 0 : person !== null);
+  const large = $derived(estimate !== null && (estimate.pages >= LARGE.pages || estimate.bytes >= LARGE.bytes));
+
+  const bookOptions = () => ({ ...$state.snapshot(options), ...nameOptions(), generations: generationCount(options) });
 
   $effect(() => {
     storeOptions(options);
-    const generations = Math.max(1, Math.min(50, Math.round(options.generations || 1)));
     void app.version;
-    if (app.selected === null) {
-      count = null;
+    const book = { ...bookOptions(), title: "" };
+    if (!ready) {
+      estimate = null;
       return;
     }
-    invoke<number>("family_book_count", { person: app.selected, generations, direction: options.direction })
-      .then((n) => (count = n))
-      .catch(() => (count = null));
+    const args = { person: everyone ? null : app.selected, options: book };
+    // u velkého rodokmenu se odhad chvíli počítá; platí jen ten poslední
+    let current = true;
+    const timer = setTimeout(() => {
+      invoke<BookEstimate>("family_book_estimate", args)
+        .then((e) => current && (estimate = e))
+        .catch(() => current && (estimate = null));
+    }, 150);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
   });
 
   async function run(path: string | null) {
-    if (app.selected === null) return;
-    busy = true;
+    if (!ready) return;
     error = "";
     try {
-      const generations = Math.max(1, Math.min(50, Math.round(options.generations || 1)));
-      const pages = await invoke<number>("family_book_pdf", {
-        person: app.selected,
-        options: { ...options, ...nameOptions(), generations },
+      const pages = await work.run((track) => invoke<number | null>("family_book_pdf", {
+        person: everyone ? null : app.selected,
+        options: bookOptions(),
         path,
-      });
-      if (path) {
+        ...track,
+      }));
+      if (path && pages !== null) {
         app.notify(tx().saved(pages));
         onclose();
       }
     } catch (e) {
       error = errorText(e);
-    } finally {
-      busy = false;
     }
   }
 
   async function savePdf() {
-    const name = options.title.trim() || direction.file(personName);
-    const path = await save({
+    const name = options.title.trim() || direction.file(everyone ? app.tree?.name ?? "" : personName);
+    // Testy ovládání podstrčí cestu, nativní okno uložení se v nich ovládat nedá.
+    const hook = window as unknown as { __bookSave?: string };
+    const path = hook.__bookSave ?? await save({
       defaultPath: `${safeFileName(name)}.pdf`,
       filters: [{ name: tx().pdfFilter, extensions: ["pdf"] }],
     });
@@ -73,6 +95,7 @@
   }
 </script>
 
+<div class="under" inert={!!work.progress}>
 <Modal title={tx().bookTitle} {onclose}>
   <div class="form">
     <div class="seg" role="radiogroup" aria-label={tx().direction}>
@@ -81,24 +104,28 @@
       {/each}
     </div>
     <p class="muted">{direction.intro}</p>
-    {#if person}
-      <p><strong>{tx().root(personName)}</strong></p>
+    {#if everyone}
+      {#if !ready}<p class="error">{tx().emptyTree}</p>{/if}
     {:else}
-      <p class="error">{tx().noRoot}</p>
+      {#if person}
+        <p><strong>{tx().root(personName)}</strong></p>
+      {:else}
+        <p class="error">{tx().noRoot}</p>
+      {/if}
+      <label class="row">
+        {tx().generations}
+        <input class="num" type="number" min="1" max="50" bind:value={options.generations} />
+      </label>
     {/if}
     <label class="row">
-      {tx().generations}
-      <input class="num" type="number" min="1" max="50" bind:value={options.generations} />
-    </label>
-    <label class="row">
       {tx().bookName}
-      <input type="text" bind:value={options.title} placeholder={tx().bookNameHint} />
+      <input type="text" bind:value={options.title} placeholder={everyone ? tx().everyoneNameHint : tx().bookNameHint} />
     </label>
     <fieldset>
       <label><input type="checkbox" bind:checked={options.portraits} /> {tx().portraits}</label>
       <label><input type="checkbox" bind:checked={options.photos} /> {tx().photos}</label>
       <label><input type="checkbox" bind:checked={options.timeline} /> {tx().timeline}</label>
-      <label><input type="checkbox" bind:checked={options.generation_pages} /> {tx().generationPages}</label>
+      {#if !everyone}<label><input type="checkbox" bind:checked={options.generation_pages} /> {tx().generationPages}</label>{/if}
       <label><input type="checkbox" bind:checked={options.sources} /> {tx().sources}</label>
       <label><input type="checkbox" bind:checked={options.scans} /> {tx().scans}</label>
       <ScanCrop bind:crop={options.scan_crop} bind:all={options.scan_all} disabled={!options.scans} />
@@ -106,17 +133,25 @@
       <label><input type="checkbox" bind:checked={options.roles} /> {tx().roles}</label>
       <label><input type="checkbox" bind:checked={options.hide_living} /> {tx().hideLiving}</label>
     </fieldset>
-    {#if count !== null}<p class="note">{tx().count(count)}</p>{/if}
+    {#if estimate}
+      {@const pages = estimate.pages.toLocaleString(locale())}
+      <p class="note">{tx().count(estimate.people)}{#if !large}{" "}{tx().bookSize(estimate.pages, pages, sizeLabel(estimate.bytes))}{/if}</p>
+      {#if large}<p class="large">{tx().bookLarge(pages, sizeLabel(estimate.bytes))}</p>{/if}
+    {/if}
     {#if error}<p class="error">{error}</p>{/if}
   </div>
   {#snippet footer()}
     <button onclick={onclose}>{t().common.close}</button>
-    <button onclick={savePdf} disabled={busy || !person}>{tx().savePdf}</button>
-    <button class="primary" onclick={() => run(null)} disabled={busy || !person}>{busy ? tx().preparing : tx().print}</button>
+    <button onclick={savePdf} disabled={!ready}>{tx().savePdf}</button>
+    <button class="primary" onclick={() => run(null)} disabled={!ready}>{tx().print}</button>
   {/snippet}
 </Modal>
+</div>
+<WorkWindow {work} title={tx().workTitle} steps={tx().steps} cancelLabel={tx().cancelWork} />
 
 <style>
+  .under { display: contents; }
+  .large { padding: 0.5rem 0.7rem; border: 1px solid var(--warn-border); border-radius: var(--radius-chip); background: var(--warn-bg); color: var(--warn-ink); font-size: 0.9rem; }
   .form { display: flex; flex-direction: column; gap: 0.7rem; }
   p { margin: 0; }
   .muted, .note { color: var(--muted); font-size: 0.9rem; }

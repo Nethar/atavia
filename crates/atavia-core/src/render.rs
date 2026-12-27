@@ -5,7 +5,7 @@
 //! Obrázky se v SVG odkazují jako `href="media:ID"` a jejich obsah dodá
 //! volající (z rodokmenu); jiné soubory ani adresy se nenačítají.
 
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock};
 
 use krilla::Document;
 use krilla::geom::{PathBuilder, Point, Rect, Size, Transform};
@@ -102,6 +102,17 @@ pub struct PdfOptions {
     pub title: String,
 }
 
+/// Vestavěná písma načtená jednou pro všechny stránky.
+static FONTS: LazyLock<Arc<usvg::fontdb::Database>> = LazyLock::new(|| {
+    let mut db = usvg::fontdb::Database::new();
+    db.load_font_data(FONT_REGULAR.to_vec());
+    db.load_font_data(FONT_BOLD.to_vec());
+    db.load_font_data(FONT_SYMBOLS.to_vec());
+    db.set_sans_serif_family(FONT_FAMILY);
+    db.set_serif_family(FONT_FAMILY);
+    Arc::new(db)
+});
+
 /// Načte SVG s vestavěným písmem; obrázky `media:ID` dodá `images`.
 fn parse_svg(
     svg: &str,
@@ -109,16 +120,9 @@ fn parse_svg(
 ) -> Result<usvg::Tree, RenderError> {
     let mut opt = usvg::Options {
         font_family: FONT_FAMILY.to_owned(),
+        fontdb: FONTS.clone(),
         ..Default::default()
     };
-    {
-        let db = opt.fontdb_mut();
-        db.load_font_data(FONT_REGULAR.to_vec());
-        db.load_font_data(FONT_BOLD.to_vec());
-        db.load_font_data(FONT_SYMBOLS.to_vec());
-        db.set_sans_serif_family(FONT_FAMILY);
-        db.set_serif_family(FONT_FAMILY);
-    }
     let data_resolver = ImageHrefResolver::default_data_resolver();
     opt.image_href_resolver = ImageHrefResolver {
         resolve_string: Box::new(move |href: &str, opts: &usvg::Options| {
@@ -271,13 +275,25 @@ pub fn svgs_to_pdf(
     title: &str,
     images: &(dyn Fn(i64) -> Option<Vec<u8>> + Sync),
 ) -> Result<Vec<u8>, RenderError> {
+    svgs_to_pdf_with(pages, title, images, &|_| Ok(()))
+}
+
+/// Jako [`svgs_to_pdf`]; `progress` dostane před každou stránkou počet hotových
+/// a chybou práci ukončí.
+pub fn svgs_to_pdf_with(
+    pages: &[String],
+    title: &str,
+    images: &(dyn Fn(i64) -> Option<Vec<u8>> + Sync),
+    progress: &dyn Fn(usize) -> std::io::Result<()>,
+) -> Result<Vec<u8>, RenderError> {
     let mut doc = Document::new();
     doc.set_metadata(
         krilla::metadata::Metadata::new()
             .title(title.to_owned())
             .creator("Atavia 2".to_owned()),
     );
-    for svg in pages {
+    for (n, svg) in pages.iter().enumerate() {
+        progress(n).map_err(|e| RenderError::Io(e.to_string()))?;
         let tree = parse_svg(svg, images)?;
         let (w, h) = (
             tree.size().width() * PT_PER_PX,

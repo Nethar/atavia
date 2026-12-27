@@ -1433,7 +1433,6 @@ pub fn run() {
             features::web::web_export_home,
             features::web::web_export_target,
             features::web::web_export_save,
-            features::web::web_export_cancel,
             features::web::web_export_preview,
             features::web::web_export_open,
             // ── Výročí, kalendář, statistika (features/calendar.rs) ──
@@ -1548,9 +1547,11 @@ pub fn run() {
             features::home::lineage_marks,
             // ── Zámek rodokmenu (features/lock.rs) ──
             features::lock::tree_lock,
+            // ── Postup a zrušení dlouhé práce (features/progress.rs) ──
+            features::progress::cancel_work,
             // ── Životopis a kniha rodu (features/biography.rs) ──
             features::biography::biography,
-            features::biography::family_book_count,
+            features::biography::family_book_estimate,
             features::biography::family_book_pdf,
             // ── Prameny a citace (features/sources.rs) ──
             features::sources::sources_list,

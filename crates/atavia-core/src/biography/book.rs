@@ -2,17 +2,19 @@
 //! Potomci mají čísla podle d'Abovilla (1, 1.2, 1.2.3 …), předkové podle Kekuleho
 //! (1 osoba, 2 otec, 3 matka, 4–7 prarodiče …). Kniha předků i potomků má obojí čísla
 //! najednou: výchozí osoba je 1 a čísla potomků poznáte podle tečky. U dětí a rodičů v textu stojí odkaz
-//! na jejich číslo, takže se v knize dá listovat po rodech.
+//! na jejich číslo, takže se v knize dá listovat po rodech. Abecední kniha má všechny osoby
+//! rodokmenu pod písmeny a místo čísel odkazuje na stránky (`everyone.rs`).
 
 use std::collections::{HashMap, HashSet};
 
 use serde::{Deserialize, Serialize};
 
 use super::scans::PrintedScans;
-use super::{Biography, BiographyOptions};
-use crate::calendar::doc::{Block, Column, PdfDocument};
+use super::{Biography, BiographyOptions, Refs};
+use crate::calendar::doc::{Block, Column, PdfDocument, layout_pages, page_images};
 use crate::card::MediaId;
 use crate::model::PersonId;
+use crate::progress::{Progress, Weighted};
 use crate::store::{Store, StoreError};
 
 /// Koho kniha obsahuje kromě výchozí osoby.
@@ -26,9 +28,54 @@ pub enum BookDirection {
     Ancestors,
     /// Předci i potomci, každý se svým číslováním.
     Both,
+    /// Všechny osoby rodokmenu podle abecedy, bez výchozí osoby.
+    Everyone,
 }
 
-/// Generace v knize: nadpis a osoby s čísly.
+/// Kroky vytváření knihy pro ukazatel postupu.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BookStep {
+    /// Životopisy osob.
+    People,
+    /// Čtení a zmenšování obrázků.
+    Images,
+    /// Kreslení stránek do PDF.
+    Pages,
+    /// Zápis na disk.
+    Write,
+}
+
+impl Weighted for BookStep {
+    fn weight(self) -> f64 {
+        match self {
+            BookStep::People => 1.0,
+            BookStep::Images => 2.0,
+            BookStep::Pages => 5.0,
+            BookStep::Write => 0.2,
+        }
+    }
+}
+
+/// Ukazatel přes kroky vytváření knihy.
+pub type BookProgress<'a> = Progress<'a, BookStep>;
+
+/// Jak velká kniha bude (pro okno před vytvořením).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
+pub struct BookEstimate {
+    /// Počet osob; opakovaný předek jen jednou.
+    pub people: usize,
+    /// Přibližný počet stran a velikost souboru v bajtech.
+    pub pages: usize,
+    pub bytes: usize,
+}
+
+/// Z kolika osob rovnoměrně z celé knihy se odhaduje její velikost.
+const SAMPLE: usize = 80;
+/// Kolik bajtů má v PDF stránka textu (změřeno na knize s 5 000 osobami).
+const PAGE_BYTES: usize = 25_000;
+
+/// Generace (nebo písmeno abecedy) v knize: nadpis a osoby s čísly; v abecední knize bez čísel.
 struct Level {
     heading: String,
     people: Vec<(PersonId, String)>,
@@ -42,7 +89,7 @@ pub struct BookOptions {
     pub title: String,
     /// Počet generací včetně výchozí osoby (1 = jen ona); u předků i potomků na každou stranu.
     pub generations: u32,
-    /// Potomci, předci, nebo obojí.
+    /// Potomci, předci, obojí, nebo všichni podle abecedy.
     pub direction: BookDirection,
     /// Portrét u životopisu.
     pub portraits: bool,
@@ -206,20 +253,96 @@ impl Store {
         Ok(levels)
     }
 
-    /// Počet osob v knize rodu (pro okno před vytvořením); opakovaný předek jen jednou.
-    pub fn book_count(
+    /// Osoby knihy; `root` abecední kniha nepotřebuje.
+    fn book_contents(
         &self,
-        root: PersonId,
-        generations: u32,
-        direction: BookDirection,
-    ) -> Result<usize, StoreError> {
-        Ok(self
-            .book_levels(root, generations, direction)?
-            .iter()
-            .flat_map(|l| &l.people)
-            .map(|(id, _)| *id)
-            .collect::<HashSet<_>>()
-            .len())
+        root: Option<PersonId>,
+        options: &BookOptions,
+    ) -> Result<Vec<Level>, StoreError> {
+        if options.direction == BookDirection::Everyone {
+            let letters = self.book_everyone(options.biography.birth_surnames)?;
+            return Ok(letters
+                .into_iter()
+                .map(|(heading, ids)| Level {
+                    heading,
+                    people: ids.into_iter().map(|id| (id, String::new())).collect(),
+                })
+                .collect());
+        }
+        match root {
+            Some(root) if self.person_ref(root)?.is_some() => {
+                self.book_levels(root, options.generations, options.direction)
+            }
+            _ => Ok(Vec::new()),
+        }
+    }
+
+    /// Jak velká kniha bude. Počet stran a velikost se u velké knihy odhadnou podle části osob.
+    pub fn book_estimate(
+        &self,
+        root: Option<PersonId>,
+        options: &BookOptions,
+    ) -> Result<BookEstimate, StoreError> {
+        let mut levels = self.book_contents(root, options)?;
+        let people = unique(&levels);
+        let all: usize = levels.iter().map(|l| l.people.len()).sum();
+        let count = levels.len();
+        let options = options.clone();
+        let breaks = options.generation_pages && options.direction != BookDirection::Everyone;
+        let sampled = all > SAMPLE;
+        if sampled {
+            // každá n-tá osoba v jednom oddílu; oddílů by v ukázce bylo poměrně mnohem víc
+            let picked = levels.drain(..).flat_map(|l| l.people).enumerate();
+            let picked = picked.filter(|(i, _)| ((i + 1) * SAMPLE) / all != (i * SAMPLE) / all);
+            let people = picked.map(|(_, p)| p).collect();
+            levels.push(Level {
+                heading: String::new(),
+                people,
+            });
+        }
+        let Some(doc) = self.book_document(root, &options, &levels, &people, &Progress::none())?
+        else {
+            return Ok(BookEstimate::default());
+        };
+        let pages = layout_pages(&doc);
+        let mut images = 0;
+        for (id, place) in page_images(&pages) {
+            let crop = doc.crops.iter().find(|c| c.key == id);
+            let Some(data) = self.media_file(crop.map_or(id, |c| c.media))? else {
+                continue;
+            };
+            let Some(mut size) = crate::media::print::printable_size(&data) else {
+                continue;
+            };
+            let mut len = data.len();
+            if let Some(frame) = crop.and_then(|c| c.frame) {
+                let (_, _, w, h) = frame.to_pixels(size);
+                size = (w, h);
+                len = usize::MAX;
+            }
+            images += crate::media::print::printed_bytes(len, size, place);
+        }
+        let whole = |part: usize| {
+            if sampled {
+                (part as f64 * all as f64 / SAMPLE as f64).round() as usize
+            } else {
+                part
+            }
+        };
+        let pages = if sampled {
+            // oddíl na nové stránce nechá před sebou v průměru půl stránky prázdné, jinak má jen nadpis
+            let sections = count as f64 * if breaks { 0.5 } else { 0.05 };
+            // poslední stránka ukázky je v průměru z poloviny prázdná
+            let sample = pages.len() as f64 - 0.5;
+            (sample * all as f64 / SAMPLE as f64 + sections).ceil() as usize
+        } else {
+            pages.len()
+        };
+        Ok(BookEstimate {
+            people: people.len(),
+            pages,
+            bytes: pages * PAGE_BYTES + whole(images),
+        })
     }
 
     /// Kniha rodu jako dokument k vytištění (obrázky jsou odkazy `media:ID`).
@@ -228,32 +351,66 @@ impl Store {
         root: PersonId,
         options: &BookOptions,
     ) -> Result<Option<PdfDocument>, StoreError> {
+        self.family_book_with(Some(root), options, &Progress::none())
+    }
+
+    /// Jako `family_book` s ukazatelem postupu; `root` abecední kniha nepotřebuje.
+    /// `None`, když v knize nikdo není.
+    pub fn family_book_with(
+        &self,
+        root: Option<PersonId>,
+        options: &BookOptions,
+        progress: &BookProgress,
+    ) -> Result<Option<PdfDocument>, StoreError> {
+        let levels = self.book_contents(root, options)?;
+        self.book_document(root, options, &levels, &unique(&levels), progress)
+    }
+
+    /// Dokument z osob `levels`; `people` jsou všechny osoby celé knihy.
+    fn book_document(
+        &self,
+        root: Option<PersonId>,
+        options: &BookOptions,
+        levels: &[Level],
+        people: &HashSet<PersonId>,
+        progress: &BookProgress,
+    ) -> Result<Option<PdfDocument>, StoreError> {
         let birth = options.biography.birth_surnames;
-        let Some(root_ref) = self.bio_ref(root, birth)? else {
+        let everyone = options.direction == BookDirection::Everyone;
+        let total: usize = levels.iter().map(|l| l.people.len()).sum();
+        if total == 0 {
             return Ok(None);
-        };
-        let levels = self.book_levels(root, options.generations, options.direction)?;
-        let single = levels.iter().map(|l| l.people.len()).sum::<usize>() == 1;
+        }
+        let single = total == 1 && !everyone;
         // číslo prvního výskytu osoby (na něj odkazují texty i opakovaný předek)
-        let mut refs: HashMap<PersonId, String> = HashMap::new();
-        if !single {
+        let mut numbers: HashMap<PersonId, String> = HashMap::new();
+        if !single && !everyone {
             for (id, number) in levels.iter().flat_map(|l| &l.people) {
-                refs.entry(*id).or_insert_with(|| number.clone());
+                numbers.entry(*id).or_insert_with(|| number.clone());
             }
         }
+        let refs = if everyone {
+            Refs::Pages(people.clone())
+        } else {
+            Refs::Numbers(numbers.clone())
+        };
         let mut blocks = Vec::new();
         let mut printed = PrintedScans::new(options.scan_crop, options.scan_all);
+        let mut done = 0;
         for (g, level) in levels.iter().enumerate() {
-            if !single {
+            let text = level.heading.clone();
+            if everyone {
+                blocks.push(Block::Section { text });
+            } else if !single {
                 if g > 0 && options.generation_pages {
                     blocks.push(Block::PageBreak);
                 }
-                blocks.push(Block::Heading {
-                    text: level.heading.clone(),
-                });
+                blocks.push(Block::Heading { text });
             }
             for (id, number) in &level.people {
-                if let Some(first) = refs.get(id).filter(|first| *first != number) {
+                progress.store(BookStep::People, done, total)?;
+                done += 1;
+                if let Some(first) = numbers.get(id).filter(|first| *first != number) {
                     let name = self
                         .bio_ref(*id, birth)?
                         .map(|p| super::with_years(&p))
@@ -276,34 +433,52 @@ impl Store {
                     Some(media) => self.portrait_block(media)?,
                     None => None,
                 };
-                person_blocks(
-                    &bio,
-                    portrait,
-                    (!single).then_some(number.as_str()),
-                    ident.as_deref(),
-                    options,
-                    &mut blocks,
-                );
+                let heading = if everyone {
+                    blocks.push(Block::Anchor { id: *id });
+                    Some(surname_first(&bio, birth))
+                } else {
+                    (!single).then(|| format!("{number}  {}", bio.title))
+                };
+                let heading = match (heading, ident) {
+                    (Some(name), Some(ident)) => {
+                        Some(tr!("bio.with_ident", name = name, ident = ident))
+                    }
+                    (heading, _) => heading,
+                };
+                person_blocks(&bio, portrait, heading, options, &mut blocks);
                 if options.scans {
-                    let birth = options.biography.birth_surnames;
                     blocks.extend(self.scan_blocks(*id, &bio, birth, &mut printed)?);
                 }
             }
         }
-        let title = match options.title.trim() {
-            "" if single => super::with_years(&root_ref),
-            "" => match options.direction {
-                BookDirection::Descendants => tr!("bio.book_title", name = root_ref.name),
-                BookDirection::Ancestors => tr!("bio.ancestors_title", name = root_ref.name),
-                BookDirection::Both => tr!("bio.both_title", name = root_ref.name),
-            },
-            t => t.to_string(),
+        let root = match root {
+            Some(root) if !everyone => self.bio_ref(root, birth)?,
+            _ => None,
         };
-        let count = refs.len().max(1);
+        let name = root.as_ref().map(|r| r.name.clone()).unwrap_or_default();
+        let title = match (options.title.trim(), &root) {
+            ("", Some(root)) if single => super::with_years(root),
+            ("", _) => match options.direction {
+                BookDirection::Descendants => tr!("bio.book_title", name = name),
+                BookDirection::Ancestors => tr!("bio.ancestors_title", name = name),
+                BookDirection::Both => tr!("bio.both_title", name = name),
+                BookDirection::Everyone => match self.meta("name")?.unwrap_or_default().trim() {
+                    "" => tr!("bio.everyone_untitled"),
+                    name => tr!("bio.everyone_title", name = name),
+                },
+            },
+            (t, _) => t.to_string(),
+        };
         let subtitle = if single {
             tr!("bio.biography_subtitle")
+        } else if everyone {
+            tr!("bio.everyone_subtitle", n = people.len())
         } else {
-            tr!("bio.book_subtitle", n = count, generations = levels.len())
+            tr!(
+                "bio.book_subtitle",
+                n = people.len(),
+                generations = levels.len()
+            )
         };
         Ok(Some(PdfDocument {
             title,
@@ -313,6 +488,31 @@ impl Store {
             crops: printed.crops,
         }))
     }
+}
+
+/// Osoby knihy, každá jednou.
+fn unique(levels: &[Level]) -> HashSet<PersonId> {
+    let people = levels.iter().flat_map(|l| &l.people);
+    people.map(|(id, _)| *id).collect()
+}
+
+/// Nadpis osoby v abecední knize: „Dvořáková Anna (roz. Malá) (1850–1921)“.
+fn surname_first(bio: &Biography, birth: bool) -> String {
+    let p = &bio.person;
+    let surname = crate::names::pick(birth, p.surname.trim(), p.birth_surname.trim());
+    let mut name = format!("{surname} {}", p.given.trim()).trim().to_string();
+    if name.is_empty() {
+        name = tr!("common.no_name");
+    }
+    if bio.hidden {
+        return name;
+    }
+    name.push_str(&crate::names::other_surname(
+        &p.surname,
+        &p.birth_surname,
+        p.sex,
+    ));
+    super::with_years(&crate::card::PersonRef { name, ..p.clone() })
 }
 
 impl Store {
@@ -364,20 +564,12 @@ fn portrait_size(data: &[u8]) -> Option<(f32, f32)> {
 fn person_blocks(
     bio: &Biography,
     portrait: Option<Block>,
-    number: Option<&str>,
-    ident: Option<&str>,
+    heading: Option<String>,
     options: &BookOptions,
     blocks: &mut Vec<Block>,
 ) {
-    let mut heading = match number {
-        Some(n) => format!("{n}  {}", bio.title),
-        None => bio.title.clone(),
-    };
-    if let Some(ident) = ident {
-        heading = tr!("bio.with_ident", name = heading, ident = ident);
-    }
-    if number.is_some() {
-        blocks.push(Block::Heading { text: heading });
+    if let Some(text) = heading {
+        blocks.push(Block::Heading { text });
     }
     blocks.extend(portrait);
     for p in &bio.paragraphs {

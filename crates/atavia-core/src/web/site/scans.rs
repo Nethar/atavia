@@ -10,7 +10,7 @@ use imagesize::ImageType;
 
 use crate::biography::scans::{Record, records_of};
 use crate::card::{CardEvent, PersonCard};
-use crate::media::print::{crop_for_print, for_print, printable_size};
+use crate::media::print::{FULL_PAGE, crop_for_print, for_print, printable_size};
 use crate::model::{FamilyId, PersonId};
 use crate::sources::main_images::main_images;
 use crate::sources::{Citation, ImageFrame};
@@ -223,8 +223,8 @@ impl Collector<'_> {
 /// Zmenší obrázek a ze snímku s rámečkem vyřízne označenou část.
 fn prepare(data: Vec<u8>, frame: Option<ImageFrame>) -> Option<Vec<u8>> {
     match frame {
-        Some(f) => crop_for_print(&data, f),
-        None => Some(for_print(data)),
+        Some(f) => crop_for_print(&data, f, FULL_PAGE),
+        None => Some(for_print(data, FULL_PAGE)),
     }
 }
 

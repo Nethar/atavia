@@ -27,6 +27,7 @@ pub mod notice;
 mod numbers;
 pub mod open_marker;
 pub mod outside;
+pub mod progress;
 mod relation;
 pub mod render;
 pub mod safety;

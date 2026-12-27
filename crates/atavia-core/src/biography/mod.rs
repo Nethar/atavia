@@ -8,16 +8,18 @@
 //! šablony jsou napsané tak, aby je nebylo třeba skloňovat.
 
 mod book;
+mod everyone;
 pub(crate) mod scans;
 
-pub use book::{BookDirection, BookOptions};
+pub use book::{BookDirection, BookEstimate, BookOptions, BookProgress, BookStep};
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use rusqlite::OptionalExtension;
 
 use serde::{Deserialize, Serialize};
 
+use crate::calendar::doc::page_mark;
 use crate::card::{CardEvent, MediaId, PersonCard, PersonRef, Union};
 use crate::date::{DateQualifier, GenDate, PartialDate};
 use crate::i18n::join_and;
@@ -480,14 +482,14 @@ impl Store {
         id: PersonId,
         options: &BiographyOptions,
     ) -> Result<Option<Biography>, StoreError> {
-        self.biography_with_refs(id, options, &HashMap::new())
+        self.biography_with_refs(id, options, &Refs::default())
     }
 
     pub(crate) fn biography_with_refs(
         &self,
         id: PersonId,
         options: &BiographyOptions,
-        refs: &HashMap<PersonId, String>,
+        refs: &Refs,
     ) -> Result<Option<Biography>, StoreError> {
         let Some(mut card) = self.person_card(id)? else {
             return Ok(None);
@@ -542,12 +544,50 @@ fn card_name(card: &PersonCard) -> String {
     card.person.name.clone()
 }
 
+/// Odkazy na jiné osoby v knize rodu; v životopisu jedné osoby žádné nejsou.
+#[derive(Default)]
+pub(crate) enum Refs {
+    #[default]
+    None,
+    /// Čísla osob v knize po generacích („viz 1.2“), u rodičů a dětí.
+    Numbers(HashMap<PersonId, String>),
+    /// Osoby abecední knihy: u rodičů, partnerů a dětí stránka („s. 214“).
+    Pages(HashSet<PersonId>),
+}
+
+impl Refs {
+    fn child(&self, id: PersonId, item: String) -> String {
+        match self {
+            Refs::Numbers(n) if n.contains_key(&id) => {
+                tr!("bio.see", item = item, number = n[&id])
+            }
+            _ => self.partner(id, item),
+        }
+    }
+
+    fn parent(&self, id: PersonId, item: String) -> String {
+        match self {
+            Refs::Numbers(n) if n.contains_key(&id) => {
+                tr!("bio.see_paren", item = item, number = n[&id])
+            }
+            _ => self.partner(id, item),
+        }
+    }
+
+    fn partner(&self, id: PersonId, item: String) -> String {
+        match self {
+            Refs::Pages(ids) if ids.contains(&id) => format!("{item} ({})", page_mark(id)),
+            _ => item,
+        }
+    }
+}
+
 /// Skládá odstavce životopisu a číslování pramenů.
 struct Writer<'a> {
     card: &'a PersonCard,
     extra: &'a Extra,
     options: &'a BiographyOptions,
-    refs: &'a HashMap<PersonId, String>,
+    refs: &'a Refs,
     sex: Option<Sex>,
     paragraphs: Vec<String>,
     sources: Vec<SourceNote>,
@@ -560,7 +600,7 @@ impl<'a> Writer<'a> {
         card: &'a PersonCard,
         extra: &'a Extra,
         options: &'a BiographyOptions,
-        refs: &'a HashMap<PersonId, String>,
+        refs: &'a Refs,
     ) -> Self {
         Self {
             card,
@@ -671,10 +711,7 @@ impl<'a> Writer<'a> {
             (Some(b), Some(d)) => format!(" ({b}–{d})"),
         };
         let item = format!("{given}{years}");
-        match self.refs.get(&p.id) {
-            Some(n) => tr!("bio.see", item = item, number = n),
-            None => item,
-        }
+        self.refs.child(p.id, item)
     }
 
     fn write(&mut self, roles: &[(String, String)]) {
@@ -696,10 +733,7 @@ impl<'a> Writer<'a> {
         para.push(s);
         for pf in &card.parents {
             // v knize rodu odkaz na číslo rodiče
-            let parent = |p: &PersonRef| match self.refs.get(&p.id) {
-                Some(n) => tr!("bio.see_paren", item = with_years(p), number = n),
-                None => with_years(p),
-            };
+            let parent = |p: &PersonRef| self.refs.parent(p.id, with_years(p));
             if pf.relation == "birth" {
                 match (pf.own_father(), pf.own_mother()) {
                     (Some(f), Some(m)) => para.push(trs!(
@@ -954,7 +988,10 @@ impl<'a> Writer<'a> {
     fn union_paragraph(&mut self, u: &Union) -> String {
         let sex = self.sex;
         let mut para = Vec::new();
-        let partner = u.partner.as_ref().map(with_years);
+        let partner = u
+            .partner
+            .as_ref()
+            .map(|p| self.refs.partner(p.id, with_years(p)));
         let marriage = first(&u.events, "marriage");
         match (marriage, &partner) {
             (Some(m), Some(p)) => {
