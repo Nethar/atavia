@@ -538,6 +538,8 @@ table.year td:hover { z-index: 5; }
   body { font-size: 11pt; padding-bottom: 0; }
   main { max-width: none; padding: 0; }
   .card { border: 0; padding: 0; break-inside: avoid; }
+  .card.long { break-inside: auto; }
+  h2, h3 { break-after: avoid; }
   .person-grid { grid-template-columns: 1fr 1fr; }
   a { color: #000 !important; }
   details > .children { display: block; }
