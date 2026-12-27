@@ -1,5 +1,8 @@
 // Životopis osoby (tlačítko na kartě) a kniha rodu (nabídka Export).
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { test } from "node:test";
 import { By, byText, click, containing, driver, el, gone, inModal, modal, newTreeWithPerson, useApp, menu } from "./helpers.mjs";
 import { familyTree } from "./search-data.mjs";
@@ -34,6 +37,38 @@ test("kniha předků s čísly podle Kekuleho", async () => {
   await (await inModal(By.xpath(".//label[normalize-space(.)='Předci']/input"))).click();
   await el(containing("Čísla jsou podle Kekuleho"));
   await el(containing("V knize budou 2 osoby."));
+  // abecední kniha: všichni z rodokmenu, bez výchozí osoby, generací a stránkování po generacích
+  await (await inModal(By.xpath(".//label[normalize-space(.)='Všichni abecedně']/input"))).click();
+  await el(containing("pod písmeny abecedy"));
+  await el(containing("Asi "));
+  assert.equal((await driver.findElements(containing("Výchozí osoba:"))).length, 0);
+  assert.equal((await driver.findElements(containing("Počet generací"))).length, 0);
+  assert.equal((await driver.findElements(containing("Každá generace na novou stránku"))).length, 0);
+  // zrušené vytváření nic neuloží a okno se vrátí; na malém rodokmenu je tlačítko vidět jen chvíli,
+  // stiskne ho proto pozorovatel stránky
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "atavia-kniha-")), "kniha.pdf");
+  await driver.executeScript(`
+    window.__bookSave = arguments[0];
+    window.__cancelBook = true;
+    window.__steps = 0;
+    new MutationObserver(() => {
+      if (!document.querySelector(".saving [role=status]")) return;
+      window.__steps++;
+      if (!window.__cancelBook) return;
+      window.__cancelBook = false;
+      [...document.querySelectorAll(".saving button")].find((b) => b.textContent.trim() === "Zrušit").click();
+    }).observe(document.body, { subtree: true, childList: true, characterData: true });
+  `, file);
+  await (await inModal(byText("Uložit PDF…", "button"))).click();
+  await driver.wait(async () => (await driver.executeScript("return window.__steps")) > 0, 5000);
+  await gone(By.css(".saving"));
+  assert.equal(fs.existsSync(file), false);
+  await (await inModal(byText("Uložit PDF…", "button"))).click();
+  await gone(By.css("[aria-modal]"));
+  assert.equal(fs.readFileSync(file).subarray(0, 4).toString(), "%PDF");
+  await driver.executeScript("delete window.__bookSave");
+  await menu("Tisk a export", "Kniha rodu (PDF)…");
+  await modal();
   await (await inModal(By.xpath(".//label[contains(., 'Předci i potomci')]/input"))).click();
   await el(containing("počet generací platí na každou stranu"));
   await el(containing("V knize budou 2 osoby."));

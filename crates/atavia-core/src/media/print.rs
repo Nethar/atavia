@@ -11,6 +11,8 @@ use crate::sources::ImageFrame;
 
 /// Nejvíc obrazových bodů obrázku (šířka, výška) na stránce: plocha A4 bez okrajů asi 210 DPI.
 const MAX_PIXELS: (u32, u32) = (1540, 2200);
+/// Místo přes celou stránku: platí jen `MAX_PIXELS`.
+pub const FULL_PAGE: (f32, f32) = (800.0, 1130.0);
 const JPEG_QUALITY: u8 = 78;
 
 /// Rozměry obrázku tak, jak se zobrazí (po otočení podle EXIF). `None` u formátů, které se
@@ -36,15 +38,33 @@ pub fn printable_size(data: &[u8]) -> Option<(u32, u32)> {
     })
 }
 
-/// Obrázek připravený do PDF. Co je už dost malé (nebo co přečíst nejde), vrátí beze změny.
-pub fn for_print(data: Vec<u8>) -> Vec<u8> {
+/// Nejvyšší rozlišení obrázku na papíře (DPI); velké snímky omezuje ještě `MAX_PIXELS`.
+const DPI: f32 = 300.0;
+
+/// Kolikrát obrázek `(w, h)` zmenšit pro místo `place` (v bodech stránky, 1/96 palce).
+fn print_scale((w, h): (u32, u32), place: (f32, f32)) -> f32 {
+    let limit = |px: f32, max: u32| (px * DPI / 96.0).min(max as f32).max(1.0);
+    (limit(place.0, MAX_PIXELS.0) / w as f32)
+        .min(limit(place.1, MAX_PIXELS.1) / h as f32)
+        .min(1.0)
+}
+
+/// Kolik bajtů bude mít v PDF obrázek o velikosti `len` a rozměrech `size` (odhad).
+pub(crate) fn printed_bytes(len: usize, size: (u32, u32), place: (f32, f32)) -> usize {
+    /// Průměr fotografií a snímků matrik při `JPEG_QUALITY`.
+    const BYTES_PER_PIXEL: f32 = 0.25;
+    let scale = print_scale(size, place);
+    let pixels = size.0 as f32 * size.1 as f32 * scale * scale;
+    len.min((pixels * BYTES_PER_PIXEL) as usize)
+}
+
+/// Obrázek připravený do PDF, kde se kreslí do místa `place` (v bodech stránky). Co je už dost malé (nebo co přečíst nejde), vrátí beze změny.
+pub fn for_print(data: Vec<u8>, place: (f32, f32)) -> Vec<u8> {
     let Some((w, h)) = printable_size(&data) else {
         return data;
     };
     let orientation = exif_orientation(&data);
-    let scale = (MAX_PIXELS.0 as f32 / w as f32)
-        .min(MAX_PIXELS.1 as f32 / h as f32)
-        .min(1.0);
+    let scale = print_scale((w, h), place);
     let jpeg = matches!(imagesize::image_type(&data), Ok(ImageType::Jpeg));
     if jpeg && scale >= 1.0 && orientation == 1 {
         return data;
@@ -61,15 +81,13 @@ pub fn for_print(data: Vec<u8>) -> Vec<u8> {
 }
 
 /// Jen označená část obrázku, připravená do PDF. `None`, když se obrázek přečíst nedá.
-pub fn crop_for_print(data: &[u8], frame: ImageFrame) -> Option<Vec<u8>> {
+pub fn crop_for_print(data: &[u8], frame: ImageFrame, place: (f32, f32)) -> Option<Vec<u8>> {
     let size = printable_size(data)?;
     let (left, top, w, h) = frame.to_pixels(size);
     let full = decode(data, size, exif_orientation(data))?;
     let rect = IntRect::from_xywh(i32::try_from(left).ok()?, i32::try_from(top).ok()?, w, h)?;
     let part = full.clone_rect(rect)?;
-    let scale = (MAX_PIXELS.0 as f32 / w as f32)
-        .min(MAX_PIXELS.1 as f32 / h as f32)
-        .min(1.0);
+    let scale = print_scale((w, h), place);
     encode(
         &part,
         (
@@ -291,19 +309,19 @@ mod tests {
     #[test]
     fn large_images_shrink_and_small_jpeg_stays() {
         let small = jpeg(300, 200);
-        assert_eq!(for_print(small.clone()), small);
-        let big = for_print(jpeg(4000, 3000));
+        assert_eq!(for_print(small.clone(), FULL_PAGE), small);
+        let big = for_print(jpeg(4000, 3000), FULL_PAGE);
         assert_eq!(printable_size(&big), Some((1540, 1155)));
-        let tall = for_print(png(1000, 4400));
+        let tall = for_print(png(1000, 4400), FULL_PAGE);
         assert_eq!(printable_size(&tall), Some((500, 2200)));
         // PNG se převede na JPEG i při stejných rozměrech, když se tím zmenší
         let scan = png(600, 400);
-        let converted = for_print(scan.clone());
+        let converted = for_print(scan.clone(), FULL_PAGE);
         assert!(converted.starts_with(&[0xff, 0xd8]) && converted.len() < scan.len());
         assert_eq!(printable_size(&converted), Some((600, 400)));
         let broken = b"neni obrazek".to_vec();
         assert_eq!(printable_size(&broken), None);
-        assert_eq!(for_print(broken.clone()), broken);
+        assert_eq!(for_print(broken.clone(), FULL_PAGE), broken);
     }
 
     #[test]
@@ -316,15 +334,15 @@ mod tests {
             height: 500_000,
         };
         // pravá polovina je modrá
-        let part = crop_for_print(&jpeg(1000, 400), frame).unwrap();
+        let part = crop_for_print(&jpeg(1000, 400), frame, FULL_PAGE).unwrap();
         assert_eq!(printable_size(&part), Some((400, 200)));
         let img = decode(&part, (400, 200), 1).unwrap();
         assert!(img.pixel(5, 100).unwrap().blue() > 150);
         // výsek se bere z obrázku tak, jak se zobrazuje (tady otočeného o 90°)
         let turned = with_orientation(&jpeg(1000, 400), 6);
-        let part = crop_for_print(&turned, frame).unwrap();
+        let part = crop_for_print(&turned, frame, FULL_PAGE).unwrap();
         assert_eq!(printable_size(&part), Some((160, 500)));
-        assert_eq!(crop_for_print(b"neni obrazek", frame), None);
+        assert_eq!(crop_for_print(b"neni obrazek", frame, FULL_PAGE), None);
     }
 
     #[test]
@@ -348,7 +366,7 @@ mod tests {
         ] {
             let turned = with_orientation(&photo, orientation);
             assert_eq!(printable_size(&turned), Some(size), "{orientation}");
-            let out = for_print(turned);
+            let out = for_print(turned, FULL_PAGE);
             // otočí se obrazová data, hlavička už natočení nemá
             assert_eq!(exif_orientation(&out), 1);
             assert_eq!(printable_size(&out), Some(size), "{orientation}");
@@ -358,5 +376,17 @@ mod tests {
                 "{orientation}: {edges:?}"
             );
         }
+    }
+
+    #[test]
+    fn image_fits_its_place_on_the_page() {
+        // portrét 130 × 165 bodů při 300 DPI
+        let small = for_print(jpeg(4000, 3000), (130.0, 165.0));
+        assert_eq!(printable_size(&small), Some((406, 305)));
+        // malý obrázek se nezvětšuje
+        let data = jpeg(200, 100);
+        assert_eq!(for_print(data.clone(), (130.0, 165.0)), data);
+        assert!(printed_bytes(9_000_000, (4000, 3000), (130.0, 165.0)) < 40_000);
+        assert_eq!(printed_bytes(900, (4000, 3000), FULL_PAGE), 900);
     }
 }

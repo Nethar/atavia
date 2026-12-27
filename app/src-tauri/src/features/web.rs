@@ -1,14 +1,13 @@
 //! Export rodokmenu jako webové stránky a tabulky.
 
-use std::cell::Cell;
 use std::path::Path;
-use std::sync::atomic::{AtomicU32, Ordering};
 
 use atavia_core::web::{self, ColumnInfo, Delimiter, Table, TableOptions};
 use serde::{Deserialize, Serialize};
 use tauri::ipc::Channel;
 use tauri::{Manager, State};
 
+use super::progress::{WorkProgress, with_progress};
 use crate::{AppState, UiError, read_tree, read_tree_bg, ui_error};
 
 fn write_file(path: &str, data: &[u8]) -> Result<(), UiError> {
@@ -82,9 +81,7 @@ pub async fn table_export_save(
 
 // ── webové stránky ──
 
-use atavia_core::web::site::{
-    Field, Privacy, Profile, Progress, Protection, Step, Target, Theme, survey,
-};
+use atavia_core::web::site::{Field, Privacy, Profile, Protection, Step, Target, Theme, survey};
 use atavia_core::web::{SiteOptions, SiteSummary};
 use tauri_plugin_opener::OpenerExt;
 
@@ -163,54 +160,6 @@ pub struct WebExportResult {
     index: Option<String>,
 }
 
-/// Postup ukládání webu pro ukazatel v okně.
-#[derive(Clone, Serialize)]
-pub struct WebExportProgress {
-    step: Step,
-    /// Hotový díl celé práce (0 až 1).
-    part: f64,
-}
-
-/// Číslo ukládání, které má skončit (tlačítko Zrušit).
-static CANCELLED: AtomicU32 = AtomicU32::new(0);
-
-/// Zruší ukládání s číslem `job`. Do složky se nezapíše nic, dokud není celý web připravený.
-#[tauri::command]
-pub fn web_export_cancel(job: u32) {
-    CANCELLED.store(job, Ordering::Relaxed);
-}
-
-/// Pustí `work` mimo hlavní vlákno s ukazatelem postupu; `None` = zrušeno.
-async fn with_progress<T: Send + 'static>(
-    job: u32,
-    steps: Vec<Step>,
-    channel: Channel<WebExportProgress>,
-    work: impl FnOnce(&Progress) -> Result<T, UiError> + Send + 'static,
-) -> Result<Option<T>, UiError> {
-    tauri::async_runtime::spawn_blocking(move || {
-        let sent = Cell::new(None);
-        let stopped = Cell::new(false);
-        let report = |step: Step, part: f64| {
-            // oknu stačí celá procenta
-            let now = (step, (part * 100.0) as u32);
-            if sent.replace(Some(now)) != Some(now) {
-                let _ = channel.send(WebExportProgress { step, part });
-            }
-            if CANCELLED.load(Ordering::Relaxed) == job {
-                stopped.set(true);
-            }
-            !stopped.get()
-        };
-        match work(&Progress::new(&steps, &report)) {
-            Ok(done) => Ok(Some(done)),
-            Err(_) if stopped.get() => Ok(None),
-            Err(e) => Err(e),
-        }
-    })
-    .await
-    .map_err(|e| ui_error(e.to_string()))?
-}
-
 /// Co je ve vybrané složce: cizí soubory, které by uložení webu přepsalo, a volná podsložka.
 #[tauri::command]
 pub async fn web_export_target(path: String) -> Result<Target, UiError> {
@@ -229,7 +178,7 @@ pub async fn web_export_save(
     single: Option<bool>,
     protection: Option<Protection>,
     job: u32,
-    progress: Channel<WebExportProgress>,
+    progress: Channel<WorkProgress<Step>>,
     app: tauri::AppHandle,
 ) -> Result<Option<WebExportResult>, UiError> {
     let single = single.unwrap_or(false);
@@ -292,7 +241,7 @@ pub async fn web_export_save(
 pub async fn web_export_preview(
     options: SiteOptions,
     job: u32,
-    progress: Channel<WebExportProgress>,
+    progress: Channel<WorkProgress<Step>>,
     app: tauri::AppHandle,
 ) -> Result<(), UiError> {
     let handle = app.clone();

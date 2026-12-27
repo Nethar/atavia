@@ -1,6 +1,6 @@
 //! Životopis ve všech jazycích: věty bez zbylých parametrů a s místními tvary.
 
-use atavia_core::biography::BiographyOptions;
+use atavia_core::biography::{BiographyOptions, BookDirection, BookOptions};
 use atavia_core::edit::{EventData, PersonData, Relative, RelativeSource};
 use atavia_core::i18n::{Lang, set_language};
 use atavia_core::{Name, NameKind, Sex, Store, UnionKind};
@@ -30,6 +30,16 @@ fn data(sex: Sex, given: &str, surname: &str, events: &[(&str, &str, &str)]) -> 
 
 /// Jazyk jádra je společný celému procesu: testy, které ho mění, se střídají.
 static LANGUAGE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+/// Počet osob v knize.
+fn count(s: &Store, root: i64, generations: u32, direction: BookDirection) -> usize {
+    let options = BookOptions {
+        generations,
+        direction,
+        ..Default::default()
+    };
+    s.book_estimate(Some(root), &options).unwrap().people
+}
 
 #[test]
 fn biography_in_every_language() {
@@ -195,13 +205,10 @@ fn ancestor_book_numbers_by_kekule_and_refers_repeated_ancestors() {
         ]
     );
     // opakovaní předkové se počítají jednou
-    assert_eq!(s.book_count(z, 10, BookDirection::Ancestors).unwrap(), 9);
-    assert_eq!(s.book_count(z, 2, BookDirection::Ancestors).unwrap(), 3);
+    assert_eq!(count(&s, z, 10, BookDirection::Ancestors), 9);
+    assert_eq!(count(&s, z, 2, BookDirection::Ancestors), 3);
     // výchozí kniha zůstává kniha potomků
-    assert_eq!(
-        s.book_count(ded, 10, BookDirection::Descendants).unwrap(),
-        6
-    );
+    assert_eq!(count(&s, ded, 10, BookDirection::Descendants), 6);
 
     let doc = s
         .family_book(
@@ -239,8 +246,8 @@ fn ancestor_book_numbers_by_kekule_and_refers_repeated_ancestors() {
     assert_eq!(all.matches("\n8  Děd").count(), 1, "{all}");
 
     // předci i potomci: výchozí osoba jen jednou, každá strana se svým číslováním
-    assert_eq!(s.book_count(x, 10, BookDirection::Both).unwrap(), 6);
-    assert_eq!(s.book_count(x, 2, BookDirection::Both).unwrap(), 4);
+    assert_eq!(count(&s, x, 10, BookDirection::Both), 6);
+    assert_eq!(count(&s, x, 2, BookDirection::Both), 4);
     let doc = s
         .family_book(
             x,

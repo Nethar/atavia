@@ -23,6 +23,7 @@ pub mod open_marker;
 pub mod person;
 pub mod places;
 pub mod portable;
+pub mod progress;
 pub mod questionnaire;
 pub mod research;
 pub mod search;

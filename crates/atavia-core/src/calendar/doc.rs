@@ -2,7 +2,7 @@
 //! obsah se rozloží na stránky A4 tak, aby se řádky nedělily, každá stránka se
 //! vykreslí jako SVG stejným písmem jako stromy a sloučí do jednoho PDF.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 
 use krilla::Document;
@@ -81,6 +81,14 @@ pub enum Block {
         #[serde(default)]
         max: Option<f64>,
     },
+    /// Místo v dokumentu, na jehož stránku odkazují značky [`page_mark`]; patří před nadpis.
+    Anchor {
+        id: i64,
+    },
+    /// Velký nadpis oddílu s čarou (písmeno abecedy).
+    Section {
+        text: String,
+    },
     /// Konec stránky.
     PageBreak,
     /// Řada obrázků z rodokmenu (`media:ID`) ve čtvercích o straně `size` px,
@@ -149,6 +157,51 @@ pub struct ScanCrop {
     pub frame: Option<ImageFrame>,
 }
 
+/// Hranice značky v textu: znaky, které se v běžném textu vyskytovat nesmějí.
+const MARK: (char, char) = ('\u{FDD0}', '\u{FDD1}');
+
+/// Značka v textu, kterou rozložení nahradí stránkou bloku [`Block::Anchor`] („s. 214“).
+/// Na řádku má předem dané místo, stránky se proto rozkládají jen jednou.
+pub(crate) fn page_mark(id: i64) -> String {
+    format!("{}{id}{}", MARK.0, MARK.1)
+}
+
+/// Doplní do textu čísla stránek.
+fn resolve_marks(text: &str, pages: &HashMap<i64, usize>) -> String {
+    let mut parts = text.split(MARK.0);
+    let mut out = parts.next().unwrap_or_default().to_string();
+    for part in parts {
+        let (id, rest) = part.split_once(MARK.1).unwrap_or(("", part));
+        let page = id.parse().ok().and_then(|id| pages.get(&id));
+        let page = page.map_or("?".into(), usize::to_string);
+        out.push_str(&esc(&tr!("pdf.on_page", page = page)));
+        out.push_str(rest);
+    }
+    out
+}
+
+/// Obrázky na stránkách a největší místo (šířka, výška v bodech stránky), do kterého se kreslí.
+pub fn page_images(pages: &[String]) -> BTreeMap<i64, (f32, f32)> {
+    let mut out: BTreeMap<i64, (f32, f32)> = BTreeMap::new();
+    for tag in pages
+        .iter()
+        .flat_map(|svg| svg.split("<image href=\"media:").skip(1))
+    {
+        let tag = tag.split('>').next().unwrap_or(tag);
+        let number = |key: &str| -> f32 {
+            let value = tag.split(key).nth(1).and_then(|v| v.split('"').next());
+            value.and_then(|v| v.parse().ok()).unwrap_or(0.0)
+        };
+        let Some(id) = tag.split('"').next().and_then(|id| id.parse().ok()) else {
+            continue;
+        };
+        let size = out.entry(id).or_default();
+        size.0 = size.0.max(number(" width=\""));
+        size.1 = size.1.max(number(" height=\""));
+    }
+    out
+}
+
 fn char_width(c: char, bold: bool) -> f32 {
     let table = if bold {
         metrics::BOLD
@@ -164,7 +217,19 @@ fn char_width(c: char, bold: bool) -> f32 {
 
 /// Odhad šířky textu v pixelech.
 pub fn text_width(s: &str, size: f32, bold: bool) -> f32 {
-    s.chars().map(|c| char_width(c, bold)).sum::<f32>() * size / 1000.0
+    let mut mark = false;
+    let width = |c: char| {
+        if c == MARK.0 {
+            mark = true;
+            // místo pro čtyřmístné číslo stránky
+            let widest = tr!("pdf.on_page", page = "0000");
+            return widest.chars().map(|c| char_width(c, bold)).sum();
+        }
+        let inside = mark;
+        mark &= c != MARK.1;
+        if inside { 0.0 } else { char_width(c, bold) }
+    };
+    s.chars().map(width).sum::<f32>() * size / 1000.0
 }
 
 /// Zalomí text do řádků široké nejvýše `max` (dlouhá slova rozdělí).
@@ -225,6 +290,9 @@ struct Layout {
     y: f32,
     /// Obrázek vpravo, který text obtéká.
     float: Option<Float>,
+    /// Kotva čekající na svůj nadpis a stránky, na kterých kotvy jsou (`Block::Anchor`).
+    anchor: Option<i64>,
+    anchors: HashMap<i64, usize>,
     /// Na které stránce je který snímek (`Block::Scan`).
     scan_pages: HashMap<i64, usize>,
 }
@@ -517,6 +585,23 @@ impl Layout {
     }
 }
 
+/// Výška nadpisu osoby a nadpisu oddílu.
+const HEADING: f32 = 13.0 * LINE + 4.0;
+const SECTION: f32 = 22.0 * LINE + 8.0;
+
+/// Kolik místa potřebuje začátek dalších bloků, aby nadpis nezůstal sám na konci stránky.
+fn need(next: &[Block]) -> f32 {
+    match next.first() {
+        Some(Block::Anchor { .. }) => need(&next[1..]),
+        Some(Block::Heading { .. }) => 8.0 + HEADING + need(&next[1..]),
+        Some(Block::Table { .. }) => 9.0 * LINE * 3.0 + 4.0 * PAD,
+        Some(Block::Bars { .. }) | Some(Block::Text { .. }) => 9.0 * LINE * 2.0,
+        Some(Block::Photos { size, .. }) => size + 8.0,
+        Some(Block::Portrait { height, .. }) => *height,
+        _ => 0.0,
+    }
+}
+
 /// Rozloží dokument na stránky; vrací SVG jednotlivých stránek.
 pub fn layout_pages(doc: &PdfDocument) -> Vec<String> {
     let (w, h) = if doc.landscape { (A4.1, A4.0) } else { A4 };
@@ -526,6 +611,8 @@ pub fn layout_pages(doc: &PdfDocument) -> Vec<String> {
         pages: Vec::new(),
         y: MARGIN,
         float: None,
+        anchor: None,
+        anchors: HashMap::new(),
         scan_pages: HashMap::new(),
     };
     l.new_page();
@@ -538,23 +625,18 @@ pub fn layout_pages(doc: &PdfDocument) -> Vec<String> {
     if !doc.title.is_empty() || !doc.subtitle.is_empty() {
         l.y += 10.0;
     }
-    let mut blocks = doc.blocks.iter().peekable();
-    while let Some(b) = blocks.next() {
+    for (i, b) in doc.blocks.iter().enumerate() {
+        let rest = &doc.blocks[i + 1..];
         if !matches!(b, Block::Text { .. } | Block::Note { .. } | Block::Gap) {
             l.clear();
         }
         match b {
             Block::Heading { text } => {
-                // nadpis nezůstane sám na konci stránky
-                let next_need = match blocks.peek() {
-                    Some(Block::Table { .. }) => 9.0 * LINE * 3.0 + 4.0 * PAD,
-                    Some(Block::Bars { .. }) | Some(Block::Text { .. }) => 9.0 * LINE * 2.0,
-                    Some(Block::Photos { size, .. }) => size + 8.0,
-                    Some(Block::Portrait { height, .. }) => *height,
-                    _ => 0.0,
-                };
                 l.y += if l.y > MARGIN + 1.0 { 8.0 } else { 0.0 };
-                l.ensure(13.0 * LINE + 4.0 + next_need);
+                l.ensure(HEADING + need(rest));
+                if let Some(id) = l.anchor.take() {
+                    l.anchors.insert(id, l.pages.len());
+                }
                 l.paragraph(text, 13.0, true, "#1d3b5a");
                 l.y += 3.0;
             }
@@ -592,6 +674,15 @@ pub fn layout_pages(doc: &PdfDocument) -> Vec<String> {
                 let text = text.replace("{page}", page.as_deref().unwrap_or("?"));
                 l.paragraph(&text, NOTE, false, "#666");
             }
+            Block::Anchor { id } => l.anchor = Some(*id),
+            Block::Section { text } => {
+                l.y += if l.y > MARGIN + 1.0 { 16.0 } else { 0.0 };
+                l.ensure(SECTION + need(rest));
+                l.paragraph(text, 22.0, true, "#1d3b5a");
+                let (y, w) = (l.y + 2.0, l.content_w());
+                l.rect(MARGIN, y, w, 0.8, "#c3cdd6");
+                l.y += 8.0;
+            }
             Block::PageBreak => {
                 if l.y > MARGIN + 0.5 {
                     l.new_page();
@@ -607,7 +698,7 @@ pub fn layout_pages(doc: &PdfDocument) -> Vec<String> {
             let fy = h - MARGIN - 10.0;
             format!(
                 r##"<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" font-family="{FONT_FAMILY}"><rect width="{w}" height="{h}" fill="#fff"/>{}<line x1="{MARGIN}" y1="{:.1}" x2="{:.1}" y2="{:.1}" stroke="#ccc" stroke-width="0.6"/><text x="{MARGIN}" y="{fy:.1}" font-size="8" fill="#888">{}</text><text x="{:.1}" y="{fy:.1}" font-size="8" fill="#888" text-anchor="end">{}</text></svg>"##,
-                p.body,
+                resolve_marks(&p.body, &l.anchors),
                 fy - 11.0,
                 w - MARGIN,
                 fy - 11.0,

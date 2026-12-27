@@ -279,7 +279,18 @@ fn family_book_numbers_descendants_and_links_children() {
         .map(|l| l.iter().map(|(_, n)| n.clone()).collect())
         .collect();
     assert_eq!(numbers, vec![vec!["1"], vec!["1.1", "1.2"], vec!["1.1.1"]]);
-    assert_eq!(s.book_count(jan, 2, BookDirection::Descendants).unwrap(), 3);
+    assert_eq!(
+        s.book_estimate(
+            Some(jan),
+            &BookOptions {
+                generations: 2,
+                ..Default::default()
+            }
+        )
+        .unwrap()
+        .people,
+        3
+    );
     let doc = s
         .family_book(jan, &BookOptions::default())
         .unwrap()
@@ -561,4 +572,107 @@ fn hidden_living_person_has_no_scans() {
     assert_eq!(scans(&options), 1);
     options.biography.hide_living = true;
     assert_eq!(scans(&options), 0);
+}
+
+#[test]
+fn alphabetical_book_refers_to_pages() {
+    let (mut s, jan, anna, _) = family();
+    // tolik lidí, aby kniha měla víc stránek a přišly na řadu i zvláštní případy abecedy
+    for surname in ["Chalupa", "Čermák", "Cibulka", "", "Šimek"] {
+        for i in 0..12 {
+            let given = format!("Osoba{i:02}");
+            s.create_person(&person(Sex::Male, &given, surname, vec![]))
+                .unwrap();
+        }
+    }
+    let options = BookOptions {
+        direction: BookDirection::Everyone,
+        ..Default::default()
+    };
+    let doc = s
+        .family_book_with(None, &options, &crate::progress::Progress::none())
+        .unwrap()
+        .unwrap();
+    assert_eq!(doc.title, "Kniha rodu");
+    let letters: Vec<&str> = doc
+        .blocks
+        .iter()
+        .filter_map(|b| match b {
+            Block::Section { text } => Some(text.as_str()),
+            _ => None,
+        })
+        .collect();
+    let mut expected = vec!["C", "Č", "D", "Ch", "N", "Š"];
+    expected.push("(bez příjmení)");
+    assert_eq!(letters, expected);
+
+    let pages = crate::calendar::doc::layout_pages(&doc);
+    assert!(pages.len() > 2);
+    let page_of = |text: &str| 1 + pages.iter().position(|p| p.contains(text)).unwrap();
+    let all = pages.concat();
+    // nadpis příjmením napřed, bez čísel; všechny značky jsou nahrazené
+    let head = page_of(">Nováková Anna (* 1876)<");
+    assert!(!all.contains('\u{FDD0}') && !all.contains("s. ?"), "{all}");
+    let plain = all.replace("</text>", " ").replace("  ", " ");
+    assert!(
+        plain.contains(&format!("(s. {})", page_of(">Dvořáková Marie (* 1855)<"))),
+        "partnerka"
+    );
+    assert!(plain.contains(&format!("Anna Nováková (* 1876) (s. {head})")));
+    assert!(plain.contains(&format!(
+        "Jan Novák (1850–1922) (s. {})",
+        page_of(">Novák Jan (1850–1922)<")
+    )));
+
+    let estimate = s.book_estimate(None, &options).unwrap();
+    assert_eq!((estimate.people, estimate.pages), (65, pages.len()));
+    // z rodokmenu bez lidí knihu udělat nejde
+    let empty = Store::in_memory().unwrap();
+    assert_eq!(
+        empty.book_estimate(None, &options).unwrap(),
+        BookEstimate::default()
+    );
+    let _ = (jan, anna);
+}
+
+#[test]
+fn large_book_is_estimated_from_a_sample() {
+    let (mut s, ..) = family();
+    for i in 0..600 {
+        let surname = format!("{}ovák", ["N", "B", "K", "Z"][i % 4]);
+        let events = vec![event("birth", "1850", "Mirotice"); 1 + i % 2];
+        s.create_person(&person(Sex::Male, &format!("Jan{i}"), &surname, events))
+            .unwrap();
+    }
+    let options = BookOptions {
+        direction: BookDirection::Everyone,
+        ..Default::default()
+    };
+    let doc = s
+        .family_book_with(None, &options, &crate::progress::Progress::none())
+        .unwrap()
+        .unwrap();
+    let real = crate::calendar::doc::layout_pages(&doc).len() as f64;
+    let estimate = s.book_estimate(None, &options).unwrap();
+    assert_eq!(estimate.people, 605);
+    assert!(
+        (estimate.pages as f64 / real - 1.0).abs() < 0.15,
+        "{} {real}",
+        estimate.pages
+    );
+}
+
+#[test]
+fn book_can_be_cancelled() {
+    let (s, jan, ..) = family();
+    let steps = [BookStep::People, BookStep::Pages];
+    let calls = std::cell::Cell::new(0);
+    let report = |_: BookStep, _: f64| {
+        calls.set(calls.get() + 1);
+        calls.get() < 3
+    };
+    let progress = BookProgress::new(&steps, &report);
+    let done = s.family_book_with(Some(jan), &BookOptions::default(), &progress);
+    assert!(done.is_err());
+    assert_eq!(calls.get(), 3);
 }

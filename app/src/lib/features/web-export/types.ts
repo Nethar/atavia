@@ -121,6 +121,5 @@ export function count(n: number, one: string, few: string, many: string): string
   return `${n} ${n === 1 ? one : n >= 2 && n <= 4 ? few : many}`;
 }
 
-/** Postup ukládání: co se právě dělá a hotový díl celé práce (0 až 1). */
+/** Kroky ukládání webu pro ukazatel postupu. */
 export type SaveStep = "pages" | "media" | "encrypt" | "pack" | "write";
-export interface SaveProgress { step: SaveStep; part: number }

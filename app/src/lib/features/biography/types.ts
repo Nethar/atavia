@@ -12,13 +12,19 @@ export interface BiographyOptions {
   birth_surnames?: boolean;
 }
 
-/** Koho kniha rodu obsahuje kromě výchozí osoby. */
-export type BookDirection = "descendants" | "ancestors" | "both";
+/** Koho kniha rodu obsahuje kromě výchozí osoby; `everyone` jsou všechny osoby podle abecedy. */
+export type BookDirection = "descendants" | "ancestors" | "both" | "everyone";
+
+/** Kroky vytváření PDF pro ukazatel postupu. */
+export type BookStep = "people" | "images" | "pages" | "write";
+
+/** Jak velká kniha bude; strany a velikost souboru v bajtech jsou odhad. */
+export interface BookEstimate { people: number; pages: number; bytes: number }
 
 export interface BookOptions extends BiographyOptions {
   title: string;
   generations: number;
-  /** Potomci (čísla podle d'Abovilla), předci (podle Kekuleho), nebo obojí. */
+  /** Potomci (čísla podle d'Abovilla), předci (podle Kekuleho), obojí, nebo všichni podle abecedy. */
   direction: BookDirection;
   /** Portrét u životopisu. */
   portraits: boolean;
@@ -90,6 +96,9 @@ export function loadOptions(): BookOptions {
     return defaults;
   }
 }
+
+/** Počet generací v rozumných mezích, i když je políčko prázdné. */
+export const generationCount = (o: BookOptions) => Math.max(1, Math.min(50, Math.round(o.generations || 1)));
 
 /** Jak se mají v životopisu a knize psát jména: podle volby Jména žen a ID podle seznamu osob. */
 export function nameOptions(): { birth_surnames: boolean; ids: boolean } {

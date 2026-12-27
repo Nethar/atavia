@@ -50,7 +50,7 @@ pub fn other_surname(surname: &str, birth_surname: &str, sex: Sex) -> String {
     }
 }
 
-fn pick<'a>(birth_mode: bool, surname: &'a str, birth: &'a str) -> &'a str {
+pub(crate) fn pick<'a>(birth_mode: bool, surname: &'a str, birth: &'a str) -> &'a str {
     match (birth_mode, surname.is_empty(), birth.is_empty()) {
         (true, _, false) | (false, true, _) => birth,
         _ => surname,
