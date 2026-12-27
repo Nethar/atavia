@@ -138,27 +138,21 @@ fn password_forms(password: &str) -> Vec<String> {
 }
 
 /// Otevře zašifrovaný soubor heslem: `open` založí nové spojení. Vrátí spojení a podobu
-/// hesla, která soubor otevřela. Špatné heslo je jen to, se kterým soubor nejde přečíst
-/// v žádné podobě ani na druhý pokus: soubor, který zrovna jiný program dopisuje nebo
-/// drží, se po chvíli zkusí znovu, aby se neohlásil jako špatné heslo.
+/// hesla, která soubor otevřela. Každý pokus stojí odvození klíče (asi 0,2 s), proto se
+/// zkouší jen podoby, které se od zadaného hesla opravdu liší (u hesla bez diakritiky žádná).
 pub(crate) fn unlock(
     open: &dyn Fn() -> rusqlite::Result<Connection>,
     password: &str,
 ) -> Result<(Connection, String), StoreError> {
-    for attempt in 0..2 {
-        if attempt > 0 {
-            std::thread::sleep(std::time::Duration::from_millis(300));
-        }
-        for form in password_forms(password) {
-            let conn = open()?;
-            apply_key(&conn, &form)?;
-            match conn.query_row("SELECT count(*) FROM sqlite_master", [], |r| {
-                r.get::<_, i64>(0)
-            }) {
-                Ok(_) => return Ok((conn, form)),
-                Err(e) if e.sqlite_error_code() == Some(rusqlite::ErrorCode::NotADatabase) => {}
-                Err(e) => return Err(StoreError::Sqlite(e)),
-            }
+    for form in password_forms(password) {
+        let conn = open()?;
+        apply_key(&conn, &form)?;
+        match conn.query_row("SELECT count(*) FROM sqlite_master", [], |r| {
+            r.get::<_, i64>(0)
+        }) {
+            Ok(_) => return Ok((conn, form)),
+            Err(e) if e.sqlite_error_code() == Some(rusqlite::ErrorCode::NotADatabase) => {}
+            Err(e) => return Err(StoreError::Sqlite(e)),
         }
     }
     Err(StoreError::WrongPassword)

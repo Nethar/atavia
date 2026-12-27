@@ -18,6 +18,16 @@ async function openDialog() {
   await el(containing("Zapomenuté heslo nejde nijak obnovit"));
 }
 
+/** Stav formuláře s heslem po otevření souboru: délka zadaného hesla, tlačítka, hláška. */
+function formState() {
+  return driver.executeScript(
+    "const f = document.querySelector('form.password'); if (!f) return 'formulář není';" +
+      "const i = f.querySelector('input[type=password]');" +
+      "const b = [...f.querySelectorAll('button')].map((x) => x.textContent.trim() + (x.disabled ? ' (vypnuté)' : ''));" +
+      "return JSON.stringify({ znaků: i ? [...i.value].length : null, nfc: i ? i.value === i.value.normalize('NFC') : null, tlačítka: b, hláška: f.querySelector('.error-text')?.textContent ?? '' });",
+  );
+}
+
 async function fill(name, text) {
   const input = await inModal(By.css(`input[name="${name}"]`));
   await input.clear();
@@ -75,8 +85,26 @@ test("Nastavení hesla a otevření jen s heslem", async () => {
   await el(containing("Heslo není správné."));
   await pw.clear();
   await pw.sendKeys("rodinné tajemství");
+  const before = await formState();
+  const started = Date.now();
   await click(byText("Otevřít", "button"));
-  await el(containing("Jan Testovací", "h1"));
+  try {
+    await el(containing("Jan Testovací", "h1"));
+    console.log(`otevření se správným heslem: ${Date.now() - started} ms`);
+  } catch (e) {
+    // Při selhání vypsat, co se dělo: bylo tlačítko vypnuté (program ještě pracoval),
+    // bylo v poli celé heslo, a otevře se rodokmen jen později?
+    const after = await formState();
+    let late = "neotevřel se ani za dalších 30 s";
+    try {
+      await el(containing("Jan Testovací", "h1"), 30000);
+      late = `otevřel se až po ${Date.now() - started} ms`;
+    } catch {
+      // zůstává neotevřený
+    }
+    console.log("heslo: před kliknutím", before, "| po 10 s", after, "|", late);
+    throw e;
+  }
   second.kill();
   // Zašifrovaný soubor je teď naposledy otevřený rodokmen; po smazání ho další
   // testy při spuštění neotevírají (jinak by nad oknem zůstala výzva k heslu).
