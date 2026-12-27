@@ -75,6 +75,7 @@ fn ask(d: &mut Decider, key: &str, label: String, own: &[&str], text: &str) -> N
                 shared: false,
                 frames: None,
                 finer: false,
+                verifies: None,
             });
             key
         }

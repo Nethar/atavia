@@ -43,15 +43,15 @@
     onlyMissing?: boolean;
   } = $props();
 
-  let places = $state<PlaceInfo[]>([]);
-  let variants = $state<number[][]>([]);
+  let places = $state.raw<PlaceInfo[]>([]);
+  let variants = $state.raw<number[][]>([]);
   let current = $state<number | null>(null);
   let query = $state("");
   let onlyVariants = $state(false);
   let noCoords = $state(untrack(() => onlyMissing));
   /** Seznam seskupený podle obce (volba se pamatuje). */
   let byTown = $state(localStorage.getItem("placesByTown") === "1");
-  let towns = $state<PlaceTown[]>([]);
+  let towns = $state.raw<PlaceTown[]>([]);
   /** Rozbalené obce v seskupeném seznamu. */
   let open = $state<Set<string>>(new Set());
   // přejmenování obce: nový název a náhled změn
@@ -60,7 +60,7 @@
   let renamePlan = $state<TownRename[] | null>(null);
   let renameBusy = $state(false);
   /** Návrhy obcí pro všechna místa bez souřadnic (tečky v seznamu, karta „Kde to je?“). */
-  let suggestions = $state<CoordinateProposal[]>([]);
+  let suggestions = $state.raw<CoordinateProposal[]>([]);
   /** Místa, u kterých uživatel kartu odmítl („nechat bez polohy“). */
   let dismissed = $state<Set<number>>(new Set());
   /** Místa se souřadnicemi, která dostala nový název: poloha se nabídne znovu podle něj
@@ -93,7 +93,7 @@
   /** Karta detailu místa; zůstává stejná i při přepnutí na jiné místo. */
   let tab = $state<"location" | "details" | "merge" | "uses">("location");
   // hromadné doplnění
-  let proposals = $state<CoordinateProposal[] | null>(null);
+  let proposals = $state.raw<CoordinateProposal[] | null>(null);
   let accepted = $state<Set<number>>(new Set());
   let picked = $state<Map<number, number>>(new Map());
   let nestAll = $state(true);

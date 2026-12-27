@@ -236,6 +236,7 @@ fn plan(
                 shared: false,
                 frames: None,
                 finer: false,
+                verifies: None,
             });
             if take { Some(y) } else { Some(x) }
         }

@@ -1471,6 +1471,17 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("merge.remove.partner", "Partner"),
     ("merge.remove.unlink", "odpojit"),
     ("merge.remove.delete", "smazat"),
+    // zaškrtávací položka v okně rozdílů: soubor údaj potvrzuje
+    ("merge.verified.event", "Zrušit „k ověření“: {event}"),
+    ("merge.verified.parent@m", "Zrušit „k ověření“: otec {name}"),
+    (
+        "merge.verified.parent@f",
+        "Zrušit „k ověření“: matka {name}",
+    ),
+    (
+        "merge.verified.parent@u",
+        "Zrušit „k ověření“: rodič {name}",
+    ),
     // snímky, které má soubor GEDCOM odebrat nebo vyměnit; kde se snímek používá
     ("merge.image.person", "Osoba obecně"),
     ("merge.image.photo", "Fotky a soubory osoby"),

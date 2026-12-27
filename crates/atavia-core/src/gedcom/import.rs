@@ -21,6 +21,7 @@ use crate::date::GenDate;
 use crate::import::{ImportReport, Writer};
 use crate::media::merge_ids::{Mentioned, Removal, remember_removals};
 use crate::media::merge_images::{ImageOrder, remember_orders};
+use crate::media::merge_verified::{self, Verified, VerifiedMarks};
 use crate::model::{ChildRelation, EventKind, Name, NameKind, PersonId, UnionKind};
 use crate::sources::SearchState;
 use crate::store::{Store, StoreError, insert_names};
@@ -181,8 +182,29 @@ fn marked_unverified(n: &Node) -> bool {
         .children_with("SOUR")
         .map(|s| s.value_of("QUAY").trim())
         .peekable();
-    n.value_of("_UNVERIFIED").trim().eq_ignore_ascii_case("Y")
-        || (quality.peek().is_some() && quality.all(|q| q == "0"))
+    !confirmed(n)
+        && (n.value_of("_UNVERIFIED").trim().eq_ignore_ascii_case("Y")
+            || (quality.peek().is_some() && quality.all(|q| q == "0")))
+}
+
+/// Údaj je ověřený (`2 _VERIFIED Y`); má přednost před `_UNVERIFIED`.
+fn confirmed(n: &Node) -> bool {
+    n.value_of("_VERIFIED").trim().eq_ignore_ascii_case("Y")
+}
+
+/// Ověření události pro spojení; `Only`, když o ní soubor nic jiného neříká.
+fn verified_mark(n: &Node) -> Verified {
+    let value = n.value.trim();
+    let marks_only = (value.is_empty() || value.eq_ignore_ascii_case("Y"))
+        && n.children.iter().all(|c| {
+            matches!(c.tag.as_str(), "_VERIFIED" | "_UNVERIFIED" | "_UID" | "UID")
+                || is_verify_note(c)
+        });
+    match (confirmed(n), marks_only) {
+        (false, _) => Verified::No,
+        (true, false) => Verified::Yes,
+        (true, true) => Verified::Only,
+    }
 }
 
 /// Co ověřit: text poznámky bez úvodu („K ověření: …“, podle jazyka exportu).
@@ -852,6 +874,8 @@ impl Store {
         };
         // kmotři, svědci … zadaní odkazem na osobu: propojí se, až budou osoby založené
         let mut links: Vec<(i64, &str, String, String)> = Vec::new();
+        // údaje, které soubor potvrzuje (`_VERIFIED`)
+        let mut verified = VerifiedMarks::default();
         let assoc_role = |n: &Node| -> String {
             let r = n.value_of("ROLE");
             let r = if r.is_empty() { n.value_of("RELA") } else { r };
@@ -1217,7 +1241,8 @@ impl Store {
                             && date.is_none()
                             && date_text.is_empty()
                             && desc.is_empty();
-                        if only_contacts {
+                        // bydliště uvedené jen číslem a značkou „ověřeno“ má co říct
+                        if only_contacts && !(opts.for_merge && confirmed(c)) {
                             continue;
                         }
                         let ev = w.event(
@@ -1235,6 +1260,9 @@ impl Store {
                         }
                         if opts.for_merge {
                             uid::remember(&w.tx, UidKind::Event, ev, uid_of(c))?;
+                            if confirmed(c) {
+                                verified.events.push((ev, verified_mark(c)));
+                            }
                         }
                         if kind == EventKind::Baptism && baptism.is_none() {
                             baptism = Some(ev);
@@ -1398,6 +1426,8 @@ impl Store {
         let mut famc_extra: Vec<(&str, &str)> = Vec::new();
         // Neověření rodiče: (rodina, dítě, otec, matka)
         let mut suspect: Vec<(&str, &str, bool, bool)> = Vec::new();
+        // Ověření rodiče (`_VERIFIED`), stejně
+        let mut sure_parents: Vec<(&str, &str, bool, bool)> = Vec::new();
         for rec in &indis {
             let Some(x) = rec.xref.as_deref() else {
                 continue;
@@ -1410,9 +1440,15 @@ impl Store {
             for f in rec.children_with("FAMC") {
                 if let Some(p) = f.pointer() {
                     famc_extra.push((p, x));
+                    let sure = parents_marked(f, "_VERIFIED");
+                    if sure != (false, false) {
+                        sure_parents.push((p, x, sure.0, sure.1));
+                    }
                     match suspect_parents(f) {
-                        (false, false) => {}
-                        (father, mother) => suspect.push((p, x, father, mother)),
+                        (father, mother) if father && !sure.0 || mother && !sure.1 => {
+                            suspect.push((p, x, father && !sure.0, mother && !sure.1));
+                        }
+                        _ => {}
                     }
                     let rel = f
                         .children_with("PEDI")
@@ -1611,6 +1647,9 @@ impl Store {
                         }
                         if opts.for_merge {
                             uid::remember(&w.tx, UidKind::Event, ev, uid_of(c))?;
+                            if confirmed(c) {
+                                verified.events.push((ev, verified_mark(c)));
+                            }
                         }
                         for o in c.children_with("_OFFI") {
                             w.detail(ev, "officiant", &o.value)?;
@@ -1726,17 +1765,20 @@ impl Store {
                 )?;
             }
         }
-        for (fx, cx, father, mother) in suspect {
-            let (Some(&(h, wf)), Some(&child)) = (parents_in.get(fx), ctx.people.get(cx)) else {
-                continue;
-            };
-            for parent in [h.filter(|_| father), wf.filter(|_| mother)]
-                .into_iter()
-                .flatten()
-            {
-                crate::relation::unverified::mark(&w.tx, child, parent)?;
+        let links_of = |list: Vec<(&str, &str, bool, bool)>| {
+            let mut out: Vec<(PersonId, PersonId)> = Vec::new();
+            for (fx, cx, father, mother) in list {
+                if let (Some(&(h, wf)), Some(&child)) = (parents_in.get(fx), ctx.people.get(cx)) {
+                    let parents = [h.filter(|_| father), wf.filter(|_| mother)];
+                    out.extend(parents.into_iter().flatten().map(|p| (child, p)));
+                }
             }
+            out
+        };
+        for (child, parent) in links_of(suspect) {
+            crate::relation::unverified::mark(&w.tx, child, parent)?;
         }
+        verified.parents = links_of(sure_parents);
         ctx.report.families = fam_ids.len();
 
         for (ev, kind, value, xref) in links {
@@ -1785,6 +1827,7 @@ impl Store {
 
         if opts.for_merge {
             remember_removals(&w.tx, &removals(records))?;
+            merge_verified::remember(&w.tx, &verified)?;
             let mut orders = image_removals(records);
             for rec in records.iter().filter(|r| r.tag == "_REPLACE") {
                 for image in rec.children_with("_IMAGE") {
@@ -1897,17 +1940,25 @@ fn is_step(phrase: &str) -> bool {
 /// Je u vazby na rodinu (`FAMC`) neověřený otec a matka? Vlastní značka rodiče rozliší;
 /// samotný stav „zpochybněno“ z jiného programu platí pro oba.
 fn suspect_parents(famc: &Node) -> (bool, bool) {
-    match famc.value_of("_UNVERIFIED").trim().to_uppercase().as_str() {
-        "HUSB" => (true, false),
-        "WIFE" => (false, true),
-        "BOTH" => (true, true),
-        _ => {
+    match parents_marked(famc, "_UNVERIFIED") {
+        (false, false) => {
             let both = famc
                 .value_of("STAT")
                 .trim()
                 .eq_ignore_ascii_case("challenged");
             (both, both)
         }
+        marked => marked,
+    }
+}
+
+/// Otec a matka, kterých se u vazby na rodinu týká značka `tag`.
+fn parents_marked(famc: &Node, tag: &str) -> (bool, bool) {
+    match famc.value_of(tag).trim().to_uppercase().as_str() {
+        "HUSB" => (true, false),
+        "WIFE" => (false, true),
+        "BOTH" => (true, true),
+        _ => (false, false),
     }
 }
 

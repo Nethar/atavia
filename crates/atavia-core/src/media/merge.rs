@@ -24,6 +24,7 @@ use super::merge_images::{self, ImageReport};
 use super::merge_match::{against, common_parent};
 pub use super::merge_notes::{MergeChoice, NoteChoice};
 use super::merge_notes::{merge_description, merge_person_notes, same_but_note};
+use super::merge_verified::{self, Verified, ask_event};
 use super::paths::path_key;
 use super::same::Links;
 use super::shrink::{
@@ -259,6 +260,8 @@ pub(crate) struct EventRow {
     pub(crate) merged_from: Vec<i64>,
     /// Událost tohoto rodokmenu, kterou soubor GEDCOM opravuje (pozná se podle jejího čísla).
     pub(crate) known: Option<i64>,
+    /// Soubor GEDCOM údaj potvrzuje (`_VERIFIED Y`).
+    pub(crate) verified: Verified,
 }
 
 impl EventRow {
@@ -279,6 +282,16 @@ impl EventRow {
         self.date_json
             .as_deref()
             .and_then(|j| serde_json::from_str(j).ok())
+    }
+
+    /// Popis, datum a místo na jednom řádku.
+    pub(super) fn short_text(&self) -> String {
+        [&self.description, &self.date_text, &self.place]
+            .into_iter()
+            .map(|s| s.trim().replace('\n', " "))
+            .filter(|s| !s.is_empty())
+            .collect::<Vec<_>>()
+            .join(", ")
     }
 
     /// Je událost po spojení v databázi už teď přesně taková?
@@ -505,6 +518,7 @@ fn read_events(conn: &Connection, owner: &str, id: i64) -> rusqlite::Result<Vec<
                 origin: r.get(0)?,
                 merged_from: Vec::new(),
                 known: None,
+                verified: Verified::No,
             })
         })?
         .collect::<Result<_, _>>()?;
@@ -1000,6 +1014,11 @@ pub struct MergeConflict {
     /// Hodnota druhého rodokmenu tuto jen zpřesňuje („1754“ a „3.11.1754“); okno ji předvybere.
     #[serde(default)]
     pub finer: bool,
+    /// Zrušení „k ověření“ (`label` ho celé popisuje, `this_value` je poznámka, která zmizí).
+    /// Soubor potvrzuje svoje hodnoty: jsou tu klíče rozdílů v datu a místě téže události
+    /// a okno zrušení předvybere, jen když se z nich převezme ta nová.
+    #[serde(default)]
+    pub verifies: Option<Vec<String>>,
 }
 
 /// Volby u rozdílných údajů podle klíče rozdílu.
@@ -1163,6 +1182,7 @@ impl<'a> Decider<'a> {
             shared: false,
             frames: None,
             finer: false,
+            verifies: None,
         });
         take
     }
@@ -1210,6 +1230,7 @@ impl Decider<'_> {
             shared: false,
             frames: Some((own, new)),
             finer: false,
+            verifies: None,
         });
         take
     }
@@ -1217,6 +1238,8 @@ impl Decider<'_> {
 
 /// Spojení jedné události jednoho druhu (narození, sňatek …): datum a místo zvlášť.
 fn merge_single_event(d: &mut Decider, key: &str, this: &mut EventRow, other: &EventRow) {
+    let asked = d.conflicts.len();
+    let before = this.clone();
     let took_date = !this.same_date(other)
         && d.pick(
             format!("{key}:date"),
@@ -1262,7 +1285,10 @@ fn merge_single_event(d: &mut Decider, key: &str, this: &mut EventRow, other: &E
         took_other = true;
     }
     // „k ověření“ jde s datem; převzaté neověřené místo nebo popis značku přidají
-    let keeps = this.unverified && !took_date;
+    let keeps = match ask_event(d, key, &before, other, asked) {
+        Some(clear) => !clear,
+        None => this.unverified && !took_date,
+    };
     let adds = other.unverified && (took_date || took_other);
     let mut notes: Vec<&str> = Vec::new();
     for (used, note) in [(keeps, &this.verify_note), (adds, &other.verify_note)] {
@@ -1346,6 +1372,7 @@ pub(crate) fn merge_events(
             .max_by_key(|e| e.primary)
         {
             Some(t) => merge_single_event(d, &format!("{key}:event:{kind}"), t, o),
+            None if o.verified == Verified::Only => {}
             None => this.push(EventRow { id: 0, ..o.clone() }),
         }
     }
@@ -1364,9 +1391,11 @@ pub(crate) fn merge_events(
         }
         match this.iter_mut().find(|t| t.same(o)) {
             Some(t) => {
+                merge_verified::confirm_event(d, &format!("{key}:event:{}", t.id), t, o);
                 add_details(t, o);
                 t.merged_from.push(o.origin);
             }
+            None if o.verified == Verified::Only => {}
             None if d.notes.is_some() => rest.push(o),
             None => this.push(EventRow { id: 0, ..o.clone() }),
         }
@@ -1378,7 +1407,9 @@ pub(crate) fn merge_events(
             .find(|t| t.id != 0 && t.merged_from.is_empty() && same_but_note(t, o));
         match similar {
             Some(t) => {
-                merge_description(d, &format!("{key}:event:{}", t.id), t, o);
+                let key = format!("{key}:event:{}", t.id);
+                merge_verified::confirm_event(d, &key, t, o);
+                merge_description(d, &key, t, o);
                 add_details(t, o);
                 t.merged_from.push(o.origin);
             }
@@ -2173,10 +2204,12 @@ impl Store {
         let mut d = Decider::for_trees(&empty, &other.conn)?;
         let mut records = RecordPlan::new(&self.conn, &other.conn)?;
         merge_ids::mark_known_events(&self.conn, &other.conn, &mut data)?;
+        merge_verified::mark_events(&other.conn, &mut data)?;
         merge_ids::plan_removals(&mut d, &self.conn, &other.conn, &this)?;
         merge_ids::plan_sources(&mut d, &self.conn, &other.conn)?;
         plan_persons(&mut d, &this, &data, pairs, &mut records)?;
         plan_families(&mut d, &this, &data, pairs, &mut records)?;
+        merge_verified::plan_parents(&mut d, &self.conn, &other.conn, &this, pairs)?;
         merge_ids::plan_places(&mut d, &self.conn, &other.conn)?;
         Ok(d.conflicts)
     }
@@ -2207,6 +2240,7 @@ impl Store {
         };
         let before = self.last_step();
         merge_ids::mark_known_events(&self.conn, &other.conn, &mut data)?;
+        merge_verified::mark_events(&other.conn, &mut data)?;
         let removed =
             merge_ids::plan_removals(&mut Decider::new(choices), &self.conn, &other.conn, &this)?;
         let (images, left) = merge_images::chosen(
@@ -2291,6 +2325,7 @@ fn plan_persons(
                         shared: false,
                         frames: None,
                         finer: false,
+                        verifies: None,
                     });
                 }
                 Some(_) => {}
@@ -2499,6 +2534,7 @@ fn apply(
         )?;
         let mut row = p.clone();
         row.id = id;
+        row.events.retain(|e| e.verified != Verified::Only);
         for e in &mut row.events {
             e.id = 0;
         }
@@ -2653,6 +2689,7 @@ fn apply(
                 )?;
                 let fam = conn.last_insert_rowid();
                 let mut events = of.events.clone();
+                events.retain(|e| e.verified != Verified::Only);
                 for e in &mut events {
                     e.id = 0;
                 }
@@ -2670,6 +2707,9 @@ fn apply(
         [],
     )?;
 
+    for (child, parent) in merge_verified::plan_parents(&mut d, conn, other_conn, this, pairs)? {
+        crate::relation::unverified::unmark(conn, child, parent)?;
+    }
     // Neověření rodiče: značka přijde jen s nově zapsaným rodičem, vazbu, kterou tento
     // rodokmen už má, nezpochybní.
     for (child, parent) in crate::relation::unverified::all(other_conn)? {

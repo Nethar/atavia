@@ -63,6 +63,8 @@
     frames: [ImageFrame, ImageFrame] | null;
     /** Druhá hodnota dosavadní jen zpřesňuje („1754“ a „3.11.1754“), je proto předem vybraná. */
     finer: boolean;
+    /** Zrušení „k ověření“: klíče rozdílů v datu a místě téže události, jinak `null`. */
+    verifies: string[] | null;
   }
   /** `true` = hodnota z druhého rodokmenu; u poznámek nechat původní, obě, nebo nahradit n-tou. */
   type Choice = boolean | "keep" | "both" | { replace: number };
@@ -232,10 +234,12 @@
     try {
       conflicts = await invoke<Conflict[]>("merge_conflicts", { pairs: pairList });
       images = await invoke<ImagePlan>("merge_images");
+      const before = choices;
       choices = Object.fromEntries([
         ...conflicts.map((c) => [c.key, choices[c.key] ?? (c.notes.length ? "both" : c.finer)]),
         ...images.changes.map((c) => [c.key, choices[c.key] ?? false]),
       ]);
+      for (const c of conflicts) if (c.verifies && !(c.key in before)) choices[c.key] = confirmed(c);
       for (const c of images.changes) if (c.new_media !== null) loadPreview(c.new_media);
       for (const c of conflicts) if (c.other_media !== null) loadPreview(c.other_media);
       step = "conflicts";
@@ -288,6 +292,12 @@
   function choose(c: Conflict, choice: Choice) {
     choices[c.key] = choice;
     touched = c.key;
+    follow([c.key]);
+  }
+  /** Soubor potvrzuje svoje hodnoty: zůstane-li původní datum nebo místo, zůstane i „k ověření“. */
+  const confirmed = (c: Conflict) => (c.verifies ?? []).every((key) => choices[key] === true);
+  function follow(changed: string[]) {
+    for (const c of conflicts) if (c.verifies?.some((key) => changed.includes(key))) choices[c.key] = confirmed(c);
   }
   /** Podobné jsou všechny texty s volbou „nechat obě / původní / použít importovanou“, jinak tentýž údaj u jiných osob. */
   const similar = (c: Conflict) => conflicts.filter((o) => (c.notes.length ? o.notes.length > 0 : !o.notes.length && o.label === c.label));
@@ -298,6 +308,7 @@
     const choice = choices[c.key];
     const others = similar(c).filter((o) => o.key !== c.key && !unclear(o, choice));
     choices = { ...choices, ...Object.fromEntries(others.map((o) => [o.key, forSimilar(choice)])) };
+    follow(others.map((o) => o.key));
   }
 
   function noteOptions(c: Conflict): { label: string; value: Choice }[] {
@@ -520,6 +531,11 @@
                 {@render similarChoice(c)}
               </div>
             </div>
+            {:else if c.verifies}
+            <label class="option verify" class:on={choices[c.key] === true}>
+              <input type="checkbox" checked={choices[c.key] === true} onchange={(e) => (choices[c.key] = e.currentTarget.checked)} />
+              <span class="value">{c.label}{#if c.this_value}<br /><span class="muted small">{c.this_value}</span>{/if}</span>
+            </label>
             {:else}
             <div class="conflict">
               <span class="label">{c.label}</span>
@@ -629,6 +645,7 @@
   .option.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
   .option img { width: 4.5rem; height: 5.5rem; object-fit: cover; border-radius: 0.25rem; }
   .option .small { margin-left: auto; }
+  .verify { margin-bottom: 0.35rem; }
   .value { white-space: pre-line; overflow-wrap: anywhere; min-width: 0; max-height: 16rem; overflow-y: auto; }
   .conflict.note { margin-bottom: 0.8rem; }
   .texts { display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; }

@@ -280,12 +280,7 @@ fn ask_event(
     e: &EventRow,
 ) {
     let label = crate::i18n::event_label(&e.kind);
-    let text = [&e.description, &e.date_text, &e.place]
-        .into_iter()
-        .map(|s| s.trim().replace('\n', " "))
-        .filter(|s| !s.is_empty())
-        .collect::<Vec<_>>()
-        .join(", ");
+    let text = e.short_text();
     let text = if text.is_empty() {
         label.to_string()
     } else {

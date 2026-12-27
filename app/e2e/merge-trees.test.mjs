@@ -434,6 +434,46 @@ test("odebrání a výměna snímku souborem GEDCOM", async () => {
   await el(containing("Rodokmen se nezměnil."));
 });
 
+// Soubor údaj potvrzuje (_VERIFIED): „k ověření“ se nabídne zrušit; s původním datem má zůstat.
+test("zrušení „k ověření“ ze souboru GEDCOM", async () => {
+  const ged = path.join(dir, "overeno.ged");
+  const load = async (birth, mark = "") => {
+    writeFileSync(
+      ged,
+      `0 HEAD\n1 SOUR SKRIPT\n1 GEDC\n2 VERS 5.5.1\n1 CHAR UTF-8
+0 @o@ INDI\n1 REFN v1\n1 NAME Otec /Ověřený/\n1 SEX M
+0 @d@ INDI\n1 REFN v2\n1 NAME Dcera /Ověřená/\n1 SEX F\n1 BIRT\n${birth}\n1 FAMC @f@${mark}
+0 @f@ FAM\n1 HUSB @o@\n1 CHIL @d@\n0 TRLR\n`,
+    );
+    await driver.executeScript("window.__mergePick = arguments[0]", ged);
+    await menu("Soubor", "Importovat", "Přidat z GEDCOM nebo jiného rodokmenu…");
+    await press("Pokračovat");
+  };
+  const merge = async () => {
+    await press("Spojit rodokmeny");
+    await gone(By.css("[aria-modal]"));
+  };
+  await load("2 DATE 1850\n2 _UNVERIFIED Y\n2 NOTE K ověření: podle tety\n3 _UNVERIFIED Y", "\n2 _UNVERIFIED HUSB");
+  await merge();
+
+  await load("2 DATE 1852\n2 _VERIFIED Y", "\n2 _VERIFIED HUSB");
+  const box = (text) => inModal(By.xpath(`.//label[contains(., 'Zrušit „k ověření“: ${text}')]/input[@type='checkbox']`));
+  const checked = async (text) => (await box(text)).isSelected();
+  assert.equal(await checked("otec Otec Ověřený"), true);
+  await inModal(inside(containing("K ověření: podle tety", "span")));
+  // zatím je vybrané původní datum, soubor ale potvrzuje svoje
+  assert.equal(await checked("Narození (1850)"), false);
+  await (await inModal(By.xpath(".//label[contains(., '1852')]"))).click();
+  assert.equal(await checked("Narození (1850)"), true);
+  if (process.env.SHOT_VERIFIED) writeFileSync(process.env.SHOT_VERIFIED, await driver.takeScreenshot(), "base64");
+  await merge();
+
+  await load("2 DATE 1852\n2 _VERIFIED Y", "\n2 _VERIFIED HUSB");
+  await el(containing("žádné údaje neliší"));
+  await merge();
+  await el(containing("V souboru není nic nového"));
+});
+
 // Vdovec s dcerou bez matky a v souboru dvě nové manželky: okno se dřív zastavilo na seznamu osob.
 test("dvě nové manželky jedné osoby", async () => {
   const ged = path.join(dir, "vdovec.ged");
@@ -441,7 +481,7 @@ test("dvě nové manželky jedné osoby", async () => {
     writeFileSync(
       ged,
       `0 HEAD\n1 SOUR SKRIPT\n1 GEDC\n2 VERS 5.5.1\n1 CHAR UTF-8
-0 @v@ INDI\n1 REFN v1\n1 NAME Vít /Vdovec/\n1 SEX M\n0 @d@ INDI\n1 REFN v2\n1 NAME Dora /Vdovcová/\n1 SEX F
+0 @v@ INDI\n1 REFN w1\n1 NAME Vít /Vdovec/\n1 SEX M\n0 @d@ INDI\n1 REFN w2\n1 NAME Dora /Vdovcová/\n1 SEX F
 ${people}${families}0 TRLR\n`,
     );
     await driver.executeScript("window.__mergePick = arguments[0]", ged);
@@ -453,7 +493,7 @@ ${people}${families}0 TRLR\n`,
   await gone(By.css("[aria-modal]"));
 
   await load(
-    "0 @a@ INDI\n1 REFN v3\n1 NAME Alena /První/\n1 SEX F\n0 @b@ INDI\n1 REFN v4\n1 NAME Běta /Druhá/\n1 SEX F\n",
+    "0 @a@ INDI\n1 REFN w3\n1 NAME Alena /První/\n1 SEX F\n0 @b@ INDI\n1 REFN w4\n1 NAME Běta /Druhá/\n1 SEX F\n",
     "0 @f1@ FAM\n1 HUSB @v@\n1 WIFE @a@\n1 MARR\n2 DATE 1777\n0 @f2@ FAM\n1 HUSB @v@\n1 WIFE @b@\n1 CHIL @d@\n1 MARR\n2 DATE 1796\n",
   );
   await el(containing("Druh svazku"));

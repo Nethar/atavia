@@ -42,7 +42,8 @@
     hledal</a>: kniha, prohledané roky nebo strany a výsledek. Kniha, kterou zbývá projít, má <code>todo</code>.</td></tr>
   <tr><td><code>0 @r1@ FAM</code></td><td>Rodina: <code>1 HUSB</code>, <code>1 WIFE</code> a <code>1 CHIL</code> odkazují na osoby v souboru.</td></tr>
   <tr><td><code>1 FAMC @r1@</code><br /><code>2 _UNVERIFIED HUSB</code></td><td>U dítěte: otec je <a href="#neovereny-rodic">neověřený</a>. Matka je
-    <code>WIFE</code>, oba <code>BOTH</code>. Platí jen pro rodiče, kterého soubor teprve připojuje.</td></tr>
+    <code>WIFE</code>, oba <code>BOTH</code>. Platí jen pro rodiče, kterého soubor teprve připojuje. Označení, které už v rodokmenu je,
+    <a href="#gedcom-skript-overeno">zruší <code>_VERIFIED</code></a>.</td></tr>
   <tr><td><code>1 MARR Y</code></td><td>Manželé, u kterých svatbu neznáte. Bez <code>MARR</code> je nový svazek partnerský.</td></tr>
 </table>
 <ul>
@@ -71,6 +72,7 @@
   <tr><td><code>2 ASSO @o4@</code><br /><code>3 RELA godparent</code><br /><code>3 _PHRASE Petr Dvořák, mlynář</code></td><td>Kmotr, který je sám v rodokmenu, a jeho jméno podle
     zápisu. U svědka <code>witness</code>.</td></tr>
   <tr><td><code>2 _UNVERIFIED Y</code></td><td>Údaj <a href="#k-overeni">k ověření</a>.</td></tr>
+  <tr><td><code>2 _VERIFIED Y</code></td><td>Údaj je ověřený, <a href="#gedcom-skript-overeno">označení „k ověření“ se zruší</a>.</td></tr>
 </table>
 <p>Za jméno můžete připsat povolání a bydliště: <code>2 _WITN Josef Malý, rolník, Tábor 7</code>. Čárky lidi neoddělují, jeden řádek je vždy jeden člověk.</p>
 
@@ -153,6 +155,23 @@
   <li>ID platí jen pro rodokmen, ze kterého export je. V jiném se nic neopraví a údaj přibude jako nový.</li>
 </ul>
 
+<h2 id="gedcom-skript-overeno">Zrušení „k ověření“</h2>
+<p>Našli jste údaj v matrice? Označení zrušíte značkou <code>_VERIFIED</code>. To, že v souboru <code>_UNVERIFIED</code> chybí, ho nezruší.</p>
+<table>
+  <tr><th>Řádek</th><th>Co zruší</th></tr>
+  <tr><td><code>1 FAMC @r1@</code><br /><code>2 _VERIFIED HUSB</code></td><td>U dítěte: označení otce v rodině <code>@r1@</code>. Matka je
+    <code>WIFE</code>, oba <code>BOTH</code>. Druhého rodiče se to netýká. Rodina s rodičem i dítětem musí být v souboru.</td></tr>
+  <tr><td><code>1 BIRT</code><br /><code>2 _VERIFIED Y</code></td><td>Označení události i s poznámkou „K ověření: …“. Funguje u všech událostí
+    osoby i rodiny.</td></tr>
+  <tr><td><code>1 OCCU mlynář</code><br /><code>2 _UID 3f2a9c10-…</code><br /><code>2 _VERIFIED Y</code></td><td>Totéž u bydliště, povolání
+    a vzdělání. Událost se pozná <a href="#gedcom-skript-id">podle ID z exportu</a>.</td></tr>
+</table>
+<ul>
+  <li>Datum ani místo opakovat nemusíte. Uvedete-li jiné, soubor potvrzuje tuto novou hodnotu: necháte-li v okně původní, zůstane i „k ověření“.</li>
+  <li>Atavia každé zrušení ukáže jako zaškrtnutou položku a můžete ho odškrtnout. Když už označení v rodokmenu není, na nic se neptá.</li>
+  <li>Označení rodiče se zruší, jen když má dítě v rodokmenu právě tohoto rodiče.</li>
+</ul>
+
 <h2 id="gedcom-skript-smazat">Odpojení a smazání</h2>
 <p>Co má z rodokmenu pryč, zapište na konec souboru jako samostatný záznam <code>_REMOVE</code>. Jiné programy ho přeskočí celý. Atavia se na
   každou položku zeptá.</p>
@@ -209,6 +228,7 @@
   <tr><th>V souboru je jiné</th><th>Co se stane</th></tr>
   <tr><td>jméno, datum, místo, vyznání, příčina úmrtí, rodiče, druh svazku</td><td>vyberete jednu hodnotu</td></tr>
   <tr><td>přepis nebo odkaz u téhož zápisu</td><td>vyberete jeden; na nový obrázek se neptá, přidá ho</td></tr>
+  <tr><td><code>_VERIFIED</code> u údaje, který je v rodokmenu k ověření</td><td>nabídne zrušení označení, je předem zaškrtnuté</td></tr>
   <tr><td>rámeček na témž obrázku</td><td>okno ukáže oba výřezy a vyberete jeden</td></tr>
   <tr><td>poznámka osoby, rodiny, události nebo místa</td><td>nechat obě, nechat původní, nebo použít importovanou</td></tr>
   <tr><td>poznámka, která obsahuje celou dosavadní a pokračuje</td><td>prodlouží se bez ptaní</td></tr>
@@ -337,6 +357,7 @@ Pravidla:
 - Měl-li pár víc svateb, opiš k opravované svatbě _UID z exportu.
 - Místo: název podle exportu. Pod 2 PLAC může být 3 MAP se 4 LATI N49.4144 a 4 LONG E14.6578 (jen místu, které souřadnice v exportu nemá) a 3 NOTE poznámka k místu. Souřadnice neodhaduj.
 - Lidé u události: 2 _GODP kmotr, 2 _WITN svědek, 2 _OFFI křtící nebo oddávající, 2 _MIDW porodní bába. Každý na vlastním řádku, za jménem může být povolání a bydliště.
+- Údaj, který je v exportu k ověření (_UNVERIFIED) a nález ho potvrdil: u události 2 _VERIFIED Y (u bydliště, povolání a vzdělání i s _UID z exportu), u rodiče pod 1 FAMC dítěte 2 _VERIFIED HUSB, WIFE nebo BOTH. Pouhé vynechání _UNVERIFIED označení nezruší.
 - Kniha prohledaná bez výsledku: u osoby 1 _SEARCH s odkazem na knihu, 2 _EXTENT roky nebo strany, 2 _RESULT not_found. Kniha, kterou zbývá projít, má todo.
 - Zápis z knihy: 2 SOUR, pod ním 3 PAGE strana, 3 _URL odkaz, 3 NOTE přepis, 3 OBJE obrázky. Celý ho napiš jednou, k hlavní události (o které zápis je), a dej mu 3 _UID a 3 EVEN se značkou té události, třeba 3 EVEN MARR.
 - Dokládá-li zápis i jiné údaje (bydliště, povolání, narození, i u jiných osob), dej k nim jen 2 SOUR, 3 PAGE a 3 _UID se stejným číslem, bez EVEN, přepisu a obrázků. Každý jiný zápis má jiné _UID, i když je na téže straně.
