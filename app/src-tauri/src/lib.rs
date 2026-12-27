@@ -91,7 +91,15 @@ fn maybe_backup(app: &tauri::AppHandle, tree: &mut OpenTree, force: bool) {
     }
     if force {
         // záloha při otevření nebo změně hesla se nevynechává: počká na běžící
+        let waiting = std::time::Instant::now();
         wait_for_backup();
+        // do výpisu (testy ovládání ho ukazují): dlouhé čekání zdrží otevření rodokmenu
+        if waiting.elapsed() > std::time::Duration::from_secs(1) {
+            eprintln!(
+                "Čekání na dokončení zálohy: {} ms",
+                waiting.elapsed().as_millis()
+            );
+        }
     }
     if RUNNING.swap(true, Ordering::AcqRel) {
         return;
@@ -265,6 +273,7 @@ fn open_tree(
     let is_new = path
         .extension()
         .is_some_and(|e| atavia_core::is_tree_extension(&e.to_string_lossy()));
+    let opening = std::time::Instant::now();
     let (tree, report) = if is_new {
         (
             OpenTree {
@@ -294,6 +303,12 @@ fn open_tree(
     }
     let result = overview(&tree, report)?;
     *state.tree.lock().expect("zámek stavu") = Some(tree);
+    if opening.elapsed() > std::time::Duration::from_secs(2) {
+        eprintln!(
+            "Otevření rodokmenu trvalo {} ms",
+            opening.elapsed().as_millis()
+        );
+    }
     Ok(result)
 }
 
