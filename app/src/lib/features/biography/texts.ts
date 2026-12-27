@@ -24,7 +24,7 @@ export const tx = localized({
       "Kniha shrne životopisy vybrané osoby a jejích předků po generacích. Čísla jsou podle Kekuleho (1 osoba, 2 otec, 3 matka, 4–7 prarodiče …) a u rodičů je odkaz na jejich číslo. Kdo se ve vývodu opakuje (sňatek mezi příbuznými), je v knize jen jednou a na ostatních místech je odkaz.",
     both: "Předci i potomci",
     bothIntro:
-      "Kniha shrne životopisy vybrané osoby, jejích předků i potomků; počet generací platí na každou stranu. Vybraná osoba je první a má číslo 1, za ní jsou předci s čísly podle Kekuleho (2 otec, 3 matka, 4–7 prarodiče …) a pak potomci s čísly s tečkou (1.1, 1.2, 1.1.1 …).",
+      "Kniha shrne životopisy vybrané osoby, jejích sourozenců, předků i potomků, včetně potomků sourozenců; počet generací platí na každou stranu. První je vybraná osoba s číslem 1 a její sourozenci (1a, 1b …), za nimi jsou předci s čísly podle Kekuleho (2 otec, 3 matka, 4–7 prarodiče …) a pak potomci s čísly s tečkou (1.1, 1.2, u sourozenců 1a.1 …).",
     everyone: "Všichni abecedně",
     everyoneIntro:
       "Kniha obsahuje životopisy všech osob rodokmenu seřazené podle příjmení a jména pod písmeny abecedy. U rodičů, partnerů a dětí je číslo stránky, na které o nich kniha píše.",
@@ -95,7 +95,7 @@ export const tx = localized({
       "Kniha zhrnie životopisy vybranej osoby a jej predkov po generáciách. Čísla sú podľa Kekuleho (1 osoba, 2 otec, 3 matka, 4–7 starí rodičia …) a pri rodičoch je odkaz na ich číslo. Kto sa vo vývode opakuje (sobáš medzi príbuznými), je v knihe len raz a na ostatných miestach je odkaz.",
     both: "Predkovia aj potomkovia",
     bothIntro:
-      "Kniha zhrnie životopisy vybranej osoby, jej predkov aj potomkov; počet generácií platí na každú stranu. Vybraná osoba je prvá a má číslo 1, za ňou sú predkovia s číslami podľa Kekuleho (2 otec, 3 matka, 4–7 starí rodičia …) a potom potomkovia s číslami s bodkou (1.1, 1.2, 1.1.1 …).",
+      "Kniha zhrnie životopisy vybranej osoby, jej súrodencov, predkov aj potomkov, vrátane potomkov súrodencov; počet generácií platí na každú stranu. Prvá je vybraná osoba s číslom 1 a jej súrodenci (1a, 1b …), za nimi sú predkovia s číslami podľa Kekuleho (2 otec, 3 matka, 4–7 starí rodičia …) a potom potomkovia s číslami s bodkou (1.1, 1.2, u súrodencov 1a.1 …).",
     everyone: "Všetci abecedne",
     everyoneIntro:
       "Kniha obsahuje životopisy všetkých osôb rodokmeňa zoradené podľa priezviska a mena pod písmenami abecedy. Pri rodičoch, partneroch a deťoch je číslo strany, na ktorej o nich kniha píše.",
@@ -164,7 +164,7 @@ export const tx = localized({
       "The book collects the life stories of the selected person and their ancestors, generation by generation. Numbers follow the Ahnentafel system (1 the person, 2 father, 3 mother, 4–7 grandparents …), and each parent is referred to by number. An ancestor who appears more than once (marriage between relatives) is described only once, with references elsewhere.",
     both: "Ancestors and descendants",
     bothIntro:
-      "The book collects the life stories of the selected person, their ancestors and their descendants; the number of generations applies in each direction. The selected person comes first as number 1, followed by the ancestors with Ahnentafel numbers (2 father, 3 mother, 4–7 grandparents …) and then the descendants, whose numbers contain a dot (1.1, 1.2, 1.1.1 …).",
+      "The book collects the life stories of the selected person, their siblings, ancestors and descendants, including the siblings’ descendants; the number of generations applies in each direction. The selected person comes first as number 1 together with their siblings (1a, 1b …), followed by the ancestors with Ahnentafel numbers (2 father, 3 mother, 4–7 grandparents …) and then the descendants, whose numbers contain a dot (1.1, 1.2, for siblings 1a.1 …).",
     everyone: "Everyone A–Z",
     everyoneIntro:
       "The book contains the life stories of everyone in the family tree, sorted by surname and given name under the letters of the alphabet. Parents, partners and children are followed by the page where their own story is.",
@@ -233,7 +233,7 @@ export const tx = localized({
       "Das Buch fasst die Lebensläufe der gewählten Person und ihrer Vorfahren nach Generationen zusammen. Die Nummern folgen der Kekule-Zählung (1 die Person, 2 Vater, 3 Mutter, 4–7 Großeltern …), bei den Eltern steht ein Verweis auf ihre Nummer. Wer in der Ahnenliste mehrfach vorkommt (Verwandtenehe), steht nur einmal im Buch, an den anderen Stellen mit Verweis.",
     both: "Vorfahren und Nachkommen",
     bothIntro:
-      "Das Buch fasst die Lebensläufe der gewählten Person, ihrer Vorfahren und ihrer Nachkommen zusammen; die Anzahl der Generationen gilt für jede Richtung. Die gewählte Person steht mit der Nummer 1 am Anfang, danach folgen die Vorfahren mit Kekule-Nummern (2 Vater, 3 Mutter, 4–7 Großeltern …) und dann die Nachkommen, deren Nummern einen Punkt enthalten (1.1, 1.2, 1.1.1 …).",
+      "Das Buch fasst die Lebensläufe der gewählten Person, ihrer Geschwister, Vorfahren und Nachkommen zusammen, einschließlich der Nachkommen der Geschwister; die Anzahl der Generationen gilt für jede Richtung. Am Anfang stehen die gewählte Person mit der Nummer 1 und ihre Geschwister (1a, 1b …), danach folgen die Vorfahren mit Kekule-Nummern (2 Vater, 3 Mutter, 4–7 Großeltern …) und dann die Nachkommen, deren Nummern einen Punkt enthalten (1.1, 1.2, bei Geschwistern 1a.1 …).",
     everyone: "Alle alphabetisch",
     everyoneIntro:
       "Das Buch enthält die Lebensläufe aller Personen des Stammbaums, nach Nachnamen und Vornamen unter den Buchstaben des Alphabets geordnet. Bei Eltern, Partnern und Kindern steht die Seite, auf der das Buch über sie berichtet.",
@@ -302,7 +302,7 @@ export const tx = localized({
       "Le livre réunit les biographies de la personne choisie et de ses ascendants, génération par génération. Les numéros suivent la numérotation Sosa (1 la personne, 2 le père, 3 la mère, 4–7 les grands-parents …) et chaque parent est indiqué par son numéro. Un ancêtre qui revient plusieurs fois (mariage entre parents) n’est décrit qu’une fois, avec un renvoi ailleurs.",
     both: "Ascendants et descendants",
     bothIntro:
-      "Le livre réunit les biographies de la personne choisie, de ses ascendants et de ses descendants ; le nombre de générations vaut dans chaque sens. La personne choisie vient en premier avec le numéro 1, puis les ascendants avec leur numéro Sosa (2 le père, 3 la mère, 4–7 les grands-parents …) et enfin les descendants, dont les numéros comportent un point (1.1, 1.2, 1.1.1 …).",
+      "Le livre réunit les biographies de la personne choisie, de ses frères et sœurs, de ses ascendants et de ses descendants, y compris les descendants des frères et sœurs ; le nombre de générations vaut dans chaque sens. La personne choisie vient en premier avec le numéro 1, avec ses frères et sœurs (1a, 1b …), puis les ascendants avec leur numéro Sosa (2 le père, 3 la mère, 4–7 les grands-parents …) et enfin les descendants, dont les numéros comportent un point (1.1, 1.2, pour les frères et sœurs 1a.1 …).",
     everyone: "Tous par ordre alphabétique",
     everyoneIntro:
       "Le livre contient les biographies de toutes les personnes de l’arbre, classées par nom et prénom sous les lettres de l’alphabet. Pour les parents, les conjoints et les enfants, il indique la page où se trouve leur propre biographie.",
@@ -371,7 +371,7 @@ export const tx = localized({
       "Księga zbiera życiorysy wybranej osoby i jej przodków pokolenie po pokoleniu. Numery są według Kekulego (1 osoba, 2 ojciec, 3 matka, 4–7 dziadkowie …), a przy rodzicach jest odsyłacz do ich numeru. Przodek, który powtarza się w wywodzie (małżeństwo między krewnymi), jest opisany tylko raz, w innych miejscach jest odsyłacz.",
     both: "Przodkowie i potomkowie",
     bothIntro:
-      "Księga zbiera życiorysy wybranej osoby, jej przodków i potomków; liczba pokoleń dotyczy każdej strony. Wybrana osoba jest pierwsza i ma numer 1, po niej są przodkowie z numerami według Kekulego (2 ojciec, 3 matka, 4–7 dziadkowie …), a potem potomkowie z numerami z kropką (1.1, 1.2, 1.1.1 …).",
+      "Księga zbiera życiorysy wybranej osoby, jej rodzeństwa, przodków i potomków, także potomków rodzeństwa; liczba pokoleń dotyczy każdej strony. Pierwsza jest wybrana osoba z numerem 1 i jej rodzeństwo (1a, 1b …), po nich są przodkowie z numerami według Kekulego (2 ojciec, 3 matka, 4–7 dziadkowie …), a potem potomkowie z numerami z kropką (1.1, 1.2, u rodzeństwa 1a.1 …).",
     everyone: "Wszyscy alfabetycznie",
     everyoneIntro:
       "Księga zawiera życiorysy wszystkich osób z drzewa ułożone według nazwiska i imienia pod literami alfabetu. Przy rodzicach, partnerach i dzieciach podano stronę, na której księga o nich pisze.",
@@ -440,7 +440,7 @@ export const tx = localized({
       "O livro reúne as biografias da pessoa escolhida e dos seus ascendentes, geração a geração. Os números seguem o sistema Ahnentafel (1 a pessoa, 2 o pai, 3 a mãe, 4–7 os avós …) e cada progenitor é referido pelo seu número. Um antepassado que se repete (casamento entre parentes) é descrito só uma vez, com remissões nos outros lugares.",
     both: "Ascendentes e descendentes",
     bothIntro:
-      "O livro reúne as biografias da pessoa escolhida, dos seus ascendentes e dos seus descendentes; o número de gerações vale para cada lado. A pessoa escolhida vem primeiro com o número 1, seguem-se os ascendentes com números Ahnentafel (2 o pai, 3 a mãe, 4–7 os avós …) e depois os descendentes, cujos números têm um ponto (1.1, 1.2, 1.1.1 …).",
+      "O livro reúne as biografias da pessoa escolhida, dos seus irmãos, ascendentes e descendentes, incluindo os descendentes dos irmãos; o número de gerações vale para cada lado. A pessoa escolhida vem primeiro com o número 1, junto com os irmãos (1a, 1b …), seguem-se os ascendentes com números Ahnentafel (2 o pai, 3 a mãe, 4–7 os avós …) e depois os descendentes, cujos números têm um ponto (1.1, 1.2, para os irmãos 1a.1 …).",
     everyone: "Todos por ordem alfabética",
     everyoneIntro:
       "O livro contém as biografias de todas as pessoas da árvore, ordenadas por apelido e nome sob as letras do alfabeto. Junto dos pais, cônjuges e filhos está a página onde o livro fala deles.",

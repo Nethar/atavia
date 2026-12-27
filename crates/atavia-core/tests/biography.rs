@@ -298,6 +298,96 @@ fn ancestor_book_numbers_by_kekule_and_refers_repeated_ancestors() {
 }
 
 #[test]
+fn book_of_both_directions_has_siblings_with_their_descendants() {
+    use atavia_core::calendar::doc::Block;
+    use atavia_core::model::PersonId;
+    let _lock = LANGUAGE.lock().unwrap_or_else(|e| e.into_inner());
+    set_language(Lang::Cs);
+    let mut s = Store::in_memory().unwrap();
+    let person = |sex, given: &str| RelativeSource::New(data(sex, given, "Zkušební", &[]));
+    let child = |s: &mut Store, parent: PersonId, family: usize, given: &str| {
+        let family = s.person_card(parent).unwrap().unwrap().unions[family].family_id;
+        let relation = Relative::Child {
+            family: Some(family),
+        };
+        s.add_relative(parent, relation, &person(Sex::Male, given))
+            .unwrap()
+    };
+    let otec = s
+        .create_person(&data(Sex::Male, "Otec", "Zkušební", &[]))
+        .unwrap();
+    for given in ["Matka", "Macecha"] {
+        s.add_relative(otec, Relative::Partner, &person(Sex::Female, given))
+            .unwrap();
+    }
+    let bratr = child(&mut s, otec, 0, "Bratr");
+    let vychozi = child(&mut s, otec, 0, "Výchozí");
+    let nevlastni = child(&mut s, otec, 1, "Nevlastní");
+    for (p, given) in [(bratr, "Švagrová"), (vychozi, "Manželka")] {
+        s.add_relative(p, Relative::Partner, &person(Sex::Female, given))
+            .unwrap();
+    }
+    let synovec = child(&mut s, bratr, 0, "Synovec");
+    s.add_relative(synovec, Relative::Partner, &person(Sex::Female, "Neteř"))
+        .unwrap();
+    child(&mut s, synovec, 0, "Prasynovec");
+    child(&mut s, vychozi, 0, "Syn");
+
+    let blocks = |s: &Store, root: PersonId, generations: u32, direction: BookDirection| {
+        let options = BookOptions {
+            direction,
+            generations,
+            ..Default::default()
+        };
+        let doc = s.family_book(root, &options).unwrap().unwrap();
+        let (mut headings, mut text) = (Vec::new(), String::new());
+        for b in doc.blocks {
+            match b {
+                Block::Heading { text } => headings.push(text),
+                Block::Text { text: t } => text.push_str(&t),
+                _ => {}
+            }
+        }
+        (headings, text)
+    };
+    let (headings, text) = blocks(&s, vychozi, 10, BookDirection::Both);
+    assert_eq!(
+        headings,
+        [
+            "Výchozí osoba a sourozenci",
+            "1  Výchozí Zkušební",
+            "1a  Bratr Zkušební",
+            "1b  Nevlastní Zkušební",
+            "Předci – 2. generace",
+            "2  Otec Zkušební",
+            "3  Matka Zkušební",
+            "Potomci – 2. generace",
+            "1.1  Syn Zkušební",
+            "1a.1  Synovec Zkušební",
+            "Potomci – 3. generace",
+            "1a.1.1  Prasynovec Zkušební",
+        ]
+    );
+    assert!(
+        text.contains("Sourozenec: Bratr Zkušební (viz 1a)."),
+        "{text}"
+    );
+    assert!(text.contains("Nevlastní Zkušební, viz 1b"), "{text}");
+    assert!(text.contains("Synovec Zkušební, viz 1a.1"), "{text}");
+    // jedna generace: jen výchozí osoba a sourozenci
+    assert_eq!(count(&s, vychozi, 1, BookDirection::Both), 3);
+    assert_eq!(count(&s, nevlastni, 1, BookDirection::Both), 3);
+
+    // ostatní směry sourozence nemají
+    assert_eq!(count(&s, vychozi, 10, BookDirection::Ancestors), 3);
+    assert_eq!(count(&s, vychozi, 10, BookDirection::Descendants), 2);
+    for direction in [BookDirection::Ancestors, BookDirection::Descendants] {
+        let (_, text) = blocks(&s, vychozi, 10, direction);
+        assert!(text.contains("Sourozenec: Bratr Zkušební."), "{text}");
+    }
+}
+
+#[test]
 fn book_has_portrait_only_where_it_can_be_drawn() {
     use atavia_core::biography::BookOptions;
     use atavia_core::calendar::doc::Block;

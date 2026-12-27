@@ -1901,6 +1901,10 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("bio.ancestors_title", "Ascendance de {name}"),
     ("bio.both_title", "Ascendance et descendance de {name}"),
     ("bio.root_heading", "Personne de départ"),
+    (
+        "bio.root_siblings_heading",
+        "Personne de départ, frères et sœurs",
+    ),
     ("bio.ancestors_generation", "Ascendants – génération {n}"),
     ("bio.descendants_generation", "Descendants – génération {n}"),
     (

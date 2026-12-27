@@ -1954,6 +1954,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("bio.ancestors_title", "Kniha předků – {name}"),
     ("bio.both_title", "Kniha předků a potomků – {name}"),
     ("bio.root_heading", "Výchozí osoba"),
+    ("bio.root_siblings_heading", "Výchozí osoba a sourozenci"),
     ("bio.ancestors_generation", "Předci – {n}. generace"),
     ("bio.descendants_generation", "Potomci – {n}. generace"),
     (

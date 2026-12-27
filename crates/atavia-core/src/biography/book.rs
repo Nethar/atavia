@@ -1,7 +1,8 @@
 //! Kniha rodu: životopisy osoby a jejích potomků (nebo předků) po generacích v jednom PDF.
 //! Potomci mají čísla podle d'Abovilla (1, 1.2, 1.2.3 …), předkové podle Kekuleho
 //! (1 osoba, 2 otec, 3 matka, 4–7 prarodiče …). Kniha předků i potomků má obojí čísla
-//! najednou: výchozí osoba je 1 a čísla potomků poznáte podle tečky. U dětí a rodičů v textu stojí odkaz
+//! najednou: výchozí osoba je 1, její sourozenci 1a, 1b … a čísla potomků poznáte podle tečky
+//! (1.2 dítě výchozí osoby, 1a.2 dítě sourozence). U dětí a rodičů v textu stojí odkaz
 //! na jejich číslo, takže se v knize dá listovat po rodech. Abecední kniha má všechny osoby
 //! rodokmenu pod písmeny a místo čísel odkazuje na stránky (`everyone.rs`).
 
@@ -26,7 +27,7 @@ pub enum BookDirection {
     Descendants,
     /// Předci s čísly podle Kekuleho.
     Ancestors,
-    /// Předci i potomci, každý se svým číslováním.
+    /// Předci i potomci, každý se svým číslováním, a sourozenci výchozí osoby s potomky.
     Both,
     /// Všechny osoby rodokmenu podle abecedy, bez výchozí osoby.
     Everyone,
@@ -163,8 +164,17 @@ impl Store {
         if ancestors {
             return self.book_ancestors(root, generations);
         }
-        let mut seen = HashSet::from([root]);
-        let mut levels = vec![vec![(root, "1".to_string())]];
+        self.book_descendants(vec![(root, "1".to_string())], generations)
+    }
+
+    /// Potomci osob `first` po generacích, každý jen jednou; první generace jsou osoby samy.
+    fn book_descendants(
+        &self,
+        first: Vec<(PersonId, String)>,
+        generations: u32,
+    ) -> Result<Vec<Vec<(PersonId, String)>>, StoreError> {
+        let mut seen: HashSet<PersonId> = first.iter().map(|(id, _)| *id).collect();
+        let mut levels = vec![first];
         while (levels.len() as u32) < generations.max(1) {
             let mut next = Vec::new();
             for (id, number) in levels.last().into_iter().flatten() {
@@ -187,6 +197,29 @@ impl Store {
             levels.push(next);
         }
         Ok(levels)
+    }
+
+    /// Sourozenci osoby s čísly 1a, 1b …: nejdřív vlastní, pak nevlastní po otci a po matce.
+    fn book_siblings(&self, root: PersonId) -> Result<Vec<(PersonId, String)>, StoreError> {
+        let Some(card) = self.person_card(root)? else {
+            return Ok(Vec::new());
+        };
+        let Some(family) = card.parents.iter().find(|f| f.relation == "birth") else {
+            return Ok(Vec::new());
+        };
+        // děti adoptivního rodiče z jiného svazku sourozenci nejsou
+        let paternal = family.own_father().map(|_| &family.paternal_half_siblings);
+        let maternal = family.own_mother().map(|_| &family.maternal_half_siblings);
+        let half = paternal.into_iter().chain(maternal).flatten();
+        let mut seen = HashSet::from([root]);
+        Ok(family
+            .siblings
+            .iter()
+            .chain(half)
+            .filter(|p| seen.insert(p.id))
+            .enumerate()
+            .map(|(i, p)| (p.id, format!("1{}", letters(i))))
+            .collect())
     }
 
     fn book_ancestors(
@@ -228,7 +261,8 @@ impl Store {
     }
 
     /// Generace knihy v pořadí, v jakém jdou za sebou. U předků i potomků je první
-    /// výchozí osoba, pak její předci od rodičů a nakonec potomci od dětí.
+    /// výchozí osoba se sourozenci, pak předci od rodičů a nakonec potomci výchozí osoby
+    /// i sourozenců od dětí.
     fn book_levels(
         &self,
         root: PersonId,
@@ -249,14 +283,17 @@ impl Store {
             let ancestors = direction == BookDirection::Ancestors;
             return Ok(numbered(self.book_people(root, generations, ancestors)?));
         }
+        let siblings = self.book_siblings(root)?;
         let mut levels = numbered(self.book_people(root, generations, true)?);
         for (g, level) in levels.iter_mut().enumerate() {
             level.heading = match g {
-                0 => tr!("bio.root_heading"),
+                0 if siblings.is_empty() => tr!("bio.root_heading"),
+                0 => tr!("bio.root_siblings_heading"),
                 _ => tr!("bio.ancestors_generation", n = g + 1),
             };
         }
-        let descendants = self.book_people(root, generations, false)?;
+        levels[0].people.extend(siblings);
+        let descendants = self.book_descendants(levels[0].people.clone(), generations)?;
         for (g, people) in descendants.into_iter().enumerate().skip(1) {
             levels.push(Level {
                 heading: tr!("bio.descendants_generation", n = g + 1),
@@ -511,6 +548,25 @@ impl Store {
     }
 }
 
+/// Písmena k číslu sourozence: a, b … z, aa, ab …
+fn letters(mut index: usize) -> String {
+    let mut text = String::new();
+    loop {
+        text.insert(0, char::from(b'a' + (index % 26) as u8));
+        if index < 26 {
+            return text;
+        }
+        index = index / 26 - 1;
+    }
+}
+
+/// Číslo výchozí osoby nebo jejího sourozence (1, 1a, 1b …).
+pub(super) fn is_root_number(number: &str) -> bool {
+    number
+        .strip_prefix('1')
+        .is_some_and(|rest| rest.chars().all(|c| c.is_ascii_lowercase()))
+}
+
 /// Osoby knihy, každá jednou.
 fn unique(levels: &[Level]) -> HashSet<PersonId> {
     let people = levels.iter().flat_map(|l| &l.people);
@@ -660,6 +716,14 @@ fn person_blocks(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn siblings_have_letters() {
+        let all: Vec<String> = [0, 1, 25, 26, 27, 51, 52].map(letters).into();
+        assert_eq!(all, ["a", "b", "z", "aa", "ab", "az", "ba"]);
+        assert!(["1", "1a", "1ab"].iter().all(|n| is_root_number(n)));
+        assert!(!["2", "12", "1.1", "1a.1"].iter().any(|n| is_root_number(n)));
+    }
 
     #[test]
     fn only_a_huge_book_saves_on_images() {
