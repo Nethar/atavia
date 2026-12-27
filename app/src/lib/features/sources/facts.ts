@@ -1,5 +1,6 @@
 // Údaje, které může zápis dokládat: popis do okna „Zápis z pramene“ a skládání názvu dokumentu.
 import { eventLabel } from "$lib/labels";
+import { yearOf } from "$lib/util";
 import type { Citation, PersonRef, RecordTarget } from "$lib/types";
 import { MAIN_FIELD } from "../person-fields/periods";
 import { tx } from "./texts";
@@ -44,8 +45,6 @@ export function factLabel(f: Fact): string {
   if (text) return `${label}: ${text}${f.date ? ` (${f.date})` : ""}`;
   return [label, f.date].filter(Boolean).join(" ");
 }
-
-export const yearOf = (date: string) => /\d{4}/.exec(date)?.[0] ?? "";
 
 /** Druhy událostí, podle kterých se k dokumentu doplní rok. */
 const DOCUMENT_EVENTS: Record<string, string[]> = {

@@ -313,6 +313,8 @@ mod tests {
     fn roundtrips_through_gedcom() {
         for s in [
             "12 MAR 1890",
+            "2 APR 748",
+            "BET 948 AND 1002",
             "ABT 1850",
             "EST JUN 1700",
             "CAL 1800",

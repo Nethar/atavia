@@ -708,10 +708,10 @@ fn set_field(data: &mut PersonData, field: &str, value: &str) {
     }
 }
 
-/// První čtyřmístný rok v textu data.
+/// První rok (tři nebo čtyři číslice) v textu data.
 fn year_in(text: &str) -> Option<i32> {
     text.split(|c: char| !c.is_ascii_digit())
-        .find(|s| s.len() == 4)
+        .find(|s| matches!(s.len(), 3 | 4))
         .and_then(|s| s.parse().ok())
 }
 

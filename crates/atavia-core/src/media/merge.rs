@@ -653,7 +653,7 @@ pub(crate) fn year_in(text: &str) -> Option<i64> {
             while i < digits.len() && digits[i].is_ascii_digit() {
                 i += 1;
             }
-            if i - start == 4 {
+            if matches!(i - start, 3 | 4) {
                 return digits[start..i].iter().collect::<String>().parse().ok();
             }
         } else {
@@ -2723,6 +2723,7 @@ mod tests {
         assert_eq!(surname_base("novotna"), "novotn");
         assert_eq!(surname_base("novotny"), "novotn");
         assert_eq!(year_in("asi 12. 3. 1890"), Some(1890));
+        assert_eq!(year_in("asi 2. 4. 748"), Some(748));
         assert_eq!(year_in("12.3."), None);
     }
 }

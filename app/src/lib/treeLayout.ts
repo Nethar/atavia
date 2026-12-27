@@ -8,6 +8,7 @@
 // (generace); do souřadnic plochy (x, y) je převádí `Frame`.
 import type { FactRow, LegendParts } from "./features/evidence/rows";
 import type { PersonRef, TreeFamily, TreeGraph } from "./types";
+import { yearOf } from "./util";
 
 export const BOX_W = 176;
 export const BOX_H = 66;
@@ -1394,7 +1395,7 @@ export function handles(n: NodeBox, layout: Layout): { up: P; down: P } {
 
 /** Roky narození a úmrtí do boxu. */
 export function years(p: PersonRef): string {
-  const y = (s: string | null) => (s ? (/\d{4}/.exec(s)?.[0] ?? s) : "");
+  const y = (s: string | null) => yearOf(s) || (s ?? "");
   const b = y(p.birth);
   const d = y(p.death);
   if (!b && !d) return "";

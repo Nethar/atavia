@@ -4,6 +4,7 @@ import { otherSurname, shownSurname } from "./nameDisplay.svelte";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import type { PersonRef, Sex } from "./types";
 import { t } from "./i18n";
+import { yearOf } from "./util";
 
 // Názvy se berou z překladů (i18n), aby byly stejné v oknech, výpisech i PDF.
 const L = () => t().labels;
@@ -30,9 +31,8 @@ export function lifespan(p: { birth: string | null; death: string | null }): str
 
 /** Roky života do záhlaví karty: „(1860–1920)“, „(*1860)“, „(†1920)“; bez roků prázdné. */
 export function headYears(p: { birth: string | null; death: string | null }): string {
-  const y = (s: string | null) => (s ? (/\d{4}/.exec(s)?.[0] ?? "") : "");
-  const b = y(p.birth);
-  const d = y(p.death);
+  const b = yearOf(p.birth);
+  const d = yearOf(p.death);
   if (b && d) return `(${b}–${d})`;
   if (b) return `(*${b})`;
   if (d) return `(†${d})`;

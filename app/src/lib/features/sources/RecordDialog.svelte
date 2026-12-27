@@ -12,13 +12,13 @@
   import Modal from "$lib/Modal.svelte";
   import PersonPicker from "$lib/PersonPicker.svelte";
   import type { Citation, Edited, ImageFrame, RecordTarget } from "$lib/types";
-  import { errorText } from "$lib/util";
+  import { errorText, yearOf } from "$lib/util";
   import ImageViewer from "../media/ImageViewer.svelte";
   import { chooseShrink } from "../media/shrink.svelte";
   import { imageUrl, isImagePath, pickFiles, sameKind, sameWhere, type SameMedia } from "../media/api";
   import { tx as mediaTx } from "../media/texts";
   import { cx } from "../media/cropOnlyTexts";
-  import { DOCUMENT_KINDS, HERE, documentTitle, documentYear, factLabel, targetKey, yearOf, type Fact, type OwnFact, type RecordGroup } from "./facts";
+  import { DOCUMENT_KINDS, HERE, documentTitle, documentYear, factLabel, targetKey, type Fact, type OwnFact, type RecordGroup } from "./facts";
   import { recordKey, sameContent } from "./recordDraft";
   import { START, frameOf, type Rect } from "./frames";
   import FrameBox from "./FrameBox.svelte";

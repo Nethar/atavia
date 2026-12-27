@@ -60,6 +60,10 @@ export function createQuietCheck<T>(snapshot: () => T, check: (data: T) => Promi
     get warnings() {
       return warnings;
     },
+    /** Uživatel právě píše do některého políčka. */
+    get typing() {
+      return typing;
+    },
     watch(node: HTMLElement) {
       const input = (e: Event) => {
         if (isTextField(e.target)) typing = true;

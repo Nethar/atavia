@@ -165,13 +165,40 @@ fn today() -> i64 {
     n(0..4) * YEAR + n(5..7) * 100 + n(8..10)
 }
 
-/// Zkontroluje zápis jednoho data. Vrací popis problému, nebo `None`.
-pub fn check_date(text: &str) -> Option<String> {
-    check_date_with(text, &check_limits())
+/// O kolik let se smí lišit jiné datum v rodokmenu, aby dávný rok nebyl podezřelý.
+const OLD_NEIGHBOUR: i32 = 150;
+
+/// Dávné letopočty v rodokmenu. Rok 742 je nejspíš překlep, když jsou všichni ostatní
+/// z 19. století, ale ne v rodokmenu, kde jsou i jiná data ze stejné doby.
+#[derive(Debug, Default)]
+struct OldYears(Vec<i32>);
+
+impl OldYears {
+    fn new(mut years: Vec<i32>) -> Self {
+        years.sort_unstable();
+        OldYears(years)
+    }
+
+    /// Je v rodokmenu kromě kontrolovaného data (to je v seznamu také) ještě jiné z té doby?
+    fn has_neighbour(&self, year: i32) -> bool {
+        let from = self.0.partition_point(|&y| y < year - OLD_NEIGHBOUR);
+        let to = self.0.partition_point(|&y| y <= year + OLD_NEIGHBOUR);
+        to - from >= 2
+    }
 }
 
-/// Kontrola zápisu data se zadanými mezemi.
-pub fn check_date_with(text: &str, limits: &CheckLimits) -> Option<String> {
+/// Zkontroluje zápis jednoho data. Vrací popis problému, nebo `None`. Rodokmen nezná, takže
+/// upozorní na každý dávný rok; s rodokmenem viz `Store::check_date`.
+pub fn check_date(text: &str) -> Option<String> {
+    check_date_with(text, &check_limits(), &|_| false)
+}
+
+/// Kontrola zápisu data se zadanými mezemi. `known_old` říká, zda dávný rok do rodokmenu patří.
+fn check_date_with(
+    text: &str,
+    limits: &CheckLimits,
+    known_old: &dyn Fn(i32) -> bool,
+) -> Option<String> {
     let date = GenDate::parse_legacy(text)?;
     if let GenDate::Text(_) = date {
         return Some(tr!("check.date_text", date = text.trim()));
@@ -193,7 +220,9 @@ pub fn check_date_with(text: &str, limits: &CheckLimits) -> Option<String> {
                 year = d.year
             ));
         }
-        if d.year < limits.min_year {
+        // mez vyšší než výchozí nastavil uživatel, ta platí vždy
+        let excused = limits.min_year <= CheckLimits::default().min_year && known_old(d.year);
+        if d.year < limits.min_year && !excused {
             return Some(tr!("check.year_too_old", year = d.year));
         }
         if limits.max_year.is_some_and(|max| d.year > max) {
@@ -319,14 +348,10 @@ pub(crate) fn living_limit(limits: &CheckLimits) -> i64 {
 }
 
 /// Kontroly údajů jedné osoby bez ohledu na příbuzné (data, pořadí událostí, věk).
-fn own_checks(data: &PersonData) -> Vec<Warning> {
-    own_checks_with(data, &check_limits())
-}
-
-fn own_checks_with(data: &PersonData, limits: &CheckLimits) -> Vec<Warning> {
+fn own_checks(data: &PersonData, limits: &CheckLimits, old: &OldYears) -> Vec<Warning> {
     let mut out = Vec::new();
     for (i, e) in data.events.iter().enumerate() {
-        if let Some(m) = check_date_with(&e.date, limits) {
+        if let Some(m) = check_date_with(&e.date, limits, &|y| old.has_neighbour(y)) {
             out.push(Warning {
                 event: Some(i),
                 message: m,
@@ -402,6 +427,18 @@ fn living_too_old(data: &PersonData, limits: &CheckLimits) -> Option<Warning> {
 }
 
 impl Store {
+    /// Zkontroluje zápis jednoho data; dávný rok nevadí, když jsou v rodokmenu jiná data z té doby.
+    pub fn check_date(&self, text: &str) -> Result<Option<String>, StoreError> {
+        let form = [EventData {
+            date: text.into(),
+            ..Default::default()
+        }];
+        let old = self.old_years(&form, None, None)?;
+        Ok(check_date_with(text, &check_limits(), &|y| {
+            old.has_neighbour(y)
+        }))
+    }
+
     /// Upozornění k údajům osoby z formuláře. `id` je `None` u nové osoby;
     /// `relative` říká, jak bude nová osoba připojena (k osobě `anchor`).
     pub fn check_person(
@@ -411,7 +448,8 @@ impl Store {
         relative: Option<(PersonId, Relative)>,
     ) -> Result<Vec<Warning>, StoreError> {
         let limits = check_limits();
-        let mut out = own_checks(data);
+        let old = self.old_years(&data.events, id, None)?;
+        let mut out = own_checks(data, &limits, &old);
         out.extend(living_too_old(data, &limits));
         let (life, _) = life_from_events(&data.events);
         let sex = data.sex.unwrap_or(Sex::Unknown);
@@ -630,10 +668,12 @@ impl Store {
         events: &[EventData],
     ) -> Result<Vec<Warning>, StoreError> {
         let partners = self.family_partners(family)?;
-        let min_age = check_limits().min_parent_age;
+        let limits = check_limits();
+        let min_age = limits.min_parent_age;
+        let old = self.old_years(events, None, Some(family))?;
         let mut out = Vec::new();
         for (i, e) in events.iter().enumerate() {
-            if let Some(m) = check_date(&e.date) {
+            if let Some(m) = check_date_with(&e.date, &limits, &|y| old.has_neighbour(y)) {
                 out.push(Warning {
                     event: Some(i),
                     message: m,
@@ -668,6 +708,36 @@ impl Store {
             }
         }
         Ok(out)
+    }
+
+    /// Dávné letopočty rodokmenu a událostí z formuláře. Uložené události kontrolované osoby
+    /// nebo svazku se vynechají, nahrazují je ty z formuláře.
+    fn old_years(
+        &self,
+        form: &[EventData],
+        person: Option<PersonId>,
+        family: Option<FamilyId>,
+    ) -> Result<OldYears, StoreError> {
+        let limit = i64::from(CheckLimits::default().min_year);
+        let mut years: Vec<i32> = form
+            .iter()
+            .filter_map(|e| Some((GenDate::parse_legacy(&e.date)?.sort_key()? / YEAR) as i32))
+            .collect();
+        // bez dávného data ve formuláři není co posuzovat
+        if !form.is_empty() && !years.iter().any(|&y| i64::from(y) < limit) {
+            return Ok(OldYears::default());
+        }
+        let mut stmt = self.conn.prepare(
+            "SELECT sort_key / 10000 FROM event
+             WHERE sort_key < ?1
+               AND (?2 IS NULL OR person_id IS NOT ?2)
+               AND (?3 IS NULL OR family_id IS NOT ?3)",
+        )?;
+        let below = (limit + i64::from(OLD_NEIGHBOUR)) * YEAR;
+        for y in stmt.query_map((below, person, family), |r| r.get(0))? {
+            years.push(y?);
+        }
+        Ok(OldYears::new(years))
     }
 
     fn family_partners(&self, family: FamilyId) -> Result<Vec<PersonRef>, StoreError> {
@@ -793,6 +863,8 @@ impl Store {
 
         let limits = check_limits();
         let min_age = limits.min_parent_age;
+        let old = self.old_years(&[], None, None)?;
+        let known_old = |y: i32| old.has_neighbour(y);
         let est = Estimate::new(self, limits);
         let mut issues: Vec<(PersonId, &str, String)> = Vec::new();
         let mut lives: HashMap<PersonId, Life> = HashMap::new();
@@ -805,13 +877,14 @@ impl Store {
                 events: evs.clone(),
                 ..Default::default()
             };
-            for w in own_checks(&data) {
+            for w in own_checks(&data, &limits, &old) {
                 match w.event.and_then(|i| evs.get(i)) {
-                    Some(e) if check_date(&e.date).is_some() => issues.push((
-                        id,
-                        "date",
-                        format!("{}: {}", event_label(&e.kind), w.message),
-                    )),
+                    Some(e) if check_date_with(&e.date, &limits, &known_old).is_some() => issues
+                        .push((
+                            id,
+                            "date",
+                            format!("{}: {}", event_label(&e.kind), w.message),
+                        )),
                     _ => issues.push((id, "life", w.message)),
                 }
             }
@@ -915,7 +988,7 @@ impl Store {
                         })
                         .unwrap_or_else(|| event_label(&kind))
                 };
-                if let Some(m) = check_date(&date) {
+                if let Some(m) = check_date_with(&date, &limits, &known_old) {
                     if let Some(&p) = ps.first() {
                         issues.push((p, "date", format!("{}: {m}", with(p))));
                     }
@@ -1075,21 +1148,59 @@ mod limits_tests {
             max_year: Some(1950),
             ..Default::default()
         };
-        assert!(check_date_with("1550", &l).is_some());
-        assert!(check_date_with("1550", &CheckLimits::default()).is_none());
-        assert!(check_date_with("1960", &l).unwrap().contains("mezí"));
-        assert!(check_date_with("1900", &l).is_none());
+        let check = |text: &str, l: &CheckLimits, known: bool| check_date_with(text, l, &|_| known);
+        // vyšší mez nastavil uživatel, platí i mezi jinými dávnými daty
+        assert!(check("1550", &l, true).is_some());
+        assert!(check("1550", &CheckLimits::default(), false).is_none());
+        assert!(check("1960", &l, false).unwrap().contains("mezí"));
+        assert!(check("1900", &l, false).is_none());
+        let old = check("148", &CheckLimits::default(), false);
+        assert!(old.unwrap().contains("Rok 148"));
+        assert!(check("148", &CheckLimits::default(), true).is_none());
+    }
+
+    #[test]
+    fn old_year_needs_a_neighbour() {
+        let lone = |s: &Store, p: &PersonData| {
+            s.check_person(None, p, None)
+                .unwrap()
+                .iter()
+                .any(|w| w.message.contains("neobvykle dávno"))
+        };
+        let mut s = Store::in_memory().unwrap();
+        s.create_person(&person("1850", "1900")).unwrap();
+        // jediné dávné datum je nejspíš překlep, narození s úmrtím z téže doby ne
+        assert!(lone(&s, &person("148", "")));
+        assert!(lone(&s, &person("742", "1814")));
+        assert!(!lone(&s, &person("2.4.748", "28.1.814")));
+
+        // uložené datum se samo za jiné nepočítá
+        let id = s.create_person(&person("948", "")).unwrap();
+        let own = s.check_person(Some(id), &person("948", ""), None).unwrap();
+        assert!(own.iter().any(|w| w.message.contains("neobvykle dávno")));
+        let dates = |s: &Store| {
+            let issues = s.check_tree().unwrap();
+            issues.iter().filter(|i| i.kind == "date").count()
+        };
+        assert_eq!(dates(&s), 1);
+        // stačí jiná osoba z téže doby, i o něco mladší než rok 1000
+        s.create_person(&person("1040", "")).unwrap();
+        assert_eq!(dates(&s), 0);
+        assert!(!lone(&s, &person("970", "")));
+        assert!(lone(&s, &person("316", "")));
+        assert!(s.check_date("okolo 970").unwrap().is_none());
+        assert!(s.check_date("316").unwrap().is_some());
     }
 
     #[test]
     fn max_age() {
         let data = person("1800", "1905");
-        assert!(own_checks_with(&data, &CheckLimits::default()).is_empty());
+        assert!(own_checks(&data, &CheckLimits::default(), &OldYears::default()).is_empty());
         let l = CheckLimits {
             max_age: 100,
             ..Default::default()
         };
-        let w = own_checks_with(&data, &l);
+        let w = own_checks(&data, &l, &OldYears::default());
         assert_eq!(w.len(), 1);
         assert!(w[0].message.contains("100 let"));
     }

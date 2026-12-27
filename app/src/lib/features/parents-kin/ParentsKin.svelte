@@ -3,6 +3,7 @@
   // společného předka). Klik otevře Příbuzní a vztahy s cestou mezi rodiči.
   import { invoke } from "@tauri-apps/api/core";
   import { displayName } from "$lib/labels";
+  import { yearOf } from "$lib/util";
   import type { PersonRef } from "$lib/types";
   import { tx } from "./texts";
 
@@ -31,7 +32,7 @@
       .catch(() => (kin = null));
   });
 
-  const year = (p: PersonRef) => p.birth?.match(/\d{4}/)?.[0];
+  const year = (p: PersonRef) => yearOf(p.birth);
   const named = (p: PersonRef) => (year(p) ? `${displayName(p)} (${year(p)})` : displayName(p));
 </script>
 

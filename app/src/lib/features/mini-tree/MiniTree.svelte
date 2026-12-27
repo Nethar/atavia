@@ -4,6 +4,7 @@
   import ContextMenu, { type MenuItem } from "$lib/ContextMenu.svelte";
   import { personClicked } from "$lib/doubleClick";
   import { displayName } from "$lib/labels";
+  import { yearOf } from "$lib/util";
   import { openPersonMenu } from "$lib/personMenu.svelte";
   import type { PersonCard, PersonRef } from "$lib/types";
   import { cardYears } from "$lib/features/card-edit/prefs.svelte";
@@ -32,10 +33,9 @@
   /** Rok narození (*1860), bez data narození rok úmrtí (†1920). */
   function year(p: PersonRef): string {
     if (!cardYears()) return "";
-    const y = (s: string | null) => (s ? (/\d{4}/.exec(s)?.[0] ?? "") : "");
-    const b = y(p.birth);
+    const b = yearOf(p.birth);
     if (b) return `*${b}`;
-    const d = y(p.death);
+    const d = yearOf(p.death);
     return d ? `†${d}` : "";
   }
   /** U dětí stačí křestní jméno (celé jméno ukáže bublina). */
