@@ -152,6 +152,8 @@ fn iso_dates_keep_words_and_partial_dates() {
     use atavia_core::web::table::iso_dates;
     assert_eq!(iso_dates("12.3.1885"), "1885-03-12");
     assert_eq!(iso_dates("3.1885"), "1885-03");
+    assert_eq!(iso_dates("2.4.748"), "0748-04-02");
+    assert_eq!(iso_dates("4.748"), "0748-04");
     assert_eq!(iso_dates("1885"), "1885");
     assert_eq!(iso_dates("okolo 12.3.1885"), "okolo 1885-03-12");
     assert_eq!(

@@ -178,11 +178,11 @@ fn year(text: Option<&str>) -> Option<i32> {
     }
 }
 
-/// Rok z volného textu („1925“, „asi 1925“, „1925–1930“): první čtyřmístné číslo.
+/// Rok z volného textu („1925“, „asi 1925“, „1925–1930“): první tří- až čtyřmístné číslo.
 fn loose_year(text: &str) -> Option<i32> {
     year(Some(text)).or_else(|| {
         text.split(|c: char| !c.is_ascii_digit())
-            .find(|s| s.len() == 4)
+            .find(|s| matches!(s.len(), 3 | 4))
             .and_then(|s| s.parse().ok())
     })
 }

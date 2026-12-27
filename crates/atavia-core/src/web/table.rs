@@ -804,7 +804,9 @@ pub fn iso_dates(text: &str) -> String {
                 [d, m, y] if small(d, 31) && small(m, 12) && year(y) => {
                     Some(format!("{:0>4}-{:0>2}-{:0>2}", y, m, d))
                 }
-                [m, y] if small(m, 12) && y.len() == 4 && year(y) => Some(format!("{y}-{m:0>2}")),
+                [m, y] if small(m, 12) && matches!(y.len(), 3 | 4) && year(y) => {
+                    Some(format!("{y:0>4}-{m:0>2}"))
+                }
                 _ => None,
             };
             match iso {

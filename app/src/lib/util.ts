@@ -5,6 +5,11 @@ export function errorText(e: unknown): string {
   return (e as { message?: string } | null)?.message ?? String(e);
 }
 
+/** První letopočet v textu data („okolo 950“, „12.3.1890“, „mezi 1885 a 1890“); bez něj prázdný. */
+export function yearOf(date: string | null | undefined): string {
+  return /\d{3,4}/.exec(date ?? "")?.[0] ?? "";
+}
+
 /** Má uživatel v seznamu osob zapnuté ID? Stejnou volbou se řídí ID i jinde (kniha rodu, vztah k jiné osobě). */
 export function listShowsIds(): boolean {
   try {
