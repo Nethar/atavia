@@ -838,6 +838,7 @@ const messages: Translation = {
     italic: "Italic",
     removeLine: "Delete line",
     lineBendTitle: "Drag to move the bend of the line",
+    lineBendResetTitle: "Drag to move the bend of the line, double-click to centre it again",
     emptyHint: "The view is empty. Add the first person, or drag one from the list on the left.",
     help:
       "Drag a person from the list on the left to add them. Drag boxes to move them; Shift+click or Shift+drag selects several boxes, and the arrow keys move the selection. " +

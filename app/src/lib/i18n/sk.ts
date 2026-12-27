@@ -837,6 +837,7 @@ const messages: Translation = {
     italic: "Kurzíva",
     removeLine: "Zmazať čiaru",
     lineBendTitle: "Ťahaním posuniete zlom čiary",
+    lineBendResetTitle: "Ťahaním posuniete zlom čiary, dvojklikom ho vrátite do stredu",
     emptyHint: "Zobrazenie je prázdne. Pridajte prvú osobu alebo ju pretiahnite zo zoznamu vľavo.",
     help:
       "Osobu pridáte pretiahnutím zo zoznamu vľavo. Boxy presuniete ťahaním, Shift+klik alebo Shift+ťahanie vyberie viac boxov, šípky posúvajú vybrané. " +

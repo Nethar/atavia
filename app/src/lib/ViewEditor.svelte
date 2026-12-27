@@ -1021,7 +1021,7 @@
                 onpointerdown={(ev) => onBendDown(ev, h)}
                 ondblclick={() => resetBend(h.key)}
               >
-                <title>{h.key.startsWith(MANUAL_BEND) ? t().views.lineBendTitle : "Táhnutím posunete zlom čáry, dvojklikem ho vrátíte doprostřed"}</title>
+                <title>{h.key.startsWith(MANUAL_BEND) ? t().views.lineBendTitle : t().views.lineBendResetTitle}</title>
               </circle>
             {/if}
           {/each}
