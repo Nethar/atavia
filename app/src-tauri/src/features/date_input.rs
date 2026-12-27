@@ -3,11 +3,23 @@
 
 use atavia_core::calendar::date_hint::{DateHint, date_hint as hint};
 use atavia_core::date::GenDate;
+use tauri::State;
+
+use crate::AppState;
 
 /// Rozebere text pole data pro nápovědu pod polem.
 #[tauri::command]
-pub fn date_hint(text: String) -> DateHint {
-    hint(&text)
+pub fn date_hint(text: String, state: State<AppState>) -> DateHint {
+    let mut h = hint(&text);
+    // dávný rok nemusí být chyba, záleží na ostatních datech rodokmenu; při psaní se na něj nečeká
+    if h.problem.is_some()
+        && let Ok(guard) = state.tree.try_lock()
+        && let Some(tree) = guard.as_ref()
+        && let Ok(problem) = tree.store.check_date(&text)
+    {
+        h.problem = problem;
+    }
+    h
 }
 
 /// Klíče pro chronologické řazení rozepsaných dat (`None` = prázdné nebo jen text).

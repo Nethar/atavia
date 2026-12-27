@@ -187,10 +187,10 @@ impl OldYears {
     }
 }
 
-/// Zkontroluje zápis jednoho data bez znalosti rodokmenu: dávný rok může být správně, takže
-/// na něj upozorní, jen když si uživatel nejnižší rok sám zvýšil. Vrací popis problému, nebo `None`.
+/// Zkontroluje zápis jednoho data. Vrací popis problému, nebo `None`. Rodokmen nezná, takže
+/// upozorní na každý dávný rok; s rodokmenem viz `Store::check_date`.
 pub fn check_date(text: &str) -> Option<String> {
-    check_date_with(text, &check_limits(), &|_| true)
+    check_date_with(text, &check_limits(), &|_| false)
 }
 
 /// Kontrola zápisu data se zadanými mezemi. `known_old` říká, zda dávný rok do rodokmenu patří.
@@ -427,6 +427,18 @@ fn living_too_old(data: &PersonData, limits: &CheckLimits) -> Option<Warning> {
 }
 
 impl Store {
+    /// Zkontroluje zápis jednoho data; dávný rok nevadí, když jsou v rodokmenu jiná data z té doby.
+    pub fn check_date(&self, text: &str) -> Result<Option<String>, StoreError> {
+        let form = [EventData {
+            date: text.into(),
+            ..Default::default()
+        }];
+        let old = self.old_years(&form, None, None)?;
+        Ok(check_date_with(text, &check_limits(), &|y| {
+            old.has_neighbour(y)
+        }))
+    }
+
     /// Upozornění k údajům osoby z formuláře. `id` je `None` u nové osoby;
     /// `relative` říká, jak bude nová osoba připojena (k osobě `anchor`).
     pub fn check_person(
@@ -1078,8 +1090,7 @@ mod tests {
         assert!(check_date("12.3.1890").is_none());
         assert!(check_date("okolo 1890").is_none());
         assert!(check_date("").is_none());
-        // bez znalosti rodokmenu může být dávný rok správně
-        assert!(check_date("148.").is_none());
+        assert!(check_date("148.").unwrap().contains("Rok 148"));
         assert!(check_date("31.2.1890").unwrap().contains("neexistuje"));
         assert!(check_date("29.2.1896").is_none());
         assert!(check_date("29.2.1900").is_some());
@@ -1177,6 +1188,8 @@ mod limits_tests {
         assert_eq!(dates(&s), 0);
         assert!(!lone(&s, &person("970", "")));
         assert!(lone(&s, &person("316", "")));
+        assert!(s.check_date("okolo 970").unwrap().is_none());
+        assert!(s.check_date("316").unwrap().is_some());
     }
 
     #[test]
