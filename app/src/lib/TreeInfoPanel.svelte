@@ -2,6 +2,7 @@
   import { t } from "$lib/i18n";
   import { invoke } from "@tauri-apps/api/core";
   import { onDestroy } from "svelte";
+  import { trackSave } from "$lib/features/closing/closing.svelte";
   import { canSave, onLeave, treeEpoch } from "$lib/leave";
   import { tx as nameTx } from "$lib/features/tree-name/texts";
   import { treeFile } from "$lib/readOnly.svelte";
@@ -77,7 +78,10 @@
     saving = true;
     const sent = $state.snapshot(draft);
     try {
-      const edited = await invoke<Edited<null>>("set_tree_info", { info: sent });
+      const edited = await trackSave(
+        () => ({ title: t().dialogs.treeInfoTitle, lines: [] }),
+        () => invoke<Edited<null>>("set_tree_info", { info: sent }),
+      );
       savedJson = JSON.stringify(sent);
       onname(sent.name.trim());
       if (finish) draft = null;

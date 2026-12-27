@@ -1,5 +1,6 @@
 <script lang="ts">
   import { announceDeleted } from "$lib/deleted.svelte";
+  import { trackSave } from "$lib/features/closing/closing.svelte";
   import { t } from "$lib/i18n";
   import { tx } from "./texts";
   // Správa míst: údaje místa (druh, nadřazené místo, souřadnice, další názvy),
@@ -347,7 +348,10 @@
   async function run(cmd: string, args: Record<string, unknown>, done: string, deleted?: string) {
     error = "";
     try {
-      const edited = await invoke<Edited<PlaceInfo[]>>(cmd, args);
+      const edited = await trackSave(
+        () => ({ title: tx().title, lines: place ? [place.data.name] : [] }),
+        () => invoke<Edited<PlaceInfo[]>>(cmd, args),
+      );
       app.applyEdited(edited);
       places = edited.value;
       variants = await invoke<number[][]>("place_variants");

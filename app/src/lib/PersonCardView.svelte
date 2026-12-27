@@ -1,5 +1,6 @@
 <script lang="ts">
   import { weekdayOf } from "./weekday";
+  import { trackSave } from "$lib/features/closing/closing.svelte";
   import Silhouette from "./Silhouette.svelte";
   import { nameMode } from "./nameDisplay.svelte";
   import { locale, t } from "$lib/i18n";
@@ -40,6 +41,7 @@
     attributeLabel,
     bySex,
     detailLabel,
+    displayName,
     eventLabel,
     headYears,
     lifespan,
@@ -235,7 +237,10 @@
 
   async function run<T>(cmd: string, args: Record<string, unknown>, goTo?: (v: T) => number | undefined) {
     try {
-      const edited = await invoke<Edited<T>>(cmd, args);
+      const edited = await trackSave(
+        () => ({ title: displayName(p), lines: [] }),
+        () => invoke<Edited<T>>(cmd, args),
+      );
       onchanged(edited as Edited<unknown>, goTo?.(edited.value));
       return true;
     } catch (e) {

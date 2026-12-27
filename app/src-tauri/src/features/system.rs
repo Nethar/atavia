@@ -249,9 +249,11 @@ fn show<R: Runtime>(w: &tauri::WebviewWindow<R>) {
 // Karta ukládá až po opuštění políčka a okna úprav při zavření. Zavření okna (křížek,
 // Alt+F4, ⌘W) i ukončení programu (⌘Q, Ukončit v Docku) se proto nejdřív odloží a okno
 // dostane událost `before-close`: uloží rozepsané (`lib/leave.ts`) a ohlásí `close_ready`.
-// Kdyby okno neodpovědělo (zaseknutý skript), program skončí po `CLOSE_TIMEOUT` i tak.
+// Kdyby okno neodpovědělo (zaseknutý skript), program skončí po `CLOSE_TIMEOUT` i tak. Dokud
+// okno ukládá, ozývá se přes `closing_save` a lhůta běží znovu; při otázce uživateli, co
+// s neuloženou změnou, se zastaví.
 
-use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU64, Ordering};
 
 /// Rozepsané je uložené (nebo vypršel čas): zavření a konec už se neodkládají.
 static CLOSE_READY: AtomicBool = AtomicBool::new(false);
@@ -260,6 +262,43 @@ static CLOSE_PENDING: AtomicU8 = AtomicU8::new(0);
 const FINISH_CLOSE: u8 = 1;
 const FINISH_EXIT: u8 = 2;
 const CLOSE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
+/// Kolikrát se okno při zavírání ozvalo.
+static CLOSE_ALIVE: AtomicU64 = AtomicU64::new(0);
+/// Okno se ptá uživatele, lhůta neběží.
+static CLOSE_ASKING: AtomicBool = AtomicBool::new(false);
+
+/// Jak dlouho čeká zápis na zamčený soubor: obvykle, a při zavírání, kdy to okno zkouší
+/// opakovaně samo a mezitím ukazuje, co se děje.
+const WRITE_WAIT: std::time::Duration = std::time::Duration::from_secs(5);
+const WRITE_WAIT_CLOSING: std::time::Duration = std::time::Duration::from_millis(200);
+
+/// Průběh ukládání před zavřením okna nebo rodokmenu.
+#[derive(Clone, Copy, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ClosingSave {
+    /// Začíná ukládání rozepsaného.
+    Start,
+    /// Okno ještě ukládá.
+    Alive,
+    /// Okno se ptá uživatele.
+    Asking,
+    /// Ukládání skončilo, program může běžet dál.
+    End,
+}
+
+#[tauri::command]
+pub fn closing_save(step: ClosingSave, state: State<crate::AppState>) {
+    CLOSE_ALIVE.fetch_add(1, Ordering::AcqRel);
+    CLOSE_ASKING.store(matches!(step, ClosingSave::Asking), Ordering::Release);
+    let wait = match step {
+        ClosingSave::Start => WRITE_WAIT_CLOSING,
+        ClosingSave::End => WRITE_WAIT,
+        _ => return,
+    };
+    if let Some(tree) = state.tree.lock().expect("zámek stavu").as_ref() {
+        let _ = tree.store.set_write_wait(wait);
+    }
+}
 
 /// Odloží zavření nebo konec a požádá okno o uložení. Vrací `false`, když se nic odkládat nemá.
 fn request_close<R: Runtime>(app: &AppHandle<R>, finish: u8) -> bool {
@@ -275,7 +314,15 @@ fn request_close<R: Runtime>(app: &AppHandle<R>, finish: u8) -> bool {
         let _ = window.emit("before-close", ());
         let app = app.clone();
         std::thread::spawn(move || {
-            std::thread::sleep(CLOSE_TIMEOUT);
+            loop {
+                let seen = CLOSE_ALIVE.load(Ordering::Acquire);
+                std::thread::sleep(CLOSE_TIMEOUT);
+                if CLOSE_ALIVE.load(Ordering::Acquire) == seen
+                    && !CLOSE_ASKING.load(Ordering::Acquire)
+                {
+                    break;
+                }
+            }
             finish_close(&app);
         });
     }

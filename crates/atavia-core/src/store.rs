@@ -64,6 +64,14 @@ fn sqlite_message(e: &rusqlite::Error) -> String {
     }
 }
 
+impl StoreError {
+    /// Soubor zrovna drží jiné spojení (záloha, jiný program), za chvíli to může jít.
+    pub fn is_busy(&self) -> bool {
+        use rusqlite::ErrorCode::{DatabaseBusy, DatabaseLocked};
+        matches!(self, Self::Sqlite(e) if matches!(e.sqlite_error_code(), Some(DatabaseBusy | DatabaseLocked)))
+    }
+}
+
 pub struct Store {
     pub(crate) conn: Connection,
     /// Historie úprav pro Zpět a Znovu (sady změn SQLite session).
@@ -649,6 +657,11 @@ impl Store {
         })
     }
 
+    /// Jak dlouho zápis čeká na soubor, který zrovna drží záloha nebo jiný program.
+    pub fn set_write_wait(&self, wait: std::time::Duration) -> Result<(), StoreError> {
+        Ok(self.conn.busy_timeout(wait)?)
+    }
+
     /// Zapíše naposledy zobrazenou osobu, aby se na ní rodokmen příště otevřel. Na zamčený
     /// soubor (zrovna běží záloha) nečeká a vrátí `false`; je-li osoba už zapsaná, soubor nemění.
     pub fn remember_last_person(&self, id: PersonId) -> Result<bool, StoreError> {
@@ -664,11 +677,7 @@ impl Store {
         self.conn
             .busy_timeout(std::time::Duration::from_millis(wait.max(0) as u64))?;
         match result {
-            Err(StoreError::Sqlite(e))
-                if e.sqlite_error_code() == Some(rusqlite::ErrorCode::DatabaseBusy) =>
-            {
-                Ok(false)
-            }
+            Err(e) if e.is_busy() => Ok(false),
             other => other.map(|()| true),
         }
     }

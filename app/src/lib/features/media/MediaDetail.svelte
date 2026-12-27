@@ -1,5 +1,7 @@
 <script lang="ts">
   import { announceDeleted } from "$lib/deleted.svelte";
+  import { tx as closingTx } from "$lib/features/closing/texts";
+  import { trackSave } from "$lib/features/closing/closing.svelte";
   import { tx } from "./texts";
   import { t } from "$lib/i18n";
   // Detail fotky, dokumentu nebo souboru: náhled, název, rok, komentář, osoby,
@@ -111,7 +113,7 @@
   /** Provede úpravu a načte detail znovu. */
   async function run<T>(action: () => Promise<Edited<T>>): Promise<T | undefined> {
     try {
-      const edited = await action();
+      const edited = await trackSave(() => ({ title: detail ? caption(detail.item) : closingTx().media, lines: [] }), action);
       onchanged(edited as Edited<unknown>);
       version++;
       return edited.value;

@@ -201,10 +201,11 @@ impl From<ImportError> for UiError {
 impl From<atavia_core::StoreError> for UiError {
     fn from(e: atavia_core::StoreError) -> Self {
         UiError {
-            code: match e {
+            code: match &e {
                 atavia_core::StoreError::Damaged(_) => "damaged",
                 atavia_core::StoreError::PasswordRequired => "password_required",
                 atavia_core::StoreError::WrongPassword => "wrong_password",
+                _ if e.is_busy() => "busy",
                 _ => "error",
             },
             message: e.to_string(),
@@ -1582,6 +1583,7 @@ pub fn run() {
             features::system::automated_test,
             features::system::set_check_limits,
             features::system::close_ready,
+            features::system::closing_save,
             features::system::opening_mark,
             features::system::opening_crashed,
             features::portable::portable_path,

@@ -2,6 +2,7 @@
   // Prameny: vlevo knihy a dokumenty s hledáním (i podle osoby) a zápisy, u kterých kniha ještě
   // chybí, vpravo zápisy z vybraného pramene. Klepnutí na zápis otevře stejné okno jako na kartě.
   import { invoke } from "@tauri-apps/api/core";
+  import { trackSave } from "$lib/features/closing/closing.svelte";
   import { tick } from "svelte";
   import { locale, t } from "$lib/i18n";
   import { openUrl } from "@tauri-apps/plugin-opener";
@@ -189,7 +190,10 @@
   async function run<T>(cmd: string, args: Record<string, unknown>, deleted?: string): Promise<T | undefined> {
     error = "";
     try {
-      const edited = await invoke<Edited<T>>(cmd, args);
+      const edited = await trackSave(
+        () => ({ title: tx().title, lines: form?.data.title ? [form.data.title] : [] }),
+        () => invoke<Edited<T>>(cmd, args),
+      );
       app.applyEdited(edited);
       if (deleted) announceDeleted(deleted, edited);
       await reloadSources();
