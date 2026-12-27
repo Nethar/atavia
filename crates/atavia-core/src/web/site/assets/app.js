@@ -64,8 +64,9 @@
     }
     return out.concat(byPlace).slice(0, limit);
   }
-  /** Portrét osoby, nebo silueta (stejně jako `Ctx::portrait` na stránkách). */
+  /** Portrét osoby, nebo silueta; web bez portrétů nic (stejně jako `Ctx::portrait` na stránkách). */
   function portrait(p) {
+    if (D.portraits === false) return document.createTextNode("");
     if (!p.img) return el("span", { "class": "portrait small none " + p.sex, "aria-hidden": "true" });
     var im = el("img", { "class": "portrait small", alt: "" });
     if (p.focus) {
