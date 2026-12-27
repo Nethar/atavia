@@ -649,6 +649,30 @@ impl Store {
         })
     }
 
+    /// Zapíše naposledy zobrazenou osobu, aby se na ní rodokmen příště otevřel. Na zamčený
+    /// soubor (zrovna běží záloha) nečeká a vrátí `false`; je-li osoba už zapsaná, soubor nemění.
+    pub fn remember_last_person(&self, id: PersonId) -> Result<bool, StoreError> {
+        let value = id.to_string();
+        if self.is_read_only() || self.meta("active_person")?.as_deref() == Some(value.as_str()) {
+            return Ok(true);
+        }
+        let wait: i64 = self
+            .conn
+            .pragma_query_value(None, "busy_timeout", |r| r.get(0))?;
+        self.conn.busy_timeout(std::time::Duration::ZERO)?;
+        let result = self.set_meta("active_person", &value);
+        self.conn
+            .busy_timeout(std::time::Duration::from_millis(wait.max(0) as u64))?;
+        match result {
+            Err(StoreError::Sqlite(e))
+                if e.sqlite_error_code() == Some(rusqlite::ErrorCode::DatabaseBusy) =>
+            {
+                Ok(false)
+            }
+            other => other.map(|()| true),
+        }
+    }
+
     pub fn add_person(
         &mut self,
         sex: Sex,

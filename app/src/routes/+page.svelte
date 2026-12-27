@@ -584,7 +584,7 @@
     // obnovení téže osoby po úpravě kartu neposouvá, nahoru se jde jen při přechodu na jinou
     const other = id !== card?.person.id;
     selected = id;
-    const next = id === null ? null : await invoke<PersonCard | null>("person_card", { id }).catch((e) => {
+    const next = id === null ? null : await invoke<PersonCard | null>("person_card", { id, shown: true }).catch((e) => {
       error = (e as UiError).message ?? String(e);
       return null;
     });

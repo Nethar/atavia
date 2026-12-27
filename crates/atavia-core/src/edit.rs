@@ -995,7 +995,7 @@ impl Store {
         crate::sources::reset_share_propagation();
         #[cfg(debug_assertions)]
         let broken_before = crate::links::broken(conn)?;
-        conn.execute_batch("SAVEPOINT edit")?;
+        let savepoint = crate::savepoint::Savepoint::begin(conn, "edit")?;
         let mut changes = Vec::new();
         let result = (|| {
             crate::numbers::remember(conn)?;
@@ -1025,7 +1025,7 @@ impl Store {
                 if conn.total_changes() != writes_before {
                     crate::outside::stamp(conn);
                 }
-                conn.execute_batch("RELEASE edit")?;
+                savepoint.commit()?;
                 self.record_changes(&changes);
                 if !changes.is_empty() {
                     let history = &mut self.history;
@@ -1043,7 +1043,7 @@ impl Store {
                 Ok(value)
             }
             Err(e) => {
-                conn.execute_batch("ROLLBACK TO edit; RELEASE edit").ok();
+                savepoint.rollback();
                 Err(e)
             }
         }
@@ -1062,7 +1062,7 @@ impl Store {
     fn apply_changes_inner(&self, changes: &[u8]) -> Result<(), StoreError> {
         #[cfg(debug_assertions)]
         let broken_before = crate::links::broken(&self.conn)?;
-        self.conn.execute_batch("SAVEPOINT history")?;
+        let savepoint = crate::savepoint::Savepoint::begin(&self.conn, "history")?;
         let result = self.conn.apply_strm(
             &mut &changes[..],
             None::<fn(&str) -> bool>,
@@ -1081,13 +1081,10 @@ impl Store {
         match result {
             Ok(()) => {
                 crate::outside::stamp(&self.conn);
-                self.conn.execute_batch("RELEASE history")?;
-                Ok(())
+                savepoint.commit()
             }
             Err(e) => {
-                self.conn
-                    .execute_batch("ROLLBACK TO history; RELEASE history")
-                    .ok();
+                savepoint.rollback();
                 #[allow(clippy::useless_conversion)] // v ladicím sestavení už je to StoreError
                 Err(e.into())
             }

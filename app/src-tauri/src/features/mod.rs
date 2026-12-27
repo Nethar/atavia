@@ -15,6 +15,7 @@ pub mod gedcom;
 #[cfg(target_os = "linux")]
 pub mod graphics;
 pub mod home;
+pub mod last_person;
 pub mod lock;
 pub mod media;
 pub mod media_crops;
