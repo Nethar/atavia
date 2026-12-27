@@ -223,8 +223,8 @@ impl Collector<'_> {
 /// Zmenší obrázek a ze snímku s rámečkem vyřízne označenou část.
 fn prepare(data: Vec<u8>, frame: Option<ImageFrame>) -> Option<Vec<u8>> {
     match frame {
-        Some(f) => crop_for_print(&data, f, FULL_PAGE),
-        None => Some(for_print(data, FULL_PAGE)),
+        Some(f) => crop_for_print(&data, f, FULL_PAGE, false),
+        None => Some(for_print(data, FULL_PAGE, false)),
     }
 }
 

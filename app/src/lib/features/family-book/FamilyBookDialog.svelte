@@ -136,7 +136,7 @@
     {#if estimate}
       {@const pages = estimate.pages.toLocaleString(locale())}
       <p class="note">{tx().count(estimate.people)}{#if !large}{" "}{tx().bookSize(estimate.pages, pages, sizeLabel(estimate.bytes))}{/if}</p>
-      {#if large}<p class="large">{tx().bookLarge(pages, sizeLabel(estimate.bytes))}</p>{/if}
+      {#if large}<p class="large">{tx().bookLarge(pages, sizeLabel(estimate.bytes))}{#if estimate.compact}{" "}{tx().bookCompact}{/if}</p>{/if}
     {/if}
     {#if error}<p class="error">{error}</p>{/if}
   </div>

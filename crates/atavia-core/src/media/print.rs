@@ -14,6 +14,19 @@ const MAX_PIXELS: (u32, u32) = (1540, 2200);
 /// Místo přes celou stránku: platí jen `MAX_PIXELS`.
 pub const FULL_PAGE: (f32, f32) = (800.0, 1130.0);
 const JPEG_QUALITY: u8 = 78;
+/// Úsporná kvalita snímků v obří knize. Rozlišení zůstává: vyzkoušeno na skutečných matrikách,
+/// že drobné písmo při menším rozlišení splývá, kdežto silnější komprese ho nechá čitelné.
+const COMPACT_QUALITY: u8 = 50;
+/// Od jaké šířky na stránce (v bodech stránky) se úsporně ukládá; portréty a fotky jsou menší.
+const COMPACT_WIDTH: f32 = 300.0;
+
+fn quality(place: (f32, f32), compact: bool) -> u8 {
+    if compact && place.0 >= COMPACT_WIDTH {
+        COMPACT_QUALITY
+    } else {
+        JPEG_QUALITY
+    }
+}
 
 /// Rozměry obrázku tak, jak se zobrazí (po otočení podle EXIF). `None` u formátů, které se
 /// do PDF nenakreslí (HEIC, TIFF, PDF …), a u poškozených souborů.
@@ -50,38 +63,68 @@ fn print_scale((w, h): (u32, u32), place: (f32, f32)) -> f32 {
 }
 
 /// Kolik bajtů bude mít v PDF obrázek o velikosti `len` a rozměrech `size` (odhad).
-pub(crate) fn printed_bytes(len: usize, size: (u32, u32), place: (f32, f32)) -> usize {
-    /// Průměr fotografií a snímků matrik při `JPEG_QUALITY`.
-    const BYTES_PER_PIXEL: f32 = 0.25;
+pub(crate) fn printed_bytes(
+    len: usize,
+    size: (u32, u32),
+    place: (f32, f32),
+    compact: bool,
+) -> usize {
+    // průměr fotografií a snímků matrik
+    let bytes_per_pixel = if quality(place, compact) == COMPACT_QUALITY {
+        0.15
+    } else {
+        0.25
+    };
     let scale = print_scale(size, place);
     let pixels = size.0 as f32 * size.1 as f32 * scale * scale;
-    len.min((pixels * BYTES_PER_PIXEL) as usize)
+    len.min((pixels * bytes_per_pixel) as usize)
 }
 
-/// Obrázek připravený do PDF, kde se kreslí do místa `place` (v bodech stránky). Co je už dost malé (nebo co přečíst nejde), vrátí beze změny.
-pub fn for_print(data: Vec<u8>, place: (f32, f32)) -> Vec<u8> {
+/// WebP se do PDF vložit nedá: uložil by se bez ztrát, tedy mnohem větší než původní soubor.
+pub(crate) fn is_webp(data: &[u8]) -> bool {
+    matches!(imagesize::image_type(data), Ok(ImageType::Webp))
+}
+
+/// Obrázek připravený do PDF, kde se kreslí do místa `place` (v bodech stránky). Co je už dost
+/// malé (nebo co přečíst nejde), vrátí beze změny. `compact` = velké snímky ukládat úsporně.
+pub fn for_print(data: Vec<u8>, place: (f32, f32), compact: bool) -> Vec<u8> {
     let Some((w, h)) = printable_size(&data) else {
         return data;
     };
     let orientation = exif_orientation(&data);
     let scale = print_scale((w, h), place);
     let jpeg = matches!(imagesize::image_type(&data), Ok(ImageType::Jpeg));
-    if jpeg && scale >= 1.0 && orientation == 1 {
+    let quality = quality(place, compact);
+    // co se nezmenšuje, uloží se znovu, jen když úsporná kvalita opravdu ušetří
+    let recompress = jpeg && scale >= 1.0 && orientation == 1;
+    if recompress && quality == JPEG_QUALITY {
         return data;
     }
+    let limit = if recompress {
+        data.len() / 5 * 4
+    } else if is_webp(&data) {
+        usize::MAX
+    } else {
+        data.len()
+    };
     let target = (
         ((w as f32 * scale).round() as u32).max(1),
         ((h as f32 * scale).round() as u32).max(1),
     );
-    match resample(&data, (w, h), target, orientation) {
+    match resample(&data, (w, h), target, orientation, quality) {
         // malý obrázek (kresba v PNG) může být v původním formátu úspornější
-        Some(out) if orientation != 1 || out.len() < data.len() => out,
+        Some(out) if orientation != 1 || out.len() < limit => out,
         _ => data,
     }
 }
 
 /// Jen označená část obrázku, připravená do PDF. `None`, když se obrázek přečíst nedá.
-pub fn crop_for_print(data: &[u8], frame: ImageFrame, place: (f32, f32)) -> Option<Vec<u8>> {
+pub fn crop_for_print(
+    data: &[u8],
+    frame: ImageFrame,
+    place: (f32, f32),
+    compact: bool,
+) -> Option<Vec<u8>> {
     let size = printable_size(data)?;
     let (left, top, w, h) = frame.to_pixels(size);
     let full = decode(data, size, exif_orientation(data))?;
@@ -94,6 +137,7 @@ pub fn crop_for_print(data: &[u8], frame: ImageFrame, place: (f32, f32)) -> Opti
             ((w as f32 * scale).round() as u32).max(1),
             ((h as f32 * scale).round() as u32).max(1),
         ),
+        quality(place, compact),
     )
 }
 
@@ -109,14 +153,15 @@ fn resample(
     (w, h): (u32, u32),
     target: (u32, u32),
     orientation: u16,
+    quality: u8,
 ) -> Option<Vec<u8>> {
-    encode(&decode(data, (w, h), orientation)?, target)
+    encode(&decode(data, (w, h), orientation)?, target, quality)
 }
 
-fn encode(img: &Pixmap, target: (u32, u32)) -> Option<Vec<u8>> {
+fn encode(img: &Pixmap, target: (u32, u32), quality: u8) -> Option<Vec<u8>> {
     let rgb = shrink(img, target);
     let mut out = Vec::new();
-    jpeg_encoder::Encoder::new(&mut out, JPEG_QUALITY)
+    jpeg_encoder::Encoder::new(&mut out, quality)
         .encode(
             &rgb,
             u16::try_from(target.0).ok()?,
@@ -309,19 +354,19 @@ mod tests {
     #[test]
     fn large_images_shrink_and_small_jpeg_stays() {
         let small = jpeg(300, 200);
-        assert_eq!(for_print(small.clone(), FULL_PAGE), small);
-        let big = for_print(jpeg(4000, 3000), FULL_PAGE);
+        assert_eq!(for_print(small.clone(), FULL_PAGE, false), small);
+        let big = for_print(jpeg(4000, 3000), FULL_PAGE, false);
         assert_eq!(printable_size(&big), Some((1540, 1155)));
-        let tall = for_print(png(1000, 4400), FULL_PAGE);
+        let tall = for_print(png(1000, 4400), FULL_PAGE, false);
         assert_eq!(printable_size(&tall), Some((500, 2200)));
         // PNG se převede na JPEG i při stejných rozměrech, když se tím zmenší
         let scan = png(600, 400);
-        let converted = for_print(scan.clone(), FULL_PAGE);
+        let converted = for_print(scan.clone(), FULL_PAGE, false);
         assert!(converted.starts_with(&[0xff, 0xd8]) && converted.len() < scan.len());
         assert_eq!(printable_size(&converted), Some((600, 400)));
         let broken = b"neni obrazek".to_vec();
         assert_eq!(printable_size(&broken), None);
-        assert_eq!(for_print(broken.clone(), FULL_PAGE), broken);
+        assert_eq!(for_print(broken.clone(), FULL_PAGE, false), broken);
     }
 
     #[test]
@@ -334,15 +379,18 @@ mod tests {
             height: 500_000,
         };
         // pravá polovina je modrá
-        let part = crop_for_print(&jpeg(1000, 400), frame, FULL_PAGE).unwrap();
+        let part = crop_for_print(&jpeg(1000, 400), frame, FULL_PAGE, false).unwrap();
         assert_eq!(printable_size(&part), Some((400, 200)));
         let img = decode(&part, (400, 200), 1).unwrap();
         assert!(img.pixel(5, 100).unwrap().blue() > 150);
         // výsek se bere z obrázku tak, jak se zobrazuje (tady otočeného o 90°)
         let turned = with_orientation(&jpeg(1000, 400), 6);
-        let part = crop_for_print(&turned, frame, FULL_PAGE).unwrap();
+        let part = crop_for_print(&turned, frame, FULL_PAGE, false).unwrap();
         assert_eq!(printable_size(&part), Some((160, 500)));
-        assert_eq!(crop_for_print(b"neni obrazek", frame, FULL_PAGE), None);
+        assert_eq!(
+            crop_for_print(b"neni obrazek", frame, FULL_PAGE, false),
+            None
+        );
     }
 
     #[test]
@@ -366,7 +414,7 @@ mod tests {
         ] {
             let turned = with_orientation(&photo, orientation);
             assert_eq!(printable_size(&turned), Some(size), "{orientation}");
-            let out = for_print(turned, FULL_PAGE);
+            let out = for_print(turned, FULL_PAGE, false);
             // otočí se obrazová data, hlavička už natočení nemá
             assert_eq!(exif_orientation(&out), 1);
             assert_eq!(printable_size(&out), Some(size), "{orientation}");
@@ -381,12 +429,34 @@ mod tests {
     #[test]
     fn image_fits_its_place_on_the_page() {
         // portrét 130 × 165 bodů při 300 DPI
-        let small = for_print(jpeg(4000, 3000), (130.0, 165.0));
+        let small = for_print(jpeg(4000, 3000), (130.0, 165.0), false);
         assert_eq!(printable_size(&small), Some((406, 305)));
         // malý obrázek se nezvětšuje
         let data = jpeg(200, 100);
-        assert_eq!(for_print(data.clone(), (130.0, 165.0)), data);
-        assert!(printed_bytes(9_000_000, (4000, 3000), (130.0, 165.0)) < 40_000);
-        assert_eq!(printed_bytes(900, (4000, 3000), FULL_PAGE), 900);
+        assert_eq!(for_print(data.clone(), (130.0, 165.0), false), data);
+        assert!(printed_bytes(9_000_000, (4000, 3000), (130.0, 165.0), false) < 40_000);
+        assert_eq!(printed_bytes(900, (4000, 3000), FULL_PAGE, false), 900);
+    }
+
+    #[test]
+    fn compact_scan_keeps_its_resolution() {
+        let scan = png(2000, 1200);
+        let (full, compact) = (
+            for_print(scan.clone(), FULL_PAGE, false),
+            for_print(scan, FULL_PAGE, true),
+        );
+        assert_eq!(printable_size(&compact), printable_size(&full));
+        assert!(compact.len() * 4 < full.len() * 3);
+        // snímek, který se nezmenšuje, se také uloží úsporně, ale podruhé už ne
+        let again = for_print(full, FULL_PAGE, true);
+        assert_eq!(printable_size(&again), Some((1540, 924)));
+        assert_eq!(for_print(again.clone(), FULL_PAGE, true), again);
+        // portrétů a fotek se úspora netýká
+        let photo = png(300, 200);
+        let place = (130.0, 165.0);
+        assert_eq!(
+            for_print(photo.clone(), place, true),
+            for_print(photo, place, false)
+        );
     }
 }
