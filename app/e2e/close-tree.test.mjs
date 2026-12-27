@@ -26,7 +26,7 @@ const CLEAR = "localStorage.removeItem('openLastOnStart'); localStorage.removeIt
 after(async () => {
   await driver?.executeScript(CLEAR).catch(() => {});
   await new Promise((r) => setTimeout(r, 2500));
-  rmSync(dir, { recursive: true, force: true });
+  rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });
 });
 
 useApp();

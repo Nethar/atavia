@@ -110,7 +110,7 @@ test("Nastavení hesla a otevření jen s heslem", async () => {
   // testy při spuštění neotevírají (jinak by nad oknem zůstala výzva k heslu).
   // Ve Windows ho otevřený program drží zamčený; pak zůstane a nevadí to.
   try {
-    rmSync(dir, { recursive: true, force: true });
+    rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });
   } catch (e) {
     if (e.code !== "EBUSY" && e.code !== "EPERM") throw e;
   }
