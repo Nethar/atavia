@@ -1,10 +1,11 @@
 <script lang="ts">
   // Okno při zavírání programu nebo rodokmenu: že se ještě ukládá, nebo co se uložit nepodařilo.
+  import { locale } from "$lib/i18n";
   import { closing, decide } from "./closing.svelte";
   import { tx } from "./texts";
 
   const failed = $derived(closing.failed);
-  const time = $derived(failed?.at.toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" }) ?? "");
+  const time = $derived(failed?.at.toLocaleTimeString(locale(), { hour: "numeric", minute: "2-digit", second: "2-digit" }) ?? "");
 
   let again = $state<HTMLButtonElement>();
   $effect(() => {
