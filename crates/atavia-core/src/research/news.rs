@@ -458,12 +458,3 @@ impl Store {
         })
     }
 }
-
-/// Čas před `days` dny ve tvaru, v jakém ho mají zálohy (UTC).
-pub fn days_ago(days: u32) -> String {
-    let now = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| d.as_secs() as i64);
-    let iso = crate::edit::iso_at(now - i64::from(days) * 86_400);
-    format!("{} {}", &iso[..10], &iso[11..19])
-}

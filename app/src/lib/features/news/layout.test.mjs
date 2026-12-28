@@ -1,7 +1,7 @@
-// Zjednodušený strom okna Co přibylo: zkracování řad, sbalení mnoha předků a rozmístění boxů.
+// Zjednodušený strom okna Co přibylo: co se ukáže, když se všechno nevejde, a rozmístění boxů.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { branches, place } from "./layout.ts";
+import { branches, captions, growths, place, WIDE } from "./layout.ts";
 
 const fact = (gain = null) => ({ state: "unknown", gain });
 const node = (id, child, status = "known", more = {}) => ({
@@ -9,47 +9,55 @@ const node = (id, child, status = "known", more = {}) => ({
 });
 const news = (nodes, unions = []) => ({ nodes, unions, others: [], summary: {} });
 const items = (b) => [b.item, ...b.up.flatMap(items)];
-const kinds = (b) => items(b).map((i) => (i.kind === "person" ? i.id : `${i.kind}${i.count}`));
-const size = (i) => ({ w: i.kind === "person" ? 130 : 100, h: i.detail ? 87 : 38 });
+const size = () => ({ w: 130, h: 42 });
+const lay = (b) => place(b, size, () => 130);
+const fits = (b) => lay(b).width <= WIDE;
+/** Úplné předky, od generace `from` noví. */
+const full = (generations, from) =>
+  Array.from({ length: 2 ** generations - 1 }, (_, i) => i + 1).map((n) => node(n, n === 1 ? null : n >> 1, n < 2 ** from ? "known" : "new"));
 
-test("dlouhá řada známých předků se zkrátí a klik ji rozbalí", () => {
-  // 1 – 2 – 4 – 8 – 16 – 32 – 64, nový je nejstarší
-  const line = [node(1, null), ...[2, 4, 8, 16, 32].map((n) => node(n, n / 2)), node(64, 32, "new")];
-  assert.deepEqual(kinds(branches(news(line), false, new Set())), [1, 2, 4, 8, 16, 32, 64]);
-  // zůstává rodič výchozí osoby a dítě nového předka
-  assert.deepEqual(kinds(branches(news(line), true, new Set())), [1, 2, "fold3", 32, 64]);
-  assert.deepEqual(kinds(branches(news(line), true, new Set([4]))).slice(0, 4), [1, 2, 4, "fold2"]);
+test("malý strom je úplný a nový údaj je vyznačený", () => {
+  const nodes = full(4, 3).map((n) => (n.person.id === 5 ? { ...n, birth: fact("record") } : n));
+  const list = items(branches(news(nodes, [{ child: 2, marriage: fact("record") }]), fits, false, new Set()));
+  assert.equal(list.length, 15);
+  assert.ok(list.every((i) => !i.hidden.fresh && !i.hidden.gained));
+  // 5 má nový zápis, 4 a 5 nově doloženou svatbu
+  assert.deepEqual(list.filter((i) => i.changed && i.node.status === "known").map((i) => i.id), [4, 5]);
 });
 
-test("nový údaj uprostřed řady ani svatba se neschovají", () => {
-  const gained = node(16, 8, "known", { birth: fact("record") });
-  const line = [node(1, null), node(2, 1), node(4, 2), node(8, 4), gained];
-  const tree = branches(news(line), true, new Set());
-  assert.ok(kinds(tree).includes(16));
-  assert.equal(items(tree).find((i) => i.id === 16).detail, true);
-
-  const couple = [node(1, null), node(2, 1), node(4, 2), node(8, 4), node(9, 4)];
-  const wedding = branches(news(couple, [{ child: 4, marriage: fact("record") }]), true, new Set());
-  assert.equal(wedding.up[0].up[0].marriage.gain, "record");
-});
-
-test("velký import se sbalí a boxy se nepřekrývají", () => {
-  // osm úplných generací, od třetí noví
-  const all = [];
-  for (let n = 1; n < 512; n++) all.push(node(n, n === 1 ? null : n >> 1, n < 8 ? "known" : "new"));
-  const tree = branches(news(all, all.map((n) => ({ child: n.person.id, marriage: fact() }))), true, new Set());
+test("velký strom se vejde, nikdo se neztratí a číslo na boxu ho rozbalí", () => {
+  const all = news(full(9, 3));
+  const tree = branches(all, fits, false, new Set());
   const list = items(tree);
-  assert.ok(list.length <= 60, `${list.length} boxů`);
-  const people = list.filter((i) => i.kind === "person").length;
-  const hidden = list.filter((i) => i.kind === "more").reduce((s, i) => s + i.count, 0);
-  assert.equal(people + hidden, 511);
+  assert.ok(fits(tree));
+  assert.ok(list.length > 40, `jen ${list.length} boxů`);
+  assert.equal(list.length + list.reduce((s, i) => s + i.hidden.fresh + i.hidden.gained, 0), 511);
+  const at = list.find((i) => i.hidden.fresh);
+  assert.ok(items(branches(all, fits, false, new Set([at.id]))).length > list.length);
+  assert.equal(items(branches(all, fits, true, new Set())).length, 511);
+});
 
-  const l = place(tree, size, () => 130);
-  assert.equal(l.boxes.length, list.length);
-  for (const [i, a] of l.boxes.entries()) {
-    assert.ok(a.x >= -0.01 && a.y >= 0 && a.x + a.w <= l.width + 0.01 && a.y + a.h <= l.height + 0.01);
-    for (const b of l.boxes.slice(i + 1)) {
-      assert.ok(a.x + a.w <= b.x + 0.01 || b.x + b.w <= a.x + 0.01 || a.y + a.h <= b.y || b.y + b.h <= a.y, `${a.item.id} přes ${b.item.id}`);
-    }
+test("přednost mají větve, které nejvíc povyrostly, i delší období ukáže dost", () => {
+  // u předka 4 přibyly čtyři generace, u ostatních po jednom rodiči
+  const nodes = full(6, 6);
+  const big = (id, child, depth) => (depth ? [node(id, child, "new"), ...big(id * 2, id, depth - 1), ...big(id * 2 + 1, id, depth - 1)] : []);
+  nodes.push(...big(64, 32, 4), ...Array.from({ length: 30 }, (_, i) => node(1000 + 2 * i, 33 + i, "new")));
+  const shown = items(branches(news(nodes), fits, false, new Set())).filter((i) => i.node.status === "new");
+  assert.equal(growths(nodes)[0].members.length, 15);
+  assert.equal(shown.filter((i) => i.id < 1000).length, 15);
+
+  const count = (from) => items(branches(news(full(9, from)), fits, false, new Set())).filter((i) => i.node.status === "new").length;
+  assert.ok(count(2) >= count(4), `${count(2)} < ${count(4)}`);
+});
+
+test("boxy ani popisky se nepřekrývají", () => {
+  const all = news(full(9, 3), full(8, 3).map((n) => ({ child: n.person.id, marriage: fact() })));
+  const l = lay(branches(all, fits, false, new Set()));
+  const texts = captions(l, growths(all.nodes).map((g) => ({ ids: new Set(g.members.map((m) => m.person.id)), text: "Lhota: 63" })), (s) => s.length * 8);
+  assert.ok(texts.length > 0);
+  const rects = [...l.boxes, ...texts.map((c) => ({ x: c.x - c.w / 2, y: c.y - 14, w: c.w, h: 14 }))];
+  for (const [i, a] of rects.entries()) {
+    for (const b of rects.slice(i + 1)) assert.ok(a.x + a.w <= b.x + 0.01 || b.x + b.w <= a.x + 0.01 || a.y + a.h <= b.y || b.y + b.h <= a.y);
   }
+  assert.ok(l.boxes.every((a) => a.x >= -0.01 && a.y >= 0 && a.x + a.w <= l.width + 0.01 && a.y + a.h <= l.height + 0.01));
 });

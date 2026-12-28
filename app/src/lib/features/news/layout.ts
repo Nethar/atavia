@@ -1,18 +1,19 @@
 // Zjednodušený strom okna Co přibylo: výchozí osoba dole, nad ní jen předci, kde se něco našlo.
-// Dlouhé řady předků beze změny a velké množství nových předků se sbalí do jednoho boxu.
+// Vejde-li se, je úplný. Jinak ukáže přehled: větve, které nejvíc povyrostly; skryté předky
+// spočítá číslo na boxu jejich potomka a kliknutí je rozbalí.
 import type { NewsFact, NewsNode, NewsReport } from "./types";
 
-/** Tolik předků se vejde čitelně celých, delší řady se samy zkrátí. */
-export const LONG = 24;
-/** Nad tolik boxů se sbalí i vzdálenější noví předci. */
-const MANY = 60;
+/** Širší strom je v okně i na papíře nečitelný. */
+export const WIDE = 1750;
 
-export type Item =
-  | { kind: "person"; id: number; node: NewsNode; detail: boolean }
-  /** Řada předků beze změny. */
-  | { kind: "fold"; id: number; count: number }
-  /** Sbalení noví předci. */
-  | { kind: "more"; id: number; count: number };
+export interface Item {
+  id: number;
+  node: NewsNode;
+  /** Přibylo něco u osoby samé, nebo je nově doložená její svatba? */
+  changed: boolean;
+  /** Skrytí předci: kolik je z nich nových a u kolika přibyly jen údaje. */
+  hidden: { fresh: number; gained: number };
+}
 
 /** Box a boxy nad ním (otec vlevo). */
 export interface Branch {
@@ -27,65 +28,87 @@ export interface Link { d: string; unverified: boolean }
 export interface Pill { fact: NewsFact; x: number; y: number; w: number; child: number }
 export interface NewsLayout { boxes: Box[]; links: Link[]; pills: Pill[]; width: number; height: number }
 
-/** Je na osobě něco nového? */
-export const changed = (n: NewsNode) => n.status !== "known" || n.parent_verified || !!n.birth.gain || !!n.death.gain;
+const isFresh = (n: NewsNode) => n.status !== "known";
 
-/** Strom z předků; `open` jsou rozbalené boxy (podle osoby, která v nich je první). */
-export function branches(news: NewsReport["news"], shorten: boolean, open: ReadonlySet<number>): Branch | null {
+/** Větev nových předků: souvislá skupina, která roste z jednoho známého člověka. */
+export interface Growth { root: NewsNode; members: NewsNode[] }
+
+/** Rodiče podle dítěte, otec první. */
+function parentsOf(nodes: NewsNode[]): (n: NewsNode) => NewsNode[] {
   const parents = new Map<number, NewsNode[]>();
-  for (const n of news.nodes) if (n.child !== null) parents.set(n.child, [...(parents.get(n.child) ?? []), n]);
+  for (const n of nodes) if (n.child !== null) parents.set(n.child, [...(parents.get(n.child) ?? []), n]);
   for (const p of parents.values()) p.sort((a, b) => Number(a.mother) - Number(b.mother));
-  const weddings = new Map(news.unions.map((u) => [u.child, u.marriage]));
-  const root = news.nodes.find((n) => n.child === null);
-  if (!root) return null;
-  const above = (n: NewsNode) => parents.get(n.person.id) ?? [];
-  const size = (n: NewsNode): number => above(n).reduce((sum, p) => sum + size(p), 1);
-
-  /** `limit`: kolik nových generací za sebou se ještě ukáže. */
-  const build = (n: NewsNode, limit: number, fresh: number): Branch => {
-    const id = n.person.id;
-    const up = above(n);
-    const marriage = weddings.get(id);
-    const branch: Branch = { item: { kind: "person", id, node: n, detail: n.child !== null && changed(n) }, up: [] };
-    if (marriage && up.length === 2 && (marriage.gain || up.some((p) => p.status !== "known"))) branch.marriage = marriage;
-    if (fresh >= limit && up.length && up.every((p) => p.status !== "known") && !open.has(id)) {
-      const count = up.reduce((sum, p) => sum + size(p), 0);
-      if (count > 2) {
-        branch.up = [{ item: { kind: "more", id, count }, up: [] }];
-        branch.marriage = undefined;
-        return branch;
-      }
-    }
-    branch.up = up.map((p) => step(p, limit, p.status === "known" ? 0 : fresh + 1));
-    return branch;
-  };
-
-  /** Předek `n`, nebo zkrácená řada, která jím začíná. */
-  const step = (n: NewsNode, limit: number, fresh: number): Branch => {
-    // rodiče výchozí osoby zůstanou, aby bylo vidět, na čí straně větev je
-    if (shorten && n.child !== root.person.id && !open.has(n.person.id)) {
-      const run: NewsNode[] = [];
-      let at = n;
-      while (!changed(at) && above(at).length === 1 && !changed(above(at)[0]) && !weddings.get(at.person.id)?.gain) {
-        run.push(at);
-        at = above(at)[0];
-      }
-      // jednu osobu nemá smysl schovávat, box by zabral stejně místa
-      if (run.length > 1) {
-        return { item: { kind: "fold", id: n.person.id, count: run.length }, up: [build(at, limit, fresh)] };
-      }
-    }
-    return build(n, limit, fresh);
-  };
-
-  const boxes = (b: Branch): number => b.up.reduce((sum, u) => sum + boxes(u), 1);
-  const start = root.status === "known" ? 0 : 1;
-  let tree = build(root, Infinity, start);
-  for (let limit = 6; limit >= 1 && boxes(tree) > MANY; limit--) tree = build(root, limit, start);
-  return tree;
+  return (n) => parents.get(n.person.id) ?? [];
 }
 
-const GAP_X = 18;
+/** Nové větve od největší. */
+export function growths(nodes: NewsNode[]): Growth[] {
+  const above = parentsOf(nodes);
+  const byId = new Map(nodes.map((n) => [n.person.id, n]));
+  const collect = (n: NewsNode): NewsNode[] => [n, ...above(n).filter(isFresh).flatMap(collect)];
+  return nodes
+    .filter((n) => isFresh(n) && !(n.child !== null && isFresh(byId.get(n.child)!)))
+    .map((root) => ({ root, members: collect(root) }))
+    .sort((a, b) => b.members.length - a.members.length);
+}
+
+/**
+ * Strom z předků. `fits` řekne, jestli je strom dost úzký; když ne, ubírají se větvičky, dokud
+ * není (`all` = nic neskrývat). `open` jsou lidé, jejichž skryté předky uživatel rozbalil.
+ */
+export function branches(news: NewsReport["news"], fits: (b: Branch) => boolean, all: boolean, open: ReadonlySet<number>): Branch | null {
+  const root = news.nodes.find((n) => n.child === null);
+  if (!root) return null;
+  const above = parentsOf(news.nodes);
+  const weddings = new Map(news.unions.map((u) => [u.child, u.marriage]));
+  const changed = (n: NewsNode) =>
+    isFresh(n) || n.parent_verified || !!n.birth.gain || !!n.death.gain || (n.child !== null && !!weddings.get(n.child)?.gain);
+  const subtree = (n: NewsNode): NewsNode[] => [n, ...above(n).flatMap(subtree)];
+
+  const hidden = new Set<number>();
+  const build = (n: NewsNode, opened: ReadonlySet<number>): Branch => {
+    const id = n.person.id;
+    const up = above(n).filter((p) => opened.has(id) || !hidden.has(p.person.id));
+    const away = above(n).filter((p) => !up.includes(p)).flatMap(subtree);
+    const marriage = weddings.get(id);
+    return {
+      item: { id, node: n, changed: n.child !== null && changed(n), hidden: { fresh: away.filter(isFresh).length, gained: away.filter((x) => !isFresh(x) && changed(x)).length } },
+      up: up.map((p) => build(p, opened)),
+      marriage: marriage && up.length === 2 && (marriage.gain || up.some(isFresh)) ? marriage : undefined,
+    };
+  };
+  if (all) return build(root, open);
+
+  const groups = growths(news.nodes);
+  const groupOf = new Map(groups.flatMap((g) => g.members.map((m) => [m.person.id, g] as const)));
+  const none = new Set<number>();
+  for (let tree = build(root, none); !fits(tree); tree = build(root, none)) {
+    // větvičky: řada předků bez rozvětvení, vedle které má dítě ještě druhého rodiče
+    const shown = new Map<Growth, number>();
+    const twigs: { id: number; group?: Growth; depth: number; known: number }[] = [];
+    const walk = (b: Branch, depth: number, fork: boolean): { group?: Growth; known: number } | null => {
+      const group = groupOf.get(b.item.id);
+      if (group) shown.set(group, (shown.get(group) ?? 0) + 1);
+      const ups = b.up.map((u) => walk(u, depth + 1, b.up.length > 1));
+      if (ups.length > 1 || ups[0] === null) return null;
+      const twig = { group: group ?? ups[0]?.group, known: (ups[0]?.known ?? 0) + (group ? 0 : 1) };
+      if (fork) twigs.push({ id: b.item.id, depth, ...twig });
+      return twig;
+    };
+    walk(tree, 0, false);
+    if (!twigs.length) break;
+    // malé větve ubývají první, velké si nechají větší díl místa; v jedné větvi od nejvzdálenějších
+    const weight = (g?: Growth) => (g ? g.members.length ** 1.5 / shown.get(g)! : 0);
+    twigs.sort((x, y) => weight(x.group) - weight(y.group) || y.depth - x.depth || y.known - x.known);
+    // matka má v seznamu sourozence za otcem, ze dvou stejných se skryje ona
+    const first = twigs[0];
+    const same = twigs.filter((x) => x.group === first.group && x.depth === first.depth && x.known === first.known);
+    hidden.add(same[same.length - 1].id);
+  }
+  return build(root, open);
+}
+
+const GAP_X = 12;
 /** Mezera mezi generacemi, s řádkem svatby větší. */
 const GAP_Y = 26;
 export const PILL_H = 20;
@@ -141,8 +164,7 @@ export function place(tree: Branch, sizeOf: (i: Item) => { w: number; h: number 
         top: box.y,
         bus: base + GAP_Y / 2,
         parents: ups.map((u, i) => {
-          const item = b.up[i].item;
-          return { x: u.cx, y: base, unverified: item.kind === "person" && item.node.unverified };
+          return { x: u.cx, y: base, unverified: b.up[i].item.node.unverified };
         }),
       };
       lines.push(line);
@@ -182,4 +204,41 @@ export function place(tree: Branch, sizeOf: (i: Item) => { w: number; h: number 
     for (const p of l.parents) out.links.push({ d: `M${r(l.child)} ${r(bus)}H${r(p.x)}V${r(p.y - minY)}`, unverified: p.unverified });
   }
   return out;
+}
+
+/** Popisek nad novou větví: jen tam, kde nic nepřekryje. */
+export interface Caption { text: string; x: number; y: number }
+export function captions(l: NewsLayout, groups: { ids: ReadonlySet<number>; text: string }[], widthOf: (s: string) => number): Caption[] {
+  const H = 18;
+  const out: (Caption & { w: number })[] = [];
+  for (const g of groups) {
+    const own = l.boxes.filter((b) => g.ids.has(b.item.id));
+    if (!own.length) continue;
+    const top = Math.min(...own.map((b) => b.y));
+    const row = own.filter((b) => b.y === top);
+    const w = widthOf(g.text);
+    const centers = [(row[0].x + row[row.length - 1].x + row[row.length - 1].w) / 2, row[0].x + w / 2, row[row.length - 1].x + row[row.length - 1].w - w / 2];
+    // nad boxem je místo i na číslo skrytých předků
+    const y = top - 18;
+    const free = (x: number) =>
+      x - w / 2 >= -4 && x + w / 2 <= l.width + 4 &&
+      ![...l.boxes, ...l.pills.map((p) => ({ ...p, h: PILL_H }))].some((b) => b.x < x + w / 2 + 6 && b.x + b.w > x - w / 2 - 6 && b.y - 13 < y + 4 && b.y + b.h > y - H) &&
+      !out.some((c) => Math.abs(c.x - x) < (c.w + w) / 2 + 10 && Math.abs(c.y - y) < H) &&
+      !l.links.some((k) => crosses(k.d, x - w / 2 - 4, x + w / 2 + 4, y - H, y + 4));
+    const x = centers.find(free);
+    if (x !== undefined) out.push({ text: g.text, x, y, w });
+  }
+  return out;
+}
+
+/** Prochází spojnice (M x y V y H x V y) obdélníkem? */
+function crosses(d: string, x1: number, x2: number, y1: number, y2: number): boolean {
+  const [, mx, my, rest] = d.match(/^M([-\d.]+) ([-\d.]+)(.*)$/)!;
+  let [x, y] = [Number(mx), Number(my)];
+  for (const [, c, v] of rest.matchAll(/([HV])([-\d.]+)/g)) {
+    const [nx, ny] = c === "H" ? [Number(v), y] : [x, Number(v)];
+    if (Math.max(x, nx) > x1 && Math.min(x, nx) < x2 && Math.max(y, ny) > y1 && Math.min(y, ny) < y2) return true;
+    [x, y] = [nx, ny];
+  }
+  return false;
 }

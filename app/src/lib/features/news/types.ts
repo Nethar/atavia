@@ -43,7 +43,5 @@ export interface News {
 export interface NewsReport {
   /** Čas porovnávané zálohy „RRRR-MM-DD HH:MM:SS“ (UTC). */
   since: string;
-  /** Tak stará záloha není, porovnalo se s nejstarší. */
-  shorter: boolean;
   news: News;
 }

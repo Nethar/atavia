@@ -20,7 +20,7 @@ writeFileSync(
 );
 
 after(async () => {
-  await driver?.executeScript("['openLastOnStart', 'recentFiles', 'newsDays'].forEach((k) => localStorage.removeItem(k))").catch(() => {});
+  await driver?.executeScript("['openLastOnStart', 'recentFiles', 'newsAge', 'newsLook'].forEach((k) => localStorage.removeItem(k))").catch(() => {});
   await (driver ? invoke("close_tree", {}) : null)?.catch(() => {});
   await new Promise((r) => setTimeout(r, 2500));
   try {

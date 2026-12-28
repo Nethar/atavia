@@ -170,11 +170,6 @@ pub(crate) fn now_iso() -> String {
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_secs() as i64)
         .unwrap_or(0);
-    iso_at(secs)
-}
-
-/// Čas UTC ve tvaru ISO 8601 ze sekund od roku 1970.
-pub(crate) fn iso_at(secs: i64) -> String {
     let (days, rem) = (secs.div_euclid(86_400), secs.rem_euclid(86_400));
     // Převod počtu dnů na kalendářní datum (algoritmus H. Hinnanta).
     let z = days + 719_468;

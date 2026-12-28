@@ -1,6 +1,6 @@
 //! Co přibylo: porovnání rodokmenu se starším stavem a výběr větví, kde se něco našlo.
 
-use atavia_core::research::news::{Gain, NewsStatus, days_ago};
+use atavia_core::research::news::{Gain, NewsStatus};
 use atavia_core::research::{EvidenceState, News, Snapshot};
 use atavia_core::safety::Backups;
 use atavia_core::sources::{Citation, SourceData};
@@ -299,7 +299,7 @@ fn older_state_comes_from_backups_and_stays_untouched() {
     let mut s = Store::open(&tree).unwrap();
     let add = |s: &mut Store, name: &str| s.create_person(&person(name, Sex::Male, vec![]));
     let backups = Backups::new(&dir.join("Zálohy"), &tree);
-    assert!(backups.state_at(&days_ago(7), None).is_none());
+    assert!(backups.state_at("2020-01-08 00:00:00", None).is_none());
 
     // zálohy s 1, 2 a 3 osobami
     std::fs::create_dir_all(backups.dir()).unwrap();
