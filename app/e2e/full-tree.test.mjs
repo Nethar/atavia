@@ -1,7 +1,12 @@
 // Strom na celé ploše okna: tlačítko v rohu plochy, návrat přes Esc a křížek. Syntetická data.
-import { test } from "node:test";
+import { after, test } from "node:test";
 import { assert, By, byText, click, driver, editLayout, el, gone, Key, settled, useApp } from "./helpers.mjs";
 import { familyTree } from "./search-data.mjs";
+
+// zvolený druh stromu nesmí ovlivnit další soubory testů
+after(async () => {
+  await driver?.executeScript("localStorage.removeItem('treeLook')").catch(() => {});
+});
 
 useApp();
 
@@ -29,6 +34,8 @@ const near = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < 2);
 test("strom vyplní okno a Esc nebo křížek ho vrátí", async () => {
   await familyTree();
   await click(By.xpath("//div[contains(@class,'tabs')]/button[normalize-space(.)='Strom']"));
+  // druh stromu mohl zůstat z předchozího souboru testů (třeba vějíř)
+  await click(By.css("button[data-mode='relatives']"));
   await el(By.css(".canvas svg g.node"));
   await driver.wait(allInside, 5000, "po otevření není vidět celý strom");
   await driver.sleep(1600);
