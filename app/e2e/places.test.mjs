@@ -54,6 +54,8 @@ test("údaje místa a další názvy", async () => {
   await openTab("Poloha");
   await (await inModal(By.id("place-coords"))).sendKeys("50°11′ N, 14°40′ E");
   await openTab("Údaje a názvy");
+  // poloha se uloží až chvíli po opuštění pole a potvrzení nad kartami posune formulář níž
+  await el(containing("Poloha zadána"));
   await (await inModal(By.id("place-kind"))).sendKeys("město");
   await (await inModal(By.id("place-parent"))).sendKeys("Středočeský kraj");
   await (await inModal(byText("+ Přidat název", "button"))).click();
