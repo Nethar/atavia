@@ -17,7 +17,7 @@ const items = () => driver.findElements(By.css("[data-panel] .items button"));
 
 test("značka k ověření na kartě a v přehledu", async () => {
   await newTreeWithPerson();
-  await menu("Přehledy", "K ověření");
+  await menu("Kontrola", "K ověření");
   await el(containing("Na ověření nic nečeká."));
 
   await click(summary);

@@ -86,9 +86,9 @@ test("lišta v okně a systémová lišta na Macu mají stejné položky", async
   await newTreeWithPerson();
   await compare("s rodokmenem");
   const paths = (await driver.executeScript("return window.__ataviaNativeMenu()")).map((i) => i.path);
-  assert.ok(paths.indexOf("Vybraná osoba") < paths.indexOf("Životopis osoby…"), paths.join(", "));
-  assert.ok(paths.indexOf("Video a obrázky…") < paths.indexOf("Celý rodokmen"), paths.join(", "));
-  assert.ok(paths.indexOf("Celý rodokmen") < paths.indexOf("GEDCOM…"), paths.join(", "));
+  const order = ["Uložení a záloha", "Záloha do složky…", "Co doplnit", "Co je doložené", "Co opravit", "Možné duplicity…", "Na papír a do PDF", "Životopis osoby…", "Pro příbuzné a na web", "Video a obrázky…", "Pro jiné programy", "GEDCOM…"];
+  const at = order.map((o) => paths.indexOf(o));
+  assert.ok(at.every((n, i) => n >= 0 && (!i || n > at[i - 1])), paths.join(", "));
 });
 
 test("Ukončit (⌘Q na Macu) smí zavřít okno", async () => {

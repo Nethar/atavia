@@ -139,5 +139,5 @@ test("všechny druhy stromu od různých osob", { timeout: 240000 }, async () =>
 test("všechna okna z nabídek", { timeout: 300000 }, async () => {
   await person(0);
   await closeAll();
-  assert.deepEqual(await walkMenus(["Rodokmen", "Tisk a export", "Přehledy"]), []);
+  assert.deepEqual(await walkMenus(["Rodokmen", "Tisk a export", "Kontrola", "Přehledy"]), []);
 });

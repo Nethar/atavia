@@ -1,4 +1,4 @@
-// Co mi v rodokmenu chybí: přehled v nabídce Přehledy (v levém sloupci).
+// Co mi v rodokmenu chybí: přehled v nabídce Kontrola (v levém sloupci).
 import type { Feature } from "../types";
 import { tx } from "./texts";
 

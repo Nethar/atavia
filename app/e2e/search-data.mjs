@@ -31,7 +31,11 @@ export async function familyTree() {
 
 /** Kde v horní liště je která funkce. */
 const WHERE = {
-  "Hledat…": ["Úpravy"],
+  "Podrobné hledání…": ["Úpravy"],
+  "Hromadné úpravy…": ["Úpravy"],
+  "Nový rodokmen z vybraných osob…": ["Úpravy"],
+  "Kontrola rodokmenu…": ["Kontrola"],
+  "Možné duplicity…": ["Kontrola"],
   "Mapa…": ["Přehledy"],
   "Časová osa…": ["Přehledy"],
 };

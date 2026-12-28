@@ -3,7 +3,7 @@ import { localized, pluralCs, pluralPl } from "$lib/i18n";
 
 export const tx = localized({
   cs: {
-    /** Položka nabídky Přehledy. */
+    /** Položka nabídky Kontrola. */
     menu: "K ověření",
     menuTitle: "Údaje se značkou k ověření, které ještě nejsou potvrzené v matrice nebo jiném prameni",
     title: "Údaje k ověření",
@@ -12,7 +12,7 @@ export const tx = localized({
     /** Bublina označeného data. */
     markTitle: "Neověřené: událost ještě není potvrzená v prameni",
     /** Bublina štítku pod polem data. */
-    hint: "Událost ještě není potvrzená v prameni. Pod ní pak můžete napsat, co ověřit, a najdete ji v nabídce Přehledy → K ověření.",
+    hint: "Událost ještě není potvrzená v prameni. Pod ní pak můžete napsat, co ověřit, a najdete ji v nabídce Kontrola → K ověření.",
     /** Popisek a nápověda pole pod neověřenou událostí. */
     what: "Co ověřit:",
     whatPlaceholder: "co ověřit, třeba datum je jen podle tety",
@@ -30,7 +30,7 @@ export const tx = localized({
     title: "Údaje na overenie",
     mark: "neoverené",
     markTitle: "Neoverené: udalosť ešte nie je potvrdená v prameni",
-    hint: "Udalosť ešte nie je potvrdená v prameni. Pod ňu potom môžete napísať, čo overiť, a nájdete ju v ponuke Prehľady → Na overenie.",
+    hint: "Udalosť ešte nie je potvrdená v prameni. Pod ňu potom môžete napísať, čo overiť, a nájdete ju v ponuke Kontrola → Na overenie.",
     what: "Čo overiť:",
     whatPlaceholder: "čo overiť, napríklad dátum je len podľa tety",
     clear: "Zrušiť „neoverené“, udalosť zostane",

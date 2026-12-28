@@ -58,7 +58,7 @@ test("předci bez dat označení jako žijící: upozornění, odškrtnutí vše
   await driver.navigate().refresh();
   await el(containing("Zkušební Josef", "button"), 20000);
 
-  await menu("Rodokmen", "Kontrola rodokmenu…");
+  await menu("Kontrola", "Kontrola rodokmenu…");
   await el(containing("3 osoby jsou označené jako žijící, ale podle dat už nejspíš nežijí."));
   await el(containing("Označen jako žijící, ale syn Josef Zkušební se narodil 1871."));
   await el(containing("Označena jako žijící, ale vnuk Josef Zkušební se narodil 1871."));

@@ -1,5 +1,5 @@
 // Velikost písma: přiblížení celého okna (Normální / Větší / Největší), z Nastavení,
-// z nabídky Přehledy a zkratkami Ctrl + / − / 0. Úroveň se pamatuje na počítači.
+// z nabídky Soubor a zkratkami Ctrl + / − / 0. Úroveň se pamatuje na počítači.
 import { test } from "node:test";
 import { By, Key, click, driver, el, gone, inModal, useApp, assert } from "./helpers.mjs";
 
@@ -31,10 +31,10 @@ test("velikost písma jde změnit v Nastavení, v nabídce i zkratkou", async ()
   const w1 = await width();
   assert.ok(w1 < w0 * 0.9, `šířka ${w1} není menší než ${w0}`);
 
-  // nabídka Přehledy › Velikost písma › Větší písmo (Největší)
+  // nabídka Soubor › Velikost písma › Větší písmo (Největší)
   // po přiblížení WebDriver míří myší vedle, proto se kliká skriptem
   const scriptClick = async (xpath) => driver.executeScript("arguments[0].click()", await driver.wait(() => driver.findElement(By.xpath(xpath)), 10000));
-  await scriptClick("//*[@role='menubar']//button[contains(@class,'top')][normalize-space(text()[1])='Přehledy']");
+  await scriptClick("//*[@role='menubar']//button[contains(@class,'top')][normalize-space(text()[1])='Soubor']");
   await scriptClick("//*[@role='menu']/button[@role='menuitem'][normalize-space(.//span[contains(@class,'label')])='Velikost písma']");
   const item = await driver.wait(
     () => driver.findElement(By.xpath("//*[@role='menu']/button[@role='menuitem'][normalize-space(.//span[contains(@class,'label')])='Větší písmo']")),

@@ -14,5 +14,6 @@
 
 <style>
   /* okraj zleva s vnitřním okrajem tlačítka dá dohromady stejné místo, jaké měl samotný text */
-  .tree-name { margin-left: 0.05rem; font-weight: 600; font-family: var(--font-name); max-width: 19.1rem; overflow: hidden; text-overflow: ellipsis; }
+  /* v užším okně se dlouhý název zkrátí (celý je v bublině), aby se kvůli němu lišta nezalomila */
+  .tree-name { margin-left: 0.05rem; font-weight: 600; font-family: var(--font-name); max-width: clamp(11rem, 100vw - 74rem, 19.1rem); overflow: hidden; text-overflow: ellipsis; }
 </style>
