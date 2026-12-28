@@ -7,6 +7,9 @@
   `.rodx`, `.ged`, `.atavia`, `.ancestry`) ani jiná osobní data. Testy používají jen
   syntetická data vytvořená v kódu.
 - Texty pro uživatele a komentáře česky, identifikátory v kódu anglicky.
+- Texty pro uživatele (program ve všech jazycích, nápověda, web, `changes/`) nemluví v první osobě
+  množného čísla („nám“, „my“, „pošlete nám“, „send us“): program dělá jeden autor. Píše se neosobně
+  nebo „autorovi programu“.
 - Jádro (`crates/atavia-core`) nesmí záviset na Tauri ani UI.
 - Všechno, co se na GitHubu zveřejní (názvy a popisy PR, commity, komentáře, `changes/`,
   komentáře v kódu, názvy větví), obsahuje jen věcné informace: nikdy jména testerů ani
