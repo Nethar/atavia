@@ -1,0 +1,1 @@
+Oprava: Hláška po načtení souboru GEDCOM už nevyzývá k uložení rodokmenu, který se právě uložil, a správně skloňuje počet osob.

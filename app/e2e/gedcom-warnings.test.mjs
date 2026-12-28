@@ -41,6 +41,7 @@ test("nový rodokmen z GEDCOM", async () => {
   await menu("Soubor", "Importovat", "Nový rodokmen z GEDCOM…");
   await (await inModal(By.css("button.primary"))).click();
   await gone(By.css("[aria-modal]"));
+  await el(containing("Načtena 1 osoba. Upozornění: 2 (Rodokmen → Údaje o rodokmenu)."));
   await menu("Rodokmen", "Údaje o rodokmenu");
   await el(byText("Načteno z GEDCOM", "h2"));
   assert.deepEqual(await examples(), expected);
