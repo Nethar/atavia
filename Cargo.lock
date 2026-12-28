@@ -228,7 +228,7 @@ dependencies = [
 
 [[package]]
 name = "atavia"
-version = "2.1.28"
+version = "2.1.29"
 dependencies = [
  "atavia-core",
  "block2",
@@ -253,7 +253,7 @@ dependencies = [
 
 [[package]]
 name = "atavia-core"
-version = "2.1.28"
+version = "2.1.29"
 dependencies = [
  "atavia-seal",
  "encoding_rs",
