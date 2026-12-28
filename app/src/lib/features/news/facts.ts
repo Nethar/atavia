@@ -16,7 +16,10 @@ function villages(people: NewsNode[]): [string, number][] {
 export const branchCaptions = (news: News) =>
   growths(news.nodes)
     .filter((g) => g.members.length >= 4)
-    .map((g) => ({ ids: new Set(g.members.map((m) => m.person.id)), text: tx().caption(villages(g.members)[0]?.[0] ?? "", g.members.length) }));
+    .map((g) => {
+      const places = villages(g.members);
+      return { ids: new Set(g.members.map((m) => m.person.id)), text: tx().caption(places[0]?.[0] ?? "", places.length > 1, g.members.length) };
+    });
 
 export function curiosities(news: News): string[] {
   const fresh = news.nodes.filter((n) => n.status === "new");
@@ -29,6 +32,7 @@ export function curiosities(news: News): string[] {
   if (big && second && big.members.length >= 4 && big.members.length > second.members.length) out.push(tx().biggest(displayName(big.root.person), big.members.length));
   const places = villages(fresh).filter(([, n]) => n >= 3).slice(0, 4);
   if (places.length > 1) out.push(tx().places(places));
-  for (const n of news.nodes.filter((x) => x.through.length).slice(0, 4)) out.push(tx().twoWays(displayName(n.person), n.through));
+  const double = news.nodes.filter((n) => n.through.length);
+  if (double.length) out.push(tx().double(double.slice(0, 5).map((n) => `${displayName(n.person)} (${n.through.length}×)`)));
   return out;
 }

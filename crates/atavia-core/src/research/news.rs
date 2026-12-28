@@ -8,10 +8,12 @@ use std::collections::{HashMap, HashSet, VecDeque};
 
 use rusqlite::Connection;
 use serde::Serialize;
+use std::path::Path;
 
 use super::evidence::{self, EvidenceFact, EvidenceState, Row};
 use crate::card::PersonRef;
 use crate::model::{FamilyId, PersonId};
+use crate::safety::BackupInfo;
 use crate::store::{Store, StoreError};
 
 /// Pojistka proti kruhu v rodičích.
@@ -170,6 +172,8 @@ struct Step {
 pub struct Snapshot {
     people: HashMap<PersonId, PersonFacts>,
     unions: HashMap<FamilyId, Union>,
+    /// Svazek podle (seřazených) partnerů.
+    couples: HashMap<Vec<PersonId>, FamilyId>,
     unverified: HashSet<(PersonId, PersonId)>,
     ancestors: HashMap<PersonId, Step>,
     /// Předci v pořadí po generacích.
@@ -195,9 +199,17 @@ impl Snapshot {
             people.insert(id, PersonFacts { birth, death });
         }
         let (ancestors, order) = ancestors(store, root, &people)?;
+        let unions = unions(conn)?;
+        let mut couples: HashMap<Vec<PersonId>, FamilyId> = HashMap::new();
+        for (&id, u) in unions.iter().filter(|(_, u)| !u.partners.is_empty()) {
+            // dvojice s více svazky: první zapsaný
+            let first = couples.entry(u.partners.clone()).or_insert(id);
+            *first = id.min(*first);
+        }
         Ok(Snapshot {
             people,
-            unions: unions(conn)?,
+            unions,
+            couples,
             unverified: crate::relation::unverified::all(conn)?,
             ancestors,
             order,
@@ -210,13 +222,112 @@ impl Snapshot {
         let same = self.unions.get(&id);
         same.filter(|u| u.partners.iter().all(|p| now.partners.contains(p)))
             .or_else(|| {
-                self.unions
-                    .values()
-                    .find(|u| u.partners == now.partners && !u.partners.is_empty())
+                self.couples
+                    .get(&now.partners)
+                    .and_then(|f| self.unions.get(f))
             })
             .map(|u| u.marriage.clone())
             .unwrap_or_default()
     }
+
+    /// Co přibylo od stavu `old`, jen čísly: k rychlému zjištění, jestli se dva starší stavy
+    /// v něčem liší. Celý výsledek k zobrazení dává `Store::news`.
+    pub fn progress(&self, old: &Snapshot) -> Progress {
+        let unknown = PersonFacts::default();
+        let mut out = Progress::default();
+        let mut parents: HashMap<PersonId, Vec<PersonId>> = HashMap::new();
+        for (&id, step) in &self.ancestors {
+            for &child in &step.through {
+                parents.entry(child).or_default().push(id);
+            }
+        }
+        let couples: HashSet<Vec<PersonId>> = parents
+            .into_values()
+            .map(|mut p| {
+                p.sort_unstable();
+                p
+            })
+            .collect();
+        for (&id, facts) in &self.people {
+            let was = old.people.get(&id);
+            let gain = |now: &Fact, was: &Fact| now.gain(was);
+            let (birth, death) = (
+                gain(&facts.birth, &was.unwrap_or(&unknown).birth),
+                gain(&facts.death, &was.unwrap_or(&unknown).death),
+            );
+            let step = self.ancestors.get(&id);
+            let child = step.and_then(|s| s.child);
+            let joined = child.is_some() && !old.ancestors.contains_key(&id);
+            let verified = child.is_some_and(|c| {
+                old.unverified.contains(&(c, id)) && !self.unverified.contains(&(c, id))
+            });
+            let change = (id, was.is_none(), joined || verified, birth, death);
+            if change != (id, false, false, None, None) {
+                match child {
+                    Some(_) => out.tree.push(change),
+                    None => out.others.push(change),
+                }
+            }
+        }
+        for (&id, union) in &self.unions {
+            if let Some(gain) = union.marriage.gain(&old.union_before(id, union)) {
+                let change = (id, false, false, Some(gain), None);
+                if couples.contains(&union.partners) {
+                    out.tree.push(change);
+                } else {
+                    out.others.push(change);
+                }
+            }
+        }
+        out.tree.sort_unstable_by_key(|c| c.0);
+        out.others.sort_unstable_by_key(|c| c.0);
+        out
+    }
+}
+
+/// Změna: číslo osoby nebo svazku, je nová, nově mezi předky, a co přibylo u údajů.
+type Change = (i64, bool, bool, Option<Gain>, Option<Gain>);
+
+/// Změny u předků a u ostatních.
+#[derive(Debug, Default, PartialEq)]
+pub struct Progress {
+    tree: Vec<Change>,
+    others: Vec<Change>,
+}
+
+/// Časy záloh (od nejstarší), proti kterým se strom předků osoby `root` liší. Projde všechny
+/// zálohy, na velkém rodokmenu to trvá i několik sekund. Neotevřenou zálohu přeskočí.
+pub fn steps(
+    now: &Snapshot,
+    root: PersonId,
+    backups: &[BackupInfo],
+    password: Option<&str>,
+) -> Vec<String> {
+    let read = |b: &BackupInfo| {
+        let store = Store::open_snapshot(Path::new(&b.path), password).ok()?;
+        let old = Snapshot::new(&store, root).ok()?;
+        Some((b.created.clone(), now.progress(&old)))
+    };
+    // polovina procesoru stačí, okno zůstane svižné
+    let threads = std::thread::available_parallelism().map_or(1, |n| n.get().div_ceil(2).min(4));
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let mut found: Vec<(String, Progress)> = std::thread::scope(|scope| {
+        let work = || {
+            let mut out = Vec::new();
+            while let Some(b) = backups.get(next.fetch_add(1, std::sync::atomic::Ordering::Relaxed))
+            {
+                out.extend(read(b));
+            }
+            out
+        };
+        let running: Vec<_> = (0..threads).map(|_| scope.spawn(work)).collect();
+        running
+            .into_iter()
+            .flat_map(|t| t.join().unwrap_or_default())
+            .collect()
+    });
+    found.sort_by(|a, b| b.0.cmp(&a.0));
+    distinct(found)
 }
 
 fn unions(conn: &Connection) -> Result<HashMap<FamilyId, Union>, StoreError> {
@@ -457,4 +568,24 @@ impl Store {
             others,
         })
     }
+}
+
+/// Z porovnání se staršími stavy (od nejnovějšího) nechá jen ta, ve kterých je strom předků
+/// jiný než v předchozím. Nepřibylo-li u předků nikdy nic, rozhodují ostatní lidé. Ze stejných
+/// zůstává nejnovější; výsledek je od nejstaršího.
+fn distinct(progress: Vec<(String, Progress)>) -> Vec<String> {
+    let (mut trees, mut others) = (Vec::new(), Vec::new());
+    let mut last = Progress::default();
+    for (at, p) in progress {
+        if !p.tree.is_empty() && p.tree != last.tree {
+            trees.push(at.clone());
+        }
+        if !p.others.is_empty() && p.others != last.others {
+            others.push(at);
+        }
+        last = p;
+    }
+    let mut out = if trees.is_empty() { others } else { trees };
+    out.reverse();
+    out
 }

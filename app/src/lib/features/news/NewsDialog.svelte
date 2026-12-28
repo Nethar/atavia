@@ -18,8 +18,9 @@
   import { displayName, eventLabel } from "$lib/labels";
   import { errorText, safeFileName } from "$lib/util";
   import { homeOf } from "../home-person/home";
+  import type { PersonCard } from "$lib/types";
   import type { FeatureProps } from "../types";
-  import { branches, captions, place, WIDE } from "./layout";
+  import { branches, captions, excess, place } from "./layout";
   import { branchCaptions, curiosities } from "./facts";
   import { CAPTION_ROOM, newsImage, pillWidth, screenLegend, screenTree, sizeOf, type Drawing, type Look } from "./svg";
   import { tx } from "./texts";
@@ -29,31 +30,67 @@
 
   let look = $state<Look>(localStorage.getItem("newsLook") === "evidence" ? "evidence" : "plain");
   $effect(() => localStorage.setItem("newsLook", look));
+  // předci domovské osoby, nebo jejího partnera a dětí, nebo osoby vybrané v seznamu
+  const home = $derived(homeOf(app.tree));
+  let family = $state.raw<number[]>([]);
+  $effect(() => {
+    void app.version;
+    if (home === null) return void (family = []);
+    invoke<PersonCard | null>("person_card", { id: home }).then(
+      (c) => (family = (c?.unions ?? []).flatMap((u) => [...(u.partner ? [u.partner.id] : []), ...u.children.map((k) => k.id)])),
+      () => (family = []),
+    );
+  });
+  const roots = $derived([...new Set([home, ...family, app.selected].filter((x) => x !== null))]);
+  let picked = $state<number | null>(null);
+  const root = $derived(picked !== null && roots.includes(picked) ? picked : (home ?? app.selected));
+
   /** Časy záloh od nejstarší; Atavia je drží asi měsíc. */
   let backups = $state.raw<string[] | null>(null);
+  /** Jen zálohy, proti kterým se strom liší (`null` = ještě se procházejí). */
+  let steps = $state.raw<string[] | null>(null);
   /** Pořadí zálohy na posuvníku a ta, se kterou se opravdu porovnává (změní se až po puštění). */
   let slider = $state(0);
   let chosen = $state("");
   const time = (utc: string) => new Date(utc.replace(" ", "T") + "Z").getTime();
+  /** Naposledy zvolené stáří, poprvé tři dny. */
+  const savedAge = () => Number(localStorage.getItem("newsAge")) || 3 * 86400e3;
+  function nearest(list: string[]) {
+    const off = (x: string) => Math.abs(Date.now() - time(x) - savedAge());
+    return list.reduce((best, x) => (off(x) < off(best) ? x : best), list[0] ?? "");
+  }
   $effect(() => {
     const path = app.tree?.path;
     if (!path) return void (backups = []);
     invoke<{ created: string }[]>("list_backups", { path }).then(
       (l) => {
-        const list = l.map((b) => b.created).sort();
-        backups = list;
-        // naposledy zvolené stáří, poprvé tři dny
-        const age = Number(localStorage.getItem("newsAge")) || 3 * 86400e3;
-        const off = (x: string) => Math.abs(Date.now() - time(x) - age);
-        slider = list.reduce((best, x, i) => (off(x) < off(list[best]) ? i : best), 0);
-        chosen = list[slider] ?? "";
+        backups = l.map((b) => b.created).sort();
+        chosen = nearest(backups);
       },
       () => (backups = []),
     );
   });
+  let search = 0;
+  $effect(() => {
+    void app.version;
+    if (root === null) return;
+    const mine = ++search;
+    steps = null;
+    invoke<string[]>("tree_news_steps", { person: root }).then(
+      (list) => {
+        if (mine !== search) return;
+        // ze stejných záloh zůstává nejnovější, takže se zobrazený strom nezmění
+        const i = list.findIndex((x) => x >= chosen);
+        slider = i < 0 ? Math.max(0, list.length - 1) : i;
+        if (list.length) chosen = list[slider];
+        steps = list;
+      },
+      () => mine === search && (steps = []),
+    );
+  });
   function choose() {
-    if (!backups || chosen === backups[slider]) return;
-    chosen = backups[slider];
+    if (!steps || chosen === steps[slider]) return;
+    chosen = steps[slider];
     open.clear();
     localStorage.setItem("newsAge", String(Date.now() - time(chosen)));
   }
@@ -63,10 +100,6 @@
     return { day, time: `${day} ${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}` };
   }
 
-  // předci domovské osoby, jinak osoby vybrané v seznamu
-  const home = $derived(homeOf(app.tree));
-  let useSelected = $state(false);
-  const root = $derived(useSelected ? (app.selected ?? home) : (home ?? app.selected));
   const nameOf = (id: number) => {
     const p = app.people.find((x) => x.id === id);
     return p ? [p.given, p.surname].filter(Boolean).join(" ") || t().common.noName : "";
@@ -110,7 +143,7 @@
   type Tree = Parameters<typeof place>[0];
   const withoutWeddings = (b: Tree): Tree => ({ item: b.item, up: b.up.map(withoutWeddings) });
   const drawing = $derived.by((): Drawing | null => {
-    const tree = news && inTree ? branches(news, (b) => arrange(b, "plain").width <= WIDE, all, open) : null;
+    const tree = news && inTree ? branches(news, (b) => excess(arrange(b, "plain")), all, open) : null;
     if (!tree || !news) return null;
     const layout = arrange(tree, look);
     return { layout, look, captions: captions(layout, branchCaptions(news), (x) => textWidth(x, true)) };
@@ -229,18 +262,20 @@
 {/snippet}
 
 <Modal title={tx().title} {onclose} huge>
+  <div class="news">
   <div class="top">
-    {#if backups && backups.length > 1}
+    {#if steps && steps.length > 1}
       <label class="since" title={tx().sinceTitle}>{tx().period}
-        <input type="range" min="0" max={backups.length - 1} step="1" bind:value={slider} onchange={choose} aria-valuetext={local(backups[slider]).time} />
-        <strong>{local(backups[slider]).time}</strong> <span class="muted">{tx().ago(Math.max(0, Math.round((Date.now() - time(backups[slider])) / 3600e3)))}</span>
+        <input type="range" min="0" max={steps.length - 1} step="1" bind:value={slider} onchange={choose} aria-valuetext={local(steps[slider]).time} />
+        <strong>{local(steps[slider]).time}</strong> <span class="muted">{tx().ago(Math.max(0, Math.round((Date.now() - time(steps[slider])) / 3600e3)))}</span>
       </label>
+    {:else if !steps && backups && backups.length > 1}
+      <span class="muted">{tx().searching}</span>
     {/if}
-    {#if home !== null && app.selected !== null && home !== app.selected}
+    {#if roots.length > 1}
       <label>{tx().ancestorsOf}
-        <select bind:value={useSelected}>
-          <option value={false}>{nameOf(home)}</option>
-          <option value={true}>{nameOf(app.selected)}</option>
+        <select value={root} onchange={(e) => { picked = Number(e.currentTarget.value); open.clear(); }}>
+          {#each roots as id (id)}<option value={id}>{nameOf(id)}</option>{/each}
         </select>
       </label>
     {/if}
@@ -264,7 +299,7 @@
     <p class="summary">
       <strong data-news-summary>{summary || tx().nothing}</strong>
       {#if news.others.length && inTree}<button class:active={listOpen} aria-pressed={listOpen} title={tx().othersTitle} onclick={() => (listOpen = !listOpen)}>{tx().others(news.others.length)}</button>{/if}
-      {#if backups?.length === 1}<span class="muted">{tx().since(since.time)}</span>{/if}
+      {#if steps && steps.length < 2}<span class="muted">{tx().since(since.time)}</span>{/if}
     </p>
     {#if summary}
       <div class="main" class:stale={loading}>
@@ -273,7 +308,7 @@
           {#if layout}
             <svg><g transform="translate({view.x} {view.y}) scale({view.scale})">{@html screenTree(drawing!)}</g></svg>
           {:else}
-            <p class="muted">{tx().nothingInTree}</p>
+            <p class="muted">{tx().nothingInTree}{#if roots.length > 1}{" "}{tx().otherPerson}{/if}</p>
           {/if}
         </div>
         {#if layout}<ZoomCorner scale={view.scale} onzoom={zoom} onreset={() => zoom(1 / view.scale)} onfit={fit} help={tx().help} />{/if}
@@ -293,6 +328,7 @@
       {/if}
     {/if}
   {/if}
+  </div>
   {#snippet footer()}
     <button onclick={saveImage} disabled={!image || saving}>{tx().saveImage}</button>
     <button onclick={() => (printing = true)} disabled={!image}>{t().tree.printExport}</button>
@@ -301,6 +337,9 @@
 {#if printing && image}<PrintDialog source={image} defaultTitle={docTitle} onclose={() => (printing = false)} />{/if}
 
 <style>
+  /* okno má stálou výšku a strom zabere, co zbude po textech */
+  .news { display: flex; flex-direction: column; height: calc(90vh - 10rem); }
+  .news > * { flex: none; }
   .top { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.2rem; }
   .periods { display: inline-flex; }
   .periods button { border-radius: 0; margin-left: calc(-1 * var(--line)); }
@@ -311,7 +350,7 @@
   .summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.8rem; margin: 0.6rem 0; }
   .muted { color: var(--muted); font-size: 0.9rem; }
   .error { color: var(--danger); }
-  .main { position: relative; display: flex; height: calc(90vh - 20rem); min-height: 14rem; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .main { position: relative; display: flex; flex: 1; min-height: 14rem; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
   .main.stale { opacity: 0.6; }
   .canvas { flex: 1; min-width: 0; position: relative; overflow: hidden; background: var(--canvas); touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
   .canvas > svg { position: absolute; inset: 0; width: 100%; height: 100%; }

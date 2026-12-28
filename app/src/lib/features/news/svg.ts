@@ -50,7 +50,8 @@ function year(f: NewsFact): string {
   if (f.state === "living" || f.state === "unknown") return "";
   const years = f.date.match(/\d{4}/g);
   if (!years) return "";
-  return (f.date.match(/^[^\d]+/)?.[0] ?? "") + (years.length > 1 && years[0] !== years[1] ? `${years[0]}/${years[1]}` : years[0]);
+  if (years.length > 1 && years[0] !== years[1]) return `${years[0]}/${years[1]}`;
+  return (f.date.match(/^[^\d]+/)?.[0] ?? "") + years[0];
 }
 /** Obec bez okresu a čísla domu. */
 export const village = (f: NewsFact) => f.place.split(",")[0].replace(/\s+(č\.\s*p?\.?\s*)?\d+\S*$/, "").trim();

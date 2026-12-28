@@ -1678,6 +1678,7 @@ pub fn run() {
             features::research::evidence,
             features::research::event_records,
             features::research::tree_news,
+            features::research::tree_news_steps,
             // ── Vějířový graf předků (features/fan.rs) ──
             features::fan::fan_chart,
             // ── Obličeje na fotkách (features/faces.rs) ──

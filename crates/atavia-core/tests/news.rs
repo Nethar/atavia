@@ -1,6 +1,6 @@
 //! Co přibylo: porovnání rodokmenu se starším stavem a výběr větví, kde se něco našlo.
 
-use atavia_core::research::news::{Gain, NewsStatus};
+use atavia_core::research::news::{Gain, NewsStatus, steps};
 use atavia_core::research::{EvidenceState, News, Snapshot};
 use atavia_core::safety::Backups;
 use atavia_core::sources::{Citation, SourceData};
@@ -347,5 +347,56 @@ fn older_state_comes_from_backups_and_stays_untouched() {
     assert_eq!(people("2020-01-08 00:00:00").1, 3);
     drop(old);
     drop(s);
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn only_backups_with_a_different_tree_are_offered() {
+    let dir = std::env::temp_dir().join(format!("atavia-news-steps-{}", std::process::id()));
+    std::fs::remove_dir_all(&dir).ok();
+    let mut s = Store::in_memory().unwrap();
+    let backups = Backups::new(&dir, &dir.join("Strom.atavia"));
+    std::fs::create_dir_all(backups.dir()).unwrap();
+    let save = |s: &mut Store, day: u32| {
+        let file = format!("Strom 2020-01-0{day} 10-00-00.atavia");
+        s.save_as(backups.dir().join(file)).unwrap();
+    };
+    let offered = |s: &Store, root| -> Vec<String> {
+        let list = steps(
+            &Snapshot::new(s, root).unwrap(),
+            root,
+            &backups.list(),
+            None,
+        );
+        list.iter().map(|x| x[8..10].to_string()).collect()
+    };
+    let jan = s.create_person(&person("Jan", Sex::Male, vec![])).unwrap();
+    save(&mut s, 1);
+    save(&mut s, 2);
+    assert!(offered(&s, jan).is_empty(), "nic nepřibylo");
+    s.create_person(&person("Cizí", Sex::Male, vec![])).unwrap();
+    save(&mut s, 3);
+    assert_eq!(offered(&s, jan), ["02"], "bez předků rozhodují ostatní");
+
+    let karel = relative(
+        &mut s,
+        jan,
+        Relative::Parent,
+        person("Karel", Sex::Male, vec![]),
+    );
+    save(&mut s, 4);
+    // cizí člověk strom předků nemění, proto jen nejnovější ze stejných
+    assert_eq!(offered(&s, jan), ["03"]);
+    s.update_person(
+        karel,
+        &person("Karel", Sex::Male, vec![event("birth", "1850")]),
+    )
+    .unwrap();
+    std::fs::write(
+        backups.dir().join("Strom 2020-01-05 10-00-00.atavia"),
+        b"konec",
+    )
+    .unwrap();
+    assert_eq!(offered(&s, jan), ["03", "04"]);
     std::fs::remove_dir_all(&dir).ok();
 }

@@ -3,8 +3,9 @@
 // spočítá číslo na boxu jejich potomka a kliknutí je rozbalí.
 import type { NewsFact, NewsNode, NewsReport } from "./types";
 
-/** Širší strom je v okně i na papíře nečitelný. */
-export const WIDE = 1750;
+/** Širší strom je v okně i na papíře nečitelný; vysoký strom zmenší už výška, ten smí být širší. */
+const WIDE = 1750;
+export const excess = (l: { width: number; height: number }) => l.width / Math.max(WIDE, 2.2 * l.height);
 
 export interface Item {
   id: number;
@@ -53,10 +54,10 @@ export function growths(nodes: NewsNode[]): Growth[] {
 }
 
 /**
- * Strom z předků. `fits` řekne, jestli je strom dost úzký; když ne, ubírají se větvičky, dokud
- * není (`all` = nic neskrývat). `open` jsou lidé, jejichž skryté předky uživatel rozbalil.
+ * Strom z předků. `widthOver` řekne, kolikrát je strom širší, než se vejde; dokud je to víc než 1,
+ * ubírají se větvičky (`all` = nic neskrývat). `open` jsou lidé, jejichž skryté předky uživatel rozbalil.
  */
-export function branches(news: NewsReport["news"], fits: (b: Branch) => boolean, all: boolean, open: ReadonlySet<number>): Branch | null {
+export function branches(news: NewsReport["news"], widthOver: (b: Branch) => number, all: boolean, open: ReadonlySet<number>): Branch | null {
   const root = news.nodes.find((n) => n.child === null);
   if (!root) return null;
   const above = parentsOf(news.nodes);
@@ -82,17 +83,17 @@ export function branches(news: NewsReport["news"], fits: (b: Branch) => boolean,
   const groups = growths(news.nodes);
   const groupOf = new Map(groups.flatMap((g) => g.members.map((m) => [m.person.id, g] as const)));
   const none = new Set<number>();
-  for (let tree = build(root, none); !fits(tree); tree = build(root, none)) {
+  for (let tree = build(root, none), over = widthOver(tree); over > 1; tree = build(root, none), over = widthOver(tree)) {
     // větvičky: řada předků bez rozvětvení, vedle které má dítě ještě druhého rodiče
     const shown = new Map<Growth, number>();
-    const twigs: { id: number; group?: Growth; depth: number; known: number }[] = [];
+    const twigs: { id: number; child: number | null; group?: Growth; depth: number; known: number }[] = [];
     const walk = (b: Branch, depth: number, fork: boolean): { group?: Growth; known: number } | null => {
       const group = groupOf.get(b.item.id);
       if (group) shown.set(group, (shown.get(group) ?? 0) + 1);
       const ups = b.up.map((u) => walk(u, depth + 1, b.up.length > 1));
       if (ups.length > 1 || ups[0] === null) return null;
       const twig = { group: group ?? ups[0]?.group, known: (ups[0]?.known ?? 0) + (group ? 0 : 1) };
-      if (fork) twigs.push({ id: b.item.id, depth, ...twig });
+      if (fork) twigs.push({ id: b.item.id, child: b.item.node.child, depth, ...twig });
       return twig;
     };
     walk(tree, 0, false);
@@ -103,7 +104,16 @@ export function branches(news: NewsReport["news"], fits: (b: Branch) => boolean,
     // matka má v seznamu sourozence za otcem, ze dvou stejných se skryje ona
     const first = twigs[0];
     const same = twigs.filter((x) => x.group === first.group && x.depth === first.depth && x.known === first.known);
-    hidden.add(same[same.length - 1].id);
+    const last = same[same.length - 1];
+    hidden.add(last.id);
+    // obrovský strom ubývá po čtvrtinách, jinak by se rozmisťoval tisíckrát; jeden rodič vždy zbude
+    const children = new Set([last.child]);
+    if (over > 3) {
+      for (const x of twigs.slice(0, twigs.length / 4)) {
+        if (!children.has(x.child)) hidden.add(x.id);
+        children.add(x.child);
+      }
+    }
   }
   return build(root, open);
 }
