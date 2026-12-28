@@ -52,7 +52,9 @@ test("po „Celý strom“ nejsou posuvníky a plocha nepřesahuje okno", async 
   await driver.executeScript(
     "localStorage.setItem('recentFiles', JSON.stringify([{ path: arguments[0], name: 'Předci' }]));" +
       // druh stromu z předchozího souboru testů (u potomků by tu Jan byl sám)
-      "localStorage.setItem('openLastOnStart', 'true'); localStorage.removeItem('treeLook');",
+      "localStorage.setItem('openLastOnStart', 'true'); localStorage.removeItem('treeLook');" +
+      // otevřený panel Nastavení stromu zúží plochu tak, že se strom ukáže jen zčásti
+      "localStorage.removeItem('treeSettingsOpen');",
     saved,
   );
   await driver.navigate().refresh();

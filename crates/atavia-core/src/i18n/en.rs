@@ -1401,6 +1401,14 @@ pub const TEXTS: &[(&str, &str)] = &[
         "Family @{family}@ refers to person @{person}@, who is not in the file.",
     ),
     (
+        "gedcom.married_surnames#one",
+        "For {n} married woman, the file does not say that her surname is the birth surname. It was saved as the birth surname, and her surname was filled in from her husband.",
+    ),
+    (
+        "gedcom.married_surnames#other",
+        "For {n} married women, the file does not say that their surname is the birth surname. It was saved as the birth surname, and the surname was filled in from the husband.",
+    ),
+    (
         "gedcom.missing_child",
         "Family @{family}@ refers to a non-existent child @{child}@.",
     ),

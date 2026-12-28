@@ -4,7 +4,7 @@ import { test } from "node:test";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { assert, byText, click, containing, driver, el, footerButtons, gone, inModal, By, Key, newTreeWithPerson, useApp, menu } from "./helpers.mjs";
+import { assert, byText, click, containing, driver, el, footerButtons, gone, inModal, By, Key, newTreeWithPerson, useApp, menu, settled } from "./helpers.mjs";
 
 useApp();
 
@@ -66,6 +66,10 @@ test("Ctrl+Shift+S zálohuje rovnou do zapamatované složky", async () => {
   // úpravy přímo na kartě, ať je kam rozepsat změnu
   await driver.executeScript("localStorage.setItem('cardEditInline', '1')");
   await driver.navigate().refresh();
+  // po načtení okna se znovu otevře rodokmen z předchozího testu a nabídky se překreslí;
+  // klik na „Nový rodokmen“ by mezitím mohl minout
+  await el(containing("Jan Testovací", "h1"));
+  await settled();
   await newTreeWithPerson();
   // rodokmen ještě nemá složku: položka je šedá a zkratka nic neudělá
   await press();

@@ -50,6 +50,9 @@ ${person(3, "Anna", "Spojená", "F", "1920", "<Father>1</Father><Mother>2</Mothe
 <Trees/></Ancestry>`,
 );
 
+/** Okno se zavře až po záloze před spojením, a na tu program čeká až 30 s. */
+const merged = () => gone(By.css("[aria-modal]"), 45000);
+
 test("spojení s jiným rodokmenem", async () => {
   await newTree();
   await modal();
@@ -81,7 +84,7 @@ test("spojení s jiným rodokmenem", async () => {
   const before = (await call("list_backups", { path: tree }))[0]?.path;
   await driver.sleep(1100);
   await press("Spojit rodokmeny");
-  await gone(By.css("[aria-modal]"));
+  await merged();
   await el(containing("3 z 3 osob"));
   await el(containing("Anna Spojená"));
   assert.notEqual((await call("list_backups", { path: tree }))[0].path, before);
@@ -128,7 +131,7 @@ test("načtení změn ze souboru GEDCOM", async () => {
   await el(containing("1 upozornění k souboru"));
   await press("Pokračovat");
   await press("Spojit rodokmeny");
-  await gone(By.css("[aria-modal]"));
+  await merged();
   await el(containing("2 z 2 osob"));
 
   await load();
@@ -136,7 +139,7 @@ test("načtení změn ze souboru GEDCOM", async () => {
   await press("Pokračovat");
   await el(containing("žádné údaje neliší"));
   await press("Spojit rodokmeny");
-  await gone(By.css("[aria-modal]"));
+  await merged();
   await el(containing("V souboru není nic nového"));
   await el(containing("2 z 2 osob"));
 });
@@ -156,7 +159,7 @@ test("jiná poznámka ze souboru GEDCOM", async () => {
   };
   const merge = async () => {
     await press("Spojit rodokmeny");
-    await gone(By.css("[aria-modal]"));
+    await merged();
   };
   await load("Původní znění");
   await el(containing("žádné údaje neliší"));
@@ -195,7 +198,7 @@ test("použít volbu u všech podobných", async () => {
   };
   const merge = async () => {
     await press("Spojit rodokmeny");
-    await gone(By.css("[aria-modal]"));
+    await merged();
   };
   await load("Starý životopis:", 1850);
   await merge();
@@ -251,7 +254,7 @@ test("jiný rámeček a odpojení ze souboru GEDCOM", async () => {
   };
   const merge = async () => {
     await press("Spojit rodokmeny");
-    await gone(By.css("[aria-modal]"));
+    await merged();
   };
   const record = (top) =>
     `0 @a@ INDI\n1 REFN 1\n1 NAME Jan /Spojený/\n1 BIRT\n2 DATE 1890\n2 SOUR @s@\n3 PAGE 5\n3 OBJE\n4 FILE strana.png\n` +
@@ -303,7 +306,7 @@ test("přesnější datum ze souboru GEDCOM", async () => {
   };
   const merge = async () => {
     await press("Spojit rodokmeny");
-    await gone(By.css("[aria-modal]"));
+    await merged();
   };
   const chosen = (text) => inModal(By.xpath(`.//label[contains(concat(' ', @class, ' '), ' on ') and contains(., '${text}')]`));
   await load("ABT 1754");
@@ -388,7 +391,7 @@ test("odebrání a výměna snímku souborem GEDCOM", async () => {
   );
   await press("Pokračovat");
   await press("Spojit rodokmeny");
-  await gone(By.css("[aria-modal]"));
+  await merged();
 
   // ID zápisu se opisuje z exportu
   const exported = path.join(dir, "export.ged");
@@ -415,7 +418,7 @@ test("odebrání a výměna snímku souborem GEDCOM", async () => {
   await inModal(inside(containing("Vybráno: 2.", "span")));
   if (process.env.SHOT_IMAGES) writeFileSync(process.env.SHOT_IMAGES, await driver.takeScreenshot(), "base64");
   await press("Spojit rodokmeny");
-  await gone(By.css("[aria-modal]"));
+  await merged();
   await el(containing("odebráno 1, vyměněno 1"));
 
   // totéž podruhé: snímek už u zápisu není a druhý už je vyměněný
@@ -430,7 +433,7 @@ test("odebrání a výměna snímku souborem GEDCOM", async () => {
   await inModal(inside(containing("Přeskočeno: 1", "summary")));
   assert.deepEqual(await states(), [false, false, false]);
   await press("Spojit rodokmeny");
-  await gone(By.css("[aria-modal]"));
+  await merged();
   await el(containing("Rodokmen se nezměnil."));
 });
 
@@ -451,7 +454,7 @@ test("zrušení „k ověření“ ze souboru GEDCOM", async () => {
   };
   const merge = async () => {
     await press("Spojit rodokmeny");
-    await gone(By.css("[aria-modal]"));
+    await merged();
   };
   await load("2 DATE 1850\n2 _UNVERIFIED Y\n2 NOTE K ověření: podle tety\n3 _UNVERIFIED Y", "\n2 _UNVERIFIED HUSB");
   await merge();
@@ -490,7 +493,7 @@ ${people}${families}0 TRLR\n`,
   };
   await load("", "0 @f@ FAM\n1 HUSB @v@\n1 CHIL @d@\n");
   await press("Spojit rodokmeny");
-  await gone(By.css("[aria-modal]"));
+  await merged();
 
   await load(
     "0 @a@ INDI\n1 REFN w3\n1 NAME Alena /První/\n1 SEX F\n0 @b@ INDI\n1 REFN w4\n1 NAME Běta /Druhá/\n1 SEX F\n",
@@ -498,7 +501,7 @@ ${people}${families}0 TRLR\n`,
   );
   await el(containing("Druh svazku"));
   await press("Spojit rodokmeny");
-  await gone(By.css("[aria-modal]"));
+  await merged();
   await el(containing("Alena"));
   await el(containing("Běta"));
 });
