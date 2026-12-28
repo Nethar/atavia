@@ -1375,6 +1375,7 @@ pub fn run() {
             }
             features::system::setup(app.handle());
             features::system::show_window_when_ready(app.handle());
+            features::photos_drop::setup(app.handle());
             features::open_marker::start(app.handle());
             features::support::start();
             Ok(())
@@ -1562,6 +1563,7 @@ pub fn run() {
             features::media::media_save,
             features::media::media_open,
             features::media::file_preview,
+            features::photos_drop::dropped_originals,
             features::media::merge_open,
             features::media::merge_proposal,
             features::media::merge_conflicts,

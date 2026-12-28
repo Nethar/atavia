@@ -7,6 +7,8 @@
   import { isMac } from "$lib/keys";
   import type { Citation } from "$lib/types";
   import { isImagePath } from "../media/api";
+  import { droppedOriginals } from "../media/photosDrop";
+  import { tx as mediaTx } from "../media/texts";
   import RecordRow from "./RecordRow.svelte";
   import { recordHost } from "./recordHost.svelte";
   import { clipboardImages } from "./state.svelte";
@@ -25,6 +27,8 @@
   let root = $state<HTMLDivElement | null>(null);
   let waiting = $state(false);
   let dropping = $state(false);
+  /** Čeká se na originály z aplikace Fotky. */
+  let fetching = $state(false);
 
   /** Celá událost (nebo jen tyto řádky u osoby obecně): sem jde fotku vložit i přetáhnout. */
   const zone = () => (event === null ? root : (root?.closest<HTMLElement>("[data-record-zone]") ?? root));
@@ -34,6 +38,12 @@
     const rest = Math.max(0, (c.shared ?? 0) - own.length);
     const names = own.map((k) => (k === null ? tx().generalFact : (eventLabel(k) || k).toLocaleLowerCase()));
     return [names.length ? tx().sameRecord(names.join(", ")) : "", rest ? tx().elsewhere(rest) : ""].filter(Boolean).join(" · ");
+  }
+
+  async function drop(paths: string[]) {
+    const files = await droppedOriginals(paths, (on) => (fetching = on));
+    const images = files.paths.filter(isImagePath);
+    if (images.length && root && !host?.request) host?.open(event, null, [], images);
   }
 
   function onpaste(e: ClipboardEvent) {
@@ -62,7 +72,7 @@
         dropping = inside && p.type !== "drop";
         if (!inside || p.type !== "drop") return;
         const paths = p.paths.filter(isImagePath);
-        if (paths.length) host.open(event, null, [], paths);
+        if (paths.length && !fetching) drop(paths);
       })
       .then((u) => (unlisten = u))
       .catch(() => {});
@@ -79,6 +89,7 @@
   {/each}
   <span class="adds">
     <button type="button" class="link" title={tx().addRecordTitle} onclick={() => host?.open(event)}>{tx().addCitation}</button>
+    {#if fetching}<span class="fetching" role="status">{mediaTx().fetchingPhotos}</span>{/if}
     <!-- klepnutí na nápovědu připraví vložení: kurzor pak není v žádném políčku. Tabulátor ji přeskočí,
          vložit jde i z kteréhokoli políčka události nebo z „+ Pramen“ -->
     <span class="paste" class:waiting tabindex="-1" role="note" onfocus={() => (waiting = true)} onblur={() => (waiting = false)}>
@@ -89,6 +100,7 @@
 
 <style>
   .records { display: flex; flex-direction: column; gap: 0.35rem; border-radius: 0.4rem; }
+  .fetching { font-size: 0.85rem; color: var(--accent); }
   .records.dropping { outline: 2px dashed var(--accent); outline-offset: 0.25rem; }
   .adds { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.6rem; }
   .link { border: none; background: transparent; color: var(--accent); padding: 0; font-size: 0.85rem; }

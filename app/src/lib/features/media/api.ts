@@ -43,7 +43,7 @@ export interface NewMedia {
   year: string;
   comment: string;
   link: boolean;
-  /** Uložit úsporněji jako JPG (viz shrink.svelte.ts). */
+  /** Uložit úsporněji (viz shrink.svelte.ts). */
   shrink?: boolean;
 }
 
@@ -212,17 +212,19 @@ export function sorted<T extends MediaItem>(items: T[], order: SortOrder): T[] {
 
 // Nastavení, která si okno pamatuje (vkládat odkazem, řazení).
 const PREFS_KEY = "atavia.media";
-/** Velký obrázek z disku (PNG, BMP, TIFF) převést na JPG: zeptat se, vždy, nikdy. */
+/** Velký obrázek při vkládání uložit úsporněji: zeptat se, vždy, nikdy. */
 export type ShrinkMode = "ask" | "always" | "never";
 interface Prefs {
   link: boolean;
   sort: SortOrder;
-  shrink: ShrinkMode;
+  /** Dřív se jmenovalo `shrink` a „vždy“ platilo jen pro PNG, BMP a TIFF; na fotky se program zeptá znovu. */
+  large: ShrinkMode;
 }
-const DEFAULTS: Prefs = { link: false, sort: "own", shrink: "ask" };
+const DEFAULTS: Prefs = { link: false, sort: "own", large: "ask" };
 export function prefs(): Prefs {
   try {
-    return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(PREFS_KEY) ?? "{}") };
+    const { shrink, ...saved } = JSON.parse(localStorage.getItem(PREFS_KEY) ?? "{}");
+    return { ...DEFAULTS, ...(shrink === "never" && { large: shrink }), ...saved };
   } catch {
     return { ...DEFAULTS };
   }
@@ -382,8 +384,8 @@ export const api = {
   folderCheck: (dir: string) => invoke<FolderCheck>("media_folder_check", { dir }),
   moveOut: (dir: string, keepPortraits: boolean) => invoke<Edited<Shrunk>>("media_move_out", { dir, keepPortraits }),
   moveIn: () => invoke<Edited<Shrunk>>("media_move_in"),
-  /** Úspora u vybraných souborů; null = není proč se ptát. */
-  fileSavings: (paths: string[]) => invoke<(FileSaving | null)[]>("file_savings", { paths }),
+  /** Úspora u vybraných souborů (`photos` = které jsou rodinné fotky); null = není proč se ptát. */
+  fileSavings: (paths: string[], photos: string[]) => invoke<(FileSaving | null)[]>("file_savings", { paths, photos }),
   save: (id: number, path: string) => invoke<null>("media_save", { id, path }),
   open: (id: number) => invoke<null>("media_open", { id }),
   preview: (path: string) => invoke<ArrayBuffer>("file_preview", { path }),

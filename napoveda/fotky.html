@@ -29,6 +29,22 @@
   stejně jako fotky. Na kartě je poznáte podle ikony 🔊 nebo 🎬 a v jejich okně je rovnou přehrávač,
   takže vzpomínky babičky pustíte přímo v programu. Když program některý soubor přehrát neumí,
   řekne to a tlačítkem <strong>Otevřít</strong> ho pustíte v jiném programu.</p>
+<h2 id="z-aplikace-fotky">Přetažení z aplikace Fotky na Macu</h2>
+<p>Fotku z aplikace Fotky můžete přetáhnout myší rovnou na kartu osoby. Program si převezme originál, ne náhled:</p>
+<ol>
+  <li>Otevřete kartu osoby a vedle ní aplikaci Fotky.</li>
+  <li>Přetáhněte jednu nebo víc fotek na kartu. Fotky uložené v iCloudu se nejdřív stáhnou, může to chvíli trvat.</li>
+  <li>V okně vložení doplňte název a rok a klikněte na <strong>Vložit</strong>.</li>
+</ol>
+<p>Hotovo. U fotek nad 2 MB se program ještě zeptá, jestli <a href="#velky-soubor">vložit originál, nebo ho zmenšit</a>.</p>
+<details><summary>Podrobnosti a méně časté případy</summary>
+<ul>
+  <li>Fotky z iPhonu ve formátu HEIC se převedou na JPG, aby šly zobrazit i ve Windows, na webu a v knize.</li>
+  <li>Dokument (druh <strong>Dokument</strong>) a fotka přetažená <a href="#fotka-ze-souboru">k zápisu z pramene</a>
+    se nezmenšují, aby zůstalo čitelné i drobné písmo.</li>
+  <li>Když Fotky originál nedodají, okno to napíše a vloží se jen náhled. Fotku pak ve Fotkách exportujte
+    (<strong>Soubor → Exportovat</strong>) a vložte uložený soubor.</li>
+</ul></details>
 <h2 id="prehled-souboru">Všechny fotky a soubory rodokmenu</h2>
 <p>Okno <strong>Rodokmen → Fotky a soubory</strong> ukazuje všechno, co je v rodokmenu uložené, na jednom místě:</p>
 <figure class="fig"><a href="img/napoveda/vsechny-soubory.webp"><img src="img/napoveda/vsechny-soubory.webp" width="800" height="692" alt="Okno Fotky a soubory seřazené podle názvu, nahoře tlačítka pro výběr druhu" loading="lazy" decoding="async" /></a></figure>
@@ -136,22 +152,25 @@
   <li>Zápisy uzamčených osob se vynechají.</li>
   <li><a href="#prenosna-verze">Přenosná verze</a> zálohy nedělá, celé strany v ní vrátí jen tlačítko Zpět, dokud rodokmen nezavřete.</li>
 </ul></details>
-<h2 id="velky-soubor">Velký obrázek z disku</h2>
-<p>Když vkládáte velký soubor PNG, BMP nebo TIFF, program se zeptá, jestli ho uložit jako JPG, a ukáže, kolik místa
-  to ušetří. Soubor na disku se nezmění. Na víc souborů najednou se zeptá jen jednou. Stejně je to s velkými obrázky,
-  které vkládáte ze souboru GEDCOM: jedna otázka platí pro celý soubor.</p>
+<h2 id="velky-soubor">Velký obrázek při vkládání</h2>
+<p>Velké fotky a obrázky rodokmen rychle zvětší. Když vkládáte fotku v JPG nad 2 MB nebo velký soubor PNG, BMP či TIFF,
+  program se zeptá, jak ho uložit, a ukáže velikost před zmenšením a po něm. Soubor na disku se nezmění. Na víc souborů
+  najednou se zeptá jen jednou. Stejně je to s velkými PNG, BMP a TIFF, které vkládáte ze souboru GEDCOM.</p>
 <ul>
-  <li><strong>Ano, převést</strong> ho uloží jako JPG.</li>
-  <li><strong>Ne, nechat</strong> ho uloží přesně tak, jak je.</li>
-  <li><strong>Už se neptat</strong> použije stejnou odpověď i příště. Změníte ji v <strong>Nastavení → Ostatní</strong>
-    v řádku <strong>Velké obrázky z disku</strong>.</li>
+  <li><strong>Vložit originál</strong> ho uloží přesně tak, jak je.</li>
+  <li><strong>Zmenšit</strong> uloží fotku s delší stranou nejvýš 2560 bodů, to stačí na celou obrazovku i na tisk A4.
+    PNG, BMP a TIFF uloží jako JPG ve stejném rozlišení.</li>
+  <li><strong>Příště se neptat</strong> použije stejnou odpověď i příště. Změníte ji v <strong>Nastavení → Ostatní</strong>
+    v řádku <strong>Velké obrázky při vkládání</strong>.</li>
 </ul>
 <details><summary>Podrobnosti a méně časté případy</summary>
 <ul>
-  <li>Program se ptá, jen když převod soubor zmenší aspoň na polovinu a ušetří aspoň půl megabajtu.</li>
+  <li>Program se ptá, jen když se soubor zmenší aspoň na polovinu a ušetří se aspoň půl megabajtu.</li>
+  <li>U velkého JPG se neptá, když ho vkládáte jako <strong>Dokument</strong> nebo k zápisu z pramene. Uloží ho celý,
+    aby zůstalo čitelné i drobné písmo.</li>
   <li>Kresby a snímky s textem bývají v PNG menší, ty zůstanou beze změny. Stejně tak TIFF s více stránkami.</li>
   <li>Průhledné části obrázku budou v JPG bílé.</li>
-  <li>Velké JPG (od 1 MB) se uloží úsporněji ve stejném rozlišení. Kvalita se nepatrně sníží, písmo zůstane čitelné.
+  <li>Velké JPG (od 1 MB) se v okně <strong>Zmenšit snímky</strong> uloží úsporněji ve stejném rozlišení. Kvalita se nepatrně sníží, písmo zůstane čitelné.
     Nabídnou se jen snímky, u kterých se ušetří aspoň pětina místa. Skeny stažené z archivu bývají úsporné už teď,
     ty zůstanou beze změny. Jednou zmenšený snímek se podruhé nezmenší.</li>
   <li>Natočení fotky, datum pořízení i další údaje uložené ve fotce zůstanou. Fotky, které mají v souboru i video
