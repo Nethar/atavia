@@ -187,13 +187,17 @@ test("použít volbu u všech podobných", async () => {
   const life = ["Narodil se v chalupě č. 9.", "Vyučil se tkadlcem.", "Oženil se ve 24 letech.", "Měl sedm dětí.", "Zemřel na souchotiny."]
     .map((line) => `\n2 CONT ${line}`)
     .join("");
-  const load = async (note, born) => {
+  const load = async (note, born, before) => {
     const records = people.map(
       (n, i) => `0 @p${i}@ INDI\n1 REFN n${i}\n1 NAME ${n} /Hromadný/\n1 SEX ${n === "Beata" ? "F" : "M"}\n1 BIRT\n2 DATE ${born + i}\n1 NOTE ${note} ${n}${life}`,
     );
     writeFileSync(ged, `0 HEAD\n1 SOUR SKRIPT\n1 GEDC\n2 VERS 5.5.1\n1 CHAR UTF-8\n${records.join("\n")}\n0 TRLR\n`);
     await driver.executeScript("window.__mergePick = arguments[0]", ged);
     await menu("Soubor", "Importovat", "Přidat z GEDCOM nebo jiného rodokmenu…");
+    if (before) {
+      await el(containing("Spojované (3)"));
+      await before();
+    }
     await press("Pokračovat");
   };
   const merge = async () => {
@@ -203,9 +207,28 @@ test("použít volbu u všech podobných", async () => {
   await load("Starý životopis:", 1850);
   await merge();
 
-  await load("Nový životopis:", 1860);
+  // malé okno: seznam osob se dá posunout, rozdíly se i tak ukážou odshora
+  await load("Nový životopis:", 1860, async () => {
+    await driver.executeScript(
+      "const b = document.querySelector('[aria-modal] .body'); b.style.maxHeight = '9rem'; b.scrollTop = 9999; if (!b.scrollTop) throw new Error('seznam nejde posunout')",
+    );
+  });
+  const whole = (text) => inModal(By.xpath(`.//*[contains(@class, 'whole')]//label[contains(., '${text}')]`));
+  await whole("Vše původní");
+  assert.equal(await driver.executeScript("return document.querySelector('[aria-modal] .body').scrollTop"), 0);
+  await driver.executeScript("document.querySelector('[aria-modal] .body').style.maxHeight = ''");
   // volba se nabídne podobným až u políčka, kde uživatel vybral
   assert.equal((await driver.findElements(By.xpath("//*[@aria-modal]//button[contains(., 'podobných')]"))).length, 0);
+  // volba pro celý rodokmen platí pro všechno, jedna změna u osoby ji zruší
+  const isOn = async (text) => (await (await whole(text)).getAttribute("class")).split(" ").includes("on");
+  await (await whole("Vše importované")).click();
+  assert.equal(await isOn("Vše importované"), true);
+  assert.equal((await driver.findElements(By.css("[aria-modal] .conflicts .option.on"))).length, 6);
+  if (process.env.SHOT_ALL) writeFileSync(process.env.SHOT_ALL, await driver.takeScreenshot(), "base64");
+  await (await whole("Vše původní")).click();
+  assert.equal(await isOn("Vše importované"), false);
+  await (await inModal(By.xpath("(.//*[contains(@class, 'answers')]//label[contains(., 'Nechat obě')])[1]"))).click();
+  assert.equal(await isOn("Vše původní"), false);
   await (await inModal(By.xpath("(.//*[contains(@class, 'answers')]//label[contains(., 'Použít importovanou')])[2]"))).click();
   const chosen = (text) => driver.findElements(By.xpath(`//*[@aria-modal]//label[contains(concat(' ', @class, ' '), ' on ') and contains(., '${text}')]`));
   assert.equal((await chosen("Použít importovanou")).length, 1);
@@ -213,7 +236,10 @@ test("použít volbu u všech podobných", async () => {
     await driver.sleep(9000);
     writeFileSync(process.env.SHOT_NOTES, await driver.takeScreenshot(), "base64");
   }
-  await (await inModal(inside(byText("Použít u všech podobných (3)", "button")))).click();
+  // odkaz se objeví na novém řádku těsně u spodního okraje posuvné části okna, kde na něj nejde kliknout
+  const similar = await inModal(inside(byText("Použít u všech podobných (3)", "button")));
+  await driver.executeScript("arguments[0].scrollIntoView({ block: 'center' })", similar);
+  await similar.click();
   await inModal(inside(containing("Použito u všech podobných (3)", "span")));
   assert.equal((await chosen("Použít importovanou")).length, 3);
   // data narození jsou jiný údaj, zůstala na hodnotě tohoto rodokmenu
@@ -284,7 +310,7 @@ test("jiný rámeček a odpojení ze souboru GEDCOM", async () => {
   // soubor jen s odpojením: nikdo nepřibude, partnerka odejde ze svazku
   await load("0 _REMOVE\n1 _PERSON m1\n2 NAME Božena /Spojená/\n1 _FROM 1\n2 NAME Jan /Spojený/");
   await inModal(inside(containing("odpojit", "label")));
-  await (await inModal(inside(byText("vše importované", "button")))).click();
+  await (await inModal(inside(containing("Vše importované", "label")))).click();
   await merge();
   await load("0 _REMOVE\n1 _PERSON m1\n2 NAME Božena /Spojená/\n1 _FROM 1\n2 NAME Jan /Spojený/");
   await el(containing("žádné údaje neliší"));
