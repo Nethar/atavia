@@ -4,7 +4,7 @@ import { localized } from "$lib/i18n";
 export const tx = localized({
   cs: {
     menu: "Uložit zmenšenou kopii…",
-    menuTitle: "Kopie rodokmenu s menšími fotkami, třeba k poslání e-mailem",
+    menuTitle: "Kopie rodokmenu s menšími fotkami, vhodná k poslání e-mailem",
     title: "Uložit zmenšenou kopii",
     intro: "Uloží celý rodokmen do dalšího souboru, ve kterém fotky a snímky zaberou méně místa. Hodí se třeba k poslání e-mailem. Otevřený rodokmen se nezmění.",
     measuring: "Počítám, jak velká kopie bude…",
