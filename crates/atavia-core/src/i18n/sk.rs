@@ -1719,6 +1719,10 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("error.rodz_damaged", "archív RODZ je poškodený: {detail}"),
     ("error.xml", "chybné XML: {detail}"),
     ("error.unknown_format", "nepodporovaný formát súboru"),
+    (
+        "error.rod_too_old",
+        "rodokmeň je uložený v príliš starej verzii programu ({version}), ktorú nemožno načítať; otvorte ho a uložte v Ancestry 1.0.13 až 1.0.16 a potom ho otvorte znova tu",
+    ),
     // ── hlášky okna ──
     ("app.save_failed", "Súbor sa nepodarilo uložiť: {detail}"),
     (

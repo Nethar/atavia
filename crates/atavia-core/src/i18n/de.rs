@@ -1645,6 +1645,10 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("error.xml", "fehlerhaftes XML: {detail}"),
     ("error.unknown_format", "nicht unterstütztes Dateiformat"),
     (
+        "error.rod_too_old",
+        "der Stammbaum wurde mit einer zu alten Programmversion ({version}) gespeichert und kann nicht gelesen werden; öffnen und speichern Sie ihn in Ancestry 1.0.13 bis 1.0.16 und öffnen Sie ihn dann hier erneut",
+    ),
+    (
         "app.save_failed",
         "Die Datei konnte nicht gespeichert werden: {detail}",
     ),

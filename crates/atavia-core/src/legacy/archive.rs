@@ -4,7 +4,7 @@ use std::io::{Cursor, Read};
 use std::path::Path;
 
 use super::text::decode;
-use super::{LegacyError, LegacyMediaKind, LegacyTree, MediaFiles, rod, rodx};
+use super::{LegacyError, LegacyMediaKind, LegacyTree, MediaFiles, rod, rod_tags, rodx};
 
 /// Normalizuje cestu v archivu: `photos\photo1.jpg` → `photos/photo1.jpg`, malá písmena.
 fn norm(path: &str) -> String {
@@ -188,6 +188,12 @@ pub fn open_legacy_file(path: &Path, password: Option<&str>) -> Result<LegacyTre
             .extension()
             .is_some_and(|e| e.eq_ignore_ascii_case("rod"))
     {
+        if let Some(version) = rod_tags::too_old(&text) {
+            return Err(LegacyError::TooOld(version));
+        }
+        if rod_tags::detect(&text) {
+            return Ok(rod_tags::parse(&text, &path.with_extension("")));
+        }
         let (mut tree, heads) = rod::parse(&text);
         let files = read_rod_dir(path);
         attach_media(&mut tree, &heads, &files, &ROD_NAMES);

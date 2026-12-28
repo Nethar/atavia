@@ -1580,6 +1580,10 @@ pub const TEXTS: &[(&str, &str)] = &[
     ),
     ("error.xml", "invalid XML: {detail}"),
     ("error.unknown_format", "unsupported file format"),
+    (
+        "error.rod_too_old",
+        "the family tree was saved by a version that is too old to read ({version}); open and save it in Ancestry 1.0.13 to 1.0.16, then open it here again",
+    ),
     // ── window messages ──
     ("app.save_failed", "Could not save the file: {detail}"),
     (

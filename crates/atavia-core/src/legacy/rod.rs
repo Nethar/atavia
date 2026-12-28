@@ -1,4 +1,5 @@
-//! Čtení nejstaršího textového formátu `.rod` (Ancestry do verze 1.0.20).
+//! Čtení textového formátu `.rod` (Ancestry 1.0.17 až 1.0.20). Ještě starší tvar
+//! čte modul `rod_tags`.
 //!
 //! Soubor je posloupnost řádků: klíč v hranatých závorkách (`[jmeno]`) a za ním
 //! hodnota, u seznamů nejdřív počet položek. `<osoba>` a `<svatba>` začínají nový
