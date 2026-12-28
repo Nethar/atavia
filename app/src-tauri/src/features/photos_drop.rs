@@ -1,6 +1,7 @@
 //! Fotky přetažené z aplikace Fotky na Macu.
 //!
-//! Fotky při přetažení nabízejí dvě věci: cestu ke zmenšenému náhledu uvnitř své knihovny
+//! Fotky při přetažení nabízejí dvě věci: cestu do své knihovny (je-li originál
+//! jen v iCloudu, vede ke zmenšenému náhledu)
 //! a příslib, že soubor v plné kvalitě vytvoří, až si o něj cíl řekne. Okno programu předává
 //! stránce jen cesty, vložil by se tedy náhled. Příslib jde převzít jedině v okamžiku puštění,
 //! proto se tu obsluha puštění doplní: originály se začnou ukládat do dočasné složky a stránka
@@ -214,7 +215,10 @@ mod mac {
         let mut files = vec![Vec::new(); pending.promised.len()];
         for _ in 0..pending.promised.iter().sum() {
             match pending.received.recv_timeout(WAIT) {
-                Ok((i, Some(path))) if path.is_file() => files[i].push(readable(path)),
+                Ok((i, Some(path))) if path.is_file() => {
+                    let dir = path.parent().map(Path::to_path_buf).unwrap_or_default();
+                    files[i].push(readable(path, &dir));
+                }
                 Ok(_) => {}
                 Err(_) => break,
             }
@@ -226,7 +230,10 @@ mod mac {
                 found.sort();
                 out.extend(found.iter().map(|p| p.to_string_lossy().into_owned()));
                 if found.is_empty() {
-                    out.push(paths[i].clone());
+                    // originál v knihovně může být HEIC; do ní se nic nezapisuje
+                    let dir = folder().join(format!("nahradni-{i}"));
+                    let path = readable(PathBuf::from(&paths[i]), &dir);
+                    out.push(path.to_string_lossy().into_owned());
                 }
             }
             out
@@ -242,12 +249,15 @@ mod mac {
 
     /// Fotku ve formátu Applu převede na JPG v plném rozlišení, aby byla vidět i na jiných
     /// počítačích, v knize a na webu. Když se to nepovede, zůstane, jaká je.
-    fn readable(path: PathBuf) -> PathBuf {
+    fn readable(path: PathBuf, dir: &Path) -> PathBuf {
         let ext = atavia_core::media::extension(&path.to_string_lossy());
         if !APPLE_ONLY.contains(&ext.as_str()) {
             return path;
         }
-        let jpeg = path.with_extension("jpg");
+        let _ = std::fs::create_dir_all(dir);
+        let jpeg = dir
+            .join(path.file_name().unwrap_or_default())
+            .with_extension("jpg");
         let done = std::process::Command::new("/usr/bin/sips")
             .args(["-s", "format", "jpeg", "-s", "formatOptions", "90"])
             .arg(&path)
