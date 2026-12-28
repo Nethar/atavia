@@ -285,3 +285,170 @@ fn children_of_joined_unions_are_sorted_by_birth() {
         .collect();
     assert_eq!(order, ["1878", "1880", "1883", "1886"]);
 }
+
+/// Rodič nebo dítě: (křestní jméno, příjmení, rodné příjmení). Prázdné křestní jméno = nezapsaný.
+type Names<'a> = (&'a str, &'a str, &'a str);
+
+const NOBODY: Names = ("", "", "");
+
+/// Jan Novák s rodiči zapsaný do rodokmenu.
+fn add_jan(s: &mut Store, birth: &str, father: Names, mother: Names) -> i64 {
+    let jan = s
+        .create_person(&person("Jan", "Novák", Sex::Male, birth, ""))
+        .unwrap();
+    for (relative, sex, (given, surname, maiden)) in [
+        (Relative::Parent, Sex::Male, father),
+        (Relative::Parent, Sex::Female, mother),
+    ] {
+        if given.is_empty() {
+            continue;
+        }
+        let mut p = person(given, surname, sex, "", "");
+        p.events.clear();
+        if !maiden.is_empty() {
+            p.names.push(Name {
+                surname: maiden.into(),
+                kind: NameKind::Birth,
+                ..Default::default()
+            });
+        }
+        s.add_relative(jan, relative, &RelativeSource::New(p))
+            .unwrap();
+    }
+    jan
+}
+
+/// Míra shody a důvody u dvou Janů Nováků s danými narozeními a rodiči.
+fn two_jans(births: [&str; 2], a: [Names; 2], b: [Names; 2]) -> Option<(u32, Vec<String>)> {
+    let mut s = Store::in_memory().unwrap();
+    let first = add_jan(&mut s, births[0], a[0], a[1]);
+    let second = add_jan(&mut s, births[1], b[0], b[1]);
+    s.find_duplicates()
+        .unwrap()
+        .into_iter()
+        .find(|p| (p.a.id, p.b.id) == (first, second))
+        .map(|p| (p.score, p.reasons))
+}
+
+const YEAR: [&str; 2] = ["1798", "1798"];
+const JOSEF: Names = ("Josef", "Novák", "");
+const ANNA: Names = ("Anna", "Nováková", "Dvořáková");
+
+#[track_caller]
+fn assert_reason(found: Option<(u32, Vec<String>)>, score: u32, reason: &str) {
+    let (s, reasons) = found.expect("dvojice se má nabídnout");
+    assert_eq!(s, score, "{reasons:?}");
+    let parents: Vec<&String> = reasons
+        .iter()
+        .filter(|r| r.contains("stejného jména"))
+        .collect();
+    if reason.is_empty() {
+        assert!(parents.is_empty(), "{reasons:?}");
+    } else {
+        assert_eq!(parents, [reason], "{reasons:?}");
+    }
+}
+
+#[test]
+fn name_and_birth_year_give_at_most_70() {
+    let none = [NOBODY; 2];
+    assert_reason(two_jans(YEAR, none, none), 70, "");
+    // období není celé datum, i když je zapsané stejně
+    let period = ["1795-1800"; 2];
+    assert!(two_jans(period, none, none).is_none_or(|p| p.0 <= 70));
+    assert!(two_jans(["3.1798"; 2], none, none).unwrap().0 <= 70);
+    assert_reason(two_jans(["3.4.1798"; 2], none, none), 90, "");
+}
+
+#[test]
+fn parents_have_the_same_name_only_when_both_do() {
+    let both = [JOSEF, ANNA];
+    assert_reason(two_jans(YEAR, both, both), 80, "rodiče stejného jména");
+    assert_reason(
+        two_jans(YEAR, both, [JOSEF, NOBODY]),
+        75,
+        "otec stejného jména",
+    );
+    assert_reason(
+        two_jans(YEAR, both, [NOBODY, ANNA]),
+        75,
+        "matka stejného jména",
+    );
+}
+
+#[test]
+fn differently_named_parents_rule_the_pair_out() {
+    let both = [JOSEF, ANNA];
+    let marie = ("Marie", "Nováková", "Dvořáková");
+    for other in [
+        // jeden rodič se shoduje, druhý ne
+        [JOSEF, marie],
+        [("Karel", "Novák", ""), ANNA],
+        // křestní jméno otce je stejné, příjmení jiné
+        [("Josef", "Svoboda", ""), NOBODY],
+        // stejné křestní jméno matky, ale jiné rodné příjmení
+        [JOSEF, ("Anna", "Nováková", "Svobodová")],
+        [("Karel", "Novák", ""), NOBODY],
+    ] {
+        assert_eq!(two_jans(YEAR, both, other), None, "{other:?}");
+    }
+    // stejný den narození a jeden stejný rodič: u druhého je spíš chyba v zápisu
+    let day = ["3.4.1798"; 2];
+    assert_reason(
+        two_jans(day, both, [JOSEF, marie]),
+        95,
+        "otec stejného jména",
+    );
+    assert_eq!(two_jans(day, both, [("Karel", "Novák", ""), marie]), None);
+}
+
+#[test]
+fn another_spelling_of_a_parent_keeps_the_pair() {
+    let both = [JOSEF, ANNA];
+    for (other, score, reason) in [
+        // německý a latinský zápis
+        (
+            [("Joseph", "Nowak", ""), ("Anna", "Nowak", "Dworzak")],
+            80,
+            "rodiče stejného jména",
+        ),
+        // matka jen pod rodným příjmením
+        (
+            [JOSEF, ("Anna", "Dvořáková", "")],
+            80,
+            "rodiče stejného jména",
+        ),
+        // matka jen pod příjmením po sňatku, i když zapsaným jako rodné
+        (
+            [JOSEF, ("Anna", "Nováková", "")],
+            80,
+            "rodiče stejného jména",
+        ),
+        (
+            [JOSEF, ("Anna", "Nováková", "Nováková")],
+            80,
+            "rodiče stejného jména",
+        ),
+        // příjmení rodiče chybí
+        ([("Josef", "", ""), ANNA], 75, "matka stejného jména"),
+        ([JOSEF, ("Anna", "", "")], 75, "otec stejného jména"),
+        // zkratka, překlep a neznámé jméno
+        ([("J.", "Novák", ""), ANNA], 75, "matka stejného jména"),
+        ([("Josev", "Novák", ""), ANNA], 75, "matka stejného jména"),
+        ([JOSEF, ("neznámá", "", "")], 75, "otec stejného jména"),
+        ([JOSEF, ("N.", "", "")], 75, "otec stejného jména"),
+    ] {
+        assert_reason(two_jans(YEAR, both, other), score, reason);
+        assert_reason(two_jans(YEAR, other, both), score, reason);
+    }
+    // jednou jen rodné příjmení, podruhé jen příjmení po sňatku
+    assert_reason(
+        two_jans(
+            YEAR,
+            [JOSEF, ("Anna", "Dvořáková", "")],
+            [JOSEF, ("Anna", "Nováková", "")],
+        ),
+        75,
+        "otec stejného jména",
+    );
+}
