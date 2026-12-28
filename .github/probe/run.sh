@@ -2,19 +2,24 @@
 mkdir -p out in; sw_vers
 swiftc -O -o gen .github/probe/gen.swift && swiftc -o probe .github/probe/probe.swift || exit 1
 ./gen in/IMG_0001.jpg; sips -s format heic in/IMG_0001.jpg --out in/IMG_0002.heic >/dev/null; ls -l in
-open -a Photos; sleep 12; screencapture -x out/1.png
-osascript -e 'tell application "System Events" to key code 36' ; sleep 3
-osascript -e 'tell application "System Events" to key code 36' ; sleep 2
-screencapture -x out/2.png
 ax() { osascript -e "tell application \"System Events\" to tell process \"Photos\" to $1"; }
-ax 'click button "Create New…" of window "Choose Library"' || ax 'click (first button of window "Choose Library" whose name starts with "Create")'
-sleep 4; screencapture -x out/2b.png
-osascript -e 'tell application "System Events" to key code 36'; sleep 10; screencapture -x out/2c.png
-ax 'click (first button of window 1 whose name is "Get Started")'; sleep 5; screencapture -x out/2d.png
-for f in in/IMG_0001.jpg in/IMG_0002.heic; do
-osascript -e "with timeout of 60 seconds" -e "tell application \"Photos\" to import POSIX file \"$PWD/$f\" skip check duplicates yes" -e "end timeout"; sleep 5
-done
-screencapture -x out/3.png
+key() { osascript -e "tell application \"System Events\" to key code $1"; }
+shot() { screencapture -x out/$1.png; }
+open -a Photos
+for i in $(seq 12); do sleep 5; ax 'get name of windows' | grep -q "Choose Library" && break; key 36; done
+shot 1; ax 'click (first button of window "Choose Library" whose name starts with "Create")'
+sleep 4; key 36; sleep 10; shot 2
+osascript -e 'with timeout of 15 seconds' -e 'tell application "Photos" to quit' -e 'end timeout'; sleep 3; pkill -x Photos; sleep 2
+open -a Photos; sleep 10; key 36; sleep 3; shot 3
+osascript -e "with timeout of 40 seconds" -e "tell application \"Photos\" to import {POSIX file \"$PWD/in/IMG_0001.jpg\", POSIX file \"$PWD/in/IMG_0002.heic\"} skip check duplicates true" -e "end timeout"
+sleep 4; shot 4
+osascript -e "with timeout of 10 seconds" -e 'tell application "Photos" to count media items' -e "end timeout" | tee out/count.txt
+if ! grep -q "[1-9]" out/count.txt; then
+  open -a Photos in/IMG_0001.jpg in/IMG_0002.heic; sleep 12; shot 5
+  ax 'get entire contents of window 1' > out/ui-import.txt 2>&1
+  ax 'click (first button of window 1 whose name starts with "Import All")' || ax 'click (first button of toolbar 1 of window 1 whose name starts with "Import All")' || key 36
+  sleep 12; shot 6; ax 'keystroke "1" using command down'; sleep 3
+fi
 osascript -e 'tell application "Photos" to activate' -e 'tell application "System Events" to tell process "Photos"' -e 'set position of window 1 to {0, 30}' -e 'set size of window 1 to {640, 600}' -e 'end tell'
 sleep 3; screencapture -x out/4.png
 osascript -e 'tell application "System Events" to tell process "Photos" to get entire contents of window 1' > out/ui.txt 2>&1
