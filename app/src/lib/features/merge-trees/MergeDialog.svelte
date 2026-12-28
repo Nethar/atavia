@@ -286,7 +286,7 @@
   }
 
   const allChoice = (c: Conflict, other: boolean): Choice => (c.notes.length ? allNotes(c, other) : other);
-  /** Volba pro celý rodokmen: vše původní, vše importované, nebo (`null`) podle výběru u osob. */
+  /** Volba pro celý rodokmen: vše původní, vše importované, nebo (`null`) každý údaj zvlášť. */
   let whole = $state<boolean | null>(null);
   /** Výběr u osob před volbou pro celý rodokmen, aby se k němu dalo vrátit. */
   let own: Record<string, Choice> = {};
@@ -493,6 +493,7 @@
     {#if !conflicts.length}
       {#if persons.length || !(images.changes.length || images.skipped.length)}<p>{tx().noConflicts}</p>{/if}
     {:else}
+      <div class="top">
       <p class="muted small">
         {tx().conflictsIntro}
         {#if conflicts.some((c) => c.finer)}{tx().finerIntro}{/if}
@@ -505,6 +506,7 @@
             <span><b>{label}</b><br /><span class="muted">{hint}</span></span>
           </label>
         {/each}
+      </div>
       </div>
       {#snippet similarChoice(c: Conflict)}
         {@const all = similar(c)}
@@ -660,7 +662,14 @@
   .sex { display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--unknown); margin-right: 0.4rem; }
   .sex.M { background: var(--male); }
   .sex.F { background: var(--female); }
-  .whole { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.35rem 0.6rem; margin-bottom: 1.2rem; }
+  /* zůstává nahoře, posouvá se jen seznam pod ní; v nízkém okně by seznamu nezbylo místo */
+  .top { margin: -1rem -1rem 0; padding: 1rem 1rem 0.8rem; background: var(--panel); border-bottom: 1px solid var(--border); }
+  @media (min-height: 34rem) {
+    .top { position: sticky; top: -1rem; z-index: 1; }
+    .conflicts label { scroll-margin-top: 11rem; }
+  }
+  :global(.images) + .top { margin-top: 0; }
+  .whole { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.35rem 0.6rem; }
   .whole .label { grid-column: 1 / -1; font-weight: 600; }
   .whole .option { gap: 0.6rem; padding: 0.75rem 0.8rem; border-width: 2px; border-radius: 0.5rem; }
   .whole .option:hover { border-color: var(--accent); }
