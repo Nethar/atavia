@@ -8,6 +8,7 @@ test("Okno exportu webu a ochrana soukromí", async () => {
   await newTreeWithPerson();
   await menu("Tisk a export", "Webové stránky…");
   await el(containing("Web bude mít 1 osobu"));
+  await el(containing("Jeden soubor k poslání bude mít asi"));
 
   // vyplněný nadpis má plnou barvu textu, i když je v šedém popisku
   const [filled, text] = await driver.executeScript(

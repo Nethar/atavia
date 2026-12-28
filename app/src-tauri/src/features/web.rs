@@ -81,7 +81,9 @@ pub async fn table_export_save(
 
 // ── webové stránky ──
 
-use atavia_core::web::site::{Field, Privacy, Profile, Protection, Step, Target, Theme, survey};
+use atavia_core::web::site::{
+    Field, Privacy, Profile, Protection, SingleSize, Step, Target, Theme, single_size, survey,
+};
 use atavia_core::web::{SiteOptions, SiteSummary};
 use tauri_plugin_opener::OpenerExt;
 
@@ -143,6 +145,15 @@ pub async fn web_export_summary(
     read_tree(&state, |s| web::summary(s, &options))
 }
 
+/// Odhad velikosti webu v jednom souboru.
+#[tauri::command]
+pub async fn web_export_size(
+    options: SiteOptions,
+    app: tauri::AppHandle,
+) -> Result<SingleSize, UiError> {
+    read_tree_bg(app, move |s| single_size(s, &options)).await
+}
+
 /// Úvodní stránka webu pro náhledy motivů.
 #[tauri::command]
 pub async fn web_export_home(
@@ -156,6 +167,7 @@ pub async fn web_export_home(
 pub struct WebExportResult {
     people: usize,
     media: usize,
+    portraits: usize,
     /// Hlavní stránka (u exportu do složky), aby ji šlo otevřít.
     index: Option<String>,
 }
@@ -230,6 +242,7 @@ pub async fn web_export_save(
         Ok(WebExportResult {
             people: site.people,
             media: site.media,
+            portraits: site.portraits,
             index,
         })
     })

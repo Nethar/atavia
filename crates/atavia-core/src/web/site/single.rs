@@ -3,7 +3,8 @@
 //! Všechny stránky běžného webu jsou v jednom dokumentu jako oddíly; zobrazí se vždy
 //! ten, na který vede odkaz (`#osoba-12`, CSS `:target`), takže prohlížení funguje
 //! i bez JavaScriptu, třeba v náhledu souborů v telefonu. Obrázky jsou vložené
-//! přímo do souboru (data URI). Skript webu je v souboru také, kvůli filtrům, řazení
+//! přímo do souboru (data URI), každý jen jednou: co je na víc místech (portréty), je ve stylech
+//! na konci stránky jako pozadí a na místě obrázku stojí prázdný se stejnými rozměry. Skript webu je v souboru také, kvůli filtrům, řazení
 //! a rozbalení větví i kvůli stromu a hledání; kde skripty neběží, tyto prvky se neukážou.
 //! Mapa v jednom souboru není.
 
@@ -12,6 +13,8 @@ use std::fmt::Write;
 use std::io::Result;
 
 use atavia_seal::base64;
+
+use crate::media::print::printable_size;
 
 use super::{Progress, Site, SiteOptions, Step};
 
@@ -30,6 +33,10 @@ html:not(.js) :is(.top .search, .big-search, a[href="#strom"], a[href^="#strom--
 .page #rody--generace:target, .page #rody--generace:has(:target) { display: block !important; }
 .page:has(#rody--generace:target, #rody--generace :target) .view-switch a[data-view="rody--rody"] { background: var(--panel); color: inherit; }
 .page:has(#rody--generace:target, #rody--generace :target) .view-switch a[data-view="rody--generace"] { background: var(--accent); color: #fff; }
+img[data-image] { background-repeat: no-repeat; background-position: 50% 50%; background-size: cover; background-origin: content-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.portrait[data-image] { background-position: 50% 0; }
+a[data-file] { cursor: pointer; }
+html:not(.js) .button[data-file] { display: none; }
 "##;
 
 fn page_key(path: &str) -> Option<&str> {
@@ -70,22 +77,71 @@ struct Rewriter<'a> {
     media: &'a HashMap<&'a str, &'a [u8]>,
     /// Vložit obrázky do stránky; jinak zůstanou jejich cesty (rozšifruje je lock.js).
     embed: bool,
-    /// Hotové data URI podle cesty (obrázek bývá na víc stránkách).
-    uris: HashMap<String, String>,
+    /// Kolikrát se obrázek na stránkách ukazuje.
+    uses: HashMap<String, usize>,
+    /// Obrázky na víc místech v pořadí, jak přišly; jejich obsah patří do stylů.
+    shared: Vec<String>,
+    /// Pořadí v `shared` a prázdný obrázek stejných rozměrů.
+    blanks: HashMap<String, (usize, String)>,
+}
+
+/// Vložený soubor jako adresa.
+fn data_uri(path: &str, data: &[u8]) -> String {
+    format!("data:{};base64,{}", mime(path), base64(data))
+}
+
+/// Prázdný obrázek s rozměry skutečného, aby na stránce zabral stejné místo.
+/// `None` u formátu, jehož rozměry přečíst nejde.
+fn blank(data: &[u8]) -> Option<String> {
+    let (w, h) = printable_size(data).or_else(|| {
+        let s = imagesize::blob_size(data).ok()?;
+        Some((s.width.try_into().ok()?, s.height.try_into().ok()?))
+    })?;
+    (w > 0 && h > 0).then(|| {
+        format!(
+            "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='{w}' height='{h}'/%3E"
+        )
+    })
+}
+
+const IMAGE: &str = " src=\"media/";
+
+/// Kolikrát je který obrázek ve stránkách webu.
+fn count_uses<'a>(pages: impl Iterator<Item = &'a str>) -> HashMap<String, usize> {
+    let mut uses = HashMap::new();
+    for html in pages {
+        for (i, _) in html.match_indices(IMAGE) {
+            let path = &html[i + " src=\"".len()..];
+            if let Some(end) = path.find('"') {
+                *uses.entry(path[..end].to_string()).or_default() += 1;
+            }
+        }
+    }
+    uses
 }
 
 impl Rewriter<'_> {
-    fn data_uri(&mut self, path: &str) -> Option<String> {
-        if let Some(u) = self.uris.get(path) {
-            return Some(u.clone());
-        }
-        let data = self.media.get(path)?;
+    /// Hodnota `src` obrázku; opakovaný obrázek k ní přidá i svůj atribut `data-image`.
+    fn src(&mut self, path: &str) -> String {
+        let Some(data) = self.media.get(path) else {
+            return String::new();
+        };
         if !self.embed {
-            return Some(path.to_string());
+            return path.to_string();
         }
-        let uri = format!("data:{};base64,{}", mime(path), base64(data));
-        self.uris.insert(path.to_string(), uri.clone());
-        Some(uri)
+        if let Some((n, blank)) = self.blanks.get(path) {
+            return format!("{blank}\" data-image=\"{n}");
+        }
+        if self.uses.get(path).is_some_and(|n| *n > 1)
+            && let Some(blank) = blank(data)
+        {
+            let n = self.shared.len();
+            let value = format!("{blank}\" data-image=\"{n}");
+            self.shared.push(path.to_string());
+            self.blanks.insert(path.to_string(), (n, blank));
+            return value;
+        }
+        data_uri(path, data)
     }
 
     fn href(&mut self, page: &str, value: &str) -> String {
@@ -97,7 +153,11 @@ impl Rewriter<'_> {
             };
         }
         if value.starts_with("media/") {
-            return self.data_uri(value).unwrap_or_else(|| "#".into());
+            return match self.media.get(value) {
+                Some(_) if !self.embed => value.to_string(),
+                Some(data) => data_uri(value, data),
+                None => "#".into(),
+            };
         }
         let (target, frag) = match value.split_once('#') {
             Some((t, f)) => (t, Some(f)),
@@ -115,9 +175,13 @@ impl Rewriter<'_> {
         }
     }
 
+    fn is_image(&self, path: &str) -> bool {
+        self.uses.contains_key(path) && self.media.contains_key(path)
+    }
+
     /// Přepíše odkazy, zdroje obrázků, id a odkazy skriptů na ně v obsahu stránky.
     fn rewrite(&mut self, page: &str, html: &str) -> String {
-        const ATTRS: [&str; 7] = [
+        const ATTRS: [&str; 8] = [
             " href=\"",
             " src=\"",
             " id=\"",
@@ -125,6 +189,7 @@ impl Rewriter<'_> {
             " data-view=\"",
             " data-gen=\"",
             " data-filter=\"",
+            " style=\"object-position:",
         ];
         let mut out = String::with_capacity(html.len());
         let mut pos = 0;
@@ -152,18 +217,26 @@ impl Rewriter<'_> {
                 break;
             };
             let value = &html[start..start + len];
+            // odkaz na celý obrázek by ho vložil podruhé; otevře a stáhne ho app.js ze stránky
+            if attr == " href=\"" && self.embed && self.is_image(value) {
+                out.push_str(&html[pos..i]);
+                let name = value.rsplit('/').next().unwrap_or(value);
+                let _ = write!(out, " data-file=\"{name}");
+                pos = start + len;
+                continue;
+            }
             out.push_str(&html[pos..start]);
             let new = match attr {
                 " href=\"" | " action=\"" => self.href(page, value),
-                " src=\"" if value.starts_with("media/") => {
-                    self.data_uri(value).unwrap_or_default()
-                }
+                " src=\"" if value.starts_with("media/") => self.src(value),
                 " src=\"" => value.to_string(),
                 // selektor začíná id seznamu nebo tabulky
                 " data-filter=\"" => match value.strip_prefix('#') {
                     Some(rest) => format!("#{page}--{rest}"),
                     None => value.to_string(),
                 },
+                // střed portrétu platí i pro obrázek na pozadí
+                " style=\"object-position:" => format!("{value};background-position:{value}"),
                 _ => format!("{page}--{value}"),
             };
             out.push_str(&new);
@@ -203,7 +276,9 @@ pub(crate) fn single_html(
         pages: &keys,
         media: &media,
         embed,
-        uris: HashMap::new(),
+        uses: count_uses(pages.iter().filter_map(|(_, html)| main_content(html))),
+        shared: Vec::new(),
+        blanks: HashMap::new(),
     };
 
     // záhlaví a nabídka z úvodní stránky, patička také
@@ -254,6 +329,18 @@ pub(crate) fn single_html(
             rw.rewrite(key, content)
         );
     }
+    let mut images = String::new();
+    if !rw.shared.is_empty() {
+        images.push_str("<style>\n");
+        for (n, path) in rw.shared.iter().enumerate() {
+            let uri = data_uri(path, media[path.as_str()]);
+            let _ = writeln!(
+                images,
+                "img[data-image=\"{n}\"] {{ background-image: url({uri}); }}"
+            );
+        }
+        images.push_str("</style>\n");
+    }
     // údaje pro strom a hledání; „<“ je jen v textech a nesmí ukončit skript
     let data = site
         .files
@@ -263,7 +350,7 @@ pub(crate) fn single_html(
         .unwrap_or_default();
     let _ = write!(
         s,
-        "</main>\n{footer}\n{bar}\n<script>\n{data}\n{script}</script>\n</body>\n</html>\n"
+        "</main>\n{footer}\n{bar}\n{images}<script>\n{data}\n{script}</script>\n</body>\n</html>\n"
     );
     Ok(s.into_bytes())
 }
@@ -284,7 +371,9 @@ mod tests {
             pages: &pages,
             media: &media,
             embed: true,
-            uris: HashMap::new(),
+            uses: [("media/5.png".to_string(), 1)].into_iter().collect(),
+            shared: Vec::new(),
+            blanks: HashMap::new(),
         };
         let out = rw.rewrite(
             "osoby",
@@ -300,5 +389,15 @@ mod tests {
         );
         assert!(out.contains(r##"href="https://x.cz/a.html""##), "{out}");
         assert!(out.contains(r##"href="#osoby--l-B""##), "{out}");
+        // střed portrétu platí i pro pozadí; odkaz na celý obrázek ho nevloží znovu
+        let out = rw.rewrite(
+            "osoba-1",
+            r#"<img src="media/5.png" style="object-position:50% 20%"><a href="media/5.png" download>x</a>"#,
+        );
+        assert!(
+            out.contains(r#"style="object-position:50% 20%;background-position:50% 20%""#),
+            "{out}"
+        );
+        assert!(out.contains(r#"<a data-file="5.png" download>"#), "{out}");
     }
 }

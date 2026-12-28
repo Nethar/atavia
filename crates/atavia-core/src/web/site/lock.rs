@@ -196,7 +196,7 @@ impl Locked {
     }
 }
 
-fn deflate(data: &[u8]) -> Result<Vec<u8>> {
+pub(super) fn deflate(data: &[u8]) -> Result<Vec<u8>> {
     let mut e = flate2::write::DeflateEncoder::new(Vec::new(), flate2::Compression::default());
     e.write_all(data)?;
     e.finish()
@@ -291,6 +291,7 @@ fn encrypt(
         files,
         people: site.people,
         media: site.media,
+        portraits: site.portraits,
     })
 }
 
@@ -327,6 +328,7 @@ mod tests {
                 .collect(),
             people: 1,
             media: 0,
+            portraits: 0,
         }
     }
 

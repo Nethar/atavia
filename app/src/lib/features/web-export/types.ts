@@ -94,15 +94,31 @@ export interface WebExportChoices {
 export interface SiteSummary {
   people: number;
   living: number;
+  /** Fotky, dokumenty a soubory. */
   media: number;
+  /** Portréty (řídí je soukromí, ne části webu). */
+  portraits: number;
   pages: number;
   /** Zápisy se snímkem pramene (0, když se na web nedávají). */
   scans: number;
 }
 
+/** Odhad velikosti webu v jednom souboru (bajty), bez hesla a s heslem. */
+export interface SingleSize {
+  open: number;
+  protected: number;
+}
+
+/** Odhad zaokrouhlený na dvě platné číslice, přesnější není. */
+export function roughly(bytes: number): number {
+  const unit = 10 ** Math.max(0, Math.floor(Math.log10(Math.max(1, bytes))) - 1);
+  return Math.round(bytes / unit) * unit;
+}
+
 export interface WebExportResult {
   people: number;
   media: number;
+  portraits: number;
   index: string | null;
 }
 
