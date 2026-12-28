@@ -3,6 +3,7 @@
 // (viz registry.ts), takže při práci na funkci není třeba měnit +page.svelte.
 import type { Component } from "svelte";
 import type { Edited, PersonSummary, TreeOverview } from "$lib/types";
+import type { ViewData } from "$lib/viewLayout";
 
 /** Co hlavní okno nabízí funkcím. */
 export interface AppApi {
@@ -20,6 +21,8 @@ export interface AppApi {
   applyEdited(edited: Edited<unknown>, goTo?: number): void;
   /** Zobrazí nový rodokmen vrácený jádrem (např. po importu), jako by byl otevřen. */
   showTree(tree: TreeOverview): void;
+  /** Uloží rozvržení jako zobrazení (Moje stromy) a přejde na něj. */
+  saveView(data: ViewData, name: string): void;
   /** Krátké oznámení dole v okně; `ms` = jak dlouho zůstane (0 = do dalšího oznámení). */
   notify(text: string, ms?: number): void;
   /** Chybová hláška nahoře v okně. */

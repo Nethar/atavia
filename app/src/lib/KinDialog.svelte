@@ -11,6 +11,9 @@
   import { emptyView, GAP_X, GAP_Y, newKey, type ViewData } from "./viewLayout";
   import type { PersonRef, PersonSummary, UiError } from "./types";
   import { errorText, listShowsIds } from "$lib/util";
+  import { shownSurname } from "./nameDisplay.svelte";
+  import { lifespan } from "./labels";
+  import { tx } from "./features/relationship/texts";
 
   interface PathStep {
     person: PersonRef;
@@ -34,7 +37,8 @@
     onsaveview,
     onclose,
   }: {
-    person: PersonRef;
+    /** Osoba, od které se vychází; null = vybere se až v okně (nabídka Přehledy). */
+    person: { id: number } | null;
     people: PersonSummary[];
     tab?: "kin" | "relation";
     /** Osoba, ke které se má vztah rovnou ukázat (řádek „Rodiče jsou příbuzní“). */
@@ -43,6 +47,22 @@
     onsaveview?: (data: ViewData, name: string) => void;
     onclose: () => void;
   } = $props();
+
+  // První osoba jde v okně změnit; druhá je ta, ke které se vztah hledá.
+  let first = $state<number | null>(untrack(() => person?.id ?? null));
+  let other = $state<number | null>(untrack(() => initialOther));
+  /** Kterou z obou osob mění seznam vlevo. */
+  let slot = $state<"first" | "other">(untrack(() => (person ? "other" : "first")));
+  const byId = $derived(new Map(people.map((p) => [p.id, p])));
+  const nameOf = (id: number | null) => {
+    const p = id === null ? undefined : byId.get(id);
+    return (p && [p.given, shownSurname(p)].filter(Boolean).join(" ")) || t().common.noName;
+  };
+  const yearsOf = (id: number | null) => {
+    const p = id === null ? undefined : byId.get(id);
+    return p ? lifespan(p) : "";
+  };
+  const firstName = $derived(nameOf(first));
 
   const KINDS: { group: string; items: string[] }[] = [
     { group: "closest", items: ["parents", "partners", "siblings", "brothers", "sisters", "children", "sons", "daughters"] },
@@ -59,29 +79,31 @@
   $effect(() => {
     localStorage.setItem("kin", kind);
     const k = kind;
+    const f = first;
     list = null;
-    invoke<PersonRef[]>("kin", { person: person.id, kind: k })
+    if (f === null) return;
+    invoke<PersonRef[]>("kin", { person: f, kind: k })
       .then((l) => {
-        if (k === kind) list = l;
+        if (k === kind && f === first) list = l;
       })
       .catch((e) => (error = errorText(e)));
   });
 
   // vztah k jiné osobě
-  let other = $state<number | null>(untrack(() => initialOther));
   let there = $state<Relationship | null | undefined>(undefined);
   let back = $state<Relationship | null>(null);
   $effect(() => {
+    const f = first;
     const o = other;
     there = undefined;
     back = null;
-    if (o === null) return;
+    if (f === null || o === null) return;
     Promise.all([
-      invoke<Relationship | null>("relationship", { from: person.id, to: o }),
-      invoke<Relationship | null>("relationship", { from: o, to: person.id }),
+      invoke<Relationship | null>("relationship", { from: f, to: o }),
+      invoke<Relationship | null>("relationship", { from: o, to: f }),
     ])
       .then(([a, b]) => {
-        if (o !== other) return;
+        if (f !== first || o !== other) return;
         there = a;
         back = b;
       })
@@ -117,16 +139,28 @@
     for (const b of data.boxes) b.y -= minY;
     data.comments.push({
       key: newKey("c"),
-      text: t().kin.viewComment(otherRef.name, there.name, person.name),
+      text: t().kin.viewComment(otherRef.name, there.name, firstName),
       x: 0,
       y: Math.max(...data.boxes.map((b) => b.y)) + BOX_H + 40,
     });
-    onsaveview(data, t().kin.viewName(person.name, otherRef.name));
+    onsaveview(data, t().kin.viewName(firstName, otherRef.name));
     onclose();
   }
 </script>
 
-<Modal title={t().kin.title(person.name)} {onclose} wide>
+{#snippet slotButton(which: "first" | "other", id: number | null, label: string)}
+  <button class="slot" class:on={slot === which} aria-pressed={slot === which} data-slot={which} title={tx().change} onclick={() => (slot = which)}>
+    <span class="slot-label">{label}</span>
+    {#if id === null}
+      <span class="slot-name empty">{tx().none}</span>
+    {:else}
+      <span class="slot-name">{nameOf(id)}</span>
+      {#if yearsOf(id)}<span class="slot-years">{yearsOf(id)}</span>{/if}
+    {/if}
+  </button>
+{/snippet}
+
+<Modal title={first === null ? tx().title : t().kin.title(firstName)} {onclose} wide>
   <div class="tabs">
     <button class:on={tab === "kin"} onclick={() => (tab = "kin")}>{t().kin.tabKin}</button>
     <button class:on={tab === "relation"} onclick={() => (tab = "relation")}>{t().kin.tabRelation}</button>
@@ -143,7 +177,9 @@
         {/each}
       </select>
       <div class="result">
-        {#if list === null}
+        {#if first === null}
+          <p class="muted">{tx().pickFirst}</p>
+        {:else if list === null}
           <p class="muted">{t().kin.searching}</p>
         {:else if list.length === 0}
           <p class="muted">{t().kin.noneFound}</p>
@@ -158,20 +194,28 @@
   {:else}
     <div class="relation" class:ids={showId}>
       <div class="pick">
-        <PersonPicker {people} exclude={[person.id]} bind:selected={other} {showId} />
+        <div class="slots" role="group" aria-label={tx().slots}>
+          {@render slotButton("first", first, tx().first)}
+          {@render slotButton("other", other, tx().second)}
+        </div>
+        {#if slot === "first"}
+          <PersonPicker {people} exclude={other === null ? [] : [other]} bind:selected={first} {showId} />
+        {:else}
+          <PersonPicker {people} exclude={first === null ? [] : [first]} bind:selected={other} {showId} />
+        {/if}
       </div>
       <div class="answer">
-        {#if other === null}
-          <p class="muted">{t().kin.pickHint}</p>
+        {#if first === null || other === null}
+          <p class="muted">{first === null ? tx().pickFirst : t().kin.pickHint}</p>
         {:else if there === undefined}
           <p class="muted">{t().kin.searching}</p>
         {:else if there === null || !otherRef}
           <p>{t().kin.notRelated}</p>
         {:else}
           <p class="big">{t().kin.is(otherRef.name)} <strong>{there.name}</strong></p>
-          <p class="muted small">{t().kin.fromView(person.name)}</p>
+          <p class="muted small">{t().kin.fromView(firstName)}</p>
           {#if back}
-            <p>{t().kin.is(person.name)} <strong>{back.name}</strong> <span class="muted small">{t().kin.fromView(otherRef.name)}</span></p>
+            <p>{t().kin.is(firstName)} <strong>{back.name}</strong> <span class="muted small">{t().kin.fromView(otherRef.name)}</span></p>
           {/if}
           {#if there.common_ancestors.length}
             <p class="small muted">{t().kin.commonAncestors}</p>
@@ -216,4 +260,13 @@
   .link-word { min-width: 5.5rem; text-align: right; font-size: 0.85rem; color: var(--muted); }
   .link-word::after { content: " ↓"; }
   .answer { min-width: 0; }
+  .slots { display: flex; flex-direction: column; gap: 0.35rem; margin-bottom: 0.6rem; }
+  .slot {
+    display: flex; flex-direction: column; align-items: flex-start; gap: 0.05rem; width: 100%; min-width: 0;
+    padding: 0.35rem 0.6rem; text-align: left; background: var(--panel); border: 1px solid var(--border);
+  }
+  .slot.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--panel)); }
+  .slot-label, .slot-years { font-size: 0.8rem; color: var(--muted); }
+  .slot-name { font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .slot-name.empty { font-weight: 400; color: var(--muted); }
 </style>
