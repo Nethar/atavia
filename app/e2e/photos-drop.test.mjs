@@ -92,6 +92,7 @@ test("místo originálu jen náhled: okno to řekne", async () => {
   const { mkdirSync } = await import("node:fs");
   mkdirSync(preview, { recursive: true });
   const small = await photo(path.join("Knihovna.photoslibrary", "nahled.jpeg"), 100);
-  assert.equal(await drop([small]), null);
+  // cesta v podobě, jakou předává Mac (na Windows by jinak měla zpětná lomítka)
+  assert.equal(await drop([small.replaceAll("\\", "/")]), null);
   await inModal(containing("jen malý náhled"));
 });
