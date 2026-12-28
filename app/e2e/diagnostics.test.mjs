@@ -12,8 +12,9 @@ writeFileSync(
   ged,
   [
     "0 HEAD", "1 GEDC", "2 VERS 5.5.1", "1 CHAR UTF-8",
-    "0 @I1@ INDI", "1 NAME Karel /Zkušební/", "1 SEX M", "1 BIRT", "2 DATE 3 MAY 1890", "2 PLAC Horní Lhota",
-    "0 @I2@ INDI", "1 NAME Beata /Zkušební/", "1 SEX F",
+    "0 @I1@ INDI", "1 NAME Karel /Zkušební/", "1 SEX M", "1 FAMC @F1@", "1 BIRT", "2 DATE 3 MAY 1890", "2 PLAC Horní Lhota",
+    "0 @I2@ INDI", "1 NAME Beata /Zkušební/", "1 SEX F", "1 FAMS @F1@",
+    "0 @F1@ FAM", "1 WIFE @I2@", "1 CHIL @I1@",
     "0 TRLR",
   ].join("\n") + "\n",
 );
@@ -102,6 +103,28 @@ test("karta, která nejde vykreslit, ukáže hlášku s popisem a ostatní osoby
   await person("Beata");
   await person("Karel");
   await el(containing("Karel Zkušební", "h1"));
+});
+
+test("dvakrát stejná položka v seznamu nic nezastaví a zapíše se do popisu", async () => {
+  await person("Beata");
+  await el(containing("Beata Zkušební", "h1"));
+  await spoil("person_card", "if (data.names[0].given === 'Karel') data.parents.push(data.parents[0]);");
+  await person("Karel");
+  await el(containing("Karel Zkušební", "h1"));
+  const shown = async () => (await driver.findElements(By.xpath("//section[contains(@class,'parents')]//button[contains(@class,'chip')][contains(., 'Beata')]"))).length;
+  await driver.wait(async () => (await shown()) === 2, 5000, "obě stejné položky se ukážou");
+  assert.equal((await driver.findElements(PROBLEM)).length, 0);
+  await repair();
+  // seznam se dál překresluje
+  await person("Beata");
+  await el(containing("Beata Zkušební", "h1"));
+  await person("Karel");
+  await driver.wait(async () => (await shown()) === 1, 5000);
+  await click(byText("Nápověda", "button"));
+  await click(containing("Nahlásit problém…", "button"));
+  await el(PROBLEM);
+  assert.match(await report(), /dvakrát stejná položka v seznamu s klíčem .*family_id/);
+  await click(By.xpath("//*[@data-problem]//button[normalize-space(.)='Zavřít']"));
 });
 
 test("nezachycená chyba ukáže hlášku; bez zásahu uživatele se neopakuje", async () => {

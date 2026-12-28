@@ -6,22 +6,28 @@ import { sveltekit } from "@sveltejs/kit/vite";
 import process from "node:process";
 const host = process.env.TAURI_DEV_HOST;
 
-// Volání jádra z kódu programu jdou přes features/diagnostics/invoke.ts, která je zapisuje
-// do posledních akcí v popisu chyby.
-const INVOKE = normalizePath(fileURLToPath(new URL("./src/lib/features/diagnostics/invoke.ts", import.meta.url)));
-const recordInvoke = {
-  name: "atavia-record-invoke",
+// Dva moduly, které kód programu dostane přes vlastní obal z features/diagnostics:
+// - volání jádra se zapisují do posledních akcí v popisu chyby,
+// - dvakrát stejná položka v {#each … (klíč)} nezastaví vykreslování (jen v komponentách .svelte).
+/** @param {string} name */
+const own = (name) => normalizePath(fileURLToPath(new URL(`./src/lib/features/diagnostics/${name}`, import.meta.url)));
+const INVOKE = own("invoke.ts");
+const SVELTE = own("svelte.js");
+const ownModules = {
+  name: "atavia-own-modules",
   enforce: /** @type {const} */ ("pre"),
   /** @param {string} id @param {string | undefined} importer */
   resolveId(id, importer) {
-    if (id !== "@tauri-apps/api/core" || !importer || importer === INVOKE || importer.includes("/node_modules/")) return null;
-    return INVOKE;
+    if (!importer || importer === INVOKE || importer === SVELTE || importer.includes("/node_modules/")) return null;
+    if (id === "@tauri-apps/api/core") return INVOKE;
+    if (id === "svelte/internal/client" && /\.svelte(\?|$)/.test(importer)) return SVELTE;
+    return null;
   },
 };
 
 // https://vite.dev/config/
 export default defineConfig(() => ({
-  plugins: [recordInvoke, sveltekit()],
+  plugins: [ownModules, sveltekit()],
 
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
   //

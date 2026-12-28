@@ -84,7 +84,8 @@
     "view-bends.test.mjs": 7,
     "view-lines.test.mjs": 6,
     "views.test.mjs": 9,
-    "web-export.test.mjs": 6
+    "web-export.test.mjs": 6,
+    "wild-tree.test.mjs": 130
   },
   "linux": {
     "about.test.mjs": 9,
@@ -171,6 +172,7 @@
     "view-bends.test.mjs": 6,
     "view-lines.test.mjs": 7,
     "views.test.mjs": 6,
-    "web-export.test.mjs": 5
+    "web-export.test.mjs": 5,
+    "wild-tree.test.mjs": 100
   }
 }

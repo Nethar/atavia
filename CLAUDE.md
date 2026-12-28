@@ -88,6 +88,8 @@ Na programu pracuje souběžně víc větví. Aby se nepotkávaly, platí:
 - **Chyby programu**: část okna, která se má při chybě nahradit hláškou, se obalí `features/diagnostics/Guard.svelte`
   (karta, strom, seznam, okna funkcí a obsah `Modal` už obalené jsou). Do popisu chyby (`note`, `where`) jen názvy z kódu,
   nikdy údaje z rodokmenu. Stopu z popisu od uživatele převede na řádky zdroje `node .github/scripts/stack.mjs popis.txt`.
+  Klíče v `{#each … (klíč)}` mají být jedinečné; opakovaný vykreslování nezastaví (`features/diagnostics/svelte.js`, zapojuje
+  `vite.config.js`), ale testy `smoke*` a `wild-tree` na něm skončí chybou.
 - **Nápověda je vždy aktuální.** PR, který mění cokoli, co uživatel v programu vidí nebo jak
   program ovládá (nová funkce, jiné tlačítko, nabídka, text, postup), v témže PR upraví nápovědu:
   text příslušné stránky v `napoveda/` (nová stránka se zapíše do `napoveda/obsah.json`; klávesové zkratky
