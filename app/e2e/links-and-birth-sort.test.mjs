@@ -75,8 +75,7 @@ test("odkazy v poznámkách jsou klikací", async () => {
 });
 
 test("zobrazení rodného příjmení řadí a ukazuje podle zvoleného příjmení", async () => {
-  assert.deepEqual(await listNames(), ["Bílá Eva", "Nováková Marie roz. Adamová"]);
-  await birthSurnames(true);
+  // rodné příjmení je výchozí
   await driver.wait(async () => (await listNames())[0].startsWith("Adamová"), 5000);
   assert.deepEqual(await listNames(), ["Adamová Marie provd. Nováková", "Bílá Eva"]);
   // seznam podle příjmení má nadpisy skupin
@@ -84,4 +83,9 @@ test("zobrazení rodného příjmení řadí a ukazuje podle zvoleného příjme
   assert.deepEqual(groups, ["Adamová", "Bílá"]);
   await birthSurnames(false);
   await driver.wait(async () => (await listNames())[0].startsWith("Bílá"), 5000);
+  assert.deepEqual(await listNames(), ["Bílá Eva", "Nováková Marie roz. Adamová"]);
+  // výslovná volba příjmení po sňatku přežije nové spuštění
+  assert.equal(await driver.executeScript("return localStorage.getItem('atavia.nameMode')"), "married");
+  await birthSurnames(true);
+  await driver.wait(async () => (await listNames())[0].startsWith("Adamová"), 5000);
 });

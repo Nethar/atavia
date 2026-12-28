@@ -63,7 +63,7 @@ async function openWith(lines, birth) {
       "localStorage.setItem('treeBoxAuto', '1');" +
       // strom příbuzenstva bez ohledu na to, co nechal předchozí test
       "localStorage.setItem('treeLook', JSON.stringify({ mode: 'relatives' }));" +
-      "if (arguments[2]) localStorage.setItem('atavia.nameMode', 'birth'); else localStorage.removeItem('atavia.nameMode');",
+      "localStorage.setItem('atavia.nameMode', arguments[2] ? 'birth' : 'married');",
     saved,
     lines.map((text) => ({ text })),
     birth,
@@ -105,7 +105,7 @@ test("karta osoby podle volby Jména žen", async () => {
   await el(byText("Petr Novák", "h1"));
   await el(By.xpath("//button[contains(@class,'chip')]//span[contains(@class,'name')][starts-with(normalize-space(.), 'Marie Adamová')]"));
 
-  // příjmení po sňatku (výchozí): jako dřív
+  // příjmení po sňatku
   await openWith(["{jméno}"], false);
   await card();
   await el(byText("Marie Nováková", "h1"));

@@ -1,5 +1,5 @@
 // Jak se v seznamech a přehledech ukazuje příjmení žen (jako „Zobrazovat rodné příjmení“
-// v Ancestry 1): příjmení po sňatku (výchozí), nebo rodné. Platí v celém programu,
+// v Ancestry 1): rodné (výchozí, jak je v rodopisu zvykem), nebo po sňatku. Platí v celém programu,
 // pamatuje se na počítači. Ve stromech podle ní ukazuje údaj {příjmení} (boxStyle.ts).
 // Volbu dostane i jádro (stejně jako jazyk), aby stejně skládalo jména, která rozhraní
 // dostává hotová: výročí, vějíř, statistika, PDF, web … (`names.rs`).
@@ -9,11 +9,12 @@ const KEY = "atavia.nameMode";
 
 type Surnames = { surname: string; birth_surname: string; sex?: string };
 
+/** Ukládá se jen výslovná volba; bez ní platí výchozí rodné příjmení. */
 function load(): boolean {
   try {
-    return localStorage.getItem(KEY) === "birth";
+    return localStorage.getItem(KEY) !== "married";
   } catch {
-    return false;
+    return true;
   }
 }
 
@@ -30,8 +31,7 @@ tellCore();
 export function setBirthSurnameMode(on: boolean) {
   nameMode.birth = on;
   try {
-    if (on) localStorage.setItem(KEY, "birth");
-    else localStorage.removeItem(KEY);
+    localStorage.setItem(KEY, on ? "birth" : "married");
   } catch {
     // bez úložiště platí volba jen do zavření programu
   }

@@ -1,0 +1,1 @@
+Vylepšení: Vdané ženy se teď ukazují pod rodným příjmením, jak je v rodopisu zvykem, a příjmení po sňatku mají drobně vedle; v rodokmenu se nic nezměnilo a zpět to přepnete v Nastavení → Vzhled → Jména žen (Příjmení po sňatku).

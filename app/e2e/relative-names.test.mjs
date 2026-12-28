@@ -33,7 +33,7 @@ test("přidání matky s rodným příjmením a otce s bydlištěm", async () =>
   await gone(By.css("[aria-modal]"));
 
   // matka v seznamu s rodným příjmením, otec s bydlištěm na kartě
-  await el(containing("Testovací Marie roz. Adamová", "button"));
+  await el(containing("Adamová Marie provd. Testovací", "button"));
   await click(containing("Testovací Josef", "button"));
   await el(containing("Josef Testovací", "h1"));
   await el(containing("Zhoř"));

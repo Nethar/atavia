@@ -1,6 +1,7 @@
 //! Které příjmení se ukazuje u jména osoby (volba Nastavení › Vzhled › Jména žen):
-//! příjmení po sňatku (výchozí), nebo rodné. Volbu nastavuje rozhraní příkazem
-//! `set_birth_surnames` při spuštění a po každé změně, stejně jako jazyk.
+//! rodné (výchozí v programu), nebo příjmení po sňatku. Volbu nastavuje rozhraní příkazem
+//! `set_birth_surnames` při spuštění a po každé změně, stejně jako jazyk; dokud ji
+//! nenastaví, skládá jádro jména s příjmením po sňatku.
 //!
 //! Každé zobrazované jméno, které jádro skládá, má vzniknout tady ([`full_name`],
 //! [`shown_surname`]); stejná pravidla má v rozhraní `nameDisplay.svelte.ts`.
