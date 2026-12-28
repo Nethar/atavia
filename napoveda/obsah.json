@@ -60,7 +60,7 @@
         {"soubor": "datum", "nazev": "Zápis dat"},
         {"soubor": "pribuzni", "nazev": "Přidání příbuzných", "slova": "rodiče otec matka manželka manžel sourozenec dítě svatba"},
         {"soubor": "vazby", "nazev": "Odpojení a smazání", "slova": "smazat osobu vymazat odstranit odebrat"},
-        {"soubor": "vztahy", "nazev": "Příbuzní a vztahy"},
+        {"soubor": "vztahy", "nazev": "Příbuzní a vztahy", "slova": "vztah dvou osob spřízněnost příbuznost společný předek"},
         {"soubor": "domov", "nazev": "Domovská osoba a zvýraznění"},
         {"soubor": "kontrola", "nazev": "Kontrola údajů"}
       ]
