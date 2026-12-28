@@ -1,5 +1,5 @@
 //! Čtení textového formátu `.rod` (Ancestry 1.0.17 až 1.0.20). Ještě starší tvar
-//! čte modul `rod_tags`.
+//! čte modul `rod_tags`, posunuté znaky verzí 1.0.17 a 1.0.18 vrátí `rod_shifted`.
 //!
 //! Soubor je posloupnost řádků: klíč v hranatých závorkách (`[jmeno]`) a za ním
 //! hodnota, u seznamů nejdřív počet položek. `<osoba>` a `<svatba>` začínají nový
@@ -248,7 +248,7 @@ pub(super) fn parse(text: &str) -> (LegacyTree, Vec<i64>) {
                 "[obradDen]" => wedding.day = l.value(),
                 "[obradMesic]" => wedding.month = l.value(),
                 "[obradRok]" => wedding.year = l.value(),
-                "[obradAsi]" => wedding.about = l.flag(),
+                "[obradAsi]" | "[svatbaAsi]" => wedding.about = l.flag(),
                 "[svatbaMisto]" => s.wedding_place = l.value(),
                 "[oddavajiciKnez]" => s.priest = l.value(),
                 "[svedkove]" => s.witnesses = l.value(),

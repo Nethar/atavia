@@ -2,7 +2,7 @@
 // průběžně a po znovuotevření zůstanou; Uložit jako do téhož souboru nic nepokazí.
 // Data jsou syntetická.
 import { test } from "node:test";
-import { mkdtempSync, rmSync, writeFileSync, existsSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import {
@@ -67,6 +67,27 @@ test("chybějící naposledy otevřený soubor se nezaloží jako prázdný rodo
     "zmizí ze seznamu naposledy otevřených",
   );
   assert.ok(!existsSync(missing), "soubor se nesmí založit");
+});
+
+test("soubor z Ancestry 1 bez osob se ohlásí a nic se neuloží", async () => {
+  const empty = path.join(dir, "bez osob.rodx");
+  writeFileSync(empty, '<?xml version="1.0"?><Ancestry><General><Name>Bez osob</Name></General><People/></Ancestry>');
+  await driver.executeScript(
+    "localStorage.setItem('recentFiles', JSON.stringify([{ path: arguments[0], name: 'Bez osob' }]));" +
+      "localStorage.setItem('openLastOnStart', 'false');",
+    empty,
+  );
+  await driver.navigate().refresh();
+  await click(By.css(".recent li button.link"));
+  await el(containing("nenašla žádná osoba"));
+  await el(containing("Otevřete rodokmen"));
+  assert.ok(!existsSync(path.join(dir, "bez osob.atavia")), "prázdný rodokmen se nesmí založit");
+
+  // rodokmen, který by se při ukládání přepsal, zůstane beze změny
+  const existing = path.join(dir, "puvodni.atavia");
+  writeFileSync(existing, "puvodni obsah");
+  assert.match(await invoke("open_tree", { path: empty, password: null, saveTo: existing }), /nenašla žádná osoba/);
+  assert.equal(readFileSync(existing, "utf8"), "puvodni obsah");
 });
 
 test("rodokmen z Ancestry 1 se uloží, úpravy zůstanou i po znovuotevření", async () => {

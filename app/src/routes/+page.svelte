@@ -864,6 +864,8 @@
         // poslední rodokmen při spuštění už neexistuje nebo nejde otevřít: jen ho nenabízet
         recent = forgetFile(path);
       } else {
+        // převod se nepovedl: příště se program na umístění zeptá znovu
+        convertTo = null;
         error = err.message ?? String(e);
       }
     } finally {

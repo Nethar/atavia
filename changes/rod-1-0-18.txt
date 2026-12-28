@@ -1,0 +1,2 @@
+Oprava: Soubory .rod uložené v Ancestry 1.0.17 a 1.0.18 se načtou se všemi osobami, dřív z nich vznikl prázdný rodokmen.
+Vylepšení: Když se ve starém rodokmenu nenajde žádná osoba, program to ohlásí a prázdný rodokmen nevytvoří.
