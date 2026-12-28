@@ -8,7 +8,7 @@ export const tx = localized({
     title: "Import GEDCOM",
     allFiles: "Všechny soubory",
     loaded: (people: number, warnings: number) =>
-      `Načteno ${people} osob. ${warnings ? `Upozornění: ${warnings} (v O rodokmenu). ` : ""}Uložte rodokmen tlačítkem Uložit.`,
+      `${pluralCs(people, "Načtena", "Načteny", "Načteno")} ${people} ${pluralCs(people, "osoba", "osoby", "osob")}.${warnings ? ` Upozornění: ${warnings} (Rodokmen → Údaje o rodokmenu).` : ""}`,
     intro:
       "Načte rodokmen z jiného programu ve formátu GEDCOM (verze 5.5, 5.5.1 i 7.0, také balíček GEDZIP s fotkami). Otevře se jako nový rodokmen; původní soubor zůstane beze změny.",
     mediaAsLinks: "fotky a soubory jen jako odkazy na soubory na disku",
@@ -23,7 +23,7 @@ export const tx = localized({
     title: "Import GEDCOM",
     allFiles: "Všetky súbory",
     loaded: (people, warnings) =>
-      `Načítaných ${people} ${pluralCs(people, "osoba", "osoby", "osôb")}. ${warnings ? `Upozornenia: ${warnings} (v časti O rodokmeni). ` : ""}Uložte rodokmeň tlačidlom Uložiť.`,
+      `${pluralCs(people, "Načítaná", "Načítané", "Načítaných")} ${people} ${pluralCs(people, "osoba", "osoby", "osôb")}.${warnings ? ` Upozornenia: ${warnings} (Rodokmeň → Údaje o rodokmeni).` : ""}`,
     intro:
       "Načíta rodokmeň z iného programu vo formáte GEDCOM (verzie 5.5, 5.5.1 aj 7.0, aj balík GEDZIP s fotografiami). Otvorí sa ako nový rodokmeň; pôvodný súbor zostane bez zmeny.",
     mediaAsLinks: "fotografie a súbory len ako odkazy na súbory na disku",
@@ -38,7 +38,7 @@ export const tx = localized({
     title: "Import GEDCOM",
     allFiles: "All files",
     loaded: (people, warnings) =>
-      `Loaded ${people} ${people === 1 ? "person" : "people"}. ${warnings ? `Warnings: ${warnings} (see About this tree). ` : ""}Save the tree with Save.`,
+      `Loaded ${people} ${people === 1 ? "person" : "people"}.${warnings ? ` Warnings: ${warnings} (Tree → Tree details).` : ""}`,
     intro:
       "Loads a family tree from another program in GEDCOM format (versions 5.5, 5.5.1 and 7.0, as well as GEDZIP packages with photos). It opens as a new tree; the original file stays unchanged.",
     mediaAsLinks: "keep photos and files as links to files on disk",
@@ -53,7 +53,7 @@ export const tx = localized({
     title: "GEDCOM-Import",
     allFiles: "Alle Dateien",
     loaded: (people, warnings) =>
-      `${people} Personen eingelesen. ${warnings ? `Hinweise: ${warnings} (unter „Über den Stammbaum“). ` : ""}Speichern Sie den Stammbaum mit „Speichern…“.`,
+      `${people} ${people === 1 ? "Person" : "Personen"} eingelesen.${warnings ? ` Hinweise: ${warnings} (Stammbaum → Angaben zum Stammbaum).` : ""}`,
     intro:
       "Liest einen Stammbaum aus einem anderen Programm im GEDCOM-Format ein (Version 5.5, 5.5.1 und 7.0, auch GEDZIP-Pakete mit Fotos). Er wird als neuer Stammbaum geöffnet; die ursprüngliche Datei bleibt unverändert.",
     mediaAsLinks: "Fotos und Dateien nur als Verweise auf Dateien auf der Festplatte",
@@ -68,7 +68,7 @@ export const tx = localized({
     title: "Import GEDCOM",
     allFiles: "Tous les fichiers",
     loaded: (people, warnings) =>
-      `${people} personnes importées. ${warnings ? `Avertissements : ${warnings} (dans « À propos de l’arbre »). ` : ""}Enregistrez l’arbre avec « Enregistrer… ».`,
+      `${people} ${people > 1 ? "personnes importées" : "personne importée"}.${warnings ? ` Avertissements : ${warnings} (Arbre → Informations sur l’arbre).` : ""}`,
     intro:
       "Importe un arbre d’un autre logiciel au format GEDCOM (versions 5.5, 5.5.1 et 7.0, ainsi que les paquets GEDZIP avec photos). Il s’ouvre comme un nouvel arbre ; le fichier d’origine reste inchangé.",
     mediaAsLinks: "photos et fichiers seulement comme liens vers les fichiers du disque",
@@ -83,7 +83,7 @@ export const tx = localized({
     title: "Import GEDCOM",
     allFiles: "Wszystkie pliki",
     loaded: (people, warnings) =>
-      `Wczytano ${people} ${pluralPl(people, "osobę", "osoby", "osób")}. ${warnings ? `Uwagi: ${warnings} (w „O drzewie”). ` : ""}Zapisz drzewo przyciskiem Zapisz.`,
+      `Wczytano ${people} ${pluralPl(people, "osobę", "osoby", "osób")}.${warnings ? ` Uwagi: ${warnings} (Drzewo → Informacje o drzewie).` : ""}`,
     intro:
       "Wczytuje drzewo z innego programu w formacie GEDCOM (wersje 5.5, 5.5.1 i 7.0, także pakiet GEDZIP ze zdjęciami). Otworzy się jako nowe drzewo; oryginalny plik pozostanie bez zmian.",
     mediaAsLinks: "zdjęcia i pliki tylko jako odnośniki do plików na dysku",
@@ -98,7 +98,7 @@ export const tx = localized({
     title: "Importar GEDCOM",
     allFiles: "Todos os ficheiros",
     loaded: (people, warnings) =>
-      `${people} ${people === 1 ? "pessoa importada" : "pessoas importadas"}. ${warnings ? `Avisos: ${warnings} (em «Sobre a árvore»). ` : ""}Guarde a árvore com o botão Guardar.`,
+      `${people} ${people === 1 ? "pessoa importada" : "pessoas importadas"}.${warnings ? ` Avisos: ${warnings} (Árvore → Dados da árvore).` : ""}`,
     intro:
       "Importa uma árvore de outro programa no formato GEDCOM (versões 5.5, 5.5.1 e 7.0, também o pacote GEDZIP com fotografias). Abre-se como nova árvore; o ficheiro original fica inalterado.",
     mediaAsLinks: "fotografias e ficheiros só como ligações a ficheiros no disco",
