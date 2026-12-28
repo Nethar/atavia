@@ -17,6 +17,7 @@ mod progress;
 mod scans;
 mod scope;
 mod single;
+mod size;
 mod stats;
 mod target;
 mod thumbs;
@@ -37,6 +38,7 @@ pub(crate) use pages::capitalize_first;
 pub use privacy::{Field, FieldRule, Hide, Privacy, Profile};
 pub use progress::{Progress, Step};
 pub use scope::Scope;
+pub use size::{SingleSize, single_size};
 pub use target::{Target, survey};
 
 /// Barevný vzhled webu.
@@ -97,7 +99,8 @@ pub enum MapProvider {
     None,
 }
 
-/// Které části webu vytvořit.
+/// Které části webu vytvořit. Bez fotografií, dokumentů nebo souborů nejsou na webu ani jejich
+/// přehledy, ani ony samy na stránkách osob; portréty řídí soukromí.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Sections {
@@ -111,6 +114,17 @@ pub struct Sections {
     pub documents: bool,
     pub files: bool,
     pub tree: bool,
+}
+
+impl Sections {
+    /// Patří na web médium tohoto druhu?
+    fn shows(&self, kind: &str) -> bool {
+        match kind {
+            "photo" => self.photos,
+            "document" => self.documents,
+            _ => self.files,
+        }
+    }
 }
 
 impl Default for Sections {
@@ -200,13 +214,18 @@ pub struct Site {
     pub people: usize,
     /// Počet fotek, dokumentů a souborů na webu.
     pub media: usize,
+    /// Počet portrétů na webu.
+    pub portraits: usize,
 }
 
 #[derive(Debug, Clone, Serialize)]
 pub struct SiteSummary {
     pub people: usize,
     pub living: usize,
+    /// Fotky, dokumenty a soubory.
     pub media: usize,
+    /// Portréty (řídí je soukromí, ne části webu).
+    pub portraits: usize,
     pub pages: usize,
     /// Zápisy se snímkem pramene (jen když se na web dávají).
     pub scans: usize,
@@ -256,6 +275,7 @@ pub fn generate_with(
         files,
         people: m.people.len(),
         media: media.count,
+        portraits: m.portraits.len(),
     })
 }
 
@@ -267,6 +287,7 @@ pub fn summary(store: &Store, options: &SiteOptions) -> Result<SiteSummary, Stor
         people: m.people.len(),
         living: m.people.iter().filter(|p| p.living).count(),
         media: m.media.len(),
+        portraits: m.portraits.len(),
         pages,
         scans: if options.source_scans {
             scans::count(&m)
@@ -614,5 +635,66 @@ mod tests {
             html.contains(r#"id="strom--strom""#) && html.contains(r#"id="hledani--vysledky""#)
         );
         assert!(html.contains(&format!("[{a},\"Starý")) && html.contains("window.ATAVIA={main:"));
+    }
+
+    /// Fotka, která má v souboru zabrat místo jen jednou, a jen když na web patří.
+    #[test]
+    fn single_file_holds_each_image_once() {
+        let mut s = Store::in_memory().unwrap();
+        let a = person(&mut s, "Jan", false);
+        let b = person(&mut s, "Josef", false);
+        let pic = photo(&s, "Spolu", &[a, b]);
+        // šum, aby odhad porovnával skutečné velikosti
+        let mut x = 1_u32;
+        let rgb: Vec<u8> = (0..1200 * 900 * 3)
+            .map(|_| {
+                x ^= x << 13;
+                x ^= x >> 17;
+                x ^= x << 5;
+                128 + (x % 32) as u8
+            })
+            .collect();
+        let mut large = Vec::new();
+        jpeg_encoder::Encoder::new(&mut large, 90)
+            .encode(&rgb, 1200, 900, jpeg_encoder::ColorType::Rgb)
+            .unwrap();
+        s.conn
+            .execute("UPDATE media SET data = ?1 WHERE id = ?2", (&large, pic))
+            .unwrap();
+        s.conn
+            .execute("UPDATE person SET portrait_media_id = ?1", [pic])
+            .unwrap();
+        let count = |html: &str, data: &[u8]| html.matches(&atavia_seal::base64(data)).count();
+        let thumb = format!("media/nahled-{pic}.jpg");
+        let file = |site: &Site, p: &str| site.files.iter().find(|f| f.path == p).cloned();
+
+        let options = SiteOptions::default();
+        let site = generate(&s, &options).unwrap();
+        let small = file(&site, &thumb).unwrap().data;
+        let html = String::from_utf8(site.to_single_html(&options)).unwrap();
+        assert_eq!((count(&html, &large), count(&html, &small)), (1, 1));
+        // na místě portrétu je prázdný obrázek stejných rozměrů, náhled je ve stylech
+        assert!(html.contains(r#"width='480' height='360'/%3E" data-image="0""#));
+        assert!(html.contains(r#"img[data-image="0"] { background-image: url(data:image/jpeg"#));
+        assert!(html.contains(&format!(r#"data-file="{pic}.jpg""#)));
+        let size = single_size(&s, &options).unwrap();
+        assert!(size.open.abs_diff(html.len()) < html.len() / 5, "{size:?}");
+
+        // bez fotografií zbudou portréty, a to jen jako náhledy
+        let options = SiteOptions {
+            sections: Sections {
+                photos: false,
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        let site = generate(&s, &options).unwrap();
+        assert_eq!((site.media, site.portraits), (0, 1));
+        assert!(file(&site, &format!("media/{pic}.jpg")).is_none());
+        assert!(file(&site, &format!("medium-{pic}.html")).is_none());
+        let html = String::from_utf8(site.to_single_html(&options)).unwrap();
+        assert_eq!((count(&html, &large), count(&html, &small)), (0, 1));
+        let sum = summary(&s, &options).unwrap();
+        assert_eq!((sum.media, sum.portraits), (0, 1));
     }
 }

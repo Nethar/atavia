@@ -26,8 +26,9 @@ export const tx = localized({
       files: "Soubory a doklady",
     },
     saved: "Web je uložený.",
-    contains: (people: number, media: number) =>
+    contains: (people: number, portraits: number, media: number) =>
       `Obsahuje ${people} ${pluralCs(people, "osobu", "osoby", "osob")}` +
+      (portraits ? `${media ? "," : " a"} ${portraits} ${pluralCs(portraits, "portrét", "portréty", "portrétů")}` : "") +
       (media ? ` a ${media} ${pluralCs(media, "soubor", "soubory", "souborů")} (fotografie a dokumenty)` : "") +
       ".",
     folderNote: "Stránky fungují i bez internetu. Na web je stačí nahrát celé složkou, třeba přes FTP.",
@@ -88,14 +89,19 @@ export const tx = localized({
     publicNameHint: "Uvidí ho každý, kdo má odkaz: nad políčkem na heslo a v náhledu odkazu ve zprávě. Bez zaškrtnutí web neprozradí nic.",
     protectedNote: "Web je zaheslovaný a vyhledávače ho nezařadí. Příbuzným pošlete odkaz a heslo, nejlépe každé zvlášť. Je-li na hostingu starší web bez hesla, nejdřív ho tam celý smažte.",
     protectedMobileNote: "Soubor je zaheslovaný. Na počítači a v telefonu s Androidem se otevře v prohlížeči. Na iPhonu se neotevře, tam pošlete odkaz na zaheslovaný web.",
-    summary: (people: number, living: number, pages: number, media: number) =>
+    summary: (people: number, living: number, pages: number, portraits: number, media: number) =>
       `Web bude mít ${people} ${pluralCs(people, "osobu", "osoby", "osob")}` +
       (living ? ` (z toho ${living} ${pluralCs(living, "žijící", "žijící", "žijících")})` : "") +
       `, ${pages} ${pluralCs(pages, "stránku", "stránky", "stránek")}` +
+      (portraits ? `${media ? "," : " a"} ${portraits} ${pluralCs(portraits, "portrét", "portréty", "portrétů")}` : "") +
       (media
         ? ` a ${media} ${pluralCs(media, "fotografii nebo dokument", "fotografie a dokumenty", "fotografií a dokumentů")}`
         : "") +
       ".",
+    /** Pod souhrnem; velikost je odhad („14 MB“). */
+    singleSize: (size: string) => `Jeden soubor k poslání bude mít asi ${size}.`,
+    /** Za odhadem velikosti, když na webu jsou z obrázků už jen portréty. */
+    portraitsHint: "Portréty se vypínají na kartě Soukromí.",
     openBrowser: "Otevřít v prohlížeči",
     finish: "Hotovo",
     preview: "Náhled v prohlížeči",
@@ -149,8 +155,9 @@ export const tx = localized({
       files: "Súbory a doklady",
     },
     saved: "Web je uložený.",
-    contains: (people: number, media: number) =>
+    contains: (people: number, portraits: number, media: number) =>
       `Obsahuje ${people} ${pluralCs(people, "osobu", "osoby", "osôb")}` +
+      (portraits ? `${media ? "," : " a"} ${portraits} ${pluralCs(portraits, "portrét", "portréty", "portrétov")}` : "") +
       (media ? ` a ${media} ${pluralCs(media, "súbor", "súbory", "súborov")} (fotografie a dokumenty)` : "") +
       ".",
     folderNote: "Stránky fungujú aj bez internetu. Na web ich stačí nahrať celým priečinkom, napríklad cez FTP.",
@@ -207,14 +214,17 @@ export const tx = localized({
     publicNameHint: "Uvidí ho každý, kto má odkaz: nad políčkom na heslo a v náhľade odkazu v správe. Bez zaškrtnutia web neprezradí nič.",
     protectedNote: "Web je zaheslovaný a vyhľadávače ho nezaradia. Príbuzným pošlite odkaz a heslo, najlepšie každé zvlášť. Ak je na hostingu starší web bez hesla, najprv ho tam celý zmažte.",
     protectedMobileNote: "Súbor je zaheslovaný. Na počítači a v telefóne s Androidom sa otvorí v prehliadači. Na iPhone sa neotvorí, tam pošlite odkaz na zaheslovaný web.",
-    summary: (people: number, living: number, pages: number, media: number) =>
+    summary: (people: number, living: number, pages: number, portraits: number, media: number) =>
       `Web bude mať ${people} ${pluralCs(people, "osobu", "osoby", "osôb")}` +
       (living ? ` (z toho ${living} ${pluralCs(living, "žijúcu", "žijúce", "žijúcich")})` : "") +
       `, ${pages} ${pluralCs(pages, "stránku", "stránky", "stránok")}` +
+      (portraits ? `${media ? "," : " a"} ${portraits} ${pluralCs(portraits, "portrét", "portréty", "portrétov")}` : "") +
       (media
         ? ` a ${media} ${pluralCs(media, "fotografiu alebo dokument", "fotografie a dokumenty", "fotografií a dokumentov")}`
         : "") +
       ".",
+    singleSize: (size: string) => `Jeden súbor na poslanie bude mať asi ${size}.`,
+    portraitsHint: "Portréty sa vypínajú na karte Súkromie.",
     openBrowser: "Otvoriť v prehliadači",
     finish: "Hotovo",
     preview: "Náhľad v prehliadači",
@@ -264,8 +274,9 @@ export const tx = localized({
       files: "Files and records",
     },
     saved: "The website has been saved.",
-    contains: (people: number, media: number) =>
+    contains: (people: number, portraits: number, media: number) =>
       `It contains ${people} ${people === 1 ? "person" : "people"}` +
+      (portraits ? `${media ? "," : " and"} ${portraits} ${portraits === 1 ? "portrait" : "portraits"}` : "") +
       (media ? ` and ${media} ${media === 1 ? "file" : "files"} (photos and documents)` : "") +
       ".",
     folderNote: "The pages work offline too. To publish them, upload the whole folder to your web host, e.g. over FTP.",
@@ -322,12 +333,15 @@ export const tx = localized({
     publicNameHint: "Anyone with the link will see it: above the password field and in link previews in messages. Leave it off and the site reveals nothing.",
     protectedNote: "The website is password-protected and search engines will not list it. Send your relatives the link and the password, preferably separately. If an older website without a password is on your web host, delete all of it there first.",
     protectedMobileNote: "The file is password-protected. It opens in a browser on a computer or an Android phone. It will not open on an iPhone; send a link to the password-protected website instead.",
-    summary: (people: number, living: number, pages: number, media: number) =>
+    summary: (people: number, living: number, pages: number, portraits: number, media: number) =>
       `The website will have ${people} ${people === 1 ? "person" : "people"}` +
       (living ? ` (${living} of them living)` : "") +
       `, ${pages} ${pages === 1 ? "page" : "pages"}` +
+      (portraits ? `${media ? "," : " and"} ${portraits} ${portraits === 1 ? "portrait" : "portraits"}` : "") +
       (media ? ` and ${media} ${media === 1 ? "photo or document" : "photos and documents"}` : "") +
       ".",
+    singleSize: (size: string) => `The single file to send will be about ${size}.`,
+    portraitsHint: "Portraits are turned off on the Privacy tab.",
     openBrowser: "Open in browser",
     finish: "Done",
     preview: "Preview in browser",
@@ -377,8 +391,9 @@ export const tx = localized({
       files: "Dateien und Urkunden",
     },
     saved: "Die Webseiten sind gespeichert.",
-    contains: (people, media) =>
+    contains: (people, portraits, media) =>
       `Enthält ${people} ${people === 1 ? "Person" : "Personen"}` +
+      (portraits ? `${media ? "," : " und"} ${portraits} ${portraits === 1 ? "Porträt" : "Porträts"}` : "") +
       (media ? ` und ${media} ${media === 1 ? "Datei" : "Dateien"} (Fotos und Dokumente)` : "") +
       ".",
     folderNote: "Die Seiten funktionieren auch ohne Internet. Für das Web genügt es, den ganzen Ordner hochzuladen, etwa per FTP.",
@@ -435,12 +450,15 @@ export const tx = localized({
     publicNameHint: "Jeder mit dem Link sieht ihn: über dem Passwortfeld und in der Linkvorschau in Nachrichten. Ohne Häkchen verrät die Website nichts.",
     protectedNote: "Die Webseiten sind passwortgeschützt und werden von Suchmaschinen nicht aufgenommen. Schicken Sie den Verwandten Link und Passwort, am besten getrennt. Liegen beim Webhoster noch ältere Seiten ohne Passwort, löschen Sie diese dort zuerst vollständig.",
     protectedMobileNote: "Die Datei ist passwortgeschützt. Auf dem Computer und auf Android-Handys öffnet sie sich im Browser. Auf dem iPhone lässt sie sich nicht öffnen; schicken Sie dort den Link zu den geschützten Webseiten.",
-    summary: (people, living, pages, media) =>
+    summary: (people, living, pages, portraits, media) =>
       `Die Webseite wird ${people} ${people === 1 ? "Person" : "Personen"}` +
       (living ? ` (davon ${living} lebend)` : "") +
       `, ${pages} ${pages === 1 ? "Seite" : "Seiten"}` +
+      (portraits ? `${media ? "," : " und"} ${portraits} ${portraits === 1 ? "Porträt" : "Porträts"}` : "") +
       (media ? ` und ${media} Fotos und Dokumente` : "") +
       " enthalten.",
+    singleSize: (size) => `Die eine Datei zum Verschicken wird etwa ${size} groß.`,
+    portraitsHint: "Porträts werden auf der Karte „Datenschutz“ ausgeschaltet.",
     openBrowser: "Im Browser öffnen",
     finish: "Fertig",
     preview: "Vorschau im Browser",
@@ -490,8 +508,9 @@ export const tx = localized({
       files: "Fichiers et actes",
     },
     saved: "Le site est enregistré.",
-    contains: (people, media) =>
+    contains: (people, portraits, media) =>
       `Il contient ${people} ${people > 1 ? "personnes" : "personne"}` +
+      (portraits ? `${media ? "," : " et"} ${portraits} ${portraits > 1 ? "portraits" : "portrait"}` : "") +
       (media ? ` et ${media} ${media > 1 ? "fichiers" : "fichier"} (photos et documents)` : "") +
       ".",
     folderNote: "Les pages fonctionnent aussi sans Internet. Pour les mettre en ligne, il suffit de téléverser tout le dossier, par exemple par FTP.",
@@ -548,12 +567,15 @@ export const tx = localized({
     publicNameHint: "Toute personne ayant le lien le verra : au-dessus du champ du mot de passe et dans l’aperçu du lien dans les messages. Si la case n’est pas cochée, le site ne révèle rien.",
     protectedNote: "Le site est protégé par un mot de passe et les moteurs de recherche ne le référenceront pas. Envoyez à vos proches le lien et le mot de passe, de préférence séparément. Si un ancien site sans mot de passe se trouve chez l’hébergeur, supprimez-le d’abord entièrement.",
     protectedMobileNote: "Le fichier est protégé par un mot de passe. Il s’ouvre dans un navigateur sur ordinateur et sur téléphone Android. Il ne s’ouvre pas sur iPhone : envoyez plutôt le lien vers le site protégé.",
-    summary: (people, living, pages, media) =>
+    summary: (people, living, pages, portraits, media) =>
       `Le site comptera ${people} ${people > 1 ? "personnes" : "personne"}` +
       (living ? ` (dont ${living} ${living > 1 ? "vivantes" : "vivante"})` : "") +
       `, ${pages} ${pages > 1 ? "pages" : "page"}` +
+      (portraits ? `${media ? "," : " et"} ${portraits} ${portraits > 1 ? "portraits" : "portrait"}` : "") +
       (media ? ` et ${media} photos et documents` : "") +
       ".",
+    singleSize: (size) => `Le fichier unique à envoyer fera environ ${size}.`,
+    portraitsHint: "Les portraits se désactivent dans l’onglet Vie privée.",
     openBrowser: "Ouvrir dans le navigateur",
     finish: "Terminé",
     preview: "Aperçu dans le navigateur",
@@ -603,8 +625,9 @@ export const tx = localized({
       files: "Pliki i dokumenty źródłowe",
     },
     saved: "Strona została zapisana.",
-    contains: (people, media) =>
+    contains: (people, portraits, media) =>
       `Zawiera ${people} ${pluralPl(people, "osobę", "osoby", "osób")}` +
+      (portraits ? `${media ? "," : " i"} ${portraits} ${pluralPl(portraits, "portret", "portrety", "portretów")}` : "") +
       (media ? ` i ${media} ${pluralPl(media, "plik", "pliki", "plików")} (zdjęcia i dokumenty)` : "") +
       ".",
     folderNote: "Strony działają także bez internetu. Aby je opublikować, wystarczy wgrać cały folder na serwer, np. przez FTP.",
@@ -661,12 +684,15 @@ export const tx = localized({
     publicNameHint: "Zobaczy go każdy, kto ma link: nad polem hasła i w podglądzie linku w wiadomości. Bez zaznaczenia strona niczego nie zdradza.",
     protectedNote: "Strona jest zabezpieczona hasłem i nie pojawi się w wyszukiwarkach. Wyślij krewnym link i hasło, najlepiej osobno. Jeśli na serwerze jest starsza strona bez hasła, najpierw usuń ją stamtąd w całości.",
     protectedMobileNote: "Plik jest zabezpieczony hasłem. Na komputerze i w telefonie z Androidem otworzy się w przeglądarce. Na iPhonie się nie otworzy, tam wyślij link do strony zabezpieczonej hasłem.",
-    summary: (people, living, pages, media) =>
+    summary: (people, living, pages, portraits, media) =>
       `Strona będzie zawierać ${people} ${pluralPl(people, "osobę", "osoby", "osób")}` +
       (living ? ` (w tym ${living} ${pluralPl(living, "żyjącą", "żyjące", "żyjących")})` : "") +
       `, ${pages} ${pluralPl(pages, "stronę", "strony", "stron")}` +
+      (portraits ? `${media ? "," : " i"} ${portraits} ${pluralPl(portraits, "portret", "portrety", "portretów")}` : "") +
       (media ? ` i ${media} ${pluralPl(media, "zdjęcie lub dokument", "zdjęcia i dokumenty", "zdjęć i dokumentów")}` : "") +
       ".",
+    singleSize: (size) => `Jeden plik do wysłania będzie miał około ${size}.`,
+    portraitsHint: "Portrety wyłącza się na karcie Prywatność.",
     openBrowser: "Otwórz w przeglądarce",
     finish: "Gotowe",
     preview: "Podgląd w przeglądarce",
@@ -716,8 +742,9 @@ export const tx = localized({
       files: "Ficheiros e comprovativos",
     },
     saved: "As páginas foram guardadas.",
-    contains: (people, media) =>
+    contains: (people, portraits, media) =>
       `Contém ${people} ${people === 1 ? "pessoa" : "pessoas"}` +
+      (portraits ? `${media ? "," : " e"} ${portraits} ${portraits === 1 ? "retrato" : "retratos"}` : "") +
       (media ? ` e ${media} ${media === 1 ? "ficheiro" : "ficheiros"} (fotografias e documentos)` : "") +
       ".",
     folderNote: "As páginas funcionam também sem Internet. Para as publicar, basta enviar a pasta inteira para o alojamento, por exemplo por FTP.",
@@ -774,12 +801,15 @@ export const tx = localized({
     publicNameHint: "Quem tiver a ligação vai vê-lo: por cima do campo da palavra-passe e na pré-visualização da ligação nas mensagens. Se não assinalar, o site não revela nada.",
     protectedNote: "O site está protegido por palavra-passe e os motores de pesquisa não o vão listar. Envie aos familiares a ligação e a palavra-passe, de preferência em separado. Se houver no alojamento um site mais antigo sem palavra-passe, apague-o primeiro por completo.",
     protectedMobileNote: "O ficheiro está protegido por palavra-passe. No computador e em telemóveis Android abre no navegador. No iPhone não abre; envie antes a ligação para o site protegido.",
-    summary: (people, living, pages, media) =>
+    summary: (people, living, pages, portraits, media) =>
       `O site terá ${people} ${people === 1 ? "pessoa" : "pessoas"}` +
       (living ? ` (das quais ${living} ${living === 1 ? "viva" : "vivas"})` : "") +
       `, ${pages} ${pages === 1 ? "página" : "páginas"}` +
+      (portraits ? `${media ? "," : " e"} ${portraits} ${portraits === 1 ? "retrato" : "retratos"}` : "") +
       (media ? ` e ${media} ${media === 1 ? "fotografia ou documento" : "fotografias e documentos"}` : "") +
       ".",
+    singleSize: (size) => `O ficheiro único para enviar terá cerca de ${size}.`,
+    portraitsHint: "Os retratos desativam-se no separador Privacidade.",
     openBrowser: "Abrir no navegador",
     finish: "Concluir",
     preview: "Pré-visualizar no navegador",

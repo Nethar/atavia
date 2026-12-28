@@ -14,10 +14,11 @@
   import type { FeatureProps } from "../types";
   import GroupFilter from "./GroupFilter.svelte";
   import { errorText } from "$lib/util";
+  import { sizeLabel } from "../media/api";
   import { chooseScope } from "$lib/scopeQuestion.svelte";
   import {
-    emptySelection, loadSettings, newSalt, safeFileName, saveSettings,
-    type Hide, type SaveStep, type SaveTarget, type Scope, type SiteOptions, type SiteSummary, type WebExportChoices, type WebExportResult,
+    emptySelection, loadSettings, newSalt, roughly, safeFileName, saveSettings,
+    type Hide, type SaveStep, type SaveTarget, type Scope, type SingleSize, type SiteOptions, type SiteSummary, type WebExportChoices, type WebExportResult,
   } from "./types";
 
   let { app, onclose }: FeatureProps = $props();
@@ -120,6 +121,33 @@
     }, 250);
     return () => clearTimeout(t);
   });
+
+  // Odhad velikosti jednoho souboru sestaví stránky doopravdy, u velkého rodokmenu to chvíli trvá:
+  // počítá se vždy jen jeden a po dalších změnách až ten poslední. Do té doby zůstane minulý.
+  let size = $state<SingleSize | null>(null);
+  let measuring = false;
+  let waiting: SiteOptions | null = null;
+  let closed = false;
+  async function measure(o: SiteOptions) {
+    waiting = o;
+    if (measuring) return;
+    measuring = true;
+    while (waiting && !closed) {
+      const next: SiteOptions = waiting;
+      waiting = null;
+      // odhad je jen navíc, bez něj se web uloží také
+      const result = await invoke<SingleSize>("web_export_size", { options: next }).catch(() => null);
+      if (!waiting) size = result;
+    }
+    measuring = false;
+  }
+  $effect(() => {
+    const o = $state.snapshot(options);
+    void app.version;
+    const t = setTimeout(() => measure(o), 600);
+    return () => clearTimeout(t);
+  });
+  $effect(() => () => { closed = true; });
 
   /** Karta okna (pamatuje se). */
   let tab = $state<"content" | "privacy" | "look">((localStorage.getItem("webExportTab") as "content") ?? "content");
@@ -245,7 +273,7 @@
 <Modal title={tx().title} {onclose} wide>
   {#if done}
     <div class="done">
-      <p><strong>{tx().saved}</strong> {tx().contains(done.people, done.media)}</p>
+      <p><strong>{tx().saved}</strong> {tx().contains(done.people, done.portraits, done.media)}</p>
       {#if lock.on}
         <p class="note">{mobile ? tx().protectedMobileNote : tx().protectedNote}</p>
       {:else if mobile}
@@ -384,7 +412,12 @@
   {/if}
 
   {#if summary && !done}
-    <p class="summary">{tx().summary(summary.people, summary.living, summary.pages, summary.media)}</p>
+    <p class="summary">{tx().summary(summary.people, summary.living, summary.pages, summary.portraits, summary.media)}</p>
+    <!-- řádek má místo předem, aby okno po dopočítání neposkočilo -->
+    <p class="summary size">
+      {#if size}{tx().singleSize(sizeLabel(roughly(lock.on ? size.protected : size.open)))}{/if}
+      {#if summary.portraits && !summary.media}{tx().portraitsHint}{/if}
+    </p>
   {/if}
   {#if error}<p class="error">{error}</p>{/if}
 
@@ -463,6 +496,7 @@
   /* kliknout jde na celou kartu */
   .theme button::after { content: ""; position: absolute; inset: 0; }
   .summary { margin: 0.8rem 0 0; font-size: 0.9rem; }
+  .summary.size { margin-top: 0.2rem; min-height: 1.4em; color: var(--muted); }
   .under { display: contents; }
   .done p { margin: 0 0 0.6rem; }
   .error { margin: 0.5rem 0 0; color: var(--danger); }

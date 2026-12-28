@@ -31,11 +31,16 @@
   }
   /** Prvek stránky podle id; v jednom souboru je před ním název stránky. */
   function byPage(page, id) { return document.getElementById(single ? page + "--" + id : id); }
-  /** Obrázek osoby. V jednom souboru je vložený jen jednou, na její stránce. */
+  /** Adresa obrázku v jednom souboru; obrázek na víc místech je jen jednou, ve stylech jako pozadí. */
+  function source(img) {
+    if (!img.hasAttribute("data-image")) return img.src;
+    return getComputedStyle(img).backgroundImage.replace(/^url\(["']?|["']?\)$/g, "");
+  }
+  /** Obrázek osoby. V jednom souboru se vezme z její stránky. */
   function picture(p, set) {
     if (LOCK) return LOCK.image(p.img, set);
     var own = single && document.querySelector("#osoba-" + p.id + " .person-head img");
-    if (own) set(own.src);
+    if (own) set(source(own));
     else if (!single) set(ROOT + p.img);
   }
 
@@ -353,6 +358,23 @@
   });
   showNode(location.hash);
 
+  // V jednom souboru je obrázek jen jednou, odkaz na celý obrázek a tlačítko Stáhnout si ho proto
+  // vezmou ze stránky. Prohlížeče neotevřou adresu s vloženým obsahem, jen dočasnou (blob).
+  document.querySelectorAll("a[data-file]").forEach(function (a) {
+    var page = a.closest(".page");
+    a.href = "#" + page.id;
+    a.addEventListener("click", function (e) {
+      e.preventDefault();
+      var parts = source(a.querySelector("img") || page.querySelector(".media-view img")).split(";base64,");
+      var text = atob(parts[1]), bytes = new Uint8Array(text.length);
+      for (var i = 0; i < text.length; i++) bytes[i] = text.charCodeAt(i);
+      var url = URL.createObjectURL(new Blob([bytes], { type: parts[0].slice(5) }));
+      if (!a.hasAttribute("download")) { location.href = url; return; }
+      var link = el("a", { href: url, download: a.getAttribute("data-file") });
+      link.click();
+    });
+  });
+
   // ── prohlížeč fotek přes celou obrazovku ──
   // Údaje o fotkách má data.js. V jednom souboru se vezmou ze stránky fotky, která je v něm celá
   // i s obrázkem. Kde prohlížeč nefunguje, vede dlaždice na stránku fotky jako dřív.
@@ -373,7 +395,7 @@
       var img = section.querySelector(".media-view img"), year = a.querySelector(".caption .years");
       if (!img) return null;
       if (img.hasAttribute("data-media")) item.file = img.getAttribute("data-media");
-      else item.src = img.getAttribute("src");
+      else item.src = source(img);
       item.title = section.querySelector("h1").textContent;
       item.year = year ? year.textContent : "";
       section.querySelectorAll("dl a.person").forEach(function (p) { item.people.push([p.getAttribute("href"), p.textContent]); });

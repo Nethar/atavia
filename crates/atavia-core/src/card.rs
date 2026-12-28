@@ -615,6 +615,30 @@ impl Store {
             .optional()?)
     }
 
+    /// Velikost média v bajtech, aniž by se četl jeho obsah (nedostupné = 0).
+    pub(crate) fn media_size(&self, id: MediaId) -> Result<usize, StoreError> {
+        let (stored, linked): (Option<i64>, Option<String>) = self.conn.query_row(
+            "SELECT length(data), linked_path FROM media WHERE id = ?1",
+            params![id],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )?;
+        Ok(match (stored, linked) {
+            (Some(n), _) => usize::try_from(n).unwrap_or(0),
+            (None, Some(path)) => std::fs::metadata(path)
+                .map_or(0, |m| usize::try_from(m.len()).unwrap_or(usize::MAX)),
+            (None, None) => 0,
+        })
+    }
+
+    /// Nejvýš `len` prvních bajtů média uloženého v rodokmenu.
+    pub(crate) fn media_start(&self, id: MediaId, len: u32) -> Result<Option<Vec<u8>>, StoreError> {
+        Ok(self.conn.query_row(
+            "SELECT substr(data, 1, ?2) FROM media WHERE id = ?1",
+            params![id, len],
+            |r| r.get(0),
+        )?)
+    }
+
     /// Odkazovaný soubor média (u médií, která nejsou uložena přímo v rodokmenu).
     pub fn media_linked_path(&self, id: MediaId) -> Result<Option<String>, StoreError> {
         Ok(self

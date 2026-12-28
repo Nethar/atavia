@@ -221,6 +221,7 @@ mod tests {
                 .collect(),
             people: 0,
             media: 0,
+            portraits: 0,
         }
     }
 

@@ -124,6 +124,7 @@ mod tests {
             ],
             people: 2,
             media: 1,
+            portraits: 0,
         };
         let layout = Layout::new(&site);
         let text = |i: usize| {

@@ -310,7 +310,9 @@ impl Model {
                             Field::Notes
                         })
                 });
-                card.media.retain(|m| !hide(media_field(&m.kind)));
+                // odškrtnutá část webu znamená, že na něm ty soubory nejsou vůbec
+                card.media
+                    .retain(|m| options.sections.shows(&m.kind) && !hide(media_field(&m.kind)));
                 if hide(Field::Portrait) {
                     card.person.portrait = None;
                 }

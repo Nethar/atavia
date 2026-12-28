@@ -120,12 +120,16 @@ pub(super) fn load(store: &Store, m: &Model, progress: &Progress) -> Result<Medi
                 .collect()
         });
         for ((id, data), small) in loaded.into_iter().zip(small) {
-            out.files.push(SiteFile {
-                path: pages::media_file(m, id),
-                data,
-            });
-            if m.media.contains_key(&id) {
+            let shared = m.media.contains_key(&id);
+            if shared {
                 out.count += 1;
+            }
+            // celou fotku má stránka média; ze samotného portrétu je na webu jen náhled
+            if shared || small.is_none() {
+                out.files.push(SiteFile {
+                    path: pages::media_file(m, id),
+                    data,
+                });
             }
             if let Some(data) = small {
                 let path = format!("media/nahled-{id}.jpg");

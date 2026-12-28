@@ -10,7 +10,7 @@ use imagesize::ImageType;
 
 use crate::biography::scans::{Record, records_of};
 use crate::card::{CardEvent, PersonCard};
-use crate::media::print::{FULL_PAGE, crop_for_print, for_print, printable_size};
+use crate::media::print::{FULL_PAGE, crop_for_print, for_print, printable_size, printed_bytes};
 use crate::model::{FamilyId, PersonId};
 use crate::sources::main_images::main_images;
 use crate::sources::{Citation, ImageFrame};
@@ -182,7 +182,16 @@ struct Collector<'a> {
     index: HashMap<Key, usize>,
 }
 
-impl Collector<'_> {
+impl<'a> Collector<'a> {
+    fn new(store: &'a Store) -> Self {
+        Self {
+            store,
+            sizes: HashMap::new(),
+            keys: Vec::new(),
+            index: HashMap::new(),
+        }
+    }
+
     fn scan(&mut self, record: &Record) -> Result<(Scan, Vec<usize>), StoreError> {
         let c = record.citation;
         let (store, sizes) = (self.store, &mut self.sizes);
@@ -190,7 +199,7 @@ impl Collector<'_> {
             if let Some(size) = sizes.get(&id) {
                 return Ok(*size);
             }
-            let size = media_bytes(store, id)?.and_then(|d| printable_size(&d));
+            let size = image_size(store, id)?;
             sizes.insert(id, size);
             Ok(size)
         })?;
@@ -220,6 +229,45 @@ impl Collector<'_> {
     }
 }
 
+/// Rozměry obrázku; většinou je prozradí už začátek souboru.
+fn image_size(store: &Store, id: MediaId) -> Result<Option<(u32, u32)>, StoreError> {
+    if let Some(size) = store
+        .media_start(id, 64 * 1024)?
+        .and_then(|d| printable_size(&d))
+    {
+        return Ok(Some(size));
+    }
+    Ok(media_bytes(store, id)?.and_then(|d| printable_size(&d)))
+}
+
+/// Odhad, kolik bajtů budou mít snímky pramenů na webu.
+pub(super) fn estimate(store: &Store, m: &Model) -> Result<usize, StoreError> {
+    let mut c = Collector::new(store);
+    for p in &m.people {
+        c.scans(&person_records(&p.card))?;
+    }
+    for f in m.families.values() {
+        c.scans(&family_records(f))?;
+    }
+    let mut total = 0;
+    for (media, frame) in std::mem::take(&mut c.keys) {
+        let Some(size) = c.sizes.get(&media).copied().flatten() else {
+            continue;
+        };
+        let len = store.media_size(media)?;
+        let (part, len) = match frame {
+            Some(f) => {
+                let (_, _, w, h) = f.to_pixels(size);
+                let share = f64::from(w) * f64::from(h) / (f64::from(size.0) * f64::from(size.1));
+                ((w, h), (len as f64 * share) as usize)
+            }
+            None => (size, len),
+        };
+        total += printed_bytes(len, part, FULL_PAGE, false);
+    }
+    Ok(total)
+}
+
 /// Zmenší obrázek a ze snímku s rámečkem vyřízne označenou část.
 fn prepare(data: Vec<u8>, frame: Option<ImageFrame>) -> Option<Vec<u8>> {
     match frame {
@@ -229,12 +277,7 @@ fn prepare(data: Vec<u8>, frame: Option<ImageFrame>) -> Option<Vec<u8>> {
 }
 
 pub(super) fn collect(store: &Store, m: &Model) -> Result<Scans, StoreError> {
-    let mut c = Collector {
-        store,
-        sizes: HashMap::new(),
-        keys: Vec::new(),
-        index: HashMap::new(),
-    };
+    let mut c = Collector::new(store);
     let mut people = Vec::new();
     for p in &m.people {
         people.push((p.id(), c.scans(&person_records(&p.card))?));
