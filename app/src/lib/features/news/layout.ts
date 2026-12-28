@@ -3,9 +3,12 @@
 // spočítá číslo na boxu jejich potomka a kliknutí je rozbalí.
 import type { NewsFact, NewsNode, NewsReport } from "./types";
 
-/** Širší strom je v okně i na papíře nečitelný; vysoký strom zmenší už výška, ten smí být širší. */
+/**
+ * Širší strom je v okně i na papíře nečitelný; vysoký strom zmenší už výška, ten smí být širší
+ * (poměr stran plochy v okně).
+ */
 const WIDE = 1750;
-export const excess = (l: { width: number; height: number }) => l.width / Math.max(WIDE, 2.2 * l.height);
+export const excess = (l: { width: number; height: number }) => l.width / Math.max(WIDE, 2.6 * l.height);
 
 export interface Item {
   id: number;
@@ -28,6 +31,9 @@ export interface Box { item: Item; x: number; y: number; w: number; h: number }
 export interface Link { d: string; unverified: boolean }
 export interface Pill { fact: NewsFact; x: number; y: number; w: number; child: number }
 export interface NewsLayout { boxes: Box[]; links: Link[]; pills: Pill[]; width: number; height: number }
+
+/** Kolik naposledy skrytých větviček se zkusí vrátit. */
+const REFILL = 200;
 
 const isFresh = (n: NewsNode) => n.status !== "known";
 
@@ -99,8 +105,9 @@ export function branches(news: NewsReport["news"], widthOver: (b: Branch) => num
     walk(tree, 0, false);
     if (!twigs.length) break;
     // malé větve ubývají první, velké si nechají větší díl místa; v jedné větvi od nejvzdálenějších
-    const weight = (g?: Growth) => (g ? g.members.length ** 1.5 / shown.get(g)! : 0);
-    twigs.sort((x, y) => weight(x.group) - weight(y.group) || y.depth - x.depth || y.known - x.known);
+    // z každého prarodiče s novým předkem aspoň něco zůstane, aby nezmizela celá jedna strana
+    const weight = ({ group: g, depth }: { group?: Growth; depth: number }) => (g ? g.members.length ** 1.5 / shown.get(g)! + (depth <= 2 ? 1e6 : 0) : 0);
+    twigs.sort((x, y) => weight(x) - weight(y) || y.depth - x.depth || y.known - x.known);
     // matka má v seznamu sourozence za otcem, ze dvou stejných se skryje ona
     const first = twigs[0];
     const same = twigs.filter((x) => x.group === first.group && x.depth === first.depth && x.known === first.known);
@@ -114,6 +121,11 @@ export function branches(news: NewsReport["news"], widthOver: (b: Branch) => num
         children.add(x.child);
       }
     }
+  }
+  // co se skrylo zbytečně (po čtvrtinách, nebo to zastínila větší větvička), se vrátí, dokud je místo
+  for (const id of [...hidden].reverse().slice(0, REFILL)) {
+    hidden.delete(id);
+    if (widthOver(build(root, none)) > 1) hidden.add(id);
   }
   return build(root, open);
 }

@@ -88,6 +88,7 @@
       () => mine === search && (steps = []),
     );
   });
+  const shownStep = $derived(steps?.[slider] ?? chosen);
   function choose() {
     if (!steps || chosen === steps[slider]) return;
     chosen = steps[slider];
@@ -156,6 +157,8 @@
     const fresh = layout.boxes.filter((b) => b.item.node.status !== "known").length;
     return tx().partial(fresh, news.nodes.filter((n) => n.status !== "known").length);
   });
+  /** Je co ukázat nebo zase schovat? */
+  const hiding = $derived(all || open.size > 0 || !!layout?.boxes.some((b) => b.item.hidden.fresh || b.item.hidden.gained));
   const facts = $derived(news ? curiosities(news) : []);
   const summary = $derived(news ? tx().summary(news.summary) : "");
   const since = $derived(report ? local(report.since) : { day: "", time: "" });
@@ -264,13 +267,12 @@
 <Modal title={tx().title} {onclose} huge>
   <div class="news">
   <div class="top">
-    {#if steps && steps.length > 1}
+    {#if backups && backups.length > 1}
+      <!-- stejně široké i při hledání a s jednou zálohou, aby se lišta nehýbala -->
       <label class="since" title={tx().sinceTitle}>{tx().period}
-        <input type="range" min="0" max={steps.length - 1} step="1" bind:value={slider} onchange={choose} aria-valuetext={local(steps[slider]).time} />
-        <strong>{local(steps[slider]).time}</strong> <span class="muted">{tx().ago(Math.max(0, Math.round((Date.now() - time(steps[slider])) / 3600e3)))}</span>
+        <input type="range" min="0" max={Math.max(1, (steps?.length ?? 0) - 1)} step="1" bind:value={slider} disabled={!steps || steps.length < 2} onchange={choose} aria-valuetext={local(shownStep).time} />
+        <span class="when">{#if steps}<strong>{local(shownStep).time}</strong> <span class="muted">{tx().ago(Math.max(0, Math.round((Date.now() - time(shownStep)) / 3600e3)))}</span>{:else}<span class="muted">{tx().searching}</span>{/if}</span>
       </label>
-    {:else if !steps && backups && backups.length > 1}
-      <span class="muted">{tx().searching}</span>
     {/if}
     {#if roots.length > 1}
       <label>{tx().ancestorsOf}
@@ -282,11 +284,9 @@
     <div class="periods" role="group" aria-label={tx().look}>
       {#each ["plain", "evidence"] as const as l (l)}<button class:active={look === l} aria-pressed={look === l} onclick={() => (look = l)}>{tx().looks[l]}</button>{/each}
     </div>
-    {#if partial || all || open.size}
-      <label class="check" title={tx().allTitle}>
-        <input type="checkbox" checked={all} onchange={(e) => { all = e.currentTarget.checked; open.clear(); }} /> {tx().all}
-      </label>
-    {/if}
+    <label class="check" class:off={!hiding} title={tx().allTitle}>
+      <input type="checkbox" checked={all} disabled={!hiding} onchange={(e) => { all = e.currentTarget.checked; open.clear(); }} /> {tx().all}
+    </label>
   </div>
   {#if error}<p class="error">{error}</p>{/if}
   {#if root === null}
@@ -299,7 +299,7 @@
     <p class="summary">
       <strong data-news-summary>{summary || tx().nothing}</strong>
       {#if news.others.length && inTree}<button class:active={listOpen} aria-pressed={listOpen} title={tx().othersTitle} onclick={() => (listOpen = !listOpen)}>{tx().others(news.others.length)}</button>{/if}
-      {#if steps && steps.length < 2}<span class="muted">{tx().since(since.time)}</span>{/if}
+      {#if backups?.length === 1}<span class="muted">{tx().since(since.time)}</span>{/if}
     </p>
     {#if summary}
       <div class="main" class:stale={loading}>
@@ -359,8 +359,10 @@
   .canvas :global(.box:hover > rect:first-child) { filter: brightness(0.95); }
   .legend { display: block; max-width: 100%; margin-top: 0.6rem; }
   .facts { columns: 26rem; column-gap: 2rem; margin-top: 0.4rem; color: var(--muted); font-size: 0.9rem; }
-  .since input { width: 14rem; accent-color: var(--accent); }
-  .since strong { min-width: 8.5rem; font-variant-numeric: tabular-nums; }
+  .since input { width: 10rem; accent-color: var(--accent); }
+  .when { width: 14.2rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .top select { max-width: 10rem; }
+  .check.off { opacity: 0.5; }
   aside { width: 17rem; overflow-y: auto; padding: 0.2rem 0.9rem 4rem; border-left: 1px solid var(--border); background: var(--panel); }
   h3 { margin: 0.8rem 0 0.3rem; font-size: 0.95rem; }
   ul { list-style: none; margin: 0; padding: 0; }

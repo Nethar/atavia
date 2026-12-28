@@ -69,3 +69,12 @@ test("tisíce předků se rozmístí rychle", () => {
   assert.ok(performance.now() - start < 8000, `${Math.round(performance.now() - start)} ms`);
   assert.ok(list.length > 40);
 });
+
+test("volné místo se zaplní, i když je strom mnohem širší", () => {
+  // strana matky přibyla méně, ale vejde se k ní aspoň něco
+  const big = (id, child, depth) => (depth ? [node(id, child, "new"), ...big(id * 2, id, depth - 1), ...big(id * 2 + 1, id, depth - 1)] : []);
+  const nodes = [node(1, null), node(2, 1), node(3, 1), ...big(4, 2, 6), ...big(5, 2, 6), ...big(6, 3, 3), ...big(7, 3, 2)];
+  const tree = branches(news(nodes), over, false, new Set());
+  assert.ok(over(tree) > 0.85, `využito jen ${over(tree)}`);
+  assert.equal(tree.up.length, 2);
+});
