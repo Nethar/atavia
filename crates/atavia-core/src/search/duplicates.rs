@@ -2,7 +2,7 @@
 //! (po importu GEDCOM nebo spojení rodokmenů zůstanou Jan / Johann / Joannes Novák
 //! dvakrát). Hledá se podle jména včetně variant (český, německý, latinský tvar),
 //! příjmení bez přechýlení a s drobnými rozdíly v pravopisu, dat a míst narození
-//! a úmrtí, rodičů a partnerů. Dvojice, které uživatel označí „nejsou totožné“,
+//! a úmrtí, rodičů a partnerů. Osoby, jejichž rodiče se jmenují jinak, se nenabízejí. Dvojice, které uživatel označí „nejsou totožné“,
 //! se už nenabízejí.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -10,6 +10,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use rusqlite::{Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 
+use super::duplicate_parents::{Parents, ParentsMatch, compare_parents};
 use crate::card::PersonRef;
 use crate::media::merge::{PersonRow, TreeData, read_tree, surname_base};
 use crate::model::PersonId;
@@ -195,6 +196,33 @@ const GIVEN_VARIANTS: &[&[&str]] = &[
     &["leopold", "leopoldus"],
     &["emanuel", "immanuel"],
     &["eva", "eve"],
+    &["zuzana", "susanna", "zsuzsanna", "zuzanna", "susanne"],
+    &["zofie", "sofie", "sophia", "zofia", "sophie"],
+    &[
+        "marketa",
+        "margaretha",
+        "margareta",
+        "margarete",
+        "malgorzata",
+        "margaret",
+    ],
+    &["rozina", "rosina"],
+    &["apolena", "apollonia", "apolonia"],
+    &["havel", "gallus"],
+    &["blazej", "blasius"],
+    &["kaspar", "caspar", "casparus"],
+    &["lukas", "lucas"],
+    &["krystof", "christoph", "christophorus", "krzysztof"],
+    &["bedrich", "friedrich", "fridericus", "fryderyk"],
+    &["oldrich", "ulrich", "udalricus"],
+    &["alois", "aloysius", "aloisius"],
+    &["jachym", "joachim"],
+    &["valentin", "valentinus", "walenty"],
+    &["vilem", "wilhelm", "guilielmus", "william", "wilhelmus"],
+    &["linhart", "leonhard", "leonardus"],
+    &["jilji", "aegidius", "egidius"],
+    &["simon", "szymon"],
+    &["urban", "urbanus"],
 ];
 
 /// Sjednotí pravopis pro porovnání: bez diakritiky, w = v, th = t, ph = f, y = i,
@@ -271,9 +299,9 @@ pub(crate) enum GivenMatch {
 
 /// Křestní jméno připravené k porovnání (spočítá se jednou za osobu).
 #[derive(Debug, Default)]
-struct GivenKey {
+pub(super) struct GivenKey {
     /// První jméno normalizované; prázdné = bez jména.
-    first: String,
+    pub(super) first: String,
     /// Zástupce varianty prvního jména.
     first_canon: String,
     /// Zástupci variant všech jmen.
@@ -282,7 +310,7 @@ struct GivenKey {
     short: bool,
 }
 
-fn given_key(given: &str) -> GivenKey {
+pub(super) fn given_key(given: &str) -> GivenKey {
     let tokens = given_tokens(given);
     let Some(first) = tokens.first() else {
         return GivenKey::default();
@@ -295,7 +323,7 @@ fn given_key(given: &str) -> GivenKey {
     }
 }
 
-fn given_match_keys(a: &GivenKey, b: &GivenKey) -> GivenMatch {
+pub(super) fn given_match_keys(a: &GivenKey, b: &GivenKey) -> GivenMatch {
     if a.first.is_empty() || b.first.is_empty() {
         return GivenMatch::None;
     }
@@ -373,14 +401,15 @@ struct Candidate<'a> {
     surnames: BTreeSet<String>,
     birth_year: Option<i64>,
     death_year: Option<i64>,
-    birth_date: String,
-    death_date: String,
+    /// Pořadové číslo dne narození a úmrtí, je-li datum celé a jisté.
+    birth_day: Option<i64>,
+    death_day: Option<i64>,
     birth_place: String,
     parents: BTreeSet<PersonId>,
     partners: BTreeSet<PersonId>,
     children: BTreeSet<PersonId>,
-    /// Křestní jména rodičů (zástupci variant) podle pohlaví rodiče.
-    parent_names: BTreeSet<(String, String)>,
+    /// Vlastní rodiče (bez adoptivních a nevlastních) k porovnání podle jména.
+    birth_parents: Parents,
 }
 
 /// Rodiče, partneři a děti všech osob (jedním průchodem rodinami).
@@ -389,9 +418,12 @@ struct Kin {
     parents: BTreeMap<PersonId, BTreeSet<PersonId>>,
     partners: BTreeMap<PersonId, BTreeSet<PersonId>>,
     children: BTreeMap<PersonId, BTreeSet<PersonId>>,
+    /// Vlastní rodiče (bez adoptivních a nevlastních).
+    birth_parents: BTreeMap<PersonId, BTreeSet<PersonId>>,
 }
 
-fn kin(data: &TreeData) -> Kin {
+/// `not_birth` jsou dvojice (dítě, rodič), kde druhý partner rodiny není vlastní rodič.
+fn kin(data: &TreeData, not_birth: &BTreeSet<(PersonId, PersonId)>) -> Kin {
     let mut k = Kin::default();
     for f in data.families.values() {
         let partners: Vec<PersonId> = f.partners().collect();
@@ -408,6 +440,14 @@ fn kin(data: &TreeData) -> Kin {
                 .entry(c.0)
                 .or_default()
                 .extend(partners.iter().copied());
+            if c.1 == "birth" {
+                k.birth_parents.entry(c.0).or_default().extend(
+                    partners
+                        .iter()
+                        .copied()
+                        .filter(|&p| !not_birth.contains(&(c.0, p))),
+                );
+            }
         }
     }
     k
@@ -421,21 +461,14 @@ fn candidate<'a>(data: &'a TreeData, kin: &Kin, row: &'a PersonRow) -> Candidate
         .map(|n| surname_key(&n.surname))
         .filter(|s| !s.is_empty())
         .collect();
-    let date = |kind: &str| {
-        row.event(kind)
-            .map(|e| normalize(&e.date_text))
-            .unwrap_or_default()
-    };
-    let parents: BTreeSet<PersonId> = kin.parents.get(&row.id).cloned().unwrap_or_default();
-    let parent_names = parents
-        .iter()
-        .filter_map(|p| data.persons.get(p))
-        .filter_map(|p| {
-            let g = p.primary()?.given.clone();
-            let first = given_tokens(&g).into_iter().next()?;
-            Some((p.sex.clone(), canonical(&first)))
-        })
-        .collect();
+    let day = |kind: &str| row.event(kind)?.date()?.exact_day();
+    let birth_parents = Parents::new(
+        kin.birth_parents
+            .get(&row.id)
+            .into_iter()
+            .flatten()
+            .filter_map(|p| data.persons.get(p)),
+    );
     Candidate {
         row,
         given_key: given_key(&given),
@@ -443,16 +476,16 @@ fn candidate<'a>(data: &'a TreeData, kin: &Kin, row: &'a PersonRow) -> Candidate
         surnames,
         birth_year: row.year("birth"),
         death_year: row.year("death"),
-        birth_date: date("birth"),
-        death_date: date("death"),
+        birth_day: day("birth"),
+        death_day: day("death"),
         birth_place: row
             .event("birth")
             .map(|e| normalize(&e.place))
             .unwrap_or_default(),
-        parents,
+        parents: kin.parents.get(&row.id).cloned().unwrap_or_default(),
         partners: kin.partners.get(&row.id).cloned().unwrap_or_default(),
         children: kin.children.get(&row.id).cloned().unwrap_or_default(),
-        parent_names,
+        birth_parents,
     }
 }
 
@@ -514,24 +547,34 @@ fn compare(a: &Candidate, b: &Candidate) -> Option<(u32, Vec<String>)> {
         reasons.insert(0, tr!("duplicates.reason.same_name"));
     }
 
-    let mut evidence = 0u32;
-    // narození a úmrtí: rozdíl víc než 2 roky vylučuje
     // celé datum (ne jen rok) se shoduje
-    let full = |d: &str| d.chars().filter(|c| c.is_ascii_digit()).count() > 4;
-    if full(&a.birth_date) && a.birth_date == b.birth_date {
+    let same_day = |a: Option<i64>, b: Option<i64>| a.is_some() && a == b;
+    let born_same_day = same_day(a.birth_day, b.birth_day);
+    let parents = compare_parents(&a.birth_parents, &b.birth_parents, born_same_day);
+    if parents == ParentsMatch::Other {
+        return None;
+    }
+
+    let mut evidence = 0u32;
+    // o kolik se sníží zobrazená míra shody
+    let mut discount = 0u32;
+    // narození a úmrtí: rozdíl víc než 2 roky vylučuje
+    if born_same_day {
         evidence += 30;
         reasons.push(tr!("duplicates.reason.birth_date"));
     } else {
         let p = year_points(a.birth_year, b.birth_year, 20, 14)?;
         if p > 0 {
             evidence += p;
+            // jméno a rok narození mívá společné víc lidí: samy dají nejvýš 70 %
+            discount = p / 2;
             reasons.push(tr!(
                 "duplicates.reason.birth_year",
                 year = a.birth_year.unwrap_or_default()
             ));
         }
     }
-    if full(&a.death_date) && a.death_date == b.death_date {
+    if same_day(a.death_day, b.death_day) {
         evidence += 20;
         reasons.push(tr!("duplicates.reason.death_date"));
     } else {
@@ -551,9 +594,22 @@ fn compare(a: &Candidate, b: &Candidate) -> Option<(u32, Vec<String>)> {
     if !a.parents.is_disjoint(&b.parents) {
         evidence += 25;
         reasons.push(tr!("duplicates.reason.same_parents"));
-    } else if !a.parent_names.is_empty() && !a.parent_names.is_disjoint(&b.parent_names) {
-        evidence += 10;
-        reasons.push(tr!("duplicates.reason.parent_names"));
+    } else {
+        match parents {
+            ParentsMatch::Both => {
+                evidence += 10;
+                reasons.push(tr!("duplicates.reason.parent_names"));
+            }
+            ParentsMatch::Father => {
+                evidence += 5;
+                reasons.push(tr!("duplicates.reason.father_name"));
+            }
+            ParentsMatch::Mother => {
+                evidence += 5;
+                reasons.push(tr!("duplicates.reason.mother_name"));
+            }
+            ParentsMatch::Unknown | ParentsMatch::Other => {}
+        }
     }
     if !a.partners.is_disjoint(&b.partners) {
         evidence += 25;
@@ -564,11 +620,10 @@ fn compare(a: &Candidate, b: &Candidate) -> Option<(u32, Vec<String>)> {
         reasons.push(tr!("duplicates.reason.same_children"));
     }
     // samotné stejné jméno nestačí (Jan Novák bývá v rodokmenu víckrát)
-    if evidence < 14 || name < 40 {
+    if evidence < 14 || name < 40 || name + evidence < 60 {
         return None;
     }
-    let score = (name + evidence).min(100);
-    (score >= 60).then_some((score, reasons))
+    Some(((name + evidence - discount).min(100), reasons))
 }
 
 /// Dvojice označené „nejsou totožné“ (menší id první).
@@ -587,6 +642,16 @@ pub(crate) fn ignored_pairs(
         .unwrap_or_default()
         .into_iter()
         .collect())
+}
+
+/// Dvojice (dítě, rodič), kde je dítě vlastní jen druhému z partnerů.
+fn not_birth_parents(conn: &Connection) -> Result<BTreeSet<(PersonId, PersonId)>, StoreError> {
+    let mut stmt = conn.prepare_cached(
+        "SELECT person_id, other_parent FROM family_child
+         WHERE other_parent IS NOT NULL AND other_relation IS NOT NULL AND other_relation <> 'birth'",
+    )?;
+    let rows = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?;
+    Ok(rows.collect::<Result<_, _>>()?)
 }
 
 fn ordered(a: PersonId, b: PersonId) -> (PersonId, PersonId) {
@@ -613,7 +678,7 @@ impl Store {
     pub fn find_duplicates(&self) -> Result<Vec<DuplicatePair>, StoreError> {
         let data = read_tree(&self.conn)?;
         let ignored = ignored_pairs(&self.conn)?;
-        let kin = kin(&data);
+        let kin = kin(&data, &not_birth_parents(&self.conn)?);
         let cands: Vec<Candidate> = data
             .persons
             .values()

@@ -2023,6 +2023,8 @@ pub const TEXTS: &[(&str, &str)] = &[
         "duplicates.reason.parent_names",
         "parents portant les mêmes noms",
     ),
+    ("duplicates.reason.father_name", "père portant le même nom"),
+    ("duplicates.reason.mother_name", "mère portant le même nom"),
     ("duplicates.reason.same_partner", "même conjoint"),
     ("duplicates.reason.same_children", "mêmes enfants"),
     (

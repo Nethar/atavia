@@ -1756,7 +1756,15 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("duplicates.reason.same_parents", "ci sami rodzice"),
     (
         "duplicates.reason.parent_names",
-        "rodzice o tych samych imionach",
+        "rodzice o tych samych imionach i nazwiskach",
+    ),
+    (
+        "duplicates.reason.father_name",
+        "ojciec o tym samym imieniu i nazwisku",
+    ),
+    (
+        "duplicates.reason.mother_name",
+        "matka o tym samym imieniu i nazwisku",
     ),
     ("duplicates.reason.same_partner", "ten sam małżonek"),
     ("duplicates.reason.same_children", "te same dzieci"),

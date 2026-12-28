@@ -284,7 +284,7 @@ impl EventRow {
             || matches!((self.date(), o.date()), (Some(a), Some(b)) if a == b)
     }
 
-    pub(super) fn date(&self) -> Option<crate::date::GenDate> {
+    pub(crate) fn date(&self) -> Option<crate::date::GenDate> {
         self.date_json
             .as_deref()
             .and_then(|j| serde_json::from_str(j).ok())

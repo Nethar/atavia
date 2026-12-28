@@ -1989,6 +1989,8 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("duplicates.reason.birth_place", "rovnaké miesto narodenia"),
     ("duplicates.reason.same_parents", "rovnakí rodičia"),
     ("duplicates.reason.parent_names", "rodičia rovnakého mena"),
+    ("duplicates.reason.father_name", "otec rovnakého mena"),
+    ("duplicates.reason.mother_name", "matka rovnakého mena"),
     ("duplicates.reason.same_partner", "rovnaký partner"),
     ("duplicates.reason.same_children", "rovnaké deti"),
     (

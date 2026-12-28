@@ -7,6 +7,7 @@
 //! - [`quick`]: hledání ve všech údajích při psaní v rychlém skoku,
 //! - [`list_extras`]: místo narození a otec pro seznam osob vlevo.
 
+mod duplicate_parents;
 pub mod duplicates;
 pub mod find;
 pub mod groups;
