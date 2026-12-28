@@ -4,15 +4,18 @@
 //! - `.rodz`: archiv ZIP (volitelně s heslem) se souborem `project.rodx` (XML)
 //!   a s médii v adresářích `photos`, `documents`, `files`, `heads`,
 //! - `.rodx`: samotné XML (testovací formát),
-//! - `.rod`: nejstarší textový formát se sekcemi `[klic]` a adresářem médií
-//!   `<název>/foto`, `dokumenty`, `soubory`, `hlavy` vedle souboru.
+//! - `.rod`: starý textový formát se sekcemi `[klic]` a adresářem médií
+//!   `<název>/foto`, `dokumenty`, `soubory`, `hlavy` vedle souboru,
+//! - `.rod` z verzí 1.0.13 až 1.0.16: značky `<cislo>` na samostatných řádcích
+//!   a přílohy v adresářích `<název>/osoba<číslo>`.
 //!
-//! Oba formáty se nejdřív načtou do společné struktury [`LegacyTree`], kterou
+//! Všechny formáty se nejdřív načtou do společné struktury [`LegacyTree`], kterou
 //! pak [`crate::Store::import_legacy`] převede do nového modelu.
 
 mod archive;
 mod extended;
 mod rod;
+mod rod_tags;
 mod rodx;
 mod text;
 
@@ -37,6 +40,9 @@ pub enum LegacyError {
     Xml(String),
     #[error("{}", tr!("error.unknown_format"))]
     UnknownFormat,
+    /// Soubor `.rod` z verze starší než 1.0.13 (s číslem verze).
+    #[error("{}", tr!("error.rod_too_old", version = .0))]
+    TooOld(String),
 }
 
 /// Údaje o rodokmenu jako celku.

@@ -1617,6 +1617,10 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("error.xml", "XML inválido: {detail}"),
     ("error.unknown_format", "formato de ficheiro não suportado"),
     (
+        "error.rod_too_old",
+        "a árvore foi guardada numa versão demasiado antiga do programa ({version}) e não pode ser lida; abra-a e guarde-a no Ancestry 1.0.13 a 1.0.16 e depois volte a abri-la aqui",
+    ),
+    (
         "app.save_failed",
         "Não foi possível guardar o ficheiro: {detail}",
     ),

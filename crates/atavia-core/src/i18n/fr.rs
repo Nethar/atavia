@@ -1744,6 +1744,10 @@ pub const TEXTS: &[(&str, &str)] = &[
         "format de fichier non pris en charge",
     ),
     (
+        "error.rod_too_old",
+        "l'arbre a été enregistré avec une version trop ancienne du programme ({version}) et ne peut pas être lu ; ouvrez-le et enregistrez-le dans Ancestry 1.0.13 à 1.0.16, puis ouvrez-le de nouveau ici",
+    ),
+    (
         "app.save_failed",
         "Impossible d'enregistrer le fichier : {detail}",
     ),

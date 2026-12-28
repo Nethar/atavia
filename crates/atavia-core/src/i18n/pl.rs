@@ -1650,6 +1650,10 @@ pub const TEXTS: &[(&str, &str)] = &[
     ),
     ("error.xml", "błędny XML: {detail}"),
     ("error.unknown_format", "nieobsługiwany format pliku"),
+    (
+        "error.rod_too_old",
+        "drzewo zapisano w zbyt starej wersji programu ({version}), której nie można odczytać; otwórz je i zapisz w Ancestry od 1.0.13 do 1.0.16, a potem otwórz je tutaj ponownie",
+    ),
     // ── komunikaty okna programu ──
     ("app.save_failed", "Nie udało się zapisać pliku: {detail}"),
     (
