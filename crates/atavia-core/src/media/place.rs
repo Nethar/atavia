@@ -608,7 +608,7 @@ mod tests {
         for file in ["Fotky/a.jpg", "b.jpg"] {
             std::fs::write(root.join(file), "x").unwrap();
         }
-        let conn = Connection::open_in_memory().unwrap();
+        let conn = crate::sqlite::open_in_memory().unwrap();
         conn.execute_batch("CREATE TABLE media (id INTEGER, linked_path TEXT, data BLOB)")
             .unwrap();
         for (id, path) in [

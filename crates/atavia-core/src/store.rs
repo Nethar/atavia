@@ -438,7 +438,7 @@ pub(crate) fn has_column(conn: &Connection, table: &str, column: &str) -> Result
 impl Store {
     /// Nový prázdný rodokmen v paměti (pro testy a neuložený rodokmen).
     pub fn in_memory() -> Result<Self, StoreError> {
-        Self::init(Connection::open_in_memory()?)
+        Self::init(crate::sqlite::open_in_memory()?)
     }
 
     /// Otevře existující soubor, nebo založí nový.
@@ -472,10 +472,10 @@ impl Store {
         }
         let (conn, password) = if encrypted {
             let password = password.ok_or(StoreError::PasswordRequired)?;
-            let (conn, key) = crate::safety::unlock(&|| Connection::open(path), password)?;
+            let (conn, key) = crate::safety::unlock(&|| crate::sqlite::open(path), password)?;
             (conn, Some(key))
         } else {
-            (Connection::open(path)?, None)
+            (crate::sqlite::open(path)?, None)
         };
         // dřív, než se do souboru cokoli zapíše (i změna žurnálu přepíše hlavičku)
         let outside = crate::outside::detect(&conn);
@@ -518,7 +518,7 @@ impl Store {
         damaged: &dyn Fn(rusqlite::Error) -> StoreError,
     ) -> Result<Self, StoreError> {
         let open = || {
-            Connection::open_with_flags(
+            crate::sqlite::open_with_flags(
                 path,
                 OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
             )
@@ -539,7 +539,7 @@ impl Store {
         crate::safety::check_integrity(&conn)?;
         let outside = crate::outside::detect(&conn);
         let in_memory = || -> Result<Self, StoreError> {
-            let source = Connection::open_with_flags(
+            let source = crate::sqlite::open_with_flags(
                 path,
                 OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
             )?;

@@ -185,7 +185,7 @@ impl Store {
 /// Má soubor zámek? Jen nahlédne; u zašifrovaného nebo nečitelného souboru `false`.
 pub fn file_has_lock(path: &Path) -> bool {
     let flags = OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX;
-    rusqlite::Connection::open_with_flags(path, flags)
+    crate::sqlite::open_with_flags(path, flags)
         .and_then(|c| {
             c.query_row(
                 "SELECT count(*) > 0 FROM meta WHERE key = ?1 AND value <> ''",
