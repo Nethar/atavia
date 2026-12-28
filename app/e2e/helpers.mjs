@@ -294,12 +294,26 @@ before(async () => {
       "keys.forEach((k) => localStorage.removeItem(k)); return keys.length > 0;",
   );
   if ((lang && lang !== "cs") || fontSize || recent || moved) {
-    await driver.executeScript("localStorage.setItem('language', 'cs'); localStorage.removeItem('atavia.fontsize'); localStorage.removeItem('atavia.density'); localStorage.removeItem('recentFiles')");
-    await driver.navigate().refresh();
-    await driver.wait(
-      () => driver.executeScript("return document.readyState === 'complete' && !!document.querySelector('button')").catch(() => false),
-      60000,
+    const reload = async () => {
+      await driver.navigate().refresh();
+      await driver.wait(
+        () => driver.executeScript("return document.readyState === 'complete' && !!document.querySelector('button')").catch(() => false),
+        60000,
+      );
+    };
+    // Program mezitím může otevírat poslední rodokmen; až se otevře, zapíše ho do naposledy
+    // otevřených znovu a po načtení okna by se otevřel zas. Proto se okno načte s vypnutým
+    // otevíráním, a když se zápis stihl vrátit, smaže se a okno se načte ještě jednou.
+    const openLast = await driver.executeScript(
+      "const v = localStorage.getItem('openLastOnStart'); localStorage.setItem('openLastOnStart', 'false');" +
+        "localStorage.setItem('language', 'cs'); localStorage.removeItem('atavia.fontsize'); localStorage.removeItem('atavia.density'); localStorage.removeItem('recentFiles'); return v;",
     );
+    await reload();
+    await driver.executeScript(
+      "localStorage.removeItem('recentFiles'); if (arguments[0] === null) localStorage.removeItem('openLastOnStart'); else localStorage.setItem('openLastOnStart', arguments[0]);",
+      openLast,
+    );
+    await reload();
   }
   // Připomenutí výročí by se nad smyšlenými osobami otevřelo podle dnešního data (na konci
   // prosince kvůli narozeninám 1. ledna) a zakrylo seznam; test calendar si ho zapíná sám.
