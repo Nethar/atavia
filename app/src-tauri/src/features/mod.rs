@@ -31,6 +31,7 @@ pub mod questionnaire;
 pub mod research;
 pub mod search;
 pub mod shrink;
+pub mod small_copy;
 pub mod sources;
 pub mod support;
 pub mod system;

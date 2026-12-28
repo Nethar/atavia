@@ -379,7 +379,11 @@ impl Store {
     }
 
     /// Celá databáze do nového souboru s daným heslem.
-    fn export_to(&self, target: &Path, password: Option<&str>) -> Result<(), StoreError> {
+    pub(crate) fn export_to(
+        &self,
+        target: &Path,
+        password: Option<&str>,
+    ) -> Result<(), StoreError> {
         // s heslem se vždy kopíruje přes sqlcipher_export (VACUUM INTO by kopii
         // nezašifroval jinak); u neuloženého rodokmenu to funguje stejně
         if self.is_read_only() {

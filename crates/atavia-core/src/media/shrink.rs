@@ -159,16 +159,21 @@ pub fn recompress(data: &[u8]) -> Option<Vec<u8>> {
 /// Další snímky v souboru (mapa jasu HDR) se vynechají. `None`, když už tak malá je nebo by se
 /// neušetřila aspoň pětina. Na snímky pramenů se nepoužívá, tam záleží na každém detailu.
 pub fn fit_photo(data: &[u8]) -> Option<Vec<u8>> {
+    fit(data, FIT_SIDE)
+}
+
+/// JPG zmenšené tak, aby delší strana měla nejvýš `side` bodů (viz [`fit_photo`]).
+pub(super) fn fit(data: &[u8], side: u32) -> Option<Vec<u8>> {
     let head = JpegHead::read(data)?;
     // nedokončený soubor by se rozbalil jen zčásti
     if !data[head.scan..].windows(2).any(|w| w == [0xff, 0xd9]) {
         return None;
     }
     let image = decode_jpeg(data)?;
-    if image.width().max(image.height()) <= FIT_SIDE {
+    if image.width().max(image.height()) <= side {
         return recompress(data);
     }
-    let image = image.resize(FIT_SIDE, FIT_SIDE, image::imageops::FilterType::Lanczos3);
+    let image = image.resize(side, side, image::imageops::FilterType::Lanczos3);
     let out = encode_jpeg(&image, head.kept, FIT_QUALITY)?;
     saves_enough(data, &out).then_some(out)
 }
@@ -533,7 +538,7 @@ pub(super) fn lossless_images(
 }
 
 /// Uloží převedený obrázek místo původního.
-fn replace_with_jpeg(
+pub(super) fn replace_with_jpeg(
     conn: &Connection,
     id: MediaId,
     original: &[u8],
@@ -599,7 +604,7 @@ pub(super) fn batch_size() -> usize {
     std::thread::available_parallelism().map_or(2, |n| n.get().min(8))
 }
 
-fn stored(conn: &Connection, id: MediaId) -> Result<Vec<u8>, StoreError> {
+pub(super) fn stored(conn: &Connection, id: MediaId) -> Result<Vec<u8>, StoreError> {
     Ok(conn
         .prepare_cached("SELECT data FROM media WHERE id = ?1 AND data IS NOT NULL")?
         .query_row([id], |r| r.get(0))

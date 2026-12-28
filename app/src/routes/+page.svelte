@@ -86,6 +86,7 @@
   import ImportWarnings from "$lib/ImportWarnings.svelte";
   import { readOnlyNote, treeFile } from "$lib/readOnly.svelte";
   import LockBar from "$lib/features/tree-lock/LockBar.svelte";
+  import SmallCopyBar from "$lib/features/small-copy/SmallCopyBar.svelte";
   import LockToggle from "$lib/features/tree-lock/LockToggle.svelte";
   import TreeName from "$lib/features/tree-name/TreeName.svelte";
   import { shownWithoutName } from "$lib/features/tree-name/name";
@@ -1195,6 +1196,7 @@
 
   {#if tree}
     <LockBar {tree} onchanged={lockChanged} onsavecopy={() => saveTreeAs(true)} onerror={(m) => (error = m)} />
+    <SmallCopyBar path={tree.path} />
   {/if}
 
   {#if passwordFor}
