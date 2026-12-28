@@ -62,6 +62,8 @@
   import { errorText } from "$lib/util";
   import type { AppApi, Feature } from "$lib/features/types";
   import TreeView from "$lib/TreeView.svelte";
+  import FullTreeClose from "$lib/features/full-tree/CloseButton.svelte";
+  import { escapeTaken, fullTree } from "$lib/features/full-tree/state.svelte";
   import ViewEditor from "$lib/ViewEditor.svelte";
   import { personDrag } from "$lib/personDrag";
   import type { ViewData } from "$lib/viewLayout";
@@ -465,7 +467,7 @@
   $effect(() => saveLayout({ listWidth, listHidden }));
   /** Skryje, nebo rozbalí seznam; kurzor zůstane na tlačítku, které je pořád na stejném místě. */
   async function toggleList(focus = false) {
-    if (openFeature?.panel) return;
+    if (openFeature?.panel || full) return;
     listHidden = !listHidden;
     await tick();
     if (focus) document.querySelector<HTMLElement>("[data-list-toggle]")?.focus();
@@ -609,6 +611,12 @@
     treeKept && treeKept.person === selected && tree?.people.some((p) => p.id === treeKept!.root) ? treeKept.root : selected,
   );
   const treeShown = $derived(view === "tree" && selected !== null && !showInfo);
+  /** Strom na celé ploše okna; končí, jakmile je místo stromu vidět něco jiného nebo se vlevo otevře přehled. */
+  const treeOnScreen = $derived(!!tree?.people.length && (treeShown || (view === "views" && !showInfo)));
+  const full = $derived(fullTree.on && treeOnScreen);
+  $effect(() => {
+    if (!treeOnScreen || openFeature?.panel) fullTree.close();
+  });
   /** Od koho byl strom u jednotlivých kroků historie, aby ho Zpět a Vpřed vrátily. */
   let historyRoots: number[] = [];
   /** Klik na osobu ve stromu ji jen vybere, strom zůstane stát. */
@@ -662,6 +670,7 @@
 
   let searchInput = $state<HTMLInputElement | null>(null);
   async function focusSearch() {
+    fullTree.close();
     // přehled v levém sloupci ustoupí seznamu osob
     if (openFeature?.panel) {
       openFeature = null;
@@ -707,6 +716,11 @@
       }
     }
     if (!tree) return;
+    if (e.key === "Escape" && full && !e.defaultPrevented && !escapeTaken()) {
+      e.preventDefault();
+      fullTree.close();
+      return;
+    }
     const target = e.target as HTMLElement;
     const typing = target.closest("input, textarea, select, [contenteditable]");
     // Zavřít rodokmen: Ctrl+W, nebo Alt+X jako v Ancestry 1 (na Macu ⌘W zavírá celé okno)
@@ -1067,7 +1081,7 @@
 />
 {#if copyMenu}<ContextMenu {...copyMenu} onclose={() => (copyMenu = null)} />{/if}
 
-<div class="app">
+<div class="app" class:full>
   <header>
     <Guard where="nabídky" key={treeVersion} float>
     {#if !nativeMenus}<MenuBar menus={menus} />{/if}
@@ -1343,6 +1357,7 @@
       {/if}
 
       <div class="right">
+      {#if full}<FullTreeClose />{/if}
       {#if tree.people.length}
         <div class="tabs">
           <button class:on={view === "card" && !showInfo} onclick={() => ((view = "card"), (showInfo = false))}>{t().tabs.card}</button>
@@ -1590,6 +1605,10 @@
   .error-text { color: var(--danger); }
   .password { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.75rem; background: var(--panel); border-bottom: 1px solid var(--border); }
   .main { flex: 1; display: flex; min-height: 0; }
+  /* strom na celé ploše okna: zůstane jen plocha stromu, chybová hláška a okna nad ním */
+  .full > header, .full > .read-only, .full > :global(.lock-bar), .full .tabs, .full .main > :global(:not(.right)),
+  .full .right :global(:is(.tree, .fan, .views) > .toolbar), .full .right :global(.tree-settings) { display: none; }
+  .full .right { position: relative; }
   aside { width: 22rem; flex: none; display: flex; flex-direction: column; border-right: 1px solid var(--border); background: var(--panel); }
   .list-head { display: flex; gap: 0.4rem; margin: 0.5rem; }
   .list-hide { display: flex; align-items: center; justify-content: center; width: 2rem; padding: 0; flex: none; border-color: transparent; background: transparent; }

@@ -18,6 +18,8 @@
   import SettingsPanel from "$lib/tree/SettingsPanel.svelte";
   import { settingsPanel } from "$lib/tree/settingsPanelState.svelte";
   import ZoomCorner from "$lib/tree/ZoomCorner.svelte";
+  import FullTreeButton from "$lib/features/full-tree/OpenButton.svelte";
+  import { keepViewInFull } from "$lib/features/full-tree/state.svelte";
   import { treeRequest } from "$lib/tree/treeRequest.svelte";
   import { withKeys } from "$lib/keys";
   import { fly, type Flight } from "$lib/tree/camera";
@@ -138,6 +140,18 @@
     px = r.width / 2 - (layout.minX + layout.width / 2) * scale;
     py = r.height / 2 - (layout.minY + layout.height / 2) * scale;
   }
+  keepViewInFull({
+    plane: () => svg,
+    bounds: () => layout,
+    view: () => ({ tx: px, ty: py, scale }),
+    set: (v) => {
+      stopFlight();
+      px = v.tx;
+      py = v.ty;
+      scale = v.scale;
+    },
+    fit: fitAll,
+  });
 
   // po změně osoby, počtu generací nebo tvaru celý graf do okna
   $effect(() => {
@@ -385,6 +399,7 @@
       <p class="empty-note">{tx().empty}</p>
     {/if}
     <ZoomCorner {scale} onzoom={zoomCenter} onreset={() => zoomCenter(1 / scale)} onfit={fitAll} help={tx().hint} tip="fan" />
+    <FullTreeButton />
   </div>
   {#if settingsPanel.open}
     <SettingsPanel>

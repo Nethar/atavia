@@ -30,6 +30,8 @@
   import BoxStyleDialog from "./BoxStyleDialog.svelte";
   import Scrollbars, { SCROLL_PAD } from "./tree/Scrollbars.svelte";
   import ZoomCorner from "./tree/ZoomCorner.svelte";
+  import FullTreeButton from "./features/full-tree/OpenButton.svelte";
+  import { keepViewInFull } from "./features/full-tree/state.svelte";
   import { withKeys } from "./keys";
   import { personClicked } from "./doubleClick";
   import TreeFromHere from "./tree/TreeFromHere.svelte";
@@ -687,6 +689,7 @@
     // pak okno blikalo, jak se posuvníky střídavě ukazovaly a mizely)
     setView(wholeView(layout, rect.width, rect.height, room, SCROLL_PAD, 1));
   }
+  keepViewInFull({ plane: () => svg, bounds: () => layout, view, set: (v) => (stopFlight(), setView(v)), fit: fitAll });
 
   /**
    * Do kdy (performance.now) se pohled po otevření stromu ještě opravuje: údaje do boxů, tlačítko
@@ -1299,6 +1302,7 @@
   {/if}
   {#if layout?.legend}<EvidenceLegend parts={layout.legend} bind:height={legendH} />{/if}
   <ZoomCorner {scale} onzoom={zoomCenter} onreset={zoomReset} onfit={fitAll} oncenter={centerOnMarked} help={t().tree.help} tip="tree" />
+  <FullTreeButton />
   </div>
   {#if settingsPanel.open}
     <SettingsPanel>

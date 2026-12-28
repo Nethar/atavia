@@ -59,7 +59,16 @@
   }
 </script>
 
-<div class="find" role="search" data-tree-find style:top="{top}px">
+<!-- Esc zavře hledání, i když kurzor už není v políčku (pole si ho jinak vyřídí samo) -->
+<svelte:window
+  onkeydown={(e) => {
+    if (e.key !== "Escape" || e.defaultPrevented || document.querySelector("[aria-modal]")) return;
+    e.preventDefault();
+    onclose();
+  }}
+/>
+
+<div class="find" role="search" data-tree-find data-escape-first style:top="{top}px">
   <div class="row">
     <span class="glass" aria-hidden="true">🔍</span>
     <input
