@@ -1,4 +1,4 @@
-// Texty přehledu Co mi v rodokmenu chybí (nabídka Přehledy).
+// Texty přehledu Co mi v rodokmenu chybí (nabídka Kontrola).
 import { localized, pluralCs, pluralPl } from "$lib/i18n";
 
 const born = (year: number | null, place: string, word: string) =>
@@ -6,7 +6,7 @@ const born = (year: number | null, place: string, word: string) =>
 
 export const tx = localized({
   cs: {
-    /** Položka nabídky Přehledy. */
+    /** Položka nabídky Kontrola. */
     menu: "Co mi chybí",
     menuTitle: "Jak úplný je vývod vybrané osoby po generacích, kde linie předků končí a komu chybí datum, místo nebo pramen",
     title: "Co mi v rodokmenu chybí",

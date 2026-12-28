@@ -6,6 +6,7 @@
 // Nová funkce tedy v nabídce nikdy nechybí; zařazení na lepší místo je jen úprava tohoto souboru.
 import { features } from "$lib/features/registry";
 import type { Feature } from "$lib/features/types";
+import { tx as evidenceTx } from "$lib/features/evidence/texts";
 import { font } from "$lib/features/theme/fontSize.svelte";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { t } from "$lib/i18n";
@@ -32,6 +33,8 @@ export interface MenuActions {
   jump: () => void;
   /** Přepne na strom a otevře jeho tisk a export. */
   printTree: () => void;
+  /** Strom předků vybrané osoby se zapnutou volbou Co je doložené. */
+  evidence: () => void;
   /** Přepne na strom, druh Vějíř. */
   fanChart: () => void;
   /** Velikost písma (přiblížení okna): o stupeň větší, menší, normální. */
@@ -40,6 +43,8 @@ export interface MenuActions {
 
 export interface MenuState {
   hasTree: boolean;
+  /** Je vybraná osoba, od které se dá ukázat strom. */
+  hasPerson: boolean;
   busy: boolean;
   /** Lze se vrátit v historii změn (Zpět nebo Znovu). */
   hasHistory: boolean;
@@ -53,25 +58,34 @@ export interface MenuState {
 }
 
 /** Zvláštní místa v rozložení. */
-type Slot = "-" | "#person" | "#wholeTree" | "#jump" | "#printTree" | "#fanChart" | "#textSize" | "#biography" | "#new" | "#open" | "#recent" | "#saveAs" | "#saveCopy" | "#close" | "#undo" | "#redo" | "#import" | "#export" | "#treeInfo" | "#history" | "#settings" | "#quit" | "#tools";
+type Slot = "-" | "#jump" | "#evidence" | "#printTree" | "#fanChart" | "#textSize" | "#biography" | "#new" | "#open" | "#recent" | "#saveAs" | "#saveCopy" | "#close" | "#undo" | "#redo" | "#import" | "#export" | "#treeInfo" | "#history" | "#settings" | "#quit" | "#tools";
 
-/** Pořadí položek; "-" je oddělovač, "#person" a "#wholeTree" nadpisy skupin, ostatní řetězce jsou id funkcí. */
-const LAYOUT: Record<"file" | "edit" | "tree" | "create" | "views" | "help", (Slot | string)[]> = {
-  file: ["#new", "#open", "#recent", "-", "#saveAs", "#saveCopy", "#close", "-", "#import", "split", "-", "password", "#settings", "-", "#quit"],
+/** Nadpisy skupin; v rozložení se píšou s dvojtečkou, třeba ":save". */
+type Heading = "save" | "manyPeople" | "parts" | "complete" | "correct" | "paper" | "relatives" | "otherPrograms";
+
+/**
+ * Pořadí položek; "-" je oddělovač, ":název" nadpis skupiny, ostatní řetězce jsou id funkcí.
+ * Každá nabídka má jeden účel, podle něj se do ní zařazují i nové funkce:
+ *   Soubor – otevřít, uložit a zálohovat, Úpravy – vrátit, najít a měnit víc osob najednou,
+ *   Rodokmen – co v něm je, Kontrola – co doplnit a co opravit, Přehledy – jen se podívat,
+ *   Tisk a export – co z rodokmenu vyrobí papír, web nebo soubor pro jiný program.
+ */
+const LAYOUT: Record<"file" | "edit" | "tree" | "check" | "views" | "create" | "help", (Slot | `:${Heading}` | string)[]> = {
+  file: [
+    "#new", "#open", "#recent", "#import",
+    ":save", "#saveAs", "#saveCopy", "folder-export", "folder-export-now", "-",
+    "#settings", "#textSize", "-", "#close", "#quit",
+  ],
   // na Macu doplní systémová lišta Vyjmout, Kopírovat, Vložit a Vybrat vše (nativeMenu.ts)
-  edit: ["#undo", "#redo", "-", "#jump", "search"],
-  tree: [
-    "#treeInfo", "#history", "-",
-    "sources", "places", "media", "groups", "person-fields", "-",
-    "audit", "duplicates", "bulk",
-  ],
-  // vše, co z rodokmenu vyrobí soubor nebo papír; nadpisy oddělují výstupy, které vycházejí
-  // z vybrané osoby, od výstupů z celého rodokmenu
+  edit: ["#undo", "#redo", "-", "#jump", "search", ":manyPeople", "bulk", "split"],
+  tree: ["#treeInfo", "#history", "password", ":parts", "sources", "places", "media", "groups", "person-fields"],
+  check: [":complete", "#evidence", "gaps", "unverified", ":correct", "audit", "duplicates"],
+  views: ["map", "timeline", "stats", "anniversaries", "person-list", "#tools", "-", "date-calculator"],
   create: [
-    "#person", "#printTree", "#fanChart", "#biography", "family-book", "person-forms", "questionnaire", "video-export",
-    "#wholeTree", "web-export", "#export",
+    ":paper", "#printTree", "#fanChart", "#biography", "family-book", "person-forms",
+    ":relatives", "web-export", "video-export", "questionnaire",
+    ":otherPrograms", "#export",
   ],
-  views: ["map", "timeline", "stats", "gaps", "unverified", "anniversaries", "person-list", "#tools", "-", "date-calculator", "-", "#textSize"],
   help: ["help-link", "help", "-", "update-check", "report-problem", "support", "-", "about"],
 };
 
@@ -100,13 +114,10 @@ export function buildMenus(s: MenuState, a: MenuActions): TopMenu[] {
   });
 
   const slot = (id: string): MenuEntry[] => {
+    if (id.startsWith(":")) return [{ separator: true, heading: m.headings[id.slice(1) as Heading] }];
     switch (id) {
       case "-":
         return [{ separator: true }];
-      case "#person":
-        return [{ separator: true, heading: m.forPerson }];
-      case "#wholeTree":
-        return [{ separator: true, heading: m.forTree }];
       case "#new":
         return [{ id: "new", label: m.newTree, shortcut: mod("N"), accel: "CmdOrCtrl+N", disabled: s.busy, action: a.newTree }];
       case "#open":
@@ -154,9 +165,9 @@ export function buildMenus(s: MenuState, a: MenuActions): TopMenu[] {
         // GEDCOM, tabulka a další exporty přímo v nabídce (bez podnabídky)
         return unplaced("export");
       case "#treeInfo":
-        return [{ label: m.treeInfo, disabled: !s.hasTree, badge: s.warnings || undefined, action: a.treeInfo }];
+        return [{ id: "treeInfo", label: m.treeInfo, disabled: !s.hasTree, badge: s.warnings || undefined, action: a.treeInfo }];
       case "#history":
-        return [{ label: m.history, disabled: !s.hasHistory, action: a.history }];
+        return [{ id: "history", label: m.history, disabled: !s.hasHistory, action: a.history }];
       case "#settings":
         return [{ id: "settings", label: m.settings, shortcut: mod(","), accel: "CmdOrCtrl+,", action: a.settings }];
       case "#quit":
@@ -175,10 +186,12 @@ export function buildMenus(s: MenuState, a: MenuActions): TopMenu[] {
         return unplaced("tools");
       case "#jump":
         return [{ id: "jump", label: m.jump, title: m.jumpTitle, shortcut: mod("K"), action: a.jump }];
+      case "#evidence":
+        return [{ id: "evidence", label: evidenceTx().option, title: evidenceTx().optionTitle, disabled: !s.hasPerson, action: a.evidence }];
       case "#printTree":
-        return [{ label: m.printTree, title: m.printTreeTitle, disabled: !s.hasTree, action: a.printTree }];
+        return [{ id: "printTree", label: m.printTree, title: m.printTreeTitle, disabled: !s.hasTree, action: a.printTree }];
       case "#fanChart":
-        return [{ label: m.fanChart, title: m.fanChartTitle, disabled: !s.hasTree, action: a.fanChart }];
+        return [{ id: "fanChart", label: m.fanChart, title: m.fanChartTitle, disabled: !s.hasTree, action: a.fanChart }];
       case "#textSize":
         return [
           sub(m.textSize, [
@@ -207,8 +220,9 @@ export function buildMenus(s: MenuState, a: MenuActions): TopMenu[] {
     menu("file", m.file),
     menu("edit", m.edit),
     menu("tree", m.tree, s.warnings || undefined),
-    menu("create", m.create),
+    menu("check", m.check),
     menu("views", m.views),
+    menu("create", m.create),
     menu("help", m.help),
   ];
 }

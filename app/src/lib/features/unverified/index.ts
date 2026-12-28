@@ -1,4 +1,4 @@
-// K ověření: seznam údajů, které čekají na ověření v prameni (nabídka Přehledy, v levém sloupci).
+// K ověření: seznam údajů, které čekají na ověření v prameni (nabídka Kontrola, v levém sloupci).
 import type { Feature } from "../types";
 import { tx } from "./texts";
 

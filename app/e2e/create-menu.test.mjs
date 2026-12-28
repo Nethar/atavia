@@ -23,3 +23,14 @@ test("Tisk a export › Tisk stromu a Vějířový graf přepnou na strom", asyn
   await gone(By.css("[aria-modal]"));
   await click(byText("Příbuzenstvo", "button"));
 });
+
+test("Kontrola › Co je doložené ukáže strom předků s barvami, křížek v legendě ho vrátí", async () => {
+  await click(byText("Karta osoby", "button"));
+  await menu("Kontrola", "Co je doložené");
+  await el(By.css("svg g.fact"));
+  await el(By.css("[data-evidence-legend]"));
+  await click(By.css("[data-evidence-legend] button"));
+  await gone(By.css("[data-evidence-legend]"));
+  await gone(By.css("svg g.fact"));
+  await el(By.css("svg g.node"));
+});

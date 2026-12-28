@@ -1,4 +1,4 @@
-// Záloha do složky: okno z nabídky Tisk a export uloží rodokmen, GEDCOM a tabulky
+// Záloha do složky: okno z nabídky Soubor uloží rodokmen, GEDCOM a tabulky
 // (rozmístění fotek a výřezů testuje jádro v crates/atavia-core/tests/folder_export.rs).
 import { test } from "node:test";
 import fs from "node:fs";
@@ -8,10 +8,10 @@ import { assert, byText, click, containing, driver, el, footerButtons, gone, inM
 
 useApp();
 
-test("záloha do složky z nabídky Tisk a export", async () => {
+test("záloha do složky z nabídky Soubor", async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "atavia-zaloha-"));
   await newTreeWithPerson();
-  await menu("Tisk a export", "Záloha do složky…");
+  await menu("Soubor", "Záloha do složky…");
   await el(containing("výřezy z matrik ve složce Prameny"));
   // systémové okno výběru složky se v testu ovládat nedá
   await driver.executeScript("window.__folderExportDir = arguments[0]", dir);
@@ -73,7 +73,7 @@ test("Ctrl+Shift+S zálohuje rovnou do zapamatované složky", async () => {
   await newTreeWithPerson();
   // rodokmen ještě nemá složku: položka je šedá a zkratka nic neudělá
   await press();
-  await menu("Tisk a export");
+  await menu("Soubor");
   assert.equal(await (await el(again)).isEnabled(), false);
   assert.match((await (await el(again)).getText()).replace(/\s+/g, " "), /Zálohovat znovu Ctrl\+Shift\+S/);
   assert.equal((await driver.findElements(By.css("[aria-modal]"))).length, 0);
@@ -86,7 +86,7 @@ test("Ctrl+Shift+S zálohuje rovnou do zapamatované složky", async () => {
   await driver.wait(async () => (await footerButtons())["Zavřít"]?.focused, 5000);
   await driver.actions().sendKeys(Key.ENTER).perform();
   await gone(By.css("[aria-modal]"));
-  await menu("Tisk a export");
+  await menu("Soubor");
   assert.equal(await (await el(again)).isEnabled(), true);
   await driver.actions().sendKeys(Key.ESCAPE).perform();
 

@@ -52,7 +52,7 @@ test("seznam osob jde skrýt do proužku a znovu rozbalit", async () => {
 test("přehled vlevo se otevře i při skrytém seznamu a po zavření se vrátí proužek", async () => {
   await ctrl("b");
   await el(STRIP);
-  await menu("Úpravy", "Hledat…");
+  await menu("Úpravy", "Podrobné hledání…");
   await el(By.css(".main > aside [data-panel]"));
   await gone(STRIP);
   // otevřený přehled zkratka nezavře

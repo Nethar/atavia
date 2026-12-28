@@ -84,7 +84,7 @@ test("zásah jiného programu se oznámí jednou a zmizí po obnovení zálohy",
 
   // podruhé se samo neukáže, je ale v Kontrole rodokmenu
   await opened();
-  await menu("Rodokmen", "Kontrola rodokmenu…");
+  await menu("Kontrola", "Kontrola rodokmenu…");
   await el(containing("Některé údaje v souboru na sebe správně nenavazují."));
   assert.equal((await driver.findElements(containing("Do souboru zapisoval jiný program"))).length, 0);
   await (await el(byText("Podrobnosti…", "button"))).click();

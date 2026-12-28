@@ -1,4 +1,4 @@
-// Položky horní lišty s nabídkami (Soubor, Rodokmen, Přehledy, Nápověda).
+// Položky horní lišty s nabídkami (Soubor, Úpravy, Rodokmen, Kontrola …).
 
 /** Položka nabídky: příkaz, podnabídka, nebo oddělovač (s `heading` nadpis skupiny pod čarou). */
 export type MenuEntry =
@@ -14,7 +14,7 @@ export type MenuEntry =
       shortcut?: string;
       /** Zkratka pro systémovou lištu na Macu (zápis Tauri, např. „CmdOrCtrl+N“). */
       accel?: string;
-      /** Vestavěný příkaz (undo, redo, settings …), podle něj ho systémová lišta zařadí jinam. */
+      /** Vestavěný příkaz (undo, redo, settings …): podle něj ho systémová lišta zařadí jinam a Najít k němu přidá další slova. */
       id?: string;
       disabled?: boolean;
       /** Číslo u položky (např. počet upozornění). */

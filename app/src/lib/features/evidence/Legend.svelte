@@ -4,7 +4,17 @@
   import { EXTRA_ICONS, type LegendParts } from "./rows";
   import { tx } from "./texts";
 
-  let { parts, height = $bindable(0) }: { parts: LegendParts; /** Výška legendy v px (strom jí nechá místo). */ height?: number } = $props();
+  let {
+    parts,
+    height = $bindable(0),
+    onclose,
+  }: {
+    parts: LegendParts;
+    /** Výška legendy v px (strom jí nechá místo). */
+    height?: number;
+    /** Vypne volbu a vrátí obyčejný strom. */
+    onclose: () => void;
+  } = $props();
 </script>
 
 <div class="legend" data-evidence-legend bind:offsetHeight={height}>
@@ -16,6 +26,7 @@
     {#each ["birth", "marriage", "death"] as const as k (k)}<span><b>{tx().letters[k]}</b> {tx().names[k]}</span>{/each}
     {#each parts.extras as k (k)}<span><svg viewBox="4 4 13 12" aria-hidden="true"><path d={EXTRA_ICONS[k]} /></svg> {t().boxTokens[k]}</span>{/each}
   </span>
+  <button onclick={onclose} title={tx().turnOff} aria-label={tx().turnOff}>✕</button>
 </div>
 
 <style>
@@ -25,6 +36,8 @@
     display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; padding: 0.45rem 0.75rem; pointer-events: none;
     background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); font-size: 0.85rem;
   }
+  button { pointer-events: auto; margin-left: auto; padding: 0 0.35rem; border-color: transparent; background: transparent; color: var(--muted); }
+  button:hover { background: var(--hover); }
   span { display: inline-flex; align-items: center; gap: 0.4rem; white-space: nowrap; }
   i { width: 1.5rem; height: 1rem; border-radius: 4px; font: 700 0.7rem/1rem var(--font); text-align: center; }
   .record { background: var(--record); color: var(--record-ink); }

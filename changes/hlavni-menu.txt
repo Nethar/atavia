@@ -1,0 +1,3 @@
+Vylepšení: Hlavní menu je přehlednější: každá nabídka má jeden účel a delší nabídky jsou rozdělené nadpisy. Záloha do složky je nově v Souboru, heslo v Rodokmenu, hromadné úpravy a nový rodokmen z vybraných osob v Úpravách.
+Nová funkce: V nové nabídce Kontrola najdete pohromadě, co v rodokmenu doplnit a co opravit. Položka Co je doložené rovnou otevře strom předků vybrané osoby, ve kterém je barevně vidět, co je doložené zápisem.
+Vylepšení: Pole Najít v horní liště je větší a funkce programu najde i podle běžných slov, třeba „vytisknout“, „excel“ nebo „zálohovat“, a podle názvů z Ancestry 1.

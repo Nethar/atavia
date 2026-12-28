@@ -72,3 +72,17 @@ test("rychlý skok spojí rok narození s jiným údajem", async () => {
   await el(containing("Narození: 1950"));
   await closeModal();
 });
+
+test("rychlý skok najde funkci podle běžného slova", async () => {
+  const find = async (text, want) => {
+    const box = await openJump();
+    await box.sendKeys(text);
+    await driver.wait(async () => (await rows()).some((r) => r === want), 5000, `„${text}“ nenašlo „${want}“`);
+    await box.sendKeys(Key.ESCAPE);
+    await gone(By.css('[role="option"]'));
+  };
+  await find("vytisknout", "Tisk stromu…");
+  await find("exportovat", "GEDCOM…");
+  await find("spojování rodokmenů", "Přidat z GEDCOM nebo jiného rodokmenu…");
+  await find("historie", "Historie změn…");
+});

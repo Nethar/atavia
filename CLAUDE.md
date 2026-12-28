@@ -42,8 +42,8 @@ Na programu pracuje souběžně víc větví. Aby se nepotkávaly, platí:
   - příkazy Tauri: `app/src-tauri/src/features/<blok>.rs`; příkazy se zapisují do
     `generate_handler!` v `lib.rs` **jen do vyhrazeného místa svého bloku**,
   - rozhraní: `app/src/lib/features/<funkce>/index.ts` exportuje `feature`
-    (viz `features/types.ts`). Hlavní okno je najde samo a nabídne v horní liště (Soubor,
-    Rodokmen, Přehledy, Nápověda; místo v nabídce určuje `app/src/lib/menu/layout.ts`,
+    (viz `features/types.ts`). Hlavní okno je najde samo a nabídne v horní liště (Soubor, Úpravy,
+    Rodokmen, Kontrola, Přehledy, Tisk a export, Nápověda; místo v nabídce určuje `app/src/lib/menu/layout.ts`,
     nezařazená funkce se ukáže podle svého `menu`) nebo jako tlačítko na kartě osoby;
     `+page.svelte` se nemění.
     Okno funkce dostane `app: AppApi` (otevřený rodokmen, vybraná osoba, `applyEdited`,
@@ -52,7 +52,8 @@ Na programu pracuje souběžně víc větví. Aby se nepotkávaly, platí:
     pomůcky v `helpers.mjs`).
 - **Nabídky**: lišta v okně (`menu/MenuBar.svelte`, Windows a Linux) a systémová lišta na Macu
   (`menu/nativeMenu.ts`) se staví ze stejných dat (`menu/layout.ts`, `MenuEntry` v `menu/types.ts`).
-  Položky, texty a jejich pořadí se mění jen v `layout.ts`, nikdy jen v jedné z lišt. Nový údaj
+  Položky, texty a jejich pořadí se mění jen v `layout.ts`, nikdy jen v jedné z lišt. Každá nabídka má jeden účel (popis u `LAYOUT`);
+  nová položka dostane do `palette/synonyms.ts` běžná slova, podle kterých ji lidé budou hledat v poli Najít. Nový údaj
   v `MenuEntry` se doplní do `FIELDS` v `nativeMenu.ts` (jinak neprojde `npm run check`), a mění-li
   text položky, i do `plainText`. Shodu obou lišt hlídá test `e2e/menu-sync.test.mjs`.
 - **Úpravy rodokmenu** jdou vždy přes `Store::edit(popis, |conn| …)`, aby fungovalo

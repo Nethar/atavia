@@ -69,7 +69,7 @@ scene("navod-prechod-otevreni", async (name) => {
   cam.poster();
   await cam.hold(1500);
   await cam.say("Tlačítko Uložit chybí schválně. Každá změna se uloží hned.");
-  await cam.look(By.css("header .saved"), By.css("header .title"));
+  await cam.look(By.css("header .saved"), By.css("header .tree-name"));
   await cam.hold(1200);
   await cam.end();
 });

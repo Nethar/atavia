@@ -87,7 +87,7 @@ test("vložený popis známé knihy ji přidá i se stranou", async () => {
 
 test("Co mi chybí ukáže, kolik knih je prohledaných a kolik zbývá", async () => {
   await driver.sleep(1200);
-  await menu("Přehledy", "Co mi chybí");
+  await menu("Kontrola", "Co mi chybí");
   await el(containing("Prohledáno: 1 kniha, zbývá: 1"));
   // prohledaná kniha není pramen osoby
   await el(containing("Bez pramene (1)", "option"));
