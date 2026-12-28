@@ -4,7 +4,9 @@ use std::io::{Cursor, Read};
 use std::path::Path;
 
 use super::text::decode;
-use super::{LegacyError, LegacyMediaKind, LegacyTree, MediaFiles, rod, rod_tags, rodx};
+use super::{
+    LegacyError, LegacyMediaKind, LegacyTree, MediaFiles, rod, rod_shifted, rod_tags, rodx,
+};
 
 /// Normalizuje cestu v archivu: `photos\photo1.jpg` → `photos/photo1.jpg`, malá písmena.
 fn norm(path: &str) -> String {
@@ -175,6 +177,7 @@ pub fn open_legacy_file(path: &Path, password: Option<&str>) -> Result<LegacyTre
         attach_media(&mut tree, &heads, &files, &RODZ_NAMES);
         return Ok(tree);
     }
+    let bytes = rod_shifted::unshift(&bytes).unwrap_or(bytes);
     let text = decode(&bytes);
     let start = text.trim_start_matches('\u{feff}').trim_start();
     if start.starts_with("<?xml") || start.starts_with("<Ancestry") {

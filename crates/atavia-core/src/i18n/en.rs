@@ -1592,6 +1592,14 @@ pub const TEXTS: &[(&str, &str)] = &[
         "error.rod_too_old",
         "the family tree was saved by a version that is too old to read ({version}); open and save it in Ancestry 1.0.13 to 1.0.16, then open it here again",
     ),
+    (
+        "error.no_people",
+        "no people were found in the file, so the family tree could not be loaded. Nothing was saved and the original file is unchanged. If it does show people in Ancestry 1, please send it to the author of the program at {email} so that loading can be fixed",
+    ),
+    (
+        "error.no_people_version",
+        "no people were found in the file, so the family tree could not be loaded. Nothing was saved and the original file is unchanged. The file was saved by version {version}. If it does show people in Ancestry 1, please send it to the author of the program at {email} so that loading can be fixed",
+    ),
     // ── window messages ──
     ("app.save_failed", "Could not save the file: {detail}"),
     (

@@ -1756,6 +1756,14 @@ pub const TEXTS: &[(&str, &str)] = &[
         "l'arbre a été enregistré avec une version trop ancienne du programme ({version}) et ne peut pas être lu ; ouvrez-le et enregistrez-le dans Ancestry 1.0.13 à 1.0.16, puis ouvrez-le de nouveau ici",
     ),
     (
+        "error.no_people",
+        "aucune personne n'a été trouvée dans le fichier, l'arbre n'a donc pas pu être chargé. Rien n'a été enregistré et le fichier d'origine reste inchangé. S'il contient des personnes dans Ancestry 1, envoyez-le à l'auteur du programme à l'adresse {email} afin que le chargement puisse être corrigé",
+    ),
+    (
+        "error.no_people_version",
+        "aucune personne n'a été trouvée dans le fichier, l'arbre n'a donc pas pu être chargé. Rien n'a été enregistré et le fichier d'origine reste inchangé. Le fichier a été enregistré avec la version {version}. S'il contient des personnes dans Ancestry 1, envoyez-le à l'auteur du programme à l'adresse {email} afin que le chargement puisse être corrigé",
+    ),
+    (
         "app.save_failed",
         "Impossible d'enregistrer le fichier : {detail}",
     ),

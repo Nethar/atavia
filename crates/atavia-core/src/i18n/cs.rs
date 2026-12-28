@@ -1810,6 +1810,14 @@ pub const TEXTS: &[(&str, &str)] = &[
         "error.rod_too_old",
         "rodokmen je uložený v příliš staré verzi programu ({version}), kterou nelze načíst; otevřete ho a uložte v Ancestry 1.0.13 až 1.0.16 a potom ho otevřete tady znovu",
     ),
+    (
+        "error.no_people",
+        "v souboru se nenašla žádná osoba, takže se rodokmen nepodařilo načíst. Nic se neuložilo a původní soubor zůstal beze změny. Pokud v Ancestry 1 osoby obsahuje, pošlete ho prosím autorovi programu na {email}, aby šlo načítání opravit",
+    ),
+    (
+        "error.no_people_version",
+        "v souboru se nenašla žádná osoba, takže se rodokmen nepodařilo načíst. Nic se neuložilo a původní soubor zůstal beze změny. Soubor uložila verze {version}. Pokud v Ancestry 1 osoby obsahuje, pošlete ho prosím autorovi programu na {email}, aby šlo načítání opravit",
+    ),
     // ── hlášky okna programu (vrstva Tauri) ──
     ("app.save_failed", "Soubor se nepodařilo uložit: {detail}"),
     (

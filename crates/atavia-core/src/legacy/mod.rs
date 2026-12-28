@@ -5,7 +5,8 @@
 //!   a s médii v adresářích `photos`, `documents`, `files`, `heads`,
 //! - `.rodx`: samotné XML (testovací formát),
 //! - `.rod`: starý textový formát se sekcemi `[klic]` a adresářem médií
-//!   `<název>/foto`, `dokumenty`, `soubory`, `hlavy` vedle souboru,
+//!   `<název>/foto`, `dokumenty`, `soubory`, `hlavy` vedle souboru
+//!   (verze 1.0.17 a 1.0.18 ho ukládaly s posunutými znaky),
 //! - `.rod` z verzí 1.0.13 až 1.0.16: značky `<cislo>` na samostatných řádcích
 //!   a přílohy v adresářích `<název>/osoba<číslo>`.
 //!
@@ -15,6 +16,7 @@
 mod archive;
 mod extended;
 mod rod;
+mod rod_shifted;
 mod rod_tags;
 mod rodx;
 mod text;
@@ -43,6 +45,20 @@ pub enum LegacyError {
     /// Soubor `.rod` z verze starší než 1.0.13 (s číslem verze).
     #[error("{}", tr!("error.rod_too_old", version = .0))]
     TooOld(String),
+    /// V souboru se nenašla žádná osoba (verze programu, která ho uložila, může být prázdná).
+    #[error("{}", no_people(.0))]
+    NoPeople(String),
+}
+
+/// Kam poslat soubor, který se nepodařilo načíst.
+const EMAIL: &str = concat!("atavia", "@", "nethar.cz");
+
+fn no_people(version: &str) -> String {
+    if version.is_empty() {
+        tr!("error.no_people", email = EMAIL)
+    } else {
+        tr!("error.no_people_version", version = version, email = EMAIL)
+    }
 }
 
 /// Údaje o rodokmenu jako celku.
@@ -263,8 +279,13 @@ impl LegacyTree {
 }
 
 /// Načte starý rodokmen ze souboru. Formát se pozná podle obsahu a přípony.
+/// Soubor, ze kterého se nenačte žádná osoba, je chyba, ne prázdný rodokmen.
 pub fn load(path: impl AsRef<Path>, password: Option<&str>) -> Result<LegacyTree, LegacyError> {
-    open_legacy_file(path.as_ref(), password)
+    let tree = open_legacy_file(path.as_ref(), password)?;
+    if tree.people.is_empty() {
+        return Err(LegacyError::NoPeople(tree.saved_by));
+    }
+    Ok(tree)
 }
 
 /// Média dostupná pro starý formát (cesta v archivu nebo adresáři → obsah).

@@ -1657,6 +1657,14 @@ pub const TEXTS: &[(&str, &str)] = &[
         "der Stammbaum wurde mit einer zu alten Programmversion ({version}) gespeichert und kann nicht gelesen werden; öffnen und speichern Sie ihn in Ancestry 1.0.13 bis 1.0.16 und öffnen Sie ihn dann hier erneut",
     ),
     (
+        "error.no_people",
+        "in der Datei wurde keine Person gefunden, der Stammbaum konnte daher nicht geladen werden. Es wurde nichts gespeichert, die ursprüngliche Datei ist unverändert. Falls sie in Ancestry 1 Personen enthält, senden Sie sie bitte an den Autor des Programms unter {email}, damit das Laden korrigiert werden kann",
+    ),
+    (
+        "error.no_people_version",
+        "in der Datei wurde keine Person gefunden, der Stammbaum konnte daher nicht geladen werden. Es wurde nichts gespeichert, die ursprüngliche Datei ist unverändert. Die Datei wurde mit Version {version} gespeichert. Falls sie in Ancestry 1 Personen enthält, senden Sie sie bitte an den Autor des Programms unter {email}, damit das Laden korrigiert werden kann",
+    ),
+    (
         "app.save_failed",
         "Die Datei konnte nicht gespeichert werden: {detail}",
     ),

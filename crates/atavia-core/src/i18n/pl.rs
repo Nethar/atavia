@@ -1666,6 +1666,14 @@ pub const TEXTS: &[(&str, &str)] = &[
         "error.rod_too_old",
         "drzewo zapisano w zbyt starej wersji programu ({version}), której nie można odczytać; otwórz je i zapisz w Ancestry od 1.0.13 do 1.0.16, a potem otwórz je tutaj ponownie",
     ),
+    (
+        "error.no_people",
+        "w pliku nie znaleziono żadnej osoby, więc nie udało się wczytać drzewa. Nic nie zostało zapisane, a oryginalny plik pozostał bez zmian. Jeśli w Ancestry 1 zawiera osoby, proszę wysłać go do autora programu na adres {email}, aby można było poprawić wczytywanie",
+    ),
+    (
+        "error.no_people_version",
+        "w pliku nie znaleziono żadnej osoby, więc nie udało się wczytać drzewa. Nic nie zostało zapisane, a oryginalny plik pozostał bez zmian. Plik zapisano w wersji {version}. Jeśli w Ancestry 1 zawiera osoby, proszę wysłać go do autora programu na adres {email}, aby można było poprawić wczytywanie",
+    ),
     // ── komunikaty okna programu ──
     ("app.save_failed", "Nie udało się zapisać pliku: {detail}"),
     (

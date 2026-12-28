@@ -1629,6 +1629,14 @@ pub const TEXTS: &[(&str, &str)] = &[
         "a árvore foi guardada numa versão demasiado antiga do programa ({version}) e não pode ser lida; abra-a e guarde-a no Ancestry 1.0.13 a 1.0.16 e depois volte a abri-la aqui",
     ),
     (
+        "error.no_people",
+        "não foi encontrada nenhuma pessoa no ficheiro, por isso não foi possível carregar a árvore. Nada foi guardado e o ficheiro original ficou inalterado. Se no Ancestry 1 ele contiver pessoas, envie-o ao autor do programa para {email}, para que o carregamento possa ser corrigido",
+    ),
+    (
+        "error.no_people_version",
+        "não foi encontrada nenhuma pessoa no ficheiro, por isso não foi possível carregar a árvore. Nada foi guardado e o ficheiro original ficou inalterado. O ficheiro foi guardado pela versão {version}. Se no Ancestry 1 ele contiver pessoas, envie-o ao autor do programa para {email}, para que o carregamento possa ser corrigido",
+    ),
+    (
         "app.save_failed",
         "Não foi possível guardar o ficheiro: {detail}",
     ),
