@@ -221,14 +221,19 @@ test("použít volbu u všech podobných", async () => {
   assert.equal((await driver.findElements(By.xpath("//*[@aria-modal]//button[contains(., 'podobných')]"))).length, 0);
   // volba pro celý rodokmen platí pro všechno, jedna změna u osoby ji zruší
   const isOn = async (text) => (await (await whole(text)).getAttribute("class")).split(" ").includes("on");
+  assert.equal(await isOn("Podle výběru níže"), true);
   await (await whole("Vše importované")).click();
   assert.equal(await isOn("Vše importované"), true);
   assert.equal((await driver.findElements(By.css("[aria-modal] .conflicts .option.on"))).length, 6);
   if (process.env.SHOT_ALL) writeFileSync(process.env.SHOT_ALL, await driver.takeScreenshot(), "base64");
+  // návrat k výběru u osob: poznámky zase nechají obě znění
+  await (await whole("Podle výběru níže")).click();
+  assert.equal((await driver.findElements(By.xpath("//*[@aria-modal]//*[contains(@class, 'answers')]//label[contains(concat(' ', @class, ' '), ' on ') and contains(., 'Nechat obě')]"))).length, 3);
   await (await whole("Vše původní")).click();
   assert.equal(await isOn("Vše importované"), false);
   await (await inModal(By.xpath("(.//*[contains(@class, 'answers')]//label[contains(., 'Nechat obě')])[1]"))).click();
   assert.equal(await isOn("Vše původní"), false);
+  assert.equal(await isOn("Podle výběru níže"), true);
   await (await inModal(By.xpath("(.//*[contains(@class, 'answers')]//label[contains(., 'Použít importovanou')])[2]"))).click();
   const chosen = (text) => driver.findElements(By.xpath(`//*[@aria-modal]//label[contains(concat(' ', @class, ' '), ' on ') and contains(., '${text}')]`));
   assert.equal((await chosen("Použít importovanou")).length, 1);

@@ -1,2 +1,2 @@
-Vylepšení: Když přidáváte osoby z GEDCOM nebo jiného rodokmenu, je volba Vše původní nebo Vše importované pro celý rodokmen velká a hned nahoře.
+Vylepšení: Když přidáváte osoby z GEDCOM nebo jiného rodokmenu, je volba Vše původní, Vše importované nebo Podle výběru níže pro celý rodokmen velká a hned nahoře.
 Oprava: Okno s rozdíly při přidávání z GEDCOM nebo jiného rodokmenu se vždy ukáže odshora, i když jste předtím posunuli seznam osob.
