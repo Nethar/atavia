@@ -32,6 +32,7 @@ mod relation;
 pub mod render;
 pub mod safety;
 mod savepoint;
+pub mod sqlite;
 pub mod store;
 pub mod suggest;
 pub mod summary;

@@ -166,7 +166,7 @@ pub fn verify_file(path: &Path) -> Result<(), StoreError> {
 /// Ověří, že soubor je nepoškozený rodokmen Atavia 2; zašifrovaný se otevře heslem.
 pub fn verify_file_with(path: &Path, password: Option<&str>) -> Result<(), StoreError> {
     let encrypted = is_encrypted(path);
-    let open = || Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY);
+    let open = || crate::sqlite::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY);
     let conn = if encrypted {
         unlock(&open, password.ok_or(StoreError::PasswordRequired)?)?.0
     } else {
@@ -197,7 +197,7 @@ fn export_conn(
 ) -> Result<(), StoreError> {
     if password.is_none() && !source_encrypted {
         conn.execute("VACUUM INTO ?1", [target.to_string_lossy()])?;
-        crate::outside::forget(&Connection::open(target)?)?;
+        crate::outside::forget(&crate::sqlite::open(target)?)?;
         return Ok(());
     }
     conn.execute(
@@ -231,7 +231,7 @@ pub(crate) fn copy_to_memory(
     source: &Connection,
     password: Option<&str>,
 ) -> Result<Connection, StoreError> {
-    let mut conn = Connection::open_in_memory()?;
+    let mut conn = crate::sqlite::open_in_memory()?;
     let file = source.path().filter(|p| !p.is_empty()).map(str::to_string);
     match (password, file) {
         (Some(password), Some(file)) => {
@@ -344,14 +344,14 @@ pub fn copy_tree_file(
     if is_encrypted(tree_path) {
         let pw = password.ok_or(StoreError::PasswordRequired)?;
         // ATTACH převezme příznaky spojení, cílový soubor musí jít vytvořit
-        let conn = Connection::open(tree_path)?;
+        let conn = crate::sqlite::open(tree_path)?;
         conn.busy_timeout(wait)?;
         apply_key(&conn, pw)?;
         return export_conn(&conn, target, Some(pw), true);
     }
-    let src = Connection::open_with_flags(tree_path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+    let src = crate::sqlite::open_with_flags(tree_path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
     src.busy_timeout(wait)?;
-    let mut dst = Connection::open(target)?;
+    let mut dst = crate::sqlite::open(target)?;
     dst.pragma_update(None, "synchronous", "OFF")?;
     // po krocích: mezi nimi může program dál zapisovat (kopírování pak začne znovu)
     let backup = rusqlite::backup::Backup::new(&src, &mut dst)?;
@@ -455,7 +455,7 @@ impl Store {
         password: Option<&str>,
     ) -> Result<(), StoreError> {
         let old_password = self.password.clone();
-        let placeholder = Connection::open_in_memory()?;
+        let placeholder = crate::sqlite::open_in_memory()?;
         let conn = std::mem::replace(&mut self.conn, placeholder);
         if let Err((conn, e)) = conn.close() {
             self.conn = conn;
@@ -664,7 +664,7 @@ impl Backups {
     /// Kopie rodokmenu `tree_path` do `target`, obsah médií jen jako odkazy.
     fn snapshot_without_media(&self, tree_path: &Path, target: &Path) -> Result<(), StoreError> {
         copy_tree_file(tree_path, None, target)?;
-        let dst = Connection::open(target)?;
+        let dst = crate::sqlite::open(target)?;
         // rozdělaná kopie: na disk ji uloží `write_atomic`, až bude hotová
         dst.pragma_update(None, "synchronous", "OFF")?;
         dst.execute_batch(
@@ -704,7 +704,7 @@ impl Backups {
     /// Vloží do kopie zálohy `db` obsah médií ze společné složky (ověří otisky)
     /// a odstraní tabulku odkazů. Chybí-li obsah, skončí chybou a kopie se nepoužije.
     fn restore_media(&self, db: &Path) -> Result<(), StoreError> {
-        let conn = Connection::open(db)?;
+        let conn = crate::sqlite::open(db)?;
         let has: bool = conn.query_row(
             "SELECT count(*) > 0 FROM sqlite_master WHERE name = 'backup_media'",
             [],
@@ -785,7 +785,7 @@ impl Backups {
                 continue;
             }
             let read = (|| -> Result<Vec<String>, StoreError> {
-                let conn = Connection::open_with_flags(&path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+                let conn = crate::sqlite::open_with_flags(&path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
                 let has: bool = conn.query_row(
                     "SELECT count(*) > 0 FROM sqlite_master WHERE name = 'backup_media'",
                     [],
@@ -864,7 +864,7 @@ impl Backups {
             }
             // odložený stav před obnovením je úplná kopie bez tabulky odkazů
             let _ = (|| -> Result<(), rusqlite::Error> {
-                let conn = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+                let conn = crate::sqlite::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
                 let mut stmt = conn.prepare("SELECT sha256, size FROM backup_media")?;
                 let mut rows = stmt.query([])?;
                 while let Some(r) = rows.next()? {
@@ -973,7 +973,7 @@ impl Backups {
             };
             let written = write_atomic(&path, |tmp| {
                 // ATTACH převezme režim spojení, proto ne jen pro čtení
-                let conn = Connection::open(&source)?;
+                let conn = crate::sqlite::open(&source)?;
                 if let Some(pw) = current {
                     apply_key(&conn, pw)?;
                 }

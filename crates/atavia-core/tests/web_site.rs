@@ -977,8 +977,9 @@ fn person_page_shows_when_it_was_recorded() {
     assert!(text(&site, &format!("osoba-{}.html", f.grandpa)).contains("Vloženo "));
 }
 
+/// V časové ose má nadpis každá událost, v údajích jen první ze stejných po sobě.
 #[test]
-fn person_page_labels_only_first_of_same_kind() {
+fn person_page_labels_of_same_kind() {
     let mut s = Store::in_memory().unwrap();
     let mut farmer = event("occupation", "1900 – 1910", "");
     farmer.description = "rolník".into();
@@ -1009,9 +1010,7 @@ fn person_page_labels_only_first_of_same_kind() {
         &format!("osoba-{id}.html"),
     );
     for label in ["Bydliště", "Povolání"] {
-        assert_eq!(page.matches(&format!("<b>{label}</b>")).count(), 1);
-        let hidden = format!(r#"<b class="unseen">{label}</b>"#);
-        assert_eq!(page.matches(&hidden).count(), 1);
+        assert_eq!(page.matches(&format!("<b>{label}</b>")).count(), 2);
     }
     assert_eq!(page.matches("<dt>Telefon</dt>").count(), 1);
     assert_eq!(page.matches("<dd><a href=\"tel:").count(), 2);
@@ -1061,6 +1060,8 @@ fn timeline_mixes_family_events() {
     };
     assert!(place("Narození<") < place("Narození dcery"), "{mother}");
     assert!(mother.contains("28 let"), "{mother}");
+    // nadpis je vidět u každé události, i když jdou po sobě dvě stejné
+    assert!(!mother.contains("unseen"), "{mother}");
     // adoptované dítě se osobě nenarodilo
     let family = l.store.person_card(l.eva).unwrap().unwrap().parents[0].family_id;
     l.store

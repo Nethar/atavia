@@ -61,8 +61,6 @@ mod tests {
     use std::path::PathBuf;
     use std::time::Duration;
 
-    use rusqlite::Connection;
-
     use crate::model::{Name, NameKind};
     use crate::store::Store;
     use crate::{PersonData, StoreError};
@@ -88,7 +86,7 @@ mod tests {
 
     /// Po dobu `f` čte soubor jiné spojení (záloha, jiný program), takže do něj nejde zapsat.
     fn while_read<T>(path: &std::path::Path, f: impl FnOnce() -> T) -> T {
-        let reader = Connection::open(path).unwrap();
+        let reader = crate::sqlite::open(path).unwrap();
         reader
             .execute_batch("BEGIN; SELECT count(*) FROM meta")
             .unwrap();
@@ -99,7 +97,7 @@ mod tests {
 
     /// Kolik osob je opravdu v souboru.
     fn saved(path: &std::path::Path) -> i64 {
-        Connection::open(path)
+        crate::sqlite::open(path)
             .unwrap()
             .query_row("SELECT count(*) FROM person", [], |r| r.get(0))
             .unwrap()

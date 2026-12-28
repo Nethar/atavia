@@ -277,7 +277,46 @@
         rows.forEach(function (r) { body.appendChild(r); });
       });
     });
+    keepHead(table, heads);
   });
+
+  /** Záhlaví tabulky zůstane při posouvání stránky nahoře pod lištou webu (viz .table-head ve stylech). */
+  function keepHead(table, heads) {
+    var wrap = table.parentNode, bar = document.querySelector(".top");
+    if (!window.ResizeObserver || !bar) return;
+    var copy = el("table", { "class": "sortable copy" });
+    copy.appendChild(table.tHead.cloneNode(true));
+    // čtečky obrazovky čtou původní záhlaví
+    var head = el("div", { "class": "table-head", "aria-hidden": "true" });
+    head.appendChild(copy);
+    wrap.parentNode.insertBefore(head, wrap);
+    wrap.parentNode.classList.add("headed");
+    var cells = copy.querySelectorAll("th");
+    function sideways() { head.scrollLeft = wrap.scrollLeft; }
+    function fit() {
+      document.documentElement.style.setProperty("--bar", Math.floor(bar.getBoundingClientRect().height) + "px");
+      copy.style.width = table.getBoundingClientRect().width + "px";
+      heads.forEach(function (th, i) { cells[i].style.width = th.getBoundingClientRect().width + "px"; });
+      wrap.style.marginTop = -head.offsetHeight + "px";
+      sideways();
+    }
+    cells.forEach(function (cell, i) {
+      cell.addEventListener("click", function () {
+        heads[i].click();
+        heads.forEach(function (th, j) {
+          if (th.hasAttribute("aria-sort")) cells[j].setAttribute("aria-sort", th.getAttribute("aria-sort"));
+          else cells[j].removeAttribute("aria-sort");
+        });
+      });
+    });
+    wrap.addEventListener("scroll", sideways, { passive: true });
+    // šířky sloupců se mění i filtrováním; v jednom souboru je stránka zprvu skrytá
+    var watch = new ResizeObserver(fit);
+    watch.observe(bar);
+    watch.observe(wrap);
+    heads.forEach(function (th) { watch.observe(th); });
+    fit();
+  }
 
   // rozbalení a sbalení větví rodů; před tiskem se rozbalí vše
   document.querySelectorAll("[data-details]").forEach(function (b) {
