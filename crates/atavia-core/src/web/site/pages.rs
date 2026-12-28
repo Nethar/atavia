@@ -1051,7 +1051,7 @@ fn sort_key(text: &str) -> String {
 
 fn table(c: &Ctx) -> SiteFile {
     let mut s = format!(
-        r##"<h1>{}</h1><input class="filter" type="search" placeholder="{f}…" aria-label="{f}" data-filter="#tabulka tbody tr"><p class="note">{}</p><div class="table-wrap"><table id="tabulka" class="sortable"><thead><tr><th>{}</th><th>{}</th><th>{}</th><th>{}</th><th>{}</th><th>{}</th><th data-type="num">{}</th></tr></thead><tbody>"##,
+        r##"<h1>{}</h1><input class="filter" type="search" placeholder="{f}…" aria-label="{f}" data-filter="#tabulka tbody tr"><p class="note">{}</p><div class="table-box"><div class="table-wrap"><table id="tabulka" class="sortable"><thead><tr><th>{}</th><th>{}</th><th>{}</th><th>{}</th><th>{}</th><th>{}</th><th data-type="num">{}</th></tr></thead><tbody>"##,
         l10n("web.table.title"),
         l10n("web.table.sort_hint"),
         l10n("table.surname"),
@@ -1092,7 +1092,7 @@ fn table(c: &Ctx) -> SiteFile {
             h(d.map(|e| e.place.as_str()).unwrap_or("")),
         );
     }
-    s.push_str("</tbody></table></div>");
+    s.push_str("</tbody></table></div></div>");
     c.page(
         "tabulka.html",
         "tabulka.html",
@@ -1630,19 +1630,13 @@ fn timeline(c: &Ctx, p: &Person) -> String {
         moments.insert(at, x);
     }
 
-    // popisek má jen první z událostí stejného druhu jdoucích po sobě, u dalších je pro čtečky
+    // popisek má každá událost: mezi roky by bez něj nebylo poznat, co se stalo
     let mut s = String::from(r#"<ol class="timeline">"#);
-    let mut previous = None;
     for x in &moments {
         let _ = write!(
             s,
-            r#"<li><span class="when">{}</span><div><b{}>{}</b>{}<div class="what">{}</div></div></li>"#,
+            r#"<li><span class="when">{}</span><div><b>{}</b>{}<div class="what">{}</div></div></li>"#,
             x.date.map(|d| d.year.to_string()).unwrap_or_default(),
-            if previous == Some(&x.label) {
-                r#" class="unseen""#
-            } else {
-                ""
-            },
             h(&x.label),
             if x.age.is_empty() {
                 String::new()
@@ -1651,7 +1645,6 @@ fn timeline(c: &Ctx, p: &Person) -> String {
             },
             x.text
         );
-        previous = Some(&x.label);
     }
     s.push_str("</ol>");
     if moments.is_empty() { String::new() } else { s }

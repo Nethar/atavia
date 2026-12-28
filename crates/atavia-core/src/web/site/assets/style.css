@@ -98,7 +98,6 @@ dl.facts dd { grid-column: 2; margin: 0; }
 .who small { display: block; color: var(--muted); font-size: 0.87rem; line-height: 1.35; }
 .who .role, .who .years { font-size: inherit; }
 .who .role + .years::before { content: "· "; }
-.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 ul.people { list-style: none; padding: 0; margin: 0; }
 ul.people li { padding: 0.12rem 0; }
 .map { font-size: 0.75rem; border: 1px solid var(--border); border-radius: 0.3rem; padding: 0 0.3rem; margin-left: 0.2rem; color: var(--muted); }
@@ -153,7 +152,14 @@ ul.people li { padding: 0.12rem 0; }
 .results-list .who { background: var(--panel); }
 
 /* tabulka */
-.table-wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); }
+/* Široká tabulka se posouvá do stran, a proto její záhlaví drží nahoře jen uvnitř .table-wrap. Bez skriptů
+   se tedy posouvá i dolů v rámečku. Se skripty se posouvá celá stránka a záhlaví je vidět z kopie (.table-head),
+   která se drží pod lištou webu (--bar je její výška) a leží přesně přes to původní. */
+.table-box { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); }
+.table-wrap { overflow: auto; max-height: calc(100vh - 9rem); }
+.table-box.headed .table-wrap { max-height: none; }
+.table-head { position: sticky; top: var(--bar, 3rem); z-index: 3; overflow: hidden; border-radius: var(--radius) var(--radius) 0 0; }
+table.sortable.copy { table-layout: fixed; }
 table.sortable { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
 table.sortable th { text-align: left; position: sticky; top: 0; background: var(--panel); cursor: pointer; user-select: none; white-space: nowrap; }
 table.sortable th::after { content: " ↕"; color: var(--muted); font-size: 0.8em; }
@@ -545,6 +551,8 @@ table.year td:hover { z-index: 5; }
   details > .children { display: block; }
   .tree { height: auto; min-height: 18cm; border: 0; }
   .bottom { border: 0; }
+  .table-head { display: none; }
+  .table-box .table-wrap { max-height: none; margin-top: 0 !important; overflow: visible; }
   .year-switch, table.year .tip { display: none !important; }
 }
 
