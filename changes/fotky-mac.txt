@@ -1,0 +1,1 @@
+Oprava: Fotka přetažená z aplikace Fotky na Macu se vloží v plné kvalitě, ne jako malý náhled; velkou fotku program na přání rovnou zmenší tak, aby zůstala dobře čitelná.

@@ -11,6 +11,7 @@
   import InsertMedia from "./InsertMedia.svelte";
   import MediaDetail from "./MediaDetail.svelte";
   import MediaThumb from "./MediaThumb.svelte";
+  import { droppedOriginals, type Dropped } from "./photosDrop";
   import {
     api,
     isAudio,
@@ -45,7 +46,9 @@
   let items = $state<MediaItem[]>([]);
   let version = $state(0);
   let sort = $state<SortOrder>(prefs().sort);
-  let inserting = $state<string[] | null>(null);
+  let inserting = $state<Dropped | null>(null);
+  /** Čeká se na originály z aplikace Fotky. */
+  let fetching = $state(false);
   let assigning = $state(false);
   let detail = $state<number | null>(null);
   let dropping = $state(false);
@@ -99,11 +102,18 @@
   async function startInsert() {
     if (refused()) return;
     const paths = await pickFiles();
-    if (paths.length) inserting = paths;
+    if (paths.length) inserting = { paths, photos: false };
   }
 
   function insert(files: NewMedia[]) {
     return run(() => api.add(person.id, files));
+  }
+
+  /** Fotky z aplikace Fotky chvíli trvají; kdo mezitím přejde na jinou osobu, nevloží je k ní. */
+  async function drop(paths: string[]) {
+    const id = card.person.id;
+    const files = await droppedOriginals(paths, (on) => (fetching = on));
+    if (id === card.person.id && !inserting && detail === null) inserting = files;
   }
 
   /** Posun v osobním pořadí (jen při řazení „vlastní pořadí“). */
@@ -135,7 +145,7 @@
         else if (type === "leave") dropping = false;
         else if (type === "drop") {
           dropping = false;
-          if (e.payload.paths.length && !inserting && detail === null && !refused()) inserting = e.payload.paths;
+          if (e.payload.paths.length && !inserting && !fetching && detail === null && !refused()) drop(e.payload.paths);
         }
       })
       .then((u) => (unlisten = u))
@@ -162,7 +172,9 @@
     <button class="link" onclick={() => refused() || (assigning = true)} title={tx().fromTreeTitle}>{tx().fromTree}</button>
   </div>
 
-  {#if dropping}
+  {#if fetching}
+    <div class="drop" role="status">{tx().fetchingPhotos}</div>
+  {:else if dropping}
     <div class="drop">{tx().dropHere(person.name)}</div>
   {/if}
 
@@ -212,7 +224,7 @@
 </section>
 
 {#if inserting}
-  <InsertMedia paths={inserting} person={person.id} personName={person.name} oninsert={insert} onclose={() => (inserting = null)} />
+  <InsertMedia paths={inserting.paths} photos={inserting.photos} person={person.id} personName={person.name} oninsert={insert} onclose={() => (inserting = null)} />
 {/if}
 
 {#if assigning}

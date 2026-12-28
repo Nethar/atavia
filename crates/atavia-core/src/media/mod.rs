@@ -82,6 +82,10 @@ pub struct NewMedia {
     /// Uložit úsporněji jako JPG, když to jde (viz `shrink.rs`). Soubor na disku se nemění.
     #[serde(default)]
     pub shrink: bool,
+    /// Velkou rodinnou fotku uložit zmenšenou (viz `shrink::fit_photo`). Dokumentů se netýká,
+    /// ty musí zůstat čitelné.
+    #[serde(default)]
+    pub fit: bool,
 }
 
 /// Popisné údaje média z formuláře.
@@ -272,7 +276,9 @@ fn insert_media(
         if let Some(id) = same::find_data(conn, &data, person)? {
             return Ok(id);
         }
-        match m.shrink.then(|| shrink::to_jpeg(&data)).flatten() {
+        let fit = m.fit && kind == "photo";
+        let smaller = fit.then(|| shrink::fit_photo(&data)).flatten();
+        match smaller.or_else(|| m.shrink.then(|| shrink::to_jpeg(&data)).flatten()) {
             Some(jpeg) => {
                 file_type = "jpg".into();
                 original = Some(data);

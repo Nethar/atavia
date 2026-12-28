@@ -26,6 +26,12 @@ const JPEG_QUALITY: u8 = 77;
 const JPEG_LUMA_SUM: u32 = 1692;
 /// Menší JPG se nenabízejí.
 const MIN_JPEG_SIZE: i64 = 1_000_000;
+/// Nejdelší strana rodinné fotky zmenšené na rozumnou velikost, v bodech: na celou obrazovku
+/// i na stránku A4 dost, tváře na skupinové fotce jdou přiblížit. Stejné číslo je v `fitSide`
+/// v rozhraní (`features/media/api.ts`).
+pub const FIT_SIDE: u32 = 2560;
+/// Kvalita takové fotky.
+const FIT_QUALITY: u8 = 85;
 /// Nejvíc bajtů obrázku po rozbalení.
 const MAX_DECODED: usize = 1 << 30;
 /// Menší obrázky se do nabídky nepočítají, úspora by nebyla znát.
@@ -135,38 +141,75 @@ fn saves_enough(data: &[u8], out: &[u8]) -> bool {
 /// nebo by se převodem něco ztratilo (poškozený soubor, tiskové barvy, další snímky či video
 /// za obrázkem). Zmenšený obrázek se proto podruhé nezmenší.
 pub fn recompress(data: &[u8]) -> Option<Vec<u8>> {
-    use image::{DynamicImage, ImageDecoder};
-    use jpeg_encoder::ColorType;
     let head = JpegHead::read(data)?;
     let end = data.iter().rposition(|&b| b != 0)? + 1;
-    if (data.len() as i64) < MIN_JPEG_SIZE
+    if head.more_images
+        || (data.len() as i64) < MIN_JPEG_SIZE
         || head.luma_sum >= JPEG_LUMA_SUM
         || !data[..end].ends_with(&[0xff, 0xd9])
     {
         return None;
     }
+    let out = encode_jpeg(&decode_jpeg(data)?, head.kept, JPEG_QUALITY)?;
+    saves_enough(data, &out).then_some(out)
+}
+
+/// Fotka z fotoaparátu nebo telefonu (JPG) zmenšená na [`FIT_SIDE`] bodů, i s údaji o snímku.
+/// Další snímky v souboru (mapa jasu HDR) se vynechají. `None`, když už tak malá je nebo by se
+/// neušetřila aspoň pětina. Na snímky pramenů se nepoužívá, tam záleží na každém detailu.
+pub fn fit_photo(data: &[u8]) -> Option<Vec<u8>> {
+    let head = JpegHead::read(data)?;
+    // nedokončený soubor by se rozbalil jen zčásti
+    if !data[head.scan..].windows(2).any(|w| w == [0xff, 0xd9]) {
+        return None;
+    }
+    let image = decode_jpeg(data)?;
+    if image.width().max(image.height()) <= FIT_SIDE {
+        return recompress(data);
+    }
+    let image = image.resize(FIT_SIDE, FIT_SIDE, image::imageops::FilterType::Lanczos3);
+    let out = encode_jpeg(&image, head.kept, FIT_QUALITY)?;
+    saves_enough(data, &out).then_some(out)
+}
+
+/// Rozbalí JPG; natočení z údajů o snímku se neuplatní, údaje se přenášejí celé.
+fn decode_jpeg(data: &[u8]) -> Option<image::DynamicImage> {
+    use image::ImageDecoder;
     let mut decoder = image::codecs::jpeg::JpegDecoder::new(std::io::Cursor::new(data)).ok()?;
-    let (width, height) = decoder.dimensions();
     if decoder.total_bytes() > MAX_DECODED as u64 {
         return None;
     }
     let mut limits = image::Limits::default();
     limits.max_alloc = Some(MAX_DECODED as u64);
     decoder.set_limits(limits).ok()?;
-    let (pixels, color) = match DynamicImage::from_decoder(decoder).ok()? {
-        DynamicImage::ImageLuma8(gray) => (gray.into_raw(), ColorType::Luma),
-        DynamicImage::ImageRgb8(rgb) => (rgb.into_raw(), ColorType::Rgb),
+    image::DynamicImage::from_decoder(decoder).ok()
+}
+
+/// Uloží šedý nebo barevný obrázek jako JPG s danými údaji o snímku.
+fn encode_jpeg(
+    image: &image::DynamicImage,
+    kept: Vec<(u8, &[u8])>,
+    quality: u8,
+) -> Option<Vec<u8>> {
+    use image::DynamicImage;
+    use jpeg_encoder::ColorType;
+    let (pixels, color) = match image {
+        DynamicImage::ImageLuma8(gray) => (gray.as_raw(), ColorType::Luma),
+        DynamicImage::ImageRgb8(rgb) => (rgb.as_raw(), ColorType::Rgb),
         _ => return None,
     };
     let mut out = Vec::new();
-    let mut encoder = jpeg_encoder::Encoder::new(&mut out, JPEG_QUALITY);
+    let mut encoder = jpeg_encoder::Encoder::new(&mut out, quality);
     encoder.set_optimized_huffman_tables(true);
-    for (number, body) in head.kept {
+    for (number, body) in kept {
         encoder.add_app_segment(number, body.to_vec()).ok()?;
     }
-    let (width, height) = (u16::try_from(width).ok()?, u16::try_from(height).ok()?);
-    encoder.encode(&pixels, width, height, color).ok()?;
-    saves_enough(data, &out).then_some(out)
+    let (width, height) = (
+        u16::try_from(image.width()).ok()?,
+        u16::try_from(image.height()).ok()?,
+    );
+    encoder.encode(pixels, width, height, color).ok()?;
+    Some(out)
 }
 
 /// Co je potřeba vědět z hlaviček JPG před převodem.
@@ -175,12 +218,17 @@ struct JpegHead<'a> {
     luma_sum: u32,
     /// Údaje o snímku, které se přenesou: číslo bloku APP a obsah.
     kept: Vec<(u8, &'a [u8])>,
+    /// V souboru je za obrázkem ještě další (mapa jasu HDR, hloubka, náhled).
+    more_images: bool,
+    /// Kde začínají obrazová data.
+    scan: usize,
 }
 
 impl<'a> JpegHead<'a> {
-    /// `None` = není to běžné osmibitové JPG (šedé nebo barevné) s jediným snímkem.
+    /// `None` = není to běžné osmibitové JPG (šedé nebo barevné).
     fn read(data: &'a [u8]) -> Option<Self> {
         let (mut luma_sum, mut kept, mut usual) = (0, Vec::new(), false);
+        let mut more_images = false;
         let mut at = 2;
         if !data.starts_with(&[0xff, 0xd8]) {
             return None;
@@ -206,14 +254,19 @@ impl<'a> JpegHead<'a> {
                     usual = body.first() == Some(&8) && matches!(body.get(5), Some(1 | 3))
                 }
                 // několik snímků v jednom souboru
-                0xe2 if body.starts_with(b"MPF\0") => return None,
+                0xe2 if body.starts_with(b"MPF\0") => more_images = true,
                 // EXIF a XMP, barevný profil, popisky IPTC
                 0xe1 | 0xe2 | 0xed => kept.push((head[1] & 0xf, body)),
                 _ => {}
             }
             at += 2 + len;
         }
-        (usual && luma_sum > 0).then_some(Self { luma_sum, kept })
+        (usual && luma_sum > 0).then_some(Self {
+            luma_sum,
+            kept,
+            more_images,
+            scan: at,
+        })
     }
 }
 

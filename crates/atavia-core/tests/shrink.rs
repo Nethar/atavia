@@ -1,6 +1,8 @@
 //! Ukládání výřezů jako JPG a zmenšení už vložených obrázků. Jen vymyšlená data.
 
-use atavia_core::media::shrink::{ShrinkGroup, file_saving, recompress, to_jpeg, to_jpegs};
+use atavia_core::media::shrink::{
+    FIT_SIDE, ShrinkGroup, file_saving, fit_photo, recompress, to_jpeg, to_jpegs,
+};
 use atavia_core::media::{NewMedia, PortraitChange};
 use atavia_core::safety::Backups;
 use atavia_core::sources::{Citation, ImageFrame, SourceData};
@@ -587,4 +589,60 @@ fn png_shrunk_twice_is_recognized() {
     assert_eq!(s.shrink_media(&[id]).unwrap(), 1);
     assert!(s.stored_media(&[id]).unwrap()[0].len() < first.len());
     assert_eq!(s.add_pasted_image("", "png", &image).unwrap(), id);
+}
+
+/// Velká „fotka z telefonu“ s natočením a mapou jasu za obrázkem.
+fn camera_photo(width: u16, height: u16, seed: u32) -> Vec<u8> {
+    let mut out = Vec::new();
+    let mut encoder = jpeg_encoder::Encoder::new(&mut out, 95);
+    encoder.add_app_segment(1, EXIF_TURNED.to_vec()).unwrap();
+    encoder
+        .encode(
+            &coarse(width.into(), height.into(), seed),
+            width,
+            height,
+            jpeg_encoder::ColorType::Rgb,
+        )
+        .unwrap();
+    [&out[..2], b"\xff\xe2\0\x08MPF\0ab", &out[2..], b"dalsi"].concat()
+}
+
+#[test]
+fn photo_fits_reasonable_size_but_document_stays() {
+    use image::ImageDecoder;
+    let photo = camera_photo(4000, 3000, 60);
+    let small = fit_photo(&photo).unwrap();
+    let mut decoder =
+        image::codecs::jpeg::JpegDecoder::new(std::io::Cursor::new(&small[..])).unwrap();
+    assert_eq!(decoder.dimensions(), (FIT_SIDE, 1920));
+    assert_eq!(
+        decoder.orientation().unwrap(),
+        image::metadata::Orientation::Rotate90
+    );
+    assert!(!contains(&small, b"MPF\0"));
+    // podruhé se nezmenší, menší a poškozená fotka zůstane
+    assert!(fit_photo(&small).is_none());
+    assert!(fit_photo(&camera_photo(1600, 1200, 61)).is_none());
+    assert!(fit_photo(&photo[..photo.len() / 2]).is_none());
+
+    let dir = temp("fit");
+    let path = dir.join("IMG_1.jpeg");
+    std::fs::write(&path, &photo).unwrap();
+    let new = |kind: &str| NewMedia {
+        path: path.to_string_lossy().into_owned(),
+        kind: kind.into(),
+        fit: true,
+        ..Default::default()
+    };
+    let mut s = Store::in_memory().unwrap();
+    let id = s.add_media(None, &[new("photo")]).unwrap()[0];
+    let stored = s.media_content(id).unwrap().unwrap();
+    assert_eq!(stored.file_type, "jpg");
+    assert!(stored.data == small);
+    // stejná fotka se pozná podle původního souboru
+    assert_eq!(s.add_media(None, &[new("photo")]).unwrap(), [id]);
+
+    let mut s = Store::in_memory().unwrap();
+    let id = s.add_media(None, &[new("document")]).unwrap()[0];
+    assert!(s.media_content(id).unwrap().unwrap().data == photo);
 }

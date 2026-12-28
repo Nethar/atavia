@@ -45,6 +45,8 @@ export interface NewMedia {
   link: boolean;
   /** Uložit úsporněji jako JPG (viz shrink.svelte.ts). */
   shrink?: boolean;
+  /** Fotku (ne dokument) uložit zmenšenou na `fitSide`. */
+  fit?: boolean;
 }
 
 /** Médium, které už v rodokmenu je, a kde se používá. */
@@ -212,14 +214,18 @@ export function sorted<T extends MediaItem>(items: T[], order: SortOrder): T[] {
 
 // Nastavení, která si okno pamatuje (vkládat odkazem, řazení).
 const PREFS_KEY = "atavia.media";
+/** Nejdelší strana zmenšené fotky v bodech, stejná jako `FIT_SIDE` v jádře (`media/shrink.rs`). */
+export const fitSide = 2560;
 /** Velký obrázek z disku (PNG, BMP, TIFF) převést na JPG: zeptat se, vždy, nikdy. */
 export type ShrinkMode = "ask" | "always" | "never";
 interface Prefs {
   link: boolean;
+  /** Fotky z aplikace Fotky ukládat zmenšené. */
+  fit: boolean;
   sort: SortOrder;
   shrink: ShrinkMode;
 }
-const DEFAULTS: Prefs = { link: false, sort: "own", shrink: "ask" };
+const DEFAULTS: Prefs = { link: false, fit: true, sort: "own", shrink: "ask" };
 export function prefs(): Prefs {
   try {
     return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(PREFS_KEY) ?? "{}") };
