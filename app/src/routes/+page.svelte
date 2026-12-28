@@ -1112,7 +1112,7 @@
     {#if tree}
       <button class="find" onclick={() => (jumpOpen = true)} title={withKeys(t().toolbar.findTitle)}><Icon name="search" /> <span class="find-text">{t().toolbar.find}</span> <kbd>{jumpKey}</kbd></button>
     {/if}
-    <button onclick={() => (settingsOpen = true)} title={t().toolbar.settings} class="settings-btn"><Icon name="settings" /> {t().toolbar.settings}</button>
+    <button onclick={() => (settingsOpen = true)} title={t().toolbar.settings} aria-label={t().toolbar.settings} class="settings-btn"><Icon name="settings" /> <span class="settings-text">{t().toolbar.settings}</span></button>
     </div>
   </header>
   {#if historyOpen && tree}
@@ -1598,6 +1598,8 @@
   /* domovská osoba není nastavená: tlačítko jen poradí, jak ji nastavit */
   header .glyph.home.unset { opacity: 0.55; }
   header .settings-btn { display: inline-flex; align-items: center; gap: 0.35rem; }
+  /* okno ve výchozí velikosti (1280): z Nastavení zůstane ozubené kolo, aby se lišta s názvem rodokmenu vešla na jeden řádek */
+  @media (max-width: 87.5rem) { .settings-text { display: none; } }
   /* pravá skupina (aktualizace, nastavení) se při zalomení přesune celá */
   .header-end { flex: 1; margin-left: 0.6rem; display: flex; align-items: center; justify-content: flex-end; gap: 0.4rem; }
   header .update, header .update:hover:not(:disabled) { background: var(--ok); color: #fff; border-color: var(--ok); }
