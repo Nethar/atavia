@@ -5,7 +5,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { By, byText, click, containing, driver, el, gone, inModal, menu, newTreeWithPerson, useApp } from "./helpers.mjs";
+import { By, byText, click, containing, driver, el, gone, inModal, menu, newTreeWithPerson, settled, useApp } from "./helpers.mjs";
 
 useApp();
 
@@ -56,6 +56,9 @@ test("rodné příjmení ženy ze souboru, který ho neoznačuje", async () => {
       "0 @b@ INDI", "1 NAME Jan /Novák/", "1 SEX M", "0 @f@ FAM", "1 HUSB @b@", "1 WIFE @a@", "1 MARR", "2 DATE 1900", "0 TRLR", ""].join("\n"),
   );
   await driver.navigate().refresh();
+  // počká se, až se znovu otevře rodokmen z předchozího testu a nabídky se překreslí
+  await el(containing("1 z 1 osob"));
+  await settled();
   for (const [checked, warnings] of [[true, " Upozornění: 1 "], [false, null]]) {
     await driver.executeScript("window.__gedcomPick = arguments[0]", [file, path.join(dir, `rodna-${checked}.atavia`)]);
     await menu("Soubor", "Importovat", "Nový rodokmen z GEDCOM…");
