@@ -27,9 +27,10 @@ class V: NSView {
 }
 let app = NSApplication.shared; app.setActivationPolicy(.accessory)
 let W = NSWindow(contentRect: NSRect(x: 660, y: 100, width: 300, height: 500), styleMask: [.titled], backing: .buffered, defer: false)
+let only = CommandLine.arguments.count > 3
 let v = V(); W.contentView = v; W.level = .floating
 v.registerForDraggedTypes([.fileURL] + NSFilePromiseReceiver.readableDraggedTypes.map { .init($0) })
-W.orderFrontRegardless()
+if !only { W.orderFrontRegardless() }
 let H = NSScreen.main!.frame.height
 func ev(_ t: CGEventType, _ p: CGPoint) { CGEvent(mouseEventSource: nil, mouseType: t, mouseCursorPosition: p, mouseButton: .left)!.post(tap: .cghidEventTap); usleep(40000) }
 func blobs() -> [CGPoint] {
@@ -46,10 +47,10 @@ func blobs() -> [CGPoint] {
 DispatchQueue.global().async {
   sleep(2)
   let found = blobs(); print("found", found)
-  for p in found.prefix(3) {
+  for p in found.prefix(only ? 1 : 3) {
     print("=== drag from", p)
     ev(.mouseMoved, p); ev(.leftMouseDown, p); usleep(300000)
-    let to = CGPoint(x: 800, y: H - 350)
+    let to = only ? CGPoint(x: Double(CommandLine.arguments[2])!, y: Double(CommandLine.arguments[3])!) : CGPoint(x: 800, y: H - 350)
     for i in 1...30 { let f = CGFloat(i) / 30; ev(.leftMouseDragged, CGPoint(x: p.x + (to.x - p.x) * f, y: p.y + (to.y - p.y) * f)) }
     usleep(500000); ev(.leftMouseUp, to); sleep(12)
   }

@@ -15,3 +15,20 @@ sleep 3; screencapture -x out/4.png
 osascript -e 'tell application "System Events" to tell process "Photos" to get entire contents of window 1' > out/ui.txt 2>&1
 timeout 120 ./probe out 2>&1 | tee out/probe.txt || true
 screencapture -x out/9.png
+
+# totéž se skutečným programem
+cp .github/probe/zkouska.rs crates/atavia-core/examples/
+cargo run -q -p atavia-core --example zkouska -- "$PWD/in/zkouska.atavia" || exit 1
+(cd app && npm ci >/dev/null 2>&1 && npm run e2e:build 2>&1 | tail -5)
+ls -l target/debug/atavia || exit 1
+ATAVIA_E2E=1 ./target/debug/atavia "$PWD/in/zkouska.atavia" > out/atavia.txt 2>&1 &
+sleep 15
+osascript -e 'tell application "System Events" to tell process "atavia"' -e 'set position of window 1 to {380, 30}' -e 'set size of window 1 to {640, 700}' -e 'end tell'
+osascript -e 'tell application "Photos" to activate' -e 'tell application "System Events" to tell process "Photos" to set size of window 1 to {380, 600}'
+sleep 3; screencapture -x out/a1.png
+timeout 60 ./probe out 850 500 2>&1 | tee out/drag.txt
+screencapture -x out/a2.png
+find "$TMPDIR/atavia-fotky" -type f -exec sips -g pixelWidth -g pixelHeight -g format {} \; -exec ls -l {} \; 2>&1 | tee out/prevzato.txt
+osascript -e 'tell application "atavia" to activate' ; osascript -e 'tell application "System Events" to tell process "atavia" to set frontmost to true'; sleep 1
+osascript -e 'tell application "System Events" to key code 36'; sleep 5; screencapture -x out/a3.png
+ls -l in
