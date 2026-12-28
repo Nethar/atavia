@@ -1,3 +1,0 @@
-Oprava: Přidání z GEDCOM nebo jiného rodokmenu se nezastaví na seznamu osob, když soubor přináší jedné osobě dvě manželství nebo k jednomu údaji víc různých hodnot.
-Oprava: Při spojování rodokmenů zůstane každé manželství samostatné a nový partner se nestane rodičem dětí, u kterých ho soubor neuvádí.
-Oprava: Když se slučují dvě osoby, které spolu s týmž partnerem měly víc svateb, spojí se svatby se stejným datem.
