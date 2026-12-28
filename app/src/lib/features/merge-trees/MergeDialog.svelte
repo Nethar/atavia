@@ -132,6 +132,8 @@
       needsPassword = false;
       password = "";
       sameIdent = false;
+      choices = {};
+      whole = null;
       step = "file";
       await start();
     } else if (!proposal) finish();
@@ -241,6 +243,11 @@
         ...images.changes.map((c) => [c.key, choices[c.key] ?? false]),
       ]);
       for (const c of conflicts) if (c.verifies && !(c.key in before)) choices[c.key] = confirmed(c);
+      // po návratu k osobám mohly přibýt další rozdíly, volba pro celý rodokmen platí i pro ně
+      if (whole !== null) {
+        own = { ...choices, ...own };
+        all(whole);
+      }
       for (const c of images.changes) if (c.new_media !== null) loadPreview(c.new_media);
       for (const c of conflicts) if (c.other_media !== null) loadPreview(c.other_media);
       step = "conflicts";
@@ -279,11 +286,18 @@
   }
 
   const allChoice = (c: Conflict, other: boolean): Choice => (c.notes.length ? allNotes(c, other) : other);
-  function all(other: boolean) {
-    choices = { ...choices, ...Object.fromEntries(conflicts.map((c) => [c.key, allChoice(c, other)])) };
+  /** Volba pro celý rodokmen: vše původní, vše importované, nebo (`null`) každý údaj zvlášť. */
+  let whole = $state<boolean | null>(null);
+  /** Výběr u osob před volbou pro celý rodokmen, aby se k němu dalo vrátit. */
+  let own: Record<string, Choice> = {};
+  function all(other: boolean | null) {
+    if (whole === null) own = { ...choices };
+    whole = other;
+    choices = {
+      ...choices,
+      ...Object.fromEntries(conflicts.map((c) => [c.key, other === null ? (own[c.key] ?? choices[c.key]) : allChoice(c, other)])),
+    };
   }
-  /** Volba pro celý rodokmen svítí, jen dokud jí odpovídají všechny údaje. */
-  const allSet = (other: boolean) => conflicts.every((c) => sameChoice(choices[c.key], allChoice(c, other)));
 
   /** U víc poznámek není jasné, kterou má nová nahradit, proto zůstanou všechny. */
   function allNotes(c: Conflict, other: boolean): Choice {
@@ -295,6 +309,7 @@
   let touched = $state<string | null>(null);
   function choose(c: Conflict, choice: Choice) {
     choices[c.key] = choice;
+    whole = null;
     touched = c.key;
     follow([c.key]);
   }
@@ -310,6 +325,7 @@
   const forSimilar = (choice: Choice): Choice => (typeof choice === "object" ? { replace: 0 } : choice);
   function applyToSimilar(c: Conflict) {
     const choice = choices[c.key];
+    whole = null;
     const others = similar(c).filter((o) => o.key !== c.key && !unclear(o, choice));
     choices = { ...choices, ...Object.fromEntries(others.map((o) => [o.key, forSimilar(choice)])) };
     follow(others.map((o) => o.key));
@@ -477,18 +493,20 @@
     {#if !conflicts.length}
       {#if persons.length || !(images.changes.length || images.skipped.length)}<p>{tx().noConflicts}</p>{/if}
     {:else}
+      <div class="top">
       <p class="muted small">
         {tx().conflictsIntro}
         {#if conflicts.some((c) => c.finer)}{tx().finerIntro}{/if}
       </p>
       <div class="whole" role="radiogroup" aria-label={tx().allLabel}>
         <span class="label">{tx().allLabel}</span>
-        {#each [[false, tx().allThis, tx().allThisHint], [true, tx().allOther, tx().allOtherHint]] as const as [other, label, hint]}
-          <label class="option" class:on={allSet(other)}>
-            <input type="radio" name="merge-all" checked={allSet(other)} onchange={() => all(other)} />
+        {#each [[false, tx().allThis, tx().allThisHint], [true, tx().allOther, tx().allOtherHint], [null, tx().allMixed, tx().allMixedHint]] as const as [other, label, hint]}
+          <label class="option" class:on={whole === other}>
+            <input type="radio" name="merge-all" checked={whole === other} onchange={() => all(other)} />
             <span><b>{label}</b><br /><span class="muted">{hint}</span></span>
           </label>
         {/each}
+      </div>
       </div>
       {#snippet similarChoice(c: Conflict)}
         {@const all = similar(c)}
@@ -544,7 +562,7 @@
             </div>
             {:else if c.verifies}
             <label class="option verify" class:on={choices[c.key] === true}>
-              <input type="checkbox" checked={choices[c.key] === true} onchange={(e) => (choices[c.key] = e.currentTarget.checked)} />
+              <input type="checkbox" checked={choices[c.key] === true} onchange={(e) => { choices[c.key] = e.currentTarget.checked; whole = null; }} />
               <span class="value">{c.label}{#if c.this_value}<br /><span class="muted small">{c.this_value}</span>{/if}</span>
             </label>
             {:else}
@@ -644,11 +662,18 @@
   .sex { display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--unknown); margin-right: 0.4rem; }
   .sex.M { background: var(--male); }
   .sex.F { background: var(--female); }
-  .whole { display: grid; grid-template-columns: 1fr 1fr; gap: 0.35rem 0.6rem; margin-bottom: 1.2rem; }
+  /* zůstává nahoře, posouvá se jen seznam pod ní; v nízkém okně by seznamu nezbylo místo */
+  .top { margin: -1rem -1rem 0; padding: 1rem 1rem 0.8rem; background: var(--panel); border-bottom: 1px solid var(--border); }
+  @media (min-height: 34rem) {
+    .top { position: sticky; top: -1rem; z-index: 1; }
+    .conflicts label { scroll-margin-top: 11rem; }
+  }
+  :global(.images) + .top { margin-top: 0; }
+  .whole { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.35rem 0.6rem; }
   .whole .label { grid-column: 1 / -1; font-weight: 600; }
-  .whole .option { gap: 0.7rem; padding: 0.75rem 1rem; border-width: 2px; border-radius: 0.5rem; }
+  .whole .option { gap: 0.6rem; padding: 0.75rem 0.8rem; border-width: 2px; border-radius: 0.5rem; }
   .whole .option:hover { border-color: var(--accent); }
-  .whole b { font-size: 1.1rem; }
+  .whole b { font-size: 1.05rem; }
   .whole .muted { font-size: 0.85rem; }
   .conflicts h3 { font-size: 0.9rem; margin: 0.9rem 0 0.3rem; }
   .conflicts h3 .muted { font-weight: 400; margin-left: 0.4rem; }

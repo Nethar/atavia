@@ -19,6 +19,11 @@ async function inModal(locator) {
 const inside = (locator) => By.xpath("." + locator.value);
 // Tlačítko okna, až se objeví a jde stisknout: okno se otevře dřív, než se druhý soubor načte.
 const press = (label) => click(By.xpath(`//*[@aria-modal]//button[normalize-space(.)="${label}"][not(@disabled)]`));
+/** Klik v posuvném seznamu: prvek u okraje nebo pod pevnou horní částí okna se nejdřív posune do středu. */
+async function tap(e) {
+  await driver.executeScript("arguments[0].scrollIntoView({ block: 'center' })", e);
+  await e.click();
+}
 const dir = mkdtempSync(path.join(os.tmpdir(), "atavia-e2e-merge-"));
 const other = path.join(dir, "druhy.rodx");
 
@@ -219,17 +224,32 @@ test("použít volbu u všech podobných", async () => {
   await driver.executeScript("document.querySelector('[aria-modal] .body').style.maxHeight = ''");
   // volba se nabídne podobným až u políčka, kde uživatel vybral
   assert.equal((await driver.findElements(By.xpath("//*[@aria-modal]//button[contains(., 'podobných')]"))).length, 0);
+  // volba pro celý rodokmen zůstává nahoře, i když se seznam posune až dolů
+  const [fixed, moved, edge] = await driver.executeScript(`
+    const b = document.querySelector('[aria-modal] .body'), y = (q) => b.querySelector(q).getBoundingClientRect();
+    const list = y('.conflicts').top;
+    b.scrollTop = b.scrollHeight;
+    const now = [y('.whole').top, y('.conflicts').top - list, b.getBoundingClientRect().top];
+    return now;`);
+  assert.ok(moved < -50 && fixed >= edge && fixed < edge + 80, `${fixed} ${moved} ${edge}`);
+  if (process.env.SHOT_TOP) writeFileSync(process.env.SHOT_TOP, await driver.takeScreenshot(), "base64");
+  await driver.executeScript("document.querySelector('[aria-modal] .body').scrollTop = 0");
   // volba pro celý rodokmen platí pro všechno, jedna změna u osoby ji zruší
   const isOn = async (text) => (await (await whole(text)).getAttribute("class")).split(" ").includes("on");
+  assert.equal(await isOn("Vybrat jednotlivě"), true);
   await (await whole("Vše importované")).click();
   assert.equal(await isOn("Vše importované"), true);
   assert.equal((await driver.findElements(By.css("[aria-modal] .conflicts .option.on"))).length, 6);
   if (process.env.SHOT_ALL) writeFileSync(process.env.SHOT_ALL, await driver.takeScreenshot(), "base64");
+  // návrat k výběru u osob: poznámky zase nechají obě znění
+  await (await whole("Vybrat jednotlivě")).click();
+  assert.equal((await driver.findElements(By.xpath("//*[@aria-modal]//*[contains(@class, 'answers')]//label[contains(concat(' ', @class, ' '), ' on ') and contains(., 'Nechat obě')]"))).length, 3);
   await (await whole("Vše původní")).click();
   assert.equal(await isOn("Vše importované"), false);
-  await (await inModal(By.xpath("(.//*[contains(@class, 'answers')]//label[contains(., 'Nechat obě')])[1]"))).click();
+  await tap(await inModal(By.xpath("(.//*[contains(@class, 'answers')]//label[contains(., 'Nechat obě')])[1]")));
   assert.equal(await isOn("Vše původní"), false);
-  await (await inModal(By.xpath("(.//*[contains(@class, 'answers')]//label[contains(., 'Použít importovanou')])[2]"))).click();
+  assert.equal(await isOn("Vybrat jednotlivě"), true);
+  await tap(await inModal(By.xpath("(.//*[contains(@class, 'answers')]//label[contains(., 'Použít importovanou')])[2]")));
   const chosen = (text) => driver.findElements(By.xpath(`//*[@aria-modal]//label[contains(concat(' ', @class, ' '), ' on ') and contains(., '${text}')]`));
   assert.equal((await chosen("Použít importovanou")).length, 1);
   if (process.env.SHOT_NOTES) {
@@ -237,9 +257,7 @@ test("použít volbu u všech podobných", async () => {
     writeFileSync(process.env.SHOT_NOTES, await driver.takeScreenshot(), "base64");
   }
   // odkaz se objeví na novém řádku těsně u spodního okraje posuvné části okna, kde na něj nejde kliknout
-  const similar = await inModal(inside(byText("Použít u všech podobných (3)", "button")));
-  await driver.executeScript("arguments[0].scrollIntoView({ block: 'center' })", similar);
-  await similar.click();
+  await tap(await inModal(inside(byText("Použít u všech podobných (3)", "button"))));
   await inModal(inside(containing("Použito u všech podobných (3)", "span")));
   assert.equal((await chosen("Použít importovanou")).length, 3);
   // data narození jsou jiný údaj, zůstala na hodnotě tohoto rodokmenu
