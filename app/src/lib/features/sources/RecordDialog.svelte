@@ -15,6 +15,7 @@
   import { errorText, yearOf } from "$lib/util";
   import ImageViewer from "../media/ImageViewer.svelte";
   import { chooseShrink } from "../media/shrink.svelte";
+  import { droppedOriginals, isPreview } from "../media/photosDrop";
   import { imageUrl, isImagePath, pickFiles, sameKind, sameWhere, type SameMedia } from "../media/api";
   import { tx as mediaTx } from "../media/texts";
   import { cx } from "../media/cropOnlyTexts";
@@ -576,6 +577,8 @@
   let root = $state<HTMLDivElement | null>(null);
   let working = $state(0);
   let dropping = $state(false);
+  /** Čeká se na originály z aplikace Fotky. */
+  let fetching = $state(false);
   let viewing = $state<number | null>(null);
   let existing = $state(false);
   let photoMessage = $state("");
@@ -616,6 +619,7 @@
         added = (await invoke<Edited<AddedImage>>("source_add_image", bytes, { headers: { "file-type": type, title: encodeURIComponent(imageName()) } })).value;
       }
       addImage(added.id, added.same);
+      if (typeof what === "string" && isPreview(what)) notes[added.id] = [notes[added.id], mediaTx().previewOnly].filter(Boolean).join(" ");
     } catch (e) {
       error = errorText(e);
     } finally {
@@ -629,6 +633,12 @@
     const shrink = locked ? [] : await chooseShrink(paths);
     working--;
     for (const x of list) await add(x, typeof x === "string" && shrink.includes(x));
+  }
+  async function drop(paths: string[]) {
+    working++;
+    const files = await droppedOriginals(paths, (on) => (fetching = on));
+    working--;
+    await addAll(files.paths.filter(isImagePath));
   }
   const pickPhotos = async () => addAll(await pickFiles(true).catch(() => []));
 
@@ -732,7 +742,7 @@
         const p = e.payload;
         const on = p.type !== "leave" && onTop() && !locked;
         dropping = on && p.type !== "drop";
-        if (on && p.type === "drop") addAll(p.paths.filter(isImagePath));
+        if (on && p.type === "drop") drop(p.paths.filter(isImagePath));
       })
       .then((u) => (unlisten = u))
       .catch(() => {});
@@ -860,7 +870,9 @@
 
 <!-- první i další fotka se přidávají stejně -->
 {#snippet photoWays(label: string)}
-  {#if working}
+  {#if fetching}
+    <span role="status">{mediaTx().fetchingPhotos}</span>
+  {:else if working}
     {tx().pasteBusy}
   {:else if pastedText}
     <span role="status">{tx().pasteText}</span>

@@ -13,12 +13,12 @@
   let idAlphabetical = $state(otherSettings().idAlphabetical);
   let openOnHome = $state(otherSettings().openOnHome);
   let link = $state(prefs().link ? "link" : "embed");
-  let shrink = $state<ShrinkMode>(prefs().shrink);
+  let shrink = $state<ShrinkMode>(prefs().large);
   let openLast = $state(openLastOnStart());
 
   untrack(() => onsave)(() => {
     saveOtherSettings({ idAlphabetical, openOnHome });
-    savePrefs({ link: link === "link", shrink });
+    savePrefs({ link: link === "link", large: shrink });
     setOpenLastOnStart(openLast);
   });
 </script>

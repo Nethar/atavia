@@ -19,6 +19,7 @@
     type FileCheck,
     type NewMedia,
   } from "./api";
+  import { isPreview } from "./photosDrop";
   import { chooseShrink } from "./shrink.svelte";
 
   let {
@@ -26,6 +27,7 @@
     person = null,
     personName = null,
     defaultKind = null,
+    photos = false,
     oninsert,
     onclose,
   }: {
@@ -35,11 +37,13 @@
     personName?: string | null;
     /** Druh, který se nabídne všem souborům (jinak podle přípony). */
     defaultKind?: string | null;
+    /** Soubory z aplikace Fotky na Macu: jsou dočasné, proto se vždy ukládají do rodokmenu. */
+    photos?: boolean;
     oninsert: (files: NewMedia[]) => Promise<boolean>;
     onclose: () => void;
   } = $props();
 
-  let link = $state(prefs().link);
+  let link = $state(untrack(() => !photos) && prefs().link);
   let busy = $state(false);
   let files = $state<NewMedia[]>(
     untrack(() => paths).map((path) => ({
@@ -98,8 +102,8 @@
       if (files.some((f) => note(f))) return;
     }
     busy = true;
-    savePrefs({ link });
-    const shrink = link ? [] : await chooseShrink(inserted.map((f) => f.path));
+    if (!photos) savePrefs({ link });
+    const shrink = link ? [] : await chooseShrink(inserted.map((f) => f.path), inserted.filter((f) => f.kind === "photo").map((f) => f.path));
     const ok = await oninsert(inserted.map((f) => ({ ...f, link, shrink: shrink.includes(f.path) })));
     busy = false;
     if (ok) onclose();
@@ -147,10 +151,13 @@
   {#if files.some((f) => f.kind !== "file" && !isImagePath(f.path) && extension(f.path) !== "pdf")}
     <p class="muted small">{tx().notImages}</p>
   {/if}
-  <fieldset>
-    <label><input type="radio" bind:group={link} value={false} /> {tx().embedOption} <span class="muted">{tx().embedHint}</span></label>
-    <label><input type="radio" bind:group={link} value={true} /> {tx().linkOption} <span class="muted">{tx().linkHint}</span></label>
-  </fieldset>
+  {#if files.some((f) => isPreview(f.path))}<p class="same" role="status">{tx().previewOnly}</p>{/if}
+  {#if !photos}
+    <fieldset>
+      <label><input type="radio" bind:group={link} value={false} /> {tx().embedOption} <span class="muted">{tx().embedHint}</span></label>
+      <label><input type="radio" bind:group={link} value={true} /> {tx().linkOption} <span class="muted">{tx().linkHint}</span></label>
+    </fieldset>
+  {/if}
   {#snippet footer()}
     {#if inserted.length}
       <button onclick={onclose}>{t().common.cancel}</button>

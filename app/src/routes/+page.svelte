@@ -1060,6 +1060,10 @@
       if (first !== null) go(first);
       else card = null;
     },
+    saveView: (data, name) => {
+      showInfo = false;
+      void saveTreeAsView(data, name);
+    },
     notify: (text, ms) => notify(text, null, ms),
     error: (m) => (error = m),
     openFile: openRecent,

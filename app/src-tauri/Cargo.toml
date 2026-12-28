@@ -39,8 +39,10 @@ gethostname = "1"
 
 
 
-# macOS: skrytí položek, které systém sám přidává do nabídky Úpravy (features/system.rs)
+# macOS: skrytí položek, které systém sám přidává do nabídky Úpravy (features/system.rs),
+# a originály fotek přetažených z aplikace Fotky (features/photos_drop.rs)
 [target.'cfg(target_os = "macos")'.dependencies]
-objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSUserDefaults", "NSString", "NSNotification", "NSOperation", "NSDictionary", "NSValue", "block2"] }
-objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSMenu", "NSMenuItem"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSUserDefaults", "NSString", "NSNotification", "NSOperation", "NSDictionary", "NSValue", "NSArray", "NSEnumerator", "NSError", "NSURL", "NSGeometry", "block2"] }
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSMenu", "NSMenuItem", "NSDragging", "NSPasteboard", "NSFilePromiseReceiver", "block2"] }
 block2 = "0.6"
+objc2 = "0.6"

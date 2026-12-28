@@ -84,7 +84,7 @@ async function outcome() {
   const [before, after] = text.match(/\d+,\d/g).map((n) => parseFloat(n.replace(",", ".")));
   assert.ok(before - after > 0.4, text);
 }
-const setting = () => driver.executeScript(`return JSON.parse(localStorage.getItem("atavia.media") ?? "{}").shrink`);
+const setting = () => driver.executeScript(`return JSON.parse(localStorage.getItem("atavia.media") ?? "{}").large`);
 
 test("výřez ze schránky se uloží jako JPG, soubor z disku podle odpovědi", async () => {
   await driver.executeScript('localStorage.removeItem("atavia.media")');
@@ -99,9 +99,9 @@ test("výřez ze schránky se uloží jako JPG, soubor z disku podle odpovědi",
 
   // soubor z disku: zeptá se a ukáže velikost před a po; Ne ho nechá beze změny
   await pickPhotos(file("strana.png", 2));
-  await el(containing("Uložit úsporněji jako JPG?", "h2"));
+  await el(containing("Jak uložit velký obrázek?", "h2"));
   assert.match(await (await inTop(By.css(".sizes"))).getText(), /MB → \d+ kB/);
-  await press("Ne, nechat");
+  await press("Vložit originál");
   await waitPhotos(2);
   await driver.wait(async () => driver.executeScript("return [...document.querySelectorAll('[data-drop-target=record] img')].every((i) => i.naturalWidth === 1100)"), 10000, "fotky se nenačetly");
   assert.equal(await setting(), null);
@@ -119,7 +119,7 @@ test("na víc souborů se zeptá jednou a odpověď si zapamatuje", async () => 
   await press("Vložit (2)");
   await el(containing("2 soubory zabírají hodně místa"));
   await (await inTop(By.css("input[type=checkbox]"))).click();
-  await press("Ano, převést");
+  await press("Zmenšit");
   await waitTypes("JPG,JPG,JPG,PNG");
   assert.equal(await setting(), "always");
 
@@ -240,7 +240,7 @@ test("velké obrázky ze souboru GEDCOM: jedna otázka na celý soubor", async (
   };
   await load();
   await el(containing("3 soubory zabírají hodně místa"));
-  await click(byText("Ano, převést", "button"));
+  await click(byText("Zmenšit", "button"));
   await gone(By.css("[aria-modal]"));
   await menu("Rodokmen", "Fotky a soubory");
   await waitTypes("JPG,JPG,JPG");

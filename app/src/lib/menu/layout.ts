@@ -80,7 +80,7 @@ const LAYOUT: Record<"file" | "edit" | "tree" | "check" | "views" | "create" | "
   edit: ["#undo", "#redo", "-", "#jump", "search", ":manyPeople", "bulk", "split"],
   tree: ["#treeInfo", "#history", "password", ":parts", "sources", "places", "media", "groups", "person-fields"],
   check: [":complete", "#evidence", "gaps", "unverified", ":correct", "audit", "duplicates"],
-  views: ["map", "timeline", "stats", "anniversaries", "person-list", "#tools", "-", "date-calculator"],
+  views: ["map", "timeline", "stats", "anniversaries", "person-list", "relationship", "#tools", "-", "date-calculator"],
   create: [
     ":paper", "#printTree", "#fanChart", "#biography", "family-book", "person-forms",
     ":relatives", "web-export", "video-export", "questionnaire",

@@ -188,7 +188,7 @@
     const { path } = source;
     const { link } = prefs();
     busy = true;
-    const shrink = !link && (await chooseShrink([path])).includes(path);
+    const shrink = !link && (await chooseShrink([path], [path])).includes(path);
     busy = false;
     onpick({ file: { path, link, shrink } });
   }

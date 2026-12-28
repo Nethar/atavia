@@ -2099,6 +2099,8 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("duplicates.reason.birth_place", "stejné místo narození"),
     ("duplicates.reason.same_parents", "stejní rodiče"),
     ("duplicates.reason.parent_names", "rodiče stejného jména"),
+    ("duplicates.reason.father_name", "otec stejného jména"),
+    ("duplicates.reason.mother_name", "matka stejného jména"),
     ("duplicates.reason.same_partner", "stejný partner"),
     ("duplicates.reason.same_children", "stejné děti"),
     (
