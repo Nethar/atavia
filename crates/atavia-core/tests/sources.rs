@@ -378,7 +378,6 @@ fn citation_with_image_from_photos() {
                 comment: String::new(),
                 link: false,
                 shrink: false,
-                fit: false,
             }],
         )
         .unwrap()[0];
@@ -480,7 +479,6 @@ fn gedcom_keeps_citation_image() {
                 comment: String::new(),
                 link: true,
                 shrink: false,
-                fit: false,
             }],
         )
         .unwrap()[0];
@@ -573,7 +571,6 @@ fn citation_image_keeps_file_readable_by_older_versions() {
                 comment: String::new(),
                 link: true,
                 shrink: false,
-                fit: false,
             }],
         )
         .unwrap()[0];

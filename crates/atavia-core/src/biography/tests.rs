@@ -397,7 +397,6 @@ fn add_image(s: &mut Store, name: &str, data: &[u8]) -> MediaId {
             comment: String::new(),
             link: false,
             shrink: false,
-            fit: false,
         }],
     )
     .unwrap()[0]

@@ -79,13 +79,10 @@ pub struct NewMedia {
     /// Jen odkaz na soubor na disku (jinak se soubor uloží do rodokmenu).
     #[serde(default)]
     pub link: bool,
-    /// Uložit úsporněji jako JPG, když to jde (viz `shrink.rs`). Soubor na disku se nemění.
+    /// Uložit úsporněji, když to jde (viz `shrink.rs`): PNG, BMP a TIFF jako JPG, velkou fotku
+    /// v JPG zmenšenou. Dokument v JPG zůstane celý, musí být čitelný. Soubor na disku se nemění.
     #[serde(default)]
     pub shrink: bool,
-    /// Velkou rodinnou fotku uložit zmenšenou (viz `shrink::fit_photo`). Dokumentů se netýká,
-    /// ty musí zůstat čitelné.
-    #[serde(default)]
-    pub fit: bool,
 }
 
 /// Popisné údaje média z formuláře.
@@ -276,9 +273,12 @@ fn insert_media(
         if let Some(id) = same::find_data(conn, &data, person)? {
             return Ok(id);
         }
-        let fit = m.fit && kind == "photo";
-        let smaller = fit.then(|| shrink::fit_photo(&data)).flatten();
-        match smaller.or_else(|| m.shrink.then(|| shrink::to_jpeg(&data)).flatten()) {
+        let photo = matches!(kind.as_str(), "photo" | "portrait");
+        match m
+            .shrink
+            .then(|| shrink::file_shrunk(&data, photo))
+            .flatten()
+        {
             Some(jpeg) => {
                 file_type = "jpg".into();
                 original = Some(data);

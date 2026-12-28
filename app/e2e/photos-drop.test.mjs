@@ -1,10 +1,11 @@
-// Fotky přetažené z aplikace Fotky na Macu: rodinná fotka se uloží zmenšená, dokument celý
-// a na dočasný soubor nejde vložit jen odkaz. Samotné převzetí originálu jde zkusit jen na Macu,
+// Fotky přetažené z aplikace Fotky na Macu: u velké rodinné fotky se program zeptá, jestli ji
+// zmenšit, dokument uloží celý a na dočasný soubor nejde vložit jen odkaz. Samotné převzetí originálu jde zkusit jen na Macu,
 // tady se výsledek podstrčí.
 import { test } from "node:test";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { button, press } from "./records.mjs";
 import { assert, By, containing, driver, el, gone, inModal, newTreeWithPerson, useApp } from "./helpers.mjs";
 
 useApp();
@@ -12,14 +13,21 @@ useApp();
 const dir = mkdtempSync(path.join(os.tmpdir(), "atavia-e2e-photos-"));
 
 /** Velká vymyšlená fotka 4000 × 3000 uložená na disk. */
-async function photo(name, hue) {
+async function photo(name, seed) {
   const data = await driver.executeAsyncScript(
     `const done = arguments[arguments.length - 1];
      const c = Object.assign(document.createElement("canvas"), { width: 4000, height: 3000 });
      const g = c.getContext("2d");
-     for (let i = 0; i < 6000; i++) { g.fillStyle = "hsl(" + (arguments[0] + (i * 7) % 50) + " 60% " + (30 + (i * 13) % 50) + "%)"; g.fillRect((i * 997) % 4000, (i * 613) % 3000, 160, 120); }
+     const image = g.createImageData(4000, 3000);
+     let noise = arguments[0] + 1;
+     for (let i = 0; i < image.data.length; i += 4) {
+       noise = (Math.imul(noise, 1103515245) + 12345) >>> 0;
+       image.data.fill(100 + ((i / 16000) % 100) + ((noise >>> 16) % 24), i, i + 3);
+       image.data[i + 3] = 255;
+     }
+     g.putImageData(image, 0, 0);
      done(c.toDataURL("image/jpeg", 0.95).split(",")[1]);`,
-    hue,
+    seed,
   );
   const file = path.join(dir, name);
   writeFileSync(file, Buffer.from(data, "base64"));
@@ -39,7 +47,7 @@ const drop = (paths) =>
   );
 
 const insert = async () => {
-  await (await inModal(By.css("footer .primary, .primary"))).click();
+  await (await inModal(button("Vložit"))).click();
   await gone(By.css("[aria-modal=true]"));
 };
 const widths = () => driver.executeScript("return [...document.querySelectorAll('.media .gallery img')].map((i) => i.naturalWidth)");
@@ -59,9 +67,11 @@ test("fotka z Fotek se zmenší, dokument zůstane celý", async () => {
   await newTreeWithPerson();
   const family = await photo("IMG_0001.jpeg", 20);
   assert.equal(await drop([family]), null);
-  await inModal(containing("2560", "label"));
   assert.equal((await driver.findElements(By.css("[aria-modal=true] input[type=radio]"))).length, 0, "odkaz na dočasný soubor nejde zvolit");
-  await insert();
+  await (await inModal(button("Vložit"))).click();
+  await el(containing("Jak uložit velký obrázek?", "h2"));
+  await press("Zmenšit");
+  await gone(By.css("[aria-modal=true]"));
   await el(By.css(".media .gallery img"));
 
   const page = await photo("IMG_0002.jpeg", 200);

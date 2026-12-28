@@ -254,13 +254,13 @@ fn file_from_disk_can_be_stored_smaller() {
     let path = dir.join("sken.bmp").to_string_lossy().into_owned();
     let data = bmp(800, 600, &pixels(800, 600, 8));
     std::fs::write(&path, &data).unwrap();
-    let saving = file_saving(&path).unwrap();
+    let saving = file_saving(&path, false).unwrap();
     assert_eq!(saving.before, data.len() as u64);
     assert!(saving.after * 2 < saving.before);
     // malý soubor za otázku nestojí
     let small = dir.join("maly.png").to_string_lossy().into_owned();
     std::fs::write(&small, page(9)).unwrap();
-    assert_eq!(file_saving(&small), None);
+    assert_eq!(file_saving(&small, false), None);
 
     let mut s = Store::in_memory().unwrap();
     let file = NewMedia {
@@ -628,10 +628,16 @@ fn photo_fits_reasonable_size_but_document_stays() {
     let dir = temp("fit");
     let path = dir.join("IMG_1.jpeg");
     std::fs::write(&path, &photo).unwrap();
+    let file = path.to_string_lossy().into_owned();
+    let saving = file_saving(&file, true).unwrap();
+    assert_eq!(saving.before, photo.len() as u64);
+    assert_eq!(saving.after, small.len() as u64);
+    // u stránky matriky se zmenšení nenabízí
+    assert!(file_saving(&file, false).is_none());
     let new = |kind: &str| NewMedia {
         path: path.to_string_lossy().into_owned(),
         kind: kind.into(),
-        fit: true,
+        shrink: true,
         ..Default::default()
     };
     let mut s = Store::in_memory().unwrap();

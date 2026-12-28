@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Dotaz před vložením velkého obrázku z disku: uložit ho jako úsporné JPG?
+  // Dotaz před vložením velkého obrázku: vložit originál, nebo ho zmenšit?
   import Modal from "$lib/Modal.svelte";
   import { toBody } from "../sources/state.svelte";
   import { sizeLabel } from "./api";

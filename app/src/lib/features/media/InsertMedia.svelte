@@ -9,7 +9,6 @@
     api,
     extension,
     fileName,
-    fitSide,
     isImagePath,
     kindLabel,
     prefs,
@@ -45,7 +44,6 @@
   } = $props();
 
   let link = $state(untrack(() => !photos) && prefs().link);
-  let fit = $state(prefs().fit);
   let busy = $state(false);
   let files = $state<NewMedia[]>(
     untrack(() => paths).map((path) => ({
@@ -104,9 +102,9 @@
       if (files.some((f) => note(f))) return;
     }
     busy = true;
-    savePrefs(photos ? { fit } : { link });
-    const shrink = link ? [] : await chooseShrink(inserted.map((f) => f.path));
-    const ok = await oninsert(inserted.map((f) => ({ ...f, link, shrink: shrink.includes(f.path), fit: photos && fit })));
+    if (!photos) savePrefs({ link });
+    const shrink = link ? [] : await chooseShrink(inserted.map((f) => f.path), inserted.filter((f) => f.kind === "photo").map((f) => f.path));
+    const ok = await oninsert(inserted.map((f) => ({ ...f, link, shrink: shrink.includes(f.path) })));
     busy = false;
     if (ok) onclose();
   }
@@ -154,9 +152,7 @@
     <p class="muted small">{tx().notImages}</p>
   {/if}
   {#if files.some((f) => isPreview(f.path))}<p class="same" role="status">{tx().previewOnly}</p>{/if}
-  {#if photos}
-    <label class="fit"><input type="checkbox" bind:checked={fit} /> {tx().fitOption} <span class="muted">{tx().fitHint(fitSide)}</span></label>
-  {:else}
+  {#if !photos}
     <fieldset>
       <label><input type="radio" bind:group={link} value={false} /> {tx().embedOption} <span class="muted">{tx().embedHint}</span></label>
       <label><input type="radio" bind:group={link} value={true} /> {tx().linkOption} <span class="muted">{tx().linkHint}</span></label>
@@ -182,7 +178,6 @@
   .year { width: 5rem; }
   .file { max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   fieldset { border: none; padding: 0; margin: 1rem 0 0; display: flex; flex-direction: column; gap: 0.4rem; }
-  .fit { display: block; margin-top: 1rem; }
   .known td { color: var(--muted); }
   .same {
     margin: 0 0 0.4rem; padding: 0.35rem 0.6rem; border-radius: 0.35rem; font-size: 0.85rem;

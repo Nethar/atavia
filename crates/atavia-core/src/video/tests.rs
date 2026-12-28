@@ -348,7 +348,6 @@ fn photos_carry_year_and_title() {
                 comment: String::new(),
                 link: false,
                 shrink: false,
-                fit: false,
             }],
         )
         .unwrap();

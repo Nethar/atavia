@@ -36,8 +36,7 @@
   <li>Přetáhněte jednu nebo víc fotek na kartu. Fotky uložené v iCloudu se nejdřív stáhnou, může to chvíli trvat.</li>
   <li>V okně vložení doplňte název a rok a klikněte na <strong>Vložit</strong>.</li>
 </ol>
-<p>Hotovo. Se zaškrtnutým <strong>Zmenšit fotky na rozumnou velikost</strong> má delší strana fotky nejvýš 2560 bodů:
-  stačí to na celou obrazovku i na tisk A4 a fotka zabere jen zlomek místa. Bez zaškrtnutí se uloží celá.</p>
+<p>Hotovo. U fotek nad 2 MB se program ještě zeptá, jestli <a href="#velky-soubor">vložit originál, nebo ho zmenšit</a>.</p>
 <details><summary>Podrobnosti a méně časté případy</summary>
 <ul>
   <li>Fotky z iPhonu ve formátu HEIC se převedou na JPG, aby šly zobrazit i ve Windows, na webu a v knize.</li>
@@ -153,22 +152,25 @@
   <li>Zápisy uzamčených osob se vynechají.</li>
   <li><a href="#prenosna-verze">Přenosná verze</a> zálohy nedělá, celé strany v ní vrátí jen tlačítko Zpět, dokud rodokmen nezavřete.</li>
 </ul></details>
-<h2 id="velky-soubor">Velký obrázek z disku</h2>
-<p>Když vkládáte velký soubor PNG, BMP nebo TIFF, program se zeptá, jestli ho uložit jako JPG, a ukáže, kolik místa
-  to ušetří. Soubor na disku se nezmění. Na víc souborů najednou se zeptá jen jednou. Stejně je to s velkými obrázky,
-  které vkládáte ze souboru GEDCOM: jedna otázka platí pro celý soubor.</p>
+<h2 id="velky-soubor">Velký obrázek při vkládání</h2>
+<p>Velké fotky a obrázky rodokmen rychle zvětší. Když vkládáte fotku v JPG nad 2 MB nebo velký soubor PNG, BMP či TIFF,
+  program se zeptá, jak ho uložit, a ukáže velikost před zmenšením a po něm. Soubor na disku se nezmění. Na víc souborů
+  najednou se zeptá jen jednou. Stejně je to s velkými PNG, BMP a TIFF, které vkládáte ze souboru GEDCOM.</p>
 <ul>
-  <li><strong>Ano, převést</strong> ho uloží jako JPG.</li>
-  <li><strong>Ne, nechat</strong> ho uloží přesně tak, jak je.</li>
-  <li><strong>Už se neptat</strong> použije stejnou odpověď i příště. Změníte ji v <strong>Nastavení → Ostatní</strong>
-    v řádku <strong>Velké obrázky z disku</strong>.</li>
+  <li><strong>Vložit originál</strong> ho uloží přesně tak, jak je.</li>
+  <li><strong>Zmenšit</strong> uloží fotku s delší stranou nejvýš 2560 bodů, to stačí na celou obrazovku i na tisk A4.
+    PNG, BMP a TIFF uloží jako JPG ve stejném rozlišení.</li>
+  <li><strong>Příště se neptat</strong> použije stejnou odpověď i příště. Změníte ji v <strong>Nastavení → Ostatní</strong>
+    v řádku <strong>Velké obrázky při vkládání</strong>.</li>
 </ul>
 <details><summary>Podrobnosti a méně časté případy</summary>
 <ul>
-  <li>Program se ptá, jen když převod soubor zmenší aspoň na polovinu a ušetří aspoň půl megabajtu.</li>
+  <li>Program se ptá, jen když se soubor zmenší aspoň na polovinu a ušetří se aspoň půl megabajtu.</li>
+  <li>U velkého JPG se neptá, když ho vkládáte jako <strong>Dokument</strong> nebo k zápisu z pramene. Uloží ho celý,
+    aby zůstalo čitelné i drobné písmo.</li>
   <li>Kresby a snímky s textem bývají v PNG menší, ty zůstanou beze změny. Stejně tak TIFF s více stránkami.</li>
   <li>Průhledné části obrázku budou v JPG bílé.</li>
-  <li>Velké JPG (od 1 MB) se uloží úsporněji ve stejném rozlišení. Kvalita se nepatrně sníží, písmo zůstane čitelné.
+  <li>Velké JPG (od 1 MB) se v okně <strong>Zmenšit snímky</strong> uloží úsporněji ve stejném rozlišení. Kvalita se nepatrně sníží, písmo zůstane čitelné.
     Nabídnou se jen snímky, u kterých se ušetří aspoň pětina místa. Skeny stažené z archivu bývají úsporné už teď,
     ty zůstanou beze změny. Jednou zmenšený snímek se podruhé nezmenší.</li>
   <li>Natočení fotky, datum pořízení i další údaje uložené ve fotce zůstanou. Fotky, které mají v souboru i video

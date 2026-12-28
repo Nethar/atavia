@@ -131,28 +131,31 @@ fn set_aside(root: &Path, path: &Path, password: Option<&str>, label: &str) -> R
 }
 
 /// Úspora převodem souborů vybraných na disku; `None` = není proč se ptát (malá úspora,
-/// jiný druh souboru, nebo už v rodokmenu je).
+/// jiný druh souboru, nebo už v rodokmenu je). `photos` jsou ty z nich, které jsou rodinné
+/// fotky; jen u nich se nabídne i zmenšení JPG.
 #[tauri::command]
 pub(crate) async fn file_savings(
     paths: Vec<String>,
+    photos: Vec<String>,
     app: tauri::AppHandle,
 ) -> Result<Vec<Option<FileSaving>>, UiError> {
     let list = paths.clone();
     let known = read_tree_bg(app, move |s| s.check_files(&list, false, None)).await?;
     background(move || {
         // soubor, který už v rodokmenu je, se podruhé neukládá
-        let paths: Vec<String> = paths
+        let files: Vec<(String, bool)> = paths
             .into_iter()
             .zip(known)
             .map(|(path, check)| {
                 if check.same.is_some() || check.repeats.is_some() {
-                    String::new()
+                    (String::new(), false)
                 } else {
-                    path
+                    let photo = photos.contains(&path);
+                    (path, photo)
                 }
             })
             .collect();
-        Ok(shrink::file_savings(&paths))
+        Ok(shrink::file_savings(&files))
     })
     .await
 }

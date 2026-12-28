@@ -27,9 +27,10 @@ const JPEG_LUMA_SUM: u32 = 1692;
 /// Menší JPG se nenabízejí.
 const MIN_JPEG_SIZE: i64 = 1_000_000;
 /// Nejdelší strana rodinné fotky zmenšené na rozumnou velikost, v bodech: na celou obrazovku
-/// i na stránku A4 dost, tváře na skupinové fotce jdou přiblížit. Stejné číslo je v `fitSide`
-/// v rozhraní (`features/media/api.ts`).
+/// i na stránku A4 dost, tváře na skupinové fotce jdou přiblížit.
 pub const FIT_SIDE: u32 = 2560;
+/// Od jaké velikosti se zmenšení fotky v JPG nabízí.
+const MIN_PHOTO_SIZE: u64 = 2_000_000;
 /// Kvalita takové fotky.
 const FIT_QUALITY: u8 = 85;
 /// Nejvíc bajtů obrázku po rozbalení.
@@ -429,17 +430,30 @@ pub struct FileSaving {
 
 /// Kolik by se ušetřilo převodem souboru z disku; `None`, když to za řeč nestojí (nejde
 /// převést, není aspoň poloviční nebo ušetří málo).
-pub fn file_saving(path: &str) -> Option<FileSaving> {
+///
+/// U rodinné fotky (`photo`) i velké JPG; stránku matriky v JPG program zmenšit nenabízí.
+pub fn file_saving(path: &str, photo: bool) -> Option<FileSaving> {
     let file_type = super::extension(path);
-    if !LOSSLESS.contains(&file_type.as_str()) {
-        return None;
-    }
+    let least = match file_type.as_str() {
+        t if LOSSLESS.contains(&t) => MIN_FILE_SAVING,
+        "jpg" | "jpeg" if photo => MIN_PHOTO_SIZE,
+        _ => return None,
+    };
     let before = std::fs::metadata(path).ok().filter(|m| m.is_file())?.len();
-    if !(MIN_FILE_SAVING..=super::MAX_EMBEDDED_SIZE).contains(&before) {
+    if !(least..=super::MAX_EMBEDDED_SIZE).contains(&before) {
         return None;
     }
-    let after = to_jpeg(&std::fs::read(path).ok()?)?.len() as u64;
+    let after = file_shrunk(&std::fs::read(path).ok()?, photo)?.len() as u64;
     worth_it(before, after).then_some(FileSaving { before, after })
+}
+
+/// Úspornější podoba vkládaného souboru.
+pub(super) fn file_shrunk(data: &[u8], photo: bool) -> Option<Vec<u8>> {
+    if data.starts_with(&[0xff, 0xd8]) {
+        photo.then(|| fit_photo(data)).flatten()
+    } else {
+        to_jpeg(data)
+    }
 }
 
 /// Stojí převod souboru z disku za řeč?
@@ -530,9 +544,12 @@ fn replace_with_jpeg(
     remember_original(conn, id, original)
 }
 
-/// Totéž pro víc souborů; najednou se jich v paměti drží jen pár, mohou být velké.
-pub fn file_savings(paths: &[String]) -> Vec<Option<FileSaving>> {
-    parallel(paths, batch_size().min(3), |path| file_saving(path.trim()))
+/// Totéž pro víc souborů (cesta a zda je to rodinná fotka); najednou se jich v paměti drží
+/// jen pár, mohou být velké.
+pub fn file_savings(files: &[(String, bool)]) -> Vec<Option<FileSaving>> {
+    parallel(files, batch_size().min(3), |(path, photo)| {
+        file_saving(path.trim(), *photo)
+    })
 }
 
 /// Body s průhledností (poslední z `N` složek) položené na bílé pozadí, bez ní.
