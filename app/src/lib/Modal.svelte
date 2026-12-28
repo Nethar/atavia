@@ -19,6 +19,7 @@
     dirty,
     keepOnLeave = false,
     keepOnBackdrop = false,
+    page,
   }: {
     title: string;
     onclose: () => void;
@@ -33,12 +34,20 @@
     keepOnLeave?: boolean;
     /** Klik mimo okno ho nezavře (okno s běžící prací). */
     keepOnBackdrop?: boolean;
+    /** Krok průvodce: každý další se ukáže odshora, ne posunutý jako předchozí. */
+    page?: string;
   } = $props();
 
   onMount(() => onLeave(() => (keepOnLeave ? undefined : onclose())));
 
   let dialog = $state<HTMLDivElement | null>(null);
+  let body = $state<HTMLDivElement | null>(null);
   let asking = $state(false);
+
+  $effect(() => {
+    void page;
+    if (body) body.scrollTop = 0;
+  });
 
   function requestClose() {
     if (dirty?.()) asking = true;
@@ -61,7 +70,7 @@
 <div class="backdrop" role="presentation" onmousedown={(e) => e.target === e.currentTarget && !keepOnBackdrop && requestClose()}>
   <div class="modal" class:wide class:huge role="dialog" aria-modal="true" aria-label={title} bind:this={dialog}>
     <header><h2>{title}</h2><button class="close" onclick={requestClose} aria-label={t().common.close}>✕</button></header>
-    <div class="body"><Guard part="window" where="obsah okna">{@render children()}</Guard></div>
+    <div class="body" bind:this={body}><Guard part="window" where="obsah okna">{@render children()}</Guard></div>
     {#if asking}
       <div class="discard" role="alertdialog" aria-label={t().common.discardQuestion}>
         <span>{t().common.discardQuestion}</span>

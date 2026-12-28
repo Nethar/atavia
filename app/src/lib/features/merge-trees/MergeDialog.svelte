@@ -278,9 +278,12 @@
     await toConflicts();
   }
 
+  const allChoice = (c: Conflict, other: boolean): Choice => (c.notes.length ? allNotes(c, other) : other);
   function all(other: boolean) {
-    choices = { ...choices, ...Object.fromEntries(conflicts.map((c) => [c.key, c.notes.length ? allNotes(c, other) : other])) };
+    choices = { ...choices, ...Object.fromEntries(conflicts.map((c) => [c.key, allChoice(c, other)])) };
   }
+  /** Volba pro celý rodokmen svítí, jen dokud jí odpovídají všechny údaje. */
+  const allSet = (other: boolean) => conflicts.every((c) => sameChoice(choices[c.key], allChoice(c, other)));
 
   /** U víc poznámek není jasné, kterou má nová nahradit, proto zůstanou všechny. */
   function allNotes(c: Conflict, other: boolean): Choice {
@@ -385,7 +388,7 @@
 </script>
 
 {#if !choosing && !(picking && step === "file")}
-<Modal title={name ? tx().titleWith(fileName) : tx().title} onclose={close} wide>
+<Modal title={name ? tx().titleWith(fileName) : tx().title} onclose={close} wide page={step}>
   {#if step === "file"}
     {#if busy}<p class="muted">{tx().loading}</p>{/if}
     {#if needsPassword}
@@ -477,9 +480,16 @@
       <p class="muted small">
         {tx().conflictsIntro}
         {#if conflicts.some((c) => c.finer)}{tx().finerIntro}{/if}
-        <button class="link" onclick={() => all(false)}>{tx().allThis}</button>
-        <button class="link" onclick={() => all(true)}>{tx().allOther}</button>
       </p>
+      <div class="whole" role="radiogroup" aria-label={tx().allLabel}>
+        <span class="label">{tx().allLabel}</span>
+        {#each [[false, tx().allThis, tx().allThisHint], [true, tx().allOther, tx().allOtherHint]] as const as [other, label, hint]}
+          <label class="option" class:on={allSet(other)}>
+            <input type="radio" name="merge-all" checked={allSet(other)} onchange={() => all(other)} />
+            <span><b>{label}</b><br /><span class="muted">{hint}</span></span>
+          </label>
+        {/each}
+      </div>
       {#snippet similarChoice(c: Conflict)}
         {@const all = similar(c)}
         {#if touched === c.key && all.length > 1}
@@ -634,6 +644,12 @@
   .sex { display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--unknown); margin-right: 0.4rem; }
   .sex.M { background: var(--male); }
   .sex.F { background: var(--female); }
+  .whole { display: grid; grid-template-columns: 1fr 1fr; gap: 0.35rem 0.6rem; margin-bottom: 1.2rem; }
+  .whole .label { grid-column: 1 / -1; font-weight: 600; }
+  .whole .option { gap: 0.7rem; padding: 0.75rem 1rem; border-width: 2px; border-radius: 0.5rem; }
+  .whole .option:hover { border-color: var(--accent); }
+  .whole b { font-size: 1.1rem; }
+  .whole .muted { font-size: 0.85rem; }
   .conflicts h3 { font-size: 0.9rem; margin: 0.9rem 0 0.3rem; }
   .conflicts h3 .muted { font-weight: 400; margin-left: 0.4rem; }
   .conflict { display: grid; grid-template-columns: 10rem 1fr 1fr; gap: 0.5rem; align-items: stretch; margin-bottom: 0.35rem; }
