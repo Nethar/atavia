@@ -110,7 +110,7 @@ function build(menus: TopMenu[]): Item[] {
   ];
   const withClipboard = (items: MenuEntry[]): Item[] => {
     const at = items.findIndex((e) => !e.separator && e.id === "redo") + 1;
-    return [...items.slice(0, at).map(convert), ...clipboard, ...items.slice(at).map(convert)];
+    return [...convertAll(items.slice(0, at)), ...clipboard, ...convertAll(items.slice(at))];
   };
   const windowMenu: SubmenuOptions = {
     text: m.window,

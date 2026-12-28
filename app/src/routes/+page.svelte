@@ -765,6 +765,7 @@
     buildMenus(
       {
         hasTree: !!tree,
+        hasPerson: selected !== null,
         busy,
         // okno ukáže i dřívější změny z deníku v souboru, proto jde otevřít vždy
         hasHistory: !!tree,
@@ -788,6 +789,7 @@
         feature: (f) => (f.run ? f.run(app) : (openFeature = f)),
         jump: () => (jumpOpen = true),
         printTree: () => showTreeFor("print"),
+        evidence: () => showTreeFor("evidence"),
         fanChart: () => showTreeFor("fan"),
         zoom: stepFont,
       },
@@ -797,8 +799,8 @@
   const jumpKey = shortcut("Mod+K");
   /** Nabídka u „+ Osoba ▾“: muž, nebo žena (jako + Muž a + Žena v Ancestry 1). */
   let addMenu = $state<{ x: number; y: number } | null>(null);
-  /** Nabídka Tisk a export: strom vybrané osoby s tiskem, nebo vějíř (vyřídí TreeView). */
-  function showTreeFor(what: "print" | "fan") {
+  /** Z nabídky: strom vybrané osoby s tiskem, vějíř, nebo Co je doložené (vyřídí TreeView). */
+  function showTreeFor(what: "print" | "fan" | "evidence") {
     if (!openFeature?.panel) openFeature = null;
     showInfo = false;
     treeKept = null;
@@ -1101,7 +1103,6 @@
       <TreeName {tree} onopen={() => (showInfo = true)} />
       <span class="saved" title={t().toolbar.savedTitle(tree.path ?? "")}>{t().toolbar.saved}</span>
     {/if}
-    <span class="spacer"></span>
     <div class="header-end">
     {#if update}
       <button class="update" onclick={installUpdate} disabled={!!updating} title={update.body ?? ""}>
@@ -1109,9 +1110,9 @@
       </button>
     {/if}
     {#if tree}
-      <button class="find" onclick={() => (jumpOpen = true)} title={withKeys(t().toolbar.findTitle)}><Icon name="search" /> {t().toolbar.find} <kbd>{jumpKey}</kbd></button>
+      <button class="find" onclick={() => (jumpOpen = true)} title={withKeys(t().toolbar.findTitle)}><Icon name="search" /> <span class="find-text">{t().toolbar.find}</span> <kbd>{jumpKey}</kbd></button>
     {/if}
-    <button onclick={() => (settingsOpen = true)} title={t().toolbar.settings} class="settings-btn"><Icon name="settings" /> {t().toolbar.settings}</button>
+    <button onclick={() => (settingsOpen = true)} title={t().toolbar.settings} aria-label={t().toolbar.settings} class="settings-btn"><Icon name="settings" /> <span class="settings-text">{t().toolbar.settings}</span></button>
     </div>
   </header>
   {#if historyOpen && tree}
@@ -1597,9 +1598,10 @@
   /* domovská osoba není nastavená: tlačítko jen poradí, jak ji nastavit */
   header .glyph.home.unset { opacity: 0.55; }
   header .settings-btn { display: inline-flex; align-items: center; gap: 0.35rem; }
+  /* okno ve výchozí velikosti (1280): z Nastavení zůstane ozubené kolo, aby se lišta s názvem rodokmenu vešla na jeden řádek */
+  @media (max-width: 87.5rem) { .settings-text { display: none; } }
   /* pravá skupina (aktualizace, nastavení) se při zalomení přesune celá */
-  .header-end { display: flex; align-items: center; gap: 0.2rem; margin-left: auto; }
-  .spacer { flex: 1; }
+  .header-end { flex: 1; margin-left: 0.6rem; display: flex; align-items: center; justify-content: flex-end; gap: 0.4rem; }
   header .update, header .update:hover:not(:disabled) { background: var(--ok); color: #fff; border-color: var(--ok); }
   .saved { margin-left: 0.05rem; font-size: 0.8rem; padding: 0.1rem 0.55rem; border-radius: 1rem; color: var(--ok); background: var(--ok-bg); cursor: default; }
   .copy { margin-top: 0.3rem; font-size: 0.85rem; }
@@ -1633,7 +1635,12 @@
   .split { display: inline-flex; }
   .split > button:first-child { border-top-right-radius: 0; border-bottom-right-radius: 0; }
   .split > button.add-sex { border-top-left-radius: 0; border-bottom-left-radius: 0; border-left: none; padding-inline: 0.4rem; }
-  header .find { display: inline-flex; align-items: center; gap: 0.4rem; color: var(--muted); }
+  /* vypadá jako pole a roste do volného místa; v úzkém okně se text zkrátí, lišta se kvůli němu nezalomí */
+  header .find {
+    display: inline-flex; align-items: center; gap: 0.4rem; flex: 1 0 auto; width: 9rem; max-width: 21rem; box-sizing: border-box;
+    color: var(--muted); border-color: var(--border-strong); background: var(--panel); text-align: left;
+  }
+  .find-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   header .find kbd { font: inherit; font-size: 0.75rem; padding: 0 0.3rem; border: 1px solid var(--border); border-radius: 4px; }
   .list-tools { display: flex; align-items: center; gap: 0.3rem; padding: 0 0.5rem 0.3rem 0.75rem; }
   .list-tools .spacer { flex: 1; }

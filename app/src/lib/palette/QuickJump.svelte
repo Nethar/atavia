@@ -13,6 +13,7 @@
   import { shownSurname } from "$lib/nameDisplay.svelte";
   import { yearOf } from "$lib/util";
   import { commands, findBoth, recentList, remember, type Command } from "./jump";
+  import { synonyms } from "./synonyms";
   import { tx } from "./texts";
 
   let {
@@ -39,7 +40,7 @@
   let input = $state<HTMLInputElement | null>(null);
   onMount(() => input?.focus());
 
-  const all = $derived([...commands(menus), ...extra]);
+  const all = $derived([...commands(menus, synonyms()), ...extra]);
   const byId = $derived(new Map(people.map((p) => [p.id, p])));
   type DataRow = { person: PersonSummary; matches: QuickHit["matches"] };
   type Row = { person: PersonSummary } | DataRow | { command: Command } | { search: string };

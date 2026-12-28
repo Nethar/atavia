@@ -35,14 +35,16 @@ export const cs = {
   },
 
   /** Hlavní lišta okna. */
-  /** Horní lišta s nabídkami (Soubor, Úpravy, Rodokmen, Tisk a export, Přehledy, Nápověda). */
+  /** Horní lišta s nabídkami (Soubor, Úpravy, Rodokmen, Kontrola, Přehledy, Tisk a export, Nápověda). */
   menu: {
     file: "Soubor",
     tree: "Rodokmen",
+    // nabídka s tím, co v rodokmenu doplnit nebo opravit
+    check: "Kontrola",
     // nabídka s mapou, časovou osou, statistikou, výročími a seznamy osob
     views: "Přehledy",
     help: "Nápověda",
-    jump: "Rychlý skok…",
+    jump: "Najít osobu nebo funkci…",
     jumpTitle: "Najde osobu i funkci programu podle pár písmen",
     zoomIn: "Větší písmo",
     zoomOut: "Menší písmo",
@@ -50,16 +52,25 @@ export const cs = {
     // nabídka s tiskem stromu, vějířem, knihou rodu, životopisem, formuláři, webem, výstupy pro sociální sítě,
     // GEDCOM a tabulkou: vše, co z rodokmenu vyrobí soubor nebo papír
     create: "Tisk a export",
-    // podnabídka v Přehledech: větší, menší a normální písmo
+    // podnabídka v Souboru: větší, menší a normální písmo
     textSize: "Velikost písma",
     printTree: "Tisk stromu…",
     printTreeTitle: "Strom vybrané osoby k tisku nebo do PDF a obrázku",
     fanChart: "Vějířový graf…",
     fanChartTitle: "Předkové vybrané osoby v mezikružích, i jako plakát",
     biography: "Životopis osoby…",
-    /** Nadpisy skupin v nabídce Tisk a export: co vychází z vybrané osoby a co z celého rodokmenu. */
-    forPerson: "Vybraná osoba",
-    forTree: "Celý rodokmen",
+    // nadpisy skupin v nabídkách: Soubor (save), Úpravy (manyPeople), Rodokmen (parts = prameny, místa, fotky …),
+    // Kontrola (complete, correct), Tisk a export (paper, relatives, otherPrograms)
+    headings: {
+      save: "Uložení a záloha",
+      manyPeople: "Více osob najednou",
+      parts: "Z čeho se skládá",
+      complete: "Co doplnit",
+      correct: "Co opravit",
+      paper: "Na papír a do PDF",
+      relatives: "Pro příbuzné a na web",
+      otherPrograms: "Pro jiné programy",
+    },
     newTree: "Nový rodokmen",
     open: "Otevřít…",
     // podnabídka se seznamem naposledy otevřených souborů
@@ -123,7 +134,7 @@ export const cs = {
     addWomanTitle: "Přidat novou ženu bez vazeb",
     search: "Hledat",
     searchTitle: "Hledat osobu v seznamu ({{Mod+F}})",
-    find: "Najít",
+    find: "Najít osobu nebo funkci…",
     findTitle: "Najít osobu nebo funkci ({{Mod+K}})",
     /** Procházení naposledy zobrazených osob (jako v prohlížeči). */
     backTitle: "Zpět ({{Alt+←}})",

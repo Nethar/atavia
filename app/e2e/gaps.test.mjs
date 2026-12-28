@@ -57,7 +57,7 @@ const listItem = (name) => By.xpath(`//ul[contains(@class,'people')]//button[con
 
 test("co mi chybí pro vybranou osobu", async () => {
   await newTreeWithPerson();
-  await menu("Přehledy", "Co mi chybí");
+  await menu("Kontrola", "Co mi chybí");
   await el(containing("Předkové osoby Jan Testovací: 0 známých"));
   await el(containing("0 / 2"));
   // osobě bez rodičů chybí oba
@@ -74,7 +74,7 @@ test("ztráta předků: rodiče bratranec a sestřenice", async () => {
   await driver.navigate().refresh();
   await click(listItem("Kmenový Pavel"));
   await el(containing("Pavel Kmenový", "h1"));
-  await menu("Přehledy", "Co mi chybí");
+  await menu("Kontrola", "Co mi chybí");
   // 3. generace: Václav a Rozálie jsou ve vývodu dvakrát
   await el(containing("Ztráta předků: 20 % (2 z 10 známých míst ve vývodu obsadili opakovaní předci)"));
   await el(By.xpath("//td[contains(@class,'rep')][normalize-space(.)='↻ 2']"));

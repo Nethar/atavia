@@ -18,7 +18,7 @@ export const tx = localized({
     intro: "Zamčený rodokmen jde prohlížet, tisknout i exportovat, ale ne měnit. Kdo ho chce upravit, musí ho nejdřív odemknout.",
     warning:
       "Zámek chrání jen před nechtěnou změnou. Soubor nešifruje: rodokmen si přečte každý, kdo soubor má, a může si uložit vlastní kopii bez zámku.",
-    encryptHint: "Aby rodokmen nikdo cizí ani neotevřel, použijte Soubor › Heslo k rodokmenu.",
+    encryptHint: "Aby rodokmen nikdo cizí ani neotevřel, použijte Rodokmen › Heslo k rodokmenu.",
     password: "Heslo pro odemčení (nepovinné)",
     repeat: "Heslo znovu",
     lock: "Zamknout",
@@ -51,7 +51,7 @@ export const tx = localized({
     intro: "Zamknutý rodokmeň možno prezerať, tlačiť aj exportovať, ale nie meniť. Kto ho chce upraviť, musí ho najprv odomknúť.",
     warning:
       "Zámok chráni len pred nechcenou zmenou. Súbor nešifruje: rodokmeň si prečíta každý, kto súbor má, a môže si uložiť vlastnú kópiu bez zámku.",
-    encryptHint: "Aby rodokmeň nikto cudzí ani neotvoril, použite Súbor › Heslo k rodokmeňu.",
+    encryptHint: "Aby rodokmeň nikto cudzí ani neotvoril, použite Rodokmeň › Heslo k rodokmeňu.",
     password: "Heslo na odomknutie (nepovinné)",
     repeat: "Heslo znova",
     lock: "Zamknúť",
@@ -83,7 +83,7 @@ export const tx = localized({
     intro: "A locked family tree can be viewed, printed and exported, but not changed. Anyone who wants to edit it has to unlock it first.",
     warning:
       "The lock only protects against accidental changes. It does not encrypt the file: anyone who has the file can read the family tree and save their own copy without the lock.",
-    encryptHint: "To keep others from opening the family tree at all, use File › Family tree password.",
+    encryptHint: "To keep others from opening the family tree at all, use Tree › Family tree password.",
     password: "Password for unlocking (optional)",
     repeat: "Repeat password",
     lock: "Lock",
@@ -115,7 +115,7 @@ export const tx = localized({
     intro: "Ein gesperrter Stammbaum lässt sich ansehen, drucken und exportieren, aber nicht ändern. Wer ihn bearbeiten möchte, muss ihn zuerst entsperren.",
     warning:
       "Die Sperre schützt nur vor versehentlichen Änderungen. Sie verschlüsselt die Datei nicht: Wer die Datei hat, kann den Stammbaum lesen und eine eigene Kopie ohne Sperre speichern.",
-    encryptHint: "Damit Fremde den Stammbaum gar nicht erst öffnen können, verwenden Sie Datei › Passwort für den Stammbaum.",
+    encryptHint: "Damit Fremde den Stammbaum gar nicht erst öffnen können, verwenden Sie Stammbaum › Passwort für den Stammbaum.",
     password: "Passwort zum Entsperren (optional)",
     repeat: "Passwort wiederholen",
     lock: "Sperren",
@@ -147,7 +147,7 @@ export const tx = localized({
     intro: "Zablokowane drzewo można przeglądać, drukować i eksportować, ale nie zmieniać. Kto chce je edytować, musi je najpierw odblokować.",
     warning:
       "Blokada chroni tylko przed przypadkową zmianą. Nie szyfruje pliku: każdy, kto ma plik, może przeczytać drzewo i zapisać własną kopię bez blokady.",
-    encryptHint: "Aby nikt obcy nie mógł nawet otworzyć drzewa, użyj Plik › Hasło do drzewa.",
+    encryptHint: "Aby nikt obcy nie mógł nawet otworzyć drzewa, użyj Drzewo › Hasło do drzewa.",
     password: "Hasło do odblokowania (opcjonalne)",
     repeat: "Powtórz hasło",
     lock: "Zablokuj",
@@ -179,7 +179,7 @@ export const tx = localized({
     intro: "Un arbre verrouillé peut être consulté, imprimé et exporté, mais pas modifié. Pour le modifier, il faut d’abord le déverrouiller.",
     warning:
       "Le verrou protège seulement contre les modifications involontaires. Il ne chiffre pas le fichier : quiconque possède le fichier peut lire l’arbre et en enregistrer une copie sans verrou.",
-    encryptHint: "Pour que personne d’autre ne puisse ouvrir l’arbre, utilisez Fichier › Mot de passe de l’arbre.",
+    encryptHint: "Pour que personne d’autre ne puisse ouvrir l’arbre, utilisez Arbre › Mot de passe de l’arbre.",
     password: "Mot de passe de déverrouillage (facultatif)",
     repeat: "Confirmer le mot de passe",
     lock: "Verrouiller",
@@ -211,7 +211,7 @@ export const tx = localized({
     intro: "Uma árvore bloqueada pode ser consultada, impressa e exportada, mas não alterada. Quem a quiser editar tem primeiro de a desbloquear.",
     warning:
       "O bloqueio protege apenas contra alterações involuntárias. Não cifra o ficheiro: quem tiver o ficheiro pode ler a árvore e guardar uma cópia sua sem bloqueio.",
-    encryptHint: "Para que mais ninguém consiga abrir a árvore, use Ficheiro › Palavra-passe da árvore.",
+    encryptHint: "Para que mais ninguém consiga abrir a árvore, use Árvore › Palavra-passe da árvore.",
     password: "Palavra-passe para desbloquear (opcional)",
     repeat: "Repetir a palavra-passe",
     lock: "Bloquear",

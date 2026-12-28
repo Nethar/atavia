@@ -10,25 +10,27 @@ export interface Command {
   label: string;
   path: string;
   title?: string;
+  /** Další slova, podle kterých se najde (synonyms.ts). */
+  words?: string;
   shortcut?: string;
   action: () => void;
 }
 
-/** Všechny dostupné příkazy z nabídek (i z podnabídek), kromě samotného rychlého skoku. */
-export function commands(menus: TopMenu[], skip = "jump"): Command[] {
+/** Všechny dostupné příkazy z nabídek (i z podnabídek), kromě samotného rychlého skoku; `synonyms` podle id funkce nebo příkazu. */
+export function commands(menus: TopMenu[], synonyms: Record<string, string> = {}, skip = "jump"): Command[] {
   const out: Command[] = [];
   const walk = (entries: MenuEntry[], path: string) => {
     for (const e of entries) {
       if (e.separator || e.disabled || e.id === skip) continue;
       if (e.submenu) walk(e.submenu, `${path} › ${e.label}`);
-      else if (e.action) out.push({ label: e.detail ? `${e.label} — ${e.detail}` : e.label, path, title: e.title, shortcut: e.shortcut, action: e.action });
+      else if (e.action) out.push({ label: e.detail ? `${e.label} — ${e.detail}` : e.label, path, title: e.title, words: synonyms[e.feature ?? e.id ?? ""], shortcut: e.shortcut, action: e.action });
     }
   };
   for (const m of menus) walk(m.items, m.label);
   return out;
 }
 
-/** Příkazy, ve kterých jsou všechna slova (v názvu, cestě nebo popisu); shoda v názvu má přednost. */
+/** Příkazy, ve kterých jsou všechna slova (v názvu, cestě, popisu nebo synonymech); shoda v názvu má přednost. */
 export function findCommands(list: Command[], query: string, max = 6): Command[] {
   const words = searchWords(query);
   if (!words.length) return [];
@@ -36,8 +38,11 @@ export function findCommands(list: Command[], query: string, max = 6): Command[]
     .map((c) => {
       const name = fold(c.label);
       const all = fold(`${c.label} ${c.path} ${c.title ?? ""}`);
-      if (!words.every((w) => all.includes(w))) return null;
-      const score = words.filter((w) => name.includes(w)).length * 2 + (name.startsWith(words[0]) ? 1 : 0);
+      const more = fold(c.words ?? "");
+      // synonymum jen od začátku slova, ať pár písmen jména nenajde půlku programu
+      const synonym = (w: string) => ` ${more}`.includes(` ${w}`);
+      if (!words.every((w) => all.includes(w) || synonym(w))) return null;
+      const score = words.filter((w) => name.includes(w)).length * 2 + (name.startsWith(words[0]) || more.startsWith(words[0]) ? 1 : 0);
       return { c, score };
     })
     .filter((x): x is { c: Command; score: number } => !!x);

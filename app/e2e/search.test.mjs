@@ -10,7 +10,7 @@ const SUBMIT = By.xpath(".//button[normalize-space(.)='Hledat']");
 
 test("hledání slov ve zvoleném poli", async () => {
   await familyTree();
-  await openTool("Hledat…");
+  await openTool("Podrobné hledání…");
   await (await inModal(By.css('input[aria-label="Hledaná slova"]'))).sendKeys("trebic");
   await (await inModal(SUBMIT)).click();
   // jen jména jsou zaškrtnutá: místo narození se neprohledává
@@ -28,7 +28,7 @@ test("hledání slov ve zvoleném poli", async () => {
 });
 
 test("hledání v datech od–do", async () => {
-  await openTool("Hledat…");
+  await openTool("Podrobné hledání…");
   // poslední hledání zůstalo
   assert.equal(await (await inModal(By.css('input[aria-label="Hledaná slova"]'))).getAttribute("value"), "trebic");
   await (await inModal(byText("Data", "button"))).click();

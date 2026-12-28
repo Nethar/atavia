@@ -13,7 +13,7 @@ const file = path.join(dir, "Tajný rodokmen.atavia");
 useApp();
 
 async function openDialog() {
-  await menu("Soubor", "Heslo k rodokmenu…");
+  await menu("Rodokmen", "Heslo k rodokmenu…");
   // upozornění, že zapomenuté heslo nejde obnovit
   await el(containing("Zapomenuté heslo nejde nijak obnovit"));
 }
