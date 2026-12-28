@@ -1496,11 +1496,11 @@ pub const TEXTS: &[(&str, &str)] = &[
     ),
     (
         "gedcom.missing_media#one",
-        "{n} Mediendatei wurde nicht gefunden; sie ist als Verweis gespeichert.",
+        "{n} Mediendatei wurde nicht gefunden; sie ist als Verweis gespeichert (zu finden unter {where}):",
     ),
     (
         "gedcom.missing_media#other",
-        "{n} Mediendateien wurden nicht gefunden; sie sind als Verweise gespeichert.",
+        "{n} Mediendateien wurden nicht gefunden; sie sind als Verweise gespeichert (zu finden unter {where}):",
     ),
     (
         "gedcom.skipped",
@@ -1524,12 +1524,20 @@ pub const TEXTS: &[(&str, &str)] = &[
     ),
     (
         "gedcom.bad_lines#one",
-        "{n} Zeile hatte kein gültiges GEDCOM-Format; sie wurde an den vorherigen Text angehängt.",
+        "{n} Zeile hatte kein gültiges GEDCOM-Format; sie wurde an den vorherigen Text angehängt:",
     ),
     (
         "gedcom.bad_lines#other",
-        "{n} Zeilen hatten kein gültiges GEDCOM-Format; sie wurden an den vorherigen Text angehängt.",
+        "{n} Zeilen hatten kein gültiges GEDCOM-Format; sie wurden an den vorherigen Text angehängt:",
     ),
+    // příklady pod upozorněním: kde soubory najít, číslo řádku v souboru a jeho začátek, kolik jich zbývá
+    (
+        "gedcom.missing_media_where",
+        "Stammbaum → Fotos und Dateien → Fehlende Dateien",
+    ),
+    ("gedcom.bad_line", "Z. {line}: „{text}“"),
+    ("gedcom.more_examples#one", "… und {n} weitere"),
+    ("gedcom.more_examples#other", "… und {n} weitere"),
     (
         "gedcom.level_fixes#one",
         "{n} fehlerhafte Zeilenebene korrigiert.",

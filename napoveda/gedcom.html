@@ -12,7 +12,18 @@
   <li>U obyčejného souboru <code>.ged</code> zkopírujte složku s fotkami (třeba <code>Media</code>) vedle něj, do stejné složky, a teprve
     potom ho načtěte. Program v ní fotky najde, i když v souboru zůstala cesta z jiného počítače, třeba <code>G:\Rodina\Media\svatba.jpg</code>.</li>
 </ul>
-<p>Fotky se rovnou připojí k osobám. Kolik se jich případně nenašlo, program napíše na konci mezi upozorněními.</p>
+<p>Fotky se rovnou připojí k osobám. Které se případně nenašly, program napíše mezi <a href="#gedcom-upozorneni">upozorněními</a>.</p>
+<details id="gedcom-upozorneni"><summary>Co znamenají upozornění po načtení</summary>
+<p>Najdete je v <strong>Rodokmen → Údaje o rodokmenu</strong>, dokud rodokmen nezavřete. U dvou z nich program vypíše
+  prvních 5 případů a kolik jich zbývá:</p>
+<ul>
+  <li><strong>Řádky bez platného tvaru GEDCOM</strong>, třeba <em>ř. 1&nbsp;284: „a pak se odstěhovali do Brna“</em>. Původní program
+    nejspíš špatně zalomil dlouhou poznámku. Text se neztratil, je připojený k předchozímu údaji. Číslo je pořadí řádku v souboru
+    <code>.ged</code>, najdete ho v textovém editoru.</li>
+  <li><strong>Soubory médií, které se nenašly</strong>, s cestou, kterou má soubor GEDCOM. V rodokmenu zůstaly jako odkazy v
+    <strong>Rodokmen → Fotky a soubory → Chybějící soubory</strong>. Nejjednodušší je zkopírovat složku s fotkami vedle
+    souboru <code>.ged</code> a načíst ho znovu.</li>
+</ul></details>
 <p>Chcete-li soubor <code>.ged</code> přidat do rodokmenu, který už máte otevřený, použijte
   <a href="#zmeny-gedcom">Načtení změn ze souboru GEDCOM</a>.</p>
 <p>Z <strong>MyHeritage</strong> nebo <strong>Geni</strong> si stáhněte rodokmen jako GEDCOM

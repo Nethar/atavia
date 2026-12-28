@@ -1586,11 +1586,11 @@ pub const TEXTS: &[(&str, &str)] = &[
     ),
     (
         "gedcom.missing_media#one",
-        "{n} fichier multimédia est introuvable ; il est enregistré comme lien.",
+        "{n} fichier multimédia est introuvable ; il est enregistré comme lien (à retrouver dans {where}) :",
     ),
     (
         "gedcom.missing_media#other",
-        "{n} fichiers multimédias sont introuvables ; ils sont enregistrés comme liens.",
+        "{n} fichiers multimédias sont introuvables ; ils sont enregistrés comme liens (à retrouver dans {where}) :",
     ),
     (
         "gedcom.skipped",
@@ -1614,12 +1614,20 @@ pub const TEXTS: &[(&str, &str)] = &[
     ),
     (
         "gedcom.bad_lines#one",
-        "{n} ligne n'avait pas un format GEDCOM valide ; elle a été rattachée au texte précédent.",
+        "{n} ligne n'avait pas un format GEDCOM valide ; elle a été rattachée au texte précédent :",
     ),
     (
         "gedcom.bad_lines#other",
-        "{n} lignes n'avaient pas un format GEDCOM valide ; elles ont été rattachées au texte précédent.",
+        "{n} lignes n'avaient pas un format GEDCOM valide ; elles ont été rattachées au texte précédent :",
     ),
+    // příklady pod upozorněním: kde soubory najít, číslo řádku v souboru a jeho začátek, kolik jich zbývá
+    (
+        "gedcom.missing_media_where",
+        "Arbre → Photos et fichiers → Fichiers manquants",
+    ),
+    ("gedcom.bad_line", "l. {line} : « {text} »"),
+    ("gedcom.more_examples#one", "… et {n} de plus"),
+    ("gedcom.more_examples#other", "… et {n} de plus"),
     (
         "gedcom.level_fixes#one",
         "{n} niveau de ligne erroné corrigé.",

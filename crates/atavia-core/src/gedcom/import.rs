@@ -306,6 +306,8 @@ struct Ctx<'a> {
     guessed_photos: Vec<i64>,
     skipped: BTreeMap<String, usize>,
     missing_media: usize,
+    /// Cesty prvních chybějících souborů do upozornění.
+    missing_paths: Vec<String>,
     custom_types: Vec<String>,
     report: ImportReport,
 }
@@ -664,10 +666,15 @@ impl<'a> Ctx<'a> {
             Some(path.clone())
         } else {
             let found = self.files.locate(&paths);
-            if found.is_none() && self.files.is_available() {
+            let missing = found.is_none() && self.files.is_available();
+            let link = found.unwrap_or_else(|| link_path(&path, self.v7));
+            if missing {
                 self.missing_media += 1;
+                if self.missing_paths.len() < super::EXAMPLES {
+                    self.missing_paths.push(link.clone());
+                }
             }
-            Some(found.unwrap_or_else(|| link_path(&path, self.v7)))
+            Some(link)
         };
         w.tx.execute(
             "INSERT INTO media (kind, title, year, comment, file_type, linked_path, data) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
@@ -807,6 +814,7 @@ impl Store {
             guessed_photos: Vec::new(),
             skipped: BTreeMap::new(),
             missing_media: 0,
+            missing_paths: Vec::new(),
             custom_types: Vec::new(),
             report: ImportReport {
                 format: format!("GEDCOM {version}").trim().to_string(),
@@ -1891,9 +1899,16 @@ impl Store {
         }
 
         if ctx.missing_media > 0 {
-            ctx.report
-                .warnings
-                .push(trn!("gedcom.missing_media", ctx.missing_media));
+            let head = trn!(
+                "gedcom.missing_media",
+                ctx.missing_media,
+                where = tr!("gedcom.missing_media_where")
+            );
+            ctx.report.warnings.push(super::with_examples(
+                head,
+                &ctx.missing_paths,
+                ctx.missing_media,
+            ));
         }
         if !ctx.skipped.is_empty() {
             let list = ctx

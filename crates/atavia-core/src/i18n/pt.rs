@@ -1472,11 +1472,11 @@ pub const TEXTS: &[(&str, &str)] = &[
     ),
     (
         "gedcom.missing_media#one",
-        "Não foi encontrado {n} ficheiro multimédia; foi guardado como ligação.",
+        "Não foi encontrado {n} ficheiro multimédia; foi guardado como ligação (veja em {where}):",
     ),
     (
         "gedcom.missing_media#other",
-        "Não foram encontrados {n} ficheiros multimédia; foram guardados como ligações.",
+        "Não foram encontrados {n} ficheiros multimédia; foram guardados como ligações (veja em {where}):",
     ),
     (
         "gedcom.skipped",
@@ -1500,12 +1500,20 @@ pub const TEXTS: &[(&str, &str)] = &[
     ),
     (
         "gedcom.bad_lines#one",
-        "{n} linha não tinha uma forma GEDCOM válida; foi juntada ao texto anterior.",
+        "{n} linha não tinha uma forma GEDCOM válida; foi juntada ao texto anterior:",
     ),
     (
         "gedcom.bad_lines#other",
-        "{n} linhas não tinham uma forma GEDCOM válida; foram juntadas ao texto anterior.",
+        "{n} linhas não tinham uma forma GEDCOM válida; foram juntadas ao texto anterior:",
     ),
+    // příklady pod upozorněním: kde soubory najít, číslo řádku v souboru a jeho začátek, kolik jich zbývá
+    (
+        "gedcom.missing_media_where",
+        "Árvore → Fotografias e ficheiros → Ficheiros em falta",
+    ),
+    ("gedcom.bad_line", "l. {line}: «{text}»"),
+    ("gedcom.more_examples#one", "… e mais {n}"),
+    ("gedcom.more_examples#other", "… e mais {n}"),
     (
         "gedcom.level_fixes#one",
         "Foi corrigido {n} nível de linha errado.",

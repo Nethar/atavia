@@ -66,6 +66,12 @@ const invoke = (cmd, args) =>
     args,
   );
 
+/** Počká na nakreslený strom; než se načte, okno je v klidu i bez boxů a samotné `settled` nestačí. */
+const treeDrawn = async () => {
+  await el(By.css("svg g.node"));
+  await settled();
+};
+
 /** Středy boxů podle křestního jména a čísla svazků (s barvou) na ploše. */
 const scene = () =>
   driver.executeScript(`
@@ -99,7 +105,7 @@ test("strom: svazky zleva doprava podle pořadí, s čísly a barvami", async ()
   await el(containing("Jan Svazkový", "h1"));
   await click(By.xpath("//div[contains(@class,'tabs')]/button[normalize-space(.)='Strom']"));
   await click(By.css('button[data-mode="descendants"]'));
-  await settled();
+  await treeDrawn();
   const { boxes: b, badges, tones } = await scene();
   // Klára (1.) vlevo, Gabriela (2.) vpravo, Kateřina (3.) za Gabrielou
   assert.ok(b.Klára < b.Jan && b.Jan < b.Gabriela && b.Gabriela < b.Kateřina, JSON.stringify(b));
@@ -125,7 +131,7 @@ test("strom: čára podle druhu svazku a pořadí svazků podle karty", async ()
   await el(containing("Jan Svazkový", "h1"));
   await click(By.xpath("//div[contains(@class,'tabs')]/button[normalize-space(.)='Strom']"));
   await click(By.css('button[data-mode="descendants"]'));
-  await settled();
+  await treeDrawn();
   assert.deepEqual(await dashes(), ["", "4 3", "7 3 1.5 3"]);
   const { boxes: b } = await scene();
   assert.ok(b.Kateřina < b.Jan && b.Jan < b.Klára && b.Klára < b.Gabriela, JSON.stringify(b));
@@ -138,7 +144,7 @@ test("strom: čára podle druhu svazku a pořadí svazků podle karty", async ()
   await el(containing("Jan Svazkový", "h1"));
   await click(By.xpath("//div[contains(@class,'tabs')]/button[normalize-space(.)='Strom']"));
   await click(By.css('button[data-mode="descendants"]'));
-  await settled();
+  await treeDrawn();
 });
 
 /** Obdélníky boxů (podle křestního jména) a popisků svateb na obrazovce. */
@@ -214,7 +220,7 @@ test("strom: osoba s jedním svazkem je beze změny", async () => {
   await el(containing("Gabriela Druhá", "h1"));
   await click(By.xpath("//div[contains(@class,'tabs')]/button[normalize-space(.)='Strom']"));
   await click(By.css('button[data-mode="descendants"]'));
-  await settled();
+  await treeDrawn();
   const { boxes: b, badges, tones } = await scene();
   assert.ok(b.Gabriela < b.Jan, "partner vpravo jako dosud");
   assert.equal(badges.length, 0);
@@ -227,7 +233,7 @@ test("uložený strom: stejné rozmístění, čísla a spojnice pod boxy", asyn
   await el(containing("Jan Svazkový", "h1"));
   await click(By.xpath("//div[contains(@class,'tabs')]/button[normalize-space(.)='Strom']"));
   await click(By.css('button[data-mode="descendants"]'));
-  await settled();
+  await treeDrawn();
   await editLayout();
   await el(byText("+ Komentář…", "button"));
   await driver.wait(async () => (await driver.findElements(By.css("svg g.node"))).length === 7, 10000);

@@ -190,7 +190,7 @@ pub(crate) fn length(from: Ymd, to: Ymd) -> String {
 }
 
 /// Číslo s oddělenými tisíci podle zvyklosti jazyka.
-fn grouped(n: i64, lang: Lang) -> String {
+pub(crate) fn grouped(n: i64, lang: Lang) -> String {
     let separator = match lang {
         Lang::En => ',',
         Lang::De => '.',

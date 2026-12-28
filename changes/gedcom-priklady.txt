@@ -1,0 +1,1 @@
+Vylepšení: Upozornění po načtení souboru GEDCOM ukáže i příklady: čísla a začátky řádků, které nešlo zařadit, a cesty k fotkám, které se nenašly.

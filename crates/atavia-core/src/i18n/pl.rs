@@ -1505,15 +1505,15 @@ pub const TEXTS: &[(&str, &str)] = &[
     ),
     (
         "gedcom.missing_media#one",
-        "Nie znaleziono {n} pliku multimediów; zapisano go jako odnośnik.",
+        "Nie znaleziono {n} pliku multimediów; zapisano go jako odnośnik (znajdziesz go w {where}):",
     ),
     (
         "gedcom.missing_media#few",
-        "Nie znaleziono {n} plików multimediów; zapisano je jako odnośniki.",
+        "Nie znaleziono {n} plików multimediów; zapisano je jako odnośniki (znajdziesz je w {where}):",
     ),
     (
         "gedcom.missing_media#many",
-        "Nie znaleziono {n} plików multimediów; zapisano je jako odnośniki.",
+        "Nie znaleziono {n} plików multimediów; zapisano je jako odnośniki (znajdziesz je w {where}):",
     ),
     (
         "gedcom.skipped",
@@ -1534,16 +1534,25 @@ pub const TEXTS: &[(&str, &str)] = &[
     ),
     (
         "gedcom.bad_lines#one",
-        "{n} wiersz nie miał poprawnej postaci GEDCOM; dołączono go do poprzedniego tekstu.",
+        "{n} wiersz nie miał poprawnej postaci GEDCOM; dołączono go do poprzedniego tekstu:",
     ),
     (
         "gedcom.bad_lines#few",
-        "{n} wiersze nie miały poprawnej postaci GEDCOM; dołączono je do poprzedniego tekstu.",
+        "{n} wiersze nie miały poprawnej postaci GEDCOM; dołączono je do poprzedniego tekstu:",
     ),
     (
         "gedcom.bad_lines#many",
-        "{n} wierszy nie miało poprawnej postaci GEDCOM; dołączono je do poprzedniego tekstu.",
+        "{n} wierszy nie miało poprawnej postaci GEDCOM; dołączono je do poprzedniego tekstu:",
     ),
+    // příklady pod upozorněním: kde soubory najít, číslo řádku v souboru a jeho začátek, kolik jich zbývá
+    (
+        "gedcom.missing_media_where",
+        "Drzewo → Zdjęcia i pliki → Brakujące pliki",
+    ),
+    ("gedcom.bad_line", "w. {line}: „{text}”"),
+    ("gedcom.more_examples#one", "… i jeszcze {n}"),
+    ("gedcom.more_examples#few", "… i jeszcze {n}"),
+    ("gedcom.more_examples#many", "… i jeszcze {n}"),
     (
         "gedcom.level_fixes#one",
         "Poprawiono {n} błędny poziom wiersza.",
