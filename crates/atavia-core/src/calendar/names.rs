@@ -70,7 +70,7 @@ pub struct NameFrequencies {
 }
 
 /// Možné mužské tvary k ženskému příjmení („Nováková“ → „Novák“, „Černá“ → „Černý“).
-fn male_forms(female: &str) -> Vec<String> {
+pub(crate) fn male_forms(female: &str) -> Vec<String> {
     let mut out = Vec::new();
     if let Some(base) = female.strip_suffix("ová") {
         out.push(base.to_string());

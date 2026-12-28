@@ -12,6 +12,7 @@ use serde::{Deserialize, Serialize};
 use super::dates::from_gedcom;
 pub use super::files::MediaSource;
 use super::files::{MediaFiles, is_web, link_path};
+use super::maiden::MaidenNames;
 use super::notes::{
     Search, is_verify_note, marked_primary, own_notes, own_searches_note, witness_kind,
 };
@@ -39,6 +40,11 @@ pub struct GedcomImportOptions {
     /// Soubor se načítá kvůli spojení: každá poznámka osoby zvlášť, čísla událostí a knih
     /// a vazby k odpojení (`_REMOVE`) se zapamatují.
     pub for_merge: bool,
+    /// Ženám, u kterých soubor neuvádí příjmení po sňatku, uložit jejich příjmení jako rodné
+    /// a příjmení doplnit po manželovi. Neplatí pro soubory z Atavie, ty mají obojí.
+    pub married_surnames: bool,
+    /// Doplněné příjmení v ženském tvaru (Novák → Nováková).
+    pub female_forms: bool,
 }
 
 impl Default for GedcomImportOptions {
@@ -48,6 +54,8 @@ impl Default for GedcomImportOptions {
             keep_ids: true,
             guess_portrait: true,
             for_merge: false,
+            married_surnames: false,
+            female_forms: true,
         }
     }
 }
@@ -901,6 +909,7 @@ impl Store {
             r
         };
 
+        let mut maiden = MaidenNames::default();
         for rec in &indis {
             let Some(xref) = rec.xref.as_deref() else {
                 continue;
@@ -972,8 +981,10 @@ impl Store {
             if names.is_empty() {
                 names.push(Name::default());
             }
+            let said_birth = names[0].kind == NameKind::Birth;
             // Hlavní jméno je příjmení po sňatku, rodné zůstane jako rodné.
             let married_idx = names.iter().position(|n| n.kind == NameKind::Married);
+            let married_known = married_idx.is_some() || married_surname.is_some();
             if let Some(i) = married_idx {
                 let m = names.remove(i);
                 let base_idx = names
@@ -1071,6 +1082,7 @@ impl Store {
             let id = w.tx.last_insert_rowid();
             ctx.people.insert(xref.to_string(), id);
             insert_names(&w.tx, id, &names)?;
+            maiden.person(id, sex, &names, married_known, said_birth);
 
             let mut notes: Vec<String> = Vec::new();
             let mut registry: Vec<String> = Vec::new();
@@ -1530,6 +1542,12 @@ impl Store {
             )?;
             let fam = w.tx.last_insert_rowid();
             fam_ids.insert(fx, fam);
+            if let (Some(husband), Some(wife), false) = (h, wf, not_married)
+                && let Some(marr) = rec.child("MARR")
+            {
+                let date = Ctx::date_of(marr).0.and_then(|d| d.sort_key());
+                maiden.wedding(wife.1, husband.1, date, pos(wf));
+            }
             let mut partner_notes: Vec<String> = Vec::new();
             // fotky u rodiny a jejích událostí dostanou oba partneři
             let mut family_media: Vec<i64> = Vec::new();
@@ -1788,6 +1806,13 @@ impl Store {
         }
         verified.parents = links_of(sure_parents);
         ctx.report.families = fam_ids.len();
+        if opts.married_surnames && !from_atavia {
+            let filled = maiden.apply(&w.tx, opts.female_forms)?;
+            if filled > 0 {
+                let text = trn!("gedcom.married_surnames", filled);
+                ctx.report.warnings.insert(0, text);
+            }
+        }
 
         for (ev, kind, value, xref) in links {
             if let Some(&p) = ctx.people.get(&xref) {

@@ -8,6 +8,7 @@ pub mod export;
 pub(crate) mod files;
 pub mod html;
 pub mod import;
+mod maiden;
 mod notes;
 pub mod parse;
 pub(crate) mod uid;

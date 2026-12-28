@@ -1601,6 +1601,18 @@ pub const TEXTS: &[(&str, &str)] = &[
         "Rodina @{family}@ odkazuje na osobu @{person}@, která v souboru není.",
     ),
     (
+        "gedcom.married_surnames#one",
+        "U {n} vdané ženy soubor neříká, že její příjmení je rodné. Je uložené jako rodné a příjmení je doplněné po manželovi.",
+    ),
+    (
+        "gedcom.married_surnames#few",
+        "U {n} vdaných žen soubor neříká, že jejich příjmení je rodné. Je uložené jako rodné a příjmení je doplněné po manželovi.",
+    ),
+    (
+        "gedcom.married_surnames#many",
+        "U {n} vdaných žen soubor neříká, že jejich příjmení je rodné. Je uložené jako rodné a příjmení je doplněné po manželovi.",
+    ),
+    (
         "gedcom.missing_child",
         "Rodina @{family}@ odkazuje na neexistující dítě @{child}@.",
     ),

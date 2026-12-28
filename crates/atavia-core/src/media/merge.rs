@@ -81,6 +81,9 @@ fn load_gedcom(path: &Path, media_as_links: bool) -> Result<OtherTree, StoreErro
         keep_ids: true,
         guess_portrait: false,
         for_merge: true,
+        // u známé osoby by doplněné příjmení vypadalo jako změna ze souboru
+        married_surnames: false,
+        female_forms: false,
     };
     let (store, report) = crate::gedcom::import_file(path, &opts)?;
     let tree = store.meta(FROM_TREE)?;

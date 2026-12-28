@@ -1491,6 +1491,14 @@ pub const TEXTS: &[(&str, &str)] = &[
         "Die Familie @{family}@ verweist auf die Person @{person}@, die nicht in der Datei ist.",
     ),
     (
+        "gedcom.married_surnames#one",
+        "Bei {n} verheirateten Frau gibt die Datei nicht an, dass ihr Nachname der Geburtsname ist. Er wurde als Geburtsname gespeichert und der Nachname vom Ehemann ergänzt.",
+    ),
+    (
+        "gedcom.married_surnames#other",
+        "Bei {n} verheirateten Frauen gibt die Datei nicht an, dass ihr Nachname der Geburtsname ist. Er wurde als Geburtsname gespeichert und der Nachname vom Ehemann ergänzt.",
+    ),
+    (
         "gedcom.missing_child",
         "Die Familie @{family}@ verweist auf ein nicht vorhandenes Kind @{child}@.",
     ),

@@ -13,6 +13,20 @@
     potom ho načtěte. Program v ní fotky najde, i když v souboru zůstala cesta z jiného počítače, třeba <code>G:\Rodina\Media\svatba.jpg</code>.</li>
 </ul>
 <p>Fotky se rovnou připojí k osobám. Které se případně nenašly, program napíše mezi <a href="#gedcom-upozorneni">upozorněními</a>.</p>
+<p><strong>Rodná příjmení žen.</strong> V souborech GEDCOM je příjmení ženy podle pravidel to rodné. Příjmení po sňatku se zapisuje
+  zvlášť a některé programy ho vynechávají. Atavia pak u vdané ženy uloží příjmení ze souboru jako
+  <strong>rodné</strong> a <strong>příjmení</strong> doplní po manželovi z posledního sňatku. U kolika žen to udělala, napíše mezi
+  upozorněními.</p>
+<details id="gedcom-rodna"><summary>Kdy se příjmení po manželovi doplní a jak to vypnout</summary>
+<ul>
+  <li>Žena musí mít v souboru sňatek a jediné příjmení, jiné než její manžel. Svobodné ženy a páry bez sňatku zůstanou, jak jsou.</li>
+  <li>Když soubor zapisuje většinu vdaných žen příjmením po manželovi, nedoplňuje se nic, jen u žen, které má výslovně označené rodným příjmením.</li>
+  <li>Ženský tvar (Novák → Nováková) se použije, jen když ho mají i jiné ženy v souboru a v <strong>Nastavení</strong>, v oddíle
+    <strong>Příjmení nových příbuzných</strong>, je zapnuté <em>Převádět příjmení na ženský tvar</em>.</li>
+  <li>Nechcete-li příjmení doplňovat (třeba u rodin ze zemí, kde si ženy příjmení nechávají), zrušte v okně <em>Import GEDCOM</em>
+    zaškrtnutí <em>vdaným ženám, které mají v souboru jen rodné příjmení, doplnit příjmení po manželovi</em>.</li>
+  <li>Při <a href="#zmeny-gedcom">přidání do otevřeného rodokmenu</a> a u souborů z Atavie se nedoplňuje nic.</li>
+</ul></details>
 <details id="gedcom-upozorneni"><summary>Co znamenají upozornění po načtení</summary>
 <p>Najdete je v <strong>Rodokmen → Údaje o rodokmenu</strong>, dokud rodokmen nezavřete. U dvou z nich program vypíše
   prvních 5 případů a kolik jich zbývá:</p>

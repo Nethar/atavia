@@ -1581,6 +1581,14 @@ pub const TEXTS: &[(&str, &str)] = &[
         "La famille @{family}@ renvoie à la personne @{person}@, absente du fichier.",
     ),
     (
+        "gedcom.married_surnames#one",
+        "Pour {n} femme mariée, le fichier n’indique pas que son nom est le nom de naissance. Il a été enregistré comme nom de naissance et le nom a été complété d’après le mari.",
+    ),
+    (
+        "gedcom.married_surnames#other",
+        "Pour {n} femmes mariées, le fichier n’indique pas que leur nom est le nom de naissance. Il a été enregistré comme nom de naissance et le nom a été complété d’après le mari.",
+    ),
+    (
         "gedcom.missing_child",
         "La famille @{family}@ renvoie à un enfant inexistant @{child}@.",
     ),

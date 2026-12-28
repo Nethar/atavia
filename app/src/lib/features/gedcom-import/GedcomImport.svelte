@@ -11,6 +11,7 @@
   import { shrinkLoaded, type ImageSaving } from "../media/shrink.svelte";
   import { errorText } from "$lib/util";
   import { chooseTreeFile } from "$lib/treeFile";
+  import { loadSurnameRules } from "../surname-rules/rules";
 
   let { app, onclose }: FeatureProps = $props();
 
@@ -23,6 +24,7 @@
   })();
   let mediaAsLinks = $state<boolean>(saved.mediaAsLinks ?? false);
   let keepIds = $state<boolean>(saved.keepIds ?? true);
+  let marriedSurnames = $state<boolean>(saved.marriedSurnames ?? true);
   let busy = $state(false);
   let failed = $state("");
 
@@ -40,11 +42,16 @@
     if (typeof path !== "string") return;
     const saveTo = preset?.[1] ?? await chooseTreeFile("import", "", path);
     if (!saveTo) return;
-    localStorage.setItem("gedcom-import", JSON.stringify({ mediaAsLinks, keepIds }));
+    localStorage.setItem("gedcom-import", JSON.stringify({ mediaAsLinks, keepIds, marriedSurnames }));
     busy = true;
     failed = "";
     try {
-      const options = { media_as_links: mediaAsLinks, keep_ids: keepIds };
+      const options = {
+        media_as_links: mediaAsLinks,
+        keep_ids: keepIds,
+        married_surnames: marriedSurnames,
+        female_forms: loadSurnameRules().genderForms,
+      };
       const shrink = await shrinkLoaded(() => invoke<ImageSaving[]>("gedcom_read", { path, options }));
       const tree = await switchTree(() => invoke<TreeOverview>("gedcom_import", { path, options, saveTo, shrink }));
       app.showTree(tree);
@@ -67,6 +74,7 @@
   </p>
   <label><input type="checkbox" bind:checked={mediaAsLinks} disabled={busy} /> {tx().mediaAsLinks}</label>
   <label><input type="checkbox" bind:checked={keepIds} disabled={busy} /> {tx().keepIds}</label>
+  <label><input type="checkbox" bind:checked={marriedSurnames} disabled={busy} /> {tx().marriedSurnames}</label>
   {#if busy}<p class="busy" role="status"><span class="spinner" aria-hidden="true"></span>{tx().busy}</p>{/if}
   {#if failed}<p class="error-text">{failed}</p>{/if}
   {#snippet footer()}

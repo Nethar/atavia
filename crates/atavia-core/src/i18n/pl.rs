@@ -1500,6 +1500,18 @@ pub const TEXTS: &[(&str, &str)] = &[
         "Rodzina @{family}@ odwołuje się do osoby @{person}@, której nie ma w pliku.",
     ),
     (
+        "gedcom.married_surnames#one",
+        "U {n} zamężnej kobiety plik nie podaje, że jej nazwisko jest rodowe. Zapisano je jako nazwisko rodowe, a nazwisko uzupełniono po mężu.",
+    ),
+    (
+        "gedcom.married_surnames#few",
+        "U {n} zamężnych kobiet plik nie podaje, że ich nazwisko jest rodowe. Zapisano je jako nazwisko rodowe, a nazwisko uzupełniono po mężu.",
+    ),
+    (
+        "gedcom.married_surnames#many",
+        "U {n} zamężnych kobiet plik nie podaje, że ich nazwisko jest rodowe. Zapisano je jako nazwisko rodowe, a nazwisko uzupełniono po mężu.",
+    ),
+    (
         "gedcom.missing_child",
         "Rodzina @{family}@ odwołuje się do nieistniejącego dziecka @{child}@.",
     ),

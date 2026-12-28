@@ -1467,6 +1467,14 @@ pub const TEXTS: &[(&str, &str)] = &[
         "A família @{family}@ refere a pessoa @{person}@, que não está no ficheiro.",
     ),
     (
+        "gedcom.married_surnames#one",
+        "Para {n} mulher casada, o ficheiro não indica que o apelido é o de nascimento. Foi guardado como apelido de nascimento e o apelido foi preenchido a partir do marido.",
+    ),
+    (
+        "gedcom.married_surnames#other",
+        "Para {n} mulheres casadas, o ficheiro não indica que o apelido é o de nascimento. Foi guardado como apelido de nascimento e o apelido foi preenchido a partir do marido.",
+    ),
+    (
         "gedcom.missing_child",
         "A família @{family}@ refere um filho inexistente @{child}@.",
     ),
