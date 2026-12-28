@@ -342,11 +342,19 @@ export async function menu(top, ...items) {
     By.xpath(`//*[@role='menubar']//button[contains(@class,'top')][normalize-space(text()[1])=${JSON.stringify(top)}]`),
   );
   for (const label of items) {
-    await click(
-      By.xpath(
-        `//*[@role='menu']/button[@role='menuitem'][normalize-space(.//span[contains(@class,'label')])=${JSON.stringify(label)}]`,
-      ),
+    // Po znovunačtení okna se rodokmen teprve otevírá a položky na chvíli zašednou. Klik na zašedlou
+    // nic neudělá a nabídka zůstane otevřená, proto se čeká na aktivní a po takovém kliku se zopakuje.
+    const item = By.xpath(
+      `//*[@role='menu']/button[@role='menuitem'][not(@disabled)][normalize-space(.//span[contains(@class,'label')])=${JSON.stringify(label)}]`,
     );
+    for (let attempt = 0; attempt < 5; attempt++) {
+      await click(item);
+      const missed = await driver.executeScript(
+        "return [...document.querySelectorAll('[role=menu] > button[role=menuitem]:disabled')].some((b) => b.querySelector('.label')?.textContent.trim() === arguments[0])",
+        label,
+      );
+      if (!missed) break;
+    }
   }
 }
 

@@ -11,6 +11,8 @@
   import ContextMenu, { type MenuItem } from "./ContextMenu.svelte";
   import TreeBox from "./TreeBox.svelte";
   import ZoomCorner from "./tree/ZoomCorner.svelte";
+  import FullTreeButton from "./features/full-tree/OpenButton.svelte";
+  import { keepViewInFull } from "./features/full-tree/state.svelte";
   import { withKeys } from "./keys";
   import type { NodeBox } from "./treeLayout";
   import TreeFind from "./features/tree-find/TreeFind.svelte";
@@ -283,6 +285,18 @@
     tx = rect.width / 2 - (layout.minX + layout.width / 2) * scale;
     ty = rect.height / 2 - (layout.minY + layout.height / 2) * scale;
   }
+  keepViewInFull({
+    plane: () => svg,
+    bounds: () => layout,
+    view: () => ({ tx, ty, scale }),
+    set: (v) => {
+      flight?.stop();
+      tx = v.tx;
+      ty = v.ty;
+      scale = v.scale;
+    },
+    fit: fitAll,
+  });
 
   $effect(() => {
     if (layout && svg && graph && fitPending) {
@@ -932,7 +946,7 @@
 
 <svelte:window onkeydown={onKey} />
 
-<div class="views" bind:this={root}>
+<div class="views" bind:this={root} data-escape-first={linkFrom !== null || hasSelection || undefined}>
   <div class="toolbar" bind:offsetHeight={barH}>
     <div class="seg" role="group" aria-label={t().tree.kind}>
       {#each KINDS as k (k.id)}
@@ -1140,6 +1154,7 @@
     {/if}
     {#if finding && layout}<TreeFind nodes={layout.nodes} top={barH + 12} onpick={focusNode} onclose={() => (finding = false)} />{/if}
     <ZoomCorner {scale} onzoom={zoomCenter} onreset={() => zoomCenter(1 / scale)} onfit={fitAll} help={t().views.help} tip="view" />
+    <FullTreeButton top={barH} />
     {#if cropping && layout && svg}
       <CropPicker area={svg} view={{ tx, ty, scale }} onwheel={onWheel} onclose={() => (cropping = false)} oncrop={(crop) => void copyImage(() => treeSvg(layout!, { crop }))} />
     {/if}
