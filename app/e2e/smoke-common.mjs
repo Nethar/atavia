@@ -80,6 +80,11 @@ export async function problems(step) {
     const errs = window.__errors.splice(0);
     for (const e of document.querySelectorAll(".error, .error-text"))
       if (e.offsetParent && e.textContent.trim()) errs.push("hláška: " + e.textContent.trim().slice(0, 200));
+    // hláška o části okna, která se nevykreslila (features/diagnostics); z nabídky otevřená chyba není
+    for (const p of document.querySelectorAll("[data-problem]")) {
+      if (p.dataset.problem !== "manual") errs.push(p.querySelector("textarea").value.slice(0, 1200));
+      [...p.querySelectorAll(".buttons button")].find((b) => b.textContent === "Zavřít")?.click();
+    }
     return errs;`);
   return found.map((e) => `${step}: ${e}`);
 }

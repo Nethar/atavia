@@ -85,6 +85,9 @@ Na programu pracuje souběžně víc větví. Aby se nepotkávaly, platí:
   (job `finish` v `nightly.yml`, `.github/scripts/changelog.mjs`) přesune řádky do `site/zmeny.html`
   pod číslo verze, dá je do poznámek v okně aktualizace a soubory smaže. Interní změny (CI, testy,
   refaktoring) soubor nemají. V popisu PR dál „Pro uživatele: …“.
+- **Chyby programu**: část okna, která se má při chybě nahradit hláškou, se obalí `features/diagnostics/Guard.svelte`
+  (karta, strom, seznam, okna funkcí a obsah `Modal` už obalené jsou). Do popisu chyby (`note`, `where`) jen názvy z kódu,
+  nikdy údaje z rodokmenu. Stopu z popisu od uživatele převede na řádky zdroje `node .github/scripts/stack.mjs popis.txt`.
 - **Nápověda je vždy aktuální.** PR, který mění cokoli, co uživatel v programu vidí nebo jak
   program ovládá (nová funkce, jiné tlačítko, nabídka, text, postup), v témže PR upraví nápovědu:
   text příslušné stránky v `napoveda/` (nová stránka se zapíše do `napoveda/obsah.json`; klávesové zkratky

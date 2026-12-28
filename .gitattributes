@@ -1,0 +1,9 @@
+# Konce řádků zdrojů rozhraní stejné i na Windows: jinak by tam vyšlo jiné sestavení a stopa
+# z popisu chyby by nešla převést na řádky zdroje (.github/scripts/stack.mjs).
+app/**/*.svelte text eol=lf
+app/**/*.ts text eol=lf
+app/**/*.js text eol=lf
+app/**/*.mjs text eol=lf
+app/**/*.css text eol=lf
+app/**/*.html text eol=lf
+app/**/*.json text eol=lf

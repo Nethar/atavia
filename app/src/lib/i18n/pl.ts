@@ -123,7 +123,6 @@ const messages: Translation = {
     restoreFromBackup: "Przywróć z kopii zapasowej…",
     backupFailed: (detail: string) =>
       `Nie udało się utworzyć kopii zapasowej drzewa (${detail}). Drzewo jest zapisane, ale bez aktualnej kopii; sprawdź wolne miejsce na dysku.`,
-    unexpected: (detail: string) => `Coś się nie udało: ${detail}`,
     crashedLast: (name: string) =>
       `Ostatnim razem program zakończył działanie podczas otwierania drzewa „${name}”, dlatego tym razem nie otworzyło się ono samo. Otwórz je ręcznie albo przywróć z kopii zapasowej.`,
     undone: (step) => `Cofnięto: ${step}`,

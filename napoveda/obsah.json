@@ -157,7 +157,8 @@
         {"soubor": "zaloha-slozka", "nazev": "Záloha do složky", "slova": "přenést jiný počítač archivovat"},
         {"soubor": "heslo", "nazev": "Heslo k rodokmenu", "slova": "zapomenuté heslo zašifrovat"},
         {"soubor": "zamek", "nazev": "Zamčení proti změnám"},
-        {"soubor": "zpet", "nazev": "Zpět a znovu", "slova": "vrátit omyl překlep historie undo"}
+        {"soubor": "zpet", "nazev": "Zpět a znovu", "slova": "vrátit omyl překlep historie undo"},
+        {"soubor": "problem", "nazev": "Když se něco pokazí", "slova": "chyba programu spadl pád zamrzl zasekl nereaguje nefunguje nahlásit problém popis chyby diagnostika hlášení"}
       ]
     },
     {

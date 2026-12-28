@@ -1,0 +1,3 @@
+Nová funkce: Když se část programu nepodaří zobrazit, ukáže se místo zamrzlého okna hláška a zbytek programu funguje dál. Popis chyby jde jedním kliknutím zkopírovat a poslat nám; jména ani jiné údaje z rodokmenu v něm nejsou.
+Nová funkce: Popis stavu programu najdete i v nabídce Nápověda › Nahlásit problém…, když něco nefunguje, ale žádná hláška se neukázala.
+Oprava: Na Windows se po odebrání nebo sbalení řádku s rozepsaným políčkem mohla na kartě osoby zastavit upozornění na chybné údaje.

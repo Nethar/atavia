@@ -2,6 +2,7 @@
 // upozornění se přepočítají až po opuštění políčka. Po výběru, zaškrtnutí nebo tlačítku hned.
 // Když upozornění přibude nebo zmizí, políčko, ve kterém uživatel je, zůstane na obrazovce na místě.
 import { tick } from "svelte";
+import { on } from "svelte/events";
 import type { Warning } from "./types";
 
 /** Políčko, do kterého se píše (ne zaškrtávátko nebo tlačítko). */
@@ -70,16 +71,12 @@ export function createQuietCheck<T>(snapshot: () => T, check: (data: T) => Promi
       };
       const done = () => (typing = false);
       const focus = (e: FocusEvent) => (field = e.target as HTMLElement);
-      node.addEventListener("input", input);
-      node.addEventListener("change", done);
-      node.addEventListener("focusout", done);
-      node.addEventListener("focusin", focus);
+      // `on` ze Svelte, ne addEventListener: Chromium (Windows) pošle focusout už při odebrání políčka
+      // ze stránky, tedy uprostřed překreslení, a zápis stavu by tam skončil chybou.
+      const off = [on(node, "input", input), on(node, "change", done), on(node, "focusout", done), on(node, "focusin", focus)];
       return {
         destroy() {
-          node.removeEventListener("input", input);
-          node.removeEventListener("change", done);
-          node.removeEventListener("focusout", done);
-          node.removeEventListener("focusin", focus);
+          for (const stop of off) stop();
         },
       };
     },

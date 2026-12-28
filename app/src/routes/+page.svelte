@@ -87,6 +87,10 @@
   import TreeName from "$lib/features/tree-name/TreeName.svelte";
   import { shownWithoutName } from "$lib/features/tree-name/name";
   import { watchProblems } from "$lib/problems";
+  import Guard from "$lib/features/diagnostics/Guard.svelte";
+  import { takeReopen } from "$lib/features/diagnostics/panel";
+  import { describeWindow } from "$lib/features/diagnostics/state";
+  import { noteMessage } from "$lib/features/diagnostics/watch";
   import { tx as homeTx } from "$lib/features/home-person/texts";
   import type {
     Edited,
@@ -105,6 +109,9 @@
   });
   $effect(() => showTreeInTitle(tree));
   let error = $state("");
+  $effect(() => {
+    if (error) untrack(() => noteMessage(error));
+  });
   let busy = $state(false);
   /** Program se spouští a otevírá rodokmen: úvodní obrazovka se ještě neukazuje. */
   let starting = $state(true);
@@ -202,6 +209,9 @@
     await openAtStart(
       (path) => load(path, null),
       async () => {
+        // okno načtené znovu po chybě: zpátky k rodokmenu, který byl otevřený
+        const reopen = takeReopen();
+        if (reopen) return load(reopen, null);
         if (crashed) error = t().app.crashedLast(fileName(crashed));
         if (crashed || !openLast || !recent.length || tree) return;
         const path = recent[0].path;
@@ -232,11 +242,8 @@
     }
     // zavření okna a konec programu nejdřív uloží rozepsané
     const stopClose = handleClose();
-    // nepovedená záloha a nezachycená chyba se ukážou v chybovém pruhu
-    const stopProblems = watchProblems(
-      (detail) => (error = t().app.backupFailed(detail)),
-      (detail) => (error = t().app.unexpected(detail)),
-    );
+    // nepovedená záloha se ukáže v chybovém pruhu
+    const stopProblems = watchProblems((detail) => (error = t().app.backupFailed(detail)));
     return () => {
       stopHourly();
       stopClose();
@@ -921,6 +928,11 @@
   // Samostatné funkce (složky v $lib/features) a to, co jim okno nabízí.
   let openFeature = $state<Feature | null>(null);
 
+  describeWindow(() => ({
+    tree,
+    where: [showInfo ? "údaje o rodokmenu" : `záložka ${view}`, openFeature && `okno ${openFeature.id}`].filter(Boolean).join(", "),
+  }));
+
   /** Akce z nabídky na pravém tlačítku u osoby: ukáže osobu a případně předá úkol kartě. */
   function personAction(id: number, where: "card" | "tree", action?: CardAction) {
     // okno přehledu se zavře, přehled v levém sloupci zůstane
@@ -1056,7 +1068,9 @@
 
 <div class="app">
   <header>
+    <Guard where="nabídky" key={treeVersion} float>
     {#if !nativeMenus}<MenuBar menus={menus} />{/if}
+    </Guard>
     {#if tree}
       {#if !nativeMenus}<span class="sep"></span>{/if}
       <button onclick={() => historyStep("undo")} disabled={!tree.history.undo} title={tree.history.undo ? withKeys(t().toolbar.undoStep(tree.history.undo)) : t().toolbar.undo} aria-label={t().toolbar.undo} class="glyph"><Icon name="undo" /></button>
@@ -1082,6 +1096,7 @@
     </div>
   </header>
   {#if historyOpen && tree}
+    <Guard part="window" where="Historie změn" float onclose={() => (historyOpen = false)}>
     <HistoryDialog
       version={treeVersion}
       onclose={() => (historyOpen = false)}
@@ -1091,8 +1106,10 @@
       }}
       onperson={go}
     />
+    </Guard>
   {/if}
   {#if jumpOpen}
+    <Guard part="window" where="rychlý skok" float onclose={() => (jumpOpen = false)}>
     <QuickJump
       people={tree?.people ?? []}
       {menus}
@@ -1109,8 +1126,9 @@
       }}
       onclose={() => (jumpOpen = false)}
     />
+    </Guard>
   {/if}
-  {#each backgrounds as Background, i (i)}<Background {app} />{/each}
+  {#each backgrounds as Background, i (i)}<Guard where={`součást na pozadí ${i}`} float><Background {app} /></Guard>{/each}
   {#if personMenu.open}
     <ContextMenu x={personMenu.open.x} y={personMenu.open.y} items={personMenuItems} onclose={() => (personMenu.open = null)} />
   {/if}
@@ -1118,6 +1136,7 @@
     <FeatureView feature={openFeature} {app} onclose={() => (openFeature = null)} />
   {/if}
   {#if settingsOpen}
+    <Guard part="window" where="Nastavení" float onclose={() => (settingsOpen = false)}>
     <SettingsDialog
       onclose={() => {
         settingsOpen = false;
@@ -1125,8 +1144,10 @@
         openLast = openLastOnStart();
       }}
     />
+    </Guard>
   {/if}
   {#if backupsFor}
+    <Guard part="window" where="zálohy" float onclose={() => (backupsFor = null)}>
     <BackupsDialog
       path={backupsFor.path}
       damaged={backupsFor.damaged}
@@ -1136,6 +1157,7 @@
         load(p, null);
       }}
     />
+    </Guard>
   {/if}
 
   {#if error}
@@ -1189,6 +1211,7 @@
         {#if openFeature?.panel && tree}
           <FeatureView feature={openFeature} {app} onclose={() => (openFeature = null)} />
         {:else}
+        <Guard part="list" where="seznam osob" key={treeVersion}>
         <div class="list-head">
           <button class="list-hide" onclick={() => toggleList(true)} title={withKeys(fieldsTx().hideList)} aria-label={withKeys(fieldsTx().hideList)} data-list-toggle><Icon name="panelHide" size={18} /></button>
           <input
@@ -1308,6 +1331,7 @@
           {#if virt.range.bottom}<li class="spacer" aria-hidden="true" style:height="{virt.range.bottom}px"></li>{/if}
         </ul>
         <KinLegend />
+        </Guard>
         {/if}
       </aside>
       {#if openFeature?.panel}
@@ -1329,6 +1353,7 @@
       {#if treeRoot !== null && (treeShown || treeKept?.person === selected)}
         <!-- po otevření karty ze stromu zůstane strom skrytý, aby se vrátil přesně tak, jak byl -->
         <div class="tree-slot" hidden={!treeShown}>
+          <Guard part="tree" where="strom" key={`${treeRoot} ${treeVersion}`}>
           <TreeView
             root={treeRoot}
             marked={selected}
@@ -1346,9 +1371,11 @@
             onerror={(m) => (error = m)}
             personItems={treePersonItems}
           />
+          </Guard>
         </div>
       {/if}
       {#if view === "views" && tree.people.length && !showInfo}
+        <Guard part="tree" where="ručně upravený strom" key={`${currentView} ${treeVersion}`}>
         <ViewEditor
           bind:current={currentView}
           version={treeVersion}
@@ -1363,16 +1390,19 @@
           bind:requestNew={newViewRequest}
           onautotree={autoTree}
         />
+        </Guard>
       {:else if !treeShown}
       <section class="detail">
         {#if showInfo}
           <div class="info">
+        <Guard where="údaje o rodokmenu" key={treeVersion}>
         <TreeInfoPanel
           version={treeVersion}
           onedited={(e) => applyEdited(e)}
           onname={(n) => tree && (tree.name = n || shownWithoutName(tree))}
           onerror={(m) => (error = m)}
         />
+        </Guard>
         <LockToggle {tree} onchanged={lockChanged} onerror={(m) => (error = m)} />
         <h2>{t().info.tree}</h2>
         <table>
@@ -1413,6 +1443,7 @@
           </div>
         {/if}
         {#if card && !showInfo}
+          <Guard part="card" where="karta osoby" key={card}>
           <PersonCardView
             {card}
             people={tree.people}
@@ -1428,6 +1459,7 @@
             trail={{ ids: history, pos: historyPos, back, forward, jump }}
             {home}
           />
+          </Guard>
         {:else if tree.people.length === 0 && !showInfo}
           <div class="empty-tree">
             <p class="muted">{t().info.noPeople}</p>

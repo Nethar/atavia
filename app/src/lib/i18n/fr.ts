@@ -114,7 +114,6 @@ const messages: Translation = {
     restoreFromBackup: "Restaurer depuis une sauvegarde…",
     backupFailed: (detail: string) =>
       `La sauvegarde de l’arbre a échoué (${detail}). L’arbre est enregistré, mais sans sauvegarde récente ; vérifiez l’espace libre sur le disque.`,
-    unexpected: (detail: string) => `Un problème est survenu : ${detail}`,
     crashedLast: (name: string) =>
       `La dernière fois, le programme s’est arrêté à l’ouverture de l’arbre « ${name} », il n’a donc pas été ouvert automatiquement cette fois-ci. Ouvrez-le vous-même ou restaurez-le depuis une sauvegarde.`,
     undone: (step) => `Annulé : ${step}`,

@@ -84,7 +84,8 @@
       } catch {
         return; // odhad je jen pomoc
       }
-      if (data.title !== title) return;
+      // formulář se mezitím mohl zavřít (vybrala se jiná kniha), pak už `data` není
+      if (data?.title !== title) return;
       const s = data.scope;
       // u existujícího pramene se při otevření nic nemění, jen se zapamatuje, co říká název
       const fill = !(first && !isEmptyScope(s));
@@ -179,10 +180,11 @@
     // text se do políčka zapíše až po obsluze události
     await new Promise((r) => setTimeout(r));
     if (e.defaultPrevented) return; // vložila se fotka, ne text
-    const text = data.title;
+    const text = data?.title;
+    if (text === undefined) return;
     if (untouched && copied.includes("\n") && (await onwebpage?.(copied))) return;
     const found = await invoke<CitationHeader | null>("citation_header", { text }).catch(() => null);
-    if (!found || data.title !== text) return;
+    if (!found || data?.title !== text) return;
     const taken = (["call_number", "repository"] as const).some(
       (k) => found[k] && data[k].trim() && data[k].trim() !== found[k] && !(k === "repository" && data[k] === guess?.repository),
     );
@@ -202,7 +204,7 @@
       onpage?.(found.page);
     }
     const entry = await scopeOfEntry(found.title, eventKind);
-    if (data.title !== text) return;
+    if (data?.title !== text) return;
     if (!entry) {
       data.title = found.title;
       split = { before, after: splitFields() };
@@ -225,12 +227,14 @@
   /** Opuštěný prázdný název se složí znovu. Vlastní název bez druhu zápisů („Kronika obce“)
    *  zruší druh předvyplněný podle události. */
   async function titleLeft() {
-    const title = data.title;
+    // políčko může o kurzor přijít i tím, že se formulář zavírá
+    const title = data?.title;
+    if (title === undefined) return;
     if (!title.trim()) return writeTitle();
     const kinds = guess?.scope.kinds;
     if (!ownTitled || !kinds?.length || !same(data.scope.kinds, kinds)) return;
     const g = await invoke<SourceScope>("source_guess_scope", { title }).catch(() => null);
-    if (g && !g.kinds.length && data.title === title && same(data.scope.kinds, kinds)) data.scope.kinds = [];
+    if (g && !g.kinds.length && data?.title === title && same(data.scope.kinds, kinds)) data.scope.kinds = [];
   }
 
   function toggleKind(k: string) {

@@ -72,7 +72,7 @@ const LAYOUT: Record<"file" | "edit" | "tree" | "create" | "views" | "help", (Sl
     "#wholeTree", "web-export", "#export",
   ],
   views: ["map", "timeline", "stats", "gaps", "unverified", "anniversaries", "person-list", "#tools", "-", "date-calculator", "-", "#textSize"],
-  help: ["help-link", "help", "-", "update-check", "support", "-", "about"],
+  help: ["help-link", "help", "-", "update-check", "report-problem", "support", "-", "about"],
 };
 
 /** Zkratka s Ctrl, na Macu s ⌘ (sdílené zobrazení zkratek v $lib/keys). */

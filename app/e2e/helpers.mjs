@@ -33,7 +33,9 @@ async function report(what) {
   const shown = await driver
     .executeScript(
       "const w = [...document.querySelectorAll('[aria-modal]')].at(-1);" +
-        "return `${location.href} ${innerWidth}x${innerHeight} | ` + (w ? '[okno] ' + w.innerText.slice(0, 600) + ' | ' : '') + document.body.innerText.slice(0, 600)",
+        "return `${location.href} ${innerWidth}x${innerHeight} | ` + (w ? '[okno] ' + w.innerText.slice(0, 600) + ' | ' : '') + document.body.innerText.slice(0, 600)" +
+        // hláška o chybě: celý popis i se stopou
+        "+ [...document.querySelectorAll('[data-problem] textarea')].map((t) => ' | [chyba] ' + t.value).join('')",
     )
     .catch((e) => `(obsah okna nejde přečíst: ${e.message})`);
   console.log(what, "| okno:", String(shown).replace(/\s+/g, " "));
@@ -57,7 +59,13 @@ WebElement.prototype.click = async function () {
      check(place(), 0);`,
     this,
   );
-  return nativeClick.call(this);
+  try {
+    return await nativeClick.call(this);
+  } catch (e) {
+    // do výpisu, co prvek překrylo
+    if (e.name === "ElementClickInterceptedError") await report(`překryto: ${e.message.split("\n")[0]}`);
+    throw e;
+  }
 };
 
 export async function el(locator, timeout = 10000) {

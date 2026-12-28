@@ -129,7 +129,6 @@ const messages: Translation = {
     restoreFromBackup: "Restore from backup…",
     backupFailed: (detail: string) =>
       `The family tree backup could not be made (${detail}). The tree is saved, but without a fresh backup; check the free disk space.`,
-    unexpected: (detail: string) => `Something went wrong: ${detail}`,
     crashedLast: (name: string) =>
       `Last time the program quit while opening the family tree “${name}”, so it was not opened automatically this time. Open it yourself or restore it from a backup.`,
     newPerson: "New person",
