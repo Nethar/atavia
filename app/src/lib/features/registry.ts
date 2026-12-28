@@ -20,6 +20,7 @@ const modules = import.meta.glob<{
 
 export const features: Feature[] = Object.values(modules)
   .flatMap((m) => [...(m.feature ? [m.feature] : []), ...(m.moreFeatures ?? [])])
+  .filter((f) => !f.hidden)
   .sort((a, b) => (a.order ?? 100) - (b.order ?? 100) || a.label.localeCompare(b.label, "cs"));
 
 export function featuresIn(menu: FeatureMenu, hasTree: boolean): Feature[] {

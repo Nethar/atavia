@@ -10,6 +10,7 @@ export const feature: Feature = {
     return tx().menuTitle;
   },
   menu: "export",
+  hidden: true,
   order: 4,
   load: () => import("./SmallCopyDialog.svelte"),
 };

@@ -57,6 +57,8 @@ export interface Feature {
   menu: FeatureMenu;
   /** Pořadí v nabídce (menší dřív), výchozí 100. */
   order?: number;
+  /** Zatím se nikde nenabízí: není v nabídkách ani v poli Najít. */
+  hidden?: boolean;
   /** Nabízet jen s otevřeným rodokmenem (výchozí true). */
   needsTree?: boolean;
   /**
