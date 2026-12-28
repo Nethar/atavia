@@ -72,6 +72,9 @@ export const watchErrors = () =>
       window.__errors = [];
       addEventListener("error", (e) => window.__errors.push(String(e.message)));
       addEventListener("unhandledrejection", (e) => window.__errors.push(String(e.reason?.message ?? e.reason)));
+      // opakovaná položka seznamu okno nezastaví, ale do dat pro okno nepatří
+      const log = console.error;
+      console.error = (...all) => { if (/^dvakrát stejná/.test(all[0])) window.__errors.push(all[0]); log(...all); };
     }`);
 
 /** Chyby skriptu a viditelné hlášky o chybě od posledního volání. */
