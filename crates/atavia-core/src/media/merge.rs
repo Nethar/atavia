@@ -215,10 +215,13 @@ pub fn load_other(
             warnings: Vec::new(),
         });
     }
+    // pořadové číslo: dvě načtení v téže vteřině (souběžné testy) si kopii nepřepíšou
+    static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     let copy = std::env::temp_dir().join(format!(
-        "atavia-spojeni-{}-{}.atavia",
+        "atavia-spojeni-{}-{}-{}.atavia",
         std::process::id(),
-        crate::edit::now_iso().replace(':', "")
+        crate::edit::now_iso().replace(':', ""),
+        NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
     ));
     std::fs::copy(path, &copy).map_err(StoreError::from)?;
     // rodokmen chráněný heslem se otevře stejným heslem jako starý .rodz
