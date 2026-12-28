@@ -236,7 +236,10 @@ test("použít volbu u všech podobných", async () => {
     await driver.sleep(9000);
     writeFileSync(process.env.SHOT_NOTES, await driver.takeScreenshot(), "base64");
   }
-  await (await inModal(inside(byText("Použít u všech podobných (3)", "button")))).click();
+  // odkaz se objeví na novém řádku těsně u spodního okraje posuvné části okna, kde na něj nejde kliknout
+  const similar = await inModal(inside(byText("Použít u všech podobných (3)", "button")));
+  await driver.executeScript("arguments[0].scrollIntoView({ block: 'center' })", similar);
+  await similar.click();
   await inModal(inside(containing("Použito u všech podobných (3)", "span")));
   assert.equal((await chosen("Použít importovanou")).length, 3);
   // data narození jsou jiný údaj, zůstala na hodnotě tohoto rodokmenu
