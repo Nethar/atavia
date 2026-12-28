@@ -573,6 +573,35 @@ impl Store {
         Ok(store)
     }
 
+    /// Otevře zálohu jen ke čtení, soubor se nezmění. Na rozdíl od `open` se nehledají
+    /// přesunuté fotky ani cizí úpravy: záloha slouží jen k porovnání údajů.
+    pub(crate) fn open_snapshot(path: &Path, password: Option<&str>) -> Result<Self, StoreError> {
+        let open = || Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY);
+        let (conn, key) = if crate::safety::is_encrypted(path) {
+            let (conn, key) =
+                crate::safety::unlock(&open, password.ok_or(StoreError::PasswordRequired)?)?;
+            (conn, Some(key))
+        } else {
+            (open()?, None)
+        };
+        let mut store = match Self::init(conn) {
+            // zálohu ze starší verze programu je potřeba doplnit: v kopii v paměti
+            Err(StoreError::Sqlite(e))
+                if e.sqlite_error_code() == Some(rusqlite::ErrorCode::ReadOnly) =>
+            {
+                let source = open()?;
+                if let Some(key) = &key {
+                    crate::safety::apply_key(&source, key)?;
+                }
+                Self::init(crate::safety::copy_to_memory(&source, key.as_deref())?)?
+            }
+            other => other?,
+        };
+        store.conn.pragma_update(None, "query_only", true)?;
+        store.read_only = true;
+        Ok(store)
+    }
+
     /// Je rodokmen otevřený jen k prohlížení (do souboru nešlo při otevření zapisovat, nebo
     /// je zamčený, viz `lock.rs`)? Úpravy pak končí chybou `ReadOnly` nebo `Locked`; uložit
     /// ho jinam (`save_as`) jde.

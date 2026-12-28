@@ -1,6 +1,8 @@
 //! Co je doložené: u narození, úmrtí a sňatku osob, jestli je u nich zápis z pramene,
 //! jen údaj bez zápisu, nebo nic. Barví podle toho strom předků.
 
+use std::collections::HashMap;
+
 use rusqlite::{Connection, OptionalExtension};
 use serde::Serialize;
 
@@ -63,14 +65,14 @@ pub struct Evidence {
     pub unverified_parents: Vec<(PersonId, PersonId)>,
 }
 
-struct Row {
+pub(super) struct Row {
     id: i64,
-    kind: String,
+    pub(super) kind: String,
     date: String,
     place: String,
     unverified: bool,
     note: String,
-    cited: bool,
+    pub(super) cited: bool,
 }
 
 impl Row {
@@ -79,33 +81,52 @@ impl Row {
     }
 }
 
+const ROWS_SQL: &str =
+    "SELECT e.id, e.kind, trim(e.date_text), trim(coalesce(pl.name, '')), e.unverified,
+            e.verify_note, EXISTS (SELECT 1 FROM citation c WHERE c.event_id = e.id), e.OWNER
+     FROM event e LEFT JOIN place pl ON pl.id = e.place_id
+     WHERE e.OWNER FILTER AND e.kind IN ('birth', 'baptism', 'death', 'burial', 'marriage')
+     ORDER BY e.is_primary DESC, e.sort_key IS NULL, e.sort_key, e.id";
+
+fn read_row(r: &rusqlite::Row) -> rusqlite::Result<Row> {
+    Ok(Row {
+        id: r.get(0)?,
+        kind: r.get(1)?,
+        date: r.get(2)?,
+        place: r.get(3)?,
+        unverified: r.get(4)?,
+        note: r.get(5)?,
+        cited: r.get(6)?,
+    })
+}
+
 /// Události osoby (`column` = `person_id`) nebo svazku (`family_id`), hlavní první.
 fn rows(conn: &Connection, column: &str, id: i64) -> Result<Vec<Row>, StoreError> {
-    let mut stmt = conn.prepare_cached(&format!(
-        "SELECT e.id, e.kind, trim(e.date_text), trim(coalesce(pl.name, '')), e.unverified,
-                e.verify_note, EXISTS (SELECT 1 FROM citation c WHERE c.event_id = e.id)
-         FROM event e LEFT JOIN place pl ON pl.id = e.place_id
-         WHERE e.{column} = ?1 AND e.kind IN ('birth', 'baptism', 'death', 'burial', 'marriage')
-         ORDER BY e.is_primary DESC, e.sort_key IS NULL, e.sort_key, e.id"
-    ))?;
-    Ok(stmt
-        .query_map([id], |r| {
-            Ok(Row {
-                id: r.get(0)?,
-                kind: r.get(1)?,
-                date: r.get(2)?,
-                place: r.get(3)?,
-                unverified: r.get(4)?,
-                note: r.get(5)?,
-                cited: r.get(6)?,
-            })
-        })?
-        .collect::<Result<_, _>>()?)
+    let sql = ROWS_SQL.replace("OWNER", column).replace("FILTER", "= ?1");
+    let mut stmt = conn.prepare_cached(&sql)?;
+    Ok(stmt.query_map([id], read_row)?.collect::<Result<_, _>>()?)
+}
+
+/// Jako `rows`, ale pro všechny osoby nebo svazky najednou.
+pub(super) fn all_rows(
+    conn: &Connection,
+    column: &str,
+) -> Result<HashMap<i64, Vec<Row>>, StoreError> {
+    let sql = ROWS_SQL
+        .replace("OWNER", column)
+        .replace("FILTER", "IS NOT NULL");
+    let mut stmt = conn.prepare(&sql)?;
+    let mut out: HashMap<i64, Vec<Row>> = HashMap::new();
+    let mut found = stmt.query([])?;
+    while let Some(r) = found.next()? {
+        out.entry(r.get(7)?).or_default().push(read_row(r)?);
+    }
+    Ok(out)
 }
 
 /// Údaj z událostí druhů `kinds`; ukazuje se první vyplněná v pořadí druhů. Zápis u kterékoli
 /// z nich údaj dokládá (křest narození, pohřeb úmrtí), jen když není označená jako neověřená.
-fn fact(rows: &[Row], kinds: &[&str]) -> EvidenceFact {
+pub(super) fn fact(rows: &[Row], kinds: &[&str]) -> EvidenceFact {
     let group: Vec<&Row> = kinds
         .iter()
         .flat_map(|k| rows.iter().filter(move |r| r.kind == *k))

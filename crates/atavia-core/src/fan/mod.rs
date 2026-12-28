@@ -112,7 +112,7 @@ impl Store {
 
     /// Otec a matka z rodiny vlastních rodičů (adoptivní nejsou předci). Pohlaví rozhoduje; když chybí,
     /// otec bývá partner1 a matka partner2.
-    fn fan_parents(
+    pub(crate) fn fan_parents(
         &self,
         child: PersonId,
     ) -> Result<(Option<PersonId>, Option<PersonId>), StoreError> {

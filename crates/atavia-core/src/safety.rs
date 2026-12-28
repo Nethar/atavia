@@ -572,6 +572,22 @@ impl Backups {
         out
     }
 
+    /// Stav rodokmenu v čase `cutoff` (`YYYY-MM-DD HH:MM:SS`, UTC): nejnovější záloha, která
+    /// není mladší. Když tak stará není, vezme se nejstarší, co je. Zálohu, která nejde
+    /// otevřít (jiné heslo, poškozený soubor), nahradí nejbližší starší, pak mladší.
+    /// Záloha se jen čte. `None` = není s čím porovnávat.
+    pub fn state_at(&self, cutoff: &str, password: Option<&str>) -> Option<(BackupInfo, Store)> {
+        let (mut newer, older): (Vec<_>, Vec<_>) = self
+            .list()
+            .into_iter()
+            .partition(|b| b.created.as_str() > cutoff);
+        newer.reverse();
+        older.into_iter().chain(newer).find_map(|b| {
+            let store = Store::open_snapshot(Path::new(&b.path), password).ok()?;
+            Some((b, store))
+        })
+    }
+
     /// Pořídí zálohu a smaže staré: ponechá posledních `recent` záloh a k tomu
     /// nejnovější zálohu z každého z posledních `daily` dnů.
     pub fn create(
