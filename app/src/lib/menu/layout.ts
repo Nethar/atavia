@@ -73,7 +73,7 @@ type Heading = "save" | "manyPeople" | "parts" | "complete" | "correct" | "paper
 const LAYOUT: Record<"file" | "edit" | "tree" | "check" | "views" | "create" | "help", (Slot | `:${Heading}` | string)[]> = {
   file: [
     "#new", "#open", "#recent", "#import",
-    ":save", "#saveAs", "#saveCopy", "small-copy", "folder-export", "folder-export-now", "-",
+    ":save", "#saveAs", "#saveCopy", "folder-export", "folder-export-now", "-",
     "#settings", "#textSize", "-", "#close", "#quit",
   ],
   // na Macu doplní systémová lišta Vyjmout, Kopírovat, Vložit a Vybrat vše (nativeMenu.ts)

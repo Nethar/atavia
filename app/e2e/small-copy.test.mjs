@@ -1,10 +1,10 @@
-// Soubor › Uložit zmenšenou kopii…: uloží další soubor, otevřený se nemění a kopie po otevření
+// Zmenšená kopie: uloží další soubor, otevřený se nemění a kopie po otevření
 // ukáže pruh. Data jsou syntetická.
 import { after, test } from "node:test";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { assert, By, containing, driver, el, menu, settled, useApp } from "./helpers.mjs";
+import { assert, By, containing, driver, el, settled, useApp } from "./helpers.mjs";
 
 const dir = mkdtempSync(path.join(os.tmpdir(), "atavia-e2e-zmensena-"));
 const file = path.join(dir, "Rodina.atavia");
@@ -38,7 +38,7 @@ async function reopen(target) {
 
 after(async () => {
   await driver
-    ?.executeScript("for (const k of ['recentFiles', 'openLastOnStart', 'tree-copy', 'small-copy-hidden']) localStorage.removeItem(k); delete window.__treeSave;")
+    ?.executeScript("for (const k of ['recentFiles', 'openLastOnStart', 'small-copy-hidden']) localStorage.removeItem(k);")
     .catch(() => {});
   await call("close_tree").catch(() => {});
   rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });
@@ -55,17 +55,12 @@ test("zmenšená kopie bez dokumentů a pruh po jejím otevření", async () => 
   assert.equal(added.error, undefined);
   await reopen(file);
 
-  await driver.executeScript("window.__treeSave = arguments[0]", copy);
-  await menu("Soubor", "Uložit zmenšenou kopii…");
-  const total = By.css("[data-testid='small-copy-total']");
-  const before = await (await el(total)).getText();
-  await (await el(By.xpath("//label[contains(., 'Dokumenty, videa')]/input"))).click();
-  await driver.wait(async () => (await (await el(total)).getText()) !== before, 5000);
-  await (await el(By.xpath("//button[normalize-space()='Uložit kopii…']"))).click();
-  await el(containing("Zmenšená kopie uložena: Rodina zmenšená.atavia"), 20000);
+  // v nabídkách ani v poli Najít funkce zatím není, ukládá se proto příkazem
+  const progress = await driver.executeScript("return '__CHANNEL__:' + window.__TAURI_INTERNALS__.transformCallback(() => {});");
+  const saved = await call("save_small_copy", { path: copy, leaveOut: ["file"], date: "2026-12-28", job: 1, progress });
+  assert.equal(saved.error, undefined);
   assert.ok(readFileSync(copy).length < 1_500_000);
   assert.ok(readFileSync(file).length > 3_000_000);
-  await (await el(By.xpath("//div[@role='dialog']//button[normalize-space()='Zavřít']"))).click();
 
   // kopie se ohlásí a pruh jde natrvalo skrýt
   await reopen(copy);
