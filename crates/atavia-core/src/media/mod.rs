@@ -20,6 +20,7 @@ pub mod place;
 pub mod print;
 pub mod same;
 pub mod shrink;
+pub mod small_copy;
 
 use std::path::Path;
 

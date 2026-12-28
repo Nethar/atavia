@@ -1478,6 +1478,9 @@ pub fn run() {
             // ── Uložit kopii (features/tree_copy.rs) ──
             features::tree_copy::suggest_copy_path,
             features::tree_copy::save_tree_copy,
+            features::small_copy::small_copy_plan,
+            features::small_copy::save_small_copy,
+            features::small_copy::small_copy_date,
             // ── Webové stránky (features/web.rs) ──
             features::web::export_groups,
             features::web::table_export_columns,

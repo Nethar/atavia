@@ -467,6 +467,7 @@ export const helpAnchors: [string, string][] = [
   ["Import GEDCOM", "gedcom"],
   ["Export GEDCOM", "gedcom"],
   ["Záloha do složky", "zaloha-slozka"],
+  ["Uložit zmenšenou kopii", "zmensena-kopie"],
   ["Záloha do priečinka", "zaloha-slozka"],
   ["Webové stránky", "web"],
   ["Ukládání webu", "web-ulozeni"],

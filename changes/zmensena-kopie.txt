@@ -1,0 +1,1 @@
+Nová funkce: Soubor → Uložit zmenšenou kopii… uloží celý rodokmen do menšího souboru, třeba k poslání e-mailem: fotky a snímky v něm zaberou méně místa a dopředu vidíte, jak velký asi bude.

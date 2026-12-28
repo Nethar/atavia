@@ -43,7 +43,7 @@ pub async fn save_tree_copy(path: String, app: tauri::AppHandle) -> Result<Strin
 
 /// Doplní příponu, i když je v názvu tečka („Rodina 24.12.2026“). Na soubor, který vznikne
 /// až doplněním, se okno uložení nezeptalo, proto se existující nepřepíše.
-fn with_extension(path: String) -> String {
+pub(crate) fn with_extension(path: String) -> String {
     let p = Path::new(&path);
     let known = p.extension().and_then(|e| e.to_str()).is_some_and(|e| {
         ["atavia", "ancestry"]
