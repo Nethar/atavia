@@ -8,7 +8,7 @@ export const tx = localized({
       `Do souboru zapisoval jiný program (zjištěno ${date}) a ${n} ${pluralCs(n, "údaj", "údaje", "údajů")} teď správně nenavazuje na ostatní.`,
     ours: (n: number) =>
       `V rodokmenu ${pluralCs(n, "je", "jsou", "je")} ${n} ${pluralCs(n, "údaj, který", "údaje, které", "údajů, které")} správně nenavazuje na ostatní. Nejspíš je to chyba v programu.`,
-    send: "Zkopírujte prosím podrobnosti a pošlete nám je na",
+    send: "Zkopírujte prosím podrobnosti a pošlete je na",
     calm: "S rodokmenem můžete dál pracovat. Nic se samo neopravilo ani nesmazalo.",
     restoreHint: "Můžete se vrátit k záloze z doby předtím.",
     privacy: "V podrobnostech nejsou jména ani jiné údaje z rodokmenu.",
@@ -23,7 +23,7 @@ export const tx = localized({
       `Do súboru zapisoval iný program (zistené ${date}) a ${n} ${pluralCs(n, "údaj", "údaje", "údajov")} teraz správne nenadväzuje na ostatné.`,
     ours: (n) =>
       `V rodokmeni ${pluralCs(n, "je", "sú", "je")} ${n} ${pluralCs(n, "údaj, ktorý", "údaje, ktoré", "údajov, ktoré")} správne nenadväzuje na ostatné. Pravdepodobne je to chyba v programe.`,
-    send: "Skopírujte, prosím, podrobnosti a pošlite nám ich na",
+    send: "Skopírujte, prosím, podrobnosti a pošlite ich na",
     calm: "S rodokmeňom môžete ďalej pracovať. Nič sa samo neopravilo ani nezmazalo.",
     restoreHint: "Môžete sa vrátiť k zálohe z obdobia predtým.",
     privacy: "V podrobnostiach nie sú mená ani iné údaje z rodokmeňa.",
@@ -38,7 +38,7 @@ export const tx = localized({
       `Another program has written to this file (noticed on ${date}), and ${n} ${n === 1 ? "record is" : "records are"} no longer linked correctly.`,
     ours: (n) =>
       `${n} ${n === 1 ? "record in this tree is" : "records in this tree are"} not linked correctly. This is most likely a bug in the program.`,
-    send: "Please copy the details and send them to us at",
+    send: "Please copy the details and send them to",
     calm: "You can keep working with the tree. Nothing has been repaired or deleted automatically.",
     restoreHint: "You can go back to a backup made before that.",
     privacy: "The details contain no names or other data from your tree.",
@@ -83,7 +83,7 @@ export const tx = localized({
       `Un autre programme a écrit dans ce fichier (constaté le ${date}) et ${n} ${n === 1 ? "donnée n’est plus correctement reliée" : "données ne sont plus correctement reliées"} aux autres.`,
     ours: (n) =>
       `${n} ${n === 1 ? "donnée de l’arbre n’est pas correctement reliée" : "données de l’arbre ne sont pas correctement reliées"} aux autres. Il s’agit probablement d’une erreur du programme.`,
-    send: "Veuillez copier les détails et nous les envoyer à",
+    send: "Veuillez copier les détails et les envoyer à",
     calm: "Vous pouvez continuer à travailler sur l’arbre. Rien n’a été réparé ni supprimé automatiquement.",
     restoreHint: "Vous pouvez revenir à une sauvegarde antérieure.",
     privacy: "Les détails ne contiennent ni noms ni autres données de l’arbre.",
