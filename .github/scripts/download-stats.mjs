@@ -41,10 +41,11 @@ export function versionOf(name) {
   return name.match(/[_-](\d+\.\d+\.\d+(?:-(?:alpha|beta|rc)\.\d+)?)[_-]/)?.[1] ?? null;
 }
 
-/** Druh souboru: instalačka podle systému, aktualizace podle systému, kontrola při spuštění, hodinová kontrola, nebo nic. */
+/** Druh souboru: instalačka podle systému, aktualizace podle systému, kontrola při spuštění, kontrola během práce, nebo nic. */
 export function kindOf(name) {
   if (name === "latest.json") return "check"; // při spuštění = počet spuštění
-  if (name === "latest-hourly.json") return "hourly"; // každou hodinu běhu ≈ hodiny práce
+  if (name === "latest-hourly.json") return "hourly"; // starší verze: každou hodinu běhu
+  if (name === "latest-half-hourly.json") return "halfHourly"; // každou půlhodinu, kdy se v programu pracovalo
   if (/\.sig$/.test(name)) return null; // podpisy stahuje jen sestavení latest.json
   if (/\.app\.tar\.gz$/.test(name)) return "macUpdate";
   if (/\.(dmg)$/.test(name)) return "macos";
@@ -183,9 +184,10 @@ export function aggregate(snapshots) {
       last.set(a.id, a.c);
       const delta = prev === undefined ? a.c : Math.max(0, a.c - prev);
       const fromBefore = prev === undefined && a.a < start;
-      if (kind === "check" || kind === "hourly") {
+      if (kind === "check" || kind === "hourly" || kind === "halfHourly") {
         const perDay = kind === "check" ? checks : hourly;
-        if (!fromBefore && delta) perDay[dayOf(s.t)] = (perDay[dayOf(s.t)] ?? 0) + delta;
+        const amount = kind === "halfHourly" ? delta / 2 : delta; // hourly je v hodinách
+        if (!fromBefore && delta) perDay[dayOf(s.t)] = (perDay[dayOf(s.t)] ?? 0) + amount;
         continue;
       }
       if (!a.v) continue;

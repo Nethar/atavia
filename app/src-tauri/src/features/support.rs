@@ -165,11 +165,19 @@ impl Clock {
 }
 
 static ACTIVE: AtomicBool = AtomicBool::new(false);
+/// Totéž od poslední půlhodinové kontroly nové verze, viz `take_worked`.
+static WORKED: AtomicBool = AtomicBool::new(false);
 
 /// Uživatel v programu klikl nebo psal (rozhraní to hlásí jen občas).
 #[tauri::command]
 pub fn support_active() {
     ACTIVE.store(true, Ordering::Relaxed);
+    WORKED.store(true, Ordering::Relaxed);
+}
+
+/// Jestli uživatel od minulého dotazu v programu klikl nebo psal (půlhodinová kontrola nové verze).
+pub(crate) fn take_worked() -> bool {
+    WORKED.swap(false, Ordering::Relaxed)
 }
 
 /// Spustí měření doby používání. Běží tady, protože časovače okna na pozadí
@@ -244,6 +252,15 @@ mod tests {
         // uspání: Windows (čas běhu běží dál)
         assert_eq!(c.step(s(30_000), s(30_000), false), 0);
         assert_eq!(c.step(s(10), s(10), false), 0);
+    }
+
+    #[test]
+    fn worked_only_after_activity() {
+        assert!(!take_worked());
+        support_active();
+        assert!(take_worked());
+        // další půlhodina bez kliknutí a psaní
+        assert!(!take_worked());
     }
 
     #[test]
