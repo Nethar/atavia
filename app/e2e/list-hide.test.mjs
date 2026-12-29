@@ -1,4 +1,4 @@
-// Skrytí seznamu osob do proužku a jeho rozbalení (tlačítko, proužek, Ctrl+B, Ctrl+F). Syntetická data.
+// Skrytí seznamu osob a jeho návrat (tlačítko Seznam v levém pruhu, Ctrl+B, Ctrl+F). Syntetická data.
 import { mkdtempSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -9,14 +9,14 @@ import { familyTree } from "./search-data.mjs";
 useApp();
 
 const LIST = By.css("ul.people");
-const STRIP = By.css("[data-list-strip]");
+const HIDDEN = By.css("[data-side-bar][data-list=hidden]");
 const TOGGLE = By.css("[data-list-toggle]");
 const ctrl = (key) => driver.actions().keyDown(Key.CONTROL).sendKeys(key).keyUp(Key.CONTROL).perform();
 const js = (code) => driver.executeScript(code);
 const left = () => js("return Math.round(document.querySelector('.main > .right').getBoundingClientRect().left)");
 const toggleAt = () => js("const r = document.querySelector('[data-list-toggle]').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]");
 
-test("seznam osob jde skrýt do proužku a znovu rozbalit", async () => {
+test("seznam osob jde skrýt a znovu ukázat", async () => {
   await familyTree();
   await el(LIST);
   const wide = await left();
@@ -24,8 +24,8 @@ test("seznam osob jde skrýt do proužku a znovu rozbalit", async () => {
 
   await click(TOGGLE);
   await gone(LIST);
-  await el(STRIP);
-  assert.ok((await left()) < 60 && wide > 200, `${wide} → ${await left()}`);
+  await el(HIDDEN);
+  assert.ok((await left()) < 80 && wide > 200, `${wide} → ${await left()}`);
   // tlačítko zůstane na svém místě, takže ho druhé kliknutí zase rozbalí
   const after = await toggleAt();
   assert.ok(Math.abs(after[0] - before[0]) <= 4 && Math.abs(after[1] - before[1]) <= 4, `${before} → ${after}`);
@@ -34,14 +34,14 @@ test("seznam osob jde skrýt do proužku a znovu rozbalit", async () => {
   await el(LIST);
   assert.equal(await left(), wide);
 
-  // Ctrl+B skryje, kliknutí do proužku rozbalí a vybraná osoba je v seznamu vidět
+  // Ctrl+B skryje, tlačítko ukáže a vybraná osoba je v seznamu vidět
   await ctrl("b");
   await gone(LIST);
-  await click(By.css("[data-list-strip] .label"));
+  await click(TOGGLE);
   await el(By.css("ul.people button.active"));
 
   // Ctrl+F na kartě skrytý seznam rozbalí a skočí do hledání
-  await click(byText("Karta osoby", "button"));
+  await click(By.css("[data-view=card]"));
   await ctrl("b");
   await gone(LIST);
   await ctrl("f");
@@ -49,20 +49,29 @@ test("seznam osob jde skrýt do proužku a znovu rozbalit", async () => {
   assert.equal(await driver.executeScript("return document.activeElement === arguments[0]", search), true);
 });
 
-test("přehled vlevo se otevře i při skrytém seznamu a po zavření se vrátí proužek", async () => {
+test("přehled vlevo se otevře i při skrytém seznamu a po zavření zůstane skrytý", async () => {
   await ctrl("b");
-  await el(STRIP);
+  await el(HIDDEN);
   await menu("Úpravy", "Podrobné hledání…");
   await el(By.css(".main > aside [data-panel]"));
-  await gone(STRIP);
+  await el(HIDDEN);
   // otevřený přehled zkratka nezavře
   await ctrl("b");
   await el(By.css(".main > aside [data-panel]"));
   await driver.actions().sendKeys(Key.ESCAPE).perform();
-  await el(STRIP);
+  await el(HIDDEN);
+
+  // tlačítko Seznam otevřený přehled vymění za seznam osob
+  await menu("Úpravy", "Podrobné hledání…");
+  await el(By.css(".main > aside [data-panel]"));
+  await click(TOGGLE);
+  await gone(By.css(".main > aside [data-panel]"));
+  await el(LIST);
+  await click(TOGGLE);
+  await gone(LIST);
 
   // + Osoba zůstane po ruce i bez seznamu
-  await click(By.css("[data-list-strip] .add"));
+  await click(By.css("[data-side-bar] [data-add-person]"));
   await modal();
 
   // nastavení zůstává i pro další soubory testů (běží po sobě v témže profilu), seznam musí být zase vidět

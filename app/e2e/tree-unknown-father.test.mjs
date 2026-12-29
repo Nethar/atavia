@@ -64,10 +64,10 @@ async function shows(unknown, empty = 0) {
     .catch(() => assert.deepEqual(last, expected));
 }
 async function open(name) {
-  await click(By.xpath("//div[contains(@class,'tabs')]/button[normalize-space(.)='Karta osoby']"));
+  await click(By.css("[data-view=card]"));
   await click(containing(`Zkušební ${name}`, "button"));
   await el(containing(`${name} Zkušební`, "h1"));
-  await click(By.xpath("//div[contains(@class,'tabs')]/button[normalize-space(.)='Strom']"));
+  await click(By.css("[data-view=tree]"));
 }
 
 test("neznámý otec má ve stromech rámeček na svém místě", async () => {

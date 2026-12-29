@@ -33,7 +33,7 @@ const near = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < 2);
 
 test("strom vyplní okno a Esc nebo křížek ho vrátí", async () => {
   await familyTree();
-  await click(By.xpath("//div[contains(@class,'tabs')]/button[normalize-space(.)='Strom']"));
+  await click(By.css("[data-view=tree]"));
   // druh stromu mohl zůstat z předchozího souboru testů (třeba vějíř)
   await click(By.css("button[data-mode='relatives']"));
   await el(By.css(".canvas svg g.node"));
@@ -82,7 +82,7 @@ test("dvojklik otevře kartu v běžném zobrazení, vějíř se roztáhne taky"
   await el(By.css(".detail"));
   await el(By.css("ul.people"));
 
-  await click(By.xpath("//div[contains(@class,'tabs')]/button[normalize-space(.)='Strom']"));
+  await click(By.css("[data-view=tree]"));
   assert.equal(await isFull(), false);
   await click(By.css("button[data-mode='fan']"));
   await el(By.css(".fan svg .segment"));

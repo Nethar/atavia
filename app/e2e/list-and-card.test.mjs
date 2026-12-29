@@ -5,7 +5,7 @@ import { after, test } from "node:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { assert, By, byText, click, containing, driver, el, gone, inModal, settled, useApp } from "./helpers.mjs";
+import { assert, By, byText, click, containing, driver, el, gone, Key, inModal, settled, useApp } from "./helpers.mjs";
 
 const dir = mkdtempSync(path.join(os.tmpdir(), "atavia-e2e-list-"));
 const ged = path.join(dir, "seznam.ged");
@@ -149,15 +149,15 @@ test("vybraná osoba není schovaná pod nadpisem skupiny", async () => {
   assert.ok(await uncovered(), JSON.stringify(last));
 });
 
-test("karta: jméno vedle záložek po odrolování", async () => {
+test("karta: jméno na proužku po odrolování", async () => {
   await driver.manage().window().setRect({ width: 1000, height: 520 });
   await click(By.xpath("//ul[contains(@class,'people')]//button[contains(@data-name,'Osoba12')]"));
   await el(containing("Osoba12", "h1"));
-  const NAME = By.css(".tabs [data-card-name]");
+  const NAME = By.css("[data-card-name]");
   const box = () =>
     driver.executeScript(`
       const r = (q) => { const x = document.querySelector(q).getBoundingClientRect(); return [x.left, x.top, x.width, x.height]; };
-      return JSON.stringify([r('.tabs'), r('.tabs > button'), r('.tabs > button:nth-of-type(2)'), r('.detail')]);`);
+      return JSON.stringify([r('.detail'), [document.querySelector('.detail').scrollHeight, document.querySelector('.card-host').offsetTop]]);`);
   assert.equal((await driver.findElements(NAME)).length, 0);
   const before = await box();
   // stačí, že odjede nadpis: spodek záhlaví (tlačítka, cesta) je pořád vidět
@@ -168,26 +168,38 @@ test("karta: jméno vedle záložek po odrolování", async () => {
   assert.match(await name.getAttribute("textContent"), /Osoba12[\s\S]*1812/);
   const left = await driver.executeScript("return document.querySelector('section.person').getBoundingClientRect().bottom - document.querySelector('.detail').getBoundingClientRect().top");
   assert.ok(left > 0, `záhlaví už není vidět (${left})`);
-  // záložky, výška řádku ani plocha karty se nepohnou
+  // plocha karty ani její obsah se nepohnou
   assert.equal(await box(), before);
 
   // dlouhé jméno se zkrátí a nic nevytlačí
   await driver.executeScript("document.querySelector('[data-card-name] strong').textContent = 'Velmi dlouhé jméno '.repeat(20)");
   const fit = await driver.executeScript(`
-    const n = document.querySelector('[data-card-name]').getBoundingClientRect(), t = document.querySelector('.tabs').getBoundingClientRect();
+    const n = document.querySelector('[data-card-name]').getBoundingClientRect(), t = document.querySelector('.detail').getBoundingClientRect();
     const s = document.querySelector('[data-card-name] strong');
-    return { inside: n.right <= t.right && n.top >= t.top && n.bottom <= t.bottom, cut: s.scrollWidth > s.clientWidth };`);
+    return { inside: n.right <= t.right + 1 && Math.abs(n.top - t.top) <= 1, cut: s.scrollWidth > s.clientWidth };`);
   assert.deepEqual(fit, { inside: true, cut: true });
   assert.equal(await box(), before);
 
-  await name.click();
+  // políčko, na které se přejde tabulátorem, pod proužkem nezůstane
+  await driver.executeScript(`
+    const d = document.querySelector('.detail'), i = d.querySelector('input[placeholder="Příjmení"]');
+    d.scrollTop += i.getBoundingClientRect().top - d.getBoundingClientRect().top - 4;
+    d.querySelector('input[placeholder="Jméno"]').focus({ preventScroll: true });`);
+  await driver.actions().sendKeys(Key.TAB).perform();
+  await driver.wait(
+    () => driver.executeScript("const a = document.activeElement; return a.placeholder === 'Příjmení' && a.getBoundingClientRect().top >= document.querySelector('[data-card-name]').getBoundingClientRect().bottom"),
+    3000,
+    "políčko zůstalo pod proužkem se jménem",
+  );
+
+  await (await el(NAME)).click();
   await gone(NAME);
   // na stromu jméno karty nezůstane
   await driver.executeScript("const d = document.querySelector('.detail'); d.scrollTop = d.scrollHeight");
   await el(NAME);
-  await click(By.xpath("//div[contains(@class,'tabs')]/button[normalize-space(.)='Strom']"));
+  await click(By.css("[data-view=tree]"));
   await gone(NAME);
-  await click(By.xpath("//div[contains(@class,'tabs')]/button[normalize-space(.)='Karta osoby']"));
+  await click(By.css("[data-view=card]"));
   await el(containing("Osoba12", "h1"));
 });
 
@@ -195,7 +207,7 @@ test("kompaktní vzhled v Nastavení", async () => {
   await driver.manage().window().setRect({ width: 1280, height: 800 });
   const pad = () => driver.executeScript("return parseFloat(getComputedStyle(document.querySelector('.detail')).paddingTop)");
   const normal = await pad();
-  await click(By.css("header button[title='Nastavení']"));
+  await click(By.css("button[title='Nastavení']"));
   const option = await inModal(By.css("[data-density-option='compact']"));
   await driver.executeScript("arguments[0].scrollIntoView({ block: 'center' }); arguments[0].click()", option);
   const close = await inModal(By.xpath(".//button[normalize-space(.)='Zavřít']"));

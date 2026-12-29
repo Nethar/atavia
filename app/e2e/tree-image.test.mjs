@@ -54,7 +54,7 @@ test("strom, výřez i vějíř se zkopírují jako obrázek", async () => {
       window.__copied = { w: c.width, h: c.height, ink, corner: [...data.slice(0, 4)] };
       return write(items);
     };`);
-  await click(byText("Strom", "button"));
+  await click(By.css("[data-view=tree]"));
   await el(By.css(".canvas > svg .node"));
   await settled();
 

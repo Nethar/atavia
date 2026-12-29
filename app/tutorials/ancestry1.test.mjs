@@ -102,7 +102,7 @@ scene("navod-prechod-strom", async (name) => {
   await el(containing("Josef", "h1"));
   const cam = await film(name);
   await cam.say("Stromy se kreslí samy. Otevřete Strom.");
-  await cam.click(byText("Strom", "button"), { after: 1200 });
+  await cam.click(By.css("[data-view=tree]"), { after: 1200 });
   await cam.say("Vývod je teď pod tlačítkem Předci.");
   await cam.click(By.css('button[data-mode="ancestors"]'));
   await cam.click(By.xpath("//button[@role='menuitem'][contains(., 'Všichni předci')]"), { after: 1200 });

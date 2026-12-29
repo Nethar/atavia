@@ -99,7 +99,7 @@ async function person(n) {
   return name;
 }
 const count = () => driver.executeScript("return document.querySelectorAll(arguments[0]).length", PEOPLE);
-const tab = (name) => click(By.xpath(`//div[contains(@class,'tabs')]/button[normalize-space(.)='${name}']`));
+const tab = (view) => click(By.css(`[data-view=${view}]`));
 
 test("karta každé osoby se vykreslí", { timeout: 240000 }, async () => {
   assert.equal(await invoke("gedcom_import", { path: ged, options: {}, saveTo: saved }), null);
@@ -122,7 +122,7 @@ test("karta každé osoby se vykreslí", { timeout: 240000 }, async () => {
 });
 
 test("všechny druhy stromu od různých osob", { timeout: 240000 }, async () => {
-  await tab("Strom");
+  await tab("tree");
   const found = [];
   for (const mode of ["ancestors", "descendants", "relatives", "family"]) {
     if (mode === "ancestors") await ancestorsTree();
@@ -133,7 +133,7 @@ test("všechny druhy stromu od různých osob", { timeout: 240000 }, async () =>
     }
   }
   assert.deepEqual(found, []);
-  await tab("Karta osoby");
+  await tab("card");
 });
 
 test("všechna okna z nabídek", { timeout: 300000 }, async () => {

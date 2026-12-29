@@ -60,7 +60,7 @@ test("po „Celý strom“ nejsou posuvníky a plocha nepřesahuje okno", async 
   await driver.navigate().refresh();
   await el(containing("31 z 31 osob"), 20000);
   await click(By.xpath("//ul[contains(@class,'people')]//button[contains(@data-name,'Jan')]"));
-  await click(By.xpath("//div[contains(@class,'tabs')]/button[normalize-space(.)='Strom']"));
+  await click(By.css("[data-view=tree]"));
   await el(By.css(".canvas svg g.node"));
   // po otevření je vidět celý strom, i po změně druhu
   const allInside = () =>

@@ -48,6 +48,9 @@ const nativeClick = WebElement.prototype.click;
 WebElement.prototype.click = async function () {
   await this.getDriver().executeAsyncScript(
     `const [e, done] = arguments, end = Date.now() + 1000;
+     // prvek zajetý pod proužkem se jménem nad odrolovanou kartou se napřed odroluje, jako by to udělal člověk
+     const strip = document.querySelector("[data-card-name]")?.getBoundingClientRect(), at = e.getBoundingClientRect();
+     if (strip && e.closest(".card-host") && at.y + at.height / 2 < strip.bottom + 4) e.scrollIntoView({ block: "center" });
      // skryté okno snímky nekreslí, pak rozhodne časovač
      const frame = (f) => { let ran = false; const once = () => ran || ((ran = true), f()); requestAnimationFrame(once); setTimeout(once, 100); };
      const place = () => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].join(); };
@@ -285,11 +288,12 @@ before(async () => {
   const lang = await driver.executeScript("return localStorage.getItem('language')");
   const fontSize = await driver.executeScript("return localStorage.getItem('atavia.fontsize') || localStorage.getItem('atavia.density')");
   const recent = await driver.executeScript("return localStorage.getItem('recentFiles')");
-  // skrytý seznam osob (test list-hide): ostatní testy v seznamu klikají
+  // skrytý seznam osob (test list-hide): ostatní testy v seznamu klikají; tenký pruh a vlastní tlačítka (side-bar)
   // a přetažené oddíly nebo jiný počet sloupců karty (card-sections, card-edit);
+  // vypnutý mini strom (mini-tree) by chyběl testům, které přes něj chodí na příbuzné;
   // také volba Jména žen (links-and-birth-sort, tree-surnames), mění jména v seznamu
   const moved = await driver.executeScript(
-    "const keys = ['atavia.nameMode', 'cardLayout', 'cardSections1', 'cardSections2', 'cardSections3'].filter((k) => localStorage.getItem(k) !== null);" +
+    "const keys = ['atavia.nameMode', 'sideBar', 'cardMiniTree', 'cardLayout', 'cardSections1', 'cardSections2', 'cardSections3'].filter((k) => localStorage.getItem(k) !== null);" +
       "if ((localStorage.getItem('layout') ?? '').includes('\"listHidden\":true')) keys.push('layout');" +
       "keys.forEach((k) => localStorage.removeItem(k)); return keys.length > 0;",
   );
@@ -457,7 +461,7 @@ export async function addWoman() {
 
 /** Nový prázdný ručně upravený strom: Strom › Moje stromy ▾ › Nový prázdný strom… */
 export async function newEmptyTree(name) {
-  await click(byText("Strom", "button"));
+  await click(By.css("[data-view=tree]"));
   await click(By.css("button.my-trees"));
   await click(By.xpath('//button[@role="menuitem"][normalize-space(.)="Nový prázdný strom…"]'));
   await (await inModal(By.css("input"))).sendKeys(name);

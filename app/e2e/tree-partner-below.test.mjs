@@ -78,7 +78,7 @@ test("potomci: partner pod osobou, děti pod partnerem, volba se pamatuje", asyn
   await el(containing("Rodový Jan", "button"), 20000);
   await click(containing("Rodový Jan", "button"));
   await el(containing("Jan Rodový", "h1"));
-  await click(By.xpath("//div[contains(@class,'tabs')]/button[normalize-space(.)='Strom']"));
+  await click(By.css("[data-view=tree]"));
   await click(By.css('button[data-mode="descendants"]'));
   await driver.wait(async () => Object.keys(await boxes()).length >= 9, 10000);
 

@@ -43,16 +43,16 @@ test("F1 otevře nápovědu k aktuálnímu oknu a Tip dne jde vypnout", async ()
   await gone(By.css("[data-panel]"));
 
   // strom a ručně upravený strom (Moje stromy) mají každý svou kapitolu
-  await click(byText("Strom", "button"));
+  await click(By.css("[data-view=tree]"));
   // druh stromu (i vějíř) si program pamatuje z předchozích testů, čeká se jen na záložku
-  await el(By.xpath("//div[contains(@class,'tabs')]/button[contains(@class,'on')][normalize-space(.)='Strom']"));
+  await el(By.css("[data-view=tree].on"));
   await el(By.css("button.my-trees"));
   await pressF1();
   assert.deepEqual(await opened(), [`${HELP}#stromy`]);
   await newEmptyTree("Ukázka");
   await pressF1();
   assert.deepEqual(await opened(), [`${HELP}#zobrazeni`]);
-  await click(byText("Karta osoby", "button"));
+  await click(By.css("[data-view=card]"));
 
   await menu("Nápověda", "Nápověda (F1)");
   assert.deepEqual(await opened(), [HELP]);
@@ -78,7 +78,7 @@ test("F1 otevře nápovědu k aktuálnímu oknu a Tip dne jde vypnout", async ()
 
 test("F1 najde kapitolu nápovědy i v jiném jazyce", async () => {
   await driver.executeScript("window.__helpOpened = []");
-  await click(By.css("header button[title='Nastavení']"));
+  await click(By.css("button[title='Nastavení']"));
   await click(By.css("#settings-language option[value='en']"));
   await el(byText("Settings", "h2"));
   await pressF1();

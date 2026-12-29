@@ -73,7 +73,7 @@ test("strom jde ukázat bez adoptivních dětí a volba platí pro Potomky, Př�
   await el(containing("Zkušební Jan", "button"), 20000);
   await click(containing("Zkušební Jan", "button"));
   await el(containing("Jan Zkušební", "h1"));
-  await click(By.xpath("//div[contains(@class,'tabs')]/button[normalize-space(.)='Strom']"));
+  await click(By.css("[data-view=tree]"));
   await mode("descendants");
   await treeLook();
   // výchozí: strom ukazuje všechny děti

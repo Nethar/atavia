@@ -96,7 +96,7 @@ test("karty dětí a ostatních osob jdou otevřít dál", async () => {
 test("strom téže dvojice ve všech směrech", async () => {
   for (const [list, heading] of [["Boris", "Boris Dvojitý"], ["Karel", "Karel Dvojitý"]]) {
     await open(list, heading);
-    await click(By.xpath("//div[contains(@class,'tabs')]/button[normalize-space(.)='Strom']"));
+    await click(By.css("[data-view=tree]"));
     for (const mode of ["family", "relatives", "ancestors", "descendants"]) {
       if (mode === "ancestors") await ancestorsTree();
       else await click(By.css(`button[data-mode="${mode}"]`));
@@ -104,7 +104,7 @@ test("strom téže dvojice ve všech směrech", async () => {
       const names = await driver.executeScript("return [...document.querySelectorAll('svg g.node')].map((g) => g.textContent).join('|')");
       assert.ok(names.includes(list), `${heading}, ${mode}: ${names}`);
     }
-    await click(By.xpath("//div[contains(@class,'tabs')]/button[normalize-space(.)='Karta osoby']"));
+    await click(By.css("[data-view=card]"));
     await el(containing(heading, "h1"));
   }
 });

@@ -6,7 +6,7 @@ import { helpAnchors } from "./texts";
 
 export const HELP_URL = "https://atavia.nethar.cz/napoveda.html";
 
-/** Kapitola nápovědy k otevřenému oknu, záložce nebo úvodní obrazovce. */
+/** Kapitola nápovědy k otevřenému oknu, kartě, stromu nebo úvodní obrazovce. */
 export function helpAnchor(doc: Document = document): string {
   const dialogs = doc.querySelectorAll<HTMLElement>("[aria-modal]");
   // přehledy v levém sloupci (hledání, kontrola, výročí …) nejsou okna, ale mají titulek stejně
@@ -19,9 +19,7 @@ export function helpAnchor(doc: Document = document): string {
   if (!doc.querySelector(".main")) return "otevreni";
   // ručně upravený strom (Moje stromy) má vlastní kapitolu, automatický strom svou
   if (doc.querySelector(".views")) return "zobrazeni";
-  const tab = doc.querySelector<HTMLElement>(".tabs .on");
-  const name = toCzech(tab?.textContent?.trim() ?? "");
-  if (name.startsWith("Strom")) return "stromy";
+  if (doc.querySelector("[data-side-bar] [data-view=tree].on")) return "stromy";
   return "karta";
 }
 

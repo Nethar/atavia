@@ -19,7 +19,7 @@ test("nabídky Soubor a Úpravy a všechny stromy nad vygenerovaným rodokmenem 
   // všechny funkce z nabídek, i z podnabídek (Importovat …)
   const found = await walkMenus(["Soubor", "Úpravy"]);
 
-  await click(byText("Strom", "button"));
+  await click(By.css("[data-view=tree]"));
   for (const kind of ["Předci", "Potomci", "Příbuzenstvo", "Rodina"]) {
     const buttons = await driver.findElements(byText(kind, "button"));
     if (!buttons.length) {

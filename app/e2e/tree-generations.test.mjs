@@ -86,7 +86,7 @@ test("všechny generace jedním kliknutím a zpět", async () => {
   const first = By.xpath("//ul[contains(@class,'people')]//button[contains(normalize-space(.), 'Muž1') and not(contains(., 'Muž10')) and not(contains(., 'Muž11')) and not(contains(., 'Muž12'))]");
   await el(first, 20000);
   await click(first);
-  await click(byText("Strom", "button"));
+  await click(By.css("[data-view=tree]"));
   await click(byText("Příbuzenstvo", "button"));
   await waitFor(5, "4 z 11");
   await still();

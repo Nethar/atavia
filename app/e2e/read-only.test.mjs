@@ -107,7 +107,7 @@ async function browse({ folder, file }) {
   await noErrors("přechod mezi osobami");
 
   // strom a jeho uložení do PDF (totéž, co jde do tisku)
-  await click(byText("Strom", "button"));
+  await click(By.css("[data-view=tree]"));
   await el(By.css(".tree-slot svg"));
   await noErrors("strom");
   const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="50"><rect width="100" height="50" fill="#eee"/></svg>';
@@ -143,7 +143,7 @@ async function browse({ folder, file }) {
 }
 
 async function closeAndCompare({ folder }, before) {
-  await click(byText("Karta osoby", "button"));
+  await click(By.css("[data-view=card]"));
   await menu("Soubor", "Zavřít");
   await el(byText("Nový rodokmen", "button"));
   await pause(2500);
@@ -187,7 +187,7 @@ test("soubor jen pro čtení: úprava skončí hláškou a po uložení jinam fu
   const before = await browse(tree);
 
   // políčka na kartě jsou zašedlá, takže se nedá napsat nic, co by se ztratilo
-  await click(byText("Karta osoby", "button"));
+  await click(By.css("[data-view=card]"));
   const given = By.xpath("//div[contains(@class,'card-editor')]//input[@placeholder='Jméno']");
   assert.equal(await (await el(given)).isEnabled(), false);
   assert.equal(await (await el(containing("Přidat matku", "button"))).isEnabled(), false);

@@ -92,7 +92,7 @@ test("přímí předci domovské osoby a zemřelé děti: vypnuto, zapnutí v Na
   assert.equal((await driver.findElements(By.css("[data-mark='young']"))).length, 0);
 
   // zapnutí v Nastavení › Karta osoby
-  await click(By.css("header button[title='Nastavení']"));
+  await click(By.css("button[title='Nastavení']"));
   await el(By.css("[aria-modal]"));
   await (await settingsField("marks-ancestors")).click();
   await (await settingsField("marks-young")).click();
@@ -128,7 +128,7 @@ test("přímí předci domovské osoby a zemřelé děti: vypnuto, zapnutí v Na
 
   // strom: předci bez zvýraznění, zemřelé dítě až po zapnutí ve Vzhledu boxů
   await card("Předek Petr", "Petr Předek");
-  await click(By.xpath("//div[contains(@class,'tabs')]/button[normalize-space(.)='Strom']"));
+  await click(By.css("[data-view=tree]"));
   await driver.wait(async () => (await boxes()).Karel !== undefined, 10000);
   let b = await boxes();
   assert.deepEqual([b.Karel, b.Jan, b.Anna], ["", "", ""]);

@@ -96,7 +96,7 @@ test("skok dolů na dítě přidá generaci a nabídne cestu zpátky", async () 
   await el(containing("Zkušební Karel", "button"), 20000);
   await click(containing("Zkušební Karel", "button"));
   await el(containing("Karel Zkušební", "h1"));
-  await click(By.xpath("//div[contains(@class,'tabs')]/button[normalize-space(.)='Strom']"));
+  await click(By.css("[data-view=tree]"));
   await ancestorsTree();
 
   // víc dětí a žádné nikam nevede: vybírá uživatel

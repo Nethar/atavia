@@ -72,7 +72,7 @@ async function openWith(lines, birth) {
   await el(containing("Marie", "button"), 20000);
   await click(containing("Marie", "button"));
   await el(containing("Marie", "h1"));
-  await click(By.xpath("//div[contains(@class,'tabs')]/button[normalize-space(.)='Strom']"));
+  await click(By.css("[data-view=tree]"));
   await settled();
   await driver.wait(async () => Object.keys(await boxes()).length >= 3, 10000, "strom se nevykreslil");
   return boxes();
@@ -95,7 +95,7 @@ test("příjmení v boxech stromu podle volby Jména žen", async () => {
 });
 
 test("karta osoby podle volby Jména žen", async () => {
-  const card = () => click(By.xpath("//div[contains(@class,'tabs')]/button[normalize-space(.)='Karta osoby']"));
+  const card = () => click(By.css("[data-view=card]"));
   // rodné příjmení: nadpis Marie Adamová, pod ním drobně „provd. Nováková“,
   // u manžela je partnerka Marie Adamová
   await card();

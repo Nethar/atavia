@@ -22,13 +22,13 @@ scene("příprava rodokmenu", async () => {
 scene("navod-strom-plakat", async (name) => {
   const cam = await film(name);
   await cam.say("Vyberte osobu, od které má strom vést, a otevřete Strom.");
-  await cam.click(byText("Strom", "button"), { after: 900 });
+  await cam.click(By.css("[data-view=tree]"), { after: 900 });
   await cam.click(By.css('button[data-mode="ancestors"]'));
   await cam.click(By.xpath("//button[@role='menuitem'][contains(., 'Všichni předci')]"), { after: 1200 });
   await cam.say("Celý strom ukáže, co se na papír dostane.");
   await cam.click(byText("Celý strom", "button"), { after: 1500 });
   await cam.say("Klikněte na Tisk a export…");
-  await cam.click(byText("Tisk a export…", "button"), { after: 200 });
+  await cam.click(By.css("[data-tree-print]"), { after: 200 });
   await modal();
   await cam.refresh(300);
   await cam.look(top(""));
@@ -53,7 +53,7 @@ scene("navod-strom-vejir", async (name) => {
   cam.poster();
   await cam.hold(1500);
   await cam.say("Vytisknete ho stejně jako strom.");
-  await cam.point(byText("Tisk a export…", "button"), 1800);
+  await cam.point(By.css("[data-tree-print]"), 1800);
   await cam.end();
 });
 

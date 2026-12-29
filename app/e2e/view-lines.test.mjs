@@ -76,5 +76,5 @@ test("vlastní čára mezi boxy a barva rámečku boxu", async () => {
   await driver.actions().sendKeys(Key.DELETE).perform();
   await driver.wait(async () => (await count("svg path.edge.manual")) === 0, 10000);
   assert.equal(await count("svg g.node"), 2);
-  await click(byText("Karta osoby", "button"));
+  await click(By.css("[data-view=card]"));
 });

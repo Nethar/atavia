@@ -40,14 +40,14 @@ test("celá fotka na výšku se natočí na obličej", async () => {
 });
 
 test("kruh ve stromu má obličej uprostřed", async () => {
-  await click(byText("Strom", "button"));
+  await click(By.css("[data-view=tree]"));
   await el(By.css(".tree svg image"));
   const at = await driver.executeScript(`
     const image = document.querySelector(".tree svg image"), circle = image.parentNode.querySelector("clipPath circle");
     const n = (e, a) => Number(e.getAttribute(a));
     return { face: n(image, "y") + 0.62 * n(image, "height"), center: n(circle, "cy"), ratio: n(image, "height") / n(image, "width") };`);
   assert.ok(Math.abs(at.ratio - 2.5) < 0.01 && Math.abs(at.face - at.center) < 5, JSON.stringify(at));
-  await click(byText("Karta osoby", "button"));
+  await click(By.css("[data-view=card]"));
   await el(button);
 });
 

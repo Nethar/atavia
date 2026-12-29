@@ -24,7 +24,7 @@ const count = async (by) => (await driver.findElements(by)).length;
 const undo = () => driver.executeScript("return document.querySelector('button[title^=\"Zpět\"]')?.title ?? ''");
 const offered = () => driver.executeScript("return [...document.querySelectorAll('.card-editor .events select option')].map((o) => o.textContent.trim())");
 async function setPrepared(on) {
-  await click(By.css("header button[title='Nastavení']"));
+  await click(By.css("button[title='Nastavení']"));
   await modal();
   const box = await settingsField("prepared-fields");
   if ((await box.isSelected()) !== on) await box.click();

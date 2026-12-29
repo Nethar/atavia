@@ -14,7 +14,7 @@ useApp();
 const current = () => driver.executeScript("return document.documentElement.dataset.theme ?? 'default'");
 
 async function openSettings() {
-  await click(By.css("header button[title='Nastavení']"));
+  await click(By.css("button[title='Nastavení']"));
   await el(By.css("[aria-modal]"));
 }
 
@@ -54,12 +54,12 @@ test("motiv se vybírá v Nastavení a zavřením okna se zapamatuje", async () 
     await gone(By.css("[aria-modal]"));
     assert.equal(await current(), theme);
     await noOverflow(`${theme}, karta osoby`);
-    await click(byText("Strom", "button"));
+    await click(By.css("[data-view=tree]"));
     // vlastní druh stromu (ne vějíř, který boxy nemá), nezávisle na předchozích testech
     await click(By.css('button[data-mode="relatives"]'));
     await el(By.css("svg g.node"));
     await noOverflow(`${theme}, strom`);
-    await click(byText("Karta osoby", "button"));
+    await click(By.css("[data-view=card]"));
   }
   // nový rodokmen je v naposledy otevřených; bez nich začne okno úvodní obrazovkou
   await driver.executeScript("localStorage.removeItem('recentFiles')");
@@ -127,7 +127,7 @@ test("světlá a tmavá podoba se vybírá v Nastavení, platí ve všech motive
   await close();
   assert.equal(await driver.executeScript("return localStorage.getItem('atavia.scheme')"), "dark");
   await driver.navigate().refresh();
-  await el(By.css("header button[title='Nastavení']"));
+  await el(By.css("button[title='Nastavení']"));
   await isDark(true, "po obnovení stránky");
 
   // zpátky podle systému

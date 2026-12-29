@@ -91,7 +91,7 @@ test("Ztráta předků: strom se vykreslí a opakovaný předek má značku", as
   await el(containing("Opakovaný Rudolf", "button"), 20000);
   await click(containing("Opakovaný Rudolf", "button"));
   await el(containing("Rudolf Opakovaný", "h1"));
-  await click(By.xpath("//div[contains(@class,'tabs')]/button[normalize-space(.)='Strom']"));
+  await click(By.css("[data-view=tree]"));
   await ancestorsTree();
   await settled();
 
