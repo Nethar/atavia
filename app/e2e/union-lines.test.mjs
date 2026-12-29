@@ -92,6 +92,23 @@ const scene = (horizontal) =>
     horizontal,
   );
 
+/** Svazek bez partnera: čárkovaná čára končí u rámečku „Partner neznámý“, který nepřekrývá žádný box. */
+async function checkUnknownPartner(what) {
+  const r = await driver.executeScript(`
+    const box = (e) => { const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom }; };
+    return {
+      unknown: [...document.querySelectorAll("g.blank.unknown")].filter((g) => g.textContent.includes("Partner neznámý")).map((g) => box(g.querySelector("rect"))),
+      dashed: [...document.querySelectorAll("path.edge.union[stroke-dasharray]")].map(box),
+      nodes: [...document.querySelectorAll("g.node rect.box")].map(box),
+    };
+  `);
+  assert.equal(r.unknown.length, 1, `${what}: jeden rámeček`);
+  const [u] = r.unknown;
+  const near = (a, gap) => a.l < u.r + gap && u.l < a.r + gap && a.t < u.b + gap && u.t < a.b + gap;
+  assert.ok(r.dashed.some((d) => near(d, 2)), `${what}: čára svazku vede k rámečku`);
+  assert.ok(!r.nodes.some((n) => near(n, -1)), `${what}: rámeček nepřekrývá osobu`);
+}
+
 async function check(what, horizontal = false) {
   await el(By.css("svg g.node"));
   await settled();
@@ -119,11 +136,20 @@ test("strom: čáry k dětem různých svazků nesplývají a popisek svatby nel
   await click(By.css("[data-view=tree]"));
   await click(By.css('button[data-mode="descendants"]'));
   await check("na výšku");
+  await checkUnknownPartner("na výšku");
   await treeLook();
   await click(By.xpath("//aside[contains(@class,'tree-settings')]//button[normalize-space(.)='Na šířku']"));
   await check("na šířku", true);
+  await checkUnknownPartner("na šířku");
   await treeLook();
   await click(By.xpath("//aside[contains(@class,'tree-settings')]//button[normalize-space(.)='Na výšku']"));
+  await settled();
+  await treeLook();
+  await click(By.css("[data-option='partner-below']"));
+  await settled();
+  await checkUnknownPartner("partner pod osobou");
+  await treeLook();
+  await click(By.css("[data-option='partner-below']"));
   await settled();
 });
 

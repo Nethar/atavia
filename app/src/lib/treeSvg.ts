@@ -91,7 +91,7 @@ export function treeSvg(layout: Layout, opt: TreeSvgOptions = {}): string {
   for (const b of layout.blanks ?? []) {
     const bar = b.sex === "Male" ? "#4a86e8" : "#e06c9f";
     out.push(
-      `<g transform="translate(${b.x} ${b.y})"><rect width="${b.w}" height="${BOX_H}" rx="8" ${b.unknown ? 'fill="#eceef1" stroke="#9aa1ab"' : 'fill="#ffffff" stroke="#9aa1ab" stroke-dasharray="5 4"'}/><rect x="0" y="8" width="4" height="${BOX_H - 16}" fill="${bar}" opacity="0.35"/>${b.unknown ? `<text x="${b.w / 2}" y="${BOX_H / 2 + 4}" font-size="12" font-style="italic" fill="#5f6670" text-anchor="middle">${escapeXml(t().card.fatherUnknown)}</text>` : ""}${(b.rows ?? []).map(rowSvg).join("")}</g>`,
+      `<g transform="translate(${b.x} ${b.y})"><rect width="${b.w}" height="${BOX_H}" rx="8" ${b.unknown || b.partner ? 'fill="#eceef1" stroke="#9aa1ab"' : 'fill="#ffffff" stroke="#9aa1ab" stroke-dasharray="5 4"'}/><rect x="0" y="8" width="4" height="${BOX_H - 16}" fill="${bar}" opacity="0.35"/>${b.unknown || b.partner ? `<text x="${b.w / 2}" y="${BOX_H / 2 + 4}" font-size="12" font-style="italic" fill="#5f6670" text-anchor="middle">${escapeXml(b.partner ? t().card.unknownPartner : t().card.fatherUnknown)}</text>` : ""}${(b.rows ?? []).map(rowSvg).join("")}</g>`,
     );
   }
   for (const n of layout.nodes) {

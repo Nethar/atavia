@@ -210,6 +210,6 @@ export function withEvidence(layout: Layout, e: Evidence, x: Extras): { layout: 
   const minY = Math.min(layout.minY, ...pills.map((r) => r.y));
   const width = Math.max(layout.minX + layout.width, ...pills.map((r) => r.x + r.w)) - minX;
   const height = Math.max(layout.minY + layout.height, ...pills.map((r) => r.y + ROW_H)) - minY;
-  const blanks = layout.blanks?.map((b) => b.unknown ? b : ({ ...b, rows: (["birth", "death"] as const).map((name, i) => row(`${name}${b.key}`, name, NOTHING, false, inBox(b.w, i), x.font, false)) }));
+  const blanks = layout.blanks?.map((b) => b.unknown || b.partner ? b : ({ ...b, rows: (["birth", "death"] as const).map((name, i) => row(`${name}${b.key}`, name, NOTHING, false, inBox(b.w, i), x.font, false)) }));
   return { layout: { ...layout, minX, minY, width, height, nodes, pills, legend: { extras: EXTRAS.filter((k) => x.shown.includes(k)), unverified: nodes.some((n) => n.nameMark) }, ...(blanks ? { blanks } : {}) }, targets };
 }
