@@ -54,6 +54,9 @@ export function kindOf(name) {
   return null;
 }
 
+/** Přenosná verze (ZIP). Počítá se i do Windows; sama se neaktualizuje, takže kopii update_ nemá. */
+export const isPortable = (name) => /-portable\.zip$/.test(name) && !name.startsWith(UPDATE_PREFIX);
+
 /** Aktuální počty u všech vydání; soubory bez čísla verze dostanou verzi souseda nahraného nejblíž. */
 async function currentCounts() {
   const assets = [];
@@ -164,6 +167,7 @@ export function aggregate(snapshots) {
         macUpdate: 0,
         winUpdate: 0,
         linuxUpdate: 0,
+        portable: null, // z toho přenosná verze (už je ve windows); null = verze ji neměla
         split: false, // nové instalace jdou odlišit od aktualizací na všech systémech
         daily: {},
         series: [],
@@ -189,7 +193,10 @@ export function aggregate(snapshots) {
       if (!v.released || a.a < v.released) v.released = a.a;
       touched.add(v);
       if (kind === "winUpdate" || kind === "linuxUpdate") v.split = true;
+      const portable = isPortable(a.n);
+      if (portable) v.portable ??= 0;
       if (!delta) continue;
+      if (portable) v.portable += delta;
       v.total += delta;
       v[kind] += delta;
       if (fromBefore) v.before += delta;

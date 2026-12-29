@@ -264,7 +264,7 @@
   {
     const table = document.getElementById("table");
     const head = html("tr", undefined, html("thead", undefined, table));
-    for (const h of ["Verze", "Vydáno", "Celkem", "Windows", "Linux", "macOS", "Nové instalace", "Aktualizace", "Za 1 den", "Za 3 dny", "Za 7 dní", "Nejvíc za den"])
+    for (const h of ["Verze", "Vydáno", "Celkem", "Windows", "Linux", "macOS", "Nové instalace", "Přenosná", "Aktualizace", "Za 1 den", "Za 3 dny", "Za 7 dní", "Nejvíc za den"])
       html("th", h, head);
     const body = html("tbody", undefined, table);
     const within = (v, n) => {
@@ -285,7 +285,8 @@
         num(v.windows + winUpdate),
         num(v.linux + linuxUpdate),
         num(v.macos + v.macUpdate),
-        v.split ? num(v.total - updates) : "–",
+        v.split ? num(v.total - updates - (v.portable ?? 0)) : "–",
+        v.portable == null ? "–" : num(v.portable),
         v.split ? num(updates) : "–",
         within(v, 1),
         within(v, 3),
@@ -313,6 +314,6 @@
       }
     };
     show(FIRST);
-    if (!versions.length) html("td", "Zatím žádná data.", html("tr", undefined, body), { colSpan: 12 });
+    if (!versions.length) html("td", "Zatím žádná data.", html("tr", undefined, body), { colSpan: 13 });
   }
 })();
