@@ -677,7 +677,6 @@ export const cs = {
     settingsTitle: "Druh stromu, rozložení a vzhled boxů v panelu vedle stromu",
     settingsHeading: "Nastavení stromu",
     sectionLayout: "Rozložení",
-    sectionBoxes: "Boxy",
     union: "Svazek",
     orientation: "Orientace stromu",
     vertical: "Na výšku",
@@ -698,7 +697,7 @@ export const cs = {
     /** Nastavení stromu: jak stojí otcova a matčina větev předků (popisek, bublina, dvě možnosti). */
     coupleLines: "Čára mezi partnery",
     coupleLinesTitle: "U šikmých spojnic vede k dítěti čára od každého rodiče. Bez této volby zmizí čára mezi rodiči, zůstane jen tam, kde je u ní popisek svatby.",
-    ancestry: "Předci",
+    ancestry: "Zarovnání",
     ancestryTitle: "Partneři u sebe: manželé stojí hned vedle sebe, jejich rodiče mohou být stranou. Dítě pod rodiči: dítě je přesně uprostřed pod rodiči, ti jsou ale ve velkém stromu daleko od sebe. Co nejužší: totéž, ale kratší větev se zasune pod sousední.",
     ancestryCouples: "partneři u sebe",
     ancestryCentered: "dítě pod rodiči",
@@ -709,8 +708,6 @@ export const cs = {
     fitAll: "Celý strom",
     saveView: "Upravit rozložení",
     saveViewTitle: "Otevře strom jako zobrazení, ve kterém můžete boxy přesouvat, přidávat komentáře a barvy",
-    boxStyle: "Vzhled boxů…",
-    boxStyleTitle: "Které údaje boxy ukazují, portréty a popisky svateb",
     printExport: "Tisk a export…",
     /** Místní nabídka boxu. */
     openCard: "Otevřít kartu osoby",
@@ -804,7 +801,7 @@ export const cs = {
     divorce_place: "místo rozvodu",
   } as Record<string, string>,
 
-  /** Vysvětlení údajů v okně Vzhled boxů (po najetí myší na čip). */
+  /** Vysvětlení údajů v okně Obsah boxů (po najetí myší na čip). */
   boxTokenHints: {
     given: "Křestní jméno (i více jmen, např. Jan Karel).",
     surname: "Příjmení. U žen rodné, nebo po sňatku podle volby Nastavení › Vzhled › Jména žen.",
@@ -897,7 +894,7 @@ export const cs = {
     portraitLeft: "vlevo vedle jména",
     portraitTopTitle: "Portrét nad jménem: boxy jsou užší a vyšší, strom s mnoha osobami se tolik neroztáhne do šířky",
     wedding: "Popisek svatby u partnerů",
-    weddingTitle: "Datum svatby na spojnici partnerů (celé znění popisku je v okně Vzhled boxů)",
+    weddingTitle: "Datum svatby na spojnici partnerů (celé znění popisku je v okně Obsah boxů)",
     weddingLine: (n: number) => `Popisek svatby, řádek ${n}`,
     preview: "Náhled",
     /** Smyšlená osoba v náhledu. */

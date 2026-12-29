@@ -1,4 +1,4 @@
-// Písmo stromu (Vzhled boxů › Vzhled › Písmo): platí pro celý strom na obrazovce i v obrázku,
+// Písmo stromu (⚙ Nastavení › Písmo): platí pro celý strom na obrazovce i v obrázku,
 // boxy jsou široké podle něj a strom v Moje stromy může mít jiné. Data jsou syntetická.
 import { after, test } from "node:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -40,7 +40,7 @@ after(async () => {
 
 useApp();
 
-/** Vybere písmo na záložce Vzhled otevřeného okna; náhled je hned v něm. */
+/** Vybere písmo na záložce Vzhled otevřeného okna upraveného stromu; náhled je hned v něm. */
 async function pick(font) {
   await click(By.id("box-tab-look"));
   await driver.executeScript(
@@ -108,8 +108,11 @@ test("písmo stromu: obrazovka, šířka boxů, obrázek a vlastní písmo v Moj
   const images = new Set();
   for (const [font, family] of [["serif", "Atavia Serif"], ["classic", "Atavia Garamond"], ["typewriter", "Atavia Typewriter"], ["narrow", "Atavia Narrow"], ["script", "Atavia Script"]]) {
     await treeLook();
-    await click(By.xpath("//button[contains(normalize-space(.),'Vzhled boxů')]"));
-    assert.match(await pick(font), new RegExp(family));
+    await driver.executeScript(
+      "arguments[0].value = arguments[1]; arguments[0].dispatchEvent(new Event('change', { bubbles: true }))",
+      await el(By.css("aside.tree-settings [data-option='font']")),
+      font,
+    );
     await drawn(family);
     assert.equal(JSON.parse(await driver.executeScript("return localStorage.getItem('treeBox')")).font, font);
     await driver.executeScript("window.__png = null");
@@ -122,7 +125,7 @@ test("písmo stromu: obrazovka, šířka boxů, obrázek a vlastní písmo v Moj
   await el(By.css("svg[data-ready]"));
   await drawn("Atavia Script");
   await click(By.xpath("//button[normalize-space(.)='Vzhled…']"));
-  await pick("serif");
+  assert.match(await pick("serif"), /Atavia Serif/);
   await drawn("Atavia Serif");
   assert.equal(JSON.parse(await driver.executeScript("return localStorage.getItem('treeBox')")).font, "script");
   await click(byText("Hotovo", "button"));

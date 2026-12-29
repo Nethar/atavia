@@ -59,9 +59,7 @@ scene("příprava rodokmenu", async () => {
 scene("dolozene", async (name) => {
   await click(By.css("[data-view=tree]"));
   await ancestorsTree();
-  await click(By.css("[data-tree-settings]"));
   await click(By.css("[data-option=evidence]"));
-  await click(By.css("[data-tree-settings]"));
   await generations(3);
   await showList(false);
   await whole();

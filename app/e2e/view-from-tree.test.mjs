@@ -143,7 +143,7 @@ test("s „Co je doložené“ upravit rozložení nejde a nabídka řekne proč
   await click(By.css('button[data-mode="relatives"]'));
   await ancestorsTree();
   await treeLook();
-  await click(By.css("input[data-option='evidence']"));
+  await click(By.css("[data-option='evidence']"));
   await click(By.css("button.my-trees"));
   const item = await el(By.xpath('//button[@role="menuitem"][contains(., "Upravit rozložení")]'));
   assert.equal(await item.isEnabled(), false);

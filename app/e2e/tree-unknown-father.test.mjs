@@ -50,7 +50,7 @@ const invoke = (cmd, args) =>
     args,
   );
 const mode = (m) => click(By.css(`button[data-mode="${m}"]`));
-const option = (name) => click(By.css(`input[data-option='${name}']`));
+const option = (name) => click(By.css(`[data-option='${name}']`));
 /** Texty rámečků „otec neznámý“ a počet prázdných míst v zobrazeném stromu. */
 const boxes = () =>
   driver.executeScript(
