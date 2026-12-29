@@ -83,10 +83,10 @@ test("nový rodokmen z vybraných osob ukáže ve stromu jen je", async () => {
   await treeShows("Adam");
 });
 
-/** Soubor › Naposledy otevřené › soubor (v popisku má celou cestu). */
+/** Soubor › Naposledy otevřené › soubor. Hledá se jen podle názvu: zpětná lomítka cesty na Windows by XPath nesnesl. */
 async function openRecent(file) {
   await menu("Soubor", "Naposledy otevřené");
-  await click(By.xpath(`//button[@role='menuitem'][@title=${JSON.stringify(file)}]`));
+  await click(By.xpath(`//button[@role='menuitem'][contains(@title, ${JSON.stringify(path.basename(file))})]`));
 }
 
 test("jiný rodokmen z nabídky Soubor ukáže ve stromu svoje osoby", async () => {
