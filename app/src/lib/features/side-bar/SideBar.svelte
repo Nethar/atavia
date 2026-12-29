@@ -1,6 +1,7 @@
 <script lang="ts">
   // Svislý pruh vlevo: nahoře přepínání Karta / Strom, pod ním vlastní tlačítka, dole seznam osob
   // a Nastavení. Jde zúžit na samotné ikony.
+  import { onDestroy } from "svelte";
   import ContextMenu from "$lib/ContextMenu.svelte";
   import Icon from "$lib/Icon.svelte";
   import { t } from "$lib/i18n";
@@ -9,6 +10,7 @@
   import { tx as fieldsTx } from "$lib/features/person-fields/texts";
   import { ACTIONS, MAX_ACTIONS, menuItem, type ActionId } from "./actions";
   import PickActions from "./PickActions.svelte";
+  import { reorder } from "./reorder.svelte";
   import { sideBar } from "./state.svelte";
   import { tx } from "./texts";
 
@@ -46,16 +48,21 @@
   let menu = $state<{ x: number; y: number; id: ActionId } | null>(null);
   let pickButton = $state<HTMLElement | null>(null);
   function pick() {
+    if (picking) return void (picking = null);
     const r = pickButton!.getBoundingClientRect();
     picking = { x: r.right + 10, y: r.top };
   }
+  const order = reorder();
+  onDestroy(order.cancel);
   const menuFor = (id: ActionId) => [
-    { label: tx().remove, action: () => sideBar.toggleAction(id) },
+    { label: tx().up, disabled: sideBar.actions[0] === id, action: () => sideBar.moveAction(id, sideBar.actions.indexOf(id) - 1) },
+    { label: tx().down, disabled: sideBar.actions.at(-1) === id, action: () => sideBar.moveAction(id, sideBar.actions.indexOf(id) + 1) },
+    { label: tx().remove, separator: true, action: () => sideBar.toggleAction(id) },
     { label: tx().change, action: pick },
   ];
 </script>
 
-<nav class="bar" class:thin={sideBar.thin} class:low style:width="{sideBar.width}px" aria-label={tx().bar} bind:clientHeight={height} data-side-bar data-list={listShown ? "shown" : "hidden"}>
+<nav class="bar" class:thin={sideBar.thin} class:low class:picking style:width="{sideBar.width}px" aria-label={tx().bar} bind:clientHeight={height} data-side-bar data-list={listShown ? "shown" : "hidden"}>
   <button class="view" class:on={active === "card"} aria-pressed={active === "card"} title={t().tabs.card} aria-label={t().tabs.card} onclick={() => onview("card")} data-view="card">
     <Icon name="card" size={sideBar.thin ? 21 : 26} /><span>{tx().card}</span>
   </button>
@@ -68,7 +75,13 @@
       title={tx().long[a.id]}
       aria-label={tx().long[a.id]}
       disabled={!a.item?.action || a.item.disabled}
-      onclick={() => a.item?.action?.()}
+      class:dragged={order.drag?.id === a.id}
+      onpointerdown={(e) => order.down(e, a.id)}
+      onclick={(e) => {
+        if (order.isDrop(e)) return;
+        picking = null;
+        a.item?.action?.();
+      }}
       oncontextmenu={(e) => {
         e.preventDefault();
         menu = { x: e.clientX, y: e.clientY, id: a.id };
@@ -97,6 +110,12 @@
     <Icon name={sideBar.thin ? "wider" : "thinner"} size={15} />
   </button>
 </nav>
+{#if order.drag}
+  {#if order.drag.line}
+    <div class="line" style:left="{order.drag.line.x}px" style:top="{order.drag.line.y}px" style:width="{order.drag.line.w}px" data-action-line></div>
+  {/if}
+  <div class="ghost" style:left="{order.drag.x}px" style:top="{order.drag.y}px">{tx().long[order.drag.id]}</div>
+{/if}
 {#if picking}<PickActions {...picking} onclose={() => ((picking = null), pickButton?.focus())} />{/if}
 {#if menu}<ContextMenu x={menu.x} y={menu.y} items={menuFor(menu.id)} onclose={() => (menu = null)} />{/if}
 
@@ -105,6 +124,8 @@
     flex: none; box-sizing: border-box; display: flex; flex-direction: column; gap: 0.2rem; padding: 0.4rem 0.1rem;
     overflow: hidden auto; scrollbar-width: none; background: var(--panel-2); border-right: 1px solid var(--border);
   }
+  /* při výběru tlačítek jde pruh dál používat, hlavně tlačítka seřadit */
+  .picking { position: relative; z-index: 41; }
   button {
     flex: none; display: flex; flex-direction: column; align-items: center; gap: 0.2rem; padding: 0.45rem 0 0.35rem;
     border-color: transparent; background: transparent; box-shadow: none; color: var(--muted); font-size: 0.7rem;
@@ -121,4 +142,11 @@
   .low button:not(.view, .width), .thin button { padding: 0.4rem 0; }
   .thin .pick { margin: 0.15rem 0.2rem; padding: 0.2rem 0; }
   .thin .width { padding: 0.25rem 0; }
+  .dragged { opacity: 0.4; }
+  .line { position: fixed; z-index: 42; height: 4px; margin-top: -2px; border-radius: 2px; background: var(--accent); pointer-events: none; }
+  .ghost {
+    position: fixed; z-index: 43; transform: translate(14px, 10px); padding: 0.3rem 0.7rem; pointer-events: none; white-space: nowrap; font-size: 0.85rem;
+    border: 1px solid var(--accent); border-radius: var(--radius); background: var(--panel); color: var(--accent); box-shadow: var(--shadow-lg);
+  }
+  :global(html.action-dragging) { user-select: none; -webkit-user-select: none; }
 </style>
