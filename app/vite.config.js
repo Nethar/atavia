@@ -44,6 +44,8 @@ export default defineConfig(() => ({
     port: 1420,
     strictPort: true,
     host: host || "127.0.0.1",
+    // písma stromu jsou u jádra (features/tree-font)
+    fs: { allow: ["../crates/atavia-core/fonts"] },
     hmr: host
       ? {
           protocol: "ws",

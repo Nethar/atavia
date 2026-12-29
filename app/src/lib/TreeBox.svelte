@@ -101,7 +101,7 @@
   :global(.node.Male) .bar { fill: var(--male); }
   :global(.node.Female) .bar { fill: var(--female); }
   text { fill: var(--muted); font-size: 12px; }
-  text.bold { fill: currentColor; font-weight: 600; font-size: 14px; font-family: var(--font-name); }
+  text.bold { fill: currentColor; font-weight: var(--tree-bold, 600); font-size: 14px; font-family: var(--font-name); }
   :global(.node.colored) text { fill: #4b5058; }
   :global(.node.colored) text.bold { fill: #1d2025; }
   /* neověřený otec nebo matka (Co je doložené): stejná žlutá jako údaj bez zápisu */

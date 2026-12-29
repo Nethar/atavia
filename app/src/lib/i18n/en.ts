@@ -738,6 +738,9 @@ const messages: Translation = {
     portraitTop: "above the name",
     // záložky okna Vzhled boxů
     tabs: { content: "Content", look: "Appearance", wedding: "Marriage" },
+    font: "Font:",
+    fontTitle: "Font of the whole tree, the same in print and export",
+    fonts: { default: "Standard", serif: "Serif", classic: "Classic", script: "Script" },
     youngDead: "Children who died under",
     youngDeadAfter: "years smaller and grey",
     youngDeadTitle: "In trees, My trees and print, children who died young get smaller text and a grey frame",

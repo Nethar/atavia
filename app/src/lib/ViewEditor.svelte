@@ -44,6 +44,7 @@
     type BoxStyle,
     type Details,
   } from "./boxStyle";
+  import { treeFontStyle } from "./features/tree-font/fonts.svelte";
   import { BADGE_R, type BendHandle } from "./treeLayout";
   import {
     COLORS,
@@ -993,6 +994,7 @@
       onpointercancel={onUp}
       oncontextmenu={backgroundMenu}
       class:dragging={drag?.moved}
+      style={treeFontStyle(boxStyle.font)}
       data-ready={readyFor !== null && readyFor === current && !fitPending ? "1" : undefined}
     >
       {#if layout}

@@ -3,6 +3,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { BoxStyle, Fields } from "$lib/boxStyle";
 import { cutToWidth, textWidth } from "$lib/boxStyle";
+import type { TreeFont } from "$lib/features/tree-font/fonts.svelte";
 import { eventLabel } from "$lib/labels";
 import { BOX_W, type Edge, type Layout } from "$lib/treeLayout";
 import { treeFile } from "$lib/readOnly.svelte";
@@ -80,6 +81,8 @@ export interface Extras {
   shown: Extra[];
   /** Načtené údaje osob (`box_details`), bydliště a povolání jsou v nich hlavní (★), jinak první. */
   fields: Map<number, Fields>;
+  /** Písmo stromu. */
+  font?: TreeFont;
 }
 const extrasOf = (x: Extras, id: number) => EXTRAS.filter((k) => x.shown.includes(k) && x.fields.get(id)?.[k]).map((kind) => ({ kind, text: x.fields.get(id)![kind] }));
 /** U bydliště stačí obec, zbytek je v bublině. */
@@ -113,7 +116,7 @@ function factTip(f: EvidenceFact, name: "birth" | "marriage" | "death", locked: 
   return [f.state === "unknown" ? "" : head, f.unverified ? tx().unverifiedTip : "", f.note ? tx().verify(f.note) : "", action].filter(Boolean).join("\n");
 }
 
-const rowWidth = (text: string) => textWidth(text, false) + ROW_TEXT + ROW_CHECK + 3;
+const rowWidth = (text: string, font?: TreeFont) => textWidth(text, false, font) + ROW_TEXT + ROW_CHECK + 3;
 
 /** Šířky boxů podle jména (`names`) a řádků s údaji. */
 export function evidenceWidths(people: PersonRef[], e: Evidence, names: Map<number, number> | undefined, x: Extras): Map<number, number> | undefined {
@@ -121,7 +124,7 @@ export function evidenceWidths(people: PersonRef[], e: Evidence, names: Map<numb
   return new Map(
     people.map((p) => {
       const ev = e.people.get(p.id);
-      const rows = ev ? Math.max(rowWidth(factText(ev.birth)), rowWidth(factText(ev.death)), ...extrasOf(x, p.id).map((e) => textWidth(extraText(e), false) + ROW_TEXT + 3)) + LEFT + RIGHT : 0;
+      const rows = ev ? Math.max(rowWidth(factText(ev.birth), x.font), rowWidth(factText(ev.death), x.font), ...extrasOf(x, p.id).map((e) => textWidth(extraText(e), false, x.font) + ROW_TEXT + 3)) + LEFT + RIGHT : 0;
       return [p.id, Math.round(Math.max(MIN_W, names.get(p.id) ?? 0, Math.min(MAX_W, rows)))];
     }),
   );
@@ -129,7 +132,7 @@ export function evidenceWidths(people: PersonRef[], e: Evidence, names: Map<numb
 
 const NOTHING: EvidenceFact = { state: "unknown", event: null, kind: "", date: "", place: "", unverified: false, note: "", cited: [] };
 
-function row(key: string, name: "birth" | "marriage" | "death", f: EvidenceFact, locked: boolean, at: { x: number; y: number; w: number }, active = true): FactRow {
+function row(key: string, name: "birth" | "marriage" | "death", f: EvidenceFact, locked: boolean, at: { x: number; y: number; w: number }, font?: TreeFont, active = true): FactRow {
   const living = f.state === "living";
   const room = at.w - ROW_TEXT - (f.state === "record" ? ROW_CHECK : 6);
   return {
@@ -137,23 +140,23 @@ function row(key: string, name: "birth" | "marriage" | "death", f: EvidenceFact,
     ...at,
     tone: f.state === "living" ? "plain" : f.state,
     letter: living ? "" : tx().letters[name],
-    text: cutToWidth(factText(f), room),
+    text: cutToWidth(factText(f), room, font),
     ...(active && !living ? { tip: factTip(f, name, locked) } : {}),
   };
 }
 
 /** Řádek O: na výšku pod rodiči na čáře k dítěti, na šířku v mezeře mezi nimi. */
-function pill(layout: Layout, edge: Edge, e: Evidence): FactRow | null {
+function pill(layout: Layout, edge: Edge, e: Evidence, font?: TreeFont): FactRow | null {
   if (edge.couple === undefined || !edge.mid) return null;
   const u = edge.couple === null ? undefined : e.unions.get(edge.couple);
   // než se údaje načtou, řádek se neukáže
   if (edge.couple !== null && !u) return null;
   const f = u?.marriage ?? NOTHING;
-  const w = Math.round(Math.min(MAX_W, Math.max(MIN_W, rowWidth(factText(f)))));
+  const w = Math.round(Math.min(MAX_W, Math.max(MIN_W, rowWidth(factText(f), font))));
   const [mx, my] = edge.mid;
   const half = (layout.boxH ?? BOX_H) / 2;
   const y = layout.orientation === "horizontal" ? my - ROW_H / 2 : layout.flipped ? my - half - PILL_GAP - ROW_H : my + half + PILL_GAP;
-  return row(`O${edge.key}`, "marriage", f, !!u && isLocked(u), { x: mx - w / 2, y, w }, !!u);
+  return row(`O${edge.key}`, "marriage", f, !!u && isLocked(u), { x: mx - w / 2, y, w }, font, !!u);
 }
 
 /** Doplní do rozvržení barevné řádky a legendu; `targets` je, co který řádek otevře. */
@@ -165,7 +168,7 @@ export function withEvidence(layout: Layout, e: Evidence, x: Extras): { layout: 
     const w = n.w ?? layout.boxW ?? BOX_W;
     const rows: FactRow[] = ev
       ? (["birth", "death"] as const).map((name, i) => {
-          const r = row(`${name}${n.key}`, name, ev[name], isLocked(ev), inBox(w, i));
+          const r = row(`${name}${n.key}`, name, ev[name], isLocked(ev), inBox(w, i), x.font);
           if (r.tip) targets.set(r.key, { people: [n.person.id], locked: isLocked(ev), fact: ev[name], kinds: SHOWN[name] });
           return r;
         })
@@ -178,7 +181,7 @@ export function withEvidence(layout: Layout, e: Evidence, x: Extras): { layout: 
         y: at.y - 4 + i * EXTRA_GAP,
         tone: "plain",
         letter: "",
-        text: cutToWidth(extraText(e), at.w - ROW_TEXT),
+        text: cutToWidth(extraText(e), at.w - ROW_TEXT, x.font),
         extra: { kind: e.kind, hint: `${t().boxTokens[e.kind]}: ${e.text}` },
       });
     });
@@ -186,11 +189,11 @@ export function withEvidence(layout: Layout, e: Evidence, x: Extras): { layout: 
     return { ...n, rows, headH: HEAD_H, ...(unsure ? { nameMark: tx().unverifiedParent[n.person.sex === "Male" ? "father" : n.person.sex === "Female" ? "mother" : "parent"] } : {}) };
   });
   const pills = layout.edges.flatMap((edge) => {
-    const r = pill(layout, edge, e);
+    const r = pill(layout, edge, e, x.font);
     const u = edge.couple ? e.unions.get(edge.couple) : undefined;
     if (r?.tip && u) targets.set(r.key, { people: u.people, locked: isLocked(u), fact: u.marriage, family: u.id });
     return r ? [r] : [];
   });
-  const blanks = layout.blanks?.map((b) => b.unknown ? b : ({ ...b, rows: (["birth", "death"] as const).map((name, i) => row(`${name}${b.key}`, name, NOTHING, false, inBox(b.w, i), false)) }));
+  const blanks = layout.blanks?.map((b) => b.unknown ? b : ({ ...b, rows: (["birth", "death"] as const).map((name, i) => row(`${name}${b.key}`, name, NOTHING, false, inBox(b.w, i), x.font, false)) }));
   return { layout: { ...layout, nodes, pills, legend: { extras: EXTRAS.filter((k) => x.shown.includes(k)), unverified: nodes.some((n) => n.nameMark) }, ...(blanks ? { blanks } : {}) }, targets };
 }

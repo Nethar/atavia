@@ -739,6 +739,9 @@ const messages: Translation = {
     portraitTop: "acima do nome",
     // záložky okna Vzhled boxů
     tabs: { content: "Conteúdo", look: "Aspeto", wedding: "Casamento" },
+    font: "Tipo de letra:",
+    fontTitle: "Tipo de letra de toda a árvore, igual na impressão e na exportação",
+    fonts: { default: "Normal", serif: "Com serifa", classic: "Clássico", script: "Manuscrito" },
     youngDead: "Crianças falecidas antes dos",
     youngDeadAfter: "anos menores e a cinzento",
     youngDeadTitle: "Nas árvores, nas Minhas árvores e na impressão, as crianças falecidas cedo têm letra menor e moldura cinzenta",

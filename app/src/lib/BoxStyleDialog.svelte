@@ -26,6 +26,7 @@
     ALT_DEFAULTS,
   } from "./boxStyle";
   import type { NodeBox } from "./treeLayout";
+  import { TREE_FONTS, treeFont, treeFontStyle } from "./features/tree-font/fonts.svelte";
 
   let {
     style,
@@ -203,12 +204,12 @@
     const wedding = draft.wedding
       .filter((l) => l.trim())
       .map((l) => fillLine(l, (tok) => (tok === tokenName("wedding") ? sampleUnion.wedding : tok === tokenName("wedding_place") ? sampleUnion.wedding_place : "")));
-    return { node, ...size, wedding, photo: draft.photo, top: portraitOnTop(draft) };
+    return { node, ...size, wedding, photo: draft.photo, top: portraitOnTop(draft), font: draft.font };
   }
 </script>
 
 {#snippet box(p: ReturnType<typeof previewOf>, clipId: string)}
-  <svg width={p.boxW + 2} height={p.boxH + 2 + (p.wedding.length ? 44 : 0)} viewBox="0 0 {p.boxW + 2} {p.boxH + 2 + (p.wedding.length ? 44 : 0)}">
+  <svg style={treeFontStyle(p.font)} width={p.boxW + 2} height={p.boxH + 2 + (p.wedding.length ? 44 : 0)} viewBox="0 0 {p.boxW + 2} {p.boxH + 2 + (p.wedding.length ? 44 : 0)}">
     <g class="node Male" transform="translate(1 1)">
       <TreeBox node={p.node} w={p.boxW} h={p.boxH} photo={p.photo} portraitTop={p.top} sample {clipId} />
     </g>
@@ -291,6 +292,14 @@
           <label class="check"><input type="radio" name="portrait-place" checked={!draft.portraitTop} disabled={draft.photo === "none"} onchange={() => (draft.portraitTop = false)} /> {t().boxStyle.portraitLeft}</label>
           <label class="check" title={t().boxStyle.portraitTopTitle}><input type="radio" name="portrait-place" checked={!!draft.portraitTop} disabled={draft.photo === "none"} onchange={() => (draft.portraitTop = true)} /> {t().boxStyle.portraitTop}</label>
         </div>
+
+        <label class="row" title={t().boxStyle.fontTitle}>
+          <span class="muted">{t().boxStyle.font}</span>
+          <select data-option="font" value={draft.font ?? ""} onchange={(e) => (draft.font = treeFont(e.currentTarget.value))}>
+            <option value="">{t().boxStyle.fonts.default}</option>
+            {#each TREE_FONTS as f (f)}<option value={f}>{t().boxStyle.fonts[f]}</option>{/each}
+          </select>
+        </label>
 
         <div class="row" title={t().boxStyle.youngDeadTitle}>
           <label class="check"><input type="checkbox" data-option="young-dead" checked={!!draft.youngDead} onchange={(e) => (draft.youngDead = (e.currentTarget as HTMLInputElement).checked ? youngAge : undefined)} /> {t().boxStyle.youngDead}</label>

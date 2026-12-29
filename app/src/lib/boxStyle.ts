@@ -7,6 +7,7 @@ import { BOX_H, BOX_W, splitName, years, type Layout } from "./treeLayout";
 import type { PersonRef } from "./types";
 import { nameMode } from "./nameDisplay.svelte";
 import { diedYoung } from "./features/marks/marks.svelte";
+import { measuredFamily, treeFont, type TreeFont } from "./features/tree-font/fonts.svelte";
 
 export interface BoxLine {
   text: string;
@@ -34,6 +35,8 @@ export interface BoxStyle {
    * Chybí = výchozí barvy podle motivu (a ve tmavém motivu tmavé).
    */
   altColors?: [string, string];
+  /** Písmo celého stromu (chybí = běžné). */
+  font?: TreeFont;
 }
 
 /** Přednastavené barvy střídání generací (jak vypadají ve světlém výchozím motivu). */
@@ -156,6 +159,7 @@ export function normalizeStyle(raw: unknown): BoxStyle {
     ...(youngLimit(s.youngDead) ? { youngDead: youngLimit(s.youngDead) } : {}),
     ...(s.altGen ? { altGen: true } : {}),
     ...(altColors(s.altColors) ? { altColors: altColors(s.altColors) } : {}),
+    ...(treeFont(s.font) ? { font: treeFont(s.font) } : {}),
   };
 }
 
@@ -235,7 +239,7 @@ let measureCtx: CanvasRenderingContext2D | null | undefined;
 let fontsAt = 0;
 let fonts = { name: "system-ui, sans-serif", text: "system-ui, sans-serif" };
 /** Šířka textu v bodech písmem boxu (TreeBox); bez plátna odhad podle počtu znaků. */
-export function textWidth(text: string, bold: boolean): number {
+export function textWidth(text: string, bold: boolean, font?: TreeFont): number {
   if (measureCtx === undefined) measureCtx = typeof document === "undefined" ? null : document.createElement("canvas").getContext("2d");
   if (!measureCtx) return text.length * (bold ? 7.8 : 6.4);
   // písma podle motivu vzhledu (zjišťují se nejvýš jednou za sekundu)
@@ -247,7 +251,9 @@ export function textWidth(text: string, bold: boolean): number {
     };
     fontsAt = Date.now();
   }
-  measureCtx.font = bold ? `600 14px ${fonts.name}` : `12px ${fonts.text}`;
+  const own = measuredFamily(font);
+  if (own) measureCtx.font = `${bold ? "700 14px" : "12px"} ${own}, ${fonts.text}`;
+  else measureCtx.font = bold ? `600 14px ${fonts.name}` : `12px ${fonts.text}`;
   return measureCtx.measureText(text).width * 1.04 + 2;
 }
 
@@ -264,7 +270,7 @@ export function autoWidths(people: PersonRef[], d: Details, style: BoxStyle): Ma
     let w = 0;
     for (const l of style.lines) {
       const text = fillLine(l.text, (t) => personValue(p, f, t));
-      if (text) w = Math.max(w, textWidth(text, !!l.bold));
+      if (text) w = Math.max(w, textWidth(text, !!l.bold, style.font));
     }
     const top = portraitOnTop(style);
     // text na střed: stejný okraj vlevo i vpravo
@@ -432,8 +438,8 @@ function cut(s: string, max: number): string {
 }
 
 /** Zkrátí text (běžné písmo boxu) na šířku `room`. */
-export function cutToWidth(text: string, room: number): string {
-  while (text.length > 1 && textWidth(text, false) > room) text = text.slice(0, -2) + "…";
+export function cutToWidth(text: string, room: number, font?: TreeFont): string {
+  while (text.length > 1 && textWidth(text, false, font) > room) text = text.slice(0, -2) + "…";
   return text;
 }
 
@@ -447,7 +453,7 @@ export function personLines(p: PersonRef, f: Fields | undefined, style: BoxStyle
     const room = width - inset - 6;
     return style.lines.map((l) => {
       let text = fillLine(l.text, (t) => personValue(p, f, t));
-      while (text.length > 1 && textWidth(text, !!l.bold) > room) text = text.slice(0, -2) + "…";
+      while (text.length > 1 && textWidth(text, !!l.bold, style.font) > room) text = text.slice(0, -2) + "…";
       return { text, bold: l.bold };
     });
   }
@@ -535,6 +541,7 @@ export function decorate(layout: Layout, style: BoxStyle, d: Details): Layout {
     ...layout,
     photo: style.photo,
     portraitTop: portraitOnTop(style),
+    font: style.font,
     nodes: layout.nodes.map((n) => ({
       ...n,
       young: !!style.youngDead && !!diedYoung(n.person.id, style.youngDead),
