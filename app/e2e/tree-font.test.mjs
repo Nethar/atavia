@@ -106,7 +106,7 @@ test("písmo stromu: obrazovka, šířka boxů, obrázek a vlastní písmo v Moj
     window.__png = btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(""));
   };`);
   const images = new Set();
-  for (const [font, family] of [["serif", "Atavia Serif"], ["classic", "Atavia Garamond"], ["script", "Atavia Script"]]) {
+  for (const [font, family] of [["serif", "Atavia Serif"], ["classic", "Atavia Garamond"], ["typewriter", "Atavia Typewriter"], ["narrow", "Atavia Narrow"], ["script", "Atavia Script"]]) {
     await treeLook();
     await click(By.xpath("//button[contains(normalize-space(.),'Vzhled boxů')]"));
     assert.match(await pick(font), new RegExp(family));
@@ -115,7 +115,7 @@ test("písmo stromu: obrazovka, šířka boxů, obrázek a vlastní písmo v Moj
     await driver.executeScript("window.__png = null");
     images.add(await printed());
   }
-  assert.equal(images.size, 3, "každé písmo dá jiný obrázek");
+  assert.equal(images.size, 5, "každé písmo dá jiný obrázek");
 
   // upravený strom dostane písmo výchozího vzhledu a pak má vlastní
   await editLayout();

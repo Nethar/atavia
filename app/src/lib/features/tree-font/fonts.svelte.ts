@@ -2,19 +2,25 @@
 // takže boxy změřené v okně sedí i na papíře. Načtou se, až když je některý strom potřebuje.
 import garamondBold from "../../../../../crates/atavia-core/fonts/AtaviaGaramond-Bold.ttf?url";
 import garamond from "../../../../../crates/atavia-core/fonts/AtaviaGaramond-Regular.ttf?url";
+import narrowBold from "../../../../../crates/atavia-core/fonts/AtaviaNarrow-Bold.ttf?url";
+import narrow from "../../../../../crates/atavia-core/fonts/AtaviaNarrow-Regular.ttf?url";
 import scriptBold from "../../../../../crates/atavia-core/fonts/AtaviaScript-Bold.ttf?url";
 import script from "../../../../../crates/atavia-core/fonts/AtaviaScript-Regular.ttf?url";
 import serifBold from "../../../../../crates/atavia-core/fonts/AtaviaSerif-Bold.ttf?url";
 import serif from "../../../../../crates/atavia-core/fonts/AtaviaSerif-Regular.ttf?url";
+import typewriterBold from "../../../../../crates/atavia-core/fonts/AtaviaTypewriter-Bold.ttf?url";
+import typewriter from "../../../../../crates/atavia-core/fonts/AtaviaTypewriter-Regular.ttf?url";
 
 /** Písmo jiné než běžné (běžné = písmo programu, v tisku Noto Sans). */
-export const TREE_FONTS = ["serif", "classic", "script"] as const;
+export const TREE_FONTS = ["narrow", "serif", "classic", "typewriter", "script"] as const;
 export type TreeFont = (typeof TREE_FONTS)[number];
 
 /** `family` je název písma v jádru (render.rs), `generic` náhrada v prohlížeči SVG, který vložené písmo neumí. */
 const FONTS: Record<TreeFont, { family: string; generic: string; regular: string; bold: string }> = {
+  narrow: { family: "Atavia Narrow", generic: "sans-serif", regular: narrow, bold: narrowBold },
   serif: { family: "Atavia Serif", generic: "serif", regular: serif, bold: serifBold },
   classic: { family: "Atavia Garamond", generic: "serif", regular: garamond, bold: garamondBold },
+  typewriter: { family: "Atavia Typewriter", generic: "monospace", regular: typewriter, bold: typewriterBold },
   script: { family: "Atavia Script", generic: "cursive", regular: script, bold: scriptBold },
 };
 

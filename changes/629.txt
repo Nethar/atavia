@@ -1,1 +1,1 @@
-Nová funkce: Strom může mít jiné písmo: ve Vzhledu boxů na záložce Vzhled vyberete běžné, patkové, klasické nebo psací a stejné bude i v tisku, PDF a obrázcích.
+Nová funkce: Strom může mít jiné písmo: ve Vzhledu boxů na záložce Vzhled vyberete běžné, úzké, patkové, klasické, psací stroj nebo psací a stejné bude i v tisku, PDF a obrázcích.

@@ -9,12 +9,18 @@ FONTS = [
     ("AtaviaSerif", "Atavia Serif", "sourceserif4-SourceSerif4_opsz,wght.ttf", {"opsz": 14}),
     ("AtaviaGaramond", "Atavia Garamond", "ebgaramond-EBGaramond_wght.ttf", {}),
     ("AtaviaScript", "Atavia Script", "dancingscript-DancingScript_wght.ttf", {}),
+    # hotové řezy: běžný a tučný soubor místo osy tloušťky
+    ("AtaviaTypewriter", "Atavia Typewriter", ("CourierPrime-Regular.ttf", "CourierPrime-Bold.ttf"), {}),
+    ("AtaviaNarrow", "Atavia Narrow", ("PT_Sans-Narrow-Web-Regular.ttf", "PT_Sans-Narrow-Web-Bold.ttf"), {}),
 ]
 # písmena a interpunkce; značky (⚭ ✝ ♂ …) zůstávají na AtaviaSymbols
 RANGES = [(0x20, 0x24F), (0x259, 0x259), (0x2B0, 0x37F), (0x380, 0x52F), (0x1E00, 0x1EFF), (0x2000, 0x206F), (0x20A0, 0x20BF), (0x2116, 0x2116), (0x2122, 0x2122)]
 for file, family, source, axes in FONTS:
     for style, weight in (("Regular", 400), ("Bold", 700)):
-        font = instancer.instantiateVariableFont(TTFont(f"{SRC}/{source}"), {**axes, "wght": weight})
+        if isinstance(source, tuple):
+            font = TTFont(f"{SRC}/{source[weight == 700]}")
+        else:
+            font = instancer.instantiateVariableFont(TTFont(f"{SRC}/{source}"), {**axes, "wght": weight})
         opt = subset.Options()
         # bez slitků: usvg při náhradě chybějícího znaku čeká stejný počet znaků v obou písmech
         opt.layout_features = ["kern", "mark", "mkmk", "ccmp", "locl"]
@@ -31,6 +37,12 @@ for file, family, source, axes in FONTS:
         bold = style == "Bold"
         font["OS/2"].fsSelection = (font["OS/2"].fsSelection & ~0x61) | (0x20 if bold else 0x40)
         font["head"].macStyle = 1 if bold else 0
+        # jinak by prohlížeč šířku písmen zaokrouhlil na celé body a text by nesouhlasil se změřeným boxem
+        font["head"].flags &= ~0b11100
+        font["post"].isFixedPitch = 0
+        font["OS/2"].panose.bProportion = 0
+        for table in ("hdmx", "LTSH", "VDMX", "gasp"):
+            if table in font: del font[table]
         if "STAT" in font: del font["STAT"]
         font.save(f"{OUT}/{file}-{style}.ttf")
         cm = font.getBestCmap()
