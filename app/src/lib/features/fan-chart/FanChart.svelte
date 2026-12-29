@@ -10,10 +10,10 @@
   import { t } from "$lib/i18n";
   import ContextMenu, { type MenuItem } from "$lib/ContextMenu.svelte";
   import PrintDialog, { type PrintSource } from "$lib/PrintDialog.svelte";
-  import { fanLayout, type FanChartData, type FanColors, type FanSegment, type FanSpan } from "./fanLayout";
+  import { CLOSED_ID, fanLayout, type FanChartData, type FanColors, type FanSegment, type FanSpan } from "./fanLayout";
   import { fanSvg, legendHeight } from "./fanSvg";
   import GenStepper from "$lib/tree/GenStepper.svelte";
-  import { ALL_GENERATIONS, generationRange } from "$lib/tree/generations";
+  import { generationRange } from "$lib/tree/generations";
   import SettingsButton from "$lib/tree/SettingsButton.svelte";
   import PrintButton from "$lib/tree/PrintButton.svelte";
   import { WORDS } from "$lib/tree/toolbar";
@@ -38,7 +38,6 @@
   import CoveragePanel from "$lib/features/coverage/CoveragePanel.svelte";
   import PlaceTip from "$lib/features/coverage/PlaceTip.svelte";
   import { autoGenerations, type Coverage } from "$lib/features/coverage/coverage";
-  import { CLOSED_ID, CLOSED_PATTERN, coverageLayout } from "$lib/features/coverage/layout";
   import { coverageFooter } from "$lib/features/coverage/print";
   import { tx as coverageTx } from "$lib/features/coverage/texts";
   import { tx as settingsTx } from "$lib/features/tree-settings/texts";
@@ -73,25 +72,21 @@
     tail?: Snippet;
   } = $props();
 
-  const MIN = 4;
   const MAX = 15;
-  const GENERATIONS = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, ALL_GENERATIONS];
+  /** Kolik generací mají nejméně prázdná místa na vpisování. */
+  const BLANKS_FROM = 5;
   // vzhled si okno pamatuje
   const saved = JSON.parse(localStorage.getItem("fanLook") ?? "{}");
-  let generations = $state<number>(GENERATIONS.includes(saved.generations) ? saved.generations : 5);
   let span = $state<FanSpan>([180, 270, 360].includes(saved.span) ? saved.span : 180);
   let colors = $state<FanColors>(["line", "country", "none"].includes(saved.colors) ? saved.colors : "line");
   /** Prázdné výseče pro neznámé předky až do zvolené generace (na vpisování), výchozí vypnuto. */
   let blanks = $state(saved.blanks === true);
   $effect(() => {
-    localStorage.setItem("fanLook", JSON.stringify({ generations, span, colors, blanks, coverage }));
+    localStorage.setItem("fanLook", JSON.stringify({ span, colors, blanks, coverage }));
   });
 
   // ---- volba Pokrytí: které předky známe, které ještě hledat a kde to dál nejde ----
   let coverage = $state(saved.coverage === true);
-  /** Počet generací nastavený počítadlem; bez něj podle toho, kolik jich osoba má. */
-  let coverageGens = $state<{ root: number; value: number } | null>(null);
-  const coverageValue = $derived(coverageGens?.root === root ? coverageGens.value : null);
   let stats = $state<{ root: number; data: Coverage } | null>(null);
   $effect(() => {
     void version;
@@ -116,8 +111,14 @@
   /** Políčko, u kterého je bublina, a místo kliknutí v souřadnicích vějíře. */
   let place = $state<{ key: string; x: number; y: number } | null>(null);
 
+  /**
+   * Počet generací nastavený počítadlem u této osoby, společný pro vějíř s pokrytím i bez něj;
+   * dokud ho nikdo nezmění, řídí se tím, kolik jich osoba má.
+   */
+  let chosen = $state<{ root: number; value: number } | null>(null);
+  const chosenValue = $derived(chosen?.root === root ? chosen.value : null);
   /** Počet generací, které se načtou („všechny“ jsou nejvýš patnáct). */
-  const gens = $derived(Math.min(MAX, coverage ? Math.max(9, coverageValue ?? 0) : Math.max(MIN, generations)));
+  const gens = $derived(Math.min(MAX, Math.max(9, chosenValue ?? 0)));
   let data = $state<FanChartData | null>(null);
   $effect(() => {
     const args = { root, generations: gens };
@@ -128,32 +129,35 @@
   });
 
   const total = $derived(data?.total ?? null);
-  /** Počet ukázaných generací: nejvýš zapsané, s prázdnými místy i další. */
-  const shown = $derived(
-    coverage
-      ? Math.min(MAX, total === null ? 2 : coverageValue === null ? autoGenerations(total, Number(span)) : generationRange(coverageValue, total, 1, MAX).shown)
-      : Math.min(MAX, generationRange(generations, total, MIN, blanks ? MAX : 0).shown),
-  );
+  /** Prázdná místa jdou i za poslední zapsanou generaci. */
+  const spare = $derived(coverage || blanks ? MAX : 0);
+  /** Počet ukázaných generací. */
+  const shown = $derived.by(() => {
+    if (total === null) return 2;
+    const auto = autoGenerations(total, Number(span));
+    const wanted = chosenValue ?? (blanks && !coverage ? Math.max(BLANKS_FROM, auto) : auto);
+    return Math.min(MAX, generationRange(wanted, total, 1, spare).shown);
+  });
   const layout = $derived(
-    data && coverage
-      ? coverageLayout(data, {
-          span: Number(span) as FanSpan,
-          generations: Math.min(shown, data.generations),
-          labels: { known: coverageTx().known, unknown: coverageTx().unknown, closed: coverageTx().closed },
-        })
-      : data
+    data
       ? fanLayout({ ...data, generations: Math.min(shown, data.generations) }, {
           span: Number(span) as FanSpan,
           colors,
-          unknownCountry: tx().unknownCountry,
-          paternal: tx().paternal,
-          maternal: tx().maternal,
-          fatherUnknown: t().card.fatherUnknown,
+          coverage,
           blanks,
+          labels: {
+            unknownCountry: tx().unknownCountry,
+            paternal: tx().paternal,
+            maternal: tx().maternal,
+            fatherUnknown: t().card.fatherUnknown,
+            known: coverageTx().known,
+            unknown: coverageTx().unknown,
+            closed: coverageTx().closed,
+          },
         })
       : null,
   );
-  const placed = $derived(coverage && place ? layout?.segments.find((s) => s.key === place!.key) : undefined);
+  const placed = $derived(place ? layout?.segments.find((s) => s.key === place!.key) : undefined);
   const rootName = $derived(data?.slots.find((s) => s.number === 1)?.person.name ?? "");
   const heading = $derived(coverage ? coverageTx().title : tx().title);
   /** Pruhy a souhrn pod vějířem v tisku a obrázku. */
@@ -177,6 +181,8 @@
   /** Šířka lišty nad stromem. */
   let barW = $state(0);
   let fitKey = "";
+  /** Celý vějíř je v okně a nikdo s ním nepohnul. */
+  let fitted = false;
 
   /** Plynulý přesun pohledu; jakákoli akce na ploše ho zastaví. */
   let flight: Flight | null = null;
@@ -194,6 +200,7 @@
     scale = Math.min(1.5, Math.max(0.01, Math.min(r.width / (layout.width + 40), r.height / (layout.height + 40))));
     px = r.width / 2 - (layout.minX + layout.width / 2) * scale;
     py = r.height / 2 - (layout.minY + layout.height / 2) * scale;
+    fitted = true;
   }
   keepViewInFull({
     plane: () => svg,
@@ -201,6 +208,7 @@
     view: () => ({ tx: px, ty: py, scale }),
     set: (v) => {
       stopFlight();
+      fitted = false;
       px = v.tx;
       py = v.ty;
       scale = v.scale;
@@ -212,8 +220,9 @@
   $effect(() => {
     // skrytý vějíř (otevřená je karta) nemá rozměry, do okna se vejde, až bude vidět
     if (!layout || !svg || !canvasW || !svg.getBoundingClientRect().width) return;
-    const k = `${data?.root}|${Math.min(shown, data?.generations ?? 0)}|${span}|${coverage ? canvasW : ""}`;
-    if (k !== fitKey) {
+    const k = `${data?.root}|${chosenValue}|${span}`;
+    // přepnutí pokrytí a panel vpravo přiblíženým vějířem nepohnou
+    if (k !== fitKey || fitted) {
       fitKey = k;
       fitAll();
     }
@@ -221,6 +230,7 @@
 
   function zoomAt(factor: number, x: number, y: number) {
     stopFlight();
+    fitted = false;
     // hluboké generace mají drobné písmo, proto velké přiblížení
     const s = Math.min(MAX_SCALE, Math.max(0.01, scale * factor));
     const f = s / scale;
@@ -238,6 +248,7 @@
     if (e.ctrlKey || e.metaKey) zoomAt(Math.exp(-e.deltaY * 0.01), e.clientX - r.left, e.clientY - r.top);
     else {
       const { dx, dy } = wheelPan(e);
+      fitted = false;
       px -= dx;
       py -= dy;
     }
@@ -255,6 +266,7 @@
     if (!drag.moved && Math.hypot(dx, dy) < 4) return;
     if (!drag.moved) (e.currentTarget as Element).setPointerCapture(e.pointerId);
     drag.moved = true;
+    fitted = false;
     px = drag.px + dx;
     py = drag.py + dy;
   }
@@ -269,7 +281,7 @@
   function click(e: MouseEvent, s: FanSegment) {
     if (drag?.moved) return;
     // jméno se do políčka nevejde nebo tam nikdo není: řekne to bublina
-    place = coverage && !s.lines.length ? { key: s.key, ...planePoint(e) } : null;
+    place = s.gap || !s.lines.length ? { key: s.key, ...planePoint(e) } : null;
     if (!s.slot) return unmark();
     const id = s.slot.person.id;
     const before = root;
@@ -322,6 +334,7 @@
     if (!svg || !s.slot) return;
     const r = svg.getBoundingClientRect();
     stopFlight();
+    fitted = false;
     flight = fly({ tx: px, ty: py, scale }, segmentView(scale, s, r.width, r.height), (v) => {
       px = v.tx;
       py = v.ty;
@@ -385,11 +398,7 @@
 <div class="fan" bind:this={fanEl}>
   <div class="toolbar" class:narrow={barW < WORDS} bind:clientWidth={barW}>
     {@render lead?.()}
-    {#if coverage}
-      <GenStepper bind:value={() => coverageValue ?? shown, (value) => (coverageGens = { root, value })} {total} min={1} blanks={MAX} arrow="▲" title={tx().generations} fewer={t().tree.fewerUp} more={t().tree.moreUpGen} />
-    {:else}
-    <GenStepper bind:value={generations} {total} min={MIN} blanks={blanks ? MAX : 0} arrow="▲" title={tx().generations} fewer={t().tree.fewerUp} more={t().tree.moreUpGen} />
-    {/if}
+    <GenStepper bind:value={() => chosenValue ?? shown, (value) => (chosen = { root, value })} {total} min={1} blanks={spare} arrow="▲" title={tx().generations} fewer={t().tree.fewerUp} more={t().tree.moreUpGen} />
     <CoverageButton bind:on={coverage} />
     <SettingsButton short={barW < WORDS} />
     <span class="spacer"></span>
@@ -417,7 +426,7 @@
       onclick={clickBackground}
       class:dragging={drag?.moved}
     >
-      {#if layout?.pattern}<defs>{@html CLOSED_PATTERN}</defs>{/if}
+      {#if layout?.pattern}<defs>{@html layout.pattern}</defs>{/if}
       {#if layout}
         <g transform="translate({px} {py}) scale({scale})">
           {#each layout.segments as s (s.key)}
@@ -432,9 +441,9 @@
               onclick={(e) => click(e, s)}
               oncontextmenu={(e) => segmentMenu(e, s)}
             >
-              <path d={s.d} fill={s.fill} style:stroke-width={s.number === 1 ? undefined : s.stroke} />
+              <path d={s.d} fill={s.fill} data-tint={s.tint} style:stroke={s.number === 1 ? undefined : layout.edge} style:stroke-width={s.number === 1 ? undefined : s.stroke} />
               {#if s.lines.length}
-                <g transform="translate({s.x} {s.y}) rotate({s.angle})">
+                <g transform="translate({s.x} {s.y}) rotate({s.angle})" data-gap={s.gap ? "" : undefined}>
                   {#each s.lines as l, i (i)}
                     <text y={l.y} font-size={l.size} class:bold={l.bold} style:fill={s.ink}>{l.text}</text>
                   {/each}
@@ -443,8 +452,8 @@
               {#if s.slot}<title>{s.slot.person.name}</title>{/if}
             </g>
           {/each}
-          {#each layout.rays ?? [] as r, i (i)}<line class="ray" x1={r.x1} y1={r.y1} x2={r.x2} y2={r.y2} />{/each}
-          {#each layout.marks ?? [] as m, i (i)}
+          {#each layout.rays as r, i (i)}<line class="ray" x1={r.x1} y1={r.y1} x2={r.x2} y2={r.y2} />{/each}
+          {#each layout.marks as m, i (i)}
             <text class="outside" class:bold={m.bold} transform="translate({m.x} {m.y}) rotate({m.angle})" font-size={m.size}>{m.text}</text>
           {/each}
           {#if placed}<path class="mark" d={placed.d} />{/if}
@@ -469,7 +478,7 @@
     {#if layout?.legend.length}
       <div class="legend" class:raised={coverage && canvasW < 680}>
         {#each layout.legend as item (item.label)}
-          <span><i class:closed={item.color.includes(CLOSED_ID)} style:background={item.second ? `linear-gradient(90deg, ${item.color} 50%, ${item.second} 50%)` : item.color.includes(CLOSED_ID) ? undefined : item.color}></i>{item.label}</span>
+          <span><i class:closed={item.color.includes(CLOSED_ID)} data-tint={item.tint} style:background={item.tint || item.color.includes(CLOSED_ID) ? undefined : item.second ? `linear-gradient(90deg, ${item.color} 50%, ${item.second} 50%)` : item.color}></i>{item.label}</span>
         {/each}
       </div>
     {/if}
@@ -493,7 +502,6 @@
           <option value={360}>{tx().span360}</option>
         </select>
       </label>
-      {#if !coverage}
       <h3>{t().tree.look}</h3>
       <label>{tx().colors}
         <select bind:value={colors}>
@@ -502,7 +510,6 @@
           <option value="none">{tx().noColor}</option>
         </select>
       </label>
-      {/if}
     </SettingsPanel>
   {:else if coverage && stats?.root === root}
     <CoveragePanel data={stats.data} person={root} {shown} />
@@ -524,7 +531,13 @@
   svg { flex: 1; width: 100%; min-height: 0; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; background: var(--canvas) radial-gradient(var(--canvas-dots) 1px, transparent 1px) 0 0 / 22px 22px; }
   svg.dragging { cursor: grabbing; }
   .segment { cursor: pointer; }
-  .segment path { stroke: #ffffff; stroke-width: 1.5; }
+  .segment path { stroke: var(--canvas); stroke-width: 1.5; }
+  /* neznámí předci: odstín podle podkladu, takže sedí i v tmavém vzhledu */
+  .segment path[data-tint="father"] { fill: color-mix(in srgb, #336fc9 18%, var(--canvas)); }
+  .segment path[data-tint="mother"] { fill: color-mix(in srgb, #c04a76 18%, var(--canvas)); }
+  .segment path[data-tint="gray"] { fill: color-mix(in srgb, var(--muted) 14%, var(--canvas)); }
+  svg :global(#fan-closed rect) { fill: color-mix(in srgb, var(--muted) 16%, var(--canvas)); }
+  svg :global(#fan-closed .stripe) { fill: color-mix(in srgb, var(--muted) 42%, var(--canvas)); }
   .segment:hover path { filter: brightness(0.93); }
   .segment.root path { stroke: #c9a227; stroke-width: 2; }
   /* rámeček je stejně silný při každém přiblížení, jinak by u drobných vnějších výsečí zakryl jméno */
@@ -539,12 +552,15 @@
   text { text-anchor: middle; fill: #3f444b; }
   text.bold { font-weight: 600; fill: #1d2025; }
   .ray { stroke: var(--canvas); stroke-width: 5; pointer-events: none; }
+  .segment [data-gap] text { fill: var(--ink); }
   text.outside, text.outside.bold { fill: var(--ink); pointer-events: none; }
-  .legend i.closed { background: repeating-linear-gradient(135deg, #a9afb8 0 2px, #e4e6ea 2px 5px); }
+  .legend i.closed { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--muted) 60%, var(--panel)) 0 2px, color-mix(in srgb, var(--muted) 16%, var(--panel)) 2px 5px); }
+  .legend i[data-tint="line"] { background: linear-gradient(90deg, color-mix(in srgb, #336fc9 18%, var(--panel)) 50%, color-mix(in srgb, #c04a76 18%, var(--panel)) 50%); }
+  .legend i[data-tint="gray"] { background: color-mix(in srgb, var(--muted) 14%, var(--panel)); }
   .legend { position: absolute; left: 0.75rem; bottom: 0.6rem; display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; max-width: 60%; padding: 0.35rem 0.6rem; font-size: 0.8rem; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); }
   /* v užší ploše by zasahovala pod přiblížení vpravo dole */
   .legend.raised { bottom: 3.6rem; }
   .legend span { display: inline-flex; align-items: center; gap: 0.35rem; }
-  .legend i { width: 0.8rem; height: 0.8rem; border-radius: 3px; border: 1px solid var(--border-strong); }
+  .legend i { flex: none; width: 0.8rem; height: 0.8rem; border-radius: 3px; border: 1px solid var(--border-strong); }
   .empty-note { position: absolute; top: 0.75rem; left: 50%; transform: translateX(-50%); margin: 0; padding: 0.3rem 0.7rem; font-size: 0.85rem; color: var(--muted); background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); }
 </style>

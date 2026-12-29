@@ -55,7 +55,9 @@ export interface FanSegment {
   a2: number;
   /** Barva textu (jinak tmavá). */
   ink?: string;
-  /** Prázdné místo (volba Pokrytí): komu chybí rodič, který, a jestli ho má smysl hledat. */
+  /** Neznámý předek; v okně se výplň přizpůsobí podkladu (`fill` platí pro tisk). */
+  tint?: "father" | "mother" | "gray";
+  /** Prázdné místo: komu chybí rodič, který, a jestli ho má smysl hledat. */
   gap?: {
     child: FanSlot;
     father: boolean;
@@ -71,6 +73,8 @@ export interface FanLegendItem {
   color: string;
   /** Druhá polovina vzorku (matčina strana). */
   second?: string;
+  /** Neznámí předci: v okně podle podkladu. */
+  tint?: "line" | "gray";
 }
 
 export interface FanLayout {
@@ -81,26 +85,28 @@ export interface FanLayout {
   height: number;
   /** Barvy zemí (jen u barev podle země narození). */
   legend: FanLegendItem[];
-  /** Silné mezery mezi čtvrtinami (volba Pokrytí). */
-  rays?: { x1: number; y1: number; x2: number; y2: number }[];
+  /** Silné mezery mezi čtvrtinami. */
+  rays: { x1: number; y1: number; x2: number; y2: number }[];
   /** Popisky mimo výseče: příjmení na obvodu a čísla generací. */
-  marks?: { x: number; y: number; angle: number; text: string; size: number; bold: boolean }[];
-  /** Vzor výplně, na který výseče odkazují. */
+  marks: { x: number; y: number; angle: number; text: string; size: number; bold: boolean }[];
+  /** Šrafy, na které výseče nad neznámým otcem odkazují. */
   pattern?: string;
+  /** Barva okrajů výsečí, když nemají splynout s podkladem (bez barev). */
+  edge?: string;
 }
-
-/** Výplň výseče bez osoby (neznámý předek). */
-const EMPTY = "#f6f6f7";
 
 /** Poloměr kruhu s osobou uprostřed. */
 export const CENTER_R = 72;
 
-/** Šířka vnitřních mezikruží s textem napříč výsečí. */
-const ARC_RING = 84;
-/** Nejmenší šířka mezikruží s textem podél poloměru. */
-const RADIAL_RING = 124;
-/** Nejvíc, o kolik se mezikruží s textem podél poloměru prodlouží, aby se vešla jména. */
-const MAX_RING = 300;
+/** Do které generace je text napříč výsečí; dál podél poloměru. */
+const ACROSS = 3;
+/**
+ * Šířka mezikruží. Nezávisí na jménech, aby se vějíř přepnutím voleb nepohnul. Ve vnějších
+ * generacích omezuje písmo šířka výseče, delší mezikruží by jména nezvětšilo.
+ */
+const ringWidth = (g: number) => (g <= ACROSS ? 68 : g <= 6 ? 88 : g <= 8 ? 120 : 80);
+/** Od které generace se sousední prázdná místa nad stejným předkem kreslí jako jedno. */
+const MERGE_FROM = 9;
 
 const rad = (deg: number) => (deg * Math.PI) / 180;
 export const pt = (r: number, deg: number): [number, number] => [r * Math.cos(rad(deg)), r * Math.sin(rad(deg))];
@@ -127,7 +133,8 @@ export function sector(r1: number, r2: number, a1: number, a2: number): string {
 const textWidth = (s: string, size: number, bold: boolean) => s.length * size * (bold ? 0.6 : 0.56);
 
 function cut(s: string, size: number, bold: boolean, max: number): string {
-  if (textWidth(s, size, bold) <= max) return s;
+  // zaokrouhlené písmo smí být o zlomek širší, než vyšlo
+  if (textWidth(s, size, bold) <= max * 1.01) return s;
   const n = Math.max(1, Math.floor(max / (size * (bold ? 0.6 : 0.56))) - 1);
   return s.length > n ? s.slice(0, n) + "…" : s;
 }
@@ -183,9 +190,19 @@ const COUNTRY_COLORS = [
   "#bcd4f6", "#f6c9b9", "#c8e6c0", "#f3e2a4", "#dcc8ef", "#b9e4e0",
   "#f4c4da", "#d9dcb0", "#c9d0db", "#f0d0a8", "#c4dcef", "#e2c4c4",
 ];
-const UNKNOWN = "#e9eaec";
-/** Výseč otce, který je zapsaný jako neznámý. */
-const NO_FATHER = "#dfe2e6";
+/** Známý předek bez země narození. */
+const NO_COUNTRY = "#cdd0d5";
+/** Otcova a matčina strana: známí předci a prázdná místa. */
+const KNOWN = ["#336fc9", "#c04a76"];
+const UNKNOWN = ["#dbe7f8", "#f8dfe7"];
+/** Prázdná místa, když barvy neznamenají linii. */
+const UNKNOWN_GRAY = "#f0f1f3";
+/** Šrafy míst, kam se dál nejde dostat; vzor s tímto id je v okně i v tisku. */
+export const CLOSED_ID = "fan-closed";
+const CLOSED = `url(#${CLOSED_ID})`;
+const CLOSED_PATTERN =
+  `<pattern id="${CLOSED_ID}" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">` +
+  `<rect width="7" height="7" fill="#e4e6ea"/><rect class="stripe" width="2.6" height="7" fill="#c3c8cf"/></pattern>`;
 
 /** Zástupná výseč jen s textem („otec neznámý“). */
 function unknownSlot(text: string): FanSlot {
@@ -193,8 +210,12 @@ function unknownSlot(text: string): FanSlot {
   return { number: 0, person, given: text, surname: "", country: null, has_parents: false };
 }
 
-function generationOf(n: number): number {
-  return Math.floor(Math.log2(n));
+const generationOf = (n: number) => Math.floor(Math.log2(n));
+/** Čitelně natočený text napříč výsečí a podél poloměru (úhel středu výseče). */
+function upright(mid: number, across: boolean): number {
+  const norm = ((mid % 360) + 360) % 360;
+  if (across) return norm > 0 && norm < 180 ? mid - 90 : mid + 90;
+  return norm > 90 && norm < 270 ? mid + 180 : mid;
 }
 
 /** Osoba uprostřed vějíře. */
@@ -221,156 +242,180 @@ export function rootSegment(root: FanSlot, span: FanSpan, fill: string): FanSegm
   };
 }
 
-export function fanLayout(
-  data: FanChartData,
-  opt: { span: FanSpan; colors: FanColors; unknownCountry: string; paternal: string; maternal: string; fatherUnknown: string; blanks?: boolean },
-): FanLayout {
-  const span = opt.span;
+export interface FanOptions {
+  span: FanSpan;
+  colors: FanColors;
+  /** Volba Pokrytí: prázdná místa a legenda, co je známé a co ne. Známí předci se nepohnou. */
+  coverage?: boolean;
+  /** Prázdná místa i bez pokrytí (na vpisování rukou). */
+  blanks?: boolean;
+  labels: { unknownCountry: string; paternal: string; maternal: string; fatherUnknown: string; known: string; unknown: string; closed: string };
+}
+
+export function fanLayout(data: FanChartData, opt: FanOptions): FanLayout {
+  const { span, colors, labels } = opt;
   const start = -90 - span / 2;
   const slots = new Map(data.slots.map((s) => [s.number, s]));
-  const G = data.generations;
+  // mezikruží končí generací, ve které už nikdo není; prázdná místa jdou až do zvolené
+  const last = Math.max(0, ...data.slots.map((s) => generationOf(s.father_unknown ? s.number * 2 : s.number)));
+  const G = opt.coverage || opt.blanks ? data.generations : Math.min(data.generations, last);
+  const inner = [0, CENTER_R];
+  for (let g = 1; g <= G; g++) inner.push(inner[g] + ringWidth(g));
+  const R = inner[G + 1];
 
   // barvy zemí podle četnosti
   const countries = new Map<string, number>();
-  for (const s of data.slots) if (s.country) countries.set(s.country, (countries.get(s.country) ?? 0) + 1);
+  const drawn = data.slots.filter((s) => generationOf(s.number) <= G);
+  for (const s of drawn) if (s.country) countries.set(s.country, (countries.get(s.country) ?? 0) + 1);
   const order = [...countries.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map((e) => e[0]);
   const countryColor = new Map(order.map((c, i) => [c, COUNTRY_COLORS[i % COUNTRY_COLORS.length]]));
+  /** 0 = otcova strana, 1 = matčina. */
+  const side = (g: number, i: number) => (i < 2 ** (g - 1) ? 0 : 1);
 
-  function fill(n: number, slot: FanSlot | null): string {
-    if (!slot) return EMPTY;
-    if (opt.colors === "none") return n === 1 ? "#fff4cc" : "#ffffff";
-    if (opt.colors === "country") return slot.country ? countryColor.get(slot.country)! : UNKNOWN;
-    if (n === 1) return "#fff4cc";
-    const g = generationOf(n);
-    const paternal = n >> (g - 1) === 2;
-    // vnitřní generace sytější, vnější světlejší; od 10. generace už stejně (aby tenké paprsky nezbledly)
-    const light = 70 + (Math.min(g, 10) - 1) * (18 / Math.max(1, Math.min(G, 10) - 1));
-    return paternal ? `hsl(212 62% ${light}%)` : `hsl(342 58% ${light}%)`;
+  function fill(slot: FanSlot, g: number, i: number): string {
+    if (colors === "country") return slot.country ? countryColor.get(slot.country)! : NO_COUNTRY;
+    if (g === 0) return "#fff4cc";
+    return colors === "none" ? "#ffffff" : KNOWN[side(g, i)];
   }
 
   const segments: FanSegment[] = [];
-  // osoba uprostřed
   const root = slots.get(1);
-  if (root) segments.push(rootSegment(root, span, fill(1, root)));
-  // Kreslí se jen známí předkové; mezikruží končí generací, ve které už nikdo není.
-  // S volbou „Místo i pro neznámé předky“ jsou všechny výseče až do zvolené generace
-  // (prázdné na vpisování rukou).
-  let r1 = CENTER_R;
-  for (let g = 1; g <= G; g++) {
-    const count = 2 ** g;
-    const step = span / count;
-    const known: [number, FanSlot][] = [];
-    const empty: number[] = [];
-    // otec zapsaný jako neznámý: výseč s textem i bez volby prázdných míst
-    const unknown = new Set<number>();
-    for (let i = 0; i < count; i++) {
-      const slot = slots.get(count + i);
-      if (slot) known.push([i, slot]);
-      else if (i % 2 === 0 && slots.get((count + i) / 2)?.father_unknown) unknown.add(i);
-      else if (opt.blanks) empty.push(i);
-    }
-    if (!known.length && !empty.length && !unknown.size) break;
-    // text napříč výsečí, dokud je oblouk dost dlouhý; pak podél poloměru
-    const radial = g > 3 && rad(step) * (r1 + RADIAL_RING / 2) < RADIAL_RING * 1.05;
-    let w = g <= 3 ? ARC_RING : RADIAL_RING;
-    if (radial) {
-      // mezikruží se prodlouží, aby se jméno s roky vešlo na řádek písmem, jaké dovolí šířka výseče
-      const size = Math.min(13, (rad(step) * (r1 + w * 0.3) * 0.88) / 1.22);
-      for (const [, slot] of known) {
-        const given = slot.given || (slot.surname ? "" : slot.person.name);
-        const text = [given, slot.surname, years(slot.person)].filter(Boolean).join(" ");
-        w = Math.max(w, Math.min(MAX_RING, textWidth(text, size, true) + 12));
-      }
-    }
-    const r2 = r1 + w;
-    const rm = r1 + w / 2;
-    const texts: [number, FanSlot | null, FanSlot][] = known.map(([i, slot]) => [i, slot, slot]);
-    for (const i of unknown) texts.push([i, null, unknownSlot(opt.fatherUnknown)]);
-    for (const [i, slot, text] of texts) {
-      const n = count + i;
-      const a1 = start + i * step;
-      const a2 = a1 + step;
-      const mid = (a1 + a2) / 2;
-      const arc = rad(step) * rm;
-      const norm = ((mid % 360) + 360) % 360;
-      let angle: number;
-      let lines: FanLine[];
-      if (!radial) {
-        // text napříč výsečí (podél oblouku); dole otočený, aby nebyl vzhůru nohama
-        angle = norm > 0 && norm < 180 ? mid - 90 : mid + 90;
-        lines = fitLines(text, Math.min(arc, rad(step) * r1 + 20) * 0.9, w * 0.82, 14);
-      } else {
-        // text podél poloměru; vlevo otočený o 180°, aby se četl zleva doprava
-        angle = norm > 90 && norm < 270 ? mid + 180 : mid;
-        lines = fitLines(text, w - 10, rad(step) * (r1 + w * 0.3) * 0.88, 13);
-      }
-      const [x, y] = pt(rm, mid);
-      segments.push({
-        key: String(n),
-        number: n,
-        generation: g,
-        slot,
-        d: sector(r1, r2, a1, a2),
-        fill: slot ? fill(n, slot) : NO_FATHER,
-        x: f(x),
-        y: f(y),
-        angle: f(angle),
-        lines: slot ? lines : lines.map((l) => ({ ...l, bold: false })),
-        stroke: f(Math.min(1.5, rad(step) * r1 * 0.15)),
-        r1,
-        r2,
-        a1,
-        a2,
-      });
-    }
-    for (const i of empty) {
-      const a1 = start + i * step;
-      const a2 = a1 + step;
-      segments.push({
-        key: String(count + i),
-        number: count + i,
-        generation: g,
-        slot: null,
-        d: sector(r1, r2, a1, a2),
-        fill: EMPTY,
-        x: 0,
-        y: 0,
-        angle: 0,
-        lines: [],
-        stroke: f(Math.min(1.5, rad(step) * r1 * 0.15)),
-        r1,
-        r2,
-        a1,
-        a2,
-      });
-    }
-    r1 = r2;
+  if (root) segments.push(rootSegment(root, span, fill(root, 0, 0)));
+
+  /** Místa `from`–`to` (bez posledního) jedné generace, s textem osoby nebo zástupným. */
+  function cell(g: number, from: number, to: number, look: Pick<FanSegment, "fill" | "ink" | "tint" | "gap">, text?: FanSlot) {
+    const step = span / 2 ** g;
+    const a1 = start + from * step;
+    const a2 = start + to * step;
+    const mid = (a1 + a2) / 2;
+    const r1 = inner[g];
+    const w = ringWidth(g);
+    const across = g <= ACROSS;
+    const [x, y] = pt(r1 + w / 2, mid);
+    const lines = !text
+      ? []
+      : across
+        ? fitLines(text, Math.min(rad(step) * (r1 + w / 2), rad(step) * r1 + 20) * 0.9, w * 0.86, 14)
+        : fitLines(text, w - 8, rad(step) * (r1 + w * 0.3) * 0.88, 12.5);
+    segments.push({
+      key: String(2 ** g + from),
+      number: 2 ** g + from,
+      generation: g,
+      slot: text && !look.gap ? text : null,
+      d: sector(r1, r1 + w, a1, a2),
+      x: f(x),
+      y: f(y),
+      angle: f(upright(mid, across)),
+      lines,
+      stroke: f(Math.min(1.5, rad(step) * r1 * 0.15)),
+      r1,
+      r2: r1 + w,
+      a1,
+      a2,
+      ...look,
+    });
   }
 
-  // rozměry: osoba uprostřed a rohy a krajní body výsečí
-  const points: [number, number][] = [[0, 0]];
-  for (const s of segments) {
-    points.push(pt(s.r2, s.a1), pt(s.r2, s.a2), pt(s.r1, s.a1), pt(s.r1, s.a2));
-    for (let a = -360; a <= 360; a += 90) if (a > s.a1 && a < s.a2) points.push(pt(s.r2, a));
+  for (const slot of drawn) {
+    if (slot.number === 1) continue;
+    const g = generationOf(slot.number);
+    const i = slot.number - 2 ** g;
+    cell(g, i, i + 1, { fill: fill(slot, g, i), ink: colors === "line" ? "#ffffff" : undefined }, slot);
   }
+  // prázdná místa: každé začíná u chybějícího rodiče známé osoby a pokračuje až k okraji
+  for (const child of drawn) {
+    for (const hole of [child.number * 2, child.number * 2 + 1]) {
+      const first = generationOf(hole);
+      if (first > G || slots.has(hole)) continue;
+      const father = hole % 2 === 0;
+      const closed = father && !!child.father_unknown;
+      if (!closed && !opt.coverage && !opt.blanks) continue;
+      // otec zapsaný jako neznámý je vidět vždy, místa nad ním jen s ostatními prázdnými
+      const to = opt.coverage || opt.blanks ? G : first;
+      for (let g = first; g <= to; g++) {
+        const width = 2 ** (g - first);
+        const from = (hole - 2 ** first) * width;
+        const s = side(g, from);
+        const gap = { child, father, closed, direct: g === first };
+        const look = closed
+          ? { fill: CLOSED, gap }
+          : colors === "line"
+            ? { fill: UNKNOWN[s], tint: s ? ("mother" as const) : ("father" as const), gap }
+            : { fill: UNKNOWN_GRAY, tint: "gray" as const, gap };
+        if (closed && g === first) cell(g, from, from + 1, look, unknownSlot(labels.fatherUnknown));
+        else if (closed || g >= MERGE_FROM) cell(g, from, from + width, look);
+        else for (let i = from; i < from + width; i++) cell(g, i, i + 1, look);
+      }
+    }
+  }
+  for (const s of segments) if (s.gap) for (const l of s.lines) l.bold = false;
+
+  // čtvrtiny podle prarodičů: silnější mezery (kam až sahají výseče) a na obvodu příjmení
+  const rays: FanLayout["rays"] = [];
+  for (const q of span === 360 ? [0, 1, 2, 3] : [1, 2, 3]) {
+    const a = start + (q * span) / 4;
+    const touches = (edge: number) => Math.abs(edge - a) < 0.01 || Math.abs(edge - a - 360) < 0.01;
+    const end = Math.max(0, ...segments.filter((s) => s.number > 1 && (touches(s.a1) || touches(s.a2))).map((s) => s.r2));
+    // mezi prarodiči jednoho rodiče začíná čára až za rodičem
+    const from = q % 2 ? CENTER_R + ringWidth(1) : CENTER_R;
+    if (end <= from) continue;
+    const [x1, y1] = pt(from, a);
+    const [x2, y2] = pt(end, a);
+    rays.push({ x1: f(x1), y1: f(y1), x2: f(x2), y2: f(y2) });
+  }
+  const marks: FanLayout["marks"] = [];
+  const nameSize = f(Math.min(26, Math.max(18, R / 30)));
+  if (G > 1) {
+    for (let q = 0; q < 4; q++) {
+      const grandparent = slots.get(4 + q);
+      // u babičky příjmení jejího otce, vdaná ho mívá po manželovi
+      const surname = (q % 2 ? slots.get((4 + q) * 2)?.surname : "") || grandparent?.surname;
+      if (!surname) continue;
+      const mid = start + ((q + 0.5) * span) / 4;
+      const norm = ((mid % 360) + 360) % 360;
+      const [x, y] = pt(R + (norm > 0 && norm < 180 ? 8 + nameSize * 0.95 : 13), mid);
+      marks.push({ x: f(x), y: f(y), angle: f(upright(mid, true)), text: surname, size: nameSize, bold: true });
+    }
+  }
+  // čísla generací podél spodních okrajů
+  if (span !== 360) {
+    for (let g = 1; g <= G; g++) {
+      for (const [edge, dir] of [[start, -1], [start + span, 1]]) {
+        const [x, y] = pt(inner[g] + ringWidth(g) / 2, edge);
+        const [ox, oy] = pt(16, edge + dir * 90);
+        marks.push({ x: f(x + ox), y: f(y + oy + 5), angle: 0, text: String(g), size: 14, bold: false });
+      }
+    }
+  }
+
+  // rozměry: celý kruh vějíře i s příjmeními, osoba uprostřed a čísla generací pod ní
+  const points: [number, number][] = [[0, G && span !== 360 ? 24 : 0], [0, -CENTER_R]];
+  for (let a = start; a <= start + span + 0.01; a += 15) points.push(pt(G > 1 ? R + 14 + nameSize : R, a));
   const xs = points.map((p) => p[0]);
   const ys = points.map((p) => p[1]);
   const minX = Math.min(...xs);
   const minY = Math.min(...ys);
-  const legend: FanLegendItem[] =
-    opt.colors === "country"
-      ? [
-          ...order.map((c) => ({ label: c, color: countryColor.get(c)! })),
-          ...(data.slots.some((s) => !s.country) ? [{ label: opt.unknownCountry, color: UNKNOWN }] : []),
-        ]
-      : opt.colors === "line" && data.slots.length > 1
-        ? [
-            { label: opt.paternal, color: "hsl(212 62% 76%)" },
-            { label: opt.maternal, color: "hsl(342 58% 76%)" },
-          ]
-        : [];
+
+  const closed = segments.some((s) => s.gap?.closed);
+  const legend: FanLegendItem[] = [];
+  if (colors === "country") {
+    legend.push(...order.map((c) => ({ label: c, color: countryColor.get(c)! })));
+    if (drawn.some((s) => !s.country)) legend.push({ label: labels.unknownCountry, color: NO_COUNTRY });
+  } else if (opt.coverage) {
+    legend.push(colors === "line" ? { label: labels.known, color: KNOWN[0], second: KNOWN[1] } : { label: labels.known, color: "#ffffff" });
+  } else if (colors === "line" && drawn.length > 1) {
+    legend.push({ label: labels.paternal, color: KNOWN[0] }, { label: labels.maternal, color: KNOWN[1] });
+  }
+  if (opt.coverage) {
+    legend.push(colors === "line" ? { label: labels.unknown, color: UNKNOWN[0], second: UNKNOWN[1], tint: "line" } : { label: labels.unknown, color: UNKNOWN_GRAY, tint: "gray" });
+    if (closed) legend.push({ label: labels.closed, color: CLOSED });
+  }
   return {
     segments,
+    rays,
+    marks,
+    pattern: closed ? CLOSED_PATTERN : undefined,
+    edge: colors === "none" ? "#b9bec6" : undefined,
     minX: f(minX),
     minY: f(minY),
     width: f(Math.max(...xs) - minX),

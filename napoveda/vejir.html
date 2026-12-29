@@ -1,11 +1,12 @@
-<p class="lead">Vějíř ukáže předky v mezikružích kolem osoby. Na jeden pohled je vidět, kde rodokmen pokračuje a kde ještě
-  někdo chybí.</p>
+<p class="lead">Vějíř ukáže předky v mezikružích kolem osoby: otcovu stranu modře, matčinu červeně. Na jeden pohled je vidět, kde
+  rodokmen pokračuje a kde ještě někdo chybí.</p>
 <ol>
   <li>Ve stromu osoby klikněte na <strong>Vějíř</strong>, nebo zvolte <strong>Tisk a export → Vějířový graf…</strong></li>
-  <li>U šipky <strong>▲</strong> na liště nastavte počet generací (4 až 15). Kliknutím na číslo ukážete všechny.</li>
+  <li>U šipky <strong>▲</strong> na liště můžete změnit počet generací (nejvýš 15). Vějíř si ho sám zvolí podle toho, kolik jich
+    osoba má a co se dá ještě přečíst. Kliknutím na číslo ukážete všechny.</li>
   <li>V panelu <strong>⚙ Nastavení</strong> vyberte tvar a barvy.</li>
 </ol>
-<figure class="fig"><a href="img/napoveda/vejir.webp"><img src="img/napoveda/vejir.webp" width="800" height="602" alt="Vějířový graf předků s jmény a roky v barvách podle linií" loading="lazy" decoding="async" /></a></figure>
+<figure class="fig"><a href="img/napoveda/vejir.webp"><img src="img/napoveda/vejir.webp" width="800" height="600" alt="Vějířový graf předků s jmény a roky v barvách podle linií" loading="lazy" decoding="async" /></a></figure>
 <p>Kliknutím na výseč osobu označíte a tlačítko <strong>Strom odsud</strong> vějíř přestaví na ni, kliknutí mimo vějíř označení zruší, dvojklik otevře její kartu a vějíř nezmění. Vytisknout ho jde i jako plakát (viz <a href="#tisk">Tisk a PDF</a>)
   nebo <a href="#kopirovat-strom">zkopírovat jako obrázek</a>.</p>
 <h2 id="najit-ve-vejiri">Najít osobu ve vějíři</h2>
@@ -15,11 +16,12 @@
   <li>Pište jméno, příjmení nebo rok. Nabízejí se jen osoby, které ve vějíři jsou.</li>
   <li>Vyberte osobu šipkami a <kbd>Enter</kbd>, nebo kliknutím.</li>
 </ol>
-<figure class="fig"><a href="img/napoveda/vejir-hledani.webp"><img src="img/napoveda/vejir-hledani.webp" width="800" height="602" alt="Hledání ve vějíři: po napsání „šim“ se nabízí pět osob s roky narození a úmrtí" loading="lazy" decoding="async" /></a></figure>
+<figure class="fig"><a href="img/napoveda/vejir-hledani.webp"><img src="img/napoveda/vejir-hledani.webp" width="800" height="600" alt="Hledání ve vějíři: po napsání „horák“ se nabízí pět osob s roky narození a úmrtí" loading="lazy" decoding="async" /></a></figure>
 <p class="done"><strong>Hotovo.</strong> Vějíř se posune k výseči osoby, výseč krátce zabliká a zůstane označená. Drobné písmo
   vnějších generací se přitom přiblíží, aby šlo přečíst. Celý vějíř zase ukáže tlačítko <strong>Celý strom</strong> vpravo dole.</p>
 <h2 id="pokryti-predku">Pokrytí předků: koho ještě hledat</h2>
-<p>Vějíř umí ukázat, kolik předků už znáte a kde se dá pokračovat.</p>
+<p>Tlačítko <strong>Pokrytí</strong> do stejného vějíře přidá prázdná místa a vpravo čísla, kolik předků už znáte a kde se dá
+  pokračovat.</p>
 <ol>
   <li>Klikněte na liště vějíře na <strong>Pokrytí</strong>, nebo vyberte osobu a zvolte
     <strong>Kontrola → Pokrytí předků</strong>.</li>
@@ -35,7 +37,7 @@
   <tr><td>šrafované</td><td>dál to nejde: u osoby je zapsáno <strong>otec neznámý</strong>. Jeho místo ani místa jeho předků
     se mezi možná nepočítají.</td></tr>
 </table>
-<p>Vějíř sám ukáže všechny známé generace a jednu navíc, dokud nejsou políčka moc úzká. Další přidáte u šipky
+<p>Po zapnutí přibude i jedna generace, ve které ještě nikdo není, dokud nejsou políčka moc úzká. Další přidáte u šipky
   <strong>▲</strong>. Vytištěný nebo zkopírovaný vějíř má pruhy po generacích pod sebou.
   Stejný přehled hlavní osoby je na stránce Statistika ve <a href="#web">webových stránkách</a>.</p>
 <details><summary>Jak se čísla počítají</summary>
@@ -52,10 +54,10 @@
 <table>
   <tr><th>Volba</th><th>Možnosti</th></tr>
   <tr><td>Tvar</td><td>půlkruh, tři čtvrtě kruhu, celý kruh</td></tr>
-  <tr><td>Barvy</td><td>podle linie (otcova a matčina), podle země narození</td></tr>
+  <tr><td>Barvy</td><td>podle linie (otcova a matčina), podle země narození (prázdná místa jsou šedá), bez barev</td></tr>
   <tr><td><a href="#prazdna-mista">Místo i pro neznámé předky</a></td><td>zapnuté dokreslí prázdné výseče pro všechny předky,
-    vypnuté kreslí jen známé a vnější generace tvoří paprsky</td></tr>
+    třeba na dopsání rukou; vypnuté kreslí jen známé. Se zapnutým <a href="#pokryti-predku">Pokrytím</a> jsou vidět vždy.</td></tr>
 </table>
 <details><summary>Drobné písmo ve vnějších generacích</summary>
-<p>Ve vnějších mezikružích jsou jména podél poloměru, aby se s roky vešla na řádek. Nejvzdálenější generace mají drobné písmo:
+<p>Ve vnějších mezikružích jsou jména podél poloměru, aby se vešla i s roky. Nejvzdálenější generace mají drobné písmo:
   přibližte si je, nebo vějíř uložte do PDF či SVG, kde zůstane ostré při libovolném zvětšení.</p></details>
