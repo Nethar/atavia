@@ -6,10 +6,10 @@ import { Update, type DownloadEvent } from "@tauri-apps/plugin-updater";
 
 type UpdateMetadata = ConstructorParameters<typeof Update>[0];
 
-/** Zjistí novou verzi (`hourly`: hodinová kontrola během práce); bez ní vrátí null. */
-export async function checkUpdate(hourly = false): Promise<Update | null> {
+/** Zjistí novou verzi (`periodic`: půlhodinová kontrola během práce); bez ní vrátí null. */
+export async function checkUpdate(periodic = false): Promise<Update | null> {
   const offers = (
-    await invoke<UpdateMetadata[]>("update_check", { hourly })
+    await invoke<UpdateMetadata[]>("update_check", { periodic })
   ).map((m) => new Update(m));
   const [best, ...rest] = offers;
   if (!best) return null;

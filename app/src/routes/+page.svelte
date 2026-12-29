@@ -12,7 +12,7 @@
   import { showTreeInTitle } from "$lib/windowTitle";
   import type { Update } from "@tauri-apps/plugin-updater";
   import { relaunch } from "@tauri-apps/plugin-process";
-  import { startHourlyCheck } from "$lib/features/update-check/hourly";
+  import { startPeriodicCheck } from "$lib/features/update-check/periodic";
   import { checkUpdate } from "$lib/features/update-check/offers";
   import { installNewest } from "$lib/features/update-check/latest";
   import { describeFailure, reportFailure } from "$lib/features/update-check/failure";
@@ -237,19 +237,19 @@
     // Kontrola nové verze; při vývoji (`tauri dev`) ne, verze tam nemá číslo sestavení.
     // Bez připojení tiše selže.
     // Pak znovu každou hodinu během práce; nalezená verze ukáže totéž tlačítko.
-    let stopHourly = () => {};
+    let stopPeriodic = () => {};
     if (!import.meta.env.DEV) {
       checkUpdate()
         .then((u) => (update = u))
         .catch(() => null);
-      stopHourly = startHourlyCheck(() => update, (u) => (update = u));
+      stopPeriodic = startPeriodicCheck(() => update, (u) => (update = u));
     }
     // zavření okna a konec programu nejdřív uloží rozepsané
     const stopClose = handleClose();
     // nepovedená záloha se ukáže v chybovém pruhu
     const stopProblems = watchProblems((detail) => (error = t().app.backupFailed(detail)));
     return () => {
-      stopHourly();
+      stopPeriodic();
       stopClose();
       stopProblems();
     };

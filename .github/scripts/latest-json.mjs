@@ -100,9 +100,9 @@ if (process.env.DRY_RUN) {
   console.log(json);
   process.exit(0);
 }
-// Totéž ještě jako latest-hourly.json: na ten se program ptá každou hodinu během práce,
-// takže počet stažení latest.json dál odpovídá počtu spuštění (statistiky stahování).
-for (const name of ["latest.json", "latest-hourly.json"]) {
+// Totéž ještě jako latest-half-hourly.json: na ten se program ptá každou půlhodinu během práce
+// (starší verze každou hodinu na latest-hourly.json), takže počet stažení latest.json dál odpovídá počtu spuštění (statistiky stahování).
+for (const name of ["latest.json", "latest-hourly.json", "latest-half-hourly.json"]) {
   await remove(name);
   await upload(name, "application/json", json);
 }

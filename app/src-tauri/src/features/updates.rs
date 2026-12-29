@@ -1,8 +1,9 @@
-//! Kontrola nové verze: po spuštění a pak jednou za hodinu během práce.
+//! Kontrola nové verze: po spuštění a pak jednou za půl hodiny během práce.
 //!
 //! Program se ptá vždy na dvě místa: nejdřív GitHub (počet stažení jeho `latest.json` slouží
-//! ve statistikách jako počet spuštění; hodinová kontrola se ptá na stejný obsah pod jiným
-//! jménem `latest-hourly.json`, aby spuštění nezkreslovala), potom kopii na vlastní doméně
+//! ve statistikách jako počet spuštění; půlhodinová kontrola se ptá na stejný obsah pod jiným
+//! jménem `latest-half-hourly.json`, aby spuštění nezkreslovala, a jen když se v uplynulé půlhodině
+//! v programu pracovalo, viz `endpoints`), potom kopii na vlastní doméně
 //! (`DOMAIN_ENDPOINT`, zapisuje ji job finish v `nightly.yml`). Plugin updater by při více
 //! adresách přešel na další jen při chybě spojení nebo stavu HTTP, ne když první adresa
 //! vrátí nesmysl, prázdnou odpověď nebo starou verzi. Proto se ptá na každou zvlášť a
@@ -22,9 +23,9 @@ use tauri_plugin_updater::UpdaterExt;
 /// `latest.json` na GitHubu (stejná adresa je první v `tauri.conf.json`).
 pub const GITHUB_ENDPOINT: &str =
     "https://github.com/nethar/atavia/releases/download/nightly/latest.json";
-/// Totéž pro hodinovou kontrolu (sestavuje `.github/scripts/latest-json.mjs`).
-pub const HOURLY_ENDPOINT: &str =
-    "https://github.com/nethar/atavia/releases/download/nightly/latest-hourly.json";
+/// Totéž pro půlhodinovou kontrolu (sestavuje `.github/scripts/latest-json.mjs`).
+pub const HALF_HOURLY_ENDPOINT: &str =
+    "https://github.com/nethar/atavia/releases/download/nightly/latest-half-hourly.json";
 /// Kopie `latest.json` na vlastní doméně (web nemá statistiky stažení, stačí jeden soubor).
 pub const DOMAIN_ENDPOINT: &str = "https://atavia.nethar.cz/update/latest.json";
 
@@ -129,19 +130,26 @@ async fn check_all<R: Runtime>(
     offers(answers)
 }
 
-/// Kontrola po spuštění (`hourly` = false) nebo hodinová během práce. Bez připojení vrátí
+/// Adresy pro kontrolu. Stažení `latest-half-hourly.json` slouží ve statistikách jako půlhodina práce,
+/// proto se nečinný program (`worked` = false) ptá jen vlastní domény: o nové verzi se dozví,
+/// ale nezapočítá se.
+fn endpoints(periodic: bool, worked: bool) -> &'static [&'static str] {
+    match (periodic, worked) {
+        (false, _) => &[GITHUB_ENDPOINT, DOMAIN_ENDPOINT],
+        (true, true) => &[HALF_HOURLY_ENDPOINT, DOMAIN_ENDPOINT],
+        (true, false) => &[DOMAIN_ENDPOINT],
+    }
+}
+
+/// Kontrola po spuštění (`periodic` = false) nebo půlhodinová během práce. Bez připojení vrátí
 /// chybu, kterou rozhraní tiše přejde.
 #[tauri::command]
 pub async fn update_check<R: Runtime>(
     webview: Webview<R>,
-    hourly: bool,
+    periodic: bool,
 ) -> Result<Vec<UpdateMetadata>, String> {
-    let github = if hourly {
-        HOURLY_ENDPOINT
-    } else {
-        GITHUB_ENDPOINT
-    };
-    check_all(&webview, &[github, DOMAIN_ENDPOINT]).await
+    let worked = periodic && super::support::take_worked();
+    check_all(&webview, endpoints(periodic, worked)).await
 }
 
 #[cfg(test)]
@@ -174,6 +182,16 @@ mod tests {
             Ok(Some(("2.0.10".into(), "b"))),
         ]);
         assert_eq!(got, Ok(vec!["b", "a"]));
+    }
+
+    #[test]
+    fn idle_program_is_not_counted_but_still_checks() {
+        assert_eq!(endpoints(false, false), [GITHUB_ENDPOINT, DOMAIN_ENDPOINT]);
+        assert_eq!(
+            endpoints(true, true),
+            [HALF_HOURLY_ENDPOINT, DOMAIN_ENDPOINT]
+        );
+        assert_eq!(endpoints(true, false), [DOMAIN_ENDPOINT]);
     }
 
     #[test]

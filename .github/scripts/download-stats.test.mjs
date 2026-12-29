@@ -18,6 +18,7 @@ test("verze a druh podle názvu souboru", () => {
   assert.equal(versionOf("update_Atavia.2-2.1.27-1.x86_64.rpm"), "2.1.27");
   assert.equal(kindOf("latest.json"), "check");
   assert.equal(kindOf("latest-hourly.json"), "hourly");
+  assert.equal(kindOf("latest-half-hourly.json"), "halfHourly");
 });
 
 test("přírůstky po dnech, znovu nahraný soubor a stav před prvním snímkem", () => {
@@ -42,6 +43,16 @@ test("přírůstky po dnech, znovu nahraný soubor a stav před prvním snímkem
   assert.deepEqual(stats.checks, { "2026-12-18": 30 });
   // hodinové kontroly se nepočítají do spuštění; soubor nahraný po prvním snímku počítá celý
   assert.deepEqual(stats.hourly, { "2026-12-18": 12 });
+});
+
+test("půlhodinové kontroly se sčítají s hodinovými jako půl hodiny", () => {
+  const file = (id, n, c) => ({ r: "nightly", id, n, v: "2.2.0", a: "2026-12-30T08:00:00Z", c });
+  const stats = aggregate([
+    { t: "2026-12-30T07:00:00Z", assets: [] },
+    { t: "2026-12-30T10:00:00Z", assets: [file(1, "latest-hourly.json", 4), file(2, "latest-half-hourly.json", 3)] },
+  ]);
+  assert.deepEqual(stats.hourly, { "2026-12-30": 5.5 });
+  assert.deepEqual(stats.checks, {});
 });
 
 test("řada počtů drží jen první týden po vydání, poslední dva dny a poslední bod", () => {
