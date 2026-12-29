@@ -20,15 +20,33 @@ const UNKNOWN: &[&str] = &[
     "nieznan",
     "inconnu",
     "desconhecid",
+    "nepojmenovan",
+    "bezejmen",
+    "bezjmen",
 ];
 
-/// Je to skutečné jméno (ne prázdné, „?“, „N. N.“ ani „neznámý“)?
-fn known(name: &str) -> bool {
-    let letters: String = super::fold(name)
+/// Čím se nahrazuje jméno dítěte, o kterém se ví jen to, že žilo (příjmením být mohou).
+const UNNAMED_CHILD: &[&str] = &[
+    "syn", "dcera", "dite", "dieta", "dziecko", "corka", "sohn", "tochter", "kind", "fils",
+    "fille", "enfant", "filho", "filha", "crianca", "infans", "filius", "filia",
+];
+
+fn letters(name: &str) -> String {
+    super::fold(name)
         .chars()
         .filter(|c| c.is_alphabetic())
-        .collect();
+        .collect()
+}
+
+/// Je to skutečné jméno (ne prázdné, „?“, „N. N.“ ani „neznámý“)?
+pub(super) fn known(name: &str) -> bool {
+    let letters = letters(name);
     letters.chars().any(|c| c != 'n') && !UNKNOWN.iter().any(|u| letters.starts_with(u))
+}
+
+/// Je to skutečné křestní jméno (ani „syn“, „dcera 2“)?
+pub(super) fn known_given(name: &str) -> bool {
+    known(name) && !UNNAMED_CHILD.contains(&letters(name).as_str())
 }
 
 /// Rodič připravený k porovnání (spočítá se jednou za osobu).
@@ -44,7 +62,7 @@ pub(super) struct ParentKey {
 impl ParentKey {
     fn new(row: &PersonRow) -> Option<ParentKey> {
         let name = row.primary()?;
-        if !known(&name.given) {
+        if !known_given(&name.given) {
             return None;
         }
         let surnames = |kind: Option<&str>| {

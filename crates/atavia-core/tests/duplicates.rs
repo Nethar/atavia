@@ -452,3 +452,82 @@ fn another_spelling_of_a_parent_keeps_the_pair() {
         "otec stejného jména",
     );
 }
+
+/// Dva sourozenci s danými jmény (křestní, příjmení) a daty narození; vrátí míru shody.
+fn two_siblings(a: (&str, &str, &str), b: (&str, &str, &str)) -> Option<u32> {
+    let mut s = Store::in_memory().unwrap();
+    let father = s
+        .create_person(&person("Josef", "Novák", Sex::Male, "1820", ""))
+        .unwrap();
+    let mut family = None;
+    let mut ids = Vec::new();
+    for (given, surname, birth) in [a, b] {
+        let mut p = person(given, surname, Sex::Male, birth, "");
+        if birth.is_empty() {
+            p.events.clear();
+        }
+        ids.push(
+            s.add_relative(father, Relative::Child { family }, &RelativeSource::New(p))
+                .unwrap(),
+        );
+        family = Some(s.person_card(father).unwrap().unwrap().unions[0].family_id);
+    }
+    s.find_duplicates()
+        .unwrap()
+        .into_iter()
+        .find(|p| (p.a.id, p.b.id) == (ids[0], ids[1]))
+        .map(|p| p.score)
+}
+
+#[test]
+fn unnamed_siblings_without_dates_are_not_offered() {
+    for given in [
+        "",
+        "?",
+        "???",
+        "N.",
+        "N. N.",
+        "NN",
+        "neznámý",
+        "Neznámé",
+        "syn",
+        "Syn 2",
+    ] {
+        for surname in ["Novák", "", "?"] {
+            let sibling = (given, surname, "");
+            assert_eq!(two_siblings(sibling, sibling), None, "{sibling:?}");
+        }
+        // datum zná jen jeden z nich
+        assert_eq!(
+            two_siblings((given, "Novák", "3.4.1850"), (given, "Novák", "")),
+            None,
+            "{given}"
+        );
+    }
+    assert_eq!(
+        two_siblings(("syn 1", "Novák", ""), ("?", "Novák", "")),
+        None
+    );
+    assert_eq!(two_siblings(("?", "Novák", ""), ("Jan", "Novák", "")), None);
+}
+
+#[test]
+fn unnamed_siblings_born_the_same_day_stay() {
+    let day = "3.4.1850";
+    assert_eq!(
+        two_siblings(("?", "Novák", day), ("neznámý", "Novák", day)),
+        Some(85)
+    );
+}
+
+#[test]
+fn missing_surname_adds_nothing() {
+    let day = "3.4.1850";
+    let full = two_siblings(("Jan", "Novák", day), ("Jan", "Novák", day));
+    assert_eq!(full, Some(100));
+    for missing in ["", "?", "neznámé"] {
+        let jan = ("Jan", missing, day);
+        assert_eq!(two_siblings(("Jan", "Novák", day), jan), Some(85));
+        assert_eq!(two_siblings(jan, jan), Some(85));
+    }
+}
