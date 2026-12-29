@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Uvítání při prvním spuštění: poděkování, staré soubory, zálohy a kontakt pro zpětnou vazbu.
+  // Uvítání při prvním spuštění: poděkování, jak začít, starší rodokmeny a kontakt pro zpětnou vazbu.
   import { openUrl } from "@tauri-apps/plugin-opener";
   import Modal from "$lib/Modal.svelte";
   import { openHelp } from "../help/help";
@@ -18,18 +18,19 @@
     <img src="/favicon.svg" alt="" width="56" height="56" />
     <div>
       <p><strong>{tx().thanks}</strong></p>
-      <p>{tx().copy}{#if !isPortable}{" "}{tx().backups}{/if}</p>
+      <p>{tx().intro}</p>
+      <p>{tx().copy}</p>
       <p>
         {tx().feedback}
         <button class="link" onclick={() => openUrl(`mailto:${email}`).catch(() => null)}>{email}</button>.
       </p>
-      <p>{tx().updates}</p>
+      <p>{#if !isPortable}{tx().backups}{" "}{tx().updates}{:else}{tx().updates}{/if}</p>
       <p>
         <button class="link" onclick={() => openHelp("")}>{tx().help}</button>
         ·
         <button class="link" onclick={() => openUrl(ANCESTRY1).catch(() => null)}>{tx().ancestry1}</button>
       </p>
-      <p class="sign">{tx().sign}</p>
+      <p class="sign">{tx().wish}<br />{tx().sign}</p>
     </div>
   </div>
   {#snippet footer()}

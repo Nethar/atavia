@@ -89,6 +89,10 @@ Na programu pracuje souběžně víc větví. Aby se nepotkávaly, platí:
   (job `finish` v `nightly.yml`, `.github/scripts/changelog.mjs`) přesune řádky do `site/zmeny.html`
   pod číslo verze, dá je do poznámek v okně aktualizace a soubory smaže. Interní změny (CI, testy,
   refaktoring) soubor nemají. V popisu PR dál „Pro uživatele: …“.
+- **Velké novinky** (`features/whats-new/`, okno Co je nového po aktualizaci) přidává jen PR připravený před vydáním podle výběru
+  správce, běžný PR ne. Novinka = záznam nahoře v `items.ts` s verzí `"next"` (číslo doplní vydání), texty ve všech jazycích
+  a obrázek `img/<id>.webp` 1200 × 600. Nejvýš deset; s další se nejstarší smaže i s texty a obrázkem.
+  Samo se při jednom spuštění ukáže nejvýš jedno okno, nové takové okno se hlásí přes `$lib/startWindow`.
 - **Chyby programu**: část okna, která se má při chybě nahradit hláškou, se obalí `features/diagnostics/Guard.svelte`
   (karta, strom, seznam, okna funkcí a obsah `Modal` už obalené jsou). Do popisu chyby (`note`, `where`) jen názvy z kódu,
   nikdy údaje z rodokmenu. Stopu z popisu od uživatele převede na řádky zdroje `node .github/scripts/stack.mjs popis.txt`.

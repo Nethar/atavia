@@ -3,6 +3,7 @@
   import { invoke } from "@tauri-apps/api/core";
   import { onMount } from "svelte";
   import type { BackgroundProps } from "../types";
+  import { claimStart } from "$lib/startWindow";
   import SupportDialog from "./SupportDialog.svelte";
   import { reminderDue } from "./reminder";
 
@@ -11,9 +12,13 @@
 
   onMount(() => {
     let timer: ReturnType<typeof setTimeout>;
+    let claimed = false;
     const check = async () => {
       const automated = await invoke<boolean>("automated_test").catch(() => false);
       if (!reminderDue(Date.now(), !automated)) return;
+      // ukázalo se už jiné okno (uvítání, novinky): připomenout až při dalším spuštění
+      if (!claimed && !claimStart()) return;
+      claimed = true;
       // nepřekážet jinému oknu (Tip dne, heslo k rodokmenu …): zkusit znovu za chvíli
       if (document.querySelector("[aria-modal]")) timer = setTimeout(check, 30000);
       else show = true;
