@@ -759,3 +759,42 @@ fn quick_search_finds_dates_of_events() {
         [(f.eva, vec![("birth".to_string(), "7.1919".to_string())])]
     );
 }
+
+#[test]
+fn house_number_matches_only_whole() {
+    let mut s = Store::in_memory().unwrap();
+    let mut live_at = |given: &str, birth: &str, place: &str, note: &str| {
+        let mut p = person(given, "Novák", Sex::Male, birth, "Semily");
+        p.events.push(EventData {
+            kind: "residence".into(),
+            description: note.into(),
+            place: place.into(),
+            ..Default::default()
+        });
+        s.create_person(&p).unwrap()
+    };
+    let two = live_at("Jan", "1.3.1890", "Sytová 2", "");
+    // den a měsíc narození nejsou číslo domu
+    live_at("Petr", "2.2.1890", "Sytová 26", "");
+    live_at("Pavel", "1.3.1890", "Sytová 52", "");
+    let split = live_at("Karel", "1.3.1890", "Sytová", "čp. 2");
+    let all: Vec<TextField> = serde_json::from_str(
+        r#"["given","surname","birth_place","residence","event_note","event_place","notes","dates"]"#,
+    )
+    .unwrap();
+    for fields in [vec![TextField::Residence], all] {
+        let r = s
+            .search_text(&TextQuery {
+                text: "Sytová 2".into(),
+                fields,
+                place_hierarchy: true,
+            })
+            .unwrap();
+        let mut found = ids(&r);
+        found.sort();
+        assert_eq!(found, [two, split]);
+    }
+    let mut found: Vec<i64> = quick(&s, "Sytová 2").iter().map(|h| h.0).collect();
+    found.sort();
+    assert_eq!(found, [two, split]);
+}

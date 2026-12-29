@@ -1,5 +1,6 @@
 // Hledání osoby ve zobrazeném stromu nebo vějíři: výběr z osob na ploše a pohled na box.
 import { fold } from "$lib/peopleList";
+import { hasAllWords } from "$lib/wordMatch";
 import type { Rect, View } from "$lib/tree/camera";
 import type { PersonRef } from "$lib/types";
 
@@ -23,8 +24,9 @@ export function findNodes<T extends Findable>(nodes: T[], query: string, limit =
     if (seen.has(n.person.id)) continue;
     // jméno, rodné příjmení a text boxu (příjmení podle volby Jména žen může být jiné než v `name`)
     const p = n.person;
-    const text = fold([p.name, p.given ?? "", p.surname ?? "", p.birth_surname ?? "", ...(n.lines ?? []).map((l) => l.text), p.birth ?? "", p.death ?? ""].join(" "));
-    if (!words.every((w) => text.includes(w))) continue;
+    const name = fold([p.name, p.given ?? "", p.surname ?? "", p.birth_surname ?? ""].join(" "));
+    const lines = fold((n.lines ?? []).map((l) => l.text).join(" "));
+    if (!hasAllWords(words, name, lines, fold(`${p.birth ?? ""} ${p.death ?? ""}`))) continue;
     seen.add(n.person.id);
     out.push(n);
   }

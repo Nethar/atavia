@@ -73,6 +73,7 @@
   import { inlineCardEditing } from "$lib/features/card-edit/prefs.svelte";
   import { lifespan } from "$lib/labels";
   import { highlight, matches, sameNames, searchWords, withGroups, type ListExtra } from "$lib/peopleList";
+  import { hasWord } from "$lib/wordMatch";
   import KinLegend from "$lib/features/highlight/KinLegend.svelte";
   import { isDirectAncestor } from "$lib/features/marks/marks.svelte";
   import { tx as marksTx } from "$lib/features/marks/texts";
@@ -585,7 +586,7 @@
   const fatherOf = (id: number) => extras.get(id)?.father ?? "";
   const placeOf = (id: number) => extras.get(id)?.birth_place ?? "";
   /** Místo narození se ukáže, jen když v něm hledání něco našlo. */
-  const placeHit = (p: PersonSummary) => !!placeOf(p.id) && words.some((w) => fold(placeOf(p.id)).includes(w));
+  const placeHit = (p: PersonSummary) => !!placeOf(p.id) && words.some((w) => hasWord(fold(placeOf(p.id)), w));
   const SORTS: { id: SortBy; label: () => string }[] = [
     { id: "name", label: () => t().list.sortName },
     { id: "birth", label: () => t().list.sortBirth },

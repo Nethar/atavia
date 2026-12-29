@@ -13,6 +13,7 @@
   import type { Edited, UiError } from "$lib/types";
   import type { FeatureProps } from "../types";
   import { fold } from "../search/api";
+  import { hasWord } from "$lib/wordMatch";
   import { formatCoords, parseCoords } from "./coords";
   import { mapyUrl } from "./mapy";
   import { openUrl } from "@tauri-apps/plugin-opener";
@@ -110,8 +111,8 @@
     return places.filter(
       (p) =>
         (!q ||
-          fold(p.data.name).includes(q) ||
-          p.data.names.some((n) => fold(n.name).includes(q))) &&
+          hasWord(fold(p.data.name), q) ||
+          p.data.names.some((n) => hasWord(fold(n.name), q))) &&
         (!onlyVariants || variantOf.has(p.id)) &&
         (!noCoords || p.data.lat === null),
     );
