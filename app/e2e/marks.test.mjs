@@ -126,18 +126,14 @@ test("přímí předci domovské osoby a zemřelé děti: vypnuto, zapnutí v Na
   assert.deepEqual(marked.sort(), ["Předek Jan", "Předek Karel", "Předková Marie"].sort());
   await el(By.css("[data-legend='ancestor']"));
 
-  // strom: předci bez zvýraznění, zemřelé dítě až po zapnutí ve Vzhledu boxů
+  // strom: předci bez zvýraznění, zemřelé dítě až po zapnutí v Nastavení
   await card("Předek Petr", "Petr Předek");
   await click(By.css("[data-view=tree]"));
   await driver.wait(async () => (await boxes()).Karel !== undefined, 10000);
   let b = await boxes();
   assert.deepEqual([b.Karel, b.Jan, b.Anna], ["", "", ""]);
   await treeLook();
-  await click(By.xpath("//button[contains(normalize-space(.),'Vzhled boxů')]"));
-  await click(By.id("box-tab-look"));
-  await click(By.css("[aria-modal] input[data-option='young-dead']"));
-  await (await inModal(byText("Zavřít", "button"))).click();
-  await gone(By.css("[aria-modal]"));
+  await click(By.css("[data-option='panel-young-dead']"));
   await driver.wait(async () => (await boxes()).Anna === "young", 10000);
   b = await boxes();
   assert.deepEqual([b.Karel, b.Jan, b.Petr], ["", "", ""]);

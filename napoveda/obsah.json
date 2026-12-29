@@ -97,7 +97,7 @@
       "stranky": [
         {"soubor": "stromy", "nazev": "Strom osoby"},
         {"soubor": "nastaveni-stromu", "nazev": "Nastavení stromu"},
-        {"soubor": "vzhled-boxu", "nazev": "Vzhled boxů"},
+        {"soubor": "vzhled-boxu", "nazev": "Obsah a vzhled boxů"},
         {"soubor": "vejir", "nazev": "Vějíř", "slova": "kruhový graf půlkruh"},
         {"soubor": "zobrazeni", "nazev": "Moje stromy"},
         {"soubor": "tisk", "nazev": "Tisk a PDF", "slova": "vytisknout tiskárna papír pdf plakát obrázek png"},

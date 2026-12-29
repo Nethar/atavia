@@ -56,7 +56,10 @@
   import PrintButton from "./tree/PrintButton.svelte";
   import { WORDS } from "./tree/toolbar";
   import SettingsPanel from "./tree/SettingsPanel.svelte";
-  import BoxOptions from "./tree/BoxOptions.svelte";
+  import BoxContent from "./features/tree-settings/BoxContent.svelte";
+  import BoxLook from "./features/tree-settings/BoxLook.svelte";
+  import { tx as settingsTx } from "./features/tree-settings/texts";
+  import EvidenceButton from "./features/evidence/ToggleButton.svelte";
   import { settingsPanel } from "./tree/settingsPanelState.svelte";
   import { treeRequest } from "./tree/treeRequest.svelte";
   import type { AddAction } from "./addRelative";
@@ -399,7 +402,8 @@
       .catch(() => {});
     return () => (current = false);
   });
-  let editingStyle = $state(false);
+  /** Otevřené okno Obsah boxů. */
+  let editingContent = $state(false);
   // údaje osob a svazků pro šablonu boxu (načtou se jen chybějící)
   let details = $state<Details>(emptyDetails());
   /** Popisky svateb podle načtených údajů (mezera mezi partnery jen tak velká, jak je třeba). */
@@ -555,7 +559,7 @@
 
   function applyStyle(style: BoxStyle) {
     setTreeStyle(style);
-    editingStyle = false;
+    editingContent = false;
   }
   const boxW = $derived(layout?.boxW ?? BOX_W);
   const boxH = $derived(layout?.boxH ?? BOX_H);
@@ -1132,6 +1136,7 @@
         </select>
       </label>
     {/if}
+    {#if mode === "ancestors"}<EvidenceButton bind:on={evidenceOn} width={barW} />{/if}
     <SettingsButton short={barW < WORDS} />
     <span class="spacer"></span>
     <button class="find-btn" onclick={() => (finding = true)} disabled={!layout} title={withKeys(findTx().title)} aria-label={findTx().button} data-tree-find-open><span aria-hidden="true">🔍</span></button>
@@ -1139,8 +1144,8 @@
     {@render myTrees()}
   </div>
   {#if menu}<ContextMenu {...menu} onclose={() => (menu = null)} />{/if}
-  {#if editingStyle}
-    <BoxStyleDialog style={boxStyle} note={t().boxStyle.scopeDefault} onapply={applyStyle} onclose={() => (editingStyle = false)} />
+  {#if editingContent}
+    <BoxStyleDialog contentOnly style={treeStyle()} title={settingsTx().windowTitle} note={t().boxStyle.scopeDefault} onapply={applyStyle} onclose={() => (editingContent = false)} />
   {/if}
   {#if adding && people && onedited && onerror}
     <TreeAdd
@@ -1321,28 +1326,34 @@
   {#if settingsPanel.open}
     <SettingsPanel>
       {#if mode === "family" || mode === "relatives" || mode === "ancestors" || mode === "descendants"}
-        <h3>{info(mode).label}</h3>
+        <h3>{settingsTx().who}</h3>
         {#if mode === "family"}
           <label class="check" title={t().tree.wideFamilyTitle}><input type="checkbox" data-option="wide-family" bind:checked={wideFamily} /> {t().tree.wideFamily}</label>
         {/if}
         {#if mode === "relatives"}
           <label class="check"><input type="checkbox" bind:checked={siblings} /> {t().tree.siblings}</label>
         {/if}
-        {#if mode === "descendants"}
-          <label class="check" title={t().tree.partnerBelowTitle}><input type="checkbox" data-option="partner-below" bind:checked={partnerBelow} /> {t().tree.partnerBelow}</label>
-        {/if}
         {#if mode !== "ancestors"}
           <label class="check" title={t().tree.otherChildrenTitle}><input type="checkbox" data-option="other-children" bind:checked={otherChildren} /> {t().tree.otherChildren}</label>
         {/if}
         {#if mode === "ancestors"}
-          <label class="check" title={evidenceTx().optionTitle}><input type="checkbox" data-option="evidence" bind:checked={evidenceOn} /> {evidenceTx().option}</label>
-          {#if evidenceOn}
-            {#each EXTRAS as k (k)}
-              <label class="check sub" title={t().boxTokenHints[k]}><input type="checkbox" data-option="evidence-{k}" value={k} bind:group={extrasOn} /> {eventLabel(k)}</label>
-            {/each}
-          {/if}
           <label class="check" title={t().tree.blanksTitle}><input type="checkbox" data-option="blanks" bind:checked={blanksOn} /> {t().tree.blanks}</label>
         {/if}
+      {/if}
+      <h3>{settingsTx().inBoxes}</h3>
+      {#if mode === "ancestors"}
+        <!-- totéž přepíná tlačítko na liště nad stromem -->
+        <div class="seg" role="group" aria-label={settingsTx().inBoxes}>
+          <button class:on={!evidenceOn} aria-pressed={!evidenceOn} onclick={() => (evidenceOn = false)} title={settingsTx().personDataTitle}>{settingsTx().personData}</button>
+          <button class:on={evidenceOn} aria-pressed={evidenceOn} onclick={() => (evidenceOn = true)} title={evidenceTx().optionTitle}>{evidenceTx().option}</button>
+        </div>
+      {/if}
+      {#if withFacts}
+        {#each EXTRAS as k (k)}
+          <label class="check" title={t().boxTokenHints[k]}><input type="checkbox" data-option="evidence-{k}" value={k} bind:group={extrasOn} /> {eventLabel(k)}</label>
+        {/each}
+      {:else}
+        <BoxContent onedit={() => (editingContent = true)} />
       {/if}
       <h3>{t().tree.sectionLayout}</h3>
       <div class="seg" role="group" aria-label={t().tree.orientation}>
@@ -1373,8 +1384,11 @@
           </select>
         </label>
       {/if}
-      <h3>{t().tree.sectionBoxes}</h3>
-      <BoxOptions facts={withFacts} onmore={() => (editingStyle = true)} />
+      {#if mode === "descendants"}
+        <label class="check" title={t().tree.partnerBelowTitle}><input type="checkbox" data-option="partner-below" bind:checked={partnerBelow} /> {t().tree.partnerBelow}</label>
+      {/if}
+      <h3>{t().tree.look}</h3>
+      <BoxLook facts={withFacts} />
     </SettingsPanel>
   {/if}
   </div>

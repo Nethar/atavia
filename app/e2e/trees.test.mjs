@@ -49,37 +49,30 @@ test("strom Rodina, na šířku a se šikmými spojnicemi", async () => {
   await driver.wait(async () => (await nodes()) === 3, 10000);
 });
 
-test("vzhled boxů: šablona řádků a popisek svatby", async () => {
+test("obsah boxů: šablona řádků a popisek svatby", async () => {
   await click(byText("Rodina", "button"));
   await driver.wait(async () => (await nodes()) === 3, 10000);
   await treeLook();
-  await click(byText("Vzhled boxů…", "button"));
+  await driver.executeScript(
+    "arguments[0].value = '2'; arguments[0].dispatchEvent(new Event('change', { bubbles: true }))",
+    await el(By.css("select[data-option='content']")),
+  );
+  await click(By.css("[data-edit-content]"));
   await modal();
-  // okno má stálou velikost: šablona ani záložka ji nemění, náhled se vejde dovnitř a pět šablon je ve dvou řádcích po třech
-  const size = () =>
-    driver.executeScript(
-      "const m = document.querySelector('[aria-modal]'); const r = m.getBoundingClientRect();" +
-        "const p = document.querySelector('[aria-modal] .preview svg').getBoundingClientRect();" +
-        "const tops = [...document.querySelectorAll('[aria-modal] .presets button')].map((b) => Math.round(b.getBoundingClientRect().top));" +
-        "return { w: Math.round(r.width), h: Math.round(r.height), inside: p.right <= r.right - 4, rows: new Set(tops).size };",
-    );
-  const base = await size();
-  assert.ok(base.inside, "náhled přesahuje okno");
-  assert.equal(base.rows, 2);
-  for (const step of [byText("S povoláním", "button"), byText("Jen jméno", "button"), By.id("box-tab-look"), By.id("box-tab-wedding"), By.id("box-tab-content")]) {
-    await (await inModal(step)).click();
-    const now = await size();
-    assert.deepEqual([now.w, now.h], [base.w, base.h]);
-  }
+  // jen řádky boxu a popisek svatby, bez záložek; náhled se vejde dovnitř
+  assert.equal((await driver.findElements(By.css("[aria-modal] [role=tab], [aria-modal] .presets"))).length, 0);
+  assert.ok(
+    await driver.executeScript(
+      "const r = (q) => document.querySelector(q).getBoundingClientRect(); return r('[aria-modal] .preview svg').right <= r('[aria-modal]').right - 4;",
+    ),
+    "náhled přesahuje okno",
+  );
   assert.equal((await driver.findElements(By.css("[aria-modal] svg title"))).length, 0);
-  await (await inModal(byText("Data a místa", "button"))).click();
   // první řádek nahradí vlastní text s údajem
   const first = await inModal(By.css('input[aria-label="Řádek 1"]'));
   await first.clear();
   await first.sendKeys("ID ");
   await (await inModal(byText("ID", "button"))).click();
-  // popisek svatby je na záložce Svatba
-  await click(By.id("box-tab-wedding"));
   await (await inModal(By.xpath(".//label[contains(., 'Popisek svatby')]/input"))).click();
   await (await inModal(byText("Zavřít", "button"))).click();
   await gone(By.css("[aria-modal]"));
@@ -94,7 +87,7 @@ test("vzhled boxů: šablona řádků a popisek svatby", async () => {
   assert.equal(lines.length, 2);
   // vrátí výchozí vzhled
   await treeLook();
-  await click(byText("Vzhled boxů…", "button"));
+  await click(By.css("[data-edit-content]"));
   await (await inModal(byText("Výchozí", "button"))).click();
   await (await inModal(byText("Zavřít", "button"))).click();
   await gone(By.css("[aria-modal]"));

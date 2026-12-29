@@ -34,6 +34,7 @@
   import { tx as findTx } from "$lib/features/tree-find/texts";
   import { MAX_SCALE, segmentView } from "./fanView";
   import { tx } from "./texts";
+  import { tx as settingsTx } from "$lib/features/tree-settings/texts";
 
   let {
     root,
@@ -407,7 +408,9 @@
   </div>
   {#if settingsPanel.open}
     <SettingsPanel>
-      <h3>{tx().mode}</h3>
+      <h3>{settingsTx().who}</h3>
+      <label class="check" title={t().tree.blanksTitle}><input type="checkbox" data-option="blanks" bind:checked={blanks} /> {t().tree.blanks}</label>
+      <h3>{t().tree.sectionLayout}</h3>
       <label>{tx().span}
         <select bind:value={span}>
           <option value={180}>{tx().span180}</option>
@@ -415,6 +418,7 @@
           <option value={360}>{tx().span360}</option>
         </select>
       </label>
+      <h3>{t().tree.look}</h3>
       <label>{tx().colors}
         <select bind:value={colors}>
           <option value="line">{tx().byLine}</option>
@@ -422,7 +426,6 @@
           <option value="none">{tx().noColor}</option>
         </select>
       </label>
-      <label class="check" title={t().tree.blanksTitle}><input type="checkbox" data-option="blanks" bind:checked={blanks} /> {t().tree.blanks}</label>
     </SettingsPanel>
   {/if}
   </div>

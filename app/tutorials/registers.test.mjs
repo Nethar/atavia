@@ -73,10 +73,8 @@ scene("navod-prehled", async (name) => {
   await cam.click(By.css("[data-view=tree]"));
   await cam.click(By.css('button[data-mode="ancestors"]'));
   await cam.click(By.xpath("//button[@role='menuitem'][contains(., 'Všichni předci')]"));
-  await cam.say("V Nastavení zaškrtněte Co je doložené.");
-  await cam.click(By.css("[data-tree-settings]"));
+  await cam.say("Nad stromem zapněte Co je doložené.");
   await cam.click(By.css("[data-option=evidence]"), { after: 1200 });
-  await cam.click(By.css("[data-tree-settings]"));
   await cam.look(...(await driver.findElements(By.css("svg g.node"))));
   await cam.say("Zelené už máte z matriky, u žlutého zápis chybí, šedé nevíte.");
   cam.poster();

@@ -34,6 +34,7 @@
     note,
     defaultStyle,
     onmakedefault,
+    contentOnly = false,
     onapply,
     onclose,
   }: {
@@ -45,7 +46,8 @@
     onmakedefault?: (s: BoxStyle) => void;
     /** Na co se změna vzhledu použije (všechny stromy, nebo jen jeden upravený). */
     note?: string;
-    /** Nabídnout proměnnou šířku boxů (jen záložka Strom). */
+    /** Jen řádky boxu a popisek svatby pod sebou; ostatní vzhled je v panelu Nastavení stromu. */
+    contentOnly?: boolean;
     onapply: (s: BoxStyle) => void;
     onclose: () => void;
   } = $props();
@@ -124,6 +126,12 @@
 
   function preset(p: Partial<BoxStyle>) {
     draft = localizeStyle(normalizeStyle({ ...$state.snapshot(draft), wide: false, ...structuredClone(p) }));
+  }
+
+  /** Výchozí: celý vzhled, nebo jen to, co okno ukazuje. */
+  function reset() {
+    const { lines, wedding } = DEFAULT_BOX;
+    draft = localizeStyle(normalizeStyle(structuredClone(contentOnly ? { ...$state.snapshot(draft), lines, wedding } : DEFAULT_BOX)));
   }
 
   const weddingOn = $derived(draft.wedding.some((l) => l.trim()));
@@ -220,7 +228,8 @@
 {/snippet}
 
 <Modal title={title ?? t().boxStyle.title} onclose={close} wide>
-  <div class="cols">
+  <div class="cols" class:plain={contentOnly}>
+    {#if !contentOnly}
     <!-- záložky vlevo jako v Nastavení; všechny leží v jedné buňce, takže okno má stálou velikost -->
     <div class="tabs" role="tablist" aria-orientation="vertical" aria-label={t().boxStyle.title}>
       {#each TABS as g (g)}
@@ -235,14 +244,17 @@
         >{t().boxStyle.tabs[g]}</button>
       {/each}
     </div>
+    {/if}
     <div class="panels">
-      <div id="box-panel-content" class="form" role="tabpanel" aria-labelledby="box-tab-content" hidden={tab !== "content"}>
+      <div id="box-panel-content" class="form" role={contentOnly ? undefined : "tabpanel"} aria-labelledby={contentOnly ? undefined : "box-tab-content"} hidden={!contentOnly && tab !== "content"}>
+        {#if !contentOnly}
         <div class="presets-block">
           <span class="muted small">{t().boxStyle.presets}</span>
           <div class="presets">
             {#each PRESETS as p (p.label)}<button class="small" onclick={() => preset(p.style)}>{p.label}</button>{/each}
           </div>
         </div>
+        {/if}
 
         <fieldset>
           <legend>{t().boxStyle.lines}</legend>
@@ -273,6 +285,7 @@
         </fieldset>
 
       </div>
+      {#if !contentOnly}
       <div id="box-panel-look" class="form" role="tabpanel" aria-labelledby="box-tab-look" hidden={tab !== "look"}>
         <div class="row">
           <!-- jedna volba šířky: podle textu (proměnná), základní, nebo široké (obě stejně široké) -->
@@ -345,7 +358,8 @@
         </div>
 
       </div>
-      <div id="box-panel-wedding" class="form" role="tabpanel" aria-labelledby="box-tab-wedding" hidden={tab !== "wedding"}>
+      {/if}
+      <div id="box-panel-wedding" class="form" role={contentOnly ? undefined : "tabpanel"} aria-labelledby={contentOnly ? undefined : "box-tab-wedding"} hidden={!contentOnly && tab !== "wedding"}>
         <fieldset>
           <legend><label class="check"><input type="checkbox" checked={weddingOn} onchange={(e) => setWedding((e.currentTarget as HTMLInputElement).checked)} /> {t().boxStyle.wedding}</label></legend>
           {#if weddingOn}
@@ -401,7 +415,7 @@
   {/if}
 
   {#snippet footer()}
-    <button onclick={() => (draft = localizeStyle(normalizeStyle(structuredClone(DEFAULT_BOX))))}>{t().boxStyle.default}</button>
+    <button onclick={reset}>{t().boxStyle.default}</button>
     <span class="spacer"></span>
     <button class="primary" onclick={close}>{t().common.close}</button>
   {/snippet}
@@ -412,6 +426,9 @@
   /* sloupec náhledu má pevnou šířku a výška okna je stálá, aby se okno při změně šablony, šířky boxu ani záložky nepřestavovalo */
   /* okno má stálou velikost: výška pevná (obsah záložky se posouvá uvnitř), náhled se při úzkém okně zmenší */
   .cols { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr) minmax(9rem, 12rem); gap: 1rem; align-items: start; height: min(34rem, 58vh); }
+  /* jen obsah: bez záložek, řádky boxu a popisek svatby pod sebou */
+  .cols.plain { grid-template-columns: minmax(0, 1fr) minmax(9rem, 12rem); }
+  .cols.plain .panels { display: flex; flex-direction: column; align-items: stretch; gap: 0.75rem; }
   .tabs { display: flex; flex-direction: column; gap: 0.15rem; border-right: 1px solid var(--border); padding-right: 0.6rem; align-self: stretch; }
   .tabs button { text-align: left; border: none; background: none; padding: 0.45rem 0.6rem; border-radius: 0.4rem; color: var(--text); }
   .tabs button:hover { background: var(--hover); }

@@ -180,11 +180,7 @@ test("vzhled boxů: střídání pozadí podle generace (výchozí vypnuto)", as
   let { boxes } = await rects();
   assert.ok(Object.values(boxes).every((b) => !b.alt), "výchozí vzhled je beze změny");
   await treeLook();
-  await click(By.xpath("//button[contains(normalize-space(.),'Vzhled boxů')]"));
-  await click(By.id("box-tab-look"));
-  await click(By.css("[aria-modal] input[data-option='alt-gen']"));
-  await (await inModal(byText("Zavřít", "button"))).click();
-  await gone(By.css("[aria-modal]"));
+  await click(By.css("[data-option='panel-alt-gen']"));
   await driver.wait(async () => (await rects()).boxes.Petr?.alt, 10000);
   ({ boxes } = await rects());
   // Jan a jeho partnerky jedna generace (výchozí pozadí), děti druhá (jemný odstín)
@@ -196,13 +192,9 @@ test("vzhled boxů: střídání pozadí podle generace (výchozí vypnuto)", as
 
   // vlastní barva další generace
   await treeLook();
-  await click(By.xpath("//button[contains(normalize-space(.),'Vzhled boxů')]"));
-  await click(By.id("box-tab-look"));
   await driver.executeScript(
-    "const i = document.querySelector(\"[aria-modal] input[data-option='alt-color-1']\"); i.value = '#ffe0b0'; i.dispatchEvent(new Event('input', { bubbles: true }));",
+    "const i = document.querySelector(\"input[data-option='alt-color-1']\"); i.value = '#ffe0b0'; i.dispatchEvent(new Event('input', { bubbles: true }));",
   );
-  await (await inModal(byText("Zavřít", "button"))).click();
-  await gone(By.css("[aria-modal]"));
   const gen = () =>
     driver.executeScript(
       "return [...document.querySelectorAll('g.node')].filter((g) => g.textContent.includes('Petr')).map((g) => g.querySelector('rect.box').style.getPropertyValue('--gen'))[0]",
