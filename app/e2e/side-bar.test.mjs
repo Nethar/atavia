@@ -37,6 +37,51 @@ test("pruh přepíná kartu a strom a jde zúžit na ikony", async () => {
   await driver.wait(async () => (await width()) === wide, 3000);
 });
 
+// Před prvním kliknutím pravým tlačítkem: ovladač WebKitu ho pak pořád „drží“ a tažení nejde.
+test("pořadí tlačítek: přetažením, tlačítko se přitom nespustí", async () => {
+  const button = (id) => el(By.css(`[data-action=${id}]`));
+  // tažení po krocích, puštění v horní nebo dolní polovině cíle
+  const dragTo = async (from, target, half, end = (a) => a.release()) => {
+    const r = await (await button(target)).getRect();
+    const y = Math.round(r.y + r.height / 2 + half * (r.height / 4));
+    const x = Math.round(r.x + r.width / 2);
+    await driver.actions({ async: true }).move({ origin: await button(from) }).press().move({ x, y: y - 3, duration: 100 }).move({ x, y, duration: 100 }).perform();
+    await el(By.css("[data-action-line]"));
+    await end(driver.actions({ async: true })).perform();
+    await gone(By.css("[data-action-line]"));
+  };
+  await click(By.css("[data-pick-actions]"));
+  for (const id of ["stats", "merge", "fan"]) await pick(id);
+  await closePicker();
+  await dragTo("fan", "stats", -1);
+  assert.deepEqual(await own(), ["fan", "stats", "merge"]);
+  assert.deepEqual((await saved()).actions, ["fan", "stats", "merge"]);
+  await dragTo("fan", "merge", 1);
+  assert.deepEqual(await own(), ["stats", "merge", "fan"]);
+  // řadit jde i při otevřeném výběru, ten zůstane otevřený
+  await click(By.css("[data-pick-actions]"));
+  await el(PICKER);
+  await dragTo("fan", "merge", -1);
+  assert.deepEqual(await own(), ["stats", "fan", "merge"]);
+  await dragTo("fan", "merge", 1);
+  await el(PICKER);
+  await closePicker();
+  // puštění na sobě ani Esc nic nezmění a akce se nespustí
+  await dragTo("stats", "stats", 1);
+  await dragTo("fan", "stats", -1, (a) => a.sendKeys(Key.ESCAPE).release());
+  assert.deepEqual(await own(), ["stats", "merge", "fan"]);
+  assert.equal((await driver.findElements(By.css("[aria-modal]"))).length, 0);
+  // po tažení jde tlačítko dál normálně spustit
+  await click(By.css("[data-action=stats]"));
+  await modal();
+  await driver.actions().sendKeys(Key.ESCAPE).perform();
+  await gone(By.css("[aria-modal]"));
+  // zpátky do prázdného pruhu
+  await click(By.css("[data-pick-actions]"));
+  for (const id of ["stats", "merge", "fan"]) await pick(id);
+  await closePicker();
+});
+
 test("vlastní tlačítka: výběr, nejvýš pět, spuštění a odebrání", async () => {
   assert.deepEqual(await own(), []);
   await click(By.css("[data-pick-actions]"));
@@ -69,6 +114,18 @@ test("vlastní tlačítka: výběr, nejvýš pět, spuštění a odebrání", as
   await menuItem("Odebrat z pruhu");
   await gone(By.css("[data-action=gaps]"));
   assert.deepEqual((await saved()).actions, ["stats", "merge", "fan"]);
+});
+
+test("pořadí tlačítek z nabídky", async () => {
+  const button = (id) => el(By.css(`[data-action=${id}]`));
+  const menuItem = async (id, text) => {
+    await driver.actions().contextClick(await button(id)).perform();
+    await click(By.xpath(`//button[normalize-space(.)='${text}']`));
+  };
+  await menuItem("fan", "Posunout výš");
+  assert.deepEqual(await own(), ["stats", "fan", "merge"]);
+  await menuItem("stats", "Posunout níž");
+  assert.deepEqual(await own(), ["fan", "stats", "merge"]);
 });
 
 test("každá akce výběru něco spouští", async () => {

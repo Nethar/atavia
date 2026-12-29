@@ -33,6 +33,12 @@ export const sideBar = {
   get actions() {
     return state.actions;
   },
+  /** Přesune tlačítko na místo `to` (počítáno mezi ostatními tlačítky). */
+  moveAction(id: ActionId, to: number) {
+    const rest = state.actions.filter((a) => a !== id);
+    const actions = [...rest.slice(0, to), id, ...rest.slice(to)];
+    if (rest.length < state.actions.length && actions.some((a, i) => a !== state.actions[i])) change({ actions });
+  },
   toggleThin: () => change({ thin: !state.thin }),
   /** Přidá tlačítko na konec, nebo ho odebere. */
   toggleAction(id: ActionId) {

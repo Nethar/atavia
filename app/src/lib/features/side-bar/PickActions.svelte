@@ -43,6 +43,7 @@
       </section>
     {/each}
   </div>
+  <p>{tx().order}</p>
 </div>
 
 <style>
@@ -55,6 +56,7 @@
   small { margin-left: 0.5rem; font-weight: 400; color: var(--muted); }
   .groups { display: grid; grid-template-columns: auto auto; gap: 0.8rem 1.4rem; }
   h4 { margin: 0 0 0.25rem; font-size: 0.8rem; color: var(--muted); }
+  p { margin: 0.8rem 0 0; font-size: 0.85rem; color: var(--muted); }
   label { display: flex; align-items: center; gap: 0.5rem; padding: 0.25rem 0.4rem; border-radius: var(--radius); }
   label:hover { background: var(--hover); }
   label :global(svg) { flex: none; color: var(--muted); }
