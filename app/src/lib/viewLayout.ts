@@ -4,6 +4,7 @@ import { boxSize, normalizeStyle, savedTreeStyle, type BoxStyle } from "./boxSty
 import { t } from "./i18n";
 import { BOX_H as DEFAULT_H, BOX_W as DEFAULT_W, farUnionLine, inUnionOrder, unionColor, unionDash, type BendHandle, type Edge, type Layout, type LayoutComment, type NodeBox } from "./treeLayout";
 import type { TreeFamily, TreeGraph } from "./types";
+import { fatherSpots, moveComments, type Keyed, type Rect } from "./viewComments";
 
 /**
  * Čísla svazků osob s více svazky: rodina → [osoba, pořadí od 1]. Počítají se jen svazky,
@@ -575,16 +576,42 @@ export function viewGenerations(ids: number[], graph: TreeGraph) {
  * Nové rozmístění zobrazení (jako „znovuvytvoření“ pohledu v Ancestry 1): stejné osoby
  * po generacích v řádcích, partneři vedle sebe s místem na popisek svatby, rodiče
  * nad dětmi, nic se nepřekrývá. Pořadí osob v řádku vychází z dosavadního rozmístění,
- * barvy, komentáře a ručně přidané čáry zůstanou.
+ * barvy a ručně přidané čáry zůstanou. Komentáře „otec neznámý“ stojí na místě otce,
+ * ostatní se posunou s osobou, ke které patří (viewComments.ts).
  */
 export function rearrangeView(
   data: ViewData,
-  graph: TreeGraph,
-  width: (person: number) => number,
+  tree: TreeGraph,
+  personWidth: (person: number) => number,
   boxH: number,
   unionGap = GAP_X,
 ): ViewData {
-  const boxes = new Map(data.boxes.map((b) => [b.person, b]));
+  const boxes = new Map<number, { x: number; y: number }>(data.boxes.map((b) => [b.person, b]));
+  const rowH = boxH + GAP_Y;
+  const lines = data.lines ?? [];
+  const comments: Keyed[] = data.comments.map(layoutComment);
+  // komentáře „otec neznámý“ se rozmístí jako osoby se záporným číslem
+  const personAt = new Map(data.boxes.map((b) => [b.key, b.person]));
+  const unknown = data.comments.flatMap((c, i) => {
+    if (c.text.trim().toLowerCase() !== t().card.fatherUnknown.toLowerCase()) return [];
+    const person = lines.map((l) => (l.from === c.key ? l.to : l.to === c.key ? l.from : "")).map((k) => personAt.get(k)).find((p) => p !== undefined);
+    if (person === undefined) return [];
+    return [{ comment: comments[i], person, box: { ...boxes.get(person)!, w: personWidth(person), h: boxH } }];
+  });
+  const spots = fatherSpots(unknown, tree.families, (p) => boxes.has(p), new Set(tree.father_unknown ?? []));
+  const fathers = new Map(spots.map((s, i) => [-1 - i, { ...s, size: comments.find((c) => c.key === s.key)! }]));
+  const families = [...tree.families];
+  for (const [id, { person, family, size }] of fathers) {
+    const by = boxes.get(person)!;
+    const right = size.x + size.w / 2 > by.x + personWidth(person) / 2;
+    // hned vedle osoby, na které straně byl, aby neměnil pořadí ostatních
+    boxes.set(id, family ? { x: by.x + (right ? personWidth(person) + 1 : -size.w - 1), y: by.y } : { x: by.x, y: by.y - rowH });
+    // děti vedou dál jen od matky, otec je její partner
+    if (family) families.push({ ...family, partner1: family.partner1 ?? id, partner2: family.partner2 ?? id, children: [] });
+    else families.push({ id, kind: "partners", partner1: id, partner2: null, position1: 0, position2: 0, children: [person] });
+  }
+  const graph: TreeGraph = { ...tree, families };
+  const width = (id: number) => fathers.get(id)?.size.w ?? personWidth(id);
   if (boxes.size < 2) return data;
   const ids = [...boxes.keys()];
   const { parentsOf, childrenOf, partnersOf, level, comps } = viewGenerations(
@@ -608,7 +635,6 @@ export function rearrangeView(
     return [ps[0], hub, ...ps.slice(1)];
   };
   const pos = new Map<number, number>();
-  const rowH = boxH + GAP_Y;
   let offset = 0;
   // samostatné skupiny osob (bez vazby mezi sebou) vedle sebe v dosavadním pořadí
   comps.sort((a, b) => Math.min(...a.map((i) => boxes.get(i)!.x)) - Math.min(...b.map((i) => boxes.get(i)!.x)));
@@ -701,7 +727,14 @@ export function rearrangeView(
         if (below) return { u: below.u, offs: below.offs, w: below.offs[below.offs.length - 1] + width(below.u[below.u.length - 1]), c: 0, left: below.left };
         const offs = u.map((id) => pos.get(id)! - pos.get(u[0])!);
         const w = offs[offs.length - 1] + width(u[u.length - 1]);
-        return { u, offs, w, c: target(u, rel) ?? center(u), left: undefined as number | undefined };
+        const over = target(u, rel);
+        // nad dětmi stojí osoby skupiny, neznámý otec vedle nich je neposune
+        const real = u.flatMap((id, i) => (id > 0 ? [i] : []));
+        if (over !== undefined && real.length && real.length < u.length) {
+          const [a, b] = [real[0], real[real.length - 1]];
+          return { u, offs, w, c: 0, left: over - (offs[a] + offs[b] + width(u[b])) / 2 };
+        }
+        return { u, offs, w, c: over ?? center(u), left: undefined as number | undefined };
       });
       for (const w of want) if (w.left !== undefined) w.c = w.left + w.w / 2;
       want.sort((a, b) => a.c - b.c);
@@ -735,13 +768,47 @@ export function rearrangeView(
     offset += maxX - minX + 3 * GAP_UNIT;
   }
 
-  // plocha zůstane, kde byla (levý horní roh)
-  const x0 = Math.min(...data.boxes.map((b) => b.x));
-  const y0 = Math.min(...data.boxes.map((b) => b.y));
+  // plocha zůstane, kde byla (levý horní roh boxů osob); od mřížky, aby se opakováním nic nehýbalo
+  const people = data.boxes.map((b) => b.person);
+  const x0 = snap(Math.min(...data.boxes.map((b) => b.x))) - Math.min(...people.map((p) => pos.get(p)!));
+  const y0 = snap(Math.min(...data.boxes.map((b) => b.y))) - Math.min(...people.map((p) => level.get(p)!)) * rowH;
+  const placed = (id: number): Rect => ({ x: snap(x0 + pos.get(id)!), y: snap(y0 + level.get(id)! * rowH), w: width(id), h: boxH });
+
+  const before = new Map<string, Rect>(data.boxes.map((b) => [b.key, { x: b.x, y: b.y, w: width(b.person), h: boxH }]));
+  const after = new Map<string, Rect>(data.boxes.map((b) => [b.key, placed(b.person)]));
+  const moved = new Map<string, { x: number; y: number }>();
+  const labels: Rect[] = [];
+  for (const [id, { key, size }] of fathers) {
+    const at = placed(id);
+    const spot = { x: at.x, y: Math.round(at.y + (boxH - size.h) / 2), w: size.w, h: size.h };
+    moved.set(key, spot);
+    before.set(key, size);
+    after.set(key, spot);
+  }
+  // popisek svatby mezi partnery vedle sebe
+  if (unionGap > GAP_X) {
+    for (const f of tree.families) {
+      if (f.partner1 === null || f.partner2 === null || !boxes.has(f.partner1) || !boxes.has(f.partner2)) continue;
+      const [a, b] = [placed(f.partner1), placed(f.partner2)].sort((p, q) => p.x - q.x);
+      if (a.y !== b.y || b.x <= a.x + a.w) continue;
+      const w = Math.min(unionGap, b.x - a.x - a.w);
+      labels.push({ x: (a.x + a.w + b.x - w) / 2, y: a.y, w, h: boxH });
+    }
+  }
+  const rest = comments.filter((c) => !moved.has(c.key));
+  for (const [key, spot] of moveComments(rest, before, after, lines, labels, new Set(moved.keys()))) moved.set(key, spot);
   // zlomy čar spočítané pro staré rozmístění by nové zkřivily
-  const { bends: _, ...rest } = data;
+  const { bends: _, ...kept } = data;
   return {
-    ...rest,
-    boxes: data.boxes.map((b) => ({ ...b, x: snap(x0 + pos.get(b.person)!), y: snap(y0 + level.get(b.person)! * rowH) })),
+    ...kept,
+    boxes: data.boxes.map((b) => {
+      const { x, y } = after.get(b.key)!;
+      return { ...b, x, y };
+    }),
+    comments: data.comments.map((c) => {
+      const spot = moved.get(c.key);
+      return spot ? { ...c, x: spot.x, y: spot.y } : c;
+    }),
+    ...(data.lines ? { lines: data.lines.map(({ at: _at, ...l }) => l) } : {}),
   };
 }
