@@ -10,7 +10,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use rusqlite::{Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 
-use super::duplicate_parents::{Parents, ParentsMatch, compare_parents};
+use super::duplicate_parents::{Parents, ParentsMatch, compare_parents, known, known_given};
 use crate::card::PersonRef;
 use crate::media::merge::{PersonRow, TreeData, read_tree, surname_base};
 use crate::model::PersonId;
@@ -398,6 +398,8 @@ struct Candidate<'a> {
     row: &'a PersonRow,
     given: String,
     given_key: GivenKey,
+    /// Křestní jméno je opravdu zapsané, ne jen „?“, „neznámý“ nebo „syn“.
+    named: bool,
     surnames: BTreeSet<String>,
     birth_year: Option<i64>,
     death_year: Option<i64>,
@@ -455,9 +457,11 @@ fn kin(data: &TreeData, not_birth: &BTreeSet<(PersonId, PersonId)>) -> Kin {
 
 fn candidate<'a>(data: &'a TreeData, kin: &Kin, row: &'a PersonRow) -> Candidate<'a> {
     let given = row.primary().map(|n| n.given.clone()).unwrap_or_default();
+    let named = known_given(&given);
     let surnames = row
         .names
         .iter()
+        .filter(|n| known(&n.surname))
         .map(|n| surname_key(&n.surname))
         .filter(|s| !s.is_empty())
         .collect();
@@ -471,8 +475,13 @@ fn candidate<'a>(data: &'a TreeData, kin: &Kin, row: &'a PersonRow) -> Candidate
     );
     Candidate {
         row,
-        given_key: given_key(&given),
+        // osoby s nahrazeným jménem se porovnají jen mezi sebou, ať je zapsané jakkoli
+        given_key: given_key(match named {
+            false if !given.trim().is_empty() => "?",
+            _ => &given,
+        }),
         given,
+        named,
         surnames,
         birth_year: row.year("birth"),
         death_year: row.year("death"),
@@ -480,6 +489,7 @@ fn candidate<'a>(data: &'a TreeData, kin: &Kin, row: &'a PersonRow) -> Candidate
         death_day: day("death"),
         birth_place: row
             .event("birth")
+            .filter(|e| known(&e.place))
             .map(|e| normalize(&e.place))
             .unwrap_or_default(),
         parents: kin.parents.get(&row.id).cloned().unwrap_or_default(),
@@ -521,7 +531,12 @@ fn compare(a: &Candidate, b: &Candidate) -> Option<(u32, Vec<String>)> {
     year_points(a.birth_year, b.birth_year, 0, 0)?;
     year_points(a.death_year, b.death_year, 0, 0)?;
     let given = given_match_keys(&a.given_key, &b.given_key);
+    if a.named != b.named {
+        return None;
+    }
     let mut name = match given {
+        // chybějící jméno není shoda
+        _ if !a.named => 0,
         GivenMatch::None => return None,
         GivenMatch::Initial => 10,
         GivenMatch::Variant => {
@@ -534,9 +549,10 @@ fn compare(a: &Candidate, b: &Candidate) -> Option<(u32, Vec<String>)> {
         }
         GivenMatch::Same => 30,
     };
-    match surname_match(&a.surnames, &b.surnames) {
+    let surname = surname_match(&a.surnames, &b.surnames);
+    match surname {
         SurnameMatch::None => return None,
-        SurnameMatch::Unknown => name += 10,
+        SurnameMatch::Unknown => {}
         SurnameMatch::Similar => {
             reasons.push(tr!("duplicates.reason.similar_surname"));
             name += 20;
@@ -587,6 +603,7 @@ fn compare(a: &Candidate, b: &Candidate) -> Option<(u32, Vec<String>)> {
             ));
         }
     }
+    let dated = evidence > 0;
     if !a.birth_place.is_empty() && a.birth_place == b.birth_place {
         evidence += 10;
         reasons.push(tr!("duplicates.reason.birth_place"));
@@ -619,8 +636,14 @@ fn compare(a: &Candidate, b: &Candidate) -> Option<(u32, Vec<String>)> {
         evidence += 25;
         reasons.push(tr!("duplicates.reason.same_children"));
     }
+    let enough_name = if a.named {
+        name >= 40 || given == GivenMatch::Same && surname == SurnameMatch::Unknown
+    } else {
+        // beze jména rozhoduje datum narození nebo úmrtí
+        dated
+    };
     // samotné stejné jméno nestačí (Jan Novák bývá v rodokmenu víckrát)
-    if evidence < 14 || name < 40 || name + evidence < 60 {
+    if evidence < 14 || !enough_name || name + evidence < 60 {
         return None;
     }
     Some(((name + evidence - discount).min(100), reasons))
