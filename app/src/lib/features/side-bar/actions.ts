@@ -24,7 +24,8 @@ export const ACTIONS = [
   { id: "merge", group: "files", icon: "fileAdd", entries: ["merge-trees"] },
   { id: "import", group: "files", icon: "fileIn", entries: ["gedcom-import"] },
   { id: "export", group: "files", icon: "fileOut", entries: ["gedcom-export"] },
-  // napoprvé okno s výběrem složky, příště rovnou do ní
+  { id: "backupFolder", group: "files", icon: "folderIn", entries: ["folder-export"] },
+  // rovnou do stejné složky jako minule; dokud žádná není, otevře okno
   { id: "backup", group: "files", icon: "backup", entries: ["folder-export-now", "folder-export"] },
 ] as const satisfies readonly { id: string; group: string; icon: IconName; entries: readonly string[] }[];
 

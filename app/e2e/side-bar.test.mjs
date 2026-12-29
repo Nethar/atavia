@@ -92,7 +92,7 @@ test("vlastní tlačítka: výběr, nejvýš pět, spuštění a odebrání", as
   assert.deepEqual(await own(), []);
   await click(By.css("[data-pick-actions]"));
   await el(PICKER);
-  assert.equal((await driver.findElements(By.css("[data-pick]"))).length, 17);
+  assert.equal((await driver.findElements(By.css("[data-pick]"))).length, 18);
   for (const id of ["stats", "merge", "fan", "web", "gaps"]) await pick(id);
   assert.deepEqual(await own(), ["stats", "merge", "fan", "web", "gaps"]);
   assert.equal(await (await el(By.css("[data-pick=book]"))).isEnabled(), false);
@@ -138,7 +138,7 @@ test("každá akce výběru něco spouští", async () => {
   const { actions: before } = await saved();
   // po pěti, víc se jich do pruhu nevejde
   for (const id of before) await driver.executeScript("document.querySelector('[data-pick-actions]').click()").then(() => pick(id)).then(closePicker);
-  const all = ["evidence", "gaps", "audit", "sources", "media", "fan", "map", "stats", "anniversaries", "print", "web", "video", "book", "merge", "import", "export", "backup"];
+  const all = ["evidence", "gaps", "audit", "sources", "media", "fan", "map", "stats", "anniversaries", "print", "web", "video", "book", "merge", "import", "export", "backupFolder", "backup"];
   for (let i = 0; i < all.length; i += 5) {
     const five = all.slice(i, i + 5);
     await click(By.css("[data-pick-actions]"));
@@ -149,6 +149,22 @@ test("každá akce výběru něco spouští", async () => {
     for (const id of five) await pick(id);
     await closePicker();
   }
+});
+
+test("záloha: jedno tlačítko otevře okno, druhé zálohuje znovu", async () => {
+  await click(By.css("[data-pick-actions]"));
+  for (const id of ["backupFolder", "backup"]) await pick(id);
+  await closePicker();
+  // rodokmen zatím žádnou složku nemá: okno otevřou obě
+  for (const id of ["backupFolder", "backup"]) {
+    await click(By.css(`[data-action=${id}]`));
+    await inModal(By.css("[data-testid='folder-export-dir']"));
+    await driver.actions().sendKeys(Key.ESCAPE).perform();
+    await gone(By.css("[aria-modal]"));
+  }
+  await click(By.css("[data-pick-actions]"));
+  for (const id of ["backupFolder", "backup"]) await pick(id);
+  await closePicker();
 });
 
 test("v nízkém okně se všechno vejde a v pruhu není posuvník", async () => {
