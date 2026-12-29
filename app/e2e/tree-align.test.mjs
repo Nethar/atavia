@@ -141,7 +141,7 @@ test("předci: partneři vedle sebe, nebo dítě přesně pod rodiči, na výšk
   await driver.navigate().refresh();
   await click(containing("Rodový Petr", "button"));
   await el(containing("Petr Rodový", "h1"));
-  await click(By.xpath("//div[contains(@class,'tabs')]/button[normalize-space(.)='Strom']"));
+  await click(By.css("[data-view=tree]"));
   await ancestorsTree();
   // klik na počet generací ukáže všechny
   await click(By.css(".toolbar .gens .count"));
@@ -230,7 +230,7 @@ test("popisek svatby se zapne i ve starším uloženém vzhledu a nikdy se nezkr
     await driver.navigate().refresh();
     await click(containing("Rodový Petr", "button"));
     await el(containing("Petr Rodový", "h1"));
-    await click(By.xpath("//div[contains(@class,'tabs')]/button[normalize-space(.)='Strom']"));
+    await click(By.css("[data-view=tree]"));
     await driver.wait(async () => Object.keys(await boxes()).length > 3, 10000);
   };
   await reopen([], false);

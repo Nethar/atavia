@@ -13,7 +13,7 @@ const rows = () => driver.executeScript("return [...document.querySelectorAll('[
 
 test("rychlý skok najde osobu i funkci", async () => {
   await newTreeWithPerson();
-  await click(byText("Strom", "button"));
+  await click(By.css("[data-view=tree]"));
 
   let box = await openJump();
   await box.sendKeys("testovací j");

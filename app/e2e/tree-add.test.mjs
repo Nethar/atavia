@@ -17,7 +17,7 @@ async function add(kind, given) {
 
 test("rodič, partner a dítě se přidají přímo ve stromu", async () => {
   await newTreeWithPerson();
-  await click(byText("Strom", "button"));
+  await click(By.css("[data-view=tree]"));
   await click(byText("Příbuzenstvo", "button"));
   await driver.wait(async () => (await nodes()) === 1, 10000);
 

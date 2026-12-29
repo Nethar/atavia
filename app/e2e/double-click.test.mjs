@@ -42,7 +42,7 @@ const heading = async () => (await el(By.css("h1"))).getText();
 
 /** Poloha a zvětšení plochy stromu nebo vějíře. */
 const place = () => driver.executeScript("return document.querySelector('.canvas > svg > g').getAttribute('transform')");
-const openTree = () => click(By.xpath("//div[contains(@class,'tabs')]/button[normalize-space(.)='Strom']"));
+const openTree = () => click(By.css("[data-view=tree]"));
 
 test("dvojklik ve stromu otevře kartu a strom se nezmění", async () => {
   await newTreeWithPerson();
@@ -135,7 +135,7 @@ test("dvojklik ve vějíři otevře kartu a vějíř se nezmění", async () => 
   await openTree();
   assert.match(await (await el(By.css('svg g.segment[data-number="1"]'))).getText(), /Karel/);
   assert.equal(await place(), before);
-  await click(byText("Karta osoby", "button"));
+  await click(By.css("[data-view=card]"));
 });
 
 test("dvojklik v mini stromu na kartě neotevře dalšího příbuzného", async () => {

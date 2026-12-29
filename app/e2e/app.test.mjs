@@ -50,16 +50,16 @@ test("shrnutí osoby", async () => {
 });
 
 test("strom", async () => {
-  await click(byText("Strom", "button"));
+  await click(By.css("[data-view=tree]"));
   await driver.wait(async () => (await driver.findElements(By.css("svg g.node"))).length >= 2, 10000);
   await click(byText("Potomci", "button"));
   await click(byText("Příbuzenstvo", "button"));
   await driver.wait(async () => (await driver.findElements(By.css("svg g.node"))).length >= 2, 10000);
-  await click(byText("Karta osoby", "button"));
+  await click(By.css("[data-view=card]"));
 });
 
 test("uložené zobrazení", async () => {
-  await click(byText("Strom", "button"));
+  await click(By.css("[data-view=tree]"));
   await driver.wait(async () => (await driver.findElements(By.css("svg g.node"))).length >= 2, 10000);
   await editLayout();
   // strom se uloží do Moje stromy pod jménem osoby a druhu a otevře k úpravám s oběma osobami
@@ -115,7 +115,7 @@ test("uložené zobrazení", async () => {
   // Hotovo vrátí automatický strom
   await click(byText("Hotovo", "button"));
   await el(By.css("[data-tree-settings]"));
-  await click(byText("Karta osoby", "button"));
+  await click(By.css("[data-view=card]"));
   await el(containing("2 z 2 osob"));
 });
 
@@ -134,7 +134,7 @@ test("nastavení a klávesa F9", async () => {
 });
 
 test("příbuzní a vztah mezi osobami", async () => {
-  await click(byText("Karta osoby", "button"));
+  await click(By.css("[data-view=card]"));
   await click(containing("Testovací Jan", "button"));
   await click(byText("Příbuzní a vztahy", "button"));
   await (await inModal(By.xpath(".//option[normalize-space(.)='Rodiče']"))).click();
@@ -163,7 +163,7 @@ test("historie změn", async () => {
 
 // Až na konci: po kliknutí pravým tlačítkem WebKitWebDriver dál posílá stisk jako pravé tlačítko.
 test("vlastní nabídka na pravém tlačítku", async () => {
-  await click(byText("Strom", "button"));
+  await click(By.css("[data-view=tree]"));
   await driver.wait(async () => (await driver.findElements(By.css("svg g.node"))).length >= 2, 10000);
   // vlastní nabídka na pravém tlačítku místo systémové
   await driver.actions().contextClick(await driver.findElement(By.css("svg g.node rect.box"))).perform();

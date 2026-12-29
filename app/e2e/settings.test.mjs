@@ -16,7 +16,7 @@ after(async () => {
 useApp();
 
 async function openSettings() {
-  await click(By.css("header button[title='Nastavení']"));
+  await click(By.css("button[title='Nastavení']"));
   await el(By.css("[aria-modal]"));
 }
 

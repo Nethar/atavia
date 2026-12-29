@@ -117,7 +117,7 @@ test("Širší rodina přidá sourozence, prarodiče, strýce, tety a bratrance 
   await el(containing("Zkušební Petr", "button"), 20000);
   await click(containing("Zkušební Petr", "button"));
   await el(containing("Petr Zkušební", "h1"));
-  await click(By.xpath("//div[contains(@class,'tabs')]/button[normalize-space(.)='Strom']"));
+  await click(By.css("[data-view=tree]"));
   await click(By.css('button[data-mode="family"]'));
   // výchozí: partneři, jejich rodiče a děti
   await driver.wait(async () => (await count()) === 8, 10000);

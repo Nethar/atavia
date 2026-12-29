@@ -21,12 +21,12 @@ async function shoot(name, target, margin = 0) {
   writeFileSync(path.join(OUT, `${name}.json`), JSON.stringify(rect && [rect[0] - margin, rect[1] - margin, rect[2] + margin, rect[3] + margin]));
 }
 const showList = async (on) => {
-  const hidden = (await driver.findElements(By.css("[data-list-strip]"))).length > 0;
+  const hidden = (await driver.findElements(By.css("[data-side-bar][data-list=hidden]"))).length > 0;
   if (hidden === on) await click(By.css("[data-list-toggle]"));
 };
 const person = async (given, surname) => {
   await showList(true);
-  await click(byText("Karta osoby", "button"));
+  await click(By.css("[data-view=card]"));
   await click(listed(given, surname));
   await el(containing(given, "h1"));
 };
@@ -57,7 +57,7 @@ scene("příprava rodokmenu", async () => {
 });
 
 scene("dolozene", async (name) => {
-  await click(byText("Strom", "button"));
+  await click(By.css("[data-view=tree]"));
   await ancestorsTree();
   await click(By.css("[data-tree-settings]"));
   await click(By.css("[data-option=evidence]"));
@@ -78,7 +78,7 @@ scene("vejir", async (name) => {
 
 scene("rozrod", async (name) => {
   await person("Josef", "Dvořák");
-  await click(byText("Strom", "button"));
+  await click(By.css("[data-view=tree]"));
   await click(By.css('button[data-mode="descendants"]'));
   await wait(800);
   await showList(false);

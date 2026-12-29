@@ -2,10 +2,10 @@
   import { focusList, listKeys } from "$lib/features/person-fields/listKeys";
   import { shortcut, withKeys } from "$lib/keys";
   import { VirtualRows } from "$lib/virtualRows.svelte";
-  import ListStrip from "$lib/features/person-fields/ListStrip.svelte";
+  import SideBar from "$lib/features/side-bar/SideBar.svelte";
+  import { sideBar } from "$lib/features/side-bar/state.svelte";
   import Splitter from "$lib/features/person-fields/Splitter.svelte";
-  import { tx as fieldsTx } from "$lib/features/person-fields/texts";
-  import { LIST_WIDTH, loadLayout, saveLayout } from "$lib/features/person-fields/layout";
+  import { LIST_WIDTH, listWidthFor, loadLayout, saveLayout } from "$lib/features/person-fields/layout";
   import { invoke } from "@tauri-apps/api/core";
   import { open, save } from "$lib/fileDialog";
   import { chooseTreeFile, isAtaviaFile } from "$lib/treeFile";
@@ -296,7 +296,7 @@
 
   // Strom › Moje stromy: nový prázdný strom se pojmenuje hned po otevření
   let newViewRequest = $state(false);
-  // záložka Strom vrátí automatický strom, nebo ručně upravený, byl-li otevřený naposledy
+  // Strom v levém pruhu vrátí automatický strom, nebo ručně upravený, byl-li otevřený naposledy
   let lastTreeView = $state<"tree" | "views">("tree");
   $effect(() => {
     if (view === "tree" || view === "views") lastTreeView = view;
@@ -463,15 +463,21 @@
 
   // šířka seznamu osob (předěl mezi seznamem a kartou)
   let listWidth = $state(loadLayout().listWidth);
-  /** Seznam osob skrytý do proužku; přehled v levém sloupci se ukazuje i tak. */
+  let windowWidth = $state(0);
+  /** Skutečná šířka seznamu: výchozí se v menším okně zúží, aby kartě zbyly dva sloupce. */
+  const shownListWidth = $derived(listWidthFor(listWidth, windowWidth - sideBar.width));
+  /** Skrytý seznam osob (tlačítko v levém pruhu); přehled v levém sloupci se ukazuje i tak. */
   let listHidden = $state(loadLayout().listHidden);
   $effect(() => saveLayout({ listWidth, listHidden }));
-  /** Skryje, nebo rozbalí seznam; kurzor zůstane na tlačítku, které je pořád na stejném místě. */
-  async function toggleList(focus = false) {
+  function toggleList() {
     if (openFeature?.panel || full) return;
     listHidden = !listHidden;
-    await tick();
-    if (focus) document.querySelector<HTMLElement>("[data-list-toggle]")?.focus();
+  }
+  /** Tlačítko Seznam v levém pruhu: otevřený přehled vymění za seznam osob, jinak ho skryje či ukáže. */
+  function listButton() {
+    if (!openFeature?.panel) return void toggleList();
+    openFeature = null;
+    listHidden = false;
   }
   // šířka levého sloupce s přehledem (hledání, kontrola …); pamatuje si ji zvlášť
   const PANEL_WIDTH = 460;
@@ -1074,6 +1080,7 @@
 </script>
 
 <svelte:window
+  bind:innerWidth={windowWidth}
   onkeydown={onKey}
   oncontextmenu={(e) => {
     // systémová nabídka prohlížeče (Přeložit, Zkontrolovat prvek…) jen v textových polích
@@ -1104,7 +1111,7 @@
       <button onclick={forward} disabled={historyPos >= history.length - 1} title={withKeys(t().toolbar.forwardTitle)} aria-label={withKeys(t().toolbar.forwardTitle)} class="glyph"><Icon name="forward" /></button>
       <button onclick={goHome} title={homePerson ? homeTx().goHome(fullName(homePerson)) : homeTx().noHome} aria-label={homeTx().home} class="glyph home" class:unset={!homePerson}><Icon name="home" /></button>
       <TreeName {tree} onopen={() => (showInfo = true)} />
-      <span class="saved" title={t().toolbar.savedTitle(tree.path ?? "")}>{t().toolbar.saved}</span>
+      <span class="saved" role="img" title={`${t().toolbar.saved.slice(2)}. ${t().toolbar.savedTitle(tree.path ?? "")}`} aria-label={t().toolbar.saved.slice(2)}>✓</span>
     {/if}
     <div class="header-end">
     {#if update}
@@ -1115,7 +1122,10 @@
     {#if tree}
       <button class="find" onclick={() => (jumpOpen = true)} title={withKeys(t().toolbar.findTitle)}><Icon name="search" /> <span class="find-text">{t().toolbar.find}</span> <kbd>{jumpKey}</kbd></button>
     {/if}
-    <button onclick={() => (settingsOpen = true)} title={t().toolbar.settings} aria-label={t().toolbar.settings} class="settings-btn"><Icon name="settings" /> <span class="settings-text">{t().toolbar.settings}</span></button>
+    <!-- s otevřeným rodokmenem je Nastavení dole v levém pruhu -->
+    {#if !tree}
+      <button onclick={() => (settingsOpen = true)} title={t().toolbar.settings} class="settings-btn"><Icon name="settings" /> {t().toolbar.settings}</button>
+    {/if}
     </div>
   </header>
   {#if historyOpen && tree}
@@ -1228,16 +1238,27 @@
 
   {#if tree}
     <div class="main">
-      {#if listHidden && !openFeature?.panel}
-        <ListStrip count={tree.people.length} onshow={() => toggleList(true)} onadd={() => addPerson()} />
-      {:else}
-      <aside style:width="{openFeature?.panel ? panelWidth : listWidth}px">
+      <SideBar
+        active={showInfo ? null : view === "card" ? "card" : "tree"}
+        empty={!tree.people.length}
+        listShown={!listHidden && !openFeature?.panel}
+        {menus}
+        onview={(v) => {
+          // Strom vrátí automatický strom, nebo ručně upravený (Moje stromy), byl-li otevřený naposledy
+          view = v === "card" ? "card" : lastTreeView;
+          showInfo = false;
+        }}
+        onlist={listButton}
+        onadd={() => addPerson()}
+        onsettings={() => (settingsOpen = true)}
+      />
+      {#if !listHidden || openFeature?.panel}
+      <aside style:width="{openFeature?.panel ? panelWidth : shownListWidth}px">
         {#if openFeature?.panel && tree}
           <FeatureView feature={openFeature} {app} onclose={() => (openFeature = null)} />
         {:else}
         <Guard part="list" where="seznam osob" key={treeVersion}>
         <div class="list-head">
-          <button class="list-hide" onclick={() => toggleList(true)} title={withKeys(fieldsTx().hideList)} aria-label={withKeys(fieldsTx().hideList)} data-list-toggle><Icon name="panelHide" size={18} /></button>
           <input
             class="search"
             type="search"
@@ -1361,20 +1382,12 @@
       {#if openFeature?.panel}
         <Splitter bind:width={panelWidth} initial={PANEL_WIDTH} min={320} max={900} label={t().list.widthLabel} />
       {:else}
-        <Splitter bind:width={listWidth} initial={LIST_WIDTH} min={200} max={800} label={t().list.widthLabel} />
+        <Splitter bind:width={() => shownListWidth, (w) => (listWidth = w)} initial={LIST_WIDTH} min={200} max={800} label={t().list.widthLabel} />
       {/if}
       {/if}
 
       <div class="right">
       {#if full}<FullTreeClose />{/if}
-      {#if tree.people.length}
-        <div class="tabs">
-          <button class:on={view === "card" && !showInfo} onclick={() => ((view = "card"), (showInfo = false))}>{t().tabs.card}</button>
-          <!-- ručně upravené stromy (dřív záložka Zobrazení) jsou pod Strom › Moje stromy -->
-          <button class:on={(view === "tree" || view === "views") && !showInfo} onclick={() => ((view = lastTreeView), (showInfo = false))}>{t().tabs.tree}</button>
-          <CardName />
-        </div>
-      {/if}
       {#if treeRoot !== null && (treeShown || treeKept?.person === selected)}
         <!-- po otevření karty ze stromu zůstane strom skrytý, aby se vrátil přesně tak, jak byl -->
         <div class="tree-slot" hidden={!treeShown}>
@@ -1418,6 +1431,7 @@
         </Guard>
       {:else if !treeShown}
       <section class="detail">
+        <CardName />
         {#if showInfo}
           <div class="info">
         <Guard where="údaje o rodokmenu" key={treeVersion}>
@@ -1602,8 +1616,6 @@
   /* domovská osoba není nastavená: tlačítko jen poradí, jak ji nastavit */
   header .glyph.home.unset { opacity: 0.55; }
   header .settings-btn { display: inline-flex; align-items: center; gap: 0.35rem; }
-  /* okno ve výchozí velikosti (1280): z Nastavení zůstane ozubené kolo, aby se lišta s názvem rodokmenu vešla na jeden řádek */
-  @media (max-width: 87.5rem) { .settings-text { display: none; } }
   /* pravá skupina (aktualizace, nastavení) se při zalomení přesune celá */
   .header-end { flex: 1; margin-left: 0.6rem; display: flex; align-items: center; justify-content: flex-end; gap: 0.4rem; }
   header .update, header .update:hover:not(:disabled) { background: var(--ok); color: #fff; border-color: var(--ok); }
@@ -1616,13 +1628,11 @@
   .password { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.75rem; background: var(--panel); border-bottom: 1px solid var(--border); }
   .main { flex: 1; display: flex; min-height: 0; }
   /* strom na celé ploše okna: zůstane jen plocha stromu, chybová hláška a okna nad ním */
-  .full > header, .full > .read-only, .full > :global(.lock-bar), .full .tabs, .full .main > :global(:not(.right)),
+  .full > header, .full > .read-only, .full > :global(.lock-bar), .full .main > :global(:not(.right)),
   .full .right :global(:is(.tree, .fan, .views) > .toolbar), .full .right :global(.tree-settings) { display: none; }
   .full .right { position: relative; }
   aside { width: 22rem; flex: none; display: flex; flex-direction: column; border-right: 1px solid var(--border); background: var(--panel); }
   .list-head { display: flex; gap: 0.4rem; margin: 0.5rem; }
-  .list-hide { display: flex; align-items: center; justify-content: center; width: 2rem; padding: 0; flex: none; border-color: transparent; background: transparent; }
-  .list-hide:hover { background: var(--hover); }
   .search { flex: 1; min-width: 0; }
   .sep { width: 1px; height: 1.2rem; margin: 0 0.35rem; background: var(--border); }
   .empty-tree { text-align: center; margin-top: 4rem; }
@@ -1694,14 +1704,8 @@
   .tree-slot { display: contents; }
   .tree-slot[hidden] { display: none; }
   .right { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-  .tabs { display: flex; gap: 0.2rem; padding: 0 1rem; border-bottom: 1px solid var(--border); background: var(--panel); }
-  .tabs button {
-    border: none; border-radius: 0; background: transparent; padding: 0.6rem 0.8rem; color: var(--muted);
-    box-shadow: inset 0 -2px 0 transparent;
-  }
-  .tabs button:hover { color: var(--ink); background: transparent; box-shadow: inset 0 -2px 0 var(--border); }
-  .tabs button.on { color: var(--ink); font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent); }
-  .detail { flex: 1; padding: 1.5rem 2rem; overflow-y: auto; }
+  /* scroll-padding: pole posunuté do pohledu se neschová pod proužek se jménem (CardName) */
+  .detail { --detail-y: 1.5rem; --detail-x: 2rem; flex: 1; padding: var(--detail-y) var(--detail-x); overflow-y: auto; scroll-padding-top: 2.6rem; }
   .info {
     max-width: 52rem; margin-bottom: 1.5rem; padding: 0.25rem 1.25rem 1rem; border: 1px solid var(--border);
     border-radius: var(--radius-lg); background: var(--panel); box-shadow: var(--shadow-sm);

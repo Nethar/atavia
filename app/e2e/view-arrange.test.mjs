@@ -83,7 +83,7 @@ test("Znovu rozmístit: každý pod svými rodiči, svazek se natáhne", async (
   await el(containing("Dlouhý Tomáš", "button"), 20000);
   await click(containing("Dlouhý Tomáš", "button"));
   await el(containing("Tomáš Dlouhý", "h1"));
-  await click(By.xpath("//div[contains(@class,'tabs')]/button[normalize-space(.)='Strom']"));
+  await click(By.css("[data-view=tree]"));
   await ancestorsTree();
   await settled();
   await editLayout();

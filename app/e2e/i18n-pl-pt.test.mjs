@@ -5,7 +5,7 @@ import { byText, click, inModal, gone, el, By, useApp } from "./helpers.mjs";
 
 useApp();
 
-const settingsButton = By.css("header button[title='Nastavení']");
+const settingsButton = By.css("button[title='Nastavení']");
 const pick = (code) => click(By.css(`#settings-language option[value='${code}']`));
 const cancel = async (label) => {
   await (await inModal(By.xpath(`.//button[normalize-space(.)='${label}']`))).click();

@@ -116,7 +116,7 @@ async function openEva(box) {
   await driver.navigate().refresh();
   await click(containing("Zkušební Eva", "button"), 20000);
   await el(containing("Eva Zkušební", "h1"));
-  await click(By.xpath("//div[contains(@class,'tabs')]/button[normalize-space(.)='Strom']"));
+  await click(By.css("[data-view=tree]"));
 }
 
 const lines = [{ text: "{jméno} {příjmení}", bold: true }, { text: "* {narození} † {úmrtí}" }, { text: "{povolání}, {bydliště}" }];

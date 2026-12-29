@@ -78,7 +78,7 @@ test("směr stromu: starší dole nebo vpravo a zpět, volba se pamatuje", async
   await el(containing("Rodový Petr", "button"), 20000);
   await click(containing("Rodový Petr", "button"));
   await el(containing("Petr Rodový", "h1"));
-  await click(By.xpath("//div[contains(@class,'tabs')]/button[normalize-space(.)='Strom']"));
+  await click(By.css("[data-view=tree]"));
   await click(By.css('button[data-mode="relatives"]'));
   await driver.wait(async () => Object.keys(await boxes()).length >= 5, 10000);
 

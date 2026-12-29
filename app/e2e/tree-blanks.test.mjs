@@ -20,7 +20,7 @@ test("strom Předci: prázdná místa pro neznámé předky až do zvolené gene
   await (await inModal(By.css('input[placeholder="Jméno"]'))).sendKeys("Josef");
   await (await inModal(byText("Přidat", "button"))).click();
   await gone(By.css("[aria-modal]"));
-  await click(byText("Strom", "button"));
+  await click(By.css("[data-view=tree]"));
   await ancestorsTree();
   await driver.wait(async () => (await count("svg g.node")) === 2, 10000);
   // výchozí stav: bez prázdných míst

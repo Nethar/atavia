@@ -59,7 +59,7 @@ test("údaje osoby se upravují přímo na kartě a ukládají samy", async () =
   await el(By.xpath("//span[@data-name='years'][contains(.,'1975)')]"));
   // volba v Nastavení › Karta osoby roky schová, zapnutím se vrátí
   for (const on of [false, true]) {
-    await click(By.css("header button[title='Nastavení']"));
+    await click(By.css("button[title='Nastavení']"));
     await el(By.css("[aria-modal]"));
     await (await settingsField("card-years")).click();
     await (await inModal(byText("Zavřít", "button"))).click();
@@ -205,7 +205,7 @@ test("rozložení karty jde v Nastavení zvolit: vždy jeden nebo vždy dva slou
     ["three", "3"],
     ["auto", null],
   ]) {
-    await click(By.css("header button[title='Nastavení']"));
+    await click(By.css("button[title='Nastavení']"));
     await el(By.css("[aria-modal]"));
     const select = await settingsField("card-layout");
     await driver.executeScript(
@@ -248,6 +248,7 @@ test("šířka sloupců karty jde změnit čárou mezi nimi a pamatuje se", asyn
     );
   const splitters = () => driver.findElements(By.css("[data-card-splitter] [role=separator]"));
   const near = (a, b, message) => assert.ok(Math.abs(a - b) <= 2, `${message}: ${a} / ${b}`);
+  await driver.manage().window().setRect({ width: 1400, height: 900 });
   // menší písmo: nejmenší šířky sloupců se vejdou i na malou obrazovku
   await driver.executeScript("document.documentElement.style.fontSize = '8px'");
   try {

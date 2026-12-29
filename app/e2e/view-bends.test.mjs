@@ -56,12 +56,12 @@ test("zlom čáry k dětem jde posunout a vrátit", async () => {
   assert.ok(after < before - 10, `zlom se neposunul: ${before} → ${after}`);
 
   // posun se uložil do zobrazení (zůstane i po přepnutí na kartu a zpět)
-  await click(byText("Karta osoby", "button"));
-  await click(byText("Strom", "button"));
+  await click(By.css("[data-view=card]"));
+  await click(By.css("[data-view=tree]"));
   await driver.wait(async () => (await count("svg circle.bend.y.moved")) === 1, 10000);
 
   await driver.actions().doubleClick(await el(By.css("svg circle.bend.y"))).perform();
   await driver.wait(async () => (await count("svg circle.bend.y.moved")) === 0, 10000);
   assert.equal(await barY(), before);
-  await click(byText("Karta osoby", "button"));
+  await click(By.css("[data-view=card]"));
 });

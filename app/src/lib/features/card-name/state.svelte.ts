@@ -1,4 +1,4 @@
-// Jméno osoby v řádku se záložkami: karta ho sem zapíše, jakmile její nadpis odjede
+// Jméno osoby na proužku nad odrolovanou kartou: karta ho sem zapíše, jakmile její nadpis odjede
 // z obrazovky, a hlavní okno ho ukáže (CardName.svelte).
 import type { Sex } from "$lib/types";
 

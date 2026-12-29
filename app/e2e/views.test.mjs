@@ -52,5 +52,5 @@ test("přetažení osob ze seznamu a výběry v zobrazení", async () => {
   await driver.wait(async () => (await count("svg g.node.selected")) === 2, 5000);
   await pick("Nic");
   await driver.wait(async () => (await count("svg g.node.selected")) === 0, 5000);
-  await click(byText("Karta osoby", "button"));
+  await click(By.css("[data-view=card]"));
 });

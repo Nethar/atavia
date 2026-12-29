@@ -23,6 +23,7 @@
         {"soubor": "podpis", "nazev": "Varování Windows a macOS", "slova": "neznámý vydavatel neznámý autor virus vir malware nebezpečný blokuje zablokováno zablokovalo smart app control chyba 5 nejde spustit nejde nainstalovat certifikát smartscreen modré okno defender antivirus edge chrome crdownload poškozena koš"},
         {"soubor": "otevreni", "nazev": "Otevření rodokmenu", "slova": "import starý rodokmen převést převod kde je můj rodokmen začít založit"},
         {"soubor": "okno", "nazev": "Hlavní okno", "slova": "nabídka menu lišta tlačítka"},
+        {"soubor": "levy-pruh", "nazev": "Levý pruh a vlastní tlačítka", "slova": "přepnout strom karta záložky panel ikony oblíbené zkratka rychlá tlačítka postranní lišta zúžit"},
         {"soubor": "rychly-skok", "nazev": "Rychlý skok (Ctrl K)", "slova": "najít osobu vyhledat nemůžu najít"}
       ]
     },

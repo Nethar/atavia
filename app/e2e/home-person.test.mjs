@@ -84,7 +84,7 @@ test("domovská osoba: nastavení, tlačítko 🏠 a osoba po otevření rodokme
   await el(containing("Cyril Domácí", "h1"));
 
   // s volbou v Nastavení se otevře na domovské
-  await click(By.css("header button[title='Nastavení']"));
+  await click(By.css("button[title='Nastavení']"));
   const option = await settingsField("other-open-on-home");
   assert.equal(await option.isSelected(), false);
   await option.click();

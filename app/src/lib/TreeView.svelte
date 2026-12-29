@@ -53,6 +53,8 @@
   import { fly, NORMAL, openingView, revealView, wholeView, type Flight, type Insets, type Rect, type View } from "./tree/camera";
   import { wheelPan } from "./tree/wheel";
   import SettingsButton from "./tree/SettingsButton.svelte";
+  import PrintButton from "./tree/PrintButton.svelte";
+  import { WORDS } from "./tree/toolbar";
   import SettingsPanel from "./tree/SettingsPanel.svelte";
   import BoxOptions from "./tree/BoxOptions.svelte";
   import { settingsPanel } from "./tree/settingsPanelState.svelte";
@@ -589,6 +591,8 @@
   let ty = $state(0);
   let scale = $state(1);
   let canvasW = $state(0);
+  /** Šířka lišty nad stromem. */
+  let barW = $state(0);
   let canvasH = $state(0);
   let fitPending = false;
 
@@ -1108,7 +1112,7 @@
 <FanChart {root} {marked} {version} {onmark} {onselect} {onopen} {personItems} lead={modeSwitch} tail={myTrees} />
 {:else}
 <div class="tree" bind:this={treeEl}>
-  <div class="toolbar">
+  <div class="toolbar" class:narrow={barW < WORDS} bind:clientWidth={barW}>
     {@render modeSwitch()}
     {#if showUp || showDown}
       <span class="gens" title={t().tree.generations}>
@@ -1127,10 +1131,10 @@
         </select>
       </label>
     {/if}
-    <SettingsButton />
+    <SettingsButton short={barW < WORDS} />
     <span class="spacer"></span>
     <button class="find-btn" onclick={() => (finding = true)} disabled={!layout} title={withKeys(findTx().title)} aria-label={findTx().button} data-tree-find-open><span aria-hidden="true">🔍</span></button>
-    <button class="print-btn" onclick={() => (printing = true)} disabled={!layout}>{t().tree.printExport}</button>
+    <PrintButton short={barW < WORDS} disabled={!layout} onclick={() => (printing = true)} />
     {@render myTrees()}
   </div>
   {#if menu}<ContextMenu {...menu} onclose={() => (menu = null)} />{/if}
@@ -1380,7 +1384,6 @@
   /* plocha stromu a vedle ní panel Nastavení stromu */
   .body { flex: 1; min-height: 0; display: flex; }
   .sep { width: 1px; align-self: stretch; background: var(--border); margin: 0 0.15rem; }
-  .print-btn { white-space: nowrap; }
   .find-btn { display: inline-flex; align-items: center; gap: 0.35rem; }
   /* box nalezený hledáním ve stromu krátce zabliká */
   .node.flash :global(.box) { animation: find-flash 0.45s ease-in-out 4; }
@@ -1389,6 +1392,7 @@
     50% { stroke: var(--accent); stroke-width: 7; }
   }
   .toolbar { display: flex; align-items: center; gap: 0.4rem; padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--border); background: var(--panel); flex-wrap: wrap; }
+  .toolbar.narrow { gap: 0.4rem 0.25rem; padding: 0.5rem; }
   /* přepínač: tlačítka v jednom podkladu, zapnuté vystoupí */
   .seg { display: inline-flex; flex-wrap: wrap; padding: 2px; gap: 2px; border-radius: calc(var(--radius) + 2px); background: var(--panel-2); border: 1px solid var(--border); }
   .seg button { border-color: transparent; background: transparent; padding: 0.25rem 0.5rem; }

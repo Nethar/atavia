@@ -10,7 +10,7 @@ const tip = By.css('[data-tip="tree"]');
 test("tip u stromu se ukáže jednou a jde znovu zapnout", async () => {
   await newTreeWithPerson();
   await driver.executeScript("window.__ataviaTips.reset(); window.__ataviaTips.enable()");
-  await click(byText("Strom", "button"));
+  await click(By.css("[data-view=tree]"));
   // druh stromu si program pamatuje z předchozích testů
   await click(By.css('button[data-mode="family"]'));
   const bubble = await el(tip);
@@ -18,8 +18,8 @@ test("tip u stromu se ukáže jednou a jde znovu zapnout", async () => {
   await click(By.css('[data-tip="tree"] button'));
   await gone(tip);
   // po přepnutí jinam a zpět už se neukáže
-  await click(byText("Karta osoby", "button"));
-  await click(byText("Strom", "button"));
+  await click(By.css("[data-view=card]"));
+  await click(By.css("[data-view=tree]"));
   await driver.sleep(300);
   assert.equal((await driver.findElements(tip)).length, 0);
 

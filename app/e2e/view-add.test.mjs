@@ -89,5 +89,5 @@ test("znovu rozmístit: partneři v jedné řadě, nic se nepřekrývá, jeden k
     return a.some((r) => Math.abs(r[1] - a[0][1]) >= 2) === before.some((r) => Math.abs(r[1] - before[0][1]) >= 2);
   }, 5000, "Zpět nevrátilo rozmístění");
 
-  await click(byText("Karta osoby", "button"));
+  await click(By.css("[data-view=card]"));
 });

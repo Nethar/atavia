@@ -89,7 +89,7 @@ scene("navod-prvni-rodice", async (name) => {
 scene("navod-prvni-strom", async (name) => {
   const cam = await film(name);
   await cam.say("Přepněte na Strom. Rodina se kreslí sama.");
-  await cam.click(byText("Strom", "button"), { after: 1200 });
+  await cam.click(By.css("[data-view=tree]"), { after: 1200 });
   await settled();
   await cam.look(...(await driver.findElements(By.css("svg g.node"))));
   await cam.say("Prarodiče přidáte rovnou tady: vyberte otce a klikněte na + nad ním.");

@@ -115,7 +115,7 @@ test("strom předků ukáže, co je doložené, a klik otevře nebo přidá záp
   await el(containing("Zkušební Cyril", "button"), 20000);
   await click(By.xpath("//ul[contains(@class,'people')]//button[contains(@data-name,'Cyril')]"));
   await el(containing("Cyril", "h1"));
-  await click(byText("Strom", "button"));
+  await click(By.css("[data-view=tree]"));
   await ancestorsTree();
   await el(By.css("svg g.node"));
   assert.deepEqual(await rows(), []);
@@ -232,7 +232,7 @@ test("strom předků ukáže, co je doložené, a klik otevře nebo přidá záp
     }`);
   const boxes = () => driver.executeScript("return [...document.querySelectorAll('svg g.node rect.box')].map((r) => r.getAttribute('width') + 'x' + r.getAttribute('height'))");
   const toggleUnsure = async () => {
-    await click(byText("Karta osoby", "button"));
+    await click(By.css("[data-view=card]"));
     await click(By.xpath("//ul[contains(@class,'people')]//button[contains(@data-name,'Cyril')]"));
     await el(containing("Cyril", "h1"));
     await driver.executeScript(
@@ -240,7 +240,7 @@ test("strom předků ukáže, co je doložené, a klik otevře nebo přidá záp
       await el(By.xpath("//section[contains(@class,'parents')]//button[contains(@class,'chip')][contains(.,'Adam')]")),
     );
     await click(By.xpath("//div[@role='menu']/button[normalize-space(.)='Neověřeno']"));
-    await click(byText("Strom", "button"));
+    await click(By.css("[data-view=tree]"));
     await el(By.css("[data-evidence-legend]"));
   };
   assert.deepEqual(await unsure(), { names: [], legend: null });

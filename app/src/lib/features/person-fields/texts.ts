@@ -3,10 +3,9 @@ import { localized, pluralCs, pluralPl } from "$lib/i18n";
 
 export const tx = localized({
   cs: {
-    /** Skrytí seznamu osob vlevo a proužek, který po něm zůstane. */
+    /** Skrytí seznamu osob vlevo (tlačítko v levém pruhu). */
     hideList: "Skrýt seznam osob ({{Mod+B}})",
     showList: "Zobrazit seznam osob ({{Mod+B}})",
-    listLabel: (n: number) => `Seznam osob (${n})`,
     menu: "Názvy vlastních údajů",
     menuTitle: "Pojmenovat vlastní údaje osob (např. Výška, Číslo hrobu)",
     title: "Názvy vlastních údajů",
@@ -90,7 +89,6 @@ export const tx = localized({
   sk: {
     hideList: "Skryť zoznam osôb ({{Mod+B}})",
     showList: "Zobraziť zoznam osôb ({{Mod+B}})",
-    listLabel: (n: number) => `Zoznam osôb (${n})`,
     menu: "Názvy vlastných údajov",
     menuTitle: "Pomenovať vlastné údaje osôb (napr. Výška, Číslo hrobu)",
     title: "Názvy vlastných údajov",
@@ -160,7 +158,6 @@ export const tx = localized({
   en: {
     hideList: "Hide the people list ({{Mod+B}})",
     showList: "Show the people list ({{Mod+B}})",
-    listLabel: (n: number) => `People list (${n})`,
     menu: "Custom field names",
     menuTitle: "Name the custom fields of people (e.g. Height, Grave number)",
     title: "Custom field names",
@@ -230,7 +227,6 @@ export const tx = localized({
   de: {
     hideList: "Personenliste ausblenden ({{Mod+B}})",
     showList: "Personenliste einblenden ({{Mod+B}})",
-    listLabel: (n: number) => `Personenliste (${n})`,
     menu: "Namen der eigenen Angaben",
     menuTitle: "Eigene Angaben der Personen benennen (z. B. Körpergröße, Grabnummer)",
     title: "Namen der eigenen Angaben",
@@ -300,7 +296,6 @@ export const tx = localized({
   fr: {
     hideList: "Masquer la liste des personnes ({{Mod+B}})",
     showList: "Afficher la liste des personnes ({{Mod+B}})",
-    listLabel: (n: number) => `Liste des personnes (${n})`,
     menu: "Noms des informations personnalisées",
     menuTitle: "Nommer les informations personnalisées des personnes (p. ex. Taille, Numéro de tombe)",
     title: "Noms des informations personnalisées",
@@ -370,7 +365,6 @@ export const tx = localized({
   pl: {
     hideList: "Ukryj listę osób ({{Mod+B}})",
     showList: "Pokaż listę osób ({{Mod+B}})",
-    listLabel: (n: number) => `Lista osób (${n})`,
     menu: "Nazwy własnych pól",
     menuTitle: "Nazwij własne pola osób (np. Wzrost, Numer grobu)",
     title: "Nazwy własnych pól",
@@ -440,7 +434,6 @@ export const tx = localized({
   pt: {
     hideList: "Ocultar a lista de pessoas ({{Mod+B}})",
     showList: "Mostrar a lista de pessoas ({{Mod+B}})",
-    listLabel: (n: number) => `Lista de pessoas (${n})`,
     menu: "Nomes dos campos próprios",
     menuTitle: "Dar nome aos campos próprios das pessoas (p. ex. Altura, Número da sepultura)",
     title: "Nomes dos campos próprios",

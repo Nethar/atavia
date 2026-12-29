@@ -70,7 +70,7 @@ scene("příprava rodokmenu", async () => {
 scene("navod-prehled", async (name) => {
   const cam = await film(name);
   await cam.say("Vyberte osobu, od které chcete jít do minulosti, a otevřete Strom.");
-  await cam.click(byText("Strom", "button"));
+  await cam.click(By.css("[data-view=tree]"));
   await cam.click(By.css('button[data-mode="ancestors"]'));
   await cam.click(By.xpath("//button[@role='menuitem'][contains(., 'Všichni předci')]"));
   await cam.say("V Nastavení zaškrtněte Co je doložené.");
@@ -85,7 +85,7 @@ scene("navod-prehled", async (name) => {
 });
 
 scene("navod-narozeni", async (name) => {
-  await click(byText("Karta osoby", "button"));
+  await click(By.css("[data-view=card]"));
   await click(listed("Jindřich"));
   await el(containing("Jindřich", "h1"));
   await settled();
@@ -184,7 +184,7 @@ scene("navod-dal", async (name) => {
   await settled();
   const cam = await film(name);
   await cam.say("Vraťte se do Stromu.");
-  await cam.click(byText("Strom", "button"), { after: 1000 });
+  await cam.click(By.css("[data-view=tree]"), { after: 1000 });
   await cam.look(...(await driver.findElements(By.css("svg g.node"))));
   await cam.say("Jindřichovo narození zezelenalo a nahoře přibyl František.");
   cam.poster();
@@ -199,7 +199,7 @@ scene("navod-dal", async (name) => {
 });
 
 scene("navod-hledani", async (name) => {
-  await click(byText("Karta osoby", "button"));
+  await click(By.css("[data-view=card]"));
   await click(listed("Jan"));
   await el(containing("Jan", "h1"));
   await settled();

@@ -28,7 +28,7 @@ test("vějířový graf ukáže předky a přenese se na ně", async () => {
   await newTreeWithPerson();
   await addParent("+ Přidat otce", "Josef");
   await addParent("+ Přidat matku", "Marie");
-  await click(byText("Strom", "button"));
+  await click(By.css("[data-view=tree]"));
   await click(byText("Vějíř", "button"));
   // Jan uprostřed, otec a matka v prvním mezikruží
   await driver.wait(async () => (await filled()) === 3, 10000);
@@ -86,7 +86,7 @@ test("barvy podle země narození a tisk vějíře", async () => {
   // výběr položky přímo (psaní do výběru by se spletlo s „podle linie“)
   await driver.executeScript("arguments[0].value = 'country'; arguments[0].dispatchEvent(new Event('change'))", colors);
   await el(containing("neuvedeno"));
-  await click(byText("Tisk a export…", "button"));
+  await click(By.css("[data-tree-print]"));
   await modal();
   const title = await inModal(By.css("input"));
   assert.match(await title.getAttribute("value"), /Vějířový graf předků/);

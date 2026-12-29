@@ -1,0 +1,5 @@
+Nová funkce: Karta a Strom se přepínají v pruhu u levého okraje okna, takže jsou vždy na stejném místě a řádek se záložkami zmizel.
+Nová funkce: Do levého pruhu si přidáte až pět vlastních tlačítek na to, co děláte často, třeba Vějíř, Co je doložené, Webové stránky nebo Přidat z GEDCOM do otevřeného rodokmenu.
+Vylepšení: Levý pruh jde jedním kliknutím zúžit na samotné ikony.
+Vylepšení: Seznam osob se skrývá a ukazuje tlačítkem Seznam v levém pruhu, Nastavení je v pruhu pod ním.
+Vylepšení: V užším okně se nástroje nad stromem vejdou do jednoho řádku a karta osoby zůstane ve dvou sloupcích.

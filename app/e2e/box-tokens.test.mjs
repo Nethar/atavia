@@ -6,7 +6,7 @@ useApp();
 
 test("čipy údajů mají vysvětlení s ukázkou, šablona Jméno a data", async () => {
   await newTreeWithPerson();
-  await click(byText("Strom", "button"));
+  await click(By.css("[data-view=tree]"));
   await treeLook();
   await click(byText("Vzhled boxů…", "button"));
   await modal();

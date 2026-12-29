@@ -20,9 +20,9 @@ test("strom Rodina, na šířku a se šikmými spojnicemi", async () => {
   await newTreeWithPerson();
   await addRelative("+ Přidat otce", "Josef");
   await addRelative("+ Přidat partnera", "Eva");
-  await el(byText("Strom", "button"));
+  await el(By.css("[data-view=tree]"));
 
-  await click(byText("Strom", "button"));
+  await click(By.css("[data-view=tree]"));
   await click(byText("Rodina", "button"));
   // vzhled stromu si program pamatuje z dřívějška
   await treeLook();
@@ -106,7 +106,7 @@ test("vzhled boxů: šablona řádků a popisek svatby", async () => {
 
 test("dítě jen hlavní osobě, i když má partnera", async () => {
   // Jan z prvního testu má partnerku Evu
-  await click(byText("Karta osoby", "button"));
+  await click(By.css("[data-view=card]"));
   await el(byText("+ Dítě s neznámým partnerem", "button"));
   // hned vedle jsou tlačítka jiného svazku; na pomalém Windows by klik do karty, která se
   // ještě skládá, mohl trefit je

@@ -74,7 +74,7 @@ test("strom: Ctrl+F nabízí jen osoby ze stromu, výběr posune plochu a box za
   await el(containing("Hledaný Adam", "button"), 20000);
   await click(containing("Hledaný Adam", "button"));
   await el(containing("Adam Hledaný", "h1"));
-  await click(By.xpath("//div[contains(@class,'tabs')]/button[normalize-space(.)='Strom']"));
+  await click(By.css("[data-view=tree]"));
   await click(By.css('button[data-mode="descendants"]'));
   await settled();
   const before = await plane();

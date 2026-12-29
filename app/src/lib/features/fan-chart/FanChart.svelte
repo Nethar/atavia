@@ -15,6 +15,8 @@
   import GenStepper from "$lib/tree/GenStepper.svelte";
   import { ALL_GENERATIONS, generationRange } from "$lib/tree/generations";
   import SettingsButton from "$lib/tree/SettingsButton.svelte";
+  import PrintButton from "$lib/tree/PrintButton.svelte";
+  import { WORDS } from "$lib/tree/toolbar";
   import SettingsPanel from "$lib/tree/SettingsPanel.svelte";
   import { settingsPanel } from "$lib/tree/settingsPanelState.svelte";
   import ZoomCorner from "$lib/tree/ZoomCorner.svelte";
@@ -121,6 +123,8 @@
   let py = $state(0);
   let scale = $state(1);
   let canvasW = $state(0);
+  /** Šířka lišty nad stromem. */
+  let barW = $state(0);
   let fitKey = "";
 
   /** Plynulý přesun pohledu; jakákoli akce na ploše ho zastaví. */
@@ -320,13 +324,13 @@
 </script>
 
 <div class="fan" bind:this={fanEl}>
-  <div class="toolbar">
+  <div class="toolbar" class:narrow={barW < WORDS} bind:clientWidth={barW}>
     {@render lead?.()}
     <GenStepper bind:value={generations} {total} min={MIN} blanks={blanks ? MAX : 0} arrow="▲" title={tx().generations} fewer={t().tree.fewerUp} more={t().tree.moreUpGen} />
-    <SettingsButton />
+    <SettingsButton short={barW < WORDS} />
     <span class="spacer"></span>
     <button class="find-btn" onclick={() => (finding = true)} disabled={!layout} title={withKeys(findTx().fan.title)} aria-label={findTx().button} data-tree-find-open><span aria-hidden="true">🔍</span></button>
-    <button onclick={() => (printing = true)} disabled={!layout}>{t().tree.printExport}</button>
+    <PrintButton short={barW < WORDS} disabled={!layout} onclick={() => (printing = true)} />
     {@render tail?.()}
   </div>
   {#if menu}<ContextMenu {...menu} onclose={() => (menu = null)} />{/if}
@@ -428,6 +432,7 @@
   .fan { display: flex; flex-direction: column; height: 100%; min-height: 0; }
   .body { flex: 1; min-height: 0; display: flex; }
   .toolbar { display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--border); background: var(--panel); flex-wrap: wrap; }
+  .toolbar.narrow { gap: 0.4rem 0.25rem; padding: 0.5rem; }
   label { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; font-size: 0.85rem; color: var(--muted); }
   label.check { justify-content: flex-start; gap: 0.4rem; }
   label.check input { width: auto; }

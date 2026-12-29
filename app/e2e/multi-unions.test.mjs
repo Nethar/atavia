@@ -103,7 +103,7 @@ test("strom: svazky zleva doprava podle pořadí, s čísly a barvami", async ()
   await el(containing("Svazkový Jan", "button"), 20000);
   await click(containing("Svazkový Jan", "button"));
   await el(containing("Jan Svazkový", "h1"));
-  await click(By.xpath("//div[contains(@class,'tabs')]/button[normalize-space(.)='Strom']"));
+  await click(By.css("[data-view=tree]"));
   await click(By.css('button[data-mode="descendants"]'));
   await treeDrawn();
   const { boxes: b, badges, tones } = await scene();
@@ -129,7 +129,7 @@ test("strom: čára podle druhu svazku a pořadí svazků podle karty", async ()
   await driver.navigate().refresh();
   await click(containing("Svazkový Jan", "button"));
   await el(containing("Jan Svazkový", "h1"));
-  await click(By.xpath("//div[contains(@class,'tabs')]/button[normalize-space(.)='Strom']"));
+  await click(By.css("[data-view=tree]"));
   await click(By.css('button[data-mode="descendants"]'));
   await treeDrawn();
   assert.deepEqual(await dashes(), ["", "4 3", "7 3 1.5 3"]);
@@ -142,7 +142,7 @@ test("strom: čára podle druhu svazku a pořadí svazků podle karty", async ()
   await driver.navigate().refresh();
   await click(containing("Svazkový Jan", "button"));
   await el(containing("Jan Svazkový", "h1"));
-  await click(By.xpath("//div[contains(@class,'tabs')]/button[normalize-space(.)='Strom']"));
+  await click(By.css("[data-view=tree]"));
   await click(By.css('button[data-mode="descendants"]'));
   await treeDrawn();
 });
@@ -212,13 +212,13 @@ test("vzhled boxů: střídání pozadí podle generace (výchozí vypnuto)", as
   await driver.executeScript("localStorage.removeItem('treeBox')");
 });
 
-const cardTab = () => click(By.xpath("//div[contains(@class,'tabs')]/button[normalize-space(.)='Karta osoby']"));
+const cardTab = () => click(By.css("[data-view=card]"));
 
 test("strom: osoba s jedním svazkem je beze změny", async () => {
   await cardTab();
   await click(containing("Druhá Gabriela", "button"));
   await el(containing("Gabriela Druhá", "h1"));
-  await click(By.xpath("//div[contains(@class,'tabs')]/button[normalize-space(.)='Strom']"));
+  await click(By.css("[data-view=tree]"));
   await click(By.css('button[data-mode="descendants"]'));
   await treeDrawn();
   const { boxes: b, badges, tones } = await scene();
@@ -231,7 +231,7 @@ test("uložený strom: stejné rozmístění, čísla a spojnice pod boxy", asyn
   await cardTab();
   await click(containing("Svazkový Jan", "button"));
   await el(containing("Jan Svazkový", "h1"));
-  await click(By.xpath("//div[contains(@class,'tabs')]/button[normalize-space(.)='Strom']"));
+  await click(By.css("[data-view=tree]"));
   await click(By.css('button[data-mode="descendants"]'));
   await treeDrawn();
   await editLayout();

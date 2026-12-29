@@ -72,7 +72,7 @@ test("Zavřít vrátí úvodní obrazovku a volba je i v Nastavení", async () =
   assert.ok(await auto.isSelected());
 
   // vypnutí v Nastavení se projeví i na úvodní obrazovce
-  await click(By.css("header button[title='Nastavení']"));
+  await click(By.css("button[title='Nastavení']"));
   const option = await settingsField("other-open-last");
   assert.ok(await option.isSelected());
   await option.click();
@@ -83,7 +83,7 @@ test("Zavřít vrátí úvodní obrazovku a volba je i v Nastavení", async () =
 
   // a zaškrtnutí na úvodní obrazovce zase v Nastavení
   await auto.click();
-  await click(By.css("header button[title='Nastavení']"));
+  await click(By.css("button[title='Nastavení']"));
   assert.ok(await (await settingsField("other-open-last")).isSelected());
   await (await inModal(byText("Zavřít", "button"))).click();
   await gone(By.css("[aria-modal]"));
