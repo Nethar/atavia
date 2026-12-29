@@ -1000,13 +1000,18 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("web.stats.great_grandparents", "Great-grandparents"),
     ("web.stats.percent", "{n}%"),
     ("web.stats.pedigree_known", "{known} of {expected} known"),
+    ("web.stats.pedigree_people#one", "known ancestor"),
+    ("web.stats.pedigree_people#other", "known ancestors"),
+    ("web.stats.pedigree_up_to", "of places up to generation {n}"),
     (
-        "web.stats.pedigree_total#one",
-        "In {n} generation, {known} of {expected} ancestors are known ({percent}%).",
+        "web.stats.pedigree_possible",
+        "{known} of {expected} possible",
     ),
+    ("web.stats.fan_known", "known"),
+    ("web.stats.fan_unknown", "not known yet"),
     (
-        "web.stats.pedigree_total#other",
-        "Over {n} generations, {known} of {expected} ancestors are known ({percent}%).",
+        "web.stats.fan_closed",
+        "line cannot continue (father unknown)",
     ),
     (
         "web.stats.pedigree_repeated#one",

@@ -925,7 +925,15 @@ fn statistics_births_and_pedigree_fill() {
     // Žofie: otec (matku nezná), jeho rodiče
     assert!(page.contains("Zaplněnost vývodu"));
     assert!(page.contains("známo 1 z 2") && page.contains("známo 2 z 4"));
-    assert!(page.contains("Za 2 generace je známo 3 z 6 míst (50 %)."));
+    // vějíř má o generaci víc: z 2 + 4 + 8 míst jsou známa 3
+    assert!(page.contains("<strong>3</strong> známí předci"), "{page}");
+    assert!(page.contains("míst do 3. generace <small>(3 z 14 možných)</small>"));
+    let fan = &page[page.find(r#"<svg class="coverage-fan""#).unwrap()..];
+    let fan = &fan[..fan.find("</svg>").unwrap()];
+    // tři předci a osoba uprostřed vedou na své stránky
+    assert_eq!(fan.matches("<a href=").count(), 4, "{fan}");
+    assert!(fan.contains(&format!(r#"href="osoba-{}.html""#, f.grandpa)));
+    assert!(!fan.contains("closed") && !page.contains("dál to nejde"));
     assert!(!page.contains("sňatek příbuzných"));
 
     // skryté narození se do grafu nepočítá; bez hlavní osoby na webu není ani vývod
@@ -1147,17 +1155,26 @@ fn unknown_father_is_shown_unless_hidden() {
     let export = |privacy| {
         let options = SiteOptions {
             privacy,
+            main_person: Some(l.eva),
             ..Default::default()
         };
         let site = generate(&l.store, &options).unwrap();
-        (text(&site, "assets/data.js"), text(&site, &page))
+        let stats = text(&site, "statistika.html");
+        (
+            text(&site, "assets/data.js"),
+            text(&site, &page),
+            stats.contains("dál to nejde"),
+        )
     };
-    let (data, html) = export(Profile::Relatives.privacy());
+    let (data, html, closed) = export(Profile::Relatives.privacy());
+    // ve vějíři pokrytí jsou místa nad ním šedě
+    assert!(closed);
     assert!(data.contains(&format!("unknown:[{},]", l.eva)), "{data}");
     // adoptivní otec není ve stromu předek
     assert!(data.contains(&format!("own:{{{}:[", l.eva)), "{data}");
     assert!(html.contains(slot), "{html}");
-    let (data, html) = export(Profile::Public.privacy());
+    let (data, html, closed) = export(Profile::Public.privacy());
+    assert!(!closed);
     assert!(data.contains("unknown:[]"), "{data}");
     assert!(!html.contains(slot));
 }

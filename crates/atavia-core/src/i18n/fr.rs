@@ -1160,14 +1160,19 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("web.stats.great_grandparents", "Arrière-grands-parents"),
     ("web.stats.percent", "{n} %"),
     ("web.stats.pedigree_known", "{known} sur {expected} connus"),
+    ("web.stats.pedigree_people#one", "ancêtre connu"),
+    ("web.stats.pedigree_people#other", "ancêtres connus"),
     (
-        "web.stats.pedigree_total#one",
-        "Sur {n} génération, {known} ancêtres sur {expected} sont connus ({percent} %).",
+        "web.stats.pedigree_up_to",
+        "des places jusqu’à la génération {n}",
     ),
     (
-        "web.stats.pedigree_total#other",
-        "Sur {n} générations, {known} ancêtres sur {expected} sont connus ({percent} %).",
+        "web.stats.pedigree_possible",
+        "{known} sur {expected} possibles",
     ),
+    ("web.stats.fan_known", "connus"),
+    ("web.stats.fan_unknown", "pas encore connus"),
+    ("web.stats.fan_closed", "lignée sans suite (père inconnu)"),
     (
         "web.stats.pedigree_repeated#one",
         "{n} place est occupée par un ancêtre déjà présent dans l’ascendance (implexe).",

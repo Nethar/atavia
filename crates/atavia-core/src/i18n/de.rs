@@ -1079,13 +1079,21 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("web.stats.great_grandparents", "Urgroßeltern"),
     ("web.stats.percent", "{n} %"),
     ("web.stats.pedigree_known", "{known} von {expected} bekannt"),
+    ("web.stats.pedigree_people#one", "bekannter Vorfahre"),
+    ("web.stats.pedigree_people#other", "bekannte Vorfahren"),
     (
-        "web.stats.pedigree_total#one",
-        "In {n} Generation sind {known} von {expected} Ahnen bekannt ({percent} %).",
+        "web.stats.pedigree_up_to",
+        "der Plätze bis zur {n}. Generation",
     ),
     (
-        "web.stats.pedigree_total#other",
-        "In {n} Generationen sind {known} von {expected} Ahnen bekannt ({percent} %).",
+        "web.stats.pedigree_possible",
+        "{known} von {expected} möglichen",
+    ),
+    ("web.stats.fan_known", "bekannt"),
+    ("web.stats.fan_unknown", "noch unbekannt"),
+    (
+        "web.stats.fan_closed",
+        "hier endet die Linie (Vater unbekannt)",
     ),
     (
         "web.stats.pedigree_repeated#one",

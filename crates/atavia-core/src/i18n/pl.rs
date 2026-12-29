@@ -1083,18 +1083,17 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("web.stats.great_grandparents", "Pradziadkowie"),
     ("web.stats.percent", "{n}%"),
     ("web.stats.pedigree_known", "znanych {known} z {expected}"),
+    ("web.stats.pedigree_people#one", "znany przodek"),
+    ("web.stats.pedigree_people#few", "znanych przodków"),
+    ("web.stats.pedigree_people#many", "znanych przodków"),
+    ("web.stats.pedigree_up_to", "miejsc do {n}. pokolenia"),
     (
-        "web.stats.pedigree_total#one",
-        "W {n} pokoleniu znanych jest {known} z {expected} miejsc ({percent}%).",
+        "web.stats.pedigree_possible",
+        "{known} z {expected} możliwych",
     ),
-    (
-        "web.stats.pedigree_total#few",
-        "W {n} pokoleniach znanych jest {known} z {expected} miejsc ({percent}%).",
-    ),
-    (
-        "web.stats.pedigree_total#many",
-        "W {n} pokoleniach znanych jest {known} z {expected} miejsc ({percent}%).",
-    ),
+    ("web.stats.fan_known", "znani"),
+    ("web.stats.fan_unknown", "jeszcze nieznani"),
+    ("web.stats.fan_closed", "dalej się nie da (ojciec nieznany)"),
     (
         "web.stats.pedigree_repeated#one",
         "{n} miejsce zajmuje przodek, który już występuje w wywodzie (małżeństwo krewnych).",

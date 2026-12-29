@@ -1079,13 +1079,21 @@ pub const TEXTS: &[(&str, &str)] = &[
         "web.stats.pedigree_known",
         "{known} de {expected} conhecidos",
     ),
+    ("web.stats.pedigree_people#one", "antepassado conhecido"),
+    ("web.stats.pedigree_people#other", "antepassados conhecidos"),
     (
-        "web.stats.pedigree_total#one",
-        "Em {n} geração, são conhecidos {known} de {expected} antepassados ({percent}%).",
+        "web.stats.pedigree_up_to",
+        "dos lugares até à {n}.ª geração",
     ),
     (
-        "web.stats.pedigree_total#other",
-        "Em {n} gerações, são conhecidos {known} de {expected} antepassados ({percent}%).",
+        "web.stats.pedigree_possible",
+        "{known} de {expected} possíveis",
+    ),
+    ("web.stats.fan_known", "conhecidos"),
+    ("web.stats.fan_unknown", "ainda desconhecidos"),
+    (
+        "web.stats.fan_closed",
+        "a linha não continua (pai desconhecido)",
     ),
     (
         "web.stats.pedigree_repeated#one",
