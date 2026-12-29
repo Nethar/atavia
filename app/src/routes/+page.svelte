@@ -129,6 +129,22 @@
   let currentView = $state<number | null>(null);
   /** Zvyšuje se po každé úpravě, aby se strom načetl znovu. */
   let treeVersion = $state(0);
+  /** Kolikátý rodokmen je otevřený: s jiným začínají strom i ručně upravený strom znovu, protože
+      osoby v něm mohou mít stejná čísla jako v předchozím (sbalené větve, vybraný svazek …). */
+  let treeOpened = $state(0);
+  /** Otevřený rodokmen se vyměnil za jiný: nic z původního nesmí zůstat na obrazovce. */
+  function treeReplaced() {
+    treeOpened++;
+    treeVersion++;
+    treeKept = null;
+    currentView = null;
+    history = [];
+    historyRoots = [];
+    historyPos = -1;
+    selected = null;
+    showInfo = false;
+    query = "";
+  }
   // Historie procházení pro tlačítka Zpět a Vpřed.
   let history = $state<number[]>([]);
   let historyPos = $state(-1);
@@ -350,14 +366,8 @@
     recent = rememberFile(path, tree.name);
     // nový rodokmen ruší rozpracované otevírání souboru s heslem
     passwordFor = null;
-    currentView = null;
-    history = [];
-    historyPos = -1;
-    selected = null;
+    treeReplaced();
     card = null;
-    // Údaje o rodokmenu patřily k předchozímu rodokmenu
-    showInfo = false;
-    query = "";
     addPerson();
   }
 
@@ -844,18 +854,13 @@
     try {
       tree = await switchTree(() => invoke<TreeOverview>("open_tree", { path, password: pw, saveTo }));
       convertTo = null;
-      currentView = null;
+      treeReplaced();
       // přehled vlevo (hledání, kontrola …) patří k původnímu rodokmenu
       openFeature = null;
       recent = rememberFile(tree.path ?? path, tree.name);
-      history = [];
-      historyPos = -1;
-      selected = null;
-      showInfo = false;
       const first = openingPerson(tree);
       if (first !== null) go(first);
       else card = null;
-      query = "";
       passwordFor = null;
       password = "";
       passwordError = "";
@@ -1061,12 +1066,7 @@
       tree = t;
       if (openFeature?.panel) openFeature = null;
       if (t.path) recent = rememberFile(t.path, t.name);
-      currentView = null;
-      history = [];
-      historyPos = -1;
-      selected = null;
-      showInfo = false;
-      query = "";
+      treeReplaced();
       const first = openingPerson(t);
       if (first !== null) go(first);
       else card = null;
@@ -1394,6 +1394,7 @@
         <!-- po otevření karty ze stromu zůstane strom skrytý, aby se vrátil přesně tak, jak byl -->
         <div class="tree-slot" hidden={!treeShown}>
           <Guard part="tree" where="strom" key={`${treeRoot} ${treeVersion}`}>
+          {#key treeOpened}
           <TreeView
             root={treeRoot}
             marked={selected}
@@ -1411,11 +1412,13 @@
             onerror={(m) => (error = m)}
             personItems={treePersonItems}
           />
+          {/key}
           </Guard>
         </div>
       {/if}
       {#if view === "views" && tree.people.length && !showInfo}
         <Guard part="tree" where="ručně upravený strom" key={`${currentView} ${treeVersion}`}>
+        {#key treeOpened}
         <ViewEditor
           bind:current={currentView}
           version={treeVersion}
@@ -1430,6 +1433,7 @@
           bind:requestNew={newViewRequest}
           onautotree={autoTree}
         />
+        {/key}
         </Guard>
       {:else if !treeShown}
       <section class="detail">
