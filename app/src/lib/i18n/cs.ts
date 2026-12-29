@@ -881,6 +881,10 @@ export const cs = {
     portraitTop: "nahoře nad jménem",
     // záložky okna Vzhled boxů
     tabs: { content: "Obsah", look: "Vzhled", wedding: "Svatba" },
+    /** Vzhled boxů: písmo celého stromu a jeho možnosti v seznamu. */
+    font: "Písmo:",
+    fontTitle: "Písmo celého stromu, stejné i v tisku a exportu",
+    fonts: { default: "Běžné", serif: "Patkové", classic: "Klasické", script: "Psací" },
     youngDead: "Děti zemřelé do",
     youngDeadAfter: "let menší a šedě",
     youngDeadTitle: "Ve stromu, v Mých stromech i v tisku mají děti zemřelé v útlém věku menší písmo a šedý rámeček",

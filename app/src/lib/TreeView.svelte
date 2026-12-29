@@ -86,6 +86,7 @@
     type Details,
     textWidth,
   } from "./boxStyle";
+  import { treeFontStyle } from "./features/tree-font/fonts.svelte";
 
   let {
     root,
@@ -405,13 +406,13 @@
   const weddingLabels = $derived(
     weddingShown(boxStyle) ? [...details.unions.values()].map((f) => unionLines(f, boxStyle, labelChars(orientation === "horizontal"))) : undefined,
   );
-  const factExtras = $derived({ shown: extrasOn, fields: details.people });
+  const factExtras = $derived({ shown: extrasOn, fields: details.people, font: boxStyle.font });
   const widths = $derived.by(() => {
     if (!graph) return undefined;
     const names = autoWidths(graph.people, details, boxStyle);
     const all = withFacts ? evidenceWidths(graph.people, evidence, names, factExtras) : names;
     if (!all?.size || !graph.father_unknown?.length) return all;
-    return new Map(all).set(UNKNOWN_FATHER, Math.ceil(textWidth(t().card.fatherUnknown, false)) + 24);
+    return new Map(all).set(UNKNOWN_FATHER, Math.ceil(textWidth(t().card.fatherUnknown, false, boxStyle.font)) + 24);
   });
   const geometry = $derived({
     orientation,
@@ -1189,6 +1190,7 @@
     oncontextmenu={backgroundMenu}
     onclick={clickBackground}
     class:dragging={drag?.moved}
+    style={treeFontStyle(boxStyle.font)}
   >
     {#if layout}
       <g transform="translate({tx} {ty}) scale({scale})">
@@ -1441,5 +1443,6 @@
   .add circle { fill: var(--accent); stroke: var(--panel); stroke-width: 2; opacity: 0.85; }
   .add:hover circle { opacity: 1; }
   .add text { text-anchor: middle; font-size: 14px; font-weight: 700; fill: var(--accent-ink); }
+  .add text, .toggle text { font-family: var(--font); }
   .toggle text { text-anchor: middle; font-size: 13px; font-weight: 600; fill: var(--muted); }
 </style>

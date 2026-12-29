@@ -21,7 +21,26 @@ const FONT_BOLD: &[u8] = include_bytes!("../fonts/NotoSans-Bold.ttf");
 /// Značky, které Noto Sans nemá (⚭ sňatek, ✝ úmrtí, ♂ ♀, ★ …): výběr z DejaVu Sans.
 /// Text v SVG je dál v Noto Sans, chybějící znak se vezme odsud.
 const FONT_SYMBOLS: &[u8] = include_bytes!("../fonts/AtaviaSymbols.ttf");
-/// Rodina písma, kterou má SVG používat.
+/// Písma stromu na výběr (Vzhled boxů → Písmo): rodina, běžný a tučný řez.
+/// Rozhraní je načítá ze stejných souborů (`features/tree-font`).
+const TREE_FONTS: [(&str, &[u8], &[u8]); 3] = [
+    (
+        "Atavia Serif",
+        include_bytes!("../fonts/AtaviaSerif-Regular.ttf"),
+        include_bytes!("../fonts/AtaviaSerif-Bold.ttf"),
+    ),
+    (
+        "Atavia Garamond",
+        include_bytes!("../fonts/AtaviaGaramond-Regular.ttf"),
+        include_bytes!("../fonts/AtaviaGaramond-Bold.ttf"),
+    ),
+    (
+        "Atavia Script",
+        include_bytes!("../fonts/AtaviaScript-Regular.ttf"),
+        include_bytes!("../fonts/AtaviaScript-Bold.ttf"),
+    ),
+];
+/// Rodina písma, kterou má SVG používat, není-li vybrané jiné.
 pub const FONT_FAMILY: &str = "Noto Sans";
 
 /// Body (1/72 palce) na milimetr.
@@ -108,6 +127,11 @@ static FONTS: LazyLock<Arc<usvg::fontdb::Database>> = LazyLock::new(|| {
     db.load_font_data(FONT_REGULAR.to_vec());
     db.load_font_data(FONT_BOLD.to_vec());
     db.load_font_data(FONT_SYMBOLS.to_vec());
+    // až za Noto Sans a značkami, aby chybějící znaky dál doplňovaly ony
+    for (_, regular, bold) in TREE_FONTS {
+        db.load_font_data(regular.to_vec());
+        db.load_font_data(bold.to_vec());
+    }
     db.set_sans_serif_family(FONT_FAMILY);
     db.set_serif_family(FONT_FAMILY);
     Arc::new(db)
@@ -134,6 +158,30 @@ fn parse_svg(
         resolve_data: ImageHrefResolver::default_data_resolver(),
     };
     usvg::Tree::from_str(svg, &opt).map_err(|e| RenderError::Svg(e.to_string()))
+}
+
+/// SVG k uložení do souboru: vybrané písmo stromu se vloží dovnitř, aby strom vypadal stejně
+/// i tam, kde písmo není. S běžným písmem se SVG nemění.
+pub fn standalone_svg(svg: &str) -> String {
+    let root = svg.find('>').map_or("", |end| &svg[..end]);
+    let Some((family, regular, bold)) = TREE_FONTS
+        .iter()
+        .find(|(family, ..)| root.contains(&format!("font-family=\"{family}")))
+    else {
+        return svg.to_owned();
+    };
+    let face = |weight: u16, data: &[u8]| {
+        let data = atavia_seal::base64(data);
+        format!(
+            "@font-face{{font-family:\"{family}\";font-weight:{weight};src:url(data:font/ttf;base64,{data})}}"
+        )
+    };
+    let (head, rest) = svg.split_at(root.len() + 1);
+    format!(
+        "{head}<style>{}{}</style>{rest}",
+        face(400, regular),
+        face(700, bold)
+    )
 }
 
 /// Převede SVG do PDF podle `options`.
@@ -509,6 +557,72 @@ mod tests {
         </svg>"##;
         // bez písma AtaviaSymbols jich chybí 6
         assert_eq!(missing_glyphs(svg), 0);
+    }
+
+    /// Písmo každého řezu, kterým se text opravdu vykreslil.
+    fn used_fonts(svg: &str) -> Vec<String> {
+        fn walk(g: &usvg::Group, out: &mut Vec<String>) {
+            for node in g.children() {
+                match node {
+                    usvg::Node::Group(g) => walk(g, out),
+                    usvg::Node::Text(t) => {
+                        for glyph in t.layouted().iter().flat_map(|c| &c.positioned_glyphs) {
+                            let name = &FONTS.face(glyph.font).unwrap().post_script_name;
+                            if !out.contains(name) {
+                                out.push(name.clone());
+                            }
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        }
+        let mut out = Vec::new();
+        walk(parse_svg(svg, &no_images).unwrap().root(), &mut out);
+        out
+    }
+
+    fn tree_font_svg(family: &str, text: &str) -> String {
+        format!(
+            r##"<svg xmlns="http://www.w3.org/2000/svg" width="400" height="60" font-family="{family}, Noto Sans, serif">
+            <text x="10" y="30" font-size="12">{text}</text>
+            <text x="10" y="50" font-weight="bold" font-size="14">{text}</text>
+        </svg>"##
+        )
+    }
+
+    #[test]
+    fn tree_fonts() {
+        for (family, ..) in TREE_FONTS {
+            let file = family.replace(' ', "");
+            // písmena vybraným písmem, běžným i tučným řezem
+            let text = "* 12.3.1885 Žďár † Třešť fi ffi – ŁÓDŹ ßäöü ñ ő ş";
+            assert_eq!(
+                used_fonts(&tree_font_svg(family, text)),
+                [format!("{file}-Regular"), format!("{file}-Bold")]
+            );
+            // značky doplní AtaviaSymbols a zbytek řádku zůstane ve vybraném písmu
+            let svg = tree_font_svg(family, "⚭ 5.7.1910 Úštěk ✝ ♂ ♀ ★ fi");
+            assert_eq!(missing_glyphs(&svg), 0);
+            assert_eq!(
+                used_fonts(&svg),
+                [
+                    "AtaviaSymbols",
+                    &format!("{file}-Regular"),
+                    &format!("{file}-Bold")
+                ]
+            );
+            // písmo, které znak nemá, ho nenechá prázdný
+            assert_eq!(missing_glyphs(&tree_font_svg(family, "Иван Ŧ Ωμέγα")), 0);
+        }
+    }
+
+    #[test]
+    fn standalone_svg_embeds_the_tree_font() {
+        assert_eq!(standalone_svg(SVG), SVG);
+        let svg = standalone_svg(&tree_font_svg("Atavia Script", "Jan"));
+        assert_eq!(svg.matches("@font-face").count(), 2);
+        assert!(usvg::Tree::from_str(&svg, &usvg::Options::default()).is_ok());
     }
 
     #[test]

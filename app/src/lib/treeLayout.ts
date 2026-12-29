@@ -6,6 +6,7 @@
 // doprava a osoby jedné generace pod sebou. Rozvržení proto pracuje
 // v „logických“ souřadnicích: u = poloha v generaci (šířka), v = hloubka
 // (generace); do souřadnic plochy (x, y) je převádí `Frame`.
+import type { TreeFont } from "./features/tree-font/fonts.svelte";
 import type { FactRow, LegendParts } from "./features/evidence/rows";
 import type { PersonRef, TreeFamily, TreeGraph } from "./types";
 import { yearOf } from "./util";
@@ -215,6 +216,8 @@ export interface Layout {
   photo?: "color" | "gray" | "none";
   /** Portrét nad řádky s údaji (viz boxStyle). */
   portraitTop?: boolean;
+  /** Písmo stromu (chybí = běžné). */
+  font?: TreeFont;
 }
 
 export type TreeLine = "all" | "agnatic" | "cognatic";

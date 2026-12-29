@@ -1,5 +1,5 @@
 // Samostatné SVG stromu pro tisk a export: stejné rozvržení jako na obrazovce,
-// světlé barvy pro papír, písmo Noto Sans (je součástí programu) a portréty
+// světlé barvy pro papír, písmo Noto Sans nebo vybrané ve Vzhledu boxů (jsou součástí programu) a portréty
 // odkazované jako „media:ID“ (obsah doplní jádro při převodu do PDF/PNG).
 import { boxGeometry, dupColor, labelY } from "./boxStyle";
 import { focusOf } from "./features/portrait-focus/focus.svelte";
@@ -10,6 +10,7 @@ import { YOUNG_PRINT } from "./features/marks/marks.svelte";
 import { BADGE_R, BOX_H as DEFAULT_H, BOX_W as DEFAULT_W, splitName, years, type Layout } from "./treeLayout";
 import { t } from "$lib/i18n";
 import { escapeXml } from "$lib/util";
+import { printFamily } from "./features/tree-font/fonts.svelte";
 import { svgFrame, type Crop } from "./features/tree-image/size";
 
 const PAD = 24;
@@ -37,7 +38,7 @@ export function treeSvg(layout: Layout, opt: TreeSvgOptions = {}): string {
   const dy = PAD + titleH + (layout.legend ? LEGEND_H : 0) - layout.minY;
   const out: string[] = [];
   out.push(
-    `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" ${svgFrame(w, h, opt.crop, dx, dy)} font-family="Noto Sans">`,
+    `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" ${svgFrame(w, h, opt.crop, dx, dy)} font-family="${printFamily(layout.font)}">`,
   );
   out.push(`<rect width="${w}" height="${h}" fill="#ffffff"/>`);
   if (opt.title) {

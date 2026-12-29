@@ -9,7 +9,7 @@ use std::sync::{Mutex, OnceLock};
 static APP: OnceLock<tauri::AppHandle> = OnceLock::new();
 
 use atavia_core::legacy::LegacyError;
-use atavia_core::render::{PdfOptions, RenderError, svg_to_pdf, write_png};
+use atavia_core::render::{PdfOptions, RenderError, standalone_svg, svg_to_pdf, write_png};
 use atavia_core::{
     ChildRelation, EventData, HistoryState, ImportError, ImportReport, PersonCard, PersonData,
     PersonSummary, Relative, RelativeSource, StepDown, Store, Suggestions, TreeDepth, TreeGraph,
@@ -1155,7 +1155,7 @@ fn render(
             write_png(svg, 1.0, 96.0, &get, &mut out)?;
             out
         }
-        ExportFormat::Svg => svg.as_bytes().to_vec(),
+        ExportFormat::Svg => standalone_svg(svg).into_bytes(),
     })
 }
 
