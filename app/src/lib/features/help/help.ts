@@ -62,8 +62,14 @@ export function nextTipIndex(count: number): number {
 /** Ukázat tip při spuštění? Jen jednou za den, je-li zapnutý, a ne v testech ovládání. */
 export async function shouldShowTipAtStart(): Promise<boolean> {
   if (!tipsAtStart() || (await invoke<boolean>("automated_test").catch(() => false))) return false;
-  const today = new Date().toISOString().slice(0, 10);
-  if (localStorage.getItem(TIP_DAY_KEY) === today) return false;
-  localStorage.setItem(TIP_DAY_KEY, today);
+  if (localStorage.getItem(TIP_DAY_KEY) === today()) return false;
+  skipTipToday();
   return true;
+}
+
+const today = () => new Date().toISOString().slice(0, 10);
+
+/** Dnes už tip při spuštění neukazovat. */
+export function skipTipToday() {
+  localStorage.setItem(TIP_DAY_KEY, today());
 }

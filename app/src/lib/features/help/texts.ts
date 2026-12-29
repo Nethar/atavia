@@ -455,6 +455,7 @@ export function tips(): string[] {
  * Nápověda na webu je česká; kotvy počítají s titulky oken v češtině, slovenštině a angličtině.
  */
 export const helpAnchors: [string, string][] = [
+  ["Co je nového", "instalace"],
   ["Upravit osobu", "upravy"],
   ["Poznámky", "dlouhe-poznamky"],
   ["Nová osoba", "upravy"],

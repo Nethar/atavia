@@ -3,6 +3,7 @@
   import { invoke } from "@tauri-apps/api/core";
   import { onMount } from "svelte";
   import type { BackgroundProps } from "../types";
+  import { claimStart } from "$lib/startWindow";
   import WelcomeDialog from "./WelcomeDialog.svelte";
   import { markWelcomeShown, welcomeDue } from "./welcome";
 
@@ -14,6 +15,7 @@
     const check = async () => {
       const automated = await invoke<boolean>("automated_test").catch(() => false);
       if (!welcomeDue(automated)) return;
+      claimStart();
       // nepřekážet jinému oknu (heslo k rodokmenu …): zkusit znovu za chvíli
       if (document.querySelector("[aria-modal]")) timer = setTimeout(check, 5000);
       else {

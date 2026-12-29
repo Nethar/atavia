@@ -13,7 +13,7 @@
 // node .github/scripts/version.mjs --newer-than origin/main
 //                                                   ověří, že verze je vyšší než v zadané revizi
 import { execFileSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const root = new URL("../../", import.meta.url);
@@ -24,6 +24,8 @@ const paths = {
   lock: "app/package-lock.json",
   tauri: "app/src-tauri/tauri.conf.json",
 };
+/** Velké novinky ukazované po aktualizaci. */
+const newsFile = "app/src/lib/features/whats-new/items.ts";
 const cargoRe = /(\[workspace\.package\][^[]*?\nversion\s*=\s*")([^"]+)(")/;
 // balíčky workspace v Cargo.lock nemají řádek „source“ (ten mají jen závislosti z registru)
 const workspaceMembers = ["atavia-core", "atavia"];
@@ -81,6 +83,11 @@ function set(next) {
   console.log(`Verze nastavena na ${next}.`);
 }
 
+/** Velkým novinkám čekajícím na vydání („next“ v items.ts) dá číslo vydávané verze. */
+export function stampNews(source, version) {
+  return source.replace(/^(\s*\{.*\bversion: )"next"/gm, `$1"${version}"`);
+}
+
 /** 2.0.4 → 2.0.5 (u předběžné verze 2.1.0-beta.1 → 2.1.0-beta.2) */
 function bumped(version) {
   return version.replace(/(\d+)$/, (n) => String(Number(n) + 1));
@@ -129,6 +136,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       const released = args[2] && semverRe.test(args[2]) ? args[2] : null;
       if (released && newMinor(current, released)) console.log(`Nové x: ${released} → ${current}, bez zvýšení.`);
       else set(bumped(current));
+      if (existsSync(new URL(newsFile, root))) writeFile(newsFile, stampNews(readFile(newsFile), single(versions(readFile))));
     } else if (args[0] === "bump" && args[1] === "--since") {
       const current = single(versions(readFile));
       let released = null;
