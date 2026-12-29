@@ -1,0 +1,1 @@
+Vylepšení: Číslo se v hledání najde jen celé: „Sytová 2“ už neukáže Sytová 26 ani Sytová 52, u letopočtu v seznamu osob dál stačí začátek.

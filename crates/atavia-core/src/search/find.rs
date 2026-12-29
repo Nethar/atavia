@@ -374,7 +374,7 @@ impl Store {
         let mut buf = String::new();
         for field in fields {
             for (id, value, kind) in self.field_rows(&field.sql(query.place_hierarchy))? {
-                let mask = words.mask(&mut buf, &value);
+                let mask = words.mask(&mut buf, &value, field == TextField::Dates);
                 if mask == 0 {
                     continue;
                 }

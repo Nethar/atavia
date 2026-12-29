@@ -81,8 +81,8 @@ struct Hit {
 }
 
 impl Words {
-    fn hit(&self, buf: &mut String, text: &str) -> Option<Hit> {
-        let mask = self.mask(buf, text);
+    fn hit(&self, buf: &mut String, text: &str, in_date: bool) -> Option<Hit> {
+        let mask = self.mask(buf, text, in_date);
         if mask == 0 {
             return None;
         }
@@ -92,7 +92,7 @@ impl Words {
             if mask & (1 << i) == 0 {
                 continue;
             }
-            for at in w.positions(buf) {
+            for at in w.positions(buf, in_date) {
                 let start = !buf[..at]
                     .chars()
                     .next_back()
@@ -129,12 +129,16 @@ impl Matcher<'_> {
     }
 
     fn hit(&mut self, text: &str) -> Option<Hit> {
-        self.words.hit(&mut self.buf, text)
+        self.words.hit(&mut self.buf, text, false)
+    }
+
+    fn date_hit(&mut self, text: &str) -> Option<Hit> {
+        self.words.hit(&mut self.buf, text, true)
     }
 
     /// Jméno, nebo datum narození a úmrtí: hledá je seznam osob v okně sám.
-    fn name(&mut self, person: PersonId, text: &str) {
-        let mask = self.words.typed_mask(&mut self.buf, text);
+    fn name(&mut self, person: PersonId, text: &str, in_date: bool) {
+        let mask = self.words.typed_mask(&mut self.buf, text, in_date);
         if mask != 0 {
             self.found.entry(person).or_default().in_name |= mask;
         }
@@ -211,7 +215,7 @@ impl Batch {
             .iter()
             .filter_map(|t| {
                 let text = String::from_utf8_lossy(&self.bytes[t.range.clone()]);
-                let hit = words.hit(buf, &text)?;
+                let hit = words.hit(buf, &text, false)?;
                 Some((t.people.clone(), t.field, hit))
             })
             .collect()
@@ -457,7 +461,7 @@ impl Store {
             &mut m,
             "SELECT person_id, given || ' ' || surname FROM person_name",
             |m, r| {
-                m.name(r.get(0)?, text(r, 1)?);
+                m.name(r.get(0)?, text(r, 1)?, false);
                 Ok(())
             },
         )? && self.quick_scan(
@@ -465,7 +469,7 @@ impl Store {
             "SELECT person_id, date_text, id, kind FROM event
              WHERE kind IN ('birth', 'death') AND person_id IS NOT NULL AND date_text <> ''",
             |m, r| {
-                if m.words.typed_mask(&mut m.buf, text(r, 1)?) == 0 {
+                if m.words.typed_mask(&mut m.buf, text(r, 1)?, true) == 0 {
                     return Ok(());
                 }
                 // u víc narození nebo úmrtí ukazuje okno jen hlavní, ostatní jsou údaj
@@ -477,7 +481,7 @@ impl Store {
                     )?
                     .query_row((r.get::<_, PersonId>(0)?, text(r, 3)?), |x| x.get(0))?;
                 if shown == r.get::<_, i64>(2)? {
-                    m.name(r.get(0)?, text(r, 1)?);
+                    m.name(r.get(0)?, text(r, 1)?, true);
                 }
                 Ok(())
             },
@@ -504,7 +508,7 @@ impl Store {
             |m, r| {
                 let note = m.hit(text(r, 4)?);
                 let place = r.get::<_, Option<i64>>(3)?.and_then(|p| places.get(&p));
-                let date = m.hit(text(r, 5)?);
+                let date = m.date_hit(text(r, 5)?);
                 if note.is_none() && place.is_none() && date.is_none() {
                     return Ok(());
                 }

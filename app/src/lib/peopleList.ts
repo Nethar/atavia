@@ -1,6 +1,7 @@
 // Seznam osob vlevo: hledání po slovech, zvýraznění nalezeného, skupiny podle
 // příjmení a rozlišení stejnojmenných osob.
 import type { PersonSummary } from "./types";
+import { hasAllWords, wordAt } from "./wordMatch.ts";
 
 /** Malá písmena bez diakritiky; každý znak zůstane jedním znakem (kvůli zvýraznění). */
 function foldChar(c: string): string {
@@ -18,20 +19,19 @@ export function searchWords(query: string): string[] {
 /** Místo narození a otec (příkaz `list_extras`, načítá se zvlášť). */
 export type ListExtra = { id: number; birth_place: string | null; father: string | null };
 
-/** Osoba vyhovuje, když každé slovo najde ve jménu, datech, místě narození nebo ID. */
+/** Osoba vyhovuje, když každé slovo najde ve jménu, datech, místě narození nebo ID (číslo jen celé). */
 export function matches(p: PersonSummary, words: string[], place = ""): boolean {
   if (!words.length) return true;
   // upravený text osoby se pamatuje, aby hledání ve velkém rodokmenu nepřepočítávalo
   // při každém písmenu všechna jména (osoba po úpravě je nový objekt, takže se přepočítá)
   let cached = folded.get(p);
   if (!cached || cached.place !== place) {
-    cached = { place, text: fold([p.given, p.surname, p.birth_surname, p.birth ?? "", p.death ?? "", place, p.ident].join(" ")) };
+    cached = { place, name: fold([p.given, p.surname, p.birth_surname, p.ident].join(" ")), foldedPlace: fold(place), dates: fold(`${p.birth ?? ""} ${p.death ?? ""}`) };
     folded.set(p, cached);
   }
-  const text = cached.text;
-  return words.every((w) => text.includes(w));
+  return hasAllWords(words, cached.name, cached.foldedPlace, cached.dates);
 }
-const folded = new WeakMap<PersonSummary, { place: string; text: string }>();
+const folded = new WeakMap<PersonSummary, { place: string; name: string; foldedPlace: string; dates: string }>();
 
 export type Piece = { text: string; hit: boolean };
 
@@ -44,7 +44,7 @@ export function highlight(text: string, words: string[]): Piece[] {
   for (const w of words) {
     let from = 0;
     for (;;) {
-      const i = folded.indexOf(w, from);
+      const i = wordAt(folded, w, true, from);
       if (i < 0) break;
       for (let k = i; k < i + w.length && k < hit.length; k++) hit[k] = true;
       from = i + 1;
