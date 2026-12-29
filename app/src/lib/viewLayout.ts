@@ -500,6 +500,8 @@ export function snap(v: number): number {
   return Math.round(v / GRID) * GRID;
 }
 
+const mean = (xs: number[]): number | undefined => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : undefined);
+
 /** Mezera mezi skupinami osob (rodinami) v jedné generaci při novém rozmístění. */
 const GAP_UNIT = 2 * GAP_X;
 
@@ -614,7 +616,7 @@ export function rearrangeView(
   const width = (id: number) => fathers.get(id)?.size.w ?? personWidth(id);
   if (boxes.size < 2) return data;
   const ids = [...boxes.keys()];
-  const { parentsOf, childrenOf, partnersOf, level, comps } = viewGenerations(
+  const { partnersOf, level, comps } = viewGenerations(
     [...ids].sort((a, b) => boxes.get(a)!.y - boxes.get(b)!.y || boxes.get(a)!.x - boxes.get(b)!.x),
     graph,
   );
@@ -640,6 +642,14 @@ export function rearrangeView(
   comps.sort((a, b) => Math.min(...a.map((i) => boxes.get(i)!.x)) - Math.min(...b.map((i) => boxes.get(i)!.x)));
   for (const comp of comps) {
     const inComp = new Set(comp);
+    const shownFamilies = graph.families
+      .map((f) => ({
+        parents: [f.partner1, f.partner2].filter((p): p is number => p !== null && inComp.has(p)),
+        kids: f.children.filter((c) => inComp.has(c)),
+      }))
+      .filter((f) => f.parents.length && f.kids.length);
+    const familiesOf = new Map<number, typeof shownFamilies>();
+    for (const f of shownFamilies) for (const c of f.kids) familiesOf.set(c, [...(familiesOf.get(c) ?? []), f]);
     const maxL = Math.max(...comp.map((c) => level.get(c)!));
     // řádky ze skupin partnerů (osoba s více partnery je spojí do jedné skupiny)
     const rows: number[][][] = [];
@@ -684,13 +694,37 @@ export function rearrangeView(
         x += unitW(u) + GAP_UNIT;
       }
     }
-    // několikrát dolů a nahoru: děti pod rodiče, rodiče nad děti (bez překrytí, pořadí podle cíle)
-    const target = (u: number[], rel: Map<number, number[]>): number | undefined => {
-      const xs = u.flatMap((id) => (rel.get(id) ?? []).filter((o) => inComp.has(o))).map((o) => pos.get(o)! + width(o) / 2);
-      return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : undefined;
+    /**
+     * Odkud vede čára k dětem (stejně jako ve viewLayout): ze středu mezery mezi partnery,
+     * od jednoho rodiče ze středu jeho boxu, od vzdáleného partnera z mezery hned vedle něj.
+     */
+    const lineStart = (parents: number[], x: (id: number) => number, row: number[]): number => {
+      if (parents.length < 2) return x(parents[0]) + width(parents[0]) / 2;
+      const [a, b] = x(parents[0]) <= x(parents[1]) ? parents : [parents[1], parents[0]];
+      const [ia, ib] = [row.indexOf(a), row.indexOf(b)];
+      if (ia >= 0 && ib >= 0 && row.slice(ia + 1, ib).some((id) => id > 0)) {
+        const count = (p: number) => (partnersOf.get(p) ?? []).filter((q) => q > 0).length;
+        return count(b) > count(a) ? x(a) + width(a) + GAP_X / 2 : x(b) - GAP_X / 2;
+      }
+      return (x(a) + width(a) + x(b)) / 2;
     };
-    /** Střed vlastních rodičů osoby (jen rodičů na ploše), jinak undefined. */
-    const ownParents = (id: number) => target([id], parentsOf);
+    const unitWith = (id: number) => rows[level.get(id)!].find((u) => u.includes(id)) ?? [id];
+    // několikrát dolů a nahoru: děti pod rodiče, rodiče nad děti (bez překrytí, pořadí podle cíle)
+    /** Místo pod čarou od vlastních rodičů osoby (jen rodičů na ploše), jinak undefined. */
+    const ownParents = (id: number): number | undefined =>
+      mean((familiesOf.get(id) ?? []).map((f) => lineStart(f.parents, (p) => pos.get(p)!, unitWith(f.parents[0]))));
+    /** Kde má skupina s danými odstupy začínat, aby čára k dětem vedla přesně nad ně. */
+    const overChildren = (u: number[], offs: number[]): number | undefined => {
+      const at = (id: number) => offs[u.indexOf(id)];
+      const lefts: number[] = [];
+      for (const f of shownFamilies) {
+        const parents = f.parents.filter((p) => u.includes(p));
+        if (!parents.length) continue;
+        const start = lineStart(parents, at, u);
+        for (const c of f.kids) lefts.push(pos.get(c)! + width(c) / 2 - start);
+      }
+      return mean(lefts);
+    };
     /**
      * Rozložení skupiny partnerů pod rodiči (jako vývod v Ancestry 1): každý, kdo má na ploše
      * rodiče, stojí pod svými rodiči a čára svazku se natáhne. Partner bez rodičů zůstane
@@ -720,21 +754,14 @@ export function rearrangeView(
       const left = anchors.reduce((sum, i) => sum + t[i]! - width(u[i]) / 2 - offs[i], 0) / anchors.length;
       return { u, offs, left };
     };
-    const settle = (units: number[][], rel: Map<number, number[]>) => {
+    const settle = (units: number[][], down: boolean) => {
       // směrem dolů: každý pod svými rodiči; nahoru: skupina drží dosavadní rozestupy a posune se nad děti
       const want = units.map((u) => {
-        const below = rel === parentsOf ? underParents(u) : undefined;
+        const below = down ? underParents(u) : undefined;
         if (below) return { u: below.u, offs: below.offs, w: below.offs[below.offs.length - 1] + width(below.u[below.u.length - 1]), c: 0, left: below.left };
         const offs = u.map((id) => pos.get(id)! - pos.get(u[0])!);
         const w = offs[offs.length - 1] + width(u[u.length - 1]);
-        const over = target(u, rel);
-        // nad dětmi stojí osoby skupiny, neznámý otec vedle nich je neposune
-        const real = u.flatMap((id, i) => (id > 0 ? [i] : []));
-        if (over !== undefined && real.length && real.length < u.length) {
-          const [a, b] = [real[0], real[real.length - 1]];
-          return { u, offs, w, c: 0, left: over - (offs[a] + offs[b] + width(u[b])) / 2 };
-        }
-        return { u, offs, w, c: over ?? center(u), left: undefined as number | undefined };
+        return { u, offs, w, c: center(u), left: down ? undefined : overChildren(u, offs) };
       });
       for (const w of want) if (w.left !== undefined) w.c = w.left + w.w / 2;
       want.sort((a, b) => a.c - b.c);
@@ -759,8 +786,8 @@ export function rearrangeView(
       units.splice(0, units.length, ...want.map((w) => w.u));
     };
     for (let pass = 0; pass < 4; pass++) {
-      for (let l = 1; l <= maxL; l++) settle(rows[l], parentsOf);
-      for (let l = maxL - 1; l >= 0; l--) settle(rows[l], childrenOf);
+      for (let l = 1; l <= maxL; l++) settle(rows[l], true);
+      for (let l = maxL - 1; l >= 0; l--) settle(rows[l], false);
     }
     const minX = Math.min(...comp.map((c) => pos.get(c)!));
     const maxX = Math.max(...comp.map((c) => pos.get(c)! + width(c)));
@@ -772,7 +799,8 @@ export function rearrangeView(
   const people = data.boxes.map((b) => b.person);
   const x0 = snap(Math.min(...data.boxes.map((b) => b.x))) - Math.min(...people.map((p) => pos.get(p)!));
   const y0 = snap(Math.min(...data.boxes.map((b) => b.y))) - Math.min(...people.map((p) => level.get(p)!)) * rowH;
-  const placed = (id: number): Rect => ({ x: snap(x0 + pos.get(id)!), y: snap(y0 + level.get(id)! * rowH), w: width(id), h: boxH });
+  // vodorovně bez mřížky, aby dítě stálo přesně pod čarou
+  const placed = (id: number): Rect => ({ x: Math.round((x0 + pos.get(id)!) * 100) / 100, y: snap(y0 + level.get(id)! * rowH), w: width(id), h: boxH });
 
   const before = new Map<string, Rect>(data.boxes.map((b) => [b.key, { x: b.x, y: b.y, w: width(b.person), h: boxH }]));
   const after = new Map<string, Rect>(data.boxes.map((b) => [b.key, placed(b.person)]));
@@ -780,7 +808,7 @@ export function rearrangeView(
   const labels: Rect[] = [];
   for (const [id, { key, size }] of fathers) {
     const at = placed(id);
-    const spot = { x: at.x, y: Math.round(at.y + (boxH - size.h) / 2), w: size.w, h: size.h };
+    const spot = { x: Math.round(at.x), y: Math.round(at.y + (boxH - size.h) / 2), w: size.w, h: size.h };
     moved.set(key, spot);
     before.set(key, size);
     after.set(key, spot);

@@ -15,7 +15,7 @@ writeFileSync(
   ged,
   [
     "0 HEAD", "1 GEDC", "2 VERS 5.5.1", "1 CHAR UTF-8",
-    "0 @I1@ INDI", "1 NAME Karel /Smyšlený/", "1 SEX M", "1 FAMS @F1@",
+    "0 @I1@ INDI", "1 NAME Karel Maxmilián Bartoloměj /Smyšlený/", "1 SEX M", "1 FAMS @F1@",
     "0 @I2@ INDI", "1 NAME Eva /Vymyšlená/", "1 SEX F", "1 FAMS @F1@",
     "0 @I3@ INDI", "1 NAME Jana /Smyšlená/", "1 SEX F", "1 FAMC @F1@", "1 FAMS @F2@",
     "0 @I4@ INDI", "1 NAME Tomáš /Smyšlený/", "1 SEX M", "1 FAMC @F2@",
@@ -86,7 +86,7 @@ test("Znovu rozmístit: neznámý otec stojí vedle matky a komentáře jdou s o
         comment("volny", "bez čáry", 310, 580),
       ],
       lines: [line("otec1", "b-Jana"), line("otec2", "b-Olga"), line("spojeny", "b-Jana")],
-      options: { lines: "square" },
+      options: { lines: "square", box: { auto: true } },
     },
   });
   await driver.executeScript(
@@ -115,7 +115,11 @@ test("Znovu rozmístit: neznámý otec stojí vedle matky a komentáře jdou s o
   // otec Tomáše: ve výšce Jany, hned vlevo od ní; Jana zůstala pod svými rodiči a Tomáš pod ní
   assert.ok(notes.otec1.y > to.Jana.y && notes.otec1.y < to.Jana.y + to.Jana.h, info);
   assert.ok(notes.otec1.x < to.Jana.x && to.Jana.x - notes.otec1.x < 400, info);
-  assert.ok(Math.abs(middle(to.Tomáš) - middle(to.Jana)) <= 8, info);
+  assert.ok(Math.abs(middle(to.Tomáš) - middle(to.Jana)) < 0.1, info);
+  // rodiče mají různě široké boxy, a přece Jana stojí přesně pod středem mezery mezi nimi
+  assert.ok(Math.abs(to.Karel.w - to.Eva.w) > 20, info);
+  const [l, p] = [to.Karel, to.Eva].sort((a, b) => a.x - b.x);
+  assert.ok(Math.abs((l.x + l.w + p.x) / 2 - middle(to.Jana)) < 0.1, info);
   // otec Olgy: nad ní
   assert.ok(notes.otec2.y < to.Olga.y && to.Olga.y - notes.otec2.y < 200, info);
   assert.ok(Math.abs(notes.otec2.x - to.Olga.x) < 200, info);
