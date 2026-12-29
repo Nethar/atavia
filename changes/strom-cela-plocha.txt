@@ -1,1 +1,0 @@
-Nová funkce: Strom, vějíř i vlastní stromy jdou zobrazit na celé ploše okna, bez lišt a seznamu osob. Zapíná se šipkami v pravém horním rohu plochy, zpět vrátí Esc nebo křížek.

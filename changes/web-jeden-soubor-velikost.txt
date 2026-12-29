@@ -1,3 +1,0 @@
-Vylepšení: Web v jednom souboru k poslání je mnohem menší: každý obrázek je v něm jen jednou a z portrétů jsou v něm jen malé náhledy.
-Vylepšení: Okno Webové stránky píše zvlášť, kolik bude na webu portrétů a kolik fotografií a dokumentů, a ještě před uložením ukáže, jak velký asi bude jeden soubor k poslání.
-Oprava: Fotografie, dokumenty a soubory odškrtnuté v částech webu na něm už nejsou ani na stránkách osob; dřív zmizel jen jejich přehled.

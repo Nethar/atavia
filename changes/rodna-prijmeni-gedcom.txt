@@ -1,1 +1,0 @@
-Vylepšení: Při načtení GEDCOM z jiného programu, který neuvádí příjmení po sňatku, se příjmení vdané ženy uloží jako rodné a příjmení se doplní po manželovi.

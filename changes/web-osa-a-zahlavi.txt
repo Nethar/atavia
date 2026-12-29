@@ -1,2 +1,0 @@
-Vylepšení: Na webu má v životě osoby nadpis každá událost, takže je i u druhého a dalšího narození dítěte hned vidět, co se stalo.
-Oprava: V tabulce osob na webu zůstává záhlaví se jmény sloupců při posouvání nahoře, i v telefonu a v souboru k poslání.

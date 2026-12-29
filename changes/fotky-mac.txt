@@ -1,2 +1,0 @@
-Oprava: Fotka přetažená z aplikace Fotky na Macu se vloží v plné kvalitě, ne jako malý náhled.
-Vylepšení: U fotky v JPG nad 2 MB se program při vložení zeptá, jestli uložit originál, nebo ji zmenšit při zachování dobré kvality; odpověď si umí zapamatovat a v Nastavení ji změníte.
