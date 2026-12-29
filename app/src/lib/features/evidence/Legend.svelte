@@ -7,17 +7,20 @@
   let {
     parts,
     height = $bindable(0),
+    raised = false,
     onclose,
   }: {
     parts: LegendParts;
     /** Výška legendy v px (strom jí nechá místo). */
     height?: number;
+    /** V úzkém stromu stojí nad ovládáním přiblížení, vedle něj by se nevešla. */
+    raised?: boolean;
     /** Vypne volbu a vrátí obyčejný strom. */
     onclose: () => void;
   } = $props();
 </script>
 
-<div class="legend" data-evidence-legend bind:offsetHeight={height}>
+<div class="legend" class:raised data-evidence-legend bind:offsetHeight={height}>
   <span><i class="record">✓</i>{tx().record}</span>
   <span><i class="known"></i>{tx().known}</span>
   <span><i class="unknown"></i>{tx().unknown}</span>
@@ -36,6 +39,7 @@
     display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; padding: 0.45rem 0.75rem; pointer-events: none;
     background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); font-size: 0.85rem;
   }
+  .raised { bottom: 3.75rem; max-width: calc(100% - 1.5rem); }
   button { pointer-events: auto; margin-left: auto; padding: 0 0.35rem; border-color: transparent; background: transparent; color: var(--muted); }
   button:hover { background: var(--hover); }
   span { display: inline-flex; align-items: center; gap: 0.4rem; white-space: nowrap; }

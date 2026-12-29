@@ -1,4 +1,4 @@
-// Volba „Co je doložené“ ve stromu předků: řádky N a Z v boxech a O u spojnice rodičů,
+// Volba „Co je doložené“ ve stromu (kromě vějíře): řádky N a Z v boxech a O u spojnice partnerů,
 // obarvené podle toho, jestli je u údaje zápis, jen datum či místo, nebo nic.
 import { invoke } from "@tauri-apps/api/core";
 import type { BoxStyle, Fields } from "$lib/boxStyle";
@@ -63,10 +63,12 @@ const EXTRA_GAP = 17;
 /** Okraje řádku v boxu: vlevo za pruhem pohlaví, vpravo. */
 const LEFT = 10;
 const RIGHT = 7;
-/** Mezera mezi řádkem O a boxy rodičů. */
+/** Mezera mezi řádkem O a boxy partnerů. */
 const PILL_GAP = 7;
-/** Mezera mezi rodiči ve stromu na šířku: řádek O je mezi nimi. */
+/** Mezera mezi partnery ve stromu na šířku: řádek O je mezi nimi. */
 const UNION_GAP = ROW_H + 10;
+/** Okraje řádku O mezi osobou a partnerem pod ní. */
+const BELOW_GAP = 18;
 /** Dlouhá místa box neroztáhnou, celá jsou v bublině. */
 const MIN_W = 118;
 const MAX_W = 200;
@@ -88,11 +90,18 @@ const extrasOf = (x: Extras, id: number) => EXTRAS.filter((k) => x.shown.include
 /** U bydliště stačí obec, zbytek je v bublině. */
 const extraText = (e: { kind: Extra; text: string }) => (e.kind === "residence" ? e.text.split(",")[0].trim() || e.text : e.text);
 
-/** Boxy jsou všechny stejně vysoké: podle osoby, která má údajů navíc nejvíc. */
-export const evidenceGeometry = (horizontal: boolean, people: PersonRef[], x: Extras) => ({
-  boxH: BOX_H + EXTRA_GAP * people.reduce((most, p) => Math.max(most, extrasOf(x, p.id).length), 0),
-  unionGap: horizontal ? UNION_GAP : undefined,
-});
+/**
+ * Boxy jsou všechny stejně vysoké: podle osoby, která má údajů navíc nejvíc. `below` = partner pod
+ * osobou: řádek O je v mezeře mezi nimi, ta je na šířku tak široká jako nejdelší řádek.
+ */
+export function evidenceGeometry(horizontal: boolean, below: boolean, people: PersonRef[], e: Evidence, x: Extras) {
+  const rowW = Math.max(pillWidth(NOTHING, x.font), ...[...e.unions.values()].map((u) => pillWidth(u.marriage, x.font)));
+  return {
+    boxH: BOX_H + EXTRA_GAP * people.reduce((most, p) => Math.max(most, extrasOf(x, p.id).length), 0),
+    unionGap: below ? (horizontal ? rowW : ROW_H) + BELOW_GAP : horizontal ? UNION_GAP : undefined,
+    rowW,
+  };
+}
 
 /** Události, které řádek dokládají. */
 const SHOWN = { birth: ["birth", "baptism"], death: ["death", "burial"] };
@@ -117,6 +126,8 @@ function factTip(f: EvidenceFact, name: "birth" | "marriage" | "death", locked: 
 }
 
 const rowWidth = (text: string, font?: TreeFont) => textWidth(text, false, font) + ROW_TEXT + ROW_CHECK + 3;
+
+const pillWidth = (f: EvidenceFact, font?: TreeFont) => Math.round(Math.min(MAX_W, Math.max(MIN_W, rowWidth(factText(f), font))));
 
 /** Šířky boxů podle jména (`names`) a řádků s údaji. */
 export function evidenceWidths(people: PersonRef[], e: Evidence, names: Map<number, number> | undefined, x: Extras): Map<number, number> | undefined {
@@ -145,18 +156,18 @@ function row(key: string, name: "birth" | "marriage" | "death", f: EvidenceFact,
   };
 }
 
-/** Řádek O: na výšku pod rodiči na čáře k dítěti, na šířku v mezeře mezi nimi. */
+/** Řádek O: na výšku pod partnery na čáře k dětem, na šířku v mezeře mezi nimi, jinak kde určí rozvržení. */
 function pill(layout: Layout, edge: Edge, e: Evidence, font?: TreeFont): FactRow | null {
   if (edge.couple === undefined || !edge.mid) return null;
   const u = edge.couple === null ? undefined : e.unions.get(edge.couple);
   // než se údaje načtou, řádek se neukáže
   if (edge.couple !== null && !u) return null;
   const f = u?.marriage ?? NOTHING;
-  const w = Math.round(Math.min(MAX_W, Math.max(MIN_W, rowWidth(factText(f), font))));
+  const w = Math.min(edge.row?.max ?? MAX_W, pillWidth(f, font));
   const [mx, my] = edge.mid;
   const half = (layout.boxH ?? BOX_H) / 2;
-  const y = layout.orientation === "horizontal" ? my - ROW_H / 2 : layout.flipped ? my - half - PILL_GAP - ROW_H : my + half + PILL_GAP;
-  return row(`O${edge.key}`, "marriage", f, !!u && isLocked(u), { x: mx - w / 2, y, w }, font, !!u);
+  const y = edge.row ? edge.row.at[1] - ROW_H / 2 : layout.orientation === "horizontal" ? my - ROW_H / 2 : layout.flipped ? my - half - PILL_GAP - ROW_H : my + half + PILL_GAP;
+  return row(`O${edge.key}`, "marriage", f, !!u && isLocked(u), { x: (edge.row?.at[0] ?? mx) - w / 2, y, w }, font, !!u);
 }
 
 /** Doplní do rozvržení barevné řádky a legendu; `targets` je, co který řádek otevře. */
@@ -194,6 +205,11 @@ export function withEvidence(layout: Layout, e: Evidence, x: Extras): { layout: 
     if (r?.tip && u) targets.set(r.key, { people: u.people, locked: isLocked(u), fact: u.marriage, family: u.id });
     return r ? [r] : [];
   });
+  // řádky pod poslední generací sahají za boxy
+  const minX = Math.min(layout.minX, ...pills.map((r) => r.x));
+  const minY = Math.min(layout.minY, ...pills.map((r) => r.y));
+  const width = Math.max(layout.minX + layout.width, ...pills.map((r) => r.x + r.w)) - minX;
+  const height = Math.max(layout.minY + layout.height, ...pills.map((r) => r.y + ROW_H)) - minY;
   const blanks = layout.blanks?.map((b) => b.unknown ? b : ({ ...b, rows: (["birth", "death"] as const).map((name, i) => row(`${name}${b.key}`, name, NOTHING, false, inBox(b.w, i), x.font, false)) }));
-  return { layout: { ...layout, nodes, pills, legend: { extras: EXTRAS.filter((k) => x.shown.includes(k)), unverified: nodes.some((n) => n.nameMark) }, ...(blanks ? { blanks } : {}) }, targets };
+  return { layout: { ...layout, minX, minY, width, height, nodes, pills, legend: { extras: EXTRAS.filter((k) => x.shown.includes(k)), unverified: nodes.some((n) => n.nameMark) }, ...(blanks ? { blanks } : {}) }, targets };
 }

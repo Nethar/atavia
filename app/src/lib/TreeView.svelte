@@ -201,8 +201,11 @@
   let partnerBelow = $state(look.partnerBelow === true);
   /** Předci: místo i pro neznámé předky (pravidelný vývod na vpisování), výchozí vypnuto. */
   let blanksOn = $state(look.blanks === true);
-  /** Předci: barvy podle toho, co je doložené zápisem, výchozí vypnuto. */
-  let evidenceOn = $state(look.evidence === true);
+  /** Druhy stromu, které umějí barvy podle toho, co je doložené zápisem; každý si volbu pamatuje, výchozí vypnuto. */
+  const FACT_MODES: Mode[] = ["family", "relatives", "ancestors", "descendants"];
+  let factModes = $state<Mode[]>(Array.isArray(look.evidenceModes) ? FACT_MODES.filter((m) => look.evidenceModes.includes(m)) : look.evidence === true ? ["ancestors"] : []);
+  const hasFacts = $derived(FACT_MODES.includes(mode));
+  const setFacts = (on: boolean) => (factModes = on ? [...factModes.filter((m) => m !== mode), mode] : factModes.filter((m) => m !== mode));
   /** Bydliště a povolání pod úmrtím ve volbě „Co je doložené“, výchozí vypnuto. */
   let extrasOn = $state<FactExtra[]>(EXTRAS.filter((k) => Array.isArray(look.evidenceExtras) && look.evidenceExtras.includes(k)));
   /** Předci a příbuzenstvo: partneři vedle sebe (výchozí), dítě pod středem rodičů, nebo co nejužší strom. */
@@ -213,7 +216,7 @@
   /** Rodina, příbuzenstvo a potomci: i adoptivní, nevlastní a svěřené děti, výchozí zapnuto. */
   let otherChildren = $state(look.otherChildren !== false);
   $effect(() => {
-    localStorage.setItem("treeLook", JSON.stringify({ mode, orientation, connectors, partnerBelow, blanks: blanksOn, evidence: evidenceOn, evidenceExtras: extrasOn, ancestry, coupleLines, wideFamily, otherChildren, olderBy }));
+    localStorage.setItem("treeLook", JSON.stringify({ mode, orientation, connectors, partnerBelow, blanks: blanksOn, evidence: factModes.includes("ancestors"), evidenceModes: factModes, evidenceExtras: extrasOn, ancestry, coupleLines, wideFamily, otherChildren, olderBy }));
   });
   /** Šikmé spojnice: čárkovaná čára i mezi partnery, od kterých vede k dítěti čára od každého zvlášť. */
   let coupleLines = $state(look.coupleLines !== false);
@@ -387,7 +390,7 @@
     if (!layout || withFacts) return;
     onsaveview?.(viewFromLayout(layout, connectors === "slanted" ? "straight" : "square", widths), viewName);
   }
-  const withFacts = $derived(mode === "ancestors" && evidenceOn);
+  const withFacts = $derived(hasFacts && factModes.includes(mode));
   const boxStyle = $derived<BoxStyle>(withFacts ? evidenceStyle(treeStyle()) : treeStyle());
   let evidence = $state.raw<Evidence>(emptyEvidence());
   $effect(() => {
@@ -424,7 +427,7 @@
     ...boxSize(boxStyle),
     // partner pod osobou: popisek svatby je na spojnici do hloubky, mezera se počítá naopak
     unionGap: unionGap(boxStyle, (orientation === "horizontal") !== below, weddingLabels),
-    ...(withFacts ? evidenceGeometry(orientation === "horizontal", graph?.people ?? [], factExtras) : {}),
+    ...(withFacts ? evidenceGeometry(orientation === "horizontal", below, graph?.people ?? [], evidence, factExtras) : {}),
     widths,
     flip,
   });
@@ -598,6 +601,8 @@
   let canvasW = $state(0);
   /** Šířka lišty nad stromem. */
   let barW = $state(0);
+  /** Šířka lišty bez toho, co má navíc proti stromu předků: druhý počet generací, nebo výběr svazku. */
+  const barRoom = $derived(barW - (mode === "relatives" ? 150 : isFamily && unions.length > 1 ? 170 : 0));
   let canvasH = $state(0);
   let fitPending = false;
 
@@ -677,10 +682,11 @@
   }
 
   let legendH = $state(0);
+  const legendRaised = $derived(canvasW < 640);
   /** Místo u okrajů plochy pro lupu, legendu, další generace a tlačítko skoku dolů za boxem hlavní osoby. */
   const room = $derived.by((): Insets => {
     const side = stepAt?.side;
-    const legend = layout?.legend ? legendH + 12 : 0;
+    const legend = layout?.legend ? legendH + (legendRaised ? 60 : 12) : 0;
     const more = moreDown ? (canvasW < 1080 ? 90 : 44) : 0;
     return {
       left: side === "left" ? stepWidth + 8 : 0,
@@ -1027,8 +1033,8 @@
   $effect(() => {
     if (treeRequest.evidence) {
       treeRequest.evidence = false;
-      evidenceOn = true;
       mode = "ancestors";
+      setFacts(true);
     }
   });
   // žádost z nabídky Tisk a export: vějíř, nebo tisk právě zobrazeného stromu
@@ -1117,7 +1123,7 @@
 <FanChart {root} {marked} {version} {onmark} {onselect} {onopen} {personItems} lead={modeSwitch} tail={myTrees} />
 {:else}
 <div class="tree" bind:this={treeEl}>
-  <div class="toolbar" class:narrow={barW < WORDS} bind:clientWidth={barW}>
+  <div class="toolbar" class:narrow={barRoom < WORDS} bind:clientWidth={barW}>
     {@render modeSwitch()}
     {#if showUp || showDown}
       <span class="gens" title={t().tree.generations}>
@@ -1136,11 +1142,11 @@
         </select>
       </label>
     {/if}
-    {#if mode === "ancestors"}<EvidenceButton bind:on={evidenceOn} width={barW} />{/if}
-    <SettingsButton short={barW < WORDS} />
+    {#if hasFacts}<EvidenceButton bind:on={() => withFacts, setFacts} width={barRoom} />{/if}
+    <SettingsButton short={barRoom < WORDS} />
     <span class="spacer"></span>
     <button class="find-btn" onclick={() => (finding = true)} disabled={!layout} title={withKeys(findTx().title)} aria-label={findTx().button} data-tree-find-open><span aria-hidden="true">🔍</span></button>
-    <PrintButton short={barW < WORDS} disabled={!layout} onclick={() => (printing = true)} />
+    <PrintButton short={barRoom < WORDS} disabled={!layout} onclick={() => (printing = true)} />
     {@render myTrees()}
   </div>
   {#if menu}<ContextMenu {...menu} onclose={() => (menu = null)} />{/if}
@@ -1319,7 +1325,7 @@
   {#if cropping && layout && svg}
     <CropPicker area={svg} view={{ tx, ty, scale }} onwheel={onWheel} onclose={() => (cropping = false)} oncrop={(crop) => void copyImage(() => treeSvg(layout!, { crop }))} />
   {/if}
-  {#if layout?.legend}<EvidenceLegend parts={layout.legend} bind:height={legendH} onclose={() => (evidenceOn = false)} />{/if}
+  {#if layout?.legend}<EvidenceLegend parts={layout.legend} bind:height={legendH} raised={legendRaised} onclose={() => setFacts(false)} />{/if}
   <ZoomCorner {scale} onzoom={zoomCenter} onreset={zoomReset} onfit={fitAll} oncenter={centerOnMarked} help={t().tree.help} tip="tree" />
   <FullTreeButton />
   </div>
@@ -1341,11 +1347,11 @@
         {/if}
       {/if}
       <h3>{settingsTx().inBoxes}</h3>
-      {#if mode === "ancestors"}
+      {#if hasFacts}
         <!-- totéž přepíná tlačítko na liště nad stromem -->
         <div class="seg" role="group" aria-label={settingsTx().inBoxes}>
-          <button class:on={!evidenceOn} aria-pressed={!evidenceOn} onclick={() => (evidenceOn = false)} title={settingsTx().personDataTitle}>{settingsTx().personData}</button>
-          <button class:on={evidenceOn} aria-pressed={evidenceOn} onclick={() => (evidenceOn = true)} title={evidenceTx().optionTitle}>{evidenceTx().option}</button>
+          <button class:on={!withFacts} aria-pressed={!withFacts} onclick={() => setFacts(false)} title={settingsTx().personDataTitle}>{settingsTx().personData}</button>
+          <button class:on={withFacts} aria-pressed={withFacts} onclick={() => setFacts(true)} title={evidenceTx().optionTitle}>{evidenceTx().option}</button>
         </div>
       {/if}
       {#if withFacts}
