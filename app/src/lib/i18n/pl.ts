@@ -748,7 +748,7 @@ const messages: Translation = {
     tabs: { content: "Treść", look: "Wygląd", wedding: "Ślub" },
     font: "Czcionka:",
     fontTitle: "Czcionka całego drzewa, taka sama w druku i eksporcie",
-    fonts: { default: "Zwykła", serif: "Szeryfowa", classic: "Klasyczna", script: "Pisana" },
+    fonts: { default: "Zwykła", narrow: "Wąska", serif: "Szeryfowa", classic: "Klasyczna", typewriter: "Maszyna do pisania", script: "Pisana" },
     youngDead: "Dzieci zmarłe przed",
     youngDeadAfter: "rokiem życia mniejsze i szare",
     youngDeadTitle: "W drzewach, w Moich drzewach i w druku dzieci zmarłe w młodym wieku mają mniejsze pismo i szarą ramkę",

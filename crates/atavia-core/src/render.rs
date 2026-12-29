@@ -23,7 +23,7 @@ const FONT_BOLD: &[u8] = include_bytes!("../fonts/NotoSans-Bold.ttf");
 const FONT_SYMBOLS: &[u8] = include_bytes!("../fonts/AtaviaSymbols.ttf");
 /// Písma stromu na výběr (Vzhled boxů → Písmo): rodina, běžný a tučný řez.
 /// Rozhraní je načítá ze stejných souborů (`features/tree-font`).
-const TREE_FONTS: [(&str, &[u8], &[u8]); 3] = [
+const TREE_FONTS: [(&str, &[u8], &[u8]); 5] = [
     (
         "Atavia Serif",
         include_bytes!("../fonts/AtaviaSerif-Regular.ttf"),
@@ -38,6 +38,16 @@ const TREE_FONTS: [(&str, &[u8], &[u8]); 3] = [
         "Atavia Script",
         include_bytes!("../fonts/AtaviaScript-Regular.ttf"),
         include_bytes!("../fonts/AtaviaScript-Bold.ttf"),
+    ),
+    (
+        "Atavia Typewriter",
+        include_bytes!("../fonts/AtaviaTypewriter-Regular.ttf"),
+        include_bytes!("../fonts/AtaviaTypewriter-Bold.ttf"),
+    ),
+    (
+        "Atavia Narrow",
+        include_bytes!("../fonts/AtaviaNarrow-Regular.ttf"),
+        include_bytes!("../fonts/AtaviaNarrow-Bold.ttf"),
     ),
 ];
 /// Rodina písma, kterou má SVG používat, není-li vybrané jiné.

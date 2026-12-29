@@ -741,7 +741,7 @@ const messages: Translation = {
     tabs: { content: "Inhalt", look: "Aussehen", wedding: "Heirat" },
     font: "Schrift:",
     fontTitle: "Schrift des ganzen Baums, auch beim Drucken und Exportieren",
-    fonts: { default: "Standard", serif: "Serifenschrift", classic: "Klassisch", script: "Schreibschrift" },
+    fonts: { default: "Standard", narrow: "Schmal", serif: "Serifenschrift", classic: "Klassisch", typewriter: "Schreibmaschine", script: "Schreibschrift" },
     youngDead: "Kinder, die vor",
     youngDeadAfter: "Jahren starben, kleiner und grau",
     youngDeadTitle: "In Bäumen, Meinen Bäumen und im Druck erhalten früh verstorbene Kinder kleinere Schrift und einen grauen Rahmen",

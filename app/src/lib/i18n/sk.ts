@@ -739,7 +739,7 @@ const messages: Translation = {
     tabs: { content: "Obsah", look: "Vzhľad", wedding: "Sobáš" },
     font: "Písmo:",
     fontTitle: "Písmo celého stromu, rovnaké aj v tlači a exporte",
-    fonts: { default: "Bežné", serif: "Pätkové", classic: "Klasické", script: "Písané" },
+    fonts: { default: "Bežné", narrow: "Úzke", serif: "Pätkové", classic: "Klasické", typewriter: "Písací stroj", script: "Písané" },
     youngDead: "Deti zomreté do",
     youngDeadAfter: "rokov menšie a sivo",
     youngDeadTitle: "V strome, v Mojich stromoch aj pri tlači majú deti zomreté v útlom veku menšie písmo a sivý rámček",

@@ -741,7 +741,7 @@ const messages: Translation = {
     tabs: { content: "Contenu", look: "Apparence", wedding: "Mariage" },
     font: "Police :",
     fontTitle: "Police de tout l’arbre, identique à l’impression et à l’export",
-    fonts: { default: "Standard", serif: "Avec empattements", classic: "Classique", script: "Manuscrite" },
+    fonts: { default: "Standard", narrow: "Étroite", serif: "Avec empattements", classic: "Classique", typewriter: "Machine à écrire", script: "Manuscrite" },
     youngDead: "Enfants morts avant",
     youngDeadAfter: "ans plus petits et en gris",
     youngDeadTitle: "Dans les arbres, Mes arbres et l’impression, les enfants morts jeunes ont un texte plus petit et un cadre gris",

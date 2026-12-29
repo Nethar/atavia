@@ -12,6 +12,8 @@ Písma na výběr do boxů stromu (Vzhled boxů → Písmo), stejné soubory pou
 | `AtaviaSerif-*.ttf` | Source Serif 4 | SIL OFL 1.1 (`AtaviaSerif-OFL.txt`) |
 | `AtaviaGaramond-*.ttf` | EB Garamond | SIL OFL 1.1 (`AtaviaGaramond-OFL.txt`) |
 | `AtaviaScript-*.ttf` | Dancing Script | SIL OFL 1.1 (`AtaviaScript-OFL.txt`) |
+| `AtaviaTypewriter-*.ttf` | Courier Prime | SIL OFL 1.1 (`AtaviaTypewriter-OFL.txt`) |
+| `AtaviaNarrow-*.ttf` | PT Sans Narrow | SIL OFL 1.1 (`AtaviaNarrow-OFL.txt`) |
 
 Jsou to výběry znaků (latinka, řečtina, cyrilice, interpunkce) ve dvou řezech, přejmenované podle licence.
 Vyrábí je `make.py` ze souborů z github.com/google/fonts (`ofl/…`).
