@@ -54,6 +54,10 @@
   }
   const order = reorder();
   onDestroy(order.cancel);
+  /** Kliknutí do pruhu výběr zavře jako kliknutí kamkoli jinam; jen vlastní tlačítka jdou při něm řadit. */
+  function closePicking(e: PointerEvent) {
+    if (picking && !(e.target as HTMLElement).closest("[data-action], [data-pick-actions]")) picking = null;
+  }
   const menuFor = (id: ActionId) => [
     { label: tx().up, disabled: sideBar.actions[0] === id, action: () => sideBar.moveAction(id, sideBar.actions.indexOf(id) - 1) },
     { label: tx().down, disabled: sideBar.actions.at(-1) === id, action: () => sideBar.moveAction(id, sideBar.actions.indexOf(id) + 1) },
@@ -62,7 +66,7 @@
   ];
 </script>
 
-<nav class="bar" class:thin={sideBar.thin} class:low class:picking style:width="{sideBar.width}px" aria-label={tx().bar} bind:clientHeight={height} data-side-bar data-list={listShown ? "shown" : "hidden"}>
+<nav class="bar" class:thin={sideBar.thin} class:low class:picking style:width="{sideBar.width}px" aria-label={tx().bar} bind:clientHeight={height} onpointerdown={closePicking} data-side-bar data-list={listShown ? "shown" : "hidden"}>
   <button class="view" class:on={active === "card"} aria-pressed={active === "card"} title={t().tabs.card} aria-label={t().tabs.card} onclick={() => onview("card")} data-view="card">
     <Icon name="card" size={sideBar.thin ? 21 : 26} /><span>{tx().card}</span>
   </button>

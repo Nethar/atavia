@@ -65,7 +65,13 @@ test("pořadí tlačítek: přetažením, tlačítko se přitom nespustí", asyn
   assert.deepEqual(await own(), ["stats", "fan", "merge"]);
   await dragTo("fan", "merge", 1);
   await el(PICKER);
-  await closePicker();
+  // kliknutí do prázdného místa v pruhu i na jeho ostatní tlačítka výběr zavře
+  await driver.actions().move({ origin: await el(By.css("[data-side-bar] .space")) }).press().release().perform();
+  await gone(PICKER);
+  await click(By.css("[data-pick-actions]"));
+  await el(PICKER);
+  await click(By.css("[data-view=card]"));
+  await gone(PICKER);
   // puštění na sobě ani Esc nic nezmění a akce se nespustí
   await dragTo("stats", "stats", 1);
   await dragTo("fan", "stats", -1, (a) => a.sendKeys(Key.ESCAPE).release());
