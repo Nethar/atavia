@@ -1,7 +1,7 @@
 // node --test .github/scripts/download-stats.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { aggregate, kindOf, trimSeries, versionOf } from "./download-stats.mjs";
+import { aggregate, isPortable, kindOf, trimSeries, versionOf } from "./download-stats.mjs";
 
 test("verze a druh podle názvu souboru", () => {
   assert.equal(versionOf("Ancestry.2_2.0.95_x64-setup.exe"), "2.0.95");
@@ -11,6 +11,8 @@ test("verze a druh podle názvu souboru", () => {
   assert.equal(kindOf("Ancestry.2_2.0.95_x64-setup.exe.sig"), null);
   assert.equal(kindOf("Atavia.2_2.1.20_x64-portable.zip"), "windows");
   assert.equal(versionOf("Atavia.2_2.1.20_x64-portable.zip"), "2.1.20");
+  assert.equal(isPortable("Atavia.2_2.1.20_x64-portable.zip"), true);
+  assert.equal(isPortable("Atavia.2_2.1.20_x64-setup.exe"), false);
   assert.equal(kindOf("Ancestry.2_aarch64.app.tar.gz"), "macUpdate");
   assert.equal(kindOf("Ancestry.2_2.0.95_amd64.AppImage"), "linux");
   assert.equal(kindOf("update_Atavia.2_2.1.27_x64-setup.exe"), "winUpdate");
@@ -79,4 +81,21 @@ test("aktualizace zvlášť od nových instalací; starší verze bez kopií se 
   assert.equal(old.split, false);
   assert.equal(split.split, true);
   assert.deepEqual([split.windows, split.winUpdate, split.linuxUpdate, split.total], [3, 20, 2, 25]);
+});
+
+test("přenosná verze zvlášť, ale dál v součtu Windows; verze bez ní má null", () => {
+  const file = (id, n, c, v) => ({ r: "nightly", id, n, v, a: "2026-12-27T08:00:00Z", c });
+  const snap = (t, exe, zip) => ({
+    t,
+    assets: [
+      file(1, "Atavia.2_2.1.19_x64-setup.exe", 9, "2.1.19"),
+      file(2, "Atavia.2_2.1.28_x64-setup.exe", exe, "2.1.28"),
+      file(3, "Atavia.2_2.1.28_x64-portable.zip", zip, "2.1.28"),
+    ],
+  });
+  const at = (h) => `2026-12-27T${h}:00:00Z`;
+  const [none, some] = aggregate([{ t: at("07"), assets: [] }, snap(at("10"), 5, 0), snap(at("13"), 8, 2)]).versions;
+  assert.equal(none.portable, null);
+  assert.deepEqual([some.portable, some.windows, some.total], [2, 10, 10]);
+  assert.equal(aggregate([{ t: at("07"), assets: [] }, snap(at("10"), 5, 0)]).versions[1].portable, 0);
 });
