@@ -542,7 +542,6 @@ export const helpAnchors: [string, string][] = [
   ["Přidat partnera", "pribuzni"],
   ["Přidat dítě", "pribuzni"],
   ["Přidat nevlastního sourozence", "pribuzni"],
-  ["Vzhled boxů", "vzhled-boxu"],
   ["Obsah boxů", "vzhled-boxu"],
   ["Kdo to je v rodokmenu", "obliceje"],
   ["Podpořte Atavii", "okno"],

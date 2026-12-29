@@ -3,25 +3,34 @@
   // Vlastní řádky a znění popisku se skládají v okně Obsah boxů (tlačítko dole).
   import { t } from "$lib/i18n";
   import { DEFAULT_BOX, PRESETS, weddingShown, type BoxStyle } from "$lib/boxStyle";
-  import { changeTreeStyle, treeStyle } from "$lib/tree/treeStyle.svelte";
-  import { keepOwn, presetPatch, savedOwn, templateOf } from "./template";
+    import { keepOwn, presetPatch, savedOwn, templateOf, type OwnStore } from "./template";
   import { plain } from "./plain";
   import { tx } from "./texts";
 
-  let { onedit }: { onedit: () => void } = $props();
+  let {
+    style,
+    onchange,
+    onedit,
+    store = "default",
+  }: {
+    /** Vzhled, který panel mění: výchozí pro automatické stromy, nebo vlastní uloženého stromu. */
+    style: BoxStyle;
+    onchange: (patch: Partial<BoxStyle>) => void;
+    onedit: () => void;
+    store?: OwnStore;
+  } = $props();
 
-  const style = $derived(treeStyle());
   const template = $derived(String(templateOf($state.snapshot(style.lines))));
 
   function pick(select: HTMLSelectElement) {
     const value = select.value;
     if (value !== "own") {
-      keepOwn($state.snapshot(style.lines));
-      changeTreeStyle(presetPatch(Number(value), style));
+      keepOwn($state.snapshot(style.lines), store);
+      onchange(presetPatch(Number(value), style));
       return;
     }
-    const lines = savedOwn();
-    if (lines) changeTreeStyle({ lines });
+    const lines = savedOwn(store);
+    if (lines) onchange({ lines });
     else {
       // vlastní řádky ještě nejsou: seznam zůstane na dosavadní šabloně, dokud v okně nevzniknou
       select.value = template;
@@ -32,7 +41,7 @@
   let lastWedding: string[] | null = null;
   function setWedding(on: boolean) {
     if (!on) lastWedding = [...style.wedding];
-    changeTreeStyle({ wedding: on ? (lastWedding ?? [...DEFAULT_BOX.wedding]) : [] });
+    onchange({ wedding: on ? (lastWedding ?? [...DEFAULT_BOX.wedding]) : [] });
   }
 </script>
 
@@ -43,7 +52,7 @@
   </select>
 </label>
 <label>{plain(t().boxStyle.portrait)}
-  <select value={style.photo} data-option="box-photo" onchange={(e) => changeTreeStyle({ photo: e.currentTarget.value as BoxStyle["photo"] })}>
+  <select value={style.photo} data-option="box-photo" onchange={(e) => onchange({ photo: e.currentTarget.value as BoxStyle["photo"] })}>
     <option value="color">{t().boxStyle.color}</option>
     <option value="gray">{t().boxStyle.gray}</option>
     <option value="none">{t().boxStyle.none}</option>
@@ -51,7 +60,7 @@
 </label>
 {#if style.photo !== "none"}
   <label class="check sub" title={t().boxStyle.portraitTopTitle}>
-    <input type="checkbox" data-option="portrait-top" checked={!!style.portraitTop} onchange={(e) => changeTreeStyle({ portraitTop: e.currentTarget.checked })} />
+    <input type="checkbox" data-option="portrait-top" checked={!!style.portraitTop} onchange={(e) => onchange({ portraitTop: e.currentTarget.checked })} />
     {tx().portraitTop}
   </label>
 {/if}

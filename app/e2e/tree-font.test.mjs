@@ -40,19 +40,6 @@ after(async () => {
 
 useApp();
 
-/** Vybere písmo na záložce Vzhled otevřeného okna upraveného stromu; náhled je hned v něm. */
-async function pick(font) {
-  await click(By.id("box-tab-look"));
-  await driver.executeScript(
-    "const s = document.querySelector(\"[aria-modal] [data-option='font']\"); s.value = arguments[0]; s.dispatchEvent(new Event('change', { bubbles: true }));",
-    font,
-  );
-  const preview = await driver.executeScript("return getComputedStyle(document.querySelector('[aria-modal] .preview svg text')).fontFamily");
-  await (await inModal(byText("Zavřít", "button"))).click();
-  await gone(By.css("[aria-modal]"));
-  return preview;
-}
-
 /** Písma textů ve stromu, načtená písma a boxy, ze kterých text přečnívá nebo v nich je moc místa. */
 const look = () =>
   driver.executeScript(`
@@ -124,8 +111,12 @@ test("písmo stromu: obrazovka, šířka boxů, obrázek a vlastní písmo v Moj
   await editLayout();
   await el(By.css("svg[data-ready]"));
   await drawn("Atavia Script");
-  await click(By.xpath("//button[normalize-space(.)='Vzhled…']"));
-  assert.match(await pick("serif"), /Atavia Serif/);
+  await treeLook();
+  await driver.executeScript(
+    "arguments[0].value = arguments[1]; arguments[0].dispatchEvent(new Event('change', { bubbles: true }))",
+    await el(By.css("aside.tree-settings [data-option='font']")),
+    "serif",
+  );
   await drawn("Atavia Serif");
   assert.equal(JSON.parse(await driver.executeScript("return localStorage.getItem('treeBox')")).font, "script");
   await click(byText("Hotovo", "button"));

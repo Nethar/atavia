@@ -1,38 +1,42 @@
 <script lang="ts">
-  // Oddíl „Vzhled“ v panelu Nastavení stromu: písmo, šířka a barvy boxů. Platí hned pro všechny automatické stromy.
+  // Oddíl „Vzhled“ v panelu Nastavení stromu: písmo, šířka a barvy boxů. Změna je hned vidět ve stromu.
   import { untrack } from "svelte";
   import { t } from "$lib/i18n";
-  import { ALT_DEFAULTS } from "$lib/boxStyle";
+  import { ALT_DEFAULTS, type BoxStyle } from "$lib/boxStyle";
   import { TREE_FONTS, treeFont } from "$lib/features/tree-font/fonts.svelte";
-  import { changeTreeStyle, treeStyle } from "$lib/tree/treeStyle.svelte";
   import { plain } from "./plain";
 
   let {
+    style,
+    onchange,
     facts = false,
   }: {
+    style: BoxStyle;
+    /** Změna voleb vzhledu; live = přichází rychle po sobě (tažení v paletě barev, psaní věku). */
+    onchange: (patch: Partial<BoxStyle>, live?: boolean) => void;
     /** Strom ukazuje, co je doložené: zemřelé děti se v něm neodlišují. */
     facts?: boolean;
   } = $props();
 
-  const style = $derived(treeStyle());
   const width = $derived(style.auto ? "auto" : style.wide ? "wide" : "normal");
   /** Věková hranice dětí zemřelých v útlém věku (pamatuje se i po vypnutí). */
-  let youngAge = $state(untrack(() => treeStyle().youngDead) ?? 15);
+  let lastAge = $state(untrack(() => style.youngDead) ?? 15);
+  const youngAge = $derived(style.youngDead ?? lastAge);
   function setAge(value: string) {
     const n = Math.round(Number(value));
     if (!(n >= 1 && n <= 30)) return;
-    youngAge = n;
-    changeTreeStyle({ youngDead: n });
+    lastAge = n;
+    onchange({ youngDead: n }, true);
   }
   function setColor(i: number, value: string) {
     const c = [...(style.altColors ?? ALT_DEFAULTS)] as [string, string];
     c[i] = value;
-    changeTreeStyle({ altColors: c });
+    onchange({ altColors: c }, true);
   }
 </script>
 
 <label title={t().boxStyle.fontTitle}>{plain(t().boxStyle.font)}
-  <select data-option="font" value={style.font ?? ""} onchange={(e) => changeTreeStyle({ font: treeFont(e.currentTarget.value) })}>
+  <select data-option="font" value={style.font ?? ""} onchange={(e) => onchange({ font: treeFont(e.currentTarget.value) })}>
     <option value="">{t().boxStyle.fonts.default}</option>
     {#each TREE_FONTS as f (f)}<option value={f}>{t().boxStyle.fonts[f]}</option>{/each}
   </select>
@@ -40,7 +44,7 @@
 <label title={t().boxStyle.autoTitle}>{plain(t().boxStyle.width)}
   <select value={width} data-option="box-width" onchange={(e) => {
     const v = e.currentTarget.value;
-    changeTreeStyle({ auto: v === "auto", wide: v === "wide" });
+    onchange({ auto: v === "auto", wide: v === "wide" });
   }}>
     <option value="auto">{t().boxStyle.widthAuto}</option>
     <option value="normal">{t().boxStyle.widthNormal}</option>
@@ -48,7 +52,7 @@
   </select>
 </label>
 <label class="check" title={t().boxStyle.altGenTitle}>
-  <input type="checkbox" data-option="panel-alt-gen" checked={!!style.altGen} onchange={(e) => changeTreeStyle({ altGen: e.currentTarget.checked })} />
+  <input type="checkbox" data-option="panel-alt-gen" checked={!!style.altGen} onchange={(e) => onchange({ altGen: e.currentTarget.checked })} />
   {t().boxStyle.altGen}
 </label>
 {#if style.altGen}
@@ -58,14 +62,14 @@
       <input type="color" data-option="alt-color-{i}" value={style.altColors?.[i] ?? ALT_DEFAULTS[i]} title={name} aria-label={name} oninput={(e) => setColor(i, e.currentTarget.value)} />
     {/each}
     {#if style.altColors}
-      <button data-option="alt-colors-reset" onclick={() => changeTreeStyle({ altColors: undefined })}>{t().boxStyle.altColorsReset}</button>
+      <button data-option="alt-colors-reset" onclick={() => onchange({ altColors: undefined })}>{t().boxStyle.altColorsReset}</button>
     {/if}
   </div>
 {/if}
 {#if !facts}
   <div class="young" title={t().boxStyle.youngDeadTitle}>
     <label class="check">
-      <input type="checkbox" data-option="panel-young-dead" checked={!!style.youngDead} onchange={(e) => changeTreeStyle({ youngDead: e.currentTarget.checked ? youngAge : undefined })} />
+      <input type="checkbox" data-option="panel-young-dead" checked={!!style.youngDead} onchange={(e) => onchange({ youngDead: e.currentTarget.checked ? youngAge : undefined })} />
       {t().boxStyle.youngDead}
     </label>
     <input type="number" min="1" max="30" value={youngAge} disabled={!style.youngDead} data-option="young-age"
