@@ -1090,18 +1090,17 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("web.stats.great_grandparents", "Prastarí rodičia"),
     ("web.stats.percent", "{n} %"),
     ("web.stats.pedigree_known", "známych {known} z {expected}"),
+    ("web.stats.pedigree_people#one", "známy predok"),
+    ("web.stats.pedigree_people#few", "známi predkovia"),
+    ("web.stats.pedigree_people#many", "známych predkov"),
+    ("web.stats.pedigree_up_to", "miest do {n}. generácie"),
     (
-        "web.stats.pedigree_total#one",
-        "Za {n} generáciu je známych {known} z {expected} miest ({percent} %).",
+        "web.stats.pedigree_possible",
+        "{known} z {expected} možných",
     ),
-    (
-        "web.stats.pedigree_total#few",
-        "Za {n} generácie je známych {known} z {expected} miest ({percent} %).",
-    ),
-    (
-        "web.stats.pedigree_total#many",
-        "Za {n} generácií je známych {known} z {expected} miest ({percent} %).",
-    ),
+    ("web.stats.fan_known", "poznáme"),
+    ("web.stats.fan_unknown", "zatiaľ nepoznáme"),
+    ("web.stats.fan_closed", "ďalej to nejde (otec neznámy)"),
     (
         "web.stats.pedigree_repeated#one",
         "{n} miesto obsadil predok, ktorý už vo vývode je (sobáš príbuzných).",

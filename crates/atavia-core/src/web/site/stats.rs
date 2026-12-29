@@ -16,6 +16,7 @@ use crate::date::{GenDate, PartialDate};
 use crate::model::{PersonId, Sex};
 
 use super::MapProvider;
+use super::fan;
 use super::html::{h, map_link, person_link, person_name_link};
 use super::model::{Model, Person, exact};
 use crate::calendar::age::{ends, single};
@@ -407,30 +408,57 @@ fn child_mortality(m: &Model) -> String {
     s
 }
 
-/// Zaplněnost vývodu hlavní osoby. Počítá se jen z osob na webu.
+/// Zaplněnost vývodu hlavní osoby: souhrnná čísla, vějíř a pruhy po generacích. Počítá se jen z osob na webu.
 fn pedigree_fill(m: &Model, main: Option<PersonId>) -> String {
     let Some(root) = main.and_then(|id| m.person(id)) else {
         return String::new();
     };
-    let Ok(fill) = pedigree::compute(root.id(), |id| {
+    let parents = |id| {
         let person = m.person(id);
         let family = person.and_then(super::pages::own_parents);
-        Ok::<_, std::convert::Infallible>(pedigree::Parents {
+        pedigree::Parents {
             known: [
                 family.and_then(|f| f.own_father()).map(|p| p.id),
                 family.and_then(|f| f.own_mother()).map(|p| p.id),
             ],
             father_unknown: person.is_some_and(|p| p.card.father_unknown),
-        })
+        }
+    };
+    let Ok(fill) = pedigree::compute(root.id(), |id| {
+        Ok::<_, std::convert::Infallible>(parents(id))
     });
     if fill.generations.is_empty() {
         return String::new();
     }
+    // vějíř má o generaci víc, než je známo, aby bylo vidět, kde se dá pokračovat
+    let shown = (fill.generations.len() as u32 + 1).min(fan::MAX_GENERATIONS);
+    let (known, expected) = fill
+        .generations
+        .iter()
+        .chain(&fill.next)
+        .filter(|g| g.generation <= shown)
+        .fold((0, 0), |(k, e), g| (k + g.known, e + g.expected));
+    let people = fill.known - fill.repeated;
     let mut s = format!(
-        r#"<section class="card pedigree-fill"><h2>{}</h2><p>{}</p><div class="bars">"#,
+        r#"<section class="card pedigree-fill"><h2>{}</h2><p>{}</p><p class="coverage-totals"><span><strong>{people}</strong> {}</span><span><strong>{}</strong> {} <small>({})</small></span></p>"#,
         h(&tr!("web.stats.pedigree")),
-        person_link(&root.card.person)
+        person_link(&root.card.person),
+        h(&trn!("web.stats.pedigree_people", people as i64)),
+        h(&tr!(
+            "web.stats.percent",
+            n = percent_text(pedigree::percent(known, expected))
+        )),
+        h(&tr!("web.stats.pedigree_up_to", n = shown)),
+        h(&tr!(
+            "web.stats.pedigree_possible",
+            known = known,
+            expected = expected
+        )),
     );
+    s.push_str(&fan::coverage_fan(root.id(), shown, parents, |id| {
+        m.person(id).map(|p| &p.card.person)
+    }));
+    s.push_str(r#"<div class="bars">"#);
     for g in &fill.generations {
         let label = match g.generation {
             1 => tr!("web.stats.parents"),
@@ -451,17 +479,7 @@ fn pedigree_fill(m: &Model, main: Option<PersonId>) -> String {
             )),
         );
     }
-    let _ = write!(
-        s,
-        "</div><p><strong>{}</strong></p>",
-        h(&trn!(
-            "web.stats.pedigree_total",
-            fill.generations.len(),
-            known = fill.known,
-            expected = fill.expected,
-            percent = percent_text(fill.percent())
-        ))
-    );
+    s.push_str("</div>");
     if fill.repeated > 0 {
         let _ = write!(
             s,

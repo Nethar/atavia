@@ -6,6 +6,7 @@
 //! a hledání. Výběr osob podle skupin a ochrana soukromí (údaje skryté nikdy,
 //! u žijících, nebo vždy).
 
+mod fan;
 mod folders;
 mod html;
 mod lifespan;
