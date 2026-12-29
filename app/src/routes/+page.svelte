@@ -463,7 +463,7 @@
 
   // šířka seznamu osob (předěl mezi seznamem a kartou)
   let listWidth = $state(loadLayout().listWidth);
-  let windowWidth = $state(0);
+  let windowWidth = $state(globalThis.innerWidth ?? 1280);
   /** Skutečná šířka seznamu: výchozí se v menším okně zúží, aby kartě zbyly dva sloupce. */
   const shownListWidth = $derived(listWidthFor(listWidth, windowWidth - sideBar.width));
   /** Skrytý seznam osob (tlačítko v levém pruhu); přehled v levém sloupci se ukazuje i tak. */
@@ -729,7 +729,8 @@
       return;
     }
     const target = e.target as HTMLElement;
-    const typing = target.closest("input, textarea, select, [contenteditable]");
+    // klávesa poslaná rovnou oknu nemá prvek
+    const typing = target.closest?.("input, textarea, select, [contenteditable]");
     // Zavřít rodokmen: Ctrl+W, nebo Alt+X jako v Ancestry 1 (na Macu ⌘W zavírá celé okno)
     const ctrlW = e.ctrlKey && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "w";
     const altX = e.altKey && !e.ctrlKey && !e.metaKey && e.code === "KeyX" && !typing;
@@ -1704,8 +1705,7 @@
   .tree-slot { display: contents; }
   .tree-slot[hidden] { display: none; }
   .right { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-  /* scroll-padding: pole posunuté do pohledu se neschová pod proužek se jménem (CardName) */
-  .detail { --detail-y: 1.5rem; --detail-x: 2rem; flex: 1; padding: var(--detail-y) var(--detail-x); overflow-y: auto; scroll-padding-top: 2.6rem; }
+  .detail { --detail-y: 1.5rem; --detail-x: 2rem; flex: 1; padding: var(--detail-y) var(--detail-x); overflow-y: auto; }
   .info {
     max-width: 52rem; margin-bottom: 1.5rem; padding: 0.25rem 1.25rem 1rem; border: 1px solid var(--border);
     border-radius: var(--radius-lg); background: var(--panel); box-shadow: var(--shadow-sm);

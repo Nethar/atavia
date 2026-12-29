@@ -5,7 +5,7 @@ import { after, test } from "node:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { assert, By, byText, click, containing, driver, el, gone, inModal, settled, useApp } from "./helpers.mjs";
+import { assert, By, byText, click, containing, driver, el, gone, Key, inModal, settled, useApp } from "./helpers.mjs";
 
 const dir = mkdtempSync(path.join(os.tmpdir(), "atavia-e2e-list-"));
 const ged = path.join(dir, "seznam.ged");
@@ -180,7 +180,19 @@ test("karta: jméno na proužku po odrolování", async () => {
   assert.deepEqual(fit, { inside: true, cut: true });
   assert.equal(await box(), before);
 
-  await name.click();
+  // políčko, na které se přejde tabulátorem, pod proužkem nezůstane
+  await driver.executeScript(`
+    const d = document.querySelector('.detail'), i = d.querySelector('input[placeholder="Příjmení"]');
+    d.scrollTop += i.getBoundingClientRect().top - d.getBoundingClientRect().top - 4;
+    d.querySelector('input[placeholder="Jméno"]').focus({ preventScroll: true });`);
+  await driver.actions().sendKeys(Key.TAB).perform();
+  await driver.wait(
+    () => driver.executeScript("const a = document.activeElement; return a.placeholder === 'Příjmení' && a.getBoundingClientRect().top >= document.querySelector('[data-card-name]').getBoundingClientRect().bottom"),
+    3000,
+    "políčko zůstalo pod proužkem se jménem",
+  );
+
+  await (await el(NAME)).click();
   await gone(NAME);
   // na stromu jméno karty nezůstane
   await driver.executeScript("const d = document.querySelector('.detail'); d.scrollTop = d.scrollHeight");

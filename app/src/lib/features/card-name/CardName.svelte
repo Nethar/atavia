@@ -5,12 +5,26 @@
   import { cardName } from "./state.svelte";
 
   const shown = $derived(cardName.shown);
+
+  let strip = $state<HTMLElement>();
+  /** Políčko, na které se při odrolované kartě přejde tabulátorem, nezůstane schované pod proužkem.
+      (Ne scroll-padding: WebKit s ním posune kartu jinam, než kam má.) */
+  function uncover(e: KeyboardEvent) {
+    const at = document.activeElement;
+    if (e.key !== "Tab" || !strip || !at || strip.contains(at)) return;
+    const area = strip.closest(".detail");
+    const hidden = strip.getBoundingClientRect().bottom + 6 - at.getBoundingClientRect().top;
+    if (area?.contains(at) && hidden > 0) area.scrollTop -= hidden;
+  }
 </script>
+
+<svelte:window onkeyup={uncover} />
 
 <!-- přilepený prvek nemá výšku a proužek z něj jen přečnívá, takže se karta pod ním nepohne -->
 <div class="place">
   {#if shown}
     <button
+      bind:this={strip}
       class={shown.sex}
       onclick={shown.toTop}
       title={[shown.name, shown.dates, t().card.backToTop].filter(Boolean).join("\n")}

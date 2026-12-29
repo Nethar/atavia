@@ -4,15 +4,15 @@ const KEY = "layout";
 export const LIST_WIDTH = 352; // 22rem
 /** Kolik místa potřebuje karta na dva sloupce (52rem, viz PersonCardView, a okraje kolem ní). */
 const TWO_COLUMNS = 905;
-const NARROWEST = 280;
+const NARROWEST = 286;
 
 /**
- * Šířka seznamu v ploše vedle levého pruhu. Kdo si ji nastavil sám, má svou; výchozí se zúží,
- * když to stačí, aby karta zůstala ve dvou sloupcích.
+ * Šířka seznamu v ploše vedle levého pruhu. Kdo si ji nastavil sám, má svou; výchozí se v menším
+ * okně zúží, nejvýš o šířku pruhu: karta zůstane ve dvou sloupcích a stromu pruh neubere místo.
  */
 export function listWidthFor(width: number, area: number): number {
-  const free = area - TWO_COLUMNS;
-  return width === LIST_WIDTH && free >= NARROWEST && free < width ? free : width;
+  if (width !== LIST_WIDTH) return width;
+  return Math.max(NARROWEST, Math.min(width, area - TWO_COLUMNS));
 }
 
 export interface Layout {

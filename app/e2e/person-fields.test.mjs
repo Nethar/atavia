@@ -193,10 +193,12 @@ test("seznam osob klávesnicí", async () => {
 
 test("šířka seznamu osob", async () => {
   const width = () => driver.executeScript("return Math.round(parseFloat(document.querySelector('aside').style.width))");
+  // výchozí šířka; v menším okně se sama zúží (listWidthFor)
+  const usual = await driver.executeScript("return Math.round(Math.max(286, Math.min(352, innerWidth - document.querySelector('[data-side-bar]').offsetWidth - 905)))");
   const splitter = await el(By.css('[role="separator"][aria-label="Šířka seznamu osob"]'));
   // šířka se pamatuje i z minulého spuštění: nejdřív výchozí (dvojklik)
   await driver.actions().doubleClick(splitter).perform();
-  await driver.wait(async () => (await width()) === 352, 5000, "výchozí šířka po dvojkliku");
+  await driver.wait(async () => (await width()) === usual, 5000, "výchozí šířka po dvojkliku");
   const before = await width();
   await driver.actions().move({ origin: splitter }).press().move({ origin: splitter, x: 120, y: 0 }).release().perform();
   await driver.wait(async () => (await width()) >= before + 100, 5000, "šířka po tažení");
@@ -208,5 +210,5 @@ test("šířka seznamu osob", async () => {
   assert.ok(Math.abs(saved - (dragged - 10)) <= 1, `uložená šířka ${saved}`);
   // dvojklik vrátí výchozí šířku
   await driver.actions().doubleClick(splitter).perform();
-  await driver.wait(async () => (await width()) === 352, 5000);
+  await driver.wait(async () => (await width()) === usual, 5000);
 });

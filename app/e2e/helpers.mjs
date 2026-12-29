@@ -48,6 +48,9 @@ const nativeClick = WebElement.prototype.click;
 WebElement.prototype.click = async function () {
   await this.getDriver().executeAsyncScript(
     `const [e, done] = arguments, end = Date.now() + 1000;
+     // prvek zajetý pod proužkem se jménem nad odrolovanou kartou se napřed odroluje, jako by to udělal člověk
+     const strip = document.querySelector("[data-card-name]")?.getBoundingClientRect(), at = e.getBoundingClientRect();
+     if (strip && e.closest(".card-host") && at.y + at.height / 2 < strip.bottom + 4) e.scrollIntoView({ block: "center" });
      // skryté okno snímky nekreslí, pak rozhodne časovač
      const frame = (f) => { let ran = false; const once = () => ran || ((ran = true), f()); requestAnimationFrame(once); setTimeout(once, 100); };
      const place = () => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].join(); };
