@@ -53,11 +53,24 @@ export interface FanSegment {
   r2: number;
   a1: number;
   a2: number;
+  /** Barva textu (jinak tmavá). */
+  ink?: string;
+  /** Prázdné místo (volba Pokrytí): komu chybí rodič, který, a jestli ho má smysl hledat. */
+  gap?: {
+    child: FanSlot;
+    father: boolean;
+    /** „Otec neznámý“ a místa nad ním. */
+    closed: boolean;
+    /** Chybí přímo rodič známé osoby (ne až jeho předek). */
+    direct: boolean;
+  };
 }
 
 export interface FanLegendItem {
   label: string;
   color: string;
+  /** Druhá polovina vzorku (matčina strana). */
+  second?: string;
 }
 
 export interface FanLayout {
@@ -68,13 +81,19 @@ export interface FanLayout {
   height: number;
   /** Barvy zemí (jen u barev podle země narození). */
   legend: FanLegendItem[];
+  /** Silné mezery mezi čtvrtinami (volba Pokrytí). */
+  rays?: { x1: number; y1: number; x2: number; y2: number }[];
+  /** Popisky mimo výseče: příjmení na obvodu a čísla generací. */
+  marks?: { x: number; y: number; angle: number; text: string; size: number; bold: boolean }[];
+  /** Vzor výplně, na který výseče odkazují. */
+  pattern?: string;
 }
 
 /** Výplň výseče bez osoby (neznámý předek). */
 const EMPTY = "#f6f6f7";
 
 /** Poloměr kruhu s osobou uprostřed. */
-const CENTER_R = 72;
+export const CENTER_R = 72;
 
 /** Šířka vnitřních mezikruží s textem napříč výsečí. */
 const ARC_RING = 84;
@@ -84,11 +103,11 @@ const RADIAL_RING = 124;
 const MAX_RING = 300;
 
 const rad = (deg: number) => (deg * Math.PI) / 180;
-const pt = (r: number, deg: number): [number, number] => [r * Math.cos(rad(deg)), r * Math.sin(rad(deg))];
+export const pt = (r: number, deg: number): [number, number] => [r * Math.cos(rad(deg)), r * Math.sin(rad(deg))];
 const f = (n: number) => Math.round(n * 100) / 100;
 
 /** Obrys výseče mezikruží (úhly ve stupních, 0 = vpravo, po směru hodin). */
-function sector(r1: number, r2: number, a1: number, a2: number): string {
+export function sector(r1: number, r2: number, a1: number, a2: number): string {
   if (a2 - a1 >= 359.99) {
     // celé mezikruží (nebo kruh) dvěma půlkruhy
     const ring = (r: number, sweep: 0 | 1) =>
@@ -117,7 +136,7 @@ function cut(s: string, size: number, bold: boolean, max: number): string {
  * Řádky textu do obdélníku `length` × `height` (délka řádku × výška pro řádky):
  * jméno, příjmení a roky, když se vejdou, jinak méně řádků menším písmem.
  */
-function fitLines(slot: FanSlot, length: number, height: number, maxSize: number): FanLine[] {
+export function fitLines(slot: FanSlot, length: number, height: number, maxSize: number): FanLine[] {
   const given = slot.given || (slot.surname ? "" : slot.person.name);
   const surname = slot.surname;
   const life = years(slot.person);
@@ -178,6 +197,30 @@ function generationOf(n: number): number {
   return Math.floor(Math.log2(n));
 }
 
+/** Osoba uprostřed vějíře. */
+export function rootSegment(root: FanSlot, span: FanSpan, fill: string): FanSegment {
+  const start = -90 - span / 2;
+  const full = span === 360;
+  const [x, y] = full ? [0, 0] : pt(CENTER_R * (span === 180 ? 0.48 : 0.25), -90);
+  return {
+    key: "1",
+    number: 1,
+    generation: 0,
+    slot: root,
+    d: sector(0, CENTER_R, start, start + span),
+    fill,
+    x: f(x),
+    y: f(y),
+    angle: 0,
+    lines: fitLines(root, CENTER_R * (full ? 1.7 : 1.5), CENTER_R * (full ? 1.2 : 0.8), 15),
+    stroke: 1.5,
+    r1: 0,
+    r2: CENTER_R,
+    a1: start,
+    a2: start + span,
+  };
+}
+
 export function fanLayout(
   data: FanChartData,
   opt: { span: FanSpan; colors: FanColors; unknownCountry: string; paternal: string; maternal: string; fatherUnknown: string; blanks?: boolean },
@@ -208,28 +251,7 @@ export function fanLayout(
   const segments: FanSegment[] = [];
   // osoba uprostřed
   const root = slots.get(1);
-  if (root) {
-    const full = span === 360;
-    const lines = fitLines(root, CENTER_R * (full ? 1.7 : 1.5), CENTER_R * (full ? 1.2 : 0.8), 15);
-    const [x, y] = full ? [0, 0] : pt(CENTER_R * (span === 180 ? 0.48 : 0.25), -90);
-    segments.push({
-      key: "1",
-      number: 1,
-      generation: 0,
-      slot: root,
-      d: sector(0, CENTER_R, start, start + span),
-      fill: fill(1, root),
-      x: f(x),
-      y: f(y),
-      angle: 0,
-      lines,
-      stroke: 1.5,
-      r1: 0,
-      r2: CENTER_R,
-      a1: start,
-      a2: start + span,
-    });
-  }
+  if (root) segments.push(rootSegment(root, span, fill(1, root)));
   // Kreslí se jen známí předkové; mezikruží končí generací, ve které už nikdo není.
   // S volbou „Místo i pro neznámé předky“ jsou všechny výseče až do zvolené generace
   // (prázdné na vpisování rukou).

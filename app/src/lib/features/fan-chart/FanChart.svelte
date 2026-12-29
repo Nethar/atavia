@@ -34,6 +34,13 @@
   import { tx as findTx } from "$lib/features/tree-find/texts";
   import { MAX_SCALE, segmentView } from "./fanView";
   import { tx } from "./texts";
+  import CoverageButton from "$lib/features/coverage/ToggleButton.svelte";
+  import CoveragePanel from "$lib/features/coverage/CoveragePanel.svelte";
+  import PlaceTip from "$lib/features/coverage/PlaceTip.svelte";
+  import { autoGenerations, type Coverage } from "$lib/features/coverage/coverage";
+  import { CLOSED_ID, CLOSED_PATTERN, coverageLayout } from "$lib/features/coverage/layout";
+  import { coverageFooter } from "$lib/features/coverage/print";
+  import { tx as coverageTx } from "$lib/features/coverage/texts";
   import { tx as settingsTx } from "$lib/features/tree-settings/texts";
 
   let {
@@ -77,11 +84,40 @@
   /** Prázdné výseče pro neznámé předky až do zvolené generace (na vpisování), výchozí vypnuto. */
   let blanks = $state(saved.blanks === true);
   $effect(() => {
-    localStorage.setItem("fanLook", JSON.stringify({ generations, span, colors, blanks }));
+    localStorage.setItem("fanLook", JSON.stringify({ generations, span, colors, blanks, coverage }));
   });
 
+  // ---- volba Pokrytí: které předky známe, které ještě hledat a kde to dál nejde ----
+  let coverage = $state(saved.coverage === true);
+  /** Počet generací nastavený počítadlem; bez něj podle toho, kolik jich osoba má. */
+  let coverageGens = $state<{ root: number; value: number } | null>(null);
+  const coverageValue = $derived(coverageGens?.root === root ? coverageGens.value : null);
+  let stats = $state<{ root: number; data: Coverage } | null>(null);
+  $effect(() => {
+    void version;
+    if (!coverage) return;
+    const person = root;
+    let current = true;
+    invoke<Coverage>("ancestor_coverage", { root: person })
+      .then((c) => {
+        if (current) stats = { root: person, data: c };
+      })
+      .catch((e) => console.error("Pokrytí předků", e));
+    return () => (current = false);
+  });
+  // žádost z nabídky Kontrola › Pokrytí předků
+  $effect(() => {
+    if (treeRequest.coverage) {
+      treeRequest.coverage = false;
+      coverage = true;
+      settingsPanel.close();
+    }
+  });
+  /** Políčko, u kterého je bublina, a místo kliknutí v souřadnicích vějíře. */
+  let place = $state<{ key: string; x: number; y: number } | null>(null);
+
   /** Počet generací, které se načtou („všechny“ jsou nejvýš patnáct). */
-  const gens = $derived(Math.min(MAX, Math.max(MIN, generations)));
+  const gens = $derived(Math.min(MAX, coverage ? Math.max(9, coverageValue ?? 0) : Math.max(MIN, generations)));
   let data = $state<FanChartData | null>(null);
   $effect(() => {
     const args = { root, generations: gens };
@@ -93,9 +129,19 @@
 
   const total = $derived(data?.total ?? null);
   /** Počet ukázaných generací: nejvýš zapsané, s prázdnými místy i další. */
-  const shown = $derived(Math.min(MAX, generationRange(generations, total, MIN, blanks ? MAX : 0).shown));
+  const shown = $derived(
+    coverage
+      ? Math.min(MAX, total === null ? 2 : coverageValue === null ? autoGenerations(total, Number(span)) : generationRange(coverageValue, total, 1, MAX).shown)
+      : Math.min(MAX, generationRange(generations, total, MIN, blanks ? MAX : 0).shown),
+  );
   const layout = $derived(
-    data
+    data && coverage
+      ? coverageLayout(data, {
+          span: Number(span) as FanSpan,
+          generations: Math.min(shown, data.generations),
+          labels: { known: coverageTx().known, unknown: coverageTx().unknown, closed: coverageTx().closed },
+        })
+      : data
       ? fanLayout({ ...data, generations: Math.min(shown, data.generations) }, {
           span: Number(span) as FanSpan,
           colors,
@@ -107,11 +153,15 @@
         })
       : null,
   );
+  const placed = $derived(coverage && place ? layout?.segments.find((s) => s.key === place!.key) : undefined);
   const rootName = $derived(data?.slots.find((s) => s.number === 1)?.person.name ?? "");
-  const printTitle = $derived(rootName ? t().tree.titleWithName(tx().title, rootName) : tx().title);
+  const heading = $derived(coverage ? coverageTx().title : tx().title);
+  /** Pruhy a souhrn pod vějířem v tisku a obrázku. */
+  const footer = $derived(coverage && stats?.root === root ? coverageFooter(stats.data, shown) : undefined);
+  const printTitle = $derived(rootName ? t().tree.titleWithName(heading, rootName) : heading);
   const source = $derived<PrintSource | null>(
     layout
-      ? { width: layout.width, height: layout.height + legendHeight(layout), svg: (o) => fanSvg(layout!, { title: o.title }) }
+      ? { width: layout.width, height: layout.height + legendHeight(layout) + (footer?.height ?? 0), svg: (o) => fanSvg(layout!, { title: o.title, footer }) }
       : null,
   );
 
@@ -162,7 +212,7 @@
   $effect(() => {
     // skrytý vějíř (otevřená je karta) nemá rozměry, do okna se vejde, až bude vidět
     if (!layout || !svg || !canvasW || !svg.getBoundingClientRect().width) return;
-    const k = `${data?.root}|${Math.min(shown, data?.generations ?? 0)}|${span}`;
+    const k = `${data?.root}|${Math.min(shown, data?.generations ?? 0)}|${span}|${coverage ? canvasW : ""}`;
     if (k !== fitKey) {
       fitKey = k;
       fitAll();
@@ -212,8 +262,14 @@
     setTimeout(() => (drag = null));
   }
 
+  const planePoint = (e: MouseEvent) => {
+    const r = svg!.getBoundingClientRect();
+    return { x: (e.clientX - r.left - px) / scale, y: (e.clientY - r.top - py) / scale };
+  };
   function click(e: MouseEvent, s: FanSegment) {
     if (drag?.moved) return;
+    // jméno se do políčka nevejde nebo tam nikdo není: řekne to bublina
+    place = coverage && !s.lines.length ? { key: s.key, ...planePoint(e) } : null;
     if (!s.slot) return unmark();
     const id = s.slot.person.id;
     const before = root;
@@ -223,7 +279,9 @@
   }
   /** Klik mimo vějíř nebo do prázdné výseče zruší označení, vybraná je zase osoba uprostřed. */
   function clickBackground(e: MouseEvent) {
-    if (!drag?.moved && !(e.target as Element).closest("[role=button]")) unmark();
+    if (drag?.moved || (e.target as Element).closest("[role=button]")) return;
+    place = null;
+    unmark();
   }
   function unmark() {
     markedKey = null;
@@ -308,7 +366,7 @@
       items: [
         { label: findTx().fan.menu, shortcut: withKeys("{{Mod+F}}"), action: () => (finding = true) },
         { label: t().tree.fitWindow, action: fitAll },
-        { label: imageTx().copyFan, action: () => void copyImage(() => fanSvg(layout!, { title: printTitle }), smallestText), disabled: !layout, separator: true },
+        { label: imageTx().copyFan, action: () => void copyImage(() => fanSvg(layout!, { title: printTitle, footer }), smallestText), disabled: !layout, separator: true },
         { label: imageTx().copyCrop, action: () => (cropping = true), disabled: !layout },
       ],
     };
@@ -327,7 +385,12 @@
 <div class="fan" bind:this={fanEl}>
   <div class="toolbar" class:narrow={barW < WORDS} bind:clientWidth={barW}>
     {@render lead?.()}
+    {#if coverage}
+      <GenStepper bind:value={() => coverageValue ?? shown, (value) => (coverageGens = { root, value })} {total} min={1} blanks={MAX} arrow="▲" title={tx().generations} fewer={t().tree.fewerUp} more={t().tree.moreUpGen} />
+    {:else}
     <GenStepper bind:value={generations} {total} min={MIN} blanks={blanks ? MAX : 0} arrow="▲" title={tx().generations} fewer={t().tree.fewerUp} more={t().tree.moreUpGen} />
+    {/if}
+    <CoverageButton bind:on={coverage} />
     <SettingsButton short={barW < WORDS} />
     <span class="spacer"></span>
     <button class="find-btn" onclick={() => (finding = true)} disabled={!layout} title={withKeys(findTx().fan.title)} aria-label={findTx().button} data-tree-find-open><span aria-hidden="true">🔍</span></button>
@@ -354,6 +417,7 @@
       onclick={clickBackground}
       class:dragging={drag?.moved}
     >
+      {#if layout?.pattern}<defs>{@html CLOSED_PATTERN}</defs>{/if}
       {#if layout}
         <g transform="translate({px} {py}) scale({scale})">
           {#each layout.segments as s (s.key)}
@@ -372,13 +436,18 @@
               {#if s.lines.length}
                 <g transform="translate({s.x} {s.y}) rotate({s.angle})">
                   {#each s.lines as l, i (i)}
-                    <text y={l.y} font-size={l.size} class:bold={l.bold}>{l.text}</text>
+                    <text y={l.y} font-size={l.size} class:bold={l.bold} style:fill={s.ink}>{l.text}</text>
                   {/each}
                 </g>
               {/if}
               {#if s.slot}<title>{s.slot.person.name}</title>{/if}
             </g>
           {/each}
+          {#each layout.rays ?? [] as r, i (i)}<line class="ray" x1={r.x1} y1={r.y1} x2={r.x2} y2={r.y2} />{/each}
+          {#each layout.marks ?? [] as m, i (i)}
+            <text class="outside" class:bold={m.bold} transform="translate({m.x} {m.y}) rotate({m.angle})" font-size={m.size}>{m.text}</text>
+          {/each}
+          {#if placed}<path class="mark" d={placed.d} />{/if}
           <!-- rámeček označené osoby až nad výsečemi, sousední by ho překryly -->
           {#if markedSegment}<path class="mark" d={markedSegment.d} />{/if}
           {#if flashed}<path class="mark flash" d={flashed.d} data-flash={flashed.number} />{/if}
@@ -389,18 +458,22 @@
       {@const s = markedSegment}
       <TreeFromHere x={px + s.x * scale} y={py + (s.y + textReach(s)) * scale + 6} onclick={() => onselect(s.slot!.person.id)} />
     {/if}
+    {#if placed && place}
+      {@const x = px + place.x * scale}
+      <PlaceTip segment={placed} {x} y={py + place.y * scale - 12} flip={x > canvasW / 2} onopen={(id) => onopen(id)} />
+    {/if}
     {#if finding && layout}<TreeFind fan nodes={findable} onpick={(n) => focusSegment(n.segment)} onclose={() => (finding = false)} />{/if}
     {#if cropping && layout && svg}
       <CropPicker area={svg} view={{ tx: px, ty: py, scale }} onwheel={onWheel} onclose={() => (cropping = false)} oncrop={(crop) => void copyImage(() => fanSvg(layout!, { crop }), smallestText)} />
     {/if}
     {#if layout?.legend.length}
-      <div class="legend">
+      <div class="legend" class:raised={coverage && canvasW < 680}>
         {#each layout.legend as item (item.label)}
-          <span><i style:background={item.color}></i>{item.label}</span>
+          <span><i class:closed={item.color.includes(CLOSED_ID)} style:background={item.second ? `linear-gradient(90deg, ${item.color} 50%, ${item.second} 50%)` : item.color.includes(CLOSED_ID) ? undefined : item.color}></i>{item.label}</span>
         {/each}
       </div>
     {/if}
-    {#if data && data.slots.length === 1 && !blanks}
+    {#if data && data.slots.length === 1 && !blanks && !coverage}
       <p class="empty-note">{tx().empty}</p>
     {/if}
     <ZoomCorner {scale} onzoom={zoomCenter} onreset={() => zoomCenter(1 / scale)} onfit={fitAll} help={tx().hint} tip="fan" />
@@ -408,8 +481,10 @@
   </div>
   {#if settingsPanel.open}
     <SettingsPanel>
+      {#if !coverage}
       <h3>{settingsTx().who}</h3>
       <label class="check" title={t().tree.blanksTitle}><input type="checkbox" data-option="blanks" bind:checked={blanks} /> {t().tree.blanks}</label>
+      {/if}
       <h3>{t().tree.sectionLayout}</h3>
       <label>{tx().span}
         <select bind:value={span}>
@@ -418,6 +493,7 @@
           <option value={360}>{tx().span360}</option>
         </select>
       </label>
+      {#if !coverage}
       <h3>{t().tree.look}</h3>
       <label>{tx().colors}
         <select bind:value={colors}>
@@ -426,7 +502,10 @@
           <option value="none">{tx().noColor}</option>
         </select>
       </label>
+      {/if}
     </SettingsPanel>
+  {:else if coverage && stats?.root === root}
+    <CoveragePanel data={stats.data} person={root} {shown} />
   {/if}
   </div>
 </div>
@@ -459,7 +538,12 @@
   .find-btn { display: inline-flex; align-items: center; }
   text { text-anchor: middle; fill: #3f444b; }
   text.bold { font-weight: 600; fill: #1d2025; }
+  .ray { stroke: var(--canvas); stroke-width: 5; pointer-events: none; }
+  text.outside, text.outside.bold { fill: var(--ink); pointer-events: none; }
+  .legend i.closed { background: repeating-linear-gradient(135deg, #a9afb8 0 2px, #e4e6ea 2px 5px); }
   .legend { position: absolute; left: 0.75rem; bottom: 0.6rem; display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; max-width: 60%; padding: 0.35rem 0.6rem; font-size: 0.8rem; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); }
+  /* v užší ploše by zasahovala pod přiblížení vpravo dole */
+  .legend.raised { bottom: 3.6rem; }
   .legend span { display: inline-flex; align-items: center; gap: 0.35rem; }
   .legend i { width: 0.8rem; height: 0.8rem; border-radius: 3px; border: 1px solid var(--border-strong); }
   .empty-note { position: absolute; top: 0.75rem; left: 50%; transform: translateX(-50%); margin: 0; padding: 0.3rem 0.7rem; font-size: 0.85rem; color: var(--muted); background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); }

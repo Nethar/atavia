@@ -4,10 +4,15 @@ import type { Archive } from "../online-search/types";
 
 export interface GenerationStat {
   generation: number;
+  /** Kolik míst jde obsadit (bez míst nad otcem zapsaným jako neznámý). */
   expected: number;
   known: number;
   /** Kolik míst obsadil předek, který už ve vývodu je (ztráta předků). */
   repeated: number;
+  /** Místa, která obsadit nejde: „otec neznámý“ a všichni nad ním. */
+  closed: number;
+  /** Chybějící rodiče předků, které už známe. */
+  remaining: number;
 }
 
 /** Předek, který je ve vývodu víckrát (jen první osoba opakované větve). */
@@ -20,6 +25,8 @@ export interface RepeatedAncestor {
 export interface LineEnd {
   person: PersonRef;
   generation: number;
+  /** Všechny generace, ve kterých je (opakovaný předek jich může mít víc). */
+  generations: number[];
   missing_father: boolean;
   missing_mother: boolean;
   birth_year: number | null;
