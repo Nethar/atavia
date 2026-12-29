@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onDestroy, untrack } from "svelte";
   import { announceDeleted } from "$lib/deleted.svelte";
   import { t } from "$lib/i18n";
   // Uložená zobrazení stromů (jako „zobrazení“ v Ancestry 1): volná plocha,
@@ -13,6 +14,7 @@
   import ZoomCorner from "./tree/ZoomCorner.svelte";
   import FullTreeButton from "./features/full-tree/OpenButton.svelte";
   import { keepViewInFull } from "./features/full-tree/state.svelte";
+  import { insideView } from "./features/full-tree/resize";
   import { withKeys } from "./keys";
   import type { NodeBox } from "./treeLayout";
   import TreeFind from "./features/tree-find/TreeFind.svelte";
@@ -28,8 +30,16 @@
   import { tx as fanTx } from "./features/fan-chart/texts";
   import BoxStyleDialog from "./BoxStyleDialog.svelte";
   import { setTreeStyle, treeStyle } from "./tree/treeStyle.svelte";
+  import SettingsPanel from "./tree/SettingsPanel.svelte";
+  import SettingsButton from "./tree/SettingsButton.svelte";
+  import { settingsPanel } from "./tree/settingsPanelState.svelte";
+  import BoxContent from "./features/tree-settings/BoxContent.svelte";
+  import BoxLook from "./features/tree-settings/BoxLook.svelte";
+  import { tx as settingsTx } from "./features/tree-settings/texts";
   import {
     boxSize,
+    canonicalStyle,
+    normalizeStyle,
     decorate,
     emptyDetails,
     labelChars,
@@ -143,7 +153,10 @@
   $effect(() => {
     const id = current;
     void version;
-    if (id !== loadedId) readyFor = null;
+    if (id !== loadedId) {
+      readyFor = null;
+      if (styleSave && styleSave.id !== id) untrack(flushStyle);
+    }
     if (id === null) {
       data = null;
       loadedId = null;
@@ -185,12 +198,47 @@
   const boxStyle = $derived<BoxStyle>(data?.options.box ?? LEGACY_VIEW_BOX);
   const BOX_W = $derived(boxSize(boxStyle).boxW);
   const BOX_H = $derived(boxSize(boxStyle).boxH);
-  let editingStyle = $state(false);
+  let editingContent = $state(false);
   function applyStyle(style: BoxStyle) {
-    editingStyle = false;
-    if (!data) return;
-    commit({ ...data, options: { ...data.options, box: style } });
+    editingContent = false;
+    setStyle(style);
   }
+  const canonical = (style: BoxStyle) => canonicalStyle(normalizeStyle($state.snapshot(style)));
+  /** Vzhled ukázaný dřív, než se uloží: rychlé změny (tažení v paletě barev) jsou jeden krok historie. */
+  let styleSave: { timer: ReturnType<typeof setTimeout>; id: number; name: string; data: ViewData } | null = null;
+  const changeStyle = (patch: Partial<BoxStyle>, live = false) => setStyle({ ...boxStyle, ...patch }, live);
+  function setStyle(style: BoxStyle, live = false) {
+    if (!data || current === null) return;
+    const next = { ...data, options: { ...data.options, box: canonical(style) } };
+    if (!live) {
+      dropStyleSave();
+      void commit(next);
+      return;
+    }
+    data = next;
+    // dokud uložení čeká, načtení stromu ho nesmí přepsat (viz unsaved)
+    if (styleSave) clearTimeout(styleSave.timer);
+    else {
+      edits++;
+      unsaved++;
+    }
+    styleSave = { timer: setTimeout(flushStyle, 400), id: current, name, data: next };
+  }
+  function dropStyleSave() {
+    if (!styleSave) return null;
+    const waiting = styleSave;
+    clearTimeout(waiting.timer);
+    styleSave = null;
+    unsaved--;
+    return waiting;
+  }
+  /** Uloží čekající vzhled hned (před přepnutím stromu a při odchodu). */
+  function flushStyle() {
+    const waiting = dropStyleSave();
+    if (waiting) void save(waiting.id, waiting.name, waiting.data);
+  }
+  onDestroy(flushStyle);
+  const defaultLook = $derived(JSON.stringify(canonical(boxStyle)) === JSON.stringify(canonical(treeStyle())));
 
   let details = $state<Details>(emptyDetails());
   const widths = $derived(graph ? autoWidths(graph.people, details, boxStyle) : undefined);
@@ -223,11 +271,16 @@
   /** Uloží zobrazení do rodokmenu (jeden krok historie Zpět/Znovu). */
   async function commit(next: ViewData = data!) {
     if (current === null) return;
+    // čekající vzhled už je v datech, uloží se s nimi
+    dropStyleSave();
     data = next;
+    await save(current, name, next);
+  }
+  async function save(id: number, name: string, next: ViewData) {
     edits++;
     unsaved++;
     try {
-      const edited = await invoke<Edited<number>>("save_view", { id: current, name, data: $state.snapshot(next) }).finally(() => unsaved--);
+      const edited = await invoke<Edited<number>>("save_view", { id, name, data: $state.snapshot(next) }).finally(() => unsaved--);
       onchanged(edited as Edited<unknown>);
     } catch (e) {
       fail(e);
@@ -263,6 +316,7 @@
     try {
       const id = current;
       const deleted = name;
+      dropStyleSave();
       current = null;
       const edited = await invoke<Edited<null>>("delete_view", { id });
       onchanged(edited as Edited<unknown>);
@@ -310,7 +364,6 @@
   // ---- hledání ve stromu (Ctrl+F) ----
   let finding = $state(false);
   let flash = $state<string | null>(null);
-  let barH = $state(0);
   $effect(() => findShortcut(() => !!layout?.nodes.length && !!root?.getClientRects().length, () => (finding = true)));
   let flashTimer: ReturnType<typeof setTimeout> | undefined;
   /** Plynulý přesun k nalezené osobě; tažení i kolečko myši ho zastaví. */
@@ -515,6 +568,22 @@
   const selectedComments = $derived(data?.comments.filter((c) => selection.has(c.key)) ?? []);
   const selectedLines = $derived(data?.lines?.filter((l) => selection.has(l.key)) ?? []);
   let root = $state<HTMLDivElement | null>(null);
+  /** Plocha stromu bez lišty a panelu nastavení. */
+  let plane = $state<HTMLDivElement | null>(null);
+  let planeW = $state(0);
+  // panel nastavení plochu zúží: byl-li vidět celý strom, zůstane vidět celý
+  let panelWas = settingsPanel.open;
+  $effect(() => {
+    const open = settingsPanel.open;
+    if (open === panelWas) return;
+    panelWas = open;
+    untrack(() => {
+      const now = svg?.getBoundingClientRect();
+      if (!open || !now?.width || !layout || !root) return;
+      const view = { tx, ty, scale };
+      if (insideView(view, layout, { width: root.clientWidth, height: now.height }) && !insideView(view, layout, now)) fitAll();
+    });
+  });
   const RELATIVES = [
     { kind: "parents" as const, label: () => t().views.parents },
     { kind: "partners" as const, label: () => t().views.partners },
@@ -525,9 +594,11 @@
   /** Šířka plovoucí lišty: nesmí přesáhnout pravý okraj plochy (okno se samo neposouvá). */
   let floatW = $state(0);
   const floating = $derived.by(() => {
-    if (!layout || !svg || !root || !data) return null;
+    // změna šířky plochy (panel nastavení, okno) lištu posune
+    void planeW;
+    if (!layout || !svg || !plane || !data) return null;
     const sr = svg.getBoundingClientRect();
-    const rr = root.getBoundingClientRect();
+    const rr = plane.getBoundingClientRect();
     const ox = sr.left - rr.left;
     const oy = sr.top - rr.top;
     // levý horní roh vybraných boxů a komentářů, u samotných čar jejich střed
@@ -948,7 +1019,7 @@
 <svelte:window onkeydown={onKey} />
 
 <div class="views" bind:this={root} data-escape-first={linkFrom !== null || hasSelection || undefined}>
-  <div class="toolbar" bind:offsetHeight={barH}>
+  <div class="toolbar">
     <div class="seg" role="group" aria-label={t().tree.kind}>
       {#each KINDS as k (k.id)}
         <button data-mode={k.id} onclick={() => onautotree(k.id)}>{k.label()}</button>
@@ -975,13 +1046,15 @@
     {#if data}
       <button class="find-btn" onclick={() => (finding = true)} disabled={!layout?.nodes.length} title={withKeys(findTx().title)} data-tree-find-open><span aria-hidden="true">🔍</span> {findTx().button}</button>
       <button onclick={rearrange} disabled={(data.boxes.length ?? 0) < 2} title={t().views.rearrangeTitle}>{t().views.rearrange}</button>
-      <button onclick={() => (editingStyle = true)} title={t().views.boxStyleTitle}>{t().tree.look}…</button>
+      <SettingsButton />
       <button onclick={() => (printing = true)} disabled={!layout?.nodes.length && !layout?.comments?.length}>{t().views.printExport}</button>
     {/if}
     <button class="primary" onclick={() => onautotree()} title={t().views.doneTitle}>{t().common.done}</button>
   </div>
 
   {#if data}
+    <div class="body">
+    <div class="plane" bind:this={plane} bind:clientWidth={planeW}>
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <svg
       bind:this={svg}
@@ -1154,13 +1227,40 @@
         <button class="primary" onclick={() => startPicking()}>{t().views.plusPerson}</button>
       </div>
     {/if}
-    {#if finding && layout}<TreeFind nodes={layout.nodes} top={barH + 12} onpick={focusNode} onclose={() => (finding = false)} />{/if}
+    {#if finding && layout}<TreeFind nodes={layout.nodes} onpick={focusNode} onclose={() => (finding = false)} />{/if}
     <ZoomCorner {scale} onzoom={zoomCenter} onreset={() => zoomCenter(1 / scale)} onfit={fitAll} help={t().views.help} tip="view" />
-    <FullTreeButton top={barH} />
+    <FullTreeButton />
     {#if cropping && layout && svg}
       <CropPicker area={svg} view={{ tx, ty, scale }} onwheel={onWheel} onclose={() => (cropping = false)} oncrop={(crop) => void copyImage(() => treeSvg(layout!, { crop }))} />
     {/if}
     {#if message}<div class="hint"><strong>{message}</strong></div>{/if}
+    </div>
+    {#if settingsPanel.open}
+      <SettingsPanel>
+        <p class="scope">{t().boxStyle.scopeView}</p>
+        {#key current}
+          <h3>{settingsTx().inBoxes}</h3>
+          <BoxContent style={boxStyle} onchange={changeStyle} store="view" onedit={() => (editingContent = true)} />
+          <h3>{t().tree.sectionLayout}</h3>
+          <label>{t().tree.connectors}
+            <select value={data.options.lines} data-option="connectors" onchange={(e) => setLines(e.currentTarget.value as "square" | "straight")}>
+              <option value="square">{t().views.linesSquare}</option>
+              <option value="straight">{t().views.linesStraight}</option>
+            </select>
+          </label>
+          <h3>{t().tree.look}</h3>
+          <BoxLook style={boxStyle} onchange={changeStyle} />
+        {/key}
+        <h3>{t().boxStyle.defaultLook}</h3>
+        {#if defaultLook}
+          <p class="same">{t().boxStyle.sameAsDefault}</p>
+        {:else}
+          <button class="row-button" data-take-default onclick={() => setStyle(treeStyle())} title={t().boxStyle.takeDefaultTitle}>{t().boxStyle.takeDefault}</button>
+          <button class="row-button" data-make-default onclick={() => setTreeStyle(canonical(boxStyle))} title={t().boxStyle.makeDefaultTitle}>{t().boxStyle.makeDefault}</button>
+        {/if}
+      </SettingsPanel>
+    {/if}
+    </div>
   {:else}
     <div class="empty">
       <p>{t().views.intro}</p>
@@ -1172,8 +1272,8 @@
 
 {#if menu}<ContextMenu {...menu} onclose={() => (menu = null)} />{/if}
 
-{#if editingStyle}
-  <BoxStyleDialog style={boxStyle} title={t().views.boxStyleDialog} note={t().boxStyle.scopeView(name)} defaultStyle={treeStyle()} onmakedefault={setTreeStyle} onapply={applyStyle} onclose={() => (editingStyle = false)} />
+{#if editingContent}
+  <BoxStyleDialog style={boxStyle} note={t().boxStyle.scopeView} onapply={applyStyle} onclose={() => (editingContent = false)} />
 {/if}
 
 {#if printing && layout}
@@ -1222,7 +1322,10 @@
 {/if}
 
 <style>
-  .views { display: flex; flex-direction: column; height: 100%; min-height: 0; position: relative; }
+  .views { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+  .body { flex: 1; min-height: 0; display: flex; }
+  .plane { position: relative; flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+  .scope, .same { margin: 0; color: var(--muted); font-size: 0.82rem; }
   .toolbar { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--border); background: var(--panel); flex-wrap: wrap; }
   .seg { display: inline-flex; flex-wrap: wrap; padding: 2px; gap: 2px; border-radius: calc(var(--radius) + 2px); background: var(--panel-2); border: 1px solid var(--border); }
   .seg button { border-color: transparent; background: transparent; padding: 0.25rem 0.5rem; }

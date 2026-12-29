@@ -46,7 +46,7 @@
   import UnionEdit from "./tree/UnionEdit.svelte";
   import EventsEdit from "./tree/EventsEdit.svelte";
   import TreeAdd from "./tree/TreeAdd.svelte";
-  import { setTreeStyle, treeStyle } from "./tree/treeStyle.svelte";
+  import { changeTreeStyle, setTreeStyle, treeStyle } from "./tree/treeStyle.svelte";
   import MyTrees from "./tree/MyTrees.svelte";
   import GenStepper from "./tree/GenStepper.svelte";
   import { ALL_GENERATIONS, BLANK_GENERATIONS, generationRange, type TreeDepth } from "./tree/generations";
@@ -1145,7 +1145,7 @@
   </div>
   {#if menu}<ContextMenu {...menu} onclose={() => (menu = null)} />{/if}
   {#if editingContent}
-    <BoxStyleDialog contentOnly style={treeStyle()} title={settingsTx().windowTitle} note={t().boxStyle.scopeDefault} onapply={applyStyle} onclose={() => (editingContent = false)} />
+    <BoxStyleDialog style={treeStyle()} note={t().boxStyle.scopeDefault} onapply={applyStyle} onclose={() => (editingContent = false)} />
   {/if}
   {#if adding && people && onedited && onerror}
     <TreeAdd
@@ -1353,7 +1353,7 @@
           <label class="check" title={t().boxTokenHints[k]}><input type="checkbox" data-option="evidence-{k}" value={k} bind:group={extrasOn} /> {eventLabel(k)}</label>
         {/each}
       {:else}
-        <BoxContent onedit={() => (editingContent = true)} />
+        <BoxContent style={treeStyle()} onchange={changeTreeStyle} onedit={() => (editingContent = true)} />
       {/if}
       <h3>{t().tree.sectionLayout}</h3>
       <div class="seg" role="group" aria-label={t().tree.orientation}>
@@ -1388,7 +1388,7 @@
         <label class="check" title={t().tree.partnerBelowTitle}><input type="checkbox" data-option="partner-below" bind:checked={partnerBelow} /> {t().tree.partnerBelow}</label>
       {/if}
       <h3>{t().tree.look}</h3>
-      <BoxLook facts={withFacts} />
+      <BoxLook style={treeStyle()} onchange={changeTreeStyle} facts={withFacts} />
     </SettingsPanel>
   {/if}
   </div>

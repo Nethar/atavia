@@ -1,8 +1,8 @@
 <script lang="ts">
   import { t } from "$lib/i18n";
-  // Vzhled boxů: které údaje box ukazuje (šablona řádků s údaji ve složených
-  // závorkách), šířka boxu, portrét barevně / černobíle / bez a popisek svatby.
-  import { onMount, untrack } from "svelte";
+  // Obsah boxů: které údaje box ukazuje (šablona řádků s údaji ve složených závorkách)
+  // a znění popisku svatby. Ostatní vzhled je v panelu Nastavení stromu.
+  import { onMount } from "svelte";
   import { invoke } from "@tauri-apps/api/core";
   import Modal from "./Modal.svelte";
   import TreeBox from "./TreeBox.svelte";
@@ -17,57 +17,31 @@
     setCustomLabels,
     PERSON_TOKENS,
     personLines,
-    PRESETS,
     tokenName,
     tokenValue,
     UNION_TOKENS,
     type BoxStyle,
     portraitOnTop,
-    ALT_DEFAULTS,
   } from "./boxStyle";
   import type { NodeBox } from "./treeLayout";
-  import { TREE_FONTS, treeFont, treeFontStyle } from "./features/tree-font/fonts.svelte";
+  import { tx as settingsTx } from "./features/tree-settings/texts";
+  import { treeFontStyle } from "./features/tree-font/fonts.svelte";
 
   let {
     style,
-    title,
     note,
-    defaultStyle,
-    onmakedefault,
-    contentOnly = false,
     onapply,
     onclose,
   }: {
     style: BoxStyle;
-    title?: string;
-    /** Uložený strom: výchozí vzhled všech stromů, s náhledem a tlačítky pro přenos oběma směry. */
-    defaultStyle?: BoxStyle;
-    /** Uložit vzhled tohoto stromu jako výchozí pro všechny stromy. */
-    onmakedefault?: (s: BoxStyle) => void;
     /** Na co se změna vzhledu použije (všechny stromy, nebo jen jeden upravený). */
     note?: string;
-    /** Jen řádky boxu a popisek svatby pod sebou; ostatní vzhled je v panelu Nastavení stromu. */
-    contentOnly?: boolean;
     onapply: (s: BoxStyle) => void;
     onclose: () => void;
   } = $props();
 
   // svelte-ignore state_referenced_locally
   let draft = $state<BoxStyle>(localizeStyle(normalizeStyle(structuredClone($state.snapshot(style)))));
-  /** Záložky okna: obsah boxu (šablony a řádky), vzhled boxu, popisek svatby. */
-  const TABS = ["content", "look", "wedding"] as const;
-  let tab = $state<(typeof TABS)[number]>("content");
-  function tabKey(e: KeyboardEvent) {
-    const step = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
-    if (!step) return;
-    e.preventDefault();
-    const next = TABS[TABS.indexOf(tab) + step];
-    if (!next) return;
-    tab = next;
-    document.getElementById(`box-tab-${next}`)?.focus();
-  }
-  /** Věková hranice dětí zemřelých v útlém věku (pamatuje se i po vypnutí, než se okno zavře). */
-  let youngAge = $state(untrack(() => draft.youngDead) ?? 15);
   // Vzhled se použije při zavření okna (Zavřít, křížek, Esc, klik mimo okno), jako
   // ostatní okna s úpravami; nezměněný vzhled se znovu neukládá.
   const result = () => canonicalStyle(normalizeStyle($state.snapshot(draft)));
@@ -76,18 +50,6 @@
     const next = result();
     if (JSON.stringify(next) === start) onclose();
     else onapply(next);
-  }
-  // výchozí vzhled (jen u uloženého stromu): po „Použít jako výchozí“ se náhled hned obnoví
-  // svelte-ignore state_referenced_locally
-  let defaults = $state<BoxStyle | null>(defaultStyle ? localizeStyle(normalizeStyle(structuredClone($state.snapshot(defaultStyle)))) : null);
-  const same = $derived(!!defaults && JSON.stringify(result()) === JSON.stringify(canonicalStyle(normalizeStyle($state.snapshot(defaults)))));
-  function makeDefault() {
-    const next = result();
-    onmakedefault?.(next);
-    defaults = localizeStyle(normalizeStyle(structuredClone(next)));
-  }
-  function takeDefault() {
-    if (defaults) draft = localizeStyle(normalizeStyle(structuredClone($state.snapshot(defaults))));
   }
   /** Pole, do kterého se vkládá údaj kliknutím (osoba: číslo řádku, svatba: "w0"/"w1"). */
   let focused = $state<number | string>(0);
@@ -124,14 +86,10 @@
     focused = draft.lines.length - 1;
   }
 
-  function preset(p: Partial<BoxStyle>) {
-    draft = localizeStyle(normalizeStyle({ ...$state.snapshot(draft), wide: false, ...structuredClone(p) }));
-  }
-
-  /** Výchozí: celý vzhled, nebo jen to, co okno ukazuje. */
+  /** Výchozí řádky a popisek svatby; ostatní vzhled zůstane. */
   function reset() {
     const { lines, wedding } = DEFAULT_BOX;
-    draft = localizeStyle(normalizeStyle(structuredClone(contentOnly ? { ...$state.snapshot(draft), lines, wedding } : DEFAULT_BOX)));
+    draft = localizeStyle(normalizeStyle(structuredClone({ ...$state.snapshot(draft), lines, wedding })));
   }
 
   const weddingOn = $derived(draft.wedding.some((l) => l.trim()));
@@ -170,18 +128,11 @@
         // v náhledu ukáže vlastní údaj jeho název
         for (const k of customKeys) sample[k] = tokenName(k);
         // šablona se pevnými značkami {vlastní 1} se ukáže s názvy údajů
-        const relabel = (s: BoxStyle) => localizeStyle(canonicalStyle(normalizeStyle($state.snapshot(s))));
-        draft = relabel(draft);
-        if (defaults) defaults = relabel(defaults);
+        draft = localizeStyle(canonicalStyle(normalizeStyle($state.snapshot(draft))));
       })
       .catch(() => {});
   });
-  function setWidth(mode: "auto" | "normal" | "wide") {
-    draft.auto = mode === "auto";
-    draft.wide = mode === "wide";
-  }
   const preview = $derived(previewOf(draft));
-  const defaultPreview = $derived(defaults ? previewOf(defaults) : null);
   const person = { id: 0, name: "Jan Novák", sex: "Male" as const, living: false, birth: "12.3.1901", death: "5.11.1975", portrait: 0 };
   /** Smyšlené údaje svatby pro náhled a ukázky. */
   const sampleUnion: Record<string, string> = { wedding: "1.5.1925", wedding_place: "Olomouc" };
@@ -227,35 +178,10 @@
   </svg>
 {/snippet}
 
-<Modal title={title ?? t().boxStyle.title} onclose={close} wide>
-  <div class="cols" class:plain={contentOnly}>
-    {#if !contentOnly}
-    <!-- záložky vlevo jako v Nastavení; všechny leží v jedné buňce, takže okno má stálou velikost -->
-    <div class="tabs" role="tablist" aria-orientation="vertical" aria-label={t().boxStyle.title}>
-      {#each TABS as g (g)}
-        <button
-          id="box-tab-{g}"
-          role="tab"
-          aria-selected={tab === g}
-          aria-controls="box-panel-{g}"
-          tabindex={tab === g ? 0 : -1}
-          onclick={() => (tab = g)}
-          onkeydown={tabKey}
-        >{t().boxStyle.tabs[g]}</button>
-      {/each}
-    </div>
-    {/if}
+<Modal title={settingsTx().windowTitle} onclose={close} wide>
+  <div class="cols">
     <div class="panels">
-      <div id="box-panel-content" class="form" role={contentOnly ? undefined : "tabpanel"} aria-labelledby={contentOnly ? undefined : "box-tab-content"} hidden={!contentOnly && tab !== "content"}>
-        {#if !contentOnly}
-        <div class="presets-block">
-          <span class="muted small">{t().boxStyle.presets}</span>
-          <div class="presets">
-            {#each PRESETS as p (p.label)}<button class="small" onclick={() => preset(p.style)}>{p.label}</button>{/each}
-          </div>
-        </div>
-        {/if}
-
+      <div class="form">
         <fieldset>
           <legend>{t().boxStyle.lines}</legend>
           {#each draft.lines as line, i (i)}
@@ -285,81 +211,7 @@
         </fieldset>
 
       </div>
-      {#if !contentOnly}
-      <div id="box-panel-look" class="form" role="tabpanel" aria-labelledby="box-tab-look" hidden={tab !== "look"}>
-        <div class="row">
-          <!-- jedna volba šířky: podle textu (proměnná), základní, nebo široké (obě stejně široké) -->
-          <span class="muted">{t().boxStyle.width}</span>
-          <label class="check" title={t().boxStyle.autoTitle}><input type="radio" name="box-width" checked={!!draft.auto} onchange={() => setWidth("auto")} /> {t().boxStyle.widthAuto}</label>
-          <label class="check"><input type="radio" name="box-width" checked={!draft.auto && !draft.wide} onchange={() => setWidth("normal")} /> {t().boxStyle.widthNormal}</label>
-          <label class="check"><input type="radio" name="box-width" checked={!draft.auto && draft.wide} onchange={() => setWidth("wide")} /> {t().boxStyle.widthWide}</label>
-        </div>
-        <div class="row">
-          <span class="muted">{t().boxStyle.portrait}</span>
-          <label class="check"><input type="radio" bind:group={draft.photo} value="color" /> {t().boxStyle.color}</label>
-          <label class="check"><input type="radio" bind:group={draft.photo} value="gray" /> {t().boxStyle.gray}</label>
-          <label class="check"><input type="radio" bind:group={draft.photo} value="none" /> {t().boxStyle.none}</label>
-        </div>
-        <div class="row">
-          <span class="muted">{t().boxStyle.portraitPlace}</span>
-          <label class="check"><input type="radio" name="portrait-place" checked={!draft.portraitTop} disabled={draft.photo === "none"} onchange={() => (draft.portraitTop = false)} /> {t().boxStyle.portraitLeft}</label>
-          <label class="check" title={t().boxStyle.portraitTopTitle}><input type="radio" name="portrait-place" checked={!!draft.portraitTop} disabled={draft.photo === "none"} onchange={() => (draft.portraitTop = true)} /> {t().boxStyle.portraitTop}</label>
-        </div>
-
-        <label class="row" title={t().boxStyle.fontTitle}>
-          <span class="muted">{t().boxStyle.font}</span>
-          <select data-option="font" value={draft.font ?? ""} onchange={(e) => (draft.font = treeFont(e.currentTarget.value))}>
-            <option value="">{t().boxStyle.fonts.default}</option>
-            {#each TREE_FONTS as f (f)}<option value={f}>{t().boxStyle.fonts[f]}</option>{/each}
-          </select>
-        </label>
-
-        <div class="row" title={t().boxStyle.youngDeadTitle}>
-          <label class="check"><input type="checkbox" data-option="young-dead" checked={!!draft.youngDead} onchange={(e) => (draft.youngDead = (e.currentTarget as HTMLInputElement).checked ? youngAge : undefined)} /> {t().boxStyle.youngDead}</label>
-          <input
-            type="number"
-            class="age"
-            min="1"
-            max="30"
-            value={youngAge}
-            disabled={!draft.youngDead}
-            aria-label={`${t().boxStyle.youngDead} … ${t().boxStyle.youngDeadAfter}`}
-            oninput={(e) => {
-              const n = Math.round(Number((e.currentTarget as HTMLInputElement).value));
-              if (n >= 1 && n <= 30) {
-                youngAge = n;
-                draft.youngDead = n;
-              }
-            }}
-          />
-          <span>{t().boxStyle.youngDeadAfter}</span>
-        </div>
-        <div class="row" title={t().boxStyle.altGenTitle}>
-          <label class="check"><input type="checkbox" data-option="alt-gen" bind:checked={draft.altGen} /> {t().boxStyle.altGen}</label>
-          {#each [0, 1] as i (i)}
-            <input
-              type="color"
-              class="swatch"
-              data-option="alt-color-{i}"
-              value={draft.altColors?.[i] ?? ALT_DEFAULTS[i]}
-              disabled={!draft.altGen}
-              title={i === 0 ? t().boxStyle.altColorRoot : t().boxStyle.altColorNext}
-              aria-label={i === 0 ? t().boxStyle.altColorRoot : t().boxStyle.altColorNext}
-              oninput={(e) => {
-                const c = [...(draft.altColors ?? ALT_DEFAULTS)] as [string, string];
-                c[i] = (e.currentTarget as HTMLInputElement).value;
-                draft.altColors = c;
-              }}
-            />
-          {/each}
-          {#if draft.altColors}
-            <button data-option="alt-colors-reset" disabled={!draft.altGen} onclick={() => (draft.altColors = undefined)}>{t().boxStyle.altColorsReset}</button>
-          {/if}
-        </div>
-
-      </div>
-      {/if}
-      <div id="box-panel-wedding" class="form" role={contentOnly ? undefined : "tabpanel"} aria-labelledby={contentOnly ? undefined : "box-tab-wedding"} hidden={!contentOnly && tab !== "wedding"}>
+      <div class="form">
         <fieldset>
           <legend><label class="check"><input type="checkbox" checked={weddingOn} onchange={(e) => setWedding((e.currentTarget as HTMLInputElement).checked)} /> {t().boxStyle.wedding}</label></legend>
           {#if weddingOn}
@@ -387,32 +239,12 @@
     </div>
 
     <div class="preview">
-      {#if defaultPreview}
-        <!-- uložený strom: jeho vzhled a výchozí vzhled pod sebou -->
-        <span class="muted small">{t().boxStyle.thisTree}</span>
-        {@render box(preview, "preview-clip")}
-        <span class="muted small sep">{t().boxStyle.defaultLook}</span>
-        {@render box(defaultPreview, "preview-default-clip")}
-        {#if same}<span class="muted small">{t().boxStyle.sameAsDefault}</span>{/if}
-      {:else}
-        <span class="muted small">{t().boxStyle.preview}</span>
-        {@render box(preview, "preview-clip")}
-      {/if}
+      <span class="muted small">{t().boxStyle.preview}</span>
+      {@render box(preview, "preview-clip")}
     </div>
   </div>
 
-  <!-- vždy dole: čeho se změna týká a u uloženého stromu přenos vzhledu oběma směry -->
-  {#if note || defaultPreview}
-    <div class="bottom">
-      {#if note}<p class="scope">{note}</p>{/if}
-      {#if defaultPreview}
-        <div class="row">
-          <button class="small" onclick={makeDefault} disabled={same} title={t().boxStyle.makeDefaultTitle}>{t().boxStyle.makeDefault}</button>
-          <button class="small" onclick={takeDefault} disabled={same} title={t().boxStyle.takeDefaultTitle}>{t().boxStyle.takeDefault}</button>
-        </div>
-      {/if}
-    </div>
-  {/if}
+  {#if note}<p class="scope">{note}</p>{/if}
 
   {#snippet footer()}
     <button onclick={reset}>{t().boxStyle.default}</button>
@@ -422,32 +254,17 @@
 </Modal>
 
 <style>
-  .scope { margin: 0; padding: 0.5rem 0.7rem; border-radius: 6px; background: var(--accent-soft, var(--panel)); border: 1px solid var(--border); }
-  /* sloupec náhledu má pevnou šířku a výška okna je stálá, aby se okno při změně šablony, šířky boxu ani záložky nepřestavovalo */
-  /* okno má stálou velikost: výška pevná (obsah záložky se posouvá uvnitř), náhled se při úzkém okně zmenší */
-  .cols { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr) minmax(9rem, 12rem); gap: 1rem; align-items: start; height: min(34rem, 58vh); }
-  /* jen obsah: bez záložek, řádky boxu a popisek svatby pod sebou */
-  .cols.plain { grid-template-columns: minmax(0, 1fr) minmax(9rem, 12rem); }
-  .cols.plain .panels { display: flex; flex-direction: column; align-items: stretch; gap: 0.75rem; }
-  .tabs { display: flex; flex-direction: column; gap: 0.15rem; border-right: 1px solid var(--border); padding-right: 0.6rem; align-self: stretch; }
-  .tabs button { text-align: left; border: none; background: none; padding: 0.45rem 0.6rem; border-radius: 0.4rem; color: var(--text); }
-  .tabs button:hover { background: var(--hover); }
-  .tabs button[aria-selected="true"] { background: var(--selected); color: var(--accent); font-weight: 600; }
-  .panels { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; min-width: 0; height: 100%; overflow-y: auto; padding-right: 0.4rem; }
-  .panels > [role="tabpanel"] { grid-area: 1 / 1; }
-  .panels > [role="tabpanel"][hidden] { display: flex; visibility: hidden; }
+  .scope { margin: 1rem 0 0; padding: 0.5rem 0.7rem; border-radius: 6px; background: var(--accent-soft, var(--panel)); border: 1px solid var(--border); }
+  /* sloupec náhledu má pevnou šířku a výška okna je stálá, aby se okno při změně řádků nepřestavovalo */
+  .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(9rem, 12rem); gap: 1rem; align-items: start; height: min(34rem, 58vh); }
+  .panels { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; height: 100%; overflow-y: auto; padding-right: 0.4rem; }
   .form { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
-  .bottom { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 1rem; }
   fieldset { min-inline-size: 0; border: 1px solid var(--border); border-radius: 0.5rem; padding: 0.5rem 0.75rem; display: flex; flex-direction: column; gap: 0.4rem; }
   legend { font-size: 0.85rem; color: var(--muted); padding: 0 0.3rem; }
   .line { display: flex; gap: 0.4rem; align-items: center; }
   .line input:not([type]) { flex: 1; min-width: 0; }
   input.active { border-color: var(--accent); }
   .check { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.9rem; white-space: nowrap; }
-  .row { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; }
-  .presets-block { display: flex; flex-direction: column; gap: 0.3rem; }
-  .presets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.4rem; }
-  .presets button { font-size: 0.8rem; padding: 0.3rem 0.35rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tokens { display: flex; flex-wrap: wrap; gap: 0.3rem; }
   .chip { font-size: 0.8rem; padding: 0.1rem 0.5rem; border-radius: 1rem; }
   .small { font-size: 0.85rem; }
@@ -457,9 +274,5 @@
   .spacer { flex: 1; }
   .preview { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; max-height: 100%; overflow-y: auto; }
   .preview svg { overflow: visible; max-width: 100%; height: auto; }
-  .preview .sep { margin-top: 0.8rem; padding-top: 0.6rem; border-top: 1px solid var(--border); }
   .wlabel { font-size: 10.5px; fill: var(--muted); text-anchor: middle; }
-  .age { width: 4rem; }
-  .swatch { width: 2.2rem; height: 1.7rem; padding: 0.1rem; cursor: pointer; }
-  .swatch:disabled { opacity: 0.45; cursor: default; }
 </style>
