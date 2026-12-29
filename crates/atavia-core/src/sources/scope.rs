@@ -433,13 +433,14 @@ pub(crate) struct Usage {
 
 /// Rozsah a použití všech citovaných pramenů rodokmenu.
 pub(crate) fn usages(conn: &Connection) -> Result<HashMap<SourceId, Usage>, StoreError> {
-    let mut stmt = conn.prepare(
-        "SELECT c.id, c.source_id, c.page, e.kind, e.sort_key, coalesce(p.name, '')
+    let mut stmt = conn.prepare(&format!(
+        "SELECT c.id, c.source_id, c.page, e.kind, {KNOWN_SORT_KEY}, coalesce(p.name, '')
          FROM citation c
          LEFT JOIN event e ON e.id = c.event_id
          LEFT JOIN place p ON p.id = e.place_id
          ORDER BY c.id",
-    )?;
+        KNOWN_SORT_KEY = crate::date::KNOWN_SORT_KEY,
+    ))?;
     let rows = stmt.query_map([], |r| {
         Ok((
             r.get::<_, i64>(0)?,
@@ -481,12 +482,7 @@ pub(crate) fn usages(conn: &Connection) -> Result<HashMap<SourceId, Usage>, Stor
 
 /// Rok události z data, jak je napsané („12. 3. 1801“, „asi 1801“, „1801–1803“).
 fn year_of(date: &str) -> Option<i32> {
-    match GenDate::parse_legacy(date)? {
-        GenDate::Single { date, .. } => Some(date.year),
-        GenDate::Between { from, .. } => Some(from.year),
-        GenDate::Period { from, to } => from.or(to).map(|d| d.year),
-        GenDate::Text(_) => None,
-    }
+    GenDate::parse_legacy(date)?.known_year()
 }
 
 /// Jak dobře pramen sedí k události: `None` = nesedí. Údaje zapsané u pramene mají

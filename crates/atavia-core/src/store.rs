@@ -424,6 +424,8 @@ fn ensure_additions(conn: &Connection) -> Result<(), StoreError> {
     crate::gedcom::uid::ensure_schema(conn)?;
     // Nejvyšší použité číslo osoby, události, knihy a snímku, aby ho po smazání nedostal jiný záznam.
     crate::numbers::ensure_schema(conn)?;
+    // Data jako „28.4.19xx“ uložená dřívější verzí jen jako text.
+    crate::date::unclear::refresh(conn)?;
     Ok(())
 }
 

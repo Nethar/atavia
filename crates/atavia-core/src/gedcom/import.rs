@@ -1065,8 +1065,8 @@ impl Store {
                 .or_else(|| rec.child("CHR"))
                 .or_else(|| rec.child("BAPM"))
                 .and_then(|b| Ctx::date_of(b).0)
-                .and_then(|d| d.sort_key())
-                .map(|k| (k / 10_000) as i32);
+                .and_then(|d| d.ends())
+                .map(|(_, latest)| latest.year);
             // Ancestry zapisuje u zemřelých vždy DEAT; jiné programy ne, proto odhad podle věku
             let max_age = crate::check::check_limits().max_age as i32;
             let living =

@@ -417,9 +417,7 @@ fn age(entry: &Entry, birth: &str, death: &str) -> String {
         return String::new();
     }
     let to = (!entry.summary.living).then_some(death);
-    crate::tree::age_between(birth, to)
-        .map(|a| a.to_string())
-        .unwrap_or_default()
+    crate::tree::age_between(birth, to).unwrap_or_default()
 }
 
 /// Názvy pramenů (číslo pramene → název) pro sloupec Prameny.

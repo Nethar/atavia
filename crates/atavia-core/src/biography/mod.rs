@@ -19,6 +19,7 @@ use rusqlite::OptionalExtension;
 
 use serde::{Deserialize, Serialize};
 
+use crate::calendar::age::{ends, range_text, years_range, years_text};
 use crate::calendar::doc::page_mark;
 use crate::card::{CardEvent, MediaId, PersonCard, PersonRef, Union};
 use crate::date::{DateQualifier, GenDate, PartialDate};
@@ -62,7 +63,7 @@ pub struct TimelineItem {
     /// Datum, jak je zapsané v rodokmenu.
     pub date: String,
     /// Věk osoby v celých letech, je-li známý.
-    pub age: Option<i64>,
+    pub age: Option<String>,
     /// Co se stalo („Sňatek“, „Narodil se syn Jan Novák“).
     pub text: String,
     /// Místo nebo upřesnění.
@@ -106,8 +107,9 @@ fn point(text: &str) -> Option<PartialDate> {
     }
 }
 
-fn year_of(text: Option<&str>) -> Option<i32> {
-    text.and_then(point).map(|d| d.year)
+/// Rok, jak se ukáže („1890“, „19xx“).
+fn year_of(text: Option<&str>) -> Option<String> {
+    text.and_then(GenDate::shown_year)
 }
 
 /// Celé roky mezi dvěma daty (při neznámém dni či měsíci přibližně).
@@ -168,6 +170,14 @@ fn date_phrase(text: &str) -> String {
         _ => tr!("bio.in_year", year = d.year),
     };
     match GenDate::parse_legacy(text) {
+        // „28.4.19xx“ zůstane, jak je napsané, jen samotný rok dostane předložku („roku 19xx“)
+        _ if crate::date::unclear::read(text).is_some() => {
+            if crate::date::unclear::year_text(text) == Some(text) {
+                tr!("bio.in_year", year = text)
+            } else {
+                tr!("bio.date_text", text = text)
+            }
+        }
         Some(GenDate::Single { date, qualifier }) => {
             // jazyk si v `bio.form.*` určí, jaký tvar data za upřesněním stojí
             let form = |key: &str| match crate::i18n::text(key) {
@@ -944,9 +954,9 @@ impl<'a> Writer<'a> {
         let mut para = Vec::new();
         if let Some(d) = first(&card.events, "death") {
             let (date, place) = when_where(d);
-            let age = match (birth.and_then(|b| point(&b.date)), point(&d.date)) {
-                (Some(b), Some(x)) => age_between(b, x)
-                    .map(|n| trn!("bio.age", n))
+            let age = match (birth.and_then(|b| ends(&b.date)), ends(&d.date)) {
+                (Some(b), Some(x)) => years_range(b, x, age_between)
+                    .map(|years| years_text("bio.age", years))
                     .unwrap_or_default(),
                 _ => String::new(),
             };
@@ -1102,8 +1112,9 @@ fn timeline(card: &PersonCard, relatives_detail: &RelativeDetails) -> Vec<Timeli
     let birth = first(&card.events, "birth").and_then(|e| point(&e.date));
     let death = first(&card.events, "death").and_then(|e| point(&e.date));
     let mut items = Vec::new();
-    let age = |d: Option<PartialDate>| match (birth, d) {
-        (Some(b), Some(d)) => age_between(b, d),
+    let born = first(&card.events, "birth").and_then(|e| ends(&e.date));
+    let age = |date: &str| match (born, ends(date)) {
+        (Some(b), Some(d)) => years_range(b, d, age_between).map(range_text),
         _ => None,
     };
     let detail = |e: &CardEvent| {
@@ -1130,7 +1141,7 @@ fn timeline(card: &PersonCard, relatives_detail: &RelativeDetails) -> Vec<Timeli
         };
         items.push(TimelineItem {
             date: date.trim().to_string(),
-            age: age(p),
+            age: age(date),
             text,
             detail,
             own,

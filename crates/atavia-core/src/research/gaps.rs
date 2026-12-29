@@ -268,8 +268,7 @@ impl Store {
                     missing_mother: m.is_none(),
                     birth_year: birth
                         .and_then(|e| GenDate::parse_legacy(&e.date))
-                        .and_then(|d| d.sort_key())
-                        .map(|k| (k / 10_000) as i32),
+                        .and_then(|d| d.known_year()),
                     place,
                     archive,
                 });

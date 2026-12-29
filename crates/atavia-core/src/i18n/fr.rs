@@ -189,7 +189,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("event.divorce_filed", "Demande de divorce"),
     (
         "check.date_text",
-        "Le programme ne comprend pas la date « {date} », elle sera enregistrée comme simple texte. Écrivez par exemple 12.3.1890, 3.1890, 1890, vers 1890, avant 1890, entre 1880 et 1890.",
+        "Le programme ne comprend pas la date « {date} », elle sera enregistrée comme simple texte. Écrivez par exemple 12.3.1890, 3.1890, 1890, vers 1890, avant 1890, entre 1880 et 1890, 28.4.19xx.",
     ),
     ("check.no_such_day", "Le {day}/{month}/{year} n’existe pas."),
     (
@@ -2107,6 +2107,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("datehint.before", "{date} ou avant"),
     ("datehint.after", "{date} ou après"),
     ("datehint.between", "entre {from} et {to}"),
+    ("datehint.unclear", "au plus tôt {from}, au plus tard {to}"),
     ("datehint.period", "période du {from} au {to}"),
     ("datehint.period_from", "début de la période : {date}"),
     ("datehint.period_to", "fin de la période : {date}"),

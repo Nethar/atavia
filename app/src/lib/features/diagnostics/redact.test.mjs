@@ -28,6 +28,7 @@ test("jména, místa, data a cesty zmizí", () => {
     ["nejde uložit „neznámý“", ""],
     ["Nováková is not defined", "ReferenceError"],
     ["narození 1890 je po smrti", ""],
+    ["datum 2x.4.1890 nejde uložit", ""],
   ];
   for (const [m, name] of cases) {
     const out = redact(m, name, words);

@@ -184,8 +184,9 @@ fn is_living(s: &PersonSummary, card: &PersonCard, options: &SiteOptions, now: i
         return false;
     }
     if options.assume_dead_after_100
-        && let Some(key) = s.birth_sort
-        && (key / 10_000) < (now - 100) as i64
+        // u rozmezí a nečitelného roku („19xx“) nejpozdější možný, ať se neukáže někdo žijící
+        && let Some((_, latest)) = s.birth.as_deref().and_then(crate::calendar::age::ends)
+        && latest.year < now - 100
     {
         return false;
     }

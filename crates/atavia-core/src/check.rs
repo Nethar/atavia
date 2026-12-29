@@ -203,6 +203,7 @@ fn check_date_with(
     if let GenDate::Text(_) = date {
         return Some(tr!("check.date_text", date = text.trim()));
     }
+    let unclear = crate::date::unclear::read(text).is_some();
     let parts: Vec<PartialDate> = match &date {
         GenDate::Single { date, .. } => vec![*date],
         GenDate::Between { from, to } => vec![*from, *to],
@@ -222,10 +223,17 @@ fn check_date_with(
         }
         // mez vyšší než výchozí nastavil uživatel, ta platí vždy
         let excused = limits.min_year <= CheckLimits::default().min_year && known_old(d.year);
-        if d.year < limits.min_year && !excused {
+        // „1xxx“ nebo „20xx“ je v mezích, když do nich zasahuje aspoň část rozmezí
+        let other = parts.iter().map(|p| p.year);
+        let (newest, oldest) = if unclear {
+            (other.clone().max(), other.min())
+        } else {
+            (Some(d.year), Some(d.year))
+        };
+        if newest.is_some_and(|y| y < limits.min_year) && !excused {
             return Some(tr!("check.year_too_old", year = d.year));
         }
-        if limits.max_year.is_some_and(|max| d.year > max) {
+        if limits.max_year.zip(oldest).is_some_and(|(max, y)| y > max) {
             return Some(tr!("check.year_over_limit", year = d.year));
         }
     }

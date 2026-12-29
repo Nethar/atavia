@@ -6,7 +6,29 @@
   <li><code>mezi 1880 a 1890</code> (událost se stala někdy v tomto rozmezí)</li>
   <li><code>od 1910 do 1950</code>, <code>1910 – 1950</code>, <code>od 1910</code> (období, např. bydliště nebo povolání)</li>
   <li><code>odhadem 1890</code>, <code>vypočteno 1890</code></li>
+  <li><code>28.4.19xx</code>, <code>2x.4.1945</code>, <code>28.4.19x5</code>, <code>18??</code> (některá číslice
+    je nečitelná)</li>
 </ul>
+<h2 id="datum-necitelne">Nečitelná číslice</h2>
+<p>Když na fotce pomníku nebo v matrice nejde přečíst některá číslice, nebo znáte den a měsíc, ale ne celý rok,
+  napište místo číslice <code>x</code> nebo <code>?</code>. Datum zůstane všude tak, jak jste ho zapsali, a program
+  počítá se všemi dny, které to mohly být:</p>
+<table>
+  <tr><th>Zápis</th><th>Možné dny</th></tr>
+  <tr><td><code>28.4.19xx</code></td><td>28. dubna v letech 1900 až 1999</td></tr>
+  <tr><td><code>28.4.19x5</code></td><td>28. dubna 1905, 1915, 1925 … 1995</td></tr>
+  <tr><td><code>2x.4.1945</code></td><td>20. až 29. dubna 1945</td></tr>
+  <tr><td><code>185x</code></td><td>1850 až 1859</td></tr>
+</table>
+<ul>
+  <li><strong>Řazení</strong>: podle nejstaršího možného dne.</li>
+  <li><strong>Věk</strong>: rozpětí, třeba „35–44 let“. Stejně se počítá i u data <code>mezi 1880 a 1890</code>.</li>
+  <li><strong>Kontrola rodokmenu</strong>: upozorní, jen když nevyhovuje žádný z možných dnů.</li>
+  <li><strong>GEDCOM</strong>: jiné programy dostanou „mezi … a …“ a k tomu původní zápis.</li>
+</ul>
+<p>Čitelné musí být aspoň tisíciletí a rok se píše všemi čtyřmi znaky (<code>19xx</code>, ne <code>19x</code>).
+  <code>1890?</code> znamená dál „okolo 1890“.</p>
+<h2 id="datum-rozumim">Jak program datum pochopil</h2>
 <p>Když je v poli data kurzor, program pod ním ukáže, jak datum pochopil:</p>
 <figure class="fig"><a href="img/napoveda/datum.webp"><img src="img/napoveda/datum.webp" width="800" height="135" alt="Pole data s kurzorem: pod ním štítky přesně, okolo, před, po, mezi, odhadem a text Rozumím: 12. března 1885" loading="lazy" decoding="async" /></a></figure>
 <ol class="legend">

@@ -718,7 +718,12 @@ fn year_in(text: &str) -> Option<i32> {
 fn new_person_data(n: &NewPerson) -> PersonData {
     // narozený před víc než 100 lety bez data úmrtí se bere jako zemřelý
     let this_year = year_in(&crate::edit::now_iso()).unwrap_or(2000);
-    let old = year_in(&n.birth_date).is_some_and(|y| y < this_year - 100);
+    // u „194x“ rozhoduje nejpozdější možný rok
+    let born = match crate::date::unclear::read(&n.birth_date).and_then(|d| d.ends()) {
+        Some((_, latest)) => Some(latest.year),
+        None => year_in(&n.birth_date),
+    };
+    let old = born.is_some_and(|y| y < this_year - 100);
     let mut data = PersonData {
         sex: Some(Sex::from_code(&n.sex)),
         living: !old,

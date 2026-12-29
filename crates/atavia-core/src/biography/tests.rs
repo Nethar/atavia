@@ -208,16 +208,16 @@ fn timeline_has_family_events_in_order() {
         .biography(jan, &BiographyOptions::default())
         .unwrap()
         .unwrap();
-    let rows: Vec<(String, Option<i64>, String)> = bio
+    let rows: Vec<(String, Option<&str>, String)> = bio
         .timeline
         .iter()
-        .map(|t| (t.date.clone(), t.age, t.text.clone()))
+        .map(|t| (t.date.clone(), t.age.as_deref(), t.text.clone()))
         .collect();
     let pos = |text: &str| rows.iter().position(|r| r.2 == text).expect(text);
-    assert_eq!(rows[0], ("3.3.1850".into(), Some(0), "Narození".into()));
+    assert_eq!(rows[0], ("3.3.1850".into(), Some("0"), "Narození".into()));
     assert!(pos("Sňatek") < pos("Narodila se dcera Anna Nováková"));
     assert!(pos("Narodila se dcera Anna Nováková") < pos("Zemřel syn Josef Novák"));
-    assert_eq!(rows[pos("Zemřel syn Josef Novák")].1, Some(50));
+    assert_eq!(rows[pos("Zemřel syn Josef Novák")].1, Some("50"));
     assert_eq!(rows.last().unwrap().2, "Pohřeb");
     // u narození dítěte místo narození, u úmrtí příbuzného místo úmrtí
     let detail = |text: &str| {

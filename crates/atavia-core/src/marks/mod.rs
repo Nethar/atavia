@@ -6,7 +6,8 @@ use std::collections::HashSet;
 
 use serde::{Deserialize, Serialize};
 
-use crate::date::{GenDate, PartialDate};
+use crate::calendar::age::{Ends, ends, single, years_range, years_text};
+use crate::date::PartialDate;
 use crate::model::PersonId;
 use crate::store::{Store, StoreError};
 
@@ -28,16 +29,6 @@ pub struct Marks {
     pub ancestors: Vec<PersonId>,
     /// Osoby zemřelé mladší než `young_age` let.
     pub died_young: Vec<YoungDeath>,
-}
-
-/// Bod v čase z textu data: jednoduché datum (i přibližné), u rozmezí začátek.
-fn point(text: &str) -> Option<PartialDate> {
-    match GenDate::parse_legacy(text)? {
-        GenDate::Single { date, .. } => Some(date),
-        GenDate::Between { from, .. } => Some(from),
-        GenDate::Period { from, .. } => from,
-        GenDate::Text(_) => None,
-    }
 }
 
 fn days_in_month(year: i32, month: u8) -> i64 {
@@ -97,6 +88,15 @@ pub fn short_age(birth: PartialDate, death: PartialDate) -> Option<(i64, String)
     Some((years, text))
 }
 
+/// Totéž, když je některé datum rozmezí: nejvyšší možný věk a „0–5 let“.
+fn age_at_death(birth: Ends, death: Ends) -> Option<(i64, String)> {
+    if let (Some(b), Some(d)) = (single(birth), single(death)) {
+        return short_age(b, d);
+    }
+    let years = years_range(birth, death, |a, b| short_age(a, b).map(|x| x.0))?;
+    Some((years.1, years_text("time.years", years)))
+}
+
 impl Store {
     /// Přímí předci domovské osoby a osoby zemřelé mladší než `young_age` let
     /// (`None` = nezjišťovat). Domovskou osobu bere z rodokmenu (meta `home_person`).
@@ -146,12 +146,12 @@ impl Store {
             for row in rows {
                 let (id, birth, death) = row?;
                 let (Some(b), Some(d)) = (
-                    birth.as_deref().and_then(point),
-                    death.as_deref().and_then(point),
+                    birth.as_deref().and_then(ends),
+                    death.as_deref().and_then(ends),
                 ) else {
                     continue;
                 };
-                if let Some((years, age)) = short_age(b, d)
+                if let Some((years, age)) = age_at_death(b, d)
                     && years < limit as i64
                 {
                     out.died_young.push(YoungDeath { id, years, age });

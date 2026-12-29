@@ -137,6 +137,10 @@ pub fn clean_name(s: &str) -> String {
 
 /// První rok v textu data („12.3.1850“ → 1850, „asi 1850“ → 1850).
 fn year_of(date: &str) -> Option<String> {
+    // „18??“ → „18xx“, otazník v názvu souboru být nesmí
+    if let Some(year) = crate::date::unclear::year_text(date) {
+        return Some(year.replace('?', "x"));
+    }
     date.split(|c: char| !c.is_ascii_digit())
         .find(|d| d.len() == 4 || d.len() == 3)
         .map(str::to_string)
@@ -893,6 +897,7 @@ mod tests {
         assert_eq!(year_of("12.3.1850").as_deref(), Some("1850"));
         assert_eq!(year_of("asi 1850").as_deref(), Some("1850"));
         assert_eq!(year_of("3.3.").as_deref(), None);
+        assert_eq!(year_of("3.3.189?").as_deref(), Some("189x"));
     }
 
     #[test]

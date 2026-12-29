@@ -1,6 +1,6 @@
 //! Převod dat mezi GEDCOM (`ABT 12 MAR 1890`) a modelem ([`GenDate`]).
 
-use crate::date::{DateQualifier, GenDate, PartialDate};
+use crate::date::{DateQualifier, GenDate, PartialDate, unclear};
 
 const MONTHS: [&str; 12] = [
     "JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC",
@@ -112,6 +112,23 @@ fn czech(s: &str) -> Option<PartialDate> {
     Some(d)
 }
 
+/// Datum jen jako text: „(28.4.19xx)“ z dřívějších verzí má rozmezí, ostatní zůstane textem.
+fn phrase_date(text: &str) -> (GenDate, String) {
+    let date = unclear::read(text).unwrap_or_else(|| GenDate::Text(text.to_string()));
+    (date, text.to_string())
+}
+
+/// `28 APR 19XX` → „28.4.19xx“ a jeho rozmezí.
+fn unclear_gedcom(words: &[&str]) -> Option<(GenDate, String)> {
+    let text = match words {
+        [y] => y.to_lowercase(),
+        [m, y] => format!("{}.{}", month(m)?, y.to_lowercase()),
+        [d, m, y] => format!("{}.{}.{}", d.to_lowercase(), month(m)?, y.to_lowercase()),
+        _ => return None,
+    };
+    unclear::read(&text).map(|d| (d, text))
+}
+
 /// Rozebere datum GEDCOM. Vrací datum a jeho českou podobu pro zobrazení.
 /// Nepřevoditelné datum se vrátí jako text.
 pub fn from_gedcom(value: &str, phrase: &str) -> Option<(GenDate, String)> {
@@ -121,7 +138,7 @@ pub fn from_gedcom(value: &str, phrase: &str) -> Option<(GenDate, String)> {
         if phrase.is_empty() {
             return None;
         }
-        return Some((GenDate::Text(phrase.to_string()), phrase.to_string()));
+        return Some(phrase_date(phrase));
     }
     // „INT 1890 (podle matriky)“ nebo jen „(text)“
     let (raw, interp) = match raw.find('(') {
@@ -137,11 +154,20 @@ pub fn from_gedcom(value: &str, phrase: &str) -> Option<(GenDate, String)> {
         } else {
             interp
         };
-        return (!t.is_empty()).then(|| (GenDate::Text(t.clone()), t));
+        return (!t.is_empty()).then(|| phrase_date(&t));
     }
     let upper = raw.to_uppercase();
     let words: Vec<&str> = upper.split_whitespace().collect();
     let text_fallback = || {
+        // „28 APR 19xx“ z jiného programu
+        if let Some(found) = unclear_gedcom(&words) {
+            let text = if phrase.is_empty() {
+                found.1
+            } else {
+                phrase.into()
+            };
+            return Some((found.0, text));
+        }
         let t = if phrase.is_empty() { raw } else { phrase };
         Some((GenDate::Text(t.to_string()), t.to_string()))
     };
@@ -307,6 +333,20 @@ mod tests {
         );
         assert_eq!(from_gedcom("", "jaro 1900").unwrap().1, "jaro 1900");
         assert_eq!(from_gedcom("", ""), None);
+    }
+
+    #[test]
+    fn reads_unreadable_digits() {
+        for (value, phrase, text) in [
+            ("28 APR 19xx", "", "28.4.19xx"),
+            ("(28.4.19x5)", "", "28.4.19x5"),
+            ("", "18??", "18??"),
+            ("BET 28 APR 1900 AND 28 APR 1999", "28.4.19xx", "28.4.19xx"),
+        ] {
+            let (date, shown) = from_gedcom(value, phrase).unwrap();
+            assert_eq!(shown, text);
+            assert_eq!(Some(date), GenDate::parse_legacy(text), "{value} {phrase}");
+        }
     }
 
     #[test]

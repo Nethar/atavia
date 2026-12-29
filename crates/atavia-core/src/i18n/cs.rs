@@ -155,7 +155,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     // příklady zápisu dat odpovídají tomu, čemu program rozumí v daném jazyce
     (
         "check.date_text",
-        "Datum „{date}“ program nerozumí, uloží se jen jako text. Pište např. 12.3.1890, 3.1890, 1890, okolo 1890, před 1890, mezi 1880 a 1890.",
+        "Datum „{date}“ program nerozumí, uloží se jen jako text. Pište např. 12.3.1890, 3.1890, 1890, okolo 1890, před 1890, mezi 1880 a 1890, 28.4.19xx.",
     ),
     ("check.no_such_day", "Den {day}.{month}.{year} neexistuje."),
     (
@@ -1584,6 +1584,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("datehint.before", "{date} nebo dříve"),
     ("datehint.after", "{date} nebo později"),
     ("datehint.between", "někdy v rozmezí {from} až {to}"),
+    ("datehint.unclear", "nejdříve {from}, nejpozději {to}"),
     ("datehint.period", "období {from} až {to}"),
     ("datehint.period_from", "začátek období: {date}"),
     ("datehint.period_to", "konec období: {date}"),

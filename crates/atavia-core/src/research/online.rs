@@ -167,7 +167,7 @@ pub fn archive_for(region: &str, district: &str) -> Option<Archive> {
 /// Rok z data události a zda je jen přibližný.
 fn year_of(date: &str) -> Option<(i32, bool)> {
     let parsed = GenDate::parse_legacy(date)?;
-    let year = (parsed.sort_key()? / 10_000) as i32;
+    let year = parsed.known_year()?;
     let approx = match parsed {
         GenDate::Single { qualifier, .. } => qualifier != DateQualifier::Exact,
         _ => true,
@@ -319,7 +319,14 @@ impl Store {
         let place = place_of(&card.events, &birth_kinds);
 
         // místa zápisů: narození, sňatky, úmrtí; stejná obec jen jednou
-        let years = |date: &str| year_of(date).map(|(y, a)| search_years(y, a));
+        let years = |date: &str| {
+            let (y, approx) = year_of(date)?;
+            Some(match GenDate::parse_legacy(date)? {
+                // u rozmezí („194x“) celé a kousek kolem
+                GenDate::Between { from, to } => (from.year - 2, to.year + 2),
+                _ => search_years(y, approx),
+            })
+        };
         let mut found = vec![("birth", birth.and_then(|e| years(&e.date)), place.clone())];
         for e in card.unions.iter().flat_map(|u| &u.events) {
             if e.kind == "marriage" {

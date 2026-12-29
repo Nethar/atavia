@@ -10,6 +10,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 
 use serde::Serialize;
 
+use crate::date::KNOWN_SORT_KEY;
 use crate::model::PersonId;
 use crate::store::{Store, StoreError};
 
@@ -92,22 +93,22 @@ impl Store {
 
         let mut raw: BTreeMap<PersonId, Raw> = BTreeMap::new();
         {
-            let mut stmt = self.conn.prepare(
+            let mut stmt = self.conn.prepare(&format!(
                 "SELECT p.id, p.sex, p.living,
                         coalesce(n.given,''), coalesce(n.surname,''),
                         coalesce((SELECT b.surname FROM person_name b WHERE b.person_id = p.id AND b.kind = 'birth' LIMIT 1), ''),
-                        (SELECT min(e.sort_key) FROM event e
-                          WHERE e.person_id = p.id AND e.kind = 'birth' AND e.sort_key IS NOT NULL),
-                        (SELECT min(e.sort_key) FROM event e
-                          WHERE e.person_id = p.id AND e.kind IN ('baptism','christening') AND e.sort_key IS NOT NULL),
-                        (SELECT min(e.sort_key) FROM event e
-                          WHERE e.person_id = p.id AND e.kind = 'death' AND e.sort_key IS NOT NULL),
-                        (SELECT min(e.sort_key) FROM event e
-                          WHERE e.person_id = p.id AND e.kind IN ('burial','cremation') AND e.sort_key IS NOT NULL)
+                        (SELECT min({KNOWN_SORT_KEY}) FROM event e
+                          WHERE e.person_id = p.id AND e.kind = 'birth'),
+                        (SELECT min({KNOWN_SORT_KEY}) FROM event e
+                          WHERE e.person_id = p.id AND e.kind IN ('baptism','christening')),
+                        (SELECT min({KNOWN_SORT_KEY}) FROM event e
+                          WHERE e.person_id = p.id AND e.kind = 'death'),
+                        (SELECT min({KNOWN_SORT_KEY}) FROM event e
+                          WHERE e.person_id = p.id AND e.kind IN ('burial','cremation'))
                  FROM person p
                  LEFT JOIN person_name n ON n.person_id = p.id AND n.kind = 'primary'
                  GROUP BY p.id",
-            )?;
+            ))?;
             let rows = stmt.query_map([], |r| {
                 Ok((
                     r.get::<_, PersonId>(0)?,
@@ -174,12 +175,12 @@ impl Store {
         let mut marriages = Vec::new();
         let mut partners: HashMap<PersonId, Vec<PersonId>> = HashMap::new();
         {
-            let mut stmt = self.conn.prepare(
+            let mut stmt = self.conn.prepare(&format!(
                 "SELECT f.partner1, f.partner2,
-                        (SELECT min(e.sort_key) FROM event e
-                          WHERE e.family_id = f.id AND e.kind = 'marriage' AND e.sort_key IS NOT NULL)
+                        (SELECT min({KNOWN_SORT_KEY}) FROM event e
+                          WHERE e.family_id = f.id AND e.kind = 'marriage')
                  FROM family f WHERE f.partner1 IS NOT NULL AND f.partner2 IS NOT NULL",
-            )?;
+            ))?;
             let rows = stmt.query_map([], |r| {
                 Ok((
                     r.get::<_, PersonId>(0)?,
