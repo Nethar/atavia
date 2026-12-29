@@ -1,7 +1,7 @@
 // Samostatné SVG stromu pro tisk a export: stejné rozvržení jako na obrazovce,
 // světlé barvy pro papír, písmo Noto Sans nebo vybrané ve Vzhledu boxů (jsou součástí programu) a portréty
 // odkazované jako „media:ID“ (obsah doplní jádro při převodu do PDF/PNG).
-import { boxGeometry, dupColor, labelY } from "./boxStyle";
+import { boxGeometry, dupColor, labelSpot } from "./boxStyle";
 import { focusOf } from "./features/portrait-focus/focus.svelte";
 import { imageRect } from "./features/portrait-focus/geometry";
 import { NAME_MARK_SHIFT, PRINT_TONES } from "./features/evidence/rows";
@@ -68,16 +68,15 @@ export function treeSvg(layout: Layout, opt: TreeSvgOptions = {}): string {
   // popisky svateb (na spojnici partnerů, s podkladem, aby čára text nepřeškrtla)
   for (const e of layout.edges) {
     if (!e.label?.length || !e.mid) continue;
-    const [mx, my] = e.mid;
+    const at = { ...e, mid: e.mid };
     const lines = e.label;
     // spojnice napříč (partneři vedle sebe): řádky nad a pod ní, podél ní (na šířku, partner pod osobou) pod sebou
     const across = (layout.orientation === "horizontal") === !!e.depthwise;
     lines.forEach((line, i) => {
       if (!line) return;
-      const y = my + labelY(e, i, across, BADGE_R);
-      const w = line.length * 5.6 + 8;
-      out.push(`<rect x="${mx - w / 2}" y="${y - 10}" width="${w}" height="13" fill="#ffffff"/>`);
-      out.push(`<text x="${mx}" y="${y}" font-size="10.5" fill="#5f6670" text-anchor="middle">${escapeXml(line)}</text>`);
+      const { x, y, w } = labelSpot(at, i, across, BADGE_R);
+      out.push(`<rect x="${x - w / 2}" y="${y - 10}" width="${w}" height="13" fill="#ffffff"/>`);
+      out.push(`<text x="${x}" y="${y}" font-size="10.5" fill="#5f6670" text-anchor="middle">${escapeXml(line)}</text>`);
     });
   }
   // čísla svazků u osob s více svazky

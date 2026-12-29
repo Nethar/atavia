@@ -43,7 +43,7 @@
     decorate,
     emptyDetails,
     labelChars,
-    labelY,
+    labelSpot,
     weddingShown,
     loadDetails,
     needsDetails,
@@ -1086,9 +1086,9 @@
             {#if e.label?.length && e.mid}
               {#each e.label as line, i}
                 {#if line}
-                  {@const y = e.mid[1] + labelY(e, i, !e.depthwise, BADGE_R)}
-                  <rect class="label-bg" x={e.mid[0] - (line.length * 5.6 + 8) / 2} y={y - 10} width={line.length * 5.6 + 8} height="13" />
-                  <text class="label" x={e.mid[0]} {y}>{line}</text>
+                  {@const at = labelSpot({ ...e, mid: e.mid }, i, !e.depthwise, BADGE_R)}
+                  <rect class="label-bg" x={at.x - at.w / 2} y={at.y - 10} width={at.w} height="13" />
+                  <text class="label" x={at.x} y={at.y}>{line}</text>
                 {/if}
               {/each}
             {/if}

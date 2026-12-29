@@ -9,6 +9,7 @@
 import type { TreeFont } from "./features/tree-font/fonts.svelte";
 import type { FactRow, LegendParts } from "./features/evidence/rows";
 import type { PersonRef, TreeFamily, TreeGraph } from "./types";
+import { childBars } from "./tree/childBars";
 import { yearOf } from "./util";
 
 export const BOX_W = 176;
@@ -130,6 +131,11 @@ export interface Edge {
    * se píše přes ni jako u stromu na šířku (na šířku naopak nad a pod ni).
    */
   depthwise?: boolean;
+  /**
+   * Směr od spojnice pod boxy zpět k nim: popisek svatby se píše celý do mezery mezi boxy,
+   * na druhé straně by ležel přes čáry k dětem.
+   */
+  inward?: [number, number];
 }
 
 /** Poloměr kroužku s číslem svazku. */
@@ -347,6 +353,12 @@ class Frame {
     return [this.flip ? -(v + this.D) : v, u];
   }
 
+  /** Směr na ploše k rodičům (proti směru hloubky). */
+  toward(): P {
+    const k = this.flip ? 1 : -1;
+    return this.hor ? [k, 0] : [0, k];
+  }
+
   path(points: P[]): string {
     return points
       .map(([u, v], i) => {
@@ -358,9 +370,10 @@ class Frame {
 
   /**
    * Spojnice od rodičů k dětem. `from` je střed spojnice partnerů (nebo spodek
-   * jediného rodiče), `bottom` spodní hrana rodičů, `kids` středy horních hran dětí.
+   * jediného rodiče), `bottom` spodní hrana rodičů, `kids` středy horních hran dětí,
+   * `at` hloubka vodorovné čáry (jinak uprostřed mezery).
    */
-  fork(from: P, bottom: number, kids: P[]): string {
+  fork(from: P, bottom: number, kids: P[], at?: number): string {
     const [fu, fv] = from;
     const parts: string[] = [];
     const drop = fv < bottom ? this.path([from, [fu, bottom]]) : "";
@@ -370,7 +383,7 @@ class Frame {
       return parts.join(" ");
     }
     const top = Math.min(...kids.map((k) => k[1]));
-    const bar = Math.max(bottom, top - this.GD / 2);
+    const bar = at ?? Math.max(bottom, top - this.GD / 2);
     const us = kids.map((k) => k[0]);
     parts.push(this.path([[fu, bottom], [fu, bar]]));
     const lo = Math.min(fu, ...us);
@@ -681,8 +694,8 @@ export function layoutTree(g: TreeGraph, opt: LayoutOptions): Layout {
     const childV = v + D + GD;
     const unionV = v + D / 2;
 
-    /** Děti svazku pod osobou, spojnice od bodu `[mu, mv]` (u více svazků v barvě svazku). */
-    const placeKids = (f: TreeFamily, grp: number[], mu: number, mv: number, tone?: string) => {
+    /** Děti svazku pod osobou; vrací středy jejich boxů. */
+    const placeKids = (grp: number[]): number[] => {
       const kidCenters: number[] = [];
       for (const c of grp) {
         const w = downWidth(c, new Set());
@@ -695,10 +708,14 @@ export function layoutTree(g: TreeGraph, opt: LayoutOptions): Layout {
         kidCenters.push(uOf.get(child)! + F.b(c) / 2);
         cu += w + GB;
       }
-      if (!kidCenters.length) return;
+      return kidCenters;
+    };
+    /** Spojnice k dětem od bodu `[mu, mv]` (u více svazků v barvě svazku a ve své výšce). */
+    const joinKids = (f: TreeFamily, kids: number[], mu: number, mv: number, tone?: string, bar?: number) => {
+      if (!kids.length) return;
       edges.push({
         key: `c${f.id}-${id}`,
-        d: F.fork([mu, mv], v + D, kidCenters.map((k) => [k, childV])),
+        d: F.fork([mu, mv], v + D, kids.map((k) => [k, childV]), bar),
         ...(tone ? { tone } : {}),
       });
     };
@@ -721,7 +738,7 @@ export function layoutTree(g: TreeGraph, opt: LayoutOptions): Layout {
           ...coupleOf(f),
           mid: F.pt(mu, unionV),
         });
-        placeKids(f, groups[i], mu, unionV);
+        joinKids(f, placeKids(groups[i]), mu, unionV);
       });
       return node;
     }
@@ -746,6 +763,9 @@ export function layoutTree(g: TreeGraph, opt: LayoutOptions): Layout {
       u += pb(partner) + GUM;
     }
     // děti svazků zleva doprava podle polohy partnerů, aby se čáry nekřížily
+    const kidLines: { f: TreeFamily; kids: number[]; mu: number; mv: number; tone: string }[] = [];
+    /** Odkud níž je pod boxy volno pro čáry k dětem (pod řádky o svatbě a spojnicemi ke vzdálenějším partnerům). */
+    let free = v + D + (opt.rowW && !F.hor ? ROW_ROOM + 3 : BADGE_R + 4);
     for (const i of order) {
       if (i === -1) continue;
       const f = us[i];
@@ -770,13 +790,16 @@ export function layoutTree(g: TreeGraph, opt: LayoutOptions): Layout {
         const to = qu + pb(partner) / 2;
         // číslo svazku v mezeře před partnerem
         mu = qu - GUM / 2;
+        free = Math.max(free, mv + BADGE_R + 4);
         d = F.path([[from, v + D], [from, mv], [to, mv], [to, v + D]]);
       }
       // řádek o svatbě: na výšku pod boxem partnera, na šířku v mezeře vedle něj pod číslem svazku
       const row = F.hor ? { at: F.pt(i < 2 ? mu + BADGE_R + 12 : mu, unionV), max: i < 2 ? undefined : D } : { at: F.pt(qu + pb(partner) / 2, v + D + ROW_MID), max: pb(partner) };
-      edges.push({ key: `u${f.id}-${id}`, d, union: true, ...unionDash(f.kind), family: f.id, ...coupleOf(f), row, mid: F.pt(mu, mv), badge: n, tone });
-      placeKids(f, groups[i], mu, mv, tone);
+      edges.push({ key: `u${f.id}-${id}`, d, union: true, ...unionDash(f.kind), family: f.id, ...coupleOf(f), row, mid: F.pt(mu, mv), badge: n, tone, ...(i < 2 ? {} : { inward: F.toward() }) });
+      kidLines.push({ f, kids: placeKids(groups[i]), mu, mv, tone });
     }
+    const bars = childBars(kidLines.map((k) => ({ from: k.mu, kids: k.kids })), childV - GD / 2, free, childV - 12);
+    kidLines.forEach((k, i) => joinKids(k.f, k.kids, k.mu, k.mv, k.tone, bars[i]));
     return node;
   }
 
@@ -820,7 +843,7 @@ export function layoutTree(g: TreeGraph, opt: LayoutOptions): Layout {
     const node = addNode(id, pc, v, { root: isRoot, childrenShown: us.length > 0, gen });
     const top = pc + F.b(id) / 2;
     // u více svazků se čáry k partnerům rozbíhají kousek pod osobou
-    const split = v + D + Math.min(10, PG / 3);
+    const splitV = v + D + Math.min(10, PG / 3);
     cols.forEach(({ f, partner, to, kidCenters }, i) => {
       if (partner !== null) addNode(partner, to - F.b(partner) / 2, pv, { childrenShown: false, hasChildren: false, partner: true, gen });
       const n = i + 1;
@@ -831,11 +854,15 @@ export function layoutTree(g: TreeGraph, opt: LayoutOptions): Layout {
       const aligned = Math.abs(to - top) < 0.5;
       const straight = aligned || (F.slanted && !rowW);
       // s řádkem o svatbě se i šikmá čára srovná před ním, aby nevedla přes sousední řádky
-      const turn = split + BADGE_R + 4;
+      const turn = splitV + BADGE_R + 4;
+      // víc partnerů na téže straně: vzdálenější odbočuje výš, aby čáry nesplynuly
+      const side = Math.sign(to - top);
+      const inner = straight ? 0 : cols.filter((c) => Math.sign(c.to - top) === side && Math.abs(c.to - top) < Math.abs(to - top) - 0.5).length;
+      const split = splitV - Math.min(4 * inner, splitV - v - D - 2);
       const pts: P[] = straight ? [[top, v + D], [to, end]] : F.slanted ? [[top, v + D], [to, turn], [to, end]] : [[top, v + D], [top, split], [to, split], [to, end]];
       const mu = straight ? (top + to) / 2 : to;
       // číslo svazku nad popiskem svatby, obojí uprostřed svislé části čáry
-      const mv = rowW && many ? turn : (straight ? (v + D + end) / 2 : (split + end) / 2) - (many ? BADGE_R + 1 : 0);
+      const mv = rowW && many ? turn : (straight ? (v + D + end) / 2 : (splitV + end) / 2) - (many ? BADGE_R + 1 : 0);
       // řádek o svatbě hned nad boxem partnera (na šířku před ním), číslo svazku je blíž k osobě
       const row = rowW ? { at: F.pt(to, v + D + PG - 5 - (F.hor ? rowW : 20) / 2), ...(F.hor ? {} : { max: partner !== null ? F.b(partner) : F.B }) } : undefined;
       edges.push({
