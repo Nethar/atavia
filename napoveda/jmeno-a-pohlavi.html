@@ -1,4 +1,4 @@
-<p class="lead">Kam patří příjmení po sňatku a kam rodné, jak přidat další jméno a proč program sám vybírá pohlaví.</p>
+<p class="lead">Kam patří příjmení po sňatku a kam rodné, které z nich se ukazuje, jak přidat další jméno a proč program sám vybírá pohlaví.</p>
 <h2 id="ktere-prijmeni">Které příjmení kam</h2>
 <table>
   <tr><th>Políčko</th><th>Co do něj patří</th></tr>
@@ -6,10 +6,29 @@
   <tr><td><strong>rozená</strong> (u žen)</td><td>rodné příjmení, za svobodna</td></tr>
   <tr><td><strong>+ Další jméno…</strong><br>pod jménem vlevo</td><td>rodné příjmení muže, příjmení z dalšího sňatku, přezdívka</td></tr>
 </table>
-<p>Které z obou příjmení se ukazuje v seznamu a ve stromu, určuje volba <strong>Jména žen</strong>
-  v <a href="#nastaveni">Nastavení</a>. Výchozí je rodné příjmení. Je-li vyplněné jen jedno, ukáže se to.</p>
 <p>Příjmení se nabízejí podle pohlaví: Novák a Novotný mužům, Nováková a Novotná ženám. Při psaní titulu program nabízí obvyklé tituly
   i ty, které už v rodokmenu jsou.</p>
+<h2 id="jmena-zen">Které příjmení se ukazuje</h2>
+<p>Osoba může mít vyplněné příjmení i rodné příjmení. Které z nich je v seznamu, na kartě a jinde vidět jako hlavní, určuje volba
+  <strong>Nastavení → Vzhled → Jména žen</strong>. Stejnou volbu má nabídka řazení nad seznamem osob (třeba <strong>Příjmení ↑ ▾</strong>).
+  Platí i pro muže, kteří mají vyplněné rodné příjmení. Změní se jen zobrazení, údaje v rodokmenu zůstanou.</p>
+<table>
+  <tr><th>Co má osoba vyplněné</th><th>Volba Rodné příjmení (výchozí)</th><th>Volba Příjmení po sňatku</th></tr>
+  <tr><td>žena: obě příjmení</td><td>Adamová Marie <small>provd. Nováková</small></td><td>Nováková Marie <small>roz. Adamová</small></td></tr>
+  <tr><td>muž: obě příjmení</td><td>Novák Josef <small>pozd. Dvořák</small></td><td>Dvořák Josef <small>roz. Novák</small></td></tr>
+  <tr><td>jen rodné příjmení</td><td>Adamová Marie</td><td>Adamová Marie</td></tr>
+  <tr><td>jen příjmení</td><td>Nováková Marie</td><td>Nováková Marie</td></tr>
+  <tr><td>obě stejná</td><td>Nováková Marie</td><td>Nováková Marie</td></tr>
+  <tr><td>žádné</td><td>Marie, ve skupině <strong>(bez příjmení)</strong></td><td>Marie, ve skupině <strong>(bez příjmení)</strong></td></tr>
+</table>
+<p>Když tedy jedno z příjmení chybí, ukáže se to druhé. Podle ukázaného příjmení se seznam i řadí.</p>
+<h2 id="tecka-misto-prijmeni">Místo příjmení je tečka nebo pomlčka</h2>
+<p>Osoba má v rodném příjmení zapsanou tečku, pomlčku nebo jiný znak místo neznámého příjmení. Program ho bere jako skutečné
+  příjmení a ukáže třeba „. Josef <small>pozd. Červinka</small>“. Neznámé příjmení nechte prázdné:</p>
+<ul>
+  <li>Smažte znak z rodného příjmení osoby. Pak se ukáže její druhé příjmení.</li>
+  <li>Je-li takových osob hodně, zvolte <strong>Příjmení po sňatku</strong>. Hlavní bude zase druhé příjmení a znak zůstane jen drobně za jménem („roz. .“).</li>
+</ul>
 <h2 id="odhad-pohlavi">Pohlaví se vybralo samo</h2>
 <p>U nové osoby ho program po dopsání jména odhadne. Spletl-li se, opravte ho; jakmile pohlaví zvolíte sami, už ho nemění.</p>
 <details><summary>Podle čeho pohlaví odhaduje</summary>
