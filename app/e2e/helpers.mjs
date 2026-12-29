@@ -290,9 +290,10 @@ before(async () => {
   const recent = await driver.executeScript("return localStorage.getItem('recentFiles')");
   // skrytý seznam osob (test list-hide): ostatní testy v seznamu klikají; tenký pruh a vlastní tlačítka (side-bar)
   // a přetažené oddíly nebo jiný počet sloupců karty (card-sections, card-edit);
+  // vypnutý mini strom (mini-tree) by chyběl testům, které přes něj chodí na příbuzné;
   // také volba Jména žen (links-and-birth-sort, tree-surnames), mění jména v seznamu
   const moved = await driver.executeScript(
-    "const keys = ['atavia.nameMode', 'sideBar', 'cardLayout', 'cardSections1', 'cardSections2', 'cardSections3'].filter((k) => localStorage.getItem(k) !== null);" +
+    "const keys = ['atavia.nameMode', 'sideBar', 'cardMiniTree', 'cardLayout', 'cardSections1', 'cardSections2', 'cardSections3'].filter((k) => localStorage.getItem(k) !== null);" +
       "if ((localStorage.getItem('layout') ?? '').includes('\"listHidden\":true')) keys.push('layout');" +
       "keys.forEach((k) => localStorage.removeItem(k)); return keys.length > 0;",
   );
