@@ -39,7 +39,7 @@ export function fanSvg(layout: FanLayout, opt: { title?: string; crop?: Crop; fo
   }
   out.push(`<g transform="translate(${dx} ${dy})">`);
   for (const s of layout.segments) {
-    out.push(`<path d="${s.d}" fill="${s.fill}" stroke="#ffffff" stroke-width="${s.stroke}"/>`);
+    out.push(`<path d="${s.d}" fill="${s.fill}" stroke="${layout.edge ?? "#ffffff"}" stroke-width="${s.stroke}"/>`);
   }
   for (const s of layout.segments) {
     if (!s.lines.length) continue;
@@ -51,10 +51,10 @@ export function fanSvg(layout: FanLayout, opt: { title?: string; crop?: Crop; fo
     }
     out.push(`</g>`);
   }
-  for (const r of layout.rays ?? []) {
+  for (const r of layout.rays) {
     out.push(`<line x1="${r.x1}" y1="${r.y1}" x2="${r.x2}" y2="${r.y2}" stroke="#ffffff" stroke-width="5"/>`);
   }
-  for (const m of layout.marks ?? []) {
+  for (const m of layout.marks) {
     out.push(`<text transform="translate(${m.x} ${m.y}) rotate(${m.angle})" font-size="${m.size}" text-anchor="middle"${m.bold ? ' font-weight="bold"' : ""} fill="#33363b">${escapeXml(m.text)}</text>`);
   }
   out.push(`</g>`);

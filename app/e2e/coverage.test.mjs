@@ -74,7 +74,7 @@ test("vějíř s pokrytím z nabídky Kontrola", async () => {
   // samy se ukážou známé generace a jedna navíc; místo nad neznámým otcem je jedna šrafovaná plocha
   await el(cell(16));
   assert.equal((await driver.findElements(cell(32))).length, 0);
-  for (const n of [14, 28]) assert.match(await (await el(cell(n))).findElement(By.css("path")).getAttribute("fill"), /coverage-closed/);
+  for (const n of [14, 28]) assert.match(await (await el(cell(n))).findElement(By.css("path")).getAttribute("fill"), /fan-closed/);
   assert.equal((await driver.findElements(cell(29))).length, 0);
 });
 

@@ -22,6 +22,8 @@ test("panel Nastavení stromu vedle stromu i vějíře", async () => {
   await (await inModal(byText("Přidat", "button"))).click();
   await gone(By.css("[aria-modal]"));
   await click(By.css("[data-view=tree]"));
+  // druh stromu mohl zůstat z předchozího souboru testů (třeba vějíř)
+  await click(byText("Příbuzenstvo", "button"));
   await driver.wait(async () => (await count("svg g.node")) === 2, 10000);
   // ⚙ Nastavení panel zavírá a otevírá
   if (await count("aside.tree-settings")) await click(By.css("[data-tree-settings]"));
