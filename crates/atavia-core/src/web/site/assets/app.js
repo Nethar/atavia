@@ -571,6 +571,29 @@
     node.width = Math.max(rowW, kidsW);
     return node;
   }
+  // Výšky vodorovných čar k dětem: když čára jednoho svazku vede pod začátkem druhého, má každá
+  // svou výšku, jinak by splynuly. Výš vede ta, která jde ven přes začátek druhé, aby se nekřížily.
+  function childBars(groups, mid) {
+    var last = 0;
+    // svazky, jejichž čára musí být níž
+    var lower = groups.map(function () { return []; });
+    groups.forEach(function (a, i) {
+      groups.forEach(function (b, j) {
+        if (a.from > b.from || (a.from === b.from && i >= j)) return;
+        if (Math.max.apply(null, a.kids) > b.from - 10) lower[j].push(i);
+        else if (Math.min.apply(null, b.kids) < a.from + 10) lower[i].push(j);
+      });
+    });
+    function count(i, path) {
+      return lower[i].reduce(function (n, j) {
+        return path.indexOf(j) >= 0 ? n : Math.max(n, 1 + count(j, path.concat(j)));
+      }, 0);
+    }
+    var ranks = groups.map(function (_, i) { return count(i, [i]); });
+    ranks.forEach(function (r) { last = Math.max(last, r); });
+    var step = last ? Math.min(8, (GY - 16) / last) : 0;
+    return ranks.map(function (r) { return mid + (last / 2 - r) * step; });
+  }
   function placeDown(node, x, y, out) {
     var rowW = node.row * W + (node.row - 1) * GX;
     var left = x + (node.width - rowW) / 2;
@@ -580,6 +603,7 @@
     var kidsW = node.unions.reduce(function (s, u) { return s + u.width; }, 0) +
       Math.max(0, node.unions.filter(function (u) { return u.kids.length; }).length - 1) * GX * 2;
     var kx = x + (node.width - kidsW) / 2;
+    var groups = [];
     node.unions.forEach(function (u) {
       var anchorX = me.x + W / 2;
       if (u.beside) {
@@ -590,14 +614,19 @@
       }
       if (!u.kids.length) return;
       var cx = kx;
-      var mid = y + H + GY / 2;
+      var group = { from: anchorX, top: u.beside ? y + H / 2 : y + H, kids: [] };
+      groups.push(group);
       u.kids.forEach(function (k) {
         var r = placeDown(k, cx, y + H + GY, out);
-        out.lines.push("M" + anchorX + "," + (u.beside ? y + H / 2 : y + H) +
-          "V" + mid + "H" + (r.x + W / 2) + "V" + (y + H + GY));
+        group.kids.push(r.x + W / 2);
         cx += k.width + GX;
       });
       kx += u.width + GX * 2;
+    });
+    childBars(groups, y + H + GY / 2).forEach(function (bar, i) {
+      groups[i].kids.forEach(function (k) {
+        out.lines.push("M" + groups[i].from + "," + groups[i].top + "V" + bar + "H" + k + "V" + (y + H + GY));
+      });
     });
     return me;
   }

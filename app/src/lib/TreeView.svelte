@@ -21,6 +21,7 @@
     type TreeLine,
     years,
     UNKNOWN_FATHER,
+    UNKNOWN_PARTNER,
   } from "./treeLayout";
   import PrintDialog from "./PrintDialog.svelte";
   import ContextMenu, { type MenuItem } from "./ContextMenu.svelte";
@@ -80,7 +81,7 @@
     loadDetails,
     needsDetails,
     labelChars,
-    labelY,
+    labelSpot,
     weddingShown,
     unionGap,
     unionLines,
@@ -418,8 +419,12 @@
     if (!graph) return undefined;
     const names = autoWidths(graph.people, details, boxStyle);
     const all = withFacts ? evidenceWidths(graph.people, evidence, names, factExtras) : names;
-    if (!all?.size || !graph.father_unknown?.length) return all;
-    return new Map(all).set(UNKNOWN_FATHER, Math.ceil(textWidth(t().card.fatherUnknown, false, boxStyle.font)) + 24);
+    if (!all?.size) return all;
+    const unknown = (text: string) => Math.ceil(textWidth(text, false, boxStyle.font)) + 24;
+    const more = new Map(all);
+    if (graph.father_unknown?.length) more.set(UNKNOWN_FATHER, unknown(t().card.fatherUnknown));
+    if (graph.families.some((f) => f.partner1 === null || f.partner2 === null)) more.set(UNKNOWN_PARTNER, unknown(t().card.unknownPartner));
+    return more;
   });
   const geometry = $derived({
     orientation,
@@ -1219,9 +1224,9 @@
             {#snippet lines()}
               {#each e.label ?? [] as line, i}
                 {#if line}
-                  {@const y = e.mid![1] + labelY(e, i, across, BADGE_R)}
-                  <rect class="label-bg" x={e.mid![0] - (line.length * 5.6 + 8) / 2} y={y - 10} width={line.length * 5.6 + 8} height="13" />
-                  <text class="label" x={e.mid![0]} {y}>{line}</text>
+                  {@const at = labelSpot({ ...e, mid: e.mid! }, i, across, BADGE_R)}
+                  <rect class="label-bg" x={at.x - at.w / 2} y={at.y - 10} width={at.w} height="13" />
+                  <text class="label" x={at.x} y={at.y}>{line}</text>
                 {/if}
               {/each}
             {/snippet}
@@ -1242,10 +1247,10 @@
         {/each}
         {#each layout.pills ?? [] as r (r.key)}<FactRowView row={r} onpick={(e) => pickFact(e, r.key)} />{/each}
         {#each layout.blanks ?? [] as b (b.key)}
-          <g class="blank" class:unknown={b.unknown} transform="translate({b.x} {b.y})">
+          <g class="blank" class:unknown={b.unknown || b.partner} transform="translate({b.x} {b.y})">
             <rect width={b.w} height={boxH} rx="8" />
             <rect class="bar {b.sex}" y="8" width="4" height={boxH - 16} />
-            {#if b.unknown}<text x={b.w / 2} y={boxH / 2 + 4}>{t().card.fatherUnknown}</text>{/if}
+            {#if b.unknown}<text x={b.w / 2} y={boxH / 2 + 4}>{t().card.fatherUnknown}</text>{:else if b.partner}<text x={b.w / 2} y={boxH / 2 + 4}>{t().card.unknownPartner}</text>{/if}
             {#each b.rows ?? [] as r (r.key)}<FactRowView row={r} />{/each}
           </g>
         {/each}

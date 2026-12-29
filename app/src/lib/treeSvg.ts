@@ -1,7 +1,7 @@
 // Samostatné SVG stromu pro tisk a export: stejné rozvržení jako na obrazovce,
 // světlé barvy pro papír, písmo Noto Sans nebo vybrané ve Vzhledu boxů (jsou součástí programu) a portréty
 // odkazované jako „media:ID“ (obsah doplní jádro při převodu do PDF/PNG).
-import { boxGeometry, dupColor, labelY } from "./boxStyle";
+import { boxGeometry, dupColor, labelSpot } from "./boxStyle";
 import { focusOf } from "./features/portrait-focus/focus.svelte";
 import { imageRect } from "./features/portrait-focus/geometry";
 import { NAME_MARK_SHIFT, PRINT_TONES } from "./features/evidence/rows";
@@ -68,16 +68,15 @@ export function treeSvg(layout: Layout, opt: TreeSvgOptions = {}): string {
   // popisky svateb (na spojnici partnerů, s podkladem, aby čára text nepřeškrtla)
   for (const e of layout.edges) {
     if (!e.label?.length || !e.mid) continue;
-    const [mx, my] = e.mid;
+    const at = { ...e, mid: e.mid };
     const lines = e.label;
     // spojnice napříč (partneři vedle sebe): řádky nad a pod ní, podél ní (na šířku, partner pod osobou) pod sebou
     const across = (layout.orientation === "horizontal") === !!e.depthwise;
     lines.forEach((line, i) => {
       if (!line) return;
-      const y = my + labelY(e, i, across, BADGE_R);
-      const w = line.length * 5.6 + 8;
-      out.push(`<rect x="${mx - w / 2}" y="${y - 10}" width="${w}" height="13" fill="#ffffff"/>`);
-      out.push(`<text x="${mx}" y="${y}" font-size="10.5" fill="#5f6670" text-anchor="middle">${escapeXml(line)}</text>`);
+      const { x, y, w } = labelSpot(at, i, across, BADGE_R);
+      out.push(`<rect x="${x - w / 2}" y="${y - 10}" width="${w}" height="13" fill="#ffffff"/>`);
+      out.push(`<text x="${x}" y="${y}" font-size="10.5" fill="#5f6670" text-anchor="middle">${escapeXml(line)}</text>`);
     });
   }
   // čísla svazků u osob s více svazky
@@ -92,7 +91,7 @@ export function treeSvg(layout: Layout, opt: TreeSvgOptions = {}): string {
   for (const b of layout.blanks ?? []) {
     const bar = b.sex === "Male" ? "#4a86e8" : "#e06c9f";
     out.push(
-      `<g transform="translate(${b.x} ${b.y})"><rect width="${b.w}" height="${BOX_H}" rx="8" ${b.unknown ? 'fill="#eceef1" stroke="#9aa1ab"' : 'fill="#ffffff" stroke="#9aa1ab" stroke-dasharray="5 4"'}/><rect x="0" y="8" width="4" height="${BOX_H - 16}" fill="${bar}" opacity="0.35"/>${b.unknown ? `<text x="${b.w / 2}" y="${BOX_H / 2 + 4}" font-size="12" font-style="italic" fill="#5f6670" text-anchor="middle">${escapeXml(t().card.fatherUnknown)}</text>` : ""}${(b.rows ?? []).map(rowSvg).join("")}</g>`,
+      `<g transform="translate(${b.x} ${b.y})"><rect width="${b.w}" height="${BOX_H}" rx="8" ${b.unknown || b.partner ? 'fill="#eceef1" stroke="#9aa1ab"' : 'fill="#ffffff" stroke="#9aa1ab" stroke-dasharray="5 4"'}/><rect x="0" y="8" width="4" height="${BOX_H - 16}" fill="${bar}" opacity="0.35"/>${b.unknown || b.partner ? `<text x="${b.w / 2}" y="${BOX_H / 2 + 4}" font-size="12" font-style="italic" fill="#5f6670" text-anchor="middle">${escapeXml(b.partner ? t().card.unknownPartner : t().card.fatherUnknown)}</text>` : ""}${(b.rows ?? []).map(rowSvg).join("")}</g>`,
     );
   }
   for (const n of layout.nodes) {

@@ -174,8 +174,9 @@ test("celý popis zápisu vložený do názvu se rozdělí do políček", async 
   // totéž z prvního řádku textu
   await (await inTop(By.css("textarea"))).sendKeys("Gemeinde Lhota 1880, sign. 12, fol. 7");
   await press("Vyplnit");
-  await inTop(By.css("input.title"));
-  assert.equal(await value("Název"), "Matrika N Lhota 1880");
+  // než se otevře nová kniha, je v okně ještě skrytý formulář té předchozí a hned nato se vymění
+  const newTitle = () => value("Název").catch(() => "");
+  await driver.wait(async () => (await newTitle()) === "Matrika N Lhota 1880", 5000, "nová kniha se nevyplnila");
   assert.equal(await value("Signatura"), "12");
   await press("Zrušit");
   await gone(By.css("[aria-modal]"));

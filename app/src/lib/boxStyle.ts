@@ -3,7 +3,7 @@
 // nebo bez a popisek svatby u spojnice partnerů.
 import { invoke } from "@tauri-apps/api/core";
 import { t } from "./i18n";
-import { BOX_H, BOX_W, splitName, years, type Layout } from "./treeLayout";
+import { BOX_H, BOX_W, splitName, years, type Edge, type Layout } from "./treeLayout";
 import type { PersonRef } from "./types";
 import { nameMode } from "./nameDisplay.svelte";
 import { diedYoung } from "./features/marks/marks.svelte";
@@ -561,12 +561,24 @@ const LABEL_LINE = 13;
  * Výška řádku `i` popisku svatby vůči bodu `mid` spojnice. Přes spojnici vedoucí napříč
  * (`across`, partneři vedle sebe) je víc řádků napůl nad a pod ní, jinak pod sebou.
  */
-export function labelY(e: { label?: string[]; badge?: number }, i: number, across: boolean, badgeR: number): number {
+function labelY(e: { label?: string[]; badge?: number }, i: number, across: boolean, badgeR: number): number {
   const n = e.label?.length ?? 0;
   const bo = e.badge ? badgeR + 1 : 0;
   if (!across || n < 2) return 4 + 2 * bo + (i - (n - 1) / 2) * LABEL_LINE;
   const above = Math.ceil(n / 2);
   return i < above ? -5 - bo - (above - 1 - i) * LABEL_LINE : 13 + bo + (i - above) * LABEL_LINE;
+}
+
+/** Střed a účaří řádku `i` popisku svatby na ploše a šířka jeho podkladu. */
+export function labelSpot(e: Pick<Edge, "label" | "badge" | "inward"> & { mid: [number, number] }, i: number, across: boolean, badgeR: number): { x: number; y: number; w: number } {
+  const [x, y] = e.mid;
+  const n = e.label?.length ?? 0;
+  const w = (e.label?.[i].length ?? 0) * 5.6 + 8;
+  if (!e.inward) return { x, y: y + labelY(e, i, across, badgeR), w };
+  // spojnice pod boxy: celý popisek je od ní směrem k boxům, v mezeře mezi nimi
+  const [dx, dy] = e.inward;
+  if (dx) return { x: x + dx * (badgeR + 4 + w / 2), y: y + 4 + (i - (n - 1) / 2) * LABEL_LINE, w };
+  return { x, y: y + (dy < 0 ? -6 - badgeR - (n - 1 - i) * LABEL_LINE : 14 + badgeR + i * LABEL_LINE), w };
 }
 
 /** Rozmístění portrétu a řádků v boxu osoby (obrazovka i tisk/export SVG). */

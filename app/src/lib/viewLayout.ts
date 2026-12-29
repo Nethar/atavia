@@ -2,8 +2,9 @@
 // spojnice mezi osobami se kreslí samy podle vazeb v rodokmenu.
 import { boxSize, normalizeStyle, savedTreeStyle, type BoxStyle } from "./boxStyle";
 import { t } from "./i18n";
-import { BOX_H as DEFAULT_H, BOX_W as DEFAULT_W, farUnionLine, inUnionOrder, unionColor, unionDash, type BendHandle, type Edge, type Layout, type LayoutComment, type NodeBox } from "./treeLayout";
+import { BADGE_R, BOX_H as DEFAULT_H, BOX_W as DEFAULT_W, farUnionLine, inUnionOrder, unionColor, unionDash, type BendHandle, type Edge, type Layout, type LayoutComment, type NodeBox } from "./treeLayout";
 import type { TreeFamily, TreeGraph } from "./types";
+import { childBars } from "./tree/childBars";
 import { fatherSpots, moveComments, type Keyed, type Rect } from "./viewComments";
 
 /**
@@ -230,6 +231,41 @@ export function layoutComment(c: ViewComment): LayoutComment {
   };
 }
 
+/** Mezera mezi boxy, do které se vejde popisek svatby. */
+const LABEL_GAP = 60;
+
+/** Jak daleko od vzdáleného partnera je číslo svazku: uprostřed mezery `gap` k sousednímu boxu. */
+const farGap = (gap: number) => Math.max(GAP_X, Math.min(120, gap)) / 2;
+
+/** Pravoúhlá čára k dětem jednoho svazku. */
+interface Fork {
+  family: number;
+  parents: number[];
+  ox: number;
+  oy: number;
+  tops: (readonly [number, number])[];
+  minTop: number;
+  /** Výška vodorovné čáry a nejvyšší místo, kde může být. */
+  barY: number;
+  free: number;
+  /** Výšku určil uživatel. */
+  fixed: boolean;
+  tone?: string;
+}
+
+/** Čáry k dětem z různých svazků jedné osoby, které by ve stejné výšce splynuly, rozdělí do různých výšek. */
+function spreadBars(forks: Fork[]) {
+  const done = new Set<Fork>();
+  for (const a of forks) {
+    if (a.fixed || done.has(a)) continue;
+    const group = forks.filter((b) => !b.fixed && !done.has(b) && b.minTop === a.minTop && (b === a || b.parents.some((p) => a.parents.includes(p))));
+    for (const b of group) done.add(b);
+    if (group.length < 2) continue;
+    const bars = childBars(group.map((b) => ({ from: b.ox, kids: b.tops.map((t) => t[0]) })), a.barY, Math.max(...group.map((b) => b.free)), a.minTop - 12);
+    if (new Set(bars).size > 1) group.forEach((b, i) => (b.barY = bars[i]));
+  }
+}
+
 /** Rozvržení uloženého zobrazení pro plochu, tisk i export. */
 export function viewLayout(data: ViewData, graph: TreeGraph | null, style?: BoxStyle, widths?: Map<number, number>): Layout {
   const { boxW: BOX_W, boxH: BOX_H } = style ? boxSize(style) : { boxW: DEFAULT_W, boxH: DEFAULT_H };
@@ -268,6 +304,8 @@ export function viewLayout(data: ViewData, graph: TreeGraph | null, style?: BoxS
     for (const n of nodes) n.gen = level.get(n.person.id);
   }
   const edges: Edge[] = [];
+  /** Čáry k dětem se společnou výškou, které se kreslí až po všech svazcích (aby u jedné osoby nesplynuly). */
+  const forks: Fork[] = [];
   const straight = data.options.lines === "straight";
   const badges = unionBadges(graph?.families ?? [], (id) => at.has(id));
   /** Box, přes který by vedla vodorovná čára ve výšce y mezi x1 a x2 (kromě boxů a, b). */
@@ -280,6 +318,8 @@ export function viewLayout(data: ViewData, graph: TreeGraph | null, style?: BoxS
     let ox: number;
     let oy: number;
     let bend: BendHandle | undefined;
+    /** Spojnice pod boxy, vedle níž je mezi boxy místo na popisek svatby. */
+    let roomy = false;
     const badge = badges.get(f.id);
     const tone = badge ? unionColor(badge[1]) : undefined;
     if (parents.length === 2) {
@@ -308,8 +348,11 @@ export function viewLayout(data: ViewData, graph: TreeGraph | null, style?: BoxS
         const hx = hubBox.x + W(hubBox) / 2 + side * start;
         const tx = other.x + W(other) / 2;
         d = `M${hx},${hubBox.y + BOX_H} V${low} H${tx} V${other.y + BOX_H}`;
-        // číslo svazku v mezeře u partnera (na straně k osobě)
-        ox = side < 0 ? other.x + W(other) + GAP_X / 2 : other.x - GAP_X / 2;
+        // číslo svazku v mezeře mezi partnerem a jeho sousedem (na straně k osobě)
+        const row = nodes.filter((n) => n !== other && Math.abs(n.y - other.y) < BOX_H && (side < 0 ? n.x >= other.x + W(other) : n.x + W(n) <= other.x));
+        const gap = Math.min(...row.map((n) => (side < 0 ? n.x - other.x - W(other) : other.x - n.x - W(n))));
+        ox = side < 0 ? other.x + W(other) + farGap(gap) : other.x - farGap(gap);
+        roomy = gap >= LABEL_GAP;
         oy = low;
       } else if (straight || ay === by) {
         d = `M${ax},${ay} L${bx},${by}`;
@@ -333,6 +376,7 @@ export function viewLayout(data: ViewData, graph: TreeGraph | null, style?: BoxS
         ...(bend ? { bend } : {}),
         ...(badge ? { badge: badge[1], tone } : {}),
         ...(below ? { depthwise: true } : {}),
+        ...(roomy ? { inward: [0, -1] as [number, number] } : {}),
       });
       if (below) {
         ox = below.x + W(below) / 2;
@@ -344,26 +388,32 @@ export function viewLayout(data: ViewData, graph: TreeGraph | null, style?: BoxS
     }
     if (!kids.length) continue;
     const tops = kids.map((k) => [k.x + W(k) / 2, k.y] as const);
-    let d = "";
-    let barBend: BendHandle | undefined;
     if (straight) {
+      let d = "";
       for (const [x, y] of tops) d += `M${ox},${oy} L${x},${y} `;
+      edges.push({ key: `c${f.id}`, d: d.trim(), ...(tone ? { tone } : {}) });
     } else {
       const minTop = Math.min(...tops.map((t) => t[1]));
       const manual = data.bends?.[`c${f.id}`];
       let barY = minTop - GAP_Y / 2 > oy ? minTop - GAP_Y / 2 : (oy + minTop) / 2;
       // ručně posunutý zlom, jen pokud se vejde mezi rodiče a děti
-      if (manual !== undefined && minTop - oy > 2 * BEND_MARGIN) {
+      const fixed = manual !== undefined && minTop - oy > 2 * BEND_MARGIN;
+      if (fixed) {
         barY = Math.min(minTop - BEND_MARGIN, Math.max(oy + BEND_MARGIN, minTop - manual));
       }
-      const xs = tops.map((t) => t[0]);
-      const left = Math.min(ox, ...xs);
-      const right = Math.max(ox, ...xs);
-      d = `M${ox},${oy} V${barY} M${left},${barY} H${right}`;
-      for (const [x, y] of tops) d += ` M${x},${barY} V${y}`;
-      if (barY > oy) barBend = { key: `c${f.id}`, x: (left + right) / 2, y: barY, axis: "y", a: minTop, b: oy };
+      const bottom = Math.max(...parents.map((p) => p.y + BOX_H));
+      forks.push({ family: f.id, parents: parents.map((p) => p.person.id), ox, oy, tops, minTop, barY, free: Math.max(bottom, oy) + BADGE_R + 4, fixed, tone });
     }
-    edges.push({ key: `c${f.id}`, d: d.trim(), ...(barBend ? { bend: barBend } : {}), ...(tone ? { tone } : {}) });
+  }
+  spreadBars(forks);
+  for (const { family, ox, oy, tops, minTop, barY, tone } of forks) {
+    const xs = tops.map((t) => t[0]);
+    const left = Math.min(ox, ...xs);
+    const right = Math.max(ox, ...xs);
+    let d = `M${ox},${oy} V${barY} M${left},${barY} H${right}`;
+    for (const [x, y] of tops) d += ` M${x},${barY} V${y}`;
+    const bend: BendHandle | undefined = barY > oy ? { key: `c${family}`, x: (left + right) / 2, y: barY, axis: "y", a: minTop, b: oy } : undefined;
+    edges.push({ key: `c${family}`, d, ...(bend ? { bend } : {}), ...(tone ? { tone } : {}) });
   }
   const comments = data.comments.map(layoutComment);
   edges.push(...manualEdges(data, nodes, comments, BOX_W, BOX_H));
@@ -704,7 +754,7 @@ export function rearrangeView(
       const [ia, ib] = [row.indexOf(a), row.indexOf(b)];
       if (ia >= 0 && ib >= 0 && row.slice(ia + 1, ib).some((id) => id > 0)) {
         const count = (p: number) => (partnersOf.get(p) ?? []).filter((q) => q > 0).length;
-        return count(b) > count(a) ? x(a) + width(a) + GAP_X / 2 : x(b) - GAP_X / 2;
+        return count(b) > count(a) ? x(a) + width(a) + farGap(x(row[ia + 1]) - x(a) - width(a)) : x(b) - farGap(x(b) - x(row[ib - 1]) - width(row[ib - 1]));
       }
       return (x(a) + width(a) + x(b)) / 2;
     };
