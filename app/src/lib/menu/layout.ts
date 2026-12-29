@@ -7,6 +7,7 @@
 import { features } from "$lib/features/registry";
 import type { Feature } from "$lib/features/types";
 import { tx as evidenceTx } from "$lib/features/evidence/texts";
+import { tx as coverageTx } from "$lib/features/coverage/texts";
 import { font } from "$lib/features/theme/fontSize.svelte";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { t } from "$lib/i18n";
@@ -35,6 +36,8 @@ export interface MenuActions {
   printTree: () => void;
   /** Strom předků vybrané osoby se zapnutou volbou Co je doložené. */
   evidence: () => void;
+  /** Vějíř vybrané osoby se zapnutou volbou Pokrytí. */
+  coverage: () => void;
   /** Přepne na strom, druh Vějíř. */
   fanChart: () => void;
   /** Velikost písma (přiblížení okna): o stupeň větší, menší, normální. */
@@ -58,7 +61,7 @@ export interface MenuState {
 }
 
 /** Zvláštní místa v rozložení. */
-type Slot = "-" | "#jump" | "#evidence" | "#printTree" | "#fanChart" | "#textSize" | "#biography" | "#new" | "#open" | "#recent" | "#saveAs" | "#saveCopy" | "#close" | "#undo" | "#redo" | "#import" | "#export" | "#treeInfo" | "#history" | "#settings" | "#quit" | "#tools";
+type Slot = "-" | "#jump" | "#evidence" | "#coverage" | "#printTree" | "#fanChart" | "#textSize" | "#biography" | "#new" | "#open" | "#recent" | "#saveAs" | "#saveCopy" | "#close" | "#undo" | "#redo" | "#import" | "#export" | "#treeInfo" | "#history" | "#settings" | "#quit" | "#tools";
 
 /** Nadpisy skupin; v rozložení se píšou s dvojtečkou, třeba ":save". */
 type Heading = "save" | "manyPeople" | "parts" | "complete" | "correct" | "paper" | "relatives" | "otherPrograms";
@@ -79,7 +82,7 @@ const LAYOUT: Record<"file" | "edit" | "tree" | "check" | "views" | "create" | "
   // na Macu doplní systémová lišta Vyjmout, Kopírovat, Vložit a Vybrat vše (nativeMenu.ts)
   edit: ["#undo", "#redo", "-", "#jump", "search", ":manyPeople", "bulk", "split"],
   tree: ["#treeInfo", "#history", "password", ":parts", "sources", "places", "media", "groups", "person-fields"],
-  check: [":complete", "#evidence", "gaps", "unverified", ":correct", "audit", "duplicates"],
+  check: [":complete", "#evidence", "#coverage", "gaps", "unverified", ":correct", "audit", "duplicates"],
   views: ["map", "timeline", "stats", "anniversaries", "person-list", "relationship", "#tools", "-", "date-calculator"],
   create: [
     ":paper", "#printTree", "#fanChart", "#biography", "family-book", "person-forms",
@@ -188,6 +191,8 @@ export function buildMenus(s: MenuState, a: MenuActions): TopMenu[] {
         return [{ id: "jump", label: m.jump, title: m.jumpTitle, shortcut: mod("K"), action: a.jump }];
       case "#evidence":
         return [{ id: "evidence", label: evidenceTx().option, title: evidenceTx().optionTitle, disabled: !s.hasPerson, action: a.evidence }];
+      case "#coverage":
+        return [{ id: "coverage", label: coverageTx().menu, title: coverageTx().buttonTitle, disabled: !s.hasPerson, action: a.coverage }];
       case "#printTree":
         return [{ id: "printTree", label: m.printTree, title: m.printTreeTitle, disabled: !s.hasTree, action: a.printTree }];
       case "#fanChart":

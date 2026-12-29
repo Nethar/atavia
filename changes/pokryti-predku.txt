@@ -1,0 +1,3 @@
+Nová funkce: Vějíř má tlačítko Pokrytí, které barevně ukáže, které předky znáte, které ještě hledat a kde to dál nejde, a vedle něj pruhy po generacích.
+Vylepšení: V přehledu Co mi chybí jde kliknutím na „zbývá“ zúžit seznam na předky, kterým chybějí rodiče v jedné generaci.
+Oprava: Úplnost po generacích v přehledu Co mi chybí a Zaplněnost vývodu ve Statistice nepočítají místa nad otcem zapsaným jako neznámý, takže i s ním jde dojít na 100 %.

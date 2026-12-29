@@ -124,3 +124,36 @@ fn fan_reaches_fifteen_generations() {
     assert_eq!(numbers, (0..=15).map(|g| 1u32 << g).collect::<Vec<_>>());
     assert!(fan.slots.last().unwrap().has_parents);
 }
+
+#[test]
+fn coverage_counts_places_people_and_records() {
+    let mut s = Store::in_memory().unwrap();
+    let me = s
+        .create_person(&born_in(person("Petr", Sex::Male), "Brno"))
+        .unwrap();
+    let mut parent = |child, given: &str, sex| {
+        s.add_relative(
+            child,
+            Relative::Parent,
+            &RelativeSource::New(born_in(person(given, sex), "Brno")),
+        )
+        .unwrap()
+    };
+    let father = parent(me, "Jan", Sex::Male);
+    let mother = parent(me, "Marie", Sex::Female);
+    parent(mother, "Ida", Sex::Female);
+    s.set_father_unknown(mother, true).unwrap();
+    let c = s.ancestor_coverage(me).unwrap();
+    let rows: Vec<_> = c
+        .generations
+        .iter()
+        .map(|g| (g.known, g.expected, g.closed, g.remaining))
+        .collect();
+    // matka má otce neznámého: možná jsou 3 místa ze 4 a v další generaci 6 z 8
+    assert_eq!(rows, [(2, 2, 0, 0), (1, 3, 1, 2), (0, 6, 2, 2)]);
+    assert_eq!((c.people, c.documented), (3, 0));
+
+    // stejná čísla ukáže i Co mi chybí
+    assert_eq!(s.tree_gaps(me).unwrap().unwrap().generations, c.generations);
+    assert!(s.pedigree_fill(father).unwrap().generations.is_empty());
+}

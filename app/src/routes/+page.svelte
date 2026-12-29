@@ -38,6 +38,7 @@
   import { nameMode, otherSurname, setBirthSurnameMode, shownSurname } from "$lib/nameDisplay.svelte";
   import { tx as themeTx } from "$lib/features/theme/texts";
   import { stepFont } from "$lib/features/theme/fontSize.svelte";
+  import { missingRequest } from "$lib/features/coverage/request.svelte";
   import { treeRequest } from "$lib/tree/treeRequest.svelte";
   import { searchEverywhere } from "$lib/features/search/state.svelte";
   import QuickJump from "$lib/palette/QuickJump.svelte";
@@ -809,6 +810,7 @@
         jump: () => (jumpOpen = true),
         printTree: () => showTreeFor("print"),
         evidence: () => showTreeFor("evidence"),
+        coverage: () => showTreeFor("coverage"),
         fanChart: () => showTreeFor("fan"),
         zoom: stepFont,
       },
@@ -818,14 +820,18 @@
   const jumpKey = shortcut("Mod+K");
   /** Nabídka u „+ Osoba ▾“: muž, nebo žena (jako + Muž a + Žena v Ancestry 1). */
   let addMenu = $state<{ x: number; y: number } | null>(null);
-  /** Z nabídky: strom vybrané osoby s tiskem, vějíř, nebo Co je doložené (vyřídí TreeView). */
-  function showTreeFor(what: "print" | "fan" | "evidence") {
+  /** Z nabídky: strom vybrané osoby s tiskem, vějíř, Co je doložené, nebo Pokrytí (vyřídí TreeView). */
+  function showTreeFor(what: "print" | "fan" | "evidence" | "coverage") {
     if (!openFeature?.panel) openFeature = null;
     showInfo = false;
     treeKept = null;
     view = "tree";
     treeRequest[what] = true;
   }
+  // klik na „zbývá“ v Pokrytí: přehled Co mi chybí (generaci si převezme GapsPanel)
+  $effect(() => {
+    if (missingRequest.filter) openFeature = features.find((f) => f.id === "gaps") ?? null;
+  });
   $effect(() => {
     if (nativeMenus) setNativeMenus(menus);
   });

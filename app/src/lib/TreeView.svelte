@@ -1037,6 +1037,10 @@
       setFacts(true);
     }
   });
+  // žádost z nabídky Kontrola: vějíř s volbou Pokrytí (tu zapne FanChart, který žádost vyřídí)
+  $effect(() => {
+    if (treeRequest.coverage) mode = "fan";
+  });
   // žádost z nabídky Tisk a export: vějíř, nebo tisk právě zobrazeného stromu
   $effect(() => {
     if (treeRequest.fan) {

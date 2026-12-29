@@ -13,6 +13,9 @@
   import { tx as searchTx } from "../search-log/texts";
   import { tx } from "./texts";
   import { GAP_LISTS, PERSON_LISTS, SOURCE_LISTS, type GapList, type PersonList, type SourceList, type TreeGaps } from "./types";
+  import { coveragePercent } from "../coverage/coverage";
+  import { missingRequest, type MissingFilter } from "../coverage/request.svelte";
+  import { tx as coverageTx } from "../coverage/texts";
   import { errorText } from "$lib/util";
 
   let { app, onclose }: FeatureProps = $props();
@@ -35,6 +38,25 @@
       .catch((e) => (error = errorText(e)));
   });
 
+  /** Jen předci chybějící v některé generaci (klik na „zbývá“ tady nebo v Pokrytí). */
+  let only = $state<MissingFilter | null>(null);
+  $effect(() => {
+    if (!missingRequest.filter) return;
+    only = missingRequest.filter;
+    missingRequest.filter = null;
+    root = only.person;
+    list = "ends";
+  });
+  function showMissing(generation: number) {
+    only = { person: root!, from: generation, to: generation };
+    list = "ends";
+  }
+  const filter = $derived(only && only.person === root ? only : null);
+  // rodiče chybějící v generaci g chybí předkům z generace g − 1
+  const ends = $derived(
+    (gaps?.ends ?? []).filter((e) => !filter || e.generations.some((g) => g + 1 >= filter.from && (filter.to === null || g + 1 <= filter.to))),
+  );
+
   const count = (g: TreeGaps, l: GapList) => g[l].length;
   const isPersonList = (l: GapList): l is PersonList => (PERSON_LISTS as readonly string[]).includes(l);
   const isSourceList = (l: GapList): l is SourceList => (SOURCE_LISTS as readonly string[]).includes(l);
@@ -44,7 +66,7 @@
   // ztráta předků: kolik známých míst ve vývodu obsadili opakovaní předci
   const slotsKnown = $derived(gaps ? gaps.generations.reduce((n, g) => n + g.known, 0) : 0);
   const slotsRepeated = $derived(gaps ? gaps.generations.reduce((n, g) => n + g.repeated, 0) : 0);
-  const percent = (known: number, expected: number) => Math.round((known / expected) * 100);
+  const percent = (known: number, expected: number) => (known / expected) * 100;
 </script>
 
 {#snippet searched(id: number)}
@@ -76,7 +98,8 @@
               <td class="num rep" title={tx().repeatedTitle(g.repeated)}>{g.repeated ? `↻ ${g.repeated}` : ""}</td>
             {/if}
             <td class="bar"><span style="width: {percent(g.known, g.expected)}%"></span></td>
-            <td class="num pct">{percent(g.known, g.expected)} %</td>
+            <td class="num pct">{coveragePercent(g.known, g.expected)}</td>
+            <td class="num left">{#if g.remaining}<button class="link" onclick={() => showMissing(g.generation)} title={coverageTx().remainingTitle}>{coverageTx().remaining(String(g.remaining))}</button>{/if}</td>
           </tr>
         {/each}
       </tbody>
@@ -94,11 +117,19 @@
     </div>
 
     {#if list === "ends"}
-      {#if gaps.ends.length === 0}
+      {#if filter}
+        <p class="only" data-only>
+          <span>{filter.to === null ? coverageTx().onlyOlder(filter.from) : coverageTx().onlyGeneration(filter.from)}</span>
+          <button class="link" onclick={() => (only = null)}>{coverageTx().showAll}</button>
+        </p>
+      {/if}
+      {#if filter && ends.length === 0}
+        <p class="ok">{coverageTx().noneHere}</p>
+      {:else if gaps.ends.length === 0}
         <p class="ok">{tx().noEnds}</p>
       {:else}
         <ul class="items">
-          {#each gaps.ends as e (e.person.id)}
+          {#each ends as e (e.person.id)}
             <li>
               <button onclick={() => app.go(e.person.id)} title={tx().showCard}>
                 <span class="who">
@@ -192,7 +223,10 @@
   .pct { width: 3.2rem; color: var(--muted); }
   .rep { width: 2.6rem; color: var(--muted); }
   .collapse { margin: -0.4rem 0 0.75rem; }
-  .bar { width: 40%; }
+  .bar { width: 28%; }
+  .left { width: 4.8rem; }
+  .link { border: none; background: none; padding: 0; color: var(--accent); text-decoration: underline; cursor: pointer; }
+  .only { display: flex; justify-content: space-between; gap: 0.5rem; margin: 0 0 0.5rem; padding: 0.35rem 0.6rem; border-radius: 0.4rem; background: var(--selected); font-size: 0.88rem; }
   .bar span { display: block; height: 0.55rem; border-radius: 0.3rem; background: var(--accent); min-width: 1px; }
   .items { list-style: none; margin: 0; padding: 0; max-height: 26rem; overflow-y: auto; border: 1px solid var(--border); border-radius: 0.4rem; }
   .items button {

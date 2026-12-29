@@ -413,11 +413,15 @@ fn pedigree_fill(m: &Model, main: Option<PersonId>) -> String {
         return String::new();
     };
     let Ok(fill) = pedigree::compute(root.id(), |id| {
-        let family = m.person(id).and_then(super::pages::own_parents);
-        Ok::<_, std::convert::Infallible>([
-            family.and_then(|f| f.own_father()).map(|p| p.id),
-            family.and_then(|f| f.own_mother()).map(|p| p.id),
-        ])
+        let person = m.person(id);
+        let family = person.and_then(super::pages::own_parents);
+        Ok::<_, std::convert::Infallible>(pedigree::Parents {
+            known: [
+                family.and_then(|f| f.own_father()).map(|p| p.id),
+                family.and_then(|f| f.own_mother()).map(|p| p.id),
+            ],
+            father_unknown: person.is_some_and(|p| p.card.father_unknown),
+        })
     });
     if fill.generations.is_empty() {
         return String::new();
