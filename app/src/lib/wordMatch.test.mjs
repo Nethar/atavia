@@ -10,6 +10,8 @@ test("číslo domu jen celé", () => {
   assert.ok(hasWord("sytova 26", "syt"));
   assert.ok(hasWord("sytova 26", "sytova 26"));
   assert.ok(!hasWord("sytova 26", "sytova 2"));
+  assert.ok(hasWord("osoba851", "osoba85"));
+  assert.ok(!hasWord("cp.26", "cp.2"));
   assert.ok(hasWord("+420777123456", "777123456"));
 });
 

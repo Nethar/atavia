@@ -27,7 +27,9 @@ fn find_part<'a>(text: &'a str, part: &'a str, in_date: bool) -> impl Iterator<I
     let whole_start = short(part.chars().take_while(|c| is_digit(*c)).count());
     let last = part.chars().rev().take_while(|c| is_digit(*c)).count();
     let decade = in_date && last == 3 && part.len() == 3;
-    let whole_end = short(last) && !is_date(part);
+    // číslo přilepené k písmenům je označení („I12“) a hledá se po částech jako písmena
+    let code = part[..part.len() - last].ends_with(char::is_alphabetic);
+    let whole_end = short(last) && !code && !is_date(part);
     text.match_indices(part)
         .map(|(at, _)| at)
         .filter(move |&at| {
@@ -189,6 +191,8 @@ mod tests {
         assert!(!finds("187", "Sytová 1872"));
         // slova dál po částech, dlouhá čísla také
         assert!(finds("syt", "Sytová 26"));
+        assert!(finds("osoba85", "Osoba851"));
+        assert!(!finds("cp.2", "čp.26"));
         assert!(finds("777123456", "+420777123456"));
     }
 

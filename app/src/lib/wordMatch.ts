@@ -16,7 +16,9 @@ export function wordAt(text: string, word: string, inDate = false, from = 0): nu
   const short = (n: number) => n >= 1 && n <= 4;
   const start = short(digits(word, 0, 1));
   const last = digits(word, word.length - 1, -1);
-  const end = short(last) && !/^\d+\.[\d.]*$/.test(word);
+  // číslo přilepené k písmenům je označení („I12“, „osoba85“) a hledá se po částech jako písmena
+  const code = /\p{L}/u.test(word[word.length - last - 1] ?? "");
+  const end = short(last) && !code && !/^\d+\.[\d.]*$/.test(word);
   const yearStart = inDate && last === word.length;
   for (; at >= 0; at = text.indexOf(word, at + 1)) {
     const more = digits(text, at + word.length, 1);
