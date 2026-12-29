@@ -24,7 +24,9 @@ export function firstWeekday(year: number, month: number): number {
 }
 
 /** Rok, měsíc a den z textu pole (i neúplného: „okolo 1850“, „6.1917“), pro otevření kalendáře. */
-export function guessFromText(text: string): { year: number; month: number; day: number | null } | null {
+export function guessFromText(written: string): { year: number; month: number; day: number | null } | null {
+  // nečitelná číslice roku („28.4.19xx“): kalendář se otevře na začátku možných let
+  const text = written.replace(/\b[12][\dx?]{3}/gi, (y) => y.replace(/\D/g, "0"));
   const full = /(\d{1,2})\s*\.\s*(\d{1,2})\s*\.\s*(\d{1,4})/.exec(text);
   if (full) {
     const [day, month, year] = [Number(full[1]), Number(full[2]), Number(full[3])];

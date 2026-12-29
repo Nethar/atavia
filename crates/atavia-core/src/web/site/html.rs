@@ -5,7 +5,7 @@ use std::fmt::Write;
 use crate::card::{CardEvent, PersonRef};
 use crate::model::{PersonId, Sex};
 
-use super::model::{Person, point};
+use super::model::Person;
 use super::{MapProvider, SiteOptions};
 
 /// Escapování textu pro HTML (text i hodnoty atributů).
@@ -136,7 +136,7 @@ pub(crate) fn sex_class(sex: Sex) -> &'static str {
 
 /// Roky života pro seznamy: „1900–1970“, „* 1900“, „† 1970“.
 pub(crate) fn years(birth: Option<&str>, death: Option<&str>) -> String {
-    let y = |t: Option<&str>| t.and_then(point).map(|d| d.year.to_string());
+    let y = |t: Option<&str>| t.and_then(crate::date::GenDate::shown_year);
     match (y(birth), y(death)) {
         (Some(b), Some(d)) => format!("{b}–{d}"),
         (Some(b), None) => format!("* {b}"),

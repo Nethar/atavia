@@ -1,4 +1,5 @@
 // Řazení seznamu v okně Fotky a soubory klepnutím na záhlaví sloupce.
+import { yearNumber } from "../../util.ts";
 import type { MediaItem } from "./api";
 
 export type MediaColumn = "title" | "year" | "kind" | "size" | "usage";
@@ -22,18 +23,12 @@ export function parseSort(text: string | null): MediaSort {
   return MEDIA_COLUMNS.includes(by as MediaColumn) ? { by: by as MediaColumn, desc: direction === "desc" } : { by: "title", desc: false };
 }
 
-/** První letopočet v poli Rok („1920“, „asi 1920“, „1920–1925“). */
-function yearOf(text: string): number | null {
-  const found = text.match(/\d{3,4}/);
-  return found ? Number(found[0]) : null;
-}
-
 /** Seřazený seznam; co řazený údaj nemá, je na konci v obou směrech. */
 export function sortMedia<T extends Item>(list: T[], sort: MediaSort, locale: string, kindName: (kind: string) => string): T[] {
   const collator = new Intl.Collator(locale, { numeric: true });
   const values: Record<MediaColumn, (m: T) => string | number | null> = {
     title: (m) => m.title || null,
-    year: (m) => yearOf(m.year),
+    year: (m) => yearNumber(m.year),
     kind: (m) => kindName(m.kind),
     size: (m) => m.size,
     usage: (m) => m.persons + m.portraits + m.citations,

@@ -689,7 +689,7 @@ fn person_blocks(
                 .map(|t| {
                     vec![
                         t.date.clone(),
-                        t.age.map(|a| a.to_string()).unwrap_or_default(),
+                        t.age.clone().unwrap_or_default(),
                         t.text.clone(),
                         t.detail.clone(),
                     ]

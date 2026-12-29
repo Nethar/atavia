@@ -3,8 +3,9 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt::Write;
 
+use crate::calendar::age::{ends, range_text, years_range, years_text};
 use crate::card::{CardEvent, PersonRef};
-use crate::date::PartialDate;
+use crate::date::{GenDate, PartialDate};
 use crate::kin::HomeRelations;
 use crate::model::{NameKind, PersonId, Sex};
 use crate::web::data::{cmp_cs, initial_cs};
@@ -1068,9 +1069,10 @@ fn table(c: &Ctx) -> SiteFile {
         let d = first_event(p, "death");
         let bd = b.map(|e| e.date.as_str()).unwrap_or("");
         let dd = d.map(|e| e.date.as_str()).unwrap_or("");
-        let a = match (point(bd), point(dd)) {
-            (Some(x), Some(y)) => age(x, y).map(|a| a.to_string()),
-            (Some(x), None) if p.living => age(x, c.m.today).map(|a| a.to_string()),
+        let today = (c.m.today, c.m.today);
+        let a = match (ends(bd), ends(dd)) {
+            (Some(x), Some(y)) => years_range(x, y, age).map(range_text),
+            (Some(x), None) if p.living => years_range(x, today, age).map(range_text),
             _ => None,
         }
         .unwrap_or_default();
@@ -1532,6 +1534,8 @@ fn event_text(e: &CardEvent, c: &Ctx) -> String {
 /// Řádek časové osy.
 struct Moment {
     date: Option<PartialDate>,
+    /// Rok, jak se ukáže („1890“, „19xx“).
+    year: String,
     kind: String,
     label: String,
     /// Věk osoby („28 let“), je-li známý.
@@ -1548,21 +1552,25 @@ fn after_life(kind: &str) -> bool {
 /// Časová osa života: události osoby, její svatby a narození vlastních dětí. Pořadí událostí
 /// osoby zůstává, ostatní se mezi ně zařadí podle data.
 fn timeline(c: &Ctx, p: &Person) -> String {
-    let birth = first_event(p, "birth").and_then(|e| point(&e.date));
+    let birth = first_event(p, "birth").and_then(|e| ends(&e.date));
     let death = first_event(p, "death").and_then(|e| point(&e.date));
     let key = |d: PartialDate| (d.year, d.month.unwrap_or(0), d.day.unwrap_or(0));
     // věk jen u toho, co se stalo za života
-    let aged = |kind: &str, date: Option<PartialDate>| {
-        let (Some(b), Some(d)) = (birth, date) else {
+    let year = |e: &CardEvent| GenDate::shown_year(&e.date).unwrap_or_default();
+    let aged = |kind: &str, e: &CardEvent| {
+        let (Some(b), Some(at)) = (birth, ends(&e.date)) else {
             return String::new();
         };
+        let d = at.0;
         if matches!(kind, "birth" | "baptism" | "burial" | "cremation")
             || death.is_some_and(|x| key(d) > key(x) && d.year != x.year)
         {
             return String::new();
         }
-        match age(b, d) {
-            Some(n) if n > 0 => trn!("time.years", n),
+        match years_range(b, at, age) {
+            Some((min, max)) if max > 0 => {
+                years_text("time.years", (i64::from(min), i64::from(max)))
+            }
             _ => String::new(),
         }
     };
@@ -1574,9 +1582,10 @@ fn timeline(c: &Ctx, p: &Person) -> String {
             let date = point(&e.date);
             Moment {
                 date,
+                year: year(e),
                 kind: e.kind.clone(),
                 label: event_label(&e.kind),
-                age: aged(&e.kind, date),
+                age: aged(&e.kind, e),
                 text: event_text(e, c),
             }
         })
@@ -1593,9 +1602,10 @@ fn timeline(c: &Ctx, p: &Person) -> String {
                 .unwrap_or_default();
             others.push(Moment {
                 date: Some(date),
+                year: year(e),
                 kind: e.kind.clone(),
                 label: event_label(&e.kind),
-                age: aged(&e.kind, Some(date)),
+                age: aged(&e.kind, e),
                 text: partner + &event_text(e, c),
             });
         }
@@ -1611,9 +1621,10 @@ fn timeline(c: &Ctx, p: &Person) -> String {
             let Some(date) = point(&e.date) else { continue };
             others.push(Moment {
                 date: Some(date),
+                year: year(e),
                 kind: "child".into(),
                 label: crate::i18n::text_sex("web.life.child_born", Some(ch.sex)).to_string(),
-                age: aged("child", Some(date)),
+                age: aged("child", e),
                 text: format!("{} · {}", person_name_link(ch), h(&date_place(e))),
             });
         }
@@ -1636,7 +1647,7 @@ fn timeline(c: &Ctx, p: &Person) -> String {
         let _ = write!(
             s,
             r#"<li><span class="when">{}</span><div><b>{}</b>{}<div class="what">{}</div></div></li>"#,
-            x.date.map(|d| d.year.to_string()).unwrap_or_default(),
+            h(&x.year),
             h(&x.label),
             if x.age.is_empty() {
                 String::new()
@@ -2075,15 +2086,19 @@ fn person_page(c: &Ctx, p: &Person, i: usize) -> SiteFile {
     if let Some(d) = death.map(date_place).filter(|t| !t.is_empty()) {
         life.push(format!("† {}", h(&d)));
     }
-    let b = birth.and_then(|e| point(&e.date));
-    let a = match (b, death.and_then(|e| point(&e.date))) {
-        (Some(b), Some(d)) => age(b, d).map(|a| {
+    let b = birth.and_then(|e| ends(&e.date));
+    let years = |from, to| {
+        years_range(from, to, age)
+            .map(|(a, b)| years_text("time.years", (i64::from(a), i64::from(b))))
+    };
+    let a = match (b, death.and_then(|e| ends(&e.date))) {
+        (Some(b), Some(d)) => years(b, d).map(|a| {
             crate::i18n::fill(
                 crate::i18n::text_sex("web.person.died_aged", Some(r.sex)),
-                &[("age", &trn!("time.years", a))],
+                &[("age", &a)],
             )
         }),
-        (Some(b), None) if p.living => age(b, c.m.today).map(|a| trn!("time.years", a)),
+        (Some(b), None) if p.living => years(b, (c.m.today, c.m.today)),
         _ => None,
     };
     if let Some(a) = a {

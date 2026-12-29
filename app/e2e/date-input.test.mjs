@@ -62,6 +62,10 @@ test("pod polem data je vidět, jak mu program rozumí, a štítky upřesnění"
   assert.equal(await date.getAttribute("value"), "mezi 1890 a ");
   await date.sendKeys("1895");
   await el(containing("někdy v rozmezí 1890 až 1895"));
+  // nečitelná číslice: rozpětí možných dnů, štítky by zápis přepsaly, proto zmizí
+  await retype("28.4.19x5");
+  await el(containing("nejdříve 28. dubna 1905, nejpozději 28. dubna 1995"));
+  await gone(By.css(".chip:not(.verify)"));
   // nesmysl: červená hláška s příklady, štítky upřesnění zmizí (neověřené zůstane)
   await retype("31.2.1890");
   await el(containing("neexistuje"));

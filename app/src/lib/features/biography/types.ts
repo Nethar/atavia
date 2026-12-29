@@ -45,7 +45,8 @@ export interface BookOptions extends BiographyOptions {
 
 export interface TimelineItem {
   date: string;
-  age: number | null;
+  /** „44“, u neúplného data třeba „35–44“. */
+  age: string | null;
   text: string;
   detail: string;
   own: boolean;

@@ -422,6 +422,10 @@ impl PersonRow {
 
     pub(crate) fn year(&self, kind: &str) -> Option<i64> {
         let e = self.event(kind)?;
+        // „19xx“ se s žádným rokem neshoduje ani mu neodporuje
+        if crate::date::unclear::year_text(&e.date_text).is_some() {
+            return None;
+        }
         e.sort_key
             .map(|k| k / 10_000)
             .or_else(|| year_in(&e.date_text))
@@ -1256,7 +1260,9 @@ fn merge_single_event(d: &mut Decider, key: &str, this: &mut EventRow, other: &E
     if !this.same_date(other)
         && let (Some(a), Some(b)) = (this.date(), other.date())
     {
-        d.mark_finer(&format!("{key}:date"), &other.date_text, b.refines(&a));
+        // rozmezí z „28.4.19x5“ obsahuje i dny, které zápisu odporují
+        let finer = b.refines(&a) && crate::date::unclear::allows(&this.date_text, &b);
+        d.mark_finer(&format!("{key}:date"), &other.date_text, finer);
     }
     let mut took_other = false;
     if took_date {

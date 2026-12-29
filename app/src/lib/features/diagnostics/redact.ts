@@ -27,7 +27,7 @@ const OWN_URL = /(?:tauri|https?):\/\/(?:tauri\.localhost|localhost(?::\d+)?)\/_
 // Jiné adresy a cesty k souboru: až po příponu, za kterou už není cesta, jinak do konce řádku.
 const PATH = /(?:\w+:\/\/|[A-Za-z]:[\\/]|\\\\|~[\\/]|\/(?=[^\s/]))(?:[^\n]*\.[A-Za-z]\w{0,7}(?=[\s:,;)\]"'`“”»]|$)|[^\n]*)/g;
 const QUOTED = /„[^“”"\n]*[“”"]|“[^”\n]*”|»[^«\n]*«|«[^»\n]*»|"[^"\n]*"|`[^`\n]*`|'[^'\n]*'/g;
-const DATE = /\d{1,2}[./]\s?\d{1,2}[./]\s?\d{2,4}|\d{4}-\d{2}(?:-\d{2})?/g;
+const DATE = /[\dx?]{1,2}[./]\s?[\dx?]{1,2}[./]\s?\d[\dx?]{1,3}|\d{4}-\d{2}(?:-\d{2})?/gi;
 const CODE = /^[\w$.()[\]?]+$/;
 
 /**

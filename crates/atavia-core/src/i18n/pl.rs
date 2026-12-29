@@ -132,7 +132,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     // ── kontrola danych ──
     (
         "check.date_text",
-        "Program nie rozumie daty „{date}”, zostanie zapisana tylko jako tekst. Pisz np. 12.3.1890, 3.1890, 1890, około 1890, przed 1890, między 1880 a 1890.",
+        "Program nie rozumie daty „{date}”, zostanie zapisana tylko jako tekst. Pisz np. 12.3.1890, 3.1890, 1890, około 1890, przed 1890, między 1880 a 1890, 28.4.19xx.",
     ),
     (
         "check.no_such_day",
@@ -2058,6 +2058,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("datehint.before", "{date} lub wcześniej"),
     ("datehint.after", "{date} lub później"),
     ("datehint.between", "kiedyś między {from} a {to}"),
+    ("datehint.unclear", "najwcześniej {from}, najpóźniej {to}"),
     ("datehint.period", "okres od {from} do {to}"),
     ("datehint.period_from", "początek okresu: {date}"),
     ("datehint.period_to", "koniec okresu: {date}"),

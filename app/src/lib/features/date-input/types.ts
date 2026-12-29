@@ -1,5 +1,5 @@
 // Nápověda pod polem data (příkaz `date_hint`, jádro calendar/date_hint.rs).
-export type DateKind = "exact" | "about" | "before" | "after" | "between" | "estimated" | "calculated" | "period" | "text";
+export type DateKind = "exact" | "about" | "before" | "after" | "between" | "estimated" | "calculated" | "period" | "unclear" | "text";
 
 export type DateHint = {
   /** `null` u prázdného pole. */

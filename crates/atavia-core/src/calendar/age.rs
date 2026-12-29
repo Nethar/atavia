@@ -75,6 +75,48 @@ pub(crate) fn approx_days(d: PartialDate) -> i64 {
     .to_days()
 }
 
+/// Data, mezi kterými se počítá věk: nejstarší a nejnovější možné.
+pub(crate) type Ends = (PartialDate, PartialDate);
+
+/// Nejstarší a nejnovější možné datum z textu.
+pub(crate) fn ends(text: &str) -> Option<Ends> {
+    GenDate::parse_legacy(text)?.ends()
+}
+
+/// Datum, je-li jen jedno možné (ne rozmezí).
+pub(crate) fn single(ends: Ends) -> Option<PartialDate> {
+    (ends.0 == ends.1).then_some(ends.0)
+}
+
+/// Nejnižší a nejvyšší možný počet let mezi dvěma daty; `whole` počítá celé roky a vrátí
+/// `None`, když je druhé datum dřív.
+pub(crate) fn years_range<N: Ord + From<u8>>(
+    from: Ends,
+    to: Ends,
+    whole: impl Fn(PartialDate, PartialDate) -> Option<N>,
+) -> Option<(N, N)> {
+    let max = whole(from.0, to.1)?;
+    let min = whole(from.1, to.0).unwrap_or_else(|| N::from(0));
+    Some((min, max))
+}
+
+/// „44“ nebo „35–44“.
+pub(crate) fn range_text<N: PartialEq + std::fmt::Display>((min, max): (N, N)) -> String {
+    if min == max {
+        max.to_string()
+    } else {
+        format!("{min}–{max}")
+    }
+}
+
+/// Počet let v textu `key` („{n} let“); z rozmezí „35–44 let“, tvar slova podle vyššího.
+pub(crate) fn years_text(key: &str, (min, max): (i64, i64)) -> String {
+    crate::i18n::fill(
+        crate::i18n::text_n(key, max),
+        &[("n", &range_text((min, max)))],
+    )
+}
+
 /// Jak přesně je věk znám; přesnější je menší.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum Precision {

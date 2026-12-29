@@ -124,7 +124,12 @@ fn person_ref(p: &PersonInfo) -> AnniversaryPerson {
 }
 
 fn life_years(p: &PersonInfo) -> String {
-    let y = |f: &super::data::Fact| f.point().map(|d| d.year.to_string());
+    let y = |f: &super::data::Fact| {
+        f.point().map(|d| d.year.to_string()).or_else(|| {
+            // „19xx“
+            crate::date::unclear::year_text(&f.text).map(str::to_string)
+        })
+    };
     match (y(&p.birth), y(&p.death)) {
         (Some(b), Some(d)) => format!("{b}–{d}"),
         (Some(b), None) if p.deceased() => format!("{b}–?"),

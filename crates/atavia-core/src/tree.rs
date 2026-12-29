@@ -741,34 +741,35 @@ fn put(f: &mut BTreeMap<String, String>, k: &str, v: &str) {
     }
 }
 
-/// Počet celých let mezi dvěma texty dat (jen u čitelných dat).
-pub(crate) fn age_between(from: &str, to: Option<&str>) -> Option<i32> {
-    use crate::date::{GenDate, PartialDate};
-    let point = |t: &str| match GenDate::parse_legacy(t)? {
-        GenDate::Single { date, .. } => Some(date),
-        GenDate::Between { from, .. } => Some(from),
-        _ => None,
-    };
-    let a = point(from)?;
+/// Počet celých let mezi dvěma texty dat (jen u čitelných dat); je-li některé datum
+/// rozmezí, „35–44“.
+pub(crate) fn age_between(from: &str, to: Option<&str>) -> Option<String> {
+    use crate::calendar::age::{ends, range_text, years_range};
+    use crate::date::PartialDate;
+    let a = ends(from)?;
     let b = match to {
-        Some(t) => point(t)?,
+        Some(t) => ends(t)?,
         None => {
             let now = crate::edit::now_iso();
             let n = |x: usize, y: usize| now.get(x..y).and_then(|s| s.parse::<i32>().ok());
-            PartialDate {
+            let today = PartialDate {
                 year: n(0, 4)?,
                 month: n(5, 7).map(|m| m as u8),
                 day: n(8, 10).map(|d| d as u8),
-            }
+            };
+            (today, today)
         }
     };
-    let mut years = b.year - a.year;
-    if let (Some(m1), Some(m2)) = (a.month, b.month)
-        && (m2, b.day.unwrap_or(31)) < (m1, a.day.unwrap_or(1))
-    {
-        years -= 1;
-    }
-    (years >= 0).then_some(years)
+    let whole = |a: PartialDate, b: PartialDate| {
+        let mut years = b.year - a.year;
+        if let (Some(m1), Some(m2)) = (a.month, b.month)
+            && (m2, b.day.unwrap_or(31)) < (m1, a.day.unwrap_or(1))
+        {
+            years -= 1;
+        }
+        (years >= 0).then_some(i64::from(years))
+    };
+    years_range(a, b, whole).map(range_text)
 }
 
 impl Store {
@@ -898,7 +899,7 @@ impl Store {
                 if (living || death.is_some())
                     && let Some(age) = age_between(&birth, death.as_deref())
                 {
-                    put(&mut f, "age", &age.to_string());
+                    put(&mut f, "age", &age);
                 }
             }
             let rows = attrs

@@ -103,16 +103,16 @@ impl Store {
             None
         };
 
-        let mut stmt = self.conn.prepare(
+        let mut stmt = self.conn.prepare(&format!(
             "WITH ev AS (
-                 SELECT e.person_id AS person, e.kind, e.sort_key, e.place_id, e.id
+                 SELECT e.person_id AS person, e.kind, {KNOWN_SORT_KEY} AS sort_key, e.place_id, e.id
                  FROM event e WHERE e.place_id IS NOT NULL AND e.person_id IS NOT NULL
                  UNION ALL
-                 SELECT f.partner1, e.kind, e.sort_key, e.place_id, e.id
+                 SELECT f.partner1, e.kind, {KNOWN_SORT_KEY}, e.place_id, e.id
                  FROM event e JOIN family f ON f.id = e.family_id
                  WHERE e.place_id IS NOT NULL AND f.partner1 IS NOT NULL
                  UNION ALL
-                 SELECT f.partner2, e.kind, e.sort_key, e.place_id, e.id
+                 SELECT f.partner2, e.kind, {KNOWN_SORT_KEY}, e.place_id, e.id
                  FROM event e JOIN family f ON f.id = e.family_id
                  WHERE e.place_id IS NOT NULL AND f.partner2 IS NOT NULL)
              SELECT ev.person, coalesce(n.given,''), coalesce(n.surname,''),
@@ -120,7 +120,8 @@ impl Store {
                     ev.kind, ev.sort_key, ev.place_id
              FROM ev LEFT JOIN person_name n ON n.person_id = ev.person AND n.kind = 'primary'
              ORDER BY ev.person, ev.id",
-        )?;
+            KNOWN_SORT_KEY = crate::date::KNOWN_SORT_KEY,
+        ))?;
         let rows = stmt.query_map([], |r| {
             Ok((
                 r.get::<_, PersonId>(0)?,

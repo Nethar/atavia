@@ -4,7 +4,7 @@
 use serde::Serialize;
 
 use crate::check::check_date;
-use crate::date::{DateQualifier, GenDate, PartialDate};
+use crate::date::{DateQualifier, GenDate, PartialDate, unclear};
 use crate::gedcom::dates::date_text;
 
 /// Druh data, jak ho uživatel zapsal (a jak ho volí štítky pod polem).
@@ -19,6 +19,8 @@ pub enum DateKind {
     Estimated,
     Calculated,
     Period,
+    /// Některá číslice je nečitelná („28.4.19xx“).
+    Unclear,
     /// Text, kterému program nerozumí.
     Text,
 }
@@ -168,7 +170,7 @@ fn variant(kind: DateKind, base: Option<&PartialDate>, current: &Option<GenDate>
             (_, Some(d)) => between_open(d),
             (_, None) => prefix(tr!("gdate.between", from = '\u{1}', to = '\u{2}')),
         },
-        DateKind::Period | DateKind::Text => String::new(),
+        DateKind::Period | DateKind::Unclear | DateKind::Text => String::new(),
     }
 }
 
@@ -181,7 +183,9 @@ pub fn date_hint(text: &str) -> DateHint {
         Some(GenDate::Period { from, to }) => from.or(*to),
         _ => None,
     };
-    let understood = !matches!(date, Some(GenDate::Text(_)));
+    // štítky by nečitelné číslice přepsaly prvním možným datem
+    let unclear = unclear::read(text);
+    let understood = unclear.is_none() && !matches!(date, Some(GenDate::Text(_)));
     let variants = if understood {
         CHIPS
             .iter()
@@ -194,8 +198,20 @@ pub fn date_hint(text: &str) -> DateHint {
         Vec::new()
     };
     DateHint {
-        kind: date.as_ref().map(kind_of),
-        meaning: date.as_ref().and_then(meaning),
+        kind: if unclear.is_some() {
+            Some(DateKind::Unclear)
+        } else {
+            date.as_ref().map(kind_of)
+        },
+        meaning: match unclear {
+            // možné dny nemusí jít za sebou, proto ne „někdy v rozmezí“
+            Some(GenDate::Between { from, to }) => Some(tr!(
+                "datehint.unclear",
+                from = in_range(&from),
+                to = in_range(&to)
+            )),
+            _ => date.as_ref().and_then(meaning),
+        },
         problem: check_date(text),
         variants,
     }
@@ -232,6 +248,19 @@ mod tests {
         assert_eq!(text_of(&h, DateKind::Between), "mezi 1885 a 1890");
         assert_eq!(text_of(&h, DateKind::Exact), "1885");
         assert_eq!(h.meaning.as_deref(), Some("někdy v rozmezí 1885 až 1890"));
+    }
+
+    #[test]
+    fn explains_unreadable_digits() {
+        let h = date_hint("28.4.19x5");
+        assert_eq!(h.kind, Some(DateKind::Unclear));
+        assert_eq!(
+            h.meaning.as_deref(),
+            Some("nejdříve 28. dubna 1905, nejpozději 28. dubna 1995")
+        );
+        assert_eq!(h.problem, None);
+        assert!(h.variants.is_empty());
+        assert_eq!(date_hint("20xx").problem, None);
     }
 
     #[test]

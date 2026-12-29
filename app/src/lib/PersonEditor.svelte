@@ -24,7 +24,7 @@
   import { PERIOD_KINDS } from "./features/person-fields/periods";
   import { tx as fieldsTx } from "./features/person-fields/texts";
   import { emptyName } from "./edit";
-  import { yearOf } from "./util";
+  import { yearNumber } from "./util";
   import type { SlotAction } from "./features/card-edit/slots";
   import { createQuietCheck } from "./quietCheck.svelte";
   import { loadLimits } from "./features/check-limits/limits";
@@ -205,7 +205,7 @@
   const maxAge = loadLimits().max_age;
   const birthAge = $derived.by(() => {
     const birth = data.events.find((e) => (e.kind === "birth" || e.kind === "baptism") && e.date.trim());
-    const year = Number(yearOf(birth?.date));
+    const year = yearNumber(birth?.date, 9) ?? 0;
     // „194“ je při psaní nejspíš začátek roku 1940, rok před 1000 platí až po opuštění políčka
     if (year < 1000 && quiet.typing) return null;
     return year > 0 ? new Date().getFullYear() - year : null;

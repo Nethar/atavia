@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::calendar::Ymd;
 use crate::card::{MediaId, PersonCard, PersonRef};
-use crate::date::{GenDate, PartialDate};
+use crate::date::{GenDate, PartialDate, unclear};
 use crate::kin::{Link, link_label};
 use crate::model::{NameKind, PersonId, Sex};
 use crate::store::{Store, StoreError};
@@ -170,7 +170,12 @@ fn first_name(s: &Store, id: PersonId) -> Result<String, StoreError> {
 }
 
 fn year(text: Option<&str>) -> Option<i32> {
-    match GenDate::parse_legacy(text?)? {
+    let text = text?;
+    // „19xx“ není rok, který by šel ukázat
+    if unclear::year_text(text).is_some() {
+        return None;
+    }
+    match GenDate::parse_legacy(text)? {
         GenDate::Single { date, .. } => Some(date.year),
         GenDate::Between { from, .. } => Some(from.year),
         GenDate::Period { from, to } => from.or(to).map(|d: PartialDate| d.year),
@@ -180,6 +185,9 @@ fn year(text: Option<&str>) -> Option<i32> {
 
 /// Rok z volného textu („1925“, „asi 1925“, „1925–1930“): první tří- až čtyřmístné číslo.
 fn loose_year(text: &str) -> Option<i32> {
+    if unclear::year_text(text).is_some() {
+        return None;
+    }
     year(Some(text)).or_else(|| {
         text.split(|c: char| !c.is_ascii_digit())
             .find(|s| matches!(s.len(), 3 | 4))

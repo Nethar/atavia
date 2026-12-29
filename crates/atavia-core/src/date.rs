@@ -4,6 +4,8 @@
 
 use serde::{Deserialize, Serialize};
 
+pub mod unclear;
+
 /// Jednoduché datum, ve kterém může chybět den nebo měsíc.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub struct PartialDate {
@@ -47,6 +49,13 @@ pub enum DateQualifier {
     Before,
     After,
 }
+
+/// Rozmezí delší než tolik let neříká, kdy se událost stala („19xx“, „19x5“).
+pub(crate) const WIDE_RANGE: i32 = 10;
+
+/// Řadicí klíč události `e` v SQL jako [`GenDate::known_year`]: u dlouhého rozmezí NULL.
+pub(crate) const KNOWN_SORT_KEY: &str = "(CASE WHEN json_extract(e.date_json, '$.Between.to.year')
+    - json_extract(e.date_json, '$.Between.from.year') > 10 THEN NULL ELSE e.sort_key END)";
 
 /// Datum události.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -136,6 +145,31 @@ impl GenDate {
         inside && (exact(self) || narrower && !exact(old))
     }
 
+    /// Nejstarší a nejnovější možné datum; u jednoho data a období (podle jeho začátku) totéž.
+    pub fn ends(&self) -> Option<(PartialDate, PartialDate)> {
+        match self {
+            GenDate::Single { date, .. } => Some((*date, *date)),
+            GenDate::Between { from, to } => Some((*from, *to)),
+            GenDate::Period { from, to } => from.or(*to).map(|d| (d, d)),
+            GenDate::Text(_) => None,
+        }
+    }
+
+    /// Rok události, je-li znám aspoň zhruba; rozmezí delší než [`WIDE_RANGE`] let rok neurčuje.
+    pub fn known_year(&self) -> Option<i32> {
+        let (from, to) = self.ends()?;
+        (to.year - from.year <= WIDE_RANGE).then_some(from.year)
+    }
+
+    /// Rok z textu data tak, jak se má ukázat: „1890“, u nečitelné číslice „19xx“.
+    pub fn shown_year(text: &str) -> Option<String> {
+        if let Some(year) = unclear::year_text(text) {
+            return Some(year.to_string());
+        }
+        let (from, _) = GenDate::parse_legacy(text)?.ends()?;
+        Some(from.year.to_string())
+    }
+
     /// Klíč pro chronologické řazení (`None` u čistého textu).
     pub fn sort_key(&self) -> Option<i64> {
         match self {
@@ -217,16 +251,26 @@ fn fold(s: &str) -> String {
         .collect()
 }
 
-/// Rozebere datum typu `26.6.1917`, `?.6.1917`, `6.1917`, `1917`, `r. 1712`.
-/// Toleruje chyby ze staré verze (`12.3..1890`, `3.4 .1890`, `12.3:1890`).
-fn parse_simple(s: &str) -> Option<PartialDate> {
+/// Den, měsíc a rok, jak jsou napsané.
+fn parts(s: &str) -> Vec<&str> {
     let s = s.trim();
     let s = s.strip_prefix("r.").unwrap_or(s).trim();
     let s = s.strip_prefix("roku").unwrap_or(s).trim();
-    let parts: Vec<&str> = s
-        .split(|c: char| c == '.' || c == ':' || c == '/' || c.is_whitespace())
+    s.split(|c: char| c == '.' || c == ':' || c == '/' || c.is_whitespace())
         .filter(|p| !p.is_empty())
-        .collect();
+        .collect()
+}
+
+/// Přečtené datum a zda je v něm některá číslice nečitelná („19xx“).
+struct Read {
+    date: GenDate,
+    unclear: bool,
+}
+
+/// Rozebere datum typu `26.6.1917`, `?.6.1917`, `6.1917`, `1917`, `r. 1712`.
+/// Toleruje chyby ze staré verze (`12.3..1890`, `3.4 .1890`, `12.3:1890`).
+fn parse_simple(s: &str) -> Option<PartialDate> {
+    let parts = parts(s);
     if parts.is_empty() || parts.len() > 3 {
         return None;
     }
@@ -262,9 +306,24 @@ fn parse_simple(s: &str) -> Option<PartialDate> {
 }
 
 impl GenDate {
-    /// Převede datum zapsané v Ancestry 1 (česky i ve tvaru GEDCOM).
-    /// Vrátí `None` pro prázdný text nebo samotný otazník.
+    /// Převede datum zapsané v Ancestry 1 (česky i ve tvaru GEDCOM) nebo ve formuláři.
+    /// Vrátí `None` pro prázdný text nebo samotný otazník. Datum s nečitelnou číslicí
+    /// („28.4.19xx“) je rozmezí možných dnů, viz [`unclear`].
     pub fn parse_legacy(text: &str) -> Option<GenDate> {
+        read(text).map(|r| r.date)
+    }
+
+    /// Totéž; `unclear` se nastaví, když je v datu nečitelná číslice.
+    fn read_text(text: &str, unclear: &std::cell::Cell<bool>) -> Option<GenDate> {
+        let ends = |s: &str| {
+            parse_simple(s).map(|d| (d, d)).or_else(|| {
+                let found = unclear::Mask::parse(s)?.ends()?;
+                unclear.set(true);
+                Some(found)
+            })
+        };
+        let from_end = |s: &str| ends(s).map(|e| e.0);
+        let to_end = |s: &str| ends(s).map(|e| e.1);
         let raw = text.trim();
         if raw.is_empty() || raw.chars().all(|c| c == '?') {
             return None;
@@ -283,7 +342,7 @@ impl GenDate {
                 " a ", " and ", " und ", " et ", " e ", "-", "–", " – ", " - ",
             ] {
                 if let Some((a, b)) = rest.split_once(sep)
-                    && let (Some(from), Some(to)) = (parse_simple(a), parse_simple(b))
+                    && let (Some(from), Some(to)) = (from_end(a), to_end(b))
                 {
                     return Some(GenDate::Between { from, to });
                 }
@@ -296,12 +355,12 @@ impl GenDate {
             for sep in [" do ", " to ", " bis ", " a ", " ate "] {
                 if let Some((a, b)) = rest.split_once(sep) {
                     return Some(GenDate::Period {
-                        from: parse_simple(a),
-                        to: parse_simple(b),
+                        from: from_end(a),
+                        to: to_end(b),
                     });
                 }
             }
-            if let Some(from) = parse_simple(&rest) {
+            if let Some(from) = from_end(&rest) {
                 return Some(GenDate::Period {
                     from: Some(from),
                     to: None,
@@ -312,7 +371,7 @@ impl GenDate {
         if matches!(
             words.first(),
             Some(&("do" | "to" | "bis" | "jusqu'a" | "jusqu’a" | "jusqu'au" | "jusqu'en" | "ate"))
-        ) && let Some(to) = parse_simple(&words[1..].join(" "))
+        ) && let Some(to) = to_end(&words[1..].join(" "))
         {
             return Some(GenDate::Period {
                 from: None,
@@ -322,7 +381,7 @@ impl GenDate {
         // X – Y (tak období zapisuje import ze staré verze), i bez mezer „1885–1890“
         for sep in [" – ", " - ", " — ", "–", "—", "-"] {
             if let Some((a, b)) = folded.split_once(sep)
-                && let (Some(from), Some(to)) = (parse_simple(a), parse_simple(b))
+                && let (Some(from), Some(to)) = (from_end(a), to_end(b))
             {
                 return Some(GenDate::Period {
                     from: Some(from),
@@ -386,11 +445,35 @@ impl GenDate {
         };
         // „1890 ?“ = nejisté datum
         let (rest, uncertain) = match rest.strip_suffix('?') {
-            Some(r) if !r.trim().is_empty() && !r.trim_end().ends_with('.') => {
+            Some(r)
+                if !r.trim().is_empty()
+                    && !r.trim_end().ends_with('.')
+                    && unclear::Mask::parse(&rest).is_none() =>
+            {
                 (r.trim().to_string(), true)
             }
             _ => (rest, false),
         };
+        // „okolo 185x“, „před 195x“
+        if parse_simple(&rest).is_none()
+            && let Some((from, to)) = ends(&rest)
+        {
+            return Some(match qualifier {
+                DateQualifier::Before => GenDate::Single {
+                    date: to,
+                    qualifier,
+                },
+                DateQualifier::After => GenDate::Single {
+                    date: from,
+                    qualifier,
+                },
+                _ if from == to => GenDate::Single {
+                    date: from,
+                    qualifier,
+                },
+                _ => GenDate::Between { from, to },
+            });
+        }
         match parse_simple(&rest) {
             Some(date) => {
                 let qualifier = if uncertain && qualifier == DateQualifier::Exact {
@@ -403,6 +486,13 @@ impl GenDate {
             None => Some(GenDate::Text(raw.to_string())),
         }
     }
+}
+
+fn read(text: &str) -> Option<Read> {
+    let unclear = std::cell::Cell::new(false);
+    let date = GenDate::read_text(text, &unclear)?;
+    let unclear = unclear.get() && !matches!(date, GenDate::Text(_));
+    Some(Read { date, unclear })
 }
 
 #[cfg(test)]

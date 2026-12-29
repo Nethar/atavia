@@ -17,7 +17,8 @@ use crate::model::{PersonId, Sex};
 
 use super::MapProvider;
 use super::html::{h, map_link, person_link, person_name_link};
-use super::model::{Model, Person, exact, point};
+use super::model::{Model, Person, exact};
+use crate::calendar::age::{ends, single};
 
 /// Věk v celých letech mezi dvěma daty (bez měsíců se počítá jen z roků).
 pub(crate) fn age(from: PartialDate, to: PartialDate) -> Option<i32> {
@@ -49,12 +50,17 @@ fn moment(date: Option<&str>) -> Option<Moment> {
     Moment::of(&GenDate::parse_legacy(date?)?)
 }
 
+/// Datum, které není rozmezí (průměry z rozmezí by byly nesmyslné).
+fn known(text: &str) -> Option<PartialDate> {
+    single(ends(text)?)
+}
+
 fn birth(p: &Person) -> Option<PartialDate> {
-    p.card.person.birth.as_deref().and_then(point)
+    p.card.person.birth.as_deref().and_then(known)
 }
 
 fn death(p: &Person) -> Option<PartialDate> {
-    p.card.person.death.as_deref().and_then(point)
+    p.card.person.death.as_deref().and_then(known)
 }
 
 /// Nejdelší řada rodič → dítě mezi osobami na webu.
@@ -639,7 +645,7 @@ pub(crate) fn render(m: &Model, maps: MapProvider, main: Option<PersonId>) -> St
                     .iter()
                     .flat_map(|u| u.events.iter())
                     .filter(|e| e.kind == "marriage")
-                    .filter_map(|e| point(&e.date))
+                    .filter_map(|e| known(&e.date))
                     .min();
                 if let Some(a) = marriages.and_then(|d| age(b, d)) {
                     first_marriage.push(a);
@@ -649,7 +655,7 @@ pub(crate) fn render(m: &Model, maps: MapProvider, main: Option<PersonId>) -> St
                     .unions
                     .iter()
                     .flat_map(|u| u.children.iter())
-                    .filter_map(|c| c.birth.as_deref().and_then(point))
+                    .filter_map(|c| c.birth.as_deref().and_then(known))
                     .min();
                 if let Some(a) = child.and_then(|d| age(b, d)) {
                     first_child.push(a);
@@ -741,7 +747,9 @@ pub(crate) fn render(m: &Model, maps: MapProvider, main: Option<PersonId>) -> St
     let mut by_month = [[0usize; 12]; 3];
     let mut by_day = [[0usize; 7]; 3];
     let mut add = |kind: usize, text: &str| {
-        if let Some(d) = point(text)
+        // měsíc bývá známý i u nečitelného roku („28.4.19xx“)
+        if let Some((d, to)) = ends(text)
+            && d.month == to.month
             && let Some(mo) = d.month
             && (1..=12).contains(&mo)
         {

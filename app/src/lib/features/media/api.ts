@@ -9,7 +9,7 @@ import type { AppApi } from "../types";
 import type { CropOrder, CropPlan } from "./cropOnly";
 import { tx as placeTx } from "./placeTexts";
 import { tx } from "./texts";
-import { errorText } from "$lib/util";
+import { errorText, yearNumber } from "$lib/util";
 
 export type MediaKind = "photo" | "document" | "file" | "portrait";
 
@@ -197,7 +197,7 @@ export const SORT_ORDERS: SortOrder[] = ["own", "title", "year", "type"];
 /** Řazení jako v Ancestry 1: abecedně, chronologicky (podle roku), podle typu souboru. */
 export function sorted<T extends MediaItem>(items: T[], order: SortOrder): T[] {
   const byTitle = (a: T, b: T) => a.title.localeCompare(b.title, locale());
-  const year = (m: T) => Number(/\d{3,4}/.exec(m.year)?.[0] ?? Infinity);
+  const year = (m: T) => yearNumber(m.year) ?? Infinity;
   switch (order) {
     case "title":
       return [...items].sort(byTitle);
