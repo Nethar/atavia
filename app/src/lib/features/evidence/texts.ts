@@ -1,11 +1,11 @@
-// Texty volby „Co je doložené“ ve stromu předků.
+// Texty volby „Co je doložené“ ve stromu.
 import { localized } from "$lib/i18n";
 
 export const tx = localized({
   cs: {
-    /** Tlačítko na liště stromu předků a přepínač v panelu Nastavení stromu. */
+    /** Tlačítko na liště stromu a přepínač v panelu Nastavení stromu. */
     option: "Co je doložené",
-    optionTitle: "U každého předka barevně ukáže, jestli je u narození, svatby a úmrtí zápis z pramene, jen údaj, nebo nic",
+    optionTitle: "U každé osoby barevně ukáže, jestli je u narození, svatby a úmrtí zápis z pramene, jen údaj, nebo nic",
     /** Písmena řádků: jedno písmeno podle druhu zápisu v matrikách daného jazyka. */
     letters: { birth: "N", marriage: "O", death: "Z" },
     names: { birth: "narození", marriage: "svatba", death: "úmrtí" },
@@ -37,7 +37,7 @@ export const tx = localized({
   },
   sk: {
     option: "Čo je doložené",
-    optionTitle: "Pri každom predkovi farebne ukáže, či je pri narodení, sobáši a úmrtí zápis z prameňa, len údaj, alebo nič",
+    optionTitle: "Pri každej osobe farebne ukáže, či je pri narodení, sobáši a úmrtí zápis z prameňa, len údaj, alebo nič",
     letters: { birth: "N", marriage: "S", death: "Ú" },
     names: { birth: "narodenie", marriage: "sobáš", death: "úmrtie" },
     record: "máme zápis",
@@ -60,7 +60,7 @@ export const tx = localized({
   },
   en: {
     option: "What is documented",
-    optionTitle: "Colours each ancestor’s birth, marriage and death by whether you have a source record, only the fact, or nothing",
+    optionTitle: "Colours each person’s birth, marriage and death by whether you have a source record, only the fact, or nothing",
     letters: { birth: "B", marriage: "M", death: "D" },
     names: { birth: "birth", marriage: "marriage", death: "death" },
     record: "record found",
@@ -83,7 +83,7 @@ export const tx = localized({
   },
   de: {
     option: "Was belegt ist",
-    optionTitle: "Zeigt bei jedem Vorfahren farbig, ob es zu Geburt, Heirat und Tod einen Quelleneintrag, nur die Angabe oder nichts gibt",
+    optionTitle: "Zeigt bei jeder Person farbig, ob es zu Geburt, Heirat und Tod einen Quelleneintrag, nur die Angabe oder nichts gibt",
     letters: { birth: "G", marriage: "H", death: "T" },
     names: { birth: "Geburt", marriage: "Heirat", death: "Tod" },
     record: "Eintrag vorhanden",
@@ -106,7 +106,7 @@ export const tx = localized({
   },
   pl: {
     option: "Co jest udokumentowane",
-    optionTitle: "Przy każdym przodku pokazuje kolorem, czy do urodzenia, ślubu i zgonu jest zapis ze źródła, tylko dana, czy nic",
+    optionTitle: "Przy każdej osobie pokazuje kolorem, czy do urodzenia, ślubu i zgonu jest zapis ze źródła, tylko dana, czy nic",
     letters: { birth: "U", marriage: "M", death: "Z" },
     names: { birth: "urodzenie", marriage: "małżeństwo", death: "zgon" },
     record: "mamy zapis",
@@ -129,7 +129,7 @@ export const tx = localized({
   },
   fr: {
     option: "Ce qui est prouvé",
-    optionTitle: "Indique en couleur, pour chaque ancêtre, si la naissance, le mariage et le décès ont un acte, seulement une donnée, ou rien",
+    optionTitle: "Indique en couleur, pour chaque personne, si la naissance, le mariage et le décès ont un acte, seulement une donnée, ou rien",
     letters: { birth: "N", marriage: "M", death: "D" },
     names: { birth: "naissance", marriage: "mariage", death: "décès" },
     record: "acte trouvé",
@@ -152,7 +152,7 @@ export const tx = localized({
   },
   pt: {
     option: "O que está documentado",
-    optionTitle: "Mostra a cores, em cada antepassado, se o nascimento, o casamento e o óbito têm registo, só o dado, ou nada",
+    optionTitle: "Mostra a cores, em cada pessoa, se o nascimento, o casamento e o óbito têm registo, só o dado, ou nada",
     letters: { birth: "N", marriage: "C", death: "O" },
     names: { birth: "nascimento", marriage: "casamento", death: "óbito" },
     record: "temos o registo",
