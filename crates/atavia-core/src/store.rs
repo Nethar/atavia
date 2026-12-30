@@ -769,7 +769,7 @@ impl Store {
 
     /// `only` = seznam id jako JSON pole; `None` = všechny osoby.
     fn summaries_filtered(&self, only: Option<&str>) -> Result<Vec<PersonSummary>, StoreError> {
-        let mut stmt = self.conn.prepare_cached(
+        let mut stmt = self.conn.prepare_cached(&format!(
             "WITH ids AS (SELECT value AS id FROM json_each(coalesce(?1, '[]'))),
              birth AS (
                  SELECT person_id, date_text, date_json, sort_key, place_id,
@@ -791,7 +791,8 @@ impl Store {
                     EXISTS (SELECT 1 FROM event WHERE person_id = p.id AND kind = 'residence'),
                     EXISTS (SELECT 1 FROM event WHERE person_id = p.id AND kind = 'education'),
                     EXISTS (SELECT 1 FROM event WHERE person_id = p.id AND kind = 'occupation'),
-                    coalesce(nullif(trim(p.legacy_id), ''), CAST(p.id AS TEXT))
+                    coalesce(nullif(trim(p.legacy_id), ''), CAST(p.id AS TEXT)),
+                    {}
              FROM person p
              LEFT JOIN person_name n ON n.person_id = p.id AND n.kind = 'primary'
              LEFT JOIN person_name b ON b.person_id = p.id AND b.kind = 'birth'
@@ -799,7 +800,8 @@ impl Store {
              LEFT JOIN parents pa ON pa.person_id = p.id
              WHERE ?1 IS NULL OR p.id IN (SELECT id FROM ids)
              GROUP BY p.id",
-        )?;
+            crate::names::wedded_sql()
+        ))?;
         let rows = stmt
             .query_map([only], |r| {
                 let given: String = r.get(3)?;
@@ -840,6 +842,7 @@ impl Store {
                     given,
                     surname,
                     birth_surname,
+                    wedded: r.get(16)?,
                     birth: birth.filter(|s| !s.is_empty()),
                     death: death.filter(|s| !s.is_empty()),
                     ident: r.get(15)?,

@@ -588,6 +588,7 @@ fn surname_first(bio: &Biography, birth: bool) -> String {
         &p.surname,
         &p.birth_surname,
         p.sex,
+        p.wedded,
     ));
     super::with_years(&crate::card::PersonRef { name, ..p.clone() })
 }

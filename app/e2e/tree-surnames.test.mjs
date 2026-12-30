@@ -18,7 +18,7 @@ writeFileSync(
     "0 @I1@ INDI", "1 NAME Marie /Adamová/", "2 _MARNM Nováková", "1 SEX F", "1 FAMS @F1@",
     "0 @I2@ INDI", "1 NAME Petr /Novák/", "1 SEX M", "1 FAMS @F1@",
     "0 @I3@ INDI", "1 NAME Eva /Nováková/", "1 SEX F", "1 FAMC @F1@",
-    "0 @F1@ FAM", "1 HUSB @I2@", "1 WIFE @I1@", "1 CHIL @I3@",
+    "0 @F1@ FAM", "1 HUSB @I2@", "1 WIFE @I1@", "1 CHIL @I3@", "1 MARR Y",
     "0 TRLR",
   ].join("\n") + "\n",
 );

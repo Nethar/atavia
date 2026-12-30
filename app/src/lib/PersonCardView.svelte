@@ -47,6 +47,7 @@
     lifespan,
     mediaUrl,
     relationLabel,
+    secondSurname,
     unionLabel,
   } from "./labels";
   import type {
@@ -511,7 +512,7 @@
   const primary = $derived(card.names.find((n) => n.kind === "Primary") ?? card.names[0]);
   const birthName = $derived(card.names.find((n) => n.kind === "Birth"));
   // Při volbě Jména žen › Rodné příjmení je v nadpisu rodné příjmení a pod ním drobně
-  // příjmení po sňatku („provd.“), jinak naopak (jako v seznamu osob).
+  // příjmení po sňatku („provd.“, bez manželství „pozd.“), jinak naopak (jako v seznamu osob).
   const birthFirst = $derived(nameMode.birth && !!birthName?.surname && !!primary?.surname && birthName.surname !== primary.surname);
   const otherNames = $derived(card.names.filter((n) => n !== primary && !(birthFirst && n === birthName)));
   const titledName = $derived(
@@ -631,7 +632,7 @@
         {#if cardYears() && headYears(p)}<span class="years" title={lifespan(p)} data-name="years">{headYears(p)}</span>{/if}
       </div>
       {#if birthFirst}
-        <div class="muted" data-name="married">{p.sex === "Male" ? t().list.later : t().list.married} {primary.surname}</div>
+        <div class="muted" data-name="married">{secondSurname(p)}</div>
       {/if}
       {#each otherNames as n}
         <div class="muted">{nameKind(n.kind)} {[n.given, n.surname].filter(Boolean).join(" ")}</div>
