@@ -102,7 +102,11 @@ pub fn prepare() -> bool {
             std::env::set_var("TEMP", &temp);
         }
         if tauri::webview_version().is_err() {
-            windows::missing_webview();
+            if windows::too_old() {
+                windows::unsupported();
+            } else {
+                windows::missing_webview();
+            }
             return false;
         }
     }
@@ -196,6 +200,35 @@ mod windows {
     unsafe extern "system" {
         fn GetUserDefaultUILanguage() -> u16;
     }
+    #[link(name = "ntdll")]
+    unsafe extern "system" {
+        fn RtlGetVersion(info: *mut OsVersionInfo) -> i32;
+    }
+
+    /// `OSVERSIONINFOW` z Windows API.
+    #[repr(C)]
+    struct OsVersionInfo {
+        size: u32,
+        major: u32,
+        minor: u32,
+        build: u32,
+        platform: u32,
+        service_pack: [u16; 128],
+    }
+
+    /// Windows starší než 10. WebView2 pro ně Microsoft už nevydává, nabídnout stažení by nepomohlo.
+    pub fn too_old() -> bool {
+        let mut info = OsVersionInfo {
+            size: std::mem::size_of::<OsVersionInfo>() as u32,
+            major: 0,
+            minor: 0,
+            build: 0,
+            platform: 0,
+            service_pack: [0; 128],
+        };
+        // SAFETY: struktura má rozvržení OSVERSIONINFOW a vyplněnou velikost
+        unsafe { RtlGetVersion(&mut info) == 0 && info.major < 10 }
+    }
 
     fn message(text: &str, kind: u32) -> i32 {
         let wide = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<u16>>();
@@ -218,6 +251,18 @@ mod windows {
             0x1b => sk,
             _ => en,
         }
+    }
+
+    pub fn unsupported() {
+        let text = localized(
+            "Atavia potřebuje Windows 10 nebo novější.\n\nWindows 7 a 8 už nedostávají od Microsoftu \
+             součást WebView2, bez které Atavia nepoběží.",
+            "Atavia potrebuje Windows 10 alebo novší.\n\nWindows 7 a 8 už nedostávajú od Microsoftu \
+             súčasť WebView2, bez ktorej Atavia nepobeží.",
+            "Atavia requires Windows 10 or later.\n\nMicrosoft no longer provides the WebView2 \
+             component for Windows 7 and 8, and Atavia cannot run without it.",
+        );
+        message(text, MB_OK);
     }
 
     pub fn missing_webview() {
