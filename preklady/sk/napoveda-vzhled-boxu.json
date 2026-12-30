@@ -17,6 +17,7 @@
  "celá data, u žijící osoby jen * 9.12.1981 (šablona <strong>Jméno a data</strong>)": "celé dátumy, pri žijúcej osobe len * 9.12.1981 (šablóna <strong>Meno a dátumy</strong>)",
  "roz. {rodné příjmení}": "rod. {rodné příjmení}",
  "roz. Adamová; když rodné příjmení chybí, nevypíše se nic": "rod. Adamová; keď rodné priezvisko chýba, nevypíše sa nič",
+ "{křest}": "{křest}",
  "datum křtu; když chybí, první řádek poznámky ke křtu": "dátum krstu; keď chýba, prvý riadok poznámky ku krstu",
  "Značka nebo slovo těsně před údajem, který osoba nemá, totiž zmizí s ním.": "Značka alebo slovo tesne pred údajom, ktorý osoba nemá, totiž zmizne s ním.",
  "Popisek svatby": "Popisok sobáša",
