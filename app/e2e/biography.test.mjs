@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { By, byText, click, containing, driver, el, gone, inModal, modal, newTreeWithPerson, useApp, menu } from "./helpers.mjs";
+import { By, byText, click, containing, driver, el, gone, inModal, modal, newTreeWithPerson, settled, useApp, menu } from "./helpers.mjs";
 import { familyTree } from "./search-data.mjs";
 
 useApp();
@@ -69,6 +69,8 @@ test("kniha předků s čísly podle Kekuleho", async () => {
   await driver.executeScript("delete window.__bookSave");
   await menu("Tisk a export", "Kniha rodu (PDF)…");
   await modal();
+  // odhad velikosti knihy se doplní až po otevření a posune okno, klik by mohl minout
+  await settled();
   await (await inModal(By.xpath(".//label[contains(., 'Předci i potomci')]/input"))).click();
   await el(containing("počet generací platí na každou stranu"));
   await el(containing("V knize budou 2 osoby."));

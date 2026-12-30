@@ -242,7 +242,9 @@ fn wrap_by(text: &str, width: impl Fn(usize) -> f32, size: f32, bold: bool) -> V
     let mut lines = Vec::new();
     for para in text.split('\n') {
         let mut line = String::new();
-        for word in para.split_whitespace() {
+        // pevná mezera slova spojuje („(*\u{a0}1839)“)
+        let space = |c: char| c.is_whitespace() && c != '\u{a0}';
+        for word in para.split(space).filter(|w| !w.is_empty()) {
             let candidate = if line.is_empty() {
                 word.to_string()
             } else {
