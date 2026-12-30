@@ -146,9 +146,11 @@
       <Icon name={a.icon} size={sideBar.thin ? 19 : 20} /><span>{tx().short[a.id]}</span>
     </button>
   {/each}
-  <button class:over={!hidden.length} bind:this={moreButton} title={tx().moreTitle} aria-label={tx().moreTitle} aria-haspopup="menu" aria-expanded={!!more} onclick={showMore} data-more-actions>
-    <Icon name="more" size={sideBar.thin ? 19 : 20} /><span>{tx().more}</span>
-  </button>
+  {#if hidden.length}
+    <button bind:this={moreButton} title={tx().moreTitle} aria-label={tx().moreTitle} aria-haspopup="menu" aria-expanded={!!more} onclick={showMore} data-more-actions>
+      <Icon name="more" size={sideBar.thin ? 19 : 20} /><span>{tx().more}</span>
+    </button>
+  {/if}
   <button class="pick" bind:this={pickButton} title={full ? tx().editTitle : tx().addTitle} aria-label={full ? tx().editTitle : tx().addTitle} aria-haspopup="dialog" onclick={pick} data-pick-actions>
     <Icon name={full ? "pencil" : "plus"} size={16} />
   </button>

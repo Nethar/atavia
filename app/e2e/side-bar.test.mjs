@@ -149,7 +149,7 @@ test("co se nevejde, je pod Další; ve větším okně se to vrátí", async ()
   await driver.wait(fits, 3000);
   await driver.executeScript("document.querySelector('[data-bar-width]').click()");
   await resize(1000, (s) => s.length === 10, "do vysokého okna se vejdou všechna");
-  assert.equal(await driver.executeScript("return document.querySelector('[data-more-actions]').offsetHeight"), 0);
+  assert.equal((await driver.findElements(By.css("[data-more-actions]"))).length, 0);
   await driver.manage().window().setRect({ width: 1280, height: 800 });
   await setBar({ thin: false, actions: [] });
 });
