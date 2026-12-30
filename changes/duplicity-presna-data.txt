@@ -1,0 +1,1 @@
+Vylepšení: Možné duplicity nenabízejí dítě pojmenované po dříve zemřelém sourozenci a dvě různá přesná data už nepočítají jako shodu.

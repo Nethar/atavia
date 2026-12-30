@@ -563,6 +563,13 @@ fn compare(a: &Candidate, b: &Candidate) -> Option<(u32, Vec<String>)> {
         reasons.insert(0, tr!("duplicates.reason.same_name"));
     }
 
+    // Dítě dostávalo jméno po zemřelém sourozenci: kdo umřel dřív, než se druhý narodil, je někdo jiný.
+    let before =
+        |died: Option<i64>, born: Option<i64>| matches!((died, born), (Some(d), Some(b)) if d < b);
+    if before(a.death_day, b.birth_day) || before(b.death_day, a.birth_day) {
+        return None;
+    }
+
     // celé datum (ne jen rok) se shoduje
     let same_day = |a: Option<i64>, b: Option<i64>| a.is_some() && a == b;
     let born_same_day = same_day(a.birth_day, b.birth_day);
@@ -572,13 +579,15 @@ fn compare(a: &Candidate, b: &Candidate) -> Option<(u32, Vec<String>)> {
     }
 
     let mut evidence = 0u32;
+    // dvě různá celá data nejsou shoda, i když mají stejný rok
+    let other_day = |a: Option<i64>, b: Option<i64>| a.is_some() && b.is_some() && a != b;
     // o kolik se sníží zobrazená míra shody
     let mut discount = 0u32;
     // narození a úmrtí: rozdíl víc než 2 roky vylučuje
     if born_same_day {
         evidence += 30;
         reasons.push(tr!("duplicates.reason.birth_date"));
-    } else {
+    } else if !other_day(a.birth_day, b.birth_day) {
         let p = year_points(a.birth_year, b.birth_year, 20, 14)?;
         if p > 0 {
             evidence += p;
@@ -593,7 +602,7 @@ fn compare(a: &Candidate, b: &Candidate) -> Option<(u32, Vec<String>)> {
     if same_day(a.death_day, b.death_day) {
         evidence += 20;
         reasons.push(tr!("duplicates.reason.death_date"));
-    } else {
+    } else if !other_day(a.death_day, b.death_day) {
         let p = year_points(a.death_year, b.death_year, 12, 8)?;
         if p > 0 {
             evidence += p;

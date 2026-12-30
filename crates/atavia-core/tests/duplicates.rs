@@ -531,3 +531,71 @@ fn missing_surname_adds_nothing() {
         assert_eq!(two_siblings(jan, jan), Some(85));
     }
 }
+
+/// Dva Janové Hakové se stejnými rodiči a místem narození; data (narození, úmrtí).
+fn two_haks(a: (&str, &str), b: (&str, &str)) -> Option<(u32, Vec<String>)> {
+    let mut s = Store::in_memory().unwrap();
+    let father = s
+        .create_person(&person("Josef", "Hak", Sex::Male, "1770", ""))
+        .unwrap();
+    let mut family = None;
+    let mut ids = Vec::new();
+    for (birth, death) in [a, b] {
+        let mut p = person("Jan", "Hak", Sex::Male, birth, "Třebíč");
+        if !death.is_empty() {
+            p.events.push(EventData {
+                kind: "death".into(),
+                date: death.into(),
+                ..Default::default()
+            });
+        }
+        ids.push(
+            s.add_relative(father, Relative::Child { family }, &RelativeSource::New(p))
+                .unwrap(),
+        );
+        family = Some(s.person_card(father).unwrap().unwrap().unions[0].family_id);
+    }
+    s.find_duplicates()
+        .unwrap()
+        .into_iter()
+        .find(|p| (p.a.id, p.b.id) == (ids[0], ids[1]))
+        .map(|p| (p.score, p.reasons))
+}
+
+#[test]
+fn child_named_after_a_dead_sibling_is_someone_else() {
+    let first = ("18.8.1802", "11.10.1802");
+    let second = ("29.12.1803", "19.8.1804");
+    assert_eq!(two_haks(first, second), None);
+    assert_eq!(two_haks(second, first), None);
+    // druhý žil dál, jeho úmrtí není zapsané
+    assert_eq!(two_haks(first, ("29.12.1803", "")), None);
+    // bez přesného data úmrtí nebo narození jistota není
+    assert!(two_haks(("18.8.1802", "1802"), ("29.12.1803", "")).is_some());
+    assert!(two_haks(first, ("1803", "")).is_some());
+}
+
+#[test]
+fn two_different_exact_dates_are_not_a_match() {
+    let around = |found: Option<(u32, Vec<String>)>| {
+        let (score, reasons) = found.expect("dvojice se má nabídnout");
+        let around: Vec<String> = reasons
+            .into_iter()
+            .filter(|r| r.contains("kolem roku"))
+            .collect();
+        (score, around)
+    };
+    // stejní rodiče a místo dvojici udrží, data k ní nepřidají nic
+    assert_eq!(
+        around(two_haks(("3.4.1802", "5.6.1870"), ("4.4.1802", "6.6.1870"))),
+        (95, vec![])
+    );
+    // stačí, že jedno z dat přesné není
+    assert_eq!(
+        around(two_haks(("3.4.1802", ""), ("1802", ""))),
+        (100, vec!["narození kolem roku 1802".to_string()])
+    );
+    // jméno a různá přesná data v témže roce na nabídnutí nestačí
+    let none = [NOBODY; 2];
+    assert_eq!(two_jans(["3.4.1798", "17.9.1798"], none, none), None);
+}
