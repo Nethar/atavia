@@ -1,1 +1,2 @@
 Vylepšení: Možné duplicity nenabízejí dítě pojmenované po dříve zemřelém sourozenci a dvě různá přesná data už nepočítají jako shodu.
+Oprava: Možné duplicity braly vlastní značku ve jménu, třeba „%“, jako společné jméno a nabízely i lidi s různě pojmenovanými rodiči.

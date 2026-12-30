@@ -432,6 +432,12 @@ fn another_spelling_of_a_parent_keeps_the_pair() {
         // příjmení rodiče chybí
         ([("Josef", "", ""), ANNA], 75, "matka stejného jména"),
         ([JOSEF, ("Anna", "", "")], 75, "otec stejného jména"),
+        // vlastní značky ve jménu i příjmení
+        (
+            [("Josef %", "/Novák/", ""), ("Anna %", "//", "Dvořáková")],
+            80,
+            "rodiče stejného jména",
+        ),
         // zkratka, překlep a neznámé jméno
         ([("J.", "Novák", ""), ANNA], 75, "matka stejného jména"),
         ([("Josev", "Novák", ""), ANNA], 75, "matka stejného jména"),
@@ -598,4 +604,31 @@ fn two_different_exact_dates_are_not_a_match() {
     // jméno a různá přesná data v témže roce na nabídnutí nestačí
     let none = [NOBODY; 2];
     assert_eq!(two_jans(["3.4.1798", "17.9.1798"], none, none), None);
+}
+
+#[test]
+fn own_marks_in_names_are_not_a_match() {
+    // „%“ u křestního jména a „//“ místo příjmení po sňatku mají všichni
+    let josef = ("Josef %", "Novák", "");
+    let anna = ("Anna %", "//", "Dvořáková");
+    let vaclav = ("Václav %", "Novák", "");
+    let ruzena = ("Růžena %", "//", "Bokrová");
+    assert_reason(
+        two_jans(YEAR, [josef, anna], [josef, anna]),
+        80,
+        "rodiče stejného jména",
+    );
+    assert_eq!(two_jans(YEAR, [josef, anna], [vaclav, ruzena]), None);
+
+    let mut s = Store::in_memory().unwrap();
+    for birth_surname in ["Škarecká", "Vaculíková"] {
+        let mut p = person("Marie %", "//", Sex::Female, "1919", "");
+        p.names.push(Name {
+            surname: birth_surname.into(),
+            kind: NameKind::Birth,
+            ..Default::default()
+        });
+        s.create_person(&p).unwrap();
+    }
+    assert_eq!(pairs(&s), []);
 }
