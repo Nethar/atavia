@@ -35,7 +35,7 @@
   import { insertSnippet } from "$lib/snippets";
   import MenuBar from "$lib/menu/MenuBar.svelte";
   import { buildMenus } from "$lib/menu/layout";
-  import { nameMode, otherSurname, setBirthSurnameMode, shownSurname } from "$lib/nameDisplay.svelte";
+  import { nameMode, setBirthSurnameMode, shownSurname } from "$lib/nameDisplay.svelte";
   import { tx as nameModeTx } from "$lib/features/name-mode/texts";
   import { stepFont } from "$lib/features/theme/fontSize.svelte";
   import { missingRequest } from "$lib/features/coverage/request.svelte";
@@ -74,7 +74,7 @@
   import { newPersonForm } from "$lib/cardForm";
   import { applyPeopleDelta, newPersonData } from "$lib/edit";
   import { inlineCardEditing } from "$lib/features/card-edit/prefs.svelte";
-  import { lifespan } from "$lib/labels";
+  import { lifespan, secondSurname } from "$lib/labels";
   import { familyKeys, highlight, matches, sameNames, searchWords, withGroups, type ListExtra } from "$lib/peopleList";
   import { hasWord } from "$lib/wordMatch";
   import KinLegend from "$lib/features/highlight/KinLegend.svelte";
@@ -1352,7 +1352,7 @@
           </div>
         {/if}
         <ul class="people" class:compact bind:this={peopleList} use:virt.attach use:listKeys={{ select: (id) => { showInfo = false; go(id); }, items: virt.offsets ? listItems : undefined, selected: () => selected, reveal: (id) => virt.reveal(peopleList, `p${id}`) }}>
-          {#snippet other(p: PersonSummary)}{@const o = otherSurname(p)}{#if o}{" "}<span class="muted small">{o.kind === "born" ? t().list.born : o.kind === "later" ? t().list.later : t().list.married} {o.name}</span>{/if}{/snippet}
+          {#snippet other(p: PersonSummary)}{@const o = secondSurname(p)}{#if o}{" "}<span class="muted small">{o}</span>{/if}{/snippet}
           {#snippet hl(text: string)}{#each highlight(text, words) as piece}{#if piece.hit}<mark>{piece.text}</mark>{:else}{piece.text}{/if}{/each}{/snippet}
           {#if virt.range.top}<li class="spacer" aria-hidden="true" style:height="{virt.range.top}px"></li>{/if}
           {#key compact}

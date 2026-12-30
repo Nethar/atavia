@@ -77,7 +77,7 @@ test("odkazy v poznámkách jsou klikací", async () => {
 test("zobrazení rodného příjmení řadí a ukazuje podle zvoleného příjmení", async () => {
   // rodné příjmení je výchozí
   await driver.wait(async () => (await listNames())[0].startsWith("Adamová"), 5000);
-  assert.deepEqual(await listNames(), ["Adamová Marie provd. Nováková", "Bílá Eva"]);
+  assert.deepEqual(await listNames(), ["Adamová Marie pozd. Nováková", "Bílá Eva"]);
   // seznam podle příjmení má nadpisy skupin
   const groups = await driver.executeScript("return [...document.querySelectorAll('ul.people li.group span:first-child')].map((g) => g.textContent)");
   assert.deepEqual(groups, ["Adamová", "Bílá"]);

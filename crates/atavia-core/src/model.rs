@@ -218,6 +218,9 @@ pub struct PersonSummary {
     pub given: String,
     pub surname: String,
     pub birth_surname: String,
+    /// Má aspoň jedno manželství (druhé příjmení ženy je „provd.“, jinak „pozd.“).
+    #[serde(default)]
+    pub wedded: bool,
     pub sex: Sex,
     pub living: bool,
     pub birth: Option<String>,

@@ -59,10 +59,10 @@ export function displayName(p: PersonRef | null): string {
   return p?.name || t().common.noName;
 }
 
-/** Druhé příjmení osoby drobně u jména („roz. Dvořáková“, „provd. Nováková“), nebo prázdné. */
-export function secondSurname(p: PersonRef | null): string {
+/** Druhé příjmení osoby drobně u jména („roz. Dvořáková“, „provd. Nováková“, „pozd. Dvořák“), nebo prázdné. */
+export function secondSurname(p: Pick<PersonRef, "surname" | "birth_surname" | "sex" | "wedded"> | null): string {
   if (!p) return "";
-  const o = otherSurname({ surname: p.surname ?? "", birth_surname: p.birth_surname ?? "", sex: p.sex });
+  const o = otherSurname({ surname: p.surname ?? "", birth_surname: p.birth_surname ?? "", sex: p.sex, wedded: p.wedded });
   if (!o) return "";
   return `${o.kind === "born" ? t().list.born : o.kind === "later" ? t().list.later : t().list.married} ${o.name}`;
 }
