@@ -33,6 +33,13 @@ if (visitorOs) document.body.dataset.os = visitorOs;
   openForHash();
   addEventListener("hashchange", openForHash);
 
+  // Windows 7 se hlásí jako NT 6.1, Windows 8 a 8.1 jako 6.2 a 6.3, Windows 10 a 11 jako 10.0.
+  const oldWindows = document.getElementById("stare-windows");
+  if (oldWindows && /Windows NT [1-6]\./i.test(navigator.userAgent)) {
+    oldWindows.hidden = false;
+    more.open = true;
+  }
+
   const phone = document.getElementById("telefon");
   if (phone && visitorOs === "phone") {
     const url = "https://atavia.nethar.cz/stazeni.html";
