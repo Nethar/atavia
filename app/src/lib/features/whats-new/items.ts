@@ -19,4 +19,8 @@ export interface NewsItem {
 
 export const MAX_NEWS = 10;
 
-export const news: NewsItem[] = [];
+export const news: NewsItem[] = [
+  { id: "coverage", version: "next", help: "pokryti-predku" },
+  { id: "sidebar", version: "next", help: "levy-pruh" },
+  { id: "evidence", version: "next", help: "co-je-dolozene" },
+];
