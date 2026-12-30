@@ -1,0 +1,3 @@
+Nová funkce: V Nastavení → Ostatní vyberete země, kde pátráte. Časová osa podle nich ukáže i slovenské historické události.
+Vylepšení: Hledat online u slovenských obcí poradí, které matriky jsou na FamilySearch a kde požádat o zápisy po roce 1895.
+Vylepšení: Slovenské obce program pozná i podle maďarského názvu z matrik, třeba Nagyszombat jako Trnavu.

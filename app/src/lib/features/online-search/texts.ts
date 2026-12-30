@@ -29,8 +29,14 @@ export const tx = localized({
     viewingFree: "Prohlížení je zdarma, některé portály chtějí bezplatnou registraci.",
     openRegisters: "Otevřít matriky",
     borderHint: "Obce u hranic krajů mohou mít matriky v sousedním archivu.",
-    slovakia: (municipality: string) =>
-      `Slovenské matriky${municipality ? ` (i pro obec ${municipality})` : ""} jsou digitalizované na FamilySearch, odkaz je níže.`,
+    /** Slovenské církevní matriky; vedle textu je tlačítko na FamilySearch. */
+    slovakia: (municipality: string, records: string[]) =>
+      `Církevní matriky${municipality ? ` pro obec ${municipality}` : ""} jsou digitalizované na FamilySearch` +
+      (records.length ? `. Hledejte v nich ${records.join(", ")}.` : "."),
+    /** Zápisy po zavedení státních matrik v Uhrách. */
+    slovakiaCivil: (municipality: string, archive: string) =>
+      `Od 1. října 1895 vedly zápisy státní matriky a ty na internetu většinou nejsou. O výpis požádejte matriční úrad, pod který ${municipality || "obec"} patří.` +
+      (archive ? ` Starší knihy přebírá ${archive}.` : ""),
     noPlace: "Místo narození, sňatku ani úmrtí není vyplněné, takže nejde určit archiv. Hledat můžete na serverech níže.",
     unknownPlace: (place: string) =>
       `Místo „${place}“ není v seznamu obcí Česka a Slovenska, takže archiv nejde určit. Matriky bývají v archivu kraje, kam místo patřilo.`,
@@ -65,8 +71,12 @@ export const tx = localized({
     viewingFree: "Prezeranie je zadarmo, niektoré portály chcú bezplatnú registráciu.",
     openRegisters: "Otvoriť matriky",
     borderHint: "Obce pri hraniciach krajov môžu mať matriky v susednom archíve.",
-    slovakia: (municipality: string) =>
-      `Slovenské matriky${municipality ? ` (aj pre obec ${municipality})` : ""} sú digitalizované na FamilySearch, odkaz je nižšie.`,
+    slovakia: (municipality: string, records: string[]) =>
+      `Cirkevné matriky${municipality ? ` pre obec ${municipality}` : ""} sú digitalizované na FamilySearch` +
+      (records.length ? `. Hľadajte v nich ${records.join(", ")}.` : "."),
+    slovakiaCivil: (municipality: string, archive: string) =>
+      `Od 1. októbra 1895 viedli zápisy štátne matriky a tie na internete väčšinou nie sú. O výpis požiadajte matričný úrad, pod ktorý ${municipality || "obec"} patrí.` +
+      (archive ? ` Staršie knihy preberá ${archive}.` : ""),
     noPlace: "Miesto narodenia, sobáša ani úmrtia nie je vyplnené, takže sa nedá určiť archív. Hľadať môžete na serveroch nižšie.",
     unknownPlace: (place: string) =>
       `Miesto „${place}“ nie je v zozname obcí Česka a Slovenska, takže archív sa nedá určiť. Matriky bývajú v archíve kraja, kam miesto patrilo.`,
@@ -101,8 +111,12 @@ export const tx = localized({
     viewingFree: "Viewing is free; some portals ask for a free registration.",
     openRegisters: "Open parish registers",
     borderHint: "Villages near regional borders may have their registers in the neighbouring archive.",
-    slovakia: (municipality: string) =>
-      `Slovak parish registers${municipality ? ` (including ${municipality})` : ""} are digitised on FamilySearch; the link is below.`,
+    slovakia: (municipality: string, records: string[]) =>
+      `Parish registers${municipality ? ` for ${municipality}` : ""} are digitised on FamilySearch` +
+      (records.length ? `. Look for ${records.join(", ")}.` : "."),
+    slovakiaCivil: (municipality: string, archive: string) =>
+      `From 1 October 1895 records were kept by civil registry offices, and most of those are not online. Ask the registry office (matričný úrad) responsible for ${municipality || "the municipality"} for an extract.` +
+      (archive ? ` Older volumes are handed over to ${archive}.` : ""),
     noPlace: "No place of birth, marriage or death is filled in, so the archive cannot be determined. You can still search the sites below.",
     unknownPlace: (place: string) =>
       `“${place}” is not in the list of Czech and Slovak municipalities, so the archive cannot be determined. Registers are usually kept by the archive of the region the place belonged to.`,
@@ -137,8 +151,12 @@ export const tx = localized({
     viewingFree: "Die Einsicht ist kostenlos, manche Portale verlangen eine kostenlose Registrierung.",
     openRegisters: "Kirchenbücher öffnen",
     borderHint: "Orte nahe einer Bezirksgrenze können ihre Kirchenbücher im Nachbararchiv haben.",
-    slovakia: (municipality: string) =>
-      `Die slowakischen Kirchenbücher${municipality ? ` (auch für ${municipality})` : ""} sind bei FamilySearch digitalisiert, der Link steht unten.`,
+    slovakia: (municipality: string, records: string[]) =>
+      `Die Kirchenbücher${municipality ? ` für ${municipality}` : ""} sind bei FamilySearch digitalisiert` +
+      (records.length ? `. Suchen Sie darin: ${records.join(", ")}.` : "."),
+    slovakiaCivil: (municipality: string, archive: string) =>
+      `Ab dem 1. Oktober 1895 führten Standesämter die Register, und diese sind meist nicht online. Einen Auszug erhalten Sie beim Standesamt (matričný úrad), das für ${municipality || "die Gemeinde"} zuständig ist.` +
+      (archive ? ` Ältere Bände übernimmt ${archive}.` : ""),
     noPlace: "Geburts-, Heirats- und Sterbeort fehlen, daher lässt sich das Archiv nicht bestimmen. Auf den Seiten unten können Sie trotzdem suchen.",
     unknownPlace: (place: string) =>
       `„${place}“ steht nicht im Ortsverzeichnis Tschechiens und der Slowakei, daher lässt sich das Archiv nicht bestimmen. Kirchenbücher liegen meist im Archiv der Region, zu der der Ort gehörte.`,
@@ -173,8 +191,12 @@ export const tx = localized({
     viewingFree: "Przeglądanie jest bezpłatne, niektóre portale wymagają bezpłatnej rejestracji.",
     openRegisters: "Otwórz księgi metrykalne",
     borderHint: "Miejscowości przy granicach krajów mogą mieć księgi w sąsiednim archiwum.",
-    slovakia: (municipality: string) =>
-      `Słowackie księgi metrykalne${municipality ? ` (także dla miejscowości ${municipality})` : ""} są zdigitalizowane w FamilySearch, link jest poniżej.`,
+    slovakia: (municipality: string, records: string[]) =>
+      `Księgi metrykalne${municipality ? ` dla miejscowości ${municipality}` : ""} są zdigitalizowane w FamilySearch` +
+      (records.length ? `. Szukaj w nich: ${records.join(", ")}.` : "."),
+    slovakiaCivil: (municipality: string, archive: string) =>
+      `Od 1 października 1895 r. akta prowadziły urzędy stanu cywilnego i większości z nich nie ma w internecie. O odpis poproś urząd (matričný úrad) właściwy dla miejscowości${municipality ? ` ${municipality}` : ""}.` +
+      (archive ? ` Starsze księgi przejmuje ${archive}.` : ""),
     noPlace: "Nie wpisano miejsca urodzenia, ślubu ani zgonu, więc nie da się ustalić archiwum. Możesz szukać w serwisach poniżej.",
     unknownPlace: (place: string) =>
       `Miejscowości „${place}” nie ma w wykazie gmin Czech i Słowacji, więc nie da się ustalić archiwum. Księgi zwykle przechowuje archiwum regionu, do którego należała.`,
@@ -209,8 +231,12 @@ export const tx = localized({
     viewingFree: "La consultation est gratuite ; certains portails demandent une inscription gratuite.",
     openRegisters: "Ouvrir les registres",
     borderHint: "Les communes proches d'une limite régionale peuvent avoir leurs registres aux archives voisines.",
-    slovakia: (municipality: string) =>
-      `Les registres paroissiaux slovaques${municipality ? ` (y compris ${municipality})` : ""} sont numérisés sur FamilySearch ; le lien est ci-dessous.`,
+    slovakia: (municipality: string, records: string[]) =>
+      `Les registres paroissiaux${municipality ? ` de ${municipality}` : ""} sont numérisés sur FamilySearch` +
+      (records.length ? `. Cherchez-y : ${records.join(", ")}.` : "."),
+    slovakiaCivil: (municipality: string, archive: string) =>
+      `À partir du 1er octobre 1895, les actes ont été tenus par l’état civil et la plupart ne sont pas en ligne. Demandez un extrait au bureau d’état civil (matričný úrad) dont dépend ${municipality || "la commune"}.` +
+      (archive ? ` Les registres plus anciens sont versés à : ${archive}.` : ""),
     noPlace: "Aucun lieu de naissance, de mariage ou de décès n'est renseigné : impossible de déterminer les archives. Vous pouvez chercher sur les sites ci-dessous.",
     unknownPlace: (place: string) =>
       `« ${place} » ne figure pas dans la liste des communes tchèques et slovaques : impossible de déterminer les archives. Les registres sont en général conservés aux archives de la région dont dépendait le lieu.`,
@@ -245,8 +271,12 @@ export const tx = localized({
     viewingFree: "A consulta é gratuita; alguns portais pedem um registo gratuito.",
     openRegisters: "Abrir registos paroquiais",
     borderHint: "Localidades perto dos limites regionais podem ter os registos no arquivo vizinho.",
-    slovakia: (municipality: string) =>
-      `Os registos paroquiais eslovacos${municipality ? ` (incluindo ${municipality})` : ""} estão digitalizados no FamilySearch; a ligação está abaixo.`,
+    slovakia: (municipality: string, records: string[]) =>
+      `Os registos paroquiais${municipality ? ` de ${municipality}` : ""} estão digitalizados no FamilySearch` +
+      (records.length ? `. Procure neles: ${records.join(", ")}.` : "."),
+    slovakiaCivil: (municipality: string, archive: string) =>
+      `A partir de 1 de outubro de 1895, os registos passaram para o registo civil e a maioria não está online. Peça uma certidão à conservatória (matričný úrad) responsável por ${municipality || "essa localidade"}.` +
+      (archive ? ` Os livros mais antigos são entregues a: ${archive}.` : ""),
     noPlace: "Nenhum local de nascimento, casamento ou óbito está preenchido, por isso não é possível determinar o arquivo. Pode pesquisar nos sites abaixo.",
     unknownPlace: (place: string) =>
       `“${place}” não consta da lista de localidades da Chéquia e da Eslováquia, por isso não é possível determinar o arquivo. Os registos costumam estar no arquivo da região a que o local pertencia.`,

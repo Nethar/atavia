@@ -50,4 +50,18 @@ test("archiv zvlášť pro místo narození a úmrtí", async () => {
   await el(containing("a v nich narození, zemřelé."));
   assert.equal((await driver.findElements(byText("Otevřít matriky", "button"))).length, 1);
   assert.equal((await driver.findElements(By.css("[aria-modal] h5"))).length, 0);
+  await (await inModal(byText("Zavřít", "button"))).click();
+  await gone(By.css("[aria-modal]"));
+});
+
+test("slovenská obec: FamilySearch, maďarský název", async () => {
+  await newTreeWithPerson();
+  await place("Narození", "Nagyszombat");
+  await click(byText("Hledat online", "button"));
+  await modal();
+  await el(containing("Církevní matriky pro obec Trnava jsou digitalizované na FamilySearch"));
+  await inModal(byText("Otevřít matriky", "button"));
+  await inModal(byText("Matriky Slovenska", "button"));
+  await (await inModal(byText("Zavřít", "button"))).click();
+  await gone(By.css("[aria-modal]"));
 });

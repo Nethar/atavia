@@ -3,9 +3,11 @@
   // vlastní přidat, upravit a odebrat. Vlastní události si pamatuje počítač (localStorage),
   // ty se zaškrtnutím „jen pro tento rodokmen“ se uloží do souboru rodokmenu (jdou vrátit).
   import Modal from "$lib/Modal.svelte";
+  import CountryChoice from "../countries/CountryChoice.svelte";
+  import { countries } from "../countries/state.svelte";
   import type { AppApi } from "../types";
   import { tx } from "./texts";
-  import { DEFAULT_EVENTS, loadStored, loadTreeEvents, parseYear, saveStored, saveTreeEvents } from "./history";
+  import { defaultEvents, loadStored, loadTreeEvents, parseYear, saveStored, saveTreeEvents } from "./history";
   import type { HistoryEvent } from "./types";
 
   let { app, onclose, onchange }: { app: AppApi; onclose: () => void; onchange: () => void } = $props();
@@ -56,8 +58,9 @@
 
 <Modal title={tx().historyDialog} {onclose}>
   <h3>{tx().defaults}</h3>
+  <CountryChoice {onchange} />
   <ul class="defaults">
-    {#each DEFAULT_EVENTS as e (e.id)}
+    {#each defaultEvents(countries()) as e (e.id)}
       <li>
         <label>
           <input type="checkbox" checked={!off.includes(e.id)} onchange={(ev) => toggle(e.id, ev.currentTarget.checked)} />
