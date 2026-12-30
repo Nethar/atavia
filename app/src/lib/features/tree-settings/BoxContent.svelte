@@ -2,7 +2,7 @@
   // Oddíl „Co je v boxech“ v panelu Nastavení stromu: šablona údajů, portrét a popisek svatby.
   // Vlastní řádky a znění popisku se skládají v okně Obsah boxů (tlačítko dole).
   import { t } from "$lib/i18n";
-  import { DEFAULT_BOX, PRESETS, weddingShown, type BoxStyle } from "$lib/boxStyle";
+  import { DEFAULT_BOX, PRESETS, shapeOfPortrait, weddingShown, type BoxStyle } from "$lib/boxStyle";
     import { keepOwn, presetPatch, savedOwn, templateOf, type OwnStore } from "./template";
   import { plain } from "./plain";
   import { tx } from "./texts";
@@ -62,6 +62,13 @@
   <label class="check sub" title={t().boxStyle.portraitTopTitle}>
     <input type="checkbox" data-option="portrait-top" checked={!!style.portraitTop} onchange={(e) => onchange({ portraitTop: e.currentTarget.checked })} />
     {tx().portraitTop}
+  </label>
+  <!-- nevybraný tvar se řídí umístěním; výběr platí pro obě umístění -->
+  <label title={tx().portraitShapeTitle}>{tx().portraitShape}
+    <select value={shapeOfPortrait(style)} data-option="portrait-shape" onchange={(e) => onchange({ portraitShape: e.currentTarget.value as BoxStyle["portraitShape"] })}>
+      <option value="round">{tx().round}</option>
+      <option value="square">{tx().square}</option>
+    </select>
   </label>
 {/if}
 <label class="check" title={t().boxStyle.weddingTitle}>

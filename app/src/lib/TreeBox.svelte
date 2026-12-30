@@ -18,6 +18,7 @@
     h,
     photo = "color",
     portraitTop = false,
+    portraitShape,
     sample = false,
     tip = true,
     clipId,
@@ -28,6 +29,8 @@
     photo?: "color" | "gray" | "none";
     /** Portrét nad řádky (užší a vyšší box). */
     portraitTop?: boolean;
+    /** Vybraný tvar portrétu (chybí = podle umístění). */
+    portraitShape?: "round" | "square";
     /** Náhled vzhledu: místo chybějícího portrétu šedá silueta. */
     sample?: boolean;
     /** Bublina se jménem (i rodným příjmením) a daty po najetí myší; při tažení vypnutá. */
@@ -43,7 +46,7 @@
     return [{ text: given }, { text: surname, bold: true }, { text: years(node.person) }];
   });
   /** Kde je portrét a řádky (řádky svisle uprostřed boxu, případně pod portrétem). */
-  const geo = $derived(boxGeometry(w, node.headH ?? h, lines.length, portrait, portraitTop));
+  const geo = $derived(boxGeometry(w, node.headH ?? h, lines.length, portrait, portraitTop, portraitShape));
 </script>
 
 <g>

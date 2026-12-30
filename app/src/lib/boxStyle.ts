@@ -15,6 +15,7 @@ export interface BoxLine {
 }
 
 export type PhotoMode = "color" | "gray" | "none";
+export type PortraitShape = "round" | "square";
 
 export interface BoxStyle {
   lines: BoxLine[];
@@ -24,6 +25,8 @@ export interface BoxStyle {
   photo: PhotoMode;
   /** Portrét nad řádky s údaji (užší a vyšší box), jinak vlevo vedle nich. */
   portraitTop?: boolean;
+  /** Tvar portrétu pro obě umístění (chybí = podle umístění: nad jménem hranatý, vedle jména kulatý). */
+  portraitShape?: PortraitShape;
   /** Šablona popisku svatby (nejvýš dva řádky); prázdná = bez popisku. */
   wedding: string[];
   /** Děti zemřelé mladší než tolik let menší a šedě (chybí = vypnuto). */
@@ -154,6 +157,7 @@ export function normalizeStyle(raw: unknown): BoxStyle {
     auto: s.auto === undefined ? true : !!s.auto,
     photo: s.photo === "gray" || s.photo === "none" ? s.photo : "color",
     portraitTop: !!s.portraitTop,
+    ...(s.portraitShape === "round" || s.portraitShape === "square" ? { portraitShape: s.portraitShape } : {}),
     // uložený vzhled má popisek svatby vždy (i prázdný), chybí jen u výchozího
     wedding: Array.isArray(s.wedding) ? s.wedding.filter((l) => typeof l === "string").slice(0, 2) : [...DEFAULT_BOX.wedding],
     ...(youngLimit(s.youngDead) ? { youngDead: youngLimit(s.youngDead) } : {}),
@@ -197,6 +201,11 @@ export const PORTRAIT_TOP_H = 72;
 /** Je portrét nad řádky s údaji? */
 export function portraitOnTop(style: Pick<BoxStyle, "photo" | "portraitTop">): boolean {
   return !!style.portraitTop && style.photo !== "none";
+}
+
+/** Jaký tvar portrét má: vybraný, jinak podle umístění. */
+export function shapeOfPortrait(style: Pick<BoxStyle, "portraitTop" | "portraitShape">): PortraitShape {
+  return style.portraitShape ?? (style.portraitTop ? "square" : "round");
 }
 
 /** Odsazení textu od levého okraje boxu: vedle portrétu, nebo jen za pruhem pohlaví. */
@@ -541,6 +550,7 @@ export function decorate(layout: Layout, style: BoxStyle, d: Details): Layout {
     ...layout,
     photo: style.photo,
     portraitTop: portraitOnTop(style),
+    portraitShape: style.portraitShape,
     font: style.font,
     nodes: layout.nodes.map((n) => ({
       ...n,
@@ -583,7 +593,7 @@ export function labelSpot(e: Pick<Edge, "label" | "badge" | "inward"> & { mid: [
 
 /** Rozmístění portrétu a řádků v boxu osoby (obrazovka i tisk/export SVG). */
 export interface BoxGeometry {
-  /** Portrét: kruh vedle textu, nebo obdélník se zaoblenými rohy nahoře. */
+  /** Portrét: kruh, nebo obdélník se zaoblenými rohy. */
   image: { x: number; y: number; w: number; h: number; round: boolean } | null;
   textX: number;
   anchor: "start" | "middle";
@@ -591,20 +601,21 @@ export interface BoxGeometry {
   firstY: number;
 }
 
-export function boxGeometry(w: number, h: number, lineCount: number, portrait: boolean, top: boolean): BoxGeometry {
+export function boxGeometry(w: number, h: number, lineCount: number, portrait: boolean, top: boolean, shape?: PortraitShape): BoxGeometry {
   const textH = lineCount * 16 - 4;
+  const round = shapeOfPortrait({ portraitTop: top, portraitShape: shape }) === "round";
   if (top) {
     // portrét nahoře uprostřed, řádky pod ním na střed boxu (bez portrétu svisle uprostřed)
     const area = portrait ? PORTRAIT_TOP_H - 6 : 0;
     return {
-      image: portrait ? { x: w / 2 + 2 - 24, y: 9, w: 48, h: 58, round: false } : null,
+      image: !portrait ? null : round ? { x: w / 2 + 2 - 29, y: 9, w: 58, h: 58, round } : { x: w / 2 + 2 - 24, y: 9, w: 48, h: 58, round },
       textX: w / 2 + 2,
       anchor: "middle",
       firstY: area + (h - area - textH) / 2 + 9,
     };
   }
   return {
-    image: portrait ? { x: 10, y: h / 2 - 20, w: 40, h: 40, round: true } : null,
+    image: !portrait ? null : round ? { x: 10, y: h / 2 - 20, w: 40, h: 40, round } : { x: 10, y: h / 2 - 24, w: 40, h: 48, round },
     textX: portrait ? 58 : 14,
     anchor: "start",
     firstY: (h - textH) / 2 + 9,
