@@ -10,7 +10,9 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use rusqlite::{Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 
-use super::duplicate_parents::{Parents, ParentsMatch, compare_parents, known, known_given};
+use super::duplicate_parents::{
+    BirthSurname, Parents, ParentsMatch, compare_parents, known, known_given,
+};
 use crate::card::PersonRef;
 use crate::media::merge::{PersonRow, TreeData, read_tree, surname_base};
 use crate::model::PersonId;
@@ -364,12 +366,17 @@ pub(crate) fn given_match(a: &str, b: &str) -> GivenMatch {
 
 /// Příjmení k porovnání: bez přechýlení (Nováková → novák) a se sjednoceným pravopisem.
 pub(crate) fn surname_key(s: &str) -> String {
+    normalize(&surname_base(&super::fold(&surname_words(s))))
+}
+
+/// Příjmení bez vlastních značek a znaků okolo slov („/Čermáková/“ → „Čermáková“).
+pub(super) fn surname_words(s: &str) -> String {
     let words: Vec<&str> = s
         .split_whitespace()
         .map(letters_only)
         .filter(|w| !w.is_empty())
         .collect();
-    normalize(&surname_base(&super::fold(&words.join(" "))))
+    words.join(" ")
 }
 
 pub(crate) fn levenshtein(a: &str, b: &str) -> usize {
@@ -425,6 +432,8 @@ struct Candidate<'a> {
     /// Křestní jméno je opravdu zapsané, ne jen „?“, „neznámý“ nebo „syn“.
     named: bool,
     surnames: BTreeSet<String>,
+    /// Jisté rodné příjmení ženy.
+    birth_surname: BirthSurname,
     birth_year: Option<i64>,
     death_year: Option<i64>,
     /// Pořadové číslo dne narození a úmrtí, je-li datum celé a jisté.
@@ -479,6 +488,25 @@ fn kin(data: &TreeData, not_birth: &BTreeSet<(PersonId, PersonId)>) -> Kin {
     k
 }
 
+/// Zapsané rodné příjmení ženy. Stejné jako u partnera bývá příjmení po sňatku na špatném
+/// místě, a proto jisté není.
+fn birth_surname(data: &TreeData, row: &PersonRow, partners: &BTreeSet<PersonId>) -> BirthSurname {
+    if row.sex != "F" {
+        return BirthSurname::default();
+    }
+    let own = BirthSurname::new(row);
+    let of_partner = partners
+        .iter()
+        .filter_map(|p| data.persons.get(p))
+        .flat_map(|p| &p.names)
+        .any(|n| known(&n.surname) && own.is(&surname_key(&n.surname)));
+    if of_partner {
+        BirthSurname::default()
+    } else {
+        own
+    }
+}
+
 fn candidate<'a>(data: &'a TreeData, kin: &Kin, row: &'a PersonRow) -> Candidate<'a> {
     let given = row.primary().map(|n| n.given.clone()).unwrap_or_default();
     let named = known_given(&given);
@@ -489,6 +517,8 @@ fn candidate<'a>(data: &'a TreeData, kin: &Kin, row: &'a PersonRow) -> Candidate
         .map(|n| surname_key(&n.surname))
         .filter(|s| !s.is_empty())
         .collect();
+    let partners = kin.partners.get(&row.id).cloned().unwrap_or_default();
+    let birth_surname = birth_surname(data, row, &partners);
     let day = |kind: &str| row.event(kind)?.date()?.exact_day();
     let birth_parents = Parents::new(
         kin.birth_parents
@@ -507,6 +537,7 @@ fn candidate<'a>(data: &'a TreeData, kin: &Kin, row: &'a PersonRow) -> Candidate
         given,
         named,
         surnames,
+        birth_surname,
         birth_year: row.year("birth"),
         death_year: row.year("death"),
         birth_day: day("birth"),
@@ -517,7 +548,7 @@ fn candidate<'a>(data: &'a TreeData, kin: &Kin, row: &'a PersonRow) -> Candidate
             .map(|e| normalize(&e.place))
             .unwrap_or_default(),
         parents: kin.parents.get(&row.id).cloned().unwrap_or_default(),
-        partners: kin.partners.get(&row.id).cloned().unwrap_or_default(),
+        partners,
         children: kin.children.get(&row.id).cloned().unwrap_or_default(),
         birth_parents,
     }
@@ -556,6 +587,10 @@ fn compare(a: &Candidate, b: &Candidate) -> Option<(u32, Vec<String>)> {
     year_points(a.death_year, b.death_year, 0, 0)?;
     let given = given_match_keys(&a.given_key, &b.given_key);
     if a.named != b.named {
+        return None;
+    }
+    // třeba dvě manželky téhož muže se stejným křestním jménem
+    if a.birth_surname.differs(&b.birth_surname) {
         return None;
     }
     let mut name = match given {

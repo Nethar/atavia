@@ -632,3 +632,47 @@ fn own_marks_in_names_are_not_a_match() {
     }
     assert_eq!(pairs(&s), []);
 }
+
+/// Dvě Anny Novákové se stejným manželem Josefem Novákem a danými rodnými příjmeními.
+fn two_wives(birth_surnames: [&str; 2]) -> Option<u32> {
+    let mut s = Store::in_memory().unwrap();
+    let josef = s
+        .create_person(&person("Josef", "Novák", Sex::Male, "1700", ""))
+        .unwrap();
+    let ids = birth_surnames.map(|birth_surname| {
+        let mut p = person("Anna", "Nováková", Sex::Female, "", "");
+        p.events.clear();
+        if !birth_surname.is_empty() {
+            p.names.push(Name {
+                surname: birth_surname.into(),
+                kind: NameKind::Birth,
+                ..Default::default()
+            });
+        }
+        s.add_relative(josef, Relative::Partner, &RelativeSource::New(p))
+            .unwrap()
+    });
+    s.find_duplicates()
+        .unwrap()
+        .into_iter()
+        .find(|p| (p.a.id, p.b.id) == (ids[0], ids[1]))
+        .map(|p| p.score)
+}
+
+#[test]
+fn wives_with_different_birth_surnames_are_not_offered() {
+    assert_eq!(two_wives(["Hrušková", "Balcarová"]), None);
+    assert_eq!(two_wives(["Botková", "Kuběnská?"]), None);
+    for same in [
+        ["Botková", "Botková"],
+        // jiný pravopis
+        ["Botková", "Bodková"],
+        ["Dvořáková", "/Dworzak/"],
+        // jedno rodné příjmení chybí nebo je po manželovi
+        ["Botková", ""],
+        ["Botková", "?"],
+        ["Botková", "Nováková"],
+    ] {
+        assert_eq!(two_wives(same), Some(85), "{same:?}");
+    }
+}
