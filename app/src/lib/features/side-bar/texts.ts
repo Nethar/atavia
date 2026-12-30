@@ -45,7 +45,8 @@ export const tx = localized({
       merge: "GEDCOM",
       import: "Import",
       export: "Export",
-      backup: "Záloha",
+      backupFolder: "Záloha…",
+      backup: "Zálohovat",
     } as Record<ActionId, string>,
     long: {
       evidence: "Co je doložené",
@@ -64,7 +65,8 @@ export const tx = localized({
       merge: "Přidat z GEDCOM do otevřeného",
       import: "Nový rodokmen z GEDCOM",
       export: "Uložit do GEDCOM",
-      backup: "Záloha do složky",
+      backupFolder: "Záloha do složky",
+      backup: "Zálohovat znovu",
     } as Record<ActionId, string>,
   },
   sk: {
@@ -102,7 +104,8 @@ export const tx = localized({
       merge: "GEDCOM",
       import: "Import",
       export: "Export",
-      backup: "Záloha",
+      backupFolder: "Záloha…",
+      backup: "Zálohovať",
     },
     long: {
       evidence: "Čo je doložené",
@@ -121,7 +124,8 @@ export const tx = localized({
       merge: "Pridať z GEDCOM do otvoreného",
       import: "Nový rodokmeň z GEDCOM",
       export: "Uložiť do GEDCOM",
-      backup: "Záloha do priečinka",
+      backupFolder: "Záloha do priečinka",
+      backup: "Zálohovať znova",
     },
   },
   en: {
@@ -159,7 +163,8 @@ export const tx = localized({
       merge: "GEDCOM",
       import: "Import",
       export: "Export",
-      backup: "Backup",
+      backupFolder: "Backup…",
+      backup: "Back up",
     },
     long: {
       evidence: "What is documented",
@@ -178,7 +183,8 @@ export const tx = localized({
       merge: "Add from GEDCOM to the open tree",
       import: "New family tree from GEDCOM",
       export: "Save to GEDCOM",
-      backup: "Backup to folder",
+      backupFolder: "Backup to folder",
+      backup: "Back up again",
     },
   },
   de: {
@@ -216,7 +222,8 @@ export const tx = localized({
       merge: "GEDCOM",
       import: "Import",
       export: "Export",
-      backup: "Sicherung",
+      backupFolder: "Backup…",
+      backup: "Sichern",
     },
     long: {
       evidence: "Was belegt ist",
@@ -235,7 +242,8 @@ export const tx = localized({
       merge: "Aus GEDCOM zum offenen Stammbaum hinzufügen",
       import: "Neuer Stammbaum aus GEDCOM",
       export: "Als GEDCOM speichern",
-      backup: "Sicherung in Ordner",
+      backupFolder: "Sicherung in Ordner",
+      backup: "Erneut sichern",
     },
   },
   pl: {
@@ -273,7 +281,8 @@ export const tx = localized({
       merge: "GEDCOM",
       import: "Import",
       export: "Eksport",
-      backup: "Kopia",
+      backupFolder: "Kopia…",
+      backup: "Zrób kopię",
     },
     long: {
       evidence: "Co jest udokumentowane",
@@ -292,7 +301,8 @@ export const tx = localized({
       merge: "Dodaj z GEDCOM do otwartego drzewa",
       import: "Nowe drzewo z GEDCOM",
       export: "Zapisz do GEDCOM",
-      backup: "Kopia zapasowa do folderu",
+      backupFolder: "Kopia zapasowa do folderu",
+      backup: "Zrób kopię ponownie",
     },
   },
   fr: {
@@ -330,7 +340,8 @@ export const tx = localized({
       merge: "GEDCOM",
       import: "Importer",
       export: "Exporter",
-      backup: "Copie",
+      backupFolder: "Copie…",
+      backup: "Sauver",
     },
     long: {
       evidence: "Ce qui est prouvé",
@@ -349,7 +360,8 @@ export const tx = localized({
       merge: "Ajouter depuis un GEDCOM à l’arbre ouvert",
       import: "Nouvel arbre depuis un GEDCOM",
       export: "Enregistrer en GEDCOM",
-      backup: "Sauvegarde dans un dossier",
+      backupFolder: "Sauvegarde dans un dossier",
+      backup: "Sauvegarder à nouveau",
     },
   },
   pt: {
@@ -387,7 +399,8 @@ export const tx = localized({
       merge: "GEDCOM",
       import: "Importar",
       export: "Exportar",
-      backup: "Cópia",
+      backupFolder: "Cópia…",
+      backup: "Repetir",
     },
     long: {
       evidence: "O que está documentado",
@@ -406,7 +419,8 @@ export const tx = localized({
       merge: "Adicionar de GEDCOM à árvore aberta",
       import: "Nova árvore a partir de GEDCOM",
       export: "Guardar em GEDCOM",
-      backup: "Cópia de segurança para pasta",
+      backupFolder: "Cópia de segurança para pasta",
+      backup: "Repetir a cópia",
     },
   },
 });
