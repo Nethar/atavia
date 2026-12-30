@@ -5,6 +5,8 @@ export interface PersonSummary {
   given: string;
   surname: string;
   birth_surname: string;
+  /** Má aspoň jedno manželství. */
+  wedded?: boolean;
   sex: Sex;
   living: boolean;
   birth: string | null;
@@ -80,6 +82,8 @@ export interface PersonRef {
   given?: string;
   surname?: string;
   birth_surname?: string;
+  /** Má aspoň jedno manželství. */
+  wedded?: boolean;
 }
 
 export interface EventDetail {

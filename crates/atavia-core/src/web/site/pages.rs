@@ -2063,10 +2063,12 @@ fn person_page(c: &Ctx, p: &Person, i: usize) -> SiteFile {
         h(&full_name(p))
     );
     if birth_name.is_some() && show_married {
+        // „provdaná“ jen u ženy s manželstvím, jinak „později“
+        let sex = if r.wedded { r.sex } else { Sex::Unknown };
         let _ = write!(
             s,
             r#"<p class="subtitle">{} {}</p>"#,
-            l10n_sex("web.person.married_as", r.sex),
+            l10n_sex("web.person.married_as", sex),
             h(married)
         );
     } else if let Some(bn) = birth_name {

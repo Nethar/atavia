@@ -230,9 +230,9 @@ export const cs = {
     compact: "Kompaktní seznam (osoba na jednom řádku)",
     /** Za jménem vdané ženy, např. „Nováková roz. Dvořáková“. */
     born: "roz.",
-    /** Za rodným příjmením, když se ukazuje rodné: „Nováková provd. Dvořáková“. */
+    /** Za rodným příjmením vdané ženy, když se ukazuje rodné: „Nováková provd. Dvořáková“. */
     married: "provd.",
-    /** Za rodným příjmením muže, který později nosil jiné: „Novák pozd. Dvořák“. */
+    /** Za rodným příjmením muže nebo nesezdané ženy s pozdějším jiným příjmením: „Novák pozd. Dvořák“. */
     later: "pozd.",
     filledTitle: (p: number) => `Vyplněno ${p} % důležitých údajů`,
     /** Popis táhla mezi seznamem a kartou (pro čtečky obrazovky). */

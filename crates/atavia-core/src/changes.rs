@@ -202,6 +202,11 @@ impl<'c> Analysis<'c> {
                         self.rows.insert((table.clone(), *id));
                     }
                     self.touched.people.extend(person);
+                    if table == "event" {
+                        // zapsaný sňatek dělá ze svazku manželství i u obou partnerů
+                        self.families
+                            .extend(idx("family_id").map(ints).unwrap_or_default());
+                    }
                     if table == "family_child" {
                         // dítě přibylo nebo ubylo: rodiče se v seznamu nemění,
                         // počet rodičů dítěte ano (person_id už je zahrnuté)
@@ -250,6 +255,16 @@ impl<'c> Analysis<'c> {
                 .optional()?
             {
                 self.touched.people.insert(p);
+            }
+        }
+        for (_, id) in self.rows.iter().filter(|(table, _)| table == "event") {
+            if let Some(Some(f)) = conn
+                .query_row("SELECT family_id FROM event WHERE id = ?1", [id], |r| {
+                    r.get::<_, Option<i64>>(0)
+                })
+                .optional()?
+            {
+                self.families.insert(f);
             }
         }
         for family in &self.families {

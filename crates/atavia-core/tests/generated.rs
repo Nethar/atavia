@@ -508,7 +508,26 @@ fn edits_report_exact_changes() {
         let id = ids[rng.below(ids.len() as u64) as usize];
         let fam = rng.below(8) as usize;
         s.track_changes();
-        let _ = match rng.below(9) {
+        let _ = match rng.below(11) {
+            // jiný druh svazku nebo zapsaný sňatek mění „provd.“ obou partnerů
+            n @ (9 | 10) => {
+                let unions = s.person_card(id).unwrap().unwrap().unions;
+                let Some(u) = unions.first() else { continue };
+                let kind = if rng.below(2) == 0 {
+                    UnionKind::Partners
+                } else {
+                    UnionKind::Married
+                };
+                let mut wedding = Vec::new();
+                if n == 10 {
+                    wedding.push(EventData {
+                        kind: "marriage".into(),
+                        date: "1.2.1880".into(),
+                        ..Default::default()
+                    });
+                }
+                s.update_family(u.family_id, kind, &wedding)
+            }
             0 => s
                 .add_relative(
                     id,

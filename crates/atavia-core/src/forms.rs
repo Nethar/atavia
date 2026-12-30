@@ -156,8 +156,9 @@ fn rows(card: Option<&PersonCard>) -> (String, Vec<Row>) {
             .join(" ");
             // rodné příjmení má vlastní řádek, příjmení po sňatku by jinak chybělo
             let other = if crate::names::birth_surnames() {
-                let sex = card.map_or(Sex::Unknown, |c| c.person.sex);
-                crate::names::other_surname(&n.surname, &birth_name, sex)
+                let (sex, wedded) =
+                    card.map_or((Sex::Unknown, false), |c| (c.person.sex, c.person.wedded));
+                crate::names::other_surname(&n.surname, &birth_name, sex, wedded)
             } else {
                 String::new()
             };

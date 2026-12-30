@@ -36,19 +36,30 @@ pub fn full_name(given: &str, surname: &str, birth_surname: &str) -> String {
 }
 
 /// Druhé příjmení v závorce za jméno (s mezerou na začátku): „ (roz. Dvořáková)“, při
-/// rodných příjmeních „ (provd. Nováková)“, u muže „ (pozd. Dvořák)“. Prázdné, když
-/// osoba druhé příjmení nemá.
-pub fn other_surname(surname: &str, birth_surname: &str, sex: Sex) -> String {
+/// rodných příjmeních „ (provd. Nováková)“, u muže a u ženy bez manželství „ (pozd. Dvořák)“.
+/// Prázdné, když osoba druhé příjmení nemá. `wedded` = osoba má aspoň jedno manželství
+/// ([`wedded_sql`]).
+pub fn other_surname(surname: &str, birth_surname: &str, sex: Sex, wedded: bool) -> String {
     let (surname, birth) = (surname.trim(), birth_surname.trim());
     if surname.is_empty() || birth.is_empty() || surname == birth {
         String::new()
     } else if !birth_surnames() {
         tr!("common.born_surname", surname = birth)
-    } else if sex == Sex::Male {
+    } else if sex == Sex::Male || !wedded {
         tr!("common.later_surname", surname = surname)
     } else {
         tr!("common.married_surname", surname = surname)
     }
+}
+
+/// SQL podmínka, že osoba `p` má aspoň jeden svazek Manželství (i rozvedené); svazek Partneři
+/// se zapsaným sňatkem je manželství stejně jako ve stromu.
+pub(crate) fn wedded_sql() -> String {
+    format!(
+        "EXISTS (SELECT 1 FROM family f WHERE (f.partner1 = p.id OR f.partner2 = p.id)
+            AND ({}) <> 'partners')",
+        crate::tree::UNION_KIND_SQL
+    )
 }
 
 pub(crate) fn pick<'a>(birth_mode: bool, surname: &'a str, birth: &'a str) -> &'a str {

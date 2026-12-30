@@ -19,12 +19,12 @@ use rusqlite::OptionalExtension;
 
 use serde::{Deserialize, Serialize};
 
-use crate::calendar::age::{ends, range_text, years_range, years_text};
+use crate::calendar::age::{Years, range_text, years_between, years_text};
 use crate::calendar::doc::page_mark;
 use crate::card::{CardEvent, MediaId, PersonCard, PersonRef, Union};
 use crate::date::{DateQualifier, GenDate, PartialDate};
 use crate::i18n::join_and;
-use crate::kin::{Link, link_label};
+use crate::kin::{BloodRel, Link, RelName, link_label, relationship_name};
 use crate::model::{PersonId, Sex};
 use crate::store::{Store, StoreError};
 use crate::web::site::{capitalize_first, parent_label, relation_label};
@@ -104,6 +104,20 @@ fn point(text: &str) -> Option<PartialDate> {
         GenDate::Between { from, .. } => Some(from),
         GenDate::Period { from, to } => from.or(to),
         GenDate::Text(_) => None,
+    }
+}
+
+/// Klíč pro řazení na časové ose; „po 1908“ je až za vším, co se v roce 1908 stalo.
+fn timeline_key(text: &str) -> Option<i64> {
+    match GenDate::parse_legacy(text)? {
+        GenDate::Single {
+            date,
+            qualifier: DateQualifier::After,
+        } => Some(
+            PartialDate::ymd(date.year, date.month.unwrap_or(12), date.day.unwrap_or(31))
+                .sort_key(),
+        ),
+        _ => point(text).map(|d| d.sort_key()),
     }
 }
 
@@ -191,6 +205,12 @@ fn date_phrase(text: &str) -> String {
                 DateQualifier::Estimated | DateQualifier::Calculated => {
                     tr!("bio.estimated", date = form("bio.form.estimated"))
                 }
+                DateQualifier::Before if date.month.is_none() => {
+                    tr!("bio.before_year", year = date.year)
+                }
+                DateQualifier::After if date.month.is_none() => {
+                    tr!("bio.after_year", year = date.year)
+                }
                 DateQualifier::Before => tr!("bio.before", date = form("bio.form.before")),
                 DateQualifier::After => tr!("bio.after", date = form("bio.form.after")),
             }
@@ -211,6 +231,31 @@ fn date_phrase(text: &str) -> String {
             to: Some(t),
         }) => tr!("bio.until", date = short(t)),
         _ => tr!("bio.date_text", text = text),
+    }
+}
+
+/// Datum do závorky za údajem: „1850“, „3. 3. 1850“, „od 1942“, „od 1942 do 1950“.
+fn date_note(text: &str) -> String {
+    let text = text.trim();
+    match GenDate::parse_legacy(text) {
+        _ if crate::date::unclear::read(text).is_some() => text.to_string(),
+        Some(GenDate::Single {
+            date,
+            qualifier: DateQualifier::Exact,
+        }) => short(date),
+        _ => date_phrase(text),
+    }
+}
+
+/// Bydliště s poznámkou za obcí: „Brno, Dlouhá 12“.
+fn residence(e: &CardEvent) -> String {
+    let (place, note) = (e.place.trim(), e.description.trim());
+    if place.is_empty() || place == note {
+        note.to_string()
+    } else if note.is_empty() {
+        place.to_string()
+    } else {
+        format!("{place}, {note}")
     }
 }
 
@@ -259,12 +304,12 @@ fn card_birth_surnames(card: &mut PersonCard) {
     }
 }
 
-/// Krátký zápis osoby s roky života: „Jan Novák (1850–1922)“.
+/// Krátký zápis osoby s roky života: „Jan Novák (1850–1922)“. Za hvězdičkou a křížkem je pevná mezera, aby nezůstaly samy na konci řádku.
 fn with_years(p: &PersonRef) -> String {
     match (year_of(p.birth.as_deref()), year_of(p.death.as_deref())) {
         (None, None) => p.name.clone(),
-        (Some(b), None) => format!("{} (* {b})", p.name),
-        (None, Some(d)) => format!("{} († {d})", p.name),
+        (Some(b), None) => format!("{} (*\u{a0}{b})", p.name),
+        (None, Some(d)) => format!("{} (†\u{a0}{d})", p.name),
         (Some(b), Some(d)) => format!("{} ({b}–{d})", p.name),
     }
 }
@@ -723,15 +768,7 @@ impl<'a> Writer<'a> {
     }
 
     fn child_item(&self, p: &PersonRef) -> String {
-        let given = p.name.clone();
-        let years = match (year_of(p.birth.as_deref()), year_of(p.death.as_deref())) {
-            (None, None) => String::new(),
-            (Some(b), None) => format!(" (* {b})"),
-            (None, Some(d)) => format!(" († {d})"),
-            (Some(b), Some(d)) => format!(" ({b}–{d})"),
-        };
-        let item = format!("{given}{years}");
-        self.refs.child(p.id, item)
+        self.refs.child(p.id, with_years(p))
     }
 
     fn write(&mut self, roles: &[(String, String)]) {
@@ -851,13 +888,13 @@ impl<'a> Writer<'a> {
             .iter()
             .filter(|e| e.kind == "residence")
             .filter_map(|e| {
-                let p = e.place.trim();
-                let p = if p.is_empty() {
-                    e.description.trim()
-                } else {
-                    p
-                };
-                (!p.is_empty()).then(|| p.to_string())
+                let place = residence(e);
+                let date = date_note(&e.date);
+                match (place.is_empty(), date.is_empty()) {
+                    (true, _) => None,
+                    (false, true) => Some(place),
+                    (false, false) => Some(format!("{place} ({date})")),
+                }
             })
             .collect();
         if !places.is_empty() {
@@ -954,11 +991,11 @@ impl<'a> Writer<'a> {
         let mut para = Vec::new();
         if let Some(d) = first(&card.events, "death") {
             let (date, place) = when_where(d);
-            let age = match (birth.and_then(|b| ends(&b.date)), ends(&d.date)) {
-                (Some(b), Some(x)) => years_range(b, x, age_between)
-                    .map(|years| years_text("bio.age", years))
-                    .unwrap_or_default(),
-                _ => String::new(),
+            let age = match birth.and_then(|b| years_between(&b.date, &d.date, age_between)) {
+                Some(Years::Between(min, max)) => years_text("bio.age", (min, max)),
+                Some(Years::AtLeast(n)) => trn!("bio.age_min", n),
+                Some(Years::AtMost(n)) => trn!("bio.age_max", n),
+                None => String::new(),
             };
             let s = trs!("bio.died", sex, date = date, place = place, age = age);
             para.push(self.sentence(s, Some(d.id)));
@@ -1070,6 +1107,7 @@ impl Store {
         if let Some(pf) = card.parents.first() {
             ids.extend([&pf.father, &pf.mother].into_iter().flatten().map(|p| p.id));
         }
+        ids.extend(siblings(card).iter().map(|(_, p)| p.id));
         for u in &card.unions {
             ids.extend(u.partner.as_ref().map(|p| p.id));
             ids.extend(u.children.iter().map(|c| c.id));
@@ -1106,18 +1144,50 @@ impl Store {
     }
 }
 
-/// Časová osa: vlastní události, svazky, narození dětí a úmrtí blízkých za života.
+/// Sourozenci s pojmenováním vztahu („bratr“, „nevlastní sestra“), každý jednou. Stejně jako
+/// v knize rodu jen z rodiny vlastních rodičů, tedy ne děti nevlastního rodiče odjinud.
+fn siblings(card: &PersonCard) -> Vec<(String, &PersonRef)> {
+    let mut seen = HashSet::from([card.person.id]);
+    let mut out = Vec::new();
+    for pf in card.parents.iter().filter(|pf| pf.relation == "birth") {
+        let paternal = pf.own_father().map(|_| &pf.paternal_half_siblings);
+        let maternal = pf.own_mother().map(|_| &pf.maternal_half_siblings);
+        let half = paternal.into_iter().chain(maternal).flatten();
+        let all = pf.siblings.iter().map(|p| (false, p));
+        for (half, p) in all.chain(half.map(|p| (true, p))) {
+            if seen.insert(p.id) {
+                let label = relationship_name(&RelName::Blood(BloodRel {
+                    ga: 1,
+                    gb: 1,
+                    sex: p.sex,
+                    half,
+                    side: None,
+                }));
+                out.push((label, p));
+            }
+        }
+    }
+    out
+}
+
+/// Časová osa: vlastní události, svazky, narození dětí a za života osoby i narození
+/// sourozenců a úmrtí blízkých.
 fn timeline(card: &PersonCard, relatives_detail: &RelativeDetails) -> Vec<TimelineItem> {
-    let me = &card.person;
-    let birth = first(&card.events, "birth").and_then(|e| point(&e.date));
-    let death = first(&card.events, "death").and_then(|e| point(&e.date));
+    let born = first(&card.events, "birth").map(|e| e.date.as_str());
+    let birth = born.and_then(point).map(|d| d.sort_key());
+    let death = first(&card.events, "death").and_then(|e| timeline_key(&e.date));
     let mut items = Vec::new();
-    let born = first(&card.events, "birth").and_then(|e| ends(&e.date));
-    let age = |date: &str| match (born, ends(date)) {
-        (Some(b), Some(d)) => years_range(b, d, age_between).map(range_text),
-        _ => None,
+    let age = |date: &str| {
+        Some(match years_between(born?, date, age_between)? {
+            Years::Between(min, max) => range_text((min, max)),
+            Years::AtLeast(n) => tr!("bio.at_least", n = n),
+            Years::AtMost(n) => tr!("bio.at_most", n = n),
+        })
     };
     let detail = |e: &CardEvent| {
+        if e.kind == "residence" {
+            return residence(e);
+        }
         [e.description.trim(), e.place.trim()]
             .into_iter()
             .filter(|s| !s.is_empty())
@@ -1125,8 +1195,7 @@ fn timeline(card: &PersonCard, relatives_detail: &RelativeDetails) -> Vec<Timeli
             .join(", ")
     };
     let mut push = |date: &str, text: String, detail: String, own: bool| {
-        let p = point(date);
-        let Some(sort) = p.map(|p| p.sort_key()) else {
+        let Some(sort) = timeline_key(date) else {
             if own && !date.trim().is_empty() {
                 items.push(TimelineItem {
                     date: date.trim().to_string(),
@@ -1182,23 +1251,41 @@ fn timeline(card: &PersonCard, relatives_detail: &RelativeDetails) -> Vec<Timeli
             }
         }
     }
-    // úmrtí blízkých jen za života osoby
+    // narození sourozenců a úmrtí blízkých jen za života osoby
     let within = |d: &Option<String>| -> Option<String> {
         let date = d.as_ref()?;
-        let p = point(date)?;
-        if birth.is_some_and(|b| p.sort_key() < b.sort_key())
-            || death.is_some_and(|x| p.sort_key() > x.sort_key())
-        {
+        let at = timeline_key(date)?;
+        if birth.is_some_and(|b| at < b) || death.is_some_and(|x| at > x) {
             return None;
         }
         Some(date.clone())
     };
+    // bez data narození osoby nejde poznat, kdo se narodil po ní a kdo zemřel dřív
+    let siblings = if birth.is_some() {
+        siblings(card)
+    } else {
+        Vec::new()
+    };
+    for (rel, p) in &siblings {
+        if let Some(b) = within(&p.birth) {
+            push(
+                &b,
+                trs!("bio.tl.born", Some(p.sex), relation = rel, name = p.name),
+                relatives_detail
+                    .get(&p.id)
+                    .map(|d| d.0.clone())
+                    .unwrap_or_default(),
+                false,
+            );
+        }
+    }
     let mut relatives: Vec<(String, &PersonRef)> = Vec::new();
     if let Some(pf) = card.parents.first() {
         for p in [&pf.father, &pf.mother].into_iter().flatten() {
             relatives.push((link_label(Link::Parent(p.sex)), p));
         }
     }
+    relatives.extend(siblings);
     for u in &card.unions {
         if let Some(p) = &u.partner {
             relatives.push((link_label(Link::Partner(&u.kind, p.sex)), p));
@@ -1220,7 +1307,6 @@ fn timeline(card: &PersonCard, relatives_detail: &RelativeDetails) -> Vec<Timeli
             );
         }
     }
-    let _ = me;
     items.sort_by_key(|i| (i.sort, !i.own));
     items
 }
