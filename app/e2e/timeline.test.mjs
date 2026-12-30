@@ -117,3 +117,15 @@ test("země, kde pátrám: slovenské události", async () => {
   await driver.executeScript("localStorage.removeItem('researchCountries')");
   await closeModal();
 });
+
+test("v tmavé podobě je osa na obrazovce tmavá", async () => {
+  const paper = () => driver.executeScript("return document.querySelector('.scroll svg > rect')?.getAttribute('fill')");
+  await openTool("Časová osa…");
+  await el(By.css(".scroll svg"));
+  const was = await driver.executeScript("const s = document.documentElement.dataset.scheme; document.documentElement.dataset.scheme = 'light'; return s");
+  await driver.wait(async () => (await paper()) === "#ffffff", 5000);
+  await driver.executeScript("document.documentElement.dataset.scheme = 'dark'");
+  await driver.wait(async () => /^#[1-3]/.test(await paper()), 5000);
+  await driver.executeScript("document.documentElement.dataset.scheme = arguments[0]", was);
+  await closeModal();
+});

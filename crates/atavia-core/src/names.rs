@@ -1,4 +1,4 @@
-//! Které příjmení se ukazuje u jména osoby (volba Nastavení › Vzhled › Jména žen):
+//! Které příjmení se ukazuje u jména osoby (volba Nastavení › Jména a příjmení › Jména žen):
 //! rodné (výchozí v programu), nebo příjmení po sňatku. Volbu nastavuje rozhraní příkazem
 //! `set_birth_surnames` při spuštění a po každé změně, stejně jako jazyk; dokud ji
 //! nenastaví, skládá jádro jména s příjmením po sňatku.

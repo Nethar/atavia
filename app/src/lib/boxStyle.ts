@@ -384,7 +384,7 @@ const personKey = { get: tokenKey };
 const unionKey = { get: tokenKey };
 
 /**
- * Příjmení do boxu. {příjmení} se řídí volbou Nastavení › Vzhled › Jména žen (jako v Ancestry 1
+ * Příjmení do boxu. {příjmení} se řídí volbou Nastavení › Jména a příjmení › Jména žen (jako v Ancestry 1
  * „Zobrazovat rodné příjmení“), {rodné příjmení} a {příjmení po sňatku} jsou pevné a
  * {rodné (po sňatku)}, {po sňatku (rodné)} ukážou obě, druhé v závorce, jen když se liší.
  */

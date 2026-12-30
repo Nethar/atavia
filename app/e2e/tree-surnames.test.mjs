@@ -1,4 +1,4 @@
-// Příjmení v boxech stromu: {příjmení} se řídí volbou Jména žen (Nastavení › Vzhled),
+// Příjmení v boxech stromu: {příjmení} se řídí volbou Jména žen (Nastavení › Jména a příjmení),
 // {rodné (po sňatku)} a {po sňatku (rodné)} ukážou druhé příjmení v závorce, jen když
 // se liší. Data jsou syntetická.
 import { after, test } from "node:test";

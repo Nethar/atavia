@@ -50,7 +50,7 @@ export function mediaUrl(id: number): string {
   return mediaVersion() ? `${url}?r=${mediaVersion()}` : url;
 }
 
-/** Jméno osoby s příjmením podle volby Nastavení › Vzhled › Jména žen. */
+/** Jméno osoby s příjmením podle volby Nastavení › Jména a příjmení › Jména žen. */
 export function displayName(p: PersonRef | null): string {
   if (p && p.given !== undefined && (p.surname || p.birth_surname)) {
     const name = [p.given, shownSurname({ surname: p.surname ?? "", birth_surname: p.birth_surname ?? "" })].filter(Boolean).join(" ");

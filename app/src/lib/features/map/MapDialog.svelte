@@ -190,7 +190,7 @@
   }
 </script>
 
-<Modal title={tx().title} {onclose} wide>
+<Modal title={tx().title} {onclose} full>
   <div class="controls">
     <label>
       {tx().who}
@@ -291,7 +291,7 @@
   .years { display: inline-flex; gap: 0.35rem; align-items: center; }
   .years input[type="range"] { width: 10rem; }
   .year { min-width: 2.6rem; font-variant-numeric: tabular-nums; }
-  .body { display: grid; grid-template-columns: 1fr 15rem; gap: 0.75rem; height: min(60vh, 34rem); }
+  .body { display: grid; grid-template-columns: 1fr clamp(15rem, 22%, 22rem); grid-template-rows: minmax(0, 1fr); gap: 0.75rem; flex: 1; min-height: 14rem; }
   .mapbox { min-width: 0; min-height: 0; }
   aside { overflow-y: auto; font-size: 0.9rem; }
   h3 { margin: 0 0 0.4rem; font-size: 1rem; }

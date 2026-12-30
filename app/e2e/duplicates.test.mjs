@@ -34,7 +34,7 @@ test("možné duplicity najdou variantu jména a sloučí osoby", async () => {
   await el(containing("Ponechat"));
   await (await inModal(byText("Sloučit", "button"))).click();
   await el(containing("nenašly žádné osoby"));
-  await (await inModal(byText("Zrušit", "button"))).click();
+  await (await inModal(byText("Zavřít", "button"))).click();
   await gone(By.css("[aria-modal]"));
   await el(containing("2 z 2 osob"));
 
@@ -48,7 +48,7 @@ test("sloučit s… z karty osoby a nejsou totožné", async () => {
   await openTool("Možné duplicity…");
   await (await inModal(byText("Nejsou totožné", "button"))).click();
   await el(containing("nenašly žádné osoby"));
-  await (await inModal(byText("Zrušit", "button"))).click();
+  await (await inModal(byText("Zavřít", "button"))).click();
   await gone(By.css("[aria-modal]"));
 
   const name = await (await el(By.css("h1"))).getText();

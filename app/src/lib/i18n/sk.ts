@@ -663,7 +663,7 @@ const messages: Translation = {
   },
   boxTokenHints: {
     given: "Krstné meno (aj viac mien, napr. Ján Karol).",
-    surname: "Priezvisko. Pri ženách rodné alebo po sobáši podľa voľby Nastavenia › Vzhľad › Mená žien.",
+    surname: "Priezvisko. Pri ženách rodné alebo po sobáši podľa voľby Nastavenia › Mená a priezviská › Mená žien.",
     birth_surname: "Rodné priezvisko (pri ženách za slobodna).",
     married_surname: "Priezvisko po sobáši; kto ho nemá zapísané, má údaj prázdny.",
     birth_married: "Rodné priezvisko a v zátvorke priezvisko po sobáši, len keď sa líši. Napr. Dvořáková (Nováková).",
@@ -720,7 +720,7 @@ const messages: Translation = {
     addLine: "+ Riadok",
     customTitle: "Vlastný údaj osoby (Rodokmeň › Názvy vlastných údajov)",
     example: (value: string) => `Ukážka: ${value}`,
-    tokensHint: "Kliknutím vložíte údaj do vybraného riadku. Riadok, v ktorom nie je vyplnený žiadny údaj, zostane prázdny. Priezvisko sa u žien riadi voľbou Nastavenia › Vzhľad › Mená žien; rodné priezvisko a priezvisko po sobáši sú pevné. Text pred údajom k nemu patrí: keď osoba údaj nemá, nevypíše sa ani on (napr. ‚† ‘ pri žijúcich). Text so zátvorkami zostáva.",
+    tokensHint: "Kliknutím vložíte údaj do vybraného riadku. Riadok, v ktorom nie je vyplnený žiadny údaj, zostane prázdny. Priezvisko sa u žien riadi voľbou Nastavenia › Mená a priezviská › Mená žien; rodné priezvisko a priezvisko po sobáši sú pevné. Text pred údajom k nemu patrí: keď osoba údaj nemá, nevypíše sa ani on (napr. ‚† ‘ pri žijúcich). Text so zátvorkami zostáva.",
     autoTitle: "Každý box je široký podľa svojho textu, dlhé mená sa neskracujú",
     portrait: "Portrét:",
     color: "farebne",

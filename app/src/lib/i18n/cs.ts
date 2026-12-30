@@ -804,7 +804,7 @@ export const cs = {
   /** Vysvětlení údajů v okně Obsah boxů (po najetí myší na čip). */
   boxTokenHints: {
     given: "Křestní jméno (i více jmen, např. Jan Karel).",
-    surname: "Příjmení. U žen rodné, nebo po sňatku podle volby Nastavení › Vzhled › Jména žen.",
+    surname: "Příjmení. U žen rodné, nebo po sňatku podle volby Nastavení › Jména a příjmení › Jména žen.",
     birth_surname: "Rodné příjmení (u žen za svobodna).",
     married_surname: "Příjmení po sňatku; kdo ho nemá zapsané, má údaj prázdný.",
     birth_married: "Rodné příjmení a v závorce příjmení po sňatku, jen když se liší. Např. Dvořáková (Nováková).",
@@ -863,7 +863,7 @@ export const cs = {
     addLine: "+ Řádek",
     customTitle: "Vlastní údaj osoby (Rodokmen › Názvy vlastních údajů)",
     example: (value: string) => `Ukázka: ${value}`,
-    tokensHint: "Kliknutím vložíte údaj do vybraného řádku. Řádek, ve kterém není žádný údaj vyplněný, zůstane prázdný. Příjmení se u žen řídí volbou Nastavení › Vzhled › Jména žen; rodné příjmení a příjmení po sňatku jsou pevná. Text před údajem k němu patří: když osoba údaj nemá, nevypíše se ani on (např. ‚† ‘ u žijících). Text se závorkami zůstává.",
+    tokensHint: "Kliknutím vložíte údaj do vybraného řádku. Řádek, ve kterém není žádný údaj vyplněný, zůstane prázdný. Příjmení se u žen řídí volbou Nastavení › Jména a příjmení › Jména žen; rodné příjmení a příjmení po sňatku jsou pevná. Text před údajem k němu patří: když osoba údaj nemá, nevypíše se ani on (např. ‚† ‘ u žijících). Text se závorkami zůstává.",
     autoTitle: "Každý box je široký podle svého textu, dlouhá jména se nezkracují",
     portrait: "Portrét:",
     color: "barevně",

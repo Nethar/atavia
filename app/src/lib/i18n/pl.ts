@@ -672,7 +672,7 @@ const messages: Translation = {
   },
   boxTokenHints: {
     given: "Imię (także kilka, np. Jan Karol).",
-    surname: "Nazwisko. U kobiet rodowe lub po ślubie według opcji Ustawienia › Wygląd › Nazwiska kobiet.",
+    surname: "Nazwisko. U kobiet rodowe lub po ślubie według opcji Ustawienia › Imiona i nazwiska › Nazwiska kobiet.",
     birth_surname: "Nazwisko rodowe (u kobiet panieńskie).",
     married_surname: "Nazwisko po ślubie; puste, jeśli nie jest wpisane.",
     birth_married: "Nazwisko rodowe, a w nawiasie po ślubie, tylko gdy się różnią. Np. Nowak (Kowalska).",
@@ -729,7 +729,7 @@ const messages: Translation = {
     addLine: "+ Wiersz",
     customTitle: "Własne pole osoby (Drzewo › Nazwy własnych pól)",
     example: (value: string) => `Przykład: ${value}`,
-    tokensHint: "Kliknięcie wstawia dane do wybranego wiersza. Wiersz, w którym żadne dane nie są wypełnione, pozostanie pusty. U kobiet nazwisko zależy od ustawienia Ustawienia › Wygląd › Nazwiska kobiet; nazwisko rodowe i po ślubie są stałe. Tekst przed danymi należy do nich: gdy osoba ich nie ma, tekst też się nie wypisze (np. „† ” u żyjących). Tekst z nawiasami zostaje zawsze.",
+    tokensHint: "Kliknięcie wstawia dane do wybranego wiersza. Wiersz, w którym żadne dane nie są wypełnione, pozostanie pusty. U kobiet nazwisko zależy od ustawienia Ustawienia › Imiona i nazwiska › Nazwiska kobiet; nazwisko rodowe i po ślubie są stałe. Tekst przed danymi należy do nich: gdy osoba ich nie ma, tekst też się nie wypisze (np. „† ” u żyjących). Tekst z nawiasami zostaje zawsze.",
     autoTitle: "Każda ramka jest tak szeroka jak jej tekst, długie imiona nie są skracane",
     portrait: "Portret:",
     color: "kolorowy",
