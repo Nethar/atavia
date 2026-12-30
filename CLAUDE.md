@@ -23,13 +23,17 @@
   `nohup bash .github/scripts/cloud-setup.sh >/tmp/cloud-setup.log 2>&1 &`. Doinstaluje knihovny
   a nástroje a obnoví zkompilované závislosti. Než se začne kompilovat nebo testovat, počká se na
   `/tmp/cloud-setup.done`; kód se mezitím dá číst a psát. Pro texty, nápovědu a web není potřeba.
-- Před commitem jen kontroly, kterých se změna týká; všechno ostatní ověří CI v PR:
-  - změna v `crates/`, `app/src-tauri/` nebo `Cargo.*`: `cargo fmt --all`,
-    `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`,
-  - změna v `app/` mimo `src-tauri`: v `app/` `npm run check` a `node --test "src/**/*.test.mjs"`,
-  - změna ovládání: z testů `app/e2e` jen soubory, kterých se týká (ne celá sada),
-  - jen texty, nápověda nebo web: nic z toho není potřeba.
-  Kontroly Rustu se bez změny Rustu lokálně nepouštějí. PR se spojuje, až projde celé CI.
+- **Testy běží v cloudovém vlákně, ne na GitHubu.** GitHub u PR ani po spojení nic nepouští, aby se nespotřebovával
+  strojový čas dvakrát. Pouští se jen to, čeho se změna týká; všechno najednou se ověří před každým vydáním:
+  1. při práci jen potřebné testy (`cargo test`, `npm run check`, jednotlivé soubory `app/e2e`),
+  2. před spojením PR začlenit `origin/main` (jen když od poslední kontroly přibyl) a pustit
+     `.github/scripts/pr-check.sh [soubor s popisem PR]`. Kontroly si vybere podle změněných souborů (texty, nápověda
+     a web jsou hotové hned, Rust jen při změně Rustu) a na konci vypíše, které testy ovládání pustit,
+  3. testy ovládání pustit přesně podle toho výpisu přes `.github/scripts/e2e-all.sh` (změna v jedné funkci = její testy
+     a základní průchod, zásah do společných částí = celá sada, asi 12 minut). Nahodilý pád se má najít a opravit,
+  4. mění-li se práce se soubory nebo se systémem, skript navrhne i testy na Windows (workflow Testy ovládání na větvi).
+     Jinak se workflow ručně nepouštějí a zkušební workflow (hlavně na macOS) jen po dohodě se správcem.
+  PR se spojuje, když tohle prošlo; výsledek (co běželo) se napíše do popisu PR.
 
 ## Paralelní vývoj
 
@@ -65,8 +69,8 @@ Na programu pracuje souběžně víc větví. Aby se nepotkávaly, platí:
   který se spojí hned, a teprve na něm staví.
 - **Větve a PR:** každý blok má vlastní větev `claude/<blok>` a menší PR do `main`
   (jeden PR = jedna ucelená část). `main` se do větve začleňuje (`git merge origin/main`,
-  ne rebase sdílených větví) jen při konfliktu nebo když je větev hodně pozadu: každé
-  začlenění spustí znovu celé CI. Spojuje se squash merge, až projde CI. Konflikt ve sdíleném
+  ne rebase sdílených větví) až před závěrečnou kontrolou a spojením. Spojuje se squash merge, až projde `pr-check.sh`
+  a testy ovládání, které vypíše. Konflikt ve sdíleném
   souboru se řeší ve prospěch obou změn, nikdy zahozením cizí.
 - **Číslo verze** má tvar `2.x.y`: `2` navazuje na Ancestry 2 (dřívější název), `x` se zvyšuje jen při velkých změnách
   (zatím `0`), `y` roste s každým vydáním a s novým `x` začíná znovu od `0`. `y` zvyšuje
@@ -75,7 +79,7 @@ Na programu pracuje souběžně víc větví. Aby se nepotkávaly, platí:
   souborech najednou (`Cargo.toml`, `Cargo.lock`, `app/package.json`, `app/package-lock.json`,
   `tauri.conf.json`); nové `x` se nastaví v PR `node .github/scripts/version.mjs 2.1.0` a vyjde
   přesně jako 2.1.0 (automat nové `x` nezvyšuje, dokud nevyjde; další vydání pak 2.1.1 …).
-  Ručně čísla verzí neupravovat. CI ověří, že všude souhlasí. Vydání, web i program ukazují
+  Ručně čísla verzí neupravovat. `pr-check.sh` ověří, že všude souhlasí. Vydání, web i program ukazují
   stejné číslo. **Spojení do `main` nic nevydává.** Workflow Vydání se spouští jen ručně
   (`workflow_dispatch`) a jen na výslovný pokyn správce; vydání pak obsahuje všechno, co se
   v `main` nasbíralo od minulé verze (vydání `nightly`), jiná vydání nejsou. Web (`site/`,
@@ -85,7 +89,7 @@ Na programu pracuje souběžně víc větví. Aby se nepotkávaly, platí:
   každý neprázdný řádek je jedna věta česky pro uživatele, bez technických podrobností
   a čísla verze. Každý řádek začíná druhem změny: `Nová funkce: …`, `Vylepšení: …` nebo `Oprava: …`
   (oprava = jen chyba, která dřív nefungovala; předpona se na webu odstraní, slovo „Opraveno“ do věty nepsat; viz `changes/README.md`). Do `site/zmeny.html` se řádky nepíšou, takže se PR nepotkávají; oddíly vydaných
-  verzí hlídá CI (job „Seznam změn“), opravit je smí jen PR s názvem „Seznam změn: …“. Po vydání automat
+  verzí hlídá `pr-check.sh`, opravit je smí jen PR s názvem „Seznam změn: …“ (`--oprava-seznamu-zmen`). Po vydání automat
   (job `finish` v `nightly.yml`, `.github/scripts/changelog.mjs`) přesune řádky do `site/zmeny.html`
   pod číslo verze, dá je do poznámek v okně aktualizace a soubory smaže. Interní změny (CI, testy,
   refaktoring) soubor nemají. V popisu PR dál „Pro uživatele: …“.
@@ -104,7 +108,7 @@ Na programu pracuje souběžně víc větví. Aby se nepotkávaly, platí:
   jsou v `zkratky.html`), obrázky v
   `site/img/napoveda/` (přefotit, ukazují-li starý stav; smyšlená rodina, žádná osobní data),
   tipy dne a kotvy F1 v `app/src/lib/features/help/texts.ts` (titulek nového okna → kapitola).
-  Cesty v nabídkách se píšou přesně podle `menu/layout.ts`. Kontrolu hlídá workflow Nápověda
+  Cesty v nabídkách se píšou přesně podle `menu/layout.ts`. Hlídá to `pr-check.sh`
   (`.github/scripts/help-check.mjs`): změna v `app/src` bez změny nápovědy neprojde, leda popis
   PR obsahuje řádek `Nápověda: beze změny, <důvod>` (jen u změn, které uživatel nepozná).
 - **Stránky nápovědy**: jedna stránka = jeden úkol nebo jedno okno. Začíná tím, k čemu to je, pak kroky
@@ -117,7 +121,7 @@ Na programu pracuje souběžně víc větví. Aby se nepotkávaly, platí:
   dvojice „český odstavec“: „překlad“ (klíč je HTML odstavce bez zbytečných mezer). `site/<jazyk>/` z nich sestavuje při nasazení
   `node .github/scripts/site-translate.mjs`, necommituje se. PR, který mění text webu nebo nápovědy, doplní v témže PR i překlady:
   `site-translate.mjs missing` vypíše chybějící, `unused` ty, jejichž český text už není (smazat). Chybějící odstavec se ukáže česky,
-  CI na něj jen upozorní. Stránka s jiným obsahem než česká je celá v `preklady/<jazyk>/<stránka>.html`. Pro náhled sestavit do kopie:
+  `pr-check.sh` na něj jen upozorní. Stránka s jiným obsahem než česká je celá v `preklady/<jazyk>/<stránka>.html`. Pro náhled sestavit do kopie:
   `cp -r site /tmp/site && node .github/scripts/help-build.mjs /tmp/site && node .github/scripts/site-translate.mjs /tmp/site`.
   Adresy webu bere program z `webPage()` (`app/src/lib/webPage.ts`), ne napevno. Seznam změn je jen česky.
 - **Návody krok za krokem** (`napoveda/navod-*.html`) provázejí celým postupem (proč a v jakém pořadí), ne jednotlivými okny:
@@ -161,6 +165,6 @@ Program je v jazycích cs, sk, en, de, pl, fr, pt (`app/src/lib/i18n`). Zdrojem 
   náhrady češtinou); jazyk uvede jen ta výročí, která jeho tradice zná.
 - **Každý nový nebo změněný text se překládá hned, v témže PR, do všech jazyků** (sk, en, de, pl, fr, pt)
   podle `app/src/lib/i18n/GLOSSARY.md`; při změně významu českého textu se upraví i jeho překlady.
-  Chybějící překlad by se ukázal česky, proto na něm CI skončí chybou: `node .github/scripts/translations.mjs --strict`
+  Chybějící překlad by se ukázal česky, proto na něm `pr-check.sh` skončí chybou: `node .github/scripts/translations.mjs --strict`
   (rozhraní i jádro, vypíše chybějící klíče) a test jádra `all_texts_are_translated`. Text, který je ve všech
   jazycích stejný (zkratka, jen parametry), se zapíše do `SAME_EVERYWHERE` ve skriptu.

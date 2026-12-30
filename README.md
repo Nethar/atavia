@@ -20,8 +20,8 @@ základu.
 crates/atavia-core/   jádro (knihovna v Rustu) a jeho testy
 app/                    uživatelské rozhraní (SvelteKit)
 app/src-tauri/          desktopová aplikace (Tauri), propojuje UI s jádrem
-.github/workflows/      CI (testy při každém pushi) a vydání (build po každé
-                        změně v main)
+.github/workflows/      vydání (testy a sestavení, spouští se ručně) a web
+.github/scripts/        kontroly před spojením PR (pr-check.sh, e2e-all.sh)
 ```
 
 ## Spuštění na Macu
@@ -45,7 +45,7 @@ Testy jádra: `cargo test --workspace` v kořeni repozitáře.
 ## Vydání
 
 Workflow Vydání (`nightly.yml`) se spouští ručně (Actions → „Vydání“ → „Run workflow“).
-Sestaví aplikaci pro všechny systémy z posledního stavu větve `main`, tedy se vším,
+Pustí všechny testy a sestaví aplikaci pro všechny systémy z posledního stavu větve `main`, tedy se vším,
 co se od minulé verze spojilo, a nahraje ji do vydání `nightly` v GitHub Releases.
 Samotné spojení do `main` nic nevydává. Jiná vydání nejsou. Web ze složky `site/`
 nasazuje až vydání, takže nápověda odpovídá vydané verzi (samostatně jde spustit

@@ -2,13 +2,22 @@ name: Testy ovládání
 
 # Skutečná aplikace řízená přes WebDriver (tauri-driver): klikání v oknech
 # jako uživatel. Na macOS WebDriver pro WKWebView není, Linux a Windows stačí.
+# U PR neběží: na Linuxu je pouští .github/scripts/e2e-all.sh v cloudovém vlákně. Tady běží
+# Windows, a to při každém vydání (volá ho nightly.yml) a ručně na větvi, která mění práci
+# se soubory nebo se systémem. Volba „linux“ přidá i Linux.
 on:
-  push:
-    branches: [main]
-    paths-ignore: ["site/**", "napoveda/**", "changes/**", "**.md"]
-  pull_request:
-    paths-ignore: ["site/**", "napoveda/**", "changes/**", "**.md"]
   workflow_dispatch:
+    inputs:
+      linux:
+        description: Pustit i na Linuxu
+        type: boolean
+        default: false
+  workflow_call:
+    inputs:
+      ref:
+        description: Commit, který se má ověřit
+        type: string
+        default: ""
 
 concurrency:
   group: e2e-${{ github.ref }}
@@ -19,23 +28,21 @@ concurrency:
 
 jobs:
   e2e:
-    # Soubory testů se dělí do několika souběžných částí, na Windows do tří, na Linuxu do dvou:
-    # PR tak nečeká na jeden dlouhý běh. Dělí je e2e/shard.mjs podle naměřené délky
-    # (e2e/durations.json), aby všechny části skončily zhruba současně.
-    name: Ovládání (${{ matrix.name }} ${{ matrix.shard }}/${{ matrix.shards }})
+    # Soubory testů se dělí do tří souběžných částí, aby se nečekalo na jeden dlouhý běh.
+    # Dělí je e2e/shard.mjs podle naměřené délky (e2e/durations.json), aby všechny části skončily zhruba současně.
+    name: Ovládání (${{ matrix.name }} ${{ matrix.shard }}/3)
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { name: Linux, os: ubuntu-24.04, shard: 1, shards: 2 }
-          - { name: Linux, os: ubuntu-24.04, shard: 2, shards: 2 }
-          - { name: Windows, os: windows-latest, shard: 1, shards: 3 }
-          - { name: Windows, os: windows-latest, shard: 2, shards: 3 }
-          - { name: Windows, os: windows-latest, shard: 3, shards: 3 }
-    runs-on: ${{ matrix.os }}
+        # Linux jen na vyžádání
+        name: ${{ inputs.linux && fromJSON('["Linux", "Windows"]') || fromJSON('["Windows"]') }}
+        shard: [1, 2, 3]
+    runs-on: ${{ matrix.name == 'Linux' && 'ubuntu-24.04' || 'windows-latest' }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.ref }}
       - name: Systémové knihovny (Linux)
         if: runner.os == 'Linux'
         run: |
@@ -83,12 +90,12 @@ jobs:
         timeout-minutes: 20
         working-directory: app
         # D-Bus kvůli jednomu oknu programu (druhé spuštění předá soubor prvnímu)
-        run: dbus-run-session -- xvfb-run -a -s "-screen 0 1440x900x24" node e2e/shard.mjs ${{ matrix.shard }}/${{ matrix.shards }}
+        run: dbus-run-session -- xvfb-run -a -s "-screen 0 1440x900x24" node e2e/shard.mjs ${{ matrix.shard }}/3
       - name: Testy ovládání (Windows)
         if: runner.os == 'Windows'
         timeout-minutes: 20
         working-directory: app
-        run: node e2e/shard.mjs ${{ matrix.shard }}/${{ matrix.shards }}
+        run: node e2e/shard.mjs ${{ matrix.shard }}/3
 
   safety:
     # Testy jádra jinak běží jen na Linuxu; zápis souborů se na Windows chová jinak.
@@ -98,6 +105,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.ref }}
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:

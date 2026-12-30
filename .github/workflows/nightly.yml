@@ -21,6 +21,25 @@ permissions:
   actions: write
 
 jobs:
+  # U PR GitHub nic nepouští (pr-check.sh a e2e-all.sh v cloudovém vlákně), proto se tady před
+  # sestavením ověří všechno naráz. Když něco spadne, nic se nevydá a číslo verze se nezvýší.
+  # Nahodilý pád: „Re-run failed jobs“, vydání pak pokračuje.
+  tests:
+    name: Testy
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+    with:
+      ref: ${{ github.sha }}
+
+  windows:
+    name: Testy ovládání
+    uses: ./.github/workflows/e2e.yml
+    permissions:
+      contents: read
+    with:
+      ref: ${{ github.sha }}
+
   version:
     # Číslo verze zvyšuje automat jednou při každém vydání (PR samy verzi nemění, takže
     # se kvůli ní nemusí znovu začleňovat main a znovu testovat). Commit „Verze …“
@@ -28,6 +47,7 @@ jobs:
     # se nezvyšuje, dokud nevyjde: porovnává se s poslední vydanou verzí z latest(-hourly).json
     # ve vydání nightly (tag nightly se posunout nemusí, viz job finish).
     name: Zvýšit číslo verze
+    needs: [tests, windows]
     runs-on: ubuntu-latest
     outputs:
       sha: ${{ steps.bump.outputs.sha }}
@@ -53,6 +73,12 @@ jobs:
           for attempt in 1 2 3 4 5; do
             git fetch --depth=1 origin main
             git reset --hard FETCH_HEAD
+            # vydat se smí jen to, co prošlo testy: změna programu spojená mezitím znamená nové spuštění
+            git fetch --depth=1 origin "$GITHUB_SHA"
+            if ! git diff --quiet "$GITHUB_SHA" HEAD -- . ':!site' ':!napoveda' ':!preklady' ':!changes' ':!*.md'; then
+              echo "::error::V main mezitím přibyla změna programu, která neprošla testy. Spusťte Vydání znovu."
+              exit 1
+            fi
             # opakovaný běh bez nových změn: poslední commit už verzi zvýšil
             if [ "$(git log -1 --format=%an)" = "github-actions[bot]" ] && git log -1 --format=%s | grep -q '^Verze '; then
               break

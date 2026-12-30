@@ -11,7 +11,7 @@
 //            sestavený stav = adresář se site/zmeny.html a changes/ ze sestaveného commitu
 //          node changelog.mjs notes <sestavený stav>
 //          node changelog.mjs guard <zmeny.html před> <zmeny.html po>
-//            selže, když PR mění oddíly už vydaných verzí (hlídá CI; opravy jen PR „Seznam změn: …“)
+//            selže, když PR mění oddíly už vydaných verzí (hlídá pr-check.sh; opravy jen PR „Seznam změn: …“)
 //            vypíše čekající řádky jako poznámky k vydání („- věta“), pro okno aktualizace
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
