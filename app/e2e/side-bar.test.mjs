@@ -88,16 +88,85 @@ test("pořadí tlačítek: přetažením, tlačítko se přitom nespustí", asyn
   await closePicker();
 });
 
-test("vlastní tlačítka: výběr, nejvýš pět, spuštění a odebrání", async () => {
+const TEN = ["stats", "merge", "fan", "web", "gaps", "map", "media", "print", "video", "audit"];
+const seen = async () => driver.executeScript("return [...document.querySelectorAll('[data-side-bar] [data-action]')].filter((b) => b.offsetHeight).map((b) => b.dataset.action)");
+const fits = () => driver.executeScript("const b = document.querySelector('[data-side-bar]'); return b.scrollHeight <= b.clientHeight");
+const setBar = async (value) => {
+  await driver.executeScript("localStorage.setItem('sideBar', JSON.stringify(arguments[0]))", value);
+  await driver.navigate().refresh();
+  await el(BAR);
+  await el(By.css("[data-view=card]"));
+};
+/** Změní výšku okna a počká, až je v pruhu tolik tlačítek, kolik má být. */
+const resize = async (height, right, what) => {
+  await driver.manage().window().setRect({ width: 1280, height });
+  await driver.wait(async () => right(await seen()) && (await fits()), 5000, what);
+  return seen();
+};
+
+test("co se nevejde, je pod Další; ve větším okně se to vrátí", async () => {
+  await setBar({ thin: false, actions: TEN });
+  const some = await resize(800, (s) => s.length >= 5 && s.length < 10, "v okně 800 má být vidět jen část tlačítek");
+  assert.deepEqual(some, TEN.slice(0, some.length), "schovaná jsou ta spodní");
+  assert.deepEqual(await own(), TEN);
+  const list = async () => {
+    await click(By.css("[data-more-actions]"));
+    await el(By.css("[data-more-list]"));
+    return driver.executeScript("return [...document.querySelectorAll('[data-more-action]')].map((b) => b.dataset.moreAction)");
+  };
+  assert.deepEqual(await list(), TEN.slice(some.length));
+  await driver.actions().sendKeys(Key.ESCAPE).perform();
+  await gone(By.css("[data-more-list]"));
+
+  // z nabídky Další do pruhu a z pruhu na Další
+  const drag = async (from, to, dy) => {
+    const r = await (await el(to)).getRect();
+    const [x, y] = [Math.round(r.x + r.width / 2), Math.round(r.y + r.height / 2 + dy)];
+    await driver.actions({ async: true }).move({ origin: await el(from) }).press().move({ x, y: y - 3, duration: 100 }).move({ x, y, duration: 100 }).perform();
+    await el(By.css("[data-action-line]"));
+    await driver.actions({ async: true }).release().perform();
+    await gone(By.css("[data-more-list]"));
+  };
+  await list();
+  await drag(By.css("[data-more-action=audit]"), By.css("[data-action=stats]"), -12);
+  assert.deepEqual(await own(), ["audit", ...TEN.slice(0, 9)]);
+  assert.equal((await seen())[0], "audit");
+  await drag(By.css("[data-action=audit]"), By.css("[data-more-actions]"), 10);
+  const order = await own();
+  assert.equal(order.indexOf("audit"), some.length);
+  assert.ok(!(await seen()).includes("audit"));
+  assert.equal((await driver.findElements(By.css("[aria-modal]"))).length, 0, "tažení nic nespustí");
+
+  // spuštění z nabídky
+  await list();
+  await click(By.css("[data-more-action=audit]"));
+  await el(By.css("[aria-modal], [data-panel]"));
+  await setBar({ thin: false, actions: TEN });
+
+  // v nízkém okně jen ikony, v tenkém pruhu se jich vejde víc, ve vysokém okně všechny a Další zmizí
+  await resize(600, (s) => s.length > 0 && s.length < 10, "nízké okno");
+  await driver.executeScript("document.querySelector('[data-bar-width]').click()");
+  await driver.wait(fits, 3000);
+  await driver.executeScript("document.querySelector('[data-bar-width]').click()");
+  await resize(1000, (s) => s.length === 10, "do vysokého okna se vejdou všechna");
+  assert.equal(await driver.executeScript("return document.querySelector('[data-more-actions]').offsetHeight"), 0);
+  await driver.manage().window().setRect({ width: 1280, height: 800 });
+  await setBar({ thin: false, actions: [] });
+});
+
+test("vlastní tlačítka: výběr, nejvýš deset, spuštění a odebrání", async () => {
   assert.deepEqual(await own(), []);
   await click(By.css("[data-pick-actions]"));
   await el(PICKER);
   assert.equal((await driver.findElements(By.css("[data-pick]"))).length, 18);
   for (const id of ["stats", "merge", "fan", "web", "gaps"]) await pick(id);
   assert.deepEqual(await own(), ["stats", "merge", "fan", "web", "gaps"]);
+  const rest = ["map", "media", "print", "video", "audit"];
+  for (const id of rest) await pick(id);
   assert.equal(await (await el(By.css("[data-pick=book]"))).isEnabled(), false);
   await pick("web");
   assert.equal(await (await el(By.css("[data-pick=book]"))).isEnabled(), true);
+  for (const id of rest) await pick(id);
   await closePicker();
   assert.deepEqual((await saved()).actions, ["stats", "merge", "fan", "gaps"]);
 
@@ -136,7 +205,7 @@ test("pořadí tlačítek z nabídky", async () => {
 
 test("každá akce výběru něco spouští", async () => {
   const { actions: before } = await saved();
-  // po pěti, víc se jich do pruhu nevejde
+  // po pěti, tolik se jich do okna vejde
   for (const id of before) await driver.executeScript("document.querySelector('[data-pick-actions]').click()").then(() => pick(id)).then(closePicker);
   const all = ["evidence", "gaps", "audit", "sources", "media", "fan", "map", "stats", "anniversaries", "print", "web", "video", "book", "merge", "import", "export", "backupFolder", "backup"];
   for (let i = 0; i < all.length; i += 5) {
