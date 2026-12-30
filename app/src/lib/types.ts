@@ -370,6 +370,8 @@ export interface TreeGraph {
   more_descendants: number[];
   /** Osoby, které mají zapsáno „otec neznámý“. */
   father_unknown?: number[];
+  /** Osoby, které mají zapsaného vlastního otce i matku, i když je strom nekreslí. */
+  both_parents?: number[];
 }
 
 /** Uložené zobrazení v seznamu. */

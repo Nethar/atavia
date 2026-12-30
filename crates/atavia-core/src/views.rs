@@ -256,6 +256,7 @@ impl Store {
             more_ancestors: Vec::new(),
             more_descendants: Vec::new(),
             father_unknown: Vec::new(),
+            both_parents: Vec::new(),
         })
     }
 }

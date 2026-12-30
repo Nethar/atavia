@@ -52,6 +52,10 @@ pub struct TreeGraph {
     /// rámeček, aby bylo vidět, že větev končí (ne že otec chybí).
     #[serde(default)]
     pub father_unknown: Vec<PersonId>,
+    /// Osoby ve výřezu, které mají zapsaného vlastního otce i matku, i když je strom nekreslí
+    /// (třeba rodiče partnerů): „Přidat rodiče“ se jim nenabízí.
+    #[serde(default)]
+    pub both_parents: Vec<PersonId>,
 }
 
 /// Nejvíc generací, které strom ukáže na jednu stranu (tolik jich nemá ani hodně dlouhý rod).
@@ -270,6 +274,17 @@ impl<'a> Builder<'a> {
                 other |= link_in(&self.store.conn, f.id, p)?.is_some_and(|l| !l.is_primary());
             }
             if !other {
+                out.push(p);
+            }
+        }
+        Ok(out)
+    }
+
+    /// Osoby výřezu, které mají zapsané oba vlastní rodiče.
+    fn both_parents(&self) -> Result<Vec<PersonId>, StoreError> {
+        let mut out = Vec::new();
+        for &p in self.people.keys() {
+            if own_link(&self.store.conn, p)?.is_some_and(|l| l.own_count() == 2) {
                 out.push(p);
             }
         }
@@ -638,6 +653,7 @@ impl Store {
         }
         b.hide_other_parents(person)?;
         let father_unknown = b.unknown_fathers(true)?;
+        let both_parents = b.both_parents()?;
         Ok(Some(FamilyTree {
             graph: TreeGraph {
                 root: person,
@@ -646,6 +662,7 @@ impl Store {
                 more_ancestors: Vec::new(),
                 more_descendants: Vec::new(),
                 father_unknown,
+                both_parents,
             },
             family: chosen,
             unions,
@@ -681,6 +698,7 @@ impl Store {
         b.keep_own_parents()?;
         b.hide_other_parents(root)?;
         let father_unknown = b.unknown_fathers(false)?;
+        let both_parents = b.both_parents()?;
         let mut more_ancestors: Vec<_> = b.more_ancestors.into_iter().collect();
         let mut more_descendants: Vec<_> = b.more_descendants.into_iter().collect();
         more_ancestors.sort_unstable();
@@ -692,6 +710,7 @@ impl Store {
             more_ancestors,
             more_descendants,
             father_unknown,
+            both_parents,
         }))
     }
 
@@ -869,6 +888,7 @@ impl Store {
                 })?
                 .collect::<Result<Vec<_>, _>>()?;
             let mut lists: BTreeMap<&str, Vec<String>> = BTreeMap::new();
+            let mut baptism_note = "";
             for (kind, date, place, desc, cause) in &rows {
                 match kind.as_str() {
                     "birth" | "baptism" | "death" | "burial" => {
@@ -876,6 +896,9 @@ impl Store {
                         put(&mut f, &format!("{kind}_place"), place);
                         if kind == "death" {
                             put(&mut f, "death_cause", cause.as_deref().unwrap_or(desc));
+                        }
+                        if kind == "baptism" && baptism_note.is_empty() {
+                            baptism_note = desc.trim().lines().next().unwrap_or("");
                         }
                     }
                     "occupation" | "education" | "residence" => {
@@ -890,6 +913,8 @@ impl Store {
                     _ => {}
                 }
             }
+            // křest bez data ukáže aspoň první řádek své poznámky (v Ancestry 1 byl křest volný text)
+            put(&mut f, "baptism", baptism_note);
             for (kind, items) in lists {
                 put(&mut f, kind, &items[0]);
                 put(&mut f, &format!("{kind}_all"), &items.join(", "));

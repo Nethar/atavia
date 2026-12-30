@@ -677,7 +677,7 @@ const messages: Translation = {
     age: "Idade em anos: à data do óbito numa pessoa falecida, atual numa pessoa viva.",
     birth: "Data de nascimento.",
     birth_place: "Local de nascimento.",
-    baptism: "Data do batismo.",
+    baptism: "Data do batismo. Se faltar, é mostrada a primeira linha da nota do batismo.",
     baptism_place: "Local do batismo.",
     death: "Data do óbito.",
     death_place: "Local do óbito.",
