@@ -1,0 +1,19 @@
+{
+ "Když se v programu něco pokazí, ukáže se hláška místo části okna, která nejde zobrazit. Zbytek programu funguje dál a uložené údaje v rodokmenu tím nejsou dotčené.": "Keď sa v programe niečo pokazí, ukáže sa hlásenie namiesto časti okna, ktorá sa nedá zobraziť. Zvyšok programu funguje ďalej a uložené údaje v rodokmeni tým nie sú dotknuté.",
+ "Hláška Tady se něco pokazilo místo karty osoby, s tlačítky Zkopírovat popis chyby a Zkusit znovu": "Hlásenie Tu sa niečo pokazilo namiesto karty osoby, s tlačidlami Kopírovať popis chyby a Skúsiť znova",
+ "Jak poslat popis chyby": "Ako poslať popis chyby",
+ "Klikněte na <strong>Zkopírovat popis chyby</strong>.": "Kliknite na <strong>Kopírovať popis chyby</strong>.",
+ "Klikněte na e-mailovou adresu v hlášce, nebo si otevřete svou poštu.": "Kliknite na e-mailovú adresu v hlásení, alebo si otvorte svoju poštu.",
+ "Do e-mailu popis vložte (Ctrl V, na Macu ⌘ V) a připište, co jste právě dělali.": "Do e-mailu popis vložte (Ctrl V, na Macu ⌘ V) a pripíšte, čo ste práve robili.",
+ "Hotovo. Podle popisu většinou poznáme, kde a proč chyba vznikla.": "Hotovo. Z popisu sa väčšinou dá spoznať, kde a prečo chyba vznikla.",
+ "Co v popisu je": "Čo v popise je",
+ "Popis si před odesláním prohlédnete kliknutím na <strong>Co se zkopíruje</strong>. Program sám nic neodesílá.": "Popis si pred odoslaním prezriete kliknutím na <strong>Čo sa skopíruje</strong>. Program sám nič neodosiela.",
+ "<strong>Je v něm</strong> verze programu a systému, text chyby, místo v kódu, poslední kroky v programu a počty osob, svazků a událostí.": "<strong>Je v ňom</strong> verzia programu a systému, text chyby, miesto v kóde, posledné kroky v programe a počty osôb, zväzkov a udalostí.",
+ "<strong>Nejsou v něm</strong> jména, místa, data z rodokmenu ani název a umístění souboru. Text, který by takový údaj mohl obsahovat, program nahradí třemi tečkami.": "<strong>Nie sú v ňom</strong> mená, miesta, dátumy z rodokmeňa ani názov a umiestnenie súboru. Text, ktorý by taký údaj mohol obsahovať, program nahradí troma bodkami.",
+ "Něco nefunguje, ale hláška se neukázala": "Niečo nefunguje, ale hlásenie sa neukázalo",
+ "Hned poté, co se to stalo, otevřete <strong>Nápověda › Nahlásit problém…</strong> a popis pošlete stejně.": "Hneď po tom, ako sa to stalo, otvorte <strong>Pomocník › Nahlásiť problém…</strong> a popis pošlite rovnako.",
+ "Další hlášky": "Ďalšie hlásenia",
+ "<strong>Poslední krok se možná neprovedl.</strong> Zkuste ho zopakovat. Pokud program nereaguje, klikněte na <strong>Načíst okno znovu</strong>: program se pokusí uložit rozepsané změny a vrátí se ke stejnému rodokmenu.": "<strong>Posledný krok sa možno nevykonal.</strong> Skúste ho zopakovať. Ak program nereaguje, kliknite na <strong>Načítať okno znova</strong>: program sa pokúsi uložiť rozpísané zmeny a vráti sa k tomu istému rodokmeňu.",
+ "<strong>Program minule nečekaně skončil.</strong> Ukáže se po dalším spuštění. Změny se ukládají průběžně, chybět může nejvýš ta poslední. Starší stavy najdete v <a href=\"#zalohy\">zálohách</a>.": "<strong>Program sa minule nečakane ukončil.</strong> Ukáže sa po ďalšom spustení. Zmeny sa ukladajú priebežne, chýbať môže najviac tá posledná. Staršie stavy nájdete v <a href=\"#zalohy\">zálohách</a>.",
+ "<strong>Trvá to déle než obvykle.</strong> Program pracuje na jedné věci přes minutu. U velkého rodokmenu to může být v pořádku; hláška sama zmizí, jakmile práce skončí.": "<strong>Trvá to dlhšie ako zvyčajne.</strong> Program pracuje na jednej veci vyše minúty. Pri veľkom rodokmeni to môže byť v poriadku; hlásenie samo zmizne, len čo práca skončí."
+}

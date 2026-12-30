@@ -2,6 +2,7 @@
   // Uvítání při prvním spuštění: poděkování, jak začít, starší rodokmeny a kontakt pro zpětnou vazbu.
   import { openUrl } from "@tauri-apps/plugin-opener";
   import Modal from "$lib/Modal.svelte";
+  import { webPage } from "$lib/webPage";
   import { openHelp } from "../help/help";
   import { tx } from "./texts";
   import { isPortable } from "../portable/portable";
@@ -10,7 +11,6 @@
 
   // adresa poskládaná až tady, aby ji nesbíraly roboty z kódu na webu
   const email = ["atavia", "nethar.cz"].join("@");
-  const ANCESTRY1 = "https://atavia.nethar.cz/ancestry1.html";
 </script>
 
 <Modal title={tx().title} {onclose}>
@@ -28,7 +28,7 @@
       <p>
         <button class="link" onclick={() => openHelp("")}>{tx().help}</button>
         ·
-        <button class="link" onclick={() => openUrl(ANCESTRY1).catch(() => null)}>{tx().ancestry1}</button>
+        <button class="link" onclick={() => openUrl(webPage("ancestry1.html")).catch(() => null)}>{tx().ancestry1}</button>
       </p>
       <p class="sign">{tx().wish}<br />{tx().sign}</p>
     </div>

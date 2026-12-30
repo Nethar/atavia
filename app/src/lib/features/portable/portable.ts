@@ -1,6 +1,7 @@
 // Přenosná verze (ZIP na flashku): odkud běží a co se v ní liší. Zálohy nedělá, o nové verzi
 // jen řekne a otevře stránku Stažení. Viz features/portable.rs v src-tauri.
 import { openUrl } from "@tauri-apps/plugin-opener";
+import { webPage } from "$lib/webPage";
 import { moveAll } from "./move";
 
 /** Složka přenosné verze (vloží ji program před načtením stránky); u nainstalované chybí. */
@@ -9,9 +10,8 @@ const root = (globalThis as { __ATAVIA_PORTABLE__?: string }).__ATAVIA_PORTABLE_
 export const isPortable = root !== null;
 
 /** Oddíl stránky Stažení s postupem, jak přenosnou verzi aktualizovat. */
-const PORTABLE_PAGE = "https://atavia.nethar.cz/stazeni.html#prenosna";
 
-export const openPortablePage = () => openUrl(PORTABLE_PAGE);
+export const openPortablePage = () => openUrl(webPage("stazeni.html#prenosna"));
 
 // Program je jinde než minule (jiné písmeno flash disku): posunou se i zapamatované cesty.
 // Děje se při načtení modulu, tedy dřív, než recent.ts naposledy otevřené rodokmeny přečte.

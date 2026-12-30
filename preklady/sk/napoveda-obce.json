@@ -1,0 +1,13 @@
+{
+ "Máte-li v rodokmenu desítky adres, seskupte je podle obce. Celou obec pak přejmenujete u všech adres najednou.": "Ak máte v rodokmeni desiatky adries, zoskupte ich podľa obce. Celú obec potom premenujete pri všetkých adresách naraz.",
+ "Seskupit místa podle obce": "Zoskupiť miesta podľa obce",
+ "V <strong>Rodokmen → Správa míst…</strong> zaškrtněte vlevo <strong>Seskupit podle obce</strong>. Seznam ukáže obce s počtem míst, třeba „Hořice (12)“, a kliknutím je rozbalíte.": "V <strong>Rodokmeň → Správa miest…</strong> zaškrtnite vľavo <strong>Zoskupiť podľa obce</strong>. Zoznam ukáže obce s počtom miest, napríklad „Hořice (12)“, a kliknutím ich rozbalíte.",
+ "Přejmenovat obec": "Premenovať obec",
+ "Klikněte na <strong>✎</strong> u obce.": "Kliknite na <strong>✎</strong> pri obci.",
+ "Napište nový název. Program hned ukáže, jak se změní názvy všech jejích míst.": "Napíšte nový názov. Program hneď ukáže, ako sa zmenia názvy všetkých jej miest.",
+ "Klikněte na <strong>Přejmenovat</strong>.": "Kliknite na <strong>Premenovať</strong>.",
+ "Přejmenování obce Telč: seznam míst seskupený podle obcí a náhled nových názvů tří míst": "Premenovanie obce Telč: zoznam miest zoskupený podľa obcí a náhľad nových názvov troch miest",
+ "<strong>Hotovo.</strong> Celé přejmenování vrátíte jedním krokem <a href=\"#zpet\">Zpět</a>. Vznikne-li název, který už jiné místo má, místa se sloučí.": "<strong>Hotovo.</strong> Celé premenovanie vrátite jedným krokom <a href=\"#zpet\">Späť</a>. Ak vznikne názov, ktorý už iné miesto má, miesta sa zlúčia.",
+ "Podle čeho program obec pozná": "Podľa čoho program obec spozná",
+ "Pod obec patří místo, které v ní podle <strong>Leží v</strong> leží, nebo má obec v názvu: „Dykova 946, Hradec Králové“ patří pod Hradec Králové, „Bratrouchov, č. 41“ pod Bratrouchov. Místo, u kterého se obec nepozná, zůstane samo pod celým názvem.": "Pod obec patrí miesto, ktoré v nej podľa <strong>Leží v</strong> leží, alebo má obec v názve: „Dykova 946, Hradec Králové“ patrí pod Hradec Králové, „Bratrouchov, č. 41“ pod Bratrouchov. Miesto, pri ktorom sa obec nespozná, zostane samo pod celým názvom."
+}

@@ -1,0 +1,19 @@
+{
+ "Zamčený rodokmen jde prohlížet, tisknout i exportovat, ale ne měnit. Hodí se, když ho sdílíte s rodinou a nechcete, aby v něm někdo omylem něco přepsal.": "Zamknutý rodokmeň možno prezerať, tlačiť aj exportovať, ale nie meniť. Hodí sa, keď ho zdieľate s rodinou a nechcete, aby v ňom niekto omylom niečo prepísal.",
+ "Otevřete <strong>Rodokmen → Údaje o rodokmenu</strong> a zaškrtněte <strong>Zamknout rodokmen</strong>.": "Otvorte <strong>Rodokmeň → Údaje o rodokmeni</strong> a zaškrtnite <strong>Zamknúť rodokmeň</strong>.",
+ "Chcete-li, zadejte heslo pro odemčení. Bez hesla rodokmen odemkne každý jedním kliknutím.": "Ak chcete, zadajte heslo na odomknutie. Bez hesla rodokmeň odomkne každý jedným kliknutím.",
+ "Klikněte na <strong>Zamknout</strong>.": "Kliknite na <strong>Zamknúť</strong>.",
+ "Okno Zamknout rodokmen s nepovinným heslem": "Okno Zamknúť rodokmeň s nepovinným heslom",
+ "Hotovo. Nad rodokmenem je pruh se zámkem a políčka na kartě jsou zašedlá. Rodokmen se tak otevře i příště a na jiném počítači.": "Hotovo. Nad rodokmeňom je pruh so zámkom a políčka na karte sú sivé. Rodokmeň sa tak otvorí aj nabudúce a na inom počítači.",
+ "Zamčený rodokmen: nahoře pruh s tlačítkem Odemknout, políčka na kartě osoby jsou zašedlá": "Zamknutý rodokmeň: hore pruh s tlačidlom Odomknúť, políčka na karte osoby sú sivé",
+ "Odemčení": "Odomknutie",
+ "<strong>Jen na chvíli:</strong> klikněte nahoře na <strong>Odemknout</strong>. Rodokmen upravíte a po zavření se zase zamkne. Hned ho zamknete v Údajích o rodokmenu tlačítkem <strong>Zamknout hned</strong>.": "<strong>Len na chvíľu:</strong> kliknite hore na <strong>Odomknúť</strong>. Rodokmeň upravíte a po zavretí sa zasa zamkne. Hneď ho zamknete v Údajoch o rodokmeni tlačidlom <strong>Zamknúť hneď</strong>.",
+ "<strong>Natrvalo:</strong> v <strong>Rodokmen → Údaje o rodokmenu</strong> zrušte zaškrtnutí <strong>Zamknout rodokmen</strong>.": "<strong>Natrvalo:</strong> v <strong>Rodokmeň → Údaje o rodokmeni</strong> zrušte zaškrtnutie <strong>Zamknúť rodokmeň</strong>.",
+ "<strong>Zámek soubor nešifruje.</strong> Chrání jen před nechtěnou změnou: rodokmen si přečte každý, kdo soubor má, a může si uložit vlastní kopii bez zámku. Aby ho nikdo cizí ani neotevřel, použijte <a href=\"#heslo\">Heslo k rodokmenu</a>.": "<strong>Zámok súbor nešifruje.</strong> Chráni len pred nechcenou zmenou: rodokmeň si prečíta každý, kto súbor má, a môže si uložiť vlastnú kópiu bez zámku. Aby ho nikto cudzí ani neotvoril, použite <a href=\"#heslo\">Heslo k rodokmeňu</a>.",
+ "Zapomněli jste heslo zámku?": "Zabudli ste heslo zámku?",
+ "Klikněte na <strong>Odemknout</strong>, rozbalte <strong>Zapomněli jste heslo?</strong> a zvolte <strong>Uložit kopii bez zámku…</strong>. V kopii je celý rodokmen a dál pracujete s ní. Zamčený soubor zůstane, jak je.": "Kliknite na <strong>Odomknúť</strong>, rozbaľte <strong>Zabudli ste heslo?</strong> a zvoľte <strong>Uložiť kópiu bez zámku…</strong>. V kópii je celý rodokmeň a ďalej pracujete s ňou. Zamknutý súbor zostane, ako je.",
+ "Zálohy, kopie a starší verze programu": "Zálohy, kópie a staršie verzie programu",
+ "Kopie přes <strong>Soubor → Uložit jako…</strong> i <strong>Uložit kopii…</strong> je také zamčená. Nový rodokmen z vybraných osob zamčený není.": "Kópia cez <strong>Súbor → Uložiť ako…</strong> aj <strong>Uložiť kópiu…</strong> je tiež zamknutá. Nový rodokmeň z vybraných osôb zamknutý nie je.",
+ "Do zamčeného rodokmenu nejde vrátit zálohu, nejdřív ho odemkněte.": "Do zamknutého rodokmeňa nemožno vrátiť zálohu, najprv ho odomknite.",
+ "Verze programu, které zámek ještě neznají, rodokmen otevřou a dovolí ho měnit. Kdo má zámek respektovat, ať si program aktualizuje.": "Verzie programu, ktoré zámok ešte nepoznajú, rodokmeň otvoria a dovolia ho meniť. Kto má zámok rešpektovať, nech si program aktualizuje."
+}

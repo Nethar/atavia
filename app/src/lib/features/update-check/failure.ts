@@ -16,9 +16,6 @@ export interface UpdateFailure {
   detail: string;
 }
 
-/** Stránka webu, odkud jde novou verzi stáhnout ručně. */
-export const DOWNLOAD_PAGE = "https://atavia.nethar.cz/stazeni.html";
-
 // Chyby spojení z knihovny reqwest a operačního systému (Windows, macOS, Linux).
 const NETWORK =
   /error sending request|connect|connection|timed? ?out|dns|resolve|lookup|network|unreachable|tls|ssl|certificate|proxy|os error 1006\d|os error 1100\d|reset by peer|broken pipe|decoding response body|unexpected eof/i;

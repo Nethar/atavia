@@ -6,6 +6,7 @@
   import { openUrl } from "@tauri-apps/plugin-opener";
   import { onMount } from "svelte";
   import Modal from "$lib/Modal.svelte";
+  import { webPage } from "$lib/webPage";
   import type { FeatureProps } from "../types";
   import { firstRunHint, markShown } from "./reminder";
 
@@ -22,7 +23,6 @@
 
   // adresa poskládaná až tady, aby ji nesbíraly roboty z kódu na webu
   const email = ["atavia", "nethar.cz"].join("@");
-  const WEB = "https://atavia.nethar.cz/stazeni.html#testovani";
   /** Nabízené částky; null = částku zadá dárce v bance. */
   const AMOUNTS: Record<Currency, (number | null)[]> = {
     czk: [100, 200, 500, 1000, null],
@@ -122,7 +122,7 @@
     <p class="muted small">Martin „Nethar“ Doležal</p>
   </div>
   {#snippet footer()}
-    <button onclick={() => openUrl(WEB)}>{tx().feedback}</button>
+    <button onclick={() => openUrl(webPage("stazeni.html#testovani"))}>{tx().feedback}</button>
     <button class="primary" onclick={onclose}>{t().common.close}</button>
   {/snippet}
 </Modal>

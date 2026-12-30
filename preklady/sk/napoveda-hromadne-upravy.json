@@ -1,0 +1,20 @@
+{
+ "Stejné vyznání, místo narození nebo bydliště vyplníte celé rodině najednou, bez otevírání jednotlivých karet.": "Rovnaké vierovyznanie, miesto narodenia alebo bydlisko vyplníte celej rodine naraz, bez otvárania jednotlivých kariet.",
+ "Vyplnit údaj víc osobám": "Vyplniť údaj viacerým osobám",
+ "Otevřete <strong>Úpravy → Hromadné úpravy…</strong>": "Otvorte <strong>Úpravy → Hromadné úpravy…</strong>",
+ "Na kartě <strong>Vyplnit údaj</strong> vyberte údaj a napište text.": "Na karte <strong>Vyplniť údaj</strong> vyberte údaj a napíšte text.",
+ "Vyberte osoby: zaškrtnutím v seznamu, tlačítky, nebo celou <a href=\"#skupiny\">skupinou</a>.": "Vyberte osoby: zaškrtnutím v zozname, tlačidlami, alebo celou <a href=\"#skupiny\">skupinou</a>.",
+ "Klikněte na <strong>Vyplnit vybraným</strong>. Číslo v závorce říká, kolika osob se to týká.": "Kliknite na <strong>Vyplniť vybraným</strong>. Číslo v zátvorke hovorí, koľkých osôb sa to týka.",
+ "Okno Hromadné úpravy: údaj Vyznání, text římskokatolické a vybraných 18 osob ze skupiny Rod z Telče": "Okno Hromadné úpravy: údaj Vierovyznanie, text rímskokatolícke a vybraných 18 osôb zo skupiny Rod z Telča",
+ "<strong>Hotovo.</strong> Celou změnu vrátíte jedním <a href=\"#zpet\">Zpět</a>.": "<strong>Hotovo.</strong> Celú zmenu vrátite jedným <a href=\"#zpet\">Späť</a>.",
+ "Místo narození, úmrtí nebo pohřbení, vyznání, národnost, občanství": "Miesto narodenia, úmrtia alebo pochovania, vierovyznanie, národnosť, občianstvo",
+ "zapíše se zvolený text; místo úmrtí a pohřbení se žijícím osobám nevyplní": "zapíše sa zvolený text; miesto úmrtia a pochovania sa žijúcim osobám nevyplní",
+ "Bydliště, vzdělání, povolání": "Bydlisko, vzdelanie, povolanie",
+ "přidá se jako další záznam, dosavadní zůstanou": "pridá sa ako ďalší záznam, doterajšie zostanú",
+ "Uzamčené osoby se nezmění.": "Uzamknuté osoby sa nezmenia.",
+ "Smazat víc osob": "Vymazať viac osôb",
+ "Přejděte na kartu <strong>Smazat osoby</strong>.": "Prejdite na kartu <strong>Vymazať osoby</strong>.",
+ "Vyberte osoby stejně jako výše. Zaškrtnutím <strong>jen vybrané</strong> si výběr zkontrolujte.": "Vyberte osoby rovnako ako vyššie. Zaškrtnutím <strong>len vybrané</strong> si výber skontrolujte.",
+ "Klikněte na <strong>Smazat vybrané</strong> a potvrďte.": "Kliknite na <strong>Vymazať vybrané</strong> a potvrďte.",
+ "I smazání vrátíte tlačítkem Zpět.": "Aj vymazanie vrátite tlačidlom Späť."
+}

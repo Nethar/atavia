@@ -1,0 +1,22 @@
+{
+ "Atavia podle míst a roků narození, sňatku a úmrtí poradí, ve kterém archivu jsou matriky, a otevře rodopisné servery s vyplněným jménem.": "Atavia podľa miest a rokov narodenia, sobáša a úmrtia poradí, v ktorom archíve sú matriky, a otvorí rodopisné servery s vyplneným menom.",
+ "Na kartě osoby klikněte na <strong>Hledat online</strong>.": "Na karte osoby kliknite na <strong>Hľadať online</strong>.",
+ "Narodila-li se osoba jinde, než měla svatbu nebo zemřela, má každé místo vlastní část, třeba „Úmrtí – Jesenec“. Události ze stejné obce jsou pohromadě.": "Ak sa osoba narodila inde, než mala sobáš alebo zomrela, má každé miesto vlastnú časť, napríklad „Úmrtie – Jesenec“. Udalosti z tej istej obce sú pohromade.",
+ "U místa, které vás zajímá, klikněte na <strong>Otevřít matriky</strong>, nebo na některý z rodopisných serverů.": "Pri mieste, ktoré vás zaujíma, kliknite na <strong>Otvoriť matriky</strong>, alebo na niektorý z rodopisných serverov.",
+ "Okno Hledat online: archiv s matrikami zvlášť pro místo narození a úmrtí a tlačítka rodopisných serverů": "Okno Hľadať online: archív s matrikami zvlášť pre miesto narodenia a úmrtia a tlačidlá rodopisných serverov",
+ "V portálu archivu": "Na portáli archívu",
+ "Najděte knihy fary, kam obec patřila.": "Nájdite knihy fary, kam obec patrila.",
+ "V nich hledejte zápisy z let, které okno vypsalo.": "V nich hľadajte zápisy z rokov, ktoré okno vypísalo.",
+ "Nález zapište podle návodu <a href=\"#prvni-zapis\">První zápis z matriky</a>.": "Nález zapíšte podľa návodu <a href=\"#prvni-zapis\">Prvý zápis z matriky</a>.",
+ "Prohlížení je zdarma, některé portály chtějí bezplatnou registraci.": "Prezeranie je zadarmo, niektoré portály chcú bezplatnú registráciu.",
+ "Matriky na Slovensku": "Matriky na Slovensku",
+ "<strong>Do roku 1895</strong>: církevní matriky jsou digitalizované na FamilySearch, prohlížení je zdarma s registrací. Tlačítko <strong>Otevřít matriky</strong> v nich rovnou hledá vaši osobu.": "<strong>Do roku 1895</strong>: cirkevné matriky sú digitalizované na FamilySearch, prezeranie je zadarmo s registráciou. Tlačidlo <strong>Otvoriť matriky</strong> v nich rovno hľadá vašu osobu.",
+ "<strong>Od 1. října 1895</strong>: zápisy vedly státní matriky a na internetu většinou nejsou. O výpis požádejte matriční úrad obce, starší knihy přebírá státní archiv. Okno napíše který.": "<strong>Od 1. októbra 1895</strong>: zápisy viedli štátne matriky a na internete väčšinou nie sú. O výpis požiadajte matričný úrad obce, staršie knihy preberá štátny archív. Okno napíše ktorý.",
+ "Zápisy bývají i maďarsky. Obec najdete také pod maďarským názvem: Nagyszombat je Trnava, Privigye Prievidza.": "Zápisy bývajú aj po maďarsky. Obec nájdete aj pod maďarským názvom: Nagyszombat je Trnava, Privigye Prievidza.",
+ "Obec není nalezená nebo archiv nesedí": "Obec nie je nájdená alebo archív nesedí",
+ "Když chybí místo narození, použije se místo křtu, a místo úmrtí nahradí místo pohřbu.": "Keď chýba miesto narodenia, použije sa miesto krstu, a miesto úmrtia nahradí miesto pohrebu.",
+ "Událost bez místa se v okně neukáže.": "Udalosť bez miesta sa v okne neukáže.",
+ "Obce u hranic krajů mohou mít matriky v sousedním archivu.": "Obce pri hraniciach krajov môžu mať matriky v susednom archíve.",
+ "Není-li první část místa obcí (osada, samota, „Šebestov 111, Stachy“), zkusí Atavia další části oddělené čárkou.": "Ak prvá časť miesta nie je obec (osada, samota, „Šebestov 111, Stachy“), skúsi Atavia ďalšie časti oddelené čiarkou.",
+ "Odkaz obsahuje jen jméno, roky a místo hledané osoby a otevře se v prohlížeči. Nic dalšího z rodokmenu se nikam neposílá.": "Odkaz obsahuje len meno, roky a miesto hľadanej osoby a otvorí sa v prehliadači. Nič ďalšie z rodokmeňa sa nikam neposiela."
+}

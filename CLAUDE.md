@@ -113,6 +113,13 @@ Na programu pracuje souběžně víc větví. Aby se nepotkávaly, platí:
   `site/napoveda.html` a `site/napoveda/` sestavuje `node .github/scripts/help-build.mjs` (pro náhled spustit
   ručně, necommitují se). **Kotva, která jednou existovala, musí fungovat dál**: odkazují na ni starší verze
   programu a e-maily přes `napoveda.html#kotva`. Zrušená se zapíše do `napoveda/stare-odkazy.json` s náhradou.
+- **Web a nápověda v dalších jazycích** (zatím slovensky): zdrojem je čeština, překlady jsou v `preklady/<jazyk>/*.json` jako
+  dvojice „český odstavec“: „překlad“ (klíč je HTML odstavce bez zbytečných mezer). `site/<jazyk>/` z nich sestavuje při nasazení
+  `node .github/scripts/site-translate.mjs`, necommituje se. PR, který mění text webu nebo nápovědy, doplní v témže PR i překlady:
+  `site-translate.mjs missing` vypíše chybějící, `unused` ty, jejichž český text už není (smazat). Chybějící odstavec se ukáže česky,
+  CI na něj jen upozorní. Stránka s jiným obsahem než česká je celá v `preklady/<jazyk>/<stránka>.html`. Pro náhled sestavit do kopie:
+  `cp -r site /tmp/site && node .github/scripts/help-build.mjs /tmp/site && node .github/scripts/site-translate.mjs /tmp/site`.
+  Adresy webu bere program z `webPage()` (`app/src/lib/webPage.ts`), ne napevno. Seznam změn je jen česky.
 - **Návody krok za krokem** (`napoveda/navod-*.html`) provázejí celým postupem (proč a v jakém pořadí), ne jednotlivými okny:
   podrobnosti oken jen odkážou na příslušnou stránku. Ukázky `site/img/napoveda/navod-*.mp4` a `.webp` se nikdy nestříhají ručně,
   natáčí je ze skutečného programu `app/tutorials/shoot.sh` (asi 2 minuty; scénáře `app/tutorials/*.test.mjs`, titulky jsou v nich).
