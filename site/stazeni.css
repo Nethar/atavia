@@ -35,6 +35,10 @@ body[data-os="Linux"] .install[data-for="Linux"] { display: block; }
 .phone .button { justify-content: center; font: inherit; font-weight: 600; font-size: 1.1rem; padding: 0.85rem 1rem; cursor: pointer; }
 .phone .address { font-size: 1.3rem; font-weight: 700; }
 
+.old-windows { max-width: 44rem; margin: 1.2rem 0; background: var(--warn-soft); border-left: 4px solid var(--warn); }
+.old-windows h2 { font-size: 1.4rem; margin: 0 0 0.4rem; }
+.card.old-windows p { color: var(--text); margin: 0.5rem 0 0; }
+
 .more-files { border: 1px solid var(--border); background: var(--panel); border-radius: var(--radius); padding: 0.9rem 1.2rem; margin: 1.4rem 0; }
 .more-files summary { font-weight: 600; cursor: pointer; }
 .more-files[open] summary { margin-bottom: 1rem; }
