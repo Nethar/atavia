@@ -27,6 +27,8 @@ const showList = async (on) => {
 const person = async (given, surname) => {
   await showList(true);
   await click(By.css("[data-view=card]"));
+  // v delším seznamu může být osoba pod okrajem
+  await driver.executeScript("arguments[0].scrollIntoView({ block: 'center' })", await el(listed(given, surname)));
   await click(listed(given, surname));
   await el(containing(given, "h1"));
 };

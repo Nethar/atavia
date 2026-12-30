@@ -234,9 +234,11 @@ fn ancestor_book_numbers_by_kekule_and_refers_repeated_ancestors() {
     let all = all.join("\n");
     assert!(all.contains("4. generace"), "{all}");
     assert!(all.contains("8  Děd Zkušební"), "{all}");
-    assert!(!all.contains("14  Děd Zkušební (* 1800)\n"), "{all}");
+    assert!(!all.contains("14  Děd Zkušební (*\u{a0}1800)\n"), "{all}");
     assert!(
-        all.contains("14  Děd Zkušební (* 1800) – tatáž osoba jako 8 (sňatek mezi příbuznými)"),
+        all.contains(
+            "14  Děd Zkušební (*\u{a0}1800) – tatáž osoba jako 8 (sňatek mezi příbuznými)"
+        ),
         "{all}"
     );
     // u rodičů odkaz na jejich číslo
@@ -277,7 +279,7 @@ fn ancestor_book_numbers_by_kekule_and_refers_repeated_ancestors() {
             "2  Syn Zkušební",
             "3  Snacha Zkušební",
             "Předci – 3. generace",
-            "4  Děd Zkušební (* 1800)",
+            "4  Děd Zkušební (*\u{a0}1800)",
             "5  Babička Zkušební",
             "Potomci – 2. generace",
             "1.1  Vnuk Zkušební",
