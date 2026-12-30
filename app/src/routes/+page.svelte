@@ -54,6 +54,7 @@
   import { mediaMayDiffer } from "$lib/mediaVersion.svelte";
   import { copyNotice, copyPhotoItem, photoAt } from "$lib/features/media/photoCopy.svelte";
   import GroupFilter from "$lib/features/groups/GroupFilter.svelte";
+  import { useSurnamesOf } from "$lib/features/surname-rules/forms";
   import { listFilter } from "$lib/features/groups/state.svelte";
   import FeatureView from "$lib/features/FeatureView.svelte";
   import KinSettings from "$lib/features/highlight/KinSettings.svelte";
@@ -109,6 +110,8 @@
   } from "$lib/types";
 
   let tree = $state<TreeOverview | null>(null);
+  // předvyplněná příjmení žen se řídí i tvary, které už v rodokmenu jsou
+  useSurnamesOf(() => tree?.people ?? []);
   $effect.pre(() => {
     treeFile.locked = !tree?.read_only && !!tree?.lock.locked;
     treeFile.readOnly = !!tree?.read_only || treeFile.locked;

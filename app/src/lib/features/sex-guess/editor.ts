@@ -5,8 +5,8 @@
 // v Nastavení); hlavní příjmení zůstane prázdné pro příjmení po sňatku.
 import { invoke } from "@tauri-apps/api/core";
 import { emptyName } from "$lib/edit";
-import { femaleSurname } from "$lib/labels";
 import type { Name, PersonData } from "$lib/types";
+import { knownFemaleSurname } from "../surname-rules/forms";
 import { loadSurnameRules } from "../surname-rules/rules";
 import { guessSex, type TreeSexes } from "./guess";
 
@@ -38,7 +38,7 @@ export function createSexGuess() {
     if (moved || surnameTouched || data.person || !n.surname.trim()) return;
     if (data.names.some((x, i) => i > 0 && x.kind === "Birth")) return;
     const surname = n.surname;
-    const birth = { ...emptyName("Birth"), surname: loadSurnameRules().genderForms ? femaleSurname(surname) : surname };
+    const birth = { ...emptyName("Birth"), surname: loadSurnameRules().genderForms ? knownFemaleSurname(surname) : surname };
     data.names.push(birth);
     // proxy objektu ve stavu formuláře, aby šel při vrácení najít
     moved = { surname, birth: data.names[data.names.length - 1] };

@@ -179,7 +179,8 @@ fn same_surname(wife: &str, husband: &str) -> bool {
         })
 }
 
-/// Ženská podoba příjmení; stejná pravidla má rozhraní (`femaleSurname` v `labels.ts`).
+/// Ženská podoba příjmení; stejná pravidla má rozhraní
+/// (`femaleSurname` v `features/surname-rules/forms.ts`).
 fn female_surname(surname: &str) -> String {
     let s = surname.trim();
     let lower = s.to_lowercase();
@@ -194,14 +195,63 @@ fn female_surname(surname: &str) -> String {
     if let Some(stem) = s.strip_suffix('ý') {
         return format!("{stem}á");
     }
+    if is_slovak_adjective(s) {
+        return format!("{}a", &s[..s.len() - 1]);
+    }
     // pohyblivé e: Kurek → Kurková, Hájek → Hájková (krátká jako Bek beze změny)
     if s.chars().count() > 4
         && let Some(stem) = s.strip_suffix("ek")
     {
         return format!("{stem}ková");
     }
-    let stem = s.strip_suffix(['a', 'e', 'ě']).unwrap_or(s);
+    if let Some(stem) = s.strip_suffix("ec")
+        && drops_e(stem)
+    {
+        return format!("{stem}cová");
+    }
+    if ["havel", "pavel", "karel", "kozel", "orel"].contains(&lower.as_str()) {
+        return format!("{}lová", &s[..s.len() - 2]);
+    }
+    let stem = s.strip_suffix(['a', 'e', 'ě', 'o']).unwrap_or(s);
     format!("{stem}ová")
+}
+
+fn is_vowel(c: char) -> bool {
+    "aáeéěiíoóuúůyý".contains(c)
+}
+
+/// Pohyblivé e v -ec vypadne po jediné souhlásce (Vrabec → Vrabcová), jinak zůstane
+/// (Kadlec → Kadlecová). `stem` je příjmení bez -ec.
+fn drops_e(stem: &str) -> bool {
+    let mut end = stem.chars().rev().flat_map(char::to_lowercase);
+    end.next()
+        .is_some_and(|c| c.is_alphabetic() && !is_vowel(c))
+        && end.next().is_some_and(is_vowel)
+}
+
+/// Slovenské přídavné jméno s krátkým -y po dlouhé slabice (Čierny, Biely, Krásny, Slánsky).
+/// Maďarská příjmení (Nagy, Király, Csáky, Pálffy) mezi ně nepatří.
+pub(crate) fn is_slovak_adjective(surname: &str) -> bool {
+    let lower = surname.trim().to_lowercase();
+    let Some(stem) = lower.strip_suffix('y') else {
+        return false;
+    };
+    // souhlásky před -y a dlouhá slabika před nimi
+    let vowels =
+        stem.trim_end_matches(|c: char| c.is_alphabetic() && !is_vowel(c) && !"ĺŕô".contains(c));
+    let tail = &stem[vowels.len()..];
+    let long = vowels.ends_with(['á', 'í', 'ó', 'ú', 'ý', 'ĺ', 'ŕ', 'ô'])
+        || ["ia", "ie", "iu"].iter().any(|d| vowels.ends_with(d));
+    if !long || tail.is_empty() {
+        return false;
+    }
+    let high = vowels.ends_with(['í', 'ú', 'ý']);
+    (tail.ends_with('n') && tail.chars().count() > 1)
+        || tail.ends_with("sk")
+        || tail.ends_with("ck")
+        || ["tk", "dk", "zk"].contains(&tail)
+        || (tail.ends_with('l') && (high || (tail == "l" && vowels.ends_with("ie"))))
+        || (high && ["r", "dr", "tr", "t"].contains(&tail))
 }
 
 #[cfg(test)]
@@ -218,6 +268,24 @@ mod tests {
             ("Bek", "Beková"),
             ("Svoboda", "Svobodová"),
             ("NOVÁK", "NOVÁKOVÁ"),
+            ("Čierny", "Čierna"),
+            ("Biely", "Biela"),
+            ("Krásny", "Krásna"),
+            ("Slánsky", "Slánska"),
+            ("Múdry", "Múdra"),
+            ("Krátky", "Krátka"),
+            ("Nagy", "Nagyová"),
+            ("Király", "Királyová"),
+            ("Csáky", "Csákyová"),
+            ("Pálffy", "Pálffyová"),
+            ("Kéry", "Kéryová"),
+            ("Vrabec", "Vrabcová"),
+            ("Němec", "Němcová"),
+            ("Kadlec", "Kadlecová"),
+            ("Švec", "Švecová"),
+            ("Havel", "Havlová"),
+            ("Kysel", "Kyselová"),
+            ("Krajčo", "Krajčová"),
             ("", ""),
         ] {
             assert_eq!(female_surname(man), woman);
