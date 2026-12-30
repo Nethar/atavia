@@ -1,4 +1,0 @@
-Nová funkce: Stromy Rodina, Příbuzenstvo, Předci a Potomci mají na liště tlačítko Co je doložené, které jedním kliknutím barevně ukáže, co je doložené zápisem; každý strom si volbu pamatuje.
-Vylepšení: Panel ⚙ Nastavení má u všech stromů stejné oddíly Kdo ve stromu je, Co je v boxech, Rozložení a Vzhled a každá změna je hned vidět ve stromu.
-Vylepšení: Písmo, barvy generací, umístění portrétu a hotové šablony boxů se vybírají přímo v panelu ⚙ Nastavení; písmo a barvy i se zapnutým Co je doložené.
-Vylepšení: Vlastní řádky boxů a popisek svatby se skládají v jednoduchém okně Obsah boxů a po výběru hotové šablony se k vlastním řádkům dá vrátit.

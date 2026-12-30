@@ -1,1 +1,0 @@
-Nová funkce: Webové stránky mají ve Statistice vějíř pokrytí předků hlavní osoby se souhrnnými čísly; kliknutím na předka se otevře jeho stránka.

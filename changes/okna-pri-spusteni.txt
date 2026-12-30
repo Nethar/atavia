@@ -1,2 +1,0 @@
-Vylepšení: Při spuštění se samo ukáže nejvýš jedno okno, takže se třeba Tip dne a Podpořte Atavii už nesejdou.
-Vylepšení: Uvítání při prvním spuštění poradí, jak s rodokmenem začít a jak pokračovat ve starším.

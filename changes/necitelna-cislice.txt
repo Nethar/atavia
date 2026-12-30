@@ -1,2 +1,0 @@
-Nová funkce: Datum, ve kterém je některá číslice nečitelná, zapíšete s „x“ nebo „?“ místo ní, třeba 28.4.19xx, 2x.4.1945 nebo 28.4.19x5. Zůstane tak, jak jste ho napsali, a řazení, věk i kontrola rodokmenu počítají se všemi dny, které to mohly být.
-Vylepšení: U data „mezi 1880 a 1890“ se věk ukáže jako rozpětí, třeba „35–44 let“, dřív se počítal jen od začátku rozmezí.

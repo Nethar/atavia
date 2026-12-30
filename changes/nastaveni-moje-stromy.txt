@@ -1,1 +1,0 @@
-Vylepšení: Stromy v Moje stromy mají stejný panel ⚙ Nastavení jako ostatní stromy: obsah boxů, spojnice, písmo i barvy se mění přímo vedle stromu a platí jen pro něj.

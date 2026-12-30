@@ -1,1 +1,0 @@
-Oprava: Po vytvoření nového rodokmenu z vybraných osob nebo po otevření jiného rodokmenu mohl na obrazovce zůstat strom toho předchozího, i s osobami, které v novém nejsou.

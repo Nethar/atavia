@@ -1,2 +1,0 @@
-Oprava: U osoby s více svazky čáry k dětem ve stromu nesplývají, děti každého svazku visí na vlastní čáře a datum svatby neleží přes ně. Platí i pro tisk, Moje stromy a strom na vytvořeném webu.
-Vylepšení: Svazek bez zapsaného partnera má ve stromu rámeček „Partner neznámý“, dřív jeho čára končila naprázdno.

@@ -1,2 +1,0 @@
-Oprava: Znovu rozmístit v Moje stromy posune i komentáře: „otec neznámý“ stojí vedle matky jako druhý rodič a ostatní komentáře zůstanou u své osoby.
-Vylepšení: Znovu rozmístit v Moje stromy staví dítě přesně pod čáru od rodičů, pokud je tam místo, takže čáry nemají malá zalomení.
