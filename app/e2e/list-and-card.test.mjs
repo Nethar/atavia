@@ -123,7 +123,11 @@ test("seznam: skupiny bez ohledu na velikost písmen, nadpisy, pozd. u mužů", 
 test("vybraná osoba není schovaná pod nadpisem skupiny", async () => {
   await driver.manage().window().setRect({ width: 1100, height: 560 });
   // osoba dole v seznamu, pak klik na matku na kartě: seznam vyjede nahoru ke skupině Adámek
-  await click(By.xpath("//ul[contains(@class,'people')]//button[contains(@data-name,'Osoba68')]"));
+  // osoba je pod viditelnou částí: posune se k ní napřed, až se zmenšené okno ustálí
+  await settled();
+  const low = By.xpath("//ul[contains(@class,'people')]//button[contains(@data-name,'Osoba68')]");
+  await driver.executeScript("arguments[0].scrollIntoView({ block: 'center' })", await el(low));
+  await click(low);
   await el(containing("Osoba68", "h1"));
   // cesta k výchozí osobě se dopočítá až po kartě a na úzkém okně rodiče posune; klik by minul
   await settled();
