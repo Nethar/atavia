@@ -163,14 +163,14 @@
     const wedding = draft.wedding
       .filter((l) => l.trim())
       .map((l) => fillLine(l, (tok) => (tok === tokenName("wedding") ? sampleUnion.wedding : tok === tokenName("wedding_place") ? sampleUnion.wedding_place : "")));
-    return { node, ...size, wedding, photo: draft.photo, top: portraitOnTop(draft), font: draft.font };
+    return { node, ...size, wedding, photo: draft.photo, top: portraitOnTop(draft), shape: draft.portraitShape, font: draft.font };
   }
 </script>
 
 {#snippet box(p: ReturnType<typeof previewOf>, clipId: string)}
   <svg style={treeFontStyle(p.font)} width={p.boxW + 2} height={p.boxH + 2 + (p.wedding.length ? 44 : 0)} viewBox="0 0 {p.boxW + 2} {p.boxH + 2 + (p.wedding.length ? 44 : 0)}">
     <g class="node Male" transform="translate(1 1)">
-      <TreeBox node={p.node} w={p.boxW} h={p.boxH} photo={p.photo} portraitTop={p.top} sample {clipId} />
+      <TreeBox node={p.node} w={p.boxW} h={p.boxH} photo={p.photo} portraitTop={p.top} portraitShape={p.shape} sample {clipId} />
     </g>
     {#each p.wedding as l, i}
       <text class="wlabel" x={p.boxW / 2} y={p.boxH + 18 + i * 14}>{l}</text>

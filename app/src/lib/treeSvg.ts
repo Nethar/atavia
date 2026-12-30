@@ -100,7 +100,7 @@ export function treeSvg(layout: Layout, opt: TreeSvgOptions = {}): string {
     const onTop = !!layout.portraitTop;
     const [given, surname] = splitName(p.name, portrait && !onTop);
     const lines = (n.lines ?? [{ text: given }, { text: surname, bold: true }, { text: years(p) }]).filter((l) => l.text);
-    const geo = boxGeometry(n.w ?? BOX_W, n.headH ?? BOX_H, lines.length, portrait, onTop);
+    const geo = boxGeometry(n.w ?? BOX_W, n.headH ?? BOX_H, lines.length, portrait, onTop, layout.portraitShape);
     const tx = geo.textX + (n.nameMark ? NAME_MARK_SHIFT : 0);
     const top = geo.firstY;
     const anchor = geo.anchor === "middle" ? ' text-anchor="middle"' : "";
