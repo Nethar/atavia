@@ -11,6 +11,7 @@ use atavia_core::web::site::{SiteOptions, generate};
 use atavia_core::web::table::{Column, TableOptions, build_table};
 use atavia_core::{
     EventData, Name, NameKind, PersonData, PersonId, Relative, RelativeSource, Sex, Store,
+    UnionKind,
 };
 
 fn person(given: &str, surname: &str, birth_surname: &str, sex: Sex) -> PersonData {
@@ -197,6 +198,39 @@ fn surname_choice_applies_everywhere() {
     assert!(text("formulář").contains("Eva Rodná (provd. Vdaná)"));
     assert!(text("shrnutí").contains("příjmení po sňatku: Vdaná"));
     assert!(text("web").contains("provdaná Vdaná"));
+    // „provd.“ jen u ženy s manželstvím, jinak „pozd.“
+    let wedding = EventData {
+        kind: "marriage".into(),
+        date: "1.2.1920".into(),
+        ..Default::default()
+    };
+    for (kind, events, wedded) in [
+        (UnionKind::Partners, vec![], false),
+        // partneři se zapsaným sňatkem jsou manželé stejně jako ve stromu
+        (UnionKind::Partners, vec![wedding], true),
+        (UnionKind::Divorced, vec![], true),
+        (UnionKind::Partners, vec![], false),
+    ] {
+        s.update_family(family, kind, &events).unwrap();
+        assert_eq!(s.person_ref(eva).unwrap().unwrap().wedded, wedded);
+        let list = s.person_summaries().unwrap();
+        assert_eq!(list.iter().find(|p| p.id == eva).unwrap().wedded, wedded);
+        let (short, summary, web) = if wedded {
+            ("provd.", "příjmení po sňatku", "provdaná")
+        } else {
+            ("pozd.", "pozdější příjmení", "později")
+        };
+        let out = outputs(&s, eva, son);
+        for (what, part) in [
+            ("výročí", format!("Eva Rodná ({short} Vdaná)")),
+            ("formulář", format!("Eva Rodná ({short} Vdaná)")),
+            ("shrnutí", format!("{summary}: Vdaná")),
+            ("web", format!("{web} Vdaná")),
+        ] {
+            let text = &out.iter().find(|o| o.0 == what).unwrap().1;
+            assert!(text.contains(&part), "{what}: chybí {part}: {text}");
+        }
+    }
     // popis kroku historie
     s.delete_person(eva).unwrap();
     assert!(s.history_state().undo.unwrap().contains("Eva Rodná"));

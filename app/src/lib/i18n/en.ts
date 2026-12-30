@@ -177,7 +177,7 @@ const messages: Translation = {
     headings: "Surname headings",
     compact: "Compact list (one person per line)",
     born: "née",
-    /** Za rodným příjmením, když se ukazuje rodné: „Nováková provd. Dvořáková“. */
+    /** Za rodným příjmením vdané ženy, když se ukazuje rodné: „Nováková provd. Dvořáková“. */
     married: "m.",
     later: "later",
     filledTitle: (p) => `${p}% of the key details filled in`,
