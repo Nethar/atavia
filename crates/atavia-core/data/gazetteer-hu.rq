@@ -1,0 +1,8 @@
+SELECT ?i ?sk ?hu ?de ?c (GROUP_CONCAT(DISTINCT CONCAT(?n,"~",LANG(?n));separator="|") AS ?names) WHERE {
+ ?i wdt:P31/wdt:P279* wd:Q6784672 . 
+ OPTIONAL{?i wdt:P625 ?c}
+ OPTIONAL{?i rdfs:label ?sk FILTER(LANG(?sk)="sk")}
+ OPTIONAL{?i rdfs:label ?hu FILTER(LANG(?hu)="hu")}
+ OPTIONAL{?i rdfs:label ?de FILTER(LANG(?de)="de")}
+ OPTIONAL{?i wdt:P1448|wdt:P1705 ?n FILTER(LANG(?n) IN("hu","de","la"))}
+} GROUP BY ?i ?sk ?hu ?de ?c

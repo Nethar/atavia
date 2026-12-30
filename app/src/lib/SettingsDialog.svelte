@@ -5,6 +5,7 @@
   import { untrack } from "svelte";
   import Modal from "./Modal.svelte";
   import { SNIPPET_KEYS, loadSnippets, saveSnippets } from "./snippets";
+  import { countriesFor } from "./features/countries/state.svelte";
   import { settingsSections } from "./features/registry";
   import type { SettingsGroup } from "./features/types";
   import { LANGUAGES, language, preferredLanguage, setLanguage, t, type Lang } from "./i18n";
@@ -28,7 +29,10 @@
     try {
       saveSnippets($state.snapshot(snippets));
       for (const save of savers) await save();
-      if (lang !== preferredLanguage()) setLanguage(lang);
+      if (lang !== preferredLanguage()) {
+        setLanguage(lang);
+        countriesFor(lang);
+      }
     } finally {
       onclose();
     }

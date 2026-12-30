@@ -103,3 +103,17 @@ test("volba ID u jmen a sloupec jmen podle nejdelšího jména", async () => {
   await driver.wait(async () => (await driver.findElements(By.css(".pinned.side tspan"))).length === 0, 5000);
   await closeModal();
 });
+
+test("země, kde pátrám: slovenské události", async () => {
+  await openTool("Časová osa…");
+  await driver.wait(async () => (await svgText()).includes("1. světová válka"), 5000);
+  assert.ok(!(await svgText()).includes("Slovenské národní povstání"));
+  await (await inModal(byText("Události…", "button"))).click();
+  const slovakia = await el(By.xpath("//label[normalize-space(.)='Slovensko']/input"));
+  await slovakia.click();
+  await el(containing("Slovenské národní povstání", "label"));
+  await (await el(byText("Hotovo", "button"))).click();
+  await driver.wait(async () => (await svgText()).includes("Slovenské národní povstání"), 5000);
+  await driver.executeScript("localStorage.removeItem('researchCountries')");
+  await closeModal();
+});

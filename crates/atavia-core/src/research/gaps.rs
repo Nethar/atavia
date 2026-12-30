@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use serde::Serialize;
 
 use super::evidence::{EvidenceFact, EvidenceState};
-use super::online::{Archive, archive_for};
+use super::online::{Archive, SLOVAK_REGISTERS, archive_for};
 use crate::card::{CardEvent, PersonCard, PersonRef};
 use crate::date::GenDate;
 use crate::model::{FamilyId, PersonId};
@@ -403,8 +403,14 @@ fn place_archive(place: &str) -> Option<Archive> {
         .chain(rest)
         .collect::<Vec<_>>()
         .join(", ");
-    gazetteer::lookup(&query, 5)
-        .into_iter()
-        .find(|h| h.kind != "region" && h.kind != "district" && h.country == "CZ")
-        .and_then(|h| archive_for(&h.region, &h.district))
+    let hits = gazetteer::lookup(&query, 5);
+    let town = |country: &str| {
+        hits.iter()
+            .find(|h| h.kind != "region" && h.kind != "district" && h.country == country)
+    };
+    match town("CZ") {
+        Some(h) => archive_for(&h.region, &h.district),
+        // slovenské církevní matriky jsou na jednom místě
+        None => town("SK").map(|_| SLOVAK_REGISTERS),
+    }
 }

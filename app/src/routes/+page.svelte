@@ -54,6 +54,7 @@
   import { mediaMayDiffer } from "$lib/mediaVersion.svelte";
   import { copyNotice, copyPhotoItem, photoAt } from "$lib/features/media/photoCopy.svelte";
   import GroupFilter from "$lib/features/groups/GroupFilter.svelte";
+  import { countriesFor } from "$lib/features/countries/state.svelte";
   import { useSurnamesOf } from "$lib/features/surname-rules/forms";
   import { listFilter } from "$lib/features/groups/state.svelte";
   import FeatureView from "$lib/features/FeatureView.svelte";
@@ -254,6 +255,7 @@
 
   onMount(() => {
     if (preferredLanguage() !== "cs") setLanguage(preferredLanguage());
+    countriesFor(preferredLanguage());
     openFirst().finally(() => (starting = false));
     // Kontrola nové verze; při vývoji (`tauri dev`) ne, verze tam nemá číslo sestavení.
     // Bez připojení tiše selže.

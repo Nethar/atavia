@@ -17,7 +17,7 @@ pub struct Archive {
     pub id: &'static str,
     /// Úřední název archivu.
     pub name: &'static str,
-    /// Portál s matrikami.
+    /// Portál s matrikami; prázdný u slovenských archivů.
     pub url: &'static str,
 }
 
@@ -52,7 +52,7 @@ pub struct RegisterPlace {
     pub region: String,
     /// Stát (CZ, SK), prázdný, když místo není v seznamu obcí.
     pub country: String,
-    /// Archiv s matrikami pro toto místo (jen v Česku).
+    /// Archiv s matrikami pro toto místo (na Slovensku bez portálu, viz [`slovak_archive`]).
     pub archive: Option<Archive>,
 }
 
@@ -116,6 +116,13 @@ const ZAO: Archive = Archive {
     url: "https://digi.archives.cz/",
 };
 
+/// Slovenské církevní matriky všech archivů (sbírka FamilySearch).
+pub(super) const SLOVAK_REGISTERS: Archive = Archive {
+    id: "familysearch-sk",
+    name: "FamilySearch",
+    url: "https://www.familysearch.org/search/collection/1554443",
+};
+
 /// Archiv s matrikami podle kraje a okresu. Matriky leží podle hranic krajů
 /// z let 1960–2000, takže okresy Vysočiny, Prostějov, Vsetín a Semily patří
 /// jinam než zbytek dnešního kraje.
@@ -162,6 +169,34 @@ pub fn archive_for(region: &str, district: &str) -> Option<Archive> {
         return None;
     };
     Some(archive)
+}
+
+/// Slovenský státní archiv, který podle okresu přebírá starší matriky. Prohlížet jdou církevní
+/// matriky na FamilySearch, proto nemá vlastní portál (`url` je prázdné).
+pub fn slovak_archive(region: &str, district: &str) -> Option<Archive> {
+    let district = crate::search::fold(district);
+    let in_district = |names: &[&str]| names.iter().any(|n| district.contains(n));
+    let region = crate::search::fold(region);
+    let (id, name) = if region.contains("bratislav") {
+        ("saba", "Štátny archív v Bratislave")
+    } else if region.contains("trnav") || in_district(&["sala"]) {
+        ("satt", "Štátny archív v Trnave")
+    } else if region.contains("nitrian") || in_district(&["banovce", "partizanske"]) {
+        ("sanr", "Štátny archív v Nitre")
+    } else if region.contains("trencian") {
+        ("satn", "Štátny archív v Trenčíne")
+    } else if region.contains("zilin") {
+        ("saza", "Štátny archív v Žiline so sídlom v Bytči")
+    } else if region.contains("banskobystri") {
+        ("sabb", "Štátny archív v Banskej Bystrici")
+    } else if region.contains("presov") {
+        ("sapo", "Štátny archív v Prešove")
+    } else if region.contains("kosic") {
+        ("sake", "Štátny archív v Košiciach")
+    } else {
+        return None;
+    };
+    Some(Archive { id, name, url: "" })
 }
 
 /// Rok z data události a zda je jen přibližný.
@@ -396,10 +431,10 @@ impl Store {
             Some(h) => (h.name, h.district, h.region, h.country),
             None => Default::default(),
         };
-        let archive = if country == "CZ" {
-            archive_for(&region, &district)
-        } else {
-            None
+        let archive = match country.as_str() {
+            "CZ" => archive_for(&region, &district),
+            "SK" => slovak_archive(&region, &district),
+            _ => None,
         };
         Ok(RegisterPlace {
             events: Vec::new(),
@@ -561,6 +596,25 @@ mod tests {
         assert_eq!(a("Holešov"), Some("mza"));
         assert_eq!(a("Jilemnice"), Some("soahk"));
         assert_eq!(a("Moravská Třebová"), Some("soahk"));
+    }
+
+    #[test]
+    fn slovak_archives() {
+        let a = |place: &str| {
+            let hit = municipality(place, &[], None).expect(place);
+            slovak_archive(&hit.region, &hit.district).map(|a| a.id)
+        };
+        assert_eq!(a("Bratislava"), Some("saba"));
+        assert_eq!(a("Piešťany"), Some("satt"));
+        assert_eq!(a("Šaľa"), Some("satt"));
+        assert_eq!(a("Nagysurány"), Some("sanr"));
+        assert_eq!(a("Partizánske"), Some("sanr"));
+        assert_eq!(a("Prievidza"), Some("satn"));
+        assert_eq!(a("Liptovský Mikuláš"), Some("saza"));
+        assert_eq!(a("Lučenec"), Some("sabb"));
+        assert_eq!(a("Humenné"), Some("sapo"));
+        assert_eq!(a("Rožňava"), Some("sake"));
+        assert_eq!(slovak_archive("Zlínský kraj", "okres Zlín"), None);
     }
 
     #[test]

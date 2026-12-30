@@ -518,6 +518,17 @@ fn propose(
         (hits, house, base_name, by_hint) = by_parts(name, parents)?;
         hinted |= by_hint;
     }
+    // cizojazyčný název obce v jiném státě neruší obec, která se tak opravdu jmenuje
+    // (Bělá v Česku proti maďarskému Béla)
+    let key = fold(&base_name);
+    let own: Vec<String> = hits
+        .iter()
+        .filter(|h| fold(&h.name) == key)
+        .map(|h| h.country.clone())
+        .collect();
+    if !own.is_empty() {
+        hits.retain(|h| fold(&h.name) == key || own.contains(&h.country));
+    }
     // víc stejně pojmenovaných míst: jednoznačné jen při upřesnění nadřazeným
     // místem nebo když je první místo mnohem větší (Tábor proti osadě Tábor)
     let ambiguous = match hits.get(1) {
@@ -557,6 +568,13 @@ mod tests {
         // historický název
         let ostrava = &lookup("Mährisch-Ostrau", 1)[0];
         assert_eq!(ostrava.name, "Ostrava");
+        // maďarské názvy slovenských obcí z matrik
+        assert_eq!(lookup("Nagyszombat", 1)[0].name, "Trnava");
+        assert_eq!(lookup("Privigye", 1)[0].name, "Prievidza");
+        assert_eq!(lookup("Szered", 1)[0].name, "Sereď");
+        // česká obec má před maďarským názvem přednost
+        assert_eq!(lookup("Krakovany", 1)[0].name, "Krakovany");
+        assert_eq!(lookup("Bělá", 1)[0].country, "CZ");
         // bez diakritiky a s upřesněním okresu
         let lhota = &lookup("lhota, kladno", 1)[0];
         assert_eq!(lhota.name, "Lhota");

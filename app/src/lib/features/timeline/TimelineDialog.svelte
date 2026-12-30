@@ -11,9 +11,10 @@
   import Modal from "$lib/Modal.svelte";
   import { t } from "$lib/i18n";
   import type { UiError } from "$lib/types";
+  import { countries } from "../countries/state.svelte";
   import type { FeatureProps } from "../types";
   import HistoryDialog from "./HistoryDialog.svelte";
-  import { DEFAULT_EVENTS, loadStored, loadTreeEvents, parseYear } from "./history";
+  import { defaultEvents, loadStored, loadTreeEvents, parseYear } from "./history";
   import { tx } from "./texts";
   import { timelineSvg, type Backdrop } from "./timelineSvg";
   import type { HistoryEvent, TimelineData } from "./types";
@@ -86,7 +87,7 @@
     if (!showHistory) return [];
     const st = loadStored();
     const all = [
-      ...DEFAULT_EVENTS.filter((e) => !st.off.includes(e.id)).map((e) => ({ ...e, name: tx().events[e.id] ?? e.id })),
+      ...defaultEvents(countries()).filter((e) => !st.off.includes(e.id)).map((e) => ({ ...e, name: tx().events[e.id] ?? e.id })),
       ...st.custom,
       ...treeEvents,
     ];

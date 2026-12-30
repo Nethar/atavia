@@ -8,7 +8,7 @@
   import Modal from "$lib/Modal.svelte";
   import type { FeatureProps } from "../types";
   import { tx } from "./texts";
-  import { yearRange, type OnlineSearch, type RegisterPlace } from "./types";
+  import { yearRange, type OnlineSearch, type RegisterEvent, type RegisterPlace } from "./types";
   import { eventLabel } from "$lib/labels";
   import { errorText } from "$lib/util";
 
@@ -35,7 +35,7 @@
   const headings = $derived(
     !!data && (data.registers.length > 1 || !data.registers[0]?.events.some((e) => e.kind === "birth")),
   );
-  const anyArchive = $derived(!!data?.registers.some((r) => r.archive));
+  const anyArchive = $derived(!!data?.registers.some((r) => r.archive?.url));
 
   const area = (r: RegisterPlace) => [r.district, r.region].filter(Boolean).join(", ");
 
@@ -50,6 +50,12 @@
     if (r.events.length === 1 && r.events[0].kind === "birth" && !r.events[0].years) return [];
     return [...new Set(r.events.map((e) => tx().records[e.kind](e.years)))];
   }
+
+  // na Slovensku vedou zápisy od 1. 10. 1895 státní matriky; rok 1895 může být v obou
+  const CIVIL = 1895;
+  const beforeCivil = (e: RegisterEvent) => !e.years || e.years[0] <= CIVIL;
+  const inCivil = (e: RegisterEvent) => !!e.years && e.years[1] >= CIVIL;
+  const slovakRegisters = $derived(data?.links.find((l) => l.id === "familysearch-sk")?.url ?? "");
 
   function open(url: string) {
     openUrl(url).catch((e) => (error = String(e)));
@@ -72,14 +78,19 @@
         {#each data.registers as r, i (i)}
           <div class="place">
             {#if headings}<h5>{heading(r)}</h5>{/if}
-            {#if r.archive}
+            {#if r.country === "SK"}
+              {@const church = r.events.filter(beforeCivil)}
+              {#if church.length}
+                <p>{tx().slovakia(r.municipality, records({ ...r, events: church }))}</p>
+                {#if slovakRegisters}<button class="primary" onclick={() => open(slovakRegisters)}>{tx().openRegisters}</button>{/if}
+              {/if}
+              {#if r.events.some(inCivil)}<p>{tx().slovakiaCivil(r.municipality, r.archive?.name ?? "")}</p>{/if}
+            {:else if r.archive}
               {@const url = r.archive.url}
               <p>{tx().archiveFor(r.municipality, area(r))}</p>
               <p class="archive"><strong>{r.archive.name}</strong></p>
               <p class="hint">{tx().archiveHint(r.municipality, records(r))}</p>
               <button class="primary" onclick={() => open(url)}>{tx().openRegisters}</button>
-            {:else if r.country === "SK"}
-              <p>{tx().slovakia(r.municipality)}</p>
             {:else}
               <p class="muted">{tx().unknownPlace(r.place)}</p>
             {/if}

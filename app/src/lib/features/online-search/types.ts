@@ -3,6 +3,7 @@
 export interface Archive {
   id: string;
   name: string;
+  /** Portál s matrikami; prázdný u slovenských archivů. */
   url: string;
 }
 

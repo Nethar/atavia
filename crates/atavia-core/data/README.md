@@ -15,3 +15,6 @@ pro hledání souřadnic míst bez internetu (Správa míst).
   další názvy oddělené `|` ve tvaru `název~jazyk~od~do`.
 - Sestavení: `node gazetteer.mjs <adresář se staženými soubory> places.tsv`, pak
   `TZ=UTC touch -t 202001010000 places.tsv && zip -9 -X gazetteer.zip places.tsv`.
+- Maďarské a německé názvy slovenských obcí doplňuje [Wikidata](https://www.wikidata.org)
+  (licence CC0): dotaz `gazetteer-hu.rq` na <https://query.wikidata.org> uložený jako CSV
+  a před zabalením `node gazetteer-hu.mjs wikidata.csv places.tsv`.
