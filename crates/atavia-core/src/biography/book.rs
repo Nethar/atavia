@@ -669,7 +669,7 @@ fn person_blocks(
                 },
                 Column {
                     title: tr!("bio.col.age"),
-                    width: 0.5,
+                    width: 0.8,
                     right: true,
                 },
                 Column {

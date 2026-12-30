@@ -117,6 +117,76 @@ pub(crate) fn years_text(key: &str, (min, max): (i64, i64)) -> String {
     )
 }
 
+/// Celé roky mezi dvěma daty, z nichž některé může být „před“ nebo „po“.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Years {
+    /// Nejnižší a nejvyšší možný počet (u přesných dat stejný).
+    Between(i64, i64),
+    AtLeast(i64),
+    AtMost(i64),
+}
+
+/// Nejstarší a nejnovější možný den; `None` = bez hranice.
+fn days_of(date: &GenDate) -> Option<(Option<Ymd>, Option<Ymd>)> {
+    let first = |d: PartialDate| Ymd::new(d.year, d.month.unwrap_or(1), d.day.unwrap_or(1));
+    let last = |d: PartialDate| {
+        let month = d.month.unwrap_or(12);
+        let day = d.day.unwrap_or_else(|| days_in_month(d.year, month));
+        Ymd::new(d.year, month, day)
+    };
+    Some(match date {
+        GenDate::Single {
+            date,
+            qualifier: DateQualifier::Before,
+        } => (None, Some(first(*date)?.add_days(-1))),
+        GenDate::Single {
+            date,
+            qualifier: DateQualifier::After,
+        } => (Some(last(*date)?.add_days(1)), None),
+        other => {
+            let (from, to) = other.ends()?;
+            (Some(first(from)?), Some(last(to)?))
+        }
+    })
+}
+
+/// Je datum zapsané jen jednou hranicí („před 1908“, „po 1908“)?
+fn one_sided(date: &GenDate) -> bool {
+    matches!(
+        date,
+        GenDate::Single {
+            qualifier: DateQualifier::Before | DateQualifier::After,
+            ..
+        }
+    )
+}
+
+/// Počet let mezi daty z textu. Je-li některé „před“ nebo „po“, je známá jen jedna hranice
+/// (narozen 1867, zemřel po 1908 = nejméně 41); `None`, když z dat neplyne žádná.
+pub(crate) fn years_between(
+    from: &str,
+    to: &str,
+    whole: impl Fn(PartialDate, PartialDate) -> Option<i64>,
+) -> Option<Years> {
+    let (from, to) = (GenDate::parse_legacy(from)?, GenDate::parse_legacy(to)?);
+    if !one_sided(&from) && !one_sided(&to) {
+        let (min, max) = years_range(from.ends()?, to.ends()?, whole)?;
+        return Some(Years::Between(min, max));
+    }
+    let years = |a: Option<Ymd>, b: Option<Ymd>| {
+        let (a, b) = (a?, b?);
+        (a <= b).then(|| difference(a, b).years)
+    };
+    let (born, at) = (days_of(&from)?, days_of(&to)?);
+    // hranice „nejméně 0“ nic neříká, „nejvýš 0“ je přesně 0
+    match (years(born.1, at.0), years(born.0, at.1)) {
+        (Some(min), None) if min > 0 => Some(Years::AtLeast(min)),
+        (None, Some(0)) => Some(Years::Between(0, 0)),
+        (None, Some(max)) => Some(Years::AtMost(max)),
+        _ => None,
+    }
+}
+
 /// Jak přesně je věk znám; přesnější je menší.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum Precision {
@@ -295,6 +365,32 @@ mod tests {
         let older = age("1899", "1950").unwrap();
         assert_eq!(older.rank(&exact, true), Ordering::Less);
         assert_eq!(exact.rank(&older, false), Ordering::Less);
+    }
+
+    #[test]
+    fn one_known_limit() {
+        let whole = |a: PartialDate, b: PartialDate| Some(i64::from(b.year - a.year));
+        let years = |a, b| years_between(a, b, whole);
+        assert_eq!(years("5.9.1867", "po 1908"), Some(Years::AtLeast(41)));
+        assert_eq!(years("5.9.1867", "před 1908"), Some(Years::AtMost(40)));
+        assert_eq!(years("5.9.1867", "před 6.9.1908"), Some(Years::AtMost(41)));
+        assert_eq!(years("1867", "po 3.3.1908"), Some(Years::AtLeast(40)));
+        assert_eq!(years("1867", "po 3.1908"), Some(Years::AtLeast(40)));
+        // nepřesné narození
+        assert_eq!(years("před 1867", "5.6.1908"), Some(Years::AtLeast(41)));
+        assert_eq!(years("po 1867", "1908"), Some(Years::AtMost(40)));
+        assert_eq!(
+            years("mezi 1860 a 1867", "po 1908"),
+            Some(Years::AtLeast(41))
+        );
+        assert_eq!(years("před 1867", "po 1908"), Some(Years::AtLeast(42)));
+        // žádná hranice, nic neříkající hranice a nesmysl
+        assert_eq!(years("po 1867", "po 1908"), None);
+        assert_eq!(years("před 1867", "před 1908"), None);
+        assert_eq!(years("5.9.1867", "po 1867"), None);
+        assert_eq!(years("5.9.1867", "před 1850"), None);
+        assert_eq!(years("5.9.1867", "před 1868"), Some(Years::Between(0, 0)));
+        assert_eq!(years("1867", "1908"), Some(Years::Between(41, 41)));
     }
 
     #[test]

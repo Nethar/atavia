@@ -173,6 +173,8 @@ fn open_pdf(app: &tauri::AppHandle, title: &str, pdf: &[u8]) -> Result<(), UiErr
         .map(|c| {
             if c.is_alphanumeric() || c == ' ' || c == '-' {
                 c
+            } else if c.is_whitespace() {
+                ' '
             } else {
                 '_'
             }

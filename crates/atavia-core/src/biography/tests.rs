@@ -164,7 +164,7 @@ fn czech_biography_reads_naturally() {
     );
     assert!(text.contains("Povoláním byl truhlář."));
     assert!(
-        text.contains("Oženil se 5. června 1875 v místě Mirotice, jeho manželkou se stala Marie Dvořáková (* 1855) [1]."),
+        text.contains("Oženil se 5. června 1875 v místě Mirotice, jeho manželkou se stala Marie Dvořáková (*\u{a0}1855) [1]."),
         "{text}"
     );
     assert!(
@@ -172,7 +172,7 @@ fn czech_biography_reads_naturally() {
         "{text}"
     );
     assert!(
-        text.contains("Měli spolu 2 děti: Anna Nováková (* 1876) a Josef Novák (1878–1900)."),
+        text.contains("Měli spolu 2 děti: Anna Nováková (*\u{a0}1876) a Josef Novák (1878–1900)."),
         "{text}"
     );
     assert!(
@@ -249,7 +249,7 @@ fn living_people_can_be_hidden_and_dates_have_qualifiers() {
         .unwrap()
         .unwrap();
     assert!(
-        shown.paragraphs[0].contains("Eva Malá se narodila před 1990 v místě Brno."),
+        shown.paragraphs[0].contains("Eva Malá se narodila před rokem 1990 v místě Brno."),
         "{:?}",
         shown.paragraphs
     );
@@ -309,8 +309,11 @@ fn family_book_numbers_descendants_and_links_children() {
     let all = texts.join("\n");
     assert!(all.contains("1. generace"));
     assert!(all.contains("3. generace"));
-    assert!(all.contains("1.1  Anna Nováková (* 1876)"), "{all}");
-    assert!(all.contains("Anna Nováková (* 1876), viz 1.1"), "{all}");
+    assert!(all.contains("1.1  Anna Nováková (*\u{a0}1876)"), "{all}");
+    assert!(
+        all.contains("Anna Nováková (*\u{a0}1876), viz 1.1"),
+        "{all}"
+    );
     assert!(all.contains("[1] Matrika O 1870–1890"), "{all}");
     let pages = crate::calendar::doc::layout_pages(&doc);
     assert!(pages.len() >= 3);
@@ -329,7 +332,7 @@ fn family_book_numbers_descendants_and_links_children() {
         )
         .unwrap()
         .unwrap();
-    assert_eq!(single.title, "Anna Nováková (* 1876)");
+    assert_eq!(single.title, "Anna Nováková (*\u{a0}1876)");
     assert!(
         single
             .blocks
@@ -611,14 +614,17 @@ fn alphabetical_book_refers_to_pages() {
     let page_of = |text: &str| 1 + pages.iter().position(|p| p.contains(text)).unwrap();
     let all = pages.concat();
     // nadpis příjmením napřed, bez čísel; všechny značky jsou nahrazené
-    let head = page_of(">Nováková Anna (* 1876)<");
+    let head = page_of(">Nováková Anna (*\u{a0}1876)<");
     assert!(!all.contains('\u{FDD0}') && !all.contains("s. ?"), "{all}");
     let plain = all.replace("</text>", " ").replace("  ", " ");
     assert!(
-        plain.contains(&format!("(s. {})", page_of(">Dvořáková Marie (* 1855)<"))),
+        plain.contains(&format!(
+            "(s. {})",
+            page_of(">Dvořáková Marie (*\u{a0}1855)<")
+        )),
         "partnerka"
     );
-    assert!(plain.contains(&format!("Anna Nováková (* 1876) (s. {head})")));
+    assert!(plain.contains(&format!("Anna Nováková (*\u{a0}1876) (s. {head})")));
     assert!(plain.contains(&format!(
         "Jan Novák (1850–1922) (s. {})",
         page_of(">Novák Jan (1850–1922)<")
@@ -675,4 +681,120 @@ fn book_can_be_cancelled() {
     let done = s.family_book_with(Some(jan), &BookOptions::default(), &progress);
     assert!(done.is_err());
     assert_eq!(calls.get(), 3);
+}
+
+/// Marie (narozená 5. 9. 1867) se dvěma vlastními a dvěma nevlastními sourozenci.
+fn with_siblings(death: &str) -> (Store, PersonId) {
+    let mut s = Store::in_memory().unwrap();
+    let marie = person(
+        Sex::Female,
+        "Marie",
+        "Malá",
+        vec![
+            event("birth", "5.9.1867", "Písek"),
+            event("death", death, ""),
+        ],
+    );
+    let marie = s.create_person(&marie).unwrap();
+    let mut add = |of, how, sex, given: &str, events| {
+        let data = RelativeSource::New(person(sex, given, "Malý", events));
+        s.add_relative(of, how, &data).unwrap()
+    };
+    let died = |date| vec![event("death", date, "Tábor")];
+    let father = add(marie, Relative::Parent, Sex::Male, "Petr", died("1882"));
+    add(marie, Relative::Parent, Sex::Female, "Jana", vec![]);
+    let life = |b, d| vec![event("birth", b, "Tábor"), event("death", d, "Praha")];
+    let sibling = Relative::Sibling;
+    add(marie, sibling, Sex::Male, "Karel", life("1860", "1908"));
+    add(marie, sibling, Sex::Male, "Josef", life("1872", "1910"));
+    let half = Relative::HalfSibling { parent: father };
+    add(marie, half, Sex::Female, "Anna", life("1880", "1881"));
+    add(marie, half, Sex::Male, "Emil", life("1850", "1866"));
+    (s, marie)
+}
+
+fn rows(s: &Store, id: PersonId) -> Vec<String> {
+    let bio = s.biography(id, &BiographyOptions::default());
+    let line = |t: &TimelineItem| {
+        let age = t.age.clone().unwrap_or_default();
+        format!("{} | {age} | {} | {} | {}", t.date, t.text, t.detail, t.own)
+    };
+    bio.unwrap().unwrap().timeline.iter().map(line).collect()
+}
+
+#[test]
+fn timeline_has_siblings_and_unclear_death() {
+    let (s, marie) = with_siblings("po 1908");
+    assert_eq!(
+        rows(&s, marie),
+        [
+            "5.9.1867 | 0 | Narození | Písek | true",
+            "1872 | 5 | Narodil se bratr Josef Malý | Tábor | false",
+            "1880 | 13 | Narodila se nevlastní sestra Anna Malý | Tábor | false",
+            "1881 | 14 | Zemřela nevlastní sestra Anna Malý | Praha | false",
+            "1882 | 15 | Zemřel otec Petr Malý | Tábor | false",
+            "1908 | 41 | Zemřel bratr Karel Malý | Praha | false",
+            "po 1908 | nejméně 41 | Úmrtí |  | true",
+        ]
+    );
+}
+
+#[test]
+fn unclear_death_gives_one_limit_of_age() {
+    let last = |death: &str| {
+        let (s, marie) = with_siblings(death);
+        let bio = s.biography(marie, &BiographyOptions::default());
+        bio.unwrap().unwrap().paragraphs.pop().unwrap()
+    };
+    for (death, text) in [
+        ("po 1908", "Zemřela po roce 1908 ve věku nejméně 41 let."),
+        (
+            "před 1908",
+            "Zemřela před rokem 1908 ve věku nejvýš 40 let.",
+        ),
+        (
+            "po 3.3.1908",
+            "Zemřela po 3. 3. 1908 ve věku nejméně 40 let.",
+        ),
+        ("1908", "Zemřela roku 1908 ve věku 41 let."),
+        ("po 1867", "Zemřela po roce 1867."),
+    ] {
+        assert_eq!(last(death).replace('\u{a0}', " "), text);
+    }
+}
+
+#[test]
+fn star_stays_with_the_year() {
+    let text = "Její matka byla Johana Malá (*\u{a0}1839).";
+    for width in 60..300 {
+        for line in crate::calendar::doc::wrap(text, width as f32, 10.0, false) {
+            assert!(!line.ends_with("(*"), "{width}: {line}");
+        }
+    }
+}
+
+#[test]
+fn residence_has_street_and_years() {
+    let mut s = Store::in_memory().unwrap();
+    let residence = |date: &str, place: &str, note: &str| EventData {
+        description: note.into(),
+        ..event("residence", date, place)
+    };
+    let events = vec![
+        residence("od 1942", "Lhota 31", ""),
+        residence("", "Brno", "Dlouhá"),
+        residence("1960", "Brno", "Krátká 70"),
+        residence("od 1971 do 5.1980", "Písek", "Nová 21"),
+        residence("", "", "u rodičů"),
+    ];
+    let id = s
+        .create_person(&person(Sex::Male, "Jan", "Malý", events))
+        .unwrap();
+    let bio = s.biography(id, &BiographyOptions::default());
+    let text = bio.unwrap().unwrap().paragraphs.join("\n");
+    let expected = "Bydliště: Lhota 31 (od 1942), Brno, Dlouhá, Brno, Krátká 70 (1960), \
+                    Písek, Nová 21 (od 1971 do 5/1980) a u rodičů.";
+    assert!(text.contains(expected), "{text}");
+    let row = "1960 |  | Bydliště | Brno, Krátká 70 | true".to_string();
+    assert!(rows(&s, id).contains(&row), "{:?}", rows(&s, id));
 }
