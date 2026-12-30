@@ -1,5 +1,45 @@
 ; Háčky instalátoru NSIS (tauri.conf.json → bundle.windows.nsis.installerHooks).
 
+!include LogicLib.nsh
+!include WinVer.nsh
+
+; Atavia potřebuje Windows 10. Na starších Windows by instalace skončila uprostřed nesrozumitelnou
+; chybou součásti WebView2, proto se verze ověří hned a instalátor vysvětlí, v čem je potíž.
+; Háček NSIS_HOOK_PREINSTALL je na to pozdě: šablona Tauri instaluje WebView2 ve vlastní sekci
+; před ním. Kontrola je proto na dvou místech:
+;  - při otevření okna, ještě před první stránkou (MUI_CUSTOMFUNCTION_GUIINIT),
+;  - v první sekci pro tichou instalaci, která okno neotevírá. Sekce běží v pořadí, v jakém jsou
+;    zapsané, a tento soubor se vkládá na začátek, takže předběhne i WebView2.
+; V režimu kompatibility se Windows 10 a 11 hlásí jako starší. CurrentMajorVersionNumber mají
+; v registru až Windows 10, takže taková instalace projde.
+Function AtaviaCheckWindows
+  ${If} ${AtLeastWin10}
+    Return
+  ${EndIf}
+  ClearErrors
+  ReadRegDWORD $R1 HKLM "SOFTWARE\Microsoft\Windows NT\CurrentVersion" "CurrentMajorVersionNumber"
+  ${IfNot} ${Errors}
+  ${AndIf} $R1 >= 10
+    Return
+  ${EndIf}
+  ${If} $LANGUAGE == 1029
+    StrCpy $R2 "Atavia potřebuje Windows 10 nebo novější.$\r$\n$\r$\nWindows 7 a 8 už nedostávají od Microsoftu součást WebView2, bez které Atavia nepoběží. Nic se nenainstalovalo."
+  ${ElseIf} $LANGUAGE == 1051
+    StrCpy $R2 "Atavia potrebuje Windows 10 alebo novší.$\r$\n$\r$\nWindows 7 a 8 už nedostávajú od Microsoftu súčasť WebView2, bez ktorej Atavia nepobeží. Nič sa nenainštalovalo."
+  ${Else}
+    StrCpy $R2 "Atavia requires Windows 10 or later.$\r$\n$\r$\nMicrosoft no longer provides the WebView2 component for Windows 7 and 8, and Atavia cannot run without it. Nothing has been installed."
+  ${EndIf}
+  MessageBox MB_ICONSTOP|MB_OK "$R2" /SD IDOK
+  SetErrorLevel 1
+  Quit
+FunctionEnd
+
+!define MUI_CUSTOMFUNCTION_GUIINIT AtaviaCheckWindows
+
+Section
+  Call AtaviaCheckWindows
+SectionEnd
+
 ;
 ; Instalátor běží bez práv správce (installMode „currentUser“). Když uživatel zvolí
 ; složku, do které nemá právo zapisovat (typicky C:\Program Files), instalace by
