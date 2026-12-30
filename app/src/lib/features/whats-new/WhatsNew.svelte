@@ -16,6 +16,15 @@
 
   const images = import.meta.glob<string>("./img/*.webp", { eager: true, query: "?url", import: "default" });
 
+  /** Načte obrázek předem, aby okno ani po listování chvíli neukazovalo prázdné místo. */
+  const loaded: HTMLImageElement[] = [];
+  function loadImage(n: ShownNews): Promise<void> {
+    const image = new Image();
+    image.src = n.image;
+    loaded.push(image);
+    return image.decode().catch(() => {});
+  }
+
   onMount(() => {
     let timer: ReturnType<typeof setTimeout>;
     // hned, než si uvítání poznamená, že se ukázalo
@@ -25,7 +34,11 @@
       const current = (await invoke<AppInfo>("app_info")).app_version;
       const items = newsSince(news, previousVersion(), current, firstRun);
       if (!items.length) rememberVersion(current);
-      else if (claimStart()) show(items.map((n) => ({ ...n, ...itemTexts()[n.id], image: images[`./img/${n.id}.webp`] })), current);
+      else if (claimStart()) {
+        const ready = items.map((n) => ({ ...n, ...itemTexts()[n.id], image: images[`./img/${n.id}.webp`] }));
+        await Promise.all(ready.map(loadImage));
+        show(ready, current);
+      }
     };
     const show = (items: ShownNews[], current: string) => {
       // nepřekážet jinému oknu (heslo k rodokmenu …): zkusit znovu za chvíli
@@ -40,7 +53,10 @@
 
     // testy ovládání a snímky oken ke schválení si novinky pošlou samy
     const preview = async (e: Event) => {
-      if (await invoke<boolean>("automated_test").catch(() => false)) shown = (e as CustomEvent<ShownNews[]>).detail;
+      if (!(await invoke<boolean>("automated_test").catch(() => false))) return;
+      const items = (e as CustomEvent<ShownNews[]>).detail;
+      await Promise.all(items.map(loadImage));
+      shown = items;
     };
     window.addEventListener("whats-new-preview", preview);
     return () => {

@@ -33,7 +33,7 @@
 <svelte:window {onkeydown} />
 
 <Modal title={tx().title} {onclose}>
-  <img class="whats-new" src={item.image} alt="" />
+  <img class="whats-new" src={item.image} alt="" decoding="sync" />
   <div class="text">
     <p class="version">{tx().inVersion(item.version)}</p>
     <h3>{item.title}</h3>
