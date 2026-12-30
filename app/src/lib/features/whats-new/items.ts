@@ -20,7 +20,7 @@ export interface NewsItem {
 export const MAX_NEWS = 10;
 
 export const news: NewsItem[] = [
-  { id: "coverage", version: "next", help: "pokryti-predku" },
-  { id: "sidebar", version: "next", help: "levy-pruh" },
-  { id: "evidence", version: "next", help: "co-je-dolozene" },
+  { id: "coverage", version: "2.1.30", help: "pokryti-predku" },
+  { id: "sidebar", version: "2.1.30", help: "levy-pruh" },
+  { id: "evidence", version: "2.1.30", help: "co-je-dolozene" },
 ];
