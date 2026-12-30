@@ -1270,7 +1270,7 @@
             onpointerenter={() => hoverOn(n.key)}
             onpointerleave={hoverOff}
           >
-            <TreeBox node={n} w={n.w ?? boxW} h={boxH} photo={layout.photo} portraitTop={layout.portraitTop} tip={!drag?.moved} clipId="clip-{n.key}" />
+            <TreeBox node={n} w={n.w ?? boxW} h={boxH} photo={layout.photo} portraitTop={layout.portraitTop} portraitShape={layout.portraitShape} tip={!drag?.moved} clipId="clip-{n.key}" />
             {#each n.rows ?? [] as r (r.key)}<FactRowView row={r} onpick={(e) => pickFact(e, r.key)} />{/each}
           </g>
           {@const h = handles(n, layout)}

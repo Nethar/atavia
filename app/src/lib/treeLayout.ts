@@ -228,6 +228,8 @@ export interface Layout {
   photo?: "color" | "gray" | "none";
   /** Portrét nad řádky s údaji (viz boxStyle). */
   portraitTop?: boolean;
+  /** Vybraný tvar portrétu (chybí = podle umístění, viz boxStyle). */
+  portraitShape?: "round" | "square";
   /** Písmo stromu (chybí = běžné). */
   font?: TreeFont;
 }
