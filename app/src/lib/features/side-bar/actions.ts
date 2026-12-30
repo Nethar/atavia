@@ -4,7 +4,7 @@
 import type { IconName } from "$lib/Icon.svelte";
 import type { MenuEntry, MenuItem, TopMenu } from "$lib/menu/types";
 
-export const MAX_ACTIONS = 5;
+export const MAX_ACTIONS = 10;
 
 /** `entries` jsou id položek nabídky (vestavěných i funkcí); použije se první, která jde spustit. */
 export const ACTIONS = [

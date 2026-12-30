@@ -68,6 +68,8 @@ pub(crate) struct PersonInfo {
     pub given: String,
     pub surname: String,
     pub birth_surname: String,
+    /// Má aspoň jedno manželství.
+    pub wedded: bool,
     pub prefix_title: String,
     pub suffix_title: String,
     pub ident: String,
@@ -92,6 +94,7 @@ impl PersonInfo {
             &self.surname,
             &self.birth_surname,
             self.sex,
+            self.wedded,
         ));
         s
     }
@@ -218,16 +221,18 @@ impl Store {
         let mut persons = Vec::new();
         let mut index = HashMap::new();
         {
-            let mut stmt = self.conn.prepare(
+            let mut stmt = self.conn.prepare(&format!(
                 "SELECT p.id, p.sex, p.living,
                         coalesce(n.given, ''), coalesce(n.surname, ''), coalesce(b.surname, ''),
                         coalesce(n.prefix_title, ''), coalesce(n.suffix_title, ''),
-                        coalesce(nullif(trim(p.legacy_id), ''), CAST(p.id AS TEXT))
+                        coalesce(nullif(trim(p.legacy_id), ''), CAST(p.id AS TEXT)),
+                        {}
                  FROM person p
                  LEFT JOIN person_name n ON n.id = (SELECT id FROM person_name WHERE person_id = p.id ORDER BY kind <> 'primary', position LIMIT 1)
                  LEFT JOIN person_name b ON b.id = (SELECT id FROM person_name WHERE person_id = p.id AND kind = 'birth' LIMIT 1)
                  ORDER BY p.id",
-            )?;
+                crate::names::wedded_sql()
+            ))?;
             let rows = stmt.query_map([], |r| {
                 Ok(PersonInfo {
                     id: r.get(0)?,
@@ -236,6 +241,7 @@ impl Store {
                     given: r.get::<_, String>(3)?.trim().to_string(),
                     surname: r.get::<_, String>(4)?.trim().to_string(),
                     birth_surname: r.get::<_, String>(5)?.trim().to_string(),
+                    wedded: r.get(9)?,
                     prefix_title: r.get(6)?,
                     suffix_title: r.get(7)?,
                     ident: r.get(8)?,

@@ -179,7 +179,7 @@ const messages: Translation = {
     headings: "Títulos por apelido",
     compact: "Lista compacta (uma pessoa por linha)",
     born: "de solteira",
-    /** Za rodným příjmením, když se ukazuje rodné: „Nováková provd. Dvořáková“. */
+    /** Za rodným příjmením vdané ženy, když se ukazuje rodné: „Nováková provd. Dvořáková“. */
     married: "casada",
     later: "depois",
     filledTitle: (p) => `Preenchidos ${p} % dos dados importantes`,

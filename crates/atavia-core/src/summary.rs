@@ -252,6 +252,8 @@ fn person_text(card: &PersonCard) -> String {
         && !p.birth_surname.trim().is_empty()
         && current != p.birth_surname.trim();
     if birth_shown {
+        // „příjmení po sňatku“ jen u vdané ženy, jinak „pozdější příjmení“
+        let sex = sex.filter(|_| p.wedded);
         out.push(trs!("summary.married_name", sex, name = current));
     }
     for n in &card.names {

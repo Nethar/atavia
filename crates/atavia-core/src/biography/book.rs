@@ -588,6 +588,7 @@ fn surname_first(bio: &Biography, birth: bool) -> String {
         &p.surname,
         &p.birth_surname,
         p.sex,
+        p.wedded,
     ));
     super::with_years(&crate::card::PersonRef { name, ..p.clone() })
 }
@@ -669,7 +670,7 @@ fn person_blocks(
                 },
                 Column {
                     title: tr!("bio.col.age"),
-                    width: 0.5,
+                    width: 0.8,
                     right: true,
                 },
                 Column {

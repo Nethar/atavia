@@ -1905,6 +1905,9 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("bio.estimated", "odhadem {date}"),
     ("bio.before", "před {date}"),
     ("bio.after", "po {date}"),
+    // jen rok: „zemřel po roce 1908“
+    ("bio.before_year", "před rokem {year}"),
+    ("bio.after_year", "po roce {year}"),
     ("bio.between", "mezi {from} a {to}"),
     ("bio.period", "od {from} do {to}"),
     ("bio.since", "od {date}"),
@@ -2025,6 +2028,16 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("bio.age#one", " ve věku {n} roku"),
     ("bio.age#few", " ve věku {n} let"),
     ("bio.age#many", " ve věku {n} let"),
+    // úmrtí „po roce …“ a „před rokem …“: známá je jen jedna hranice věku
+    ("bio.age_min#one", " ve věku nejméně {n} roku"),
+    ("bio.age_min#few", " ve věku nejméně {n} let"),
+    ("bio.age_min#many", " ve věku nejméně {n} let"),
+    ("bio.age_max#one", " ve věku nejvýš {n} roku"),
+    ("bio.age_max#few", " ve věku nejvýš {n} let"),
+    ("bio.age_max#many", " ve věku nejvýš {n} let"),
+    // totéž ve sloupci Věk časové osy
+    ("bio.at_least", "nejméně {n}"),
+    ("bio.at_most", "nejvýš {n}"),
     ("bio.died@m", "Zemřel{date}{place}{age}."),
     ("bio.died@f", "Zemřela{date}{place}{age}."),
     ("bio.died@u", "Zemřel(a){date}{place}{age}."),

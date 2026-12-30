@@ -176,7 +176,7 @@ const messages: Translation = {
     headings: "Nadpisy priezvisk",
     compact: "Kompaktný zoznam (osoba na jednom riadku)",
     born: "rod.",
-    /** Za rodným příjmením, když se ukazuje rodné: „Nováková provd. Dvořáková“. */
+    /** Za rodným příjmením vdané ženy, když se ukazuje rodné: „Nováková provd. Dvořáková“. */
     married: "vyd.",
     later: "neskôr",
     filledTitle: (p) => `Vyplnených ${p} % dôležitých údajov`,

@@ -2,6 +2,7 @@
 //! pohromadě, jak je zobrazuje hlavní okno (rodiče, sourozenci, partneři, děti).
 
 use std::collections::{BTreeMap, HashSet};
+use std::sync::LazyLock;
 
 use rusqlite::{OptionalExtension, params};
 use serde::{Deserialize, Serialize};
@@ -40,6 +41,9 @@ pub struct PersonRef {
     pub surname: String,
     #[serde(default)]
     pub birth_surname: String,
+    /// Má aspoň jedno manželství (druhé příjmení ženy je „provd.“, jinak „pozd.“).
+    #[serde(default)]
+    pub wedded: bool,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -206,14 +210,20 @@ pub struct MediaContent {
     pub data: Vec<u8>,
 }
 
-const PERSON_REF_SQL: &str = "SELECT p.id, p.sex, p.living, p.portrait_media_id,
+static PERSON_REF_SQL: LazyLock<String> = LazyLock::new(|| {
+    format!(
+        "SELECT p.id, p.sex, p.living, p.portrait_media_id,
         (SELECT date_text FROM event WHERE person_id = p.id AND kind = 'birth' ORDER BY is_primary DESC, id LIMIT 1),
         (SELECT date_text FROM event WHERE person_id = p.id AND kind = 'death' ORDER BY is_primary DESC, id LIMIT 1),
-        trim(coalesce(n.given, '')), trim(coalesce(n.surname, '')), trim(coalesce(b.surname, ''))
+        trim(coalesce(n.given, '')), trim(coalesce(n.surname, '')), trim(coalesce(b.surname, '')),
+        {}
      FROM person p
      LEFT JOIN person_name n ON n.id = (SELECT id FROM person_name WHERE person_id = p.id ORDER BY kind <> 'primary', position LIMIT 1)
      LEFT JOIN person_name b ON b.id = (SELECT id FROM person_name WHERE person_id = p.id AND kind = 'birth' LIMIT 1)
-     WHERE p.id = ?1";
+     WHERE p.id = ?1",
+        crate::names::wedded_sql()
+    )
+});
 
 fn non_empty(s: Option<String>) -> Option<String> {
     s.filter(|s| !s.trim().is_empty())
@@ -224,7 +234,7 @@ impl Store {
     pub fn person_ref(&self, id: PersonId) -> Result<Option<PersonRef>, StoreError> {
         Ok(self
             .conn
-            .prepare_cached(PERSON_REF_SQL)?
+            .prepare_cached(&PERSON_REF_SQL)?
             .query_row([id], |r| {
                 let given: String = r.get(6)?;
                 let surname: String = r.get(7)?;
@@ -240,6 +250,7 @@ impl Store {
                     given,
                     surname,
                     birth_surname,
+                    wedded: r.get(9)?,
                 })
             })
             .optional()?)
