@@ -1,7 +1,7 @@
 // Prameny a citace: správa pramenů, pramen u události ve formuláři a na kartě,
 // kmotr propojený s osobou rodokmenu a jeho role na kartě.
 import { test } from "node:test";
-import { assert, By, Key, click, containing, driver, el, gone, inModal, modal, useApp } from "./helpers.mjs";
+import { assert, By, Key, click, containing, driver, el, gone, inModal, modal, settled, useApp } from "./helpers.mjs";
 import { closeModal, familyTree, openTool } from "./search-data.mjs";
 import { field, inTop, pickSource, saveRecord } from "./records.mjs";
 
@@ -44,6 +44,8 @@ test("pramen u narození a kmotr propojený s osobou", async () => {
   await el(containing("Jan Testovací", "h1"));
   await click(By.xpath("//button[normalize-space(.)='Upravit']"));
   await modal();
+  // upozornění na narození otce po dítěti přibude až chvíli po otevření a formulář posune; klik by minul
+  await settled();
   // první „+ Pramen“ patří k narození
   await (await inModal(button("+ Pramen"))).click();
   await pickSource("Matrika N 1900 Třebíč", "Třebíč 1900");
