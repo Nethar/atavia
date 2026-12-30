@@ -10,6 +10,21 @@ export function yearOf(date: string | null | undefined): string {
   return /\b[12][\dx?]{3}|\d{3,4}/i.exec(date ?? "")?.[0] ?? "";
 }
 
+/** „před“ a „po“ na začátku data ve všech jazycích programu a z GEDCOMu (jako v jádru, `date.rs`). */
+const LIMIT = /^\s*(před|pred|bef|before|vor|przed|avant|antes(?: de)?|po|aft|after|nach|après|apres|depois(?: de)?)\s/i;
+
+/** Rok tak, jak se má ukázat: u data s jedinou hranicí i s ní („po 1908“, s pevnou mezerou), jinak jako `yearOf`. */
+export function shownYear(date: string | null | undefined): string {
+  const year = yearOf(date);
+  const limit = year && LIMIT.exec(date ?? "")?.[1].toLowerCase();
+  return limit ? `${limit} ${year}`.replace(/ /g, "\u00a0") : year;
+}
+
+/** Roky od–do: „1867–1908“, s hranicí „1867 – po 1908“ (pomlčka mezi víc slovy má mezery). */
+export function yearSpan(from: string, to: string): string {
+  return /\s/.test(from + to) ? `${from} – ${to}` : `${from}–${to}`;
+}
+
 /** Rok jako číslo; nečitelné číslice („19xx“) nahradí `digit`: 0 = nejstarší možný rok, 9 = nejnovější. Bez roku null. */
 export function yearNumber(date: string | null | undefined, digit: 0 | 9 = 0): number | null {
   const year = yearOf(date);

@@ -3,8 +3,8 @@
   // Každé jméno je odkaz na kartu té osoby, aby bylo pořád vidět, kde v rodině jsem.
   import ContextMenu, { type MenuItem } from "$lib/ContextMenu.svelte";
   import { personClicked } from "$lib/doubleClick";
-  import { displayName } from "$lib/labels";
-  import { yearOf } from "$lib/util";
+  import { displayName, signYear } from "$lib/labels";
+  import { shownYear } from "$lib/util";
   import { openPersonMenu } from "$lib/personMenu.svelte";
   import type { PersonCard, PersonRef } from "$lib/types";
   import { cardYears } from "$lib/features/card-edit/prefs.svelte";
@@ -33,10 +33,10 @@
   /** Rok narození (*1860), bez data narození rok úmrtí (†1920). */
   function year(p: PersonRef): string {
     if (!cardYears()) return "";
-    const b = yearOf(p.birth);
-    if (b) return `*${b}`;
-    const d = yearOf(p.death);
-    return d ? `†${d}` : "";
+    const b = shownYear(p.birth);
+    if (b) return signYear("*", b);
+    const d = shownYear(p.death);
+    return d ? signYear("†", d) : "";
   }
   /** U dětí stačí křestní jméno (celé jméno ukáže bublina). */
   function childName(c: PersonRef): string {

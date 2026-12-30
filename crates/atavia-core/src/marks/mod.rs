@@ -6,8 +6,8 @@ use std::collections::HashSet;
 
 use serde::{Deserialize, Serialize};
 
-use crate::calendar::age::{Ends, ends, single, years_range, years_text};
-use crate::date::PartialDate;
+use crate::calendar::age::{Years, single, years_of};
+use crate::date::{GenDate, PartialDate};
 use crate::model::PersonId;
 use crate::store::{Store, StoreError};
 
@@ -88,13 +88,17 @@ pub fn short_age(birth: PartialDate, death: PartialDate) -> Option<(i64, String)
     Some((years, text))
 }
 
-/// Totéž, když je některé datum rozmezí: nejvyšší možný věk a „0–5 let“.
-fn age_at_death(birth: Ends, death: Ends) -> Option<(i64, String)> {
-    if let (Some(b), Some(d)) = (single(birth), single(death)) {
+/// Totéž, když je některé datum rozmezí: nejvyšší možný věk a „0–5 let“. U „po 1908“ nejvyšší
+/// věk znám není, osoba se tedy za zemřelou v mládí nepočítá.
+fn age_at_death(birth: &GenDate, death: &GenDate) -> Option<(i64, String)> {
+    if !birth.one_sided()
+        && !death.one_sided()
+        && let (Some(b), Some(d)) = (single(birth.ends()?), single(death.ends()?))
+    {
         return short_age(b, d);
     }
-    let years = years_range(birth, death, |a, b| short_age(a, b).map(|x| x.0))?;
-    Some((years.1, years_text("time.years", years)))
+    let years = years_of(birth, death, |a, b| short_age(a, b).map(|x| x.0))?;
+    Some((years.max()?, Years::text(years)))
 }
 
 impl Store {
@@ -146,12 +150,12 @@ impl Store {
             for row in rows {
                 let (id, birth, death) = row?;
                 let (Some(b), Some(d)) = (
-                    birth.as_deref().and_then(ends),
-                    death.as_deref().and_then(ends),
+                    birth.as_deref().and_then(GenDate::parse_legacy),
+                    death.as_deref().and_then(GenDate::parse_legacy),
                 ) else {
                     continue;
                 };
-                if let Some((years, age)) = age_at_death(b, d)
+                if let Some((years, age)) = age_at_death(&b, &d)
                     && years < limit as i64
                 {
                     out.died_young.push(YoungDeath { id, years, age });

@@ -11,7 +11,7 @@
   import type { TopMenu } from "$lib/menu/types";
   import type { PersonSummary } from "$lib/types";
   import { shownSurname } from "$lib/nameDisplay.svelte";
-  import { yearOf } from "$lib/util";
+  import { shownYear } from "$lib/util";
   import { commands, findBoth, recentList, remember, type Command } from "./jump";
   import { synonyms } from "./synonyms";
   import { tx } from "./texts";
@@ -162,7 +162,7 @@
 
   /** Roky narození a úmrtí: „* 1820 † 1879“. */
   function years(p: PersonSummary): string {
-    const y = (s: string | null) => yearOf(s) || (s ?? "");
+    const y = (s: string | null) => shownYear(s) || (s ?? "");
     const b = y(p.birth);
     const d = y(p.death);
     return [b && `* ${b}`, d && `† ${d}`].filter(Boolean).join(" ");

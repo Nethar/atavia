@@ -1,7 +1,7 @@
 // Letopočet z textu data: i před rokem 1000 a u přibližných dat.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { yearNumber, yearOf } from "./util.ts";
+import { shownYear, yearNumber, yearOf, yearSpan } from "./util.ts";
 
 test("rok se třemi i čtyřmi číslicemi", () => {
   assert.equal(yearOf("12.3.1890"), "1890");
@@ -23,4 +23,18 @@ test("rok s nečitelnou číslicí", () => {
 
 test("bez roku je výsledek prázdný", () => {
   for (const date of ["", "12.3.", "za Rakouska", null, undefined]) assert.equal(yearOf(date), "");
+});
+
+test("rok s jedinou hranicí", () => {
+  const nb = "\u00a0";
+  assert.equal(shownYear("po 1908"), `po${nb}1908`);
+  assert.equal(shownYear("Před 3.5.1908"), `před${nb}1908`);
+  assert.equal(shownYear("après 1908"), `après${nb}1908`);
+  assert.equal(shownYear("depois de 1908"), `depois${nb}de${nb}1908`);
+  assert.equal(shownYear("BEF 1908"), `bef${nb}1908`);
+  assert.equal(shownYear("po 195x"), `po${nb}195x`);
+  for (const date of ["1908", "okolo 1908", "3.5.1908", "mezi 1908 a 1910"]) assert.equal(shownYear(date), "1908");
+  for (const date of ["po válce", "", null]) assert.equal(shownYear(date), "");
+  assert.equal(yearSpan("1867", "1908"), "1867–1908");
+  assert.equal(yearSpan("1867", shownYear("po 1908")), `1867 – po${nb}1908`);
 });
