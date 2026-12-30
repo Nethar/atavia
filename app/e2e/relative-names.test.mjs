@@ -32,9 +32,24 @@ test("přidání matky s rodným příjmením a otce s bydlištěm", async () =>
   await (await inModal(byText("Přidat", "button"))).click();
   await gone(By.css("[aria-modal]"));
 
-  // matka v seznamu s rodným příjmením, otec s bydlištěm na kartě
-  await el(containing("Adamová Marie provd. Testovací", "button"));
+  // matka v seznamu s rodným příjmením (svazek rodičů je Partneři, proto „pozd.“), otec s bydlištěm na kartě
+  await el(containing("Adamová Marie pozd. Testovací", "button"));
   await click(containing("Testovací Josef", "button"));
   await el(containing("Josef Testovací", "h1"));
   await el(containing("Zhoř"));
+});
+
+test("„provd.“ až u ženy s manželstvím, na kartě i v seznamu", async () => {
+  await click(containing("Adamová Marie", "button"));
+  await el(containing("Marie Adamová", "h1"));
+  await el(By.xpath("//*[@data-name='married'][normalize-space(.)='pozd. Testovací']"));
+
+  // ze svazku Partneři se stane Manželství: změní se karta i řádek seznamu
+  await click(byText("upravit", "button"));
+  await modal();
+  await (await inModal(By.css('label.kind option[value="married"]'))).click();
+  await (await inModal(byText("Zavřít", "button"))).click();
+  await gone(By.css("[aria-modal]"));
+  await el(By.xpath("//*[@data-name='married'][normalize-space(.)='provd. Testovací']"));
+  await el(containing("Adamová Marie provd. Testovací", "button"));
 });

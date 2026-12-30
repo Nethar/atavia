@@ -7,7 +7,7 @@ import { invoke } from "@tauri-apps/api/core";
 
 const KEY = "atavia.nameMode";
 
-type Surnames = { surname: string; birth_surname: string; sex?: string };
+type Surnames = { surname: string; birth_surname: string; sex?: string; wedded?: boolean };
 
 /** Ukládá se jen výslovná volba; bez ní platí výchozí rodné příjmení. */
 function load(): boolean {
@@ -45,11 +45,11 @@ export function shownSurname(p: Surnames): string {
 
 /**
  * Druhé příjmení drobně u jména: „roz. Dvořáková“ (ukazuje se příjmení po sňatku),
- * nebo „provd. Nováková“ (ukazuje se rodné; u mužů „pozd. Dvořák“, provdaný muž nebývá).
+ * nebo „provd. Nováková“ (ukazuje se rodné; u mužů a u žen bez manželství „pozd. Dvořák“).
  * Prázdné, když osoba druhé příjmení nemá.
  */
 export function otherSurname(p: Surnames): { kind: "born" | "married" | "later"; name: string } | null {
   if (!p.surname || !p.birth_surname || p.surname === p.birth_surname) return null;
   if (!nameMode.birth) return { kind: "born", name: p.birth_surname };
-  return { kind: p.sex === "Male" ? "later" : "married", name: p.surname };
+  return { kind: p.sex === "Male" || !p.wedded ? "later" : "married", name: p.surname };
 }
