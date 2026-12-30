@@ -1,6 +1,6 @@
 // Převod poznámek „Informace o matrikách“ z Ancestry 1 na prameny (okno Prameny).
 import { test } from "node:test";
-import { assert, By, click, driver, containing, el, gone, inModal, modal, useApp } from "./helpers.mjs";
+import { assert, By, click, driver, containing, el, gone, inModal, modal, settled, useApp } from "./helpers.mjs";
 import { closeModal, familyTree, openTool } from "./search-data.mjs";
 
 useApp();
@@ -13,6 +13,8 @@ test("poznámky Matriky se převedou na pramen se zápisem u narození", async (
   await el(containing("Jan Testovací", "h1"));
   await click(By.xpath("//button[normalize-space(.)='Upravit']"));
   await modal();
+  // upozornění na narození otce po dítěti přibude až chvíli po otevření a formulář posune; klik by minul
+  await settled();
   await (await inModal(button("+ Matriky (volný text)"))).click();
   const note = await inModal(By.css('textarea[placeholder^="Odkud údaje pocházejí"]'));
   await driver.executeScript(

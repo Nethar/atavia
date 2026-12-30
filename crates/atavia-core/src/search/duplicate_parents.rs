@@ -5,8 +5,8 @@
 use std::collections::BTreeSet;
 
 use super::duplicates::{
-    GivenKey, GivenMatch, SurnameMatch, given_key, given_match_keys, levenshtein, surname_key,
-    surname_match,
+    GivenKey, GivenMatch, SurnameMatch, given_key, given_match_keys, levenshtein, normalize,
+    surname_key, surname_match, surname_words,
 };
 use crate::media::merge::PersonRow;
 use crate::model::PersonId;
@@ -49,14 +49,47 @@ pub(super) fn known_given(name: &str) -> bool {
     known(name) && !UNNAMED_CHILD.contains(&letters(name).as_str())
 }
 
+/// Zapsané rodné příjmení k porovnání; prázdné = nezapsané nebo nejisté.
+#[derive(Debug, Default)]
+pub(super) struct BirthSurname {
+    /// Bez přechýlení, jako ostatní příjmení (nejvýš jedno).
+    key: BTreeSet<String>,
+    /// Celé, i s příponou.
+    full: String,
+}
+
+impl BirthSurname {
+    pub(super) fn new(row: &PersonRow) -> BirthSurname {
+        row.names
+            .iter()
+            .find(|n| n.kind == "birth" && known(&n.surname))
+            .map(|n| BirthSurname {
+                key: BTreeSet::from([surname_key(&n.surname)]),
+                full: normalize(&surname_words(&n.surname)),
+            })
+            .unwrap_or_default()
+    }
+
+    pub(super) fn is(&self, key: &str) -> bool {
+        self.key.contains(key)
+    }
+
+    /// Obě příjmení jsou zapsaná a jsou různá, ne jen jinak napsaná. U krátkých jmen se rozdíl
+    /// v jednom písmenu pozná jen s příponou (Botková a Bodková).
+    pub(super) fn differs(&self, other: &BirthSurname) -> bool {
+        surname_match(&self.key, &other.key) == SurnameMatch::None
+            && !(self.full.chars().count().min(other.full.chars().count()) >= 5
+                && levenshtein(&self.full, &other.full) <= 1)
+    }
+}
+
 /// Rodič připravený k porovnání (spočítá se jednou za osobu).
 #[derive(Debug)]
 pub(super) struct ParentKey {
     id: PersonId,
     given: GivenKey,
     surnames: BTreeSet<String>,
-    /// Zapsané rodné příjmení (nejvýš jedno).
-    birth_surname: BTreeSet<String>,
+    birth_surname: BirthSurname,
 }
 
 impl ParentKey {
@@ -65,18 +98,17 @@ impl ParentKey {
         if !known_given(&name.given) {
             return None;
         }
-        let surnames = |kind: Option<&str>| {
-            row.names
-                .iter()
-                .filter(|n| kind.is_none_or(|k| n.kind == k) && known(&n.surname))
-                .map(|n| surname_key(&n.surname))
-                .collect::<BTreeSet<_>>()
-        };
+        let surnames = row
+            .names
+            .iter()
+            .filter(|n| known(&n.surname))
+            .map(|n| surname_key(&n.surname))
+            .collect();
         Some(ParentKey {
             id: row.id,
             given: given_key(&name.given),
-            surnames: surnames(None),
-            birth_surname: surnames(Some("birth")),
+            surnames,
+            birth_surname: BirthSurname::new(row),
         })
     }
 }
@@ -100,9 +132,9 @@ impl Parents {
         }
         // Rodné příjmení stejné jako u manžela bývá příjmení po sňatku na špatném místě.
         if let (Some(father), Some(mother)) = (&parents.father, &mut parents.mother)
-            && surname_match(&father.surnames, &mother.birth_surname) == SurnameMatch::Same
+            && father.surnames.iter().any(|s| mother.birth_surname.is(s))
         {
-            mother.birth_surname.clear();
+            mother.birth_surname = BirthSurname::default();
         }
         parents
     }
@@ -144,7 +176,7 @@ fn compare_parent(a: Option<&ParentKey>, b: Option<&ParentKey>, mother: bool) ->
     if given == ParentMatch::Other {
         return ParentMatch::Other;
     }
-    if surname_match(&a.birth_surname, &b.birth_surname) == SurnameMatch::None {
+    if a.birth_surname.differs(&b.birth_surname) {
         return ParentMatch::Other;
     }
     match surname_match(&a.surnames, &b.surnames) {

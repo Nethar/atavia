@@ -10,7 +10,9 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use rusqlite::{Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 
-use super::duplicate_parents::{Parents, ParentsMatch, compare_parents, known, known_given};
+use super::duplicate_parents::{
+    BirthSurname, Parents, ParentsMatch, compare_parents, known, known_given,
+};
 use crate::card::PersonRef;
 use crate::media::merge::{PersonRow, TreeData, read_tree, surname_base};
 use crate::model::PersonId;
@@ -277,14 +279,23 @@ fn canonical(token: &str) -> String {
     variants().get(&n).cloned().unwrap_or(n)
 }
 
-/// Křestní jména rozdělená na slova (bez teček u zkratek).
+/// Křestní jména rozdělená na slova (bez teček u zkratek a bez vlastních značek).
 fn given_tokens(given: &str) -> Vec<String> {
     given
         .split(|c: char| c.is_whitespace() || c == '-' || c == ',')
-        .map(|t| t.trim_end_matches('.'))
-        .filter(|t| !t.is_empty())
+        .map(letters_only)
+        .filter(|t| !t.is_empty() && !AGE_MARKS.contains(&super::fold(t).as_str()))
         .map(str::to_string)
         .collect()
+}
+
+/// Rozlišení otce a syna; není to jméno, jinak by „Jan ml.“ a „Josef ml.“ měli jedno společné.
+const AGE_MARKS: &[&str] = &["ml", "st", "mladsi", "starsi", "jun", "sen", "jr", "sr"];
+
+/// Slovo bez znaků okolo („/Čermák/“, „(Anna)“, „J.“); vlastní značka bez písmen („%“, „//“)
+/// není jméno a zbude z ní prázdný text.
+fn letters_only(word: &str) -> &str {
+    word.trim_matches(|c: char| !c.is_alphabetic())
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -323,6 +334,16 @@ pub(super) fn given_key(given: &str) -> GivenKey {
     }
 }
 
+/// Společný klíč osob, které mají místo jména „?“, „neznámý“ apod.
+fn unnamed_key() -> GivenKey {
+    GivenKey {
+        first: "?".into(),
+        first_canon: "?".into(),
+        all: BTreeSet::from(["?".to_string()]),
+        short: true,
+    }
+}
+
 pub(super) fn given_match_keys(a: &GivenKey, b: &GivenKey) -> GivenMatch {
     if a.first.is_empty() || b.first.is_empty() {
         return GivenMatch::None;
@@ -345,7 +366,17 @@ pub(crate) fn given_match(a: &str, b: &str) -> GivenMatch {
 
 /// Příjmení k porovnání: bez přechýlení (Nováková → novák) a se sjednoceným pravopisem.
 pub(crate) fn surname_key(s: &str) -> String {
-    normalize(&surname_base(&super::fold(s.trim())))
+    normalize(&surname_base(&super::fold(&surname_words(s))))
+}
+
+/// Příjmení bez vlastních značek a znaků okolo slov („/Čermáková/“ → „Čermáková“).
+pub(super) fn surname_words(s: &str) -> String {
+    let words: Vec<&str> = s
+        .split_whitespace()
+        .map(letters_only)
+        .filter(|w| !w.is_empty())
+        .collect();
+    words.join(" ")
 }
 
 pub(crate) fn levenshtein(a: &str, b: &str) -> usize {
@@ -401,6 +432,8 @@ struct Candidate<'a> {
     /// Křestní jméno je opravdu zapsané, ne jen „?“, „neznámý“ nebo „syn“.
     named: bool,
     surnames: BTreeSet<String>,
+    /// Jisté rodné příjmení ženy.
+    birth_surname: BirthSurname,
     birth_year: Option<i64>,
     death_year: Option<i64>,
     /// Pořadové číslo dne narození a úmrtí, je-li datum celé a jisté.
@@ -455,6 +488,25 @@ fn kin(data: &TreeData, not_birth: &BTreeSet<(PersonId, PersonId)>) -> Kin {
     k
 }
 
+/// Zapsané rodné příjmení ženy. Stejné jako u partnera bývá příjmení po sňatku na špatném
+/// místě, a proto jisté není.
+fn birth_surname(data: &TreeData, row: &PersonRow, partners: &BTreeSet<PersonId>) -> BirthSurname {
+    if row.sex != "F" {
+        return BirthSurname::default();
+    }
+    let own = BirthSurname::new(row);
+    let of_partner = partners
+        .iter()
+        .filter_map(|p| data.persons.get(p))
+        .flat_map(|p| &p.names)
+        .any(|n| known(&n.surname) && own.is(&surname_key(&n.surname)));
+    if of_partner {
+        BirthSurname::default()
+    } else {
+        own
+    }
+}
+
 fn candidate<'a>(data: &'a TreeData, kin: &Kin, row: &'a PersonRow) -> Candidate<'a> {
     let given = row.primary().map(|n| n.given.clone()).unwrap_or_default();
     let named = known_given(&given);
@@ -465,6 +517,8 @@ fn candidate<'a>(data: &'a TreeData, kin: &Kin, row: &'a PersonRow) -> Candidate
         .map(|n| surname_key(&n.surname))
         .filter(|s| !s.is_empty())
         .collect();
+    let partners = kin.partners.get(&row.id).cloned().unwrap_or_default();
+    let birth_surname = birth_surname(data, row, &partners);
     let day = |kind: &str| row.event(kind)?.date()?.exact_day();
     let birth_parents = Parents::new(
         kin.birth_parents
@@ -476,13 +530,14 @@ fn candidate<'a>(data: &'a TreeData, kin: &Kin, row: &'a PersonRow) -> Candidate
     Candidate {
         row,
         // osoby s nahrazeným jménem se porovnají jen mezi sebou, ať je zapsané jakkoli
-        given_key: given_key(match named {
-            false if !given.trim().is_empty() => "?",
-            _ => &given,
-        }),
+        given_key: match named {
+            false if !given.trim().is_empty() => unnamed_key(),
+            _ => given_key(&given),
+        },
         given,
         named,
         surnames,
+        birth_surname,
         birth_year: row.year("birth"),
         death_year: row.year("death"),
         birth_day: day("birth"),
@@ -493,7 +548,7 @@ fn candidate<'a>(data: &'a TreeData, kin: &Kin, row: &'a PersonRow) -> Candidate
             .map(|e| normalize(&e.place))
             .unwrap_or_default(),
         parents: kin.parents.get(&row.id).cloned().unwrap_or_default(),
-        partners: kin.partners.get(&row.id).cloned().unwrap_or_default(),
+        partners,
         children: kin.children.get(&row.id).cloned().unwrap_or_default(),
         birth_parents,
     }
@@ -534,6 +589,10 @@ fn compare(a: &Candidate, b: &Candidate) -> Option<(u32, Vec<String>)> {
     if a.named != b.named {
         return None;
     }
+    // třeba dvě manželky téhož muže se stejným křestním jménem
+    if a.birth_surname.differs(&b.birth_surname) {
+        return None;
+    }
     let mut name = match given {
         // chybějící jméno není shoda
         _ if !a.named => 0,
@@ -566,19 +625,28 @@ fn compare(a: &Candidate, b: &Candidate) -> Option<(u32, Vec<String>)> {
     // celé datum (ne jen rok) se shoduje
     let same_day = |a: Option<i64>, b: Option<i64>| a.is_some() && a == b;
     let born_same_day = same_day(a.birth_day, b.birth_day);
+    // Dítě dostávalo jméno po zemřelém sourozenci: kdo umřel dřív, než se druhý narodil, je někdo jiný
+    // (u stejného dne narození je chyba v datu úmrtí).
+    let before =
+        |died: Option<i64>, born: Option<i64>| matches!((died, born), (Some(d), Some(b)) if d < b);
+    if !born_same_day && (before(a.death_day, b.birth_day) || before(b.death_day, a.birth_day)) {
+        return None;
+    }
     let parents = compare_parents(&a.birth_parents, &b.birth_parents, born_same_day);
     if parents == ParentsMatch::Other {
         return None;
     }
 
     let mut evidence = 0u32;
+    // dvě různá celá data nejsou shoda, i když mají stejný rok
+    let other_day = |a: Option<i64>, b: Option<i64>| a.is_some() && b.is_some() && a != b;
     // o kolik se sníží zobrazená míra shody
     let mut discount = 0u32;
     // narození a úmrtí: rozdíl víc než 2 roky vylučuje
     if born_same_day {
         evidence += 30;
         reasons.push(tr!("duplicates.reason.birth_date"));
-    } else {
+    } else if !other_day(a.birth_day, b.birth_day) {
         let p = year_points(a.birth_year, b.birth_year, 20, 14)?;
         if p > 0 {
             evidence += p;
@@ -593,7 +661,7 @@ fn compare(a: &Candidate, b: &Candidate) -> Option<(u32, Vec<String>)> {
     if same_day(a.death_day, b.death_day) {
         evidence += 20;
         reasons.push(tr!("duplicates.reason.death_date"));
-    } else {
+    } else if !other_day(a.death_day, b.death_day) {
         let p = year_points(a.death_year, b.death_year, 12, 8)?;
         if p > 0 {
             evidence += p;
@@ -813,6 +881,17 @@ mod tests {
         assert_eq!(given_match("J.", "Josef"), GivenMatch::Initial);
         assert_eq!(given_match("Jan", "Josef"), GivenMatch::None);
         assert_eq!(given_match("Anna", "Anežka"), GivenMatch::None);
+    }
+
+    #[test]
+    fn own_marks_are_not_names() {
+        assert_eq!(given_match("Emanuel %", "Václav %"), GivenMatch::None);
+        assert_eq!(given_match("Anna %", "Anna"), GivenMatch::Same);
+        assert_eq!(given_match("Jan ml.", "Josef ml."), GivenMatch::None);
+        assert_eq!(given_match("Jan ml.", "Johann"), GivenMatch::Variant);
+        assert_eq!(surname_key("/Čermáková/"), surname_key("Čermák"));
+        assert_eq!(surname_key("% Botková"), surname_key("Botková"));
+        assert_eq!(surname_key("//"), "");
     }
 
     #[test]

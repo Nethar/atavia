@@ -74,13 +74,16 @@ export const fact = (text) =>
 
 const editor = "//div[contains(@class,'card-editor')]";
 /** Rozbalí nebo sbalí událost upravovanou na kartě. */
-export const openEvent = (name) =>
-  click(By.xpath(`${editor}//button[contains(@class,'summary')][.//span[normalize-space(.)=${JSON.stringify(name)}]]`));
+export async function openEvent(name) {
+  // upozornění ke kartě se dopočítají až chvíli po otevření osoby a obsah posunou; klik by minul
+  await settled();
+  await click(By.xpath(`${editor}//button[contains(@class,'summary')][.//span[normalize-space(.)=${JSON.stringify(name)}]]`));
+}
 /** „+ Pramen“ u první otevřené události na kartě. Než se událost rozbalí, je na kartě jen
  *  tlačítko u pramenů osoby obecně, proto se hledá jen uvnitř události. */
 export async function addRecord() {
   const inEvent = "ancestor::div[contains(@class,'indent') or contains(@class,'second')]";
-  // upozornění ke kartě se dopočítají až chvíli po otevření osoby a obsah posunou; klik by minul
+  // stejně jako v openEvent
   await settled();
   await click(By.xpath(`(${editor}//button[normalize-space(.)='+ Pramen'][${inEvent}])[1]`));
   await inTop(By.css("[data-source-picker]"));

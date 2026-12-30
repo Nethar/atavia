@@ -48,9 +48,13 @@
   const MIN = 0.05;
   const MAX = 8;
 
+  /** Velikost plochy, do které se fotka naposledy přizpůsobila. */
+  let fitted = { w: 0, h: 0 };
+
   function fit() {
     if (!stage || !natural.w) return;
     const r = stage.getBoundingClientRect();
+    fitted = { w: r.width, h: r.height };
     fitScale = Math.min(1, (r.width - 32) / natural.w, (r.height - 32) / natural.h);
     scale = fitScale;
     pan = { x: 0, y: 0 };
@@ -204,7 +208,11 @@
 
   $effect(() => {
     if (!stage) return;
-    const ro = new ResizeObserver(() => fit());
+    // první hlášení přijde hned po otevření, i když se velikost nezměnila: přiblížení nesmí zrušit
+    const ro = new ResizeObserver(() => {
+      const r = stage?.getBoundingClientRect();
+      if (r && (r.width !== fitted.w || r.height !== fitted.h)) fit();
+    });
     ro.observe(stage);
     return () => ro.disconnect();
   });
