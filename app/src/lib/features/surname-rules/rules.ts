@@ -1,6 +1,6 @@
 // Pravidla předvyplnění příjmení u nově přidaných příbuzných (Ancestry 1: Nastavení → Jiné).
-import { femaleSurname, maleSurname } from "$lib/labels";
 import type { Sex } from "$lib/types";
+import { knownFemaleSurname, maleSurname } from "./forms";
 
 export interface SurnameRules {
   /** Novému otci a matce předvyplnit příjmení podle rodiny dítěte. */
@@ -51,5 +51,5 @@ export function surnamePrefill(
   const on = who === "parent" ? rules.parents : who === "child" ? rules.children : rules.partner;
   if (!on || !base.trim()) return "";
   if (!rules.genderForms) return base.trim();
-  return sex === "Female" ? femaleSurname(base) : maleSurname(base);
+  return sex === "Female" ? knownFemaleSurname(base) : maleSurname(base);
 }

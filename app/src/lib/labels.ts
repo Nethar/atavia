@@ -126,24 +126,3 @@ export function attributePosition(attributes: { kind: string }[], kind: string):
 
 export const UNION_KINDS = ["married", "partners", "divorced"];
 
-/** Ženská podoba příjmení pro předvyplnění (Novák → Nováková, Novotný → Novotná, Kurek → Kurková). */
-export function femaleSurname(surname: string): string {
-  const s = surname.trim();
-  // přídavná jména na -í (Krejčí, Jarní) mají stejný tvar pro muže i ženy
-  if (!s || /ová$|á$|í$/i.test(s)) return s;
-  if (/ý$/.test(s)) return s.slice(0, -1) + "á";
-  // pohyblivé e: Kurek → Kurková, Hájek → Hájková (krátká jako Bek beze změny)
-  if (s.length > 4 && /ek$/.test(s)) return s.slice(0, -2) + "ková";
-  if (/[aeě]$/i.test(s)) return s.slice(0, -1) + "ová";
-  return s + "ová";
-}
-
-/**
- * Příjmení pro muže z příjmení příbuzného. Z ženského tvaru se mužský neodvozuje
- * (Kurková je Kurek, ne „Kurk“; Matušková je Matoušek i Matuška), proto vrátí prázdný
- * text: předvyplnit jde jen skutečné příjmení mužského příbuzného.
- */
-export function maleSurname(surname: string): string {
-  const s = surname.trim();
-  return /á$/i.test(s) ? "" : s;
-}

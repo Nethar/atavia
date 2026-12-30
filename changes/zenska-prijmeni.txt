@@ -1,0 +1,2 @@
+Oprava: Příjmení žen se předvyplní správně i u jmen jako Vrabec (Vrabcová), Krajčo (Krajčová) nebo slovenských přídavných jmen Čierny a Krásny (Čierna, Krásna).
+Vylepšení: Když už je ženský tvar příjmení v rodokmenu zapsaný, nabídne se při přidání dcery, sestry nebo matky ten.

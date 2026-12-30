@@ -20,6 +20,7 @@ use std::path::Path;
 pub use export::{GedcomExport, GedcomExportOptions, GedcomVersion};
 pub use files::MediaSource;
 pub use import::GedcomImportOptions;
+pub(crate) use maiden::is_slovak_adjective;
 pub use parse::{GedFile, Node};
 
 use crate::import::ImportReport;

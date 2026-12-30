@@ -1,0 +1,101 @@
+// Ženské a mužské podoby příjmení pro předvyplnění. Bez závislostí na rozhraní, aby šel modul
+// testovat samostatně (forms.test.mjs). Stejná pravidla má jádro (`female_surname`
+// v gedcom/maiden.rs).
+
+const VOWEL = "aáeéěiíoóuúůyý";
+const CONSONANT = `[^${VOWEL}\\s-]`;
+const LONG = "(?:[áíóúýĺŕô]|i[aeu])";
+
+/**
+ * Slovenské přídavné jméno s krátkým -y po dlouhé slabice (Čierny, Biely, Krásny, Slánsky).
+ * Maďarská příjmení (Nagy, Király, Csáky, Pálffy) mezi ně nepatří.
+ */
+const SLOVAK_ADJECTIVE = new RegExp(
+  `(?:${LONG}${CONSONANT}+ny|${LONG}${CONSONANT}*[sc]ky|${LONG}[tdz]ky|(?:ie|[íúý]${CONSONANT}*)ly|[íúý][dt]?ry|[íúý]ty)$`,
+);
+
+/** Pohyblivé e v -ec: vypadne po jediné souhlásce (Vrabec → Vrabcová), jinak zůstane (Kadlec → Kadlecová). */
+const MOVABLE_EC = new RegExp(`[${VOWEL}]${CONSONANT}ec$`);
+
+/** Příjmení na -el, kterým e vypadává (Kysel → Kyselová ho nechává). */
+const MOVABLE_EL = new Set(["havel", "pavel", "karel", "kozel", "orel"]);
+
+/** Ženská podoba příjmení (Novák → Nováková, Novotný → Novotná, Čierny → Čierna, Vrabec → Vrabcová). */
+export function femaleSurname(surname: string): string {
+  const s = surname.trim();
+  const lower = s.toLowerCase();
+  // celé příjmení velkými písmeny (NOVÁK → NOVÁKOVÁ)
+  if (s.length > 1 && s !== lower && s === s.toUpperCase()) return femaleSurname(lower).toUpperCase();
+  // přídavná jména na -í (Krejčí, Jarní) mají stejný tvar pro muže i ženy
+  if (!s || /[áí]$/.test(lower)) return s;
+  if (s.endsWith("ý")) return s.slice(0, -1) + "á";
+  if (SLOVAK_ADJECTIVE.test(lower)) return s.slice(0, -1) + "a";
+  // pohyblivé e: Kurek → Kurková, Hájek → Hájková (krátká jako Bek beze změny)
+  if (s.length > 4 && s.endsWith("ek")) return s.slice(0, -2) + "ková";
+  if (MOVABLE_EC.test(lower)) return s.slice(0, -2) + "cová";
+  if (MOVABLE_EL.has(lower)) return s.slice(0, -2) + "lová";
+  if (/[aeěo]$/.test(s)) return s.slice(0, -1) + "ová";
+  return s + "ová";
+}
+
+/**
+ * Příjmení pro muže z příjmení příbuzného. Z ženského tvaru se mužský neodvozuje
+ * (Kurková je Kurek, ne „Kurk“; Matušková je Matoušek i Matuška), proto vrátí prázdný
+ * text: předvyplnit jde jen skutečné příjmení mužského příbuzného.
+ */
+export function maleSurname(surname: string): string {
+  const s = surname.trim();
+  const slovak = /a$/i.test(s) && SLOVAK_ADJECTIVE.test(s.slice(0, -1).toLowerCase() + "y");
+  return /á$/i.test(s) || slovak ? "" : s;
+}
+
+/** Možné mužské tvary k ženskému příjmení, malými písmeny; stejné má jádro (`male_forms`). */
+function maleForms(female: string): string[] {
+  const s = female.toLowerCase();
+  if (s.endsWith("ová")) {
+    const base = s.slice(0, -3);
+    const out = [base, base + "a", base + "o", base + "e"];
+    const last = base.slice(-1);
+    if ("lkc".includes(last)) out.push(base.slice(0, -1) + "e" + last);
+    return out;
+  }
+  if (s.endsWith("á")) return [s.slice(0, -1) + "ý"];
+  return s.endsWith("a") ? [s.slice(0, -1) + "y", s.slice(0, -1) + "ý", s.slice(0, -1) + "i"] : [];
+}
+
+type Listed = { surname: string; birth_surname: string; sex: string | null };
+
+let people: () => readonly Listed[] = () => [];
+let built: { list: readonly Listed[]; forms: Map<string, string> } | null = null;
+
+/** Odkud brát osoby otevřeného rodokmenu (nastavuje hlavní okno). */
+export function useSurnamesOf(list: () => readonly Listed[]): void {
+  people = list;
+}
+
+/** Nejčastější ženský tvar každého mužského příjmení, které v rodokmenu je. */
+export function treeForms(list: readonly Listed[]): Map<string, string> {
+  const men = new Set<string>();
+  const women = new Map<string, number>();
+  for (const p of list) {
+    if (p.sex === "Male" && p.surname) men.add(p.surname.trim().toLowerCase());
+    if (p.sex !== "Female") continue;
+    for (const s of new Set([p.surname.trim(), p.birth_surname.trim()])) {
+      if (s) women.set(s, (women.get(s) ?? 0) + 1);
+    }
+  }
+  const forms = new Map<string, string>();
+  for (const [form] of [...women].sort((a, b) => b[1] - a[1])) {
+    for (const man of maleForms(form)) {
+      if (men.has(man) && !forms.has(man)) forms.set(man, form);
+    }
+  }
+  return forms;
+}
+
+/** Ženský tvar, který už v rodokmenu je, jinak podle pravidel. */
+export function knownFemaleSurname(surname: string): string {
+  const list = people();
+  if (built?.list !== list) built = { list, forms: treeForms(list) };
+  return built.forms.get(surname.trim().toLowerCase()) ?? femaleSurname(surname);
+}

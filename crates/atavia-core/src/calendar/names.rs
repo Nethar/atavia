@@ -86,9 +86,18 @@ pub(crate) fn male_forms(female: &str) -> Vec<String> {
         if let Some(stem) = base.strip_suffix('c') {
             out.push(format!("{stem}ec"));
         }
+        // Krajčová → Krajčo
+        out.push(format!("{base}o"));
     }
     if let Some(base) = female.strip_suffix('á') {
         out.push(format!("{base}ý"));
+    }
+    // slovensky po dlouhé slabice krátce: Čierna → Čierny
+    if let Some(base) = female.strip_suffix('a') {
+        let man = format!("{base}y");
+        if crate::gedcom::is_slovak_adjective(&man) {
+            out.push(man);
+        }
     }
     out
 }
@@ -186,6 +195,8 @@ mod tests {
         assert!(male_forms("Svobodová").contains(&"Svoboda".to_string()));
         assert!(male_forms("Havlová").contains(&"Havel".to_string()));
         assert!(male_forms("Černá").contains(&"Černý".to_string()));
+        assert!(male_forms("Čierna").contains(&"Čierny".to_string()));
+        assert!(male_forms("Svoboda").is_empty());
         assert!(male_forms("Novák").is_empty());
     }
 }
