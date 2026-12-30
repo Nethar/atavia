@@ -665,7 +665,7 @@ const messages: Translation = {
   },
   boxTokenHints: {
     given: "Nome próprio (ou vários, p. ex. João Carlos).",
-    surname: "Apelido. Nas mulheres, de solteira ou de casada conforme Definições › Aspeto › Nomes das mulheres.",
+    surname: "Apelido. Nas mulheres, de solteira ou de casada conforme Definições › Nomes e apelidos › Nomes das mulheres.",
     birth_surname: "Apelido de nascimento (de solteira, nas mulheres).",
     married_surname: "Apelido de casada; vazio se não estiver registado.",
     birth_married: "Apelido de nascimento e, entre parênteses, o de casada, só se forem diferentes. P. ex. Silva (Costa).",
@@ -722,7 +722,7 @@ const messages: Translation = {
     addLine: "+ Linha",
     customTitle: "Campo personalizado (Árvore › Nomes dos campos próprios)",
     example: (value: string) => `Exemplo: ${value}`,
-    tokensHint: "Clique para inserir o dado na linha selecionada. Uma linha sem nenhum dado preenchido fica vazia. Nas mulheres, o apelido segue Definições › Aparência › Nomes das mulheres; o apelido de solteira e o de casada são fixos. O texto antes de um dado pertence-lhe: se a pessoa não tiver o dado, o texto também não aparece (p. ex. “† ” nos vivos). O texto com parênteses fica sempre.",
+    tokensHint: "Clique para inserir o dado na linha selecionada. Uma linha sem nenhum dado preenchido fica vazia. Nas mulheres, o apelido segue Definições › Nomes e apelidos › Nomes das mulheres; o apelido de solteira e o de casada são fixos. O texto antes de um dado pertence-lhe: se a pessoa não tiver o dado, o texto também não aparece (p. ex. “† ” nos vivos). O texto com parênteses fica sempre.",
     autoTitle: "Cada caixa tem a largura do seu texto, os nomes longos não são abreviados",
     portrait: "Retrato:",
     color: "a cores",

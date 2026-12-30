@@ -63,6 +63,18 @@ function maleForms(female: string): string[] {
   return s.endsWith("a") ? [s.slice(0, -1) + "y", s.slice(0, -1) + "ý", s.slice(0, -1) + "i"] : [];
 }
 
+/**
+ * Mužské příjmení rodiny, ke které patří ženské příjmení (Šimková → Šimek), vybrané z příjmení mužů
+ * v rodokmenu (`men`, malými písmeny). Když sedí víc různých (Kurek i Kurk), nevybere se žádné.
+ */
+export function familyOf(female: string, men: ReadonlySet<string>): string | null {
+  const s = female.trim().toLowerCase();
+  const fits = [...new Set(maleForms(s))].filter(
+    (m) => men.has(m) && (!s.endsWith("a") || femaleSurname(m) === s || /(?:[sc]k|dzk)i$/.test(m)),
+  );
+  return fits.length === 1 ? fits[0] : null;
+}
+
 type Listed = { surname: string; birth_surname: string; sex: string | null };
 
 let people: () => readonly Listed[] = () => [];

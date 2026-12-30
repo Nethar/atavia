@@ -123,7 +123,11 @@ test("seznam: skupiny bez ohledu na velikost písmen, nadpisy, pozd. u mužů", 
 test("vybraná osoba není schovaná pod nadpisem skupiny", async () => {
   await driver.manage().window().setRect({ width: 1100, height: 560 });
   // osoba dole v seznamu, pak klik na matku na kartě: seznam vyjede nahoru ke skupině Adámek
-  await click(By.xpath("//ul[contains(@class,'people')]//button[contains(@data-name,'Osoba68')]"));
+  // osoba je pod viditelnou částí: posune se k ní napřed, až se zmenšené okno ustálí
+  await settled();
+  const low = By.xpath("//ul[contains(@class,'people')]//button[contains(@data-name,'Osoba68')]");
+  await driver.executeScript("arguments[0].scrollIntoView({ block: 'center' })", await el(low));
+  await click(low);
   await el(containing("Osoba68", "h1"));
   // cesta k výchozí osobě se dopočítá až po kartě a na úzkém okně rodiče posune; klik by minul
   await settled();
@@ -201,6 +205,29 @@ test("karta: jméno na proužku po odrolování", async () => {
   await gone(NAME);
   await click(By.css("[data-view=card]"));
   await el(containing("Osoba12", "h1"));
+});
+
+test("návrat karty nahoru nezastaví kontrola údajů, která doběhne během posouvání", async () => {
+  // kontrola proběhne asi 300 ms po otevření osoby, kliknutí na proužek chvíli před ní
+  const left = await driver.executeAsyncScript(`
+    const done = arguments[arguments.length - 1], sleep = (ms) => new Promise((f) => setTimeout(f, ms));
+    (async () => {
+      const left = [];
+      for (const [n, wait] of [[20, 190], [21, 220], [22, 250], [23, 280]]) {
+        document.querySelector("ul.people button[data-name*='Osoba" + n + "']").click();
+        while (!document.querySelector("h1")?.textContent.includes("Osoba" + n)) await sleep(5);
+        const opened = performance.now(), d = document.querySelector(".detail");
+        d.querySelector('input[placeholder="Příjmení"]').focus({ preventScroll: true });
+        d.scrollTop = d.scrollHeight;
+        while (!document.querySelector("[data-card-name]")) await sleep(5);
+        await sleep(Math.max(0, wait - (performance.now() - opened)));
+        document.querySelector("[data-card-name]").click();
+        await sleep(1500);
+        if (document.querySelector("[data-card-name]")) left.push([n, d.scrollTop]);
+      }
+      done(left);
+    })();`);
+  assert.deepEqual(left, []);
 });
 
 test("kompaktní vzhled v Nastavení", async () => {

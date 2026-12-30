@@ -29,7 +29,10 @@ async function keepInPlace(anchor: HTMLElement | null, change: () => void) {
   scroller.style.overflowAnchor = "none";
   change();
   await tick();
-  if (anchor.isConnected) scroller.scrollTop += anchor.getBoundingClientRect().top - top;
+  // Když se nic nepohnulo, na posun se nesahá: i přiřazení téže hodnoty zastaví plynulé posouvání
+  // (návrat karty nahoru po kliknutí na proužek se jménem by skončil v půlce).
+  const moved = anchor.isConnected ? anchor.getBoundingClientRect().top - top : 0;
+  if (Math.abs(moved) >= 0.5) scroller.scrollTop += moved;
   requestAnimationFrame(() => (scroller.style.overflowAnchor = own));
 }
 

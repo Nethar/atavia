@@ -36,7 +36,7 @@
   import MenuBar from "$lib/menu/MenuBar.svelte";
   import { buildMenus } from "$lib/menu/layout";
   import { nameMode, otherSurname, setBirthSurnameMode, shownSurname } from "$lib/nameDisplay.svelte";
-  import { tx as themeTx } from "$lib/features/theme/texts";
+  import { tx as nameModeTx } from "$lib/features/name-mode/texts";
   import { stepFont } from "$lib/features/theme/fontSize.svelte";
   import { missingRequest } from "$lib/features/coverage/request.svelte";
   import { treeRequest } from "$lib/tree/treeRequest.svelte";
@@ -75,7 +75,7 @@
   import { applyPeopleDelta, newPersonData } from "$lib/edit";
   import { inlineCardEditing } from "$lib/features/card-edit/prefs.svelte";
   import { lifespan } from "$lib/labels";
-  import { highlight, matches, sameNames, searchWords, withGroups, type ListExtra } from "$lib/peopleList";
+  import { familyKeys, highlight, matches, sameNames, searchWords, withGroups, type ListExtra } from "$lib/peopleList";
   import { hasWord } from "$lib/wordMatch";
   import KinLegend from "$lib/features/highlight/KinLegend.svelte";
   import { isDirectAncestor } from "$lib/features/marks/marks.svelte";
@@ -123,6 +123,8 @@
     if (error) untrack(() => noteMessage(error));
   });
   let busy = $state(false);
+  /** Právě se otevírá rodokmen: při delším čekání se ukáže hláška. */
+  let opening = $state(false);
   /** Program se spouští a otevírá rodokmen: úvodní obrazovka se ještě neukazuje. */
   let starting = $state(true);
   let query = $state("");
@@ -502,6 +504,8 @@
   $effect(() => localStorage.setItem("panelWidth", String(panelWidth)));
   let peopleList = $state<HTMLElement | null>(null);
 
+  /** S nadpisy příjmení jsou muži a ženy téže rodiny spolu (Šimek, Šimková); bez nich čistě podle abecedy. */
+  const familyKey = $derived(sortBy === "name" && headings ? familyKeys(tree?.people ?? [], shownSurname) : (p: PersonSummary) => shownSurname(p));
   // řazení nezávisí na hledání, takže se při psaní jen filtruje už seřazený seznam
   let sorted = $derived.by(() => {
     if (!tree) return [];
@@ -513,9 +517,10 @@
       // příjmení bez ohledu na velikost písmen („Kluiber“ a „KLUIBER“ jsou jedna skupina, jako v Ancestry 1)
       const coll = new Intl.Collator(locale(), { numeric: true });
       const surnames = new Intl.Collator(locale(), { numeric: true, sensitivity: "accent" });
+      const keyOf = familyKey;
       list.sort(
         (a, b) =>
-          surnames.compare(shownSurname(a), shownSurname(b)) ||
+          surnames.compare(keyOf(a), keyOf(b)) ||
           coll.compare(a.given, b.given) ||
           (a.birth_sort ?? Number.MAX_SAFE_INTEGER) - (b.birth_sort ?? Number.MAX_SAFE_INTEGER) ||
           a.id - b.id,
@@ -543,7 +548,7 @@
   const grouped = $derived(sortBy === "name" && headings);
   const rows = $derived(
     grouped
-      ? withGroups(filtered, (p) => shownSurname(p))
+      ? withGroups(filtered, shownSurname, familyKey)
       : filtered.map((p) => ({ person: p, key: `p${p.id}` })),
   );
   // u velkého rodokmenu se vykreslí jen viditelné řádky seznamu
@@ -861,9 +866,11 @@
     // rodokmen otevřený na jiném počítači: zeptat se, jinak by se změny navzájem přepsaly
     if (!saveTo && !(await confirmOpenElsewhere(path))) return;
     busy = true;
+    opening = true;
     error = "";
     try {
       tree = await switchTree(() => invoke<TreeOverview>("open_tree", { path, password: pw, saveTo }));
+      opening = false;
       convertTo = null;
       treeReplaced();
       // přehled vlevo (hledání, kontrola …) patří k původnímu rodokmenu
@@ -894,6 +901,7 @@
         error = err.message ?? String(e);
       }
     } finally {
+      opening = false;
       busy = false;
     }
   }
@@ -1088,6 +1096,7 @@
     },
     notify: (text, ms) => notify(text, null, ms),
     error: (m) => (error = m),
+    openFeature: (id) => (openFeature = features.find((f) => f.id === id) ?? openFeature),
     openFile: openRecent,
   };
 </script>
@@ -1331,9 +1340,9 @@
                 {s.label()}{#if sortBy === s.id}<span class="dir" title={sortDesc ? t().list.descending : t().list.ascending}>{sortDesc ? "↓" : "↑"}</span>{/if}
               </button>
             {/each}
-            <div class="menu-head">{themeTx().namesTitle}</div>
-            <label><input type="radio" name="name-mode" checked={!nameMode.birth} onchange={() => setBirthSurnameMode(false)} /> {themeTx().namesMarried}</label>
-            <label><input type="radio" name="name-mode" checked={nameMode.birth} onchange={() => setBirthSurnameMode(true)} /> {themeTx().namesBirth}</label>
+            <div class="menu-head">{nameModeTx().title}</div>
+            <label><input type="radio" name="name-mode" checked={!nameMode.birth} onchange={() => setBirthSurnameMode(false)} /> {nameModeTx().married}</label>
+            <label><input type="radio" name="name-mode" checked={nameMode.birth} onchange={() => setBirthSurnameMode(true)} /> {nameModeTx().birth}</label>
             <div class="menu-head">{t().list.columnsTitle}</div>
             <label><input type="checkbox" bind:checked={showId} /> {t().list.id}</label>
             <label><input type="checkbox" bind:checked={showFilled} /> {t().list.filled}</label>
@@ -1596,7 +1605,9 @@
   {/each}
 {/if}
 
-{#if toast}
+{#if opening && !starting}
+  <div class="toast slow" role="status">{t().start.opening}</div>
+{:else if toast}
   <div class="toast" class:undo={!!toastUndo} role="status">
     {toast}
     {#if toastUndo && tree?.history.undo === toastUndo}
@@ -1660,6 +1671,8 @@
     padding: 0.55rem 1.1rem; border-radius: var(--radius-lg); background: var(--ink); color: var(--panel); font-size: 0.9rem;
     box-shadow: var(--shadow-lg); pointer-events: none;
   }
+  /* rychlé otevření proběhne bez hlášky */
+  .toast.slow { bottom: auto; top: 45%; font-size: 1rem; animation: opening-in 0.2s 0.4s both; }
   .toast.undo { pointer-events: auto; display: flex; align-items: center; gap: 0.8rem; }
   .toast button { background: transparent; color: inherit; border: 1px solid currentColor; padding: 0.15rem 0.7rem; font-weight: 600; }
   .count { padding: 0 0.75rem 0.25rem; }

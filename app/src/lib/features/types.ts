@@ -27,6 +27,8 @@ export interface AppApi {
   notify(text: string, ms?: number): void;
   /** Chybová hláška nahoře v okně. */
   error(message: string): void;
+  /** Otevře jinou funkci programu podle jejího názvu (id). */
+  openFeature(id: string): void;
   /** Otevře rodokmen ze souboru (zeptá se na neuložené změny a případně na heslo). */
   openFile(path: string): Promise<void>;
 }

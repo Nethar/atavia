@@ -665,7 +665,7 @@ const messages: Translation = {
   },
   boxTokenHints: {
     given: "Vorname (auch mehrere, z. B. Johann Karl).",
-    surname: "Nachname. Bei Frauen Geburts- oder Ehename je nach Einstellungen › Darstellung › Namen von Frauen.",
+    surname: "Nachname. Bei Frauen Geburts- oder Ehename je nach Einstellungen › Vor- und Nachnamen › Frauennamen.",
     birth_surname: "Geburtsname (bei Frauen der Mädchenname).",
     married_surname: "Ehename; leer, wenn keiner eingetragen ist.",
     birth_married: "Geburtsname und in Klammern der Ehename, nur wenn sie sich unterscheiden. Z. B. Müller (Schmidt).",
@@ -722,7 +722,7 @@ const messages: Translation = {
     addLine: "+ Zeile",
     customTitle: "Eigene Personenangabe (Stammbaum › Namen der eigenen Angaben)",
     example: (value: string) => `Beispiel: ${value}`,
-    tokensHint: "Ein Klick fügt die Angabe in die gewählte Zeile ein. Eine Zeile, in der keine Angabe ausgefüllt ist, bleibt leer. Bei Frauen richtet sich der Nachname nach Einstellungen › Darstellung › Frauennamen; Geburtsname und Ehename sind fest. Text vor einer Angabe gehört zu ihr: Fehlt die Angabe, entfällt auch der Text (z. B. „† “ bei Lebenden). Text mit Klammern bleibt immer.",
+    tokensHint: "Ein Klick fügt die Angabe in die gewählte Zeile ein. Eine Zeile, in der keine Angabe ausgefüllt ist, bleibt leer. Bei Frauen richtet sich der Nachname nach Einstellungen › Vor- und Nachnamen › Frauennamen; Geburtsname und Ehename sind fest. Text vor einer Angabe gehört zu ihr: Fehlt die Angabe, entfällt auch der Text (z. B. „† “ bei Lebenden). Text mit Klammern bleibt immer.",
     autoTitle: "Jedes Kästchen ist so breit wie sein Text, lange Namen werden nicht gekürzt",
     portrait: "Porträt:",
     color: "farbig",

@@ -2,7 +2,7 @@
   import { weekdayOf } from "./weekday";
   import { trackSave } from "$lib/features/closing/closing.svelte";
   import Silhouette from "./Silhouette.svelte";
-  import { nameMode } from "./nameDisplay.svelte";
+  import { nameMode, shownSurname } from "./nameDisplay.svelte";
   import { locale, t } from "$lib/i18n";
   // Karta osoby: nahoře rodiče a sourozenci, uprostřed osoba a její údaje,
   // dole partneři a děti. Každý příbuzný je odkaz na svou kartu.
@@ -620,7 +620,7 @@
           <img src={mediaUrl(p.portrait)} style={imageStyle(4 / 5, focusOf(p))} alt={t().card.portrait} />
         {:else}
           <span class="silhouette-bg"><Silhouette sex={p.sex} /></span>
-          <span class="initials">{(primary?.given?.[0] ?? "") + (primary?.surname?.[0] ?? "")}</span>
+          <span class="initials">{(primary?.given?.[0] ?? "") + ((primary && shownSurname({ surname: primary.surname, birth_surname: birthName?.surname ?? "" })[0]) ?? "")}</span>
         {/if}
       </PortraitMenu>
     </div>

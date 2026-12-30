@@ -16,6 +16,7 @@
     footer,
     wide = false,
     huge = false,
+    full = false,
     dirty,
     keepOnLeave = false,
     keepOnBackdrop = false,
@@ -28,6 +29,8 @@
     wide?: boolean;
     /** Okno s fotkou: co nejširší. */
     huge?: boolean;
+    /** Okno s mapou nebo osou: téměř přes celou obrazovku, obsah vyplní celou výšku. */
+    full?: boolean;
     /** Vrací true, když jsou v okně neuložené změny. */
     dirty?: () => boolean;
     /** Okno při výměně rodokmenu nezavírat (výměnu provádí samo). */
@@ -68,7 +71,7 @@
 <svelte:window {onkeydown} />
 
 <div class="backdrop" role="presentation" onmousedown={(e) => e.target === e.currentTarget && !keepOnBackdrop && requestClose()}>
-  <div class="modal" class:wide class:huge role="dialog" aria-modal="true" aria-label={title} bind:this={dialog}>
+  <div class="modal" class:wide class:huge class:full role="dialog" aria-modal="true" aria-label={title} bind:this={dialog}>
     <header><h2>{title}</h2><button class="close" onclick={requestClose} aria-label={t().common.close}>✕</button></header>
     <div class="body" bind:this={body}><Guard part="window" where="obsah okna">{@render children()}</Guard></div>
     {#if asking}
@@ -93,6 +96,8 @@
   }
   .modal.wide { width: min(52rem, 96vw); }
   .modal.huge { width: min(70rem, 96vw); }
+  .modal.full { width: 96vw; height: 92vh; max-height: none; }
+  .modal.full .body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   header { display: flex; align-items: center; padding: 0.9rem 1.1rem 0.7rem; border-bottom: 1px solid var(--border); }
   h2 { margin: 0; font-size: 1.1rem; flex: 1; font-family: var(--font-name); }
   .close { border: none; background: transparent; font-size: 1rem; color: var(--muted); }

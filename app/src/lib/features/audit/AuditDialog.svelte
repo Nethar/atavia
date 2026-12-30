@@ -2,6 +2,7 @@
   import { t } from "$lib/i18n";
   import { tx } from "./texts";
   import { tx as stx } from "../search/texts";
+  import { tx as dtx } from "../duplicates/texts";
   // Kontrola celého rodokmenu (v Ancestry 1 „Kontrola rodokmenu“): seznam rozporů,
   // klik přejde na kartu osoby. Po každé úpravě rodokmenu se seznam sám obnoví.
   import { invoke } from "@tauri-apps/api/core";
@@ -157,6 +158,10 @@
         {/each}
       </ul>
     {/if}
+    <div class="more">
+      <span>{tx().duplicatesHint}</span>
+      <button onclick={() => app.openFeature("duplicates")}>{dtx().title}…</button>
+    </div>
     <p class="muted small">{tx().hint}</p>
   {:else}
     <p class="muted">{tx().checking}</p>
@@ -175,6 +180,8 @@
     background: color-mix(in srgb, var(--accent) 8%, transparent);
   }
   .fix button { flex: none; max-width: 50%; }
+  .more { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-top: 0.75rem; padding-top: 0.6rem; border-top: 1px solid var(--border); font-size: 0.9rem; }
+  .more button { flex: none; }
   .issues { list-style: none; margin: 0; padding: 0; max-height: 26rem; overflow-y: auto; border: 1px solid var(--border); border-radius: 0.4rem; }
   .issues button {
     width: 100%; text-align: left; border: none; border-radius: 0; background: transparent; padding: 0.4rem 0.6rem;

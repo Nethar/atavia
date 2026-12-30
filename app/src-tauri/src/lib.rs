@@ -275,7 +275,8 @@ pub(crate) fn overview(
 }
 
 /// Otevře rodokmen: nový formát `.atavia` (dřív `.ancestry`) přímo, starý (`.rod`, `.rodz`, `.rodx`) převodem.
-#[tauri::command]
+/// Běží mimo hlavní vlákno, aby se okno při otevírání velkého souboru nezaseklo.
+#[tauri::command(async)]
 fn open_tree(
     path: String,
     password: Option<String>,

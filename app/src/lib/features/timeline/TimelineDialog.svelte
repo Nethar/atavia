@@ -16,7 +16,7 @@
   import HistoryDialog from "./HistoryDialog.svelte";
   import { defaultEvents, loadStored, loadTreeEvents, parseYear } from "./history";
   import { tx } from "./texts";
-  import { timelineSvg, type Backdrop } from "./timelineSvg";
+  import { PAPER, darkPalette, timelineSvg, type Backdrop, type Palette } from "./timelineSvg";
   import type { HistoryEvent, TimelineData } from "./types";
   import { errorText } from "$lib/util";
   import { wheelPan } from "$lib/tree/wheel";
@@ -101,11 +101,28 @@
     return out;
   });
 
-  function render(title?: string) {
+  // V tmavé podobě je osa na obrazovce tmavá (barvy podle motivu); tisk a export zůstávají na bílém.
+  function screenPalette(): Palette {
+    const html = document.documentElement;
+    if (html.dataset.scheme !== "dark") return PAPER;
+    const css = getComputedStyle(html);
+    const v = (name: string) => css.getPropertyValue(name).trim();
+    return darkPalette({ bg: v("--panel"), ink: v("--ink"), muted: v("--muted"), line: v("--border"), male: v("--male"), female: v("--female"), unknown: v("--unknown") });
+  }
+  let screen = $state.raw<Palette>(screenPalette());
+  $effect(() => {
+    // podoba se může změnit i podle systému, když je okno otevřené
+    const seen = new MutationObserver(() => (screen = screenPalette()));
+    seen.observe(document.documentElement, { attributes: true, attributeFilter: ["data-scheme", "data-theme"] });
+    return () => seen.disconnect();
+  });
+
+  function render(palette: Palette, title?: string) {
     if (!data || data.persons.length === 0) return null;
     return timelineSvg(data, {
       pxPerYear: zoom,
       rowH,
+      palette,
       events,
       title,
       marriageLabel: tx().marriage,
@@ -118,7 +135,7 @@
   const idents = $derived(new Map((app.tree?.people ?? []).map((p) => [p.id, p.ident])));
   const identOf = (id: number) => idents.get(id) ?? String(id);
 
-  const view = $derived(render());
+  const view = $derived(render(screen));
 
   function zoomBy(dir: 1 | -1) {
     const i = ZOOMS.indexOf(zoom);
@@ -186,13 +203,13 @@
 
   const print = () =>
     run(async () => {
-      const r = render(printTitle());
+      const r = render(PAPER, printTitle());
       if (r) await invoke("print_svg", { svg: r.svg, options: options() });
     });
 
   const exportAs = (format: "pdf" | "png") =>
     run(async () => {
-      const r = render(printTitle());
+      const r = render(PAPER, printTitle());
       if (!r) return;
       const path = await save({
         defaultPath: `${tx().fileName}.${format}`,
@@ -203,7 +220,7 @@
     });
 </script>
 
-<Modal title={tx().title} {onclose} wide>
+<Modal title={tx().title} {onclose} full>
   <div class="controls">
     <label>
       {tx().who}
@@ -228,7 +245,7 @@
     <button onclick={() => (editing = true)}>{tx().editHistory}</button>
   </div>
   <!-- záhlaví s roky a sloupec se jmény zůstávají při posouvání na místě (jako ukotvené příčky v Excelu) -->
-  <div class="frame">
+  <div class="frame" style:--paper={screen.bg} style:--paper-line={screen.grid}>
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
     <div class="scroll" {onclick} onscroll={syncScroll} bind:this={scroller} bind:clientWidth={viewW} bind:clientHeight={viewH}>
       {#if view}
@@ -277,14 +294,14 @@
   .controls { display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; align-items: center; margin-bottom: 0.6rem; font-size: 0.9rem; }
   .zoom button { min-width: 2rem; }
   .check { color: var(--muted); }
-  .frame { position: relative; }
-  .scroll { overflow: auto; height: min(62vh, 36rem); border: 1px solid var(--border, #d1d5db); border-radius: 4px; background: #fff; }
+  .frame { position: relative; flex: 1; min-height: 14rem; }
+  .scroll { overflow: auto; height: 100%; box-sizing: border-box; border: 1px solid var(--border, #d1d5db); border-radius: 4px; background: var(--paper); }
   /* ukotvené části leží nad posuvnou plochou (uvnitř jejího okraje, mimo posuvníky) */
-  .pinned { position: absolute; top: 1px; left: 1px; overflow: hidden; background: #fff; }
+  .pinned { position: absolute; top: 1px; left: 1px; overflow: hidden; background: var(--paper); }
   .pinned > div { will-change: transform; }
   .pinned :global(svg) { display: block; }
-  .head { z-index: 1; pointer-events: none; box-shadow: 0 1px 0 #e5e7eb; }
-  .side { z-index: 1; box-shadow: 1px 0 0 #e5e7eb; }
+  .head { z-index: 1; pointer-events: none; box-shadow: 0 1px 0 var(--paper-line); }
+  .side { z-index: 1; box-shadow: 1px 0 0 var(--paper-line); }
   .corner { z-index: 2; border-top-left-radius: 3px; }
   .side :global(.person) { cursor: pointer; }
   .side :global(.person:hover rect:first-of-type) { fill-opacity: 0.05; }

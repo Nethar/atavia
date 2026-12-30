@@ -264,7 +264,7 @@
       <button onclick={() => notSame(keep, remove)} disabled={busy} title={tx().notSameTitle}>{tx().notSame}</button>
     {/if}
     <span style="flex: 1"></span>
-    <button onclick={onclose}>{t().common.cancel}</button>
+    <button onclick={onclose}>{step === "list" ? t().common.close : t().common.cancel}</button>
     {#if step === "pick"}
       <button class="primary" disabled={chosen === null || busy} onclick={() => compare(pickFor!, chosen!)}>{tx().next}</button>
     {:else if step === "compare"}

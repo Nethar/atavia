@@ -1,6 +1,7 @@
 // Seznam osob vlevo: hledání po slovech, zvýraznění nalezeného, skupiny podle
 // příjmení a rozlišení stejnojmenných osob.
 import type { PersonSummary } from "./types";
+import { familyOf } from "./features/surname-rules/forms.ts";
 import { hasAllWords, wordAt } from "./wordMatch.ts";
 
 /** Malá písmena bez diakritiky; každý znak zůstane jedním znakem (kvůli zvýraznění). */
@@ -62,19 +63,51 @@ export function highlight(text: string, words: string[]): Piece[] {
 /** Řádek seznamu: nadpis skupiny příjmení, nebo osoba. */
 export type ListRow = { group: string; count: number; key: string } | { person: PersonSummary; key: string };
 
-/** Vloží nadpisy skupin podle příjmení (seznam už musí být seřazený); velikost písmen
- *  nerozhoduje („Kluiber“ a „KLUIBER“ jsou jedna skupina). */
-export function withGroups(list: PersonSummary[], surnameOf: (p: PersonSummary) => string): ListRow[] {
+/**
+ * Rodina, pod kterou se osoba v seznamu řadí: mužský tvar příjmení, když ho v rodokmenu někdo z mužů
+ * má (Šimková → šimek), jinak příjmení samo. Malými písmeny, na jejich velikosti nezáleží.
+ */
+export function familyKeys(people: readonly PersonSummary[], surnameOf: (p: PersonSummary) => string): (p: PersonSummary) => string {
+  const men = new Set<string>();
+  for (const p of people) if (p.sex === "Male") men.add(surnameOf(p).trim().toLocaleLowerCase());
+  men.delete("");
+  const known = new Map<string, string>();
+  return (p) => {
+    const own = surnameOf(p).trim().toLocaleLowerCase();
+    if (p.sex !== "Female" || men.has(own)) return own;
+    let key = known.get(own);
+    if (key === undefined) known.set(own, (key = familyOf(own, men) ?? own));
+    return key;
+  };
+}
+
+/** Vloží nadpisy skupin podle příjmení (seznam už musí být seřazený podle `keyOf`); velikost písmen
+ *  nerozhoduje („Kluiber“ a „KLUIBER“ jsou jedna skupina). Mužský a ženský tvar téhož příjmení
+ *  mají společný nadpis („Šimek, Šimková“). */
+export function withGroups(
+  list: PersonSummary[],
+  surnameOf: (p: PersonSummary) => string,
+  keyOf: (p: PersonSummary) => string = (p) => surnameOf(p).toLocaleLowerCase(),
+): ListRow[] {
   const rows: ListRow[] = [];
   let current: { group: string; count: number; key: string } | null = null;
   let currentKey = "";
+  // tvary příjmení ve skupině: malými písmeny → jak je zapsané
+  let forms = new Map<string, string>();
   for (const p of list) {
     const s = surnameOf(p);
-    const k = s.toLocaleLowerCase();
+    const k = keyOf(p);
     if (!current || currentKey !== k) {
       current = { group: s, count: 0, key: `g${rows.length}` };
       currentKey = k;
+      forms = new Map();
       rows.push(current);
+    }
+    const form = s.trim().toLocaleLowerCase();
+    if (!forms.has(form)) {
+      forms.set(form, s);
+      // mužský tvar první, ať je v seznamu nahoře kdokoli
+      current.group = [...forms].sort(([a], [b]) => Number(b === k) - Number(a === k)).map(([, name]) => name).join(", ");
     }
     current.count++;
     rows.push({ person: p, key: `p${p.id}` });

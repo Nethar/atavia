@@ -665,7 +665,7 @@ const messages: Translation = {
   },
   boxTokenHints: {
     given: "Prénom (ou plusieurs, p. ex. Jean Charles).",
-    surname: "Nom. Pour les femmes, nom de naissance ou d’épouse selon Réglages › Apparence › Noms des femmes.",
+    surname: "Nom. Pour les femmes, nom de naissance ou d’épouse selon Préférences › Prénoms et noms › Noms des femmes.",
     birth_surname: "Nom de naissance (nom de jeune fille pour les femmes).",
     married_surname: "Nom d’épouse ; vide s’il n’est pas saisi.",
     birth_married: "Nom de naissance et, entre parenthèses, nom d’épouse, seulement s’ils diffèrent. P. ex. Martin (Durand).",
@@ -722,7 +722,7 @@ const messages: Translation = {
     addLine: "+ Ligne",
     customTitle: "Champ personnalisé (Arbre › Noms des informations personnalisées)",
     example: (value: string) => `Exemple: ${value}`,
-    tokensHint: "Un clic insère l’information dans la ligne choisie. Une ligne dont aucune information n’est remplie reste vide. Pour les femmes, le nom suit Paramètres › Apparence › Noms des femmes ; le nom de naissance et le nom d’usage sont fixes. Le texte avant une information lui appartient : si la personne ne l’a pas, le texte disparaît aussi (p. ex. « † » pour les vivants). Le texte entre parenthèses reste toujours.",
+    tokensHint: "Un clic insère l’information dans la ligne choisie. Une ligne dont aucune information n’est remplie reste vide. Pour les femmes, le nom suit Préférences › Prénoms et noms › Noms des femmes ; le nom de naissance et le nom d’usage sont fixes. Le texte avant une information lui appartient : si la personne ne l’a pas, le texte disparaît aussi (p. ex. « † » pour les vivants). Le texte entre parenthèses reste toujours.",
     autoTitle: "Chaque case est aussi large que son texte, les noms longs ne sont pas abrégés",
     portrait: "Portrait :",
     color: "en couleur",

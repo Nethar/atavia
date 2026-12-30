@@ -664,7 +664,7 @@ const messages: Translation = {
   },
   boxTokenHints: {
     given: "Given name (or several, e.g. John Charles).",
-    surname: "Surname. For women the birth or married surname, as set in Settings › Appearance › Women’s names.",
+    surname: "Surname. For women the birth or married surname, as set in Settings › Names and surnames › Women's names.",
     birth_surname: "Birth surname (maiden name for women).",
     married_surname: "Married surname; empty if none is recorded.",
     birth_married: "Birth surname with the married surname in brackets, only if they differ. E.g. Smith (Brown).",
@@ -721,7 +721,7 @@ const messages: Translation = {
     addLine: "+ Line",
     customTitle: "Custom person field (Family tree › Custom field names)",
     example: (value: string) => `Example: ${value}`,
-    tokensHint: "Click a detail to insert it into the selected line. A line with no details filled in stays empty. For women, the surname follows Settings › Appearance › Women’s names; birth surname and married surname are fixed. Text before a detail belongs to it: if the person has no such detail, the text is left out too (e.g. “† ” for the living). Text with brackets always stays.",
+    tokensHint: "Click a detail to insert it into the selected line. A line with no details filled in stays empty. For women, the surname follows Settings › Names and surnames › Women's names; birth surname and married surname are fixed. Text before a detail belongs to it: if the person has no such detail, the text is left out too (e.g. “† ” for the living). Text with brackets always stays.",
     autoTitle: "Each box is as wide as its text, long names are not shortened",
     portrait: "Portrait:",
     color: "colour",
