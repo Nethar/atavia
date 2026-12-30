@@ -5,3 +5,4 @@ Vylepšení: Volba Jména žen je v Nastavení na záložce Jména a příjmení
 Vylepšení: Z Kontroly rodokmenu vede tlačítko rovnou na Možné duplicity.
 Vylepšení: Když se velký rodokmen otevírá déle, program to dá vědět.
 Vylepšení: Iniciály na kartě osoby odpovídají zobrazenému příjmení.
+Oprava: Kliknutí na proužek se jménem nad kartou osoby vrátí kartu vždy až nahoru, dřív se občas zastavila v půlce.
