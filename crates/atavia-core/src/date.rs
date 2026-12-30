@@ -161,13 +161,46 @@ impl GenDate {
         (to.year - from.year <= WIDE_RANGE).then_some(from.year)
     }
 
-    /// Rok z textu data tak, jak se má ukázat: „1890“, u nečitelné číslice „19xx“.
+    /// Rok z textu data tak, jak se má ukázat: „1890“, u nečitelné číslice „19xx“, u data
+    /// s jedinou hranicí i s ní („po 1908“, s pevnou mezerou).
     pub fn shown_year(text: &str) -> Option<String> {
-        if let Some(year) = unclear::year_text(text) {
-            return Some(year.to_string());
+        let date = GenDate::parse_legacy(text)?;
+        let year = match unclear::year_text(text) {
+            Some(year) => year.to_string(),
+            None => date.ends()?.0.year.to_string(),
+        };
+        let year = match date {
+            GenDate::Single {
+                qualifier: DateQualifier::Before,
+                ..
+            } => crate::tr!("gdate.before", date = year),
+            GenDate::Single {
+                qualifier: DateQualifier::After,
+                ..
+            } => crate::tr!("gdate.after", date = year),
+            _ => year,
+        };
+        Some(year.replace(' ', "\u{a0}"))
+    }
+
+    /// Roky od–do: „1867–1908“, s hranicí „1867 – po 1908“ (pomlčka mezi víc slovy má mezery).
+    pub(crate) fn year_span(from: &str, to: &str) -> String {
+        if from.contains('\u{a0}') || to.contains('\u{a0}') {
+            format!("{from} – {to}")
+        } else {
+            format!("{from}–{to}")
         }
-        let (from, _) = GenDate::parse_legacy(text)?.ends()?;
-        Some(from.year.to_string())
+    }
+
+    /// Je známá jen jedna hranice („před 1908“, „po 1908“)?
+    pub(crate) fn one_sided(&self) -> bool {
+        matches!(
+            self,
+            GenDate::Single {
+                qualifier: DateQualifier::Before | DateQualifier::After,
+                ..
+            }
+        )
     }
 
     /// Klíč pro chronologické řazení (`None` u čistého textu).

@@ -126,6 +126,41 @@ pub(crate) enum Years {
     AtMost(i64),
 }
 
+impl Years {
+    /// Jen počet: „41“, „35–44“, „nejméně 41“.
+    pub fn count(self) -> String {
+        match self {
+            Years::Between(min, max) => range_text((min, max)),
+            Years::AtLeast(n) => tr!("bio.at_least", n = n),
+            Years::AtMost(n) => tr!("bio.at_most", n = n),
+        }
+    }
+
+    /// Počet i se slovem: „41 let“, „35–44 let“, „nejméně 41 let“.
+    pub fn text(self) -> String {
+        match self {
+            Years::Between(min, max) => years_text("time.years", (min, max)),
+            Years::AtLeast(n) => tr!("bio.at_least", n = trn!("time.years", n)),
+            Years::AtMost(n) => tr!("bio.at_most", n = trn!("time.years", n)),
+        }
+    }
+
+    /// Číslo pro řazení: známá hranice, u rozmezí nižší.
+    pub fn known(self) -> i64 {
+        match self {
+            Years::Between(n, _) | Years::AtLeast(n) | Years::AtMost(n) => n,
+        }
+    }
+
+    /// Nejvyšší možný počet; `None` u „nejméně“.
+    pub fn max(self) -> Option<i64> {
+        match self {
+            Years::Between(_, max) | Years::AtMost(max) => Some(max),
+            Years::AtLeast(_) => None,
+        }
+    }
+}
+
 /// Nejstarší a nejnovější možný den; `None` = bez hranice.
 fn days_of(date: &GenDate) -> Option<(Option<Ymd>, Option<Ymd>)> {
     let first = |d: PartialDate| Ymd::new(d.year, d.month.unwrap_or(1), d.day.unwrap_or(1));
@@ -150,26 +185,70 @@ fn days_of(date: &GenDate) -> Option<(Option<Ymd>, Option<Ymd>)> {
     })
 }
 
-/// Je datum zapsané jen jednou hranicí („před 1908“, „po 1908“)?
-fn one_sided(date: &GenDate) -> bool {
-    matches!(
-        date,
-        GenDate::Single {
-            qualifier: DateQualifier::Before | DateQualifier::After,
-            ..
-        }
-    )
+/// Dřívější ze dvou dat, i když některé je „před“ nebo „po“ (konec manželství při dvou úmrtích).
+pub(crate) fn earlier(a: GenDate, b: GenDate) -> Option<GenDate> {
+    if !a.one_sided() && !b.one_sided() {
+        let first = |a: PartialDate, b: PartialDate| {
+            if a.sort_key() < b.sort_key() { a } else { b }
+        };
+        let (a, b) = (a.ends()?, b.ends()?);
+        return Some(GenDate::Between {
+            from: first(a.0, b.0),
+            to: first(a.1, b.1),
+        });
+    }
+    let (da, db) = (days_of(&a)?, days_of(&b)?);
+    // jedno je určitě dřív než druhé
+    if matches!((da.1, db.0), (Some(end), Some(start)) if end < start) {
+        return Some(a);
+    }
+    if matches!((db.1, da.0), (Some(end), Some(start)) if end < start) {
+        return Some(b);
+    }
+    let day = |d: Ymd| PartialDate::ymd(d.year, d.month, d.day);
+    let from = da.0.zip(db.0).map(|(x, y)| x.min(y));
+    let to = match (da.1, db.1) {
+        (Some(x), Some(y)) => Some(x.min(y)),
+        (x, y) => x.or(y),
+    };
+    match (from, to) {
+        (Some(from), Some(to)) => Some(GenDate::Between {
+            from: day(from),
+            to: day(to),
+        }),
+        (Some(from), None) => Some(GenDate::Single {
+            date: day(from.add_days(-1)),
+            qualifier: DateQualifier::After,
+        }),
+        (None, Some(to)) => Some(GenDate::Single {
+            date: day(to.add_days(1)),
+            qualifier: DateQualifier::Before,
+        }),
+        (None, None) => None,
+    }
 }
 
-/// Počet let mezi daty z textu. Je-li některé „před“ nebo „po“, je známá jen jedna hranice
-/// (narozen 1867, zemřel po 1908 = nejméně 41); `None`, když z dat neplyne žádná.
+/// Počet let mezi daty z textu, viz [`years_of`].
 pub(crate) fn years_between(
     from: &str,
     to: &str,
     whole: impl Fn(PartialDate, PartialDate) -> Option<i64>,
 ) -> Option<Years> {
-    let (from, to) = (GenDate::parse_legacy(from)?, GenDate::parse_legacy(to)?);
-    if !one_sided(&from) && !one_sided(&to) {
+    years_of(
+        &GenDate::parse_legacy(from)?,
+        &GenDate::parse_legacy(to)?,
+        whole,
+    )
+}
+
+/// Počet let mezi daty. Je-li některé „před“ nebo „po“, je známá jen jedna hranice
+/// (narozen 1867, zemřel po 1908 = nejméně 41); `None`, když z dat neplyne žádná.
+pub(crate) fn years_of(
+    from: &GenDate,
+    to: &GenDate,
+    whole: impl Fn(PartialDate, PartialDate) -> Option<i64>,
+) -> Option<Years> {
+    if !from.one_sided() && !to.one_sided() {
         let (min, max) = years_range(from.ends()?, to.ends()?, whole)?;
         return Some(Years::Between(min, max));
     }
@@ -177,7 +256,7 @@ pub(crate) fn years_between(
         let (a, b) = (a?, b?);
         (a <= b).then(|| difference(a, b).years)
     };
-    let (born, at) = (days_of(&from)?, days_of(&to)?);
+    let (born, at) = (days_of(from)?, days_of(to)?);
     // hranice „nejméně 0“ nic neříká, „nejvýš 0“ je přesně 0
     match (years(born.1, at.0), years(born.0, at.1)) {
         (Some(min), None) if min > 0 => Some(Years::AtLeast(min)),
@@ -391,6 +470,30 @@ mod tests {
         assert_eq!(years("5.9.1867", "před 1850"), None);
         assert_eq!(years("5.9.1867", "před 1868"), Some(Years::Between(0, 0)));
         assert_eq!(years("1867", "1908"), Some(Years::Between(41, 41)));
+    }
+
+    #[test]
+    fn earlier_of_two_dates() {
+        let d = |t: &str| GenDate::parse_legacy(t).unwrap();
+        // délka manželství od 1890 do dřívějšího z obou úmrtí
+        let length = |a: &str, b: &str| {
+            let whole = |a: PartialDate, b: PartialDate| Some(i64::from(b.year - a.year));
+            let years = years_of(&d("1890"), &earlier(d(a), d(b))?, whole)?;
+            Some(years.count())
+        };
+        for (a, b, expected) in [
+            ("1908", "1920", Some("18")),
+            ("mezi 1908 a 1910", "1920", Some("18–20")),
+            ("po 1908", "1900", Some("10")),
+            ("před 1908", "1920", Some("nejvýš 17")),
+            ("po 1908", "po 1920", Some("nejméně 18")),
+            ("před 1908", "před 1920", Some("nejvýš 17")),
+            ("po 1908", "1920", Some("19–30")),
+            ("po 1908", "před 1920", Some("nejvýš 29")),
+        ] {
+            assert_eq!(length(a, b).as_deref(), expected, "{a}, {b}");
+            assert_eq!(length(b, a).as_deref(), expected, "{b}, {a}");
+        }
     }
 
     #[test]

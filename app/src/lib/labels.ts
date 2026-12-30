@@ -4,7 +4,7 @@ import { otherSurname, shownSurname } from "./nameDisplay.svelte";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import type { PersonRef, Sex } from "./types";
 import { t } from "./i18n";
-import { yearOf } from "./util";
+import { shownYear, yearSpan } from "./util";
 
 // Názvy se berou z překladů (i18n), aby byly stejné v oknech, výpisech i PDF.
 const L = () => t().labels;
@@ -29,13 +29,16 @@ export function lifespan(p: { birth: string | null; death: string | null }): str
   return [b, d].filter(Boolean).join("  ");
 }
 
+/** Hvězdička nebo křížek u roku: „*1860“, před slovem s mezerou „† po 1908“. */
+export const signYear = (sign: string, year: string) => (/\s/.test(year) ? `${sign}\u00a0${year}` : sign + year);
+
 /** Roky života do záhlaví karty: „(1860–1920)“, „(*1860)“, „(†1920)“; bez roků prázdné. */
 export function headYears(p: { birth: string | null; death: string | null }): string {
-  const b = yearOf(p.birth);
-  const d = yearOf(p.death);
-  if (b && d) return `(${b}–${d})`;
-  if (b) return `(*${b})`;
-  if (d) return `(†${d})`;
+  const b = shownYear(p.birth);
+  const d = shownYear(p.death);
+  if (b && d) return `(${yearSpan(b, d)})`;
+  if (b) return `(${signYear("*", b)})`;
+  if (d) return `(${signYear("†", d)})`;
   return "";
 }
 

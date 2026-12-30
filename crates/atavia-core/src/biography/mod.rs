@@ -19,7 +19,7 @@ use rusqlite::OptionalExtension;
 
 use serde::{Deserialize, Serialize};
 
-use crate::calendar::age::{Years, range_text, years_between, years_text};
+use crate::calendar::age::{Years, years_between, years_text};
 use crate::calendar::doc::page_mark;
 use crate::card::{CardEvent, MediaId, PersonCard, PersonRef, Union};
 use crate::date::{DateQualifier, GenDate, PartialDate};
@@ -310,7 +310,7 @@ fn with_years(p: &PersonRef) -> String {
         (None, None) => p.name.clone(),
         (Some(b), None) => format!("{} (*\u{a0}{b})", p.name),
         (None, Some(d)) => format!("{} (†\u{a0}{d})", p.name),
-        (Some(b), Some(d)) => format!("{} ({b}–{d})", p.name),
+        (Some(b), Some(d)) => format!("{} ({})", p.name, GenDate::year_span(&b, &d)),
     }
 }
 
@@ -1177,13 +1177,7 @@ fn timeline(card: &PersonCard, relatives_detail: &RelativeDetails) -> Vec<Timeli
     let birth = born.and_then(point).map(|d| d.sort_key());
     let death = first(&card.events, "death").and_then(|e| timeline_key(&e.date));
     let mut items = Vec::new();
-    let age = |date: &str| {
-        Some(match years_between(born?, date, age_between)? {
-            Years::Between(min, max) => range_text((min, max)),
-            Years::AtLeast(n) => tr!("bio.at_least", n = n),
-            Years::AtMost(n) => tr!("bio.at_most", n = n),
-        })
-    };
+    let age = |date: &str| years_between(born?, date, age_between).map(Years::count);
     let detail = |e: &CardEvent| {
         if e.kind == "residence" {
             return residence(e);

@@ -10,7 +10,7 @@ import type { TreeFont } from "./features/tree-font/fonts.svelte";
 import type { FactRow, LegendParts } from "./features/evidence/rows";
 import type { PersonRef, TreeFamily, TreeGraph } from "./types";
 import { childBars } from "./tree/childBars";
-import { yearOf } from "./util";
+import { shownYear } from "./util";
 
 export const BOX_W = 176;
 export const BOX_H = 66;
@@ -1484,7 +1484,7 @@ export function handles(n: NodeBox, layout: Layout): { up: P; down: P } {
 
 /** Roky narození a úmrtí do boxu. */
 export function years(p: PersonRef): string {
-  const y = (s: string | null) => yearOf(s) || (s ?? "");
+  const y = (s: string | null) => shownYear(s) || (s ?? "");
   const b = y(p.birth);
   const d = y(p.death);
   if (!b && !d) return "";
