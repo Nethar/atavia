@@ -18,10 +18,16 @@ export function reorder() {
 
   function locate(bar: HTMLElement, id: ActionId, x: number, y: number): { to: number | null; line: Line | null } {
     const box = bar.getBoundingClientRect();
-    const all = [...bar.querySelectorAll<HTMLElement>("[data-action]")];
-    const others = all.filter((b) => b.dataset.action !== id).map((b) => b.getBoundingClientRect());
+    // co se do okna nevešlo, nemá výšku
+    const seen = [...bar.querySelectorAll<HTMLElement>("[data-action]")].filter((b) => b.offsetHeight);
+    const others = seen.filter((b) => b.dataset.action !== id).map((b) => b.getBoundingClientRect());
     if (!others.length || x < box.left - BESIDE || x > box.right + BESIDE || y < box.top || y > box.bottom) return { to: null, line: null };
-    const at = others.findIndex((r) => y < r.top + r.height / 2);
+    // na „Další“: mezi schovaná tlačítka
+    const more = bar.querySelector<HTMLElement>("[data-more-actions]")?.getBoundingClientRect();
+    if (more?.height && y > more.top + more.height / 2) return { to: seen.length, line: { x: box.left + 3, y: more.bottom + 2, w: box.width - 6 } };
+    let at = others.findIndex((r) => y < r.top + r.height / 2);
+    // schované tlačítko puštěné pod posledním viditelným by zůstalo schované
+    if (at < 0 && others.length === seen.length) at = others.length - 1;
     const to = at < 0 ? others.length : at;
     const lineY = at < 0 ? others[others.length - 1].bottom + 2 : others[at].top - 2;
     return { to, line: { x: box.left + 3, y: lineY, w: box.width - 6 } };
@@ -64,11 +70,11 @@ export function reorder() {
     get drag() {
       return drag;
     },
-    down(e: PointerEvent, id: ActionId) {
+    down(e: PointerEvent, id: ActionId, bar: HTMLElement) {
       if (e.button !== 0) return;
       cancel();
       dragged = false;
-      start = { id, bar: (e.currentTarget as HTMLElement).closest<HTMLElement>("[data-side-bar]")!, x: e.clientX, y: e.clientY, pointer: e.pointerId };
+      start = { id, bar, x: e.clientX, y: e.clientY, pointer: e.pointerId };
       document.documentElement.classList.add("action-dragging");
       window.addEventListener("pointermove", move);
       window.addEventListener("pointerup", up);
