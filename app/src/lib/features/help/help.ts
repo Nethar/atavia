@@ -2,9 +2,8 @@
 import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { toCzech } from "$lib/i18n";
+import { webPage } from "$lib/webPage";
 import { helpAnchors } from "./texts";
-
-export const HELP_URL = "https://atavia.nethar.cz/napoveda.html";
 
 /** Kapitola nápovědy k otevřenému oknu, kartě, stromu nebo úvodní obrazovce. */
 export function helpAnchor(doc: Document = document): string {
@@ -24,7 +23,7 @@ export function helpAnchor(doc: Document = document): string {
 }
 
 export function helpUrl(anchor: string): string {
-  return anchor ? `${HELP_URL}#${anchor}` : HELP_URL;
+  return webPage(anchor ? `napoveda.html#${anchor}` : "napoveda.html");
 }
 
 /** Otevře nápovědu v prohlížeči (k aktuálnímu oknu, není-li kapitola zadaná). */

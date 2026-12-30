@@ -1,0 +1,21 @@
+{
+ "Jeden zápis z matriky často uvádí víc osob: u narození dítěte i povolání a bydliště otce nebo jména prarodičů. Vložíte ho jednou a zaškrtnete, co všechno dokládá.": "Jeden zápis z matriky často uvádza viac osôb: pri narodení dieťaťa aj povolanie a bydlisko otca alebo mená starých rodičov. Vložíte ho raz a zaškrtnete, čo všetko dokladá.",
+ "Otevřete zápis: klikněte na jeho řádek na kartě osoby.": "Otvorte zápis: kliknite na jeho riadok na karte osoby.",
+ "Vpravo pod <strong>Zápis dokládá</strong> zaškrtněte další údaje osoby i jejích rodičů. Když jich má rodič hodně, ukáže je <strong>▸ další údaje</strong>.": "Vpravo pod <strong>Zápis dokladá</strong> zaškrtnite ďalšie údaje osoby aj jej rodičov. Keď ich má rodič veľa, ukáže ich <strong>▸ ďalšie údaje</strong>.",
+ "Kmotra, svědka nebo jiného příbuzného přidejte odkazem <strong>+ u jiné osoby…</strong> a zaškrtněte údaj u něj.": "Krstného rodiča, svedka alebo iného príbuzného pridajte odkazom <strong>+ pri inej osobe…</strong> a zaškrtnite údaj pri ňom.",
+ "Klikněte na <strong>Uložit</strong>.": "Kliknite na <strong>Uložiť</strong>.",
+ "<strong>Hotovo.</strong> Zápis je u všech zaškrtnutých údajů. Na kartě u něj stojí třeba „stejný zápis: křest · i u dalších osob (1)“.": "<strong>Hotovo.</strong> Zápis je pri všetkých zaškrtnutých údajoch. Na karte pri ňom stojí napríklad „rovnaký zápis: krst · aj pri ďalších osobách (1)“.",
+ "Hlavní událost ★": "Hlavná udalosť ★",
+ "Když zápis dokládá víc událostí, jedna z nich je hlavní: ta, o které zápis je. Atavia ji označí sama, je to událost, u které jste zápis zadali. Připojením dalších se nezmění.": "Keď zápis dokladá viac udalostí, jedna z nich je hlavná: tá, o ktorej zápis je. Atavia ju označí sama, je to udalosť, pri ktorej ste zápis zadali. Pripojením ďalších sa nezmení.",
+ "Chcete-li jinou, klikněte pod <strong>Zápis dokládá</strong> u té správné na <strong>☆</strong> a pak na <strong>Uložit</strong>.": "Ak chcete inú, kliknite pod <strong>Zápis dokladá</strong> pri tej správnej na <strong>☆</strong> a potom na <strong>Uložiť</strong>.",
+ "Podle hlavní události se jmenují snímky v <a href=\"#zaloha-slozka\">záloze do složky</a>, třeba <em>Novák Jan – úmrtí 1826 – str. 47.jpg</em>.": "Podľa hlavnej udalosti sa volajú snímky v <a href=\"#zaloha-slozka\">zálohe do priečinka</a>, napríklad <em>Novák Jan – úmrtie 1826 – str. 47.jpg</em>.",
+ "Připojit hotový zápis od jiné osoby": "Pripojiť hotový zápis od inej osoby",
+ "Na kartě druhé osoby klikněte u údaje na <strong>+ Pramen</strong>.": "Na karte druhej osoby kliknite pri údaji na <strong>+ Prameň</strong>.",
+ "Klikněte na <strong>vybrat z rodokmenu…</strong>": "Kliknite na <strong>vybrať z rodokmeňa…</strong>",
+ "Na záložce <strong>Zápisy</strong> ho vyberte. Jsou seřazené po lidech: nahoře osoba, u které zápis přidáváte, pak příbuzní a ostatní. Hledat můžete podle jména, knihy, strany i textu, lupa ukáže fotku zápisu.": "Na záložke <strong>Zápisy</strong> ho vyberte. Sú zoradené po ľuďoch: hore osoba, pri ktorej zápis pridávate, potom príbuzní a ostatní. Hľadať môžete podľa mena, knihy, strany aj textu, lupa ukáže fotku zápisu.",
+ "Oprava platí všude": "Oprava platí všade",
+ "Je to pořád jeden zápis. Když v textu opravíte „Zhoř 91“ na „Zhoř 19“, oprava je hned i u otce. Totéž platí pro fotku, rámeček, stranu i knihu.": "Je to stále jeden zápis. Keď v texte opravíte „Zhoř 91“ na „Zhoř 19“, oprava je hneď aj pri otcovi. To isté platí pre fotku, rámček, stranu aj knihu.",
+ "Má-li být u některého údaje jiný, otevřete ho tam a klikněte na <strong>Osamostatnit zápis</strong>. Úpravy pak platí jen u tohoto údaje, u ostatních zůstane, jak byl.": "Ak má byť pri niektorom údaji iný, otvorte ho tam a kliknite na <strong>Osamostatniť zápis</strong>. Úpravy potom platia len pri tomto údaji, pri ostatných zostane, ako bol.",
+ "Zápisy, které jste dřív zadali vícekrát ručně": "Zápisy, ktoré ste predtým zadali viackrát ručne",
+ "Stejná strana vyplněná ručně u několika údajů jsou samostatné zápisy. Chcete-li je sjednotit, otevřete ten nejúplnější, zaškrtněte v něm i ostatní údaje a zbylé kopie u nich odeberte křížkem ✕.": "Rovnaká strana vyplnená ručne pri niekoľkých údajoch sú samostatné zápisy. Ak ich chcete zjednotiť, otvorte ten najúplnejší, zaškrtnite v ňom aj ostatné údaje a zvyšné kópie pri nich odoberte krížikom ✕."
+}

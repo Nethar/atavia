@@ -83,6 +83,11 @@ test("F1 najde kapitolu nápovědy i v jiném jazyce", async () => {
   await el(byText("Settings", "h2"));
   await pressF1();
   assert.deepEqual(await opened(), [`${HELP}#nastaveni`]);
+  // slovenský program otevře slovenskou nápovědu
+  await click(By.css("#settings-language option[value='sk']"));
+  await el(byText("Nastavenia", "h2"));
+  await pressF1();
+  assert.deepEqual(await opened(), ["https://atavia.nethar.cz/sk/napoveda.html#nastaveni"]);
   // čeština zpět, další soubory testů začínají česky (jazyk se uloží zavřením okna)
   await click(By.css("#settings-language option[value='cs']"));
   await (await inModal(byText("Zavřít", "button"))).click();

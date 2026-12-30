@@ -1,0 +1,23 @@
+{
+ "Záhlaví karty ukazuje, o koho jde, kdo jsou jeho nejbližší a jakou cestou jste k němu došli.": "Záhlavie karty ukazuje, o koho ide, kto sú jeho najbližší a akou cestou ste k nemu prišli.",
+ "Záhlaví karty: vpravo malý strom s rodiči, sourozenci, manželkou a dětmi, pod ním pruh s cestou a vztahem k domovské osobě": "Záhlavie karty: vpravo malý strom s rodičmi, súrodencami, manželkou a deťmi, pod ním pruh s cestou a vzťahom k domovskej osobe",
+ "Roky u jména": "Roky pri mene",
+ "Za jménem je": "Za menom je",
+ "narození a úmrtí": "narodenie a úmrtie",
+ "žije, nebo není známé datum úmrtí": "žije, alebo nie je známy dátum úmrtia",
+ "není známé datum narození": "nie je známy dátum narodenia",
+ "Celá data ukáže bublina po najetí myší. Stejně zjistíte i celé jméno, které se do rámečku nevešlo.": "Celé dátumy ukáže bublina po prejdení myšou. Rovnako zistíte aj celé meno, ktoré sa do rámčeka nezmestilo.",
+ "Nejbližší rodina": "Najbližšia rodina",
+ "Malý strom vpravo má nahoře rodiče, uprostřed osobu s partnery (∞) a dole děti. Kliknutím na jméno přejdete na kartu té osoby. Sourozenci jsou pod tlačítkem <strong>sourozenci ▾</strong>. Je-li dětí víc než šest, ostatní najdete pod <strong>+N</strong>.": "Malý strom vpravo má hore rodičov, uprostred osobu s partnermi (∞) a dole deti. Kliknutím na meno prejdete na kartu tej osoby. Súrodenci sú pod tlačidlom <strong>súrodenci ▾</strong>. Ak je detí viac než šesť, ostatné nájdete pod <strong>+N</strong>.",
+ "Cesta": "Cesta",
+ "Pruh pod záhlavím ukazuje posledních pár osob, přes které jste ke kartě došli, a v závorce, čím je každá té předchozí, třeba „Josef Dvořák (syn)“. Kliknutím nebo šipkami <strong>Zpět</strong> a <strong>Vpřed</strong> se k nim vrátíte.": "Pruh pod záhlavím ukazuje posledných pár osôb, cez ktoré ste ku karte prišli, a v zátvorke, čím je každá tej predchádzajúcej, napríklad „Josef Dvořák (syn)“. Kliknutím alebo šípkami <strong>Späť</strong> a <strong>Dopredu</strong> sa k nim vrátite.",
+ "Máte-li nastavenou <a href=\"#domovska-osoba\">domovskou osobu</a> 🏠, pruh vpravo ukáže, čím jí osoba je (třeba „prapraděd“), a linii od ní ke kartě. U hodně vzdálených předků a potomků je místo řady „pra“ číslo generace, třeba „předek v 7. generaci z matčiny strany“; rodiče jsou první generace.": "Ak máte nastavenú <a href=\"#domovska-osoba\">domovskú osobu</a> 🏠, pruh vpravo ukáže, čím jej osoba je (napríklad „prapradedo“), a líniu od nej ku karte. Pri veľmi vzdialených predkoch a potomkoch je namiesto radu „pra“ číslo generácie, napríklad „predok v 7. generácii z matkinej strany“; rodičia sú prvá generácia.",
+ "Kliknutím na vztah otevřete okno <a href=\"#vztahy\">Příbuzní a vztahy</a> s celou cestou k domovské osobě.": "Kliknutím na vzťah otvoríte okno <a href=\"#vztahy\">Príbuzní a vzťahy</a> s celou cestou k domovskej osobe.",
+ "Čí kartu máte otevřenou": "Čiu kartu máte otvorenú",
+ "Když kartu odrolujete níž a nadpis zmizí, ukáže se jméno s roky na úzkém proužku nad kartou. Kliknutím na něj se vrátíte na začátek karty.": "Keď kartu odrolujete nižšie a nadpis zmizne, ukáže sa meno s rokmi na úzkom prúžku nad kartou. Kliknutím naň sa vrátite na začiatok karty.",
+ "Odrolovaná karta osoby: na proužku nad kartou je jméno osoby s roky života": "Odrolovaná karta osoby: na prúžku nad kartou je meno osoby s rokmi života",
+ "Nechcete to vidět?": "Nechcete to vidieť?",
+ "V <strong>Nastavení → Karta osoby</strong> vypněte:": "V <strong>Nastavenia → Karta osoby</strong> vypnite:",
+ "Ukazovat roky života u jmen": "Ukazovať roky života pri menách",
+ "Ukazovat v záhlaví karty nejbližší rodinu a cestu": "Ukazovať v záhlaví karty najbližšiu rodinu a cestu"
+}

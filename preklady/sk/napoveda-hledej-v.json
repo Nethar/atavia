@@ -1,0 +1,15 @@
+{
+ "Když o prameni víte, jaké zápisy, roky a obce obsahuje, Atavia vám sama poradí, ve které knize chybějící zápis hledat.": "Keď o prameni viete, aké zápisy, roky a obce obsahuje, Atavia vám sama poradí, v ktorej knihe chýbajúci zápis hľadať.",
+ "V údajích pramene je oddíl <strong>Co v knize je</strong>: druhy zápisů (N narození, O oddaní, Z zemřelí), období a obec. S názvem to souvisí takto:": "V údajoch prameňa je oddiel <strong>Čo je v knihe</strong>: druhy zápisov (N narodení, S sobášení, Z zomretí), obdobie a obec. S názvom to súvisí takto:",
+ "Z názvu „Matrika N Zhoř 1843–1892“ Atavia vyplní narození, období i obec.": "Z názvu „Matrika N Zhoř 1843–1892“ Atavia vyplní narodenia, obdobie aj obec.",
+ "Když vyplníte políčka, složí z nich název. Změna roku nebo obce se promítne i do něj, dokud ho nepřepíšete. Váš vlastní název program nemění.": "Keď vyplníte políčka, zloží z nich názov. Zmena roka alebo obce sa premietne aj doň, kým ho neprepíšete. Váš vlastný názov program nemení.",
+ "Co zapnout": "Čo zapnúť",
+ "Smíšená kniha (NOZ)": "Zmiešaná kniha (NOZ)",
+ "všechny tři druhy": "všetky tri druhy",
+ "Sčítání lidu, kronika a podobně": "Sčítanie ľudu, kronika a podobne",
+ "žádný druh; pramen se pak nabízí podle roku a obce": "žiadny druh; prameň sa potom ponúka podľa roka a obce",
+ "U pramene, který tyto údaje nemá, je program odhadne z událostí, u kterých je citovaný („Podle citací: …“). Nabízí jen to, co u pramene ještě chybí. Potvrdíte to tlačítkem <strong>Převzít</strong>.": "Pri prameni, ktorý tieto údaje nemá, ich program odhadne z udalostí, pri ktorých je citovaný („Podľa citácií: …“). Ponúka len to, čo pri prameni ešte chýba. Potvrdíte to tlačidlom <strong>Prevziať</strong>.",
+ "🔎 Hledej v… na kartě osoby": "🔎 Hľadaj v… na karte osoby",
+ "U události bez pramene karta ukáže <strong>🔎 Hledej v: …</strong>, tedy knihu, ve které zápis nejspíš najdete. Tlačítkem <strong>Přidat jako pramen</strong> ji k události hned připojíte a doplníte jen stranu.": "Pri udalosti bez prameňa karta ukáže <strong>🔎 Hľadaj v: …</strong>, teda knihu, v ktorej zápis pravdepodobne nájdete. Tlačidlom <strong>Pridať ako prameň</strong> ju k udalosti hneď pripojíte a doplníte len stranu.",
+ "Rozsah pramene se ukládá i do <a href=\"#gedcom\">GEDCOM</a> (5.5.1 i 7).": "Rozsah prameňa sa ukladá aj do <a href=\"#gedcom\">GEDCOM</a> (5.5.1 aj 7)."
+}

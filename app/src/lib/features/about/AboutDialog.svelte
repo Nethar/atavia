@@ -5,6 +5,7 @@
   import { invoke } from "@tauri-apps/api/core";
   import { openUrl } from "@tauri-apps/plugin-opener";
   import Modal from "$lib/Modal.svelte";
+  import { webPage } from "$lib/webPage";
   import type { AppInfo } from "$lib/types";
   import type { FeatureProps } from "../types";
   import SupportDialog from "../support/SupportDialog.svelte";
@@ -17,7 +18,6 @@
   let info = $state<AppInfo | null>(null);
   invoke<AppInfo>("app_info").then((i) => (info = i)).catch(() => null);
 
-  const WEB = "https://atavia.nethar.cz/";
   const SOURCE = "https://github.com/nethar/atavia";
 </script>
 
@@ -31,7 +31,7 @@
       <p class="muted small">{tx().formerly}</p>
       <p class="small">{tx().license}</p>
       <p>
-        <button class="link" onclick={() => openUrl(WEB)}>atavia.nethar.cz</button>
+        <button class="link" onclick={() => openUrl(webPage())}>atavia.nethar.cz</button>
         ·
         <button class="link" onclick={() => openUrl(SOURCE)}>{tx().source}</button>
       </p>

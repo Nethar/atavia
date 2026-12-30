@@ -1,0 +1,14 @@
+{
+ "U osoby si můžete zapsat, které knihy jste kvůli ní už prošli bez výsledku a které ještě zbývají. Za rok tak nebudete listovat tutéž matriku znovu.": "Pri osobe si môžete zapísať, ktoré knihy ste kvôli nej už prešli bez výsledku a ktoré ešte zostávajú. O rok tak nebudete listovať tú istú matriku znova.",
+ "Na kartě osoby klikněte v oddílu <strong>Poznámky</strong> na <strong>+ Kde už jsem hledal</strong>.": "Na karte osoby kliknite v oddiele <strong>Poznámky</strong> na <strong>+ Kde som už hľadal</strong>.",
+ "Vyberte knihu, kterou už v rodokmenu máte. Novou založíte přes <strong>+ Nová kniha nebo jiný pramen…</strong>, nebo do políčka vložte její popis zkopírovaný z archivu.": "Vyberte knihu, ktorú už v rodokmeni máte. Novú založíte cez <strong>+ Nová kniha alebo iný prameň…</strong>, alebo do políčka vložte jej opis skopírovaný z archívu.",
+ "Vedle napište prohledané roky nebo strany, třeba <em>1840–1845</em>.": "Vedľa napíšte prehľadané roky alebo strany, napríklad <em>1840–1845</em>.",
+ "Zvolte výsledek: <strong>✕ nenalezeno</strong>, nebo <strong>… ještě projít</strong>.": "Zvoľte výsledok: <strong>✕ nenájdené</strong>, alebo <strong>… ešte prejsť</strong>.",
+ "Oddíl Poznámky na kartě osoby se seznamem Kde už jsem hledal: jedna matrika nenalezeno, druhá ještě projít": "Oddiel Poznámky na karte osoby so zoznamom Kde som už hľadal: jedna matrika nenájdené, druhá ešte prejsť",
+ "Hotovo, uloží se to samo. Další knihu přidáte odkazem <strong>+ Přidat knihu</strong>, křížkem ji ze seznamu odeberete.": "Hotovo, uloží sa to samo. Ďalšiu knihu pridáte odkazom <strong>+ Pridať knihu</strong>, krížikom ju zo zoznamu odoberiete.",
+ "Prohledaná kniha není pramen": "Prehľadaná kniha nie je prameň",
+ "Kniha v tomto seznamu nic nedokládá. Osoba bez pramene zůstane v přehledech bez pramene, dokud k ní nepřidáte <a href=\"#prvni-zapis\">zápis z pramene</a>.": "Kniha v tomto zozname nič nedokladá. Osoba bez prameňa zostane v prehľadoch bez prameňa, kým k nej nepridáte <a href=\"#prvni-zapis\">zápis z prameňa</a>.",
+ "Kde seznam ještě uvidíte": "Kde zoznam ešte uvidíte",
+ "<a href=\"#co-chybi\">Co mi chybí</a> ukáže u předka, kolik knih je prohledaných a kolik zbývá. Spočítá se to samo.": "<a href=\"#co-chybi\">Čo mi chýba</a> ukáže pri predkovi, koľko kníh je prehľadaných a koľko zostáva. Spočíta sa to samo.",
+ "<a href=\"#sprava-pramenu\">Okno Prameny</a> u knihy ukáže, kvůli komu jste v ní hledali.": "<a href=\"#sprava-pramenu\">Okno Pramene</a> pri knihe ukáže, kvôli komu ste v nej hľadali."
+}

@@ -1,0 +1,23 @@
+{
+ "Máte rodný, křestní, oddací nebo úmrtní list, parte či dopis. Žádnou matriku k tomu nepotřebujete, stačí volba <strong>Dokument</strong>.": "Máte rodný, krstný, sobášny alebo úmrtný list, parte či list. Žiadnu matriku k tomu nepotrebujete, stačí voľba <strong>Dokument</strong>.",
+ "Na kartě osoby rozbalte událost, kterou list dokládá, třeba <strong>Narození</strong>, a klikněte na <strong>+ Pramen</strong>.": "Na karte osoby rozbaľte udalosť, ktorú list dokladá, napríklad <strong>Narodenie</strong>, a kliknite na <strong>+ Prameň</strong>.",
+ "Vložte fotku nebo sken: <strong>vybrat soubor…</strong>, přetáhnout, nebo <kbd>Ctrl</kbd> <kbd>V</kbd> (na Macu <kbd>⌘</kbd> <kbd>V</kbd>). Fotku ale mít nemusíte.": "Vložte fotku alebo sken: <strong>vybrať súbor…</strong>, presunúť, alebo <kbd>Ctrl</kbd> <kbd>V</kbd> (na Macu <kbd>⌘</kbd> <kbd>V</kbd>). Fotku však mať nemusíte.",
+ "Klikněte do políčka <strong>Pramen</strong> a vyberte <strong>📄 Dokument</strong>.": "Kliknite do políčka <strong>Prameň</strong> a vyberte <strong>📄 Dokument</strong>.",
+ "Vyberte, co to je. Jiný druh napíšete po kliknutí na <strong>Jiný…</strong>": "Vyberte, čo to je. Iný druh napíšete po kliknutí na <strong>Iný…</strong>",
+ "Zaškrtněte, co list dokládá, a klikněte na <strong>Uložit</strong>.": "Zaškrtnite, čo list dokladá, a kliknite na <strong>Uložiť</strong>.",
+ "Okno Zápis z pramene s fotkou rodného listu: pramen Dokument, zvolený Rodný list, kde je uložený a zaškrtnuté narození a křest": "Okno Zápis z prameňa s fotkou rodného listu: prameň Dokument, zvolený Rodný list, kde je uložený a zaškrtnuté narodenie a krst",
+ "Místo knihy je vybraný <strong>Dokument</strong>. Na stranu ani signaturu se program neptá.": "Namiesto knihy je vybraný <strong>Dokument</strong>. Na stranu ani signatúru sa program nepýta.",
+ "Druh dokumentu. Do <strong>Kde je uložený</strong> si můžete napsat třeba „doma“ nebo „u tety Marie“.": "Druh dokumentu. Do <strong>Kde je uložený</strong> si môžete napísať napríklad „doma“ alebo „u tety Márie“.",
+ "Rodný list dokládá narození, často i křest a povolání otce.": "Rodný list dokladá narodenie, často aj krst a povolanie otca.",
+ "<strong>Hotovo.</strong> Dokument se pojmenuje sám, třeba „Rodný list, Jindřich Dvořák 1885“. Jak se uloží, vidíte dole v okně ještě před uložením.": "<strong>Hotovo.</strong> Dokument sa pomenuje sám, napríklad „Rodný list, Jindřich Dvořák 1885“. Ako sa uloží, vidíte dole v okne ešte pred uložením.",
+ "Oddací list": "Sobášny list",
+ "Na kartě jednoho z manželů klikněte v rámečku <strong>Partneři a děti</strong> na <strong>upravit</strong>.": "Na karte jedného z manželov kliknite v rámčeku <strong>Partneri a deti</strong> na <strong>upraviť</strong>.",
+ "U <strong>Sňatku</strong> klikněte na <strong>+ Pramen</strong>.": "Pri <strong>Sobáši</strong> kliknite na <strong>+ Prameň</strong>.",
+ "Dál je to stejné: fotka, <strong>Dokument</strong>, <strong>Oddací list</strong>, <strong>Uložit</strong>.": "Ďalej je to rovnaké: fotka, <strong>Dokument</strong>, <strong>Sobášny list</strong>, <strong>Uložiť</strong>.",
+ "Okno Svazek: datum a místo sňatku, pod nimi odkaz + Pramen": "Okno Zväzok: dátum a miesto sobáša, pod nimi odkaz + Prameň",
+ "Sňatek je společný, takže pramen uvidíte u obou manželů. Stejně zadáte i zápis o svatbě z matriky.": "Sobáš je spoločný, takže prameň uvidíte pri oboch manželoch. Rovnako zadáte aj zápis o svadbe z matriky.",
+ "Dokument, nebo matrika?": "Dokument, alebo matrika?",
+ "<strong>Papír nebo jeho fotka</strong> (rodný list z úřadu, křestní list, opis): vyberte Dokument.": "<strong>Papier alebo jeho fotka</strong> (rodný list z úradu, krstný list, odpis): vyberte Dokument.",
+ "<strong>Stránka knihy</strong> z webu archivu: vyberte matriku (viz <a href=\"#prvni-zapis\">Zápis z matriky</a>).": "<strong>Strana knihy</strong> z webu archívu: vyberte matriku (pozri <a href=\"#prvni-zapis\">Zápis z matriky</a>).",
+ "Máte-li k narození obojí, přidejte dva zápisy, každý vlastním <strong>+ Pramen</strong>.": "Ak máte k narodeniu oboje, pridajte dva zápisy, každý vlastným <strong>+ Prameň</strong>."
+}

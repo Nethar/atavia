@@ -1,0 +1,19 @@
+{
+ "Skupina je pojmenovaný výběr osob, třeba „Rod z Telče“. Podle ní pak filtrujete seznam, hromadně vyplňujete údaje nebo vybíráte, kdo bude na webu.": "Skupina je pomenovaný výber osôb, napríklad „Rod z Telča“. Podľa nej potom filtrujete zoznam, hromadne vypĺňate údaje alebo vyberáte, kto bude na webe.",
+ "Otevřete <strong>Rodokmen → Skupiny…</strong>": "Otvorte <strong>Rodokmeň → Skupiny…</strong>",
+ "Dole vlevo napište název a klikněte na <strong>Vytvořit</strong>.": "Dole vľavo napíšte názov a kliknite na <strong>Vytvoriť</strong>.",
+ "Rozbalte <strong>Naplnit skupinu</strong> a přidejte osoby, třeba podle začátku příjmení.": "Rozbaľte <strong>Naplniť skupinu</strong> a pridajte osoby, napríklad podľa začiatku priezviska.",
+ "Tlačítky <strong>předky, potomky, partnery, sourozence</strong> přidejte ke členům jejich příbuzné.": "Tlačidlami <strong>predkov, potomkov, partnerov, súrodencov</strong> pridajte k členom ich príbuzných.",
+ "Jednotlivé osoby doladíte zaškrtnutím v seznamu.": "Jednotlivé osoby doladíte zaškrtnutím v zozname.",
+ "Okno Skupiny: vlevo seznam skupin, vpravo členové skupiny Rod z Telče a tlačítka pro naplnění": "Okno Skupiny: vľavo zoznam skupín, vpravo členovia skupiny Rod z Telča a tlačidlá na naplnenie",
+ "Nová skupina.": "Nová skupina.",
+ "<strong>Naplnit skupinu</strong>: všichni muži, všechny ženy, příjmení začínající na zadaný text, příbuzní členů. <strong>Obrátit výběr</strong> udělá členy z těch, kdo jimi nebyli.": "<strong>Naplniť skupinu</strong>: všetci muži, všetky ženy, priezviská začínajúce sa na zadaný text, príbuzní členov. <strong>Obrátiť výber</strong> urobí členov z tých, ktorí nimi neboli.",
+ "Hledání osoby. Zaškrtnutím <strong>jen členové</strong> uvidíte jen ty, kdo ve skupině jsou.": "Hľadanie osoby. Zaškrtnutím <strong>len členovia</strong> uvidíte len tých, ktorí v skupine sú.",
+ "<strong>Hotovo.</strong> Nad <a href=\"#seznam-osob\">seznamem osob</a> můžete v poli <strong>Zobrazit</strong> vybrat skupinu a uvidíte jen její členy.": "<strong>Hotovo.</strong> Nad <a href=\"#seznam-osob\">zoznamom osôb</a> môžete v poli <strong>Zobraziť</strong> vybrať skupinu a uvidíte len jej členov.",
+ "K čemu se skupina hodí": "Na čo sa skupina hodí",
+ "<a href=\"#hromadne-upravy\">Vyplnit údaj</a> všem členům najednou.": "<a href=\"#hromadne-upravy\">Vyplniť údaj</a> všetkým členom naraz.",
+ "Dát na <a href=\"#web\">web</a> jen některou větev rodiny, nebo ji naopak vynechat.": "Dať na <a href=\"#web\">web</a> len niektorú vetvu rodiny, alebo ju naopak vynechať.",
+ "Udělat z ní <a href=\"#rodokmen-z-vyberu\">samostatný rodokmen</a>.": "Urobiť z nej <a href=\"#rodokmen-z-vyberu\">samostatný rodokmeň</a>.",
+ "Všechny členy uzamknout proti změnám: oddíl <strong>Uzamknout</strong>.": "Všetkých členov uzamknúť proti zmenám: oddiel <strong>Uzamknúť</strong>.",
+ "Smazáním nebo vyprázdněním skupiny osoby z rodokmenu nezmizí.": "Vymazaním alebo vyprázdnením skupiny osoby z rodokmeňa nezmiznú."
+}
