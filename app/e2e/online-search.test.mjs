@@ -79,3 +79,29 @@ test("polská obec: zábor, Geneteka a snímky knih", async () => {
   await (await inModal(byText("Zavřít", "button"))).click();
   await gone(By.css("[aria-modal]"));
 });
+
+test("rakouská obec: diecéze na Matricule", async () => {
+  await newTreeWithPerson();
+  await place("Narození", "Tulln, Niederösterreich");
+  await click(byText("Hledat online", "button"));
+  await modal();
+  await el(containing("vedly do konce roku 1938 fary"));
+  await inModal(byText("Diözese St. Pölten", "button"));
+  await inModal(byText("Erzdiözese Wien", "button"));
+  await inModal(byText("GEDBAS", "button"));
+  assert.equal((await driver.findElements(byText("Otevřít matriky", "button"))).length, 0);
+  await (await inModal(byText("Zavřít", "button"))).click();
+  await gone(By.css("[aria-modal]"));
+});
+
+test("německá obec: Archion a Matricula", async () => {
+  await newTreeWithPerson();
+  await place("Narození", "Passau");
+  await click(byText("Hledat online", "button"));
+  await modal();
+  await el(containing("Evangelické knihy má hlavně Archion"));
+  await inModal(byText("Archion", "button"));
+  await inModal(byText("Bistum Passau", "button"));
+  await (await inModal(byText("Zavřít", "button"))).click();
+  await gone(By.css("[aria-modal]"));
+});

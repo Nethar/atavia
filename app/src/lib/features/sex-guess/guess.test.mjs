@@ -63,3 +63,8 @@ test("polská jména", () => {
   for (const n of ["Tadeusz", "Antoni", "Michał", "Jacek", "Wincenty"]) assert.equal(guessSex(n, ""), "Male", n);
   for (const n of ["Katarzyna", "Jadwiga", "Beatrycze"]) assert.equal(guessSex(n, ""), "Female", n);
 });
+
+test("německá a rakouská jména", () => {
+  for (const n of ["Balthasar", "Koloman", "Leonhard", "Veit", "Gottlieb", "Xaver"]) assert.equal(guessSex(n, ""), "Male", n);
+  for (const n of ["Kreszenz", "Walburga", "Notburga", "Hildegund", "Theres", "Auguste"]) assert.equal(guessSex(n, ""), "Female", n);
+});

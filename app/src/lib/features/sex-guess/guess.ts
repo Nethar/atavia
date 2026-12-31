@@ -149,6 +149,17 @@ Jarema Jeremi Julian Juliusz Kacper Kajetan Karol Klemens Konstanty Ksawery Leon
 Maurycy Miłosz Onufry Patryk Remigiusz Roch Seweryn Sylwester Szczepan Tymoteusz Waldemar Walerian Wiktor Wit
 Witold Włodzimierz Zenobiusz Ziemowit Janusz Arkadiusz Ambroży Alojzy Aleksander Aleksy Augustyn Dionizy Euzebiusz
 Gabryel Gracjan Idzi Jozafat Kasper Makary Nikodem Paschalis Rajmund Romuald Tytus Zachariasz
+Achim Alwin Anselm Arno Arnold Axel Balthasar Berthold Bertram Bodo Burkhard Burghard Carsten Karsten Christian
+Christof Detlef Diethard Dietmar Dietrich Eberhard Eckhard Eckart Edgar Egon Ekkehard Emmerich Engelbert Erhard
+Erwin Ewald Falk Friedhelm Friedolin Gebhard Gerd Gernot Gert Gilbert Gottfried Gotthard Gotthilf Gottlieb
+Gottlob Götz Hannes Harald Hartmut Hartwig Heiner Heiko Helmuth Hellmut Henning Herbert Heribert Holger Ingo
+Isidor Jens Jochen Jörn Jost Kaspar Kilian Knut Koloman Leonhard Leonhardt Levin Lutz Magnus Markus Max
+Meinhard Meinrad Nepomuk Niklas Olaf Ortwin Oswald Otmar Ottmar Ottokar Pankraz Reiner Reinhard Reinhold Roland
+Rolf Rupert Rupprecht Ruprecht Rüdiger Severin Siegbert Siegmund Silvester Stephan Sven Thaddäus Theobald Thilo
+Tilo Till Timm Tobias Torsten Thorsten Udo Ulf Veit Volker Volkmar Wendelin Wilfried Willi Willy Willibald
+Winfried Wolf Wolfram Zacharias Alexius Leonhardus Rochus Cyriakus Dionys Eustachius Hannß Joh Jos Friedr Wilh
+Ägidius Aegidius Hinrich Klaas Harm Jobst Cord Curt Conrad Christoffel Claus Eggert Detlev Peer Jürg Urs Lenz
+Hias Wastl Poldi Ferdl Schorsch
 `;
 
 export const FEMALE = `
@@ -195,6 +206,19 @@ Beatrycze Bronisława Katarzyna Stanisława Władysława Genowefa Wiktoria Anton
 Józefina Kunegunda Stefania Janina Justyna Kazimiera Leokadia Łucja Marcjanna Marcelina Michalina Mieczysława
 Rozalia Róża Tomira Walentyna Waleria Weronika Zenobia Aniela Balbina Cecylia Czesława Eufrozyna Ewelina Felicja
 Honorata Ludwika Bogumiła Jagna
+Adelgunde Afra Agathe Alberta Alma Aloisia Angelica Annemarie Annette Antje Armgard Auguste Augusta Babette
+Beate Benedikta Bernadette Bernhardine Bettina Bianka Brunhilde Cäcilia Cäcilie Caecilia Carola Christa
+Christel Christiana Claudia Clothilde Cordula Cornelia Crescentia Creszentia Dietlinde Dorothee Edda Edith
+Eleonore Elke Elli Elly Elsbeth Emmy Erdmute Ernestine Eugenia Euphemia Euphrosina Felicitas Felizitas Franzi
+Friederike Genoveva Gerda Gerlinde Gertrude Gerti Gretchen Grete Gretel Gudrun Gundula Hanne Hannelore Hedi
+Heide Heidi Heidemarie Heidrun Heike Helga Henriette Henrike Hermine Hilda Hilde Hildegund Hiltrud Ilka Imma
+Inge Inka Irma Irmtraud Isolde Jakobine Josefine Judith Julchen Jutta Karoline Kathrin Katrin Käthe Kreszentia
+Kreszenz Kunigunda Leni Leonore Leopoldine Lina Liesbeth Lisbeth Liesl Lore Loni Lotte Ludowika Luitgard Luzia
+Mali Marga Margot Margret Marlene Marlies Mathilda Mechthild Meta Minna Mizzi Nannette Notburga Ottilia Paula
+Pauline Philippine Regine Reinhilde Resi Rosalinde Rosemarie Rosina Rosine Roswitha Sabine Selma Sibylla
+Sibylle Sigrid Silke Stefanie Stephania Thea Theres Theresa Traude Traudl Trude Ulrike Ute Verena Viktoria
+Vreni Walburga Walpurga Wilhelmine Wilma Zäzilia Barbla Trine Geesche Gesche Wiebke Antke Swantje Frauke Imke
+Kunigund Margaretta Annamaria Mariechen Dorothe
 `;
 
 /** Jména, která v našich krajích nosí muži i ženy: pohlaví se neodhaduje. */

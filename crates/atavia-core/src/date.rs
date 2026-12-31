@@ -286,9 +286,9 @@ fn fold(s: &str) -> String {
 
 /// Měsíc slovem v jazycích programu (1. i 2. pád, bez diakritiky, obvyklé zkratky).
 const MONTHS: [&str; 12] = [
-    "leden ledna januar januara january jan janner jannera styczen stycznia janvier janeiro",
-    "unor unora februar februara february feb luty lutego fevrier fevereiro",
-    "brezen brezna marec marca march mar marz marzec mars marco",
+    "leden ledna januar januara january jan janner jannera jaenner styczen stycznia janvier janeiro",
+    "unor unora februar feber februara february feb luty lutego fevrier fevereiro",
+    "brezen brezna marec marca march mar marz maerz marzec mars marco",
     "duben dubna april aprila apr kwiecien kwietnia avril abril",
     "kveten kvetna maj maja may mai maio",
     "cerven cervna jun juna june juni czerwiec czerwca juin junho",

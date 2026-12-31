@@ -28,3 +28,13 @@ Totéž pro Polsko (soubor `places-pl.tsv`), zvlášť, aby se načítal, jen kd
 - Sestavení: `node gazetteer.mjs <adresář> places-pl.tsv PL`,
   `node gazetteer-pl.mjs popisky.csv dalsi.csv places-pl.tsv`, pak
   `TZ=UTC touch -t 202001010000 places-pl.tsv && zip -9 -X gazetteer-pl.zip places-pl.tsv`.
+
+## gazetteer-at.zip a gazetteer-de.zip
+
+Totéž pro Rakousko (`places-at.tsv`) a Německo (`places-de.tsv`).
+
+- Zdroj: GeoNames (`export/dump/AT.zip`, `DE.zip` a stejnojmenné soubory v `alternatenames/`), licence CC BY 4.0;
+  část českých a maďarských názvů rakouských obcí z Wikidat (CC0), dotaz je v `gazetteer-at.rq`.
+- Sestavení: `node gazetteer.mjs <adresář> places-at.tsv AT`, `node gazetteer-de.mjs places-at.tsv wikidata.csv`;
+  `node gazetteer.mjs <adresář> places-de.tsv DE`, `node gazetteer-de.mjs places-de.tsv`; pak oba soubory zabalit
+  stejně jako `places-pl.tsv`.

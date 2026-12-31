@@ -24,7 +24,7 @@ pub struct Archive {
 /// Odkaz s vyplněným hledáním na rodopisném serveru.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct OnlineLink {
-    /// `familysearch`, `familysearch-sk`, `myheritage`, `geni`, `kdejsme` nebo `nazwiska`.
+    /// `familysearch`, `familysearch-sk`, `myheritage`, `geni`, `kdejsme`, `nazwiska` nebo `gedbas`.
     pub id: &'static str,
     pub url: String,
 }
@@ -52,10 +52,13 @@ pub struct RegisterPlace {
     pub district: String,
     /// Kraj („Pardubický kraj“).
     pub region: String,
-    /// Stát (CZ, SK, PL), prázdný, když místo není v seznamu obcí.
+    /// Stát (CZ, SK, PL, AT, DE), prázdný, když místo není v seznamu obcí.
     pub country: String,
     /// Archiv s matrikami pro toto místo (na Slovensku bez portálu, viz [`slovak_archive`]).
     pub archive: Option<Archive>,
+    /// Portály s matrikami u rakouských a německých míst: diecéze, kterým území patří. Hranice diecézí
+    /// se s okresy nekryjí, proto jich může být víc.
+    pub portals: Vec<Archive>,
     /// Zábor, ke kterému polské místo patřilo (`russian`, `prussian`, `austrian`); podle něj se
     /// liší jazyk a podoba matrik. Prázdný, když okres zábory rozdělovaly nebo nejde o Polsko.
     pub partition: &'static str,
@@ -228,6 +231,216 @@ fn partition(region: &str, district: &str) -> &'static str {
         }
         _ => "",
     }
+}
+
+macro_rules! matricula {
+    ($id:literal, $country:literal, $name:literal) => {
+        Archive {
+            id: concat!("matricula-", $id),
+            name: $name,
+            url: concat!(
+                "https://data.matricula-online.eu/de/",
+                $country,
+                "/",
+                $id,
+                "/"
+            ),
+        }
+    };
+}
+
+/// Evangelické matriky Německa (placený přístup).
+const ARCHION: Archive = Archive {
+    id: "archion",
+    name: "Archion",
+    url: "https://www.archion.de/",
+};
+
+/// Portály s matrikami místa v Rakousku nebo v Německu.
+pub(super) fn portals(country: &str, region: &str, district: &str) -> Vec<Archive> {
+    match country {
+        "AT" => austrian_portals(region, district),
+        "DE" => german_portals(region, district),
+        _ => Vec::new(),
+    }
+}
+
+/// Portály s katolickými matrikami rakouského místa podle spolkové země a okresu. Dolní Rakousy dělí
+/// diecéze St. Pölten a arcidiecéze vídeňská; okresy Kremže a Tulln leží v obou. Burgenland má
+/// vlastní placený portál.
+fn austrian_portals(region: &str, district: &str) -> Vec<Archive> {
+    const WIEN: Archive = matricula!("wien", "oesterreich", "Erzdiözese Wien");
+    const POELTEN: Archive = matricula!("st-poelten", "oesterreich", "Diözese St. Pölten");
+    let west = [
+        "Amstetten",
+        "Gmünd",
+        "Horn",
+        "Lilienfeld",
+        "Melk",
+        "Pölten",
+        "Scheibbs",
+        "Waidhofen",
+        "Zwettl",
+    ];
+    match region {
+        "Wien" => vec![WIEN],
+        "Niederösterreich" => {
+            if west.iter().any(|d| district.contains(d)) {
+                vec![POELTEN]
+            } else if ["Krems", "Tulln"].iter().any(|d| district.contains(d)) {
+                vec![POELTEN, WIEN]
+            } else {
+                vec![WIEN]
+            }
+        }
+        "Oberösterreich" => vec![matricula!("oberoesterreich", "oesterreich", "Diözese Linz")],
+        "Salzburg" => vec![matricula!("salzburg", "oesterreich", "Erzdiözese Salzburg")],
+        "Steiermark" => vec![matricula!(
+            "graz-seckau",
+            "oesterreich",
+            "Diözese Graz-Seckau"
+        )],
+        "Kärnten" => vec![matricula!("gurk", "oesterreich", "Diözese Gurk")],
+        "Tirol" => vec![matricula!("tirol", "oesterreich", "Tiroler Landesarchiv")],
+        "Vorarlberg" => vec![matricula!(
+            "vorarlberg",
+            "oesterreich",
+            "Vorarlberger Landesarchiv"
+        )],
+        "Burgenland" => vec![
+            Archive {
+                id: "matriken-at",
+                name: "Diözese Eisenstadt",
+                url: "https://matriken.at/",
+            },
+            Archive {
+                id: "familysearch-hu",
+                name: "FamilySearch",
+                url: "https://www.familysearch.org/search/collection/1452460",
+            },
+        ],
+        _ => Vec::new(),
+    }
+}
+
+/// Portály s matrikami německého místa: Archion a biskupství, která mají na daném území knihy na Matricule.
+/// Bavorsko je rozdělené podle okresů, ostatní země vcelku.
+fn german_portals(region: &str, district: &str) -> Vec<Archive> {
+    const AACHEN: Archive = matricula!("aachen", "deutschland", "Bistum Aachen");
+    const AUGSBURG: Archive = matricula!("augsburg", "deutschland", "Bistum Augsburg");
+    const BAMBERG: Archive = matricula!("bamberg", "deutschland", "Erzbistum Bamberg");
+    const DRESDEN: Archive = matricula!("dresden", "deutschland", "Bistum Dresden-Meißen");
+    const EICHSTAETT: Archive = matricula!("eichstaett", "deutschland", "Bistum Eichstätt");
+    const ESSEN: Archive = matricula!("essen", "deutschland", "Bistum Essen");
+    const FULDA: Archive = matricula!("fulda", "deutschland", "Bistum Fulda");
+    const HILDESHEIM: Archive = matricula!("hildesheim", "deutschland", "Bistum Hildesheim");
+    const LIMBURG: Archive = matricula!("limburg", "deutschland", "Bistum Limburg");
+    const MAGDEBURG: Archive = matricula!("magdeburg", "deutschland", "Bistum Magdeburg");
+    const MAINZ: Archive = matricula!("mainz", "deutschland", "Bistum Mainz");
+    const MUENCHEN: Archive =
+        matricula!("muenchen", "deutschland", "Erzbistum München und Freising");
+    const MUENSTER: Archive = matricula!("muenster", "deutschland", "Bistum Münster");
+    const OSNABRUECK: Archive = matricula!("osnabrueck", "deutschland", "Bistum Osnabrück");
+    const PADERBORN: Archive = matricula!("paderborn", "deutschland", "Erzbistum Paderborn");
+    const PASSAU: Archive = matricula!("passau", "deutschland", "Bistum Passau");
+    const REGENSBURG: Archive = matricula!("regensburg", "deutschland", "Bistum Regensburg");
+    const ROTTENBURG: Archive = matricula!(
+        "rottenburg-stuttgart",
+        "deutschland",
+        "Diözese Rottenburg-Stuttgart"
+    );
+    const BADEN: Archive = matricula!(
+        "baden_wuerttemberg",
+        "deutschland",
+        "Landesarchiv Baden-Württemberg"
+    );
+    const VECHTA: Archive = matricula!("vechta", "deutschland", "Offizialat Vechta");
+    const WUERZBURG: Archive = matricula!("wuerzburg", "deutschland", "Bistum Würzburg");
+
+    // bavorské okresy bez „Landkreis“ a „Stadt“
+    let name = ["Landkreis ", "Stadt "]
+        .iter()
+        .find_map(|p| district.strip_prefix(p))
+        .unwrap_or(district);
+    let bavaria = || match name {
+        "Passau" | "Freyung-Grafenau" => vec![PASSAU],
+        "Altötting" => vec![PASSAU, MUENCHEN],
+        "Deggendorf" | "Regen" | "Rottal-Inn" | "Dingolfing-Landau" => vec![PASSAU, REGENSBURG],
+        "Regensburg"
+        | "Cham"
+        | "Schwandorf"
+        | "Straubing"
+        | "Straubing-Bogen"
+        | "Kelheim"
+        | "Amberg"
+        | "Weiden in der Oberpfalz"
+        | "Neustadt an der Waldnaab"
+        | "Tirschenreuth"
+        | "Wunsiedel im Fichtelgebirge" => vec![REGENSBURG],
+        "Amberg-Sulzbach" => vec![REGENSBURG, EICHSTAETT],
+        "Landshut" => vec![REGENSBURG, MUENCHEN],
+        "München"
+        | "Dachau"
+        | "Freising"
+        | "Erding"
+        | "Ebersberg"
+        | "Miesbach"
+        | "Rosenheim"
+        | "Traunstein"
+        | "Berchtesgadener Land"
+        | "Bad Tölz-Wolfratshausen"
+        | "Mühldorf am Inn" => vec![MUENCHEN],
+        "Fürstenfeldbruck" | "Starnberg" | "Garmisch-Partenkirchen" => vec![MUENCHEN, AUGSBURG],
+        "Pfaffenhofen an der Ilm" => vec![AUGSBURG, MUENCHEN, REGENSBURG, EICHSTAETT],
+        "Augsburg"
+        | "Aichach-Friedberg"
+        | "Dillingen an der Donau"
+        | "Günzburg"
+        | "Neu-Ulm"
+        | "Memmingen"
+        | "Unterallgäu"
+        | "Ostallgäu"
+        | "Oberallgäu"
+        | "Kaufbeuren"
+        | "Kempten"
+        | "Lindau"
+        | "Landsberg am Lech"
+        | "Weilheim-Schongau" => vec![AUGSBURG],
+        "Donau-Ries" | "Neuburg-Schrobenhausen" => vec![AUGSBURG, EICHSTAETT],
+        "Eichstätt" | "Ingolstadt" | "Neumarkt in der Oberpfalz" => {
+            vec![EICHSTAETT, REGENSBURG]
+        }
+        "Roth" | "Weißenburg-Gunzenhausen" | "Schwabach" => vec![EICHSTAETT],
+        "Ansbach" => vec![EICHSTAETT, BAMBERG, AUGSBURG],
+        "Nürnberg" | "Nürnberger Land" | "Fürth" => vec![BAMBERG, EICHSTAETT],
+        "Bamberg"
+        | "Forchheim"
+        | "Bayreuth"
+        | "Kulmbach"
+        | "Kronach"
+        | "Lichtenfels"
+        | "Hof"
+        | "Coburg"
+        | "Erlangen"
+        | "Erlangen-Höchstadt" => vec![BAMBERG],
+        "Neustadt an der Aisch-Bad Windsheim" => vec![BAMBERG, WUERZBURG],
+        // celé Dolní Franky
+        _ => vec![WUERZBURG],
+    };
+    let catholic = match region {
+        "Bayern" => bavaria(),
+        "Baden-Württemberg" => vec![BADEN, ROTTENBURG],
+        "Hessen" => vec![FULDA, LIMBURG, MAINZ],
+        "Rheinland-Pfalz" => vec![LIMBURG, MAINZ],
+        "Nordrhein-Westfalen" => vec![AACHEN, ESSEN, MUENSTER, PADERBORN],
+        "Niedersachsen" => vec![HILDESHEIM, OSNABRUECK, VECHTA],
+        "Bremen" => vec![HILDESHEIM, OSNABRUECK],
+        "Sachsen" => vec![DRESDEN],
+        "Thüringen" => vec![DRESDEN, FULDA],
+        "Sachsen-Anhalt" => vec![MAGDEBURG],
+        _ => Vec::new(),
+    };
+    std::iter::once(ARCHION).chain(catholic).collect()
 }
 
 /// Hledání v rejstříku Geneteka (Polskie Towarzystwo Genealogiczne) ve vojvodství daného místa.
@@ -564,7 +777,7 @@ impl Store {
             .or(registers.first())
             .map_or("", |r| r.country.as_str());
         let home = match home {
-            "SK" | "PL" => home.to_string(),
+            "SK" | "PL" | "AT" | "DE" => home.to_string(),
             _ => "CZ".to_string(),
         };
 
@@ -607,6 +820,7 @@ impl Store {
             "PL" => Some(POLISH_ARCHIVES),
             _ => None,
         };
+        let portals = portals(&country, &region, &district);
         let partition = if country == "PL" {
             partition(&region, &district)
         } else {
@@ -620,6 +834,7 @@ impl Store {
             region,
             country,
             archive,
+            portals,
             partition,
         })
     }
@@ -722,6 +937,15 @@ fn links(
             url: format!(
                 "https://nazwiska-polskie.pl/{}",
                 encode(record_surname).replace('+', "%20")
+            ),
+        });
+    }
+    if !record_surname.is_empty() && matches!(home, "AT" | "DE") {
+        links.push(OnlineLink {
+            id: "gedbas",
+            url: format!(
+                "https://gedbas.genealogy.net/search/simple?lastname={}&placename=",
+                encode(record_surname)
             ),
         });
     }
@@ -835,6 +1059,47 @@ mod tests {
         // Svobodné město Krakov a Bělostocko mají vlastní pravidla
         assert_eq!(a("Kraków"), "");
         assert_eq!(a("Białystok"), "");
+    }
+
+    #[test]
+    fn austrian_and_german_portals() {
+        let a = |place: &str| {
+            let hit = municipality(place, &[], None).expect(place);
+            let list = portals(&hit.country, &hit.region, &hit.district);
+            let ids: Vec<&str> = list.iter().map(|a| a.id).collect();
+            ids.join(" ").replace("matricula-", "")
+        };
+        assert_eq!(a("Wien"), "wien");
+        assert_eq!(a("Zwettl, Bezirk Zwettl"), "st-poelten");
+        assert_eq!(a("Hollabrunn"), "wien");
+        assert_eq!(a("Tulln, Niederösterreich"), "st-poelten wien");
+        assert_eq!(a("Linz"), "oberoesterreich");
+        assert_eq!(a("Innsbruck"), "tirol");
+        assert_eq!(a("Eisenstadt"), "matriken-at familysearch-hu");
+        assert_eq!(a("Dresden"), "archion dresden");
+        assert_eq!(a("Passau"), "archion passau");
+        assert_eq!(a("Furth im Wald"), "archion regensburg");
+        assert_eq!(a("Würzburg"), "archion wuerzburg");
+        assert_eq!(a("Hamburg"), "archion");
+        // Dolní Franky jsou v tabulce bavorských okresů to, co zbude
+        let rest = ["Aschaffenburg", "Schweinfurt", "Kitzingen", "Miltenberg"];
+        for d in rest {
+            assert_eq!(german_portals("Bayern", d)[1].id, "matricula-wuerzburg");
+        }
+        // každé rakouské místo má kde hledat
+        for region in [
+            "Wien",
+            "Niederösterreich",
+            "Oberösterreich",
+            "Salzburg",
+            "Steiermark",
+            "Kärnten",
+            "Tirol",
+            "Vorarlberg",
+            "Burgenland",
+        ] {
+            assert!(!austrian_portals(region, "").is_empty(), "{region}");
+        }
     }
 
     #[test]

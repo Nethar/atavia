@@ -1,0 +1,6 @@
+Nová funkce: V Nastavení → Ostatní → Země, kde pátrám jde zvolit i Rakousko a Německo. Časová osa pak ukáže jejich dějiny a místa se hledají i mezi tamními obcemi.
+Nová funkce: Seznam obcí bez internetu obsahuje 21 tisíc rakouských a 83 tisíc německých měst a vesnic, v Burgenlandu i s maďarskými názvy.
+Nová funkce: Hledat online u rakouské a německé obce poradí, kdo zápisy vedl, a otevře matriky správné diecéze, u evangelíků Archion.
+Oprava: Německá příjmení se u žen nepřechylují, když je program v němčině nebo se pátrá jen v Rakousku a Německu (Müller zůstane Müller).
+Vylepšení: Pohlaví se samo pozná i u dalších 330 německých a rakouských jmen, třeba Koloman, Veit nebo Kreszenz.
+Vylepšení: Místo Vídeň se spojí s hlavním městem Rakouska, ne s vesnicí na Vysočině.
