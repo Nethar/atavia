@@ -45,6 +45,7 @@
     sections: { hierarchy: true, table: true, places: true, map: true, statistics: true, photos: true, documents: true, files: true, tree: true },
     person_tree: true,
     source_scans: false,
+    source_list: false,
     birth_surnames: false,
     places_towns: false,
   };
@@ -327,6 +328,10 @@
                 <p class="hint scans-hint">{tx().scansNone}</p>
               {:else if options.source_scans && !lock.on}
                 <p class="hint scans-hint">{tx().scansPublic}</p>
+              {/if}
+              <label class="check" title={tx().sourceListTitle}><input type="checkbox" bind:checked={options.source_list} data-option="source-list" /> {tx().sourceList}</label>
+              {#if options.source_list && summary?.sourced === 0}
+                <p class="hint">{tx().sourceListNone}</p>
               {/if}
               <label class="check"><input type="checkbox" bind:checked={options.birth_surnames} /> {tx().birthSurnames}</label>
               <label class="row-select" title={tx().placesModeTitle}>{tx().placesMode}

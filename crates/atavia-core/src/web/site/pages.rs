@@ -15,6 +15,7 @@ use super::lifespan::lifespan;
 use super::model::{Model, Person, point};
 use super::privacy::{Field, Hide};
 use super::scans::{Scan, Scans};
+use super::source_list::ListedSource;
 use super::stats::age;
 use super::{Progress, SiteFile, SiteOptions, Step, stats};
 use crate::store::StoreError;
@@ -2020,6 +2021,38 @@ fn record_dates(card: &crate::card::PersonCard) -> String {
     )
 }
 
+/// Popis pramene, s webovou adresou jako odkaz.
+fn source_link(text: &str, url: &str) -> String {
+    let web = url.starts_with("https://") || url.starts_with("http://");
+    let text = h(if text.is_empty() { url } else { text });
+    if web {
+        format!(r#"<a href="{}" rel="noopener">{text}</a>"#, h(url))
+    } else {
+        text
+    }
+}
+
+/// Seznam pramenů na konci stránky, u každého údaje, které dokládá.
+fn source_list(sources: Option<&Vec<ListedSource>>) -> String {
+    let Some(sources) = sources else {
+        return String::new();
+    };
+    let items: String = sources
+        .iter()
+        .map(|x| {
+            format!(
+                r#"<li>{} <span class="proves">{}</span></li>"#,
+                source_link(&x.text, &x.url),
+                h(&x.labels.join(" · "))
+            )
+        })
+        .collect();
+    format!(
+        r#"<section class="card" id="seznam-pramenu"><h2>{}</h2><ol class="source-list">{items}</ol></section>"#,
+        l10n("bio.sources")
+    )
+}
+
 /// Zápis z pramene: snímek přes šířku stránky, pod ním pramen a přepis.
 fn scan_figure(x: &Scan) -> String {
     let title = x.labels.join(" · ");
@@ -2040,21 +2073,9 @@ fn scan_figure(x: &Scan) -> String {
             }
         );
     }
-    let web = x.url.starts_with("https://") || x.url.starts_with("http://");
-    let text = if x.source.is_empty() {
-        &x.url
-    } else {
-        &x.source
-    };
-    if web {
-        let _ = write!(
-            s,
-            r#"<figcaption><a href="{}" rel="noopener">{}</a></figcaption>"#,
-            h(&x.url),
-            h(text)
-        );
-    } else if !text.is_empty() {
-        let _ = write!(s, "<figcaption>{}</figcaption>", h(text));
+    let source = source_link(&x.source, &x.url);
+    if !source.is_empty() {
+        let _ = write!(s, "<figcaption>{source}</figcaption>");
     }
     if !x.transcript.is_empty() {
         let _ = write!(
@@ -2349,6 +2370,10 @@ fn person_page(c: &Ctx, p: &Person, i: usize) -> SiteFile {
     if !ancestors.is_empty() {
         parts.push(("predci", l10n("web.tree.ancestors")));
     }
+    let sources = source_list(c.m.sources.people.get(&p.id()));
+    if !sources.is_empty() {
+        parts.push(("seznam-pramenu", l10n("bio.sources")));
+    }
 
     if parts.len() > 1 {
         let _ = write!(
@@ -2381,6 +2406,7 @@ fn person_page(c: &Ctx, p: &Person, i: usize) -> SiteFile {
     if let Some((_, section)) = &relation {
         s.push_str(section);
     }
+    s.push_str(&sources);
     s.push_str(&record_dates(card));
 
     // předchozí a další osoba v abecedním seznamu
@@ -2497,6 +2523,7 @@ fn family_page(c: &Ctx, f: &super::model::Family) -> SiteFile {
             &scans.iter().map(scan_figure).collect::<String>(),
         ));
     }
+    s.push_str(&source_list(c.m.sources.families.get(&f.id)));
     s.push_str("</article>");
     c.page(&family_url(f.id), "osoby.html", &title, "family", &s)
 }

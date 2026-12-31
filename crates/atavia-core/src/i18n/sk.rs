@@ -1677,6 +1677,7 @@ pub const TEXTS: &[(&str, &str)] = &[
         "Partnerstvo bez partnerov bolo preskočené.",
     ),
     ("backup.before_media_out", "pred presunom fotiek"),
+    ("backup.before_undo", "pred vrátením zmien"),
     ("backup.before_shrink", "pred zmenšením snímok"),
     ("backup.before_restore", "pred obnovením"),
     (
