@@ -1,4 +1,4 @@
-// Oddíly funkcí v okně Nastavení: předvyplnění příjmení, meze kontroly údajů, řazení ID.
+// Oddíly funkcí v okně Nastavení: předvyplnění příjmení, meze kontroly údajů, řazení ID, kontrola pravopisu.
 import { after, test } from "node:test";
 import { assert, byText, click, containing, driver, el, gone, inModal, newTreeWithPerson, By, Key, settingsField, useApp } from "./helpers.mjs";
 
@@ -89,6 +89,37 @@ test("nastavení příjmení, mezí kontroly a řazení ID se uloží a použij�
   const limits = await driver.executeScript("return localStorage.getItem('checkLimits')");
   assert.equal(JSON.parse(limits).max_age, 120);
 
+});
+
+test("kontrola pravopisu jde vypnout a zase zapnout pro všechna pole", async () => {
+  // skutečný stav pole (dědí se z <html>), ne jen uložená volba
+  const checked = () =>
+    driver.executeScript(`
+      return ["input", "textarea"].map((tag) => {
+        const e = document.body.appendChild(document.createElement(tag));
+        const on = e.spellcheck;
+        e.remove();
+        return on;
+      });
+    `);
+  const before = await checked();
+
+  await openSettings();
+  const box = await field("other-spellcheck");
+  assert.equal(await box.isSelected(), true);
+  await box.click();
+  await saveSettings();
+  assert.deepEqual(await checked(), [false, false]);
+
+  // po novém načtení okna volba platí dál
+  await driver.navigate().refresh();
+  await el(By.css("button[title='Nastavení']"));
+  assert.deepEqual(await checked(), [false, false]);
+
+  await openSettings();
+  await (await field("other-spellcheck")).click();
+  await saveSettings();
+  assert.deepEqual(await checked(), before);
 });
 
 test("obsah záložek Nastavení se vejde do okna (nesahá k pravému okraji)", async () => {
