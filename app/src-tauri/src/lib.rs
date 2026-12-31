@@ -223,6 +223,8 @@ pub(crate) struct TreeOverview {
     active_person: Option<i64>,
     /// Domovská osoba (features/home.rs), pokud v rodokmenu ještě je.
     home_person: Option<i64>,
+    /// Připnuté osoby v pořadí připnutí (features/pins.rs).
+    pinned: Vec<i64>,
     history: HistoryState,
     /// Názvy uživatelských polí custom1–custom5 (prázdné, pokud nejsou pojmenovaná).
     custom_labels: Vec<String>,
@@ -261,6 +263,7 @@ pub(crate) fn overview(
             None => store.meta("active_person")?.and_then(|s| s.parse().ok()),
         },
         home_person: store.meta("home_person")?.and_then(|s| s.parse().ok()),
+        pinned: features::pins::pinned(store)?,
         history: store.history_state(),
         custom_labels: store.custom_labels()?,
         uses_registry: store.uses_registry_notes()?,
@@ -1647,6 +1650,8 @@ pub fn run() {
             // ── Domovská osoba (features/home.rs) ──
             features::home::set_home_person,
             features::home::lineage_marks,
+            // ── Připnuté osoby (features/pins.rs) ──
+            features::pins::set_pinned_people,
             // ── Zámek rodokmenu (features/lock.rs) ──
             features::lock::tree_lock,
             // ── Postup a zrušení dlouhé práce (features/progress.rs) ──

@@ -23,6 +23,7 @@
   let embedded = $state<boolean>(saved.embedded ?? true);
   let linked = $state<boolean>(saved.linked ?? true);
   let privateLiving = $state<boolean>(saved.privateLiving ?? false);
+  let withoutResearch = $state<boolean>(saved.withoutResearch ?? false);
   let busy = $state(false);
   let failed = $state("");
 
@@ -34,13 +35,13 @@
       filters: [gedzip ? { name: tx().gedzipFilter, extensions: ["gdz"] } : { name: "GEDCOM", extensions: ["ged"] }],
     });
     if (!path) return;
-    localStorage.setItem("gedcom-export", JSON.stringify({ version, gedzip, embedded, linked, privateLiving }));
+    localStorage.setItem("gedcom-export", JSON.stringify({ version, gedzip, embedded, linked, privateLiving, withoutResearch }));
     busy = true;
     failed = "";
     try {
       const r = await invoke<{ people: number; families: number; files: number }>("gedcom_export", {
         path,
-        options: { version, embedded_media: embedded, linked_media: linked, private_living: privateLiving, media_dir: "" },
+        options: { version, embedded_media: embedded, linked_media: linked, private_living: privateLiving, without_research: withoutResearch, media_dir: "" },
       });
       const files = r.files ? (gedzip ? tx().filesInPackage(r.files) : tx().filesBeside(r.files)) : "";
       app.notify(tx().saved(r.people, r.families, files));
@@ -68,6 +69,7 @@
     <p class="muted small">{gedzip ? tx().gedzipHint : tx().folderHint}</p>
   </fieldset>
   <label><input type="checkbox" bind:checked={privateLiving} /> {tx().privateLiving}</label>
+  <label><input type="checkbox" bind:checked={withoutResearch} /> {tx().withoutResearch}</label>
   {#if failed}<p class="error-text">{failed}</p>{/if}
   {#snippet footer()}
     <button onclick={onclose}>{t().common.cancel}</button>
