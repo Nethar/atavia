@@ -101,6 +101,7 @@
     onfeature,
     onshowtree,
     ontogglehome,
+    pinItem,
     trail,
     home = null,
   }: {
@@ -124,6 +125,8 @@
     home?: number | null;
     /** Nastaví osobu jako domovskou, nebo to zruší. */
     ontogglehome?: () => void;
+    /** Připnout nebo odepnout osobu (features/pins). */
+    pinItem?: MenuItem;
   } = $props();
 
   let kinTab = $state<"kin" | "relation" | null>(null);
@@ -146,6 +149,7 @@
     return [
       ...(onshowtree ? [{ label: t().personMenu.showTree, action: onshowtree }] : []),
       ...(ontogglehome ? [{ label: home === card.person.id ? homeTx().unset : homeTx().set, action: ontogglehome }] : []),
+      ...(pinItem ? [pinItem] : []),
       ...rest.filter((f) => !OUTPUT_FEATURES.includes(f.id)).map(item),
       {
         label: t().card.summary,

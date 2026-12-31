@@ -7,6 +7,8 @@
   import { t } from "$lib/i18n";
   import { withKeys } from "$lib/keys";
   import type { TopMenu } from "$lib/menu/types";
+  import { tx as pinsTx } from "$lib/features/pins/texts";
+  import type { MenuItem } from "$lib/ContextMenu.svelte";
   import { tx as fieldsTx } from "$lib/features/person-fields/texts";
   import { ACTIONS, MAX_ACTIONS, menuItem, type ActionId } from "./actions";
   import MoreActions from "./MoreActions.svelte";
@@ -19,6 +21,7 @@
     active,
     empty,
     listShown,
+    pinned,
     menus,
     onview,
     onlist,
@@ -30,6 +33,8 @@
     /** Rodokmen bez osob: strom není z čeho postavit. */
     empty: boolean;
     listShown: boolean;
+    /** Připnuté osoby; při skrytém seznamu jsou pod tlačítkem Připnuté. */
+    pinned: MenuItem[];
     menus: TopMenu[];
     onview: (view: "card" | "tree") => void;
     onlist: () => void;
@@ -70,10 +75,16 @@
     }
   }
   $effect(() => {
-    void [height, unit, listShown, sideBar.thin];
+    void [height, unit, listShown, pinned.length > 0, sideBar.thin];
     const count = own.length;
     untrack(() => fit(count));
   });
+
+  let pinsAt = $state<{ x: number; y: number } | null>(null);
+  function showPins(e: MouseEvent) {
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    pinsAt = { x: r.right + 10, y: r.top };
+  }
 
   let picking = $state<{ x: number; y: number } | null>(null);
   let menu = $state<{ x: number; y: number; id: ActionId } | null>(null);
@@ -155,6 +166,11 @@
     <Icon name={full ? "pencil" : "plus"} size={16} />
   </button>
   <div class="space"></div>
+  {#if !listShown && pinned.length}
+    <button title={pinsTx().title} aria-label={pinsTx().title} aria-haspopup="menu" aria-expanded={!!pinsAt} onclick={showPins} data-pinned-button>
+      <Icon name="pin" size={19} /><span>{pinsTx().heading}</span>
+    </button>
+  {/if}
   {#if !listShown}
     <button class="add" title={t().list.addPersonTitle} aria-label={t().list.addPersonTitle} onclick={onadd} data-add-person>
       <Icon name="personAdd" size={20} /><span>{tx().person}</span>
@@ -188,6 +204,7 @@
     onclose={() => ((more = null), moreButton?.focus())}
   />
 {/if}
+{#if pinsAt}<ContextMenu {...pinsAt} items={pinned} onclose={() => (pinsAt = null)} />{/if}
 {#if menu}<ContextMenu x={menu.x} y={menu.y} items={menuFor(menu.id)} onclose={() => (menu = null)} />{/if}
 
 <style>

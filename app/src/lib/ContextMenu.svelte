@@ -67,11 +67,11 @@
 <style>
   .backdrop { position: fixed; inset: 0; z-index: 40; }
   .menu {
-    position: fixed; z-index: 41; min-width: 12rem; padding: 0.25rem; display: flex; flex-direction: column;
+    position: fixed; z-index: 41; box-sizing: border-box; min-width: 12rem; max-height: calc(100vh - 8px); overflow-y: auto; padding: 0.25rem; display: flex; flex-direction: column;
     background: var(--panel); border: 1px solid var(--border); border-radius: 0.45rem;
     box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.18);
   }
-  button { border: none; background: transparent; text-align: left; padding: 0.35rem 0.7rem; border-radius: 0.3rem; }
+  button { flex: none; border: none; background: transparent; text-align: left; padding: 0.35rem 0.7rem; border-radius: 0.3rem; }
   button:not(:disabled):hover { background: color-mix(in srgb, var(--accent) 14%, transparent); }
   .key { float: right; margin-left: 1.5rem; color: var(--muted); }
   .note { max-width: 19rem; padding: 0 0.7rem 0.35rem; font-size: 0.85rem; color: var(--ink); }
