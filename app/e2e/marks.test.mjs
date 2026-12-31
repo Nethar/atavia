@@ -70,6 +70,20 @@ const boxes = () =>
     return out;
   `);
 
+/** Strom jako obrázek (stejná cesta jako tisk a export): PNG v base64. */
+async function printed() {
+  await driver.executeScript(`window.__png = null;
+    navigator.clipboard.write = async (items) => {
+      const bytes = new Uint8Array(await (await items[0].getType("image/png")).arrayBuffer());
+      window.__png = btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(""));
+    };
+    const svg = document.querySelector(".canvas > svg"), r = svg.getBoundingClientRect();
+    svg.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2, clientX: r.left + 8, clientY: r.top + 8 }));`);
+  await click(byText("Kopírovat celý strom", "button"));
+  const png = await driver.wait(() => driver.executeScript("return window.__png"), 10000, "obrázek se nevytvořil");
+  return png;
+}
+
 test("přímí předci domovské osoby a zemřelé děti: vypnuto, zapnutí v Nastavení, karta a strom", async () => {
   await driver.executeScript(CLEAR);
   assert.equal(await invoke("gedcom_import", { path: ged, options: {}, saveTo: saved }), null);
@@ -140,12 +154,14 @@ test("přímí předci domovské osoby a zemřelé děti: vypnuto, zapnutí v Na
   assert.equal(JSON.parse(await driver.executeScript("return localStorage.getItem('treeBox')")).youngDead, 15);
 
   // předci domovské osoby mají ve stromu vlastní volbu, nezávislou na volbě pro kartu
+  const plain = await printed();
   await click(By.css("[data-option='panel-home-ancestors']"));
   await driver.wait(async () => (await boxes()).Karel === "ancestor", 10000);
   b = await boxes();
   assert.deepEqual([b.Jan, b.Marie, b.Petr, b.Anna], ["ancestor", "ancestor", "", "young"]);
   assert.equal(JSON.parse(await driver.executeScript("return localStorage.getItem('treeBox')")).homeAncestors, true);
   assert.equal((await driver.findElements(By.css("[data-note='no-home']"))).length, 0);
+  assert.ok((await printed()) !== plain, "zvýraznění je i v tisku a obrázcích");
   await click(By.css("button[title='Nastavení']"));
   await el(By.css("[aria-modal]"));
   await (await settingsField("marks-ancestors")).click();
@@ -153,7 +169,6 @@ test("přímí předci domovské osoby a zemřelé děti: vypnuto, zapnutí v Na
   await gone(By.css("[aria-modal]"));
   await gone(By.css("[data-legend='ancestor']"));
   assert.equal((await boxes()).Karel, "ancestor", "vypnutí na kartě strom nemění");
-  if (process.env.SHOT) writeFileSync(process.env.SHOT, await driver.takeScreenshot(), "base64");
 
   // bez domovské osoby není koho zvýraznit a panel řekne proč
   await driver.actions().contextClick(await el(listItem("Předek Petr"))).perform();
