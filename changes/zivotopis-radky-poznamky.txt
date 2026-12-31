@@ -1,0 +1,1 @@
+Vylepšení: Časová osa v životopisu zachová řádky poznámky u události tak, jak je napíšete, a poznámku ukáže až za místem a adresou.

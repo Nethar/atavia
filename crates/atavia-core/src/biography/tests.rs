@@ -798,3 +798,29 @@ fn residence_has_street_and_years() {
     let row = "1960 |  | Bydliště | Brno, Krátká 70 | true".to_string();
     assert!(rows(&s, id).contains(&row), "{:?}", rows(&s, id));
 }
+
+#[test]
+fn timeline_keeps_lines_of_notes_after_place() {
+    let mut s = Store::in_memory().unwrap();
+    let noted = |kind: &str, place: &str, note: &str| EventData {
+        description: note.into(),
+        ..event(kind, "1900", place)
+    };
+    let events = vec![
+        noted("birth", "Písek", "první řádek\ndruhý řádek"),
+        noted("occupation", "Praha", "kovář\nvyučen\nu otce"),
+        noted("residence", "Brno", "Krátká 70\nu tety\nv podkroví"),
+    ];
+    let id = s
+        .create_person(&person(Sex::Male, "Jan", "Malý", events))
+        .unwrap();
+    let rows = rows(&s, id);
+    for detail in [
+        "Písek\nprvní řádek\ndruhý řádek",
+        "kovář, Praha\nvyučen\nu otce",
+        "Brno, Krátká 70\nu tety\nv podkroví",
+    ] {
+        let cell = format!(" | {detail} | ");
+        assert!(rows.iter().any(|r| r.contains(&cell)), "{detail}: {rows:?}");
+    }
+}
