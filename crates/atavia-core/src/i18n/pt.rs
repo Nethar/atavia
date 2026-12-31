@@ -1589,6 +1589,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("folder_export.born", "n. {surname}"),
     ("folder_export.dir_shared", "Fotografias de grupo"),
     ("backup.before_media_out", "antes de mover as fotografias"),
+    ("backup.before_undo", "antes de anular alterações"),
     ("backup.before_shrink", "antes da redução das imagens"),
     ("backup.before_restore", "antes da reposição"),
     ("suggest.death_cause.1", "desconhecida"),

@@ -1706,6 +1706,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("folder_export.born", "née {surname}"),
     ("folder_export.dir_shared", "Photos de groupe"),
     ("backup.before_media_out", "avant déplacement des photos"),
+    ("backup.before_undo", "avant l’annulation de modifications"),
     ("backup.before_shrink", "avant réduction des images"),
     ("backup.before_restore", "avant restauration"),
     (
