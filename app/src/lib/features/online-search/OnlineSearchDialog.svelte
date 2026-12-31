@@ -35,7 +35,7 @@
   const headings = $derived(
     !!data && (data.registers.length > 1 || !data.registers[0]?.events.some((e) => e.kind === "birth")),
   );
-  const anyArchive = $derived(!!data?.registers.some((r) => r.archive?.url && r.country !== "PL"));
+  const anyArchive = $derived(!!data?.registers.some((r) => r.archive?.url && (r.country === "CZ" || r.country === "SK")));
 
   const area = (r: RegisterPlace) => [r.district, r.region].filter(Boolean).join(", ");
 
@@ -60,12 +60,25 @@
   // polské úřady předávají narození archivům po 100 letech, sňatky a úmrtí po 80
   const atOffice = (e: RegisterEvent) => !!e.years && e.years[1] >= new Date().getFullYear() - (e.kind === "birth" ? 100 : 80);
 
+  // Rakousko zavedlo matriční úřady 1. 1. 1939, Prusko 1. 10. 1874 a celé Německo 1. 1. 1876
+  const until = (year: number) => (e: RegisterEvent) => !e.years || e.years[0] <= year;
+  const since = (year: number) => (e: RegisterEvent) => !!e.years && e.years[1] >= year;
+  const catholic = (r: RegisterPlace) => r.portals.filter((p) => p.id.startsWith("matricula-"));
+
   function open(url: string) {
     openUrl(url).catch((e) => (error = String(e)));
   }
 
   const siteLabel = (id: string) => (tx().sites as Record<string, { name: string; about: string }>)[id];
 </script>
+
+{#snippet portals(r: RegisterPlace)}
+  <div class="buttons">
+    {#each r.portals as p (p.id)}
+      <button class="primary" onclick={() => open(p.url)}>{p.name}</button>
+    {/each}
+  </div>
+{/snippet}
 
 <Modal title={tx().title} {onclose}>
   <div class="online">
@@ -103,6 +116,26 @@
                 {#if r.archive}{@const url = r.archive.url}<button onclick={() => open(url)}>{tx().polishScans}</button>{/if}
               </div>
               <p class="muted small">{tx().genetekaHint}</p>
+            {:else if r.country === "AT"}
+              {@const burgenland = r.region === "Burgenland"}
+              {@const church = r.events.filter(until(1938))}
+              {#if church.length}
+                {@const found = records({ ...r, events: church })}
+                <p>{burgenland ? tx().burgenland(r.municipality) : tx().austria(r.municipality, area(r))}</p>
+                {#if found.length}<p class="hint">{tx().polandRecords(found)}</p>{/if}
+                {@render portals(r)}
+                {#if r.portals.length > 1 && !burgenland}<p class="muted small">{tx().dioceses}</p>{/if}
+                {#if !burgenland}<p class="muted small">{tx().austriaProtestant}</p>{/if}
+              {/if}
+              {#if burgenland && r.events.some(since(1895))}<p class="hint">{tx().burgenlandCivil}</p>{/if}
+              {#if r.events.some(since(1938))}<p class="hint">{tx().austriaCivil}</p>{/if}
+            {:else if r.country === "DE"}
+              {@const found = records(r)}
+              <p>{tx().germany(r.municipality, area(r), catholic(r).length > 0)}</p>
+              {#if found.length}<p class="hint">{tx().polandRecords(found)}</p>{/if}
+              {@render portals(r)}
+              {#if catholic(r).length > 1}<p class="muted small">{tx().dioceses}</p>{/if}
+              {#if r.events.some(since(1874))}<p class="hint">{tx().germanyCivil}</p>{/if}
             {:else if r.archive}
               {@const url = r.archive.url}
               <p>{tx().archiveFor(r.municipality, area(r))}</p>

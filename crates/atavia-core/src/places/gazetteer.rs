@@ -1,8 +1,8 @@
 //! Souřadnice bez internetu: přibalený seznam obcí, jejich částí, okresů a krajů
-//! Česka, Slovenska a Polska (data GeoNames, CC BY 4.0; viz `data/README.md`).
+//! Česka, Slovenska, Polska, Rakouska a Německa (data GeoNames, CC BY 4.0; viz `data/README.md`).
 //!
-//! Polská místa jsou zvlášť a načtou se, až když jsou potřeba. Kdo Polsko nemá mezi zeměmi, kde
-//! pátrá, tomu se do českých a slovenských názvů nepletou (viz [`lookup`]).
+//! Místa Polska, Rakouska a Německa jsou každá zvlášť a načtou se, až když jsou potřeba. Kdo zemi nemá
+//! mezi těmi, kde pátrá, tomu se do českých a slovenských názvů nepletou (viz [`lookup`]).
 
 use std::collections::HashMap;
 use std::io::Read;
@@ -17,7 +17,6 @@ use crate::search::fold;
 use crate::store::{Store, StoreError};
 
 const DATA: &[u8] = include_bytes!("../../data/gazetteer.zip");
-const DATA_PL: &[u8] = include_bytes!("../../data/gazetteer-pl.zip");
 
 /// Místo ze seznamu obcí.
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -31,7 +30,7 @@ pub struct GazetteerHit {
     pub district: String,
     /// Kraj („Středočeský kraj“).
     pub region: String,
-    /// Stát (CZ, SK, PL).
+    /// Stát (CZ, SK, PL, AT, DE).
     pub country: String,
     pub population: u32,
     /// Další názvy (historické, cizojazyčné).
@@ -40,10 +39,6 @@ pub struct GazetteerHit {
 
 struct Entry {
     hit: GazetteerHit,
-    /// Složené tvary hlavního a dalších názvů pro hledání.
-    keys: Vec<String>,
-    /// Složený okres a kraj (pro upřesnění „Lhota, Kladno“).
-    area: String,
 }
 
 struct Index {
@@ -56,12 +51,6 @@ fn index() -> &'static Index {
     INDEX.get_or_init(|| load(DATA, "places.tsv").unwrap_or_else(Index::empty))
 }
 
-/// Polská místa.
-fn polish() -> &'static Index {
-    static INDEX: OnceLock<Index> = OnceLock::new();
-    INDEX.get_or_init(|| load(DATA_PL, "places-pl.tsv").unwrap_or_else(Index::empty))
-}
-
 impl Index {
     fn empty() -> Self {
         Self {
@@ -71,14 +60,117 @@ impl Index {
     }
 }
 
-/// Pátrá uživatel v Polsku? 0 = ne, 1 = i v Polsku, 2 = jen v Polsku.
-static POLAND: AtomicU8 = AtomicU8::new(0);
+/// Země, jejíž místa jsou v samostatném seznamu.
+struct Foreign {
+    /// Kód státu; jeho pořadí v [`FOREIGN`] je bit ve [`WANTED`].
+    code: &'static str,
+    data: &'static [u8],
+    file: &'static str,
+    places: OnceLock<Index>,
+    /// Názvy země v upřesnění místa (bez diakritiky, malými písmeny).
+    names: &'static [&'static str],
+    /// Písmena, která mají jen názvy v této zemi.
+    letters: &'static [char],
+    /// Obdélník kolem země: zeměpisná šířka a délka od–do.
+    area: [f64; 4],
+}
 
-/// Země, kde uživatel pátrá (CZ, SK, PL); nastavuje rozhraní při spuštění a po změně.
+impl Foreign {
+    const fn new(
+        code: &'static str,
+        data: &'static [u8],
+        file: &'static str,
+        names: &'static [&'static str],
+        letters: &'static [char],
+        area: [f64; 4],
+    ) -> Self {
+        Self {
+            code,
+            data,
+            file,
+            places: OnceLock::new(),
+            names,
+            letters,
+            area,
+        }
+    }
+
+    fn index(&'static self) -> &'static Index {
+        self.places
+            .get_or_init(|| load(self.data, self.file).unwrap_or_else(Index::empty))
+    }
+
+    fn contains(&self, at: (f64, f64)) -> bool {
+        let [south, north, west, east] = self.area;
+        (south..north).contains(&at.0) && (west..east).contains(&at.1)
+    }
+}
+
+static FOREIGN: [Foreign; 3] = [
+    Foreign::new(
+        "PL",
+        include_bytes!("../../data/gazetteer-pl.zip"),
+        "places-pl.tsv",
+        &["polsko", "polska", "poland", "polen", "pl"],
+        &[
+            'ą', 'ę', 'ł', 'ń', 'ś', 'ź', 'ż', 'ć', 'Ą', 'Ę', 'Ł', 'Ń', 'Ś', 'Ź', 'Ż', 'Ć',
+        ],
+        [48.9, 55.0, 14.0, 24.3],
+    ),
+    Foreign::new(
+        "AT",
+        include_bytes!("../../data/gazetteer-at.zip"),
+        "places-at.tsv",
+        &[
+            "rakousko",
+            "rakusko",
+            "osterreich",
+            "oesterreich",
+            "austria",
+            "autriche",
+            "at",
+        ],
+        &[],
+        [46.3, 49.1, 9.5, 17.2],
+    ),
+    Foreign::new(
+        "DE",
+        include_bytes!("../../data/gazetteer-de.zip"),
+        "places-de.tsv",
+        &[
+            "nemecko",
+            "deutschland",
+            "germany",
+            "niemcy",
+            "allemagne",
+            "alemanha",
+            "de",
+            "brd",
+        ],
+        &[],
+        [47.2, 55.1, 5.8, 15.1],
+    ),
+];
+
+/// Kde uživatel pátrá: bity zemí z [`FOREIGN`], [`ABROAD`] = v Česku ani na Slovensku ne.
+static WANTED: AtomicU8 = AtomicU8::new(0);
+const ABROAD: u8 = 1 << 7;
+
+/// Země, kde uživatel pátrá (CZ, SK, PL, AT, DE); nastavuje rozhraní při spuštění a po změně.
 pub fn set_countries(countries: &[String]) {
-    let poland = countries.iter().any(|c| c == "PL");
-    let level = u8::from(poland) + u8::from(poland && countries.len() == 1);
-    POLAND.store(level, Ordering::Relaxed);
+    WANTED.store(wanted(countries), Ordering::Relaxed);
+}
+
+fn wanted<S: AsRef<str>>(countries: &[S]) -> u8 {
+    let has = |code: &str| countries.iter().any(|c| c.as_ref() == code);
+    let bits = (0..FOREIGN.len())
+        .filter(|&i| has(FOREIGN[i].code))
+        .fold(0, |bits, i| bits | 1 << i);
+    if bits > 0 && !has("CZ") && !has("SK") {
+        bits | ABROAD
+    } else {
+        bits
+    }
 }
 
 fn load(data: &'static [u8], file: &str) -> Option<Index> {
@@ -129,21 +221,50 @@ fn load(data: &'static [u8], file: &str) -> Option<Index> {
         };
         let mut keys = vec![fold(&hit.name)];
         keys.extend(hit.names.iter().map(|n| fold(&n.name)));
-        keys.dedup();
-        let area = fold(&format!("{} {}", hit.district, hit.region));
-        let i = entries.len();
-        for k in &keys {
-            by_key.entry(k.clone()).or_default().push(i);
+        if matches!(hit.country.as_str(), "AT" | "DE") {
+            keys.extend(short_german(&keys[0]));
         }
-        entries.push(Entry { hit, keys, area });
+        let mut seen = std::collections::HashSet::new();
+        keys.retain(|k| seen.insert(k.clone()));
+        let i = entries.len();
+        for k in keys {
+            by_key.entry(k).or_default().push(i);
+        }
+        entries.push(Entry { hit });
     }
     Some(Index { entries, by_key })
+}
+
+/// Kratší a jiné zápisy německého názvu (bez diakritiky, malými písmeny): „krems an der donau“ → „krems“,
+/// „halle (saale)“ → „halle“, „sankt polten“ ↔ „st. polten“.
+fn short_german(name: &str) -> Vec<String> {
+    const LINKS: [&str; 14] = [
+        " (", " an der ", " am ", " an ", " im ", " in ", " bei ", " b. ", " ob ", " auf ",
+        " unter ", " vor ", " a. ", " i. ",
+    ];
+    let mut out = Vec::new();
+    if let Some(cut) = LINKS.iter().filter_map(|l| name.find(l)).min()
+        && cut > 2
+    {
+        out.push(name[..cut].to_string());
+    }
+    for n in std::iter::once(name.to_string())
+        .chain(out.clone())
+        .collect::<Vec<_>>()
+    {
+        if let Some(rest) = n.strip_prefix("sankt ") {
+            out.push(format!("st. {rest}"));
+        } else if let Some(rest) = n.strip_prefix("st. ") {
+            out.push(format!("sankt {rest}"));
+        }
+    }
+    out
 }
 
 /// „Okres Kladno“ i „Kladno“ → „okres Kladno“.
 fn district_name(raw: &str, country: &str) -> String {
     let raw = raw.trim();
-    if raw.is_empty() || country == "PL" {
+    if raw.is_empty() || !matches!(country, "CZ" | "SK") {
         return raw.to_string();
     }
     let base = raw
@@ -157,7 +278,7 @@ fn district_name(raw: &str, country: &str) -> String {
 fn region_name(raw: &str, country: &str) -> String {
     let raw = raw.trim();
     if raw.is_empty()
-        || country == "PL"
+        || !matches!(country, "CZ" | "SK")
         || raw.to_lowercase().contains("kraj")
         || raw.starts_with("Hlavní město")
     {
@@ -171,23 +292,37 @@ fn region_name(raw: &str, country: &str) -> String {
 /// (okres, kraj): „Lhota, Kladno“. Nejdřív přesné shody hlavního názvu, pak dalších
 /// názvů; v rámci nich shody s upřesněním a větší obce dřív.
 ///
-/// Polská místa se přidají, když uživatel v Polsku pátrá. Jinak jen tehdy, když název v Česku ani
-/// na Slovensku není a je zřejmé, že jde o Polsko: město, upřesnění nebo polské písmeno.
+/// Místa Polska, Rakouska a Německa se přidají, když tam uživatel pátrá. Jinak jen tehdy, když název
+/// v Česku ani na Slovensku není a je zřejmé, o co jde: město, upřesnění nebo polské písmeno.
 pub fn lookup(query: &str, limit: usize) -> Vec<GazetteerHit> {
-    find(query, limit, POLAND.load(Ordering::Relaxed))
+    find(query, limit, WANTED.load(Ordering::Relaxed))
 }
 
-fn find(query: &str, limit: usize, poland: u8) -> Vec<GazetteerHit> {
+fn find(query: &str, limit: usize, wanted: u8) -> Vec<GazetteerHit> {
     let q = Query::new(query);
     let mut scored = q.matches(index());
-    // „Lipiny, Polsko“ nebo „Łazy“: jde o Polsko, i když je stejný název i v Česku
-    let sure = q.hint.iter().any(|h| is_poland(h)) || query.contains(POLISH_LETTERS);
-    if poland > 0 || sure {
-        // kdo pátrá jen v Polsku, má u stejného názvu napřed polské místo
-        let bonus = if poland > 1 || sure { 50 } else { 0 };
-        scored.extend(q.matches(polish()).into_iter().map(|(s, e)| (s + bonus, e)));
-    } else if scored.is_empty() && !q.name.is_empty() {
-        scored = q.matches(polish());
+    let mut named = false;
+    for (i, country) in FOREIGN.iter().enumerate() {
+        // „Lipiny, Polsko“ nebo „Łazy“: jde o Polsko, i když je stejný název i v Česku
+        let sure = q.hint.iter().any(|h| country.names.contains(&h.as_str()))
+            || query.contains(country.letters);
+        if sure || wanted & (1 << i) > 0 {
+            named |= sure;
+            // kdo pátrá jen v cizině, má u stejného názvu napřed místo odtud
+            let bonus = if sure || wanted & ABROAD > 0 { 50 } else { 0 };
+            let found = q.matches(country.index()).into_iter();
+            scored.extend(found.map(|(s, e)| (s + bonus, e)));
+        }
+    }
+    // Vídeň je i vesnice na Vysočině, v rodokmenu jde ale skoro vždycky o rakouskou (upřesnění rozhodne jinak)
+    if q.name == "viden" && !named {
+        let found = q.matches(FOREIGN[1].index()).into_iter();
+        scored.extend(found.map(|(s, e)| (s + 150, e)));
+    }
+    if scored.is_empty() && !q.name.is_empty() && !named {
+        for country in &FOREIGN {
+            scored.extend(q.matches(country.index()));
+        }
         scored.retain(|(score, e)| *score >= HINTED || e.hit.population >= 5000);
     }
     sorted(scored, limit)
@@ -202,27 +337,21 @@ pub(crate) fn lookup_near(query: &str, at: (f64, f64), km: f64) -> Option<Gazett
             .min_by(|a, b| a.0.total_cmp(&b.0))
             .map(|(_, h)| h)
     };
-    nearest(find(query, usize::MAX, 0)).or_else(|| {
-        let in_poland = (48.9..55.0).contains(&at.0) && (14.0..24.3).contains(&at.1);
-        nearest(sorted(
-            if in_poland {
-                Query::new(query).matches(polish())
-            } else {
-                Vec::new()
-            },
-            usize::MAX,
-        ))
+    let q = Query::new(query);
+    nearest(sorted(q.matches(index()), usize::MAX)).or_else(|| {
+        let around = FOREIGN.iter().filter(|c| c.contains(at));
+        let hits = around.flat_map(|c| q.matches(c.index())).collect();
+        nearest(sorted(hits, usize::MAX))
     })
 }
 
 const HINTED: i64 = 1000;
-const POLISH_LETTERS: [char; 16] = [
-    'ą', 'ę', 'ł', 'ń', 'ś', 'ź', 'ż', 'ć', 'Ą', 'Ę', 'Ł', 'Ń', 'Ś', 'Ź', 'Ż', 'Ć',
-];
 
-/// Název Polska v upřesnění místa (bez diakritiky, malými písmeny).
-fn is_poland(hint: &str) -> bool {
-    matches!(hint, "polsko" | "polska" | "poland" | "polen" | "pl")
+/// Je upřesnění názvem dané země?
+fn is_country(hint: &str, code: &str) -> bool {
+    FOREIGN
+        .iter()
+        .any(|c| c.code == code && c.names.contains(&hint))
 }
 
 /// Hledaný název a jeho upřesnění, bez diakritiky a malými písmeny.
@@ -245,7 +374,7 @@ impl Query {
 
     /// Místa hledaného názvu s body za shodu.
     fn matches(&self, idx: &'static Index) -> Vec<(i64, &'static Entry)> {
-        const KINDS: [&str; 7] = [
+        const KINDS: [&str; 15] = [
             "okres",
             "kraj",
             "okr",
@@ -253,6 +382,14 @@ impl Query {
             "pow.",
             "wojewodztwo",
             "woj.",
+            "bezirk",
+            "politischer",
+            "landkreis",
+            "kreis",
+            "stadt",
+            "land",
+            "der",
+            "von",
         ];
         let Some(found) = (!self.name.is_empty())
             .then(|| idx.by_key.get(&self.name))
@@ -264,16 +401,18 @@ impl Query {
             .iter()
             .map(|&i| {
                 let e = &idx.entries[i];
-                let main = (e.keys[0] == self.name) as i64;
+                let main = (fold(&e.hit.name) == self.name) as i64;
+                // upřesnění okresem nebo krajem („Lhota, Kladno“)
+                let area = fold(&format!("{} {}", e.hit.district, e.hit.region));
                 let hinted = self
                     .hint
                     .iter()
                     .filter(|h| {
-                        e.area.contains(h.as_str())
+                        area.contains(h.as_str())
                             || h.split_whitespace()
                                 .filter(|w| !KINDS.contains(w))
-                                .any(|w| w.len() > 2 && e.area.contains(w))
-                            || (e.hit.country == "PL" && is_poland(h))
+                                .any(|w| w.len() > 2 && area.contains(w))
+                            || is_country(h, &e.hit.country)
                     })
                     .count() as i64;
                 let kind = match e.hit.kind.as_str() {
@@ -303,8 +442,13 @@ fn sorted(mut scored: Vec<(i64, &Entry)>, limit: usize) -> Vec<GazetteerHit> {
 pub fn is_known_town(name: &str) -> bool {
     let key = fold(name.trim());
     !key.is_empty()
-        && (index().by_key.contains_key(&key)
-            || (POLAND.load(Ordering::Relaxed) > 0 && polish().by_key.contains_key(&key)))
+        && (index().by_key.contains_key(&key) || {
+            let wanted = WANTED.load(Ordering::Relaxed);
+            FOREIGN
+                .iter()
+                .enumerate()
+                .any(|(i, c)| wanted & (1 << i) > 0 && c.index().by_key.contains_key(&key))
+        })
 }
 
 /// Oddělí od názvu místa číslo domu: „Sloupnice 303“, „Sloupnice č.p. 303“,
@@ -373,7 +517,7 @@ pub fn split_house_number(name: &str) -> Option<(String, String)> {
 /// Vzdálenost dvou bodů v kilometrech (přibližně, stačí na porovnání).
 /// Část místa, která může být obcí: ne číslo domu, ne zkratka ani název země.
 pub fn is_place_name(part: &str) -> bool {
-    const COUNTRIES: [&str; 11] = [
+    const COUNTRIES: [&str; 20] = [
         "česko",
         "česká republika",
         "čr",
@@ -385,6 +529,15 @@ pub fn is_place_name(part: &str) -> bool {
         "polsko",
         "polska",
         "poland",
+        "rakousko",
+        "rakúsko",
+        "österreich",
+        "austria",
+        "německo",
+        "nemecko",
+        "deutschland",
+        "germany",
+        "niemcy",
     ];
     let lower = part.to_lowercase();
     part.chars().filter(|c| c.is_alphabetic()).count() > 2 && !COUNTRIES.contains(&lower.as_str())
@@ -548,11 +701,11 @@ impl Store {
 
 /// Hledání obce, jak ho píše uživatel: celý název, bez čísla domu, po částech mezi čárkami.
 ///
-/// Ruční hledání nabídne i polské vesnice, které [`lookup`] sám nenavrhuje.
+/// Ruční hledání nabídne i vesnice z Polska, Rakouska a Německa, které [`lookup`] sám nenavrhuje.
 pub fn search(query: &str, limit: usize) -> Vec<GazetteerHit> {
     let mut hits = lookup(query, limit);
     if hits.is_empty() {
-        hits = find(query, limit, 1);
+        hits = find(query, limit, wanted(&["CZ", "PL", "AT", "DE"]));
     }
     if hits.is_empty()
         && let Some((base, _)) = split_house_number(query)
@@ -705,7 +858,8 @@ mod tests {
 
     #[test]
     fn polish_places() {
-        assert!(polish().entries.len() > 45_000);
+        let (cz_pl, pl) = (wanted(&["CZ", "PL"]), wanted(&["PL"]));
+        assert!(FOREIGN[0].index().entries.len() > 45_000);
         // zřejmě polské místo se najde i bez zapnutého Polska
         let raciborz = &find("Racibórz", 1, 0)[0];
         assert_eq!(raciborz.country, "PL");
@@ -723,18 +877,70 @@ mod tests {
         assert!(find("Nowa Wies", 5, 0).is_empty());
         assert!(!search("Nowa Wies", 5).is_empty());
         // zapnuté Polsko: obojí; jen Polsko: polské místo napřed
-        assert!(find("Lipina", 50, 1).iter().any(|h| h.country == "PL"));
-        assert!(find("Lipina", 50, 1).iter().any(|h| h.country == "CZ"));
-        assert_eq!(find("Lipina", 1, 2)[0].country, "PL");
+        assert!(find("Lipina", 50, cz_pl).iter().any(|h| h.country == "PL"));
+        assert!(find("Lipina", 50, cz_pl).iter().any(|h| h.country == "CZ"));
+        assert_eq!(find("Lipina", 1, pl)[0].country, "PL");
         // stejnojmenné vesnice odliší okres
-        let wies = &find("Nowa Wieś, powiat krakowski", 1, 2)[0];
+        let wies = &find("Nowa Wieś, powiat krakowski", 1, pl)[0];
         assert_eq!(wies.district, "powiat krakowski");
         // podle souřadnic bez ohledu na nastavení
         let near = lookup_near("Racibórz", (50.09, 18.22), 10.0).expect("Racibórz");
         assert_eq!(near.country, "PL");
         // žádné okresy s chybným názvem
         let ok = |d: &str| d.is_empty() || d.starts_with("powiat ") || d.starts_with("miasto ");
-        assert!(polish().entries.iter().all(|e| ok(&e.hit.district)));
+        assert!(
+            FOREIGN[0]
+                .index()
+                .entries
+                .iter()
+                .all(|e| ok(&e.hit.district))
+        );
+    }
+
+    #[test]
+    fn austrian_and_german_places() {
+        assert!(FOREIGN[1].index().entries.len() > 20_000);
+        assert!(FOREIGN[2].index().entries.len() > 80_000);
+        // města i bez zapnutého Rakouska a Německa, i pod českým názvem
+        let first = |name: &str, on: u8| {
+            let h = find(name, 1, on).into_iter().next().expect(name);
+            (h.name, h.district, h.country)
+        };
+        let is = |a: (String, String, String), b: [&str; 3]| {
+            assert_eq!([a.0.as_str(), a.1.as_str(), a.2.as_str()], b);
+        };
+        is(first("Wien", 0), ["Wien", "Stadt Wien", "AT"]);
+        is(first("Vídeň", 0), ["Wien", "Stadt Wien", "AT"]);
+        assert_eq!(first("Vídeň, okres Žďár nad Sázavou", 0).2, "CZ");
+        is(first("Drážďany", 0), ["Dresden", "Stadt Dresden", "DE"]);
+        // kratší a jiný zápis názvu
+        is(
+            first("Krems", 0),
+            ["Krems an der Donau", "Stadt Krems an der Donau", "AT"],
+        );
+        assert_eq!(first("Sankt Pölten", 0).2, "AT");
+        assert_eq!(first("St. Pölten", 0).2, "AT");
+        assert_eq!(first("Zwettl, Bezirk Zwettl", 0).1, "Bezirk Zwettl");
+        assert_eq!(first("Kirchdorf, Rakousko", 0).2, "AT");
+        assert_eq!(first("Kirchdorf, Deutschland", 0).2, "DE");
+        // české místo se neplete s neznámou osadou ani s německým názvem české obce
+        assert!(find("Kirchdorf im Walde", 5, 0).is_empty());
+        for name in ["Lhota", "Krumau", "Mikulov"] {
+            assert!(
+                find(name, 50, 0)
+                    .iter()
+                    .all(|h| h.country == "CZ" || h.country == "SK"),
+                "{name}"
+            );
+        }
+        // kdo pátrá jen tam, má místo odtud napřed
+        assert_eq!(first("Neustadt", wanted(&["DE"])).2, "DE");
+        assert_eq!(first("Budweis", wanted(&["AT", "DE", "CZ"])).2, "CZ");
+        // maďarský název z Burgenlandu
+        assert_eq!(first("Kismarton", wanted(&["AT"])).0, "Eisenstadt");
+        // podle souřadnic bez ohledu na nastavení
+        let near = lookup_near("Zwettl", (48.6, 15.17), 10.0).expect("Zwettl");
+        assert_eq!(near.region, "Niederösterreich");
     }
 
     #[test]

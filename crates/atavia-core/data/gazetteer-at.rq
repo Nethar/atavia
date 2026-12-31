@@ -1,0 +1,5 @@
+# České a maďarské názvy rakouských obcí (P964 = rakouský číselník obcí), výsledek uložit jako CSV
+SELECT ?i ?de ?l (GROUP_CONCAT(DISTINCT ?n;separator="|") AS ?names) ?c WHERE {
+ ?i wdt:P964 ?gkz ; wdt:P625 ?c ; rdfs:label ?de . FILTER(LANG(?de)="de")
+ ?i rdfs:label ?n . BIND(LANG(?n) AS ?l) FILTER(?l IN ("hu","cs") && STR(?n)!=STR(?de))
+} GROUP BY ?i ?de ?l ?c

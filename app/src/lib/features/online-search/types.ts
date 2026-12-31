@@ -8,7 +8,7 @@ export interface Archive {
 }
 
 export interface OnlineLink {
-  /** familysearch, familysearch-sk, myheritage, geni, kdejsme, nazwiska */
+  /** familysearch, familysearch-sk, myheritage, geni, kdejsme, nazwiska, gedbas */
   id: string;
   url: string;
 }
@@ -31,6 +31,8 @@ export interface RegisterPlace {
   region: string;
   country: string;
   archive: Archive | null;
+  /** Portály u rakouských a německých míst (diecéze, u Německa i Archion). */
+  portals: Archive[];
   /** Zábor, ke kterému patřilo polské místo; prázdný, když ho okres neurčí. */
   partition: "" | "russian" | "austrian" | "prussian";
 }

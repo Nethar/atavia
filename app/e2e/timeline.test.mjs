@@ -126,11 +126,27 @@ test("země, kde pátrám: jen Polsko", async () => {
   await el(containing("Lednové povstání", "label"));
   await el(containing("Zrušení roboty", "label"));
   // ostatní země se odškrtnou, ať byly zaškrtnuté jakkoli
-  for (const name of ["Česko", "Slovensko"]) {
+  for (const name of ["Česko", "Slovensko", "Rakousko", "Německo"]) {
     const box = await el(By.xpath(`//label[normalize-space(.)='${name}']/input`));
     if (await box.isSelected()) await box.click();
   }
   await gone(containing("Vznik Československa", "label"));
+  await (await el(byText("Hotovo", "button"))).click();
+  await driver.executeScript("localStorage.removeItem('researchCountries')");
+  await closeModal();
+});
+
+test("země, kde pátrám: Rakousko a Německo", async () => {
+  await openTool("Časová osa…");
+  await el(By.css(".scroll svg"));
+  await (await inModal(byText("Události…", "button"))).click();
+  await gone(containing("Berlínská zeď", "label"));
+  await (await el(By.xpath("//label[normalize-space(.)='Rakousko']/input"))).click();
+  await el(containing("Turecké obležení Vídně", "label"));
+  await gone(containing("Berlínská zeď", "label"));
+  await (await el(By.xpath("//label[normalize-space(.)='Německo']/input"))).click();
+  await el(containing("Berlínská zeď", "label"));
+  await el(containing("Vznik Československa", "label"));
   await (await el(byText("Hotovo", "button"))).click();
   await driver.executeScript("localStorage.removeItem('researchCountries')");
   await closeModal();
