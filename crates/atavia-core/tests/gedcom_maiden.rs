@@ -250,3 +250,20 @@ fn adding_to_a_tree_keeps_surnames() {
         .unwrap();
     assert_eq!(surnames(&store, "Marie"), pair("Horáková", "Dvořáková"));
 }
+
+/// Polský soubor: manželka Kowalského je Kowalska, příjmení Nowak se nemění.
+#[test]
+fn polish_surnames_after_husband() {
+    let ged = [
+        person("I1", "Jan /Kowalski/", "M", ""),
+        person("I2", "Zofia /Wolna/", "F", ""),
+        person("I3", "Piotr /Nowak/", "M", ""),
+        person("I4", "Maria /Kowalska/", "F", ""),
+        family("F1", "I1", "I2", "1 MARR\n2 DATE 1900\n"),
+        family("F2", "I3", "I4", "1 MARR\n2 DATE 1925\n"),
+    ]
+    .concat();
+    let (store, _) = load("POLSKY", &ged, &on());
+    assert_eq!(surnames(&store, "Zofia"), pair("Kowalska", "Wolna"));
+    assert_eq!(surnames(&store, "Maria"), pair("Nowak", "Kowalska"));
+}

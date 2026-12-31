@@ -1,0 +1,3 @@
+Oprava: Polská příjmení se u žen předvyplní správně (Kowalski a Kowalska, Zięba beze změny) a ženy se v seznamu a statistikách počítají ke správné rodině.
+Vylepšení: Datum jde napsat i s měsícem slovem nebo římskou číslicí, třeba „12. května 1870“ nebo „12 V 1870“, a program s ním počítá.
+Vylepšení: Pohlaví se samo pozná i u dalších běžných polských jmen, třeba Tadeusz, Antoni nebo Michał.

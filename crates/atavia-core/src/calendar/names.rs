@@ -99,6 +99,17 @@ pub(crate) fn male_forms(female: &str) -> Vec<String> {
             out.push(man);
         }
     }
+    // polsky: Kowalska → Kowalski, dřívější tvary Nowakowa a Nowakówna → Nowak
+    if ["ska", "cka", "dzka"].iter().any(|e| female.ends_with(e)) {
+        out.push(format!("{}i", &female[..female.len() - 1]));
+    }
+    for ending in ["owa", "ówna"] {
+        if let Some(base) = female.strip_suffix(ending)
+            && base.chars().count() > 1
+        {
+            out.extend([base.to_string(), format!("{base}a"), format!("{base}o")]);
+        }
+    }
     out
 }
 
@@ -196,6 +207,9 @@ mod tests {
         assert!(male_forms("Havlová").contains(&"Havel".to_string()));
         assert!(male_forms("Černá").contains(&"Černý".to_string()));
         assert!(male_forms("Čierna").contains(&"Čierny".to_string()));
+        assert!(male_forms("Kowalska").contains(&"Kowalski".to_string()));
+        assert!(male_forms("Nowakówna").contains(&"Nowak".to_string()));
+        assert!(male_forms("Zarembowa").contains(&"Zaremba".to_string()));
         assert!(male_forms("Svoboda").is_empty());
         assert!(male_forms("Novák").is_empty());
     }

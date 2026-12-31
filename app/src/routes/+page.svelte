@@ -54,8 +54,8 @@
   import { mediaMayDiffer } from "$lib/mediaVersion.svelte";
   import { copyNotice, copyPhotoItem, photoAt } from "$lib/features/media/photoCopy.svelte";
   import GroupFilter from "$lib/features/groups/GroupFilter.svelte";
-  import { countriesFor } from "$lib/features/countries/state.svelte";
-  import { useSurnamesOf } from "$lib/features/surname-rules/forms";
+  import { countries, countriesFor } from "$lib/features/countries/state.svelte";
+  import { usePolishWhen, useSurnamesOf } from "$lib/features/surname-rules/forms";
   import { listFilter } from "$lib/features/groups/state.svelte";
   import FeatureView from "$lib/features/FeatureView.svelte";
   import KinSettings from "$lib/features/highlight/KinSettings.svelte";
@@ -80,7 +80,7 @@
   import KinLegend from "$lib/features/highlight/KinLegend.svelte";
   import { isDirectAncestor } from "$lib/features/marks/marks.svelte";
   import { tx as marksTx } from "$lib/features/marks/texts";
-  import { locale, preferredLanguage, setLanguage, t } from "$lib/i18n";
+  import { language, locale, preferredLanguage, setLanguage, t } from "$lib/i18n";
   import { compareIdent } from "$lib/features/other-settings/prefs.svelte";
   import { homeOf, openingPerson, setHome } from "$lib/features/home-person/home";
   import { pruneVisited } from "$lib/visited";
@@ -113,6 +113,7 @@
   let tree = $state<TreeOverview | null>(null);
   // předvyplněná příjmení žen se řídí i tvary, které už v rodokmenu jsou
   useSurnamesOf(() => tree?.people ?? []);
+  usePolishWhen(() => language() === "pl" || countries().join() === "PL");
   $effect.pre(() => {
     treeFile.locked = !tree?.read_only && !!tree?.lock.locked;
     treeFile.readOnly = !!tree?.read_only || treeFile.locked;
