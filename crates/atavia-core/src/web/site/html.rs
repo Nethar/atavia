@@ -138,7 +138,7 @@ pub(crate) fn sex_class(sex: Sex) -> &'static str {
 pub(crate) fn years(birth: Option<&str>, death: Option<&str>) -> String {
     let y = |t: Option<&str>| t.and_then(crate::date::GenDate::shown_year);
     match (y(birth), y(death)) {
-        (Some(b), Some(d)) => format!("{b}–{d}"),
+        (Some(b), Some(d)) => crate::date::GenDate::year_span(&b, &d),
         (Some(b), None) => format!("* {b}"),
         (None, Some(d)) => format!("† {d}"),
         (None, None) if death.is_some() => "†".into(),

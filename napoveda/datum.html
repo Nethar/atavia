@@ -28,6 +28,16 @@
 </ul>
 <p>Čitelné musí být aspoň tisíciletí a rok se píše všemi čtyřmi znaky (<code>19xx</code>, ne <code>19x</code>).
   <code>1890?</code> znamená dál „okolo 1890“.</p>
+<h2 id="datum-hranice">Jen „před“ nebo „po“</h2>
+<p>U dat <code>před 1908</code> a <code>po 1908</code> je známá jen jedna hranice. Program ji proto ukazuje i u roku
+  a věk píše jen tak přesně, jak to z ní jde poznat. Osoba narozená v září 1867:</p>
+<table>
+  <tr><th>Úmrtí</th><th>Roky u jména</th><th>Věk</th></tr>
+  <tr><td><code>po 1908</code></td><td>1867 – po 1908</td><td>nejméně 41 let</td></tr>
+  <tr><td><code>před 1908</code></td><td>1867 – před 1908</td><td>nejvýš 40 let</td></tr>
+</table>
+<p>Platí to na kartě, ve shrnutí, ve stromech, vějíři, životopisu, knize rodu, tabulkách i na exportovaném webu. Do průměrného
+  věku se takové osoby nepočítají.</p>
 <h2 id="datum-rozumim">Jak program datum pochopil</h2>
 <p>Když je v poli data kurzor, program pod ním ukáže, jak datum pochopil:</p>
 <figure class="fig"><a href="img/napoveda/datum.webp"><img src="img/napoveda/datum.webp" width="800" height="135" alt="Pole data s kurzorem: pod ním štítky přesně, okolo, před, po, mezi, odhadem a text Rozumím: 12. března 1885" loading="lazy" decoding="async" /></a></figure>

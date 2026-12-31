@@ -32,5 +32,17 @@
  "28.4.19x5": "28.4.19x5",
  "2x.4.1945": "2x.4.1945",
  "185x": "185x",
- "1850 až 1859": "1850 až 1859"
+ "1850 až 1859": "1850 až 1859",
+ "Jen „před“ nebo „po“": "Len „pred“ alebo „po“",
+ "U dat <code>před 1908</code> a <code>po 1908</code> je známá jen jedna hranice. Program ji proto ukazuje i u roku a věk píše jen tak přesně, jak to z ní jde poznat. Osoba narozená v září 1867:": "Pri dátumoch <code>pred 1908</code> a <code>po 1908</code> je známa len jedna hranica. Program ju preto ukazuje aj pri roku a vek píše len tak presne, ako sa to z nej dá zistiť. Osoba narodená v septembri 1867:",
+ "Úmrtí": "Úmrtie",
+ "Roky u jména": "Roky pri mene",
+ "Věk": "Vek",
+ "1867 – po 1908": "1867 – po 1908",
+ "nejméně 41 let": "najmenej 41 rokov",
+ "1867 – před 1908": "1867 – pred 1908",
+ "nejvýš 40 let": "najviac 40 rokov",
+ "před 1908": "pred 1908",
+ "po 1908": "po 1908",
+ "Platí to na kartě, ve shrnutí, ve stromech, vějíři, životopisu, knize rodu, tabulkách i na exportovaném webu. Do průměrného věku se takové osoby nepočítají.": "Platí to na karte, v zhrnutí, v stromoch, vo vejári, v životopise, v knihe rodu, v tabuľkách aj na exportovanom webe. Do priemerného veku sa takéto osoby nepočítajú."
 }

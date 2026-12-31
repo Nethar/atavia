@@ -761,13 +761,13 @@ fn put(f: &mut BTreeMap<String, String>, k: &str, v: &str) {
 }
 
 /// Počet celých let mezi dvěma texty dat (jen u čitelných dat); je-li některé datum
-/// rozmezí, „35–44“.
+/// rozmezí, „35–44“, u „před“ a „po“ „nejméně 41“.
 pub(crate) fn age_between(from: &str, to: Option<&str>) -> Option<String> {
-    use crate::calendar::age::{ends, range_text, years_range};
-    use crate::date::PartialDate;
-    let a = ends(from)?;
+    use crate::calendar::age::{Years, years_of};
+    use crate::date::{GenDate, PartialDate};
+    let a = GenDate::parse_legacy(from)?;
     let b = match to {
-        Some(t) => ends(t)?,
+        Some(t) => GenDate::parse_legacy(t)?,
         None => {
             let now = crate::edit::now_iso();
             let n = |x: usize, y: usize| now.get(x..y).and_then(|s| s.parse::<i32>().ok());
@@ -776,7 +776,7 @@ pub(crate) fn age_between(from: &str, to: Option<&str>) -> Option<String> {
                 month: n(5, 7).map(|m| m as u8),
                 day: n(8, 10).map(|d| d as u8),
             };
-            (today, today)
+            GenDate::exact(today)
         }
     };
     let whole = |a: PartialDate, b: PartialDate| {
@@ -788,7 +788,7 @@ pub(crate) fn age_between(from: &str, to: Option<&str>) -> Option<String> {
         }
         (years >= 0).then_some(i64::from(years))
     };
-    years_range(a, b, whole).map(range_text)
+    years_of(&a, &b, whole).map(Years::count)
 }
 
 impl Store {

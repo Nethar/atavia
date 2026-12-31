@@ -203,6 +203,7 @@ table.events tr + tr > * { border-top: 1px solid var(--border); }
 /* časová osa: rok, čára s tečkou a co se stalo */
 .timeline { list-style: none; margin: 0; padding: 0; }
 .timeline li { display: grid; grid-template-columns: 2.6rem minmax(0, 1fr); gap: 0 0.8rem; position: relative; }
+.timeline.wide li { grid-template-columns: 4.6rem minmax(0, 1fr); }
 .timeline .when { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
 .timeline li > div { position: relative; padding: 0 0 0.9rem 1rem; border-left: 2px solid var(--border); overflow-wrap: break-word; }
 .timeline li > div::before { content: ""; position: absolute; left: -0.36rem; top: 0.5rem; width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--accent); }

@@ -51,9 +51,13 @@ fn moment(date: Option<&str>) -> Option<Moment> {
     Moment::of(&GenDate::parse_legacy(date?)?)
 }
 
-/// Datum, které není rozmezí (průměry z rozmezí by byly nesmyslné).
+/// Datum, které není rozmezí ani „před“ nebo „po“ (průměry z nich by byly nesmyslné).
 fn known(text: &str) -> Option<PartialDate> {
-    single(ends(text)?)
+    let date = GenDate::parse_legacy(text)?;
+    if date.one_sided() {
+        return None;
+    }
+    single(date.ends()?)
 }
 
 fn birth(p: &Person) -> Option<PartialDate> {

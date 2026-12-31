@@ -1,0 +1,1 @@
+Oprava: Úmrtí nebo narození „po 1908“ či „před 1908“ se už ani ve stromech, na kartě, ve shrnutí a na exportovaném webu neukazuje jako přesný rok: stojí tam „1867 – po 1908“ a věk „nejméně 41 let“.

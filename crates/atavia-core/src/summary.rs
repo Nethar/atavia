@@ -1,7 +1,7 @@
 //! Textová shrnutí osoby a svatby (jako v Ancestry 1): údaje, délka života
 //! a manželství, znamení zvěrokruhu, příbuzní, bydliště, vzdělání, povolání.
 
-use crate::calendar::age::{Ends, ends, single, years_range, years_text};
+use crate::calendar::age::{Years, earlier, ends, single, years_of};
 use crate::card::{CardEvent, PersonCard, PersonRef, Union};
 use crate::date::{GenDate, PartialDate};
 use crate::edit::now_iso;
@@ -77,8 +77,12 @@ pub fn duration(from: PartialDate, to: PartialDate) -> Option<String> {
 }
 
 /// Doba mezi dvěma daty, z nichž některé může být rozmezí: „35–44 let“.
-fn duration_between(from: Ends, to: Ends) -> Option<String> {
-    if let (Some(a), Some(b)) = (single(from), single(to)) {
+/// „před“ a „po“ dávají jen jednu hranici: „nejméně 41 let“.
+fn duration_between(start: &GenDate, end: &GenDate) -> Option<String> {
+    if !start.one_sided()
+        && !end.one_sided()
+        && let (Some(a), Some(b)) = (single(start.ends()?), single(end.ends()?))
+    {
         return duration(a, b);
     }
     let whole = |a: PartialDate, b: PartialDate| {
@@ -89,7 +93,7 @@ fn duration_between(from: Ends, to: Ends) -> Option<String> {
             if (m2, b.day.unwrap_or(31)) < (m1, a.day.unwrap_or(1)));
         Some(i64::from(b.year - a.year) - i64::from(before))
     };
-    Some(years_text("time.years", years_range(from, to, whole)?))
+    years_of(start, end, whole).map(Years::text)
 }
 
 /// Znamení zvěrokruhu podle dne a měsíce narození.
@@ -143,7 +147,7 @@ fn with_life(p: &PersonRef) -> String {
         (None, None) => p.name.clone(),
         (Some(b), None) => format!("{} (* {b})", p.name),
         (None, Some(d)) => format!("{} († {d})", p.name),
-        (Some(b), Some(d)) => format!("{} ({b}–{d})", p.name),
+        (Some(b), Some(d)) => format!("{} ({})", p.name, GenDate::year_span(&b, &d)),
     }
 }
 
@@ -156,14 +160,14 @@ fn date_place(e: &CardEvent) -> String {
 }
 
 /// Konec soužití: rozvod, úmrtí dřív zesnulého partnera, nebo dnešek.
-fn union_end(u: &Union, me: &PersonRef) -> Option<Ends> {
-    if let Some(d) = first(&u.events, "divorce").and_then(|e| ends(&e.date)) {
+fn union_end(u: &Union, me: &PersonRef) -> Option<GenDate> {
+    if let Some(d) = first(&u.events, "divorce").and_then(|e| GenDate::parse_legacy(&e.date)) {
         return Some(d);
     }
     if u.kind == "divorced" {
         return None;
     }
-    let death = |p: &PersonRef| p.death.as_deref().and_then(ends);
+    let death = |p: &PersonRef| p.death.as_deref().and_then(GenDate::parse_legacy);
     let partner = u.partner.as_ref();
     let mine = if me.living { None } else { death(me) };
     let theirs = match partner {
@@ -173,14 +177,9 @@ fn union_end(u: &Union, me: &PersonRef) -> Option<Ends> {
     let my_dead = !me.living;
     let their_dead = partner.is_some_and(|p| !p.living);
     match (my_dead, their_dead) {
-        (false, false) => Some((today(), today())),
+        (false, false) => Some(GenDate::exact(today())),
         (true, true) => match (mine, theirs) {
-            (Some(a), Some(b)) => {
-                let earlier = |a: PartialDate, b: PartialDate| {
-                    if a.sort_key() < b.sort_key() { a } else { b }
-                };
-                Some((earlier(a.0, b.0), earlier(a.1, b.1)))
-            }
+            (Some(a), Some(b)) => earlier(a, b),
             _ => None,
         },
         (true, false) => mine,
@@ -208,8 +207,10 @@ fn union_lines(u: &Union, me: &PersonRef, out: &mut Vec<String>) {
         line += &format!(" ({dates})");
     }
     out.push(line);
-    if let (Some(start), Some(end)) = (wedding.and_then(|w| ends(&w.date)), union_end(u, me))
-        && let Some(d) = duration_between(start, end)
+    if let (Some(start), Some(end)) = (
+        wedding.and_then(|w| GenDate::parse_legacy(&w.date)),
+        union_end(u, me),
+    ) && let Some(d) = duration_between(&start, &end)
     {
         let still =
             u.kind != "divorced" && me.living && u.partner.as_ref().is_some_and(|p| p.living);
@@ -306,14 +307,14 @@ fn person_text(card: &PersonCard) -> String {
             life.push(trs!("summary.buried", sex, what = date_place(b)));
         }
     }
-    let start = birth.and_then(|b| ends(&b.date));
+    let start = birth.and_then(|b| GenDate::parse_legacy(&b.date));
     let end = if p.living {
-        Some((today(), today()))
+        Some(GenDate::exact(today()))
     } else {
-        death.and_then(|d| ends(&d.date))
+        death.and_then(|d| GenDate::parse_legacy(&d.date))
     };
     if let (Some(s), Some(e)) = (start, end)
-        && let Some(d) = duration_between(s, e)
+        && let Some(d) = duration_between(&s, &e)
     {
         life.push(if p.living {
             tr!("summary.age", time = d)
@@ -549,9 +550,9 @@ impl Store {
             out.push(tr!("summary.divorce", what = date_place(d)));
         }
         if let (Some(start), Some(end)) = (
-            first(&u.events, "marriage").and_then(|w| ends(&w.date)),
+            first(&u.events, "marriage").and_then(|w| GenDate::parse_legacy(&w.date)),
             union_end(u, me),
-        ) && let Some(d) = duration_between(start, end)
+        ) && let Some(d) = duration_between(&start, &end)
         {
             let still = u.kind != "divorced" && me.living && partner.is_some_and(|p| p.living);
             out.push(marriage_length(&d, still));
