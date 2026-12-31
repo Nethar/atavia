@@ -12,6 +12,7 @@ use super::uid::{self, UidKind};
 use crate::card::EVENT_ORDER;
 use crate::date::GenDate;
 use crate::store::{Store, StoreError};
+use crate::web::Selection;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub enum GedcomVersion {
@@ -26,6 +27,8 @@ pub enum GedcomVersion {
 #[serde(default)]
 pub struct GedcomExportOptions {
     pub version: GedcomVersion,
+    /// Které osoby exportovat podle skupin (výchozí = všechny).
+    pub selection: Selection,
     /// Exportovat fotky a soubory uložené přímo v rodokmenu (zapíšou se jako soubory).
     pub embedded_media: bool,
     /// Exportovat odkazy na soubory, které jsou v rodokmenu jen odkazem.
@@ -43,6 +46,7 @@ impl Default for GedcomExportOptions {
     fn default() -> Self {
         Self {
             version: GedcomVersion::V551,
+            selection: Selection::default(),
             embedded_media: true,
             linked_media: true,
             private_living: false,
@@ -418,12 +422,32 @@ struct MediaRow {
 }
 
 impl Store {
-    /// Vytvoří GEDCOM z celého rodokmenu.
+    /// Vytvoří GEDCOM z celého rodokmenu, nebo jen z osob vybraných podle skupin.
     pub fn export_gedcom(&self, opts: &GedcomExportOptions) -> Result<GedcomExport, StoreError> {
-        self.export_gedcom_with_paths(opts, &HashMap::new())
+        if opts.selection == Selection::default() {
+            return self.export_gedcom_with_paths(opts, &HashMap::new());
+        }
+        self.selected_part(&opts.selection)?
+            .export_gedcom_with_paths(opts, &HashMap::new())
     }
 
-    /// Jako [`Store::export_gedcom`], ale média z `paths` (id → relativní cesta) se jen
+    /// Kopie rodokmenu jen s vybranými osobami. Soubor je pro někoho dalšího, proto v něm nejsou
+    /// ani soubory a knihy, které se k žádné z nich nevztahují. Čísla osob, událostí a pramenů
+    /// zůstávají, takže se soubor pozná při spojení s původním rodokmenem.
+    fn selected_part(&self, selection: &Selection) -> Result<Store, StoreError> {
+        let part = self.extract(&selection.people(self)?)?;
+        part.conn.execute_batch(
+            "DELETE FROM source WHERE id NOT IN (SELECT source_id FROM citation)
+                 AND id NOT IN (SELECT source_id FROM source_search);
+             DELETE FROM media WHERE id NOT IN (SELECT media_id FROM media_link)
+                 AND id NOT IN (SELECT portrait_media_id FROM person WHERE portrait_media_id IS NOT NULL)
+                 AND id NOT IN (SELECT media_id FROM citation_image)
+                 AND id NOT IN (SELECT media_id FROM citation WHERE media_id IS NOT NULL);",
+        )?;
+        Ok(part)
+    }
+
+    /// Jako [`Store::export_gedcom`], ale vždy s celým rodokmenem a média z `paths` (id → relativní cesta) se jen
     /// odkážou na zadanou cestu; soubory na ni zapíše volající (záloha do složky).
     pub fn export_gedcom_with_paths(
         &self,
