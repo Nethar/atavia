@@ -1,0 +1,19 @@
+{
+ "Když se v programu něco pokazí, ukáže se hláška místo části okna, která nejde zobrazit. Zbytek programu funguje dál a uložené údaje v rodokmenu tím nejsou dotčené.": "When something goes wrong in the program, a message is shown in place of the part of the window that cannot be displayed. The rest of the program goes on working and the data saved in the tree is not affected.",
+ "Hláška Tady se něco pokazilo místo karty osoby, s tlačítky Zkopírovat popis chyby a Zkusit znovu": "The message Something went wrong here in place of the person card, with the buttons Copy error description and Try again",
+ "Jak poslat popis chyby": "How to send an error description",
+ "Klikněte na <strong>Zkopírovat popis chyby</strong>.": "Click <strong>Copy error description</strong>.",
+ "Klikněte na e-mailovou adresu v hlášce, nebo si otevřete svou poštu.": "Click the e-mail address in the message, or open your own mail.",
+ "Do e-mailu popis vložte (Ctrl V, na Macu ⌘ V) a připište, co jste právě dělali.": "Paste the description into the e-mail (Ctrl V, on a Mac ⌘ V) and add what you were just doing.",
+ "Hotovo. Podle popisu většinou poznáme, kde a proč chyba vznikla.": "Done. The description usually shows where and why the error occurred.",
+ "Co v popisu je": "What is in the description",
+ "Popis si před odesláním prohlédnete kliknutím na <strong>Co se zkopíruje</strong>. Program sám nic neodesílá.": "You can look at the description before sending it by clicking <strong>What will be copied</strong>. The program does not send anything by itself.",
+ "<strong>Je v něm</strong> verze programu a systému, text chyby, místo v kódu, poslední kroky v programu a počty osob, svazků a událostí.": "<strong>It contains</strong> the version of the program and the system, the text of the error, the place in the code, the last steps in the program and the numbers of people, unions and events.",
+ "<strong>Nejsou v něm</strong> jména, místa, data z rodokmenu ani název a umístění souboru. Text, který by takový údaj mohl obsahovat, program nahradí třemi tečkami.": "<strong>It does not contain</strong> names, places or dates from the tree or the name and location of the file. Text that could contain such data is replaced by three dots.",
+ "Něco nefunguje, ale hláška se neukázala": "Something does not work but no message was shown",
+ "Hned poté, co se to stalo, otevřete <strong>Nápověda › Nahlásit problém…</strong> a popis pošlete stejně.": "Right after it happened, open <strong>Help › Report a problem…</strong> and send the description in the same way.",
+ "Další hlášky": "Other messages",
+ "<strong>Poslední krok se možná neprovedl.</strong> Zkuste ho zopakovat. Pokud program nereaguje, klikněte na <strong>Načíst okno znovu</strong>: program se pokusí uložit rozepsané změny a vrátí se ke stejnému rodokmenu.": "<strong>Your last step may not have been carried out.</strong> Try to repeat it. If the program does not respond, click <strong>Reload window</strong>: the program tries to save unfinished changes and returns to the same tree.",
+ "<strong>Program minule nečekaně skončil.</strong> Ukáže se po dalším spuštění. Změny se ukládají průběžně, chybět může nejvýš ta poslední. Starší stavy najdete v <a href=\"#zalohy\">zálohách</a>.": "<strong>The program closed unexpectedly last time.</strong> This is shown the next time you start it. Changes are saved as you go; at most the very last one may be missing. Older states are in the <a href=\"#zalohy\">backups</a>.",
+ "<strong>Trvá to déle než obvykle.</strong> Program pracuje na jedné věci přes minutu. U velkého rodokmenu to může být v pořádku; hláška sama zmizí, jakmile práce skončí.": "<strong>This is taking longer than usual.</strong> The program has been working on one thing for over a minute. With a large tree this may be fine; the message disappears by itself as soon as the work ends."
+}

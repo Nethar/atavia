@@ -1,0 +1,17 @@
+{
+ "Mapa ukáže, kde předci žili a kam se stěhovali.": "The map shows where your ancestors lived and where they moved.",
+ "Otevřete ji přes <strong>Přehledy → Mapa…</strong> Klepnutím na místo zobrazíte osoby a události, které se ho týkají.": "Open it with <strong>Reports → Map…</strong> Click a place to show the people and events connected with it.",
+ "Mapa s místy rodokmenu do roku 1930 a šipkami stěhování": "A map with the places of the tree up to 1930 and arrows of moves",
+ "Zaškrtnutím <strong>do roku</strong> a posuvníkem ukážete jen události a stěhování do zvoleného roku.": "By ticking <strong>up to year</strong> and using the slider you show only events and moves up to the chosen year.",
+ "Vedle zvolíte, jestli ukázat <strong>i dřívější</strong> události, nebo <strong>jen ± 10</strong> či <strong>± 25 let</strong>. Tak uvidíte, kde rodina žila v jedné generaci.": "Next to it you choose whether to show <strong>and earlier</strong> events too, or <strong>only ± 10</strong> or <strong>± 25 years</strong>. This way you see where the family lived in one generation.",
+ "Tlačítko <strong>▶</strong> přehraje vývoj rodiny po letech.": "The <strong>▶</strong> button plays the development of the family year by year.",
+ "Pohyb na mapě": "Moving around the map",
+ "Přiblížit a oddálit": "Zoom in and out",
+ "tlačítka <strong>+</strong> a <strong>−</strong>, kolečko myši, klávesy + a −": "the <strong>+</strong> and <strong>−</strong> buttons, the mouse wheel, the + and − keys",
+ "Posunout": "Move",
+ "tažení myší nebo šipky": "dragging with the mouse or the arrow keys",
+ "Vidět zase všechna místa": "See all the places again",
+ "tlačítko <strong>⤢</strong>": "the <strong>⤢</strong> button",
+ "Místo na mapě chybí": "A place is missing from the map",
+ "Nemá souřadnice. Kliknutím na něj v okně mapy otevřete rovnou Správu míst, nebo <a href=\"#mista-souradnice\">doplňte souřadnice všem místům najednou</a>.": "It has no coordinates. Click it in the map window to open the Place manager directly, or <a href=\"#mista-souradnice\">add coordinates to all places at once</a>."
+}

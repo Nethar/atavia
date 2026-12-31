@@ -1,0 +1,2 @@
+Nová funkce: Web a nápověda jsou i v angličtině. Úvodní stránka se otevře podle jazyka prohlížeče, jazyk přepnete vpravo nahoře.
+Nová funkce: Klávesa F1 v anglickém programu otevře nápovědu v angličtině, ve francouzském a portugalském také.

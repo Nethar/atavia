@@ -1,0 +1,20 @@
+{
+ "Stejné vyznání, místo narození nebo bydliště vyplníte celé rodině najednou, bez otevírání jednotlivých karet.": "You can fill in the same religion, place of birth or residence for a whole family at once, without opening individual cards.",
+ "Vyplnit údaj víc osobám": "Filling in a detail for several people",
+ "Otevřete <strong>Úpravy → Hromadné úpravy…</strong>": "Open <strong>Edit → Bulk changes…</strong>",
+ "Na kartě <strong>Vyplnit údaj</strong> vyberte údaj a napište text.": "On the <strong>Fill in a field</strong> tab choose the detail and type the text.",
+ "Vyberte osoby: zaškrtnutím v seznamu, tlačítky, nebo celou <a href=\"#skupiny\">skupinou</a>.": "Select people: by ticking them in the list, with the buttons, or as a whole <a href=\"#skupiny\">group</a>.",
+ "Klikněte na <strong>Vyplnit vybraným</strong>. Číslo v závorce říká, kolika osob se to týká.": "Click <strong>Fill in for selected</strong>. The number in brackets says how many people are affected.",
+ "Okno Hromadné úpravy: údaj Vyznání, text římskokatolické a vybraných 18 osob ze skupiny Rod z Telče": "The Bulk changes window: the detail Religion, the text “římskokatolické” (Roman Catholic) and 18 people selected from the group Rod z Telče",
+ "<strong>Hotovo.</strong> Celou změnu vrátíte jedním <a href=\"#zpet\">Zpět</a>.": "<strong>Done.</strong> You reverse the whole change with a single <a href=\"#zpet\">Undo</a>.",
+ "Místo narození, úmrtí nebo pohřbení, vyznání, národnost, občanství": "Place of birth, death or burial, religion, nationality, citizenship",
+ "zapíše se zvolený text; místo úmrtí a pohřbení se žijícím osobám nevyplní": "the text you chose is entered; the place of death and burial is not filled in for living people",
+ "Bydliště, vzdělání, povolání": "Residence, education, occupation",
+ "přidá se jako další záznam, dosavadní zůstanou": "it is added as another record, the existing ones stay",
+ "Uzamčené osoby se nezmění.": "Locked people are not changed.",
+ "Smazat víc osob": "Deleting several people",
+ "Přejděte na kartu <strong>Smazat osoby</strong>.": "Go to the <strong>Delete people</strong> tab.",
+ "Vyberte osoby stejně jako výše. Zaškrtnutím <strong>jen vybrané</strong> si výběr zkontrolujte.": "Select people in the same way as above. Check the selection by ticking <strong>selected only</strong>.",
+ "Klikněte na <strong>Smazat vybrané</strong> a potvrďte.": "Click <strong>Delete selected</strong> and confirm.",
+ "I smazání vrátíte tlačítkem Zpět.": "A deletion can be reversed with the Undo button too."
+}

@@ -9,6 +9,7 @@
     sk: ["Táto stránka je aj po slovensky.", "Prepnúť do slovenčiny", "Zavrieť"],
     pl: ["Ta strona jest też po polsku.", "Przełącz na polski", "Zamknij"],
     de: ["Diese Seite gibt es auch auf Deutsch.", "Zu Deutsch wechseln", "Schließen"],
+    en: ["This page is also available in English.", "Switch to English", "Close"],
   };
 
   // stejná stránka v ostatních jazycích: jazyk → cesta
@@ -23,20 +24,22 @@
   function remembered() {
     try { return localStorage.getItem(KEY); } catch (e) { return null; }
   }
-  /** První z jazyků prohlížeče, ve kterém web je. */
+  /** První z jazyků prohlížeče, ve kterém web je. Komu web v žádném z nich není (třeba francouzsky), dostane angličtinu. */
   function preferred() {
     var list = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ""];
     for (var i = 0; i < list.length; i++) {
       var l = list[i].toLowerCase().split("-")[0];
       if (pages[l]) return l;
     }
-    return null;
+    return list[0] && pages.en ? "en" : null;
   }
 
   var own = remembered();
   var wanted = pages[own] ? own : preferred();
   // přesměrovává se jen z české úvodní stránky, takže odkaz přímo na jiný jazyk vždy platí a nic se nezacyklí
-  if (home && here === "cs" && wanted && wanted !== "cs") {
+  // vyhledávače se hlásí anglicky, česká úvodní stránka by jim jinak zmizela
+  var robot = /bot|crawl|spider|slurp/i.test(navigator.userAgent || "");
+  if (home && here === "cs" && wanted && wanted !== "cs" && !robot) {
     location.replace(pages[wanted] + location.search + location.hash);
     return;
   }
