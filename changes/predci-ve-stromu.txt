@@ -1,0 +1,1 @@
+Nová funkce: Ve stromu jde zvýraznit přímé předky domovské osoby. Zapíná se v ⚙ Nastavení nad stromem, nezávisle na zvýraznění na kartě a v seznamu osob, a je vidět i v tisku a obrázcích.

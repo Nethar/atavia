@@ -33,7 +33,11 @@ pub struct SingleSize {
 pub fn single_size(store: &Store, options: &SiteOptions) -> Result<SingleSize, StoreError> {
     let options = completed(options);
     let m = model::Model::build(store, &options)?;
-    let mut images = scans::estimate(store, &m)?;
+    let mut images = if options.source_scans {
+        scans::estimate(store, &m)?
+    } else {
+        0
+    };
     for &id in m.media.keys() {
         images += store.media_size(id)?;
     }

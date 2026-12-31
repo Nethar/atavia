@@ -195,16 +195,10 @@ pub(super) fn merge_text(
     }
 }
 
-/// U povolání, vzdělání a obecné události je první řádek popisu její hodnota, zbytek poznámka.
+/// Hlavní údaj a poznámka události (viz `event_note`).
 fn split(kind: &str, description: &str) -> (String, String) {
-    let text = description.trim();
-    if !matches!(kind, "occupation" | "education" | "event") {
-        return (String::new(), text.to_string());
-    }
-    match text.split_once('\n') {
-        Some((head, rest)) => (head.trim().to_string(), rest.trim().to_string()),
-        None => (text.to_string(), String::new()),
-    }
+    let (head, note) = crate::event_note::split(kind, description);
+    (head.to_string(), note.to_string())
 }
 
 /// Je to táž událost, i když má jinou poznámku? (Druhy, kterých může být víc.)

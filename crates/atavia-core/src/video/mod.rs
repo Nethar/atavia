@@ -397,7 +397,9 @@ impl Store {
         };
         for e in &card.events {
             if let Some(y) = year(Some(&e.date)) {
-                let detail = [e.description.trim(), e.place.trim()]
+                let (head, note) = crate::event_note::split(&e.kind, &e.description);
+                let what = if head.is_empty() { note } else { head };
+                let detail = [what, e.place.trim()]
                     .into_iter()
                     .filter(|s| !s.is_empty())
                     .collect::<Vec<_>>()

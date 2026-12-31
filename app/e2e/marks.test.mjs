@@ -27,7 +27,7 @@ writeFileSync(
 );
 
 const CLEAR =
-  "localStorage.removeItem('openLastOnStart'); localStorage.removeItem('recentFiles'); localStorage.removeItem('lineageMarks'); localStorage.removeItem('treeLook');";
+  "localStorage.removeItem('openLastOnStart'); localStorage.removeItem('recentFiles'); localStorage.removeItem('lineageMarks'); localStorage.removeItem('treeLook'); localStorage.removeItem('treeBox');";
 after(async () => {
   await driver?.executeScript(CLEAR).catch(() => {});
   await (driver ? invoke("close_tree", {}) : null)?.catch(() => {});
@@ -65,10 +65,24 @@ const boxes = () =>
       const text = [...g.querySelectorAll("text")].map((t) => t.textContent).join(" ");
       const first = ["Petr", "Jan", "Marie", "Karel", "Anna", "Josef"].find((n) => text.includes(n));
       const box = g.querySelector("rect.box");
-      if (first && box) out[first] = box.classList.contains("young") ? "young" : "";
+      if (first && box) out[first] = ["ancestor", "young"].filter((c) => box.classList.contains(c)).join(" ");
     }
     return out;
   `);
+
+/** Strom jako obrázek (stejná cesta jako tisk a export): PNG v base64. */
+async function printed() {
+  await driver.executeScript(`window.__png = null;
+    navigator.clipboard.write = async (items) => {
+      const bytes = new Uint8Array(await (await items[0].getType("image/png")).arrayBuffer());
+      window.__png = btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(""));
+    };
+    const svg = document.querySelector(".canvas > svg"), r = svg.getBoundingClientRect();
+    svg.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2, clientX: r.left + 8, clientY: r.top + 8 }));`);
+  await click(byText("Kopírovat celý strom", "button"));
+  const png = await driver.wait(() => driver.executeScript("return window.__png"), 10000, "obrázek se nevytvořil");
+  return png;
+}
 
 test("přímí předci domovské osoby a zemřelé děti: vypnuto, zapnutí v Nastavení, karta a strom", async () => {
   await driver.executeScript(CLEAR);
@@ -138,5 +152,28 @@ test("přímí předci domovské osoby a zemřelé děti: vypnuto, zapnutí v Na
   b = await boxes();
   assert.deepEqual([b.Karel, b.Jan, b.Petr], ["", "", ""]);
   assert.equal(JSON.parse(await driver.executeScript("return localStorage.getItem('treeBox')")).youngDead, 15);
+
+  // předci domovské osoby mají ve stromu vlastní volbu, nezávislou na volbě pro kartu
+  const plain = await printed();
+  await click(By.css("[data-option='panel-home-ancestors']"));
+  await driver.wait(async () => (await boxes()).Karel === "ancestor", 10000);
+  b = await boxes();
+  assert.deepEqual([b.Jan, b.Marie, b.Petr, b.Anna], ["ancestor", "ancestor", "", "young"]);
+  assert.equal(JSON.parse(await driver.executeScript("return localStorage.getItem('treeBox')")).homeAncestors, true);
+  assert.equal((await driver.findElements(By.css("[data-note='no-home']"))).length, 0);
+  assert.ok((await printed()) !== plain, "zvýraznění je i v tisku a obrázcích");
+  await click(By.css("button[title='Nastavení']"));
+  await el(By.css("[aria-modal]"));
+  await (await settingsField("marks-ancestors")).click();
+  await (await inModal(byText("Zavřít", "button"))).click();
+  await gone(By.css("[aria-modal]"));
+  await gone(By.css("[data-legend='ancestor']"));
+  assert.equal((await boxes()).Karel, "ancestor", "vypnutí na kartě strom nemění");
+
+  // bez domovské osoby není koho zvýraznit a panel řekne proč
+  await driver.actions().contextClick(await el(listItem("Předek Petr"))).perform();
+  await click(By.xpath("//div[@role='menu']/button[normalize-space(.)='Zrušit domovskou osobu']"));
+  await el(By.css("[data-note='no-home']"));
+  await driver.wait(async () => (await boxes()).Karel === "", 10000);
   await driver.executeScript("localStorage.removeItem('treeBox')");
 });

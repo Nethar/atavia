@@ -340,16 +340,7 @@ fn first<'a>(events: &'a [CardEvent], kind: &str) -> Option<&'a CardEvent> {
 
 /// Text události pro buňku: popis, místo a datum (např. „učitel, Praha (1920–1935)“).
 pub(crate) fn event_text(e: &CardEvent) -> String {
-    let main = [e.description.trim(), e.place.trim()]
-        .into_iter()
-        .filter(|s| !s.is_empty())
-        .collect::<Vec<_>>()
-        .join(", ");
-    match (main.is_empty(), e.date.trim().is_empty()) {
-        (_, true) => main,
-        (true, false) => e.date.trim().to_string(),
-        (false, false) => format!("{main} ({})", e.date.trim()),
-    }
+    crate::event_note::with_place(&e.kind, &e.description, &e.place, &e.date)
 }
 
 fn detail(e: Option<&CardEvent>, kind: &str) -> String {

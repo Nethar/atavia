@@ -7,6 +7,7 @@
   import DateField from "../date-input/DateField.svelte";
   import VerifyNote from "../unverified/VerifyNote.svelte";
   import MapPin from "../places/MapPin.svelte";
+  import { tick } from "svelte";
   import { rowKeys } from "../../rowKeys";
   import type { EventData, Warning } from "../../types";
   import { eventPlace } from "../../eventOrder";
@@ -73,6 +74,18 @@
     citing = next;
   }
 
+  /** Řádky s poznámkou otevřenou odkazem „+ poznámka“, dokud je prázdná (vyplněná je vidět vždy). */
+  let noted = $state(new Set<number>());
+  const hasNote = (i: number) => events[i].description.includes("\n") || noted.has(i);
+  async function addNote(i: number, button: HTMLElement) {
+    const row = button.closest(".period");
+    noted = new Set(noted).add(i);
+    await tick();
+    row?.querySelector<HTMLTextAreaElement>("[data-note] textarea")?.focus();
+  }
+  /** Po změně pořadí by prázdné políčko patřilo k jinému řádku. */
+  const closeNotes = () => (noted = new Set());
+
   /** Šipky ← → chodí po tlačítkách řádku (hvězdička, od–do, prameny, pořadí, odebrání). */
   function toolKeys(e: KeyboardEvent & { currentTarget: HTMLElement }) {
     const step = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0;
@@ -87,6 +100,7 @@
   let focusNext: number | null = null;
   function add() {
     // hned na své místo, aby se řádek po uložení nepřesunul a neztratil kurzor
+    closeNotes();
     const at = eventPlace(events, kind);
     events.splice(at, 0, emptyEvent(kind));
     focusNext = at;
@@ -175,11 +189,13 @@
       {/if}
       {#if second === "place" && events[i].place.trim()}<MapPin place={events[i].place} />{/if}
     </div>
-    {#if second === "place" && events[i].description.includes("\n")}
-      <!-- poznámka k povolání nebo vzdělání, třeba z GEDCOM -->
+    {#if second === "place" && hasNote(i)}
+      <!-- poznámka k povolání nebo vzdělání -->
       <div class="row second" data-note>
         <NoteField bind:value={() => noteLines(events[i].description), (v) => (events[i].description = withNote(events[i].description, v))} placeholder={detailLabel("description")} />
       </div>
+    {:else if second === "place" && events[i].description.trim()}
+      <div class="second"><button class="link" data-add-note onclick={(ev) => addNote(i, ev.currentTarget)}>+ {detailLabel("description")}</button></div>
     {/if}
     {#if events[i].unverified}<div class="second"><VerifyNote bind:event={events[i]} /></div>{/if}
     <!-- na konci pořadí tabulátoru, na obrazovce vpravo od hlavního políčka; tabulátor zastaví jen
@@ -193,9 +209,9 @@
         aria-expanded={citing.has(i)}
         onclick={() => toggleCiting(i)}>📎{#if events[i].citations?.length}&nbsp;{events[i].citations.length}{/if}</button
       >
-      <button class="icon" tabindex="-1" data-tool title={tx().moveUp} disabled={n === 0} onclick={() => move(events, i, -1)}>▲</button>
-      <button class="icon" tabindex="-1" data-tool title={tx().moveDown} disabled={n === rows.length - 1} onclick={() => move(events, i, 1)}>▼</button>
-      <button class="icon" tabindex="-1" data-tool data-row-remove title={tx().remove} onclick={() => events.splice(i, 1)}>✕</button>
+      <button class="icon" tabindex="-1" data-tool title={tx().moveUp} disabled={n === 0} onclick={() => { closeNotes(); move(events, i, -1); }}>▲</button>
+      <button class="icon" tabindex="-1" data-tool title={tx().moveDown} disabled={n === rows.length - 1} onclick={() => { closeNotes(); move(events, i, 1); }}>▼</button>
+      <button class="icon" tabindex="-1" data-tool data-row-remove title={tx().remove} onclick={() => { closeNotes(); events.splice(i, 1); }}>✕</button>
     </div>
     {#if citing.has(i) || events[i].citations?.length}
       <div class="second citations" data-record-zone>

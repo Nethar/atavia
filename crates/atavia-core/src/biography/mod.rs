@@ -13,6 +13,7 @@ pub(crate) mod scans;
 
 pub use book::{BookDirection, BookEstimate, BookOptions, BookProgress, BookStep};
 
+use crate::event_note::{first_line, one_line, sentences, with_place};
 use std::collections::{HashMap, HashSet};
 
 use rusqlite::OptionalExtension;
@@ -249,7 +250,7 @@ fn date_note(text: &str) -> String {
 
 /// Bydliště s poznámkou za obcí: „Brno, Dlouhá 12“.
 fn residence(e: &CardEvent) -> String {
-    let (place, note) = (e.place.trim(), e.description.trim());
+    let (place, note) = (e.place.trim(), first_line(&e.description));
     if place.is_empty() || place == note {
         note.to_string()
     } else if note.is_empty() {
@@ -854,12 +855,33 @@ impl<'a> Writer<'a> {
 
         // ── vzdělání, povolání, bydliště, další události ──
         let mut para = Vec::new();
+        // poznámka pod názvem povolání, školy nebo u bydliště: samostatné věty za výčtem;
+        // je-li ve výčtu víc položek, uvede je název („Kovář: Vyučen u otce.“)
+        let notes_of = |kind: &str| -> Vec<String> {
+            let items: Vec<&CardEvent> = card.events.iter().filter(|e| e.kind == kind).collect();
+            items
+                .iter()
+                .filter_map(|e| {
+                    let (_, note) = e.description.trim().split_once('\n')?;
+                    let text = sentences(note);
+                    let name = match kind {
+                        "residence" => residence(e),
+                        _ => first_line(&e.description).to_string(),
+                    };
+                    Some(if items.len() > 1 {
+                        format!("{}: {text}", capitalize_first(&name))
+                    } else {
+                        text
+                    })
+                })
+                .collect()
+        };
         let descriptions = |kind: &str| -> Vec<String> {
             card.events
                 .iter()
                 .filter(|e| e.kind == kind)
                 .filter_map(|e| {
-                    let d = e.description.trim();
+                    let d = first_line(&e.description);
                     let p = e.place.trim();
                     match (d.is_empty(), p.is_empty()) {
                         (true, true) => None,
@@ -873,15 +895,17 @@ impl<'a> Writer<'a> {
         let education = descriptions("education");
         if !education.is_empty() {
             para.push(tr!("bio.education", what = join_and(education)));
+            para.extend(notes_of("education"));
         }
         let jobs: Vec<String> = card
             .events
             .iter()
             .filter(|e| e.kind == "occupation" && !e.description.trim().is_empty())
-            .map(|e| e.description.trim().to_string())
+            .map(|e| first_line(&e.description).to_string())
             .collect();
         if !jobs.is_empty() {
             para.push(trs!("bio.occupation", sex, what = join_and(jobs)));
+            para.extend(notes_of("occupation"));
         }
         let places: Vec<String> = card
             .events
@@ -899,6 +923,7 @@ impl<'a> Writer<'a> {
             .collect();
         if !places.is_empty() {
             para.push(tr!("bio.residence", list = join_and(places)));
+            para.extend(notes_of("residence"));
         }
         for a in &card.attributes {
             if matches!(a.kind.as_str(), "religion" | "nationality") && !a.value.trim().is_empty() {
@@ -925,6 +950,7 @@ impl<'a> Writer<'a> {
             let (date, place) = when_where(e);
             let label = crate::i18n::event_label(&e.kind);
             let description = e.description.trim();
+            // víceřádková poznámka: samostatné věty za údaji události
             // obecná událost: název je první řádek popisu („Zvolení králem 11. 7. 1346 …“),
             // další řádky jsou samostatné věty za ním
             let (label, more) = match (e.kind.as_str(), description) {
@@ -933,6 +959,7 @@ impl<'a> Writer<'a> {
                     let (name, more) = d.split_once('\n').unwrap_or((d, ""));
                     (name.trim().trim_end_matches('.').to_string(), more.trim())
                 }
+                (_, d) if d.contains('\n') => (label, d),
                 (_, d) => (format!("{label} ({d})"), ""),
             };
             // jen osoby bez data a místa: „Biřmování. Biřmoval …“
@@ -943,12 +970,7 @@ impl<'a> Writer<'a> {
             let s = tr!("bio.event", label = label, date = date, place = place);
             para.push(self.sentence(s, Some(e.id)));
             if !more.is_empty() {
-                let end = if more.ends_with(['.', '!', '?']) {
-                    ""
-                } else {
-                    "."
-                };
-                para.push(format!("{more}{end}"));
+                para.push(sentences(more));
             }
             para.extend(people);
         }
@@ -1128,7 +1150,7 @@ impl Store {
                     .map_err(StoreError::from)?;
                 Ok(row
                     .map(|(d, p)| {
-                        [d.trim(), p.trim()]
+                        [one_line(&d).as_str(), p.trim()]
                             .into_iter()
                             .filter(|s| !s.is_empty())
                             .collect::<Vec<_>>()
@@ -1180,13 +1202,18 @@ fn timeline(card: &PersonCard, relatives_detail: &RelativeDetails) -> Vec<Timeli
     let age = |date: &str| years_between(born?, date, age_between).map(Years::count);
     let detail = |e: &CardEvent| {
         if e.kind == "residence" {
-            return residence(e);
+            let more = e
+                .description
+                .trim()
+                .split_once('\n')
+                .map(|(_, m)| one_line(m));
+            return [residence(e)]
+                .into_iter()
+                .chain(more)
+                .collect::<Vec<_>>()
+                .join(" · ");
         }
-        [e.description.trim(), e.place.trim()]
-            .into_iter()
-            .filter(|s| !s.is_empty())
-            .collect::<Vec<_>>()
-            .join(", ")
+        with_place(&e.kind, &e.description, &e.place, "")
     };
     let mut push = |date: &str, text: String, detail: String, own: bool| {
         let Some(sort) = timeline_key(date) else {

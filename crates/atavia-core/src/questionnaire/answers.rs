@@ -229,7 +229,7 @@ fn person_value(card: &PersonCard, field: &str) -> String {
         "death_date" => ev("death", false),
         "death_place" => ev("death", true),
         "occupation" => event(card, "occupation")
-            .map(|e| e.description.clone())
+            .map(|e| crate::event_note::first_line(&e.description).to_string())
             .unwrap_or_default(),
         _ => String::new(),
     }
@@ -697,7 +697,11 @@ fn set_field(data: &mut PersonData, field: &str, value: &str) {
         "death_date" => set_event(&mut data.events, "death", false, value),
         "death_place" => set_event(&mut data.events, "death", true, value),
         "occupation" => match data.events.iter_mut().find(|e| e.kind == "occupation") {
-            Some(e) => e.description = value.into(),
+            // poznámka pod povoláním zůstane
+            Some(e) => {
+                let (_, note) = crate::event_note::split("occupation", &e.description);
+                e.description = format!("{value}\n{note}").trim_end().to_string();
+            }
             None => data.events.push(EventData {
                 kind: "occupation".into(),
                 description: value.into(),

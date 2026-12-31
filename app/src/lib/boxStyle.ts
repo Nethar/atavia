@@ -6,7 +6,7 @@ import { t } from "./i18n";
 import { BOX_H, BOX_W, splitName, years, type Edge, type Layout } from "./treeLayout";
 import type { PersonRef } from "./types";
 import { nameMode } from "./nameDisplay.svelte";
-import { diedYoung } from "./features/marks/marks.svelte";
+import { diedYoung, isHomeAncestor } from "./features/marks/marks.svelte";
 import { measuredFamily, treeFont, type TreeFont } from "./features/tree-font/fonts.svelte";
 
 export interface BoxLine {
@@ -31,6 +31,8 @@ export interface BoxStyle {
   wedding: string[];
   /** Děti zemřelé mladší než tolik let menší a šedě (chybí = vypnuto). */
   youngDead?: number;
+  /** Zvýraznit přímé předky domovské osoby (výchozí vypnuto; nezávisí na volbě pro kartu a seznam). */
+  homeAncestors?: boolean;
   /** Boxy každé druhé generace s jemně odlišným pozadím (výchozí vypnuto). */
   altGen?: boolean;
   /**
@@ -161,6 +163,7 @@ export function normalizeStyle(raw: unknown): BoxStyle {
     // uložený vzhled má popisek svatby vždy (i prázdný), chybí jen u výchozího
     wedding: Array.isArray(s.wedding) ? s.wedding.filter((l) => typeof l === "string").slice(0, 2) : [...DEFAULT_BOX.wedding],
     ...(youngLimit(s.youngDead) ? { youngDead: youngLimit(s.youngDead) } : {}),
+    ...(s.homeAncestors ? { homeAncestors: true } : {}),
     ...(s.altGen ? { altGen: true } : {}),
     ...(altColors(s.altColors) ? { altColors: altColors(s.altColors) } : {}),
     ...(treeFont(s.font) ? { font: treeFont(s.font) } : {}),
@@ -555,6 +558,7 @@ export function decorate(layout: Layout, style: BoxStyle, d: Details): Layout {
     nodes: layout.nodes.map((n) => ({
       ...n,
       young: !!style.youngDead && !!diedYoung(n.person.id, style.youngDead),
+      homeAncestor: !!style.homeAncestors && isHomeAncestor(n.person.id),
       ...genLook(style, n.gen),
       lines: personLines(n.person, d.people.get(n.person.id), style, n.w ?? layout.boxW),
     })),
