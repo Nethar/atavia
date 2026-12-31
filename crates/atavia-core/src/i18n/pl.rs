@@ -86,6 +86,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("history.change_ident", "zmiana identyfikatora osoby"),
     ("history.reorder_partners", "zmiana kolejności partnerów"),
     ("history.edit_union", "edycja związku"),
+    ("history.delete_union", "usunięcie związku osoby"),
     ("history.rename_tree", "zmiana nazwy drzewa"),
     // ── wspólne ──
     ("common.no_name", "(bez imienia)"),
@@ -311,6 +312,10 @@ pub const TEXTS: &[(&str, &str)] = &[
         "Osoba jest swoim własnym przodkiem. Któryś rodzic jest dołączony błędnie.",
     ),
     ("edit.union_not_person", "Związek nie należy do tej osoby."),
+    (
+        "edit.union_has_children",
+        "Związek ma dzieci, nie można go usunąć.",
+    ),
     // ── czas trwania ──
     ("time.years#one", "{n} rok"),
     ("time.years#few", "{n} lata"),

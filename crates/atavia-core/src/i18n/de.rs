@@ -154,6 +154,7 @@ pub const TEXTS: &[(&str, &str)] = &[
         "Änderung der Reihenfolge der Partner",
     ),
     ("history.edit_union", "Bearbeitung der Verbindung"),
+    ("history.delete_union", "Löschen der Verbindung von"),
     ("history.rename_tree", "Umbenennung des Stammbaums"),
     ("common.no_name", "(ohne Namen)"),
     ("common.unknown_partner", "unbekannter Partner"),
@@ -313,6 +314,10 @@ pub const TEXTS: &[(&str, &str)] = &[
     (
         "edit.union_not_person",
         "Die Verbindung gehört nicht zu dieser Person.",
+    ),
+    (
+        "edit.union_has_children",
+        "Die Verbindung hat Kinder und kann nicht gelöscht werden.",
     ),
     ("time.years#one", "{n} Jahr"),
     ("time.years#other", "{n} Jahre"),

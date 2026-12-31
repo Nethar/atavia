@@ -81,6 +81,7 @@
   import { tx as marksTx } from "./features/marks/texts";
   import type { Feature } from "./features/types";
   import { cardName } from "./features/card-name/state.svelte";
+  import { announceDeleted } from "./deleted.svelte";
   import MiniTree from "./features/mini-tree/MiniTree.svelte";
   import { focusOf } from "./features/portrait-focus/focus.svelte";
   import { imageStyle } from "./features/portrait-focus/geometry";
@@ -240,13 +241,14 @@
     if (c) await run(c.cmd, c.args);
   }
 
-  async function run<T>(cmd: string, args: Record<string, unknown>, goTo?: (v: T) => number | undefined) {
+  async function run<T>(cmd: string, args: Record<string, unknown>, goTo?: (v: T) => number | undefined, done?: (edited: Edited<T>) => void) {
     try {
       const edited = await trackSave(
         () => ({ title: displayName(p), lines: [] }),
         () => invoke<Edited<T>>(cmd, args),
       );
       onchanged(edited as Edited<unknown>, goTo?.(edited.value));
+      done?.(edited);
       return true;
     } catch (e) {
       onerror((e as UiError).message ?? String(e));
@@ -436,6 +438,11 @@
     return ok;
   }
 
+
+  /** Smaže svazek s neznámým partnerem a bez dětí (třeba po smazané duplicitní osobě). */
+  async function deleteUnion(u: Union) {
+    await run("delete_union", { family: u.family_id }, undefined, (e) => announceDeleted(t().card.deletedUnion, e));
+  }
 
   const p = $derived(card.person);
   let head = $state<HTMLElement | null>(null);
@@ -837,7 +844,10 @@
           {:else}
             <div class="placeholder">
               {t().card.unknownPartner}
-              {#if !locked}<button class="link" onclick={() => startSetPartner(u)}>{t().card.fillPartner}</button>{/if}
+              {#if !locked}
+                <button class="link" onclick={() => startSetPartner(u)}>{t().card.fillPartner}</button>
+                {#if !u.children.length}<button class="link" onclick={() => deleteUnion(u)}>{t().card.deleteUnion}</button>{/if}
+              {/if}
             </div>
           {/if}
           {#if u.events.length}{@render events(u.events)}{/if}

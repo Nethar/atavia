@@ -327,6 +327,8 @@ const messages: Translation = {
     idLabel: "Identificador (ID)",
     idHint: "Tem de ser único na árvore. Um campo vazio repõe o número predefinido.",
     fillPartner: "indicar o parceiro",
+    deleteUnion: "eliminar a união",
+    deletedUnion: "união com cônjuge desconhecido",
     changePartner: "Mudar de parceiro",
     changePartnerShort: "mudar de parceiro",
     changePartnerTitle: "Substituir o parceiro desta união; o casamento e os filhos mantêm-se",

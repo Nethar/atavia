@@ -962,6 +962,12 @@ fn update_family(
     })
 }
 
+/// Smaže svazek s neznámým partnerem a bez dětí i s jeho událostmi.
+#[tauri::command]
+fn delete_union(family: i64, state: State<AppState>) -> Result<Edited<()>, UiError> {
+    mutate(&state, |s| s.delete_union(family))
+}
+
 #[tauri::command]
 fn set_tree_name(name: String, state: State<AppState>) -> Result<Edited<()>, UiError> {
     mutate(&state, |s| s.set_tree_name(&name))
@@ -1465,6 +1471,7 @@ pub fn run() {
             assign_children,
             set_father_unknown,
             update_family,
+            delete_union,
             move_union,
             list_backups,
             restore_backup,

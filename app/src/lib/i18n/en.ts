@@ -326,6 +326,8 @@ const messages: Translation = {
     idLabel: "ID",
     idHint: "Must be unique within the tree. Leave empty to restore the default number.",
     fillPartner: "add partner",
+    deleteUnion: "delete relationship",
+    deletedUnion: "relationship with an unknown partner",
     changePartner: "Change partner",
     changePartnerShort: "change partner",
     changePartnerTitle: "Replace the partner in this union; the marriage and children stay",

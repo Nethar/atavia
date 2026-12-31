@@ -1,0 +1,2 @@
+Vylepšení: Svazek s neznámým partnerem a bez dětí, který zbyl třeba po smazané duplicitní osobě, jde na kartě odstranit odkazem smazat svazek.
+Oprava: Po odebrání poslední události takový svazek z karty sám zmizí, dřív na ní zůstal prázdný.
