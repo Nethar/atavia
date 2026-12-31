@@ -490,6 +490,7 @@ impl Store {
                 embedded_media: true,
                 linked_media: true,
                 private_living: false,
+                without_research: false,
                 media_dir: String::new(),
             },
             &layout.primary,
