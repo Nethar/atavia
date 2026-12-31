@@ -438,17 +438,41 @@ fn sorted(mut scored: Vec<(i64, &Entry)>, limit: usize) -> Vec<GazetteerHit> {
         .collect()
 }
 
-/// Je název obcí ze seznamu obcí (hlavní nebo další název, bez ohledu na diakritiku)?
-pub fn is_known_town(name: &str) -> bool {
+/// Obce a jejich části daného názvu (hlavního nebo dalšího, bez ohledu na diakritiku)
+/// ze zemí, kde uživatel pátrá; okresy a kraje ne.
+fn towns(name: &str) -> impl Iterator<Item = &'static GazetteerHit> {
     let key = fold(name.trim());
-    !key.is_empty()
-        && (index().by_key.contains_key(&key) || {
-            let wanted = WANTED.load(Ordering::Relaxed);
-            FOREIGN
-                .iter()
-                .enumerate()
-                .any(|(i, c)| wanted & (1 << i) > 0 && c.index().by_key.contains_key(&key))
+    let wanted = WANTED.load(Ordering::Relaxed);
+    let foreign = FOREIGN
+        .iter()
+        .enumerate()
+        .filter(move |(i, _)| wanted & (1 << i) > 0)
+        .map(|(_, c)| c.index());
+    std::iter::once(index())
+        .chain(foreign)
+        .flat_map(move |idx| {
+            let found = idx.by_key.get(&key).map_or(&[][..], Vec::as_slice);
+            found.iter().map(|&i| &idx.entries[i].hit)
         })
+        .filter(|h| matches!(h.kind.as_str(), "town" | "village" | "part"))
+}
+
+/// Je název obcí ze seznamu obcí (hlavní nebo další název, bez ohledu na diakritiku)?
+/// Okres ani kraj obcí není.
+pub fn is_known_town(name: &str) -> bool {
+    towns(name).next().is_some()
+}
+
+/// Leží obec `town` podle seznamu obcí v okrese `district` („Hořice“, „Jičín“)? Části obcí
+/// se nepočítají: „Kročehlavy“ leží i v samotném Kladně.
+pub(super) fn is_town_in_district(town: &str, district: &str) -> bool {
+    let bare = |name: &str| {
+        let name = fold(name.trim());
+        name.strip_prefix("okres ")
+            .map_or(name.clone(), str::to_owned)
+    };
+    let district = bare(district);
+    towns(town).any(|h| h.kind != "part" && bare(&h.district) == district)
 }
 
 /// Oddělí od názvu místa číslo domu: „Sloupnice 303“, „Sloupnice č.p. 303“,

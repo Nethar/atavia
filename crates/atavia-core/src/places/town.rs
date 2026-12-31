@@ -1,9 +1,10 @@
 //! Obec, pod kterou místo patří: pro seskupení ve Správě míst a pro web („jen obce“).
 //!
-//! Obec se pozná (1) z nadřazeného místa („Leží v“), když to není stát, kraj ani okres;
+//! Obec se pozná (1) z nadřazeného místa („Leží v“), když to obec opravdu je: má druh město
+//! nebo vesnice, anebo druh nemá a jeho název je obec (viz [`town_above`]);
 //! (2) jinak z názvu: rozdělí se podle čárek a vezme se první část, kterou zná seznam
-//! obcí, přednostně část bez čísla domu („Dykova 946, Hradec
-//! Králové“ → Hradec Králové); název, který končí číslem domu, dá obec i bez seznamu
+//! obcí, přednostně část bez čísla domu („Dykova 946, Hradec Králové“ → Hradec Králové);
+//! název, který končí číslem domu, dá obec i bez seznamu
 //! („Bratrouchov, č. 41“ → Bratrouchov); (3) jinak je místo samo sobě obcí.
 
 use std::collections::HashMap;
@@ -11,12 +12,15 @@ use std::collections::HashMap;
 use rusqlite::params;
 use serde::Serialize;
 
-use super::gazetteer::{is_known_town, is_place_name, split_house_number};
+use super::gazetteer::{is_known_town, is_place_name, is_town_in_district, split_house_number};
 use super::{find_place, merge_into};
 use crate::store::{Store, StoreError};
 
 /// Druhy nadřazených míst, které obcí nejsou.
 pub(super) const ABOVE_TOWN: [&str; 3] = ["country", "region", "district"];
+
+/// Druhy míst, které obcí jsou.
+const TOWN: [&str; 2] = ["town", "village"];
 
 /// Obec z názvu místa (bez ohledu na nadřazené místo), nebo `None`, když se nepozná.
 pub fn town_of(name: &str) -> Option<String> {
@@ -46,6 +50,47 @@ pub fn town_of(name: &str) -> Option<String> {
         .filter(|b| is_place_name(b))
 }
 
+/// Místo rodokmenu: název, druh (prázdný = nevyplněný) a nadřazené místo.
+struct Node {
+    name: String,
+    kind: String,
+    parent: Option<i64>,
+}
+
+/// Obec podle nadřazených míst, nebo `None`, když mezi nimi žádná není.
+///
+/// Nadřazené místo bez druhu se bere jako obec, jen když ho tak zná seznam obcí. Název okresu
+/// bývá i název města („Jičín“): leží-li obec z názvu místa v tom okrese („Husova 5, Hořice“),
+/// je nadřazené místo okres.
+fn town_above(place: &Node, places: &HashMap<i64, Node>) -> Option<String> {
+    let own = town_of(&place.name);
+    let own_is_town = TOWN.contains(&place.kind.as_str());
+    let mut part = None;
+    // omezení počtu kroků: zacyklená nadřazená místa
+    let above = std::iter::successors(places.get(&place.parent?), |n| places.get(&n.parent?));
+    for n in above.take(30) {
+        match n.kind.as_str() {
+            kind if TOWN.contains(&kind) => return Some(n.name.clone()),
+            kind if ABOVE_TOWN.contains(&kind) => break,
+            "" if !own_is_town => {
+                let town = town_of(&n.name).filter(|t| {
+                    let own = own.as_deref().unwrap_or(&place.name);
+                    !is_town_in_district(own, t)
+                });
+                if town.is_some() {
+                    return town;
+                }
+            }
+            "part" => part = part.or(Some(n)),
+            _ => {}
+        }
+    }
+    // část obce, u které obec není uvedená; obec napsaná za čárkou („Husova 5, Praha“) má přednost
+    let named = place.name.contains(',') && own.is_some_and(|t| is_known_town(&t));
+    part.filter(|_| !named)
+        .map(|n| town_of(&n.name).unwrap_or_else(|| n.name.clone()))
+}
+
 /// Obec místa ve Správě míst.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct PlaceTown {
@@ -72,30 +117,28 @@ impl Store {
         let mut stmt = self
             .conn
             .prepare("SELECT id, name, coalesce(kind, ''), parent FROM place")?;
-        let rows: Vec<(i64, String, String, Option<i64>)> = stmt
-            .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))?
+        let places: HashMap<i64, Node> = stmt
+            .query_map([], |r| {
+                Ok((
+                    r.get(0)?,
+                    Node {
+                        name: r.get(1)?,
+                        kind: r.get(2)?,
+                        parent: r.get(3)?,
+                    },
+                ))
+            })?
             .collect::<Result<_, _>>()?;
-        let by_id: HashMap<i64, (&str, &str)> = rows
+        Ok(places
             .iter()
-            .map(|(id, name, kind, _)| (*id, (name.as_str(), kind.as_str())))
-            .collect();
-        Ok(rows
-            .iter()
-            .map(|(id, name, _, parent)| {
-                let parent = parent
-                    .and_then(|p| by_id.get(&p))
-                    .filter(|(_, kind)| !ABOVE_TOWN.contains(kind));
-                match parent {
-                    Some((town, _)) => PlaceTown {
-                        place: *id,
-                        town: (*town).to_owned(),
-                        by_parent: true,
-                    },
-                    None => PlaceTown {
-                        place: *id,
-                        town: town_of(name).unwrap_or_else(|| name.clone()),
-                        by_parent: false,
-                    },
+            .map(|(id, place)| {
+                let above = town_above(place, &places);
+                PlaceTown {
+                    place: *id,
+                    by_parent: above.is_some(),
+                    town: above
+                        .or_else(|| town_of(&place.name))
+                        .unwrap_or_else(|| place.name.clone()),
                 }
             })
             .collect())

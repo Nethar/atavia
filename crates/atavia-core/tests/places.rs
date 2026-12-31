@@ -579,3 +579,65 @@ fn towns_group_and_rename_in_one_step() {
     assert_eq!(birth_place(&s, b), "Hořice v Podkrkonoší");
     assert_eq!(birth_place(&s, c), "Husova 5, Hořice");
 }
+
+/// Nadřazené místo je obcí, jen když jí opravdu je; okres bez druhu ani s druhem ne.
+#[test]
+fn district_above_is_not_a_town() {
+    let town = |name: &str, kind: &str, above: &[(&str, &str)]| {
+        let mut s = Store::in_memory().unwrap();
+        let mut parent = None;
+        for (name, kind) in above.iter().rev().chain([&(name, kind)]) {
+            let data = PlaceData {
+                name: (*name).into(),
+                kind: (*kind).into(),
+                parent,
+                ..Default::default()
+            };
+            parent = Some(s.add_place(&data).unwrap());
+        }
+        let towns = s.place_towns().unwrap();
+        let t = towns.iter().find(|t| Some(t.place) == parent).unwrap();
+        (t.town.clone(), t.by_parent)
+    };
+    let own = |t: &str| (t.to_owned(), false);
+    let above = |t: &str| (t.to_owned(), true);
+
+    // okres a kraj, s druhem i bez něj, i když se okres jmenuje jako město
+    for (name, kind) in [
+        ("okres Jičín", ""),
+        ("Okres Jičín", ""),
+        ("Jičín", "district"),
+        ("Jičín", ""),
+        ("Královéhradecký kraj", ""),
+        ("Královéhradecký", ""),
+    ] {
+        let parent = [(name, kind)];
+        assert_eq!(town("Husova 5, Hořice", "", &parent), own("Hořice"));
+        assert_eq!(town("Hořice", "", &parent), own("Hořice"));
+    }
+    assert_eq!(town("Lhotka", "village", &[("Jičín", "")]), own("Lhotka"));
+    // okres jen v názvu místa obcí také není
+    let name = "Neznámá samota, okres Bardejov";
+    assert_eq!(town(name, "", &[]), own(name));
+
+    // obec: podle druhu, nebo ze seznamu obcí
+    assert_eq!(
+        town("Dům 5", "", &[("Horní Vymyšlená", "village")]),
+        above("Horní Vymyšlená")
+    );
+    assert_eq!(town("Husova 5", "", &[("Jičín", "")]), above("Jičín"));
+    assert_eq!(
+        town("Husova 5", "", &[("Jičín", ""), ("okres Jičín", "")]),
+        above("Jičín")
+    );
+    // část obce: rozhoduje obec, ve které leží
+    assert_eq!(
+        town("Husova 5", "", &[("Žižkov", "part"), ("Praha", "town")]),
+        above("Praha")
+    );
+    assert_eq!(town("Husova 5", "", &[("Žižkov", "part")]), above("Žižkov"));
+    assert_eq!(
+        town("Husova 5, Hořice", "", &[("Žižkov", "part")]),
+        own("Hořice")
+    );
+}
