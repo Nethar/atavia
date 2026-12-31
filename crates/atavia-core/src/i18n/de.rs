@@ -1149,6 +1149,23 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("web.nav.more", "Mehr"),
     ("web.nav.people", "Personen"),
     ("web.nav.lineages", "Stämme"),
+    ("web.lineages.by_lineage", "Nach Stämmen"),
+    ("web.lineages.by_generation", "Nach Generationen"),
+    ("web.lineages.nth", "{n}. Generation"),
+    (
+        "web.lineages.note",
+        "Nachkommen nach Generationen. Zweige lassen sich mit einem Klick auf den Pfeil ein- und ausklappen; ein Zweig, der schon in einem anderen Stamm steht, ist zunächst eingeklappt.",
+    ),
+    ("web.lineages.expand", "Alle ausklappen"),
+    ("web.lineages.collapse", "Alle einklappen"),
+    (
+        "web.lineages.empty",
+        "Auf dieser Website sind keine Personen.",
+    ),
+    (
+        "web.lineages.generations_note",
+        "Alle Personen nach ihrer Generation gegenüber {name} (1. Generation); Verwandte außerhalb der direkten Linie stehen in derselben Generation wie ihre Altersgenossen darin. Ein Klick auf die Nummer wählt eine Generation aus, ein weiterer zeigt wieder alle.",
+    ),
     ("web.nav.table", "Tabelle"),
     ("web.nav.tree", "Baum"),
     ("web.nav.places", "Orte"),

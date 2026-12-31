@@ -706,8 +706,15 @@ fn hierarchy_page(c: &Ctx) -> SiteFile {
         c.o.main_person
             .filter(|id| m.index.contains_key(id))
             .or_else(|| roots.first().copied());
-    let mut s = String::from(
-        r##"<h1>Rody</h1><div class="view-switch" role="tablist"><a role="tab" href="#rody" data-view="rody" aria-selected="true">Podle rodů</a><a role="tab" href="#generace" data-view="generace" aria-selected="false">Podle generací</a></div><div class="view" id="rody"><p class="note">Potomci po generacích. Větve lze sbalit a rozbalit kliknutím na šipku; větev, která už je v jiném rodu, je zpočátku sbalená.</p><div class="toolbar"><button data-details="open">Rozbalit vše</button><button data-details="close">Sbalit vše</button></div><div class="hierarchy">"##,
+    let title = tr!("web.nav.lineages");
+    let mut s = format!(
+        r##"<h1>{}</h1><div class="view-switch" role="tablist"><a role="tab" href="#rody" data-view="rody" aria-selected="true">{}</a><a role="tab" href="#generace" data-view="generace" aria-selected="false">{}</a></div><div class="view" id="rody"><p class="note">{}</p><div class="toolbar"><button data-details="open">{}</button><button data-details="close">{}</button></div><div class="hierarchy">"##,
+        h(&title),
+        h(&tr!("web.lineages.by_lineage")),
+        h(&tr!("web.lineages.by_generation")),
+        h(&tr!("web.lineages.note")),
+        h(&tr!("web.lineages.expand")),
+        h(&tr!("web.lineages.collapse")),
     );
     let mut lineages = Lineages::new(c, REPEATED_LIMIT);
     for id in roots {
@@ -716,7 +723,7 @@ fn hierarchy_page(c: &Ctx) -> SiteFile {
     s.push_str(&lineages.finish());
     s.push_str("</div></div>");
     generations_view(c, center, &mut s);
-    c.page("rody.html", "rody.html", "Rody", "hierarchy-page", &s)
+    c.page("rody.html", "rody.html", &title, "hierarchy-page", &s)
 }
 
 /// Generace osob webu vůči hlavní osobě: 0 = generace hlavní osoby (i sourozenci,
@@ -753,9 +760,9 @@ fn generations(m: &Model, center: PersonId) -> HashMap<PersonId, i32> {
 /// Název generace: hlavní osoba je v 1. generaci, rodiče ve 2. …; potomci zvlášť.
 fn generation_label(g: i32) -> (String, String) {
     if g >= 0 {
-        (format!("{}. generace", g + 1), format!("{}", g + 1))
+        (tr!("web.lineages.nth", n = g + 1), format!("{}", g + 1))
     } else {
-        (format!("{}. generace potomků", -g), format!("+{}", -g))
+        (tr!("generation.descendants", n = -g), format!("+{}", -g))
     }
 }
 
@@ -764,7 +771,11 @@ fn generation_label(g: i32) -> (String, String) {
 fn generations_view(c: &Ctx, center: Option<PersonId>, s: &mut String) {
     s.push_str(r#"<div class="view" id="generace" hidden>"#);
     let Some(center) = center else {
-        s.push_str(r#"<p class="note">Na webu nejsou žádné osoby.</p></div>"#);
+        let _ = write!(
+            s,
+            r#"<p class="note">{}</p></div>"#,
+            h(&tr!("web.lineages.empty"))
+        );
         return;
     };
     let level = generations(c.m, center);
@@ -778,9 +789,11 @@ fn generations_view(c: &Ctx, center: Option<PersonId>, s: &mut String) {
         c.m.person(center)
             .map(|p| person_link(&p.card.person))
             .unwrap_or_default();
+    // jméno je odkaz, proto se vkládá až do zabezpečeného textu
+    let note = h(&tr!("web.lineages.generations_note", name = "\u{1}")).replace('\u{1}', &name);
     let _ = write!(
         s,
-        r#"<p class="note">Všechny osoby podle generace vůči osobě {name} (1. generace); příbuzní mimo přímou linii jsou ve stejné generaci jako jejich vrstevníci v ní. Číslem generace ji vyberete, dalším klepnutím ukážete zase všechny.</p><nav class="letters gen-nav">"#
+        r#"<p class="note">{note}</p><nav class="letters gen-nav">"#
     );
     for g in by_gen.keys().rev() {
         let (title, short) = generation_label(*g);
