@@ -20,7 +20,23 @@ const MOVABLE_EC = new RegExp(`[${VOWEL}]${CONSONANT}ec$`);
 /** Příjmení na -el, kterým e vypadává (Kysel → Kyselová ho nechává). */
 const MOVABLE_EL = new Set(["havel", "pavel", "karel", "kozel", "orel"]);
 
-/** Ženská podoba příjmení (Novák → Nováková, Novotný → Novotná, Čierny → Čierna, Vrabec → Vrabcová). */
+/** Polské přídavné jméno (Kowalski, Wysocki, Zawadzki): žena má -ska, -cka, -dzka. */
+const POLISH_ADJECTIVE = /(?:[sc]k|dzk)i$/;
+/** Ženský tvar k němu. Mužská příjmení Laska nebo Placka mezi ně nepatří. */
+const POLISH_FEMALE = /(?:.{2}[jlłmnńrw]sk|.{4,}[sc]k|dzk)a$/;
+/** Písmena, která má jen polština: takové příjmení (Zięba, Wałęsa) se u ženy nemění. */
+const POLISH_LETTER = /[ąęłńśźżć]/;
+/** Písmena, která polština nemá: Novák i v polském programu → Nováková. */
+const CZECH_LETTER = /[áéíýúůěščřžďťňľĺŕäô]/;
+
+let polish: () => boolean = () => false;
+
+/** Kdy se řídit polskými zvyklostmi (Nowak je i žena); nastavuje hlavní okno. */
+export function usePolishWhen(when: () => boolean): void {
+  polish = when;
+}
+
+/** Ženská podoba příjmení (Novák → Nováková, Novotný → Novotná, Čierny → Čierna, Vrabec → Vrabcová, Kowalski → Kowalska). */
 export function femaleSurname(surname: string): string {
   const s = surname.trim();
   const lower = s.toLowerCase();
@@ -28,6 +44,8 @@ export function femaleSurname(surname: string): string {
   if (s.length > 1 && s !== lower && s === s.toUpperCase()) return femaleSurname(lower).toUpperCase();
   // přídavná jména na -í (Krejčí, Jarní) mají stejný tvar pro muže i ženy
   if (!s || /[áí]$/.test(lower)) return s;
+  if (POLISH_ADJECTIVE.test(lower)) return s.slice(0, -1) + "a";
+  if (POLISH_LETTER.test(lower) || (polish() && !CZECH_LETTER.test(lower))) return s;
   if (s.endsWith("ý")) return s.slice(0, -1) + "á";
   if (SLOVAK_ADJECTIVE.test(lower)) return s.slice(0, -1) + "a";
   // pohyblivé e: Kurek → Kurková, Hájek → Hájková (krátká jako Bek beze změny)
@@ -46,7 +64,7 @@ export function femaleSurname(surname: string): string {
 export function maleSurname(surname: string): string {
   const s = surname.trim();
   const slovak = /a$/i.test(s) && SLOVAK_ADJECTIVE.test(s.slice(0, -1).toLowerCase() + "y");
-  return /á$/i.test(s) || slovak ? "" : s;
+  return /(?:á|ówna)$/i.test(s) || slovak || POLISH_FEMALE.test(s.toLowerCase()) ? "" : s;
 }
 
 /** Možné mužské tvary k ženskému příjmení, malými písmeny; stejné má jádro (`male_forms`). */
@@ -60,6 +78,9 @@ function maleForms(female: string): string[] {
     return out;
   }
   if (s.endsWith("á")) return [s.slice(0, -1) + "ý"];
+  // dřívější polské tvary vdaných žen a dcer: Nowakowa, Nowakówna → Nowak
+  const old = /^(.{2,}?)(?:owa|ówna)$/.exec(s);
+  if (old) return [old[1], old[1] + "a", old[1] + "o"];
   return s.endsWith("a") ? [s.slice(0, -1) + "y", s.slice(0, -1) + "ý", s.slice(0, -1) + "i"] : [];
 }
 
@@ -70,7 +91,7 @@ function maleForms(female: string): string[] {
 export function familyOf(female: string, men: ReadonlySet<string>): string | null {
   const s = female.trim().toLowerCase();
   const fits = [...new Set(maleForms(s))].filter(
-    (m) => men.has(m) && (!s.endsWith("a") || femaleSurname(m) === s || /(?:[sc]k|dzk)i$/.test(m)),
+    (m) => men.has(m) && (!s.endsWith("a") || /(?:owa|ówna)$/.test(s) || femaleSurname(m) === s),
   );
   return fits.length === 1 ? fits[0] : null;
 }
@@ -101,6 +122,11 @@ export function treeForms(list: readonly Listed[]): Map<string, string> {
     for (const man of maleForms(form)) {
       if (men.has(man) && !forms.has(man)) forms.set(man, form);
     }
+  }
+  // rodina, kde ženy mají příjmení beze změny (Nowak)
+  for (const form of women.keys()) {
+    const man = form.toLowerCase();
+    if (men.has(man) && !forms.has(man)) forms.set(man, form);
   }
   return forms;
 }

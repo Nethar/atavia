@@ -1,6 +1,7 @@
 // Země, kde uživatel pátrá (Nastavení → Ostatní). Podle nich se nabízí obecné věci, které
-// nejdou určit podle obce, třeba historické události na časové ose. Archivy u osoby se řídí
+// nejdou určit podle obce, třeba historické události na časové ose nebo polská místa. Archivy u osoby se řídí
 // obcí a na této volbě nezávisí. Nesouvisí s jazykem programu, ten jen určí výchozí výběr.
+import { invoke } from "@tauri-apps/api/core";
 import { recentFiles } from "$lib/recent";
 import { choiceFor, parseChoice, type Choice, type Country } from "./choice";
 
@@ -18,6 +19,8 @@ const state = $state<{ countries: Country[] }>({ countries: load()?.countries ??
 
 function save(choice: Choice): void {
   state.countries = choice.countries;
+  // seznam obcí v jádru nabízí polská místa jen tomu, kdo v Polsku pátrá
+  invoke("set_countries", { countries: choice.countries }).catch(() => {});
   try {
     localStorage.setItem(KEY, JSON.stringify(choice));
   } catch {

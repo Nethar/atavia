@@ -65,3 +65,17 @@ test("slovenská obec: FamilySearch, maďarský název", async () => {
   await (await inModal(byText("Zavřít", "button"))).click();
   await gone(By.css("[aria-modal]"));
 });
+
+test("polská obec: zábor, Geneteka a snímky knih", async () => {
+  await newTreeWithPerson();
+  await place("Narození", "Kutno");
+  await click(byText("Hledat online", "button"));
+  await modal();
+  await el(containing("Zápisy pro obec Kutno (powiat kutnowski"));
+  await inModal(containing("Obec patřila k ruskému záboru"));
+  await inModal(byText("Geneteka: narození", "button"));
+  await inModal(byText("Snímky knih", "button"));
+  assert.equal((await driver.findElements(byText("Otevřít matriky", "button"))).length, 0);
+  await (await inModal(byText("Zavřít", "button"))).click();
+  await gone(By.css("[aria-modal]"));
+});

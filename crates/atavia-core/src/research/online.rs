@@ -24,7 +24,7 @@ pub struct Archive {
 /// Odkaz s vyplněným hledáním na rodopisném serveru.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct OnlineLink {
-    /// `familysearch`, `familysearch-sk`, `myheritage`, `geni` nebo `kdejsme`.
+    /// `familysearch`, `familysearch-sk`, `myheritage`, `geni`, `kdejsme` nebo `nazwiska`.
     pub id: &'static str,
     pub url: String,
 }
@@ -36,6 +36,8 @@ pub struct RegisterEvent {
     pub kind: &'static str,
     /// Roky od–do, ve kterých zápis hledat (u přibližného data širší rozmezí).
     pub years: Option<(i32, i32)>,
+    /// Hledání v rejstříku s vyplněným příjmením a roky (Geneteka u polských míst).
+    pub index_url: Option<String>,
 }
 
 /// Místo, kde hledat zápisy osoby v matrikách, a události, které se tam staly.
@@ -50,10 +52,13 @@ pub struct RegisterPlace {
     pub district: String,
     /// Kraj („Pardubický kraj“).
     pub region: String,
-    /// Stát (CZ, SK), prázdný, když místo není v seznamu obcí.
+    /// Stát (CZ, SK, PL), prázdný, když místo není v seznamu obcí.
     pub country: String,
     /// Archiv s matrikami pro toto místo (na Slovensku bez portálu, viz [`slovak_archive`]).
     pub archive: Option<Archive>,
+    /// Zábor, ke kterému polské místo patřilo (`russian`, `prussian`, `austrian`); podle něj se
+    /// liší jazyk a podoba matrik. Prázdný, když okres zábory rozdělovaly nebo nejde o Polsko.
+    pub partition: &'static str,
 }
 
 /// Podklady pro hledání osoby online.
@@ -122,6 +127,153 @@ pub(super) const SLOVAK_REGISTERS: Archive = Archive {
     name: "FamilySearch",
     url: "https://www.familysearch.org/search/collection/1554443",
 };
+
+/// Společný portál polských státních archivů. Matriky jsou rozdělené mezi státní archivy, archivy
+/// diecézí a úřady, proto se u obce neuvádí jeden archiv.
+pub(super) const POLISH_ARCHIVES: Archive = Archive {
+    id: "szukajwarchiwach",
+    name: "Szukaj w Archiwach",
+    url: "https://www.szukajwarchiwach.gov.pl/",
+};
+
+/// Zábor podle dnešního vojvodství a okresu. Okresy, které hranice záborů dělila, a Bělostocko,
+/// kde platila jiná pravidla než v Království polském, zůstávají prázdné.
+fn partition(region: &str, district: &str) -> &'static str {
+    let region = crate::search::fold(region);
+    let district = crate::search::fold(district);
+    let within = |names: &[&str]| names.iter().any(|n| district.ends_with(n));
+    match region.trim_start_matches("wojewodztwo ") {
+        "dolnoslaskie"
+        | "opolskie"
+        | "lubuskie"
+        | "zachodniopomorskie"
+        | "pomorskie"
+        | "warminsko-mazurskie" => "prussian",
+        "podkarpackie" => "austrian",
+        "mazowieckie" | "lodzkie" | "swietokrzyskie" | "lubelskie" => "russian",
+        "podlaskie" => {
+            if within(&[
+                "lomzynski",
+                "lomza",
+                "zambrowski",
+                "kolnenski",
+                "grajewski",
+                "augustowski",
+                "suwalski",
+                "suwalki",
+                "sejnenski",
+            ]) {
+                "russian"
+            } else {
+                ""
+            }
+        }
+        "kujawsko-pomorskie" => {
+            if within(&["golubsko-dobrzynski"]) {
+                ""
+            } else if within(&[
+                "aleksandrowski",
+                "lipnowski",
+                "radziejowski",
+                "rypinski",
+                "wloclawski",
+                "wloclawek",
+            ]) {
+                "russian"
+            } else {
+                "prussian"
+            }
+        }
+        "wielkopolskie" => {
+            if within(&[
+                "kaliski", "kalisz", "kolski", "koninski", "konin", "slupecki", "turecki",
+            ]) {
+                "russian"
+            } else {
+                "prussian"
+            }
+        }
+        "malopolskie" => {
+            if within(&["krakowski", "krakow"]) {
+                ""
+            } else if within(&["miechowski", "olkuski", "proszowicki"]) {
+                "russian"
+            } else {
+                "austrian"
+            }
+        }
+        "slaskie" => {
+            if within(&[
+                "bielski",
+                "bielsko-biala",
+                "cieszynski",
+                "zywiecki",
+                "jaworzno",
+            ]) {
+                "austrian"
+            } else if within(&[
+                "bedzinski",
+                "czestochowski",
+                "czestochowa",
+                "dabrowa gornicza",
+                "klobucki",
+                "myszkowski",
+                "sosnowiec",
+                "zawiercianski",
+            ]) {
+                "russian"
+            } else {
+                "prussian"
+            }
+        }
+        _ => "",
+    }
+}
+
+/// Hledání v rejstříku Geneteka (Polskie Towarzystwo Genealogiczne) ve vojvodství daného místa.
+fn geneteka(event: &RegisterEvent, at: &RegisterPlace, surname: &str) -> Option<String> {
+    const REGIONS: [(&str, &str); 16] = [
+        ("dolnoslaskie", "01ds"),
+        ("kujawsko-pomorskie", "02kp"),
+        ("lubelskie", "03lb"),
+        ("lubuskie", "04ls"),
+        ("lodzkie", "05ld"),
+        ("malopolskie", "06mp"),
+        ("mazowieckie", "07mz"),
+        ("opolskie", "08op"),
+        ("podkarpackie", "09pk"),
+        ("podlaskie", "10pl"),
+        ("pomorskie", "11pm"),
+        ("slaskie", "12sl"),
+        ("swietokrzyskie", "13sk"),
+        ("warminsko-mazurskie", "14wm"),
+        ("wielkopolskie", "15wp"),
+        ("zachodniopomorskie", "16zp"),
+    ];
+    if at.country != "PL" || surname.is_empty() {
+        return None;
+    }
+    let region = crate::search::fold(&at.region);
+    let region = region.trim_start_matches("wojewodztwo ");
+    let code = if at.district == "miasto Warszawa" {
+        "71wa"
+    } else {
+        REGIONS.iter().find(|(name, _)| *name == region)?.1
+    };
+    let kind = match event.kind {
+        "birth" => "B",
+        "marriage" => "S",
+        _ => "D",
+    };
+    let mut url = format!(
+        "https://geneteka.genealodzy.pl/index.php?op=gt&lang=pol&w={code}&bdm={kind}&rid={kind}&search_lastname={}",
+        encode(surname)
+    );
+    if let Some((from, to)) = event.years {
+        url.push_str(&format!("&from_date={from}&to_date={to}"));
+    }
+    Some(url)
+}
 
 /// Archiv s matrikami podle kraje a okresu. Matriky leží podle hranic krajů
 /// z let 1960–2000, takže okresy Vysočiny, Prostějov, Vsetín a Semily patří
@@ -312,6 +464,9 @@ fn municipality_from(
         if near.is_some() {
             return near;
         }
+        if let Some(near) = gazetteer::lookup_near(&query, (lat, lon), 20.0) {
+            return Some(near);
+        }
     }
     hits.into_iter()
         .find(|h| h.kind != "region" && h.kind != "district")
@@ -379,8 +534,19 @@ impl Store {
             if place.is_empty() {
                 continue;
             }
-            let event = RegisterEvent { kind, years };
+            let mut event = RegisterEvent {
+                kind,
+                years,
+                index_url: None,
+            };
             let at = self.register_place(place)?;
+            // u úmrtí je zapsané příjmení po sňatku, jinde rodné
+            let own = if kind == "death" || birth_surname.is_empty() {
+                &surname
+            } else {
+                &birth_surname
+            };
+            event.index_url = geneteka(&event, &at, own);
             match registers.iter_mut().find(|r| same_place(r, &at)) {
                 Some(r) => r.events.push(event),
                 None => registers.push(RegisterPlace {
@@ -394,9 +560,13 @@ impl Store {
             .find(|r| r.events.iter().any(|e| e.kind == "birth"));
         let municipality = birth_at.map(|r| r.municipality.as_str()).unwrap_or("");
         let slovak = registers.iter().any(|r| r.country == "SK");
-        let abroad = birth_at
+        let home = birth_at
             .or(registers.first())
-            .is_some_and(|r| r.country == "SK");
+            .map_or("", |r| r.country.as_str());
+        let home = match home {
+            "SK" | "PL" => home.to_string(),
+            _ => "CZ".to_string(),
+        };
 
         let search = OnlineSearch {
             links: links(
@@ -408,7 +578,7 @@ impl Store {
                 death_year,
                 municipality,
                 slovak,
-                !abroad,
+                &home,
             ),
             given,
             surname,
@@ -434,7 +604,13 @@ impl Store {
         let archive = match country.as_str() {
             "CZ" => archive_for(&region, &district),
             "SK" => slovak_archive(&region, &district),
+            "PL" => Some(POLISH_ARCHIVES),
             _ => None,
+        };
+        let partition = if country == "PL" {
+            partition(&region, &district)
+        } else {
+            ""
         };
         Ok(RegisterPlace {
             events: Vec::new(),
@@ -444,6 +620,7 @@ impl Store {
             region,
             country,
             archive,
+            partition,
         })
     }
 
@@ -475,7 +652,7 @@ fn links(
     death_year: Option<i32>,
     municipality: &str,
     slovak: bool,
-    czech_names: bool,
+    home: &str,
 ) -> Vec<OnlineLink> {
     let mut links = Vec::new();
     if given.is_empty() && surname.is_empty() {
@@ -539,7 +716,16 @@ fn links(
             encode(format!("{given} {surname}").trim())
         ),
     });
-    if !record_surname.is_empty() && czech_names {
+    if !record_surname.is_empty() && home == "PL" {
+        links.push(OnlineLink {
+            id: "nazwiska",
+            url: format!(
+                "https://nazwiska-polskie.pl/{}",
+                encode(record_surname).replace('+', "%20")
+            ),
+        });
+    }
+    if !record_surname.is_empty() && home == "CZ" {
         links.push(OnlineLink {
             id: "kdejsme",
             url: format!(
@@ -615,6 +801,40 @@ mod tests {
         assert_eq!(a("Humenné"), Some("sapo"));
         assert_eq!(a("Rožňava"), Some("sake"));
         assert_eq!(slovak_archive("Zlínský kraj", "okres Zlín"), None);
+    }
+
+    #[test]
+    fn polish_partitions() {
+        let a = |place: &str| {
+            let hit = municipality(&format!("{place}, Polska"), &[], None).expect(place);
+            partition(&hit.region, &hit.district)
+        };
+        for place in [
+            "Warszawa",
+            "Łódź",
+            "Kielce",
+            "Kalisz",
+            "Częstochowa",
+            "Suwałki",
+        ] {
+            assert_eq!(a(place), "russian", "{place}");
+        }
+        for place in [
+            "Racibórz",
+            "Poznań",
+            "Toruń",
+            "Gdańsk",
+            "Wrocław",
+            "Olsztyn",
+        ] {
+            assert_eq!(a(place), "prussian", "{place}");
+        }
+        for place in ["Rzeszów", "Tarnów", "Cieszyn", "Żywiec"] {
+            assert_eq!(a(place), "austrian", "{place}");
+        }
+        // Svobodné město Krakov a Bělostocko mají vlastní pravidla
+        assert_eq!(a("Kraków"), "");
+        assert_eq!(a("Białystok"), "");
     }
 
     #[test]

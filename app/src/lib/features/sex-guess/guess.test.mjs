@@ -58,3 +58,8 @@ test("seznam: žádné jméno není u mužů i žen zároveň (taková patří m
   assert.deepEqual(both, []);
   for (const w of words(AMBIGUOUS)) assert.equal(listSex(w), "?", w);
 });
+
+test("polská jména", () => {
+  for (const n of ["Tadeusz", "Antoni", "Michał", "Jacek", "Wincenty"]) assert.equal(guessSex(n, ""), "Male", n);
+  for (const n of ["Katarzyna", "Jadwiga", "Beatrycze"]) assert.equal(guessSex(n, ""), "Female", n);
+});

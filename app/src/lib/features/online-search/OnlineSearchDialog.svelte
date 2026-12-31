@@ -35,7 +35,7 @@
   const headings = $derived(
     !!data && (data.registers.length > 1 || !data.registers[0]?.events.some((e) => e.kind === "birth")),
   );
-  const anyArchive = $derived(!!data?.registers.some((r) => r.archive?.url));
+  const anyArchive = $derived(!!data?.registers.some((r) => r.archive?.url && r.country !== "PL"));
 
   const area = (r: RegisterPlace) => [r.district, r.region].filter(Boolean).join(", ");
 
@@ -56,6 +56,9 @@
   const beforeCivil = (e: RegisterEvent) => !e.years || e.years[0] <= CIVIL;
   const inCivil = (e: RegisterEvent) => !!e.years && e.years[1] >= CIVIL;
   const slovakRegisters = $derived(data?.links.find((l) => l.id === "familysearch-sk")?.url ?? "");
+
+  // polské úřady předávají narození archivům po 100 letech, sňatky a úmrtí po 80
+  const atOffice = (e: RegisterEvent) => !!e.years && e.years[1] >= new Date().getFullYear() - (e.kind === "birth" ? 100 : 80);
 
   function open(url: string) {
     openUrl(url).catch((e) => (error = String(e)));
@@ -85,6 +88,21 @@
                 {#if slovakRegisters}<button class="primary" onclick={() => open(slovakRegisters)}>{tx().openRegisters}</button>{/if}
               {/if}
               {#if r.events.some(inCivil)}<p>{tx().slovakiaCivil(r.municipality, r.archive?.name ?? "")}</p>{/if}
+            {:else if r.country === "PL"}
+              {@const found = records(r)}
+              <p>{tx().poland(r.municipality, area(r))}{#if r.partition}{" "}{tx().partitions[r.partition]}{/if}</p>
+              {#if found.length}<p class="hint">{tx().polandRecords(found)}</p>{/if}
+              {#if r.events.some(atOffice)}<p class="hint">{tx().polandOffice}</p>{/if}
+              <div class="buttons">
+                {#each r.events as e, n (n)}
+                  {#if e.index_url}
+                    {@const url = e.index_url}
+                    <button class="primary" onclick={() => open(url)}>{tx().geneteka(eventLabel(e.kind).toLowerCase())}</button>
+                  {/if}
+                {/each}
+                {#if r.archive}{@const url = r.archive.url}<button onclick={() => open(url)}>{tx().polishScans}</button>{/if}
+              </div>
+              <p class="muted small">{tx().genetekaHint}</p>
             {:else if r.archive}
               {@const url = r.archive.url}
               <p>{tx().archiveFor(r.municipality, area(r))}</p>
@@ -134,6 +152,7 @@
   h4 { margin: 0.25rem 0 0; font-size: 0.95rem; }
   .place { display: flex; flex-direction: column; gap: 0.35rem; align-items: flex-start; }
   .place + .place { margin-top: 0.6rem; }
+  .buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; }
   h5 { margin: 0; font-size: 0.92rem; }
   p { margin: 0; line-height: 1.45; }
   .who { font-size: 1rem; }

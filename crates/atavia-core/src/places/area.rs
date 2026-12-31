@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use super::gazetteer::{distance, lookup, split_house_number};
+use super::gazetteer::{lookup_near, split_house_number};
 use super::town::{ABOVE_TOWN, town_of};
 use crate::store::{Store, StoreError};
 
@@ -76,14 +76,7 @@ impl PlaceIndex {
                     [Some(name.to_owned()), base, town_of(name)]
                 })
                 .flatten()
-                .find_map(|name| {
-                    lookup(&name, usize::MAX)
-                        .into_iter()
-                        .map(|h| (distance(at, (h.lat, h.lon)), h))
-                        .filter(|(km, _)| *km <= SAME_TOWN_KM)
-                        .min_by(|a, b| a.0.total_cmp(&b.0))
-                        .map(|(_, h)| h)
-                });
+                .find_map(|name| lookup_near(&name, at, SAME_TOWN_KM));
             if let Some(h) = hit {
                 district = district.or(Some(h.district));
                 region = region.or(Some(h.region));

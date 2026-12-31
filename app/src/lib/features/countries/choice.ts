@@ -1,7 +1,7 @@
 // Země, kde uživatel pátrá: výběr při prvním spuštění a po změně jazyka. Bez závislostí
 // na rozhraní (choice.test.mjs).
 
-export const COUNTRIES = ["CZ", "SK"] as const;
+export const COUNTRIES = ["CZ", "SK", "PL"] as const;
 export type Country = (typeof COUNTRIES)[number];
 
 export interface Choice {
@@ -21,14 +21,17 @@ export function parseChoice(raw: string | null): Choice | null {
   }
 }
 
+/** Země, kterou jazyk předvyplní. */
+const HOME: Record<string, Country> = { cs: "CZ", sk: "SK", pl: "PL" };
+
 /**
- * Volba pro daný jazyk. Kdo už program používá (`used`), tomu nic nezmizí: Slovensko se ve
- * slovenštině jen přidá k Česku. Vlastní volba uživatele se nikdy nemění.
+ * Volba pro daný jazyk. Kdo už program používá (`used`), tomu nic nezmizí: Slovensko nebo Polsko se
+ * ve svém jazyce jen přidá k dosavadnímu výběru. Vlastní volba uživatele se nikdy nemění.
  */
 export function choiceFor(lang: string, saved: Choice | null, used: boolean): Choice {
   if (saved && !saved.auto) return saved;
   const before = saved?.countries ?? ["CZ"];
-  if (lang === "sk") return { countries: used ? COUNTRIES.filter((c) => c === "SK" || before.includes(c)) : ["SK"], auto: true };
-  if (lang === "cs" && !before.includes("CZ")) return { countries: used ? [...COUNTRIES] : ["CZ"], auto: true };
-  return { countries: before, auto: true };
+  const home = HOME[lang];
+  if (!home || (lang === "cs" && before.includes("CZ"))) return { countries: before, auto: true };
+  return { countries: used ? COUNTRIES.filter((c) => c === home || before.includes(c)) : [home], auto: true };
 }

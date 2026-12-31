@@ -142,6 +142,13 @@ Marco Alessandro Lorenzo Matteo Juan Pablo Diego Alejandro Javier Sergio Mohamed
 Kuba Honza Jarda Pepa Pepík Láďa Ferda Vašek Venca Tonda Toník Jirka Jeník Jenda Mirek Franta Fanda
 Vojta Péťa Kája Ota Mikeš Matýsek Bohouš Lojza Kryšpín Kliment Jakoubek Ilja Nikita Luca Joshua Mustafa Marián Tony Noah
 Mahmud Mehmet Elia Bonaventura Kosma Juda Jona Ezra Barnaba Mykola Nikolaj Jiljí
+Tadeusz Szymon Bartosz Jędrzej Walenty Wincenty Antoni Ignacy Jacek Błażej Wawrzyniec Michał Mikołaj Sławomir
+Jarosław Mirosław Radosław Przemysław Zdzisław Czesław Wiesław Mieczysław Zygmunt Leszek Lech Zenon Ludwik Feliks
+Hieronim Bogdan Bogusław Bronisław Cezary Cyprian Dariusz Dawid Edmund Eugeniusz Fabian Fryderyk Gerard Hipolit
+Jarema Jeremi Julian Juliusz Kacper Kajetan Karol Klemens Konstanty Ksawery Leon Lucjan Łucjan Maksymilian Marceli
+Maurycy Miłosz Onufry Patryk Remigiusz Roch Seweryn Sylwester Szczepan Tymoteusz Waldemar Walerian Wiktor Wit
+Witold Włodzimierz Zenobiusz Ziemowit Janusz Arkadiusz Ambroży Alojzy Aleksander Aleksy Augustyn Dionizy Euzebiusz
+Gabryel Gracjan Idzi Jozafat Kasper Makary Nikodem Paschalis Rajmund Romuald Tytus Zachariasz
 `;
 
 export const FEMALE = `
@@ -184,6 +191,10 @@ Mercedes Rocío Montserrat Inés Isabel Ingeborg Kirsten Astrid Karin Birgit
 Máňa Mařenka Maruška Andula Anička Bětka Kačka Kača Terka Lojzička Pepička Fanynka Rézi Rézinka Bětuška
 Lída Liduška Ludmilka Mája Majka Zdenička Zdenča Barča Dorka Johana Rozára Ráchel Rebeka Mirka Jarka Lenička
 Dagmara Romana Žofka Kristýna Kristína Nikoleta Nina Noemi Olívia Patrícia Ráchel Renáta Šarlota
+Beatrycze Bronisława Katarzyna Stanisława Władysława Genowefa Wiktoria Antonina Apolonia Petronela Pelagia Brygida
+Józefina Kunegunda Stefania Janina Justyna Kazimiera Leokadia Łucja Marcjanna Marcelina Michalina Mieczysława
+Rozalia Róża Tomira Walentyna Waleria Weronika Zenobia Aniela Balbina Cecylia Czesława Eufrozyna Ewelina Felicja
+Honorata Ludwika Bogumiła Jagna
 `;
 
 /** Jména, která v našich krajích nosí muži i ženy: pohlaví se neodhaduje. */

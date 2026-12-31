@@ -4,30 +4,9 @@
 // Použití: node gazetteer-hu.mjs <wikidata.csv> <places.tsv>   (soubor places.tsv přepíše)
 // wikidata.csv je výsledek dotazu gazetteer-hu.rq na https://query.wikidata.org (CSV).
 import { readFileSync, writeFileSync } from "node:fs";
+import { km, parse } from "./gazetteer-csv.mjs";
 
 const [csv, tsv] = process.argv.slice(2);
-
-/** Řádky CSV včetně polí v uvozovkách. */
-function parse(text) {
-  const rows = [[""]];
-  let quoted = false;
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    const row = rows[rows.length - 1];
-    if (quoted) {
-      if (c !== '"') row[row.length - 1] += c;
-      else if (text[i + 1] === '"') row[row.length - 1] += text[++i];
-      else quoted = false;
-    } else if (c === '"') quoted = true;
-    else if (c === ",") row.push("");
-    else if (c === "\n") rows.push([""]);
-    else if (c !== "\r") row[row.length - 1] += c;
-  }
-  return rows.filter((r) => r.length > 1);
-}
-
-/** Vzdálenost v km (na malém území stačí rovina). */
-const km = (a, b) => Math.hypot((a[0] - b[0]) * 111.2, (a[1] - b[1]) * 111.2 * Math.cos((a[0] * Math.PI) / 180));
 
 const places = readFileSync(tsv, "utf8").replace(/\n$/, "").split("\n").map((l) => l.split("\t"));
 const byName = new Map();

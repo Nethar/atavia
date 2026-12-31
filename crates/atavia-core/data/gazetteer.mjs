@@ -1,7 +1,7 @@
-// Sestaví seznam obcí a jejich částí (Česko, Slovensko) se souřadnicemi z dat GeoNames
+// Sestaví seznam obcí a jejich částí (Česko, Slovensko, zvlášť Polsko) se souřadnicemi z dat GeoNames
 // (https://www.geonames.org, licence CC BY 4.0) pro hledání souřadnic bez internetu.
 //
-// Použití: node gazetteer.mjs <adresář> <výstup.tsv>
+// Použití: node gazetteer.mjs <adresář> <výstup.tsv> [země…]      (výchozí CZ SK, pro places-pl.tsv PL)
 // Adresář obsahuje CZ.txt a SK.txt (z export/dump/CZ.zip, SK.zip) a alt-CZ.txt, alt-SK.txt
 // (z export/dump/alternatenames/CZ.zip a SK.zip, soubory CZ.txt a SK.txt přejmenované).
 //
@@ -12,10 +12,11 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-const [dir, out] = process.argv.slice(2);
+const [dir, out, ...wanted] = process.argv.slice(2);
+const COUNTRIES = wanted.length ? wanted : ["CZ", "SK"];
 const lines = (f) => readFileSync(path.join(dir, f), "utf8").split("\n").filter(Boolean).map((l) => l.split("\t"));
 const LANGS = new Set(["cs", "sk", "de", "hu", "pl", "la"]);
-const OFFICIAL = { CZ: "cs", SK: "sk" };
+const OFFICIAL = { CZ: "cs", SK: "sk", PL: "pl" };
 
 /** Druh místa podle kódu GeoNames (kódy druhů z atavia_core::places::PLACE_KINDS). */
 function kind(cls, code) {
@@ -27,7 +28,7 @@ function kind(cls, code) {
 }
 
 const rows = [];
-for (const country of ["CZ", "SK"]) {
+for (const country of COUNTRIES) {
   const official = OFFICIAL[country];
   // další názvy podle geonameid
   const alts = new Map();

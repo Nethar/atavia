@@ -284,14 +284,71 @@ fn fold(s: &str) -> String {
         .collect()
 }
 
-/// Den, měsíc a rok, jak jsou napsané.
+/// Měsíc slovem v jazycích programu (1. i 2. pád, bez diakritiky, obvyklé zkratky).
+const MONTHS: [&str; 12] = [
+    "leden ledna januar januara january jan janner jannera styczen stycznia janvier janeiro",
+    "unor unora februar februara february feb luty lutego fevrier fevereiro",
+    "brezen brezna marec marca march mar marz marzec mars marco",
+    "duben dubna april aprila apr kwiecien kwietnia avril abril",
+    "kveten kvetna maj maja may mai maio",
+    "cerven cervna jun juna june juni czerwiec czerwca juin junho",
+    "cervenec cervence jul jula july juli lipiec lipca juillet julho",
+    "srpen srpna august augusta aug sierpien sierpnia aout agosto",
+    "zari september septembra sept sep wrzesien wrzesnia septembre setembro",
+    "rijen rijna oktober oktobra october oct okt pazdziernik pazdziernika octobre outubro",
+    "listopad listopadu november novembra nov listopada novembre novembro",
+    "prosinec prosince december decembra dec dezember dez grudzien grudnia decembre dezembro",
+];
+
+const NUMBERS: [&str; 12] = [
+    "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12",
+];
+
+/// Číslo měsíce zapsaného slovem nebo římskou číslicí („12 V 1870“). Samotné „x“ je i nečitelná
+/// číslice, jako říjen se proto bere jen mezi mezerami (`spaced`), ne v „12.x.1870“.
+fn month_word(word: &str, spaced: bool) -> Option<&'static str> {
+    if !word.chars().all(char::is_alphabetic) {
+        return None;
+    }
+    let word = fold(&word.to_lowercase());
+    const ROMAN: [&str; 12] = [
+        "i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x", "xi", "xii",
+    ];
+    let roman = ROMAN
+        .iter()
+        .position(|r| *r == word && (spaced || word != "x"));
+    roman
+        .or_else(|| {
+            MONTHS
+                .iter()
+                .position(|m| m.split(' ').any(|name| name == word))
+        })
+        .map(|i| NUMBERS[i])
+}
+
+/// Den, měsíc a rok, jak jsou napsané; měsíc slovem nebo římsky převedený na číslo.
 fn parts(s: &str) -> Vec<&str> {
     let s = s.trim();
     let s = s.strip_prefix("r.").unwrap_or(s).trim();
     let s = s.strip_prefix("roku").unwrap_or(s).trim();
-    s.split(|c: char| c == '.' || c == ':' || c == '/' || c.is_whitespace())
+    let spaced = !s.contains(['.', ':', '/']);
+    let mut parts: Vec<&str> = s
+        .split(|c: char| c == '.' || c == ':' || c == '/' || c.is_whitespace())
         .filter(|p| !p.is_empty())
-        .collect()
+        .collect();
+    // „12 maja 1870 r.“, portugalsky „12 de maio de 1870“
+    if parts.len() > 2 && matches!(parts.last(), Some(&("r" | "roku"))) {
+        parts.pop();
+    }
+    if parts.len() > 2 {
+        parts.retain(|p| *p != "de");
+    }
+    if let [.., month, _] = parts.as_mut_slice()
+        && let Some(n) = month_word(month, spaced)
+    {
+        *month = n;
+    }
+    parts
 }
 
 /// Přečtené datum a zda je v něm některá číslice nečitelná („19xx“).
@@ -531,6 +588,38 @@ fn read(text: &str) -> Option<Read> {
 #[cfg(test)]
 mod legacy_tests {
     use super::*;
+
+    #[test]
+    fn month_written_as_a_word_or_roman_number() {
+        let exact = |y, m, d| Some(GenDate::exact(PartialDate::ymd(y, m, d)));
+        for text in [
+            "12 maja 1870",
+            "12 V 1870",
+            "12.V.1870",
+            "12 maja 1870 r.",
+            "12. května 1870",
+            "12 May 1870",
+            "12. Mai 1870",
+            "12 de maio de 1870",
+        ] {
+            assert_eq!(GenDate::parse_legacy(text), exact(1870, 5, 12), "{text}");
+        }
+        assert_eq!(
+            GenDate::parse_legacy("3 października 1901"),
+            exact(1901, 10, 3)
+        );
+        assert_eq!(GenDate::parse_legacy("3 X 1901"), exact(1901, 10, 3));
+        // „x“ mezi tečkami je dál nečitelný měsíc
+        assert_ne!(GenDate::parse_legacy("3.x.1901"), exact(1901, 10, 3));
+        assert_eq!(
+            GenDate::parse_legacy("około maja 1870"),
+            GenDate::parse_legacy("około 5.1870")
+        );
+        assert_eq!(
+            GenDate::parse_legacy("neznámo kdy 1870"),
+            Some(GenDate::Text("neznámo kdy 1870".into()))
+        );
+    }
 
     #[test]
     fn interpreted_dates_are_exact() {

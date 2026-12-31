@@ -43,7 +43,8 @@
         {"soubor": "navod-cteni", "nazev": "Jak číst matriky na ukázkách", "slova": "přečíst nepřečtu rozluštit luštit staré písmo zápis přepis matrika čtení čeština latina polština"},
         {"soubor": "cteni-slovnicek", "nazev": "Slovníček k matrikám", "slova": "překlad přeložit latina němčina slovník zkratky měsíce 7bris povolání nemoc příčina smrti"},
         {"soubor": "cteni-knihy", "nazev": "Která kniha a kde hledat", "slova": "archiv archivy polsko slovensko rakousko německo zahraničí matriční úřad značení knih signatura folio index rejstřík"},
-        {"soubor": "cteni-kurent", "nazev": "Kurent, staré německé písmo", "slova": "švabach kurrent německy německá matrika písmena abeceda přečíst"}
+        {"soubor": "cteni-kurent", "nazev": "Kurent, staré německé písmo", "slova": "švabach kurrent německy německá matrika písmena abeceda přečíst"},
+        {"soubor": "cteni-rusky", "nazev": "Ruské zápisy z Polska", "slova": "azbuka cyrilice rusky ruština polsko polské matriky varšava dvojí datum"}
       ]
     },
     {

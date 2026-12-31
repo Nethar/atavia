@@ -39,6 +39,8 @@ pub(super) struct MaidenNames {
     /// Kolik žen má v souboru příjmení, a z toho v ženském tvaru (-á).
     surnames: usize,
     feminine: usize,
+    /// Soubor má ženy s příjmením na -ska, -cka (Kowalska).
+    polish: bool,
     /// Ženské tvary použité v souboru (třeba u dcer) podle možného mužského: Havel → Havlová.
     used_forms: HashMap<String, String>,
 }
@@ -66,6 +68,7 @@ impl MaidenNames {
         }
         self.surnames += 1;
         self.feminine += usize::from(is_feminine(surname));
+        self.polish |= is_polish_feminine(surname);
         for man in male_forms(surname) {
             let form = || surname.to_string();
             self.used_forms.entry(man).or_insert_with(form);
@@ -141,6 +144,8 @@ impl MaidenNames {
             names[0].surname = if female_forms && (mostly_feminine || is_feminine(&own)) {
                 let used = self.used_forms.get(husband).cloned();
                 used.unwrap_or_else(|| female_surname(husband))
+            } else if female_forms && self.polish && is_polish_adjective(husband) {
+                female_surname(husband)
             } else {
                 husband.clone()
             };
@@ -165,6 +170,19 @@ impl MaidenNames {
 
 fn is_feminine(surname: &str) -> bool {
     surname.trim().to_lowercase().ends_with('á')
+}
+
+/// Polské ženské příjmení (Kowalska, Zawadzka). Mužská příjmení Laska a Placka mezi ně nepatří.
+fn is_polish_feminine(surname: &str) -> bool {
+    let lower = surname.trim().to_lowercase();
+    let long = lower.chars().count() > 6;
+    lower.ends_with("dzka") || (long && (lower.ends_with("ska") || lower.ends_with("cka")))
+}
+
+/// Polské přídavné jméno (Kowalski, Wysocki, Zawadzki).
+fn is_polish_adjective(surname: &str) -> bool {
+    let lower = surname.trim().to_lowercase();
+    ["ski", "cki", "dzki"].iter().any(|e| lower.ends_with(e))
 }
 
 /// Je příjmení ženy příjmením manžela (stejné, nebo v ženském tvaru)?
@@ -194,6 +212,13 @@ fn female_surname(surname: &str) -> String {
     }
     if let Some(stem) = s.strip_suffix('ý') {
         return format!("{stem}á");
+    }
+    if is_polish_adjective(s) {
+        return format!("{}a", &s[..s.len() - 1]);
+    }
+    // příjmení s písmeny, která má jen polština (Zięba, Wałęsa), je pro ženy stejné
+    if lower.contains(['ą', 'ę', 'ł', 'ń', 'ś', 'ź', 'ż', 'ć']) {
+        return s.to_string();
     }
     if is_slovak_adjective(s) {
         return format!("{}a", &s[..s.len() - 1]);
@@ -286,6 +311,10 @@ mod tests {
             ("Havel", "Havlová"),
             ("Kysel", "Kyselová"),
             ("Krajčo", "Krajčová"),
+            ("Kowalski", "Kowalska"),
+            ("WIŚNIEWSKI", "WIŚNIEWSKA"),
+            ("Zawadzki", "Zawadzka"),
+            ("Zięba", "Zięba"),
             ("", ""),
         ] {
             assert_eq!(female_surname(man), woman);
