@@ -268,6 +268,9 @@ table.events tr + tr > * { border-top: 1px solid var(--border); }
 .transcript { margin: 0.5rem 0 0; padding-left: 0.8rem; border-left: 3px solid var(--border); }
 .transcript p { margin: 0 0 0.4rem; }
 .scan-link { margin: 0.3rem 0; }
+.source-list { margin: 0; padding-left: 1.6rem; overflow-wrap: anywhere; }
+.source-list li { margin: 0 0 0.45rem; }
+.proves { display: block; font-size: 0.9em; color: var(--muted); }
 
 /* statistika */
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: 1rem; align-items: start; }
