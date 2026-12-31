@@ -6,7 +6,7 @@ import { focusOf } from "./features/portrait-focus/focus.svelte";
 import { imageRect } from "./features/portrait-focus/geometry";
 import { NAME_MARK_SHIFT, PRINT_TONES } from "./features/evidence/rows";
 import { LEGEND_H, legendSvg, nameMarkSvg, printedSize, rowSvg } from "./features/evidence/svg";
-import { YOUNG_PRINT } from "./features/marks/marks.svelte";
+import { ANCESTOR_PRINT, YOUNG_PRINT } from "./features/marks/marks.svelte";
 import { BADGE_R, BOX_H as DEFAULT_H, BOX_W as DEFAULT_W, splitName, years, type Layout } from "./treeLayout";
 import { t } from "$lib/i18n";
 import { escapeXml } from "$lib/util";
@@ -107,7 +107,8 @@ export function treeSvg(layout: Layout, opt: TreeSvgOptions = {}): string {
     const bar = p.sex === "Male" ? "#4a86e8" : p.sex === "Female" ? "#e06c9f" : "#9aa1ab";
     out.push(`<g transform="translate(${n.x} ${n.y})">`);
     // dítě zemřelé v útlém věku (vlastní barvy zobrazení mají přednost)
-    const mark = n.young && !n.color ? YOUNG_PRINT : undefined;
+    // přímý předek domovské osoby má rámeček i při vlastní barvě boxu
+    const mark = n.homeAncestor ? ANCESTOR_PRINT : n.young && !n.color ? YOUNG_PRINT : undefined;
     // každá druhá generace (Vzhled boxů) jemným odstínem, aby šel vidět i v tisku
     const fill = n.color ?? (n.root ? "#fffbe6" : (mark?.fill ?? n.genFill ?? (n.alt ? ALT_PRINT : "#ffffff")));
     const stroke = n.border ?? (n.root ? "#c9a227" : (mark?.stroke ?? "#b9bec6"));

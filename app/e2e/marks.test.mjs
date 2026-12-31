@@ -27,7 +27,7 @@ writeFileSync(
 );
 
 const CLEAR =
-  "localStorage.removeItem('openLastOnStart'); localStorage.removeItem('recentFiles'); localStorage.removeItem('lineageMarks'); localStorage.removeItem('treeLook');";
+  "localStorage.removeItem('openLastOnStart'); localStorage.removeItem('recentFiles'); localStorage.removeItem('lineageMarks'); localStorage.removeItem('treeLook'); localStorage.removeItem('treeBox');";
 after(async () => {
   await driver?.executeScript(CLEAR).catch(() => {});
   await (driver ? invoke("close_tree", {}) : null)?.catch(() => {});
@@ -65,7 +65,7 @@ const boxes = () =>
       const text = [...g.querySelectorAll("text")].map((t) => t.textContent).join(" ");
       const first = ["Petr", "Jan", "Marie", "Karel", "Anna", "Josef"].find((n) => text.includes(n));
       const box = g.querySelector("rect.box");
-      if (first && box) out[first] = box.classList.contains("young") ? "young" : "";
+      if (first && box) out[first] = ["ancestor", "young"].filter((c) => box.classList.contains(c)).join(" ");
     }
     return out;
   `);
@@ -138,5 +138,27 @@ test("přímí předci domovské osoby a zemřelé děti: vypnuto, zapnutí v Na
   b = await boxes();
   assert.deepEqual([b.Karel, b.Jan, b.Petr], ["", "", ""]);
   assert.equal(JSON.parse(await driver.executeScript("return localStorage.getItem('treeBox')")).youngDead, 15);
+
+  // předci domovské osoby mají ve stromu vlastní volbu, nezávislou na volbě pro kartu
+  await click(By.css("[data-option='panel-home-ancestors']"));
+  await driver.wait(async () => (await boxes()).Karel === "ancestor", 10000);
+  b = await boxes();
+  assert.deepEqual([b.Jan, b.Marie, b.Petr, b.Anna], ["ancestor", "ancestor", "", "young"]);
+  assert.equal(JSON.parse(await driver.executeScript("return localStorage.getItem('treeBox')")).homeAncestors, true);
+  assert.equal((await driver.findElements(By.css("[data-note='no-home']"))).length, 0);
+  await click(By.css("button[title='Nastavení']"));
+  await el(By.css("[aria-modal]"));
+  await (await settingsField("marks-ancestors")).click();
+  await (await inModal(byText("Zavřít", "button"))).click();
+  await gone(By.css("[aria-modal]"));
+  await gone(By.css("[data-legend='ancestor']"));
+  assert.equal((await boxes()).Karel, "ancestor", "vypnutí na kartě strom nemění");
+  if (process.env.SHOT) writeFileSync(process.env.SHOT, await driver.takeScreenshot(), "base64");
+
+  // bez domovské osoby není koho zvýraznit a panel řekne proč
+  await driver.actions().contextClick(await el(listItem("Předek Petr"))).perform();
+  await click(By.xpath("//div[@role='menu']/button[normalize-space(.)='Zrušit domovskou osobu']"));
+  await el(By.css("[data-note='no-home']"));
+  await driver.wait(async () => (await boxes()).Karel === "", 10000);
   await driver.executeScript("localStorage.removeItem('treeBox')");
 });
