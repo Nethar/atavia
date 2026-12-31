@@ -676,7 +676,7 @@ const messages: Translation = {
     age: "Age in years: at death for a deceased person, today’s for a living one.",
     birth: "Date of birth.",
     birth_place: "Place of birth.",
-    baptism: "Date of baptism.",
+    baptism: "Date of baptism. If it is missing, the first line of the baptism note is shown.",
     baptism_place: "Place of baptism.",
     death: "Date of death.",
     death_place: "Place of death.",
