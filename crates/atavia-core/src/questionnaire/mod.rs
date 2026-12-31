@@ -108,7 +108,7 @@ fn to_qperson(card: &PersonCard) -> QPerson {
     let (birth_date, birth_place) = date_place(event(card, "birth"));
     let (death_date, death_place) = date_place(event(card, "death"));
     let occupation = event(card, "occupation")
-        .map(|e| e.description.clone())
+        .map(|e| crate::event_note::first_line(&e.description).to_string())
         .unwrap_or_default();
     let parents = card.parents.first();
     let father = parents.and_then(|p| p.father.as_ref());
