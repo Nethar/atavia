@@ -78,6 +78,43 @@ test("vlastní událost má popis otevřený rovnou", async () => {
   await el(By.xpath(`${editor}//div[contains(concat(' ',@class,' '),' event ')][.//input[contains(@class,'kind')]]//*[@data-description]//textarea`));
 });
 
+test("sčítání lidu jde přidat vícekrát a vlastní událost téhož názvu zůstane vlastní", async () => {
+  await newTreeWithPerson();
+  const add = async (value) =>
+    driver.executeScript(
+      "const s = arguments[0]; s.value = arguments[1]; s.dispatchEvent(new Event('change', { bubbles: true }))",
+      await el(By.css(".card-editor .events select")),
+      value,
+    );
+  const census = By.xpath(event("Sčítání lidu"));
+  const names = By.xpath(`${editor}//div[contains(concat(' ',@class,' '),' event ')]//input[contains(@class,'kind')]`);
+  for (const year of ["1910", "1921"]) {
+    await add("census");
+    await driver.wait(async () => (await count(census)) === 1, 5000, "řádek sčítání");
+    const date = await el(By.xpath(`${event("Sčítání lidu")}//input[contains(@class,'date')]`));
+    await date.click();
+    await type(year, Key.TAB);
+    await saved();
+    await collapse("Sčítání lidu");
+    await gone(census);
+  }
+  assert.equal(await count(summary("Sčítání lidu")), 2);
+
+  // název psaný ručně: políčko nezmizí, ani když se rozepsaný text shoduje s kódem druhu
+  await add("__custom");
+  await (await el(names)).click();
+  await type("census");
+  await driver.sleep(300);
+  assert.equal(await count(names), 1, "políčko s názvem zmizelo při psaní");
+  await type(" 1930", Key.TAB);
+  assert.equal(await (await el(names)).getAttribute("value"), "census 1930");
+  await (await el(names)).sendKeys(Key.chord(Key.CONTROL, "a"), "Sčítání lidu", Key.TAB);
+  await type("1930", Key.TAB);
+  await saved();
+  assert.equal(await (await el(names)).getAttribute("value"), "Sčítání lidu");
+  assert.equal(await count(summary("Sčítání lidu")), 2);
+});
+
 const type = (...keys) => driver.actions().sendKeys(...keys).perform();
 
 test("poznámka může mít víc řádků, políčko s ní roste a text se uloží celý", async () => {
