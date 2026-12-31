@@ -146,6 +146,9 @@ test("země, kde pátrám: Rakousko a Německo", async () => {
   await gone(containing("Berlínská zeď", "label"));
   await (await el(By.xpath("//label[normalize-space(.)='Německo']/input"))).click();
   await el(containing("Berlínská zeď", "label"));
+  // události Česka přibudou k nim (předchozí test nechal zaškrtnuté jen Polsko)
+  const czech = await el(By.xpath("//label[normalize-space(.)='Česko']/input"));
+  if (!(await czech.isSelected())) await czech.click();
   await el(containing("Vznik Československa", "label"));
   await (await el(byText("Hotovo", "button"))).click();
   await driver.executeScript("localStorage.removeItem('researchCountries')");
