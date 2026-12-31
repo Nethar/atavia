@@ -4,6 +4,8 @@
   import { t } from "$lib/i18n";
   import { ALT_DEFAULTS, type BoxStyle } from "$lib/boxStyle";
   import { TREE_FONTS, treeFont } from "$lib/features/tree-font/fonts.svelte";
+  import { marks } from "$lib/features/marks/marks.svelte";
+  import { tx as marksTx } from "$lib/features/marks/texts";
   import { plain } from "./plain";
 
   let {
@@ -51,6 +53,13 @@
     <option value="wide">{t().boxStyle.widthWide}</option>
   </select>
 </label>
+<label class="check" title={marksTx().treeAncestorsTitle}>
+  <input type="checkbox" data-option="panel-home-ancestors" checked={!!style.homeAncestors} onchange={(e) => onchange({ homeAncestors: e.currentTarget.checked })} />
+  {marksTx().treeAncestors}
+</label>
+{#if style.homeAncestors && !marks.home}
+  <p class="muted note" data-note="no-home">{marksTx().noHome}</p>
+{/if}
 <label class="check" title={t().boxStyle.altGenTitle}>
   <input type="checkbox" data-option="panel-alt-gen" checked={!!style.altGen} onchange={(e) => onchange({ altGen: e.currentTarget.checked })} />
   {t().boxStyle.altGen}
@@ -79,6 +88,7 @@
 {/if}
 
 <style>
+  .note { margin: 0 0 0 1.4rem; font-size: 0.8rem; }
   .colors { display: flex; align-items: center; gap: 0.4rem; margin-left: 1.4rem; }
   .colors input { width: 2.2rem; height: 1.7rem; padding: 0.1rem; cursor: pointer; }
   .colors button { font-size: 0.8rem; padding: 0.15rem 0.45rem; }

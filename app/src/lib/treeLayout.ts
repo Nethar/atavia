@@ -56,6 +56,8 @@ export interface NodeBox {
   repeat?: boolean;
   /** Dítě zemřelé v útlém věku (Vzhled boxů): menší písmo a šedý rámeček. */
   young?: boolean;
+  /** Přímý předek domovské osoby (Vzhled boxů): barevný rámeček a podklad jako na kartě. */
+  homeAncestor?: boolean;
   /** Generace vůči výchozí osobě (0 = její generace, záporné předci, kladné potomci). */
   gen?: number;
   /** Box liché generace při střídání pozadí podle generace (Vzhled boxů). */
