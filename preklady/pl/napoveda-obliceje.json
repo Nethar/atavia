@@ -1,0 +1,11 @@
+{
+ "Na společné fotce označíte, kdo je kdo. Za pár let to už možná nikdo jiný vědět nebude.": "Na wspólnym zdjęciu oznaczysz, kto jest kim. Za kilka lat może tego już nikt inny nie wiedzieć.",
+ "Otevřete fotku a klikněte na <strong>Označit obličeje</strong>.": "Otwórz zdjęcie i kliknij <strong>Oznacz twarze</strong>.",
+ "Program najde obličeje sám a ukáže je žlutými čárkovanými rámečky. Klikněte na jeden z nich.": "Program sam znajdzie twarze i pokaże je żółtymi kreskowanymi ramkami. Kliknij jedną z nich.",
+ "Vyberte, kdo to je, a klikněte na <strong>Označit</strong>. Nahoře jsou osoby, kterým fotka už patří.": "Wybierz, kto to jest, i kliknij <strong>Oznacz</strong>. U góry są osoby, do których zdjęcie już należy.",
+ "Okno Lidé na fotce: kreslená rodina se čtyřmi lidmi, jeden je označený jménem, tři mají žluté rámečky s otazníkem": "Okno Osoby na zdjęciu: rysowana rodzina z czterema osobami, jedna jest oznaczona nazwiskiem, trzy mają żółte ramki ze znakiem zapytania",
+ "<strong>Hotovo.</strong> Rámeček se jménem je přímo na fotce a fotka se objeví i u označené osoby.": "<strong>Gotowe.</strong> Ramka z nazwiskiem jest bezpośrednio na zdjęciu, a zdjęcie pojawi się także u oznaczonej osoby.",
+ "Některý obličej program nenašel? Tažením myší kolem něj nakreslete rámeček sami. Návrhy, které nesedí, nechte být: dokud je nepotvrdíte, nic se neuloží.": "Program nie znalazł którejś twarzy? Narysuj wokół niej ramkę samodzielnie, przeciągając myszą. Propozycje, które nie pasują, zostaw: dopóki ich nie potwierdzisz, nic się nie zapisze.",
+ "Označení zrušíte křížkem u jména, osobě přitom fotka zůstane. Obličeje se hledají přímo v počítači, fotka se nikam neposílá.": "Oznaczenie usuniesz krzyżykiem przy nazwisku, zdjęcie przy osobie pozostanie. Twarze są wyszukiwane bezpośrednio na komputerze, zdjęcie nie jest nigdzie wysyłane.",
+ "Z označené fotky snadno uděláte i <a href=\"#portret\">portrét</a>.": "Z oznaczonego zdjęcia łatwo zrobisz też <a href=\"#portret\">portret</a>."
+}

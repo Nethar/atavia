@@ -1,0 +1,14 @@
+{
+ "Kde předek žil, co se učil a čím byl, zapíšete s jedním datem nebo s obdobím.": "Gdzie przodek mieszkał, czego się uczył i kim był, zapiszesz z jedną datą albo z okresem.",
+ "Pod událostmi klikněte na <strong>+ Přidat</strong> u bydliště, vzdělání nebo povolání.": "Pod wydarzeniami kliknij <strong>+ Dodaj</strong> przy miejscu zamieszkania, wykształceniu lub zawodzie.",
+ "Napište údaj. U povolání patří do horního řádku povolání i zaměstnavatel, třeba „úředník, Městský úřad“, a do řádku <strong>Místo</strong> jen obec.": "Wpisz dane. Przy zawodzie do górnego wiersza należy zawód i pracodawca, na przykład „urzędnik, Urząd Miejski”, a do wiersza <strong>Miejsce</strong> tylko miejscowość.",
+ "Napište datum. Z matriky obvykle znáte jen jeden rok, třeba „chalupník, 1860“.": "Wpisz datę. Z metryki zwykle znasz tylko jeden rok, na przykład „chałupnik, 1860”.",
+ "Cokoli dalšího, třeba „vyučen u otce“, zapište u povolání a vzdělání odkazem <strong>+ poznámka</strong>. Ukáže se, jakmile je údaj vyplněný. Bydliště má políčko pro poznámku hned vedle data.": "Cokolwiek innego, na przykład „wyuczony u ojca”, wpisz przy zawodzie i wykształceniu linkiem <strong>+ notatka</strong>. Pokaże się, gdy dane są wypełnione. Miejsce zamieszkania ma pole na notatkę zaraz obok daty.",
+ "Povolání: voják s obdobím 1848 – 1856, hvězdičkou hlavní a vyplněnou poznámkou, chalupník s jedním datem 1860 a odkazem + poznámka": "Zawód: żołnierz z okresem 1848 – 1856, gwiazdką oznaczającą główny i wypełnioną notatką, chałupnik z jedną datą 1860 i linkiem + notatka",
+ "Období od–do": "Okres od–do",
+ "Znáte-li začátek i konec, klikněte vedle data na <strong>od–do</strong>. Dalším kliknutím se vrátíte k jednomu datu. Období jde napsat i rovnou do jednoho pole: <code>1848 – 1856</code>, <code>od 1848</code>.": "Jeśli znasz początek i koniec, kliknij obok daty <strong>od–do</strong>. Kolejne kliknięcie przywraca jedną datę. Okres można też wpisać od razu w jedno pole: <code>1848 – 1856</code>, <code>od 1848</code>.",
+ "Které povolání se ukáže ve stromu": "Który zawód pokaże się w drzewie",
+ "Má-li osoba víc záznamů stejného druhu, vyberte hvězdičkou <strong>★</strong> hlavní. Ten se ukáže ve stromech, ve Shrnutí a na webu.": "Jeśli osoba ma więcej wpisów tego samego rodzaju, wybierz gwiazdką <strong>★</strong> główny. Pokaże się on w drzewach, w Podsumowaniu i na stronie internetowej.",
+ "Do boxu stromu se píše jen název povolání nebo školy. Poznámka je na kartě, ve Shrnutí, v <a href=\"#zivotopis\">životopisu</a> a na webu.": "W ramce drzewa jest tylko nazwa zawodu lub szkoły. Notatka jest na karcie, w Podsumowaniu, w <a href=\"#zivotopis\">życiorysie</a> i na stronie internetowej.",
+ "Obec se zařadí mezi <a href=\"#mista\">místa rodokmenu</a> a dá se ukázat na mapě. Pramen přidáte tlačítkem 📎 na konci řádku.": "Miejscowość trafi do <a href=\"#mista\">miejsc drzewa</a> i można ją pokazać na mapie. Źródło dodasz przyciskiem 📎 na końcu wiersza."
+}

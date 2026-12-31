@@ -1,0 +1,14 @@
+{
+ "U osoby si můžete zapsat, které knihy jste kvůli ní už prošli bez výsledku a které ještě zbývají. Za rok tak nebudete listovat tutéž matriku znovu.": "Przy osobie możesz zapisać, które księgi są już ze względu na nią przejrzane bez wyniku, a które jeszcze pozostają. Dzięki temu za rok nie będziesz znów przeglądać tej samej księgi.",
+ "Na kartě osoby klikněte v oddílu <strong>Poznámky</strong> na <strong>+ Kde už jsem hledal</strong>.": "Na karcie osoby kliknij w sekcji <strong>Notatki</strong> <strong>+ Gdzie już szukano</strong>.",
+ "Vyberte knihu, kterou už v rodokmenu máte. Novou založíte přes <strong>+ Nová kniha nebo jiný pramen…</strong>, nebo do políčka vložte její popis zkopírovaný z archivu.": "Wybierz księgę, która już jest w drzewie. Nową dodasz przez <strong>+ Nowa księga lub inne źródło…</strong> albo wklejając do pola jej opis skopiowany z archiwum.",
+ "Vedle napište prohledané roky nebo strany, třeba <em>1840–1845</em>.": "Obok wpisz przejrzane lata lub strony, na przykład <em>1840–1845</em>.",
+ "Zvolte výsledek: <strong>✕ nenalezeno</strong>, nebo <strong>… ještě projít</strong>.": "Wybierz wynik: <strong>✕ nie znaleziono</strong> albo <strong>… jeszcze do przejrzenia</strong>.",
+ "Oddíl Poznámky na kartě osoby se seznamem Kde už jsem hledal: jedna matrika nenalezeno, druhá ještě projít": "Sekcja Notatki na karcie osoby z listą Gdzie już szukano: jedna księga nie znaleziono, druga jeszcze do przejrzenia",
+ "Hotovo, uloží se to samo. Další knihu přidáte odkazem <strong>+ Přidat knihu</strong>, křížkem ji ze seznamu odeberete.": "Gotowe, zapisze się samo. Kolejną księgę dodasz linkiem <strong>+ Dodaj księgę</strong>, krzyżykiem usuniesz ją z listy.",
+ "Prohledaná kniha není pramen": "Przejrzana księga to nie źródło",
+ "Kniha v tomto seznamu nic nedokládá. Osoba bez pramene zůstane v přehledech bez pramene, dokud k ní nepřidáte <a href=\"#prvni-zapis\">zápis z pramene</a>.": "Księga na tej liście niczego nie potwierdza. Osoba bez źródła pozostanie w zestawieniach bez źródła, dopóki nie dodasz do niej <a href=\"#prvni-zapis\">wpisu ze źródła</a>.",
+ "Kde seznam ještě uvidíte": "Gdzie jeszcze zobaczysz tę listę",
+ "<a href=\"#co-chybi\">Co mi chybí</a> ukáže u předka, kolik knih je prohledaných a kolik zbývá. Spočítá se to samo.": "<a href=\"#co-chybi\">Czego mi brakuje</a> pokaże przy przodku, ile ksiąg jest przejrzanych, a ile zostało. Liczy się to samo.",
+ "<a href=\"#sprava-pramenu\">Okno Prameny</a> u knihy ukáže, kvůli komu jste v ní hledali.": "<a href=\"#sprava-pramenu\">Okno Źródła</a> pokaże przy księdze, kogo w niej szukano."
+}

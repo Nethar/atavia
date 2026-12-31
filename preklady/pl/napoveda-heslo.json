@@ -1,0 +1,6 @@
+{
+ "V nabídce <strong>Rodokmen → Heslo k rodokmenu…</strong> rodokmen ochráníte heslem. Celý soubor se pak zašifruje, včetně fotek, dokumentů a automatických záloh, a bez hesla ho nikdo nepřečte. Změnit nebo zrušit heslo jde jen se současným heslem.": "W menu <strong>Drzewo → Hasło do drzewa…</strong> zabezpieczysz drzewo hasłem. Cały plik zostanie wtedy zaszyfrowany, razem ze zdjęciami, dokumentami i automatycznymi kopiami zapasowymi, i bez hasła nikt go nie odczyta. Zmienić lub usunąć hasło można tylko z obecnym hasłem.",
+ "Okno Heslo k rodokmenu": "Okno Hasło do drzewa",
+ "<strong>Zapomenuté heslo nejde obnovit</strong> a k rodokmenu se pak už nedostane ani autor programu. Heslo si proto bezpečně poznamenejte.": "<strong>Zapomnianego hasła nie da się odzyskać</strong> i do drzewa nie dostanie się już wtedy nawet autor programu. Dlatego bezpiecznie zapisz sobie hasło.",
+ "Chcete-li rodokmen jen ochránit před nechtěnou změnou, stačí ho <a href=\"#zamek\">zamknout</a>.": "Jeśli chcesz tylko chronić drzewo przed niechcianą zmianą, wystarczy je <a href=\"#zamek\">zablokować</a>."
+}

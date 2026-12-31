@@ -1,0 +1,12 @@
+{
+ "Fotku nemáte, jen opsaný text, dopis nebo vyprávění babičky. I to je pramen a za pár let budete rádi, že víte, odkud údaj je.": "Nie masz zdjęcia, tylko przepisany tekst, list albo opowieść babci. To też jest źródło, a za kilka lat dobrze będzie wiedzieć, skąd pochodzą dane.",
+ "U události na kartě osoby klikněte na <strong>+ Pramen</strong>.": "Przy wydarzeniu na karcie osoby kliknij <strong>+ Źródło</strong>.",
+ "Klikněte do políčka <strong>Přepis zápisu nebo poznámka</strong> a pište, nebo do něj text vložte.": "Kliknij pole <strong>Odpis wpisu lub notatka</strong> i pisz albo wklej do niego tekst.",
+ "Zaškrtněte, co text dokládá, a klikněte na <strong>Uložit</strong>.": "Zaznacz, co potwierdza tekst, i kliknij <strong>Zapisz</strong>.",
+ "Okno Zápis z pramene bez fotky: vlevo velké políčko s textem vyprávění, vpravo nevyplněný pramen a zaškrtnuté narození": "Okno Wpis ze źródła bez zdjęcia: po lewej duże pole z tekstem opowieści, po prawej niewypełnione źródło i zaznaczone urodzenie",
+ "<strong>Hotovo.</strong> Na kartě je u události řádek se začátkem textu.": "<strong>Gotowe.</strong> Na karcie przy wydarzeniu jest wiersz z początkiem tekstu.",
+ "Kdy vybrat i pramen": "Kiedy wybrać też źródło",
+ "<strong>Opsaný zápis z matriky:</strong> vyberte knihu a doplňte stranu, ať zápis příště najdete.": "<strong>Przepisany wpis z księgi metrykalnej:</strong> wybierz księgę i uzupełnij stronę, żeby następnym razem łatwo go znaleźć.",
+ "<strong>Dopis, parte nebo vzpomínky:</strong> vyberte <a href=\"#rodny-list\">Dokument</a> a jeho druh.": "<strong>List, nekrolog lub wspomnienia:</strong> wybierz <a href=\"#rodny-list\">Dokument</a> i jego rodzaj.",
+ "<strong>Vyprávění nebo kniha, kterou teď nevíte:</strong> nechte pramen prázdný. Zápis najdete v okně Prameny mezi <a href=\"#zapisy-bez-knihy\">zápisy bez knihy</a> a pramen doplníte kdykoli později.": "<strong>Opowieść lub księga, której teraz nie znasz:</strong> zostaw źródło puste. Wpis znajdziesz w oknie Źródła wśród <a href=\"#zapisy-bez-knihy\">wpisów bez księgi</a>, a źródło uzupełnisz później w dowolnej chwili."
+}

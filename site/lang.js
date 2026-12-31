@@ -7,6 +7,7 @@
   var offers = {
     cs: ["Tato stránka je i česky.", "Přepnout do češtiny", "Zavřít"],
     sk: ["Táto stránka je aj po slovensky.", "Prepnúť do slovenčiny", "Zavrieť"],
+    pl: ["Ta strona jest też po polsku.", "Przełącz na polski", "Zamknij"],
   };
 
   // stejná stránka v ostatních jazycích: jazyk → cesta

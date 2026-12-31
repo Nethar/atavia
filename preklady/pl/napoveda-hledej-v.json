@@ -1,0 +1,15 @@
+{
+ "Když o prameni víte, jaké zápisy, roky a obce obsahuje, Atavia vám sama poradí, ve které knize chybějící zápis hledat.": "Gdy o źródle wiadomo, jakie zawiera wpisy, lata i miejscowości, Atavia sama podpowie, w której księdze szukać brakującego aktu.",
+ "V údajích pramene je oddíl <strong>Co v knize je</strong>: druhy zápisů (N narození, O oddaní, Z zemřelí), období a obec. S názvem to souvisí takto:": "W danych źródła jest sekcja <strong>Co zawiera księga</strong>: rodzaje wpisów (U urodzenia, M małżeństwa, Z zgony), okres i miejscowość. Z tytułem łączy się to tak:",
+ "Z názvu „Matrika N Zhoř 1843–1892“ Atavia vyplní narození, období i obec.": "Z tytułu „Metryki U Zhoř 1843–1892” Atavia wypełni urodzenia, okres i miejscowość.",
+ "Když vyplníte políčka, složí z nich název. Změna roku nebo obce se promítne i do něj, dokud ho nepřepíšete. Váš vlastní název program nemění.": "Gdy wypełnisz pola, ułoży z nich tytuł. Zmiana roku lub miejscowości przeniesie się także do niego, dopóki go nie zmienisz. Własnego tytułu program nie zmienia.",
+ "Co zapnout": "Co włączyć",
+ "Smíšená kniha (NOZ)": "Księga mieszana (UMZ)",
+ "všechny tři druhy": "wszystkie trzy rodzaje",
+ "Sčítání lidu, kronika a podobně": "Spis ludności, kronika i podobne",
+ "žádný druh; pramen se pak nabízí podle roku a obce": "żaden rodzaj; źródło jest wtedy proponowane według roku i miejscowości",
+ "U pramene, který tyto údaje nemá, je program odhadne z událostí, u kterých je citovaný („Podle citací: …“). Nabízí jen to, co u pramene ještě chybí. Potvrdíte to tlačítkem <strong>Převzít</strong>.": "Przy źródle, które nie ma tych danych, program oszacuje je na podstawie wydarzeń, przy których jest cytowane. Proponuje tylko to, czego przy źródle jeszcze brakuje. Potwierdzisz to przyciskiem <strong>Przejmij</strong>.",
+ "🔎 Hledej v… na kartě osoby": "🔎 Szukaj w… na karcie osoby",
+ "U události bez pramene karta ukáže <strong>🔎 Hledej v: …</strong>, tedy knihu, ve které zápis nejspíš najdete. Tlačítkem <strong>Přidat jako pramen</strong> ji k události hned připojíte a doplníte jen stranu.": "Przy wydarzeniu bez źródła karta pokaże <strong>🔎 Szukaj w: …</strong>, czyli księgę, w której najpewniej znajdziesz akt. Przyciskiem <strong>Dodaj jako źródło</strong> od razu dołączysz ją do wydarzenia i uzupełnisz tylko stronę.",
+ "Rozsah pramene se ukládá i do <a href=\"#gedcom\">GEDCOM</a> (5.5.1 i 7).": "Zakres źródła zapisywany jest także do <a href=\"#gedcom\">GEDCOM</a> (5.5.1 i 7)."
+}
