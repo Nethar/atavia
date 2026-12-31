@@ -334,6 +334,8 @@ const messages: Translation = {
     idLabel: "Identyfikator (ID)",
     idHint: "Musi być w drzewie niepowtarzalny. Puste pole przywróci numer domyślny.",
     fillPartner: "uzupełnij partnera",
+    deleteUnion: "usuń związek",
+    deletedUnion: "związek z nieznanym partnerem",
     changePartner: "Zmień partnera",
     changePartnerShort: "zmień partnera",
     changePartnerTitle: "Zamień partnera w związku; ślub i dzieci pozostaną",

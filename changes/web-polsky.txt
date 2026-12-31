@@ -1,3 +1,0 @@
-Nová funkce: Web a nápověda jsou i v polštině. Úvodní stránka se otevře podle jazyka prohlížeče, jazyk přepnete nahoře.
-Nová funkce: Klávesa F1 v polském programu otevře nápovědu v polštině.
-Oprava: Slovenská nápověda ukazuje zástupná slova pro boxy ve stromech tak, jak je píše slovenský program.

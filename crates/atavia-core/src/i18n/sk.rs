@@ -113,6 +113,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("history.change_ident", "zmena identifikátora osoby"),
     ("history.reorder_partners", "zmena poradia partnerov"),
     ("history.edit_union", "úprava zväzku"),
+    ("history.delete_union", "zmazanie zväzku osoby"),
     ("history.rename_tree", "premenovanie rodokmeňa"),
     // ── spoločné ──
     ("common.no_name", "(bez mena)"),
@@ -323,6 +324,7 @@ pub const TEXTS: &[(&str, &str)] = &[
         "Osoba je sama sebe predkom. Niektorý rodič je pripojený chybne.",
     ),
     ("edit.union_not_person", "Zväzok k tejto osobe nepatrí."),
+    ("edit.union_has_children", "Zväzok má deti, nedá sa zmazať."),
     // ── dĺžka trvania ──
     ("time.years#one", "{n} rok"),
     ("time.years#few", "{n} roky"),

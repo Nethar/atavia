@@ -123,6 +123,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("history.change_ident", "change person ID"),
     ("history.reorder_partners", "reorder partners"),
     ("history.edit_union", "edit relationship"),
+    ("history.delete_union", "delete relationship of"),
     ("history.rename_tree", "rename family tree"),
     // ── common ──
     ("common.no_name", "(no name)"),
@@ -276,6 +277,10 @@ pub const TEXTS: &[(&str, &str)] = &[
     (
         "edit.union_not_person",
         "The relationship does not belong to this person.",
+    ),
+    (
+        "edit.union_has_children",
+        "The relationship has children and cannot be deleted.",
     ),
     // ── durations ──
     ("time.years#one", "{n} year"),

@@ -325,6 +325,8 @@ const messages: Translation = {
     idLabel: "Identifikátor (ID)",
     idHint: "Musí byť v rodokmeni jedinečný. Prázdne pole vráti predvolené číslo.",
     fillPartner: "doplniť partnera",
+    deleteUnion: "zmazať zväzok",
+    deletedUnion: "zväzok s neznámym partnerom",
     changePartner: "Zmeniť partnera",
     changePartnerShort: "zmeniť partnera",
     changePartnerTitle: "Vymeniť partnera vo zväzku; sobáš a deti zostanú",

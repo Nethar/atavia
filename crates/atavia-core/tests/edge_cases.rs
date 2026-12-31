@@ -7,7 +7,9 @@ use atavia_core::calendar::{
 use atavia_core::forms::FormSelection;
 use atavia_core::gedcom::import::MediaSource;
 use atavia_core::web::{TableOptions, build_table};
-use atavia_core::{EventData, Name, NameKind, PersonData, Store, TreeOptions};
+use atavia_core::{
+    EventData, Name, NameKind, PersonData, Relative, RelativeSource, Store, TreeOptions, UnionKind,
+};
 
 /// Spustí všechny přehledy a exporty nad celým rodokmenem; vrátí seznam chyb.
 fn run_everything(s: &Store) -> Vec<String> {
@@ -283,6 +285,50 @@ fn union_with_unknown_partner_survives_other_edits() {
     assert_eq!(s.stats().unwrap().families, 0);
     s.undo().unwrap();
     assert_eq!(unions(&s, ids[0]), 1);
+}
+
+#[test]
+fn empty_union_with_unknown_partner_can_be_removed() {
+    // sňatek s neznámým partnerem bez dětí a obyčejný sňatek
+    let tree = damaged_v1(
+        &(v1_person(1, "") + &v1_person(5, "") + &v1_person(6, "")),
+        &(v1_union(1, -2, "1.6.1900") + &v1_union(5, 6, "2.7.1920")),
+    );
+    let mut s = Store::in_memory().unwrap();
+    s.import_legacy(&tree).unwrap();
+    let ids: Vec<_> = s.person_summaries().unwrap().iter().map(|p| p.id).collect();
+    let unions = |s: &Store, id| s.person_card(id).unwrap().unwrap().unions;
+    let alone = unions(&s, ids[0])[0].family_id;
+    let couple = unions(&s, ids[1])[0].family_id;
+
+    // po odebrání poslední události zmizí sám, jedním krokem Zpět se vrátí i se sňatkem
+    s.update_family(alone, UnionKind::Married, &[]).unwrap();
+    assert!(unions(&s, ids[0]).is_empty());
+    s.undo().unwrap();
+    assert_eq!(unions(&s, ids[0])[0].events.len(), 1);
+    // svazek dvou osob zůstane i bez událostí
+    s.update_family(couple, UnionKind::Married, &[]).unwrap();
+    assert_eq!(unions(&s, ids[1]).len(), 1);
+
+    // smazání svazku i se sňatkem; svazek dvou osob, s dětmi nebo zamčené osoby smazat nejde
+    assert!(s.delete_union(couple).is_err());
+    s.set_locked(ids[0], true).unwrap();
+    assert!(s.delete_union(alone).is_err());
+    s.set_locked(ids[0], false).unwrap();
+    s.delete_union(alone).unwrap();
+    assert!(unions(&s, ids[0]).is_empty());
+    s.undo().unwrap();
+    assert_eq!(unions(&s, ids[0])[0].events.len(), 1);
+    let child = RelativeSource::Existing(ids[2]);
+    s.add_relative(
+        ids[0],
+        Relative::Child {
+            family: Some(alone),
+        },
+        &child,
+    )
+    .unwrap();
+    assert!(s.delete_union(alone).is_err());
 }
 
 #[test]

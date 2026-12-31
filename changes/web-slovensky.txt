@@ -1,2 +1,0 @@
-Nová funkce: Web a celá nápověda jsou i slovensky. Úvodní stránka se otevře v jazyce prohlížeče a nahoře se dá přepnout.
-Vylepšení: Ve slovenském programu otevře klávesa F1 nápovědu slovensky.

@@ -1,2 +1,0 @@
-Vylepšení: Úpravy vrácené zpět zůstanou v Historii změn přeškrtnuté i s časem vrácení.
-Vylepšení: Před návratem o víc kroků v Historii změn se současný stav uloží do záloh.
