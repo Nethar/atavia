@@ -370,7 +370,7 @@ pub(crate) fn compute(input: &Input, places: &PlaceIndex) -> Highlights {
         p.events
             .iter()
             .filter(|e| e.kind == "occupation")
-            .map(|e| e.description.trim())
+            .map(|e| crate::event_note::first_line(&e.description))
             .filter(move |d| seen.insert(d.to_lowercase()))
     });
     let mut large_families: Vec<LargeFamily> = input

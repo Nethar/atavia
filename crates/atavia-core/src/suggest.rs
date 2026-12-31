@@ -175,10 +175,21 @@ impl Store {
         )?;
         attributes.retain(|k, _| !NO_SUGGEST_ATTRIBUTES.contains(&k.as_str()));
 
-        let descriptions = self.sorted_by_kind(
+        let mut descriptions = self.sorted_by_kind(
             "SELECT kind, trim(description) AS v FROM event WHERE trim(description) <> ''
              GROUP BY kind, v",
         )?;
+
+        // u povolání a vzdělání se nabízí jen název, ne poznámka pod ním
+        for kind in ["occupation", "education"] {
+            if let Some(values) = descriptions.get_mut(kind) {
+                for v in values.iter_mut() {
+                    *v = crate::event_note::first_line(v).to_owned();
+                }
+                sort_cs(values);
+                values.dedup();
+            }
+        }
 
         Ok(Suggestions {
             given,

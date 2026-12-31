@@ -1,0 +1,5 @@
+Nová funkce: K povolání a vzdělání jde na kartě osoby přidat poznámka odkazem „+ poznámka“.
+Oprava: Našeptávač u povolání a vzdělání nabízí jen název, ne text spojený s poznámkou.
+Oprava: V životopisu a knize rodu už se poznámka nemíchá do názvu povolání a každý její řádek je samostatná věta.
+Oprava: Web z rodokmenu zachová řádky v poznámkách u událostí.
+Oprava: Poznámka k povolání už se neplete do boxů stromu, statistiky povolání ani dotazníku pro příbuzné.

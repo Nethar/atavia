@@ -286,6 +286,7 @@ impl Store {
                         place: place.clone(),
                     })
                 };
+                let first_line = crate::event_note::first_line;
                 match kind.as_str() {
                     "birth" if !p.birth.is_present() => p.birth = fact()?,
                     // křest jen místo chybějícího narození (jen pro místo, datum ne)
@@ -295,13 +296,13 @@ impl Store {
                     "death" if !p.death.is_present() => p.death = fact()?,
                     "burial" => p.buried = true,
                     "residence" if p.residence.is_empty() => {
-                        p.residence = first_non_empty(&description, &place)
+                        p.residence = first_non_empty(first_line(&description), &place)
                     }
                     "education" if p.education.is_empty() => {
-                        p.education = first_non_empty(&description, &place)
+                        p.education = first_non_empty(first_line(&description), &place)
                     }
                     "occupation" if p.occupation.is_empty() => {
-                        p.occupation = first_non_empty(&description, &place)
+                        p.occupation = first_non_empty(first_line(&description), &place)
                     }
                     _ => {}
                 }
