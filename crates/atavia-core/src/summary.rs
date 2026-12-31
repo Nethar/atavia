@@ -400,18 +400,7 @@ fn person_text(card: &PersonCard) -> String {
             .events
             .iter()
             .filter(|e| e.kind == kind)
-            .map(|e| {
-                let what = [e.description.trim(), e.place.trim()]
-                    .into_iter()
-                    .filter(|s| !s.is_empty())
-                    .collect::<Vec<_>>()
-                    .join(", ");
-                if e.date.trim().is_empty() {
-                    what
-                } else {
-                    format!("{what} ({})", e.date.trim())
-                }
-            })
+            .map(|e| crate::event_note::with_place(kind, &e.description, &e.place, &e.date))
             .filter(|s| !s.is_empty())
             .collect();
         section(&mut out, &title, lines);

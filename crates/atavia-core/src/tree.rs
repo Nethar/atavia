@@ -902,7 +902,9 @@ impl Store {
                         }
                     }
                     "occupation" | "education" | "residence" => {
-                        let text = if desc.trim().is_empty() { place } else { desc };
+                        // poznámka pod názvem do boxu nepatří
+                        let desc = crate::event_note::first_line(desc);
+                        let text = if desc.is_empty() { place } else { desc };
                         if !text.trim().is_empty() {
                             lists
                                 .entry(kind.as_str())

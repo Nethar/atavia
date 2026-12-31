@@ -230,8 +230,11 @@
     const box = button.closest(".event");
     showDescription(i);
     await tick();
-    box?.querySelector<HTMLTextAreaElement>("[data-description] textarea")?.focus();
+    box?.querySelector<HTMLTextAreaElement>("[data-description] textarea, [data-note] textarea")?.focus();
   }
+  /** Povolání a vzdělání: poznámka pod názvem, nabídne se, jakmile je název vyplněný. */
+  const offersNote = (e: EventData, i: number) =>
+    MAIN_FIELD[e.kind] === "description" && !!e.description.trim() && !e.description.includes("\n") && !described.has(shown(i));
   function removeDescription(i: number) {
     events[i].description = "";
     hideDescription(i);
@@ -318,7 +321,7 @@
           {/if}
           {#if second === "place" && e.place.trim()}<MapPin place={e.place} />{/if}
         </div>
-        {#if second === "place" && e.description.includes("\n")}
+        {#if second === "place" && (e.description.includes("\n") || described.has(shown(i)))}
           <div class="row indent note" data-note>
             <span class="detail-label">{detailLabel("description")}</span>
             <NoteField bind:value={() => noteLines(e.description), (v) => (e.description = withNote(e.description, v))} label={detailLabel("description")} />
@@ -353,12 +356,12 @@
         </div>
       {/if}
       <!-- hned pod údaji, aby se nové políčko objevilo u tlačítka, na které uživatel klepl -->
-      {#if detailKinds(e).length || (!MAIN_FIELD[e.kind] && !hasDescription(e, i))}
+      {#if detailKinds(e).length || offersNote(e, i) || (!MAIN_FIELD[e.kind] && !hasDescription(e, i))}
         <div class="row indent add-detail">
           {#each detailKinds(e) as k}
             <button class="link" onclick={(ev) => addDetail(e, k, ev.currentTarget)}>+ {detailLabel(k, e.kind)}</button>
           {/each}
-          {#if !MAIN_FIELD[e.kind] && !hasDescription(e, i)}
+          {#if offersNote(e, i) || (!MAIN_FIELD[e.kind] && !hasDescription(e, i))}
             <button class="link" onclick={(ev) => addDescription(i, ev.currentTarget)}>+ {detailLabel("description")}</button>
           {/if}
         </div>
