@@ -13,7 +13,7 @@ pub(crate) mod scans;
 
 pub use book::{BookDirection, BookEstimate, BookOptions, BookProgress, BookStep};
 
-use crate::event_note::{first_line, one_line, sentences, with_place};
+use crate::event_note::{first_line, place_then_note, sentences};
 use std::collections::{HashMap, HashSet};
 
 use rusqlite::OptionalExtension;
@@ -67,7 +67,7 @@ pub struct TimelineItem {
     pub age: Option<String>,
     /// Co se stalo („Sňatek“, „Narodil se syn Jan Novák“).
     pub text: String,
-    /// Místo nebo upřesnění.
+    /// Místo nebo upřesnění, za ním poznámka s původními řádky.
     pub detail: String,
     /// Událost samotné osoby (ne příbuzného).
     pub own: bool,
@@ -1149,13 +1149,7 @@ impl Store {
                     .optional()
                     .map_err(StoreError::from)?;
                 Ok(row
-                    .map(|(d, p)| {
-                        [one_line(&d).as_str(), p.trim()]
-                            .into_iter()
-                            .filter(|s| !s.is_empty())
-                            .collect::<Vec<_>>()
-                            .join(", ")
-                    })
+                    .map(|(d, p)| place_then_note(kind, &d, &p))
                     .unwrap_or_default())
             };
             let birth = one("birth")?;
@@ -1202,18 +1196,13 @@ fn timeline(card: &PersonCard, relatives_detail: &RelativeDetails) -> Vec<Timeli
     let age = |date: &str| years_between(born?, date, age_between).map(Years::count);
     let detail = |e: &CardEvent| {
         if e.kind == "residence" {
-            let more = e
-                .description
-                .trim()
-                .split_once('\n')
-                .map(|(_, m)| one_line(m));
-            return [residence(e)]
-                .into_iter()
-                .chain(more)
-                .collect::<Vec<_>>()
-                .join(" · ");
+            // první řádek je adresa, stojí hned za místem
+            let more = e.description.trim().split_once('\n').map_or("", |x| x.1);
+            return place_then_note(&e.kind, more, "")
+                .lines()
+                .fold(residence(e), |all, line| format!("{all}\n{line}"));
         }
-        with_place(&e.kind, &e.description, &e.place, "")
+        place_then_note(&e.kind, &e.description, &e.place)
     };
     let mut push = |date: &str, text: String, detail: String, own: bool| {
         let Some(sort) = timeline_key(date) else {

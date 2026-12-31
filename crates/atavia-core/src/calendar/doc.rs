@@ -418,7 +418,11 @@ impl Layout {
             l.y += h;
         };
         self.ensure(3.0 * lh + 4.0 * PAD);
+        let top = self.y;
         header(self);
+        // řádek tabulky vyšší než stránka (dlouhá poznámka) pokračuje na další
+        let room = self.bottom() - MARGIN - (self.y - top) - PAD;
+        let most = ((room / lh) as usize).max(1);
         for (ri, row) in rows.iter().enumerate() {
             let lines: Vec<Vec<String>> = widths
                 .iter()
@@ -432,25 +436,27 @@ impl Layout {
                     )
                 })
                 .collect();
-            let n = lines.iter().map(Vec::len).max().unwrap_or(1) as f32;
-            let h = n * lh + PAD;
-            if self.ensure(h) {
-                header(self);
-            }
-            if ri % 2 == 1 {
-                let cw = self.content_w();
-                self.rect(MARGIN, self.y, cw, h, "#f6f7f8");
-            }
-            let mut x = MARGIN;
-            for ((c, w), ls) in columns.iter().zip(&widths).zip(&lines) {
-                for (i, line) in ls.iter().enumerate() {
-                    let tx = if c.right { x + w - PAD } else { x + PAD };
-                    let top = self.y + PAD / 2.0 + i as f32 * lh;
-                    self.text(tx, top, line, SIZE, false, "#111", c.right);
+            let n = lines.iter().map(Vec::len).max().unwrap_or(1);
+            for from in (0..n).step_by(most) {
+                let h = (n - from).min(most) as f32 * lh + PAD;
+                if self.ensure(h) {
+                    header(self);
                 }
-                x += w;
+                if ri % 2 == 1 {
+                    let cw = self.content_w();
+                    self.rect(MARGIN, self.y, cw, h, "#f6f7f8");
+                }
+                let mut x = MARGIN;
+                for ((c, w), ls) in columns.iter().zip(&widths).zip(&lines) {
+                    for (i, line) in ls.iter().skip(from).take(most).enumerate() {
+                        let tx = if c.right { x + w - PAD } else { x + PAD };
+                        let top = self.y + PAD / 2.0 + i as f32 * lh;
+                        self.text(tx, top, line, SIZE, false, "#111", c.right);
+                    }
+                    x += w;
+                }
+                self.y += h;
             }
-            self.y += h;
         }
     }
 
@@ -777,6 +783,28 @@ mod tests {
                 (number(t, "x"), number(t, "y"), text.to_string())
             })
             .collect()
+    }
+
+    #[test]
+    fn tall_table_row_continues_on_next_page() {
+        let note: Vec<String> = (0..150).map(|i| format!("radek{i}")).collect();
+        let pages = layout_pages(&PdfDocument {
+            blocks: vec![Block::Table {
+                columns: vec![Column {
+                    title: "Podrobnosti".into(),
+                    width: 1.0,
+                    right: false,
+                }],
+                rows: vec![vec![note.join("\n")], vec!["konec".into()]],
+            }],
+            ..PdfDocument::default()
+        });
+        let lines: Vec<_> = pages.iter().flat_map(|p| text_lines(p)).collect();
+        for text in note.iter().map(String::as_str).chain(["konec"]) {
+            let found: Vec<_> = lines.iter().filter(|l| l.2 == text).collect();
+            assert_eq!(found.len(), 1, "{text}");
+            assert!(found[0].1 < A4.1 - MARGIN, "{text}: {}", found[0].1);
+        }
     }
 
     #[test]
