@@ -116,7 +116,7 @@ test("bydliště: pořadí a hlavní položka", async () => {
 test("povolání: poznámka odkazem „+ poznámka“ a našeptávač jen s názvem", async () => {
   await edit();
   const section = await inModal(By.css('.periods[data-kind="occupation"]'));
-  await (await section.findElement(byText("+ Přidat", "button"))).click();
+  await (await section.findElement(By.xpath('.//button[normalize-space(.)="+ Přidat"]'))).click();
   // bez názvu by se z poznámky stal název, proto se odkaz ukáže až s ním
   assert.equal((await section.findElements(By.css("[data-add-note]"))).length, 0);
   await (await section.findElement(By.css("input.main"))).sendKeys("kovář");
