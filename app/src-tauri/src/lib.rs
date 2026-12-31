@@ -1318,9 +1318,45 @@ fn history_list(state: State<AppState>) -> Result<atavia_core::HistoryList, UiEr
 }
 
 /// Skok v historii o několik kroků (záporně zpět, kladně znovu).
+/// Před návratem o víc kroků se současný stav odloží do záloh.
 #[tauri::command]
-fn history_go(steps: i64, state: State<AppState>) -> Result<Edited<Option<String>>, UiError> {
-    mutate_existing(&state, |s| s.history_go(steps))
+async fn history_go(steps: i64, app: tauri::AppHandle) -> Result<Edited<Option<String>>, UiError> {
+    features::shrink::background(move || {
+        let state = app.state::<AppState>();
+        if steps < -1 {
+            set_aside_before_undo(&app, &state)?;
+        }
+        mutate_existing(&state, |s| s.history_go(steps))
+    })
+    .await
+}
+
+/// Kolik stavů odložených před návratem v historii se drží.
+const BEFORE_UNDO_KEPT: usize = 5;
+
+/// Bez zálohy se návrat neodmítne (kroky jdou provést znovu), okno jen oznámí, že se nepovedla.
+fn set_aside_before_undo(app: &tauri::AppHandle, state: &State<AppState>) -> Result<(), UiError> {
+    let (path, password) = {
+        let guard = state.tree.lock().expect("zámek stavu");
+        let tree = guard.as_ref().ok_or_else(no_tree)?;
+        tree.store.ensure_writable()?;
+        (tree.path.clone(), tree.store.password().map(str::to_string))
+    };
+    let (Some(path), Some(root)) = (path, backups_root(app)) else {
+        return Ok(());
+    };
+    let result = features::shrink::alone(|| {
+        atavia_core::safety::Backups::new(&root, &path).set_aside_before_undo(
+            &path,
+            password.as_deref(),
+            BEFORE_UNDO_KEPT,
+        )
+    });
+    if let Err(e) = result {
+        use tauri::Emitter;
+        let _ = app.emit("backup-failed", e.to_string());
+    }
+    Ok(())
 }
 
 /// Zavře otevřený rodokmen. Úpravy jsou v souboru uložené průběžně; pokud se od

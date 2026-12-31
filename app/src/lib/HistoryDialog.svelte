@@ -17,6 +17,8 @@
   interface LogEntry extends Entry {
     id: number;
     person: number | null;
+    /** Kdy byla úprava vrácena zpět. */
+    undone?: string | null;
   }
 
   let {
@@ -83,6 +85,7 @@
   <p class="muted small">
     {t().dialogs.historyHint}{#if !isPortable}{" "}{t().dialogs.historyOlder}{/if}
   </p>
+  {#if busy}<p class="muted small" role="status">{t().dialogs.historyWorking}</p>{/if}
   {#if error}<p class="error-text">{error}</p>{/if}
   <div class="scroll">
   <ol class="list">
@@ -125,7 +128,8 @@
             disabled={e.person === null || !onperson}
           >
             <span class="time wide">{dateTime(e.at)}</span>
-            <span class="label">{cap(e.label)}</span>
+            <span class="label" class:back={e.undone}>{cap(e.label)}</span>
+            {#if e.undone}<span class="muted small">{t().dialogs.historyUndone(dateTime(e.undone))}</span>{/if}
           </button>
         </li>
       {/each}
@@ -152,7 +156,7 @@
   .list button:disabled { opacity: 1; cursor: default; }
   .list button.current { background: color-mix(in srgb, var(--accent) 16%, transparent); font-weight: 600; }
   .list button.undone { color: var(--muted); }
-  .list button.undone .label { text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--muted) 50%, transparent); }
+  .list button.undone .label, .list .label.back { text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--muted) 50%, transparent); }
   .time { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 0.85rem; min-width: 2.8rem; }
   .time.wide { min-width: 8.5rem; }
   .label { flex: 1; }

@@ -80,6 +80,8 @@ export interface SiteOptions {
   person_tree: boolean;
   /** Snímky pramenů s přepisem na stránkách osob a svazků. */
   source_scans: boolean;
+  /** Seznam pramenů, i bez snímků, na konci stránek osob a svazků. */
+  source_list: boolean;
   birth_surnames: boolean;
   /** Stránka Místa jen s obcemi (adresy pod svou obcí). */
   places_towns: boolean;
@@ -101,6 +103,8 @@ export interface SiteSummary {
   pages: number;
   /** Zápisy se snímkem pramene (0, když se na web nedávají). */
   scans: number;
+  /** Osoby se seznamem pramenů (jen když se na web dává). */
+  sourced: number;
 }
 
 /** Odhad velikosti webu v jednom souboru (bajty), bez hesla a s heslem. */

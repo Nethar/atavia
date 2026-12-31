@@ -628,6 +628,22 @@ impl Backups {
         self.write_from_file(tree_path, password, &format!("{label} "))
     }
 
+    /// Odloží stav před návratem v historii změn. Takových stavů může vzniknout víc za den,
+    /// proto se nechá jen posledních `keep`.
+    pub fn set_aside_before_undo(
+        &self,
+        tree_path: &Path,
+        password: Option<&str>,
+        keep: usize,
+    ) -> Result<PathBuf, StoreError> {
+        let label = tr!("backup.before_undo");
+        let path = self.set_aside(tree_path, password, &label)?;
+        for old in self.list().iter().filter(|b| b.label == label).skip(keep) {
+            std::fs::remove_file(&old.path).ok();
+        }
+        Ok(path)
+    }
+
     fn write_from_file(
         &self,
         tree_path: &Path,
