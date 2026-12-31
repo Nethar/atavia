@@ -326,6 +326,8 @@ const messages: Translation = {
     idLabel: "Kennung (ID)",
     idHint: "Muss im Stammbaum eindeutig sein. Ein leeres Feld stellt die vorgegebene Nummer wieder her.",
     fillPartner: "Partner ergänzen",
+    deleteUnion: "Verbindung löschen",
+    deletedUnion: "Verbindung mit unbekanntem Partner",
     changePartner: "Partner ändern",
     changePartnerShort: "Partner ändern",
     changePartnerTitle: "Partner in dieser Verbindung austauschen; Heirat und Kinder bleiben erhalten",
