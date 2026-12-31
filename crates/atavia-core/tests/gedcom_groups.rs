@@ -155,3 +155,50 @@ fn only_selected_groups_are_exported() {
     assert_eq!(store.stats().unwrap(), before);
     std::fs::remove_dir_all(dir).ok();
 }
+
+/// „Nový rodokmen z vybraných osob“: prameny, snímky ani historie změn ostatních osob
+/// nezůstanou v rodokmenu ani v uloženém souboru.
+#[test]
+fn extracted_tree_has_nothing_about_others() {
+    let dir = std::env::temp_dir().join(format!("atavia-extract-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    for name in ["jan", "karel", "portret", "volny"] {
+        let data = [b"\xFF\xD8\xFFsnimek-", name.as_bytes()].concat();
+        std::fs::write(dir.join(format!("{name}.jpg")), data).unwrap();
+    }
+    let path = dir.join("rodina.ged");
+    std::fs::write(&path, FILE).unwrap();
+    let (mut store, _) = gedcom::import_file(&path, &GedcomImportOptions::default()).unwrap();
+    let id = |s: &atavia_core::Store, given: &str| {
+        let people = s.person_summaries().unwrap();
+        people.iter().find(|p| p.given == given).unwrap().id
+    };
+    let (jan, eva) = (id(&store, "Jan"), id(&store, "Eva"));
+    store.delete_persons(&[eva]).unwrap();
+    assert!(store.history_state().undo.is_some());
+
+    let part = store.extract(&[jan]).unwrap();
+    let titles: Vec<String> = part
+        .sources()
+        .unwrap()
+        .into_iter()
+        .map(|s| s.data.title)
+        .collect();
+    assert_eq!(titles, ["Matrika větve"]);
+    assert_eq!(part.stats().unwrap().media, 1);
+    assert!(part.history_list().earlier.is_empty());
+
+    let saved = dir.join("vetev.atavia");
+    part.save_as(&saved).unwrap();
+    let bytes = std::fs::read(&saved).unwrap();
+    let has = |text: &str| bytes.windows(text.len()).any(|w| w == text.as_bytes());
+    assert!(has("snimek-jan") && has("Matrika větve"));
+    for other in ["snimek-karel", "snimek-portret", "Matrika cizích", "Cizí"] {
+        assert!(!has(other), "v souboru zůstalo {other}");
+    }
+    // původní rodokmen se nemění
+    assert_eq!(store.sources().unwrap().len(), 2);
+    assert_eq!(store.stats().unwrap().media, 4);
+    std::fs::remove_dir_all(dir).ok();
+}

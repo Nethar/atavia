@@ -4,5 +4,5 @@
  "Vyberte osoby: zaškrtnutím, tlačítky (předky, potomky, partnery, sourozence), nebo celou <a href=\"#skupiny\">skupinou</a>.": "Select people: by ticking, with the buttons (ancestors, descendants, partners, siblings), or as a whole <a href=\"#skupiny\">group</a>.",
  "Klikněte na <strong>Vytvořit nový rodokmen</strong> a zvolte, kam se má uložit.": "Click <strong>Create new tree</strong> and choose where to save it.",
  "<strong>Hotovo.</strong> Nový rodokmen je uložený ve vlastním souboru a rovnou otevřený. Původní zůstal ve svém.": "<strong>Done.</strong> The new tree is saved in a file of its own and open straight away. The original one has stayed in its own.",
- "Přenesou se i fotky, dokumenty a skupiny vybraných osob. Vazby na nevybrané osoby se vynechají.": "Photos, documents and groups of the selected people are carried over too. Links to people who were not selected are left out."
+ "Přenesou se i fotky, dokumenty, prameny a skupiny vybraných osob. Co patří jen k ostatním osobám, včetně jejich pramenů a snímků, v novém rodokmenu není. Historie změn začíná prázdná.": "Photos, documents, sources and groups of the selected people are carried over too. Anything that belongs only to the other people, including their sources and images, is not in the new tree. The change history starts empty."
 }

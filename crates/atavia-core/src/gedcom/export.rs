@@ -427,24 +427,8 @@ impl Store {
         if opts.selection == Selection::default() {
             return self.export_gedcom_with_paths(opts, &HashMap::new());
         }
-        self.selected_part(&opts.selection)?
+        self.extract(&opts.selection.people(self)?)?
             .export_gedcom_with_paths(opts, &HashMap::new())
-    }
-
-    /// Kopie rodokmenu jen s vybranými osobami. Soubor je pro někoho dalšího, proto v něm nejsou
-    /// ani soubory a knihy, které se k žádné z nich nevztahují. Čísla osob, událostí a pramenů
-    /// zůstávají, takže se soubor pozná při spojení s původním rodokmenem.
-    fn selected_part(&self, selection: &Selection) -> Result<Store, StoreError> {
-        let part = self.extract(&selection.people(self)?)?;
-        part.conn.execute_batch(
-            "DELETE FROM source WHERE id NOT IN (SELECT source_id FROM citation)
-                 AND id NOT IN (SELECT source_id FROM source_search);
-             DELETE FROM media WHERE id NOT IN (SELECT media_id FROM media_link)
-                 AND id NOT IN (SELECT portrait_media_id FROM person WHERE portrait_media_id IS NOT NULL)
-                 AND id NOT IN (SELECT media_id FROM citation_image)
-                 AND id NOT IN (SELECT media_id FROM citation WHERE media_id IS NOT NULL);",
-        )?;
-        Ok(part)
     }
 
     /// Jako [`Store::export_gedcom`], ale vždy s celým rodokmenem a média z `paths` (id → relativní cesta) se jen
