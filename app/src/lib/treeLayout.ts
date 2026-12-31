@@ -1520,5 +1520,6 @@ export function mergeGraphs(a: TreeGraph, b: TreeGraph): TreeGraph {
     more_ancestors: [...new Set([...a.more_ancestors, ...b.more_ancestors])],
     more_descendants: [...new Set([...a.more_descendants, ...b.more_descendants])],
     father_unknown: [...new Set([...(a.father_unknown ?? []), ...(b.father_unknown ?? [])])],
+    both_parents: [...new Set([...(a.both_parents ?? []), ...(b.both_parents ?? [])])],
   };
 }

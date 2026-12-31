@@ -4,7 +4,7 @@ import { after, test } from "node:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { ancestorsTree, assert, By, click, clickSvg, containing, driver, el, useApp } from "./helpers.mjs";
+import { ancestorsTree, assert, By, click, clickSvg, containing, driver, el, settled, useApp } from "./helpers.mjs";
 
 const dir = mkdtempSync(path.join(os.tmpdir(), "atavia-e2e-dolu-"));
 const ged = path.join(dir, "dolu.ged");
@@ -118,6 +118,9 @@ test("skok dolů na dítě přidá generaci a nabídne cestu zpátky", async () 
   await clickSvg(await el(By.xpath("//*[name()='g'][contains(@class,'node')][contains(., 'Karel')]//*[name()='rect'][contains(@class,'box')]")));
   await click(By.css("[data-tree-from]"));
   await shows("Karel", "Karel", "↓ Bohumil Zkušební ▾");
+  // pohled se po překreslení ještě dorovnává, klik do pohybu by šipku minul
+  await settled();
+  await rootAt();
   await click(By.css("[data-step-down] button.others"));
   await click(item("Adam"));
   // Adam děti nemá, tlačítko se neukáže

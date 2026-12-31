@@ -675,7 +675,7 @@ const messages: Translation = {
     age: "Vek v rokoch: pri zosnulej osobe vek pri úmrtí, pri žijúcej dnešný.",
     birth: "Dátum narodenia.",
     birth_place: "Miesto narodenia.",
-    baptism: "Dátum krstu.",
+    baptism: "Dátum krstu. Keď chýba, ukáže sa prvý riadok poznámky ku krstu.",
     baptism_place: "Miesto krstu.",
     death: "Dátum úmrtia.",
     death_place: "Miesto úmrtia.",
