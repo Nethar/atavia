@@ -846,7 +846,7 @@
               {t().card.unknownPartner}
               {#if !locked}
                 <button class="link" onclick={() => startSetPartner(u)}>{t().card.fillPartner}</button>
-                {#if !u.children.length}<button class="link" onclick={() => deleteUnion(u)}>{t().card.deleteUnion}</button>{/if}
+                {#if !u.children.length}<button class="link delete-union" onclick={() => deleteUnion(u)}>{t().card.deleteUnion}</button>{/if}
               {/if}
             </div>
           {/if}
@@ -1091,4 +1091,5 @@
   .order:disabled { opacity: 0.3; cursor: default; }
   .main-tag { font-size: 0.75rem; color: var(--muted); border: 1px solid var(--border); border-radius: 0.3rem; padding: 0 0.3rem; margin-left: 0.3rem; }
   .with-action { display: flex; align-items: baseline; gap: 0.75rem; }
+  .delete-union { margin-left: 0.5rem; }
 </style>
