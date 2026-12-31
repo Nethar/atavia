@@ -52,9 +52,14 @@ test("řádky poznámky v časové ose životopisu", async () => {
   await el(containing("Jan Zkušební", "h1"));
   await click(byText("Životopis", "button"));
   await modal();
-  // text, jak ho vidí uživatel
   const detail = await inModal(By.css("td.detail"));
-  assert.equal(await driver.executeScript("return arguments[0].innerText", detail), "Písek\nprvní řádek\ndruhý řádek");
+  // innerText v buňce tabulky ve WebKitu řádky slučuje, proto text a výška zvlášť
+  const [text, rows] = await driver.executeScript(
+    "const e = arguments[0]; return [e.textContent, e.offsetHeight / parseFloat(getComputedStyle(e).lineHeight)];",
+    detail,
+  );
+  assert.equal(text, "Písek\nprvní řádek\ndruhý řádek");
+  assert.ok(rows >= 3, `řádky nejsou pod sebou (${rows})`);
   await (await inModal(byText("Zavřít", "button"))).click();
   await gone(By.css("[aria-modal]"));
 });
