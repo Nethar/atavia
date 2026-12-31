@@ -32,6 +32,9 @@ pub struct GedcomExportOptions {
     pub linked_media: bool,
     /// U žijících osob uvést jen jméno, pohlaví a vazby (ochrana soukromí).
     pub private_living: bool,
+    /// Vynechat pracovní údaje pátrání: „Kde už jsem hledal“ (i knihy, které jsou jen v něm)
+    /// a text „Co ověřit“. Značka neověřeného údaje zůstane.
+    pub without_research: bool,
     /// Složka (relativní k souboru GEDCOM), kam se uloží soubory z rodokmenu.
     pub media_dir: String,
 }
@@ -43,6 +46,7 @@ impl Default for GedcomExportOptions {
             embedded_media: true,
             linked_media: true,
             private_living: false,
+            without_research: false,
             media_dir: "soubory".into(),
         }
     }
@@ -749,7 +753,7 @@ impl Store {
                 out.raw(2, "_UNVERIFIED", "Y");
                 // co ověřit: běžná poznámka, kterou přečte každý program; značka pod ní
                 // říká, že při načtení nepatří do popisu
-                if !verify_note.is_empty() {
+                if !verify_note.is_empty() && !opts.without_research {
                     let note = tr!("gedcom.verify_note", text = verify_note);
                     out.line(2, "NOTE", &note);
                     out.raw(3, "_UNVERIFIED", "Y");
@@ -991,7 +995,11 @@ impl Store {
                     }
                 }
                 // „Kde už jsem hledal“: seznam jako poznámka a pro Atavii vlastní značky
-                let searches = crate::sources::searches::read_searches(conn, *id)?;
+                let searches = if opts.without_research {
+                    Vec::new()
+                } else {
+                    crate::sources::searches::read_searches(conn, *id)?
+                };
                 if !searches.is_empty() {
                     let books: Vec<super::notes::Search<'_>> = searches
                         .iter()
@@ -1327,8 +1335,15 @@ impl Store {
         }
         // Prameny rodokmenu a archivy, kde jsou uložené
         let mut repos: Vec<String> = Vec::new();
+        let searched: std::collections::HashSet<i64> = if opts.without_research {
+            conn.prepare("SELECT DISTINCT source_id FROM source_search")?
+                .query_map([], |r| r.get(0))?
+                .collect::<Result<_, _>>()?
+        } else {
+            Default::default()
+        };
         for src in self.sources()? {
-            if src.unsorted && src.citations == 0 {
+            if src.citations == 0 && (src.unsorted || searched.contains(&src.id)) {
                 continue;
             }
             let d = &src.data;

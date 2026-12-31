@@ -5,7 +5,7 @@ use atavia_core::card::CardNote;
 use atavia_core::gedcom::{self, GedcomExportOptions, GedcomImportOptions, GedcomVersion};
 use atavia_core::media::merge::{MergeChoices, MergePairs, load_other};
 use atavia_core::research::EvidenceState;
-use atavia_core::sources::{SearchState, SourceData, SourceSearch};
+use atavia_core::sources::{Citation, SearchState, SourceData, SourceSearch};
 use atavia_core::{EventData, Name, NameKind, PersonData, Sex, Store};
 
 fn person(given: &str) -> PersonData {
@@ -267,4 +267,47 @@ fn file_stays_readable_by_older_versions() {
     assert!(listed(&s, jan).is_empty());
     drop(s);
     std::fs::remove_file(path).ok();
+}
+
+/// Export bez pracovních údajů: seznam ani knihy, které jsou jen v něm, v souboru nejsou.
+#[test]
+fn gedcom_without_research() {
+    let (mut s, _, a, _) = sample();
+    // první kniha je zároveň pramenem jiné osoby, takže v souboru zůstane
+    let mut other = person("Karel");
+    other.events[0].unverified = true;
+    other.events[0].verify_note = "jen podle tety".into();
+    other.events[0].citations = Some(vec![Citation {
+        source: a,
+        ..Default::default()
+    }]);
+    s.create_person(&other).unwrap();
+    for version in [GedcomVersion::V551, GedcomVersion::V70] {
+        let mut options = GedcomExportOptions {
+            version,
+            ..Default::default()
+        };
+        let full = s.export_gedcom(&options).unwrap().text;
+        for text in [
+            "1 _SEARCH ",
+            "Kde už jsem hledal",
+            "jen podle tety",
+            "N Ves",
+        ] {
+            assert!(full.contains(text), "{text}: {full}");
+        }
+        options.without_research = true;
+        let text = s.export_gedcom(&options).unwrap().text;
+        for gone in [
+            "1 _SEARCH ",
+            "Kde už jsem hledal",
+            "jen podle tety",
+            "N Ves",
+        ] {
+            assert!(!text.contains(gone), "{gone}: {text}");
+        }
+        for kept in ["Vlastní poznámka", "2 _UNVERIFIED Y", "3 QUAY 1", "N Lhota"] {
+            assert!(text.contains(kept), "{kept}: {text}");
+        }
+    }
 }
