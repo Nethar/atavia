@@ -13,7 +13,7 @@ use crate::card::{CardEvent, PersonCard};
 use crate::media::print::{FULL_PAGE, crop_for_print, for_print, printable_size, printed_bytes};
 use crate::model::{FamilyId, PersonId};
 use crate::sources::main_images::main_images;
-use crate::sources::{Citation, ImageFrame};
+use crate::sources::{Citation, ImageFrame, SourceId};
 use crate::store::{Store, StoreError};
 use crate::web::data::Entry;
 
@@ -40,6 +40,22 @@ pub(super) struct Blocked {
     pages: HashSet<MediaId>,
     /// Skryté fotky a dokumenty osob.
     media: HashSet<MediaId>,
+    /// Text skrytých zápisů: stejný zápis opsaný k jiné osobě se pozná podle něj.
+    texts: HashSet<(SourceId, String, String, String)>,
+    /// Prameny bez strany, odkazu a přepisu, které jsou listinou skryté osoby (viz `find`).
+    documents: HashSet<SourceId>,
+}
+
+fn text_key(c: &Citation) -> (SourceId, String, String, String) {
+    let text = |s: &str| s.trim().to_string();
+    (c.source, text(&c.page), text(&c.url), text(&c.note))
+}
+
+/// Citace jen s názvem pramene.
+fn is_bare(c: &Citation) -> bool {
+    [&c.page, &c.url, &c.note]
+        .iter()
+        .all(|s| s.trim().is_empty())
 }
 
 impl Blocked {
@@ -54,22 +70,40 @@ impl Blocked {
         let mut out = Self::default();
         let lives = |id: PersonId| living.get(&id) == Some(&true);
         let left_out = |id: PersonId| lives(id) && !on_web(id);
+        // pramen → u koho je citovaný, a u koho je to skryté (s nejbližšími příbuznými)
+        let mut users: HashMap<SourceId, HashSet<PersonId>> = HashMap::new();
+        let mut hidden_at: HashMap<SourceId, HashSet<PersonId>> = HashMap::new();
         for e in all {
+            let mut hidden_sources: HashSet<SourceId> = HashSet::new();
+            let unions = e.card.unions.iter().flat_map(|u| &u.events);
+            let cited = e.card.events.iter().chain(unions);
+            for c in cited.flat_map(|ev| &ev.citations).chain(&e.card.citations) {
+                users.entry(c.source).or_default().insert(e.summary.id);
+            }
+            let mut block = |out: &mut Self, c: &Citation| {
+                out.add(c);
+                if is_bare(c) {
+                    hidden_sources.insert(c.source);
+                }
+            };
             let id = e.summary.id;
             let hide = |f: Field| left_out(id) || privacy.hides(f, lives(id));
             let record = hide(Field::Registry) || hide(Field::Notes);
             for ev in &e.card.events {
                 if record || hide(event_field(&ev.kind)) {
-                    ev.citations.iter().for_each(|c| out.add(c));
+                    ev.citations.iter().for_each(|c| block(&mut out, c));
                 }
             }
             // obecný pramen osoby bývá i rodný list
             if record || hide(Field::Birth) {
-                e.card.citations.iter().for_each(|c| out.add(c));
+                e.card.citations.iter().for_each(|c| block(&mut out, c));
             }
             for m in &e.card.media {
                 if hide(media_field(&m.kind)) {
                     out.media.insert(m.id);
+                    if record {
+                        out.pages.insert(m.id);
+                    }
                 }
             }
             for u in &e.card.unions {
@@ -89,16 +123,31 @@ impl Blocked {
                     u.events
                         .iter()
                         .flat_map(|ev| &ev.citations)
-                        .for_each(|c| out.add(c));
+                        .for_each(|c| block(&mut out, c));
                 }
             }
+            for source in hidden_sources {
+                let near = hidden_at.entry(source).or_default();
+                near.insert(id);
+                near.extend(relatives(&e.card));
+            }
         }
+        // Pramen bez strany („Rodný list Jana Nováka“) je listina skryté osoby, když ho kromě ní
+        // mají jen její rodiče, partneři a děti. Kniha citovaná i jinde se u ostatních ukáže.
+        out.documents = hidden_at
+            .into_iter()
+            .filter(|(source, near)| users[source].is_subset(near))
+            .map(|(source, _)| source)
+            .collect();
         out
     }
 
     fn add(&mut self, c: &Citation) {
         self.citations.extend(c.id);
         self.shares.extend(c.share);
+        if !is_bare(c) {
+            self.texts.insert(text_key(c));
+        }
         for &media in &c.images {
             self.pages.insert(media);
             if let Some(f) = part(c, media) {
@@ -110,23 +159,45 @@ impl Blocked {
     fn allows(&self, c: &Citation) -> bool {
         !c.id.is_some_and(|id| self.citations.contains(&id))
             && !c.share.is_some_and(|s| self.shares.contains(&s))
-            && c.images.iter().all(|m| {
-                !self.media.contains(m)
-                    && match part(c, *m) {
-                        Some(f) => !self.parts.contains(&(*m, f)),
-                        None => !self.pages.contains(m),
-                    }
+            && !self.texts.contains(&text_key(c))
+            && !(is_bare(c) && self.documents.contains(&c.source))
+            && c.images.iter().all(|m| match part(c, *m) {
+                Some(f) => !self.parts.contains(&(*m, f)),
+                None => !self.pages.contains(m),
             })
+    }
+
+    fn clean_citations(&self, citations: &mut Vec<Citation>) {
+        citations.retain(|c| self.allows(c));
+        for c in citations {
+            // skrytá fotka nebo dokument: zápis zůstane v seznamu pramenů, jen bez snímků
+            if c.images.iter().any(|m| self.media.contains(m)) {
+                c.images.clear();
+                c.frames.clear();
+            }
+        }
     }
 
     /// Nechá na kartě jen citace, které na web smějí.
     pub fn clean(&self, card: &mut PersonCard) {
-        card.citations.retain(|c| self.allows(c));
+        self.clean_citations(&mut card.citations);
         let unions = card.unions.iter_mut().flat_map(|u| &mut u.events);
         for e in card.events.iter_mut().chain(unions) {
-            e.citations.retain(|c| self.allows(c));
+            self.clean_citations(&mut e.citations);
         }
     }
+}
+
+/// Rodiče, partneři a děti osoby.
+fn relatives(card: &PersonCard) -> impl Iterator<Item = PersonId> {
+    let parents = card.parents.iter().flat_map(|f| [&f.father, &f.mother]);
+    let partners = card.unions.iter().map(|u| &u.partner);
+    let children = card.unions.iter().flat_map(|u| &u.children);
+    parents
+        .chain(partners)
+        .flatten()
+        .chain(children)
+        .map(|p| p.id)
 }
 
 /// Zápis se snímkem na stránce osoby nebo svazku.

@@ -657,3 +657,99 @@ fn record_has_a_main_event() {
     s.undo().unwrap();
     assert_eq!(mains(&s), [Some(false), Some(false), Some(true)]);
 }
+
+/// Seznam pramenů na webu je na přání a obsahuje i prameny bez snímků; co skrývá soukromí, v něm není.
+#[test]
+fn web_lists_sources_without_images() {
+    let Sample {
+        mut s,
+        source,
+        jan,
+        father,
+        page,
+    } = sample_with(true);
+    let mut new_source = |title: &str| {
+        s.create_source(&SourceData {
+            title: title.into(),
+            ..Default::default()
+        })
+        .unwrap()
+    };
+    let certificate = new_source("Rodný list Jana Nováka");
+    let chronicle = new_source("Kronika obce");
+    let (birth, baptism) = (event_id(&s, jan, "birth"), event_id(&s, jan, "baptism"));
+    let work = event_id(&s, father, "occupation");
+    let of_father = || RecordTarget {
+        person: Some(father),
+        ..Default::default()
+    };
+    let mut save = |source, page: &str, url: &str, images: Vec<i64>, link: Vec<RecordTarget>| {
+        s.save_record(&Citation {
+            source,
+            page: page.into(),
+            url: url.into(),
+            images,
+            link,
+            ..Default::default()
+        })
+        .unwrap();
+    };
+    let scan = "https://example.org/snimek?a=1&b=2";
+    save(source, "12", scan, vec![], vec![at(birth), at(baptism)]);
+    // tentýž zápis opsaný k otci zvlášť, bez sdílení
+    save(source, "12", scan, vec![], vec![of_father()]);
+    // listina bez strany u syna i u otce, každá citace zvlášť
+    save(certificate, "", "", vec![], vec![at(birth)]);
+    save(certificate, "", "", vec![], vec![of_father()]);
+    save(
+        chronicle,
+        "7",
+        "javascript:alert(1)",
+        vec![page],
+        vec![at(work)],
+    );
+
+    let pages = |o: &SiteOptions| {
+        let site = generate(&s, o).unwrap();
+        [jan, father].map(|id| {
+            let path = format!("osoba-{id}.html");
+            let f = site.files.iter().find(|f| f.path == path);
+            f.map(|f| String::from_utf8(f.data.clone()).unwrap())
+                .unwrap_or_default()
+        })
+    };
+    let mut options = SiteOptions {
+        assume_dead_after_100: false,
+        ..Default::default()
+    };
+    let html = pages(&options);
+    assert!(!html.concat().contains("seznam-pramenu") && !html.concat().contains("Matrika N"));
+    assert_eq!(summary(&s, &options).unwrap().sourced, 0);
+
+    options.source_list = true;
+    let [son, dad] = pages(&options);
+    // jeden zápis u dvou událostí je v seznamu jednou, s oběma údaji a s odkazem
+    assert_eq!(son.matches("Matrika N 1880–1890").count(), 1);
+    assert!(son.contains("Narození 3.3.1885 · Křest 4.3.1885"), "{son}");
+    assert!(son.contains(r#"href="https://example.org/snimek?a=1&amp;b=2""#));
+    assert!(son.contains("Rodný list Jana Nováka"));
+    assert!(dad.contains("Kronika obce") && dad.contains("Rodný list Jana Nováka"));
+    // nebezpečná adresa není odkaz a snímky bez své volby na webu nejsou
+    assert!(!dad.contains("javascript:") && !dad.contains("zapis-"));
+    assert_eq!(summary(&s, &options).unwrap().sourced, 2);
+    let single = generate(&s, &options).unwrap().to_single_html(&options);
+    let single = String::from_utf8(single).unwrap();
+    assert!(single.contains(&format!(r##"href="#osoba-{jan}--seznam-pramenu""##)));
+
+    // zápis a listina žijícího syna nejsou ani u otce, ať je syn na webu, nebo ne
+    for (profile, omit_living) in [(Profile::Public, false), (Profile::Relatives, true)] {
+        options.privacy = Privacy {
+            omit_living,
+            ..profile.privacy()
+        };
+        let [son, dad] = pages(&options);
+        assert!(!son.contains("seznam-pramenu"), "{profile:?}");
+        assert!(dad.contains("Kronika obce"), "{profile:?}");
+        assert!(!dad.contains("Matrika N") && !dad.contains("Rodný list"));
+    }
+}

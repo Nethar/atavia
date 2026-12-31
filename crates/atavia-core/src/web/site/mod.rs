@@ -19,6 +19,7 @@ mod scans;
 mod scope;
 mod single;
 mod size;
+mod source_list;
 mod stats;
 mod target;
 mod thumbs;
@@ -168,6 +169,8 @@ pub struct SiteOptions {
     pub person_tree: bool,
     /// Snímky pramenů s přepisem na stránkách osob a svazků.
     pub source_scans: bool,
+    /// Seznam pramenů (i bez snímků) na konci stránek osob a svazků.
+    pub source_list: bool,
     /// V seznamech řadit podle rodného příjmení (ženy pod rodem, ze kterého pocházejí).
     pub birth_surnames: bool,
     /// Stránka Místa jen s obcemi (adresy pod svou obcí), jinak s celými adresami.
@@ -193,6 +196,7 @@ impl Default for SiteOptions {
             sections: Sections::default(),
             person_tree: true,
             source_scans: false,
+            source_list: false,
             birth_surnames: false,
             places_towns: false,
             date_text: String::new(),
@@ -230,6 +234,8 @@ pub struct SiteSummary {
     pub pages: usize,
     /// Zápisy se snímkem pramene (jen když se na web dávají).
     pub scans: usize,
+    /// Osoby se seznamem pramenů (jen když se na web dává).
+    pub sourced: usize,
 }
 
 /// Nastavení s doplněným nadpisem a dnešním datem.
@@ -295,6 +301,7 @@ pub fn summary(store: &Store, options: &SiteOptions) -> Result<SiteSummary, Stor
         } else {
             0
         },
+        sourced: m.sources.people.len(),
     })
 }
 

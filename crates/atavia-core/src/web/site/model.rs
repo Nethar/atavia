@@ -18,6 +18,7 @@ use crate::web::data::{Dataset, Selection, cmp_cs, surname_of};
 use super::SiteOptions;
 use super::privacy::{Field, Privacy};
 use super::scans::Blocked;
+use super::source_list::SourceLists;
 
 pub(crate) type MediaId = i64;
 
@@ -74,6 +75,8 @@ pub(crate) struct Model {
     /// Obec místa podle názvu (pro stránku Místa s volbou „jen obce“).
     pub towns: HashMap<String, String>,
     pub today: PartialDate,
+    /// Seznamy pramenů (jen když se na web dávají).
+    pub sources: SourceLists,
     /// Kalendář roku, žebříčky a krajní místa z údajů, které smějí na web.
     pub highlights: Highlights,
 }
@@ -246,7 +249,7 @@ impl Model {
         let privacy: &Privacy = &options.privacy;
 
         // zápisy z pramenů, které soukromí skrývá u kohokoli v rodokmenu
-        let blocked_records = if options.source_scans {
+        let blocked_records = if options.source_scans || options.source_list {
             let everyone;
             let all = if options.selection == Selection::default() {
                 &data.people
@@ -494,7 +497,13 @@ impl Model {
         } else {
             Highlights::default()
         };
+        let sources = if options.source_list {
+            SourceLists::collect(store, &people, &families)?
+        } else {
+            SourceLists::default()
+        };
         Ok(Model {
+            sources,
             people,
             index,
             families,

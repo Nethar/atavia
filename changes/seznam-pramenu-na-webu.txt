@@ -1,0 +1,1 @@
+Nová funkce: Webové stránky umí na konci stránky osoby a svazku ukázat seznam všech pramenů, i těch bez snímku; zapnete ho v okně Webové stránky na kartě Obsah volbou Seznam pramenů.
