@@ -52,6 +52,25 @@ pub(crate) fn with_place(kind: &str, description: &str, place: &str, date: &str)
     }
 }
 
+/// Hlavní údaj a místo události a za nimi poznámka s původními řádky (časová osa životopisu).
+/// Jednořádková poznámka bez hlavního údaje je hned za místem: „Písek, č. p. 5“.
+pub(crate) fn place_then_note(kind: &str, description: &str, place: &str) -> String {
+    let (head, note) = split(kind, description);
+    let note = lines(note).collect::<Vec<_>>().join("\n");
+    let main = [head, place.trim()]
+        .into_iter()
+        .filter(|s| !s.is_empty())
+        .collect::<Vec<_>>()
+        .join(", ");
+    let inline = head.is_empty() && !note.contains('\n');
+    match (main.is_empty(), note.is_empty()) {
+        (_, true) => main,
+        (true, false) => note,
+        (false, false) if inline => format!("{main}, {note}"),
+        (false, false) => format!("{main}\n{note}"),
+    }
+}
+
 /// Poznámka jako souvislý text: každý řádek je samostatná věta. Řádek končící čárkou, středníkem,
 /// dvojtečkou nebo pomlčkou pokračuje na dalším.
 pub(crate) fn sentences(note: &str) -> String {
@@ -124,5 +143,23 @@ mod tests {
             "č. p. 5, Praha"
         );
         assert_eq!(with_place("occupation", "", "", "1890"), "1890");
+    }
+    #[test]
+    fn note_below_place() {
+        for (kind, description, place, expected) in [
+            (
+                "occupation",
+                "kovář\nvyučen\n\nu otce",
+                "Praha",
+                "kovář, Praha\nvyučen\nu otce",
+            ),
+            ("occupation", "kovář", "Praha", "kovář, Praha"),
+            ("birth", "první\r\ndruhý", "Písek", "Písek\nprvní\ndruhý"),
+            ("birth", "č. p. 5", "Písek", "Písek, č. p. 5"),
+            ("birth", "první\ndruhý", "", "první\ndruhý"),
+            ("birth", "", " Písek ", "Písek"),
+        ] {
+            assert_eq!(place_then_note(kind, description, place), expected);
+        }
     }
 }

@@ -102,7 +102,7 @@
             <tbody>
               {#each bio.timeline as row}
                 <tr class:other={!row.own}>
-                  <td>{row.date}</td><td class="num">{row.age ?? ""}</td><td>{row.text}</td><td>{row.detail}</td>
+                  <td>{row.date}</td><td class="num">{row.age ?? ""}</td><td>{row.text}</td><td class="detail">{row.detail}</td>
                 </tr>
               {/each}
             </tbody>
@@ -152,6 +152,7 @@
   .portrait { float: right; max-width: 9rem; max-height: 11rem; margin: 0 0 0.5rem 0.75rem; border-radius: 0.35rem; }
   table { border-collapse: collapse; width: 100%; font-size: 0.88rem; clear: both; }
   th, td { text-align: left; padding: 0.2rem 0.4rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .detail { white-space: pre-line; }
   .num { text-align: right; white-space: nowrap; }
   tr.other td { color: var(--muted); }
   .sources { font-size: 0.88rem; padding-left: 1.6rem; margin: 0; }

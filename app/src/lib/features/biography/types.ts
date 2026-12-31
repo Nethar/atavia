@@ -118,7 +118,9 @@ export function plainText(b: Biography, labels: { timeline: string; sources: str
     out.push(labels.timeline);
     for (const t of b.timeline) {
       const age = t.age === null ? "" : ` (${t.age})`;
-      out.push(`${t.date}${age}  ${t.text}${t.detail ? ` – ${t.detail}` : ""}`);
+      // další řádky poznámky odsazené pod svou událostí
+      const detail = t.detail.replaceAll("\n", "\n    ");
+      out.push(`${t.date}${age}  ${t.text}${detail ? ` – ${detail}` : ""}`);
     }
     out.push("");
   }
