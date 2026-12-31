@@ -9,8 +9,7 @@ test("nový uživatel dostane zemi podle jazyka", () => {
   assert.equal(list("cs", null, false), "CZ");
   assert.equal(list("sk", null, false), "SK");
   assert.equal(list("pl", null, false), "PL");
-  assert.equal(list("de", null, false), "AT,DE");
-  assert.equal(list("en", null, false), "CZ");
+  assert.equal(list("de", null, false), "CZ");
   // slovenčinu si přepne hned po prvním spuštění
   assert.equal(list("sk", choiceFor("cs", null, false), false), "SK");
 });
@@ -19,7 +18,6 @@ test("kdo program už používá, tomu nic nezmizí", () => {
   assert.equal(list("cs", null, true), "CZ");
   assert.equal(list("sk", null, true), "CZ,SK");
   assert.equal(list("pl", null, true), "CZ,PL");
-  assert.equal(list("de", null, true), "CZ,AT,DE");
   assert.equal(list("cs", { countries: ["SK"], auto: true }, true), "CZ,SK");
 });
 

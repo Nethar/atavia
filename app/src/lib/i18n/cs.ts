@@ -410,6 +410,8 @@ export const cs = {
     idLabel: "Identifikátor (ID)",
     idHint: "Musí být v rodokmenu jedinečný. Prázdné pole vrátí výchozí číslo.",
     fillPartner: "doplnit partnera",
+    deleteUnion: "smazat svazek",
+    deletedUnion: "svazek s neznámým partnerem",
     changePartner: "Změnit partnera",
     changePartnerShort: "změnit partnera",
     changePartnerTitle: "Vyměnit partnera ve svazku; sňatek a děti zůstanou",

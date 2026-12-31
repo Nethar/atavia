@@ -28,22 +28,12 @@ const POLISH_FEMALE = /(?:.{2}[jlłmnńrw]sk|.{4,}[sc]k|dzk)a$/;
 const POLISH_LETTER = /[ąęłńśźżć]/;
 /** Písmena, která polština nemá: Novák i v polském programu → Nováková. */
 const CZECH_LETTER = /[áéíýúůěščřžďťňľĺŕäô]/;
-/** Totéž pro němčinu, která na rozdíl od polštiny ä má. */
-const NOT_GERMAN = /[áéíýúůěščřžďťňľĺŕô]/;
 
-export type Custom = "" | "pl" | "de";
-let custom: () => Custom = () => "";
+let polish: () => boolean = () => false;
 
-/** Čí zvyklostí se řídit: polských (Nowak je i žena), německých (beze změny vše), jinak českých; nastavuje hlavní okno. */
-export function useCustomOf(which: () => Custom): void {
-  custom = which;
-}
-
-/** Zvyklosti podle jazyka programu a zemí, kde uživatel pátrá. */
-export function customFor(lang: string, countries: readonly string[]): Custom {
-  const only = (...list: string[]) => countries.length > 0 && countries.every((c) => list.includes(c));
-  if (lang === "pl" || only("PL")) return "pl";
-  return lang === "de" || only("AT", "DE") ? "de" : "";
+/** Kdy se řídit polskými zvyklostmi (Nowak je i žena); nastavuje hlavní okno. */
+export function usePolishWhen(when: () => boolean): void {
+  polish = when;
 }
 
 /** Ženská podoba příjmení (Novák → Nováková, Novotný → Novotná, Čierny → Čierna, Vrabec → Vrabcová, Kowalski → Kowalska). */
@@ -54,9 +44,8 @@ export function femaleSurname(surname: string): string {
   if (s.length > 1 && s !== lower && s === s.toUpperCase()) return femaleSurname(lower).toUpperCase();
   // přídavná jména na -í (Krejčí, Jarní) mají stejný tvar pro muže i ženy
   if (!s || /[áí]$/.test(lower)) return s;
-  if (custom() === "de" && !NOT_GERMAN.test(lower)) return s;
   if (POLISH_ADJECTIVE.test(lower)) return s.slice(0, -1) + "a";
-  if (POLISH_LETTER.test(lower) || (custom() === "pl" && !CZECH_LETTER.test(lower))) return s;
+  if (POLISH_LETTER.test(lower) || (polish() && !CZECH_LETTER.test(lower))) return s;
   if (s.endsWith("ý")) return s.slice(0, -1) + "á";
   if (SLOVAK_ADJECTIVE.test(lower)) return s.slice(0, -1) + "a";
   // pohyblivé e: Kurek → Kurková, Hájek → Hájková (krátká jako Bek beze změny)

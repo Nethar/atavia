@@ -1839,6 +1839,31 @@ impl Store {
                 params![family, kind.code()],
             )?;
             write_events(c, "family_id", family, events)?;
+            // svazek s neznámým partnerem a bez dětí držely jen události: bez nich zanikne
+            prune_families(c)
+        })
+    }
+
+    /// Smaže i s událostmi svazek, který nikoho nespojuje: partner je neznámý a děti nemá.
+    pub fn delete_union(&mut self, family: FamilyId) -> Result<(), StoreError> {
+        let ids = self.union_partner_ids(family)?;
+        self.ensure_unlocked(&ids)?;
+        let name = ids
+            .first()
+            .map(|&p| self.stored_name(p))
+            .unwrap_or_default();
+        self.edit(&with_name(&tr!("history.delete_union"), &name), |c| {
+            if let (Some(_), Some(_)) = partners(c, family)? {
+                return Err(err(tr!("edit.union_full")));
+            }
+            let deleted = c.execute(
+                "DELETE FROM family WHERE id = ?1
+                   AND NOT EXISTS (SELECT 1 FROM family_child WHERE family_id = family.id)",
+                [family],
+            )?;
+            if deleted == 0 {
+                return Err(err(tr!("edit.union_has_children")));
+            }
             prune_places(c)
         })
     }

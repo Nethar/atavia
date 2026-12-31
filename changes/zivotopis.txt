@@ -1,4 +1,0 @@
-Oprava: Životopis a kniha rodu počítaly úmrtí „po 1908“ nebo „před 1908“ jako přesný rok; teď je věk „nejméně“ nebo „nejvýš“ tolik let.
-Oprava: V životopisu a knize rodu chyběla u bydliště poznámka s ulicí a číslem popisným a zapsané roky.
-Oprava: Hvězdička a křížek u roku narození a úmrtí už v životopisu a knize rodu nezůstávají samy na konci řádku.
-Vylepšení: Časová osa životopisu ukazuje i narození a úmrtí sourozenců za života osoby, vlastních i nevlastních.

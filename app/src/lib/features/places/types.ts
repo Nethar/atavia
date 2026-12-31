@@ -67,7 +67,7 @@ export const PLACE_KINDS = [
   "other",
 ] as const;
 
-/** Místo ze seznamu obcí Česka, Slovenska, Polska, Rakouska a Německa (atavia_core::places::gazetteer). */
+/** Místo ze seznamu obcí Česka, Slovenska a Polska (atavia_core::places::gazetteer). */
 export interface GazetteerHit {
   name: string;
   lat: number;

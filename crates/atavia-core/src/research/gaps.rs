@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use serde::Serialize;
 
 use super::evidence::{EvidenceFact, EvidenceState};
-use super::online::{Archive, POLISH_ARCHIVES, SLOVAK_REGISTERS, archive_for, portals};
+use super::online::{Archive, POLISH_ARCHIVES, SLOVAK_REGISTERS, archive_for};
 use crate::card::{CardEvent, PersonCard, PersonRef};
 use crate::date::GenDate;
 use crate::model::{FamilyId, PersonId};
@@ -413,12 +413,6 @@ fn place_archive(place: &str) -> Option<Archive> {
         // slovenské církevní matriky jsou na jednom místě
         None => town("SK")
             .map(|_| SLOVAK_REGISTERS)
-            .or_else(|| town("PL").map(|_| POLISH_ARCHIVES))
-            .or_else(|| {
-                let h = town("AT").or_else(|| town("DE"))?;
-                let found = portals(&h.country, &h.region, &h.district);
-                // u víc portálů není jasné, který to je
-                (found.len() == 1).then(|| found[0].clone())
-            }),
+            .or_else(|| town("PL").map(|_| POLISH_ARCHIVES)),
     }
 }

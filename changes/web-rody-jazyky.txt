@@ -1,1 +1,0 @@
-Oprava: Stránka Rody ve webu rodokmenu je celá v jazyce programu, dřív byla její část vždy česky.

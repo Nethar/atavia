@@ -1,1 +1,0 @@
-Vylepšení: Do levého pruhu si přidáte až deset vlastních tlačítek; ta, která se do výšky okna nevejdou, jsou pod tlačítkem Další.

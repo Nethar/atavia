@@ -1,7 +1,7 @@
-// Sestaví seznam obcí a jejich částí (Česko, Slovensko, zvlášť Polsko, Rakousko a Německo) se souřadnicemi z dat GeoNames
+// Sestaví seznam obcí a jejich částí (Česko, Slovensko, zvlášť Polsko) se souřadnicemi z dat GeoNames
 // (https://www.geonames.org, licence CC BY 4.0) pro hledání souřadnic bez internetu.
 //
-// Použití: node gazetteer.mjs <adresář> <výstup.tsv> [země…]      (výchozí CZ SK, pro places-pl.tsv PL, pro places-at.tsv AT, pro places-de.tsv DE)
+// Použití: node gazetteer.mjs <adresář> <výstup.tsv> [země…]      (výchozí CZ SK, pro places-pl.tsv PL)
 // Adresář obsahuje CZ.txt a SK.txt (z export/dump/CZ.zip, SK.zip) a alt-CZ.txt, alt-SK.txt
 // (z export/dump/alternatenames/CZ.zip a SK.zip, soubory CZ.txt a SK.txt přejmenované).
 //
@@ -16,13 +16,11 @@ const [dir, out, ...wanted] = process.argv.slice(2);
 const COUNTRIES = wanted.length ? wanted : ["CZ", "SK"];
 const lines = (f) => readFileSync(path.join(dir, f), "utf8").split("\n").filter(Boolean).map((l) => l.split("\t"));
 const LANGS = new Set(["cs", "sk", "de", "hu", "pl", "la"]);
-const OFFICIAL = { CZ: "cs", SK: "sk", PL: "pl", AT: "de", DE: "de" };
-/** Okres je v Německu o úroveň níž než jinde (nad ním je jen v některých zemích vládní obvod). */
-const DISTRICT = { DE: "ADM3" };
+const OFFICIAL = { CZ: "cs", SK: "sk", PL: "pl" };
 
 /** Druh místa podle kódu GeoNames (kódy druhů z atavia_core::places::PLACE_KINDS). */
-function kind(cls, code, country) {
-  if (cls === "A") return code === "ADM1" ? "region" : code === (DISTRICT[country] ?? "ADM2") ? "district" : null;
+function kind(cls, code) {
+  if (cls === "A") return code === "ADM1" ? "region" : code === "ADM2" ? "district" : null;
   if (cls !== "P") return null;
   if (code === "PPLX") return "part";
   if (code === "PPLC" || code.startsWith("PPLA")) return "town";
@@ -48,16 +46,15 @@ for (const country of COUNTRIES) {
   };
   const src = lines(`${country}.txt`);
   // úřední názvy krajů a okresů podle kódů
-  const code = (r) => `${r[10]}.${DISTRICT[country] ? r[12] : r[11]}`;
   const admin1 = new Map();
   const admin2 = new Map();
   for (const r of src) {
     if (r[6] !== "A") continue;
     if (r[7] === "ADM1") admin1.set(r[10], localName(r));
-    if (kind(r[6], r[7], country) === "district") admin2.set(code(r), localName(r));
+    if (r[7] === "ADM2") admin2.set(`${r[10]}.${r[11]}`, localName(r));
   }
   for (const r of src) {
-    const k = kind(r[6], r[7], country);
+    const k = kind(r[6], r[7]);
     if (!k) continue;
     const name = localName(r).trim();
     const seen = new Set([name]);
@@ -75,7 +72,7 @@ for (const country of COUNTRIES) {
       Number(r[4]).toFixed(5),
       Number(r[5]).toFixed(5),
       k,
-      k === "region" || k === "district" ? "" : (admin2.get(code(r)) ?? ""),
+      k === "region" || k === "district" ? "" : (admin2.get(`${r[10]}.${r[11]}`) ?? ""),
       k === "region" ? "" : (admin1.get(r[10]) ?? ""),
       country,
       String(Number(r[14]) || 0),

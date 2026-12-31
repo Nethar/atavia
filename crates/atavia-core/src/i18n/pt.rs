@@ -107,6 +107,7 @@ pub const TEXTS: &[(&str, &str)] = &[
         "alteração da ordem dos cônjuges",
     ),
     ("history.edit_union", "edição de união"),
+    ("history.delete_union", "eliminação da união de"),
     ("history.rename_tree", "mudança do nome da árvore"),
     ("common.no_name", "(sem nome)"),
     ("common.unknown_partner", "cônjuge desconhecido"),
@@ -302,6 +303,10 @@ pub const TEXTS: &[(&str, &str)] = &[
     (
         "edit.union_not_person",
         "A união não pertence a esta pessoa.",
+    ),
+    (
+        "edit.union_has_children",
+        "A união tem filhos e não pode ser eliminada.",
     ),
     ("time.years#one", "{n} ano"),
     ("time.years#other", "{n} anos"),

@@ -148,6 +148,7 @@ pub const TEXTS: &[(&str, &str)] = &[
         "modification de l’ordre des conjoints",
     ),
     ("history.edit_union", "modification de l’union"),
+    ("history.delete_union", "suppression de l’union de"),
     ("history.rename_tree", "renommage de l’arbre"),
     ("common.no_name", "(sans nom)"),
     ("common.unknown_partner", "conjoint inconnu"),
@@ -356,6 +357,10 @@ pub const TEXTS: &[(&str, &str)] = &[
     (
         "edit.union_not_person",
         "L’union n’appartient pas à cette personne.",
+    ),
+    (
+        "edit.union_has_children",
+        "L’union a des enfants et ne peut pas être supprimée.",
     ),
     ("time.years#one", "{n} an"),
     ("time.years#other", "{n} ans"),

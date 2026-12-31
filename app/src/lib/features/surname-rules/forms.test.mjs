@@ -1,7 +1,7 @@
 // Testy ženských podob příjmení (spouští CI: node --test "app/src/**/*.test.mjs").
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { customFor, familyOf, femaleSurname, knownFemaleSurname, maleSurname, useCustomOf, useSurnamesOf } from "./forms.ts";
+import { femaleSurname, knownFemaleSurname, familyOf, maleSurname, usePolishWhen, useSurnamesOf } from "./forms.ts";
 
 test("ženské podoby podle pravidel", () => {
   for (const [man, woman] of [
@@ -35,10 +35,10 @@ test("polská příjmení", () => {
     ["Kowalski", "Kowalska"], ["Potocki", "Potocka"], ["Zawadzki", "Zawadzka"], ["WIŚNIEWSKI", "WIŚNIEWSKA"],
     ["Zięba", "Zięba"], ["Wałęsa", "Wałęsa"], ["Nowak", "Nowaková"],
   ]) assert.equal(femaleSurname(man), woman, man);
-  useCustomOf(() => "pl");
+  usePolishWhen(() => true);
   for (const [man, woman] of [["Nowak", "Nowak"], ["Wójcik", "Wójcik"], ["Kowalczyk", "Kowalczyk"], ["Kowalski", "Kowalska"], ["Dudek", "Dudek"], ["Novák", "Nováková"]])
     assert.equal(femaleSurname(man), woman, man);
-  useCustomOf(() => "");
+  usePolishWhen(() => false);
   for (const s of ["Kowalska", "Wolska", "Górska", "Potocka", "Zawadzka", "Nowakówna"]) assert.equal(maleSurname(s), "", s);
   for (const s of ["Laska", "Placka", "Sowa", "Nowak", "Zięba"]) assert.equal(maleSurname(s), s, s);
 });
@@ -58,24 +58,4 @@ test("příjmení, které ženy v rodokmenu mají beze změny, se nemění", () 
   useSurnamesOf(() => list);
   assert.equal(knownFemaleSurname("Nowak"), "Nowak");
   assert.equal(knownFemaleSurname("Kurek"), "Kurková");
-});
-
-test("německá příjmení jsou pro ženy stejná", () => {
-  assert.equal(femaleSurname("Müller"), "Müllerová");
-  useCustomOf(() => "de");
-  for (const s of ["Müller", "Bäcker", "Strauß", "HOFER", "Kowalski", "Schimek", "Novak"]) assert.equal(femaleSurname(s), s);
-  // české příjmení s háčky a čárkami dál po česku
-  assert.equal(femaleSurname("Novák"), "Nováková");
-  assert.equal(femaleSurname("Dvořák"), "Dvořáková");
-  useCustomOf(() => "");
-});
-
-test("zvyklosti podle jazyka a zemí", () => {
-  assert.equal(customFor("cs", ["CZ"]), "");
-  assert.equal(customFor("cs", []), "");
-  assert.equal(customFor("de", ["CZ", "AT", "DE"]), "de");
-  assert.equal(customFor("cs", ["AT"]), "de");
-  assert.equal(customFor("cs", ["CZ", "AT"]), "");
-  assert.equal(customFor("cs", ["PL"]), "pl");
-  assert.equal(customFor("pl", ["CZ", "PL"]), "pl");
 });

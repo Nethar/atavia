@@ -13,7 +13,7 @@
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
-  <link rel="stylesheet" href="style.css?v=18" />
+  <link rel="stylesheet" href="style.css?v=19" />
   <link rel="icon" href="favicon.ico?v=2" sizes="32x32" />
   <link rel="icon" href="favicon.svg?v=2" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2" />
@@ -46,6 +46,70 @@
     <section class="changes" id="dalsi" hidden>
       <h2>Připravuje se</h2>
       <ul class="tips">
+      </ul>
+    </section>
+
+    <section class="changes" id="v2.1.31">
+      <h2>2.1.31 <span class="date">31. prosince 2026</span></h2>
+      <ul class="tips">
+        <li class="vylepseni">Možné duplicity nenabízejí dítě pojmenované po dříve zemřelém sourozenci a dvě různá přesná data už nepočítají jako shodu.</li>
+        <li class="oprava">Možné duplicity braly vlastní značku ve jménu, třeba „%“, jako společné jméno a nabízely i lidi s různě pojmenovanými rodiči.</li>
+        <li class="vylepseni">Možné duplicity nenabízejí dvě ženy s různými rodnými příjmeními, třeba dvě manželky téhož muže se stejným křestním jménem.</li>
+        <li class="oprava">Přiblížení fotky přes celé okno se hned po jejím otevření samo nezruší.</li>
+        <li class="nova">Při exportu do GEDCOM jde vynechat seznam Kde už jsem hledal a poznámky Co ověřit.</li>
+        <li class="nova">V Nastavení → Ostatní jde vypnout podtrhávání pravopisných chyb, třeba když systém kontroluje české texty podle angličtiny.</li>
+        <li class="vylepseni">Svazek s neznámým partnerem a bez dětí, který zbyl třeba po smazané duplicitní osobě, jde na kartě odstranit odkazem smazat svazek.</li>
+        <li class="oprava">Po odebrání poslední události takový svazek z karty sám zmizí, dřív na ní zůstal prázdný.</li>
+        <li class="oprava">Znaménko „+“ pro přidání rodičů se ve stromu neukazuje u osob, které mají zapsaného otce i matku, jen je strom zrovna nekreslí.</li>
+        <li class="vylepseni">Údaj {křest} v boxu stromu ukáže u křtu bez data první řádek jeho poznámky, jako v Ancestry 1.</li>
+        <li class="oprava">Úmrtí nebo narození „po 1908“ či „před 1908“ se už ani ve stromech, na kartě, ve shrnutí a na exportovaném webu neukazuje jako přesný rok: stojí tam „1867 – po 1908“ a věk „nejméně 41 let“.</li>
+        <li class="oprava">Polská příjmení se u žen předvyplní správně (Kowalski a Kowalska, Zięba beze změny) a ženy se v seznamu a statistikách počítají ke správné rodině.</li>
+        <li class="vylepseni">Datum jde napsat i s měsícem slovem nebo římskou číslicí, třeba „12. května 1870“ nebo „12 V 1870“, a program s ním počítá.</li>
+        <li class="vylepseni">Pohlaví se samo pozná i u dalších běžných polských jmen, třeba Tadeusz, Antoni nebo Michał.</li>
+        <li class="nova">V Nastavení → Ostatní → Země, kde pátrám jde zvolit i Polsko. Časová osa pak ukáže polské dějiny a místa se hledají i mezi polskými obcemi.</li>
+        <li class="nova">Seznam obcí bez internetu obsahuje 48 tisíc polských měst a vesnic, i se starými německými názvy.</li>
+        <li class="nova">Hledat online u polské obce poradí, kdo a jakým jazykem zápisy vedl, a otevře rejstřík Geneteka s vyplněným příjmením, roky a vojvodstvím.</li>
+        <li class="nova">Nápověda ukazuje, jak číst matriky psané rusky: azbuku, dvojí datum i polská jména v ruském přepisu.</li>
+        <li class="nova">K povolání a vzdělání jde na kartě osoby přidat poznámka odkazem „+ poznámka“.</li>
+        <li class="oprava">Našeptávač u povolání a vzdělání nabízí jen název, ne text spojený s poznámkou.</li>
+        <li class="oprava">V životopisu a knize rodu už se poznámka nemíchá do názvu povolání a každý její řádek je samostatná věta.</li>
+        <li class="oprava">Web z rodokmenu zachová řádky v poznámkách u událostí.</li>
+        <li class="oprava">Poznámka k povolání už se neplete do boxů stromu, statistiky povolání ani dotazníku pro příbuzné.</li>
+        <li class="nova">Ve stromu jde zvýraznit přímé předky domovské osoby. Zapíná se v ⚙ Nastavení nad stromem, nezávisle na zvýraznění na kartě a v seznamu osob, a je vidět i v tisku a obrázcích.</li>
+        <li class="nova">Osoby, ke kterým se vracíte, si pravým tlačítkem myši připnete nad seznam osob.</li>
+        <li class="oprava">Zkratka „provd.“ se u druhého příjmení píše jen ženám, které mají aspoň jedno manželství, ostatním „pozd.“.</li>
+        <li class="vylepseni">Sčítání lidu jde vybrat přímo v nabídce „+ Přidat událost…“ na kartě osoby, a to i vícekrát, třeba pro roky 1910 a 1921.</li>
+        <li class="nova">Webové stránky umí na konci stránky osoby a svazku ukázat seznam všech pramenů, i těch bez snímku; zapnete ho v okně Webové stránky na kartě Obsah volbou Seznam pramenů.</li>
+        <li class="nova">Slovenský web má mezi ukázkami slovenskou rodinu drotárů z Velkého Rovného, i s matrikami v latině, maďarštině a slovenštině.</li>
+        <li class="nova">V Nastavení → Ostatní vyberete země, kde pátráte. Časová osa podle nich ukáže i slovenské historické události.</li>
+        <li class="vylepseni">Hledat online u slovenských obcí poradí, které matriky jsou na FamilySearch a kde požádat o zápisy po roce 1895.</li>
+        <li class="vylepseni">Slovenské obce program pozná i podle maďarského názvu z matrik, třeba Nagyszombat jako Trnavu.</li>
+        <li class="vylepseni">Na Windows 7 a 8 instalátor i stránka Stažení hned vysvětlí, že Atavia potřebuje Windows 10 nebo novější.</li>
+        <li class="nova">V nastavení stromu jde vybrat tvar portrétu, kulatý nebo hranatý. Platí pro portrét nad jménem i vedle jména, také v tisku a v obrázcích.</li>
+        <li class="nova">Polský web má mezi ukázkami polskou rodinu mlynářů z Kujav, i s matrikami v latině, polštině, ruštině a němčině.</li>
+        <li class="vylepseni">Okna Mapa a Časová osa využijí skoro celou obrazovku.</li>
+        <li class="vylepseni">Časová osa je v tmavé podobě tmavá; tisk, PDF a obrázek zůstávají na bílém podkladu.</li>
+        <li class="vylepseni">Muži a ženy téže rodiny jsou v seznamu osob v jedné skupině, třeba „Šimek, Šimková“.</li>
+        <li class="vylepseni">Volba Jména žen je v Nastavení na záložce Jména a příjmení.</li>
+        <li class="vylepseni">Z Kontroly rodokmenu vede tlačítko rovnou na Možné duplicity.</li>
+        <li class="vylepseni">Když se velký rodokmen otevírá déle, program to dá vědět.</li>
+        <li class="vylepseni">Iniciály na kartě osoby odpovídají zobrazenému příjmení.</li>
+        <li class="oprava">Kliknutí na proužek se jménem nad kartou osoby vrátí kartu vždy až nahoru, dřív se občas zastavila v půlce.</li>
+        <li class="vylepseni">Do levého pruhu si přidáte až deset vlastních tlačítek; ta, která se do výšky okna nevejdou, jsou pod tlačítkem Další.</li>
+        <li class="vylepseni">Úpravy vrácené zpět zůstanou v Historii změn přeškrtnuté i s časem vrácení.</li>
+        <li class="vylepseni">Před návratem o víc kroků v Historii změn se současný stav uloží do záloh.</li>
+        <li class="nova">Web a nápověda jsou i v polštině. Úvodní stránka se otevře podle jazyka prohlížeče, jazyk přepnete nahoře.</li>
+        <li class="nova">Klávesa F1 v polském programu otevře nápovědu v polštině.</li>
+        <li class="oprava">Slovenská nápověda ukazuje zástupná slova pro boxy ve stromech tak, jak je píše slovenský program.</li>
+        <li class="oprava">Stránka Rody ve webu rodokmenu je celá v jazyce programu, dřív byla její část vždy česky.</li>
+        <li class="nova">Web a celá nápověda jsou i slovensky. Úvodní stránka se otevře v jazyce prohlížeče a nahoře se dá přepnout.</li>
+        <li class="vylepseni">Ve slovenském programu otevře klávesa F1 nápovědu slovensky.</li>
+        <li class="oprava">Příjmení žen se předvyplní správně i u jmen jako Vrabec (Vrabcová), Krajčo (Krajčová) nebo slovenských přídavných jmen Čierny a Krásny (Čierna, Krásna).</li>
+        <li class="vylepseni">Když už je ženský tvar příjmení v rodokmenu zapsaný, nabídne se při přidání dcery, sestry nebo matky ten.</li>
+        <li class="oprava">Životopis a kniha rodu počítaly úmrtí „po 1908“ nebo „před 1908“ jako přesný rok; teď je věk „nejméně“ nebo „nejvýš“ tolik let.</li>
+        <li class="oprava">V životopisu a knize rodu chyběla u bydliště poznámka s ulicí a číslem popisným a zapsané roky.</li>
+        <li class="oprava">Hvězdička a křížek u roku narození a úmrtí už v životopisu a knize rodu nezůstávají samy na konci řádku.</li>
+        <li class="vylepseni">Časová osa životopisu ukazuje i narození a úmrtí sourozenců za života osoby, vlastních i nevlastních.</li>
       </ul>
     </section>
 

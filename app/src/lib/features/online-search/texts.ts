@@ -51,21 +51,9 @@ export const tx = localized({
     genetekaHint: "Geneteka je rejstřík přepsaných zápisů, zdarma. Když v ní zápis není, zkuste snímky knih státních archivů.",
     /** Tlačítko na portál státních archivů. */
     polishScans: "Snímky knih",
-    /** Rakouská obec; vedle textu jsou tlačítka na oddíly Matriculy. */
-    austria: (m: string, a: string) => `Zápisy pro obec ${m}${a ? ` (${a})` : ""} vedly do konce roku 1938 fary. Katolické matriky jsou digitalizované a zdarma, prohlížet jdou bez registrace.`,
-    austriaCivil: "Od 1. ledna 1939 (sňatky od 1. srpna 1938) vedou zápisy matriční úřady (Standesamt). Volně přístupná jsou narození po 100 letech, sňatky po 75 a úmrtí po 30.",
-    austriaProtestant: "Evangelické sbory mají na Matricule vlastní oddíl.",
-    /** Obec v Burgenlandu; tlačítka na portál diecéze a FamilySearch. */
-    burgenland: (m: string) => `Obec ${m} leží v Burgenlandu, který do roku 1921 patřil k Uhrám. Matriky farností má placený portál diecéze Eisenstadt, opisy a státní matriky z let 1895–1920 jsou zdarma s registrací na FamilySearch.`,
-    burgenlandCivil: "Od 1. října 1895 vedly zápisy státní matriky, do roku 1920 maďarsky.",
-    /** Německá obec; `c` = na Matricule jsou katolické knihy z tohoto území. */
-    germany: (m: string, a: string, c: boolean) =>
-      `Zápisy pro obec ${m}${a ? ` (${a})` : ""} vedly fary. Evangelické knihy má hlavně Archion, přístup je placený.` + (c ? " Katolické jsou podle biskupství zdarma na Matricule, zatím ale ne všechny." : " Na katolické se zeptejte v archivu biskupství."),
-    germanyCivil: "Od 1. ledna 1876, v Prusku od 1. října 1874, vedou zápisy matriční úřady (Standesamt). Narození starší 110 let, sňatky 80 let a úmrtí 30 let předávají archivům, nejčastěji městskému.",
-    dioceses: "Hranice diecézí se s okresy nekryjí. Když obec v prvním oddílu není, zkuste další.",
     noPlace: "Místo narození, sňatku ani úmrtí není vyplněné, takže nejde určit archiv. Hledat můžete na serverech níže.",
     unknownPlace: (place: string) =>
-      `Místo „${place}“ není v seznamu obcí Česka, Slovenska, Polska, Rakouska a Německa, takže archiv nejde určit. Matriky bývají v archivu kraje, kam místo patřilo.`,
+      `Místo „${place}“ není v seznamu obcí Česka, Slovenska a Polska, takže archiv nejde určit. Matriky bývají v archivu kraje, kam místo patřilo.`,
     sitesHeading: "Rodopisné servery",
     privacy: "Odkaz obsahuje jen jméno, roky a místo hledané osoby a otevře se v prohlížeči.",
     sites: {
@@ -75,7 +63,6 @@ export const tx = localized({
       geni: { name: "Geni", about: "společný rodokmen celého světa" },
       kdejsme: { name: "Kde jsme", about: "kde v Česku dnes žijí lidé s tímto příjmením" },
       nazwiska: { name: "Nazwiska polskie", about: "kde v Polsku dnes žijí lidé s tímto příjmením" },
-      gedbas: { name: "GEDBAS", about: "rodokmeny z německy mluvících zemí, zdarma" },
     },
   },
   sk: {
@@ -116,18 +103,9 @@ export const tx = localized({
     geneteka: (event: string) => `Geneteka: ${event}`,
     genetekaHint: "Geneteka je register prepísaných zápisov, zadarmo. Keď v nej zápis nie je, skúste snímky kníh štátnych archívov.",
     polishScans: "Snímky kníh",
-    austria: (m: string, a: string) => `Zápisy pre obec ${m}${a ? ` (${a})` : ""} viedli do konca roku 1938 fary. Katolícke matriky sú digitalizované a zadarmo, prezerať sa dajú bez registrácie.`,
-    austriaCivil: "Od 1. januára 1939 (sobáše od 1. augusta 1938) vedú zápisy matričné úrady (Standesamt). Voľne prístupné sú narodenia po 100 rokoch, sobáše po 75 a úmrtia po 30.",
-    austriaProtestant: "Evanjelické zbory majú na Matricule vlastný oddiel.",
-    burgenland: (m: string) => `Obec ${m} leží v Burgenlande, ktorý do roku 1921 patril k Uhorsku. Matriky farností má platený portál diecézy Eisenstadt, odpisy a štátne matriky z rokov 1895–1920 sú zadarmo s registráciou na FamilySearch.`,
-    burgenlandCivil: "Od 1. októbra 1895 viedli zápisy štátne matriky, do roku 1920 po maďarsky.",
-    germany: (m: string, a: string, c: boolean) =>
-      `Zápisy pre obec ${m}${a ? ` (${a})` : ""} viedli fary. Evanjelické knihy má hlavne Archion, prístup je platený.` + (c ? " Katolícke sú podľa biskupstva zadarmo na Matricule, zatiaľ však nie všetky." : " Na katolícke sa opýtajte v archíve biskupstva."),
-    germanyCivil: "Od 1. januára 1876, v Prusku od 1. októbra 1874, vedú zápisy matričné úrady (Standesamt). Narodenia staršie ako 110 rokov, sobáše 80 rokov a úmrtia 30 rokov odovzdávajú archívom, najčastejšie mestskému.",
-    dioceses: "Hranice diecéz sa s okresmi nekryjú. Keď obec v prvom oddiele nie je, skúste ďalší.",
     noPlace: "Miesto narodenia, sobáša ani úmrtia nie je vyplnené, takže sa nedá určiť archív. Hľadať môžete na serveroch nižšie.",
     unknownPlace: (place: string) =>
-      `Miesto „${place}“ nie je v zozname obcí Česka, Slovenska, Poľska, Rakúska a Nemecka, takže archív sa nedá určiť. Matriky bývajú v archíve kraja, kam miesto patrilo.`,
+      `Miesto „${place}“ nie je v zozname obcí Česka, Slovenska a Poľska, takže archív sa nedá určiť. Matriky bývajú v archíve kraja, kam miesto patrilo.`,
     sitesHeading: "Genealogické servery",
     privacy: "Odkaz obsahuje len meno, roky a miesto hľadanej osoby a otvorí sa v prehliadači.",
     sites: {
@@ -137,7 +115,6 @@ export const tx = localized({
       geni: { name: "Geni", about: "spoločný rodokmeň celého sveta" },
       kdejsme: { name: "Kde jsme", about: "kde v Česku dnes žijú ľudia s týmto priezviskom" },
       nazwiska: { name: "Nazwiska polskie", about: "kde v Poľsku dnes žijú ľudia s týmto priezviskom" },
-      gedbas: { name: "GEDBAS", about: "rodokmene z nemecky hovoriacich krajín, zadarmo" },
     },
   },
   en: {
@@ -178,18 +155,9 @@ export const tx = localized({
     geneteka: (event: string) => `Geneteka: ${event}`,
     genetekaHint: "Geneteka is a free index of transcribed records. If the record is not there, try the scanned books of the state archives.",
     polishScans: "Scanned books",
-    austria: (m: string, a: string) => `Until the end of 1938 the records for ${m}${a ? ` (${a})` : ""} were kept by the parishes. The Catholic registers are digitised and free to view, no registration needed.`,
-    austriaCivil: "Since 1 January 1939 (marriages since 1 August 1938) records have been kept by the registry offices (Standesamt). Births are open after 100 years, marriages after 75 and deaths after 30.",
-    austriaProtestant: "Protestant congregations have their own section on Matricula.",
-    burgenland: (m: string) => `${m} lies in Burgenland, which belonged to Hungary until 1921. The parish registers are on the paid portal of the Diocese of Eisenstadt; duplicates and the civil registers of 1895–1920 are free on FamilySearch with registration.`,
-    burgenlandCivil: "From 1 October 1895 records were kept by civil registry offices, in Hungarian until 1920.",
-    germany: (m: string, a: string, c: boolean) =>
-      `The records for ${m}${a ? ` (${a})` : ""} were kept by the parishes. Most Protestant registers are on Archion, which charges for access.` + (c ? " Catholic ones are free on Matricula, sorted by diocese, though not all are there yet." : " For Catholic ones, ask the diocesan archive."),
-    germanyCivil: "Since 1 January 1876 (in Prussia since 1 October 1874) records have been kept by the registry offices (Standesamt). Births older than 110 years, marriages older than 80 and deaths older than 30 are passed to archives, usually the town archive.",
-    dioceses: "Diocese and district boundaries do not match. If the place is not in the first section, try the next one.",
     noPlace: "No place of birth, marriage or death is filled in, so the archive cannot be determined. You can still search the sites below.",
     unknownPlace: (place: string) =>
-      `“${place}” is not in the list of Czech, Slovak, Polish, Austrian and German places, so the archive cannot be determined. Registers are usually kept by the archive of the region the place belonged to.`,
+      `“${place}” is not in the list of Czech, Slovak and Polish places, so the archive cannot be determined. Registers are usually kept by the archive of the region the place belonged to.`,
     sitesHeading: "Genealogy sites",
     privacy: "The link contains only the person's name, years and place, and opens in your browser.",
     sites: {
@@ -199,7 +167,6 @@ export const tx = localized({
       geni: { name: "Geni", about: "a shared world family tree" },
       kdejsme: { name: "Kde jsme", about: "where people with this surname live in Czechia today" },
       nazwiska: { name: "Nazwiska polskie", about: "where people with this surname live in Poland today" },
-      gedbas: { name: "GEDBAS", about: "family trees from German-speaking countries, free" },
     },
   },
   de: {
@@ -240,18 +207,9 @@ export const tx = localized({
     geneteka: (event: string) => `Geneteka: ${event}`,
     genetekaHint: "Geneteka ist ein kostenloses Verzeichnis abgeschriebener Einträge. Fehlt der Eintrag dort, versuchen Sie die digitalisierten Bücher der Staatsarchive.",
     polishScans: "Digitalisierte Bücher",
-    austria: (m: string, a: string) => `Die Einträge für ${m}${a ? ` (${a})` : ""} führten bis Ende 1938 die Pfarren. Die katholischen Matriken sind digitalisiert und kostenlos ohne Registrierung einsehbar.`,
-    austriaCivil: "Seit dem 1. Jänner 1939 (Trauungen seit dem 1. August 1938) führen die Standesämter die Bücher. Frei zugänglich sind Geburten nach 100, Trauungen nach 75 und Sterbefälle nach 30 Jahren.",
-    austriaProtestant: "Die evangelischen Pfarrgemeinden haben auf Matricula einen eigenen Bereich.",
-    burgenland: (m: string) => `${m} liegt im Burgenland, das bis 1921 zu Ungarn gehörte. Die Pfarrmatriken bietet das kostenpflichtige Portal der Diözese Eisenstadt, Duplikate und die Zivilmatriken von 1895–1920 sind bei FamilySearch kostenlos mit Registrierung einsehbar.`,
-    burgenlandCivil: "Ab dem 1. Oktober 1895 führten Standesämter die Register, bis 1920 auf Ungarisch.",
-    germany: (m: string, a: string, c: boolean) =>
-      `Die Einträge für ${m}${a ? ` (${a})` : ""} führten die Pfarreien. Evangelische Kirchenbücher hat vor allem Archion, der Zugang ist kostenpflichtig.` + (c ? " Katholische sind nach Bistümern geordnet kostenlos auf Matricula, aber noch nicht vollständig." : " Nach katholischen fragen Sie im Bistumsarchiv."),
-    germanyCivil: "Seit dem 1. Januar 1876, in Preußen seit dem 1. Oktober 1874, führen Standesämter die Register. Geburten geben sie nach 110, Heiraten nach 80 und Sterbefälle nach 30 Jahren an Archive ab, meist an das Stadtarchiv.",
-    dioceses: "Die Grenzen der Diözesen decken sich nicht mit den Kreisen und Bezirken. Fehlt der Ort im ersten Bereich, versuchen Sie den nächsten.",
     noPlace: "Geburts-, Heirats- und Sterbeort fehlen, daher lässt sich das Archiv nicht bestimmen. Auf den Seiten unten können Sie trotzdem suchen.",
     unknownPlace: (place: string) =>
-      `„${place}“ steht nicht im Ortsverzeichnis Tschechiens, der Slowakei, Polens, Österreichs und Deutschlands, daher lässt sich das Archiv nicht bestimmen. Kirchenbücher liegen meist im Archiv der Region, zu der der Ort gehörte.`,
+      `„${place}“ steht nicht im Ortsverzeichnis Tschechiens, der Slowakei und Polens, daher lässt sich das Archiv nicht bestimmen. Kirchenbücher liegen meist im Archiv der Region, zu der der Ort gehörte.`,
     sitesHeading: "Genealogie-Seiten",
     privacy: "Der Link enthält nur Name, Jahre und Ort der Person und öffnet sich im Browser.",
     sites: {
@@ -261,7 +219,6 @@ export const tx = localized({
       geni: { name: "Geni", about: "ein gemeinsamer Weltstammbaum" },
       kdejsme: { name: "Kde jsme", about: "wo in Tschechien heute Menschen mit diesem Familiennamen leben" },
       nazwiska: { name: "Nazwiska polskie", about: "wo in Polen heute Menschen mit diesem Familiennamen leben" },
-      gedbas: { name: "GEDBAS", about: "Stammbäume aus dem deutschsprachigen Raum, kostenlos" },
     },
   },
   pl: {
@@ -302,18 +259,9 @@ export const tx = localized({
     geneteka: (event: string) => `Geneteka: ${event}`,
     genetekaHint: "Geneteka to bezpłatny indeks spisanych akt. Jeśli aktu w niej nie ma, sprawdź skany ksiąg z archiwów państwowych.",
     polishScans: "Skany ksiąg",
-    austria: (m: string, a: string) => `Akta dla miejscowości ${m}${a ? ` (${a})` : ""} prowadziły do końca 1938 roku parafie. Księgi katolickie są zdigitalizowane i dostępne bezpłatnie, bez rejestracji.`,
-    austriaCivil: "Od 1 stycznia 1939 (śluby od 1 sierpnia 1938) akta prowadzą urzędy stanu cywilnego (Standesamt). Urodzenia są ogólnie dostępne po 100 latach, małżeństwa po 75, a zgony po 30.",
-    austriaProtestant: "Parafie ewangelickie mają w Matriculi osobny dział.",
-    burgenland: (m: string) => `${m} leży w Burgenlandzie, który do 1921 roku należał do Węgier. Księgi parafialne ma płatny portal diecezji Eisenstadt, a odpisy i akta cywilne z lat 1895–1920 są bezpłatne po rejestracji w FamilySearch.`,
-    burgenlandCivil: "Od 1 października 1895 akta prowadziły urzędy stanu cywilnego, do 1920 roku po węgiersku.",
-    germany: (m: string, a: string, c: boolean) =>
-      `Akta dla miejscowości ${m}${a ? ` (${a})` : ""} prowadziły parafie. Księgi ewangelickie ma przede wszystkim Archion, dostęp jest płatny.` + (c ? " Katolickie są bezpłatne w Matriculi według diecezji, ale jeszcze nie wszystkie." : " O katolickie zapytaj w archiwum diecezjalnym."),
-    germanyCivil: "Od 1 stycznia 1876, a w Prusach od 1 października 1874, akta prowadzą urzędy stanu cywilnego (Standesamt). Urodzenia sprzed ponad 110 lat, małżeństwa sprzed 80 i zgony sprzed 30 przekazują archiwom, najczęściej miejskiemu.",
-    dioceses: "Granice diecezji nie pokrywają się z powiatami. Jeśli miejscowości nie ma w pierwszym dziale, sprawdź następny.",
     noPlace: "Nie wpisano miejsca urodzenia, ślubu ani zgonu, więc nie da się ustalić archiwum. Możesz szukać w serwisach poniżej.",
     unknownPlace: (place: string) =>
-      `Miejscowości „${place}” nie ma w wykazie miejscowości Czech, Słowacji, Polski, Austrii i Niemiec, więc nie da się ustalić archiwum. Księgi zwykle przechowuje archiwum regionu, do którego należała.`,
+      `Miejscowości „${place}” nie ma w wykazie miejscowości Czech, Słowacji i Polski, więc nie da się ustalić archiwum. Księgi zwykle przechowuje archiwum regionu, do którego należała.`,
     sitesHeading: "Serwisy genealogiczne",
     privacy: "Link zawiera tylko imię, lata i miejsce szukanej osoby i otwiera się w przeglądarce.",
     sites: {
@@ -323,7 +271,6 @@ export const tx = localized({
       geni: { name: "Geni", about: "wspólne drzewo genealogiczne całego świata" },
       kdejsme: { name: "Kde jsme", about: "gdzie w Czechach żyją dziś osoby o tym nazwisku" },
       nazwiska: { name: "Nazwiska polskie", about: "gdzie w Polsce żyją dziś osoby o tym nazwisku" },
-      gedbas: { name: "GEDBAS", about: "drzewa genealogiczne z krajów niemieckojęzycznych, bezpłatnie" },
     },
   },
   fr: {
@@ -364,18 +311,9 @@ export const tx = localized({
     geneteka: (event: string) => `Geneteka: ${event}`,
     genetekaHint: "Geneteka est un index gratuit d’actes retranscrits. Si l’acte n’y est pas, essayez les registres numérisés des archives d’État.",
     polishScans: "Registres numérisés",
-    austria: (m: string, a: string) => `Jusqu’à la fin de 1938, les actes de ${m}${a ? ` (${a})` : ""} étaient tenus par les paroisses. Les registres catholiques sont numérisés et consultables gratuitement, sans inscription.`,
-    austriaCivil: "Depuis le 1er janvier 1939 (mariages depuis le 1er août 1938), les actes sont tenus par l’état civil (Standesamt). Les naissances sont consultables après 100 ans, les mariages après 75 et les décès après 30.",
-    austriaProtestant: "Les paroisses protestantes ont leur propre section sur Matricula.",
-    burgenland: (m: string) => `${m} se trouve dans le Burgenland, qui appartenait à la Hongrie jusqu’en 1921. Les registres paroissiaux sont sur le portail payant du diocèse d’Eisenstadt ; les doubles et l’état civil de 1895–1920 sont gratuits sur FamilySearch, avec inscription.`,
-    burgenlandCivil: "À partir du 1er octobre 1895, les actes ont été tenus par l’état civil, en hongrois jusqu’en 1920.",
-    germany: (m: string, a: string, c: boolean) =>
-      `Les actes de ${m}${a ? ` (${a})` : ""} étaient tenus par les paroisses. Les registres protestants se trouvent surtout sur Archion, dont l’accès est payant.` + (c ? " Les registres catholiques sont gratuits sur Matricula, classés par diocèse, mais pas encore tous." : " Pour les registres catholiques, adressez-vous aux archives du diocèse."),
-    germanyCivil: "Depuis le 1er janvier 1876, et en Prusse depuis le 1er octobre 1874, les actes sont tenus par l’état civil (Standesamt). Les naissances de plus de 110 ans, les mariages de plus de 80 ans et les décès de plus de 30 ans sont versés aux archives, le plus souvent municipales.",
-    dioceses: "Les limites des diocèses ne correspondent pas à celles des districts. Si le lieu n’est pas dans la première section, essayez la suivante.",
     noPlace: "Aucun lieu de naissance, de mariage ou de décès n'est renseigné : impossible de déterminer les archives. Vous pouvez chercher sur les sites ci-dessous.",
     unknownPlace: (place: string) =>
-      `« ${place} » ne figure pas dans la liste des localités tchèques, slovaques, polonaises, autrichiennes et allemandes : impossible de déterminer les archives. Les registres sont en général conservés aux archives de la région dont dépendait le lieu.`,
+      `« ${place} » ne figure pas dans la liste des localités tchèques, slovaques et polonaises : impossible de déterminer les archives. Les registres sont en général conservés aux archives de la région dont dépendait le lieu.`,
     sitesHeading: "Sites de généalogie",
     privacy: "Le lien ne contient que le nom, les années et le lieu de la personne et s'ouvre dans le navigateur.",
     sites: {
@@ -385,7 +323,6 @@ export const tx = localized({
       geni: { name: "Geni", about: "un arbre généalogique mondial partagé" },
       kdejsme: { name: "Kde jsme", about: "où vivent aujourd'hui en Tchéquie les porteurs de ce nom" },
       nazwiska: { name: "Nazwiska polskie", about: "où vivent aujourd’hui en Pologne les porteurs de ce nom" },
-      gedbas: { name: "GEDBAS", about: "arbres généalogiques des pays germanophones, gratuit" },
     },
   },
   pt: {
@@ -426,18 +363,9 @@ export const tx = localized({
     geneteka: (event: string) => `Geneteka: ${event}`,
     genetekaHint: "A Geneteka é um índice gratuito de registos transcritos. Se o registo não estiver lá, experimente os livros digitalizados dos arquivos do Estado.",
     polishScans: "Livros digitalizados",
-    austria: (m: string, a: string) => `Até ao fim de 1938, os registos de ${m}${a ? ` (${a})` : ""} eram feitos pelas paróquias. Os livros católicos estão digitalizados e podem ser consultados gratuitamente, sem registo.`,
-    austriaCivil: "Desde 1 de janeiro de 1939 (casamentos desde 1 de agosto de 1938) os registos são feitos pelo registo civil (Standesamt). Os nascimentos são públicos após 100 anos, os casamentos após 75 e os óbitos após 30.",
-    austriaProtestant: "As paróquias protestantes têm uma secção própria no Matricula.",
-    burgenland: (m: string) => `${m} fica no Burgenland, que pertenceu à Hungria até 1921. Os livros paroquiais estão no portal pago da diocese de Eisenstadt; os duplicados e o registo civil de 1895–1920 são gratuitos no FamilySearch, com registo.`,
-    burgenlandCivil: "A partir de 1 de outubro de 1895 os registos passaram para o registo civil, em húngaro até 1920.",
-    germany: (m: string, a: string, c: boolean) =>
-      `Os registos de ${m}${a ? ` (${a})` : ""} eram feitos pelas paróquias. Os livros protestantes estão sobretudo no Archion, com acesso pago.` + (c ? " Os católicos são gratuitos no Matricula, por diocese, mas ainda não estão todos." : " Quanto aos católicos, pergunte no arquivo da diocese."),
-    germanyCivil: "Desde 1 de janeiro de 1876, e na Prússia desde 1 de outubro de 1874, os registos são feitos pelo registo civil (Standesamt). Os nascimentos com mais de 110 anos, os casamentos com mais de 80 e os óbitos com mais de 30 passam para os arquivos, em geral o municipal.",
-    dioceses: "Os limites das dioceses não coincidem com os dos distritos. Se a localidade não estiver na primeira secção, experimente a seguinte.",
     noPlace: "Nenhum local de nascimento, casamento ou óbito está preenchido, por isso não é possível determinar o arquivo. Pode pesquisar nos sites abaixo.",
     unknownPlace: (place: string) =>
-      `“${place}” não consta da lista de localidades da Chéquia, da Eslováquia, da Polónia, da Áustria e da Alemanha, por isso não é possível determinar o arquivo. Os registos costumam estar no arquivo da região a que o local pertencia.`,
+      `“${place}” não consta da lista de localidades da Chéquia, da Eslováquia e da Polónia, por isso não é possível determinar o arquivo. Os registos costumam estar no arquivo da região a que o local pertencia.`,
     sitesHeading: "Sites de genealogia",
     privacy: "A ligação contém apenas o nome, os anos e o local da pessoa e abre no navegador.",
     sites: {
@@ -447,7 +375,6 @@ export const tx = localized({
       geni: { name: "Geni", about: "uma árvore genealógica mundial partilhada" },
       kdejsme: { name: "Kde jsme", about: "onde vivem hoje na Chéquia pessoas com este apelido" },
       nazwiska: { name: "Nazwiska polskie", about: "onde vivem hoje na Polónia pessoas com este apelido" },
-      gedbas: { name: "GEDBAS", about: "árvores genealógicas dos países de língua alemã, gratuito" },
     },
   },
 });
