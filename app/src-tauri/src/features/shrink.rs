@@ -30,7 +30,7 @@ pub(crate) struct Shrunk {
     compact_error: Option<String>,
 }
 
-async fn background<T: Send + 'static>(
+pub(crate) async fn background<T: Send + 'static>(
     f: impl FnOnce() -> Result<T, UiError> + Send + 'static,
 ) -> Result<T, UiError> {
     tauri::async_runtime::spawn_blocking(f)
@@ -122,12 +122,17 @@ pub(crate) async fn change_stored(
 
 /// Záloha stavu před úpravou; běžná záloha se mezitím nespustí.
 fn set_aside(root: &Path, path: &Path, password: Option<&str>, label: &str) -> Result<(), UiError> {
+    alone(|| atavia_core::safety::Backups::new(root, path).set_aside(path, password, label))?;
+    Ok(())
+}
+
+/// Pustí zálohu tak, aby se s ní nepotkala běžná.
+pub(crate) fn alone<T>(backup: impl FnOnce() -> T) -> T {
     crate::wait_for_backup();
     BACKUP_RUNNING.store(true, Ordering::Release);
-    let result = atavia_core::safety::Backups::new(root, path).set_aside(path, password, label);
+    let result = backup();
     BACKUP_RUNNING.store(false, Ordering::Release);
-    result?;
-    Ok(())
+    result
 }
 
 /// Úspora převodem souborů vybraných na disku; `None` = není proč se ptát (malá úspora,

@@ -413,11 +413,13 @@ const messages: Translation = {
     historyHint:
       "Alle Änderungen seit dem Öffnen des Stammbaums (bis zu 500 Schritte). Ein Klick auf eine Zeile setzt den Stammbaum auf den Stand nach dieser Änderung zurück. " +
       "Zurückgenommene Änderungen bleiben grau in der Liste, bis Sie eine neue Änderung vornehmen, und lassen sich wiederherstellen.",
-    historyOlder: "Ältere Stände finden Sie in den Sicherungen.",
+    historyOlder: "Ältere Stände finden Sie in den Sicherungen. Bevor Sie mehrere Schritte zurückgehen, wird dort auch der aktuelle Stand gespeichert.",
     historyStart: "Stand beim Öffnen",
     historyNow: "jetzt",
     historyEarlier: "Frühere Änderungen (nicht rückgängig zu machen)",
-    historyEarlierHint: "Änderungen aus früheren Sitzungen mit diesem Stammbaum, die letzten 500. Ein Klick auf eine Zeile zeigt die Karte der Person.",
+    historyEarlierHint: "Änderungen aus früheren Sitzungen mit diesem Stammbaum, die letzten 500. Ein Klick auf eine Zeile zeigt die Karte der Person. Durchgestrichene Änderungen wurden zurückgenommen.",
+    historyUndone: (at) => `zurückgenommen ${at}`,
+    historyWorking: "Änderungen werden angewendet…",
     historyBack: (n) => `Der Stammbaum ist um ${n} ${n === 1 ? "Schritt" : "Schritte"} zurückgesetzt`,
     historyForward: (n) => `${n} ${n === 1 ? "Schritt" : "Schritte"} wiederholt`,
     damagedTitle: "Der Stammbaum ist beschädigt",

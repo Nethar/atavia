@@ -1531,6 +1531,7 @@ pub const TEXTS: &[(&str, &str)] = &[
         "A partnership without partners was skipped.",
     ),
     ("backup.before_media_out", "before moving photos"),
+    ("backup.before_undo", "before undoing changes"),
     ("backup.before_shrink", "before shrinking images"),
     ("backup.before_restore", "before restore"),
     (
