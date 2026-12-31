@@ -1218,6 +1218,20 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("web.nav.people", "Osoby"),
     // potomci po generacích (hierarchický seznam)
     ("web.nav.lineages", "Rody"),
+    ("web.lineages.by_lineage", "Podle rodů"),
+    ("web.lineages.by_generation", "Podle generací"),
+    ("web.lineages.nth", "{n}. generace"),
+    (
+        "web.lineages.note",
+        "Potomci po generacích. Větve lze sbalit a rozbalit kliknutím na šipku; větev, která už je v jiném rodu, je zpočátku sbalená.",
+    ),
+    ("web.lineages.expand", "Rozbalit vše"),
+    ("web.lineages.collapse", "Sbalit vše"),
+    ("web.lineages.empty", "Na webu nejsou žádné osoby."),
+    (
+        "web.lineages.generations_note",
+        "Všechny osoby podle generace vůči osobě {name} (1. generace); příbuzní mimo přímou linii jsou ve stejné generaci jako jejich vrstevníci v ní. Číslem generace ji vyberete, dalším klepnutím ukážete zase všechny.",
+    ),
     ("web.nav.table", "Tabulka"),
     ("web.nav.tree", "Strom"),
     ("web.nav.places", "Místa"),
