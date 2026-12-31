@@ -421,11 +421,13 @@ const messages: Translation = {
     historyHint:
       "Wszystkie zmiany od otwarcia drzewa (do 500 kroków). Kliknięcie wiersza przywraca drzewo do stanu po tej zmianie. " +
       "Cofnięte zmiany pozostają na liście na szaro, dopóki nie wprowadzisz nowej zmiany, i można je ponowić.",
-    historyOlder: "Starsze stany znajdziesz w kopiach zapasowych.",
+    historyOlder: "Starsze stany znajdziesz w kopiach zapasowych. Przed cofnięciem o kilka kroków zapisuje się tam także obecny stan.",
     historyStart: "Stan przy otwarciu",
     historyNow: "teraz",
     historyEarlier: "Wcześniejsze zmiany (nie można cofnąć)",
-    historyEarlierHint: "Zmiany z wcześniejszej pracy z drzewem, ostatnie 500. Kliknięcie wiersza pokazuje kartę osoby.",
+    historyEarlierHint: "Zmiany z wcześniejszej pracy z drzewem, ostatnie 500. Kliknięcie wiersza pokazuje kartę osoby. Przekreślone zmiany zostały cofnięte.",
+    historyUndone: (at) => `cofnięto ${at}`,
+    historyWorking: "Trwa przetwarzanie zmian…",
     historyBack: (n) => `Drzewo cofnięto o ${n} ${plural(n, "krok", "kroki", "kroków")}`,
     historyForward: (n) => `Ponowiono ${n} ${plural(n, "krok", "kroki", "kroków")}`,
     damagedTitle: "Drzewo jest uszkodzone",

@@ -1628,6 +1628,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("folder_export.born", "z d. {surname}"),
     ("folder_export.dir_shared", "Wspólne zdjęcia"),
     ("backup.before_media_out", "przed przeniesieniem zdjęć"),
+    ("backup.before_undo", "przed cofnięciem zmian"),
     ("backup.before_shrink", "przed zmniejszeniem obrazów"),
     ("backup.before_restore", "przed przywróceniem"),
     // ── przyczyny zgonu ──
