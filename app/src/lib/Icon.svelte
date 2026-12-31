@@ -14,6 +14,7 @@
     // levý pruh (features/side-bar)
     card: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2.2"/><path d="M5.5 16.5c.6-2 6.4-2 7 0"/><path d="M15 9h3.5"/><path d="M15 13h3.5"/>',
     tree: '<rect x="8.5" y="15" width="7" height="6" rx="1"/><rect x="2.5" y="3" width="7" height="6" rx="1"/><rect x="14.5" y="3" width="7" height="6" rx="1"/><path d="M6 9v3h12V9"/><path d="M12 12v3"/>',
+    pin: '<path d="M12 16v5"/><path d="M8 3h8"/><path d="M9 3v6l-3.5 4.5V16h13v-2.5L15 9V3"/>',
     plus: '<path d="M12 5v14"/><path d="M5 12h14"/>',
     more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
     pencil: '<path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19z"/><path d="m14.5 6.5 3 3"/>',

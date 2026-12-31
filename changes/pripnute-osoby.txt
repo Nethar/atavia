@@ -1,0 +1,1 @@
+Nová funkce: Osoby, ke kterým se vracíte, si pravým tlačítkem myši připnete nad seznam osob.

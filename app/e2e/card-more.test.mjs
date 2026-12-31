@@ -16,6 +16,7 @@ test("karta má Příbuzní a vztahy, Životopis, Hledat online a nabídku Dalš
   assert.deepEqual(list, [
     "Ukázat ve stromu",
     "Nastavit jako domovskou osobu",
+    "Připnout",
     "Sloučit s jinou osobou…",
     "Shrnutí (text)…",
     "Formulář (PDF)…",

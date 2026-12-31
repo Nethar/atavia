@@ -47,6 +47,8 @@ export interface TreeOverview {
   active_person: number | null;
   /** Domovská osoba (🏠), na kterou vrátí tlačítko v horní liště. */
   home_person: number | null;
+  /** Připnuté osoby v pořadí připnutí (features/pins). */
+  pinned: number[];
   history: HistoryState;
   custom_labels: string[];
   /** Aspoň jedna osoba má vyplněné Matriky, pole se pak ukazuje u všech. */

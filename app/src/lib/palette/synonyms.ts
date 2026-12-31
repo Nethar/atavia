@@ -5,6 +5,7 @@ import { localized } from "$lib/i18n";
 
 export const synonyms = localized<Record<string, string>>({
   cs: {
+    pin: "záložky oblíbené připnutí označit",
     new: "založit začít",
     open: "načíst rodz rodx",
     saveAs: "přejmenovat přesunout soubor uložit pod jiným jménem",
@@ -60,6 +61,7 @@ export const synonyms = localized<Record<string, string>>({
     about: "verze autor licence kontakt",
   },
   sk: {
+    pin: "záložky obľúbené pripnutie označiť",
     new: "založiť začať",
     open: "načítať rodz rodx",
     saveAs: "premenovať presunúť súbor uložiť pod iným menom",
@@ -115,6 +117,7 @@ export const synonyms = localized<Record<string, string>>({
     about: "verzia autor licencia kontakt",
   },
   en: {
+    pin: "bookmarks favourites favorites pinned",
     new: "create start",
     open: "load rodz rodx",
     saveAs: "rename move file save under another name",
@@ -170,6 +173,7 @@ export const synonyms = localized<Record<string, string>>({
     about: "version author licence contact",
   },
   de: {
+    pin: "lesezeichen favoriten anheften merken",
     new: "anlegen beginnen erstellen",
     open: "laden rodz rodx",
     saveAs: "umbenennen verschieben datei unter anderem namen",
@@ -225,6 +229,7 @@ export const synonyms = localized<Record<string, string>>({
     about: "version autor lizenz kontakt",
   },
   pl: {
+    pin: "zakładki ulubione przypięte",
     new: "utworzyć założyć zacząć",
     open: "wczytać rodz rodx",
     saveAs: "zmienić nazwę przenieść plik zapisać pod inną nazwą",
@@ -280,6 +285,7 @@ export const synonyms = localized<Record<string, string>>({
     about: "wersja autor licencja kontakt",
   },
   fr: {
+    pin: "signets favoris marque-pages épingler",
     new: "créer commencer",
     open: "charger rodz rodx",
     saveAs: "renommer déplacer fichier enregistrer sous un autre nom",
@@ -335,6 +341,7 @@ export const synonyms = localized<Record<string, string>>({
     about: "version auteur licence contact",
   },
   pt: {
+    pin: "marcadores favoritos fixadas",
     new: "criar começar",
     open: "carregar rodz rodx",
     saveAs: "mudar o nome mover ficheiro guardar com outro nome",

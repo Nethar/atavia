@@ -82,6 +82,10 @@
   import { tx as marksTx } from "$lib/features/marks/texts";
   import { locale, preferredLanguage, setLanguage, t } from "$lib/i18n";
   import { compareIdent } from "$lib/features/other-settings/prefs.svelte";
+  import PinnedList from "$lib/features/pins/PinnedList.svelte";
+  import { pinnedOf, setPinned } from "$lib/features/pins/pins";
+  import { tx as pinsTx } from "$lib/features/pins/texts";
+  import { synonyms } from "$lib/palette/synonyms";
   import { homeOf, openingPerson, setHome } from "$lib/features/home-person/home";
   import { pruneVisited } from "$lib/visited";
   import { handleClose, saveBeforeClosing, switchTree } from "$lib/leave";
@@ -1005,6 +1009,7 @@
       { label: m.addPartner, action: () => personAction(id, "card", "partner") },
       { label: m.addChild, action: () => personAction(id, "card", "child") },
       { label: id === home ? homeTx().unset : homeTx().set, separator: true, action: () => toggleHome(id) },
+      pinItem(id),
       { label: m.delete, separator: true, action: () => personAction(id, "card", "delete") },
       ...(personMenu.open?.extra ?? []),
     ];
@@ -1012,6 +1017,7 @@
   /** Konec nabídky pravého tlačítka ve stromu; smazání nechá otevřený strom. */
   const treePersonItems = (id: number) => [
     { label: id === home ? homeTx().unset : homeTx().set, separator: true, action: () => toggleHome(id) },
+    pinItem(id),
     { label: t().personMenu.delete, separator: true, action: () => deleteInTree(id) },
   ];
   async function deleteInTree(id: number) {
@@ -1037,6 +1043,25 @@
       error = (e as UiError).message ?? String(e);
     }
   }
+  /** Připnuté osoby: oddíl nad seznamem, při skrytém seznamu tlačítko v levém pruhu. */
+  const pinned = $derived(tree ? pinnedOf(tree) : []);
+  const isPinned = (id: number) => pinned.some((p) => p.id === id);
+  const pinItem = (id: number) => ({ label: isPinned(id) ? pinsTx().unpin : pinsTx().pin, action: () => togglePin(id) });
+  async function togglePin(id: number) {
+    if (!tree) return;
+    const on = !isPinned(id);
+    try {
+      await setPinned(tree, id, on);
+      const p = tree.people.find((x) => x.id === id);
+      notify((on ? pinsTx().pinDone : pinsTx().unpinDone)(p ? fullName(p) : ""));
+    } catch (e) {
+      error = (e as UiError).message ?? String(e);
+    }
+  }
+  function goFromList(id: number) {
+    showInfo = false;
+    go(id);
+  }
   function goHome() {
     if (home === null) notify(homeTx().noHome);
     else {
@@ -1058,6 +1083,7 @@
       cmd(m.addPartner, () => personAction(id, "card", "partner")),
       cmd(m.addChild, () => personAction(id, "card", "child")),
       cmd(id === home ? homeTx().unset : homeTx().set, () => toggleHome(id)),
+      { ...cmd(pinItem(id).label, pinItem(id).action), words: synonyms().pin },
       ...featuresIn("person", true).map((f) => cmd(f.label, () => { showInfo = false; view = "card"; openFeature = f; })),
       cmd(m.delete, () => personAction(id, "card", "delete")),
     ];
@@ -1264,6 +1290,7 @@
         active={showInfo ? null : view === "card" ? "card" : "tree"}
         empty={!tree.people.length}
         listShown={!listHidden && !openFeature?.panel}
+        pinned={pinned.map((p) => ({ label: [fullName(p), lifespan(p)].filter(Boolean).join("  "), action: () => goFromList(p.id) }))}
         {menus}
         onview={(v) => {
           // Strom vrátí automatický strom, nebo ručně upravený (Moje stromy), byl-li otevřený naposledy
@@ -1351,6 +1378,8 @@
             <KinSettings />
           </div>
         {/if}
+        <!-- při hledání ustoupí výsledkům -->
+        {#if pinned.length && !words.length}<PinnedList people={pinned} {selected} {kin} {compact} {fullName} onselect={goFromList} />{/if}
         <ul class="people" class:compact bind:this={peopleList} use:virt.attach use:listKeys={{ select: (id) => { showInfo = false; go(id); }, items: virt.offsets ? listItems : undefined, selected: () => selected, reveal: (id) => virt.reveal(peopleList, `p${id}`) }}>
           {#snippet other(p: PersonSummary)}{@const o = secondSurname(p)}{#if o}{" "}<span class="muted small">{o}</span>{/if}{/snippet}
           {#snippet hl(text: string)}{#each highlight(text, words) as piece}{#if piece.hit}<mark>{piece.text}</mark>{:else}{piece.text}{/if}{/each}{/snippet}
@@ -1519,6 +1548,7 @@
             onfeature={(f) => (openFeature = f)}
             onshowtree={() => ((treeKept = null), (view = "tree"))}
             ontogglehome={() => selected !== null && toggleHome(selected)}
+            pinItem={pinItem(card.person.id)}
             trail={{ ids: history, pos: historyPos, back, forward, jump }}
             {home}
           />
