@@ -1,0 +1,23 @@
+{
+ "Záhlaví karty ukazuje, o koho jde, kdo jsou jeho nejbližší a jakou cestou jste k němu došli.": "Der Kopf des Personenblatts zeigt, um wen es geht, wer die Nächsten sind und auf welchem Weg Sie hierher gekommen sind.",
+ "Záhlaví karty: vpravo malý strom s rodiči, sourozenci, manželkou a dětmi, pod ním pruh s cestou a vztahem k domovské osobě": "Kopf des Personenblatts: rechts ein kleiner Baum mit Eltern, Geschwistern, Ehefrau und Kindern, darunter ein Streifen mit dem Weg und der Beziehung zur Stammperson",
+ "Roky u jména": "Jahre beim Namen",
+ "Za jménem je": "Hinter dem Namen steht",
+ "narození a úmrtí": "Geburt und Tod",
+ "žije, nebo není známé datum úmrtí": "lebt oder das Sterbedatum ist nicht bekannt",
+ "není známé datum narození": "das Geburtsdatum ist nicht bekannt",
+ "Celá data ukáže bublina po najetí myší. Stejně zjistíte i celé jméno, které se do rámečku nevešlo.": "Die vollständigen Daten zeigt ein Hinweis, wenn Sie mit der Maus darauf zeigen. Ebenso erfahren Sie den ganzen Namen, der nicht in den Rahmen passte.",
+ "Nejbližší rodina": "Engste Familie",
+ "Malý strom vpravo má nahoře rodiče, uprostřed osobu s partnery (∞) a dole děti. Kliknutím na jméno přejdete na kartu té osoby. Sourozenci jsou pod tlačítkem <strong>sourozenci ▾</strong>. Je-li dětí víc než šest, ostatní najdete pod <strong>+N</strong>.": "Der kleine Baum rechts zeigt oben die Eltern, in der Mitte die Person mit Partnern (∞) und unten die Kinder. Ein Klick auf den Namen führt zum Personenblatt dieser Person. Geschwister stehen unter der Schaltfläche <strong>Geschwister ▾</strong>. Bei mehr als sechs Kindern finden Sie die übrigen unter <strong>+N</strong>.",
+ "Cesta": "Weg",
+ "Pruh pod záhlavím ukazuje posledních pár osob, přes které jste ke kartě došli, a v závorce, čím je každá té předchozí, třeba „Josef Dvořák (syn)“. Kliknutím nebo šipkami <strong>Zpět</strong> a <strong>Vpřed</strong> se k nim vrátíte.": "Der Streifen unter dem Kopf zeigt die letzten Personen, über die Sie zum Personenblatt gekommen sind, und in Klammern, was jede für die vorige ist, etwa „Josef Dvořák (Sohn)“. Mit einem Klick oder den Pfeilen <strong>Zurück</strong> und <strong>Vorwärts</strong> kehren Sie zu ihnen zurück.",
+ "Máte-li nastavenou <a href=\"#domovska-osoba\">domovskou osobu</a> 🏠, pruh vpravo ukáže, čím jí osoba je (třeba „prapraděd“), a linii od ní ke kartě. U hodně vzdálených předků a potomků je místo řady „pra“ číslo generace, třeba „předek v 7. generaci z matčiny strany“; rodiče jsou první generace.": "Haben Sie eine <a href=\"#domovska-osoba\">Stammperson</a> 🏠 festgelegt, zeigt der Streifen rechts, was die Person für sie ist (etwa „Ururgroßvater“), und die Linie von ihr zum Personenblatt. Bei sehr entfernten Vorfahren und Nachkommen steht statt vieler „Ur“ die Nummer der Generation, etwa „Vorfahr in der 7. Generation mütterlicherseits“; die Eltern sind die erste Generation.",
+ "Kliknutím na vztah otevřete okno <a href=\"#vztahy\">Příbuzní a vztahy</a> s celou cestou k domovské osobě.": "Ein Klick auf die Beziehung öffnet das Fenster <a href=\"#vztahy\">Verwandte und Beziehungen</a> mit dem ganzen Weg zur Stammperson.",
+ "Čí kartu máte otevřenou": "Wessen Personenblatt geöffnet ist",
+ "Když kartu odrolujete níž a nadpis zmizí, ukáže se jméno s roky na úzkém proužku nad kartou. Kliknutím na něj se vrátíte na začátek karty.": "Rollen Sie das Personenblatt nach unten und die Überschrift verschwindet, erscheint der Name mit den Jahren in einem schmalen Streifen darüber. Ein Klick darauf führt an den Anfang zurück.",
+ "Odrolovaná karta osoby: na proužku nad kartou je jméno osoby s roky života": "Nach unten gerolltes Personenblatt: Im Streifen darüber steht der Name der Person mit den Lebensjahren",
+ "Nechcete to vidět?": "Möchten Sie das nicht sehen?",
+ "V <strong>Nastavení → Karta osoby</strong> vypněte:": "Schalten Sie unter <strong>Einstellungen → Personenblatt</strong> aus:",
+ "Ukazovat roky života u jmen": "Lebensjahre bei den Namen anzeigen",
+ "Ukazovat v záhlaví karty nejbližší rodinu a cestu": "Engste Familie und Weg im Kopf der Karte anzeigen"
+}

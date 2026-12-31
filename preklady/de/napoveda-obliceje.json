@@ -1,0 +1,11 @@
+{
+ "Na společné fotce označíte, kdo je kdo. Za pár let to už možná nikdo jiný vědět nebude.": "Auf einem gemeinsamen Foto markieren Sie, wer wer ist. In ein paar Jahren weiß es vielleicht niemand anders mehr.",
+ "Otevřete fotku a klikněte na <strong>Označit obličeje</strong>.": "Öffnen Sie das Foto und klicken Sie auf <strong>Gesichter markieren</strong>.",
+ "Program najde obličeje sám a ukáže je žlutými čárkovanými rámečky. Klikněte na jeden z nich.": "Das Programm findet die Gesichter selbst und zeigt sie mit gelben gestrichelten Rahmen. Klicken Sie auf einen davon.",
+ "Vyberte, kdo to je, a klikněte na <strong>Označit</strong>. Nahoře jsou osoby, kterým fotka už patří.": "Wählen Sie, wer es ist, und klicken Sie auf <strong>Markieren</strong>. Oben stehen die Personen, zu denen das Foto schon gehört.",
+ "Okno Lidé na fotce: kreslená rodina se čtyřmi lidmi, jeden je označený jménem, tři mají žluté rámečky s otazníkem": "Fenster Personen auf dem Foto: gezeichnete Familie mit vier Menschen, einer ist mit Namen markiert, drei haben gelbe Rahmen mit Fragezeichen",
+ "<strong>Hotovo.</strong> Rámeček se jménem je přímo na fotce a fotka se objeví i u označené osoby.": "<strong>Fertig.</strong> Der Rahmen mit dem Namen steht direkt auf dem Foto und das Foto erscheint auch bei der markierten Person.",
+ "Některý obličej program nenašel? Tažením myší kolem něj nakreslete rámeček sami. Návrhy, které nesedí, nechte být: dokud je nepotvrdíte, nic se neuloží.": "Hat das Programm ein Gesicht nicht gefunden? Ziehen Sie mit der Maus selbst einen Rahmen darum. Vorschläge, die nicht passen, lassen Sie einfach stehen: Solange Sie sie nicht bestätigen, wird nichts gespeichert.",
+ "Označení zrušíte křížkem u jména, osobě přitom fotka zůstane. Obličeje se hledají přímo v počítači, fotka se nikam neposílá.": "Eine Markierung entfernen Sie mit dem Kreuz beim Namen, das Foto bleibt der Person erhalten. Die Gesichter werden direkt auf dem Computer gesucht, das Foto wird nirgendwohin gesendet.",
+ "Z označené fotky snadno uděláte i <a href=\"#portret\">portrét</a>.": "Aus einem markierten Foto machen Sie leicht auch ein <a href=\"#portret\">Porträt</a>."
+}

@@ -1,0 +1,3 @@
+Nová funkce: Web a nápověda jsou i v němčině. Úvodní stránka se otevře podle jazyka prohlížeče, jazyk přepnete vpravo nahoře.
+Nová funkce: Klávesa F1 v německém programu otevře nápovědu v němčině.
+Oprava: Německý program v nabídce Tisk a export správně pojmenuje knihu rodu, i když obsahuje předky nebo všechny osoby.

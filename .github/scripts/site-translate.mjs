@@ -15,7 +15,7 @@ import { build, load } from "./help-build.mjs";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 /** Jazyky webu mimo češtinu; název se ukazuje v přepínači. */
-export const LANGS = { sk: { name: "Slovensky", locale: "sk" }, pl: { name: "Polski", locale: "pl" } };
+export const LANGS = { sk: { name: "Slovensky", locale: "sk" }, pl: { name: "Polski", locale: "pl" }, de: { name: "Deutsch", locale: "de" } };
 /** Stránky webu, které se překládají; ostatní (seznam změn, statistiky) zůstávají jen česky. */
 export const PAGES = ["index", "funkce", "ukazky", "ancestry1", "stazeni"];
 const SCRIPTS = ["downloads.js", "napoveda.js"];

@@ -218,9 +218,9 @@ export const tx = localized({
     menu: "Lebenslauf",
     menuTitle: "Ein zusammenhängender Text über das Leben der Person aus den Angaben des Stammbaums, mit Zeitleiste und Quellen",
     title: "Lebenslauf",
-    bookMenu: "Nachfahrenbuch (PDF)…",
+    bookMenu: "Familienbuch (PDF)…",
     bookMenuTitle: "Lebensläufe einer Person und ihrer Nachkommen, Vorfahren oder beider nach Generationen oder aller Personen alphabetisch in einem PDF, mit Fotos und Verweisen zwischen Eltern und Kindern",
-    bookTitle: "Nachfahrenbuch",
+    bookTitle: "Familienbuch",
     bookIntro:
       "Das Buch fasst die Lebensläufe der gewählten Person und ihrer Nachkommen nach Generationen zusammen. Jede Person hat eine Nummer (1.2.3), und bei den Kindern steht, wo es im Buch mit ihnen weitergeht.",
     root: (name) => `Ausgangsperson: ${name}`,

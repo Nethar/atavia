@@ -38,7 +38,7 @@ for (const lang of Object.keys(LANGS)) {
 function visit({ here, languages, stored = null, home = true }) {
   let to = null;
   const location = { search: "", hash: "#x", replace: (u) => (to = u) };
-  const links = { cs: "/", sk: "/sk/", pl: "/pl/" };
+  const links = { cs: "/", sk: "/sk/", pl: "/pl/", de: "/de/" };
   const document = {
     documentElement: { lang: here },
     currentScript: { hasAttribute: () => home },
@@ -52,6 +52,7 @@ function visit({ here, languages, stored = null, home = true }) {
 test("úvodní stránka se otevře v jazyce prohlížeče, zapamatovaná volba má přednost", () => {
   assert.equal(visit({ here: "cs", languages: ["sk-SK", "cs"] }), "/sk/#x");
   assert.equal(visit({ here: "cs", languages: ["pl-PL", "en"] }), "/pl/#x");
+  assert.equal(visit({ here: "cs", languages: ["de-AT", "en"] }), "/de/#x");
   assert.equal(visit({ here: "cs", languages: ["cs-CZ", "sk"] }), null);
   assert.equal(visit({ here: "cs", languages: ["en-US"] }), null);
   assert.equal(visit({ here: "cs", languages: ["sk"], stored: "cs" }), null);

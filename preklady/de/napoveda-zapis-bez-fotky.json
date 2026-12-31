@@ -1,0 +1,12 @@
+{
+ "Fotku nemáte, jen opsaný text, dopis nebo vyprávění babičky. I to je pramen a za pár let budete rádi, že víte, odkud údaj je.": "Sie haben kein Foto, nur einen abgeschriebenen Text, einen Brief oder eine Erzählung der Großmutter. Auch das ist eine Quelle und in ein paar Jahren sind Sie froh zu wissen, woher die Angabe stammt.",
+ "U události na kartě osoby klikněte na <strong>+ Pramen</strong>.": "Klicken Sie beim Ereignis auf dem Personenblatt auf <strong>+ Quelle</strong>.",
+ "Klikněte do políčka <strong>Přepis zápisu nebo poznámka</strong> a pište, nebo do něj text vložte.": "Klicken Sie in das Feld <strong>Abschrift des Eintrags oder Notiz</strong> und schreiben Sie oder fügen Sie den Text ein.",
+ "Zaškrtněte, co text dokládá, a klikněte na <strong>Uložit</strong>.": "Haken Sie an, was der Text belegt, und klicken Sie auf <strong>Speichern</strong>.",
+ "Okno Zápis z pramene bez fotky: vlevo velké políčko s textem vyprávění, vpravo nevyplněný pramen a zaškrtnuté narození": "Fenster Eintrag aus einer Quelle ohne Foto: links ein großes Feld mit dem Text der Erzählung, rechts eine nicht ausgefüllte Quelle und die angehakte Geburt",
+ "<strong>Hotovo.</strong> Na kartě je u události řádek se začátkem textu.": "<strong>Fertig.</strong> Auf dem Personenblatt steht beim Ereignis eine Zeile mit dem Anfang des Textes.",
+ "Kdy vybrat i pramen": "Wann auch eine Quelle ausgewählt werden sollte",
+ "<strong>Opsaný zápis z matriky:</strong> vyberte knihu a doplňte stranu, ať zápis příště najdete.": "<strong>Abgeschriebener Kirchenbucheintrag:</strong> Wählen Sie das Buch und ergänzen Sie die Seite, damit Sie den Eintrag beim nächsten Mal finden.",
+ "<strong>Dopis, parte nebo vzpomínky:</strong> vyberte <a href=\"#rodny-list\">Dokument</a> a jeho druh.": "<strong>Brief, Todesanzeige oder Erinnerungen:</strong> Wählen Sie <a href=\"#rodny-list\">Dokument</a> und seine Art.",
+ "<strong>Vyprávění nebo kniha, kterou teď nevíte:</strong> nechte pramen prázdný. Zápis najdete v okně Prameny mezi <a href=\"#zapisy-bez-knihy\">zápisy bez knihy</a> a pramen doplníte kdykoli později.": "<strong>Erzählung oder ein Buch, das Sie gerade nicht wissen:</strong> Lassen Sie die Quelle leer. Den Eintrag finden Sie im Fenster Quellen unter den <a href=\"#zapisy-bez-knihy\">Einträgen ohne Buch</a> und die Quelle ergänzen Sie jederzeit später."
+}

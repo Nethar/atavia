@@ -1,0 +1,13 @@
+{
+ "Máte-li v rodokmenu desítky adres, seskupte je podle obce. Celou obec pak přejmenujete u všech adres najednou.": "Haben Sie Dutzende Adressen im Stammbaum, gruppieren Sie sie nach dem Ort. Einen ganzen Ort benennen Sie dann bei allen Adressen auf einmal um.",
+ "Seskupit místa podle obce": "Orte nach der Gemeinde gruppieren",
+ "V <strong>Rodokmen → Správa míst…</strong> zaškrtněte vlevo <strong>Seskupit podle obce</strong>. Seznam ukáže obce s počtem míst, třeba „Hořice (12)“, a kliknutím je rozbalíte.": "Haken Sie unter <strong>Stammbaum → Ortsverwaltung…</strong> links <strong>Nach Ort gruppieren</strong> an. Die Liste zeigt die Gemeinden mit der Zahl der Orte, etwa „Hořice (12)“, und mit einem Klick klappen Sie sie auf.",
+ "Přejmenovat obec": "Eine Gemeinde umbenennen",
+ "Klikněte na <strong>✎</strong> u obce.": "Klicken Sie bei der Gemeinde auf <strong>✎</strong>.",
+ "Napište nový název. Program hned ukáže, jak se změní názvy všech jejích míst.": "Schreiben Sie den neuen Namen. Das Programm zeigt sofort, wie sich die Namen aller ihrer Orte ändern.",
+ "Klikněte na <strong>Přejmenovat</strong>.": "Klicken Sie auf <strong>Umbenennen</strong>.",
+ "Přejmenování obce Telč: seznam míst seskupený podle obcí a náhled nových názvů tří míst": "Umbenennen der Gemeinde Telč: Ortsliste nach Gemeinden gruppiert und Vorschau der neuen Namen von drei Orten",
+ "<strong>Hotovo.</strong> Celé přejmenování vrátíte jedním krokem <a href=\"#zpet\">Zpět</a>. Vznikne-li název, který už jiné místo má, místa se sloučí.": "<strong>Fertig.</strong> Das ganze Umbenennen nehmen Sie mit einem Schritt <a href=\"#zpet\">Rückgängig</a> zurück. Entsteht ein Name, den schon ein anderer Ort hat, werden die Orte zusammengeführt.",
+ "Podle čeho program obec pozná": "Woran das Programm die Gemeinde erkennt",
+ "Pod obec patří místo, které v ní podle <strong>Leží v</strong> leží, nebo má obec v názvu: „Dykova 946, Hradec Králové“ patří pod Hradec Králové, „Bratrouchov, č. 41“ pod Bratrouchov. Místo, u kterého se obec nepozná, zůstane samo pod celým názvem.": "Zu einer Gemeinde gehört ein Ort, der laut <strong>Liegt in</strong> in ihr liegt oder sie im Namen hat: „Dykova 946, Hradec Králové“ gehört zu Hradec Králové, „Bratrouchov, č. 41“ zu Bratrouchov. Ein Ort, dessen Gemeinde sich nicht erkennen lässt, bleibt allein unter seinem ganzen Namen."
+}

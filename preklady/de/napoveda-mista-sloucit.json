@@ -1,0 +1,10 @@
+{
+ "„Brandýs n. Labem“ a „Brandýs nad Labem“ je totéž místo. Když varianty sloučíte, uvidíte všechny události pohromadě a na mapě bude jeden bod.": "„Frankfurt a. Main“ und „Frankfurt am Main“ ist derselbe Ort. Führen Sie die Schreibweisen zusammen, sehen Sie alle Ereignisse beieinander und auf der Karte gibt es nur einen Punkt.",
+ "Otevřete <strong>Rodokmen → Správa míst…</strong> a zaškrtněte vlevo <strong>Jen možné varianty</strong>.": "Öffnen Sie <strong>Stammbaum → Ortsverwaltung…</strong> und haken Sie links <strong>Nur mögliche Dubletten</strong> an.",
+ "Vyberte místo, jehož název je správně. Karta <strong>Sloučit</strong> se otevře sama.": "Wählen Sie den Ort, dessen Name richtig ist. Die Registerkarte <strong>Zusammenführen</strong> öffnet sich von selbst.",
+ "Zaškrtněte varianty, které k němu patří. Chybí-li některá, najděte ji podle názvu v poli pod nimi.": "Haken Sie die Schreibweisen an, die dazugehören. Fehlt eine, suchen Sie sie im Feld darunter nach dem Namen.",
+ "Klikněte na <strong>Sloučit … do tohoto</strong>.": "Klicken Sie auf <strong>… Orte hiermit zusammenführen</strong>.",
+ "Karta Sloučit u místa Telč: program našel podobně psanou variantu Telc": "Registerkarte Zusammenführen beim Ort Telč: Das Programm fand die ähnlich geschriebene Variante Telc",
+ "<strong>Hotovo.</strong> Události dostaly správný název a název varianty se uložil mezi další názvy místa, takže podle něj jde dál hledat.": "<strong>Fertig.</strong> Die Ereignisse haben den richtigen Namen erhalten und die andere Schreibweise steht jetzt bei den weiteren Namen des Ortes, Sie können also weiterhin danach suchen.",
+ "Číslo u karty <strong>Sloučit</strong> říká, kolik podobně psaných variant program našel.": "Die Zahl bei der Registerkarte <strong>Zusammenführen</strong> sagt, wie viele ähnlich geschriebene Varianten das Programm gefunden hat."
+}
