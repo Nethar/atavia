@@ -84,18 +84,26 @@ fn records(card: &PersonCard) -> Vec<Record<'_>> {
     records_of(events, &card.citations)
 }
 
-/// Zápisy se snímky u událostí (u svazku s partnerem do popisku) a u osoby obecně.
-pub(crate) fn records_of<'a>(
+/// Citace s popiskem údaje, který dokládají: u událostí v pořadí tisku (u svazku s partnerem),
+/// pak u osoby obecně.
+pub(crate) fn cited<'a>(
     mut events: Vec<(&'a CardEvent, Option<&'a PersonRef>)>,
     general: &'a [Citation],
-) -> Vec<Record<'a>> {
+) -> impl Iterator<Item = (String, &'a Citation)> {
     events.sort_by_key(|(e, _)| rank(e));
-    let cited = events
+    events
         .into_iter()
-        .flat_map(|(e, partner)| e.citations.iter().map(move |c| (label(e, partner), c)));
-    let general = general.iter().map(|c| (tr!("bio.scan_general"), c));
+        .flat_map(|(e, partner)| e.citations.iter().map(move |c| (label(e, partner), c)))
+        .chain(general.iter().map(|c| (tr!("bio.scan_general"), c)))
+}
+
+/// Zápisy se snímky u událostí (u svazku s partnerem do popisku) a u osoby obecně.
+pub(crate) fn records_of<'a>(
+    events: Vec<(&'a CardEvent, Option<&'a PersonRef>)>,
+    general: &'a [Citation],
+) -> Vec<Record<'a>> {
     let mut out: Vec<Record> = Vec::new();
-    for (label, c) in cited.chain(general).filter(|(_, c)| !c.images.is_empty()) {
+    for (label, c) in cited(events, general).filter(|(_, c)| !c.images.is_empty()) {
         let same = |r: &&mut Record| {
             let o = r.citation;
             (o.source, &o.page, &o.url, &o.note, &o.images, &o.frames)
@@ -274,7 +282,7 @@ impl Store {
     }
 
     /// Popis pramene se stranou a odkaz.
-    fn cited_source(&self, c: &Citation) -> Result<(String, String), StoreError> {
+    pub(crate) fn cited_source(&self, c: &Citation) -> Result<(String, String), StoreError> {
         Ok(self
             .conn
             .query_row(&format!("{CITE_SQL} WHERE c.id = ?1"), [c.id], cite_row)?)

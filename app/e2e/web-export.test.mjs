@@ -58,6 +58,12 @@ test("Okno exportu webu a ochrana soukromí", async () => {
   await scans.click();
   await el(containing("Na webu žádné snímky pramenů nebudou"));
 
+  // seznam pramenů také
+  const list = await inModal(By.css('[data-option="source-list"]'));
+  assert.equal(await list.isSelected(), false);
+  await list.click();
+  await el(containing("Na webu žádný seznam pramenů nebude"));
+
   await (await inModal(By.css('button[aria-label="Zavřít"]'))).click();
   await gone(By.css("[aria-modal]"));
 });
