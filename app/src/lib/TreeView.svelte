@@ -835,9 +835,9 @@
   }
 
   // osoby, které už mají otce i matku: „Přidat rodiče“ by jen ukázalo chybu
-  const withBothParents = $derived(
-    new Set((graph?.families ?? []).filter((f) => f.partner1 !== null && f.partner2 !== null).flatMap((f) => f.children)),
-  );
+  const withBothParents = $derived(new Set(graph?.both_parents ?? []));
+  /** „+“ pro rodiče: žádní nejsou nakreslení a aspoň jeden opravdu chybí. */
+  const lacksParent = (n: NodeBox) => !n.hasParents && !withBothParents.has(n.person.id);
 
   let menu = $state<{ x: number; y: number; items: MenuItem[] } | null>(null);
   function nodeMenu(e: MouseEvent, n: NodeBox) {
@@ -1293,7 +1293,7 @@
           {@const n = markedNode}
           {#if n}
             {@const w = n.w ?? boxW}
-            {#each [...(n.hasParents ? [] : [{ action: "parent" as AddAction, x: n.x + w / 2, y: n.y + (upsideDown ? boxH : 0), title: t().personMenu.addParent }]), { action: "partner" as AddAction, x: n.x + w, y: n.y, title: t().personMenu.addPartner }, { action: "child" as AddAction, x: n.x + w, y: n.y + (upsideDown ? 0 : boxH), title: t().personMenu.addChild }] as h (h.action)}
+            {#each [...(lacksParent(n) ? [{ action: "parent" as AddAction, x: n.x + w / 2, y: n.y + (upsideDown ? boxH : 0), title: t().personMenu.addParent }] : []), { action: "partner" as AddAction, x: n.x + w, y: n.y, title: t().personMenu.addPartner }, { action: "child" as AddAction, x: n.x + w, y: n.y + (upsideDown ? 0 : boxH), title: t().personMenu.addChild }] as h (h.action)}
               <!-- svelte-ignore a11y_click_events_have_key_events -->
               <g class="add" transform="translate({h.x} {h.y})" role="button" tabindex="-1" data-add={h.action} onclick={(e) => { e.stopPropagation(); adding = { id: n.person.id, action: h.action }; }}>
                 <circle r="9" /><text y="4">+</text>
@@ -1304,7 +1304,7 @@
           {@const hn = hovered !== null ? layout.nodes.find((m) => m.key === hovered && m !== markedNode) : undefined}
           {#if hn}
             {@const w = hn.w ?? boxW}
-            {#each [...(hn.hasParents ? [] : [{ action: "parent" as AddAction, x: hn.x + w / 2, y: hn.y + (upsideDown ? boxH : 0), title: t().personMenu.addParent }]), { action: "partner" as AddAction, x: hn.x + w, y: hn.y, title: t().personMenu.addPartner }, { action: "child" as AddAction, x: hn.x + w, y: hn.y + (upsideDown ? 0 : boxH), title: t().personMenu.addChild }] as h (h.action)}
+            {#each [...(lacksParent(hn) ? [{ action: "parent" as AddAction, x: hn.x + w / 2, y: hn.y + (upsideDown ? boxH : 0), title: t().personMenu.addParent }] : []), { action: "partner" as AddAction, x: hn.x + w, y: hn.y, title: t().personMenu.addPartner }, { action: "child" as AddAction, x: hn.x + w, y: hn.y + (upsideDown ? 0 : boxH), title: t().personMenu.addChild }] as h (h.action)}
               <!-- svelte-ignore a11y_click_events_have_key_events -->
               <g class="add" transform="translate({h.x} {h.y})" role="button" tabindex="-1" data-hover-add={h.action} onpointerenter={() => hoverOn(hn.key)} onpointerleave={hoverOff} onclick={(e) => { e.stopPropagation(); adding = { id: hn.person.id, action: h.action }; }}>
                 <circle r="9" /><text y="4">+</text>

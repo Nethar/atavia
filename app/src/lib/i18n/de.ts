@@ -679,7 +679,7 @@ const messages: Translation = {
     age: "Alter in Jahren: bei Verstorbenen das Sterbealter, bei Lebenden das heutige.",
     birth: "Geburtsdatum.",
     birth_place: "Geburtsort.",
-    baptism: "Taufdatum.",
+    baptism: "Taufdatum. Fehlt es, erscheint die erste Zeile der Notiz zur Taufe.",
     baptism_place: "Taufort.",
     death: "Sterbedatum.",
     death_place: "Sterbeort.",

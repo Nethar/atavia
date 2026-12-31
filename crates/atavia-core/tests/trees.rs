@@ -1,6 +1,6 @@
 //! Další druhy stromů (Rodina) na syntetických datech.
 
-use atavia_core::{Name, NameKind, PersonData, Relative, RelativeSource, Sex, Store};
+use atavia_core::{Name, NameKind, PersonData, Relative, RelativeSource, Sex, Store, TreeOptions};
 
 fn person(given: &str, sex: Sex) -> PersonData {
     PersonData {
@@ -164,6 +164,65 @@ fn wide_family_adds_grandparents_uncles_and_cousins() {
     for id in [great, great_uncle, cousin_kid] {
         assert!(!wide.contains(&id), "navíc {id}");
     }
+}
+
+/// Osoby se zapsaným otcem i matkou jsou v `both_parents`, i když je strom nekreslí.
+#[test]
+fn both_parents_are_known_outside_the_view() {
+    let mut s = Store::in_memory().unwrap();
+    let me = s.create_person(&person("Petr", Sex::Male)).unwrap();
+    let mut add = |to: i64, relative: Relative, name: &str, sex: Sex| {
+        s.add_relative(to, relative, &new(name, sex)).unwrap()
+    };
+    let wife = add(me, Relative::Partner, "Eva", Sex::Female);
+    add(wife, Relative::Parent, "Oto", Sex::Male);
+    add(wife, Relative::Parent, "Ida", Sex::Female);
+    let kid = add(me, Relative::Child { family: None }, "Adam", Sex::Male);
+    // muž má jen otce, jeho rodiče jsou oba
+    let father = add(me, Relative::Parent, "Jan", Sex::Male);
+    add(father, Relative::Parent, "Karel", Sex::Male);
+    add(father, Relative::Parent, "Anežka", Sex::Female);
+
+    let down = s
+        .tree_graph(me, 0, 1, &TreeOptions::default())
+        .unwrap()
+        .unwrap();
+    assert!(down.both_parents.contains(&wife));
+    assert!(!down.both_parents.contains(&me));
+    // dítě bez zapsané matky
+    assert!(!down.both_parents.contains(&kid));
+    let family = s.family_tree(me, None, false, false).unwrap().unwrap();
+    assert!(family.graph.both_parents.contains(&father));
+    assert!(!family.graph.both_parents.contains(&me));
+}
+
+/// Křest bez data ukáže v boxu první řádek poznámky (v Ancestry 1 byl křest volný text).
+#[test]
+fn baptism_without_date_shows_its_note() {
+    use atavia_core::EventData;
+    let mut s = Store::in_memory().unwrap();
+    let mut shown = |rows: &[(&str, &str)]| {
+        let mut data = person("Karel", Sex::Male);
+        data.events = rows
+            .iter()
+            .map(|(date, note)| EventData {
+                kind: "baptism".into(),
+                date: (*date).into(),
+                description: (*note).into(),
+                ..Default::default()
+            })
+            .collect();
+        let id = s.create_person(&data).unwrap();
+        let d = s.box_details(&[id]).unwrap();
+        d[0].fields.get("baptism").cloned()
+    };
+    assert_eq!(shown(&[("", "NOZ\nDruhý řádek")]).as_deref(), Some("NOZ"));
+    assert_eq!(shown(&[("3.5.1900", "NOZ")]).as_deref(), Some("3.5.1900"));
+    assert_eq!(
+        shown(&[("", "farnost"), ("3.5.1900", "")]).as_deref(),
+        Some("3.5.1900")
+    );
+    assert_eq!(shown(&[("", "")]), None);
 }
 
 /// Sňatek bratrance a sestřenice: žena je dcerou mužova strýce, rodina jejích rodičů

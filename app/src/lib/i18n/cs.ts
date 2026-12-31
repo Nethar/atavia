@@ -820,7 +820,7 @@ export const cs = {
     age: "Věk v letech: u zemřelé osoby věk při úmrtí, u žijící dnešní.",
     birth: "Datum narození.",
     birth_place: "Místo narození.",
-    baptism: "Datum křtu.",
+    baptism: "Datum křtu. Když chybí, ukáže se první řádek poznámky ke křtu.",
     baptism_place: "Místo křtu.",
     death: "Datum úmrtí.",
     death_place: "Místo úmrtí.",
