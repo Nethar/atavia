@@ -1107,7 +1107,7 @@ impl Store {
         }
         self.record_changes(&inverted);
         if let Some(l) = &step.logged {
-            self.unlog(l);
+            self.log_undone(l);
         }
         let label = step.label.clone();
         self.history.redo.push(step);
@@ -1126,7 +1126,7 @@ impl Store {
         }
         self.record_changes(&step.changes);
         if let Some(l) = &step.logged {
-            self.relog(l);
+            self.log_redone(l);
         }
         let label = step.label.clone();
         self.history.undo.push(step);
@@ -1166,11 +1166,12 @@ impl Store {
         }
     }
 
-    /// Záznamy deníku patřící ke krokům Zpět od otevření.
+    /// Záznamy deníku patřící ke krokům Zpět a Znovu od otevření.
     fn logged_ids(&self) -> Vec<i64> {
         self.history
             .undo
             .iter()
+            .chain(&self.history.redo)
             .filter_map(|s| s.logged.as_ref().map(|l| l.id))
             .collect()
     }
