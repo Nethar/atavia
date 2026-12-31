@@ -8,6 +8,7 @@
     cs: ["Tato stránka je i česky.", "Přepnout do češtiny", "Zavřít"],
     sk: ["Táto stránka je aj po slovensky.", "Prepnúť do slovenčiny", "Zavrieť"],
     pl: ["Ta strona jest też po polsku.", "Przełącz na polski", "Zamknij"],
+    de: ["Diese Seite gibt es auch auf Deutsch.", "Zu Deutsch wechseln", "Schließen"],
   };
 
   // stejná stránka v ostatních jazycích: jazyk → cesta

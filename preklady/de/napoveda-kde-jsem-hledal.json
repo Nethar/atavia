@@ -1,0 +1,14 @@
+{
+ "U osoby si můžete zapsat, které knihy jste kvůli ní už prošli bez výsledku a které ještě zbývají. Za rok tak nebudete listovat tutéž matriku znovu.": "Bei einer Person können Sie notieren, welche Bücher Sie ihretwegen schon ergebnislos durchgesehen haben und welche noch offen sind. So blättern Sie nicht in einem Jahr noch einmal durch dasselbe Kirchenbuch.",
+ "Na kartě osoby klikněte v oddílu <strong>Poznámky</strong> na <strong>+ Kde už jsem hledal</strong>.": "Klicken Sie auf dem Personenblatt im Bereich <strong>Notizen</strong> auf <strong>+ Wo ich schon gesucht habe</strong>.",
+ "Vyberte knihu, kterou už v rodokmenu máte. Novou založíte přes <strong>+ Nová kniha nebo jiný pramen…</strong>, nebo do políčka vložte její popis zkopírovaný z archivu.": "Wählen Sie ein Buch, das im Stammbaum schon vorhanden ist. Ein neues legen Sie über <strong>+ Neues Buch oder andere Quelle…</strong> an oder Sie fügen in das Feld seine aus dem Archiv kopierte Beschreibung ein.",
+ "Vedle napište prohledané roky nebo strany, třeba <em>1840–1845</em>.": "Schreiben Sie daneben die durchgesehenen Jahre oder Seiten, etwa <em>1840–1845</em>.",
+ "Zvolte výsledek: <strong>✕ nenalezeno</strong>, nebo <strong>… ještě projít</strong>.": "Wählen Sie das Ergebnis: <strong>✕ nicht gefunden</strong> oder <strong>… noch durchzusehen</strong>.",
+ "Oddíl Poznámky na kartě osoby se seznamem Kde už jsem hledal: jedna matrika nenalezeno, druhá ještě projít": "Der Bereich Notizen auf dem Personenblatt mit der Liste Wo ich schon gesucht habe: ein Kirchenbuch nicht gefunden, das andere noch durchzusehen",
+ "Hotovo, uloží se to samo. Další knihu přidáte odkazem <strong>+ Přidat knihu</strong>, křížkem ji ze seznamu odeberete.": "Fertig, gespeichert wird von selbst. Ein weiteres Buch fügen Sie mit <strong>+ Buch hinzufügen</strong> hinzu, mit dem Kreuz entfernen Sie es aus der Liste.",
+ "Prohledaná kniha není pramen": "Ein durchgesehenes Buch ist keine Quelle",
+ "Kniha v tomto seznamu nic nedokládá. Osoba bez pramene zůstane v přehledech bez pramene, dokud k ní nepřidáte <a href=\"#prvni-zapis\">zápis z pramene</a>.": "Ein Buch in dieser Liste belegt nichts. Eine Person ohne Quelle bleibt in den Übersichten ohne Quelle, bis Sie ihr einen <a href=\"#prvni-zapis\">Eintrag aus einer Quelle</a> hinzufügen.",
+ "Kde seznam ještě uvidíte": "Wo Sie die Liste noch sehen",
+ "<a href=\"#co-chybi\">Co mi chybí</a> ukáže u předka, kolik knih je prohledaných a kolik zbývá. Spočítá se to samo.": "<a href=\"#co-chybi\">Was mir fehlt</a> zeigt bei einem Vorfahren, wie viele Bücher durchgesehen und wie viele offen sind. Gezählt wird von selbst.",
+ "<a href=\"#sprava-pramenu\">Okno Prameny</a> u knihy ukáže, kvůli komu jste v ní hledali.": "<a href=\"#sprava-pramenu\">Das Fenster Quellen</a> zeigt bei einem Buch, für wen Sie darin gesucht haben."
+}

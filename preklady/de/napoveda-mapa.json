@@ -1,0 +1,17 @@
+{
+ "Mapa ukáže, kde předci žili a kam se stěhovali.": "Die Karte zeigt, wo die Vorfahren lebten und wohin sie zogen.",
+ "Otevřete ji přes <strong>Přehledy → Mapa…</strong> Klepnutím na místo zobrazíte osoby a události, které se ho týkají.": "Öffnen Sie sie über <strong>Übersichten → Karte…</strong> Ein Klick auf einen Ort zeigt die Personen und Ereignisse, die mit ihm zu tun haben.",
+ "Mapa s místy rodokmenu do roku 1930 a šipkami stěhování": "Karte mit den Orten des Stammbaums bis 1930 und Pfeilen für die Umzüge",
+ "Zaškrtnutím <strong>do roku</strong> a posuvníkem ukážete jen události a stěhování do zvoleného roku.": "Haken Sie <strong>bis Jahr</strong> an und stellen Sie den Regler ein, sehen Sie nur Ereignisse und Umzüge bis zum gewählten Jahr.",
+ "Vedle zvolíte, jestli ukázat <strong>i dřívější</strong> události, nebo <strong>jen ± 10</strong> či <strong>± 25 let</strong>. Tak uvidíte, kde rodina žila v jedné generaci.": "Daneben wählen Sie, ob <strong>auch frühere</strong> Ereignisse erscheinen oder <strong>nur ± 10</strong> oder <strong>± 25 Jahre</strong>. So sehen Sie, wo die Familie in einer Generation lebte.",
+ "Tlačítko <strong>▶</strong> přehraje vývoj rodiny po letech.": "Die Schaltfläche <strong>▶</strong> spielt die Entwicklung der Familie Jahr für Jahr ab.",
+ "Pohyb na mapě": "Bewegung auf der Karte",
+ "Přiblížit a oddálit": "Vergrößern und verkleinern",
+ "tlačítka <strong>+</strong> a <strong>−</strong>, kolečko myši, klávesy + a −": "Schaltflächen <strong>+</strong> und <strong>−</strong>, Mausrad, Tasten + und −",
+ "Posunout": "Verschieben",
+ "tažení myší nebo šipky": "mit der Maus ziehen oder Pfeiltasten",
+ "Vidět zase všechna místa": "Wieder alle Orte sehen",
+ "tlačítko <strong>⤢</strong>": "Schaltfläche <strong>⤢</strong>",
+ "Místo na mapě chybí": "Ein Ort fehlt auf der Karte",
+ "Nemá souřadnice. Kliknutím na něj v okně mapy otevřete rovnou Správu míst, nebo <a href=\"#mista-souradnice\">doplňte souřadnice všem místům najednou</a>.": "Er hat keine Koordinaten. Ein Klick darauf im Kartenfenster öffnet direkt die Ortsverwaltung, oder Sie <a href=\"#mista-souradnice\">ergänzen die Koordinaten für alle Orte auf einmal</a>."
+}

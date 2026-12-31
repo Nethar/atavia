@@ -1,0 +1,19 @@
+{
+ "Skupina je pojmenovaný výběr osob, třeba „Rod z Telče“. Podle ní pak filtrujete seznam, hromadně vyplňujete údaje nebo vybíráte, kdo bude na webu.": "Eine Gruppe ist eine benannte Auswahl von Personen, etwa „Familie aus Telč“. Danach filtern Sie die Liste, füllen Angaben gesammelt aus oder wählen, wer auf die Website kommt.",
+ "Otevřete <strong>Rodokmen → Skupiny…</strong>": "Öffnen Sie <strong>Stammbaum → Gruppen…</strong>",
+ "Dole vlevo napište název a klikněte na <strong>Vytvořit</strong>.": "Schreiben Sie links unten den Namen und klicken Sie auf <strong>Anlegen</strong>.",
+ "Rozbalte <strong>Naplnit skupinu</strong> a přidejte osoby, třeba podle začátku příjmení.": "Klappen Sie <strong>Gruppe füllen</strong> auf und fügen Sie Personen hinzu, etwa nach dem Anfang des Nachnamens.",
+ "Tlačítky <strong>předky, potomky, partnery, sourozence</strong> přidejte ke členům jejich příbuzné.": "Mit den Schaltflächen <strong>Vorfahren, Nachkommen, Partner, Geschwister</strong> fügen Sie den Mitgliedern ihre Verwandten hinzu.",
+ "Jednotlivé osoby doladíte zaškrtnutím v seznamu.": "Einzelne Personen ergänzen oder entfernen Sie durch Anhaken in der Liste.",
+ "Okno Skupiny: vlevo seznam skupin, vpravo členové skupiny Rod z Telče a tlačítka pro naplnění": "Fenster Gruppen: links die Liste der Gruppen, rechts die Mitglieder der Gruppe Rod z Telče und Schaltflächen zum Füllen",
+ "Nová skupina.": "Neue Gruppe.",
+ "<strong>Naplnit skupinu</strong>: všichni muži, všechny ženy, příjmení začínající na zadaný text, příbuzní členů. <strong>Obrátit výběr</strong> udělá členy z těch, kdo jimi nebyli.": "<strong>Gruppe füllen</strong>: alle Männer, alle Frauen, Nachnamen mit einem bestimmten Anfang, Verwandte der Mitglieder. <strong>Auswahl umkehren</strong> macht jene zu Mitgliedern, die es nicht waren.",
+ "Hledání osoby. Zaškrtnutím <strong>jen členové</strong> uvidíte jen ty, kdo ve skupině jsou.": "Suche nach einer Person. Mit <strong>nur Mitglieder</strong> sehen Sie nur jene, die in der Gruppe sind.",
+ "<strong>Hotovo.</strong> Nad <a href=\"#seznam-osob\">seznamem osob</a> můžete v poli <strong>Zobrazit</strong> vybrat skupinu a uvidíte jen její členy.": "<strong>Fertig.</strong> Über der <a href=\"#seznam-osob\">Personenliste</a> können Sie im Feld <strong>Anzeigen</strong> die Gruppe wählen und sehen nur ihre Mitglieder.",
+ "K čemu se skupina hodí": "Wozu eine Gruppe nützlich ist",
+ "<a href=\"#hromadne-upravy\">Vyplnit údaj</a> všem členům najednou.": "Allen Mitgliedern auf einmal <a href=\"#hromadne-upravy\">eine Angabe ausfüllen</a>.",
+ "Dát na <a href=\"#web\">web</a> jen některou větev rodiny, nebo ji naopak vynechat.": "Nur einen Familienzweig auf die <a href=\"#web\">Website</a> stellen oder ihn umgekehrt weglassen.",
+ "Udělat z ní <a href=\"#rodokmen-z-vyberu\">samostatný rodokmen</a>.": "Daraus einen <a href=\"#rodokmen-z-vyberu\">eigenen Stammbaum</a> machen.",
+ "Všechny členy uzamknout proti změnám: oddíl <strong>Uzamknout</strong>.": "Alle Mitglieder gegen Änderungen sperren: Abschnitt <strong>Sperren</strong>.",
+ "Smazáním nebo vyprázdněním skupiny osoby z rodokmenu nezmizí.": "Löschen oder leeren Sie eine Gruppe, verschwinden die Personen nicht aus dem Stammbaum."
+}

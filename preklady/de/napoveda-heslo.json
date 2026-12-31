@@ -1,0 +1,6 @@
+{
+ "V nabídce <strong>Rodokmen → Heslo k rodokmenu…</strong> rodokmen ochráníte heslem. Celý soubor se pak zašifruje, včetně fotek, dokumentů a automatických záloh, a bez hesla ho nikdo nepřečte. Změnit nebo zrušit heslo jde jen se současným heslem.": "Über <strong>Stammbaum → Passwort für den Stammbaum…</strong> schützen Sie den Stammbaum mit einem Passwort. Die ganze Datei wird dann verschlüsselt, samt Fotos, Dokumenten und automatischen Sicherungen, und ohne Passwort kann sie niemand lesen. Ändern oder aufheben lässt sich das Passwort nur mit dem jetzigen Passwort.",
+ "Okno Heslo k rodokmenu": "Fenster Passwort für den Stammbaum",
+ "<strong>Zapomenuté heslo nejde obnovit</strong> a k rodokmenu se pak už nedostane ani autor programu. Heslo si proto bezpečně poznamenejte.": "<strong>Ein vergessenes Passwort lässt sich nicht wiederherstellen</strong>, dann kommt auch der Autor des Programms nicht mehr an den Stammbaum. Notieren Sie es deshalb an einem sicheren Ort.",
+ "Chcete-li rodokmen jen ochránit před nechtěnou změnou, stačí ho <a href=\"#zamek\">zamknout</a>.": "Möchten Sie den Stammbaum nur vor ungewollten Änderungen schützen, genügt es, ihn zu <a href=\"#zamek\">sperren</a>."
+}
