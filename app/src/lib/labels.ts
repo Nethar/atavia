@@ -77,6 +77,7 @@ export const PERSON_EVENT_KINDS = [
   "confirmation",
   "death",
   "burial",
+  "census",
   "residence",
   "occupation",
   "education",

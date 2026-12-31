@@ -1,0 +1,1 @@
+Vylepšení: Sčítání lidu jde vybrat přímo v nabídce „+ Přidat událost…“ na kartě osoby, a to i vícekrát, třeba pro roky 1910 a 1921.
