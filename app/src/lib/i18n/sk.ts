@@ -412,11 +412,13 @@ const messages: Translation = {
     historyHint:
       "Všetky úpravy od otvorenia rodokmeňa (najviac 500 krokov). Kliknutím na riadok sa rodokmeň vráti do stavu po tejto úprave. " +
       "Vrátené úpravy zostanú v zozname sivé, kým neurobíte novú zmenu, a dajú sa znova obnoviť.",
-    historyOlder: "Staršie stavy nájdete v zálohách.",
+    historyOlder: "Staršie stavy nájdete v zálohách. Skôr než sa vrátite o viac krokov, uloží sa tam aj súčasný stav.",
     historyStart: "Stav pri otvorení",
     historyNow: "teraz",
     historyEarlier: "Staršie zmeny (nedajú sa vrátiť)",
-    historyEarlierHint: "Úpravy z predchádzajúcej práce s rodokmeňom, posledných 500. Kliknutím na riadok sa ukáže karta osoby.",
+    historyEarlierHint: "Úpravy z predchádzajúcej práce s rodokmeňom, posledných 500. Kliknutím na riadok sa ukáže karta osoby. Prečiarknuté úpravy ste vrátili späť.",
+    historyUndone: (at) => `vrátené ${at}`,
+    historyWorking: "Prechádzam zmeny…",
     historyBack: (n) => `Rodokmeň je vrátený o ${n} ${pluralCs(n, "krok", "kroky", "krokov")}`,
     historyForward: (n) => `Znova vykonané ${n} ${pluralCs(n, "krok", "kroky", "krokov")}`,
     damagedTitle: "Rodokmeň je poškodený",

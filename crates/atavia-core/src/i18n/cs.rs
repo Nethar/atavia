@@ -1751,6 +1751,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ),
     // část názvu souboru: „Rodokmen před obnovením 2026-12-17 10-00-00.atavia“
     ("backup.before_media_out", "před přesunem fotek"),
+    ("backup.before_undo", "před vrácením změn"),
     ("backup.before_shrink", "před zmenšením snímků"),
     ("backup.before_restore", "před obnovením"),
     (
