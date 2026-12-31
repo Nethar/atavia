@@ -108,7 +108,7 @@ test("sčítání lidu jde přidat vícekrát a vlastní událost téhož názvu
   assert.equal(await count(names), 1, "políčko s názvem zmizelo při psaní");
   await type(" 1930", Key.TAB);
   assert.equal(await (await el(names)).getAttribute("value"), "census 1930");
-  // označit skriptem: Ctrl po zkratce v testu zůstává stisknutý a písmena by spouštěla zkratky
+  // text se označí skriptem; se zkratkou Ctrl+A se tady další psaní do políčka nedostalo
   await driver.executeScript("arguments[0].focus(); arguments[0].select()", await el(names));
   await type("Sčítání lidu", Key.TAB, "1930", Key.TAB);
   await saved();
