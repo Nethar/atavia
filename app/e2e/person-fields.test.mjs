@@ -113,6 +113,31 @@ test("bydliště: pořadí a hlavní položka", async () => {
   assert.match((await readPlaces())[1], /2000 – 2010, Praha/);
 });
 
+test("povolání: poznámka odkazem „+ poznámka“ a našeptávač jen s názvem", async () => {
+  await edit();
+  const section = await inModal(By.css('.periods[data-kind="occupation"]'));
+  await (await section.findElement(By.xpath('.//button[normalize-space(.)="+ Přidat"]'))).click();
+  // bez názvu by se z poznámky stal název, proto se odkaz ukáže až s ním
+  assert.equal((await section.findElements(By.css("[data-add-note]"))).length, 0);
+  await (await section.findElement(By.css("input.main"))).sendKeys("kovář");
+  await press(await section.findElement(By.css("[data-add-note]")));
+  const note = await section.findElement(By.css("[data-note] textarea"));
+  assert.ok(await driver.executeScript("return document.activeElement === arguments[0]", note));
+  await driver.actions().sendKeys("vyučen u otce", Key.ENTER, "mistr").perform();
+  await saveEdit();
+
+  await driver.wait(async () => /kovář · vyučen u otce · mistr/.test(await (await el(By.css("dl.events"))).getText()), 10000);
+  const offered = await driver.executeScript("return [...document.querySelectorAll('#sg-desc-occupation option')].map((o) => o.value)");
+  assert.deepEqual(offered, ["kovář"]);
+
+  await edit();
+  const again = await inModal(By.css('.periods[data-kind="occupation"]'));
+  assert.equal(await (await again.findElement(By.css("input.main"))).getAttribute("value"), "kovář");
+  assert.equal(await (await again.findElement(By.css("[data-note] textarea"))).getAttribute("value"), "vyučen u otce\nmistr");
+  assert.equal((await again.findElements(By.css("[data-add-note]"))).length, 0);
+  await saveEdit();
+});
+
 test("název vlastního údaje", async () => {
   await edit();
   const select = await inModal(By.xpath(".//select[option[.='+ Přidat údaj…']]"));

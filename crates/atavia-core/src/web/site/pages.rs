@@ -1496,8 +1496,14 @@ fn event_cell(e: &CardEvent, c: &Ctx) -> String {
 fn event_text(e: &CardEvent, c: &Ctx) -> String {
     let mut s = String::new();
     let mut parts = Vec::new();
-    if !e.description.trim().is_empty() {
-        parts.push(h(e.description.trim()));
+    // víceřádková poznámka stojí pod údaji, aby se její řádky neslily; jednořádková je mezi nimi
+    let (head, note) = crate::event_note::split(&e.kind, &e.description);
+    let (first, below) = match note.contains('\n') || !head.is_empty() {
+        true => (head, note),
+        false => (note, ""),
+    };
+    if !first.is_empty() {
+        parts.push(h(first));
     }
     let place = e.place.trim();
     let mut map = String::new();
@@ -1516,6 +1522,10 @@ fn event_text(e: &CardEvent, c: &Ctx) -> String {
     }
     s.push_str(&parts.join(", "));
     s.push_str(&map);
+    if !below.is_empty() {
+        let lines: Vec<String> = below.lines().map(|l| h(l.trim())).collect();
+        let _ = write!(s, r#"<div class="event-note">{}</div>"#, lines.join("<br>"));
+    }
     for d in &e.details {
         if !d.value.trim().is_empty() {
             let _ = write!(
