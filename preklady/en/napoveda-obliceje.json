@@ -1,0 +1,11 @@
+{
+ "Na společné fotce označíte, kdo je kdo. Za pár let to už možná nikdo jiný vědět nebude.": "In a group photo you can mark who is who. In a few years there may be no one else left who knows.",
+ "Otevřete fotku a klikněte na <strong>Označit obličeje</strong>.": "Open the photo and click <strong>Tag faces</strong>.",
+ "Program najde obličeje sám a ukáže je žlutými čárkovanými rámečky. Klikněte na jeden z nich.": "The program finds the faces by itself and shows them with yellow dashed frames. Click one of them.",
+ "Vyberte, kdo to je, a klikněte na <strong>Označit</strong>. Nahoře jsou osoby, kterým fotka už patří.": "Choose who it is and click <strong>Tag</strong>. At the top are the people the photo already belongs to.",
+ "Okno Lidé na fotce: kreslená rodina se čtyřmi lidmi, jeden je označený jménem, tři mají žluté rámečky s otazníkem": "The People in photo window: a drawn family of four, one of them tagged with a name, three with yellow frames and a question mark",
+ "<strong>Hotovo.</strong> Rámeček se jménem je přímo na fotce a fotka se objeví i u označené osoby.": "<strong>Done.</strong> The frame with the name is right on the photo, and the photo also appears with the tagged person.",
+ "Některý obličej program nenašel? Tažením myší kolem něj nakreslete rámeček sami. Návrhy, které nesedí, nechte být: dokud je nepotvrdíte, nic se neuloží.": "Did the program miss a face? Draw a frame around it yourself by dragging the mouse. Leave suggestions that are wrong alone: until you confirm them, nothing is saved.",
+ "Označení zrušíte křížkem u jména, osobě přitom fotka zůstane. Obličeje se hledají přímo v počítači, fotka se nikam neposílá.": "You remove a tag with the cross next to the name; the person keeps the photo. Faces are searched for right on your computer, the photo is not sent anywhere.",
+ "Z označené fotky snadno uděláte i <a href=\"#portret\">portrét</a>.": "From a tagged photo you can also easily make a <a href=\"#portret\">portrait</a>."
+}

@@ -1,0 +1,14 @@
+{
+ "Máte-li v rodokmenu desítky adres, seskupte je podle obce. Celou obec pak přejmenujete u všech adres najednou.": "If you have dozens of addresses in the tree, group them by municipality. You can then rename a whole municipality in all the addresses at once.",
+ "Seskupit místa podle obce": "Grouping places by municipality",
+ "V <strong>Rodokmen → Správa míst…</strong> zaškrtněte vlevo <strong>Seskupit podle obce</strong>. Seznam ukáže obce s počtem míst, třeba „Hořice (12)“, a kliknutím je rozbalíte.": "In <strong>Tree → Place manager…</strong> tick <strong>Group by town</strong> on the left. The list shows municipalities with the number of places, for example “Hořice (12)”, and a click expands them.",
+ "Přejmenovat obec": "Renaming a municipality",
+ "Klikněte na <strong>✎</strong> u obce.": "Click <strong>✎</strong> at the municipality.",
+ "Napište nový název. Program hned ukáže, jak se změní názvy všech jejích míst.": "Type the new name. The program shows at once how the names of all its places will change.",
+ "Klikněte na <strong>Přejmenovat</strong>.": "Click <strong>Rename</strong>.",
+ "Přejmenování obce Telč: seznam míst seskupený podle obcí a náhled nových názvů tří míst": "Renaming the municipality of Telč: a list of places grouped by municipality and a preview of the new names of three places",
+ "<strong>Hotovo.</strong> Celé přejmenování vrátíte jedním krokem <a href=\"#zpet\">Zpět</a>. Vznikne-li název, který už jiné místo má, místa se sloučí.": "<strong>Done.</strong> You reverse the whole renaming with a single <a href=\"#zpet\">Undo</a>. If this creates a name another place already has, the places are merged.",
+ "Podle čeho program obec pozná": "How the program recognises the municipality",
+ "Pod obec patří místo, které v ní podle <strong>Leží v</strong> leží, nebo má obec v názvu: „Dykova 946, Hradec Králové“ patří pod Hradec Králové, „Bratrouchov, č. 41“ pod Bratrouchov. Místo, u kterého se obec nepozná, zůstane samo pod celým názvem.": "A place belongs under a municipality if it lies in it according to <strong>Located in</strong>, or has the municipality in its name: “Dykova 946, Hradec Králové” belongs under Hradec Králové, “Bratrouchov, č. 41” under Bratrouchov. A place whose municipality is not recognised stays on its own under its full name.",
+ "Okres, kraj ani stát v <strong>Leží v</strong> seskupení nemění, obec se pak vezme z názvu místa. Neseskupí-li se místa pod malou nebo zahraniční obec, ve které podle <strong>Leží v</strong> leží, nastavte té obci <strong>Druh</strong> na „obec, vesnice“ nebo „město“.": "A district, region or country in <strong>Located in</strong> does not change the grouping; the municipality is then taken from the name of the place. If places are not grouped under a small or foreign municipality in which they lie according to <strong>Located in</strong>, set the <strong>Type</strong> of that municipality to “village” or “town, city”."
+}

@@ -1,0 +1,6 @@
+{
+ "V nabídce <strong>Rodokmen → Heslo k rodokmenu…</strong> rodokmen ochráníte heslem. Celý soubor se pak zašifruje, včetně fotek, dokumentů a automatických záloh, a bez hesla ho nikdo nepřečte. Změnit nebo zrušit heslo jde jen se současným heslem.": "In the menu <strong>Tree → Family tree password…</strong> you protect the tree with a password. The whole file is then encrypted, including photos, documents and automatic backups, and no one can read it without the password. The password can be changed or removed only with the current password.",
+ "Okno Heslo k rodokmenu": "The Family tree password window",
+ "<strong>Zapomenuté heslo nejde obnovit</strong> a k rodokmenu se pak už nedostane ani autor programu. Heslo si proto bezpečně poznamenejte.": "<strong>A forgotten password cannot be recovered</strong> and then not even the author of the program can get to the tree. So write the password down in a safe place.",
+ "Chcete-li rodokmen jen ochránit před nechtěnou změnou, stačí ho <a href=\"#zamek\">zamknout</a>.": "If you only want to protect the tree against accidental changes, it is enough to <a href=\"#zamek\">lock</a> it."
+}

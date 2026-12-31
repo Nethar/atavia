@@ -1,0 +1,19 @@
+{
+ "Skupina je pojmenovaný výběr osob, třeba „Rod z Telče“. Podle ní pak filtrujete seznam, hromadně vyplňujete údaje nebo vybíráte, kdo bude na webu.": "A group is a named selection of people, for example “The Telč family”. You can then use it to filter the list, fill in details in bulk or choose who will be on the website.",
+ "Otevřete <strong>Rodokmen → Skupiny…</strong>": "Open <strong>Tree → Groups…</strong>",
+ "Dole vlevo napište název a klikněte na <strong>Vytvořit</strong>.": "At the bottom left type a name and click <strong>Create</strong>.",
+ "Rozbalte <strong>Naplnit skupinu</strong> a přidejte osoby, třeba podle začátku příjmení.": "Expand <strong>Fill the group</strong> and add people, for example by the beginning of the surname.",
+ "Tlačítky <strong>předky, potomky, partnery, sourozence</strong> přidejte ke členům jejich příbuzné.": "With the buttons <strong>ancestors, descendants, partners, siblings</strong> add the relatives of the members.",
+ "Jednotlivé osoby doladíte zaškrtnutím v seznamu.": "You fine-tune individual people by ticking them in the list.",
+ "Okno Skupiny: vlevo seznam skupin, vpravo členové skupiny Rod z Telče a tlačítka pro naplnění": "The Groups window: the list of groups on the left, the members of the group Rod z Telče (The Telč family) and the buttons for filling it on the right",
+ "Nová skupina.": "A new group.",
+ "<strong>Naplnit skupinu</strong>: všichni muži, všechny ženy, příjmení začínající na zadaný text, příbuzní členů. <strong>Obrátit výběr</strong> udělá členy z těch, kdo jimi nebyli.": "<strong>Fill the group</strong>: all men, all women, surnames beginning with the text you type, relatives of the members. <strong>Invert selection</strong> makes members of those who were not.",
+ "Hledání osoby. Zaškrtnutím <strong>jen členové</strong> uvidíte jen ty, kdo ve skupině jsou.": "Search for a person. Tick <strong>members only</strong> to see only those who are in the group.",
+ "<strong>Hotovo.</strong> Nad <a href=\"#seznam-osob\">seznamem osob</a> můžete v poli <strong>Zobrazit</strong> vybrat skupinu a uvidíte jen její členy.": "<strong>Done.</strong> Above the <a href=\"#seznam-osob\">people list</a> you can choose the group in the <strong>Show</strong> field and you will see only its members.",
+ "K čemu se skupina hodí": "What a group is good for",
+ "<a href=\"#hromadne-upravy\">Vyplnit údaj</a> všem členům najednou.": "<a href=\"#hromadne-upravy\">Filling in a detail</a> for all members at once.",
+ "Dát na <a href=\"#web\">web</a> jen některou větev rodiny, nebo ji naopak vynechat.": "Putting only one branch of the family on the <a href=\"#web\">website</a>, or leaving it out.",
+ "Udělat z ní <a href=\"#rodokmen-z-vyberu\">samostatný rodokmen</a>.": "Making a <a href=\"#rodokmen-z-vyberu\">separate family tree</a> out of it.",
+ "Všechny členy uzamknout proti změnám: oddíl <strong>Uzamknout</strong>.": "Locking all members against changes: the <strong>Lock</strong> section.",
+ "Smazáním nebo vyprázdněním skupiny osoby z rodokmenu nezmizí.": "Deleting or emptying a group does not remove the people from the tree."
+}

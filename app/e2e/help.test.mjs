@@ -82,7 +82,7 @@ test("F1 najde kapitolu nápovědy i v jiném jazyce", async () => {
   await click(By.css("#settings-language option[value='en']"));
   await el(byText("Settings", "h2"));
   await pressF1();
-  assert.deepEqual(await opened(), [`${HELP}#nastaveni`]);
+  assert.deepEqual(await opened(), ["https://atavia.nethar.cz/en/napoveda.html#nastaveni"]);
   // slovenský program otevře slovenskou nápovědu
   await click(By.css("#settings-language option[value='sk']"));
   await el(byText("Nastavenia", "h2"));
@@ -98,6 +98,11 @@ test("F1 najde kapitolu nápovědy i v jiném jazyce", async () => {
   await el(byText("Einstellungen", "h2"));
   await pressF1();
   assert.deepEqual(await opened(), ["https://atavia.nethar.cz/de/napoveda.html#nastaveni"]);
+  // francouzský anglickou, francouzsky web není
+  await click(By.css("#settings-language option[value='fr']"));
+  await el(byText("Préférences", "h2"));
+  await pressF1();
+  assert.deepEqual(await opened(), ["https://atavia.nethar.cz/en/napoveda.html#nastaveni"]);
   // čeština zpět, další soubory testů začínají česky (jazyk se uloží zavřením okna)
   await click(By.css("#settings-language option[value='cs']"));
   await (await inModal(byText("Zavřít", "button"))).click();

@@ -1,0 +1,23 @@
+{
+ "Máte rodný, křestní, oddací nebo úmrtní list, parte či dopis. Žádnou matriku k tomu nepotřebujete, stačí volba <strong>Dokument</strong>.": "You have a birth, baptism, marriage or death certificate, a death notice or a letter. You need no register for it, the <strong>Document</strong> option is enough.",
+ "Na kartě osoby rozbalte událost, kterou list dokládá, třeba <strong>Narození</strong>, a klikněte na <strong>+ Pramen</strong>.": "On the person card expand the event the certificate supports, for example <strong>Birth</strong>, and click <strong>+ Source</strong>.",
+ "Vložte fotku nebo sken: <strong>vybrat soubor…</strong>, přetáhnout, nebo <kbd>Ctrl</kbd> <kbd>V</kbd> (na Macu <kbd>⌘</kbd> <kbd>V</kbd>). Fotku ale mít nemusíte.": "Add a photo or scan: <strong>choose a file…</strong>, drag it in, or <kbd>Ctrl</kbd> <kbd>V</kbd> (on a Mac <kbd>⌘</kbd> <kbd>V</kbd>). You do not have to have a photo, though.",
+ "Klikněte do políčka <strong>Pramen</strong> a vyberte <strong>📄 Dokument</strong>.": "Click the <strong>Source</strong> field and choose <strong>📄 Document</strong>.",
+ "Vyberte, co to je. Jiný druh napíšete po kliknutí na <strong>Jiný…</strong>": "Choose what it is. You type any other kind after clicking <strong>Other…</strong>",
+ "Zaškrtněte, co list dokládá, a klikněte na <strong>Uložit</strong>.": "Tick what the certificate supports and click <strong>Save</strong>.",
+ "Okno Zápis z pramene s fotkou rodného listu: pramen Dokument, zvolený Rodný list, kde je uložený a zaškrtnuté narození a křest": "The Record from a source window with a photo of a birth certificate: the source Document, Birth certificate selected, where it is kept, and the birth and baptism ticked",
+ "Místo knihy je vybraný <strong>Dokument</strong>. Na stranu ani signaturu se program neptá.": "Instead of a book, <strong>Document</strong> is selected. The program does not ask for a page or a call number.",
+ "Druh dokumentu. Do <strong>Kde je uložený</strong> si můžete napsat třeba „doma“ nebo „u tety Marie“.": "The kind of document. In <strong>Where it is kept</strong> you can write for example “at home” or “with aunt Marie”.",
+ "Rodný list dokládá narození, často i křest a povolání otce.": "A birth certificate supports the birth, often also the baptism and the father's occupation.",
+ "<strong>Hotovo.</strong> Dokument se pojmenuje sám, třeba „Rodný list, Jindřich Dvořák 1885“. Jak se uloží, vidíte dole v okně ještě před uložením.": "<strong>Done.</strong> The document gets its name by itself, for example “Birth certificate, Jindřich Dvořák 1885”. How it will be saved is shown at the bottom of the window before you save it.",
+ "Oddací list": "A marriage certificate",
+ "Na kartě jednoho z manželů klikněte v rámečku <strong>Partneři a děti</strong> na <strong>upravit</strong>.": "On the card of one of the spouses click <strong>edit</strong> in the <strong>Partners and children</strong> frame.",
+ "U <strong>Sňatku</strong> klikněte na <strong>+ Pramen</strong>.": "At <strong>Marriage</strong> click <strong>+ Source</strong>.",
+ "Dál je to stejné: fotka, <strong>Dokument</strong>, <strong>Oddací list</strong>, <strong>Uložit</strong>.": "The rest is the same: photo, <strong>Document</strong>, <strong>Marriage certificate</strong>, <strong>Save</strong>.",
+ "Okno Svazek: datum a místo sňatku, pod nimi odkaz + Pramen": "The Relationship window: the date and place of the marriage, below them the + Source link",
+ "Sňatek je společný, takže pramen uvidíte u obou manželů. Stejně zadáte i zápis o svatbě z matriky.": "The marriage is shared, so you will see the source with both spouses. You enter a wedding entry from a register in the same way.",
+ "Dokument, nebo matrika?": "A document or a register?",
+ "<strong>Papír nebo jeho fotka</strong> (rodný list z úřadu, křestní list, opis): vyberte Dokument.": "<strong>A paper or a photo of it</strong> (a birth certificate from an office, a baptism certificate, a copy): choose Document.",
+ "<strong>Stránka knihy</strong> z webu archivu: vyberte matriku (viz <a href=\"#prvni-zapis\">Zápis z matriky</a>).": "<strong>A page of a book</strong> from an archive website: choose the register (see <a href=\"#prvni-zapis\">A record from a register</a>).",
+ "Máte-li k narození obojí, přidejte dva zápisy, každý vlastním <strong>+ Pramen</strong>.": "If you have both for a birth, add two records, each with its own <strong>+ Source</strong>."
+}

@@ -117,7 +117,7 @@ Na programu pracuje souběžně víc větví. Aby se nepotkávaly, platí:
   `site/napoveda.html` a `site/napoveda/` sestavuje `node .github/scripts/help-build.mjs` (pro náhled spustit
   ručně, necommitují se). **Kotva, která jednou existovala, musí fungovat dál**: odkazují na ni starší verze
   programu a e-maily přes `napoveda.html#kotva`. Zrušená se zapíše do `napoveda/stare-odkazy.json` s náhradou.
-- **Web a nápověda v dalších jazycích** (slovensky, polsky a německy): zdrojem je čeština, překlady jsou v `preklady/<jazyk>/*.json` jako
+- **Web a nápověda v dalších jazycích** (slovensky, polsky, německy a anglicky): zdrojem je čeština, překlady jsou v `preklady/<jazyk>/*.json` jako
   dvojice „český odstavec“: „překlad“ (klíč je HTML odstavce bez zbytečných mezer). `site/<jazyk>/` z nich sestavuje při nasazení
   `node .github/scripts/site-translate.mjs`, necommituje se. PR, který mění text webu nebo nápovědy, doplní v témže PR i překlady:
   `site-translate.mjs missing` vypíše chybějící, `unused` ty, jejichž český text už není (smazat). Chybějící odstavec se ukáže česky,

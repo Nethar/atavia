@@ -1,0 +1,15 @@
+{
+ "Když o prameni víte, jaké zápisy, roky a obce obsahuje, Atavia vám sama poradí, ve které knize chybějící zápis hledat.": "If you know what records, years and municipalities a source contains, Atavia itself will suggest in which book to look for a missing entry.",
+ "V údajích pramene je oddíl <strong>Co v knize je</strong>: druhy zápisů (N narození, O oddaní, Z zemřelí), období a obec. S názvem to souvisí takto:": "The details of a source have a section <strong>What the book contains</strong>: the types of records (B births, M marriages, D deaths), the period and the municipality. It is linked to the title like this:",
+ "Z názvu „Matrika N Zhoř 1843–1892“ Atavia vyplní narození, období i obec.": "From the title “Register B Zhoř 1843–1892” Atavia fills in births, the period and the municipality.",
+ "Když vyplníte políčka, složí z nich název. Změna roku nebo obce se promítne i do něj, dokud ho nepřepíšete. Váš vlastní název program nemění.": "When you fill in the fields, it puts together a title from them. A change of a year or a municipality is reflected in it too, until you overwrite it. The program does not change a title of your own.",
+ "Co zapnout": "What to turn on",
+ "Smíšená kniha (NOZ)": "A mixed book (births, marriages and deaths)",
+ "všechny tři druhy": "all three types",
+ "Sčítání lidu, kronika a podobně": "A census, a chronicle and the like",
+ "žádný druh; pramen se pak nabízí podle roku a obce": "no type; the source is then offered by year and municipality",
+ "U pramene, který tyto údaje nemá, je program odhadne z událostí, u kterých je citovaný („Podle citací: …“). Nabízí jen to, co u pramene ještě chybí. Potvrdíte to tlačítkem <strong>Převzít</strong>.": "For a source without these details the program estimates them from the events that cite it (“From citations: …”). It offers only what the source still lacks. You confirm it with the <strong>Use</strong> button.",
+ "🔎 Hledej v… na kartě osoby": "🔎 Look in… on the person card",
+ "U události bez pramene karta ukáže <strong>🔎 Hledej v: …</strong>, tedy knihu, ve které zápis nejspíš najdete. Tlačítkem <strong>Přidat jako pramen</strong> ji k události hned připojíte a doplníte jen stranu.": "For an event without a source the card shows <strong>🔎 Look in: …</strong>, that is the book in which you will most probably find the entry. With the <strong>Add as source</strong> button you attach it to the event straight away and only add the page.",
+ "Rozsah pramene se ukládá i do <a href=\"#gedcom\">GEDCOM</a> (5.5.1 i 7).": "What a source contains is also saved to <a href=\"#gedcom\">GEDCOM</a> (5.5.1 and 7)."
+}

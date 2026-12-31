@@ -1,0 +1,10 @@
+{
+ "Aby se místa ukázala na mapě, potřebují souřadnice. Doplníte je všem najednou.": "To appear on the map, places need coordinates. You add them to all of them at once.",
+ "Otevřete <strong>Rodokmen → Správa míst…</strong> a klikněte vlevo dole na <strong>Doplnit souřadnice…</strong>": "Open <strong>Tree → Place manager…</strong> and click <strong>Add coordinates…</strong> at the bottom left",
+ "Projděte návrhy. <strong>Jisté</strong> jsou už zaškrtnuté.": "Go through the suggestions. The <strong>Certain</strong> ones are already ticked.",
+ "V oddílu <strong>Vyberte obec</strong> jsou obce, kterých je stejného jména víc. Zvolte tu správnou; navržená je ta nejblíž ostatním místům rodokmenu.": "The section <strong>Pick the place</strong> has municipalities whose name exists more than once. Choose the right one; the one suggested is the closest to the other places of the tree.",
+ "Dole klikněte na <strong>Doplnit … místům</strong>.": "At the bottom click <strong>Add to … places</strong>.",
+ "Doplnit souřadnice: sedm jistých návrhů je zaškrtnutých, u deseti míst se vybírá obec": "Add coordinates: seven certain suggestions are ticked, for ten places a municipality is being chosen",
+ "<strong>Hotovo.</strong> Místa se souřadnicemi mají v seznamu zelenou tečku a uvidíte je na <a href=\"#mapa\">mapě</a>.": "<strong>Done.</strong> Places with coordinates have a green dot in the list and you will see them on the <a href=\"#mapa\">map</a>.",
+ "Štítek <strong>dům pod obec</strong> znamená, že adresa dostane souřadnice obce a zařadí se pod ni. Místa, která program nenašel, určíte jednotlivě na kartě <a href=\"#poloha-mista\">Poloha</a>.": "The label <strong>house under town</strong> means that the address gets the coordinates of the municipality and is placed under it. Places the program did not find are set one by one on the <a href=\"#poloha-mista\">Location</a> tab."
+}

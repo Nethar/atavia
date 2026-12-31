@@ -35,17 +35,17 @@ for (const lang of Object.keys(LANGS)) {
 }
 
 /** Spustí lang.js na úvodní stránce: kam přesměruje (null = nikam). */
-function visit({ here, languages, stored = null, home = true }) {
+function visit({ here, languages, stored = null, home = true, userAgent = "" }) {
   let to = null;
   const location = { search: "", hash: "#x", replace: (u) => (to = u) };
-  const links = { cs: "/", sk: "/sk/", pl: "/pl/", de: "/de/" };
+  const links = { cs: "/", sk: "/sk/", pl: "/pl/", de: "/de/", en: "/en/" };
   const document = {
     documentElement: { lang: here },
     currentScript: { hasAttribute: () => home },
     querySelectorAll: () => Object.entries(links).map(([hreflang, p]) => ({ hreflang, href: `https://atavia.nethar.cz${p}` })),
     addEventListener() {},
   };
-  runInNewContext(readFileSync(new URL("../../site/lang.js", import.meta.url), "utf8"), { document, location, URL, navigator: { languages }, localStorage: { getItem: () => stored, setItem() {} } });
+  runInNewContext(readFileSync(new URL("../../site/lang.js", import.meta.url), "utf8"), { document, location, URL, navigator: { languages, userAgent }, localStorage: { getItem: () => stored, setItem() {} } });
   return to;
 }
 
@@ -54,7 +54,11 @@ test("úvodní stránka se otevře v jazyce prohlížeče, zapamatovaná volba m
   assert.equal(visit({ here: "cs", languages: ["pl-PL", "en"] }), "/pl/#x");
   assert.equal(visit({ here: "cs", languages: ["de-AT", "en"] }), "/de/#x");
   assert.equal(visit({ here: "cs", languages: ["cs-CZ", "sk"] }), null);
-  assert.equal(visit({ here: "cs", languages: ["en-US"] }), null);
+  assert.equal(visit({ here: "cs", languages: ["en-US"] }), "/en/#x");
+  assert.equal(visit({ here: "cs", languages: ["fr-FR"] }), "/en/#x");
+  assert.equal(visit({ here: "cs", languages: ["fr-FR", "cs"] }), null);
+  assert.equal(visit({ here: "cs", languages: [""] }), null);
+  assert.equal(visit({ here: "cs", languages: ["en-US"], userAgent: "Mozilla/5.0 (compatible; Googlebot/2.1)" }), null);
   assert.equal(visit({ here: "cs", languages: ["sk"], stored: "cs" }), null);
   assert.equal(visit({ here: "cs", languages: ["cs"], stored: "sk" }), "/sk/#x");
 });

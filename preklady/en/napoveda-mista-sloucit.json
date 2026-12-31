@@ -1,0 +1,10 @@
+{
+ "„Brandýs n. Labem“ a „Brandýs nad Labem“ je totéž místo. Když varianty sloučíte, uvidíte všechny události pohromadě a na mapě bude jeden bod.": "“Brandýs n. Labem” and “Brandýs nad Labem” are the same place. When you merge the variants, you will see all the events together and there will be a single point on the map.",
+ "Otevřete <strong>Rodokmen → Správa míst…</strong> a zaškrtněte vlevo <strong>Jen možné varianty</strong>.": "Open <strong>Tree → Place manager…</strong> and tick <strong>Possible duplicates only</strong> on the left.",
+ "Vyberte místo, jehož název je správně. Karta <strong>Sloučit</strong> se otevře sama.": "Select the place whose name is right. The <strong>Merge</strong> tab opens by itself.",
+ "Zaškrtněte varianty, které k němu patří. Chybí-li některá, najděte ji podle názvu v poli pod nimi.": "Tick the variants that belong to it. If one is missing, find it by name in the field below them.",
+ "Klikněte na <strong>Sloučit … do tohoto</strong>.": "Click <strong>Merge … into this one</strong>.",
+ "Karta Sloučit u místa Telč: program našel podobně psanou variantu Telc": "The Merge tab for the place Telč: the program found a similarly written variant, Telc",
+ "<strong>Hotovo.</strong> Události dostaly správný název a název varianty se uložil mezi další názvy místa, takže podle něj jde dál hledat.": "<strong>Done.</strong> The events have the right name, and the name of the variant has been saved among the other names of the place, so you can still search by it.",
+ "Číslo u karty <strong>Sloučit</strong> říká, kolik podobně psaných variant program našel.": "The number at the <strong>Merge</strong> tab says how many similarly written variants the program has found."
+}
