@@ -15,5 +15,6 @@
  "Dát na <a href=\"#web\">web</a> jen některou větev rodiny, nebo ji naopak vynechat.": "Putting only one branch of the family on the <a href=\"#web\">website</a>, or leaving it out.",
  "Udělat z ní <a href=\"#rodokmen-z-vyberu\">samostatný rodokmen</a>.": "Making a <a href=\"#rodokmen-z-vyberu\">separate family tree</a> out of it.",
  "Všechny členy uzamknout proti změnám: oddíl <strong>Uzamknout</strong>.": "Locking all members against changes: the <strong>Lock</strong> section.",
- "Smazáním nebo vyprázdněním skupiny osoby z rodokmenu nezmizí.": "Deleting or emptying a group does not remove the people from the tree."
+ "Smazáním nebo vyprázdněním skupiny osoby z rodokmenu nezmizí.": "Deleting or emptying a group does not remove the people from the tree.",
+ "Uložit jen její členy do souboru <a href=\"#gedcom-skupiny\">GEDCOM</a> pro jiný program nebo pro příbuzného.": "Save only its members to a <a href=\"#gedcom-skupiny\">GEDCOM</a> file for another program or for a relative."
 }
