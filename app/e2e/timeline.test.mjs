@@ -118,6 +118,24 @@ test("země, kde pátrám: slovenské události", async () => {
   await closeModal();
 });
 
+test("země, kde pátrám: jen Polsko", async () => {
+  await openTool("Časová osa…");
+  await el(By.css(".scroll svg"));
+  await (await inModal(byText("Události…", "button"))).click();
+  await (await el(By.xpath("//label[normalize-space(.)='Polsko']/input"))).click();
+  await el(containing("Lednové povstání", "label"));
+  await el(containing("Zrušení roboty", "label"));
+  // ostatní země se odškrtnou, ať byly zaškrtnuté jakkoli
+  for (const name of ["Česko", "Slovensko"]) {
+    const box = await el(By.xpath(`//label[normalize-space(.)='${name}']/input`));
+    if (await box.isSelected()) await box.click();
+  }
+  await gone(containing("Vznik Československa", "label"));
+  await (await el(byText("Hotovo", "button"))).click();
+  await driver.executeScript("localStorage.removeItem('researchCountries')");
+  await closeModal();
+});
+
 test("v tmavé podobě je osa na obrazovce tmavá", async () => {
   const paper = () => driver.executeScript("return document.querySelector('.scroll svg > rect')?.getAttribute('fill')");
   await openTool("Časová osa…");

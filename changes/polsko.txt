@@ -1,0 +1,4 @@
+Nová funkce: V Nastavení → Ostatní → Země, kde pátrám jde zvolit i Polsko. Časová osa pak ukáže polské dějiny a místa se hledají i mezi polskými obcemi.
+Nová funkce: Seznam obcí bez internetu obsahuje 48 tisíc polských měst a vesnic, i se starými německými názvy.
+Nová funkce: Hledat online u polské obce poradí, kdo a jakým jazykem zápisy vedl, a otevře rejstřík Geneteka s vyplněným příjmením, roky a vojvodstvím.
+Nová funkce: Nápověda ukazuje, jak číst matriky psané rusky: azbuku, dvojí datum i polská jména v ruském přepisu.

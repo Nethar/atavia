@@ -1685,6 +1685,7 @@ pub fn run() {
             features::sources::source_cite_event,
             // ── Místa a mapa (features/places.rs) ──
             features::places::places_overview,
+            features::places::set_countries,
             features::places::place_uses,
             features::places::place_variants,
             features::places::place_update,

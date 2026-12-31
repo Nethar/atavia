@@ -18,3 +18,13 @@ pro hledání souřadnic míst bez internetu (Správa míst).
 - Maďarské a německé názvy slovenských obcí doplňuje [Wikidata](https://www.wikidata.org)
   (licence CC0): dotaz `gazetteer-hu.rq` na <https://query.wikidata.org> uložený jako CSV
   a před zabalením `node gazetteer-hu.mjs wikidata.csv places.tsv`.
+
+## gazetteer-pl.zip
+
+Totéž pro Polsko (soubor `places-pl.tsv`), zvlášť, aby se načítal, jen když je potřeba.
+
+- Zdroj: GeoNames (`export/dump/PL.zip`, `alternatenames/PL.zip`), licence CC BY 4.0; německé názvy
+  z Wikidat (CC0), dotazy jsou v `gazetteer-pl.rq`.
+- Sestavení: `node gazetteer.mjs <adresář> places-pl.tsv PL`,
+  `node gazetteer-pl.mjs popisky.csv dalsi.csv places-pl.tsv`, pak
+  `TZ=UTC touch -t 202001010000 places-pl.tsv && zip -9 -X gazetteer-pl.zip places-pl.tsv`.

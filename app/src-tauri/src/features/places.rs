@@ -103,7 +103,13 @@ pub(crate) fn place_delete(
     })
 }
 
-/// Hledání v přibaleném seznamu obcí ČR a SR (souřadnice bez internetu).
+/// Země, kde uživatel pátrá; podle nich seznam obcí nabízí i polská místa.
+#[tauri::command]
+pub(crate) fn set_countries(countries: Vec<String>) {
+    atavia_core::places::gazetteer::set_countries(&countries);
+}
+
+/// Hledání v přibaleném seznamu obcí ČR, SR a Polska (souřadnice bez internetu).
 #[tauri::command]
 pub(crate) fn place_lookup(query: String) -> Vec<atavia_core::places::gazetteer::GazetteerHit> {
     atavia_core::places::gazetteer::search(&query, 12)

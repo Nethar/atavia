@@ -8,7 +8,7 @@ export interface Archive {
 }
 
 export interface OnlineLink {
-  /** familysearch, familysearch-sk, myheritage, geni, kdejsme */
+  /** familysearch, familysearch-sk, myheritage, geni, kdejsme, nazwiska */
   id: string;
   url: string;
 }
@@ -19,6 +19,8 @@ export interface RegisterEvent {
   kind: RegisterKind;
   /** Roky od–do, ve kterých zápis hledat. */
   years: [number, number] | null;
+  /** Rejstřík s vyplněným hledáním (Geneteka u polských míst). */
+  index_url: string | null;
 }
 
 export interface RegisterPlace {
@@ -29,6 +31,8 @@ export interface RegisterPlace {
   region: string;
   country: string;
   archive: Archive | null;
+  /** Zábor, ke kterému patřilo polské místo; prázdný, když ho okres neurčí. */
+  partition: "" | "russian" | "austrian" | "prussian";
 }
 
 export interface OnlineSearch {

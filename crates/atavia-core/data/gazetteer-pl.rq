@@ -1,0 +1,11 @@
+# 1. popisky.csv: německý název místa (P4046 = polský rejstřík míst SIMC)
+SELECT ?i ?pl ?de ?c WHERE {
+ ?i wdt:P4046 ?simc ; wdt:P625 ?c ; rdfs:label ?pl . FILTER(LANG(?pl)="pl")
+ ?i rdfs:label ?de . FILTER(LANG(?de)="de" && STR(?de)!=STR(?pl))
+}
+
+# 2. dalsi.csv: další německé názvy
+SELECT ?i ?pl ?c (GROUP_CONCAT(DISTINCT ?n;separator="|") AS ?names) WHERE {
+ ?i wdt:P4046 ?simc ; wdt:P625 ?c ; rdfs:label ?pl . FILTER(LANG(?pl)="pl")
+ ?i skos:altLabel|wdt:P1448|wdt:P1705 ?n . FILTER(LANG(?n)="de")
+} GROUP BY ?i ?pl ?c
