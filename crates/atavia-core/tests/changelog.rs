@@ -57,7 +57,7 @@ fn earlier_changes_survive_reopening() {
     assert_eq!(h.earlier[1].person, Some(jan));
     assert!(h.earlier[0].at.ends_with('Z'));
 
-    // nová úprava se přidá, po Zpět ze deníku zmizí a po Znovu se vrátí
+    // vrácená úprava v deníku zůstane označená, po Znovu zase platí
     s.update_person(jan, &person("Jan", "Dvořák", Sex::Male))
         .unwrap();
     s.undo().unwrap();
@@ -65,15 +65,56 @@ fn earlier_changes_survive_reopening() {
     s.undo().unwrap();
     drop(s);
     let mut s = Store::open(&path).unwrap();
-    assert_eq!(s.history_list().earlier.len(), 2);
+    let h = s.history_list();
+    assert_eq!(h.earlier.len(), 3);
+    assert!(h.earlier[0].undone.as_ref().unwrap().ends_with('Z'));
+    assert!(h.earlier[1..].iter().all(|e| e.undone.is_none()));
 
     // smazaná osoba v záznamu zůstane, jen bez odkazu na kartu
     s.delete_person(marie).unwrap();
     drop(s);
     let s = Store::open(&path).unwrap();
     let h = s.history_list();
-    assert_eq!(h.earlier.len(), 3);
+    assert_eq!(h.earlier.len(), 4);
     assert!(h.earlier.iter().all(|e| e.person != Some(marie)));
+    std::fs::remove_dir_all(path.parent().unwrap()).ok();
+}
+
+/// Úpravy vrácené zpět, po kterých přišla nová, už nejdou provést znovu; stopa po nich zůstane.
+#[test]
+fn undone_changes_leave_a_trace() {
+    let mut s = Store::in_memory().unwrap();
+    let jan = s.create_person(&person("Jan", "Novák", Sex::Male)).unwrap();
+    for given in ["Josef", "Karel"] {
+        s.update_person(jan, &person(given, "Novák", Sex::Male))
+            .unwrap();
+    }
+    s.history_go(-2).unwrap();
+    // dokud jdou provést znovu, jsou jen mezi vrácenými kroky
+    let h = s.history_list();
+    assert_eq!((h.undone.len(), h.earlier.len()), (2, 0));
+    s.create_person(&person("Eva", "Nová", Sex::Female))
+        .unwrap();
+    let h = s.history_list();
+    assert_eq!((h.undone.len(), h.earlier.len()), (0, 2));
+    assert!(h.earlier.iter().all(|e| e.undone.is_some()));
+}
+
+/// Deník z dřívější verze nemá sloupec s časem vrácení, doplní se při otevření.
+#[test]
+fn older_log_gets_the_undone_column() {
+    let path = temp_file("column");
+    let mut s = Store::open(&path).unwrap();
+    s.create_person(&person("Jan", "Novák", Sex::Male)).unwrap();
+    drop(s);
+    let conn = rusqlite::Connection::open(&path).unwrap();
+    conn.execute_batch("ALTER TABLE change_log DROP COLUMN undone_at")
+        .unwrap();
+    drop(conn);
+    let s = Store::open(&path).unwrap();
+    let h = s.history_list();
+    assert_eq!(h.earlier.len(), 1);
+    assert_eq!(h.earlier[0].undone, None);
     std::fs::remove_dir_all(path.parent().unwrap()).ok();
 }
 
@@ -122,5 +163,43 @@ fn log_table_does_not_change_schema_version() {
         .query_row("SELECT count(*) FROM change_log", [], |r| r.get(0))
         .unwrap();
     assert_eq!(n, 1);
+    std::fs::remove_dir_all(path.parent().unwrap()).ok();
+}
+
+/// Stavů odložených před návratem v historii se drží jen několik, ostatní zálohy zůstanou.
+#[test]
+fn states_set_aside_before_undo_are_limited() {
+    use atavia_core::safety::Backups;
+    let path = temp_file("aside");
+    let mut s = Store::open(&path).unwrap();
+    s.create_person(&person("Jan", "Novák", Sex::Male)).unwrap();
+    let backups = Backups::new(&path.with_file_name("zalohy"), &path);
+    let other = backups.set_aside(&path, None, "před zmenšením").unwrap();
+    for hour in 1..=3 {
+        let new = backups.set_aside_before_undo(&path, None, 2).unwrap();
+        // čas je v názvu, starší stavy ať mají jiný
+        let name = new.file_name().unwrap().to_string_lossy().into_owned();
+        let old = format!(
+            "{}2020-01-01 0{hour}-00-00.atavia",
+            &name[..name.len() - 26]
+        );
+        std::fs::rename(&new, new.with_file_name(old)).unwrap();
+    }
+    let last = backups.set_aside_before_undo(&path, None, 2).unwrap();
+    let list = backups.list();
+    let kept: Vec<_> = list
+        .iter()
+        .filter(|b| b.label.contains("vrácením"))
+        .collect();
+    assert_eq!(kept.len(), 2);
+    assert_eq!(kept[0].path, last.to_string_lossy());
+    assert!(kept[1].created.starts_with("2020-01-01 03"));
+    assert!(other.exists());
+
+    // odložený stav jde obnovit a úpravy v něm jsou
+    s.undo().unwrap();
+    drop(s);
+    backups.restore(&last, &path, None).unwrap();
+    assert_eq!(Store::open(&path).unwrap().person_count().unwrap(), 1);
     std::fs::remove_dir_all(path.parent().unwrap()).ok();
 }

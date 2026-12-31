@@ -4,6 +4,7 @@
 //! v rodokmenu měnilo dřív, zapíše každá úprava do tabulky `change_log` krátký
 //! záznam: čas, popis kroku (stejný jako v Historii změn) a osobu, které se týká.
 //! Záznamy se nedají vrátit, jen přečíst. Drží se jich posledních [`LOG_LIMIT`].
+//! Úprava vrácená zpět v deníku zůstane s časem vrácení, aby nezmizela beze stopy.
 //!
 //! Tabulka je doplněk schématu (`ensure_additions`): starší verze programu ji
 //! nečtou ani nemění, soubor tedy dál otevřou.
@@ -29,6 +30,9 @@ pub struct LogEntry {
     pub label: String,
     /// Osoba, které se úprava týkala, pokud v rodokmenu pořád je.
     pub person: Option<PersonId>,
+    /// Kdy byla úprava vrácena zpět (UTC, ISO 8601); `None` = platí.
+    #[serde(default)]
+    pub undone: Option<String>,
 }
 
 pub(crate) fn ensure_schema(conn: &Connection) -> Result<(), StoreError> {
@@ -40,6 +44,10 @@ pub(crate) fn ensure_schema(conn: &Connection) -> Result<(), StoreError> {
              person_id INTEGER
          );",
     )?;
+    // starší verze sloupec nečtou, vrácenou úpravu ukážou jako ostatní
+    if !crate::store::has_column(conn, "change_log", "undone_at")? {
+        conn.execute_batch("ALTER TABLE change_log ADD COLUMN undone_at TEXT")?;
+    }
     Ok(())
 }
 
@@ -78,16 +86,19 @@ impl Store {
         })
     }
 
-    /// Odebere záznam vrácené úpravy.
-    pub(crate) fn unlog(&self, logged: &Logged) {
+    /// Poznamená, že úprava byla vrácena zpět.
+    pub(crate) fn log_undone(&self, logged: &Logged) {
         self.write_aside(|conn| {
-            Ok(conn.execute("DELETE FROM change_log WHERE id = ?1", [logged.id])?)
+            Ok(conn.execute(
+                "UPDATE change_log SET undone_at = ?2 WHERE id = ?1",
+                params![logged.id, crate::edit::now_iso()],
+            )?)
         })
         .ok();
     }
 
-    /// Vrátí záznam znovu provedené úpravy.
-    pub(crate) fn relog(&self, logged: &Logged) {
+    /// Znovu provedená úprava zase platí.
+    pub(crate) fn log_redone(&self, logged: &Logged) {
         self.write_aside(|conn| {
             Ok(conn.execute(
                 "INSERT OR REPLACE INTO change_log (id, at, label, person_id) VALUES (?1, ?2, ?3, ?4)",
@@ -98,11 +109,11 @@ impl Store {
     }
 
     /// Posledních [`LOG_LIMIT`] záznamů deníku od nejnovějšího, bez záznamů `skip`
-    /// (úpravy od otevření, které Historie změn ukazuje jako kroky Zpět).
+    /// (úpravy od otevření, které Historie změn ukazuje jako kroky Zpět a Znovu).
     pub(crate) fn earlier_changes(&self, skip: &[i64]) -> Vec<LogEntry> {
         let result = (|| -> Result<Vec<LogEntry>, StoreError> {
             let mut stmt = self.conn.prepare(
-                "SELECT l.id, l.at, l.label, p.id FROM change_log l
+                "SELECT l.id, l.at, l.label, p.id, l.undone_at FROM change_log l
                  LEFT JOIN person p ON p.id = l.person_id
                  ORDER BY l.id DESC LIMIT ?1",
             )?;
@@ -113,6 +124,7 @@ impl Store {
                         at: r.get(1)?,
                         label: r.get(2)?,
                         person: r.get(3)?,
+                        undone: r.get(4)?,
                     })
                 })?
                 .collect::<Result<Vec<_>, _>>()?;
