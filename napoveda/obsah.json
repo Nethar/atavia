@@ -49,7 +49,7 @@
     {
       "nazev": "Osoby",
       "stranky": [
-        {"soubor": "seznam-osob", "nazev": "Seznam osob", "slova": "nemůžu najít osobu řazení abeceda"},
+        {"soubor": "seznam-osob", "nazev": "Seznam osob", "slova": "nemůžu najít osobu řazení abeceda záložky oblíbené připnout"},
         {"soubor": "karta", "nazev": "Karta osoby"},
         {"soubor": "mini-strom", "nazev": "Záhlaví karty a cesta"},
         {"soubor": "sloupce-karty", "nazev": "Karta ve sloupcích"},

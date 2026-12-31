@@ -3,7 +3,7 @@
  "Levý pruh: nahoře Karta a Strom, pod nimi vlastní tlačítka, dole Seznam a Nastavení": "Ľavý pruh: hore Karta a Strom, pod nimi vlastné tlačidlá, dole Zoznam a Nastavenia",
  "<strong>Karta</strong> ukáže <a href=\"#karta\">kartu vybrané osoby</a>, <strong>Strom</strong> její <a href=\"#stromy\">strom</a>.": "<strong>Karta</strong> ukáže <a href=\"#karta\">kartu vybranej osoby</a>, <strong>Strom</strong> jej <a href=\"#stromy\">strom</a>.",
  "Vaše tlačítka. Přidáte je znaménkem <strong>+</strong> pod nimi.": "Vaše tlačidlá. Pridáte ich znamienkom <strong>+</strong> pod nimi.",
- "<strong>Seznam</strong> skryje nebo ukáže <a href=\"#skryt-seznam\">seznam osob</a>.": "<strong>Zoznam</strong> skryje alebo ukáže <a href=\"#skryt-seznam\">zoznam osôb</a>.",
+ "<strong>Seznam</strong> skryje nebo ukáže <a href=\"#skryt-seznam\">seznam osob</a>. U skrytého seznamu nad ním najdete <a href=\"#pripnute-osoby\">připnuté osoby</a>.": "<strong>Zoznam</strong> skryje alebo ukáže <a href=\"#skryt-seznam\">zoznam osôb</a>. Pri skrytom zozname nad ním nájdete <a href=\"#pripnute-osoby\">pripnuté osoby</a>.",
  "<strong>Nastavení</strong> otevře <a href=\"#nastaveni\">Nastavení</a> programu.": "<strong>Nastavenia</strong> otvoria <a href=\"#nastaveni\">Nastavenia</a> programu.",
  "Dvojitá šipka pruh <a href=\"#tenky-pruh\">zúží, nebo rozšíří</a>.": "Dvojitá šípka pruh <a href=\"#tenky-pruh\">zúži, alebo rozšíri</a>.",
  "Vlastní tlačítka": "Vlastné tlačidlá",

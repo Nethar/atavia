@@ -16,6 +16,8 @@
  "Co udělá": "Čo urobí",
  "Ukázat ve stromu": "Ukázať v strome",
  "otevře <a href=\"#stromy\">strom</a> od této osoby": "otvorí <a href=\"#stromy\">strom</a> od tejto osoby",
+ "Připnout": "Pripnúť",
+ "osoba bude po ruce <a href=\"#pripnute-osoby\">nad seznamem osob</a>": "osoba bude poruke <a href=\"#pripnute-osoby\">nad zoznamom osôb</a>",
  "Nastavit jako domovskou osobu": "Nastaviť ako domovskú osobu",
  "domeček v horní liště vás pak vrátí <a href=\"#domovska-osoba\">na ni</a>": "domček v hornej lište vás potom vráti <a href=\"#domovska-osoba\">na ňu</a>",
  "Sloučit s jinou osobou…": "Zlúčiť s inou osobou…",
@@ -29,7 +31,7 @@
  "Smazat osobu": "Vymazať osobu",
  "smaže ji, vrátit jde tlačítkem <a href=\"#zpet\">Zpět</a>": "vymaže ju, vrátiť sa dá tlačidlom <a href=\"#zpet\">Späť</a>",
  "Pravé tlačítko myši": "Pravé tlačidlo myši",
- "Na osobu v seznamu, na příbuzného na kartě, na box ve stromu i na výsledek hledání můžete klepnout <strong>pravým tlačítkem</strong>. Nabídka otevře kartu, ukáže osobu ve stromu, přidá jí rodiče, partnera nebo dítě, nastaví ji jako <a href=\"#domovska-osoba\">domovskou osobu</a>, nebo ji smaže. Ve stromu je položka Přidat rodiče šedá, když už osoba otce i matku má.": "Na osobu v zozname, na príbuzného na karte, na box v strome aj na výsledok hľadania môžete kliknúť <strong>pravým tlačidlom</strong>. Ponuka otvorí kartu, ukáže osobu v strome, pridá jej rodičov, partnera alebo dieťa, nastaví ju ako <a href=\"#domovska-osoba\">domovskú osobu</a>, alebo ju vymaže. V strome je položka Pridať rodičov sivá, keď už osoba otca aj matku má.",
+ "Na osobu v seznamu, na příbuzného na kartě, na box ve stromu i na výsledek hledání můžete klepnout <strong>pravým tlačítkem</strong>. Nabídka otevře kartu, ukáže osobu ve stromu, přidá jí rodiče, partnera nebo dítě, nastaví ji jako <a href=\"#domovska-osoba\">domovskou osobu</a>, <a href=\"#pripnute-osoby\">připne ji</a> nad seznam, nebo ji smaže. Ve stromu je položka Přidat rodiče šedá, když už osoba otce i matku má.": "Na osobu v zozname, na príbuzného na karte, na box v strome aj na výsledok hľadania môžete kliknúť <strong>pravým tlačidlom</strong>. Ponuka otvorí kartu, ukáže osobu v strome, pridá jej rodičov, partnera alebo dieťa, nastaví ju ako <a href=\"#domovska-osoba\">domovskú osobu</a>, <a href=\"#pripnute-osoby\">pripne ju</a> nad zoznam, alebo ju vymaže. V strome je položka Pridať rodičov sivá, keď už osoba otca aj matku má.",
  "Nabídka po klepnutí pravým tlačítkem na osobu v seznamu": "Ponuka po kliknutí pravým tlačidlom na osobu v zozname",
  "ID osoby": "ID osoby",
  "Dole na kartě je krátké číslo, kterým se na osobu můžete odkázat v poznámkách nebo na papíře a podle kterého ji i vyhledáte. Odkazem <strong>změnit</strong> mu dáte vlastní hodnotu; v rodokmenu musí být jedinečné.": "Dole na karte je krátke číslo, ktorým sa na osobu môžete odkázať v poznámkach alebo na papieri a podľa ktorého ju aj vyhľadáte. Odkazom <strong>zmeniť</strong> mu dáte vlastnú hodnotu; v rodokmeni musí byť jedinečné."
