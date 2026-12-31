@@ -1,2 +1,0 @@
-Oprava: Znaménko „+“ pro přidání rodičů se ve stromu neukazuje u osob, které mají zapsaného otce i matku, jen je strom zrovna nekreslí.
-Vylepšení: Údaj {křest} v boxu stromu ukáže u křtu bez data první řádek jeho poznámky, jako v Ancestry 1.

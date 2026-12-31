@@ -1,8 +1,0 @@
-Vylepšení: Okna Mapa a Časová osa využijí skoro celou obrazovku.
-Vylepšení: Časová osa je v tmavé podobě tmavá; tisk, PDF a obrázek zůstávají na bílém podkladu.
-Vylepšení: Muži a ženy téže rodiny jsou v seznamu osob v jedné skupině, třeba „Šimek, Šimková“.
-Vylepšení: Volba Jména žen je v Nastavení na záložce Jména a příjmení.
-Vylepšení: Z Kontroly rodokmenu vede tlačítko rovnou na Možné duplicity.
-Vylepšení: Když se velký rodokmen otevírá déle, program to dá vědět.
-Vylepšení: Iniciály na kartě osoby odpovídají zobrazenému příjmení.
-Oprava: Kliknutí na proužek se jménem nad kartou osoby vrátí kartu vždy až nahoru, dřív se občas zastavila v půlce.

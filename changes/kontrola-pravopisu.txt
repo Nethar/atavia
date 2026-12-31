@@ -1,1 +1,0 @@
-Nová funkce: V Nastavení → Ostatní jde vypnout podtrhávání pravopisných chyb, třeba když systém kontroluje české texty podle angličtiny.
