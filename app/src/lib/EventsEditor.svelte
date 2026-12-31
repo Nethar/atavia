@@ -59,9 +59,14 @@
   let open = $state(new Set<number>(untrack(() => events.flatMap((e, i) => (opened.includes(e.kind) || (opened.includes("birth") && isReady(e)) ? [shown(i)] : [])))));
   /** Události s poznámkou (`description`) otevřenou odkazem „+ poznámka“ nebo právě upravovaným (podle `shown`). */
   let described = $state(new Set<number>());
+  /** Vlastní událost, jejíž název se právě píše (podle `shown`). */
+  let naming = $state<number | null>(null);
+  /** Druh z nabídky má pevný název. Vlastní název, který se při psaní na chvíli shoduje s kódem
+   *  druhu (anglicky „census 1921“), zůstane políčkem, dokud z něj kurzor neodejde. */
+  const isListed = (e: EventData, i: number) => kinds.includes(e.kind) && naming !== shown(i);
   /** Poznámka se ukazuje vyplněná, nebo když ji uživatel otevřel. U vlastní události je to hlavní
    *  údaj (nic jiného než datum a místo nemá), proto je u ní vidět vždy. */
-  const hasDescription = (e: EventData, i: number) => !!e.description.trim() || described.has(shown(i)) || !kinds.includes(e.kind);
+  const hasDescription = (e: EventData, i: number) => !!e.description.trim() || described.has(shown(i)) || !isListed(e, i);
   /** Přečísluje rozbalené události a otevřené poznámky po změně pořadí (null = událost zmizela). */
   function renumber(to: (n: number) => number | null) {
     const move = (set: Set<number>) => new Set([...set].map(to).filter((n) => n !== null));
@@ -283,16 +288,16 @@
       <div class="row">
         <!-- šipka vlevo u názvu: rozbalí i sbalí na stejném místě, křížek zůstává vpravo -->
         {#if collapsible && !warnings.some((w) => w.event === i)}
-          {#if kinds.includes(e.kind)}
+          {#if isListed(e, i)}
             <button class="kind toggle" tabindex="-1" data-row-collapse aria-expanded="true" title={t().editor.collapseEvent} onclick={() => toggle(i)}>{eventLabel(e.kind)}</button>
           {:else}
             <button class="arrow-only" tabindex="-1" data-row-collapse aria-expanded="true" title={t().editor.collapseEvent} aria-label={t().editor.collapseEvent} onclick={() => toggle(i)}>▾</button>
-            <input class="kind short" bind:value={e.kind} placeholder={t().editor.eventKind} />
+            <input class="kind short" bind:value={e.kind} placeholder={t().editor.eventKind} onfocus={() => (naming = shown(i))} onblur={() => (naming = null)} />
           {/if}
-        {:else if kinds.includes(e.kind)}
+        {:else if isListed(e, i)}
           <span class="kind" class:pad={collapsible}>{eventLabel(e.kind)}</span>
         {:else}
-          <input class="kind" bind:value={e.kind} placeholder={t().editor.eventKind} />
+          <input class="kind" bind:value={e.kind} placeholder={t().editor.eventKind} onfocus={() => (naming = shown(i))} onblur={() => (naming = null)} />
         {/if}
         {#if MAIN_FIELD[e.kind]}
           <!-- bydliště, vzdělání, povolání: hlavní je místo nebo text, datum (období) je až pod ním -->
@@ -345,7 +350,7 @@
         <div class="row indent note" data-description use:rowKeys>
           <span class="detail-label">{detailLabel("description")}</span>
           <NoteField bind:value={e.description} onfocus={() => showDescription(i)} list="sg-desc-{e.kind}" label={detailLabel("description")} />
-          {#if kinds.includes(e.kind)}
+          {#if isListed(e, i)}
             <button class="icon" tabindex="-1" data-row-remove title={t().editor.removeDetail} onclick={() => removeDescription(i)}>✕</button>
           {/if}
         </div>
