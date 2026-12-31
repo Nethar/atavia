@@ -48,6 +48,13 @@
       });
     });
 
+    // otevřený přepínač zavře klik vedle a Esc
+    var menu = document.querySelector("details.langs");
+    if (menu) {
+      document.addEventListener("click", function (e) { if (!menu.contains(e.target)) menu.open = false; });
+      document.addEventListener("keydown", function (e) { if (e.key === "Escape") menu.open = false; });
+    }
+
     if (!wanted || wanted === here || !offers[wanted]) return;
     var bar = document.createElement("div");
     bar.className = "lang-offer";

@@ -179,20 +179,21 @@ function relink(html, path, lang, done) {
 const BASE = "https://atavia.nethar.cz/";
 const address = (path, lang) => BASE + (lang === "cs" ? "" : `${lang}/`) + path.replace(/(^|\/)index\.html$/, "$1");
 
-/** Přepínač jazyka v liště a odkazy pro vyhledávače; stejné na české i přeložené stránce. */
+/** Malý přepínač jazyka vpravo nahoře (mimo nabídku) a odkazy pro vyhledávače; stejné na české i přeložené stránce. */
 export function withSwitch(html, path, lang) {
   if (!html.includes("</nav>")) return html;
   const up = "../".repeat(path.split("/").length - 1);
   const file = path.replace(/(^|\/)index\.html$/, "$1");
   const all = ["cs", ...Object.keys(LANGS)];
   const name = (l) => (l === "cs" ? "Česky" : LANGS[l].name);
+  const short = (l) => (l === "cs" ? "CZ" : l.toUpperCase());
   const to = (l) => up + (lang === "cs" ? (l === "cs" ? "" : `${l}/`) : l === "cs" ? "../" : `../${l}/`) + file || "./";
   const heads = [...all.map((l) => `<link rel="alternate" hreflang="${l}" href="${address(path, l)}" />`), `<link rel="alternate" hreflang="x-default" href="${address(path, "cs")}" />`];
   const root = up + (lang === "cs" ? "" : "../");
   const links = all.filter((l) => l !== lang).map((l) => `<a class="lang" data-lang="${l}" lang="${l}" hreflang="${l}" href="${to(l)}">${name(l)}</a>`);
   return html
-    .replace("</head>", `  ${heads.join("\n  ")}\n  <script src="${root}lang.js?v=2"${path === "index.html" ? " data-home" : ""}></script>\n</head>`)
-    .replace(/(\s*)<\/nav>/, (m, space) => `${space}  ${links.join(" ")}${m}`);
+    .replace("</head>", `  ${heads.join("\n  ")}\n  <script src="${root}lang.js?v=4"${path === "index.html" ? " data-home" : ""}></script>\n</head>`)
+    .replace(/([ \t]*)<\/nav>/, (m, space) => `${m}\n${space}<details class="langs"><summary title="${name(lang)}" aria-label="${name(lang)}">${short(lang)}</summary><div>${links.join("")}</div></details>`);
 }
 
 /** Všechny stránky jazyka: cesta vůči site/<jazyk>/ → obsah. */
