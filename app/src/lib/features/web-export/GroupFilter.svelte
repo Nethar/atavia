@@ -1,7 +1,7 @@
 <script lang="ts">
   import { tx } from "./texts";
   // Výběr osob podle skupin: jen vybrané skupiny, nebo všechny kromě skrytých.
-  // Společné pro export webu a tabulky.
+  // Společné pro export webu, tabulky a GEDCOM.
   import { invoke } from "@tauri-apps/api/core";
   import type { Selection } from "./types";
 

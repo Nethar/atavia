@@ -486,6 +486,7 @@ impl Store {
 
         let gedcom = self.export_gedcom_with_paths(
             &GedcomExportOptions {
+                selection: Default::default(),
                 version: GedcomVersion::V551,
                 embedded_media: true,
                 linked_media: true,

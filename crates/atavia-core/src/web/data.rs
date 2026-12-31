@@ -26,6 +26,15 @@ impl Selection {
         let has = |list: &[String]| groups.iter().any(|g| list.iter().any(|x| x == g));
         (self.groups_only.is_empty() || has(&self.groups_only)) && !has(&self.groups_hide)
     }
+
+    /// Vybrané osoby rodokmenu.
+    pub(crate) fn people(&self, store: &Store) -> Result<Vec<PersonId>, StoreError> {
+        let groups = group_members(store)?;
+        let none = Vec::new();
+        let mut ids = store.person_ids()?;
+        ids.retain(|id| self.includes(groups.get(id).unwrap_or(&none)));
+        Ok(ids)
+    }
 }
 
 /// Osoba v exportu.
