@@ -1,0 +1,9 @@
+{
+ "Stránku matriky, rodný list nebo jiný doklad už máte mezi fotkami. Připojíte je k údaji jako pramen, aniž byste je vkládali znovu.": "Strona księgi, akt urodzenia lub inny dokument są już wśród zdjęć. Dołączysz je do danych jako źródło, bez ponownego dodawania.",
+ "Otevřete fotku a klikněte na <strong>+ Pramen</strong>. Otevře se okno <strong>Zápis z pramene</strong> s touto fotkou.": "Otwórz zdjęcie i kliknij <strong>+ Źródło</strong>. Otworzy się okno <strong>Wpis ze źródła</strong> z tym zdjęciem.",
+ "Je-li to celá stránka, <a href=\"#ramecek\">označte myší svůj zápis</a>.": "Jeśli jest to cała strona, <a href=\"#ramecek\">zaznacz myszą właściwy wpis</a>.",
+ "Vyberte knihu, nebo <a href=\"#rodny-list\"><strong>Dokument</strong></a>.": "Wybierz księgę albo <a href=\"#rodny-list\"><strong>Dokument</strong></a>.",
+ "Pod <strong>Zápis dokládá</strong> zaškrtněte údaje. Jsou tam osoby, u kterých fotka je, další přidáte odkazem <strong>+ u jiné osoby…</strong>": "Pod <strong>Wpis potwierdza</strong> zaznacz dane. Są tam osoby, u których jest zdjęcie, kolejne dodasz linkiem <strong>+ u innej osoby…</strong>",
+ "<strong>Hotovo.</strong> Na kartě osoby je u údaje řádek se zápisem a náhledem. Fotka zůstala i mezi fotkami osoby, v rodokmenu je jen jednou.": "<strong>Gotowe.</strong> Na karcie osoby przy danych jest wiersz z wpisem i miniaturą. Zdjęcie pozostało też wśród zdjęć osoby, w drzewie jest tylko raz.",
+ "Obrázky u pramenů se přenesou i do GEDCOM a při <a href=\"#spojeni\">spojení rodokmenů</a>.": "Obrazy przy źródłach są przenoszone także do GEDCOM i przy <a href=\"#spojeni\">łączeniu drzew</a>."
+}

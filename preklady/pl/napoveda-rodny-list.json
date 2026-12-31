@@ -1,0 +1,23 @@
+{
+ "Máte rodný, křestní, oddací nebo úmrtní list, parte či dopis. Žádnou matriku k tomu nepotřebujete, stačí volba <strong>Dokument</strong>.": "Masz akt urodzenia, świadectwo chrztu, akt ślubu lub zgonu, nekrolog albo list. Nie potrzebujesz do tego żadnej księgi, wystarczy opcja <strong>Dokument</strong>.",
+ "Na kartě osoby rozbalte událost, kterou list dokládá, třeba <strong>Narození</strong>, a klikněte na <strong>+ Pramen</strong>.": "Na karcie osoby rozwiń wydarzenie, które potwierdza dokument, na przykład <strong>Urodzenie</strong>, i kliknij <strong>+ Źródło</strong>.",
+ "Vložte fotku nebo sken: <strong>vybrat soubor…</strong>, přetáhnout, nebo <kbd>Ctrl</kbd> <kbd>V</kbd> (na Macu <kbd>⌘</kbd> <kbd>V</kbd>). Fotku ale mít nemusíte.": "Dodaj zdjęcie lub skan: <strong>wybierz plik…</strong>, przeciągnij albo <kbd>Ctrl</kbd> <kbd>V</kbd> (na Macu <kbd>⌘</kbd> <kbd>V</kbd>). Zdjęcie nie jest jednak konieczne.",
+ "Klikněte do políčka <strong>Pramen</strong> a vyberte <strong>📄 Dokument</strong>.": "Kliknij pole <strong>Źródło</strong> i wybierz <strong>📄 Dokument</strong>.",
+ "Vyberte, co to je. Jiný druh napíšete po kliknutí na <strong>Jiný…</strong>": "Wybierz, co to jest. Inny rodzaj wpiszesz po kliknięciu <strong>Inny…</strong>",
+ "Zaškrtněte, co list dokládá, a klikněte na <strong>Uložit</strong>.": "Zaznacz, co potwierdza dokument, i kliknij <strong>Zapisz</strong>.",
+ "Okno Zápis z pramene s fotkou rodného listu: pramen Dokument, zvolený Rodný list, kde je uložený a zaškrtnuté narození a křest": "Okno Wpis ze źródła ze zdjęciem aktu urodzenia: źródło Dokument, wybrany Akt urodzenia, gdzie się znajduje oraz zaznaczone urodzenie i chrzest",
+ "Místo knihy je vybraný <strong>Dokument</strong>. Na stranu ani signaturu se program neptá.": "Zamiast księgi wybrany jest <strong>Dokument</strong>. O stronę ani sygnaturę program nie pyta.",
+ "Druh dokumentu. Do <strong>Kde je uložený</strong> si můžete napsat třeba „doma“ nebo „u tety Marie“.": "Rodzaj dokumentu. W polu <strong>Gdzie się znajduje</strong> możesz wpisać na przykład „w domu” albo „u cioci Marii”.",
+ "Rodný list dokládá narození, často i křest a povolání otce.": "Akt urodzenia potwierdza urodzenie, często także chrzest i zawód ojca.",
+ "<strong>Hotovo.</strong> Dokument se pojmenuje sám, třeba „Rodný list, Jindřich Dvořák 1885“. Jak se uloží, vidíte dole v okně ještě před uložením.": "<strong>Gotowe.</strong> Dokument dostanie nazwę sam, na przykład „Akt urodzenia, Jindřich Dvořák 1885”. Jak się zapisze, widać na dole okna jeszcze przed zapisaniem.",
+ "Oddací list": "Akt ślubu",
+ "Na kartě jednoho z manželů klikněte v rámečku <strong>Partneři a děti</strong> na <strong>upravit</strong>.": "Na karcie jednego z małżonków kliknij w ramce <strong>Partnerzy i dzieci</strong> <strong>edytuj</strong>.",
+ "U <strong>Sňatku</strong> klikněte na <strong>+ Pramen</strong>.": "Przy <strong>Ślubie</strong> kliknij <strong>+ Źródło</strong>.",
+ "Dál je to stejné: fotka, <strong>Dokument</strong>, <strong>Oddací list</strong>, <strong>Uložit</strong>.": "Dalej jest tak samo: zdjęcie, <strong>Dokument</strong>, <strong>Akt ślubu</strong>, <strong>Zapisz</strong>.",
+ "Okno Svazek: datum a místo sňatku, pod nimi odkaz + Pramen": "Okno Związek: data i miejsce ślubu, pod nimi link + Źródło",
+ "Sňatek je společný, takže pramen uvidíte u obou manželů. Stejně zadáte i zápis o svatbě z matriky.": "Ślub jest wspólny, więc źródło zobaczysz u obojga małżonków. Tak samo wprowadzisz wpis o ślubie z księgi metrykalnej.",
+ "Dokument, nebo matrika?": "Dokument czy księga?",
+ "<strong>Papír nebo jeho fotka</strong> (rodný list z úřadu, křestní list, opis): vyberte Dokument.": "<strong>Papier lub jego zdjęcie</strong> (akt urodzenia z urzędu, świadectwo chrztu, odpis): wybierz Dokument.",
+ "<strong>Stránka knihy</strong> z webu archivu: vyberte matriku (viz <a href=\"#prvni-zapis\">Zápis z matriky</a>).": "<strong>Strona księgi</strong> z serwisu archiwum: wybierz księgę (zobacz <a href=\"#prvni-zapis\">Wpis z księgi metrykalnej</a>).",
+ "Máte-li k narození obojí, přidejte dva zápisy, každý vlastním <strong>+ Pramen</strong>.": "Jeśli masz do urodzenia jedno i drugie, dodaj dwa wpisy, każdy przez osobne <strong>+ Źródło</strong>."
+}

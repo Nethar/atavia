@@ -15,7 +15,7 @@ import { build, load } from "./help-build.mjs";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 /** Jazyky webu mimo češtinu; název se ukazuje v přepínači. */
-export const LANGS = { sk: { name: "Slovensky", locale: "sk" } };
+export const LANGS = { sk: { name: "Slovensky", locale: "sk" }, pl: { name: "Polski", locale: "pl" } };
 /** Stránky webu, které se překládají; ostatní (seznam změn, statistiky) zůstávají jen česky. */
 export const PAGES = ["index", "funkce", "ukazky", "ancestry1", "stazeni"];
 const SCRIPTS = ["downloads.js", "napoveda.js"];
@@ -191,7 +191,7 @@ export function withSwitch(html, path, lang) {
   const root = up + (lang === "cs" ? "" : "../");
   const links = all.filter((l) => l !== lang).map((l) => `<a class="lang" data-lang="${l}" lang="${l}" hreflang="${l}" href="${to(l)}">${name(l)}</a>`);
   return html
-    .replace("</head>", `  ${heads.join("\n  ")}\n  <script src="${root}lang.js?v=1"${path === "index.html" ? " data-home" : ""}></script>\n</head>`)
+    .replace("</head>", `  ${heads.join("\n  ")}\n  <script src="${root}lang.js?v=2"${path === "index.html" ? " data-home" : ""}></script>\n</head>`)
     .replace(/(\s*)<\/nav>/, (m, space) => `${space}  ${links.join(" ")}${m}`);
 }
 

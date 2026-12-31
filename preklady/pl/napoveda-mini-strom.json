@@ -1,0 +1,23 @@
+{
+ "Záhlaví karty ukazuje, o koho jde, kdo jsou jeho nejbližší a jakou cestou jste k němu došli.": "Nagłówek karty pokazuje, o kogo chodzi, kim są jego najbliżsi i jaką drogą udało się do niego dojść.",
+ "Záhlaví karty: vpravo malý strom s rodiči, sourozenci, manželkou a dětmi, pod ním pruh s cestou a vztahem k domovské osobě": "Nagłówek karty: po prawej małe drzewo z rodzicami, rodzeństwem, żoną i dziećmi, pod nim pasek ze ścieżką i pokrewieństwem z osobą startową",
+ "Roky u jména": "Lata przy imieniu i nazwisku",
+ "Za jménem je": "Za nazwiskiem jest",
+ "narození a úmrtí": "urodzenie i zgon",
+ "žije, nebo není známé datum úmrtí": "żyje albo data zgonu nie jest znana",
+ "není známé datum narození": "data urodzenia nie jest znana",
+ "Celá data ukáže bublina po najetí myší. Stejně zjistíte i celé jméno, které se do rámečku nevešlo.": "Pełne daty pokaże dymek po najechaniu myszą. Tak samo sprawdzisz pełne imię i nazwisko, które nie zmieściło się w ramce.",
+ "Nejbližší rodina": "Najbliższa rodzina",
+ "Malý strom vpravo má nahoře rodiče, uprostřed osobu s partnery (∞) a dole děti. Kliknutím na jméno přejdete na kartu té osoby. Sourozenci jsou pod tlačítkem <strong>sourozenci ▾</strong>. Je-li dětí víc než šest, ostatní najdete pod <strong>+N</strong>.": "Małe drzewo po prawej ma u góry rodziców, w środku osobę z partnerami (∞), a na dole dzieci. Kliknięcie imienia przenosi na kartę tej osoby. Rodzeństwo jest pod przyciskiem <strong>rodzeństwo ▾</strong>. Gdy dzieci jest więcej niż sześcioro, pozostałe znajdziesz pod <strong>+N</strong>.",
+ "Cesta": "Ścieżka",
+ "Pruh pod záhlavím ukazuje posledních pár osob, přes které jste ke kartě došli, a v závorce, čím je každá té předchozí, třeba „Josef Dvořák (syn)“. Kliknutím nebo šipkami <strong>Zpět</strong> a <strong>Vpřed</strong> se k nim vrátíte.": "Pasek pod nagłówkiem pokazuje kilka ostatnich osób, przez które prowadziła droga do tej karty, a w nawiasie, kim każda jest dla poprzedniej, na przykład „Jan Nowak (syn)”. Kliknięciem albo strzałkami <strong>Cofnij</strong> i <strong>Dalej</strong> do nich wrócisz.",
+ "Máte-li nastavenou <a href=\"#domovska-osoba\">domovskou osobu</a> 🏠, pruh vpravo ukáže, čím jí osoba je (třeba „prapraděd“), a linii od ní ke kartě. U hodně vzdálených předků a potomků je místo řady „pra“ číslo generace, třeba „předek v 7. generaci z matčiny strany“; rodiče jsou první generace.": "Jeśli ustawiona jest <a href=\"#domovska-osoba\">osoba startowa</a> 🏠, pasek po prawej pokaże, kim osoba jest dla niej (na przykład „prapradziadek”), oraz linię od niej do karty. U bardzo odległych przodków i potomków zamiast szeregu „pra” jest numer pokolenia, na przykład „przodek w 7. pokoleniu ze strony matki”; rodzice to pierwsze pokolenie.",
+ "Kliknutím na vztah otevřete okno <a href=\"#vztahy\">Příbuzní a vztahy</a> s celou cestou k domovské osobě.": "Kliknięcie pokrewieństwa otwiera okno <a href=\"#vztahy\">Krewni i pokrewieństwo</a> z całą ścieżką do osoby startowej.",
+ "Čí kartu máte otevřenou": "Czyja karta jest otwarta",
+ "Když kartu odrolujete níž a nadpis zmizí, ukáže se jméno s roky na úzkém proužku nad kartou. Kliknutím na něj se vrátíte na začátek karty.": "Gdy przewiniesz kartę niżej i nagłówek zniknie, imię i nazwisko z latami pokaże się na wąskim pasku nad kartą. Kliknięcie go przenosi na początek karty.",
+ "Odrolovaná karta osoby: na proužku nad kartou je jméno osoby s roky života": "Przewinięta karta osoby: na pasku nad kartą jest imię i nazwisko osoby z latami życia",
+ "Nechcete to vidět?": "Nie chcesz tego widzieć?",
+ "V <strong>Nastavení → Karta osoby</strong> vypněte:": "W <strong>Ustawienia → Karta osoby</strong> wyłącz:",
+ "Ukazovat roky života u jmen": "Pokazuj lata życia przy imionach",
+ "Ukazovat v záhlaví karty nejbližší rodinu a cestu": "Pokazuj w nagłówku karty najbliższą rodzinę i ścieżkę"
+}

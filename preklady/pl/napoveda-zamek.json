@@ -1,0 +1,19 @@
+{
+ "Zamčený rodokmen jde prohlížet, tisknout i exportovat, ale ne měnit. Hodí se, když ho sdílíte s rodinou a nechcete, aby v něm někdo omylem něco přepsal.": "Zablokowane drzewo można przeglądać, drukować i eksportować, ale nie zmieniać. Przydaje się to, gdy udostępniasz je rodzinie i nie chcesz, żeby ktoś coś w nim przypadkiem nadpisał.",
+ "Otevřete <strong>Rodokmen → Údaje o rodokmenu</strong> a zaškrtněte <strong>Zamknout rodokmen</strong>.": "Otwórz <strong>Drzewo → Informacje o drzewie</strong> i zaznacz <strong>Zablokuj drzewo</strong>.",
+ "Chcete-li, zadejte heslo pro odemčení. Bez hesla rodokmen odemkne každý jedním kliknutím.": "Jeśli chcesz, wpisz hasło do odblokowania. Bez hasła drzewo odblokuje każdy jednym kliknięciem.",
+ "Klikněte na <strong>Zamknout</strong>.": "Kliknij <strong>Zablokuj</strong>.",
+ "Okno Zamknout rodokmen s nepovinným heslem": "Okno Zablokuj drzewo z nieobowiązkowym hasłem",
+ "Hotovo. Nad rodokmenem je pruh se zámkem a políčka na kartě jsou zašedlá. Rodokmen se tak otevře i příště a na jiném počítači.": "Gotowe. Nad drzewem jest pasek z kłódką, a pola na karcie są wyszarzone. Tak samo drzewo otworzy się następnym razem i na innym komputerze.",
+ "Zamčený rodokmen: nahoře pruh s tlačítkem Odemknout, políčka na kartě osoby jsou zašedlá": "Zablokowane drzewo: u góry pasek z przyciskiem Odblokuj, pola na karcie osoby są wyszarzone",
+ "Odemčení": "Odblokowanie",
+ "<strong>Jen na chvíli:</strong> klikněte nahoře na <strong>Odemknout</strong>. Rodokmen upravíte a po zavření se zase zamkne. Hned ho zamknete v Údajích o rodokmenu tlačítkem <strong>Zamknout hned</strong>.": "<strong>Tylko na chwilę:</strong> kliknij u góry <strong>Odblokuj</strong>. Możesz edytować drzewo, a po zamknięciu znów się zablokuje. Od razu zablokujesz je w Informacjach o drzewie przyciskiem <strong>Zablokuj teraz</strong>.",
+ "<strong>Natrvalo:</strong> v <strong>Rodokmen → Údaje o rodokmenu</strong> zrušte zaškrtnutí <strong>Zamknout rodokmen</strong>.": "<strong>Na stałe:</strong> w <strong>Drzewo → Informacje o drzewie</strong> odznacz <strong>Zablokuj drzewo</strong>.",
+ "<strong>Zámek soubor nešifruje.</strong> Chrání jen před nechtěnou změnou: rodokmen si přečte každý, kdo soubor má, a může si uložit vlastní kopii bez zámku. Aby ho nikdo cizí ani neotevřel, použijte <a href=\"#heslo\">Heslo k rodokmenu</a>.": "<strong>Blokada nie szyfruje pliku.</strong> Chroni tylko przed niechcianą zmianą: drzewo odczyta każdy, kto ma plik, i może zapisać własną kopię bez blokady. Aby nikt obcy nawet go nie otworzył, użyj strony <a href=\"#heslo\">Hasło do drzewa</a>.",
+ "Zapomněli jste heslo zámku?": "Nie pamiętasz hasła blokady?",
+ "Klikněte na <strong>Odemknout</strong>, rozbalte <strong>Zapomněli jste heslo?</strong> a zvolte <strong>Uložit kopii bez zámku…</strong>. V kopii je celý rodokmen a dál pracujete s ní. Zamčený soubor zůstane, jak je.": "Kliknij <strong>Odblokuj</strong>, rozwiń <strong>Nie pamiętasz hasła?</strong> i wybierz <strong>Zapisz kopię bez blokady…</strong>. W kopii jest całe drzewo i dalej pracujesz w niej. Zablokowany plik pozostanie, jaki jest.",
+ "Zálohy, kopie a starší verze programu": "Kopie zapasowe, kopie i starsze wersje programu",
+ "Kopie přes <strong>Soubor → Uložit jako…</strong> i <strong>Uložit kopii…</strong> je také zamčená. Nový rodokmen z vybraných osob zamčený není.": "Kopia przez <strong>Plik → Zapisz jako…</strong> i <strong>Zapisz kopię…</strong> też jest zablokowana. Nowe drzewo z wybranych osób nie jest.",
+ "Do zamčeného rodokmenu nejde vrátit zálohu, nejdřív ho odemkněte.": "Do zablokowanego drzewa nie można przywrócić kopii zapasowej, najpierw je odblokuj.",
+ "Verze programu, které zámek ještě neznají, rodokmen otevřou a dovolí ho měnit. Kdo má zámek respektovat, ať si program aktualizuje.": "Wersje programu, które nie znają jeszcze blokady, otworzą drzewo i pozwolą je zmieniać. Kto ma respektować blokadę, powinien zaktualizować program."
+}

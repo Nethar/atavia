@@ -1,0 +1,17 @@
+{
+ "Mapa ukáže, kde předci žili a kam se stěhovali.": "Mapa pokazuje, gdzie żyli przodkowie i dokąd się przenosili.",
+ "Otevřete ji přes <strong>Přehledy → Mapa…</strong> Klepnutím na místo zobrazíte osoby a události, které se ho týkají.": "Otworzysz ją przez <strong>Zestawienia → Mapa…</strong> Kliknięcie miejsca pokazuje osoby i wydarzenia, które go dotyczą.",
+ "Mapa s místy rodokmenu do roku 1930 a šipkami stěhování": "Mapa z miejscami drzewa do 1930 roku i strzałkami przeprowadzek",
+ "Zaškrtnutím <strong>do roku</strong> a posuvníkem ukážete jen události a stěhování do zvoleného roku.": "Zaznaczeniem <strong>do roku</strong> i suwakiem pokażesz tylko wydarzenia i przeprowadzki do wybranego roku.",
+ "Vedle zvolíte, jestli ukázat <strong>i dřívější</strong> události, nebo <strong>jen ± 10</strong> či <strong>± 25 let</strong>. Tak uvidíte, kde rodina žila v jedné generaci.": "Obok wybierzesz, czy pokazać <strong>i wcześniejsze</strong> wydarzenia, czy <strong>tylko ± 10</strong> lub <strong>± 25 lat</strong>. Zobaczysz w ten sposób, gdzie rodzina żyła w jednym pokoleniu.",
+ "Tlačítko <strong>▶</strong> přehraje vývoj rodiny po letech.": "Przycisk <strong>▶</strong> odtwarza rozwój rodziny rok po roku.",
+ "Pohyb na mapě": "Poruszanie się po mapie",
+ "Přiblížit a oddálit": "Przybliżyć i oddalić",
+ "tlačítka <strong>+</strong> a <strong>−</strong>, kolečko myši, klávesy + a −": "przyciski <strong>+</strong> i <strong>−</strong>, kółko myszy, klawisze + i −",
+ "Posunout": "Przesunąć",
+ "tažení myší nebo šipky": "przeciąganie myszą lub strzałki",
+ "Vidět zase všechna místa": "Zobaczyć znów wszystkie miejsca",
+ "tlačítko <strong>⤢</strong>": "przycisk <strong>⤢</strong>",
+ "Místo na mapě chybí": "Miejsca brakuje na mapie",
+ "Nemá souřadnice. Kliknutím na něj v okně mapy otevřete rovnou Správu míst, nebo <a href=\"#mista-souradnice\">doplňte souřadnice všem místům najednou</a>.": "Nie ma współrzędnych. Kliknięcie go w oknie mapy otwiera od razu Zarządzanie miejscami albo <a href=\"#mista-souradnice\">uzupełnij współrzędne wszystkim miejscom naraz</a>."
+}

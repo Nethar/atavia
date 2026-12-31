@@ -1,0 +1,10 @@
+{
+ "Aby se místa ukázala na mapě, potřebují souřadnice. Doplníte je všem najednou.": "Żeby miejsca pokazały się na mapie, potrzebują współrzędnych. Uzupełnisz je wszystkim naraz.",
+ "Otevřete <strong>Rodokmen → Správa míst…</strong> a klikněte vlevo dole na <strong>Doplnit souřadnice…</strong>": "Otwórz <strong>Drzewo → Zarządzanie miejscami…</strong> i kliknij po lewej na dole <strong>Uzupełnij współrzędne…</strong>",
+ "Projděte návrhy. <strong>Jisté</strong> jsou už zaškrtnuté.": "Przejrzyj propozycje. <strong>Pewne</strong> są już zaznaczone.",
+ "V oddílu <strong>Vyberte obec</strong> jsou obce, kterých je stejného jména víc. Zvolte tu správnou; navržená je ta nejblíž ostatním místům rodokmenu.": "W sekcji <strong>Wybierz miejscowość</strong> są miejscowości, których o tej samej nazwie jest więcej. Wybierz właściwą; proponowana jest najbliższa pozostałym miejscom drzewa.",
+ "Dole klikněte na <strong>Doplnit … místům</strong>.": "Na dole kliknij <strong>Uzupełnij … miejsc</strong>.",
+ "Doplnit souřadnice: sedm jistých návrhů je zaškrtnutých, u deseti míst se vybírá obec": "Uzupełnij współrzędne: siedem pewnych propozycji jest zaznaczonych, przy dziesięciu miejscach wybiera się miejscowość",
+ "<strong>Hotovo.</strong> Místa se souřadnicemi mají v seznamu zelenou tečku a uvidíte je na <a href=\"#mapa\">mapě</a>.": "<strong>Gotowe.</strong> Miejsca ze współrzędnymi mają na liście zieloną kropkę i zobaczysz je na <a href=\"#mapa\">mapie</a>.",
+ "Štítek <strong>dům pod obec</strong> znamená, že adresa dostane souřadnice obce a zařadí se pod ni. Místa, která program nenašel, určíte jednotlivě na kartě <a href=\"#poloha-mista\">Poloha</a>.": "Etykieta <strong>dom w miejscowości</strong> znaczy, że adres dostanie współrzędne miejscowości i zostanie do niej przypisany. Miejsca, których program nie znalazł, określisz pojedynczo na karcie <a href=\"#poloha-mista\">Położenie</a>."
+}

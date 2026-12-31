@@ -1,0 +1,13 @@
+{
+ "Máte-li v rodokmenu desítky adres, seskupte je podle obce. Celou obec pak přejmenujete u všech adres najednou.": "Jeśli masz w drzewie dziesiątki adresów, pogrupuj je według miejscowości. Nazwę całej miejscowości zmienisz potem przy wszystkich adresach naraz.",
+ "Seskupit místa podle obce": "Grupowanie miejsc według miejscowości",
+ "V <strong>Rodokmen → Správa míst…</strong> zaškrtněte vlevo <strong>Seskupit podle obce</strong>. Seznam ukáže obce s počtem míst, třeba „Hořice (12)“, a kliknutím je rozbalíte.": "W <strong>Drzewo → Zarządzanie miejscami…</strong> zaznacz po lewej <strong>Grupuj według miejscowości</strong>. Lista pokaże miejscowości z liczbą miejsc, na przykład „Hořice (12)”, a kliknięciem je rozwiniesz.",
+ "Přejmenovat obec": "Zmiana nazwy miejscowości",
+ "Klikněte na <strong>✎</strong> u obce.": "Kliknij <strong>✎</strong> przy miejscowości.",
+ "Napište nový název. Program hned ukáže, jak se změní názvy všech jejích míst.": "Wpisz nową nazwę. Program od razu pokaże, jak zmienią się nazwy wszystkich jej miejsc.",
+ "Klikněte na <strong>Přejmenovat</strong>.": "Kliknij <strong>Zmień nazwę</strong>.",
+ "Přejmenování obce Telč: seznam míst seskupený podle obcí a náhled nových názvů tří míst": "Zmiana nazwy miejscowości Telč: lista miejsc pogrupowana według miejscowości i podgląd nowych nazw trzech miejsc",
+ "<strong>Hotovo.</strong> Celé přejmenování vrátíte jedním krokem <a href=\"#zpet\">Zpět</a>. Vznikne-li název, který už jiné místo má, místa se sloučí.": "<strong>Gotowe.</strong> Całą zmianę cofniesz jednym krokiem <a href=\"#zpet\">Cofnij</a>. Jeśli powstanie nazwa, którą ma już inne miejsce, miejsca zostaną scalone.",
+ "Podle čeho program obec pozná": "Według czego program rozpoznaje miejscowość",
+ "Pod obec patří místo, které v ní podle <strong>Leží v</strong> leží, nebo má obec v názvu: „Dykova 946, Hradec Králové“ patří pod Hradec Králové, „Bratrouchov, č. 41“ pod Bratrouchov. Místo, u kterého se obec nepozná, zůstane samo pod celým názvem.": "Do miejscowości należy miejsce, które według <strong>Leży w</strong> w niej leży albo ma ją w nazwie: „Dykova 946, Hradec Králové” należy do Hradec Králové, „Bratrouchov, č. 41” do Bratrouchov. Miejsce, przy którym nie da się rozpoznać miejscowości, pozostanie osobno pod całą nazwą."
+}

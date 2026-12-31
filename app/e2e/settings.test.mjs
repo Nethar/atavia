@@ -113,7 +113,8 @@ test("kontrola pravopisu jde vypnout a zase zapnout pro všechna pole", async ()
 
   // po novém načtení okna volba platí dál
   await driver.navigate().refresh();
-  await el(By.css("button[title='Nastavení']"));
+  // Nastavení se dá otevřít až po načtení rodokmenu: úvodní obrazovka před ním má vlastní tlačítko a zmizí i s oknem
+  await el(containing("Testovací", "button"), 20000);
   assert.deepEqual(await checked(), [false, false]);
 
   await openSettings();
