@@ -1,0 +1,1 @@
+Oprava: Správa míst a stránka Místa na webu seskupují místa pod jejich obec i tehdy, když je v „Leží v“ vyplněný okres nebo kraj bez druhu místa.
