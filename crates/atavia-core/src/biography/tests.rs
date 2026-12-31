@@ -184,7 +184,7 @@ fn czech_biography_reads_naturally() {
     assert_eq!(bio.sources.len(), 1);
     assert_eq!(
         bio.sources[0].text,
-        "Matrika O 1870–1890, SOA Třeboň, str. fol. 12"
+        "Matrika O 1870–1890, SOA Třeboň, fol. 12"
     );
     assert_eq!(bio.sources[0].url, "https://example.org/sken");
 
@@ -822,5 +822,14 @@ fn timeline_keeps_lines_of_notes_after_place() {
     ] {
         let cell = format!(" | {detail} | ");
         assert!(rows.iter().any(|r| r.contains(&cell)), "{detail}: {rows:?}");
+    }
+}
+
+#[test]
+fn page_abbreviation_is_not_doubled() {
+    assert_eq!(page_label("12"), "str. 12");
+    assert_eq!(page_label("12r"), "str. 12r");
+    for own in ["str. 12", "fol. 12", "č. 87", "Gunnerside, arch 31"] {
+        assert_eq!(page_label(own), own);
     }
 }

@@ -356,6 +356,16 @@ fn shortened(text: &str, max: usize) -> String {
     }
 }
 
+/// Místo v prameni: holé číslo dostane zkratku strany („str. 12“). Co začíná jinak („fol. 12“,
+/// „č. 87“, „str. 12“, „okres, 4. čtvrtletí 1870“), má už své označení a zůstane, jak je napsané.
+fn page_label(page: &str) -> String {
+    if page.starts_with(|c: char| c.is_ascii_digit()) {
+        tr!("bio.page", page = page)
+    } else {
+        page.to_string()
+    }
+}
+
 /// Popis citace („Matrika N 1870–1890, SOA Třeboň, s. 12“) a odkaz na snímek nebo na pramen.
 fn cite_row(r: &rusqlite::Row) -> rusqlite::Result<(String, String)> {
     let mut parts: Vec<String> = (0..5)
@@ -374,7 +384,7 @@ fn cite_row(r: &rusqlite::Row) -> rusqlite::Result<(String, String)> {
         .map(|s| s.trim())
         .filter(|s| !s.is_empty())
         .collect();
-    let page_text = (!page.is_empty()).then(|| tr!("bio.page", page = page));
+    let page_text = (!page.is_empty()).then(|| page_label(page));
     if let Some(p) = &page_text {
         text.push(p);
     }

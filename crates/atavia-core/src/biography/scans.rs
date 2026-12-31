@@ -8,7 +8,7 @@ use std::collections::{HashMap, HashSet};
 
 use sha2::{Digest, Sha256};
 
-use super::{Biography, CITE_SQL, card_birth_surnames, cite_row, point, with_years};
+use super::{Biography, CITE_SQL, card_birth_surnames, cite_row, page_label, point, with_years};
 use crate::calendar::doc::{Block, ScanCrop};
 use crate::card::{CardEvent, MediaId, PersonCard, PersonRef};
 use crate::media::print::printable_size;
@@ -298,7 +298,7 @@ impl Store {
         Ok(Some(if page.is_empty() {
             String::new()
         } else {
-            tr!("bio.page", page = page)
+            page_label(page)
         }))
     }
 
