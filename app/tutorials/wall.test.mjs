@@ -34,6 +34,8 @@ scene("navod-strom-plakat", async (name) => {
   await modal();
   await cam.refresh(300);
   await cam.look(top(""));
+  await cam.say("Nahoře zvolte PDF, soubor pro copy centrum.");
+  await cam.click(top("//label[normalize-space(.)='PDF']"), { after: 900 });
   await cam.say("Na zeď vyberte Plakát: jednu velkou stránku pro copy centrum.");
   await cam.click(top("//label[contains(.,'Plakát')]"), { after: 1200 });
   cam.poster();

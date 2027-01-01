@@ -37,6 +37,42 @@ pub async fn family_book_estimate(
     read_tree_bg(app, move |s| s.book_estimate(person, &options)).await
 }
 
+/// Stránky `from..from + count` knihy jako obrázky PNG pro náhled v okně; `scale` je počet bodů
+/// obrázku na bod stránky. Odpověď: bajt 1, když kniha pokračuje, pak u každé stránky délka
+/// (u32, little endian) a PNG.
+#[tauri::command]
+pub async fn family_book_pages(
+    person: Option<i64>,
+    mut options: BookOptions,
+    from: usize,
+    count: usize,
+    scale: f32,
+    app: tauri::AppHandle,
+) -> Result<tauri::ipc::Response, UiError> {
+    if options.direction == BookDirection::Everyone && options.title.trim().is_empty() {
+        options.title = everyone_title(&app.state::<AppState>())?;
+    }
+    let to = from + count;
+    let book = read_tree_bg(app.clone(), move |s| s.book_beginning(person, &options, to)).await?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let pages = book.pages.get(from..).unwrap_or_default();
+        let none = BookProgress::none();
+        let images = print_images(pages, &book.crops, false, &app.state(), &none)
+            .map_err(|e| ui_error(e.to_string()))?;
+        let get = |id: i64| images.get(&id).cloned();
+        let mut out = vec![u8::from(book.more)];
+        for page in pages {
+            let png = atavia_core::render::svg_to_png(page, scale, 96.0 * scale, &get)
+                .map_err(|e| ui_error(e.to_string()))?;
+            out.extend((png.len() as u32).to_le_bytes());
+            out.extend(png);
+        }
+        Ok(tauri::ipc::Response::new(out))
+    })
+    .await
+    .map_err(|e| ui_error(e.to_string()))?
+}
+
 /// Obrázky na stránkách zmenšené pro tisk. Čtou a zmenšují se po jednom v několika vláknech,
 /// takže v paměti nejsou všechny snímky v plné velikosti a rodokmen je zamčený jen při čtení.
 /// Záporná čísla jsou označené části snímků z `crops`; `compact` = snímky uložit úsporně.

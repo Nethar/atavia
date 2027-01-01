@@ -9,11 +9,13 @@
 
 <script lang="ts">
   import { locale, t } from "$lib/i18n";
-  // Tisk a export stromu: PDF na jednu stránku, na více stránek k slepení
-  // nebo jako plakát; obrázek PNG nebo vektorové SVG.
+  // Tisk a export stromu. Nahoře se zvolí, co má vzniknout (tisk, PDF, obrázek), pod tím jsou
+  // jen volby, které k tomu patří: u papíru jedna stránka, více stránek k slepení nebo plakát,
+  // u obrázku PNG s rozlišením, nebo vektorové SVG.
   import { onDestroy, untrack } from "svelte";
   import { invoke } from "@tauri-apps/api/core";
   import { save } from "$lib/fileDialog";
+  import { shortcut } from "$lib/keys";
   import Modal from "./Modal.svelte";
   import { previewScale, printGeometry, textPt, type Paper, type PaperOrientation, type PrintMode } from "./features/print-preview/geometry";
   import PrintPreview from "./features/print-preview/PrintPreview.svelte";
@@ -39,6 +41,10 @@
   let margin = $state<number>(saved.margin ?? 10);
   // ručně napsaný okraj mimo rozsah pole nebo prázdné pole (null)
   const marginMm = $derived(Math.min(50, Math.max(0, Number(margin) || 0)));
+  /** Okno se otevírá vždy na tisku, ostatní volby si pamatuje. */
+  let target = $state<"print" | "pdf" | "image">("print");
+  let format = $state<"png" | "svg">(saved.format === "svg" ? "svg" : "png");
+  let imagePct = $state<number>(saved.imagePct ?? 100);
   let portraits = $state<boolean>(saved.portraits ?? true);
   // rozlišení obrázku PNG; strom na obrazovce má 96 bodů na palec
   const DPIS = [150, 300, 600];
@@ -50,7 +56,7 @@
   let error = $state("");
 
   $effect(() => {
-    localStorage.setItem("print", JSON.stringify({ mode, paper, orientation, scalePct, margin, portraits, dpi }));
+    localStorage.setItem("print", JSON.stringify({ mode, paper, orientation, scalePct, margin, portraits, dpi, format, imagePct }));
   });
 
   /** Rozměr SVG v bodech obrazovky: strom s okrajem 24 bodů a nadpisem. */
@@ -60,9 +66,9 @@
   );
 
   /** Rozměry obrázku PNG v bodech; jádro větší obrázek zmenší na 32 768 bodů na delší straně
-   *  (MAX_PNG_SIDE v render.rs). Velikost v procentech platí i pro PNG, na jednu stránku 100 %. */
+   *  (MAX_PNG_SIDE v render.rs). Obrázek má vlastní velikost v procentech. */
   const MAX_PNG_SIDE = 32768;
-  const pngSize = $derived(mode === "fit" ? 1 : Math.max(5, scalePct) / 100);
+  const pngSize = $derived(Math.min(400, Math.max(5, Number(imagePct) || 100)) / 100);
   const pngPixels = $derived.by(() => {
     const { w, h } = content;
     const wanted = (pngSize * dpi) / 96;
@@ -85,8 +91,6 @@
   const cm = (mm: number) => number(mm / 10, mm < 1000 ? 1 : 0);
 
   // ---- náhled ----
-  /** Volby obrázku PNG (rozlišení, velikost) se ukážou, až když ho uživatel chce. */
-  let pngOpen = $state(false);
   let image = $state<string | null>(null);
   let imageFailed = $state(false);
   let drawing: Promise<void> = Promise.resolve();
@@ -120,11 +124,6 @@
     request++;
     show(null);
   });
-
-  /** Volby obrázku se otevřou pod ostatními, v nízkém okně by nemusely být vidět. */
-  function reveal(node: HTMLElement) {
-    node.scrollIntoView({ block: "nearest" });
-  }
 
   function switchMode(to: PrintMode) {
     mode = to;
@@ -193,44 +192,78 @@
 <Modal title={t().tree.printTitle} {onclose} huge>
   <div class="split">
   <div class="form">
+    <div class="seg" role="radiogroup" aria-label={tx().target}>
+      <!-- Ctrl/⌘ P u PDF a obrázku přepne na tisk, podruhé vytiskne (viz printKey v +page.svelte) -->
+      <label class:on={target === "print"}><input type="radio" name="print-target" value="print" bind:group={target} data-print-key={target === "print" ? undefined : ""} />{tx().toPrint}</label>
+      <label class:on={target === "pdf"}><input type="radio" name="print-target" value="pdf" bind:group={target} />{tx().toPdf}</label>
+      <label class:on={target === "image"}><input type="radio" name="print-target" value="image" bind:group={target} />{tx().toImage}</label>
+    </div>
     <label class="row">{t().tree.heading} <input bind:value={title} placeholder={t().tree.noHeading} /></label>
 
-    <fieldset>
-      <legend>{t().tree.layout}</legend>
-      <label><input type="radio" bind:group={mode} value="fit" /> {t().tree.onePage}</label>
-      <label><input type="radio" bind:group={mode} value="tiled" /> {t().tree.tiled}</label>
-      <label><input type="radio" bind:group={mode} value="poster" /> {t().tree.poster}</label>
-    </fieldset>
-
-    <div class="grid">
-      {#if mode !== "poster"}
-        <label>{t().tree.paper}
-          <select bind:value={paper}>
-            <option value="A4">A4</option>
-            <option value="A3">A3</option>
-            <option value="A5">A5</option>
-            <option value="Letter">Letter</option>
-          </select>
-        </label>
-        <label>{t().tree.paperOrientation}
-          <select bind:value={orientation}>
-            <option value="auto">{t().tree.byTree}</option>
-            <option value="portrait">{t().tree.portrait}</option>
-            <option value="landscape">{t().tree.landscape}</option>
-          </select>
-        </label>
+    {#if target === "image"}
+      <fieldset data-image-options>
+        <legend>{tx().imageType}</legend>
+        <label><input type="radio" bind:group={format} value="png" /> {tx().png}</label>
+        <label><input type="radio" bind:group={format} value="svg" /> {tx().svg}</label>
+      </fieldset>
+      {#if format === "png"}
+        <div class="grid">
+          <label>{tx().dpi}
+            <select bind:value={dpi}>
+              {#each DPIS as d (d)}<option value={d}>{d} DPI</option>{/each}
+            </select>
+          </label>
+          <label>{t().tree.size} <span class="num"><input type="number" min="5" max="400" step="5" bind:value={imagePct} /> %</span></label>
+        </div>
       {/if}
-      {#if mode !== "fit"}
-        <label>{t().tree.size} <span class="num"><input type="number" min="5" max="400" step="5" bind:value={scalePct} /> %</span></label>
-      {/if}
-      <label>{t().tree.margin} <span class="num"><input type="number" min="0" max="50" bind:value={margin} /> mm</span></label>
-    </div>
+    {:else}
+      <fieldset>
+        <legend>{t().tree.layout}</legend>
+        <label><input type="radio" bind:group={mode} value="fit" /> {t().tree.onePage}</label>
+        <label><input type="radio" bind:group={mode} value="tiled" /> {t().tree.tiled}</label>
+        <label><input type="radio" bind:group={mode} value="poster" /> {t().tree.poster}</label>
+      </fieldset>
 
-    {#if !source}
-      <label class="check"><input type="checkbox" bind:checked={portraits} /> {t().tree.portraits}</label>
+      <div class="grid">
+        {#if mode !== "poster"}
+          <label>{t().tree.paper}
+            <select bind:value={paper}>
+              <option value="A4">A4</option>
+              <option value="A3">A3</option>
+              <option value="A5">A5</option>
+              <option value="Letter">Letter</option>
+            </select>
+          </label>
+          <label>{t().tree.paperOrientation}
+            <select bind:value={orientation}>
+              <option value="auto">{t().tree.byTree}</option>
+              <option value="portrait">{t().tree.portrait}</option>
+              <option value="landscape">{t().tree.landscape}</option>
+            </select>
+          </label>
+        {/if}
+        {#if mode !== "fit"}
+          <label>{t().tree.size} <span class="num"><input type="number" min="5" max="400" step="5" bind:value={scalePct} /> %</span></label>
+        {/if}
+        <label>{t().tree.margin} <span class="num"><input type="number" min="0" max="50" bind:value={margin} /> mm</span></label>
+      </div>
     {/if}
 
-    {#if tooSmall}
+    {#if !source}
+      {#if target === "image" && format === "svg"}
+        <p class="note">{tx().svgPortraits}</p>
+      {:else}
+        <label class="check"><input type="checkbox" bind:checked={portraits} /> {t().tree.portraits}</label>
+      {/if}
+    {/if}
+
+    {#if target === "image" && format === "png"}
+      {#if pngPixels.reduced}
+        <p class="note warn alert" data-png-reduced>{t().tree.pngReduced(pngPixels.dpi)}</p>
+      {:else}
+        <p class="note">{t().tree.pngHint}</p>
+      {/if}
+    {:else if target !== "image" && tooSmall}
       <div class="note warn alert" data-small-text>
         <p>{t().tree.tooSmallText(number(paperText, 1), paper)}</p>
         <div class="switch">
@@ -239,29 +272,17 @@
         </div>
       </div>
     {/if}
-    {#if pngOpen}
-      <section class="png" data-png-options use:reveal>
-        <label class="row-inline">{t().tree.pngDpi}
-          <select bind:value={dpi}>
-            {#each DPIS as d (d)}<option value={d}>{d} DPI</option>{/each}
-          </select>
-        </label>
-        <p class="note" data-png-size>
-          {t().tree.pngResult(pngPixels.w.toLocaleString(locale()), pngPixels.h.toLocaleString(locale()))}{#if !pngPixels.reduced && dpi >= 600}. {t().tree.pngLarge}{:else}.{/if}
-        </p>
-        {#if pngPixels.reduced}
-          <p class="note warn alert" data-png-reduced>{t().tree.pngReduced(pngPixels.dpi)}</p>
-        {:else}
-          <p class="note">{t().tree.pngHint}</p>
-        {/if}
-        <button class="primary" onclick={() => exportAs("png")} disabled={busy}>{tx().savePng}</button>
-      </section>
-    {/if}
     {#if error}<p class="error">{error}</p>{/if}
   </div>
   <div class="paper">
-    <div class="sheet"><PrintPreview {geometry} {mode} {image} failed={imageFailed} bare={pngOpen} /></div>
-    {#if !pngOpen}
+    <div class="sheet"><PrintPreview {geometry} {mode} {image} failed={imageFailed} bare={target === "image"} /></div>
+    {#if target === "image"}
+      {#if format === "png"}
+        <p class="note" data-png-size>
+          {t().tree.pngResult(pngPixels.w.toLocaleString(locale()), pngPixels.h.toLocaleString(locale()))}{#if !pngPixels.reduced && dpi >= 600}. {t().tree.pngLarge}{:else}.{/if}
+        </p>
+      {/if}
+    {:else}
       <p class="note" data-print-size>
         {#if mode === "tiled"}
           {t().tree.pages(geometry.cols * geometry.rows, geometry.cols, geometry.rows)}
@@ -271,6 +292,7 @@
         {:else}
           {paper} {geometry.landscape ? t().tree.landscape : t().tree.portrait}.
         {/if}
+        {#if marginMm > 0}{" "}{geometry.cols * geometry.rows > 1 ? tx().marginCut : tx().marginEmpty}{/if}
         {#if !source}{" "}{tx().text(number(paperText, 1))}{/if}
       </p>
     {/if}
@@ -278,10 +300,13 @@
   </div>
 
   {#snippet footer()}
-    <button onclick={() => (pngOpen = !pngOpen)} aria-expanded={pngOpen} disabled={busy}>{t().tree.png}</button>
-    <button onclick={() => exportAs("svg")} disabled={busy}>{t().tree.svg}</button>
-    <button onclick={() => exportAs("pdf")} disabled={busy}>{t().tree.pdf}</button>
-    <button class="primary" onclick={print} disabled={busy}>{busy ? t().tree.preparing : t().tree.print}</button>
+    {#if target === "print"}
+      <button class="primary" onclick={print} disabled={busy} title={shortcut("Mod+P")} data-print-key>{busy ? t().tree.preparing : t().tree.print}</button>
+    {:else if target === "pdf"}
+      <button class="primary" onclick={() => exportAs("pdf")} disabled={busy}>{busy ? t().tree.preparing : t().tree.pdf}</button>
+    {:else}
+      <button class="primary" onclick={() => exportAs(format)} disabled={busy}>{busy ? t().tree.preparing : tx().saveImage}</button>
+    {/if}
   {/snippet}
 </Modal>
 
@@ -290,7 +315,13 @@
   .split > .form { overflow-y: auto; min-height: 0; padding-right: 0.2rem; }
   .paper { display: flex; flex-direction: column; gap: 0.5rem; min-height: 0; }
   .sheet { flex: 1; min-height: 0; }
-  .png { display: flex; flex-direction: column; gap: 0.5rem; align-items: flex-start; padding: 0.7rem; border: 1px solid var(--border); border-radius: var(--radius); }
+  .seg { display: flex; flex: none; border: 1px solid var(--border); border-radius: 0.5rem; overflow: hidden; }
+  .seg label { flex: 1; display: block; padding: 0.45rem 0.4rem; text-align: center; color: inherit; font-size: 0.95rem; cursor: pointer; }
+  .seg label + label { border-left: 1px solid var(--border); }
+  .seg label.on { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+  /* přepínač ovládá klávesnice dál, jen se nekreslí kolečko */
+  .seg input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .seg label:focus-within { outline: 2px solid var(--accent); outline-offset: -4px; }
   /* úzké okno: náhled nahoře, volby pod ním */
   @media (max-width: 46rem) {
     .split { display: flex; flex-direction: column-reverse; justify-content: flex-end; height: auto; }
@@ -314,6 +345,5 @@
   .note.alert p { margin: 0; }
   .switch { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem; }
   .error { margin: 0; color: var(--danger); }
-  label.row-inline { flex-direction: row; align-items: center; gap: 0.5rem; color: inherit; font-size: 0.95rem; }
   .warn { color: var(--warn-ink); }
 </style>

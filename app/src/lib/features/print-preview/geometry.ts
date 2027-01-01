@@ -37,6 +37,8 @@ export interface PrintGeometry {
   margin: number;
   cols: number;
   rows: number;
+  /** Jeden list i s okraji (u plakátu celý plakát). */
+  sheet: { w: number; h: number };
   /** Plocha stromu na jednom listu. */
   cell: { w: number; h: number };
   landscape: boolean;
@@ -58,7 +60,7 @@ export function printGeometry(width: number, height: number, o: PrintOptions): P
     const content = { x: margin * fit, y: margin * fit, w: w * o.scale * fit, h: h * o.scale * fit };
     return {
       width: size[0] * fit, height: size[1] * fit, content, margin: margin * fit,
-      cols: 1, rows: 1, cell: { w: content.w, h: content.h }, landscape: w > h, scale: o.scale * fit,
+      cols: 1, rows: 1, sheet: { w: size[0] * fit, h: size[1] * fit }, cell: { w: content.w, h: content.h }, landscape: w > h, scale: o.scale * fit,
     };
   }
 
@@ -66,7 +68,7 @@ export function printGeometry(width: number, height: number, o: PrintOptions): P
     const cell = { w: pw - 2 * margin, h: ph - 2 * margin };
     const scale = Math.min(cell.w / w, cell.h / h);
     const content = { x: (pw - w * scale) / 2, y: (ph - h * scale) / 2, w: w * scale, h: h * scale };
-    return { width: pw, height: ph, content, margin, cols: 1, rows: 1, cell, landscape, scale };
+    return { width: pw, height: ph, content, margin, cols: 1, rows: 1, sheet: { w: pw, h: ph }, cell, landscape, scale };
   }
 
   const cell = { w: pw - 2 * margin, h: ph - 2 * margin - FOOTER };
@@ -78,7 +80,7 @@ export function printGeometry(width: number, height: number, o: PrintOptions): P
   // pod poslední řadou zůstane i místo na číslo stránky
   const height_ = rows * cell.h + 2 * margin + FOOTER;
   return {
-    width: width_, height: height_, margin, cols, rows, cell, landscape, scale: o.scale,
+    width: width_, height: height_, margin, cols, rows, sheet: { w: pw, h: ph }, cell, landscape, scale: o.scale,
     content: { x: (width_ - cw) / 2, y: margin + (rows * cell.h - ch) / 2, w: cw, h: ch },
   };
 }

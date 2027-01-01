@@ -8,7 +8,7 @@ test("Tisk a export › Tisk stromu a Vějířový graf přepnou na strom", asyn
   await newTreeWithPerson();
   await menu("Tisk a export", "Tisk stromu…");
   await modal();
-  assert.match(await (await inModal(By.css("input"))).getAttribute("value"), /Jan/);
+  assert.match(await (await inModal(By.css("label.row input"))).getAttribute("value"), /Jan/);
   await (await inModal(By.css("header button.close"))).click();
   await gone(By.css("[aria-modal]"));
 
@@ -18,7 +18,7 @@ test("Tisk a export › Tisk stromu a Vějířový graf přepnou na strom", asyn
   // tisk z nabídky funguje i u vějíře
   await menu("Tisk a export", "Tisk stromu…");
   await modal();
-  assert.match(await (await inModal(By.css("input"))).getAttribute("value"), /Vějířový graf/);
+  assert.match(await (await inModal(By.css("label.row input"))).getAttribute("value"), /Vějířový graf/);
   await (await inModal(By.css("header button.close"))).click();
   await gone(By.css("[aria-modal]"));
   await click(byText("Příbuzenstvo", "button"));

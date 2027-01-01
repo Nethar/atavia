@@ -12,7 +12,9 @@ use serde::{Deserialize, Serialize};
 
 use super::scans::PrintedScans;
 use super::{Biography, BiographyOptions, Refs};
-use crate::calendar::doc::{Block, Column, PdfDocument, layout_pages, page_images};
+use crate::calendar::doc::{
+    Block, Column, PdfDocument, ScanCrop, layout_beginning, layout_pages, page_images,
+};
 use crate::card::MediaId;
 use crate::model::PersonId;
 use crate::progress::{Progress, Weighted};
@@ -71,6 +73,17 @@ pub struct BookEstimate {
     pub bytes: usize,
     /// Snímky se uloží úsporně, aby soubor nebyl obří (`COMPACT_FROM`); `bytes` s tím počítá.
     pub compact: bool,
+}
+
+/// Začátek knihy pro náhled v okně.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct BookBeginning {
+    /// Stránky v SVG, obrázky jsou odkazy `media:ID`.
+    pub pages: Vec<String>,
+    /// Označené části snímků na stránkách (záporná čísla obrázků).
+    pub crops: Vec<ScanCrop>,
+    /// Kniha pokračuje dalšími stránkami.
+    pub more: bool,
 }
 
 /// Z kolika osob rovnoměrně z celé knihy se odhaduje její velikost.
@@ -350,7 +363,14 @@ impl Store {
                 people,
             });
         }
-        let Some(doc) = self.book_document(root, &options, &levels, &people, &Progress::none())?
+        let Some(doc) = self.book_document(
+            root,
+            &options,
+            &levels,
+            &people,
+            usize::MAX,
+            &Progress::none(),
+        )?
         else {
             return Ok(BookEstimate::default());
         };
@@ -421,16 +441,62 @@ impl Store {
         progress: &BookProgress,
     ) -> Result<Option<PdfDocument>, StoreError> {
         let levels = self.book_contents(root, options)?;
-        self.book_document(root, options, &levels, &unique(&levels), progress)
+        self.book_document(
+            root,
+            options,
+            &levels,
+            &unique(&levels),
+            usize::MAX,
+            progress,
+        )
     }
 
-    /// Dokument z osob `levels`; `people` jsou všechny osoby celé knihy.
+    /// Prvních `count` stránek knihy, přesně jak vyjdou v PDF. Skládá jen osoby, které se na ně
+    /// vejdou, takže u velké knihy nečeká na celou.
+    pub fn book_beginning(
+        &self,
+        root: Option<PersonId>,
+        options: &BookOptions,
+        count: usize,
+    ) -> Result<BookBeginning, StoreError> {
+        let levels = self.book_contents(root, options)?;
+        let people = unique(&levels);
+        let total: usize = levels.iter().map(|l| l.people.len()).sum();
+        let mut limit = count.max(1) * 4;
+        loop {
+            let whole = limit >= total;
+            let none = Progress::none();
+            let Some(doc) = self.book_document(root, options, &levels, &people, limit, &none)?
+            else {
+                return Ok(BookBeginning::default());
+            };
+            let mut pages = if whole {
+                layout_pages(&doc)
+            } else {
+                layout_beginning(&doc)
+            };
+            // poslední stránka neúplného dokumentu ještě není plná, musí zbýt navíc
+            if whole || pages.len() > count {
+                let more = pages.len() > count;
+                pages.truncate(count);
+                return Ok(BookBeginning {
+                    pages,
+                    crops: doc.crops,
+                    more,
+                });
+            }
+            limit *= 2;
+        }
+    }
+
+    /// Dokument z nejvýš `limit` prvních osob `levels`; `people` jsou všechny osoby celé knihy.
     fn book_document(
         &self,
         root: Option<PersonId>,
         options: &BookOptions,
         levels: &[Level],
         people: &HashSet<PersonId>,
+        limit: usize,
         progress: &BookProgress,
     ) -> Result<Option<PdfDocument>, StoreError> {
         let birth = options.biography.birth_surnames;
@@ -455,7 +521,7 @@ impl Store {
         let mut blocks = Vec::new();
         let mut printed = PrintedScans::new(options.scan_crop, options.scan_all);
         let mut done = 0;
-        for (g, level) in levels.iter().enumerate() {
+        'book: for (g, level) in levels.iter().enumerate() {
             let text = level.heading.clone();
             if everyone {
                 blocks.push(Block::Section { text });
@@ -466,6 +532,9 @@ impl Store {
                 blocks.push(Block::Heading { text });
             }
             for (id, number) in &level.people {
+                if done == limit {
+                    break 'book;
+                }
                 progress.store(BookStep::People, done, total)?;
                 done += 1;
                 if let Some(first) = numbers.get(id).filter(|first| *first != number) {

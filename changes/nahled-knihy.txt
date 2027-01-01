@@ -1,0 +1,2 @@
+Vylepšení: Okno Kniha rodu ukazuje vedle voleb náhled skutečných stránek, takže hned vidíte, co která volba v knize změní. Rychlý je i u velkého rodokmenu.
+Vylepšení: V okně Životopis jde přepnout z textu na náhled stránek PDF.
