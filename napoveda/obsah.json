@@ -114,6 +114,7 @@
         {"soubor": "hledat-online", "nazev": "Hledat předka online"},
         {"soubor": "vyroci", "nazev": "Výročí a kalendář", "slova": "narozeniny jmeniny připomenout kalendář"},
         {"soubor": "statistika", "nazev": "Statistika"},
+        {"soubor": "seznam-po-generacich", "nazev": "Seznam osob po generacích", "slova": "tabulka excel vytisknout seznam všech osob abecedně podle data"},
         {"soubor": "casova-osa", "nazev": "Časová osa"}
       ]
     },
