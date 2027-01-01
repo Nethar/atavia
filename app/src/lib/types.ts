@@ -347,6 +347,13 @@ export interface Suggestions {
   descriptions: Record<string, string[]>;
 }
 
+/** Kontrola připojení osoby z rodokmenu. */
+export interface LinkCheck {
+  warnings: string[];
+  /** Připojit nejde, osoba by byla sama sobě předkem: dvojice, jejíž vztah tomu brání. */
+  cycle: [number, number] | null;
+}
+
 export interface Warning {
   event: number | null;
   message: string;

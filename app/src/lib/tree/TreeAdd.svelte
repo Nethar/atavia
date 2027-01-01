@@ -5,7 +5,7 @@
   import RelativeDialog from "$lib/RelativeDialog.svelte";
   import { relativeRequest, type AddAction, type AddRequest } from "$lib/addRelative";
   import { parentAlone, sourceName } from "$lib/familyScope";
-  import type { Edited, PersonCard, PersonData, PersonSummary, RelativeSource, Warning } from "$lib/types";
+  import type { Edited, LinkCheck, PersonCard, PersonData, PersonSummary, RelativeSource, Warning } from "$lib/types";
   import { errorText } from "$lib/util";
 
   let {
@@ -13,6 +13,7 @@
     action,
     people,
     customLabels,
+    onselect,
     onedited,
     onerror,
     onclose,
@@ -21,6 +22,7 @@
     action: AddAction;
     people: PersonSummary[];
     customLabels: string[];
+    onselect: (id: number) => void;
     /** Po přidání: změny rodokmenu a nová osoba. */
     onedited: (edited: Edited<unknown>, added: number) => void;
     onerror: (message: string) => void;
@@ -72,8 +74,9 @@
     exclude={[person]}
     {customLabels}
     check={(data: PersonData) => invoke<Warning[]>("check_person", { id: null, data, anchor: person, relative: request!.relative })}
-    checkLink={(other) => invoke<string[]>("check_link", { anchor: person, relative: request!.relative, other })}
+    checkLink={(other) => invoke<LinkCheck>("check_link", { anchor: person, relative: request!.relative, other })}
     livedLongAgo={() => invoke<boolean>("relative_lived_long_ago", { anchor: person, relative: request!.relative, family: null })}
+    {onselect}
     onsave={save}
     {onclose}
   />

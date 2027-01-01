@@ -19,6 +19,22 @@ pub const TEXTS: &[(&str, &str)] = &[
         "edit.cycle",
         "Zacyklenie rodokmeňa: osoba by sa stala svojím vlastným predkom.",
     ),
+    (
+        "edit.cycle_parent@m",
+        "{parent} nemôže byť otcom: {child} je jeho predok{kin}.",
+    ),
+    (
+        "edit.cycle_parent@f",
+        "{parent} nemôže byť matkou: {child} je jej predok{kin}.",
+    ),
+    (
+        "edit.cycle_parent@u",
+        "{parent} nemôže byť rodičom: {child} je predok tejto osoby{kin}.",
+    ),
+    (
+        "merge.ancestor",
+        "Tieto osoby sa nedajú zlúčiť: {ancestor} je predok osoby {descendant}.",
+    ),
     ("edit.already_child", "Osoba už je dieťaťom v tomto zväzku."),
     ("edit.union_full", "Zväzok už má oboch partnerov."),
     (
@@ -321,7 +337,23 @@ pub const TEXTS: &[(&str, &str)] = &[
     ),
     (
         "check.cycle",
-        "Osoba je sama sebe predkom. Niektorý rodič je pripojený chybne.",
+        "Rodokmeň je tu v kruhu: {names}. Niektorý z nich má chybne pripojeného rodiča.",
+    ),
+    (
+        "check.cycle_long",
+        "Rodokmeň je tu v kruhu: {names} a ďalší (spolu {n}). Niektorý z nich má chybne pripojeného rodiča.",
+    ),
+    (
+        "check.cycle_link@m",
+        "Ako otec je zapísaný {parent} (* {years}), ale je to zároveň potomok. Chyba je najskôr tu.",
+    ),
+    (
+        "check.cycle_link@f",
+        "Ako matka je zapísaná {parent} (* {years}), ale je to zároveň potomok. Chyba je najskôr tu.",
+    ),
+    (
+        "check.cycle_link@u",
+        "Ako rodič je tu {parent} (* {years}), ale je to zároveň potomok. Chyba je najskôr tu.",
     ),
     ("edit.union_not_person", "Zväzok k tejto osobe nepatrí."),
     ("edit.union_has_children", "Zväzok má deti, nedá sa zmazať."),

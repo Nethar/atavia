@@ -663,6 +663,7 @@ impl Store {
     ) -> Result<PersonMergePreview, StoreError> {
         let data = read_tree(&self.conn)?;
         let plan = plan(&data, keep, remove, &MergeChoices::new())?;
+        self.ensure_mergeable(keep, remove)?;
         Ok(PersonMergePreview {
             keep: side(self, &data, keep)?,
             remove: side(self, &data, remove)?,
@@ -685,6 +686,7 @@ impl Store {
         }
         let data = read_tree(&self.conn)?;
         let plan = plan(&data, keep, remove, choices)?;
+        self.ensure_mergeable(keep, remove)?;
         let name = |id: PersonId| {
             data.persons
                 .get(&id)

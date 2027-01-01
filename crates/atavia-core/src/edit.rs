@@ -12,6 +12,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::card::{CardNote, EventDetail};
 use crate::date::GenDate;
+use crate::loops;
 use crate::model::{ChildRelation, FamilyId, Name, PersonId, Sex, UnionKind};
 use crate::numbers::{NEW_EVENT, NEW_PERSON};
 use crate::relation;
@@ -910,17 +911,6 @@ pub(crate) fn is_ancestor(
     Ok(false)
 }
 
-/// Odmítne úpravu, po které by některá z osob byla sama sobě předkem
-/// (v Ancestry 1 „Zacyklení rodokmenu!“).
-pub(crate) fn ensure_no_cycle(conn: &Connection, ids: &[PersonId]) -> Result<(), StoreError> {
-    for &id in ids {
-        if is_ancestor(conn, id, id)? {
-            return Err(err(tr!("edit.cycle")));
-        }
-    }
-    Ok(())
-}
-
 pub(crate) fn add_parent(
     conn: &Connection,
     child: PersonId,
@@ -1357,7 +1347,13 @@ impl Store {
         } else {
             tr!("history.to_person", step = label, name = anchor_name)
         };
-        self.edit(&label, |c| {
+        let known = match source {
+            RelativeSource::Existing(other) => vec![anchor, *other],
+            RelativeSource::New(_) => vec![anchor],
+        };
+        let before = loops::links_of(&self.conn, &known)?;
+        let mut found = None;
+        let result = self.edit(&label, |c| {
             sex_of(c, anchor)?;
             let other = match source {
                 RelativeSource::Existing(id) => {
@@ -1508,10 +1504,11 @@ impl Store {
                     add_child(c, family, other, ChildRelation::Birth)?;
                 }
             }
-            ensure_no_cycle(c, &[anchor, other])?;
+            loops::refuse_new(c, &[anchor, other], &before, &mut found)?;
             clear_known_fathers(c)?;
             Ok(other)
-        })
+        });
+        result.map_err(|e| self.explain_loop(e, found))
     }
 
     /// Změní vztah dítěte k jednomu z rodičů (vlastní, adoptivní, nevlastní, pěstounský);
@@ -1597,7 +1594,12 @@ impl Store {
         } else {
             tr!("history.add_partner")
         };
-        self.edit(&with_name(&step, &name), |c| {
+        let before = match source {
+            RelativeSource::Existing(id) => loops::links_of(&self.conn, &[*id])?,
+            RelativeSource::New(_) => Default::default(),
+        };
+        let mut found = None;
+        let result = self.edit(&with_name(&step, &name), |c| {
             let (p1, p2) = partners(c, family)?;
             if let Some(o) = old
                 && p1 != Some(o)
@@ -1638,16 +1640,11 @@ impl Store {
                 "UPDATE family SET partner2 = ?2, position2 = ?3 WHERE id = ?1"
             };
             c.execute(sql, params![family, new, pos])?;
-            let children: Vec<PersonId> = c
-                .prepare("SELECT person_id FROM family_child WHERE family_id = ?1")?
-                .query_map([family], |r| r.get(0))?
-                .collect::<Result<_, _>>()?;
-            let mut check = children;
-            check.push(new);
-            ensure_no_cycle(c, &check)?;
+            loops::refuse_new(c, &[new], &before, &mut found)?;
             prune_families(c)?;
             Ok(new)
-        })
+        });
+        result.map_err(|e| self.explain_loop(e, found))
     }
 
     /// Přeřadí do svazku děti, které má některý z partnerů z jiného svazku nebo sám
@@ -1669,7 +1666,9 @@ impl Store {
             ),
             None => tr!("history.assign_children"),
         };
-        self.edit(&label, |c| {
+        let before = loops::links_of(&self.conn, children)?;
+        let mut found = None;
+        let result = self.edit(&label, |c| {
             for &child in children {
                 let from: Option<FamilyId> = c
                     .query_row(
@@ -1691,10 +1690,9 @@ impl Store {
                 };
                 move_child(c, from, family, child)?;
             }
-            let mut check = children.to_vec();
-            check.extend(&partners_ids);
-            ensure_no_cycle(c, &check)
-        })
+            loops::refuse_new(c, children, &before, &mut found)
+        });
+        result.map_err(|e| self.explain_loop(e, found))
     }
 
     /// Zapíše, že otec osoby je neznámý (v Ancestry 1 volba „otec neznámý“), nebo to zruší.

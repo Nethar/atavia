@@ -51,6 +51,7 @@ pub mod gedcom;
 pub mod links;
 pub mod living;
 pub mod lock;
+mod loops;
 pub mod media;
 pub mod person_fields;
 pub mod places;
@@ -65,7 +66,7 @@ pub mod video;
 pub mod web;
 
 pub use card::{MediaContent, PersonCard, PersonRef};
-pub use check::{CheckLimits, Warning, check_date, check_limits, set_check_limits};
+pub use check::{CheckLimits, LinkCheck, Warning, check_date, check_limits, set_check_limits};
 pub use date::{DateQualifier, GenDate};
 pub use edit::{
     AttributeData, EventData, HistoryEntry, HistoryList, HistoryState, PersonData, Relative,

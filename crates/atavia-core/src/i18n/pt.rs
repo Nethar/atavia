@@ -26,6 +26,22 @@ pub const TEXTS: &[(&str, &str)] = &[
         "edit.cycle",
         "Isto criaria um ciclo na árvore: a pessoa tornar-se-ia sua própria antepassada.",
     ),
+    (
+        "edit.cycle_parent@m",
+        "{parent} não pode ser o pai: {child} faz parte dos seus antepassados{kin}.",
+    ),
+    (
+        "edit.cycle_parent@f",
+        "{parent} não pode ser a mãe: {child} faz parte dos seus antepassados{kin}.",
+    ),
+    (
+        "edit.cycle_parent@u",
+        "{parent} não pode ser progenitor: {child} faz parte dos seus antepassados{kin}.",
+    ),
+    (
+        "merge.ancestor",
+        "Não é possível fundir estas pessoas: {ancestor} faz parte dos antepassados de {descendant}.",
+    ),
     ("edit.already_child", "A pessoa já é filho nesta união."),
     ("edit.union_full", "A união já tem os dois parceiros."),
     (
@@ -298,7 +314,23 @@ pub const TEXTS: &[(&str, &str)] = &[
     ),
     (
         "check.cycle",
-        "A pessoa é ascendente de si própria. Um dos progenitores está ligado por engano.",
+        "A árvore forma aqui um círculo: {names}. Uma destas pessoas tem um progenitor ligado por engano.",
+    ),
+    (
+        "check.cycle_long",
+        "A árvore forma aqui um círculo: {names} e outros ({n} no total). Uma destas pessoas tem um progenitor ligado por engano.",
+    ),
+    (
+        "check.cycle_link@m",
+        "{parent} (n. {years}) está registado como pai, mas faz também parte dos descendentes. O erro está provavelmente aqui.",
+    ),
+    (
+        "check.cycle_link@f",
+        "{parent} (n. {years}) está registada como mãe, mas faz também parte dos descendentes. O erro está provavelmente aqui.",
+    ),
+    (
+        "check.cycle_link@u",
+        "{parent} (n. {years}) figura como progenitor, mas faz também parte dos descendentes. O erro está provavelmente aqui.",
     ),
     (
         "edit.union_not_person",

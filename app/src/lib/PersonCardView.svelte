@@ -66,6 +66,7 @@
     Sex,
     UiError,
     Union,
+    LinkCheck,
     Warning,
   } from "./types";
   import { featuresIn } from "./features/registry";
@@ -922,8 +923,9 @@
     {exclude}
     {customLabels}
     check={checkFor(null, adding.relative)}
-    checkLink={(other) => invoke<string[]>("check_link", { anchor: p.id, relative: adding!.relative, other })}
+    checkLink={(other) => invoke<LinkCheck>("check_link", { anchor: p.id, relative: adding!.relative, other })}
     livedLongAgo={() => invoke<boolean>("relative_lived_long_ago", { anchor: p.id, relative: adding!.relative, family: adding!.union?.family ?? null })}
+    {onselect}
     onsave={saveRelative}
     onclose={() => (adding = null)}
   />

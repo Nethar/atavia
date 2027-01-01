@@ -3,6 +3,8 @@ import { localized } from "$lib/i18n";
 /** Texty položky Vztah dvou osob a výběru obou osob v okně Příbuzní a vztahy. */
 export const tx = localized({
   cs: {
+    /** Tlačítko u hlášky, že osobu připojit nejde, protože by byla sama sobě předkem. */
+    show: "Ukázat vztah",
     menu: "Vztah dvou osob…",
     menuTitle: "Jak jsou spřízněné libovolné dvě osoby, s cestou přes rodokmen",
     /** Titulek okna, dokud není vybraná první osoba. */
@@ -17,6 +19,7 @@ export const tx = localized({
     pickFirst: "Vyberte první osobu v seznamu vlevo.",
   },
   sk: {
+    show: "Ukázať vzťah",
     menu: "Vzťah dvoch osôb…",
     menuTitle: "Ako sú spriaznené ľubovoľné dve osoby, s cestou cez rodokmeň",
     title: "Vzťah dvoch osôb",
@@ -28,6 +31,7 @@ export const tx = localized({
     pickFirst: "Vyberte prvú osobu v zozname vľavo.",
   },
   en: {
+    show: "Show relationship",
     menu: "Relationship between two people…",
     menuTitle: "How any two people are related, with the line through the tree",
     title: "Relationship between two people",
@@ -39,6 +43,7 @@ export const tx = localized({
     pickFirst: "Choose the first person in the list on the left.",
   },
   de: {
+    show: "Verwandtschaft zeigen",
     menu: "Beziehung zwischen zwei Personen…",
     menuTitle: "Wie zwei beliebige Personen verwandt sind, mit dem Weg durch den Stammbaum",
     title: "Beziehung zwischen zwei Personen",
@@ -50,6 +55,7 @@ export const tx = localized({
     pickFirst: "Wählen Sie die erste Person in der Liste links.",
   },
   pl: {
+    show: "Pokaż pokrewieństwo",
     menu: "Pokrewieństwo dwóch osób…",
     menuTitle: "Jak spokrewnione są dowolne dwie osoby, z drogą przez drzewo",
     title: "Pokrewieństwo dwóch osób",
@@ -61,6 +67,7 @@ export const tx = localized({
     pickFirst: "Wybierz pierwszą osobę na liście po lewej.",
   },
   fr: {
+    show: "Voir le lien",
     menu: "Lien entre deux personnes…",
     menuTitle: "Le lien de parenté entre deux personnes, avec le chemin dans l’arbre",
     title: "Lien entre deux personnes",
@@ -72,6 +79,7 @@ export const tx = localized({
     pickFirst: "Choisissez la première personne dans la liste à gauche.",
   },
   pt: {
+    show: "Mostrar parentesco",
     menu: "Parentesco entre duas pessoas…",
     menuTitle: "O parentesco entre duas pessoas quaisquer, com o caminho pela árvore",
     title: "Parentesco entre duas pessoas",

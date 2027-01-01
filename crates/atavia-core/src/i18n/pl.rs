@@ -18,6 +18,22 @@ pub const TEXTS: &[(&str, &str)] = &[
         "Powstałaby pętla w drzewie: osoba stałaby się własnym przodkiem.",
     ),
     (
+        "edit.cycle_parent@m",
+        "{parent} nie może być ojcem: {child} to jego przodek{kin}.",
+    ),
+    (
+        "edit.cycle_parent@f",
+        "{parent} nie może być matką: {child} to jej przodek{kin}.",
+    ),
+    (
+        "edit.cycle_parent@u",
+        "{parent} nie może być rodzicem: {child} to przodek tej osoby{kin}.",
+    ),
+    (
+        "merge.ancestor",
+        "Tych osób nie można scalić: {ancestor} to przodek osoby {descendant}.",
+    ),
+    (
         "edit.already_child",
         "Osoba jest już dzieckiem w tym związku.",
     ),
@@ -309,7 +325,23 @@ pub const TEXTS: &[(&str, &str)] = &[
     ),
     (
         "check.cycle",
-        "Osoba jest swoim własnym przodkiem. Któryś rodzic jest dołączony błędnie.",
+        "Drzewo tworzy tu pętlę: {names}. Któraś z tych osób ma błędnie dołączonego rodzica.",
+    ),
+    (
+        "check.cycle_long",
+        "Drzewo tworzy tu pętlę: {names} i inni (razem {n}). Któraś z tych osób ma błędnie dołączonego rodzica.",
+    ),
+    (
+        "check.cycle_link@m",
+        "Jako ojciec zapisany jest {parent} (ur. {years}), ale to zarazem potomek. Błąd jest najpewniej tutaj.",
+    ),
+    (
+        "check.cycle_link@f",
+        "Jako matka zapisana jest {parent} (ur. {years}), ale to zarazem potomek. Błąd jest najpewniej tutaj.",
+    ),
+    (
+        "check.cycle_link@u",
+        "Jako rodzic figuruje tu {parent} (ur. {years}), ale to zarazem potomek. Błąd jest najpewniej tutaj.",
     ),
     ("edit.union_not_person", "Związek nie należy do tej osoby."),
     (

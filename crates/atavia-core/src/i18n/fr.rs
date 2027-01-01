@@ -28,6 +28,22 @@ pub const TEXTS: &[(&str, &str)] = &[
         "Cela créerait une boucle dans l’arbre : la personne deviendrait son propre ancêtre.",
     ),
     (
+        "edit.cycle_parent@m",
+        "{parent} ne peut pas être le père : {child} fait partie de ses ancêtres{kin}.",
+    ),
+    (
+        "edit.cycle_parent@f",
+        "{parent} ne peut pas être la mère : {child} fait partie de ses ancêtres{kin}.",
+    ),
+    (
+        "edit.cycle_parent@u",
+        "{parent} ne peut pas être le parent : {child} fait partie de ses ancêtres{kin}.",
+    ),
+    (
+        "merge.ancestor",
+        "Impossible de fusionner ces personnes : {ancestor} fait partie des ancêtres de {descendant}.",
+    ),
+    (
         "edit.already_child",
         "La personne est déjà enfant dans cette union.",
     ),
@@ -352,7 +368,23 @@ pub const TEXTS: &[(&str, &str)] = &[
     ),
     (
         "check.cycle",
-        "La personne est son propre ancêtre. Un des parents est mal relié.",
+        "L’arbre tourne en rond ici : {names}. L’une de ces personnes a un parent mal relié.",
+    ),
+    (
+        "check.cycle_long",
+        "L’arbre tourne en rond ici : {names} et d’autres ({n} au total). L’une de ces personnes a un parent mal relié.",
+    ),
+    (
+        "check.cycle_link@m",
+        "{parent} (° {years}) est indiqué comme père, mais fait aussi partie des descendants. L’erreur est probablement ici.",
+    ),
+    (
+        "check.cycle_link@f",
+        "{parent} (° {years}) est indiquée comme mère, mais fait aussi partie des descendants. L’erreur est probablement ici.",
+    ),
+    (
+        "check.cycle_link@u",
+        "{parent} (° {years}) figure comme parent, mais fait aussi partie des descendants. L’erreur est probablement ici.",
     ),
     (
         "edit.union_not_person",

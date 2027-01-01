@@ -565,7 +565,6 @@ impl Store {
                         crate::edit::add_child(c, family, id, ChildRelation::Birth)?;
                     }
                 }
-                crate::edit::ensure_no_cycle(c, &[anchor, id])?;
                 if !n.note.trim().is_empty() {
                     add_note(
                         c,
