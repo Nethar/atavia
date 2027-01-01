@@ -17,6 +17,8 @@
   import Modal from "./Modal.svelte";
   import PersonChip from "./PersonChip.svelte";
   import PersonEditor from "./PersonEditor.svelte";
+  import { feature as mediaFeature } from "./features/media";
+  import { requestGallery } from "./features/media/galleryRequest";
   import PersonMedia from "./features/media/PersonMedia.svelte";
   import CardCitations from "./features/sources/CardCitations.svelte";
   import LookIn from "./features/sources/LookIn.svelte";
@@ -888,7 +890,14 @@
       </div>
     {/if}
     <div class="slot" use:slot={"media"}>
-      <PersonMedia {card} {people} {onchanged} {onerror} {onselect} />
+      <PersonMedia
+        {card}
+        {people}
+        {onchanged}
+        {onerror}
+        {onselect}
+        ongallery={onfeature && (() => { requestGallery(p.id); onfeature(mediaFeature); })}
+      />
     </div>
   </div>
 </div>

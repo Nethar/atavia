@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { FINE_FROM, entryOf, findMedia, personsFirst, yearGroups } from "./gallery.ts";
+import { FINE_FROM, entryOf, findMedia, ofPerson, personsFirst, yearGroups } from "./gallery.ts";
 
 const person = (id, name) => ({ id, name, search: name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase() });
 const jan = person(1, "Jan Novák");
@@ -30,4 +30,11 @@ test("skupiny podle let, bez roku na konci", () => {
   const shape = (total) => yearGroups(all, total, "cs").map((g) => [g.from, g.to, ids(g.items)]);
   assert.deepEqual(shape(5), [[null, 1900, [4, 3]], [1900, 1950, [1]], [1950, null, [5]], [null, null, [2]]]);
   assert.deepEqual(shape(FINE_FROM), [[1850, 1900, [4, 3]], [1900, 1950, [1]], [1950, 2000, [5]], [null, null, [2]]]);
+});
+
+test("soubory jedné osoby: u snímku s víc lidmi je první, u dvojice se pořadí nemění", () => {
+  const person = (id) => ({ id, name: `Osoba ${id}`, search: `osoba ${id}` });
+  const entry = (id, ...persons) => entryOf({ id, title: "", year: "", comment: "", linked_path: null }, persons.map(person), null);
+  const shown = ofPerson([entry(1, 1, 2), entry(2, 3), entry(3, 1, 3, 2)], 2);
+  assert.deepEqual(shown.map((e) => [e.m.id, e.persons.map((p) => p.id)]), [[1, [1, 2]], [3, [2, 1, 3]]]);
 });

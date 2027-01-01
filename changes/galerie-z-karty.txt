@@ -1,0 +1,1 @@
+Vylepšení: Odkaz Galerie v oddílu Fotky a dokumenty na kartě osoby otevře velkou galerii jen s jejími fotkami, dokumenty a snímky u pramenů.

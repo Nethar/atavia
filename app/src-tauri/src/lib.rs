@@ -1638,6 +1638,7 @@ pub fn run() {
             features::system::password_state,
             features::system::set_tree_password,
             features::system::automated_test,
+            features::system::system_languages,
             features::system::set_check_limits,
             features::system::close_ready,
             features::system::closing_save,
