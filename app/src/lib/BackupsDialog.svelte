@@ -7,6 +7,8 @@
   import Modal from "./Modal.svelte";
   import { sizeLabel } from "./features/media/api";
   import { isPortable } from "./features/portable/portable";
+  import { diffError, diffText, type BackupDiff } from "./features/backups/diff";
+  import { tx as backupsTx } from "./features/backups/texts";
   import { tx as portableTx } from "./features/portable/texts";
 
   interface BackupInfo {
@@ -38,11 +40,24 @@
   let askPassword = $state<BackupInfo | null>(null);
   let password = $state("");
 
+  /** V čem se záloha liší od dnešního stavu, podle cesty zálohy. */
+  let diffs = $state<Record<string, string>>({});
+  /** U poškozeného rodokmenu není s čím porovnávat. */
+  const compares = $derived(!damaged && !isPortable);
+
   $effect(() => {
-    invoke<BackupInfo[]>("list_backups", { path }).then((b) => {
-      backups = b;
+    let open = true;
+    invoke<BackupInfo[]>("list_backups", { path }).then(async (list) => {
+      backups = list;
       loaded = true;
+      if (!compares) return;
+      // jedna po druhé od nejnovější; po zavření okna se další nečte
+      for (const b of list) {
+        if (!open) return;
+        diffs[b.path] = await invoke<BackupDiff>("backup_diff", { backup: b.path }).then(diffText, diffError);
+      }
     });
+    return () => (open = false);
   });
 
   /** Čas zálohy (uložený v UTC) v místním čase. */
@@ -75,7 +90,7 @@
   {:else if damaged}
     <p>{t().dialogs.damagedText(path.split(/[\\/]/).pop() ?? path)}</p>
   {:else}
-    <p class="muted small">{t().dialogs.backupsHint}</p>
+    <p class="muted small">{t().dialogs.backupsHint} {backupsTx().hint}</p>
   {/if}
   {#if error}<p class="error-text">{error}</p>{/if}
   {#if isPortable}
@@ -86,7 +101,8 @@
     <ul class="list">
       {#each backups as b, i (b.path)}
         <li>
-          <span>{local(b.created)}{#if i === 0}{" "}<span class="muted small">{t().dialogs.newest}</span>{/if}{#if b.before_restore}{" "}<span class="muted small">({b.label})</span>{/if}</span>
+          <span class="what">{local(b.created)}{#if i === 0}{" "}<span class="muted small">{t().dialogs.newest}</span>{/if}{#if b.before_restore}{" "}<span class="muted small">({b.label})</span>{/if}
+            {#if compares}<span class="diff">{diffs[b.path] ?? backupsTx().comparing}</span>{/if}</span>
           <span class="muted small">{sizeLabel(b.size)}</span>
           <button onclick={() => (damaged ? restore(b) : (confirming = b))}>{t().dialogs.restore}</button>
         </li>
@@ -125,7 +141,8 @@
 <style>
   .list { list-style: none; padding: 0; margin: 0.5rem 0; max-height: 20rem; overflow: auto; }
   .list li { display: flex; align-items: center; gap: 0.75rem; padding: 0.3rem 0; border-bottom: 1px solid var(--border); }
-  .list li > span:first-child { flex: 1; }
+  .what { flex: 1; }
+  .diff { display: block; font-size: 0.85rem; color: var(--muted); }
   .confirm { margin-top: 0.75rem; padding: 0.6rem; border: 1px solid var(--accent); border-radius: 0.4rem; }
   .confirm p { margin: 0 0 0.5rem; }
 </style>
