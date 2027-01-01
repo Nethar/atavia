@@ -16,6 +16,7 @@
     file,
     changes,
     onrestored,
+    onopen,
     onclose,
   }: {
     /** Rodokmen, jehož zálohy se ukážou první; null = naposledy zálohovaný. */
@@ -27,6 +28,8 @@
     /** Obsah záložky Změny; bez něj okno záložky nemá. */
     changes?: Snippet;
     onrestored: (path: string) => void;
+    /** Otevřít místo zálohy `file` její současný rodokmen. */
+    onopen?: (path: string) => void;
     onclose: () => void;
   } = $props();
 
@@ -57,7 +60,7 @@
   {#if changes && shown === "changes"}
     {@render changes()}
   {:else}
-    <BackupsPane {path} {damaged} {file} {onrestored} bind:dir />
+    <BackupsPane {path} {damaged} {file} {onrestored} {onopen} {onclose} bind:dir />
   {/if}
   {#snippet footer()}
     {#if shown === "backups" && !isPortable}

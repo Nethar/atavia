@@ -1,1 +1,1 @@
-Oprava: Soubor otevřený přímo ze složky záloh program nabídne obnovit, aby v něm nechyběly fotky a dál se zálohoval.
+Oprava: U souboru otevřeného přímo ze složky záloh program upozorní, že je to záloha, a nabídne otevřít současný rodokmen, nebo ho k ní vrátit.

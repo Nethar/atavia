@@ -22,6 +22,8 @@
     file,
     dir = $bindable(null),
     onrestored,
+    onopen,
+    onclose,
   }: {
     /** Otevřený (nebo nedostupný) rodokmen; null = žádný. */
     path: string | null;
@@ -31,6 +33,9 @@
     /** Složka záloh vybraného rodokmenu. */
     dir?: string | null;
     onrestored: (path: string) => void;
+    /** Otevřít místo zálohy `file` její současný rodokmen. */
+    onopen?: (path: string) => void;
+    onclose: () => void;
   } = $props();
 
   /** Zálohy všech rodokmenů; první je rodokmen `path`, i když žádnou zálohu nemá. */
@@ -94,7 +99,8 @@
   /** Kam obnovit: na původní místo, a když ho program nezná nebo není dostupné, zeptá se. */
   async function place(): Promise<string | null> {
     if (!tree) return null;
-    if (tree.path && tree.folder) return tree.path;
+    // u zálohy otevřené přímo ze složky je tlačítko „jako nový soubor“, proto se ptá vždy
+    if (tree.path && tree.folder && !(opened && !tree.exists)) return tree.path;
     // testy ovládání podstrčí cestu, okno systému se v nich ovládat nedá
     return (
       (window as unknown as { __treeSave?: string }).__treeSave ??
@@ -151,8 +157,17 @@
     {/if}
     {#if opened}
       <div class="opened" role="alert">
-        <p>{tx().openedText(local(opened.created))}</p>
-        <button class="primary" onclick={() => start(opened)} disabled={busy}>{tx().openedRestore}</button>
+        <strong>{tx().openedTitle}</strong>
+        <p>{tx().openedText(tree?.name ?? "", local(opened.created))}{#if !tree?.exists}{" "}{tx().openedNoOriginal}{/if}</p>
+        <div class="buttons">
+          {#if tree?.exists && tree.path && onopen}
+            <button class="primary" onclick={() => onopen(tree.path!)} disabled={busy}>{tx().openedCurrent}</button>
+            <button onclick={() => start(opened)} disabled={busy}>{tx().openedReturn}</button>
+          {:else}
+            <button class="primary" onclick={() => start(opened)} disabled={busy}>{tx().openedRestore}</button>
+            <button onclick={onclose} disabled={busy}>{t().common.cancel}</button>
+          {/if}
+        </div>
       </div>
     {/if}
     {#if trees.length > 1}
@@ -224,7 +239,8 @@
   .tree { display: flex; align-items: center; gap: 0.6rem; margin: 0.6rem 0; }
   .tree select { flex: 1; min-width: 0; }
   .opened { margin: 0.6rem 0; padding: 0.7rem 0.9rem; border: 1px solid var(--warn-border); border-radius: var(--radius-lg); background: var(--warn-bg); color: var(--warn-ink); }
-  .opened p { margin: 0 0 0.5rem; }
+  .opened p { margin: 0.25rem 0 0.6rem; }
+  .buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; }
   .path { margin: 0 0 0.6rem; overflow-wrap: anywhere; }
   .days { max-height: 46vh; overflow-y: auto; padding-right: 0.75rem; }
   h3 { position: sticky; top: 0; z-index: 1; margin: 0; padding: 0.5rem 0 0.2rem; background: var(--panel); font-size: 0.95rem; }
