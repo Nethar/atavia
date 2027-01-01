@@ -150,12 +150,14 @@ test("příbuzní a vztah mezi osobami", async () => {
 test("historie změn", async () => {
   await menu("Rodokmen", "Historie změn…");
   await el(containing("Přidání osoby Jan Testovací"));
-  await (await inModal(containing("Stav při otevření", "button"))).click();
+  await (await inModal(byText("Vrátit rodokmen do stavu při otevření", "button"))).click();
   await el(containing("z 0 osob"));
   // poslední vrácený krok vrátí vše
   const buttons = await (await modal()).findElements(By.css("button.undone"));
   assert.equal(buttons.length, 5, "2 osoby, nové zobrazení, komentář, odebrání boxu");
-  await buttons[buttons.length - 1].click();
+  // nejnovější úprava je nahoře
+  await buttons[0].click();
+  await (await inModal(byText("Znovu provést až po tuto úpravu", "button"))).click();
   await el(containing("z 2 osob"));
   await (await inModal(byText("Zavřít", "button"))).click();
   await gone(By.css("[aria-modal]"));

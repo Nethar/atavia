@@ -4,6 +4,7 @@
 //! v rodokmenu měnilo dřív, zapíše každá úprava do tabulky `change_log` krátký
 //! záznam: čas, popis kroku (stejný jako v Historii změn) a osobu, které se týká.
 //! Záznamy se nedají vrátit, jen přečíst. Drží se jich posledních [`LOG_LIMIT`].
+//! U každé úpravy je i to, které údaje se změnily a jak (`detail.rs`).
 //! Úprava vrácená zpět v deníku zůstane s časem vrácení, aby nezmizela beze stopy.
 //!
 //! Tabulka je doplněk schématu (`ensure_additions`): starší verze programu ji
@@ -14,6 +15,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::model::PersonId;
 use crate::store::{Store, StoreError};
+
+pub mod detail;
+pub use detail::{ChangeDetail, ChangeItem};
 
 /// Kolik záznamů deník drží.
 pub const LOG_LIMIT: i64 = 500;
@@ -33,6 +37,9 @@ pub struct LogEntry {
     /// Kdy byla úprava vrácena zpět (UTC, ISO 8601); `None` = platí.
     #[serde(default)]
     pub undone: Option<String>,
+    /// Co se změnilo; `None` u úprav ze starší verze programu, která to neukládala.
+    #[serde(default)]
+    pub detail: Option<ChangeDetail>,
 }
 
 pub(crate) fn ensure_schema(conn: &Connection) -> Result<(), StoreError> {
@@ -48,6 +55,10 @@ pub(crate) fn ensure_schema(conn: &Connection) -> Result<(), StoreError> {
     if !crate::store::has_column(conn, "change_log", "undone_at")? {
         conn.execute_batch("ALTER TABLE change_log ADD COLUMN undone_at TEXT")?;
     }
+    // staré a nové hodnoty (JSON, viz ChangeDetail); starší verze je nečtou
+    if !crate::store::has_column(conn, "change_log", "detail")? {
+        conn.execute_batch("ALTER TABLE change_log ADD COLUMN detail TEXT")?;
+    }
     Ok(())
 }
 
@@ -57,18 +68,24 @@ pub(crate) struct Logged {
     pub(crate) id: i64,
     at: String,
     label: String,
-    person: Option<PersonId>,
+    pub(crate) person: Option<PersonId>,
+    pub(crate) detail: Option<ChangeDetail>,
+}
+
+fn to_json(detail: Option<&ChangeDetail>) -> Option<String> {
+    detail.and_then(|d| serde_json::to_string(d).ok())
 }
 
 impl Store {
     /// Zapíše úpravu do deníku. Chyba zápisu úpravu nezastaví (deník je jen pro přehled).
     pub(crate) fn log_change(&self, at: &str, label: &str, changes: &[u8]) -> Option<Logged> {
         let person = self.subject_person(label, changes);
+        let detail = detail::of_changes(self, changes, person).ok();
         let conn = &self.conn;
         let id = (|| -> Result<i64, StoreError> {
             conn.execute(
-                "INSERT INTO change_log (at, label, person_id) VALUES (?1, ?2, ?3)",
-                params![at, label, person],
+                "INSERT INTO change_log (at, label, person_id, detail) VALUES (?1, ?2, ?3, ?4)",
+                params![at, label, person, to_json(detail.as_ref())],
             )?;
             let id = conn.last_insert_rowid();
             conn.execute(
@@ -83,6 +100,7 @@ impl Store {
             at: at.to_string(),
             label: label.to_string(),
             person,
+            detail,
         })
     }
 
@@ -101,8 +119,15 @@ impl Store {
     pub(crate) fn log_redone(&self, logged: &Logged) {
         self.write_aside(|conn| {
             Ok(conn.execute(
-                "INSERT OR REPLACE INTO change_log (id, at, label, person_id) VALUES (?1, ?2, ?3, ?4)",
-                params![logged.id, logged.at, logged.label, logged.person],
+                "INSERT OR REPLACE INTO change_log (id, at, label, person_id, detail)
+                 VALUES (?1, ?2, ?3, ?4, ?5)",
+                params![
+                    logged.id,
+                    logged.at,
+                    logged.label,
+                    logged.person,
+                    to_json(logged.detail.as_ref())
+                ],
             )?)
         })
         .ok();
@@ -113,7 +138,7 @@ impl Store {
     pub(crate) fn earlier_changes(&self, skip: &[i64]) -> Vec<LogEntry> {
         let result = (|| -> Result<Vec<LogEntry>, StoreError> {
             let mut stmt = self.conn.prepare(
-                "SELECT l.id, l.at, l.label, p.id, l.undone_at FROM change_log l
+                "SELECT l.id, l.at, l.label, p.id, l.undone_at, l.detail FROM change_log l
                  LEFT JOIN person p ON p.id = l.person_id
                  ORDER BY l.id DESC LIMIT ?1",
             )?;
@@ -125,6 +150,10 @@ impl Store {
                         label: r.get(2)?,
                         person: r.get(3)?,
                         undone: r.get(4)?,
+                        // poškozený nebo novější zápis nesmí skrýt celý deník
+                        detail: r
+                            .get::<_, Option<String>>(5)?
+                            .and_then(|json| serde_json::from_str(&json).ok()),
                     })
                 })?
                 .collect::<Result<Vec<_>, _>>()?;

@@ -40,6 +40,15 @@ struct Step {
 pub struct HistoryEntry {
     pub label: String,
     pub at: String,
+    /// Číslo záznamu v deníku změn.
+    #[serde(default)]
+    pub id: Option<i64>,
+    /// Osoba, které se úprava týkala, pokud v rodokmenu je.
+    #[serde(default)]
+    pub person: Option<PersonId>,
+    /// Co se změnilo.
+    #[serde(default)]
+    pub detail: Option<crate::changelog::ChangeDetail>,
 }
 
 /// Celá historie úprav: provedené kroky od nejstaršího, vrácené od nejbližšího.
@@ -1155,9 +1164,17 @@ impl Store {
 
     /// Celá historie úprav pro panel Historie změn.
     pub fn history_list(&self) -> HistoryList {
-        let entry = |s: &Step| HistoryEntry {
-            label: s.label.clone(),
-            at: s.at.clone(),
+        let entry = |s: &Step| {
+            let logged = s.logged.as_ref();
+            HistoryEntry {
+                label: s.label.clone(),
+                at: s.at.clone(),
+                id: logged.map(|l| l.id),
+                person: logged
+                    .and_then(|l| l.person)
+                    .filter(|p| sex_of(&self.conn, *p).is_ok()),
+                detail: logged.and_then(|l| l.detail.clone()),
+            }
         };
         HistoryList {
             done: self.history.undo.iter().map(entry).collect(),
