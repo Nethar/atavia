@@ -60,12 +60,20 @@ test("obrázek z programu je v jazyce stránky, jinak s poznámkou, že je z če
   assert.equal(own('<meta property="og:image" content="https://atavia.nethar.cz/img/sdileni.jpg" />'), '<meta property="og:image" content="https://atavia.nethar.cz/img/en/sdileni.jpg" />');
 });
 
+test("videa na úvodní stránce jsou v jazyce stránky", () => {
+  for (const lang of Object.keys(LANGS)) {
+    const found = [...translate(lang).get("index.html").matchAll(/\s(?:src|poster)="([^"]*\bvideo\/[^"]+)"/g)].map((m) => m[1]);
+    assert.equal(found.length, 8);
+    for (const url of found) assert.match(url, new RegExp(`^\\.\\./video/${lang}/video-[a-z]+\\.(mp4|webp)$`));
+  }
+});
+
 test("odkazy na obrázky v přeložených stránkách vedou na existující soubory", () => {
   const site = new URL("../../site/", import.meta.url).pathname;
   for (const lang of Object.keys(LANGS)) {
     for (const [path, html] of translate(lang)) {
       if (!path.endsWith(".html")) continue;
-      for (const [, url] of html.matchAll(/\s(?:src|href|poster)="([^"#:]*\bimg\/[^"#]+)"/g)) assert.ok(existsSync(join(site, lang, dirname(path), url)), `${lang}/${path}: ${url}`);
+      for (const [, url] of html.matchAll(/\s(?:src|href|poster)="([^"#:]*\b(?:img|video)\/[^"#]+)"/g)) assert.ok(existsSync(join(site, lang, dirname(path), url)), `${lang}/${path}: ${url}`);
     }
   }
 });

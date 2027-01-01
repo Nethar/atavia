@@ -130,6 +130,9 @@ Na programu pracuje souběžně víc větví. Aby se nepotkávaly, platí:
   PR, který viditelně změní okno z ukázky, ji přetočí. Když se přejmenuje tlačítko, upraví se jeden řádek scénáře.
 - **Obrázky programu na webu** (`site/img/*.webp` na úvodní stránce a ve Funkcích) fotí stejně `app/tutorials/web/shoot.sh`
   (asi půl minuty); smyšlená rodina je ve scénáři vedle něj.
+- **Ukázky videí na úvodní stránce** (`site/video/`, v dalších jazycích `site/video/<jazyk>/`) ukládá z okna Video a obrázky
+  `app/tutorials/web/videos.sh` (asi 6 minut, jazyk přes `TUTORIAL_LANG`); rodina je v `video-family.mjs` vedle něj.
+  Přetočí se, když se změní vzhled nebo texty videa.
 - **Obrázky a videa v dalších jazycích** (`site/img/<jazyk>/` se stejnými názvy jako české) fotí a natáčejí tytéž scénáře s proměnnou
   `TUTORIAL_LANG=en` (`de`, `pl`, `sk`): program běží v tom jazyce a české popisky ve scénáři převádí `app/tutorials/lang.mjs` podle textů
   programu. Titulky a psané údaje jsou v `app/tutorials/lang/<jazyk>.json`; nový titulek se doplní do všech. Jména osob a obcí zůstávají.

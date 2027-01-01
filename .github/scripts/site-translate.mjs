@@ -183,7 +183,10 @@ const IMG = join(ROOT, "site/img");
 /** Obrázek z programu: ukázky knih a slov z matrik a kreslené postupy jsou ve všech jazycích stejné. */
 const SCREENSHOT = /img\/napoveda\/(?!(?:cteni|kurent|rusky)-)[a-z0-9-]+\.(?:webp|mp4)/;
 
-/** Vymění obrázky za ty v jazyce stránky a pod zbylé napíše, že jsou z české verze. */
+/** Ukázka videa z programu na úvodní stránce; v jazyce stránky je ve složce video/<jazyk>/. */
+const VIDEO = /((?:\s(?:src|poster)="(?:\.\.\/)*)video\/)([^"\/]+)"/g;
+
+/** Vymění obrázky a videa za ty v jazyce stránky a pod zbylé napíše, že jsou z české verze. */
 export function ownImages(html, lang, root = IMG) {
   const own = (file) => existsSync(join(root, lang, file));
   return html
@@ -200,7 +203,8 @@ export function ownImages(html, lang, root = IMG) {
       const scale = width / webpSize(readFileSync(join(root, file)))[0];
       return tag.replace(/\swidth="\d+"/, ` width="${Math.round(w * scale)}"`).replace(/\sheight="\d+"/, ` height="${Math.round(h * scale)}"`);
     })
-    .replace(/((?:\s(?:src|href|poster)="(?:\.\.\/)*|content="https:\/\/atavia\.nethar\.cz\/)img\/)([^"]+)"/g, (m, start, file) => (own(file) ? `${start}${lang}/${file}"` : m));
+    .replace(/((?:\s(?:src|href|poster)="(?:\.\.\/)*|content="https:\/\/atavia\.nethar\.cz\/)img\/)([^"]+)"/g, (m, start, file) => (own(file) ? `${start}${lang}/${file}"` : m))
+    .replace(VIDEO, (m, start, file) => (existsSync(join(root, "../video", lang, file)) ? `${start}${lang}/${file}"` : m));
 }
 
 /** Odkazy pro stránku ve složce jazyka: společné soubory jsou o složku výš. */

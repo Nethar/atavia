@@ -97,12 +97,12 @@ export async function freshStart() {
   await el(byText("Nový rodokmen", "button"));
 }
 
-/** Otevře v programu rodokmen Dvořákových; vrátí cestu k souboru. */
-export async function openFamily() {
+/** Otevře v programu rodokmen Dvořákových (nebo jiný, zapsaný v GEDCOM); vrátí cestu k souboru. */
+export async function openFamily(gedcom = GEDCOM, name = "Dvořákovi") {
   await freshStart();
   const dir = mkdtempSync(path.join(os.tmpdir(), "atavia-rodina-"));
-  const [ged, saved] = [path.join(dir, "Dvořákovi.ged"), path.join(dir, "Dvořákovi.atavia")];
-  writeFileSync(ged, GEDCOM);
+  const [ged, saved] = [path.join(dir, `${name}.ged`), path.join(dir, `${name}.atavia`)];
+  writeFileSync(ged, gedcom);
   const failed = await driver.executeAsyncScript(
     "const done = arguments[2]; window.__TAURI_INTERNALS__.invoke('gedcom_import', { path: arguments[0], options: {}, saveTo: arguments[1] }).then(() => done(null), (e) => done(String(e?.message ?? e)))",
     ged,
@@ -110,8 +110,9 @@ export async function openFamily() {
   );
   if (failed) throw new Error(failed);
   await driver.executeScript(
-    "localStorage.setItem('recentFiles', JSON.stringify([{ path: arguments[0], name: 'Dvořákovi' }])); localStorage.setItem('openLastOnStart', 'true');",
+    "localStorage.setItem('recentFiles', JSON.stringify([{ path: arguments[0], name: arguments[1] }])); localStorage.setItem('openLastOnStart', 'true');",
     saved,
+    name,
   );
   await driver.navigate().refresh();
   return saved;
