@@ -1,4 +1,4 @@
-// Počty stažení instalaček z GitHub Releases po verzích a po dnech.
+// Počty stažení instalaček z GitHub Releases a z vlastní domény po verzích a po dnech.
 // GitHub ukazuje u každého souboru jen celkový počet stažení a při novém sestavení
 // verze staré soubory i s jejich počty maže. Proto si počty průběžně zapisujeme do větve
 // „download-stats“ (jen čísla souborů, žádné údaje o lidech) a z nich sestavujeme stats.json
@@ -85,6 +85,27 @@ async function currentCounts() {
   return assets;
 }
 
+/** Počty stažení z vlastní domény (functions/soubory); když neodpoví, snímek se zapíše bez nich. */
+async function domainCounts() {
+  try {
+    const res = await fetch("https://atavia.nethar.cz/soubory/pocty.json", { signal: AbortSignal.timeout(20000) });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return domainAssets(await res.json());
+  } catch (e) {
+    console.log(`::warning::Počty z vlastní domény se nenačetly: ${e.message}`);
+    return [];
+  }
+}
+
+const DOMAIN_ID = "web:"; // začátek id souborů z vlastní domény, GitHub má id číselná
+
+/** Počty z vlastní domény ve stejném tvaru jako z GitHubu. */
+export function domainAssets(counts) {
+  return counts
+    .filter((f) => kindOf(f.n) && versionOf(f.n))
+    .map((f) => ({ r: "web", id: DOMAIN_ID + f.n, n: f.n, v: versionOf(f.n), a: f.a, c: f.c }));
+}
+
 /** Založí větev se statistikami (bez historie s kódem), pokud ještě není. */
 async function ensureBranch() {
   try {
@@ -115,7 +136,7 @@ async function ensureBranch() {
 
 async function snapshot(label) {
   const t = new Date().toISOString();
-  const data = { t, label, assets: await currentCounts() };
+  const data = { t, label, assets: [...(await currentCounts()), ...(await domainCounts())] };
   const json = JSON.stringify(data);
   if (process.env.DRY_RUN) {
     console.log(JSON.stringify(data, null, 2));
@@ -169,6 +190,7 @@ export function aggregate(snapshots) {
         winUpdate: 0,
         linuxUpdate: 0,
         portable: null, // z toho přenosná verze (už je ve windows); null = verze ji neměla
+        domain: null, // z toho z vlastní domény; null = verze tam nebyla
         split: false, // nové instalace jdou odlišit od aktualizací na všech systémech
         daily: {},
         series: [],
@@ -197,8 +219,11 @@ export function aggregate(snapshots) {
       if (kind === "winUpdate" || kind === "linuxUpdate") v.split = true;
       const portable = isPortable(a.n);
       if (portable) v.portable ??= 0;
+      const domain = String(a.id).startsWith(DOMAIN_ID);
+      if (domain) v.domain ??= 0;
       if (!delta) continue;
       if (portable) v.portable += delta;
+      if (domain) v.domain += delta;
       v.total += delta;
       v[kind] += delta;
       if (fromBefore) v.before += delta;

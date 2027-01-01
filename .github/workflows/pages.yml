@@ -90,9 +90,16 @@ jobs:
       - name: Přidat weby ukázkových rodokmenů
         if: steps.keys.outputs.ok
         run: .github/scripts/samples.sh
+      - name: Úložiště souborů a ukázkové rodokmeny
+        if: steps.keys.outputs.ok
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          .github/scripts/files-cloudflare.sh bucket
+          .github/scripts/files-cloudflare.sh samples
       - name: Nahrát web na Cloudflare
         if: steps.keys.outputs.ok
-        # spouští se odsud, protože wrangler hledá složku functions/ (videa po částech) v aktuální složce
+        # spouští se odsud, protože wrangler hledá wrangler.toml a složku functions/ (videa po částech, soubory ke stažení) v aktuální složce
         working-directory: .github/cloudflare
         run: |
           rm ../../site/CNAME

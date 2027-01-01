@@ -337,11 +337,24 @@ jobs:
           Sestaveno automaticky z větve main ($BUILD_SHA). Instalační soubory nejsou podepsané:
           Windows může zobrazit upozornění SmartScreen („Další informace“ → „Přesto spustit“),
           macOS hlášku o neověřeném vývojáři (pravým tlačítkem → Otevřít)."
+      - name: Soubory na vlastní doméně
+        # Nahraje je do úložiště a stáhne zpátky přes web. Když něco nesedí, seznam nevznikne
+        # a aktualizace i web vedou na soubory vydání na GitHubu; vydání to nezastaví.
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "::notice::Klíče Cloudflare nejsou nastavené."; exit 0; fi
+          .github/scripts/files-cloudflare.sh release "$(node -p 'require("./app/src-tauri/tauri.conf.json").version')" "$RUNNER_TEMP/soubory.json"
       - name: latest.json
         # Nejdřív se aktualizace přepnou na novou verzi (její soubory už ve vydání jsou),
         # teprve potom se smažou soubory předchozí verze: žádná chvíle bez platné verze.
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FILES_JSON: ${{ runner.temp }}/soubory.json
+          DOMAIN_JSON: ${{ runner.temp }}/latest-domena.json
         run: node .github/scripts/latest-json.mjs nightly "$(node -p 'require("./app/src-tauri/tauri.conf.json").version')"
       - name: Smazat soubory předchozích verzí
         env:
@@ -355,6 +368,15 @@ jobs:
               echo "Mažu $name"
               gh release delete-asset nightly "$name" --repo "$GITHUB_REPOSITORY" --yes
             done
+      - name: Odstranit starší verze na vlastní doméně
+        # jednu předchozí nechá: web na ni odkazuje, dokud se nenasadí nový
+        continue-on-error: true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ ! -f "$RUNNER_TEMP/soubory.json" ]; then exit 0; fi
+          .github/scripts/files-cloudflare.sh prune "$(node -p 'require("./app/src-tauri/tauri.conf.json").version')"
       - name: Seznam změn a latest.json na webu
         # Řádky ze souborů changes/ a z oddílu „Připravuje se“ v site/zmeny.html, které byly
         # v sestaveném stavu, přesune pod číslo právě vydané verze a ty soubory changes/ smaže
@@ -369,8 +391,6 @@ jobs:
           cp site/zmeny.html "$RUNNER_TEMP/sestaveno/site/"
           cp -r changes/. "$RUNNER_TEMP/sestaveno/changes/" 2>/dev/null || true
           cp .github/scripts/changelog.mjs "$RUNNER_TEMP/changelog.mjs"
-          # stejný obsah jako latest.json; jeho stažení se nepočítá ve statistikách jako spuštění
-          gh release download nightly --repo "$GITHUB_REPOSITORY" --pattern latest-hourly.json --dir "$RUNNER_TEMP" --clobber
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           for attempt in 1 2 3 4 5; do
@@ -378,9 +398,11 @@ jobs:
             git reset --hard FETCH_HEAD
             node "$RUNNER_TEMP/changelog.mjs" release "$version" "$RUNNER_TEMP/sestaveno" .
             # záloha latest.json na vlastní doméně: druhá adresa pro aktualizace
-            # (tauri.conf.json, features/updates.rs), kdyby GitHub neodpovídal
+            # (tauri.conf.json, features/updates.rs), kdyby GitHub neodpovídal; její soubory vedou na GitHub
             mkdir -p site/update
-            cp "$RUNNER_TEMP/latest-hourly.json" site/update/latest.json
+            cp "$RUNNER_TEMP/latest-domena.json" site/update/latest.json
+            # soubory pro stránku Stažení; s prázdným seznamem si je stránka najde ve vydání na GitHubu
+            cp "$RUNNER_TEMP/soubory.json" site/update/soubory.json 2>/dev/null || echo '{"files":[]}' > site/update/soubory.json
             git add -A site/zmeny.html site/update changes
             # web se nasazuje jen s vydáním: i beze změny seznamu změn (nápověda z main)
             if git diff --cached --quiet || { git commit -qm "Web: verze $version" && git push origin HEAD:main; }; then

@@ -27,6 +27,15 @@ export function updateCopyName(name) {
   return name.endsWith(".app.tar.gz") ? null : UPDATE_PREFIX + name;
 }
 
+/**
+ * Adresa souboru pro aktualizaci na vlastní doméně, když je v seznamu ověřených souborů téže verze
+ * (files-cloudflare.sh), jinak null. Složka „aktualizace“ vydává tytéž soubory jako „verze“, jen se počítá zvlášť.
+ */
+export function domainUpdateUrl(files, name, version) {
+  if (!files || files.version !== version) return null;
+  return files.files.find((f) => f.name === name)?.url.replace("/verze/", "/aktualizace/") ?? null;
+}
+
 /** Soubor vydání (název) pro každý klíč; `version` omezí výběr na soubory této verze. */
 export function pickAssets(names, version) {
   // .rpm má verzi mezi pomlčkami (Atavia.2-2.0.172-1.x86_64.rpm), ostatní mezi podtržítky.

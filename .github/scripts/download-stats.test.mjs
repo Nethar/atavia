@@ -1,7 +1,7 @@
 // node --test .github/scripts/download-stats.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { aggregate, isPortable, kindOf, trimSeries, versionOf } from "./download-stats.mjs";
+import { aggregate, domainAssets, isPortable, kindOf, trimSeries, versionOf } from "./download-stats.mjs";
 
 test("verze a druh podle názvu souboru", () => {
   assert.equal(versionOf("Ancestry.2_2.0.95_x64-setup.exe"), "2.0.95");
@@ -109,4 +109,21 @@ test("přenosná verze zvlášť, ale dál v součtu Windows; verze bez ní má 
   assert.equal(none.portable, null);
   assert.deepEqual([some.portable, some.windows, some.total], [2, 10, 10]);
   assert.equal(aggregate([{ t: at("07"), assets: [] }, snap(at("10"), 5, 0)]).versions[1].portable, 0);
+});
+
+test("stažení z vlastní domény se přičtou a jsou i zvlášť", () => {
+  const a = "2026-12-27T08:00:00Z";
+  const n = "Atavia.2_2.1.28_x64-setup.exe";
+  const web = (c) => domainAssets([{ n, a, c }, { n: `update_${n}`, a, c: 2 * c }, { n: "cizi.txt", a, c: 9 }]);
+  const github = (c) => ({ r: "nightly", id: 1, n, v: "2.1.28", a, c });
+  const at = (h) => `2026-12-27T${h}:00:00Z`;
+  const [v] = aggregate([
+    { t: at("07"), assets: [] },
+    { t: at("10"), assets: [github(4)] },
+    { t: at("13"), assets: [github(5), ...web(1)] },
+    { t: at("16"), assets: [github(5)] }, // doména neodpověděla
+    { t: at("19"), assets: [github(5), ...web(3)] },
+  ]).versions;
+  assert.deepEqual([v.total, v.domain, v.windows, v.winUpdate], [14, 9, 8, 6]);
+  assert.equal(aggregate([{ t: at("10"), assets: [github(4)] }]).versions[0].domain, null);
 });

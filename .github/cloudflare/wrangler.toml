@@ -1,0 +1,10 @@
+# Nastavení projektu Cloudflare Pages „atavia“ (nahrává workflow Web). Soubor je zdrojem nastavení:
+# co v něm není, při nasazení z projektu zmizí.
+name = "atavia"
+compatibility_date = "2026-12-01"
+pages_build_output_dir = "../../site"
+
+# soubory ke stažení (functions/soubory), plní je .github/scripts/files-cloudflare.sh
+[[r2_buckets]]
+binding = "SOUBORY"
+bucket_name = "atavia-soubory"

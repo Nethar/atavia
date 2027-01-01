@@ -3,7 +3,11 @@
 // Použití: node latest-json.mjs <tag> [verze]   (proměnné GITHUB_TOKEN a GITHUB_REPOSITORY; DRY_RUN=1 jen vypíše)
 // S verzí bere jen soubory této verze: ve vydání můžou být ještě soubory předchozí verze,
 // které se smažou až po zápisu latest.json.
-import { pickAssets, updateCopyName } from "./updater-platforms.mjs";
+// FILES_JSON = seznam souborů ověřených na vlastní doméně (files-cloudflare.sh release). Když existuje,
+// aktualizace z latest.json na GitHubu se stahují odtud a kopie latest.json pro doménu (DOMAIN_JSON)
+// ukazuje na GitHub: program zkouší obě nabídky po sobě, takže výpadek jednoho místa nevadí.
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { domainUpdateUrl, pickAssets, updateCopyName } from "./updater-platforms.mjs";
 
 const [tag, wanted] = process.argv.slice(2);
 const repo = process.env.GITHUB_REPOSITORY;
@@ -70,6 +74,9 @@ async function updateUrl(asset) {
 
 // Který soubor dostane která instalace: updater-platforms.mjs (s testem).
 const platforms = {};
+const filesJson = process.env.FILES_JSON;
+const domainFiles = filesJson && existsSync(filesJson) ? JSON.parse(readFileSync(filesJson, "utf8")) : null;
+const domainUrls = {};
 for (const [key, name] of Object.entries(pickAssets(release.assets.map((a) => a.name), wanted))) {
   const asset = release.assets.find((a) => a.name === name);
   const sig = release.assets.find((a) => a.name === `${name}.sig`);
@@ -79,6 +86,8 @@ for (const [key, name] of Object.entries(pickAssets(release.assets.map((a) => a.
   }
   const signature = await (await api(`/releases/assets/${sig.id}`, { headers: { Accept: "application/octet-stream" } })).text();
   platforms[key] = { signature, url: await updateUrl(asset) };
+  const url = domainUpdateUrl(domainFiles, name, wanted);
+  if (url) domainUrls[key] = url;
 }
 if (!Object.keys(platforms).length) throw new Error("Žádné podepsané soubory");
 
@@ -90,11 +99,12 @@ function notesFor(release) {
 
 const versioned = wanted ? [null, wanted] : release.assets.map((a) => a.name.match(/_(\d+\.\d+\.\d+[^_]*)_/)).find(Boolean);
 if (!versioned) throw new Error("Číslo verze nenalezeno v názvech souborů");
-const json = JSON.stringify(
-  { version: versioned[1], notes: notesFor(release), pub_date: new Date().toISOString(), platforms },
-  null,
-  2,
+const info = { version: versioned[1], notes: notesFor(release), pub_date: new Date().toISOString() };
+const text = (platforms) => JSON.stringify({ ...info, platforms }, null, 2);
+const json = text(
+  Object.fromEntries(Object.entries(platforms).map(([key, p]) => [key, { ...p, url: domainUrls[key] ?? p.url }])),
 );
+if (process.env.DOMAIN_JSON) writeFileSync(process.env.DOMAIN_JSON, text(platforms));
 
 if (process.env.DRY_RUN) {
   console.log(json);
