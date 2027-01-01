@@ -356,6 +356,8 @@ export interface FileSaving {
 export const api = {
   ofPerson: (person: number) => invoke<MediaItem[]>("media_of_person", { person }),
   all: () => invoke<MediaItem[]>("media_all"),
+  /** Kdo je na kterém médiu a rok události, u které je snímkem. */
+  persons: () => invoke<{ id: number; persons: number[]; event_year: number | null }[]>("media_persons"),
   detail: (id: number) => invoke<MediaDetail>("media_detail", { id }),
   add: (person: number | null, files: NewMedia[]) => invoke<Edited<number[]>>("media_add", { person, files }),
   /** Které z vybraných souborů už v rodokmenu jsou (podle obsahu, ne podle názvu). */

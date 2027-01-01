@@ -2,7 +2,9 @@
 
 use std::path::PathBuf;
 
+use atavia_core::edit::EventData;
 use atavia_core::media::{MediaEdit, NewMedia, PortraitChange};
+use atavia_core::sources::Citation;
 use atavia_core::{Name, NameKind, PersonData, Sex, Store};
 
 fn person(given: &str) -> PersonData {
@@ -422,4 +424,43 @@ fn same_linked_file() {
         s.add_media(None, &[new_media(&b, true)]).unwrap(),
         vec![stored]
     );
+}
+
+#[test]
+fn persons_of_all_media_for_gallery() {
+    let dir = TempDir::new("gallery");
+    let mut s = Store::in_memory().unwrap();
+    let scan = s.add_citation_image("Zápis", "png", b"zapis").unwrap();
+    let event = |kind: &str, date: &str| EventData {
+        kind: kind.into(),
+        date: date.into(),
+        citations: Some(vec![Citation {
+            images: vec![scan],
+            ..Default::default()
+        }]),
+        ..Default::default()
+    };
+    let mut data = person("Jan");
+    data.events = vec![event("birth", "3. 4. 1885"), event("baptism", "1886")];
+    let jan = s.create_person(&data).unwrap();
+    let petr = s.create_person(&person("Petr")).unwrap();
+    let photo = s
+        .add_media(
+            Some(petr),
+            &[new_media(&dir.file("spolu.png", b"spolu"), false)],
+        )
+        .unwrap()[0];
+    s.assign_media(&[photo, scan], &[jan]).unwrap();
+    s.set_portrait(petr, &PortraitChange::Media(photo))
+        .unwrap();
+    s.add_media(None, &[new_media(&dir.file("nic.png", b"nic"), false)])
+        .unwrap();
+
+    let all = s.media_persons().unwrap();
+    assert_eq!(all.len(), 2, "soubor u nikoho v seznamu není");
+    let of = |id| all.iter().find(|m| m.id == id).unwrap();
+    assert_eq!(of(scan).persons, [jan]);
+    assert_eq!(of(scan).event_year, Some(1885));
+    assert_eq!(of(photo).persons, [petr, jan]);
+    assert_eq!(of(photo).event_year, None);
 }

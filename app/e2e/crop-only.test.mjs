@@ -31,6 +31,7 @@ const person = (n, name, page, images) =>
 
 async function openWindow() {
   await menu("Rodokmen", "Fotky a soubory");
+  await press("⋯ Další");
   await press("Nechat jen výřezy…");
 }
 const boxes = () => driver.findElements(By.css("[aria-modal] .record > input"));
@@ -80,7 +81,7 @@ test("celý rodokmen: strana se odebere, výřez zůstane nebo se vystřihne", a
   assert.deepEqual(await states(), [true, true, true]);
   await shot("okno.png");
   await press("Nechat jen výřezy (3)");
-  await gone(By.xpath("//*[@aria-modal]//h3"));
+  await gone(containing("Není jisté, co je výřez (1)", "h3"));
   await el(containing("jen výřez má 3 zápisy"));
   await close();
 
