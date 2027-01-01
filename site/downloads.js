@@ -63,7 +63,8 @@ if (visitorOs) document.body.dataset.os = visitorOs;
   }
 }
 
-// Odkazy ke stažení z GitHub Releases: poslední vydaná verze (vydání nightly).
+// Odkazy ke stažení poslední vydané verze: seznam zapisuje vydání (update/soubory.json),
+// bez něj se vezmou soubory z GitHub Releases (vydání nightly).
 (async function () {
   const box = document.getElementById("downloads");
   const info = document.getElementById("release-info");
@@ -91,8 +92,22 @@ if (visitorOs) document.body.dataset.os = visitorOs;
     if (more) more.open = true;
   }
 
-  let releases;
-  try {
+  // Seznam z vlastní domény ve stejném tvaru, jaký vrací GitHub; null = není nebo nejde načíst.
+  async function ownFiles() {
+    try {
+      const res = await fetch("/update/soubory.json");
+      if (!res.ok) return null;
+      const { date, files } = await res.json();
+      if (!files.length) return null;
+      const assets = files.map((f) => ({ name: f.name, size: f.size, browser_download_url: f.url, updated_at: date }));
+      return [{ tag_name: "nightly", assets }];
+    } catch {
+      return null;
+    }
+  }
+
+  let releases = await ownFiles();
+  if (!releases) try {
     const res = await fetch("https://api.github.com/repos/nethar/atavia/releases?per_page=20");
     if (!res.ok) throw new Error(res.status);
     releases = await res.json();

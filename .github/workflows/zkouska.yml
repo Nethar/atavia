@@ -1,0 +1,46 @@
+name: Zkouška
+on:
+  push:
+    branches: [claude/project-thread-yfyzry]
+permissions:
+  contents: read
+jobs:
+  zkouska:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      WRANGLER_SEND_METRICS: "false"
+      FILES_BASE: https://zkouska.atavia-4vv.pages.dev/soubory
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: .github/scripts/files-cloudflare.sh bucket
+      - run: .github/scripts/files-cloudflare.sh samples
+      - name: Zkušební web
+        working-directory: .github/cloudflare
+        run: |
+          node ../scripts/help-build.mjs && node ../scripts/site-translate.mjs
+          rm ../../site/CNAME
+          npx --yes wrangler@4.177.0 pages deploy ../../site --project-name atavia --branch zkouska --commit-dirty=true
+      - name: Verze
+        run: |
+          .github/scripts/files-cloudflare.sh release 2.1.32 "$RUNNER_TEMP/soubory.json"
+          cat "$RUNNER_TEMP/soubory.json"
+          DRY_RUN=1 FILES_JSON="$RUNNER_TEMP/soubory.json" DOMAIN_JSON="$RUNNER_TEMP/domena.json" node .github/scripts/latest-json.mjs nightly 2.1.32 | grep '"url"'
+          grep '"url"' "$RUNNER_TEMP/domena.json"
+      - name: Počítání
+        run: |
+          f=Atavia.2_2.1.32_x86-setup.exe
+          for i in 1 2 3 4 5 6 7 8 9 10; do curl -fsS -o /dev/null "$FILES_BASE/aktualizace/$f" & done; wait
+          curl -fsS -r 100-199 -D - -o /dev/null "$FILES_BASE/verze/$f"
+          curl -sS -o /dev/null -w '%{http_code}\n' "$FILES_BASE/verze/neni.exe"
+          sleep 10; curl -fsS "$FILES_BASE/pocty.json"; echo
+      - name: Odstranění starších verzí
+        run: |
+          .github/scripts/files-cloudflare.sh prune 2.1.33
+          echo "-- jen výpis výše má být prázdný: 2.1.32 je předchozí"

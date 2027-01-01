@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { pickAssets, updateCopyName } from "./updater-platforms.mjs";
+import { domainUpdateUrl, pickAssets, updateCopyName } from "./updater-platforms.mjs";
 
 const v = "2.1.11";
 const names = [
@@ -51,4 +51,13 @@ test("kopie pro aktualizace: přípona zůstává a opakovaný běh vybere zase 
   assert.equal(updateCopyName(`Atavia.2_${v}_x64.app.tar.gz`), null);
   const copies = names.map(updateCopyName).filter(Boolean);
   assert.deepEqual(pickAssets([...copies, ...names], v), pickAssets(names, v));
+});
+
+test("aktualizace z vlastní domény jen pro ověřený soubor téže verze", () => {
+  const name = `Atavia.2_${v}_amd64.deb`;
+  const files = { version: v, files: [{ name, size: 1, url: `https://example.org/soubory/verze/${name}` }] };
+  assert.equal(domainUpdateUrl(files, name, v), `https://example.org/soubory/aktualizace/${name}`);
+  assert.equal(domainUpdateUrl(files, `Atavia.2_${v}_x64-setup.exe`, v), null);
+  assert.equal(domainUpdateUrl(files, name, "2.1.12"), null);
+  assert.equal(domainUpdateUrl(null, name, v), null);
 });
