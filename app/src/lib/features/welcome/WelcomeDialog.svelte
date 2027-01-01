@@ -81,5 +81,4 @@
   p { margin: 0.45rem 0; }
   .sign { margin-top: 0.9rem; font-style: italic; }
   .link { border: none; background: transparent; color: var(--accent); padding: 0; font: inherit; text-decoration: underline; cursor: pointer; }
-  .link:hover { background: transparent; }
 </style>

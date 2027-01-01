@@ -1792,7 +1792,7 @@
   .recent li { display: flex; align-items: stretch; border-top: 1px solid var(--border); }
   .recent li:first-child { border-top: none; }
   .recent .link { text-decoration: none; color: inherit; flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 0.1rem; border: none; border-radius: 0; background: transparent; padding: 0.5rem 0.75rem; text-align: left; }
-  .recent .link:hover { background: var(--hover); }
+  .recent .link:hover { background: var(--hover); box-shadow: none; }
   .recent .link span { font-size: 0.8rem; color: var(--muted); }
   .recent .forget { border: none; border-radius: 0; background: transparent; color: var(--muted); padding: 0 0.75rem; }
   .recent .forget:hover { color: var(--danger); }

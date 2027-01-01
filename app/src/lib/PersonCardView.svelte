@@ -1033,7 +1033,6 @@
     border: none; background: transparent; color: var(--accent); padding: 0; font: inherit; font-size: 0.85rem;
     cursor: pointer; text-decoration: var(--link-decoration);
   }
-  .link:hover:not(:disabled) { background: transparent; text-decoration: underline; }
   .label .link { margin-left: 0.5rem; font-size: 0.8rem; }
   .danger { color: var(--danger); }
   .parents { display: flex; flex-direction: column; gap: 0.75rem; }
