@@ -15,5 +15,7 @@
  "Opravit chyby v údajích": "Fehler in den Angaben korrigieren",
  "Vyplnit údaj víc osobám najednou": "Eine Angabe bei mehreren Personen auf einmal ausfüllen",
  "Sloučit osobu zapsanou dvakrát": "Eine doppelt erfasste Person zusammenführen",
- "V Přehledech je i <strong>Seznam osob po generacích</strong> a <strong>Kalkulačka dat</strong>, která spočítá rozdíl mezi dvěma daty nebo den v týdnu.": "Unter Übersichten finden Sie auch die <strong>Personenliste nach Generationen</strong> und den <strong>Datumsrechner</strong>, der den Abstand zwischen zwei Daten oder den Wochentag berechnet."
+ "Vypsat všechny osoby do tabulky, vytisknout je nebo otevřít v Excelu": "Alle Personen in einer Tabelle auflisten, drucken oder in Excel öffnen",
+ "V Přehledech je i <strong>Kalkulačka dat</strong>, která spočítá rozdíl mezi dvěma daty nebo den v týdnu.": "Unter Übersichten finden Sie auch den <strong>Datumsrechner</strong>, der den Abstand zwischen zwei Daten oder den Wochentag berechnet.",
+ "Seznam osob po generacích": "Personenliste nach Generationen"
 }
