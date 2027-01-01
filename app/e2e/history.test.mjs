@@ -1,10 +1,10 @@
 // Historie změn: vrácené úpravy nezmizí beze stopy a před návratem o víc kroků se stav odloží
-// do záloh. Data jsou syntetická.
+// do záloh. Rozbalená úprava ukáže starou a novou hodnotu. Data jsou syntetická.
 import { after, test } from "node:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { assert, By, byText, containing, driver, el, inModal, menu, useApp } from "./helpers.mjs";
+import { assert, By, byText, containing, driver, el, gone, inModal, menu, modal, useApp } from "./helpers.mjs";
 
 const dir = mkdtempSync(path.join(os.tmpdir(), "atavia-e2e-history-"));
 const saved = path.join(dir, "historie.atavia");
@@ -49,7 +49,7 @@ test("vrácené úpravy zůstanou v historii přeškrtnuté a stav před návrat
   for (const given of ["Dalibor", "Emil"]) assert.equal((await add(given)).error, undefined);
 
   await menu("Rodokmen", "Historie změn…");
-  await (await inModal(containing("Stav při otevření", "button"))).click();
+  await (await inModal(byText("Vrátit rodokmen do stavu při otevření", "button"))).click();
   await driver.wait(async () => (await invoke("history_list", {})).undone.length === 2, 10000);
   const aside = (await invoke("list_backups", { path: saved })).filter((b) => b.label === "před vrácením změn");
   assert.equal(aside.length, 1);
@@ -65,4 +65,35 @@ test("vrácené úpravy zůstanou v historii přeškrtnuté a stav před návrat
     "return [...document.querySelectorAll('[aria-modal] .label.back')].map((e) => e.textContent.trim())",
   );
   assert.deepEqual(back, ["Přidání osoby Emil Vzorek", "Přidání osoby Dalibor Vzorek"]);
+});
+
+test("rozbalená úprava ukáže, co se změnilo, a hledání najde osobu", async () => {
+  await (await inModal(byText("Zavřít", "button"))).click();
+  await gone(By.css("[aria-modal]"));
+  const data = (date, id = null) => ({
+    sex: "Female", living: false, locked: false, attributes: [], notes: [],
+    names: [{ given: "Gita", surname: "Vzorek", prefix_title: "", suffix_title: "", kind: "Primary" }],
+    events: [{ id, kind: "birth", date, place: "", description: "", details: [] }],
+  });
+  const added = await invoke("create_person", { data: data("1850") });
+  assert.equal(added.error, undefined);
+  const person = (await invoke("history_list", {})).done.at(-1).person;
+  const card = await invoke("person_card", { id: person });
+  const edited = await invoke("update_person", { id: person, data: data("12.3.1851", card.events[0].id) });
+  assert.equal(edited.error, undefined);
+
+  await menu("Rodokmen", "Historie změn…");
+  const field = await inModal(By.css("input[type=search]"));
+  await field.sendKeys("gita");
+  await driver.wait(async () => (await (await modal()).findElements(By.css(".row"))).length === 2, 10000);
+  await (await inModal(containing("Úprava osoby Gita Vzorek", "button"))).click();
+  const detail = await inModal(By.css(".detail dl"));
+  assert.equal((await detail.getText()).replace(/\s+/g, " "), "Narození 1850 → 12.3.1851");
+
+  // dřívější úpravy jde jen prohlížet
+  await field.clear();
+  await field.sendKeys("cyril");
+  await (await inModal(containing("Přidání osoby Cyril Vzorek", "button"))).click();
+  await inModal(byText("Ukázat kartu osoby", "button"));
+  assert.equal((await (await modal()).findElements(byText("Vrátit rodokmen do stavu po této úpravě", "button"))).length, 0);
 });

@@ -1,0 +1,1 @@
+Nová funkce: Historie změn ukazuje, co se při každé úpravě změnilo, například narození: 1850 → 12.3.1851. Úpravy jsou seřazené po dnech a jde v nich hledat podle osoby nebo údaje. U úprav z dřívějších verzí podrobnosti nejsou.

@@ -414,13 +414,10 @@ const messages: Translation = {
     infoEmpty: "Ainda por preencher. Pode acrescentar o nome, o autor e outros dados.",
     historyTitle: "Histórico de alterações",
     historyHint:
-      "Todas as alterações desde que a árvore foi aberta (até 500 passos). Clicar numa linha repõe a árvore no estado após essa alteração. " +
-      "As alterações anuladas ficam na lista a cinzento até fazer uma nova alteração e podem ser refeitas.",
+      "Clicar numa alteração mostra o que mudou. As alterações feitas desde a abertura da árvore (até 500) podem ser anuladas; as anuladas ficam em cima, riscadas, e podem ser refeitas até fazer uma nova alteração. Das sessões anteriores estão aqui as últimas 500 alterações, só para consulta.",
     historyOlder: "Estados mais antigos estão nas cópias de segurança. Antes de recuar vários passos, o estado atual também é guardado aí.",
     historyStart: "Estado ao abrir",
     historyNow: "agora",
-    historyEarlier: "Alterações anteriores (não podem ser anuladas)",
-    historyEarlierHint: "Alterações de sessões anteriores com esta árvore, as últimas 500. Clicar numa linha mostra a ficha da pessoa. As alterações riscadas foram anuladas.",
     historyUndone: (at) => `anulada em ${at}`,
     historyWorking: "A processar as alterações…",
     historyBack: (n) => `A árvore recuou ${n} ${n === 1 ? "passo" : "passos"}`,

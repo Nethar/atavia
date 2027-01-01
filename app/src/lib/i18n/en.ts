@@ -413,13 +413,10 @@ const messages: Translation = {
     infoEmpty: "Nothing filled in yet. You can add a title, author and other details.",
     historyTitle: "Edit history",
     historyHint:
-      "All changes since the tree was opened (up to 500 steps). Click a row to return the tree to the state after that change. " +
-      "Undone changes stay greyed out in the list until you make a new change, and can be redone.",
+      "Click a change to see what it altered. Changes made since the tree was opened (up to 500) can be undone; undone ones stay at the top, crossed out, and can be redone until you make a new change. The last 500 changes from earlier sessions are listed too, for viewing only.",
     historyOlder: "Older states are in the backups. Before you go back several steps, the current state is saved there too.",
     historyStart: "As opened",
     historyNow: "now",
-    historyEarlier: "Earlier changes (cannot be undone)",
-    historyEarlierHint: "Changes from earlier sessions with this tree, the last 500. Click a row to show the person’s card. Crossed-out changes were undone.",
     historyUndone: (at) => `undone ${at}`,
     historyWorking: "Going through the changes…",
     historyBack: (n) => `The tree has been taken back ${n} ${n === 1 ? "step" : "steps"}`,
