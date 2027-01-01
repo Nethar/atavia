@@ -37,9 +37,8 @@ fn compare(backup: &str, app: &tauri::AppHandle) -> Result<BackupDiff, UiError> 
     let (now, password) = {
         let guard = state.tree.lock().expect("zámek stavu");
         let tree = guard.as_ref().ok_or_else(no_tree)?;
-        let path = tree.path.as_deref().ok_or_else(no_tree)?;
-        // jen zálohy otevřeného rodokmenu
-        if Path::new(backup).parent() != Some(Backups::new(&root, path).dir()) {
+        // jen soubor ze složky záloh; může být i z doby před přejmenováním rodokmenu
+        if !Backups::is_backup_file(&root, Path::new(backup)) {
             return Err(no_tree());
         }
         let writes = tree.store.write_count();

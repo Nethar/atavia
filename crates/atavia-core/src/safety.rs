@@ -11,6 +11,8 @@ use rusqlite::{Connection, OpenFlags};
 
 use crate::store::{APPLICATION_ID, Store, StoreError};
 
+mod same_tree;
+
 /// Podsložka záloh se společným obsahem fotek a dokumentů.
 const MEDIA_DIR: &str = "media";
 
@@ -504,6 +506,8 @@ pub struct BackupInfo {
     pub before_restore: bool,
     /// Proč byl stav odložený („před obnovením“); u běžné zálohy prázdné.
     pub label: String,
+    /// Jak se rodokmen jmenoval, když je záloha z doby před přejmenováním.
+    pub former: Option<String>,
 }
 
 /// Zálohy jednoho rodokmenu v přehledu všech.
@@ -557,42 +561,6 @@ impl Backups {
         })
     }
 
-    /// Zálohy všech rodokmenů ve složce záloh programu, od naposledy zálohovaného.
-    /// Patří sem i rodokmeny, které už na svém místě nejsou (smazané, přejmenované, přesunuté).
-    /// `known` jsou cesty, které si program pamatuje: složka záloh má z cesty jen otisk.
-    pub fn all(root: &Path, known: &[PathBuf]) -> Vec<TreeBackups> {
-        let places: Vec<(PathBuf, &PathBuf)> = known
-            .iter()
-            .map(|p| (Backups::new(root, p).dir, p))
-            .collect();
-        let mut out: Vec<TreeBackups> = std::fs::read_dir(root)
-            .into_iter()
-            .flatten()
-            .flatten()
-            .filter_map(|e| {
-                let found = Backups::from_dir(&e.path())?;
-                let backups = found.list();
-                if backups.is_empty() {
-                    return None;
-                }
-                let path = places
-                    .iter()
-                    .find(|(dir, _)| *dir == found.dir)
-                    .map(|(_, p)| *p);
-                Some(TreeBackups {
-                    dir: found.dir.to_string_lossy().into_owned(),
-                    name: found.stem,
-                    exists: path.is_some_and(|p| p.is_file()),
-                    folder: path.and_then(|p| p.parent()).is_some_and(Path::is_dir),
-                    path: path.map(|p| p.to_string_lossy().into_owned()),
-                    backups,
-                })
-            })
-            .collect();
-        out.sort_by(|a, b| b.backups[0].created.cmp(&a.backups[0].created));
-        out
-    }
-
     pub fn dir(&self) -> &Path {
         &self.dir
     }
@@ -634,6 +602,7 @@ impl Backups {
                     size: e.metadata().map(|m| m.len()).unwrap_or(0),
                     before_restore,
                     label: label.trim().to_string(),
+                    former: None,
                 })
             })
             .collect();
@@ -734,6 +703,7 @@ impl Backups {
                 verify_file(tmp)
             })?;
         }
+        self.remember_tree(tree_path, &path, password);
         Ok(path)
     }
 

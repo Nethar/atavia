@@ -48,6 +48,8 @@ after(async () => {
 });
 
 test("u zálohy je napsané, kolik osob v ní chybí a kolik je jiných", async () => {
+  await call("new_tree", { path: other });
+  await call("close_tree");
   await call("new_tree", { path: file });
   for (const given of ["Adam", "Bedřich"]) await call("create_person", { data: person(given) });
   await call("close_tree");
@@ -94,9 +96,10 @@ test("smazaný rodokmen program po spuštění ohlásí a vrátí ze zálohy", a
   assert.equal((await driver.findElements(missing)).length, 0);
 });
 
-test("zálohy přejmenovaného rodokmenu jdou najít pod původním názvem", async () => {
+const renamed = path.join(dir, "Nový název.atavia");
+
+test("zálohy přejmenovaného rodokmenu zůstanou u něj", async () => {
   await call("close_tree");
-  const renamed = path.join(dir, "Nový název.atavia");
   renameSync(file, renamed);
   await driver.executeScript("localStorage.setItem('recentFiles', '[]')");
   await driver.navigate().refresh();
@@ -107,15 +110,26 @@ test("zálohy přejmenovaného rodokmenu jdou najít pod původním názvem", as
 
   await menu("Soubor", "Obnovit ze zálohy…");
   await el(By.css('[aria-modal] [role=tab][aria-selected=true][data-tab=backups]'));
-  await click(By.xpath("//*[@aria-modal]//select/option[starts-with(normalize-space(.), 'Rodina (')]"));
-  const copy = path.join(dir, "Obnovený.atavia");
-  await driver.executeScript("window.__treeSave = arguments[0]", copy);
-  await (await inModal(byText("Obnovit", "button"))).click();
+  await el(By.xpath("//*[@aria-modal]//li[contains(., 'tehdy „Rodina“')]"));
+  const old = By.xpath("//*[@aria-modal]//select/option[starts-with(normalize-space(.), 'Rodina (')]");
+  assert.equal((await driver.findElements(old)).length, 0, "zálohy nejsou pod dvěma názvy");
+  // i s takovou zálohou jde dnešní stav porovnat
+  await driver.wait(async () => !(await driver.findElement(By.css("[aria-modal]")).getText()).includes("porovnává se…"), 15000);
+  assert.ok(!(await driver.findElement(By.css("[aria-modal]")).getText()).includes("nejde přečíst"));
+  await click(By.xpath("//*[@aria-modal]//li[contains(., 'tehdy „Rodina“')]//button"));
+  await (await inModal(By.css(".confirm button.primary"))).click();
   await gone(By.css("[aria-modal]"));
-  await el(byText("Obnovený", "button"), 20000);
-  assert.ok(existsSync(copy) && existsSync(renamed) && !existsSync(file));
+  await el(byText("Nový název", "button"), 20000);
+  assert.ok(!existsSync(file), "obnoví se do přejmenovaného souboru");
+
+  // záloha z doby před přejmenováním otevřená ze složky vede k dnešnímu souboru
+  await openBackup((await backups())[0]);
+  await (await inModal(byText("Otevřít místo toho současný rodokmen", "button"))).click();
+  await gone(By.css("[aria-modal]"));
+  await el(byText("Nový název", "button"));
 });
 
+const other = path.join(dir, "Jiný.atavia");
 const openBackup = async (backup) => {
   spawn(exe, [backup.path], { stdio: "ignore" });
   await el(containing("Otevíráte zálohu, ne svůj rodokmen", "strong"), 20000);
@@ -124,9 +138,13 @@ const recent = () => driver.executeScript("return localStorage.getItem('recentFi
 
 test("záloha otevřená ze složky záloh, původní rodokmen chybí: obnoví se jako nový soubor", async () => {
   const [backup] = await backups();
+  await call("close_tree");
+  rmSync(renamed);
+  spawn(exe, [other], { stdio: "ignore" });
+  await el(byText("Jiný", "button"), 20000);
   await openBackup(backup);
   await el(containing("Původní rodokmen program nenašel", "p"));
-  await el(byText("Obnovený", "button")); // dosavadní rodokmen zůstal otevřený
+  await el(byText("Jiný", "button")); // dosavadní rodokmen zůstal otevřený
   await (await inModal(byText("Zrušit", "button"))).click();
   await gone(By.css("[aria-modal]"));
 
@@ -144,10 +162,11 @@ test("záloha otevřená ze složky záloh: otevře se současný rodokmen, nebo
   const own = path.join(dir, "Ze složky záloh.atavia");
   const mine = () => call("list_backups", { path: own });
   const [backup] = await driver.wait(async () => { const b = await mine(); return b.length > 0 && b; }, 10000);
+  await new Promise((r) => setTimeout(r, 1100)); // další záloha až v jiné sekundě, jinak by tuhle nahradila
   await call("create_person", { data: person("Emil") });
   // jiný otevřený rodokmen, aby bylo co vyměnit
-  spawn(exe, [path.join(dir, "Obnovený.atavia")], { stdio: "ignore" });
-  await el(byText("Obnovený", "button"), 20000);
+  spawn(exe, [other], { stdio: "ignore" });
+  await el(byText("Jiný", "button"), 20000);
 
   await openBackup(backup);
   await (await inModal(byText("Otevřít místo toho současný rodokmen", "button"))).click();

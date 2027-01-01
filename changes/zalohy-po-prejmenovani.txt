@@ -1,0 +1,1 @@
+Vylepšení: Po přejmenování nebo přesunutí rodokmenu zůstanou jeho starší zálohy v seznamu u něj a je u nich napsané, jak se tehdy jmenoval.
