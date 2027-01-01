@@ -62,7 +62,8 @@ export function language(): Lang {
 
 function merge<T>(base: T, over: DeepPartial<T> | undefined): T {
   if (over === undefined) return base;
-  if (typeof base !== "object" || base === null) return over as T;
+  // pole (názvy měsíců …) se přebírá celé a zůstane polem, jinak by ho {#each} neprošel
+  if (typeof base !== "object" || base === null || Array.isArray(base)) return over as T;
   const out: Record<string, unknown> = { ...(base as Record<string, unknown>) };
   for (const [k, v] of Object.entries(over as Record<string, unknown>)) {
     out[k] = merge((base as Record<string, unknown>)[k], v as never);

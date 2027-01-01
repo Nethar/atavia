@@ -82,6 +82,24 @@ test("statistika a četnosti jmen", async () => {
   await close();
 });
 
+test("kalendář roku má měsíce i v jiném jazyce", async () => {
+  // názvy měsíců jsou v překladu pole, musí jím zůstat i po složení s češtinou
+  const language = async (settings, code) => {
+    await click(By.css(`button[title='${settings}']`));
+    await click(By.css(`#settings-language option[value='${code}']`));
+    await (await inModal(byText(code === "cs" ? "Zavřít" : "Close", "button"))).click();
+    await gone(By.css("[aria-modal]"));
+  };
+  await language("Nastavení", "en");
+  await menu("Reports", "Statistics");
+  await (await inModal(byText("Calendar of the year", "button"))).click();
+  await el(byText("December", "th"));
+  assert.equal((await driver.findElements(By.css("[aria-modal] tbody tr"))).length, 12);
+  await (await inModal(byText("Close", "button"))).click();
+  await gone(By.css("[aria-modal]"));
+  await language("Settings", "cs");
+});
+
 test("seznam osob po generacích", async () => {
   await tool("Seznam osob po generacích");
   await el(containing("Generace hlavní osoby"));
