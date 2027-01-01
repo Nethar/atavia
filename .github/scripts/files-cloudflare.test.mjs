@@ -2,13 +2,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
 
-// funkce nemá package.json s "type": "module", proto se načte jako text
-const source = readFileSync(new URL("../cloudflare/functions/soubory/[[path]].js", import.meta.url), "utf8");
-const { count, counts, onRequest, parseRange, resolve } = await import(
-  `data:text/javascript;base64,${Buffer.from(source).toString("base64")}`
-);
+import { onRequest as start } from "../cloudflare/functions/update/latest-start.json.js";
+import { count, countsByDay } from "../cloudflare/lib/counts.js";
+
+const { counts, onRequest, parseRange, resolve } = await import("../cloudflare/functions/soubory/%5B%5Bpath%5D%5D.js");
 
 /** Úložiště v paměti se stejným chováním podmíněného zápisu jako R2. */
 function fakeBucket() {
@@ -22,7 +20,7 @@ function fakeBucket() {
     async get(key, { range } = {}) {
       const f = files.get(key);
       if (!f) return null;
-      return { ...f, body: range ? f.data.slice(range.offset, range.offset + range.length) : f.data };
+      return { ...f, text: async () => f.data, body: range ? f.data.slice(range.offset, range.offset + range.length) : f.data };
     },
     async put(key, data, { customMetadata, onlyIf } = {}) {
       const old = files.get(key);
@@ -68,7 +66,7 @@ test("souběžná stažení se neztratí", async () => {
   const bucket = fakeBucket();
   const done = await Promise.all(Array.from({ length: 12 }, () => count(bucket, "A")));
   await bucket.put("verze/A", "x");
-  assert.deepEqual((await counts(bucket)).map((f) => [f.n, f.c]), [["A", done.filter(Boolean).length]]);
+  assert.deepEqual((await counts(bucket)).files.map((f) => [f.n, f.c]), [["A", done.filter(Boolean).length]]);
   assert.ok(done.every(Boolean));
 });
 
@@ -90,5 +88,39 @@ test("stažení, pokračování, kontrola a počty", async () => {
   assert.equal((await ask(bucket, "ukazky/b.pdf")).status, 200);
   assert.equal((await ask(bucket, "verze/neni.exe")).status, 404);
   const pocty = await (await ask(bucket, "pocty.json")).json();
-  assert.deepEqual(pocty.map((f) => [f.n, f.c]), [["A.exe", 2], ["update_A.exe", 1]]);
+  assert.deepEqual(pocty.files.map((f) => [f.n, f.c]), [["A.exe", 2], ["update_A.exe", 1]]);
+});
+
+test("dny se uzavírají do souhrnu a počty zůstanou", async () => {
+  const bucket = fakeBucket();
+  const at = (d, h = 12) => new Date(Date.UTC(2027, 0, d, h));
+  await count(bucket, "A", at(1));
+  await count(bucket, "A", at(1));
+  await bucket.put("pocty/update_A/3", "4", { customMetadata: { n: "4" } }); // starší zápis bez dne
+  await count(bucket, "B", at(2, 23)); // v Praze už 3. ledna
+  await count(bucket, "A", at(5));
+  const all = { "2027-01-01": { A: 2, update_A: 4 }, "2027-01-03": { B: 1 }, "2027-01-05": { A: 1 } };
+  assert.deepEqual(await countsByDay(bucket, at(5)), all);
+  const summary = () => JSON.parse(bucket.files.get("souhrn.json").data);
+  assert.deepEqual(summary(), { until: "2027-01-03", days: { "2027-01-01": { A: 2, update_A: 4 }, "2027-01-03": { B: 1 } } });
+  // uzavřené dny se už znovu nesčítají, otevřené ano
+  for (const key of [...bucket.files.keys()]) if (/2027-01-0[13]/.test(key)) bucket.files.delete(key);
+  await count(bucket, "A", at(5));
+  assert.deepEqual(await countsByDay(bucket, at(5)), { ...all, "2027-01-05": { A: 2 } });
+});
+
+test("dotaz programu na novou verzi se vydá i započítá", async () => {
+  const bucket = fakeBucket();
+  const waiting = [];
+  const askFor = (status) =>
+    start({
+      request: new Request("https://example.org/update/latest-start.json"),
+      env: { SOUBORY: bucket },
+      next: async () => new Response("{}", { status }),
+      waitUntil: (p) => waiting.push(p),
+    });
+  assert.equal(await (await askFor(200)).text(), "{}");
+  await askFor(404);
+  await Promise.all(waiting);
+  assert.deepEqual(Object.values(await countsByDay(bucket)), [{ start: 1 }]);
 });
