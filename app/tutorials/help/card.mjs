@@ -4,7 +4,7 @@ import os from "node:os";
 import { By, byText, cardMore, click, containing, driver, el, inModal, Key, menu } from "../../e2e/helpers.mjs";
 import { inTop, openEvent, press, setTitle, windowsLeft } from "../../e2e/records.mjs";
 import { data, names } from "../lang.mjs";
-import { blur, drawPeople, go, js, keys, load, mb, opened, place, poke, resize, shot, wait } from "./kit.mjs";
+import { blur, closeAll, drawPeople, go, js, keys, load, mb, opened, place, poke, resize, shot, wait } from "./kit.mjs";
 
 const PHOTO = data("Rodina 1935");
 names.add(PHOTO);
@@ -184,9 +184,10 @@ export default {
     await click(By.css(".lock-toggle input"));
     await opened(300);
     await (await inModal(By.css('input[name="lock-new"]'))).click();
-    await shot("zamek-okno", "[aria-modal]", [], 14);
+    await shot("zamek-okno", "(//*[@aria-modal])[last()]");
     await mb("Zamknout");
     await wait(1200);
+    await closeAll();
     await go("Dvořák", "Jindřich");
     await shot("zamek", "full");
   },
