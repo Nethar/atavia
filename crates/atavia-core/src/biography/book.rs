@@ -611,6 +611,7 @@ impl Store {
             title,
             subtitle,
             landscape: false,
+            reading: true,
             blocks,
             crops: printed.crops,
         }))
