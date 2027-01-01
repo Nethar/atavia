@@ -217,7 +217,6 @@
             <td>
               {#if person.portrait !== null}<img src={imageUrl(person.portrait)} alt={tx().portrait} use:hoverPreview={imageUrl(person.portrait)} />{/if}
               <span class="sex {person.sex}"></span><b>{name(person)}</b>
-              {#if idText(person)}<div class="muted small">{idText(person)}</div>{/if}
             </td>
           {/each}
         </tr>

@@ -41,7 +41,6 @@ test("možné duplicity najdou variantu jména a sloučí osoby", async () => {
   await (await inModal(byText("Porovnat a sloučit…", "button"))).click();
   await el(containing("Sloučit dvě osoby"));
   await el(containing("Ponechat"));
-  assert.equal((await driver.findElements(By.xpath("//tr[contains(@class, 'who')]//div[starts-with(., 'ID ')]"))).length, 2);
   await driver.executeScript("localStorage.setItem('list', JSON.stringify({ ...JSON.parse(localStorage.getItem('list') ?? '{}'), showId: false }))");
   await (await inModal(byText("Sloučit", "button"))).click();
   await el(containing("nenašly žádné osoby"));
