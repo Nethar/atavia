@@ -30,6 +30,15 @@ export interface MediaItem {
   citations: number;
 }
 
+/** Komu médium patří a u kterých událostí je snímkem. */
+export interface MediaOwners {
+  id: number;
+  persons: number[];
+  /** Rok nejstarší z událostí. */
+  event_year: number | null;
+  events: { kind: string; year: number | null; place: string }[];
+}
+
 export interface MediaDetail {
   item: MediaItem;
   persons: PersonRef[];
@@ -357,7 +366,7 @@ export const api = {
   ofPerson: (person: number) => invoke<MediaItem[]>("media_of_person", { person }),
   all: () => invoke<MediaItem[]>("media_all"),
   /** Kdo je na kterém médiu a rok události, u které je snímkem. */
-  persons: () => invoke<{ id: number; persons: number[]; event_year: number | null }[]>("media_persons"),
+  persons: () => invoke<MediaOwners[]>("media_persons"),
   detail: (id: number) => invoke<MediaDetail>("media_detail", { id }),
   add: (person: number | null, files: NewMedia[]) => invoke<Edited<number[]>>("media_add", { person, files }),
   /** Které z vybraných souborů už v rodokmenu jsou (podle obsahu, ne podle názvu). */
