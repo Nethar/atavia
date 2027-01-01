@@ -70,7 +70,8 @@ export function missingTexts(cs, own) {
   return leaves(cs).filter((k) => !known.has(k));
 }
 
-async function uiTexts() {
+/** Texty rozhraní ve všech jazycích: { main: { cs, sk … }, features: { název: { cs, sk … } } }; berou je odtud i snímky nápovědy (app/tutorials/lang.mjs). */
+export async function uiSources() {
   const { build } = await import(pathToFileURL(join(root, "app/node_modules/rolldown/dist/index.mjs")).href);
   const dir = mkdtempSync(join(tmpdir(), "preklady-"));
   // [popis do výpisu, cesta, jméno exportu]
@@ -112,10 +113,15 @@ async function uiTexts() {
   });
   const m = await import(pathToFileURL(join(dir, "out.mjs")).href);
   const main = Object.fromEntries(langs.map((l) => [l, Object.values(m.main[l]).find((v) => v && typeof v === "object")]));
+  return { main, features: m.features };
+}
+
+async function uiTexts() {
+  const { main, features } = await uiSources();
   const missing = {};
   for (const l of LANGS) {
     const list = missingTexts(main.cs, main[l]).map((k) => `hlavní okno: ${k}`);
-    for (const [f, t] of Object.entries(m.features)) {
+    for (const [f, t] of Object.entries(features)) {
       if (!t[l]) list.push(`${f}: celé okno (${leaves(t.cs).length} textů)`);
       else list.push(...missingTexts(t.cs, t[l]).filter((k) => !SAME_EVERYWHERE.has(`${f}:${k}`)).map((k) => `${f}: ${k}`));
     }

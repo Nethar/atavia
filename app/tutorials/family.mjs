@@ -3,6 +3,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { By, byText, driver, el } from "../e2e/helpers.mjs";
+import { data, names } from "./lang.mjs";
 
 /** Osoba: [id, jméno, příjmení, pohlaví, narození, úmrtí, povolání, rodina rodičů]; „+“ za datem = má zápis v matrice. */
 export const PEOPLE = [
@@ -51,6 +52,7 @@ export const PEOPLE = [
   [50, "Zdeněk", "Kovář", "M", "1937|Telč", "2009|Telč", "", 22],
   [51, "Alena", "Kovářová", "F", "1941|Telč", "2016|Praha", "", 22],
 ];
+for (const [, given, surname] of PEOPLE) names.add(given).add(surname);
 /** Svazek: [id, muž, žena, svatba]. */
 export const FAMILIES = [
   [1, 2, 3, "14 JUN 1908+|Telč"], [2, 4, 5, "20 NOV 1883+|Telč"], [3, 6, 7, "15 FEB 1887+|Třebíč"],
@@ -69,12 +71,12 @@ const GEDCOM = [
   "0 HEAD\n1 GEDC\n2 VERS 5.5.1\n1 CHAR UTF-8\n",
   ...PEOPLE.map(([id, given, surname, sex, birth, death, work, parents]) =>
     `0 @I${id}@ INDI\n1 NAME ${given} /${surname}/\n1 SEX ${sex}\n${event("BIRT", birth)}${event("DEAT", death)}` +
-    (work ? `1 OCCU ${work}\n` : "") + (parents ? `1 FAMC @F${parents}@\n` : "") +
+    (work ? `1 OCCU ${data(work)}\n` : "") + (parents ? `1 FAMC @F${parents}@\n` : "") +
     FAMILIES.filter((f) => f[1] === id || f[2] === id).map((f) => `1 FAMS @F${f[0]}@\n`).join("")),
   ...FAMILIES.map(([id, husband, wife, wedding]) =>
     `0 @F${id}@ FAM\n1 HUSB @I${husband}@\n1 WIFE @I${wife}@\n${event("MARR", wedding)}` +
     PEOPLE.filter((p) => p[7] === id).map((p) => `1 CHIL @I${p[0]}@\n`).join("")),
-  ...Object.entries(SOURCES).map(([id, title]) => `0 @${id}@ SOUR\n1 TITL ${title}\n`),
+  ...Object.entries(SOURCES).map(([id, title]) => `0 @${id}@ SOUR\n1 TITL ${data(title)}\n`),
   "0 TRLR\n",
 ].join("");
 

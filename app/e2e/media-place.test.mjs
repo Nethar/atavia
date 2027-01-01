@@ -27,6 +27,7 @@ test("fotky se přesunou do prázdné složky", async () => {
   await press("Vložit (2)");
   await el(containing("Uvnitř rodokmenu: 2 soubory"));
 
+  await press("⋯ Další");
   await press("Změnit uložení…");
   assert.equal(await (await inTop(button("Vrátit do rodokmenu…"))).isEnabled(), false);
   await press("Přesunout do složky…");
@@ -66,6 +67,7 @@ test("přesunutou složku stačí ukázat jednou", async () => {
 });
 
 test("fotky se vrátí do rodokmenu a na disku zůstanou", async () => {
+  await press("⋯ Další");
   await press("Změnit uložení…");
   await press("Vrátit do rodokmenu…");
   await el(containing("Do rodokmenu se uloží: 2 soubory"));

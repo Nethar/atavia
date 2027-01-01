@@ -202,6 +202,7 @@ test("správce souborů: odkazovaný soubor chybí a přepojí se", async () => 
   const linked = path.join(dir, "matrika.pdf");
   writeFileSync(linked, "%PDF-1.4 syntetický");
   await menu("Rodokmen", "Fotky a soubory");
+  await clickIn(inside(byText("Tabulka", "button")));
   await el(containing("Svatba", "td"));
 
   await pick([linked]);
