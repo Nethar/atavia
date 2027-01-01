@@ -1,5 +1,6 @@
 //! Seznam osob po generacích vzhledem ke zvolené osobě (jako „Seznam osob“
-//! v Ancestry 1), případně abecedně nebo chronologicky.
+//! v Ancestry 1), nebo všech osob najednou. Osoby jsou vždy podle abecedy, jiné
+//! řazení (klepnutím na sloupec) si udělá okno.
 
 use std::collections::{HashMap, VecDeque};
 
@@ -15,7 +16,6 @@ use super::data::{PersonInfo, TreeData};
 pub enum ListOrder {
     Generations,
     Alphabetical,
-    Chronological,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -25,8 +25,11 @@ pub struct ListPerson {
     pub sex: Sex,
     pub ident: String,
     pub birth: String,
+    /// Klíč pro řazení podle data ([`crate::date::GenDate::sort_key`]), `None` = datum není.
+    pub birth_sort: Option<i64>,
     pub birth_place: String,
     pub death: String,
+    pub death_sort: Option<i64>,
     pub death_place: String,
     pub residence: String,
     pub education: String,
@@ -35,7 +38,7 @@ pub struct ListPerson {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ListGroup {
-    /// „Generace rodičů“ apod.; u abecedního a chronologického seznamu prázdné.
+    /// „Generace rodičů“ apod.; u seznamu všech osob najednou prázdné.
     pub label: String,
     /// Generace vzhledem k hlavní osobě (+1 rodiče, −1 děti), `None` = mimo linii.
     pub generation: Option<i32>,
@@ -74,12 +77,14 @@ fn list_person(p: &PersonInfo) -> ListPerson {
         sex: p.sex,
         ident: p.ident.clone(),
         birth: p.birth.text.clone(),
+        birth_sort: p.birth.date.as_ref().and_then(|d| d.sort_key()),
         birth_place: p.birth.place.clone(),
         death: if p.death.text.is_empty() && p.deceased() {
             "?".into()
         } else {
             p.death.text.clone()
         },
+        death_sort: p.death.date.as_ref().and_then(|d| d.sort_key()),
         death_place: p.death.place.clone(),
         residence: p.residence.clone(),
         education: p.education.clone(),
@@ -148,27 +153,6 @@ impl Store {
                         persons: by_gen[&k].iter().map(|p| list_person(p)).collect(),
                     })
                     .collect()
-            }
-            (ListOrder::Chronological, _) => {
-                let key = |p: &PersonInfo| p.birth.date.as_ref().and_then(|d| d.sort_key());
-                let mut dated: Vec<&PersonInfo> =
-                    all.iter().copied().filter(|p| key(p).is_some()).collect();
-                dated.sort_by_key(|p| key(p));
-                let undated: Vec<&PersonInfo> =
-                    all.iter().copied().filter(|p| key(p).is_none()).collect();
-                let mut groups = vec![ListGroup {
-                    label: String::new(),
-                    generation: None,
-                    persons: dated.into_iter().map(list_person).collect(),
-                }];
-                if !undated.is_empty() {
-                    groups.push(ListGroup {
-                        label: tr!("generation.no_birth_date"),
-                        generation: None,
-                        persons: undated.into_iter().map(list_person).collect(),
-                    });
-                }
-                groups
             }
             _ => vec![ListGroup {
                 label: String::new(),

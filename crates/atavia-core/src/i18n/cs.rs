@@ -603,7 +603,6 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("generation.ancestors", "{n}. generace předků"),
     ("generation.descendants", "{n}. generace potomků"),
     ("generation.outside", "Osoby mimo linii"),
-    ("generation.no_birth_date", "Bez data narození"),
     // ── kalendář výročí ICS (pro Google, Outlook, Apple) ──
     // výchozí název kalendáře
     ("ics.calendar_name", "Výročí"),
