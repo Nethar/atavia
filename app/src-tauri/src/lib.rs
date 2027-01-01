@@ -1670,6 +1670,7 @@ pub fn run() {
             // ── Životopis a kniha rodu (features/biography.rs) ──
             features::biography::biography,
             features::biography::family_book_estimate,
+            features::biography::family_book_pages,
             features::biography::family_book_pdf,
             // ── Prameny a citace (features/sources.rs) ──
             features::sources::sources_list,

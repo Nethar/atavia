@@ -15,7 +15,7 @@ export const nativeMenus = typeof navigator !== "undefined" && /Mac/.test(naviga
 export const nativeShortcut = (e: KeyboardEvent) =>
   nativeMenus &&
   !e.altKey &&
-  ((e.metaKey && !e.ctrlKey && ["n", "o", ",", "z", "+", "=", "-", "0"].includes(e.key.toLowerCase())) ||
+  ((e.metaKey && !e.ctrlKey && ["n", "o", "p", ",", "z", "+", "=", "-", "0"].includes(e.key.toLowerCase())) ||
     // Zálohovat znovu
     (e.metaKey && !e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "s") ||
     (e.ctrlKey && !e.metaKey && !e.shiftKey && e.key.toLowerCase() === "w"));

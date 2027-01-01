@@ -268,13 +268,17 @@ pub fn generate_with(
     progress.store(Step::Media, 0, 1)?;
     let options = completed(options);
     let m = model::Model::build(store, &options)?;
+    let ids = thumbs::ids(&m);
     let mut scans = if options.source_scans {
-        scans::collect(store, &m)?
+        scans::collect(store, &m, ids.len(), progress)?
     } else {
         scans::Scans::default()
     };
+    if ids.is_empty() && scans.files.is_empty() {
+        progress.skip(Step::Media);
+    }
     // náhledy musí být hotové dřív než stránky, které na ně odkazují
-    let mut media = thumbs::load(store, &m, progress)?;
+    let mut media = thumbs::load(store, &m, &ids, scans.files.len(), progress)?;
     let mut files = pages::render(&m, &options, &scans, &media.thumbs, progress)?;
     files.append(&mut scans.files);
     files.append(&mut media.files);

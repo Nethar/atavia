@@ -7,12 +7,12 @@
   // souborů do rodokmenu.
   import { untrack } from "svelte";
   import ContextMenu, { type MenuItem } from "$lib/ContextMenu.svelte";
-  import { displayName } from "$lib/labels";
+  import { displayName, eventLabel } from "$lib/labels";
   import Modal from "$lib/Modal.svelte";
   import { fold, searchWords } from "$lib/peopleList";
   import type { Edited } from "$lib/types";
   import type { FeatureProps } from "../types";
-  import { entryOf, findMedia, ofPerson, yearGroups, type Entry, type MediaPerson } from "./gallery";
+  import { entryOf, findMedia, ofPerson, parseQuery, yearGroups, type Entry, type MediaPerson } from "./gallery";
   import { takeGalleryRequest } from "./galleryRequest";
   import { gx } from "./galleryTexts";
   import InsertMedia from "./InsertMedia.svelte";
@@ -38,6 +38,7 @@
     personsLabel,
     sizeLabel,
     type MediaItem,
+    type MediaOwners,
     type NewMedia,
   } from "./api";
   import { MEDIA_COLUMNS, nextSort, parseSort, sortMedia } from "./mediaSort";
@@ -46,7 +47,7 @@
 
   let all = $state<MediaItem[] | null>(null);
   /** Osoby a rok události podle média (co v seznamu není, nemá ani jedno). */
-  let owners = $state.raw(new Map<number, { persons: number[]; event_year: number | null }>());
+  let owners = $state.raw(new Map<number, MediaOwners>());
   let query = $state("");
   /** Jen soubory této osoby (okno otevřené z její karty). */
   let person = $state(takeGalleryRequest());
@@ -117,7 +118,8 @@
     missing: (m) => m.missing,
   };
 
-  const words = $derived(searchWords(query));
+  const search = $derived(parseQuery(query));
+  const words = $derived(searchWords(search.text));
   const people = $derived.by(() => {
     const used = new Set([...owners.values()].flatMap((o) => o.persons));
     const map = new Map<number, MediaPerson>();
@@ -130,14 +132,19 @@
   const entries = $derived(
     (all ?? []).map((m): Entry => {
       const o = owners.get(m.id);
-      return entryOf(m, (o?.persons ?? []).flatMap((id) => people.get(id) ?? []), o?.event_year ?? null);
+      return entryOf(
+        m,
+        (o?.persons ?? []).flatMap((id) => people.get(id) ?? []),
+        o?.event_year ?? null,
+        (o?.events ?? []).map((e) => ({ ...e, label: `${eventLabel(e.kind)} ${gx().alsoEvent[e.kind] ?? ""}` })),
+      );
     }),
   );
   const personName = $derived.by(() => {
     const p = person === null ? undefined : app.people.find((x) => x.id === person);
     return p ? displayName({ ...p, name: "", portrait: null }) : "";
   });
-  const found = $derived(findMedia(person === null ? entries : ofPerson(entries, person), words));
+  const found = $derived(findMedia(person === null ? entries : ofPerson(entries, person), words, search.ranges));
   const chosen = $derived(found.filter((e) => FILTERS[filter](e.m)));
   const groups = $derived(view === "gallery" ? yearGroups(chosen, entries.length, locale()) : []);
   const rows = $derived.by(() => {
@@ -280,7 +287,7 @@
     {/if}
     <div class="filters" role="tablist">
       {#each Object.keys(FILTERS) as key}
-        {#if key === "all" || counts[key] || (key === filter && words.length)}
+        {#if key === "all" || counts[key] || (key === filter && query.trim())}
           <button role="tab" class:on={filter === key} aria-selected={filter === key} onclick={() => (filter = key)}>
             {tx().filters[key]} <span class="muted">{counts[key]}</span>
           </button>
