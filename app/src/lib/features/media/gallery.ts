@@ -37,6 +37,15 @@ export function findMedia<E extends Entry<GalleryItem>>(all: E[], words: string[
   return exact.length ? exact : all.filter((e) => among(e.text, ...e.persons.map((p) => p.search)));
 }
 
+/** Jen soubory jedné osoby; u snímku s víc než dvěma lidmi je první, aby její jméno bylo vidět. */
+export function ofPerson<E extends Entry<GalleryItem>>(all: E[], id: number): E[] {
+  return all.flatMap((e) => {
+    const own = e.persons.find((p) => p.id === id);
+    if (!own) return [];
+    return [e.persons.length > 2 ? { ...e, persons: [own, ...e.persons.filter((p) => p !== own)] } : e];
+  });
+}
+
 /** Osoby tak, že hledaná je první (u fotky s mnoha lidmi se ukáže jen jedno jméno). */
 export function personsFirst(persons: MediaPerson[], words: string[]): MediaPerson[] {
   const hits = (p: MediaPerson) => words.filter((w) => p.search.includes(w)).length;

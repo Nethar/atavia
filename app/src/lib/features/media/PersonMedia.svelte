@@ -11,6 +11,7 @@
   import InsertMedia from "./InsertMedia.svelte";
   import MediaDetail from "./MediaDetail.svelte";
   import MediaThumb from "./MediaThumb.svelte";
+  import { gx } from "./galleryTexts";
   import { droppedOriginals, type Dropped } from "./photosDrop";
   import {
     api,
@@ -35,12 +36,15 @@
     onchanged,
     onerror,
     onselect,
+    ongallery,
   }: {
     card: PersonCard;
     people: PersonSummary[];
     onchanged: (edited: Edited<unknown>) => void;
     onerror: (message: string) => void;
     onselect: (id: number) => void;
+    /** Otevře okno Fotky a soubory s fotkami této osoby. */
+    ongallery?: () => void;
   } = $props();
 
   let items = $state<MediaItem[]>([]);
@@ -158,15 +162,8 @@
   <div class="head">
     <h2>{tx().personHeading}{items.length ? ` (${items.length})` : ""}</h2>
     <span class="spacer"></span>
-    {#if items.length > 1}
-      <select
-        bind:value={sort}
-        onchange={() => savePrefs({ sort })}
-        aria-label={tx().sortLabel}
-        title={tx().sortTitle}
-      >
-        {#each SORT_ORDERS as value}<option {value}>{tx().sorts[value]}</option>{/each}
-      </select>
+    {#if items.length && ongallery}
+      <button class="link" data-person-gallery onclick={ongallery} title={gx().openPerson}>{gx().gallery}</button>
     {/if}
     <button class="link" onclick={startInsert}>{tx().insertMore}</button>
     <button class="link" onclick={() => refused() || (assigning = true)} title={tx().fromTreeTitle}>{tx().fromTree}</button>
@@ -178,8 +175,22 @@
     <div class="drop">{tx().dropHere(person.name)}</div>
   {/if}
 
-  {#each groups as g (g.kind)}
-    {#if groups.length > 1}<div class="label">{kindPlural(g.kind)}</div>{/if}
+  {#each groups as g, i (g.kind)}
+    {#if groups.length > 1 || items.length > 1}
+      <div class="label">
+        <span>{kindPlural(g.kind)}</span>
+        {#if i === 0 && items.length > 1}
+          <select
+            bind:value={sort}
+            onchange={() => savePrefs({ sort })}
+            aria-label={tx().sortLabel}
+            title={tx().sortTitle}
+          >
+            {#each SORT_ORDERS as value}<option {value}>{tx().sorts[value]}</option>{/each}
+          </select>
+        {/if}
+      </div>
+    {/if}
     {#if g.kind === "file"}
       <ul class="files">
         {#each g.items as m (m.id)}
@@ -256,10 +267,10 @@
   .head h2 { white-space: nowrap; }
   .head :global(button) { white-space: nowrap; }
   .head h2 { margin: 0; font-size: 0.95rem; font-weight: 600; }
-  .head select { font-size: 0.8rem; padding: 0.1rem 0.3rem; }
   .spacer { flex: 1; }
   .link { border: none; background: transparent; color: var(--accent); padding: 0; font-size: 0.85rem; }
-  .label { font-size: 0.8rem; color: var(--muted); margin: 0.6rem 0 0.3rem; }
+  .label { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; font-size: 0.8rem; color: var(--muted); margin: 0.6rem 0 0.3rem; }
+  .label select { font-size: 0.8rem; padding: 0.1rem 0.3rem; }
   .drop { padding: 0.75rem; text-align: center; color: var(--accent); }
   .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: 0.6rem; }
   .tile { position: relative; }

@@ -3,6 +3,12 @@ import { localized, pluralCs, pluralPl } from "$lib/i18n";
 
 export const gx = localized({
   cs: {
+    /** Bublina u odkazu Galerie na kartě osoby. */
+    openPerson: "Všechny fotky a dokumenty této osoby ve velké galerii, i snímky u zápisů z pramenů",
+    /** Nad galerií otevřenou z karty osoby, za tím jméno. */
+    onlyPerson: "Jen soubory osoby",
+    /** Zruší výběr osoby. */
+    showAll: "Ukázat všechny",
     /** Pod fotkou s více lidmi: „Jan Novák a 6 dalších“. */
     andMore: (n: number) => `a ${n} ${pluralCs(n, "další", "další", "dalších")}`,
     /** Přepínač podoby okna: Galerie / Tabulka. */
@@ -20,6 +26,9 @@ export const gx = localized({
     shown: (n: number, total: number) => `${n} z ${total} ${pluralCs(total, "souboru", "souborů", "souborů")}`,
   },
   sk: {
+    openPerson: "Všetky fotky a dokumenty tejto osoby vo veľkej galérii, aj snímky pri zápisoch z prameňov",
+    onlyPerson: "Len súbory osoby",
+    showAll: "Ukázať všetky",
     andMore: (n) => `a ${n} ${pluralCs(n, "ďalší", "ďalší", "ďalších")}`,
     view: "Zobrazenie",
     gallery: "Galéria",
@@ -32,6 +41,9 @@ export const gx = localized({
     shown: (n, total) => `${n} z ${total} ${pluralCs(total, "súboru", "súborov", "súborov")}`,
   },
   en: {
+    openPerson: "All photos and documents of this person in the large gallery, including images attached to source records",
+    onlyPerson: "Only files of",
+    showAll: "Show all",
     andMore: (n) => `and ${n} more`,
     view: "View",
     gallery: "Gallery",
@@ -44,6 +56,9 @@ export const gx = localized({
     shown: (n, total) => `${n} of ${total} ${total === 1 ? "file" : "files"}`,
   },
   de: {
+    openPerson: "Alle Fotos und Dokumente dieser Person in der großen Galerie, auch Bilder bei Quelleneinträgen",
+    onlyPerson: "Nur Dateien von",
+    showAll: "Alle anzeigen",
     andMore: (n) => `und ${n} weitere`,
     view: "Ansicht",
     gallery: "Galerie",
@@ -56,6 +71,9 @@ export const gx = localized({
     shown: (n, total) => `${n} von ${total} ${total === 1 ? "Datei" : "Dateien"}`,
   },
   fr: {
+    openPerson: "Toutes les photos et tous les documents de cette personne dans la grande galerie, y compris les images des sources",
+    onlyPerson: "Seulement les fichiers de",
+    showAll: "Tout afficher",
     andMore: (n) => `et ${n} ${n > 1 ? "autres" : "autre"}`,
     view: "Affichage",
     gallery: "Galerie",
@@ -68,6 +86,9 @@ export const gx = localized({
     shown: (n, total) => `${n} sur ${total} ${total <= 1 ? "fichier" : "fichiers"}`,
   },
   pl: {
+    openPerson: "Wszystkie zdjęcia i dokumenty tej osoby w dużej galerii, także obrazy przy zapisach ze źródeł",
+    onlyPerson: "Tylko pliki osoby",
+    showAll: "Pokaż wszystkie",
     andMore: (n) => `i ${n} ${pluralPl(n, "inna osoba", "inne osoby", "innych osób")}`,
     view: "Widok",
     gallery: "Galeria",
@@ -80,6 +101,9 @@ export const gx = localized({
     shown: (n, total) => `${n} z ${total} ${pluralPl(total, "pliku", "plików", "plików")}`,
   },
   pt: {
+    openPerson: "Todas as fotografias e documentos desta pessoa na galeria grande, incluindo as imagens dos registos de fontes",
+    onlyPerson: "Apenas ficheiros de",
+    showAll: "Mostrar todos",
     andMore: (n) => `e mais ${n}`,
     view: "Vista",
     gallery: "Galeria",

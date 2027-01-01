@@ -12,7 +12,8 @@
   import { fold, searchWords } from "$lib/peopleList";
   import type { Edited } from "$lib/types";
   import type { FeatureProps } from "../types";
-  import { entryOf, findMedia, yearGroups, type Entry, type MediaPerson } from "./gallery";
+  import { entryOf, findMedia, ofPerson, yearGroups, type Entry, type MediaPerson } from "./gallery";
+  import { takeGalleryRequest } from "./galleryRequest";
   import { gx } from "./galleryTexts";
   import InsertMedia from "./InsertMedia.svelte";
   import MediaDetail from "./MediaDetail.svelte";
@@ -47,13 +48,19 @@
   /** Osoby a rok události podle média (co v seznamu není, nemá ani jedno). */
   let owners = $state.raw(new Map<number, { persons: number[]; event_year: number | null }>());
   let query = $state("");
+  /** Jen soubory této osoby (okno otevřené z její karty). */
+  let person = $state(takeGalleryRequest());
   let filter = $state("all");
   const SORT_KEY = "atavia.media.sort";
   let sort = $state(parseSort(localStorage.getItem(SORT_KEY)));
   $effect(() => localStorage.setItem(SORT_KEY, sort.desc ? `${sort.by} desc` : sort.by));
   const VIEW_KEY = "atavia.media.view";
-  let view = $state<"gallery" | "table">(localStorage.getItem(VIEW_KEY) === "table" ? "table" : "gallery");
-  $effect(() => localStorage.setItem(VIEW_KEY, view));
+  // odkaz Galerie na kartě osoby otevře vždy galerii a zapamatovanou volbu nemění
+  let view = $state<"gallery" | "table">(untrack(() => person) === null && localStorage.getItem(VIEW_KEY) === "table" ? "table" : "gallery");
+  function setView(v: "gallery" | "table") {
+    view = v;
+    localStorage.setItem(VIEW_KEY, v);
+  }
   let more = $state<{ x: number; y: number } | null>(null);
   let detail = $state<number | null>(null);
   /** Naposledy otevřený soubor a kam byl seznam posunutý, aby se z detailu vrátil na stejné místo. */
@@ -69,7 +76,7 @@
   });
   // jiný výběr začíná odshora
   $effect(() => {
-    void [query, filter, view];
+    void [query, filter, view, person];
     untrack(() => {
       if (scroller) scroller.scrollTop = 0;
     });
@@ -126,7 +133,11 @@
       return entryOf(m, (o?.persons ?? []).flatMap((id) => people.get(id) ?? []), o?.event_year ?? null);
     }),
   );
-  const found = $derived(findMedia(entries, words));
+  const personName = $derived.by(() => {
+    const p = person === null ? undefined : app.people.find((x) => x.id === person);
+    return p ? displayName({ ...p, name: "", portrait: null }) : "";
+  });
+  const found = $derived(findMedia(person === null ? entries : ofPerson(entries, person), words));
   const chosen = $derived(found.filter((e) => FILTERS[filter](e.m)));
   const groups = $derived(view === "gallery" ? yearGroups(chosen, entries.length, locale()) : []);
   const rows = $derived.by(() => {
@@ -241,8 +252,8 @@
       <!-- svelte-ignore a11y_autofocus -->
       <input type="search" bind:value={query} placeholder={gx().search} autofocus />
       <div class="seg" role="group" aria-label={gx().view}>
-        <button class:on={view === "gallery"} aria-pressed={view === "gallery"} onclick={() => (view = "gallery")}>{gx().gallery}</button>
-        <button class:on={view === "table"} aria-pressed={view === "table"} onclick={() => (view = "table")}>{gx().table}</button>
+        <button class:on={view === "gallery"} aria-pressed={view === "gallery"} onclick={() => setView("gallery")}>{gx().gallery}</button>
+        <button class:on={view === "table"} aria-pressed={view === "table"} onclick={() => setView("table")}>{gx().table}</button>
       </div>
       {#if all?.length && !treeFile.readOnly}
         <button
@@ -259,6 +270,12 @@
       <div class="lost">
         <span>{missingFolder ? placeTx().missingFrom(missing, fileName(missingFolder)) : placeTx().missing(missing)}</span>
         <button onclick={() => locateMissing(app)}>{placeTx().find}</button>
+      </div>
+    {/if}
+    {#if person !== null}
+      <div class="person">
+        <span>{gx().onlyPerson} <strong>{personName || t().common.noName}</strong></span>
+        <button onclick={() => (person = null)}>{gx().showAll}</button>
       </div>
     {/if}
     <div class="filters" role="tablist">
@@ -360,6 +377,8 @@
   .seg button.on { background: var(--panel); border-color: var(--border-strong); color: var(--accent); font-weight: 600; box-shadow: var(--shadow-sm); }
   .toolbar { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.6rem; }
   .toolbar input { flex: 1 1 14rem; }
+  .person { display: flex; flex-wrap: wrap; gap: 0.3rem 0.75rem; align-items: center; margin-bottom: 0.6rem; }
+  .person button { padding: 0; border: none; background: none; box-shadow: none; color: var(--accent); }
   .filters { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-bottom: 0.6rem; }
   .filters button { font-size: 0.8rem; padding: 0.2rem 0.55rem; border-radius: 1rem; }
   .filters button.on { border-color: var(--accent); color: var(--accent); }
