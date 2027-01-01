@@ -66,6 +66,10 @@ export const tx = localized({
 
 export const itemTexts = localized<ItemTexts>({
   cs: {
+    gallery: {
+      title: "Všechny fotky pěkně pohromadě",
+      text: "V nabídce Rodokmen → Fotky a soubory najdete velké náhledy seřazené podle let a pod každým jména lidí, ke kterým patří. Stačí napsat jméno a uvidíte všechny fotky i dokumenty toho člověka.",
+    },
     coverage: {
       title: "Kolik předků už znáte",
       text: "Tlačítko Pokrytí ve vějíři ukáže plnou barvou předky, které už znáte, světle ty, které ještě hledáte, a šrafovaně místa, kde to dál nejde. Vedle vidíte, kolik jich v každé generaci zbývá.",
@@ -80,6 +84,10 @@ export const itemTexts = localized<ItemTexts>({
     },
   },
   sk: {
+    gallery: {
+      title: "Všetky fotky pekne pohromade",
+      text: "V ponuke Rodokmeň → Fotky a súbory nájdete veľké náhľady zoradené podľa rokov a pod každým mená ľudí, ku ktorým patria. Stačí napísať meno a uvidíte všetky fotky aj dokumenty toho človeka.",
+    },
     coverage: {
       title: "Koľko predkov už poznáte",
       text: "Tlačidlo Pokrytie vo vejári ukáže plnou farbou predkov, ktorých už poznáte, svetlo tých, ktorých ešte hľadáte, a šrafovane miesta, kde to ďalej nejde. Vedľa vidíte, koľko ich v každej generácii zostáva.",
@@ -94,6 +102,10 @@ export const itemTexts = localized<ItemTexts>({
     },
   },
   en: {
+    gallery: {
+      title: "All your photos in one place",
+      text: "Tree → Photos and files now shows large previews arranged by year, with the names of the people they belong to underneath. Just type a name to see all of that person’s photos and documents.",
+    },
     coverage: {
       title: "How many ancestors you already know",
       text: "The Coverage button in the fan chart shows the ancestors you know in full colour, those still to be found in a pale shade, and hatches the places where the line cannot continue. Next to it you see how many are left in each generation.",
@@ -108,6 +120,10 @@ export const itemTexts = localized<ItemTexts>({
     },
   },
   de: {
+    gallery: {
+      title: "Alle Fotos schön beisammen",
+      text: "Unter Stammbaum → Fotos und Dateien finden Sie große Vorschaubilder nach Jahren geordnet, darunter die Namen der Personen, zu denen sie gehören. Geben Sie einen Namen ein, und Sie sehen alle Fotos und Dokumente dieser Person.",
+    },
     coverage: {
       title: "Wie viele Vorfahren Sie schon kennen",
       text: "Die Schaltfläche Abdeckung im Fächer zeigt bekannte Vorfahren in voller Farbe, noch gesuchte blass und schraffiert die Stellen, an denen die Linie endet. Daneben sehen Sie, wie viele in jeder Generation noch fehlen.",
@@ -122,6 +138,10 @@ export const itemTexts = localized<ItemTexts>({
     },
   },
   pl: {
+    gallery: {
+      title: "Wszystkie zdjęcia w jednym miejscu",
+      text: "W menu Drzewo → Zdjęcia i pliki znajdziesz duże podglądy ułożone według lat, a pod każdym imiona i nazwiska osób, których dotyczy. Wystarczy wpisać nazwisko, aby zobaczyć wszystkie zdjęcia i dokumenty tej osoby.",
+    },
     coverage: {
       title: "Ilu przodków już znasz",
       text: "Przycisk Pokrycie w wachlarzu pokazuje pełnym kolorem przodków, których już znasz, jasno tych, których jeszcze szukasz, a kreskowaniem miejsca, gdzie dalej się nie da. Obok widać, ilu brakuje w każdym pokoleniu.",
@@ -136,6 +156,10 @@ export const itemTexts = localized<ItemTexts>({
     },
   },
   fr: {
+    gallery: {
+      title: "Toutes vos photos réunies",
+      text: "Le menu Arbre → Photos et fichiers présente de grands aperçus classés par année, avec dessous le nom des personnes concernées. Tapez un nom pour voir toutes les photos et tous les documents de cette personne.",
+    },
     coverage: {
       title: "Combien d’ancêtres vous connaissez déjà",
       text: "Le bouton Couverture de l’éventail montre en couleur vive les ancêtres connus, en clair ceux qui restent à trouver et en hachuré les lignées sans suite. À côté, vous voyez combien il en manque à chaque génération.",
@@ -150,6 +174,10 @@ export const itemTexts = localized<ItemTexts>({
     },
   },
   pt: {
+    gallery: {
+      title: "Todas as fotografias num só lugar",
+      text: "Em Árvore → Fotografias e ficheiros encontra grandes miniaturas ordenadas por anos e, por baixo de cada uma, os nomes das pessoas a que pertence. Basta escrever um nome para ver todas as fotografias e documentos dessa pessoa.",
+    },
     coverage: {
       title: "Quantos antepassados já conhece",
       text: "O botão Cobertura no leque mostra a cor cheia os antepassados que já conhece, a cor clara os que ainda procura e a tracejado os lugares onde a linha não continua. Ao lado vê quantos faltam em cada geração.",
