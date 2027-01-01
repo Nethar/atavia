@@ -3,8 +3,8 @@ name: Testy ovládání
 # Skutečná aplikace řízená přes WebDriver (tauri-driver): klikání v oknech
 # jako uživatel. Na macOS WebDriver pro WKWebView není, Linux a Windows stačí.
 # U PR neběží: na Linuxu je pouští .github/scripts/e2e-all.sh v cloudovém vlákně. Tady běží
-# Windows, a to při každém vydání (volá ho nightly.yml) a ručně na větvi, která mění práci
-# se soubory nebo se systémem. Volba „linux“ přidá i Linux.
+# Windows: ručně na main před vydáním (společně pro všechny nové změny; co neprošlo tam, pustí
+# při vydání nightly.yml) a ručně na větvi, která mění ukládání, zálohy, aktualizace nebo instalátor. Volba „linux“ přidá i Linux.
 on:
   workflow_dispatch:
     inputs:

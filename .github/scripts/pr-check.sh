@@ -78,8 +78,10 @@ if [ -n "$program" ]; then
   echo "→ Mění se program, ještě testy ovládání (napřed npm --prefix app run e2e:build):"
   if [ "$all" ]; then echo "   .github/scripts/e2e-all.sh"; else echo "   .github/scripts/e2e-all.sh $(echo "$tests" | sort -u | tr '\n' ' ')"; fi
 fi
-if changed '^(crates/atavia-core/src/(media/|folder_export|store|safety|outside|savepoint|open_marker|lock|sqlite)|app/src-tauri/)'; then
-  echo "→ Mění se práce se soubory nebo se systémem: před spojením pustit na větvi i workflow Testy ovládání (Windows):"
+# Windows hned jen u toho, co se tam chová jinak (ukládání, zálohy, zámky, cesty, aktualizace, instalátor).
+# Ostatní ověří společný běh na main před vydáním.
+if changed '^(crates/atavia-core/src/(safety|outside|savepoint|open_marker|lock|sqlite|folder_export|media/(place|paths))|app/src-tauri/(Cargo\.toml|tauri\.conf\.json|nsis/|portable/|src/features/(open_marker|portable|updates|system|lock|folder_export|tree_copy|media_place)\.rs))'; then
+  echo "→ Mění se ukládání, zálohy, aktualizace nebo instalátor: těsně před spojením pustit jednou na větvi i workflow Testy ovládání (Windows):"
   echo "   gh api -X POST repos/nethar/atavia/actions/workflows/e2e.yml/dispatches -f ref=$(git rev-parse --abbrev-ref HEAD)"
 fi
 [ ${#failed[@]} = 0 ] && echo "Všechno v pořádku." || { printf 'Neprošlo: %s\n' "${failed[@]}"; exit 1; }

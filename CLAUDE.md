@@ -31,8 +31,11 @@
      a web jsou hotové hned, Rust jen při změně Rustu) a na konci vypíše, které testy ovládání pustit,
   3. testy ovládání pustit přesně podle toho výpisu přes `.github/scripts/e2e-all.sh` (změna v jedné funkci = její testy
      a základní průchod, zásah do společných částí = celá sada, asi 12 minut). Nahodilý pád se má najít a opravit,
-  4. mění-li se práce se soubory nebo se systémem, skript navrhne i testy na Windows (workflow Testy ovládání na větvi).
-     Jinak se workflow ručně nepouštějí a zkušební workflow (hlavně na macOS) jen po dohodě se správcem.
+  4. mění-li se ukládání, zálohy, aktualizace nebo instalátor, skript navrhne i testy na Windows (workflow Testy ovládání
+     na větvi): pustit jednou, těsně před spojením. Ostatní změny ověří na Windows jeden společný běh na `main` před vydáním
+     (`gh api -X POST repos/nethar/atavia/actions/workflows/e2e.yml/dispatches -f ref=main`), který se pouští, když je
+     seznam změn k vydání hotový; workflow Vydání ho uzná, pokud od něj nepřibyla změna programu. Po pádu se opakuje jen
+     spadlá část (`…/actions/runs/<číslo>/rerun-failed-jobs`). Jinak se workflow ručně nepouštějí a zkušební workflow (hlavně na macOS) jen po dohodě se správcem.
   PR se spojuje, když tohle prošlo; výsledek (co běželo) se napíše do popisu PR.
 
 ## Paralelní vývoj
