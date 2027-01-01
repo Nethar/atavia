@@ -1,4 +1,4 @@
-// Texty u záloh v okně Zálohy rodokmenu: v čem se záloha liší od dnešního rodokmenu.
+// Texty u záloh (okno Historie a zálohy) a hlášky o chybějícím souboru: v čem se záloha liší od dnešního rodokmenu.
 // Části se spojují čárkou do jedné věty: „o 12 osob méně, 3 osoby upravené“. „Méně“ a „více“
 // je vždy z pohledu zálohy.
 import { localized, pluralCs, pluralPl } from "$lib/i18n";
@@ -22,6 +22,20 @@ export const tx = localized({
     onlySmall: "jen drobné rozdíly, osoby jsou stejné",
     otherPassword: "nejde porovnat, má jiné heslo",
     unreadable: "nejde přečíst",
+    /** Výběr, čí zálohy se ukážou. */
+    tree: "Rodokmen",
+    option: (name: string, date: string) => `${name} (poslední záloha ${date})`,
+    /** Nadpis okna systému: záloha rodokmenu, jehož původní místo program nezná. */
+    placeTitle: "Kam rodokmen ze zálohy uložit",
+    none: "Zatím žádné zálohy nejsou.",
+    /** Otevřený rodokmen zálohy nemá, jiné ano. */
+    renamed: "Zálohy z doby, než se soubor přejmenoval nebo přesunul, najdete nahoře pod původním názvem.",
+    /** Hláška, když soubor rodokmenu chybí. */
+    missingTitle: (file: string) => `Soubor ${file} na svém místě není`,
+    missingText:
+      "Pokud jste ho přesunuli nebo přejmenovali, najděte ho. Pokud je na odpojeném disku, připojte ho a otevřete rodokmen znovu. Smazaný rodokmen jde vrátit ze zálohy.",
+    missingBackup: (date: string) => `Poslední záloha je z ${date}.`,
+    find: "Najít soubor…",
   },
   sk: {
     hint: "Pri každej zálohe je napísané, v čom sa líši od dnešného stavu.",
@@ -38,6 +52,16 @@ export const tx = localized({
     onlySmall: "len drobné rozdiely, osoby sú rovnaké",
     otherPassword: "nedá sa porovnať, má iné heslo",
     unreadable: "nedá sa prečítať",
+    tree: "Rodokmeň",
+    option: (name, date) => `${name} (posledná záloha ${date})`,
+    placeTitle: "Kam rodokmeň zo zálohy uložiť",
+    none: "Zatiaľ nie sú žiadne zálohy.",
+    renamed: "Zálohy z času pred premenovaním alebo presunutím súboru nájdete hore pod pôvodným názvom.",
+    missingTitle: (file) => `Súbor ${file} na svojom mieste nie je`,
+    missingText:
+      "Ak ste ho presunuli alebo premenovali, nájdite ho. Ak je na odpojenom disku, pripojte ho a otvorte rodokmeň znova. Zmazaný rodokmeň sa dá vrátiť zo zálohy.",
+    missingBackup: (date) => `Posledná záloha je z ${date}.`,
+    find: "Nájsť súbor…",
   },
   en: {
     hint: "Each backup shows how it differs from the tree as it is now.",
@@ -54,6 +78,16 @@ export const tx = localized({
     onlySmall: "only small differences, the people are the same",
     otherPassword: "cannot be compared, it has a different password",
     unreadable: "cannot be read",
+    tree: "Family tree",
+    option: (name, date) => `${name} (last backup ${date})`,
+    placeTitle: "Where to save the restored family tree",
+    none: "There are no backups yet.",
+    renamed: "Backups made before the file was renamed or moved are listed above under its original name.",
+    missingTitle: (file) => `The file ${file} is not where it was`,
+    missingText:
+      "If you moved or renamed it, locate it. If it is on a disconnected drive, connect the drive and open the tree again. A deleted tree can be restored from a backup.",
+    missingBackup: (date) => `The last backup is from ${date}.`,
+    find: "Locate the file…",
   },
   de: {
     hint: "Bei jeder Sicherung steht, worin sie sich vom heutigen Stand unterscheidet.",
@@ -70,6 +104,16 @@ export const tx = localized({
     onlySmall: "nur kleine Unterschiede, die Personen sind gleich",
     otherPassword: "kein Vergleich möglich, anderes Passwort",
     unreadable: "nicht lesbar",
+    tree: "Stammbaum",
+    option: (name, date) => `${name} (letzte Sicherung ${date})`,
+    placeTitle: "Wo der wiederhergestellte Stammbaum gespeichert wird",
+    none: "Es gibt noch keine Sicherungen.",
+    renamed: "Sicherungen aus der Zeit vor dem Umbenennen oder Verschieben der Datei finden Sie oben unter dem ursprünglichen Namen.",
+    missingTitle: (file) => `Die Datei ${file} ist nicht mehr an ihrem Platz`,
+    missingText:
+      "Wenn Sie sie verschoben oder umbenannt haben, suchen Sie sie. Liegt sie auf einem getrennten Laufwerk, schließen Sie es an und öffnen Sie den Stammbaum erneut. Ein gelöschter Stammbaum lässt sich aus einer Sicherung wiederherstellen.",
+    missingBackup: (date) => `Die letzte Sicherung ist vom ${date}.`,
+    find: "Datei suchen…",
   },
   pl: {
     hint: "Przy każdej kopii widać, czym różni się od obecnego stanu.",
@@ -86,6 +130,16 @@ export const tx = localized({
     onlySmall: "tylko drobne różnice, osoby są takie same",
     otherPassword: "nie można porównać, ma inne hasło",
     unreadable: "nie można odczytać",
+    tree: "Drzewo",
+    option: (name, date) => `${name} (ostatnia kopia ${date})`,
+    placeTitle: "Gdzie zapisać przywrócone drzewo",
+    none: "Nie ma jeszcze kopii zapasowych.",
+    renamed: "Kopie sprzed zmiany nazwy lub przeniesienia pliku znajdziesz u góry pod pierwotną nazwą.",
+    missingTitle: (file) => `Pliku ${file} nie ma na swoim miejscu`,
+    missingText:
+      "Jeśli plik został przeniesiony lub ma inną nazwę, odszukaj go. Jeśli jest na odłączonym dysku, podłącz dysk i otwórz drzewo ponownie. Usunięte drzewo można przywrócić z kopii zapasowej.",
+    missingBackup: (date) => `Ostatnia kopia pochodzi z ${date}.`,
+    find: "Znajdź plik…",
   },
   fr: {
     hint: "Chaque sauvegarde indique en quoi elle diffère de l’état actuel.",
@@ -102,6 +156,16 @@ export const tx = localized({
     onlySmall: "seulement de petites différences, les personnes sont identiques",
     otherPassword: "comparaison impossible, mot de passe différent",
     unreadable: "illisible",
+    tree: "Arbre",
+    option: (name, date) => `${name} (dernière sauvegarde : ${date})`,
+    placeTitle: "Où enregistrer l’arbre restauré",
+    none: "Il n’y a pas encore de sauvegarde.",
+    renamed: "Les sauvegardes antérieures au changement de nom ou d’emplacement du fichier se trouvent en haut, sous son nom d’origine.",
+    missingTitle: (file) => `Le fichier ${file} n’est plus à sa place`,
+    missingText:
+      "Si vous l’avez déplacé ou renommé, recherchez-le. S’il se trouve sur un disque débranché, branchez-le et rouvrez l’arbre. Un arbre supprimé peut être restauré depuis une sauvegarde.",
+    missingBackup: (date) => `La dernière sauvegarde date du ${date}.`,
+    find: "Rechercher le fichier…",
   },
   pt: {
     hint: "Cada cópia de segurança indica em que difere do estado atual.",
@@ -118,5 +182,15 @@ export const tx = localized({
     onlySmall: "só pequenas diferenças, as pessoas são as mesmas",
     otherPassword: "não é possível comparar, tem outra palavra-passe",
     unreadable: "não é possível ler",
+    tree: "Árvore",
+    option: (name, date) => `${name} (última cópia ${date})`,
+    placeTitle: "Onde guardar a árvore restaurada",
+    none: "Ainda não há cópias de segurança.",
+    renamed: "As cópias anteriores à mudança de nome ou de local do ficheiro estão em cima, com o nome original.",
+    missingTitle: (file) => `O ficheiro ${file} não está no seu lugar`,
+    missingText:
+      "Se o moveu ou mudou de nome, localize-o. Se estiver num disco desligado, ligue-o e abra a árvore novamente. Uma árvore eliminada pode ser restaurada a partir de uma cópia de segurança.",
+    missingBackup: (date) => `A última cópia é de ${date}.`,
+    find: "Localizar o ficheiro…",
   },
 });

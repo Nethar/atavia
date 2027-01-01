@@ -80,7 +80,10 @@ export const cs = {
     export: "Exportovat",
     // dříve tlačítko „O rodokmenu“: název, autor, poznámka a souhrn rodokmenu
     treeInfo: "Údaje o rodokmenu",
-    history: "Historie změn…",
+    // okno se záložkami Změny a Zálohy
+    history: "Historie a zálohy…",
+    // Soubor: totéž okno na záložce Zálohy, jde i bez otevřeného rodokmenu
+    restore: "Obnovit ze zálohy…",
     settings: "Nastavení…",
     undo: "Zpět",
     redo: "Znovu",
@@ -249,16 +252,11 @@ export const cs = {
 
   /** Stránka O rodokmenu. */
   info: {
-    tree: "Rodokmen",
     people: "Osoby",
     families: "Rodiny",
     events: "Události",
     media: "Fotky, dokumenty a portréty",
-    groups: "Skupiny",
     file: "Soubor",
-    saveAs: "Uložit jako…",
-    backups: "Zálohy…",
-    historyDialog: "Historie změn…",
     fromGedcom: "Načteno z GEDCOM",
     fromLegacy: "Převod ze staré verze",
     /** „Formát GEDCOM 5.5.1, vytvořil program Gramps 5.2.“ */
@@ -504,7 +502,6 @@ export const cs = {
     textFilter: "Text",
     /** Údaje o rodokmenu (stránka O rodokmenu). */
     treeInfoTitle: "Údaje o rodokmenu",
-    edit: "Upravit",
     infoName: "Název",
     infoNamePlaceholder: "např. Rodokmen rodu Novákových",
     infoAuthor: "Autor",
@@ -514,9 +511,10 @@ export const cs = {
     /** Lidé, kteří s rodokmenem pomáhali. */
     infoCoworkers: "Spolupracovali",
     infoNote: "Další údaje",
-    infoEmpty: "Zatím nevyplněno. Můžete doplnit název, autora a další údaje.",
     /** Historie změn. */
-    historyTitle: "Historie změn",
+    historyTitle: "Historie a zálohy",
+    historyTab: "Změny",
+    backupsTab: "Zálohy",
     historyHint:
       "Kliknutím na úpravu se ukáže, co se při ní změnilo. Úpravy od otevření rodokmenu (až 500) jde vrátit; vrácené zůstanou nahoře přeškrtnuté a jde je obnovit, dokud neprovedete novou změnu. Z dřívější práce je tu posledních 500 úprav, ty už jde jen prohlížet.",
     /** Navazuje na historyHint; přenosná verze zálohy nedělá, tam se neukáže. */
@@ -532,13 +530,13 @@ export const cs = {
     historyForward: (n: number) => `Znovu provedeno ${n} ${pluralCs(n, "krok", "kroky", "kroků")}`,
     /** Zálohy. */
     damagedTitle: "Rodokmen je poškozený",
-    backupsTitle: "Zálohy rodokmenu",
+    /** Okno jen se zálohami (bez otevřeného rodokmenu). */
+    backupsTitle: "Obnovení ze zálohy",
     damagedText: (file: string) =>
       `Soubor ${file} nejde bezpečně otevřít, je poškozený. Obnovte ho prosím ze zálohy. Poškozený soubor se neztratí, odloží se mezi zálohy.`,
     backupsHint:
       "Program zálohuje rodokmen při každém otevření a během práce každých 15 minut. Drží posledních 10 záloh a k tomu jednu zálohu z každého z posledních 30 dnů.",
     noBackups: "Pro tento rodokmen zatím žádné zálohy nejsou.",
-    newest: "(nejnovější)",
     restore: "Obnovit",
     backupPassword: (date: string) => `Záloha z ${date} je chráněná heslem. Zadejte heslo, které rodokmen měl v době zálohy.`,
     wrongBackupPassword: "Heslo k záloze není správné.",

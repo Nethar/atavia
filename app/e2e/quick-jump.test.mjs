@@ -84,5 +84,5 @@ test("rychlý skok najde funkci podle běžného slova", async () => {
   await find("vytisknout", "Tisk stromu…");
   await find("exportovat", "GEDCOM…");
   await find("spojování rodokmenů", "Přidat z GEDCOM nebo jiného rodokmenu…");
-  await find("historie", "Historie změn…");
+  await find("historie", "Historie a zálohy…");
 });

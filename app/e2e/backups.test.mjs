@@ -1,10 +1,10 @@
 // Zálohy rodokmenu: u každé je vidět, v čem se liší od dnešního stavu.
 import { after, test } from "node:test";
 import { spawn } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { assert, byText, containing, driver, el, exe, inModal, menu, useApp } from "./helpers.mjs";
+import { assert, By, byText, click, containing, driver, el, exe, gone, inModal, menu, useApp } from "./helpers.mjs";
 
 const dir = mkdtempSync(path.join(os.tmpdir(), "atavia-e2e-zalohy-"));
 const file = path.join(dir, "Rodina.atavia");
@@ -29,9 +29,8 @@ const person = (given) => ({
 });
 const backups = () => call("list_backups", { path: file });
 const diffs = async () => {
-  await menu("Rodokmen", "Údaje o rodokmenu");
-  await (await el(byText("Zálohy…", "button"))).click();
-  await el(byText("Zálohy rodokmenu", "h2"));
+  await menu("Rodokmen", "Historie a zálohy…");
+  await (await inModal(byText("Zálohy", "button"))).click();
   return driver.wait(async () => {
     const texts = await driver.executeScript(
       "return [...document.querySelectorAll('[aria-modal] .diff')].map((e) => e.textContent.trim())",
@@ -43,6 +42,7 @@ const diffs = async () => {
 useApp();
 
 after(async () => {
+  await driver?.executeScript("localStorage.removeItem('recentFiles'); delete window.__treeSave;").catch(() => {});
   await call("close_tree").catch(() => {});
   rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
 });
@@ -69,4 +69,49 @@ test("u zálohy je napsané, kolik osob v ní chybí a kolik je jiných", async 
   const [good] = await backups();
   writeFileSync(good.path.replace(/\d{4}-\d\d-\d\d /, "2020-01-01 "), "nic");
   assert.deepEqual(await diffs(), ["o 2 osoby méně, 1 osoba upravená", "nejde přečíst"]);
+});
+
+const missing = containing("Soubor Rodina.atavia na svém místě není", "strong");
+
+test("smazaný rodokmen program po spuštění ohlásí a vrátí ze zálohy", async () => {
+  await (await inModal(byText("Zavřít", "button"))).click();
+  await call("close_tree");
+  // ve složce nesmí zůstat poškozená záloha z předchozího testu jako nejnovější
+  const now = await driver.wait(async () => { const b = await backups(); return b.length > 1 && b; }, 10000);
+  rmSync(now.at(-1).path);
+  rmSync(file);
+  await driver.navigate().refresh();
+  await el(missing);
+  await el(byText("Rodina", "strong"));
+  assert.ok(!existsSync(file), "chybějící soubor se nesmí založit prázdný");
+  await click(By.css(".missing button.primary"));
+  await el(By.css('[aria-modal][aria-label="Obnovení ze zálohy"]'));
+  assert.equal((await driver.findElements(By.css("[role=tab]"))).length, 0, "bez rodokmenu nejsou záložky");
+  await (await inModal(byText("Obnovit", "button"))).click();
+  await gone(By.css("[aria-modal]"));
+  await el(containing("Zálohový", "h1"), 20000);
+  assert.ok(existsSync(file));
+  assert.equal((await driver.findElements(missing)).length, 0);
+});
+
+test("zálohy přejmenovaného rodokmenu jdou najít pod původním názvem", async () => {
+  await call("close_tree");
+  const renamed = path.join(dir, "Nový název.atavia");
+  renameSync(file, renamed);
+  await driver.executeScript("localStorage.setItem('recentFiles', '[]')");
+  await driver.navigate().refresh();
+  await el(byText("Nový rodokmen", "button"));
+  spawn(exe, [renamed], { stdio: "ignore" });
+  await el(containing("Zálohový", "h1"), 20000);
+  await driver.wait(async () => (await call("list_backups", { path: renamed })).length > 0, 10000);
+
+  await menu("Soubor", "Obnovit ze zálohy…");
+  await el(By.css('[aria-modal] [role=tab][aria-selected=true][data-tab=backups]'));
+  await click(By.xpath("//*[@aria-modal]//select/option[starts-with(normalize-space(.), 'Rodina (')]"));
+  const copy = path.join(dir, "Obnovený.atavia");
+  await driver.executeScript("window.__treeSave = arguments[0]", copy);
+  await (await inModal(byText("Obnovit", "button"))).click();
+  await gone(By.css("[aria-modal]"));
+  await el(byText("Obnovený", "button"), 20000);
+  assert.ok(existsSync(copy) && existsSync(renamed) && !existsSync(file));
 });

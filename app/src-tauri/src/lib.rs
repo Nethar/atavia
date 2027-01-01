@@ -350,6 +350,18 @@ fn list_backups(path: String, app: tauri::AppHandle) -> Vec<atavia_core::safety:
         .unwrap_or_default()
 }
 
+/// Zálohy všech rodokmenů, i těch, které už na svém místě nejsou. `known` = cesty, které si okno pamatuje.
+#[tauri::command(async)]
+fn list_all_backups(
+    known: Vec<PathBuf>,
+    app: tauri::AppHandle,
+) -> Vec<atavia_core::safety::TreeBackups> {
+    features::backup_diff::forget();
+    backups_root(&app)
+        .map(|root| atavia_core::safety::Backups::all(&root, &known))
+        .unwrap_or_default()
+}
+
 /// Obnoví rodokmen ze zálohy (současný soubor se odloží mezi zálohy) a otevře ho.
 #[tauri::command]
 fn restore_backup(
@@ -361,6 +373,15 @@ fn restore_backup(
 ) -> Result<TreeOverview, UiError> {
     let root = backups_root(&app).ok_or_else(no_tree)?;
     let target = PathBuf::from(&path);
+    let backup = PathBuf::from(backup);
+    // záloha může patřit i jinému rodokmenu (přejmenovanému, smazanému), ale vždy je ve složce záloh
+    let source = backup
+        .parent()
+        .filter(|dir| dir.parent() == Some(root.as_path()))
+        .and_then(atavia_core::safety::Backups::from_dir)
+        .ok_or_else(no_tree)?;
+    // otevřený rodokmen se vymění, i když se obnovuje jiný
+    features::last_person::write_open(&state);
     // do souboru jen pro čtení zálohu vrátit nejde; otevřený rodokmen přitom zůstane otevřený
     if target.exists() && !atavia_core::safety::is_writable(&target) {
         return Err(atavia_core::StoreError::ReadOnly.into());
@@ -382,8 +403,9 @@ fn restore_backup(
     }
     let password = password.as_deref().filter(|p| !p.is_empty());
     wait_for_backup();
-    atavia_core::safety::Backups::new(&root, &target).restore(
-        Path::new(&backup),
+    source.restore_as(
+        &atavia_core::safety::Backups::new(&root, &target),
+        &backup,
         &target,
         password,
     )?;
@@ -399,13 +421,13 @@ fn restore_backup(
     Ok(result)
 }
 
-/// Otevře složku se zálohami rodokmenu ve správci souborů.
+/// Otevře ve správci souborů složku se zálohami rodokmenu, bez `dir` složku všech záloh.
 #[tauri::command]
-fn open_backups_folder(path: String, app: tauri::AppHandle) -> Result<(), UiError> {
+fn open_backups_folder(dir: Option<PathBuf>, app: tauri::AppHandle) -> Result<(), UiError> {
     let root = backups_root(&app).ok_or_else(no_tree)?;
-    let dir = atavia_core::safety::Backups::new(&root, Path::new(&path))
-        .dir()
-        .to_path_buf();
+    let dir = dir
+        .filter(|d| d.parent() == Some(root.as_path()))
+        .unwrap_or(root);
     std::fs::create_dir_all(&dir).map_err(|e| UiError {
         code: "error",
         message: e.to_string(),
@@ -1475,6 +1497,7 @@ pub fn run() {
             delete_union,
             move_union,
             list_backups,
+            list_all_backups,
             restore_backup,
             open_backups_folder,
             features::backup_diff::backup_diff,

@@ -29,9 +29,11 @@
   import CardName from "$lib/features/card-name/CardName.svelte";
   import PersonEditor from "$lib/PersonEditor.svelte";
   import SettingsDialog from "$lib/SettingsDialog.svelte";
-  import BackupsDialog from "$lib/BackupsDialog.svelte";
-  import HistoryDialog from "$lib/HistoryDialog.svelte";
-  import TreeInfoPanel from "$lib/TreeInfoPanel.svelte";
+  import HistoryAndBackups from "$lib/features/backups/HistoryAndBackups.svelte";
+  import MissingFile from "$lib/features/backups/MissingFile.svelte";
+  import type { BackupsTab } from "$lib/features/backups/backups";
+  import HistoryPane from "$lib/features/history/HistoryPane.svelte";
+  import TreeInfoDialog from "$lib/TreeInfoDialog.svelte";
   import { insertSnippet } from "$lib/snippets";
   import MenuBar from "$lib/menu/MenuBar.svelte";
   import { buildMenus } from "$lib/menu/layout";
@@ -91,11 +93,9 @@
   import { handleClose, saveBeforeClosing, switchTree } from "$lib/leave";
   import { saveTreeCopy } from "$lib/features/tree-copy/treeCopy";
   import { tx as copyTx } from "$lib/features/tree-copy/texts";
-  import ImportWarnings from "$lib/ImportWarnings.svelte";
   import { readOnlyNote, treeFile } from "$lib/readOnly.svelte";
   import LockBar from "$lib/features/tree-lock/LockBar.svelte";
   import SmallCopyBar from "$lib/features/small-copy/SmallCopyBar.svelte";
-  import LockToggle from "$lib/features/tree-lock/LockToggle.svelte";
   import TreeName from "$lib/features/tree-name/TreeName.svelte";
   import { shownWithoutName } from "$lib/features/tree-name/name";
   import { watchProblems } from "$lib/problems";
@@ -135,6 +135,7 @@
   let query = $state("");
   let selected = $state<number | null>(null);
   let card = $state<PersonCard | null>(null);
+  /** Okno Údaje o rodokmenu. */
   let showInfo = $state(false);
   let view = $state<"card" | "tree" | "views">("card");
   /** Otevřené uložené zobrazení. */
@@ -155,6 +156,8 @@
     historyPos = -1;
     selected = null;
     showInfo = false;
+    backups = null;
+    missing = null;
     query = "";
   }
   // Historie procházení pro tlačítka Zpět a Vpřed.
@@ -399,7 +402,7 @@
     }
     tree = null;
     openFeature = null;
-    historyOpen = false;
+    backups = null;
     passwordFor = null;
     currentView = null;
     history = [];
@@ -429,7 +432,6 @@
     }
     try {
       const edited = await invoke<Edited<number>>("create_person", { data: newPersonData(sex) });
-      showInfo = false;
       view = "card";
       applyEdited(edited as Edited<unknown>, edited.value);
       personMenu.request = { id: edited.value, action: "edit" };
@@ -644,9 +646,9 @@
   const treeRoot = $derived(
     treeKept && treeKept.person === selected && tree?.people.some((p) => p.id === treeKept!.root) ? treeKept.root : selected,
   );
-  const treeShown = $derived(view === "tree" && selected !== null && !showInfo);
+  const treeShown = $derived(view === "tree" && selected !== null);
   /** Strom na celé ploše okna; končí, jakmile je místo stromu vidět něco jiného nebo se vlevo otevře přehled. */
-  const treeOnScreen = $derived(!!tree?.people.length && (treeShown || (view === "views" && !showInfo)));
+  const treeOnScreen = $derived(!!tree?.people.length && (treeShown || view === "views"));
   const full = $derived(fullTree.on && treeOnScreen);
   $effect(() => {
     if (!treeOnScreen || openFeature?.panel) fullTree.close();
@@ -699,8 +701,18 @@
     action: () => void navigator.clipboard.writeText(text).catch(() => document.execCommand("copy")),
   });
   let settingsOpen = $state(false);
-  let historyOpen = $state(false);
-  let backupsFor = $state<{ path: string; damaged: boolean } | null>(null);
+  /** Okno Historie a zálohy; `path` = čí zálohy (null = všech), `damaged` = soubor nejde otevřít. */
+  let backups = $state<{ tab: BackupsTab; path: string | null; damaged?: boolean } | null>(null);
+  /** Rodokmen, který na svém místě není (smazaný, přesunutý, odpojený disk). */
+  let missing = $state<string | null>(null);
+
+  /** Chybějící soubor uživatel najde jinde; v naposledy otevřených ho nahradí ten nalezený. */
+  async function findMissing() {
+    const old = missing;
+    const before = treeOpened;
+    await openTree();
+    if (old && tree && treeOpened !== before && tree.path !== old) recent = forgetFile(old);
+  }
 
   let searchInput = $state<HTMLInputElement | null>(null);
   async function focusSearch() {
@@ -825,7 +837,8 @@
         close: closeTree,
         openRecent,
         treeInfo: () => (showInfo = true),
-        history: () => (historyOpen = true),
+        history: () => (backups = { tab: "changes", path: tree?.path ?? null }),
+        restore: () => (backups = { tab: "backups", path: tree?.path ?? null }),
         settings: () => (settingsOpen = true),
         feature: (f) => (f.run ? f.run(app) : (openFeature = f)),
         jump: () => (jumpOpen = true),
@@ -857,7 +870,6 @@
   /** Z nabídky: strom vybrané osoby s tiskem, vějíř, Co je doložené, nebo Pokrytí (vyřídí TreeView). */
   function showTreeFor(what: "print" | "fan" | "evidence" | "coverage") {
     if (!openFeature?.panel) openFeature = null;
-    showInfo = false;
     treeKept = null;
     view = "tree";
     treeRequest[what] = true;
@@ -912,12 +924,16 @@
     } catch (e) {
       const err = e as UiError;
       if (err.code === "damaged") {
-        backupsFor = { path, damaged: true };
+        backups = { tab: "backups", path, damaged: true };
       } else if (err.code === "password_required" || err.code === "wrong_password") {
         passwordFor = path;
         passwordError = err.code === "wrong_password" ? t().app.wrongPassword : "";
+      } else if (err.code === "not_found") {
+        // zůstává i v naposledy otevřených: zálohy na disku jsou dál
+        convertTo = null;
+        missing = path;
       } else if (quiet) {
-        // poslední rodokmen při spuštění už neexistuje nebo nejde otevřít: jen ho nenabízet
+        // poslední rodokmen při spuštění nejde otevřít: jen ho nenabízet
         recent = forgetFile(path);
       } else {
         // převod se nepovedl: příště se program na umístění zeptá znovu
@@ -1006,14 +1022,13 @@
 
   describeWindow(() => ({
     tree,
-    where: [showInfo ? "údaje o rodokmenu" : `záložka ${view}`, openFeature && `okno ${openFeature.id}`].filter(Boolean).join(", "),
+    where: [`záložka ${view}`, showInfo && "okno Údaje o rodokmenu", openFeature && `okno ${openFeature.id}`].filter(Boolean).join(", "),
   }));
 
   /** Akce z nabídky na pravém tlačítku u osoby: ukáže osobu a případně předá úkol kartě. */
   function personAction(id: number, where: "card" | "tree", action?: CardAction) {
     // okno přehledu se zavře, přehled v levém sloupci zůstane
     if (!openFeature?.panel) openFeature = null;
-    showInfo = false;
     go(id);
     view = where;
     if (action) personMenu.request = { id, action };
@@ -1079,13 +1094,11 @@
     }
   }
   function goFromList(id: number) {
-    showInfo = false;
     go(id);
   }
   function goHome() {
     if (home === null) notify(homeTx().noHome);
     else {
-      showInfo = false;
       go(home);
     }
   }
@@ -1104,7 +1117,7 @@
       cmd(m.addChild, () => personAction(id, "card", "child")),
       cmd(id === home ? homeTx().unset : homeTx().set, () => toggleHome(id)),
       { ...cmd(pinItem(id).label, pinItem(id).action), words: synonyms().pin },
-      ...featuresIn("person", true).map((f) => cmd(f.label, () => { showInfo = false; view = "card"; openFeature = f; })),
+      ...featuresIn("person", true).map((f) => cmd(f.label, () => { view = "card"; openFeature = f; })),
       cmd(m.delete, () => personAction(id, "card", "delete")),
     ];
   });
@@ -1122,7 +1135,6 @@
       return tree?.people ?? [];
     },
     go: (id) => {
-      showInfo = false;
       view = "card";
       go(id);
     },
@@ -1137,7 +1149,6 @@
       else card = null;
     },
     saveView: (data, name) => {
-      showInfo = false;
       void saveTreeAsView(data, name);
     },
     notify: (text, ms) => notify(text, null, ms),
@@ -1196,20 +1207,6 @@
     {/if}
     </div>
   </header>
-  {#if historyOpen && tree}
-    <Guard part="window" where="Historie změn" float onclose={() => (historyOpen = false)}>
-    <HistoryDialog
-      version={treeVersion}
-      people={tree.people}
-      onclose={() => (historyOpen = false)}
-      onchanged={(edited, message) => {
-        applyEdited(edited);
-        if (message) notify(message);
-      }}
-      onperson={go}
-    />
-    </Guard>
-  {/if}
   {#if jumpOpen}
     <Guard part="window" where="rychlý skok" float onclose={() => (jumpOpen = false)}>
     <QuickJump
@@ -1218,7 +1215,6 @@
       extra={personCommands}
       onperson={(id, toTree) => {
         if (!openFeature?.panel) openFeature = null;
-        showInfo = false;
         go(id);
         view = toTree ? "tree" : "card";
       }}
@@ -1248,16 +1244,44 @@
     />
     </Guard>
   {/if}
-  {#if backupsFor}
-    <Guard part="window" where="zálohy" float onclose={() => (backupsFor = null)}>
-    <BackupsDialog
-      path={backupsFor.path}
-      damaged={backupsFor.damaged}
-      onclose={() => (backupsFor = null)}
+  {#snippet changes()}
+    <HistoryPane
+      version={treeVersion}
+      people={tree?.people ?? []}
+      onclose={() => (backups = null)}
+      onchanged={(edited, message) => {
+        applyEdited(edited);
+        if (message) notify(message);
+      }}
+      onperson={go}
+    />
+  {/snippet}
+  {#if backups}
+    <Guard part="window" where="Historie a zálohy" float onclose={() => (backups = null)}>
+    <HistoryAndBackups
+      path={backups.path}
+      bind:tab={backups.tab}
+      damaged={backups.damaged}
+      changes={tree && backups.path === tree.path && !backups.damaged ? changes : undefined}
+      onclose={() => (backups = null)}
       onrestored={(p) => {
-        backupsFor = null;
+        backups = null;
         load(p, null);
       }}
+    />
+    </Guard>
+  {/if}
+  {#if showInfo && tree}
+    <Guard part="window" where="údaje o rodokmenu" float onclose={() => (showInfo = false)}>
+    <TreeInfoDialog
+      {tree}
+      version={treeVersion}
+      onedited={(e) => applyEdited(e)}
+      onname={(n) => tree && (tree.name = n || shownWithoutName(tree))}
+      onlock={lockChanged}
+      onpassword={() => (openFeature = features.find((f) => f.id === "password") ?? null)}
+      onerror={(m) => (error = m)}
+      onclose={() => (showInfo = false)}
     />
     </Guard>
   {/if}
@@ -1265,6 +1289,11 @@
   {#if error}
     <div class="error">{error} <button class="link" onclick={() => (error = "")}>{t().common.dismiss}</button></div>
   {/if}
+
+  {#snippet missingFile()}
+    <MissingFile path={missing!} onrestore={() => (backups = { tab: "backups", path: missing })} onfind={findMissing} onclose={() => (missing = null)} />
+  {/snippet}
+  {#if missing && tree}{@render missingFile()}{/if}
 
   {#if tree?.read_only}
     <div class="error read-only">
@@ -1298,7 +1327,7 @@
         type="button"
         class="link"
         onclick={() => {
-          backupsFor = { path: passwordFor!, damaged: true };
+          backups = { tab: "backups", path: passwordFor, damaged: true };
           passwordFor = null;
         }}>{t().app.restoreFromBackup}</button>
       {#if passwordError}<span class="error-text">{passwordError}</span>{/if}
@@ -1308,7 +1337,7 @@
   {#if tree}
     <div class="main">
       <SideBar
-        active={showInfo ? null : view === "card" ? "card" : "tree"}
+        active={view === "card" ? "card" : "tree"}
         empty={!tree.people.length}
         listShown={!listHidden && !openFeature?.panel}
         pinned={pinned.map((p) => ({ label: [fullName(p), lifespan(p)].filter(Boolean).join("  "), action: () => goFromList(p.id) }))}
@@ -1316,7 +1345,6 @@
         onview={(v) => {
           // Strom vrátí automatický strom, nebo ručně upravený (Moje stromy), byl-li otevřený naposledy
           view = v === "card" ? "card" : lastTreeView;
-          showInfo = false;
         }}
         onlist={listButton}
         onadd={() => addPerson()}
@@ -1401,7 +1429,7 @@
         {/if}
         <!-- při hledání ustoupí výsledkům -->
         {#if pinned.length && !words.length}<PinnedList people={pinned} {selected} {kin} {compact} {fullName} onselect={goFromList} />{/if}
-        <ul class="people" class:compact bind:this={peopleList} use:virt.attach use:listKeys={{ select: (id) => { showInfo = false; go(id); }, items: virt.offsets ? listItems : undefined, selected: () => selected, reveal: (id) => virt.reveal(peopleList, `p${id}`) }}>
+        <ul class="people" class:compact bind:this={peopleList} use:virt.attach use:listKeys={{ select: (id) => go(id), items: virt.offsets ? listItems : undefined, selected: () => selected, reveal: (id) => virt.reveal(peopleList, `p${id}`) }}>
           {#snippet other(p: PersonSummary)}{@const o = secondSurname(p)}{#if o}{" "}<span class="muted small">{o}</span>{/if}{/snippet}
           {#snippet hl(text: string)}{#each highlight(text, words) as piece}{#if piece.hit}<mark>{piece.text}</mark>{:else}{piece.text}{/if}{/each}{/snippet}
           {#if virt.range.top}<li class="spacer" aria-hidden="true" style:height="{virt.range.top}px"></li>{/if}
@@ -1412,7 +1440,7 @@
             {:else}
             {@const p = row.person}
             <li use:virt.measure={row.key}>
-              <button data-id={p.id} data-name={fullName(p)} class:active={p.id === selected} style={kinStyle(kin, p.id)} title={kinTitle(kin, p.id)} onclick={() => { showInfo = false; go(p.id); }} oncontextmenu={(e) => openPersonMenu(e, p.id)} use:personDrag={p.id}>
+              <button data-id={p.id} data-name={fullName(p)} class:active={p.id === selected} style={kinStyle(kin, p.id)} title={kinTitle(kin, p.id)} onclick={() => go(p.id)} oncontextmenu={(e) => openPersonMenu(e, p.id)} use:personDrag={p.id}>
                 <span class="sex {p.sex}"></span>
                 <span class="name">
                   {#if grouped}
@@ -1486,7 +1514,7 @@
           </Guard>
         </div>
       {/if}
-      {#if view === "views" && tree.people.length && !showInfo}
+      {#if view === "views" && tree.people.length}
         <Guard part="tree" where="ručně upravený strom" key={`${currentView} ${treeVersion}`}>
         {#key treeOpened}
         <ViewEditor
@@ -1508,54 +1536,7 @@
       {:else if !treeShown}
       <section class="detail">
         <CardName />
-        {#if showInfo}
-          <div class="info">
-        <Guard where="údaje o rodokmenu" key={treeVersion}>
-        <TreeInfoPanel
-          version={treeVersion}
-          onedited={(e) => applyEdited(e)}
-          onname={(n) => tree && (tree.name = n || shownWithoutName(tree))}
-          onerror={(m) => (error = m)}
-        />
-        </Guard>
-        <LockToggle {tree} onchanged={lockChanged} onerror={(m) => (error = m)} />
-        <h2>{t().info.tree}</h2>
-        <table>
-          <tbody>
-            <tr><td>{t().info.people}</td><td>{tree.stats.people}</td></tr>
-            <tr><td>{t().info.families}</td><td>{tree.stats.families}</td></tr>
-            <tr><td>{t().info.events}</td><td>{tree.stats.events}</td></tr>
-            <tr><td>{t().info.media}</td><td>{tree.stats.media}</td></tr>
-            <tr><td>{t().info.groups}</td><td>{tree.stats.groups}</td></tr>
-            {#if tree.path}
-              <tr>
-                <td>{t().info.file}</td>
-                <td class="small">{tree.path}<br /><button class="copy" onclick={saveAs} disabled={busy}>{t().info.saveAs}</button>
-                  <button class="copy" onclick={() => (backupsFor = { path: tree!.path!, damaged: false })}>{t().info.backups}</button>
-                  <button class="copy" onclick={() => (historyOpen = true)}>{t().info.historyDialog}</button></td>
-              </tr>
-            {/if}
-          </tbody>
-        </table>
-
-        {#if tree.report}
-          {@const gedcom = tree.report.format.startsWith("GEDCOM")}
-          <h2>{gedcom ? t().info.fromGedcom : t().info.fromLegacy}</h2>
-          <p class="small">
-            {(gedcom ? t().info.formatGedcom : t().info.formatLegacy)(tree.report.format, tree.report.saved_by ?? null)}
-          </p>
-          {#if tree.report.warnings.length}
-            <details>
-              <summary>{t().info.warnings(tree.report.warnings.length)}</summary>
-              <div class="small"><ImportWarnings warnings={tree.report.warnings} /></div>
-            </details>
-          {:else}
-            <p class="small">{t().info.noWarnings}</p>
-          {/if}
-        {/if}
-          </div>
-        {/if}
-        {#if card && !showInfo}
+        {#if card}
           <Guard part="card" where="karta osoby" key={card}>
           <PersonCardView
             {card}
@@ -1574,7 +1555,7 @@
             {home}
           />
           </Guard>
-        {:else if tree.people.length === 0 && !showInfo}
+        {:else if tree.people.length === 0}
           <div class="empty-tree">
             <p class="muted">{t().info.noPeople}</p>
             <button class="primary" onclick={() => addPerson()}>{t().info.addFirst}</button>
@@ -1588,6 +1569,7 @@
     <p class="opening" role="status">{t().start.opening}</p>
   {:else}
     <div class="empty">
+      {#if missing}{@render missingFile()}{/if}
       <h1>Atavia 2</h1>
       <p>{t().start.intro}</p>
       <div class="start-buttons">
@@ -1604,7 +1586,7 @@
                   <strong>{f.name || fileName(f.path)}</strong>
                   <span>{folderHint(f.path, recent)}/{fileName(f.path)}</span>
                 </button>
-                <button class="forget" onclick={() => (recent = forgetFile(f.path))} title={t().start.forget} aria-label={t().start.forget}>✕</button>
+                <button class="forget" onclick={() => { recent = forgetFile(f.path); if (missing === f.path) missing = null; }} title={t().start.forget} aria-label={t().start.forget}>✕</button>
               </li>
             {/each}
           </ul>
@@ -1614,6 +1596,8 @@
           </label>
         </div>
       {/if}
+      <!-- i když naposledy otevřené chybí: rodokmen se mohl ze seznamu odebrat -->
+      {#if !isPortable}<button class="restore" onclick={() => (backups = { tab: "backups", path: null })} disabled={busy}>{t().app.restoreFromBackup}</button>{/if}
     </div>
   {/if}
 </div>
@@ -1699,7 +1683,6 @@
   .header-end { flex: 1; margin-left: 0.6rem; display: flex; align-items: center; justify-content: flex-end; gap: 0.4rem; }
   header .update, header .update:hover:not(:disabled) { background: var(--ok); color: #fff; border-color: var(--ok); }
   .saved { margin-left: 0.05rem; font-size: 0.8rem; padding: 0.1rem 0.55rem; border-radius: 1rem; color: var(--ok); background: var(--ok-bg); cursor: default; }
-  .copy { margin-top: 0.3rem; font-size: 0.85rem; }
   .muted { color: var(--muted); }
   .small { font-size: 0.85rem; }
   .error { padding: 0.5rem 0.75rem; background: var(--danger-bg); color: var(--danger-ink); }
@@ -1786,18 +1769,10 @@
   .tree-slot[hidden] { display: none; }
   .right { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
   .detail { --detail-y: 1.5rem; --detail-x: 2rem; flex: 1; padding: var(--detail-y) var(--detail-x); overflow-y: auto; }
-  .info {
-    max-width: 52rem; margin-bottom: 1.5rem; padding: 0.25rem 1.25rem 1rem; border: 1px solid var(--border);
-    border-radius: var(--radius-lg); background: var(--panel); box-shadow: var(--shadow-sm);
-  }
-  .info h2 { margin-top: 1rem; font-size: 1rem; }
   .count-badge {
     margin-left: 0.4rem; padding: 0 0.35rem; border-radius: 1rem; font-size: 0.75rem;
     background: var(--warn-bg); color: var(--warn-ink);
   }
-  table { border-collapse: collapse; }
-  td { padding: 0.2rem 1.5rem 0.2rem 0; }
-  td:last-child { font-variant-numeric: tabular-nums; }
   /* text se ukáže jen u rodokmenu, který se otevírá déle; jinak by jen problikl */
   .opening { margin: auto; color: var(--muted); animation: opening-in 0.2s 0.8s both; }
   @keyframes opening-in { from { opacity: 0; } }
@@ -1814,5 +1789,6 @@
   .recent .link span { font-size: 0.8rem; color: var(--muted); }
   .recent .forget { border: none; border-radius: 0; background: transparent; color: var(--muted); padding: 0 0.75rem; }
   .recent .forget:hover { color: var(--danger); }
+  .empty .restore { margin-top: 0.6rem; border: none; background: transparent; padding: 0.2rem 0; color: var(--accent); }
   .recent .auto { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.6rem; font-size: 0.85rem; color: var(--muted); }
 </style>

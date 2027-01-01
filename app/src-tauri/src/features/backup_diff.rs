@@ -1,4 +1,4 @@
-//! V čem se záloha liší od otevřeného rodokmenu (okno Zálohy rodokmenu).
+//! V čem se záloha liší od otevřeného rodokmenu (okno Historie a zálohy).
 //!
 //! Okno se ptá na jednu zálohu po druhé, takže se rozdíly objevují průběžně a po zavření
 //! okna už se další záloha nečte.

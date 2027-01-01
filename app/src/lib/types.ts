@@ -62,7 +62,7 @@ export interface TreeOverview {
 }
 
 export interface UiError {
-  code: "password_required" | "wrong_password" | "damaged" | "busy" | "error";
+  code: "password_required" | "wrong_password" | "damaged" | "not_found" | "busy" | "error";
   message: string;
 }
 

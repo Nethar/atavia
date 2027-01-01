@@ -148,7 +148,7 @@ test("příbuzní a vztah mezi osobami", async () => {
 });
 
 test("historie změn", async () => {
-  await menu("Rodokmen", "Historie změn…");
+  await menu("Rodokmen", "Historie a zálohy…");
   await el(containing("Přidání osoby Jan Testovací"));
   await (await inModal(byText("Vrátit rodokmen do stavu při otevření", "button"))).click();
   await el(containing("z 0 osob"));

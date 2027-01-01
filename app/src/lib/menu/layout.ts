@@ -10,6 +10,7 @@ import { tx as evidenceTx } from "$lib/features/evidence/texts";
 import { tx as coverageTx } from "$lib/features/coverage/texts";
 import { font } from "$lib/features/theme/fontSize.svelte";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { isPortable } from "$lib/features/portable/portable";
 import { t } from "$lib/i18n";
 import { isMac, shortcut } from "$lib/keys";
 import { fileName, folderHint } from "$lib/recent";
@@ -27,7 +28,10 @@ export interface MenuActions {
   close: () => void;
   openRecent: (path: string) => void;
   treeInfo: () => void;
+  /** Okno Historie a zálohy, záložka Změny. */
   history: () => void;
+  /** Totéž okno na záložce Zálohy; bez otevřeného rodokmenu zálohy všech. */
+  restore: () => void;
   settings: () => void;
   feature: (f: Feature) => void;
   /** Rychlý skok: najít osobu nebo funkci (Ctrl+K, ⌘K). */
@@ -61,7 +65,7 @@ export interface MenuState {
 }
 
 /** Zvláštní místa v rozložení. */
-type Slot = "-" | "#jump" | "#evidence" | "#coverage" | "#printTree" | "#fanChart" | "#textSize" | "#biography" | "#new" | "#open" | "#recent" | "#saveAs" | "#saveCopy" | "#close" | "#undo" | "#redo" | "#import" | "#export" | "#treeInfo" | "#history" | "#settings" | "#quit" | "#tools";
+type Slot = "-" | "#jump" | "#evidence" | "#coverage" | "#printTree" | "#fanChart" | "#textSize" | "#biography" | "#new" | "#open" | "#recent" | "#saveAs" | "#saveCopy" | "#close" | "#undo" | "#redo" | "#import" | "#export" | "#treeInfo" | "#history" | "#restore" | "#settings" | "#quit" | "#tools";
 
 /** Nadpisy skupin; v rozložení se píšou s dvojtečkou, třeba ":save". */
 type Heading = "save" | "manyPeople" | "parts" | "complete" | "correct" | "paper" | "relatives" | "otherPrograms";
@@ -76,7 +80,7 @@ type Heading = "save" | "manyPeople" | "parts" | "complete" | "correct" | "paper
 const LAYOUT: Record<"file" | "edit" | "tree" | "check" | "views" | "create" | "help", (Slot | `:${Heading}` | string)[]> = {
   file: [
     "#new", "#open", "#recent", "#import",
-    ":save", "#saveAs", "#saveCopy", "folder-export", "folder-export-now", "-",
+    ":save", "#saveAs", "#saveCopy", "folder-export", "folder-export-now", "#restore", "-",
     "#settings", "#textSize", "-", "#close", "#quit",
   ],
   // na Macu doplní systémová lišta Vyjmout, Kopírovat, Vložit a Vybrat vše (nativeMenu.ts)
@@ -171,6 +175,9 @@ export function buildMenus(s: MenuState, a: MenuActions): TopMenu[] {
         return [{ id: "treeInfo", label: m.treeInfo, disabled: !s.hasTree, badge: s.warnings || undefined, action: a.treeInfo }];
       case "#history":
         return [{ id: "history", label: m.history, disabled: !s.hasHistory, action: a.history }];
+      case "#restore":
+        // přenosná verze zálohy nedělá
+        return isPortable ? [] : [{ id: "restore", label: m.restore, disabled: s.busy, action: a.restore }];
       case "#settings":
         return [{ id: "settings", label: m.settings, shortcut: mod(","), accel: "CmdOrCtrl+,", action: a.settings }];
       case "#quit":

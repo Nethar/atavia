@@ -288,3 +288,44 @@ fn read_only_file_is_recognised_and_explained() {
     perms.set_readonly(false);
     std::fs::set_permissions(&file, perms).unwrap();
 }
+
+/// Zálohy rodokmenu, který už na svém místě není: najdou se i po smazání nebo přejmenování
+/// a dají se vrátit na původní místo i jinam.
+#[test]
+fn backups_of_a_missing_tree_are_found_and_restored() {
+    let dir = std::env::temp_dir().join(format!("atavia-missing-{}", std::process::id()));
+    std::fs::remove_dir_all(&dir).ok();
+    let root = dir.join("Zálohy");
+    std::fs::create_dir_all(&root).unwrap();
+    let old = dir.join("Novák-rod.atavia");
+    drop(Store::open(&old).unwrap());
+    let own = Backups::new(&root, &old);
+    own.create_from_file(&old, None, 10, 30).unwrap();
+    std::fs::create_dir_all(root.join("cizí složka")).unwrap();
+
+    let renamed = dir.join("Novákovi.atavia");
+    std::fs::rename(&old, &renamed).unwrap();
+    assert!(Backups::new(&root, &renamed).list().is_empty());
+
+    let all = Backups::all(&root, std::slice::from_ref(&renamed));
+    assert_eq!(all.len(), 1);
+    assert_eq!(all[0].name, "Novák-rod");
+    assert_eq!(all[0].path, None, "původní cestu nikdo nezná");
+    let all = Backups::all(&root, std::slice::from_ref(&old));
+    assert_eq!(all[0].path.as_deref(), Some(old.to_string_lossy().as_ref()));
+    assert!(!all[0].exists && all[0].folder);
+
+    let source = Backups::from_dir(Path::new(&all[0].dir)).unwrap();
+    let backup = Path::new(&all[0].backups[0].path);
+    source.restore(backup, &old, None).unwrap();
+    assert!(old.exists());
+    assert_eq!(source.list().len(), 1, "nebylo co odkládat");
+
+    // přes existující soubor: odloží se k jeho zálohám, ne k cizím
+    let target = Backups::new(&root, &renamed);
+    source.restore_as(&target, backup, &renamed, None).unwrap();
+    assert_eq!(target.list().len(), 1);
+    assert!(target.list()[0].before_restore);
+    assert_eq!(source.list().len(), 1);
+    std::fs::remove_dir_all(&dir).ok();
+}

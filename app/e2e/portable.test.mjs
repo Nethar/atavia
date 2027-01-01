@@ -5,7 +5,7 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync }
 import os from "node:os";
 import path from "node:path";
 import { after, test } from "node:test";
-import { assert, By, byText, click, containing, driver, el, exe, gone, inModal, menu, newTreeWithPerson, useApp } from "./helpers.mjs";
+import { assert, By, Key, byText, click, containing, driver, el, exe, gone, inModal, menu, newTreeWithPerson, useApp } from "./helpers.mjs";
 
 const windows = process.platform === "win32";
 const repo = path.resolve(import.meta.dirname, "../..");
@@ -56,11 +56,20 @@ test("O programu říká, že jde o přenosnou verzi", async () => {
 
 test("místo záloh jen věta a žádné se nevytvoří", async () => {
   await newTreeWithPerson();
-  await menu("Rodokmen", "Údaje o rodokmenu");
-  await click(byText("Zálohy…", "button"));
+  await menu("Rodokmen", "Historie a zálohy…");
+  await click(byText("Zálohy", "button"));
   await el(containing("Používáte přenosnou verzi Atavie", "p"));
   assert.equal((await driver.findElements(byText("Otevřít složku záloh", "button"))).length, 0);
   assert.equal(existsSync(path.join(path.dirname(program), "Data", "Zálohy")), false);
+});
+
+test("nabídka Soubor obnovu ze zálohy nenabízí", async () => {
+  await (await inModal(byText("Zavřít", "button"))).click();
+  await gone(By.css("[aria-modal]"));
+  await click(byText("Soubor", "button"));
+  await el(containing("Uložit kopii…", "button"));
+  assert.equal((await driver.findElements(containing("Obnovit ze zálohy…", "button"))).length, 0);
+  await driver.actions().sendKeys(Key.ESCAPE).perform();
 });
 
 test("data programu jsou vedle něj", async () => {

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { openUrl } from "@tauri-apps/plugin-opener";
-  import BackupsDialog from "$lib/BackupsDialog.svelte";
+  import HistoryAndBackups from "../backups/HistoryAndBackups.svelte";
   import Modal from "$lib/Modal.svelte";
   import { locale, t } from "$lib/i18n";
   import { isPortable } from "../portable/portable";
@@ -27,7 +27,7 @@
 </script>
 
 {#if backups}
-  <BackupsDialog
+  <HistoryAndBackups
     {path}
     onclose={() => (backups = false)}
     onrestored={async (p) => {

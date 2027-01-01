@@ -60,12 +60,9 @@ test("chybějící naposledy otevřený soubor se nezaloží jako prázdný rodo
   const missing = path.join(dir, "presunuty.atavia");
   await reopen(missing, "Přesunutý");
   await el(containing("Otevřete rodokmen"));
-  // úvodní obrazovka je vidět už před pokusem o otevření; pokus skončil, až soubor zmizí ze seznamu
-  await driver.wait(
-    async () => !String(await driver.executeScript("return localStorage.getItem('recentFiles')")).includes("presunuty"),
-    10000,
-    "zmizí ze seznamu naposledy otevřených",
-  );
+  // pokus o otevření skončil, až program oznámí, že soubor chybí; v seznamu zůstane kvůli zálohám
+  await el(containing("Soubor presunuty.atavia na svém místě není"));
+  assert.ok(String(await driver.executeScript("return localStorage.getItem('recentFiles')")).includes("presunuty"));
   assert.ok(!existsSync(missing), "soubor se nesmí založit");
 });
 
