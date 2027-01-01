@@ -622,7 +622,6 @@ const messages: Translation = {
       `Wyjdzie ${n} ${plural(n, "strona", "strony", "stron")} (${cols} × ${rows}). Rozmiar 100 % odpowiada drzewu na ekranie.`,
     posterSize: (w, h) => `Plakat będzie miał wymiary ${w} × ${h} mm.`,
     pdfFilter: "Dokument PDF",
-    pngDpi: "Rozdzielczość obrazu PNG",
     pngReduced: (dpi) =>
       `Drzewo jest za duże na ten obraz: zostanie zmniejszone do najwyżej 32 768 pikseli, czyli tylko około ${dpi} DPI, a drobny tekst będzie rozmazany. Lepiej zapisz je jako PDF lub SVG – pozostają ostre przy każdym powiększeniu.`,
     pngResult: (w, h) => `Obraz PNG: ${w} × ${h} pikseli`,
@@ -634,8 +633,6 @@ const messages: Translation = {
     pngLarge: "Plik może mieć kilkadziesiąt MB. Do zwykłego wydruku wystarczy 300 DPI.",
     pngFilter: "Obraz PNG",
     svgFilter: "Obraz wektorowy SVG",
-    png: "Obraz PNG…",
-    svg: "SVG…",
     pdf: "Zapisz PDF…",
     preparing: "Przygotowuję…",
     print: "Drukuj…",

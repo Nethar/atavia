@@ -11,7 +11,7 @@ mod book;
 mod everyone;
 pub(crate) mod scans;
 
-pub use book::{BookDirection, BookEstimate, BookOptions, BookProgress, BookStep};
+pub use book::{BookBeginning, BookDirection, BookEstimate, BookOptions, BookProgress, BookStep};
 
 use crate::event_note::{first_line, place_then_note, sentences};
 use std::collections::{HashMap, HashSet};
