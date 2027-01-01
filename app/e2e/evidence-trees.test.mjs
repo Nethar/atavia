@@ -1,5 +1,5 @@
 // Co je doložené v Rodině, Příbuzenstvu a Potomcích: řádky N, O, Z mají ve všech podobách stromu
-// své místo (nepřekrývají boxy ani čísla svazků) a každý druh stromu si volbu pamatuje. Data jsou syntetická.
+// své místo (nepřekrývají boxy ani čísla svazků) a volba je pro všechny druhy společná. Data jsou syntetická.
 import { after, test } from "node:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
@@ -70,7 +70,7 @@ const option = async (name, value) =>
 const facts = () => driver.executeScript("return document.querySelectorAll('.canvas > svg g.fact').length");
 const waitFacts = (on) => driver.wait(async () => (await facts()) > 0 === on, 8000);
 
-test("řádky O mají místo v každé podobě stromu a volba je u každého druhu zvlášť", async () => {
+test("řádky O mají místo v každé podobě stromu a volba je společná", async () => {
   const failed = await driver.executeAsyncScript(
     "const done = arguments[2]; window.__TAURI_INTERNALS__.invoke('gedcom_import', { path: arguments[0], options: {}, saveTo: arguments[1] }).then(() => done(null), (e) => done(String(e?.message ?? e)))",
     ged,
@@ -99,8 +99,11 @@ test("řádky O mají místo v každé podobě stromu a volba je u každého dru
   };
   for (const [kind, rows] of [["descendants", 5], ["relatives", 7], ["family", 2]]) {
     await click(By.css(`button[data-mode="${kind}"]`));
-    await waitFacts(false);
-    await click(By.css("[data-option=evidence]"));
+    // zapne se jednou, další druhy stromu ji mají také
+    if (kind === "descendants") {
+      await waitFacts(false);
+      await click(By.css("[data-option=evidence]"));
+    }
     await waitFacts(true);
     await look(kind, rows);
     if (kind === "descendants") {
@@ -117,11 +120,13 @@ test("řádky O mají místo v každé podobě stromu a volba je u každého dru
     }
   }
   assert.deepEqual(problems, []);
-  // vypnutí v Rodině nechá ostatní stromy zapnuté; Vějíř tlačítko nemá
+  // vypnutí v Rodině platí i pro ostatní stromy; Vějíř tlačítko nemá
   await click(By.css("[data-option=evidence]"));
   await waitFacts(false);
   await click(By.css('button[data-mode="descendants"]'));
-  await waitFacts(true);
+  await el(By.css("[data-option=evidence][aria-pressed=false]"));
+  await settled();
+  await waitFacts(false);
   await click(By.css('button[data-mode="fan"]'));
   await gone(By.css("[data-option=evidence]"));
 });
