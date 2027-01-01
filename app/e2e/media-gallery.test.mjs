@@ -119,3 +119,23 @@ test("tabulka zůstala pod přepínačem a volba se pamatuje", async () => {
   await press("Zavřít");
   await gone(By.css("[aria-modal]"));
 });
+
+test("z karty osoby se galerie otevře jen s jejími soubory", async () => {
+  // zapamatovaná tabulka odkazu na galerii nevadí a zůstane zapamatovaná
+  await driver.executeScript("localStorage.setItem('atavia.media.view', 'table')");
+  await (await el(By.xpath(`//ul[contains(@class,'people')]//button[contains(normalize-space(.),'Horáková Ludmila')]`))).click();
+  await el(By.xpath("//section[contains(@class,'media')]//h2[contains(.,'(2)')]"));
+  await (await el(By.css("[data-person-gallery]"))).click();
+  await waitShown([
+    ["1900–1949 1 soubor", [WEDDING]],
+    ["Od roku 1950 1 soubor", ["Rodina na dvoře, 1952 | Ludmila Horáková a 3 další"]],
+  ]);
+  await el(containing("Jen soubory osoby"));
+  await press("Ukázat všechny");
+  await driver.wait(async () => (await driver.findElements(By.css("[aria-modal] .photo"))).length === 4, 10000);
+  await press("Zavřít");
+  await gone(By.css("[aria-modal]"));
+  // z nabídky zase všechno, v zapamatované tabulce
+  await menu("Rodokmen", "Fotky a soubory");
+  await driver.wait(async () => (await driver.findElements(By.css("[aria-modal] tbody tr"))).length === 4, 10000);
+});
