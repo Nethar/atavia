@@ -13,5 +13,6 @@
  "Vidět zase všechna místa": "See all the places again",
  "tlačítko <strong>⤢</strong>": "the <strong>⤢</strong> button",
  "Místo na mapě chybí": "A place is missing from the map",
- "Nemá souřadnice. Kliknutím na něj v okně mapy otevřete rovnou Správu míst, nebo <a href=\"#mista-souradnice\">doplňte souřadnice všem místům najednou</a>.": "It has no coordinates. Click it in the map window to open the Place manager directly, or <a href=\"#mista-souradnice\">add coordinates to all places at once</a>."
+ "Nemá souřadnice. Kliknutím na něj v okně mapy otevřete rovnou Správu míst, nebo <a href=\"#mista-souradnice\">doplňte souřadnice všem místům najednou</a>.": "It has no coordinates. Click it in the map window to open the Place manager directly, or <a href=\"#mista-souradnice\">add coordinates to all places at once</a>.",
+ "Nahoře u <strong>Osoby</strong> zvolíte, koho mapa ukáže: celý rodokmen, <strong>jen vybranou osobu</strong>, její předky či potomky, nebo skupinu.": "At the top, next to <strong>People</strong>, you choose whom the map shows: the whole tree, the <strong>selected person only</strong>, their ancestors or descendants, or a group."
 }

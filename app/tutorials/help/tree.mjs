@@ -117,7 +117,7 @@ export default {
     await esc();
   },
   async "strom-dolozene"() {
-    await show("Rozrostlí", "Dvořák", "Jaroslav", { mode: "ancestors", evidenceModes: ["ancestors"], evidenceExtras: ["residence", "occupation"] });
+    await show("Rozrostlí", "Dvořák", "Jaroslav", { mode: "ancestors", evidence: true, evidenceExtras: ["residence", "occupation"] });
     await generations(3);
     await panel(true);
     await fit();

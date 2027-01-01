@@ -17,7 +17,7 @@
   import { t } from "$lib/i18n";
   import { tx } from "./texts";
   // Mapa míst rodokmenu: kde se osoby narodily, žily, uzavřely sňatek a zemřely,
-  // čáry stěhování. Výběr osob: celý rodokmen, předci či potomci vybrané osoby, skupina.
+  // čáry stěhování. Výběr osob: celý rodokmen, jen vybraná osoba, její předci či potomci, skupina.
   import { invoke } from "@tauri-apps/api/core";
   import { openUrl } from "@tauri-apps/plugin-opener";
   import Modal from "$lib/Modal.svelte";
@@ -31,7 +31,7 @@
 
   let { app, onclose }: FeatureProps = $props();
 
-  type Who = "all" | "ancestors" | "descendants" | "family" | `group:${number}`;
+  type Who = "all" | "self" | "ancestors" | "descendants" | "family" | `group:${number}`;
   const KIND_KEYS = [...Object.keys(KIND_GROUPS), "other"];
   /** Rozsah posuvníku roku: vše do roku, nebo jen okno kolem roku (±let). */
   const SPANS = [0, 10, 25];
@@ -139,6 +139,7 @@
     if (who.startsWith("group:")) return invoke<number[]>("group_members", { id: Number(who.slice(6)) });
     const me = app.selected;
     if (me === null) return null;
+    if (who === "self") return [me];
     const up = who === "descendants" ? [] : await invoke<number[]>("expand_selection", { ids: [me], how: "ancestors" });
     const down = who === "ancestors" ? [] : await invoke<number[]>("expand_selection", { ids: [me], how: "descendants" });
     return [...new Set([me, ...up, ...down])];
@@ -196,6 +197,7 @@
       {tx().who}
       <select bind:value={who} aria-label={tx().who}>
         <option value="all">{tx().whoAll}</option>
+        <option value="self" disabled={app.selected === null}>{tx().whoSelf}</option>
         <option value="ancestors" disabled={app.selected === null}>{tx().whoAncestors}</option>
         <option value="descendants" disabled={app.selected === null}>{tx().whoDescendants}</option>
         <option value="family" disabled={app.selected === null}>{tx().whoFamily}</option>

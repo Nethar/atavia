@@ -52,6 +52,8 @@
   let noCoords = $state(untrack(() => onlyMissing));
   /** Seznam seskupený podle obce (volba se pamatuje). */
   let byTown = $state(localStorage.getItem("placesByTown") === "1");
+  /** Nejpoužívanější místa nahoře místo abecedy (volba se pamatuje). */
+  let byCount = $state(localStorage.getItem("placesByCount") === "1");
   let towns = $state.raw<PlaceTown[]>([]);
   /** Rozbalené obce v seskupeném seznamu. */
   let open = $state<Set<string>>(new Set());
@@ -119,9 +121,12 @@
   });
   /** Při „jen variantách“ drží varianty téhož místa pohromadě. */
   const shown = $derived.by(() => {
-    if (!onlyVariants) return filtered;
+    // řazení je stálé, při stejném počtu zůstává abeceda
+    if (!onlyVariants) return byCount ? [...filtered].sort((a, b) => b.events - a.events) : filtered;
     const ids = new Set(filtered.map((p) => p.id));
-    return variants.flat().filter((id) => ids.has(id)).map((id) => byId.get(id)!);
+    const sum = (g: number[]) => g.reduce((n, id) => n + (byId.get(id)?.events ?? 0), 0);
+    const sets = byCount ? [...variants].sort((a, b) => sum(b) - sum(a)) : variants;
+    return sets.flat().filter((id) => ids.has(id)).map((id) => byId.get(id)!);
   });
   const townOf = $derived(new Map(towns.map((t) => [t.place, t.town])));
   /** Seskupený seznam: obce s místy (obec s jediným stejnojmenným místem je jen místo). */
@@ -135,17 +140,22 @@
       else m.set(town, [p]);
     }
     return [...m.entries()]
-      .sort((a, b) => a[0].localeCompare(b[0], "cs"))
-      .map(([town, list]) => ({ town, list, single: list.length === 1 && list[0].data.name === town }));
+      .map(([town, list]) => ({
+        town,
+        list,
+        events: list.reduce((n, p) => n + p.events, 0),
+        single: list.length === 1 && list[0].data.name === town,
+      }))
+      .sort((a, b) => (byCount ? b.events - a.events : 0) || a.town.localeCompare(b.town, "cs"));
   });
   /** Řádky seznamu: místa, u seskupení i nadpisy obcí a místa rozbalených obcí. */
-  type Row = { key: string; place: PlaceInfo; inner: boolean } | { key: string; town: string; count: number; expanded: boolean };
+  type Row = { key: string; place: PlaceInfo; inner: boolean } | { key: string; town: string; count: number; events: number; expanded: boolean };
   const rows = $derived.by((): Row[] => {
     if (!byTown) return shown.map((p) => ({ key: `p${p.id}`, place: p, inner: false }));
     return groups.flatMap((g): Row[] => {
       if (g.single) return [{ key: `p${g.list[0].id}`, place: g.list[0], inner: false }];
       const expanded = open.has(g.town) || !!query.trim();
-      const head: Row = { key: `t${g.town}`, town: g.town, count: g.list.length, expanded };
+      const head: Row = { key: `t${g.town}`, town: g.town, count: g.list.length, events: g.events, expanded };
       return expanded ? [head, ...g.list.map((p): Row => ({ key: `p${p.id}`, place: p, inner: true }))] : [head];
     });
   });
@@ -309,7 +319,7 @@
       if (current !== null && !byId.has(current)) current = null;
       const focus = untrack(() => focusName);
       const first = current === null && focus ? places.find((p) => p.data.name === focus) : undefined;
-      await select(current ?? first?.id ?? places[0]?.id ?? null);
+      await select(current ?? first?.id ?? (byCount ? shown[0]?.id : undefined) ?? places[0]?.id ?? null);
       if (first) {
         await tick();
         virt.reveal(listEl, `p${first.id}`);
@@ -776,6 +786,7 @@
       <label title={tx().onlyVariantsTitle}><input type="checkbox" bind:checked={onlyVariants} onchange={() => (toTop(), onlyVariants && (tab = "merge"))} /> {tx().onlyVariants}</label>
       <label><input type="checkbox" bind:checked={noCoords} onchange={toTop} /> {tx().noCoords}</label>
       <label title={tx().byTownTitle}><input type="checkbox" data-option="by-town" bind:checked={byTown} onchange={() => (toTop(), toggleByTown())} /> {tx().byTown}</label>
+      <label title={tx().byCountTitle}><input type="checkbox" data-option="by-count" bind:checked={byCount} onchange={() => (toTop(), localStorage.setItem("placesByCount", byCount ? "1" : "0"))} /> {tx().byCount}</label>
       <ul role="listbox" aria-label={tx().title} bind:this={listEl} use:virt.attach>
         {#if virt.range.top}<li aria-hidden="true" style:height="{virt.range.top}px"></li>{/if}
         {#each virt.visible as row (row.key)}
@@ -786,6 +797,7 @@
               <button class="town-head" aria-expanded={row.expanded} title={tx().expand} onclick={() => toggleTown(row.town)}>
                 <span class="caret" aria-hidden="true">{row.expanded ? "▾" : "▸"}</span>
                 <span class="name">{row.town} <span class="n">({row.count})</span></span>
+                {#if byCount}<span class="n" title={tx().usesTitle}>{row.events}×</span>{/if}
               </button>
               <button class="rename" title={tx().renameTown} aria-label={tx().renameTown} onclick={() => startRename(row.town)}>✎</button>
             </li>

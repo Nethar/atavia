@@ -202,11 +202,12 @@
   let partnerBelow = $state(look.partnerBelow === true);
   /** Předci: místo i pro neznámé předky (pravidelný vývod na vpisování), výchozí vypnuto. */
   let blanksOn = $state(look.blanks === true);
-  /** Druhy stromu, které umějí barvy podle toho, co je doložené zápisem; každý si volbu pamatuje, výchozí vypnuto. */
+  /** Druhy stromu, které umějí barvy podle toho, co je doložené zápisem. Volba je pro všechny společná, výchozí vypnuto. */
   const FACT_MODES: Mode[] = ["family", "relatives", "ancestors", "descendants"];
-  let factModes = $state<Mode[]>(Array.isArray(look.evidenceModes) ? FACT_MODES.filter((m) => look.evidenceModes.includes(m)) : look.evidence === true ? ["ancestors"] : []);
+  // dřív měl volbu každý druh stromu zvlášť (evidenceModes): zůstane zapnutá, byla-li zapnutá aspoň v jednom
+  let factsOn = $state(look.evidence === true || (Array.isArray(look.evidenceModes) && look.evidenceModes.length > 0));
   const hasFacts = $derived(FACT_MODES.includes(mode));
-  const setFacts = (on: boolean) => (factModes = on ? [...factModes.filter((m) => m !== mode), mode] : factModes.filter((m) => m !== mode));
+  const setFacts = (on: boolean) => (factsOn = on);
   /** Bydliště a povolání pod úmrtím ve volbě „Co je doložené“, výchozí vypnuto. */
   let extrasOn = $state<FactExtra[]>(EXTRAS.filter((k) => Array.isArray(look.evidenceExtras) && look.evidenceExtras.includes(k)));
   /** Předci a příbuzenstvo: partneři vedle sebe (výchozí), dítě pod středem rodičů, nebo co nejužší strom. */
@@ -217,7 +218,7 @@
   /** Rodina, příbuzenstvo a potomci: i adoptivní, nevlastní a svěřené děti, výchozí zapnuto. */
   let otherChildren = $state(look.otherChildren !== false);
   $effect(() => {
-    localStorage.setItem("treeLook", JSON.stringify({ mode, orientation, connectors, partnerBelow, blanks: blanksOn, evidence: factModes.includes("ancestors"), evidenceModes: factModes, evidenceExtras: extrasOn, ancestry, coupleLines, wideFamily, otherChildren, olderBy }));
+    localStorage.setItem("treeLook", JSON.stringify({ mode, orientation, connectors, partnerBelow, blanks: blanksOn, evidence: factsOn, evidenceExtras: extrasOn, ancestry, coupleLines, wideFamily, otherChildren, olderBy }));
   });
   /** Šikmé spojnice: čárkovaná čára i mezi partnery, od kterých vede k dítěti čára od každého zvlášť. */
   let coupleLines = $state(look.coupleLines !== false);
@@ -391,7 +392,7 @@
     if (!layout || withFacts) return;
     onsaveview?.(viewFromLayout(layout, connectors === "slanted" ? "straight" : "square", widths), viewName);
   }
-  const withFacts = $derived(hasFacts && factModes.includes(mode));
+  const withFacts = $derived(hasFacts && factsOn);
   const boxStyle = $derived<BoxStyle>(withFacts ? evidenceStyle(treeStyle()) : treeStyle());
   let evidence = $state.raw<Evidence>(emptyEvidence());
   $effect(() => {

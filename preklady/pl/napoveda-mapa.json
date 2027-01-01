@@ -13,5 +13,6 @@
  "Vidět zase všechna místa": "Zobaczyć znów wszystkie miejsca",
  "tlačítko <strong>⤢</strong>": "przycisk <strong>⤢</strong>",
  "Místo na mapě chybí": "Miejsca brakuje na mapie",
- "Nemá souřadnice. Kliknutím na něj v okně mapy otevřete rovnou Správu míst, nebo <a href=\"#mista-souradnice\">doplňte souřadnice všem místům najednou</a>.": "Nie ma współrzędnych. Kliknięcie go w oknie mapy otwiera od razu Zarządzanie miejscami albo <a href=\"#mista-souradnice\">uzupełnij współrzędne wszystkim miejscom naraz</a>."
+ "Nemá souřadnice. Kliknutím na něj v okně mapy otevřete rovnou Správu míst, nebo <a href=\"#mista-souradnice\">doplňte souřadnice všem místům najednou</a>.": "Nie ma współrzędnych. Kliknięcie go w oknie mapy otwiera od razu Zarządzanie miejscami albo <a href=\"#mista-souradnice\">uzupełnij współrzędne wszystkim miejscom naraz</a>.",
+ "Nahoře u <strong>Osoby</strong> zvolíte, koho mapa ukáže: celý rodokmen, <strong>jen vybranou osobu</strong>, její předky či potomky, nebo skupinu.": "U góry przy <strong>Osoby</strong> wybierzesz, kogo pokaże mapa: całe drzewo, <strong>tylko wybraną osobę</strong>, jej przodków lub potomków albo grupę."
 }
