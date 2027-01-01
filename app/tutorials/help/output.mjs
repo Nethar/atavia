@@ -123,9 +123,12 @@ export default {
     await opened(1200);
     await shot("tabulka");
     await closeAll();
-    await go("Dvořák", "František");
+    await go("Dvořák", "Jaroslav");
     await menu("Tisk a export", "Kniha rodu (PDF)…");
-    await opened(1800);
+    await opened(1200);
+    await click(By.xpath(M("label[normalize-space(.)='Předci i potomci']")));
+    await wait(2500);
+    await blur();
     await shot("kniha");
   },
   async "web+web-vzhled+web-ulozit+web-heslo"() {
@@ -315,7 +318,11 @@ export default {
     await open();
     await go("Dvořák", "Jaroslav");
     await menu("Tisk a export", "Tisk stromu…");
-    await opened(2500);
+    await opened(1500);
+    await click(By.xpath(M("label[contains(.,'Na více stránek k slepení')]")));
+    await wait(500);
+    await put(await inTop(By.xpath("(.//input[@type='number'])[1]")), "80");
+    await wait(2000);
     await shot("tisk");
   },
 };
