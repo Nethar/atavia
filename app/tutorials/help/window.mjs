@@ -1,8 +1,9 @@
 // Hlavní okno: lišta, seznam osob, levý pruh, nabídky, Najít, Nastavení.
 import { By, byText, cardMore, click, driver, el, Key, menu } from "../../e2e/helpers.mjs";
+import { rmSync } from "node:fs";
 import os from "node:os";
 import { data, names } from "../lang.mjs";
-import { blur, esc, go, invoke, js, keys, load, opened, place, poke, put, resize, shot, store, wait } from "./kit.mjs";
+import { blur, esc, file, go, invoke, js, keys, load, opened, place, poke, put, resize, shot, store, wait } from "./kit.mjs";
 
 const top = (name) => `//*[@role='menubar']//button[contains(@class,'top')][normalize-space(text()[1])='${name}']`;
 const open = (tree = "Rozrostlí", settings = {}) => load("Dvořákovi", { tree, settings });
@@ -219,7 +220,18 @@ export default {
       { q: ".start-buttons button", n: 1, bare: true },
       { q: ".recent h2", n: 2, bare: true },
       { q: ".recent .auto", n: 3, bare: true },
+      { q: ".empty .restore", n: 4, bare: true },
     ], 40);
+  },
+  async "soubor-chybi"() {
+    await load("Dvořákovi");
+    await wait(1500); // první záloha vzniká po otevření
+    await invoke("close_tree");
+    rmSync(file("Dvořákovi"));
+    await driver.navigate().refresh();
+    await el(By.css(".missing button.primary"), 15000);
+    await wait(500);
+    await shot("soubor-chybi", ".missing", [], 14);
   },
   async problem() {
     await open();

@@ -264,20 +264,23 @@ export default {
     await edit("Dvořák", "Jindřich", "13.3.1885", "Telč č. 21");
     await edit("Beneš", "Anna", "3.5.1856");
     await resize(1440, 660);
-    await menu("Rodokmen", "Historie změn…");
+    await menu("Rodokmen", "Historie a zálohy…");
     await opened(700);
     await (await el(By.xpath("(//*[@aria-modal]//button[contains(.,'Jindřich')])[1]"))).click();
     await wait(600);
     await shot("historie");
     await resize();
-    await done();
+    await click(By.css('[aria-modal] [data-tab="backups"]'));
+    await wait(1200);
+    await shot("zalohy");
+    await closeAll();
     await menu("Rodokmen", "Údaje o rodokmenu");
-    await el(By.css(".tree-info table"));
-    await wait(900);
-    await shot("info", [".tree-info", ".tree-info table", "//button[normalize-space(.)='Zálohy…']"], [{ q: "//button[normalize-space(.)='Zálohy…']", n: 1, pad: 3, right: true }], 14);
-    await click(By.xpath("//button[normalize-space(.)='Zálohy…']"));
     await opened(900);
-    await shot("zalohy", "(//*[@aria-modal])[last()]");
+    const fields = await js("return [...document.querySelectorAll('.tree-info form input')]");
+    for (const [i, text] of ["Dvořákovi z Telče", "Věra Dvořáková", "2024"].entries()) await put(fields[i], text);
+    await blur();
+    await wait(800);
+    await shot("info");
   },
   async "heslo"() {
     await load("Dvořákovi");
