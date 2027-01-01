@@ -3,6 +3,7 @@
 use std::path::{Path, PathBuf};
 
 use atavia_core::Store;
+use atavia_core::media::gallery::MediaPersons;
 use atavia_core::media::same::FileCheck;
 use atavia_core::media::shrink::LoadedImage;
 use atavia_core::media::{MediaEdit, MediaItem, NewMedia, PathFix, paths};
@@ -32,6 +33,12 @@ pub(crate) fn media_of_person(
 #[tauri::command]
 pub(crate) fn media_all(state: State<AppState>) -> Result<Vec<MediaItem>, UiError> {
     read_tree(&state, |s| s.all_media())
+}
+
+/// Kdo je na kterém médiu (galerie všech fotek a souborů).
+#[tauri::command]
+pub(crate) fn media_persons(state: State<AppState>) -> Result<Vec<MediaPersons>, UiError> {
+    read_tree(&state, |s| s.media_persons())
 }
 
 #[tauri::command]

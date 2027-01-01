@@ -123,6 +123,7 @@ test("výřezy z matriky, text zápisu a nabídka pramene", async () => {
 test("snímky u pramenů nejsou mezi nepoužitými soubory", async () => {
   await menu("Rodokmen", "Fotky a soubory");
   await el(containing("Fotky a soubory v rodokmenu", "h2"));
+  await press("Tabulka");
   await inTop(By.xpath(".//td[contains(., 'snímek u')]"));
   const unused = await driver.findElements(By.xpath(".//button[@role='tab'][contains(., 'Nepoužité')]"));
   if (unused.length) await unused[0].click();

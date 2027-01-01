@@ -9,6 +9,7 @@ pub mod crop_only;
 pub mod face_detect;
 pub mod faces;
 pub mod focus;
+pub mod gallery;
 pub mod merge;
 pub(crate) mod merge_ids;
 pub mod merge_images;

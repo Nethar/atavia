@@ -6,6 +6,8 @@ import path from "node:path";
 import { ancestorsTree, By, byText, click, containing, driver, el, Key, modal, settled, useApp } from "../e2e/helpers.mjs";
 import { button, fact, inTop, openEvent } from "../e2e/records.mjs";
 import { film, scene, tidy, wait } from "./camera.mjs";
+import "./family.mjs"; // jména téže rodiny
+import { data, inLanguage } from "./lang.mjs";
 
 const BOOK = "Matrika N Telč 1880–1890, sign. 14205, Moravský zemský archiv v Brně";
 const PAGE = path.resolve(import.meta.dirname, "register-page.jpg");
@@ -22,7 +24,7 @@ const GEDCOM = `0 HEAD
 ${person(1, "Jaroslav", "Dvořák", "M", event("BIRT", "7 MAY 1910", "Telč", "S1"), event("DEAT", "1985", "Jihlava", "S3"), ["FAMC @F1@"])}\
 ${person(2, "Jindřich", "Dvořák", "M", event("BIRT", "1885", "Telč"), event("DEAT", "4 NOV 1950", "Telč", "S3"), ["FAMC @F2@", "FAMS @F1@"])}\
 ${person(3, "Marie", "Šimková", "F", event("BIRT", "2 FEB 1889", "Třebíč", "S1"), event("DEAT", "1962", "Telč"), ["FAMC @F3@", "FAMS @F1@"])}\
-${person(4, "Josef", "Dvořák", "M", "", "1 DEAT Y\n", ["FAMS @F2@"], "1 OCCU rolník\n2 PLAC Telč\n")}\
+${person(4, "Josef", "Dvořák", "M", "", "1 DEAT Y\n", ["FAMS @F2@"], `1 OCCU ${data("rolník")}\n2 PLAC Telč\n`)}\
 ${person(5, "Anna", "Benešová", "F", "", "1 DEAT Y\n", ["FAMS @F2@"])}\
 ${person(6, "Jan", "Šimek", "M", event("BIRT", "1860", "Třebíč"), "1 DEAT Y\n", ["FAMS @F3@"])}\
 ${person(7, "Božena", "Kubátová", "F", "", "1 DEAT Y\n", ["FAMS @F3@"])}\
@@ -30,11 +32,11 @@ ${family(1, 2, 3, event("MARR", "14 JUN 1908", "Telč", "S2"), 1)}\
 ${family(2, 4, 5, "", 2)}\
 ${family(3, 6, 7, "", 3)}\
 0 @S1@ SOUR
-1 TITL Matrika N Telč 1900–1912
+1 TITL ${data("Matrika N Telč 1900–1912")}
 0 @S2@ SOUR
-1 TITL Matrika O Telč 1899–1915
+1 TITL ${data("Matrika O Telč 1899–1915")}
 0 @S3@ SOUR
-1 TITL Matrika Z Telč 1940–1950
+1 TITL ${data("Matrika Z Telč 1940–1950")}
 0 TRLR
 `;
 
@@ -45,6 +47,7 @@ const treeRow = (name, letter) =>
 const listed = (given) => By.xpath(`//ul[contains(@class,'people')]//button[contains(@data-name,'${given}')]`);
 
 useApp({ inlineCard: true });
+inLanguage();
 
 scene("příprava rodokmenu", async () => {
   await driver.manage().window().setRect({ width: 1440, height: 900 });
