@@ -4,6 +4,12 @@ import { localized, pluralCs, pluralPl } from "$lib/i18n";
 
 export const tx = localized({
   cs: {
+    /** Přepínač v okně Životopis: text na obrazovce, nebo náhled stránek PDF. */
+    viewText: "Text",
+    viewPages: "Stránky PDF",
+    view: "Podoba životopisu",
+    previewFirst: (n: number) => `Náhled ukazuje prvních ${n} ${pluralCs(n, "stránku", "stránky", "stránek")}.`,
+    previewRefs: "U odkazů na další stránky je v náhledu místo čísla „…“, v hotové knize budou čísla všechna.",
     /** Tlačítko na kartě osoby. */
     menu: "Životopis",
     menuTitle: "Souvislý text o životě osoby sestavený z údajů rodokmenu, s časovou osou a prameny",
@@ -77,6 +83,11 @@ export const tx = localized({
     noPerson: "Vyberte osobu.",
   },
   sk: {
+    viewText: "Text",
+    viewPages: "Stránky PDF",
+    view: "Podoba životopisu",
+    previewFirst: (n) => `Náhľad ukazuje prvých ${n} ${pluralCs(n, "stranu", "strany", "strán")}.`,
+    previewRefs: "Pri odkazoch na ďalšie strany je v náhľade namiesto čísla „…“, v hotovej knihe budú všetky čísla.",
     menu: "Životopis",
     menuTitle: "Súvislý text o živote osoby zostavený z údajov rodokmeňa, s časovou osou a prameňmi",
     title: "Životopis",
@@ -146,6 +157,11 @@ export const tx = localized({
     noPerson: "Vyberte osobu.",
   },
   en: {
+    viewText: "Text",
+    viewPages: "PDF pages",
+    view: "Biography view",
+    previewFirst: (n) => `The preview shows the first ${n} pages.`,
+    previewRefs: "References to later pages show “…” in the preview; the finished book has all the numbers.",
     menu: "Life story",
     menuTitle: "A narrative of the person's life written from the family tree, with a timeline and sources",
     title: "Life story",
@@ -215,6 +231,11 @@ export const tx = localized({
     noPerson: "Select a person.",
   },
   de: {
+    viewText: "Text",
+    viewPages: "PDF-Seiten",
+    view: "Ansicht der Biografie",
+    previewFirst: (n) => `Die Vorschau zeigt die ersten ${n} Seiten.`,
+    previewRefs: "Verweise auf spätere Seiten zeigen in der Vorschau „…“, im fertigen Buch stehen alle Seitenzahlen.",
     menu: "Lebenslauf",
     menuTitle: "Ein zusammenhängender Text über das Leben der Person aus den Angaben des Stammbaums, mit Zeitleiste und Quellen",
     title: "Lebenslauf",
@@ -284,6 +305,11 @@ export const tx = localized({
     noPerson: "Wählen Sie eine Person.",
   },
   fr: {
+    viewText: "Texte",
+    viewPages: "Pages PDF",
+    view: "Affichage de la biographie",
+    previewFirst: (n) => `L’aperçu montre les ${n} premières pages.`,
+    previewRefs: "Les renvois vers des pages suivantes affichent « … » dans l’aperçu ; le livre terminé contient tous les numéros.",
     menu: "Biographie",
     menuTitle: "Un récit de la vie de la personne rédigé à partir des données de l’arbre, avec chronologie et sources",
     title: "Biographie",
@@ -353,6 +379,11 @@ export const tx = localized({
     noPerson: "Choisissez une personne.",
   },
   pl: {
+    viewText: "Tekst",
+    viewPages: "Strony PDF",
+    view: "Widok biografii",
+    previewFirst: (n) => `Podgląd pokazuje pierwsze strony książki (${n}).`,
+    previewRefs: "Przy odsyłaczach do dalszych stron podgląd zamiast numeru pokazuje „…”, w gotowej książce będą wszystkie numery.",
     menu: "Życiorys",
     menuTitle: "Spójny tekst o życiu osoby sporządzony na podstawie danych drzewa, z osią czasu i źródłami",
     title: "Życiorys",
@@ -422,6 +453,11 @@ export const tx = localized({
     noPerson: "Wybierz osobę.",
   },
   pt: {
+    viewText: "Texto",
+    viewPages: "Páginas PDF",
+    view: "Vista da biografia",
+    previewFirst: (n) => `A pré-visualização mostra as primeiras ${n} páginas.`,
+    previewRefs: "As referências a páginas seguintes mostram «…» na pré-visualização; o livro final terá todos os números.",
     menu: "Biografia",
     menuTitle: "Um texto contínuo sobre a vida da pessoa, elaborado a partir dos dados da árvore, com cronologia e fontes",
     title: "Biografia",
