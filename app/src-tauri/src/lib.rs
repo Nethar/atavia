@@ -1661,6 +1661,7 @@ pub fn run() {
             features::system::password_state,
             features::system::set_tree_password,
             features::system::automated_test,
+            features::system::system_languages,
             features::system::set_check_limits,
             features::system::close_ready,
             features::system::closing_save,
@@ -1692,6 +1693,7 @@ pub fn run() {
             // ── Životopis a kniha rodu (features/biography.rs) ──
             features::biography::biography,
             features::biography::family_book_estimate,
+            features::biography::family_book_pages,
             features::biography::family_book_pdf,
             // ── Prameny a citace (features/sources.rs) ──
             features::sources::sources_list,

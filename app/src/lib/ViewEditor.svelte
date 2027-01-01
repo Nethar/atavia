@@ -1047,7 +1047,7 @@
       <button class="find-btn" onclick={() => (finding = true)} disabled={!layout?.nodes.length} title={withKeys(findTx().title)} data-tree-find-open><span aria-hidden="true">🔍</span> {findTx().button}</button>
       <button onclick={rearrange} disabled={(data.boxes.length ?? 0) < 2} title={t().views.rearrangeTitle}>{t().views.rearrange}</button>
       <SettingsButton />
-      <button onclick={() => (printing = true)} disabled={!layout?.nodes.length && !layout?.comments?.length}>{t().views.printExport}</button>
+      <button onclick={() => (printing = true)} disabled={!layout?.nodes.length && !layout?.comments?.length} data-tree-print>{t().views.printExport}</button>
     {/if}
     <button class="primary" onclick={() => onautotree()} title={t().views.doneTitle}>{t().common.done}</button>
   </div>

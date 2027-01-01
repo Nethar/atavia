@@ -747,7 +747,6 @@ export const cs = {
       `Vyjde ${n} ${pluralCs(n, "stránka", "stránky", "stránek")} (${cols} × ${rows}). Velikost 100 % odpovídá stromu na obrazovce.`,
     posterSize: (w: number, h: number) => `Plakát bude velký ${w} × ${h} mm.`,
     pdfFilter: "Dokument PDF",
-    pngDpi: "Rozlišení obrázku PNG",
     pngReduced: (dpi: number) =>
       `Strom je na tento obrázek příliš velký: zmenší se na nejvýš 32 768 bodů, tedy jen asi ${dpi} DPI, a malé písmo bude rozmazané. Uložte ho raději jako PDF nebo SVG, ty zůstanou ostré při jakémkoli zvětšení.`,
     pngResult: (w: string, h: string) => `Obrázek PNG: ${w} × ${h} bodů`,
@@ -760,8 +759,6 @@ export const cs = {
     pngLarge: "Soubor může mít desítky MB. Pro běžný tisk stačí 300 DPI.",
     pngFilter: "Obrázek PNG",
     svgFilter: "Vektorový obrázek SVG",
-    png: "Obrázek PNG…",
-    svg: "SVG…",
     pdf: "Uložit PDF…",
     preparing: "Připravuji…",
     print: "Tisknout…",

@@ -88,7 +88,7 @@ test("barvy podle země narození a tisk vějíře", async () => {
   await el(containing("neuvedeno"));
   await click(By.css("[data-tree-print]"));
   await modal();
-  const title = await inModal(By.css("input"));
+  const title = await inModal(By.css("label.row input"));
   assert.match(await title.getAttribute("value"), /Vějířový graf předků/);
   // portréty se ve vějíři nekreslí
   assert.equal((await driver.findElements(containing("Portréty"))).length, 0);

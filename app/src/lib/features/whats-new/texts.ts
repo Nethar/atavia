@@ -66,6 +66,10 @@ export const tx = localized({
 
 export const itemTexts = localized<ItemTexts>({
   cs: {
+    print: {
+      title: "Tisk uvidíte předem",
+      text: "Okno Tisk a export stromu ukáže, kolik listů vyjde, kde se slepí a jak velké bude písmo. Nahoře si zvolíte, jestli chcete tisknout, uložit PDF, nebo obrázek. Náhled stránek má nově i Kniha rodu.",
+    },
     coverage: {
       title: "Kolik předků už znáte",
       text: "Tlačítko Pokrytí ve vějíři ukáže plnou barvou předky, které už znáte, světle ty, které ještě hledáte, a šrafovaně místa, kde to dál nejde. Vedle vidíte, kolik jich v každé generaci zbývá.",
@@ -80,6 +84,10 @@ export const itemTexts = localized<ItemTexts>({
     },
   },
   sk: {
+    print: {
+      title: "Tlač uvidíte vopred",
+      text: "Okno Tlač a export stromu ukáže, koľko listov vyjde, kde sa zlepia a aké veľké bude písmo. Hore si zvolíte, či chcete tlačiť, uložiť PDF alebo obrázok. Náhľad strán má po novom aj Kniha rodu.",
+    },
     coverage: {
       title: "Koľko predkov už poznáte",
       text: "Tlačidlo Pokrytie vo vejári ukáže plnou farbou predkov, ktorých už poznáte, svetlo tých, ktorých ešte hľadáte, a šrafovane miesta, kde to ďalej nejde. Vedľa vidíte, koľko ich v každej generácii zostáva.",
@@ -94,6 +102,10 @@ export const itemTexts = localized<ItemTexts>({
     },
   },
   en: {
+    print: {
+      title: "See the print before you print",
+      text: "The Print and export the tree window shows how many sheets you will get, where they join and how large the text will be. At the top you choose to print, save a PDF or save an image. The Descendants book now has a page preview too.",
+    },
     coverage: {
       title: "How many ancestors you already know",
       text: "The Coverage button in the fan chart shows the ancestors you know in full colour, those still to be found in a pale shade, and hatches the places where the line cannot continue. Next to it you see how many are left in each generation.",
@@ -108,6 +120,10 @@ export const itemTexts = localized<ItemTexts>({
     },
   },
   de: {
+    print: {
+      title: "Den Ausdruck vorab sehen",
+      text: "Das Fenster „Baum drucken und exportieren“ zeigt, wie viele Blätter herauskommen, wo sie zusammengeklebt werden und wie groß die Schrift wird. Oben wählen Sie Druck, PDF oder Bild. Eine Seitenvorschau hat jetzt auch das Familienbuch.",
+    },
     coverage: {
       title: "Wie viele Vorfahren Sie schon kennen",
       text: "Die Schaltfläche Abdeckung im Fächer zeigt bekannte Vorfahren in voller Farbe, noch gesuchte blass und schraffiert die Stellen, an denen die Linie endet. Daneben sehen Sie, wie viele in jeder Generation noch fehlen.",
@@ -122,6 +138,10 @@ export const itemTexts = localized<ItemTexts>({
     },
   },
   pl: {
+    print: {
+      title: "Wydruk widać z góry",
+      text: "Okno Druk i eksport drzewa pokazuje, ile wyjdzie arkuszy, gdzie się je skleja i jak duże będzie pismo. U góry wybierasz, czy chcesz drukować, zapisać PDF, czy obraz. Podgląd stron ma teraz także Księga rodu.",
+    },
     coverage: {
       title: "Ilu przodków już znasz",
       text: "Przycisk Pokrycie w wachlarzu pokazuje pełnym kolorem przodków, których już znasz, jasno tych, których jeszcze szukasz, a kreskowaniem miejsca, gdzie dalej się nie da. Obok widać, ilu brakuje w każdym pokoleniu.",
@@ -136,6 +156,10 @@ export const itemTexts = localized<ItemTexts>({
     },
   },
   fr: {
+    print: {
+      title: "Voyez le résultat avant d’imprimer",
+      text: "La fenêtre Impression et export de l’arbre montre le nombre de feuilles, l’endroit où les assembler et la taille du texte. En haut, choisissez d’imprimer ou d’enregistrer un PDF ou une image. Le livre de descendance a désormais aussi un aperçu des pages.",
+    },
     coverage: {
       title: "Combien d’ancêtres vous connaissez déjà",
       text: "Le bouton Couverture de l’éventail montre en couleur vive les ancêtres connus, en clair ceux qui restent à trouver et en hachuré les lignées sans suite. À côté, vous voyez combien il en manque à chaque génération.",
@@ -150,6 +174,10 @@ export const itemTexts = localized<ItemTexts>({
     },
   },
   pt: {
+    print: {
+      title: "Veja a impressão antes de imprimir",
+      text: "A janela Imprimir e exportar a árvore mostra quantas folhas vão sair, onde se colam e que tamanho terá o texto. No topo escolhe se quer imprimir, guardar um PDF ou uma imagem. O livro de descendentes também já tem pré-visualização das páginas.",
+    },
     coverage: {
       title: "Quantos antepassados já conhece",
       text: "O botão Cobertura no leque mostra a cor cheia os antepassados que já conhece, a cor clara os que ainda procura e a tracejado os lugares onde a linha não continua. Ao lado vê quantos faltam em cada geração.",

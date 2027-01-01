@@ -184,11 +184,13 @@ pub fn guess_scope(title: &str) -> SourceScope {
         return SourceScope::default();
     }
     let (title, mut volume) = take_volume(title);
+    let (own, title) = own_title(&title);
     let (head, tail) = match title.split_once(',') {
         Some((h, t)) => (h, t),
-        None => (title.as_str(), ""),
+        None => (title, ""),
     };
-    let mut kinds = letter_kinds(head);
+    let mut kinds = own;
+    kinds.extend(letter_kinds(head));
     kinds.extend(stem_kinds(head));
     let mut years = years_in(head);
     if years.is_empty() {
@@ -237,6 +239,41 @@ pub fn guess_scope(title: &str) -> SourceScope {
         volume,
     }
     .cleaned()
+}
+
+/// Začátek názvu, jak ho program skládá v ostatních jazycích: slovo pro matriku (bez diakritiky)
+/// a písmena pro narození, oddané a zemřelé (`registerWord`, `indexWord` a `kindShort` v rozhraní).
+const OWN_TITLES: &[(&[&str], [char; 3])] = &[
+    (&["matrika", "index"], ['N', 'S', 'Z']),
+    (&["register", "index"], ['B', 'M', 'D']),
+    (&["metryki", "indeks"], ['U', 'M', 'Z']),
+    (&["registos", "indice"], ['N', 'C', 'Ó']),
+    (&["kirchenbuch", "index"], ['G', 'H', 'S']),
+    (&["registre", "index"], ['N', 'M', 'D']),
+];
+
+/// Oddělí z názvu „Register BM Telč 1843–1866“ druhy zápisů a vrátí zbytek „Telč 1843–1866“.
+/// Název, který takhle nezačíná, zůstane celý.
+fn own_title(title: &str) -> (Vec<String>, &str) {
+    let mut words = title.trim_start().splitn(3, ' ');
+    let (Some(word), Some(letters), Some(rest)) = (words.next(), words.next(), words.next()) else {
+        return (Vec::new(), title);
+    };
+    let word = fold(word);
+    let kinds = OWN_TITLES.iter().find_map(|(starts, own)| {
+        if !starts.contains(&word.as_str()) || letters.is_empty() {
+            return None;
+        }
+        letters
+            .chars()
+            .map(|c| own.iter().position(|o| *o == c))
+            .map(|i| i.map(|i| ["birth", "marriage", "death"][i].to_string()))
+            .collect::<Option<Vec<_>>>()
+    });
+    match kinds {
+        Some(kinds) => (kinds, rest),
+        None => (Vec::new(), title),
+    }
 }
 
 /// Slova před číslem svazku (bez diakritiky a tečky), i v jazycích programu.
@@ -720,6 +757,31 @@ mod tests {
         assert_eq!(
             guess_scope("Obecní kronika, inv. č. 12"),
             SourceScope::default()
+        );
+    }
+
+    /// Názvy, které program sám skládá v jednotlivých jazycích.
+    #[test]
+    fn guesses_scope_from_own_titles() {
+        for title in [
+            "Matrika NS Telč 1843–1866",
+            "Register BM Telč 1843–1866",
+            "Metryki UM Telč 1843–1866",
+            "Registos NC Telč 1843–1866",
+            "Kirchenbuch GH Telč 1843–1866",
+            "Registre NM Telč 1843–1866",
+        ] {
+            let expected = scope(&["birth", "marriage"], Some(1843), Some(1866), &["Telč"]);
+            assert_eq!(guess_scope(title), expected, "{title}");
+        }
+        assert_eq!(
+            guess_scope("Kirchenbuch S Geinberg, Gimpling 1799–1840"),
+            scope(
+                &["death"],
+                Some(1799),
+                Some(1840),
+                &["Geinberg", "Gimpling"]
+            )
         );
     }
 

@@ -608,7 +608,6 @@ const messages: Translation = {
       `Vyjde ${n} ${pluralCs(n, "strana", "strany", "strán")} (${cols} × ${rows}). Veľkosť 100 % zodpovedá stromu na obrazovke.`,
     posterSize: (w, h) => `Plagát bude mať rozmer ${w} × ${h} mm.`,
     pdfFilter: "Dokument PDF",
-    pngDpi: "Rozlíšenie obrázka PNG",
     pngReduced: (dpi) =>
       `Strom je na tento obrázok príliš veľký: zmenší sa na najviac 32 768 bodov, teda len asi na ${dpi} DPI, a malé písmo bude rozmazané. Uložte ho radšej ako PDF alebo SVG, tie zostanú ostré pri akomkoľvek zväčšení.`,
     pngResult: (w, h) => `Obrázok PNG: ${w} × ${h} bodov`,
@@ -620,8 +619,6 @@ const messages: Translation = {
     pngLarge: "Súbor môže mať desiatky MB. Na bežnú tlač stačí 300 DPI.",
     pngFilter: "Obrázok PNG",
     svgFilter: "Vektorový obrázok SVG",
-    png: "Obrázok PNG…",
-    svg: "SVG…",
     pdf: "Uložiť PDF…",
     preparing: "Pripravujem…",
     print: "Vytlačiť…",

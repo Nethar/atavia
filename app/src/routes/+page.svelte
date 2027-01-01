@@ -744,6 +744,12 @@
         return;
       }
     }
+    // tisk; i bez rodokmenu, jinak by se ozval tisk samotného okna
+    if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "p") {
+      e.preventDefault();
+      if (tree) printKey();
+      return;
+    }
     // Ctrl/⌘+N nový rodokmen, Ctrl/⌘+O otevřít, Ctrl/⌘+, nastavení (jako v nabídce Soubor)
     const cmd = (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey;
     if (cmd && !busy && !document.querySelector("[aria-modal]")) {
@@ -836,7 +842,7 @@
         settings: () => (settingsOpen = true),
         feature: (f) => (f.run ? f.run(app) : (openFeature = f)),
         jump: () => (jumpOpen = true),
-        printTree: () => showTreeFor("print"),
+        printTree: printKey,
         evidence: () => showTreeFor("evidence"),
         coverage: () => showTreeFor("coverage"),
         fanChart: () => showTreeFor("fan"),
@@ -848,6 +854,19 @@
   const jumpKey = shortcut("Mod+K");
   /** Nabídka u „+ Osoba ▾“: muž, nebo žena (jako + Muž a + Žena v Ancestry 1). */
   let addMenu = $state<{ x: number; y: number } | null>(null);
+  /** Tisk stromu… z nabídky a Ctrl/⌘ P: v okně s tiskem ho spustí, jinak otevře tisk zobrazeného
+   *  stromu, vějíře nebo Mých stromů; z karty přejde na strom vybrané osoby. */
+  function printKey() {
+    const dialog = [...document.querySelectorAll("[aria-modal]")].pop();
+    if (dialog) {
+      dialog.querySelector<HTMLElement>("[data-print-key]:not(:disabled)")?.click();
+      return;
+    }
+    const shown = [...document.querySelectorAll<HTMLButtonElement>("[data-tree-print]")].find((b) => b.offsetParent && !b.disabled);
+    if (shown) shown.click();
+    else showTreeFor("print");
+  }
+
   /** Z nabídky: strom vybrané osoby s tiskem, vějíř, Co je doložené, nebo Pokrytí (vyřídí TreeView). */
   function showTreeFor(what: "print" | "fan" | "evidence" | "coverage") {
     if (!openFeature?.panel) openFeature = null;
