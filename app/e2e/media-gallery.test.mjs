@@ -47,7 +47,7 @@ test("galerie podle let ukáže, kdo na fotce je", async () => {
   writeFileSync(
     ged,
     "0 HEAD\n1 SOUR SKRIPT\n1 GEDC\n2 VERS 5.5.1\n1 CHAR UTF-8\n" +
-      `0 @1@ INDI\n1 NAME Jan /Dvořák/\n1 SEX M\n1 BIRT\n2 DATE 3 APR 1885\n2 SOUR @s@\n${photo("zapis.png", "Zápis o narození", "", 3)}${photo("svatba.png", "Svatba", 1931)}${yard}` +
+      `0 @1@ INDI\n1 NAME Jan /Dvořák/\n1 SEX M\n1 BIRT\n2 DATE 3 APR 1885\n2 PLAC Litomyšl\n2 SOUR @s@\n${photo("zapis.png", "Zápis o narození", "", 3)}${photo("svatba.png", "Svatba", 1931)}${yard}` +
       `0 @2@ INDI\n1 NAME Ludmila /Horáková/\n1 SEX F\n${photo("svatba.png", "Svatba", 1931)}${yard}` +
       `0 @3@ INDI\n1 NAME Vojtěch /Horák/\n1 SEX M\n${photo("mlyn.png", "U mlýna", "")}${yard}` +
       `0 @4@ INDI\n1 NAME Anna /Benešová/\n1 SEX F\n${yard}` +
@@ -103,6 +103,19 @@ test("hledání najde i osobu a ukáže ji první", async () => {
     ["1900–1949 1 soubor", [WEDDING]],
     ["Od roku 1950 1 soubor", [YARD]],
   ]);
+});
+
+test("hledání podle rozmezí let, roku, místa a druhu události", async () => {
+  await type(SEARCH, "1930–1955");
+  await waitShown([
+    ["1900–1949 1 soubor", [WEDDING]],
+    ["Od roku 1950 1 soubor", [YARD]],
+  ]);
+  // sken rok ani místo nemá, má je narození, u kterého je snímkem
+  for (const query of ["1885", "1880-90", "litomyšl", "narození litomyšl", "rodný list"]) {
+    await type(SEARCH, query);
+    await waitShown([["Před rokem 1900 1 soubor", [SCAN]]]);
+  }
 });
 
 test("tabulka zůstala pod přepínačem a volba se pamatuje", async () => {
