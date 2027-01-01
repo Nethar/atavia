@@ -451,8 +451,7 @@ fn persons_of_all_media_for_gallery() {
         )
         .unwrap()[0];
     s.assign_media(&[photo, scan], &[jan]).unwrap();
-    s.set_portrait(petr, &PortraitChange::Media(photo))
-        .unwrap();
+    s.set_portrait(petr, &PortraitChange::Media(photo)).unwrap();
     s.add_media(None, &[new_media(&dir.file("nic.png", b"nic"), false)])
         .unwrap();
 
