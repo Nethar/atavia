@@ -19,28 +19,15 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-      - run: .github/scripts/files-cloudflare.sh bucket
-      - run: .github/scripts/files-cloudflare.sh samples
-      - name: Zkušební web
-        working-directory: .github/cloudflare
-        run: |
-          node ../scripts/help-build.mjs && node ../scripts/site-translate.mjs
-          rm ../../site/CNAME
-          npx --yes wrangler@4.177.0 pages deploy ../../site --project-name atavia --branch zkouska --commit-dirty=true
-      - name: Verze
-        run: |
-          .github/scripts/files-cloudflare.sh release 2.1.32 "$RUNNER_TEMP/soubory.json"
-          cat "$RUNNER_TEMP/soubory.json"
-          DRY_RUN=1 FILES_JSON="$RUNNER_TEMP/soubory.json" DOMAIN_JSON="$RUNNER_TEMP/domena.json" node .github/scripts/latest-json.mjs nightly 2.1.32 | grep '"url"'
-          grep '"url"' "$RUNNER_TEMP/domena.json"
-      - name: Počítání
-        run: |
-          f=Atavia.2_2.1.32_x86-setup.exe
-          for i in 1 2 3 4 5 6 7 8 9 10; do curl -fsS -o /dev/null "$FILES_BASE/aktualizace/$f" & done; wait
-          curl -fsS -r 100-199 -D - -o /dev/null "$FILES_BASE/verze/$f"
-          curl -sS -o /dev/null -w '%{http_code}\n' "$FILES_BASE/verze/neni.exe"
-          sleep 10; curl -fsS "$FILES_BASE/pocty.json"; echo
       - name: Odstranění starších verzí
         run: |
+          AWS_ACCESS_KEY_ID="$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" https://api.cloudflare.com/client/v4/user/tokens/verify | jq -r .result.id)"
+          AWS_SECRET_ACCESS_KEY="$(printf %s "$CLOUDFLARE_API_TOKEN" | sha256sum | cut -d' ' -f1)"
+          export AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_DEFAULT_REGION=auto
+          r2() { aws --endpoint-url "https://$CLOUDFLARE_ACCOUNT_ID.r2.cloudflarestorage.com" "$@"; }
+          echo x > /tmp/x
+          for k in verze/Atavia.2_2.1.3_x.exe verze/Atavia.2-2.1.30-1.rpm pocty/Atavia.2_2.1.3_x.exe/1 pocty/update_Atavia.2_2.1.3_x.exe/1; do r2 s3 cp /tmp/x "s3://atavia-soubory/$k" --only-show-errors; done
           .github/scripts/files-cloudflare.sh prune 2.1.33
-          echo "-- jen výpis výše má být prázdný: 2.1.32 je předchozí"
+          echo "-- zůstalo:"; r2 s3 ls s3://atavia-soubory/verze/; r2 s3 ls s3://atavia-soubory/pocty/
+          r2 s3 rm s3://atavia-soubory/pocty/update_Atavia.2_2.1.32_x86-setup.exe/ --recursive --only-show-errors
+          echo "-- počty po zkoušce:"; r2 s3 ls s3://atavia-soubory/pocty/ || true
