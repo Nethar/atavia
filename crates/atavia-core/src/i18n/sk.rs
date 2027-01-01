@@ -1809,7 +1809,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("app.print_failed", "Tlač sa nepodarilo pripraviť: {detail}"),
     (
         "app.update_no_package",
-        "Aktualizácia pre tento spôsob inštalácie (balík {format}) nie je k dispozícii. Novú verziu si stiahnite z webu atavia.nethar.cz.",
+        "Aktualizácia pre tento spôsob inštalácie (balík {format}) nie je k dispozícii. Novú verziu si stiahnite z webu atavia.cz.",
     ),
     ("app.pdf_open_failed", "PDF sa nepodarilo otvoriť: {detail}"),
     (
@@ -2155,6 +2155,6 @@ pub const TEXTS: &[(&str, &str)] = &[
     ),
     (
         "folder_export.readme",
-        "Záloha rodokmeňa „{tree}“ z programu Atavia 2 (https://atavia.nethar.cz)\n\n{tree}.atavia – celý rodokmeň, otvorí ho Atavia.\n{tree}.ged – rodokmeň vo formáte GEDCOM 5.5.1 pre iné programy, s odkazmi na súbory nižšie.\n{csv_people}.csv – tabuľka všetkých osôb (otvorí ju Excel, Numbers alebo LibreOffice).\n{csv_citations}.csv – kde je ktorý prameň citovaný a ktoré súbory k citácii patria.\n{csv_files}.csv – zoznam fotografií a dokumentov s názvami, rokmi a osobami.\n\n{sources}/ – výrezy z matrík a iné obrázky pri citáciách, po prameňoch; v názve súboru je osoba, udalosť a strana.\n{people}/ – fotografie a dokumenty po osobách; spoločná fotografia je pri každej osobe, ktorá je na nej.\n{other}/ – súbory, ktoré nepatria k žiadnej osobe ani citácii.\n\nPri ďalšej zálohe do tohto priečinka sa prepíšu len zmenené súbory.",
+        "Záloha rodokmeňa „{tree}“ z programu Atavia 2 (https://atavia.cz)\n\n{tree}.atavia – celý rodokmeň, otvorí ho Atavia.\n{tree}.ged – rodokmeň vo formáte GEDCOM 5.5.1 pre iné programy, s odkazmi na súbory nižšie.\n{csv_people}.csv – tabuľka všetkých osôb (otvorí ju Excel, Numbers alebo LibreOffice).\n{csv_citations}.csv – kde je ktorý prameň citovaný a ktoré súbory k citácii patria.\n{csv_files}.csv – zoznam fotografií a dokumentov s názvami, rokmi a osobami.\n\n{sources}/ – výrezy z matrík a iné obrázky pri citáciách, po prameňoch; v názve súboru je osoba, udalosť a strana.\n{people}/ – fotografie a dokumenty po osobách; spoločná fotografia je pri každej osobe, ktorá je na nej.\n{other}/ – súbory, ktoré nepatria k žiadnej osobe ani citácii.\n\nPri ďalšej zálohe do tohto priečinka sa prepíšu len zmenené súbory.",
     ),
 ];

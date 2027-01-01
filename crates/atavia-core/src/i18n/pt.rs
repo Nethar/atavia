@@ -1721,7 +1721,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ),
     (
         "app.update_no_package",
-        "Não há atualização disponível para este tipo de instalação (pacote {format}). Transfira a nova versão em atavia.nethar.cz.",
+        "Não há atualização disponível para este tipo de instalação (pacote {format}). Transfira a nova versão em atavia.cz.",
     ),
     (
         "app.pdf_open_failed",
@@ -2137,6 +2137,6 @@ pub const TEXTS: &[(&str, &str)] = &[
     ),
     (
         "folder_export.readme",
-        "Cópia de segurança da árvore «{tree}» criada pelo Atavia 2 (https://atavia.nethar.cz)\n\n{tree}.atavia – a árvore completa, abre no Atavia.\n{tree}.ged – a árvore no formato GEDCOM 5.5.1 para outros programas, com ligações para os ficheiros abaixo.\n{csv_people}.csv – tabela de todas as pessoas (abre no Excel, Numbers ou LibreOffice).\n{csv_citations}.csv – onde cada fonte é citada e que ficheiros pertencem à citação.\n{csv_files}.csv – lista de fotografias e documentos com títulos, anos e pessoas.\n\n{sources}/ – recortes de registos paroquiais e outras imagens das citações, por fonte; o nome do ficheiro indica a pessoa, o acontecimento e a página.\n{people}/ – fotografias e documentos por pessoa; uma fotografia de grupo está junto de cada pessoa que nela aparece.\n{other}/ – ficheiros que não pertencem a nenhuma pessoa nem citação.\n\nNa próxima cópia para esta pasta só são substituídos os ficheiros alterados.",
+        "Cópia de segurança da árvore «{tree}» criada pelo Atavia 2 (https://atavia.cz)\n\n{tree}.atavia – a árvore completa, abre no Atavia.\n{tree}.ged – a árvore no formato GEDCOM 5.5.1 para outros programas, com ligações para os ficheiros abaixo.\n{csv_people}.csv – tabela de todas as pessoas (abre no Excel, Numbers ou LibreOffice).\n{csv_citations}.csv – onde cada fonte é citada e que ficheiros pertencem à citação.\n{csv_files}.csv – lista de fotografias e documentos com títulos, anos e pessoas.\n\n{sources}/ – recortes de registos paroquiais e outras imagens das citações, por fonte; o nome do ficheiro indica a pessoa, o acontecimento e a página.\n{people}/ – fotografias e documentos por pessoa; uma fotografia de grupo está junto de cada pessoa que nela aparece.\n{other}/ – ficheiros que não pertencem a nenhuma pessoa nem citação.\n\nNa próxima cópia para esta pasta só são substituídos os ficheiros alterados.",
     ),
 ];

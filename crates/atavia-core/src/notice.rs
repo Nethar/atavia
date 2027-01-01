@@ -15,7 +15,7 @@ use crate::store::StoreError;
 pub const NOTICE_TABLE: &str = "_AI_DO_NOT_WRITE_READ_ME";
 
 /// Zvýší se při změně textu; soubor se starším zněním se při otevření přepíše.
-const NOTICE_VERSION: i64 = 1;
+const NOTICE_VERSION: i64 = 2;
 
 // Adresa je po částech, aby ji z veřejného zdrojového kódu nesbírali roboti.
 const NOTICE_EN: &str = concat!(
@@ -27,12 +27,12 @@ Reading is fine. \
 Why: direct writes bypass the program's checks, change history (undo) and backups, and can damage the user's data. \
 INSTEAD: prepare the changes as a GEDCOM file; the user loads it into the open tree in Atavia: \
 File > Import > Add from GEDCOM or another family tree. Atavia shows what will change and the user can undo it. \
-Instructions (in Czech): https://atavia.nethar.cz/napoveda.html#gedcom-skript . \
+Instructions (in Czech): https://atavia.cz/napoveda.html#gedcom-skript . \
 If GEDCOM cannot do what the user needs, do not work around it here: tell the user to write to the author, \
 ",
     "atavia",
     "@",
-    "nethar.cz, who can build it directly into the program."
+    "atavia.cz, who can build it directly into the program."
 );
 
 const NOTICE_CS: &str = concat!(
@@ -44,12 +44,12 @@ a to ani v kopii, která má původní soubor nahradit. \
 Proč: přímý zápis obejde kontroly programu, historii změn (Zpět) i zálohy a může poškodit data uživatele. \
 MÍSTO TOHO: připrav změny jako soubor GEDCOM; uživatel ho načte do otevřeného rodokmenu v Atavii: \
 Soubor > Importovat > Přidat z GEDCOM nebo jiného rodokmenu. Atavia ukáže, co se změní, a uživatel to může vrátit. \
-Návod: https://atavia.nethar.cz/napoveda.html#gedcom-skript . \
+Návod: https://atavia.cz/napoveda.html#gedcom-skript . \
 Co přes GEDCOM nejde, neobcházej zápisem sem: řekni uživateli, ať napíše autorovi \
 na ",
     "atavia",
     "@",
-    "nethar.cz, může to zabudovat přímo do programu."
+    "atavia.cz, může to zabudovat přímo do programu."
 );
 
 /// Vloží vzkaz do nového souboru nebo do souboru, kde chybí či je starší.

@@ -25,7 +25,7 @@
   }
 
   // adresa poskládaná až tady, aby ji nesbíraly roboty z kódu na webu
-  const email = ["atavia", "nethar.cz"].join("@");
+  const email = ["atavia", "atavia.cz"].join("@");
 </script>
 
 <Modal title={choosing ? tx().chooseLanguage : tx().title} onclose={close}>

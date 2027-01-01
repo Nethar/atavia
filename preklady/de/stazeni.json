@@ -7,7 +7,7 @@
  "Do telefonu ani tabletu ji nainstalovat nejde. Pošlete si odkaz a otevřete ho na počítači.": "Auf Handy oder Tablet lässt es sich nicht installieren. Schicken Sie sich den Link und öffnen Sie ihn am Computer.",
  "Poslat odkaz": "Link senden",
  "Zkopírovat adresu": "Adresse kopieren",
- "Nebo na počítači napište do prohlížeče<br /><span class=\"address\">atavia.nethar.cz</span>": "Oder geben Sie am Computer im Browser ein<br /><span class=\"address\">atavia.nethar.cz</span>",
+ "Nebo na počítači napište do prohlížeče<br /><span class=\"address\">atavia.cz</span>": "Oder geben Sie am Computer im Browser ein<br /><span class=\"address\">atavia.cz</span>",
  "Na tomto počítači Atavia nepoběží": "Auf diesem Computer läuft Atavia nicht",
  "Máte Windows 7 nebo 8 a Atavia potřebuje Windows 10 nebo novější. Starší Windows už nedostávají od Microsoftu součást WebView2, bez které se program neotevře.": "Sie haben Windows 7 oder 8, Atavia braucht aber Windows 10 oder neuer. Für ältere Windows-Versionen liefert Microsoft die Komponente WebView2 nicht mehr, ohne die sich das Programm nicht öffnet.",
  "Atavii můžete stáhnout pro jiný počítač s Windows 10 nebo 11, pro Mac nebo pro Linux.": "Sie können Atavia für einen anderen Computer mit Windows 10 oder 11, für den Mac oder für Linux herunterladen.",
@@ -51,5 +51,5 @@
  "Soubory z Ancestry 1 (.rod, .rodz) se při otevření nemění: Atavia je převede a uloží do nového souboru.": "Dateien aus Ancestry 1 (.rod, .rodz) werden beim Öffnen nicht verändert: Atavia wandelt sie um und speichert sie in einer neuen Datei.",
  "U chyby pomůže popis postupu, verze programu (je v okně programu) a systém (Windows, macOS, Linux).": "Bei einem Fehler helfen eine Beschreibung der Schritte, die Programmversion (sie steht im Programmfenster) und das System (Windows, macOS, Linux).",
  "Snímek obrazovky často řekne víc než dlouhý popis.": "Ein Bildschirmfoto sagt oft mehr als eine lange Beschreibung.",
- "Napište: <span class=\"mail\" data-u=\"aivata\" data-d=\"zc.rahten\">atavia [zavináč] nethar [tečka] cz</span>": "Schreiben Sie an: <span class=\"mail\" data-u=\"aivata\" data-d=\"zc.rahten\">atavia [ät] nethar [Punkt] cz</span>"
+ "Napište: <span class=\"mail\" data-u=\"aivata\" data-d=\"zc.aivata\">atavia [zavináč] atavia [tečka] cz</span>": "Schreiben Sie an: <span class=\"mail\" data-u=\"aivata\" data-d=\"zc.aivata\">atavia [ät] atavia [Punkt] cz</span>"
 }

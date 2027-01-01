@@ -22,7 +22,7 @@
   }
 
   // adresa poskládaná až tady, aby ji nesbíraly roboty z kódu na webu
-  const email = ["atavia", "nethar.cz"].join("@");
+  const email = ["atavia", "atavia.cz"].join("@");
   /** Nabízené částky; null = částku zadá dárce v bance. */
   const AMOUNTS: Record<Currency, (number | null)[]> = {
     czk: [100, 200, 500, 1000, null],

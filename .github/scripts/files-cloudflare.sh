@@ -8,7 +8,7 @@
 # Proměnné CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID a GH_TOKEN; FILES_BASE = adresa souborů (pro zkoušku).
 set -euo pipefail
 bucket=atavia-soubory
-base="${FILES_BASE:-https://atavia.nethar.cz/soubory}"
+base="${FILES_BASE:-https://atavia.cz/soubory}"
 repo="${GITHUB_REPOSITORY:-nethar/atavia}"
 work=/tmp/atavia-soubor # každý soubor přepíše předchozí
 

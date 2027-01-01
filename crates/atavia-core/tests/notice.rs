@@ -99,8 +99,8 @@ fn new_file_shows_the_notice_first() {
             assert!(sql.contains("NEZAPISUJ"), "{sql}");
         }
         let text = notice(path).unwrap();
-        assert!(text.contains("https://atavia.nethar.cz/napoveda.html#gedcom-skript"));
-        assert!(text.contains(concat!("atavia", "@", "nethar.cz")));
+        assert!(text.contains("https://atavia.cz/napoveda.html#gedcom-skript"));
+        assert!(text.contains(concat!("atavia", "@", "atavia.cz")));
     }
 }
 

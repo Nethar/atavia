@@ -4,7 +4,7 @@ import { assert, byText, click, containing, driver, el, gone, inModal, newTreeWi
 
 useApp();
 
-const HELP = "https://atavia.nethar.cz/napoveda.html";
+const HELP = "https://atavia.cz/napoveda.html";
 
 /** Adresy, které by program otevřel v prohlížeči (testy prohlížeč neotevírají).
  *  Počká, až program nějakou otevře: okna funkcí se načítají až při prvním otevření,
@@ -82,27 +82,27 @@ test("F1 najde kapitolu nápovědy i v jiném jazyce", async () => {
   await click(By.css("#settings-language option[value='en']"));
   await el(byText("Settings", "h2"));
   await pressF1();
-  assert.deepEqual(await opened(), ["https://atavia.nethar.cz/en/napoveda.html#nastaveni"]);
+  assert.deepEqual(await opened(), ["https://atavia.cz/en/napoveda.html#nastaveni"]);
   // slovenský program otevře slovenskou nápovědu
   await click(By.css("#settings-language option[value='sk']"));
   await el(byText("Nastavenia", "h2"));
   await pressF1();
-  assert.deepEqual(await opened(), ["https://atavia.nethar.cz/sk/napoveda.html#nastaveni"]);
+  assert.deepEqual(await opened(), ["https://atavia.cz/sk/napoveda.html#nastaveni"]);
   // a polský polskou
   await click(By.css("#settings-language option[value='pl']"));
   await el(byText("Ustawienia", "h2"));
   await pressF1();
-  assert.deepEqual(await opened(), ["https://atavia.nethar.cz/pl/napoveda.html#nastaveni"]);
+  assert.deepEqual(await opened(), ["https://atavia.cz/pl/napoveda.html#nastaveni"]);
   // a německý německou
   await click(By.css("#settings-language option[value='de']"));
   await el(byText("Einstellungen", "h2"));
   await pressF1();
-  assert.deepEqual(await opened(), ["https://atavia.nethar.cz/de/napoveda.html#nastaveni"]);
+  assert.deepEqual(await opened(), ["https://atavia.cz/de/napoveda.html#nastaveni"]);
   // francouzský anglickou, francouzsky web není
   await click(By.css("#settings-language option[value='fr']"));
   await el(byText("Préférences", "h2"));
   await pressF1();
-  assert.deepEqual(await opened(), ["https://atavia.nethar.cz/en/napoveda.html#nastaveni"]);
+  assert.deepEqual(await opened(), ["https://atavia.cz/en/napoveda.html#nastaveni"]);
   // čeština zpět, další soubory testů začínají česky (jazyk se uloží zavřením okna)
   await click(By.css("#settings-language option[value='cs']"));
   await (await inModal(byText("Zavřít", "button"))).click();

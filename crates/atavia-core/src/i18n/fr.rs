@@ -1845,7 +1845,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ),
     (
         "app.update_no_package",
-        "Aucune mise à jour n’est disponible pour ce type d’installation (paquet {format}). Téléchargez la nouvelle version sur atavia.nethar.cz.",
+        "Aucune mise à jour n’est disponible pour ce type d’installation (paquet {format}). Téléchargez la nouvelle version sur atavia.cz.",
     ),
     (
         "app.pdf_open_failed",
@@ -2241,6 +2241,6 @@ pub const TEXTS: &[(&str, &str)] = &[
     ),
     (
         "folder_export.readme",
-        "Sauvegarde de l’arbre « {tree} » créée par Atavia 2 (https://atavia.nethar.cz)\n\n{tree}.atavia – l’arbre complet, à ouvrir avec Atavia.\n{tree}.ged – l’arbre au format GEDCOM 5.5.1 pour d’autres programmes, avec des liens vers les fichiers ci-dessous.\n{csv_people}.csv – tableau de toutes les personnes (à ouvrir avec Excel, Numbers ou LibreOffice).\n{csv_citations}.csv – où chaque source est citée et quels fichiers s’y rapportent.\n{csv_files}.csv – liste des photos et documents avec titres, années et personnes.\n\n{sources}/ – extraits de registres et autres images jointes aux citations, par source ; le nom du fichier indique la personne, l’événement et la page.\n{people}/ – photos et documents par personne ; une photo de groupe figure chez chaque personne qui y apparaît.\n{other}/ – fichiers qui ne se rapportent à aucune personne ni citation.\n\nLors de la prochaine sauvegarde dans ce dossier, seuls les fichiers modifiés seront remplacés.",
+        "Sauvegarde de l’arbre « {tree} » créée par Atavia 2 (https://atavia.cz)\n\n{tree}.atavia – l’arbre complet, à ouvrir avec Atavia.\n{tree}.ged – l’arbre au format GEDCOM 5.5.1 pour d’autres programmes, avec des liens vers les fichiers ci-dessous.\n{csv_people}.csv – tableau de toutes les personnes (à ouvrir avec Excel, Numbers ou LibreOffice).\n{csv_citations}.csv – où chaque source est citée et quels fichiers s’y rapportent.\n{csv_files}.csv – liste des photos et documents avec titres, années et personnes.\n\n{sources}/ – extraits de registres et autres images jointes aux citations, par source ; le nom du fichier indique la personne, l’événement et la page.\n{people}/ – photos et documents par personne ; une photo de groupe figure chez chaque personne qui y apparaît.\n{other}/ – fichiers qui ne se rapportent à aucune personne ni citation.\n\nLors de la prochaine sauvegarde dans ce dossier, seuls les fichiers modifiés seront remplacés.",
     ),
 ];

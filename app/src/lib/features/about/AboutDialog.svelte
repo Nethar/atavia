@@ -31,7 +31,7 @@
       <p class="muted small">{tx().formerly}</p>
       <p class="small">{tx().license}</p>
       <p>
-        <button class="link" onclick={() => openUrl(webPage())}>atavia.nethar.cz</button>
+        <button class="link" onclick={() => openUrl(webPage())}>atavia.cz</button>
         ·
         <button class="link" onclick={() => openUrl(SOURCE)}>{tx().source}</button>
       </p>

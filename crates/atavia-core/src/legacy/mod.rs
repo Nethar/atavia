@@ -51,7 +51,7 @@ pub enum LegacyError {
 }
 
 /// Kam poslat soubor, který se nepodařilo načíst.
-const EMAIL: &str = concat!("atavia", "@", "nethar.cz");
+const EMAIL: &str = concat!("atavia", "@", "atavia.cz");
 
 fn no_people(version: &str) -> String {
     if version.is_empty() {

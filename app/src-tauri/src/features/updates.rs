@@ -27,7 +27,7 @@ pub const GITHUB_ENDPOINT: &str =
 pub const HALF_HOURLY_ENDPOINT: &str =
     "https://github.com/nethar/atavia/releases/download/nightly/latest-half-hourly.json";
 /// Kopie `latest.json` na vlastní doméně (web nemá statistiky stažení, stačí jeden soubor).
-pub const DOMAIN_ENDPOINT: &str = "https://atavia.nethar.cz/update/latest.json";
+pub const DOMAIN_ENDPOINT: &str = "https://atavia.cz/update/latest.json";
 
 /// Stejné údaje, jaké vrací `check()` pluginu updater (`UpdateMetadata` v JS).
 #[derive(Serialize)]

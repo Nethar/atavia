@@ -88,7 +88,7 @@ async function currentCounts() {
 /** Počty stažení z vlastní domény (functions/soubory); když neodpoví, snímek se zapíše bez nich. */
 async function domainCounts() {
   try {
-    const res = await fetch("https://atavia.nethar.cz/soubory/pocty.json", { signal: AbortSignal.timeout(20000) });
+    const res = await fetch("https://atavia.cz/soubory/pocty.json", { signal: AbortSignal.timeout(20000) });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return domainAssets(await res.json());
   } catch (e) {

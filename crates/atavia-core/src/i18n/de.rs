@@ -1752,7 +1752,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ),
     (
         "app.update_no_package",
-        "Für diese Installationsart ({format}-Paket) ist kein Update verfügbar. Bitte laden Sie die neue Version von atavia.nethar.cz herunter.",
+        "Für diese Installationsart ({format}-Paket) ist kein Update verfügbar. Bitte laden Sie die neue Version von atavia.cz herunter.",
     ),
     (
         "app.pdf_open_failed",
@@ -2141,6 +2141,6 @@ pub const TEXTS: &[(&str, &str)] = &[
     ),
     (
         "folder_export.readme",
-        "Sicherung des Stammbaums „{tree}“ aus Atavia 2 (https://atavia.nethar.cz)\n\n{tree}.atavia – der ganze Stammbaum, zu öffnen mit Atavia.\n{tree}.ged – der Stammbaum im Format GEDCOM 5.5.1 für andere Programme, mit Verweisen auf die Dateien unten.\n{csv_people}.csv – Tabelle aller Personen (zu öffnen mit Excel, Numbers oder LibreOffice).\n{csv_citations}.csv – wo welche Quelle angegeben ist und welche Dateien dazugehören.\n{csv_files}.csv – Liste der Fotos und Dokumente mit Titeln, Jahren und Personen.\n\n{sources}/ – Ausschnitte aus Kirchenbüchern und andere Bilder zu Quellenangaben, nach Quellen geordnet; der Dateiname nennt Person, Ereignis und Seite.\n{people}/ – Fotos und Dokumente nach Personen; ein gemeinsames Foto liegt bei jeder Person, die darauf zu sehen ist.\n{other}/ – Dateien, die zu keiner Person und keiner Quellenangabe gehören.\n\nBei der nächsten Sicherung in diesen Ordner werden nur geänderte Dateien überschrieben.",
+        "Sicherung des Stammbaums „{tree}“ aus Atavia 2 (https://atavia.cz)\n\n{tree}.atavia – der ganze Stammbaum, zu öffnen mit Atavia.\n{tree}.ged – der Stammbaum im Format GEDCOM 5.5.1 für andere Programme, mit Verweisen auf die Dateien unten.\n{csv_people}.csv – Tabelle aller Personen (zu öffnen mit Excel, Numbers oder LibreOffice).\n{csv_citations}.csv – wo welche Quelle angegeben ist und welche Dateien dazugehören.\n{csv_files}.csv – Liste der Fotos und Dokumente mit Titeln, Jahren und Personen.\n\n{sources}/ – Ausschnitte aus Kirchenbüchern und andere Bilder zu Quellenangaben, nach Quellen geordnet; der Dateiname nennt Person, Ereignis und Seite.\n{people}/ – Fotos und Dokumente nach Personen; ein gemeinsames Foto liegt bei jeder Person, die darauf zu sehen ist.\n{other}/ – Dateien, die zu keiner Person und keiner Quellenangabe gehören.\n\nBei der nächsten Sicherung in diesen Ordner werden nur geänderte Dateien überschrieben.",
     ),
 ];

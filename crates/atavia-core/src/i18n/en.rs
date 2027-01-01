@@ -1675,7 +1675,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("app.print_failed", "Could not prepare printing: {detail}"),
     (
         "app.update_no_package",
-        "No update is available for this kind of installation ({format} package). Please download the new version from atavia.nethar.cz.",
+        "No update is available for this kind of installation ({format} package). Please download the new version from atavia.cz.",
     ),
     ("app.pdf_open_failed", "Could not open the PDF: {detail}"),
     (
@@ -1989,6 +1989,6 @@ pub const TEXTS: &[(&str, &str)] = &[
     ),
     (
         "folder_export.readme",
-        "Backup of the family tree “{tree}” from Atavia 2 (https://atavia.nethar.cz)\n\n{tree}.atavia – the whole family tree, opens in Atavia.\n{tree}.ged – the family tree as GEDCOM 5.5.1 for other programs, linked to the files below.\n{csv_people}.csv – a table of all people (opens in Excel, Numbers or LibreOffice).\n{csv_citations}.csv – where each source is cited and which files belong to each citation.\n{csv_files}.csv – a list of photos and documents with titles, years and people.\n\n{sources}/ – record images and other pictures attached to citations, by source; the file name gives the person, event and page.\n{people}/ – photos and documents by person; a group photo is copied to everyone in it.\n{other}/ – files that belong to no person or citation.\n\nThe next backup into this folder rewrites only the files that changed.",
+        "Backup of the family tree “{tree}” from Atavia 2 (https://atavia.cz)\n\n{tree}.atavia – the whole family tree, opens in Atavia.\n{tree}.ged – the family tree as GEDCOM 5.5.1 for other programs, linked to the files below.\n{csv_people}.csv – a table of all people (opens in Excel, Numbers or LibreOffice).\n{csv_citations}.csv – where each source is cited and which files belong to each citation.\n{csv_files}.csv – a list of photos and documents with titles, years and people.\n\n{sources}/ – record images and other pictures attached to citations, by source; the file name gives the person, event and page.\n{people}/ – photos and documents by person; a group photo is copied to everyone in it.\n{other}/ – files that belong to no person or citation.\n\nThe next backup into this folder rewrites only the files that changed.",
     ),
 ];

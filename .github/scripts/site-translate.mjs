@@ -203,7 +203,7 @@ export function ownImages(html, lang, root = IMG) {
       const scale = width / webpSize(readFileSync(join(root, file)))[0];
       return tag.replace(/\swidth="\d+"/, ` width="${Math.round(w * scale)}"`).replace(/\sheight="\d+"/, ` height="${Math.round(h * scale)}"`);
     })
-    .replace(/((?:\s(?:src|href|poster)="(?:\.\.\/)*|content="https:\/\/atavia\.nethar\.cz\/)img\/)([^"]+)"/g, (m, start, file) => (own(file) ? `${start}${lang}/${file}"` : m))
+    .replace(/((?:\s(?:src|href|poster)="(?:\.\.\/)*|content="https:\/\/atavia\.cz\/)img\/)([^"]+)"/g, (m, start, file) => (own(file) ? `${start}${lang}/${file}"` : m))
     .replace(VIDEO, (m, start, file) => (existsSync(join(root, "../video", lang, file)) ? `${start}${lang}/${file}"` : m));
 }
 
@@ -220,7 +220,7 @@ function relink(html, path, lang, done) {
   });
 }
 
-const BASE = "https://atavia.nethar.cz/";
+const BASE = "https://atavia.cz/";
 const address = (path, lang) => BASE + (lang === "cs" ? "" : `${lang}/`) + path.replace(/(^|\/)index\.html$/, "$1");
 
 /** Malý přepínač jazyka vpravo nahoře (mimo nabídku) a odkazy pro vyhledávače; stejné na české i přeložené stránce. */
