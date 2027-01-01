@@ -28,6 +28,22 @@ pub const TEXTS: &[(&str, &str)] = &[
         "Das ergäbe einen Zirkelbezug: Die Person würde zu ihrem eigenen Vorfahren.",
     ),
     (
+        "edit.cycle_parent@m",
+        "{parent} kann nicht der Vater sein: {child} gehört zu seinen Vorfahren{kin}.",
+    ),
+    (
+        "edit.cycle_parent@f",
+        "{parent} kann nicht die Mutter sein: {child} gehört zu ihren Vorfahren{kin}.",
+    ),
+    (
+        "edit.cycle_parent@u",
+        "{parent} kann kein Elternteil sein: {child} gehört zu den Vorfahren dieser Person{kin}.",
+    ),
+    (
+        "merge.ancestor",
+        "Diese Personen lassen sich nicht zusammenführen: {ancestor} gehört zu den Vorfahren von {descendant}.",
+    ),
+    (
         "edit.already_child",
         "Die Person ist bereits Kind in dieser Verbindung.",
     ),
@@ -309,7 +325,23 @@ pub const TEXTS: &[(&str, &str)] = &[
     ),
     (
         "check.cycle",
-        "Die Person ist ihr eigener Vorfahr. Ein Elternteil ist falsch verbunden.",
+        "Der Stammbaum bildet hier einen Kreis: {names}. Bei einer dieser Personen ist ein Elternteil falsch verbunden.",
+    ),
+    (
+        "check.cycle_long",
+        "Der Stammbaum bildet hier einen Kreis: {names} und weitere (insgesamt {n}). Bei einer dieser Personen ist ein Elternteil falsch verbunden.",
+    ),
+    (
+        "check.cycle_link@m",
+        "Als Vater ist {parent} (* {years}) eingetragen, gehört aber zugleich zu den Nachkommen. Der Fehler liegt wahrscheinlich hier.",
+    ),
+    (
+        "check.cycle_link@f",
+        "Als Mutter ist {parent} (* {years}) eingetragen, gehört aber zugleich zu den Nachkommen. Der Fehler liegt wahrscheinlich hier.",
+    ),
+    (
+        "check.cycle_link@u",
+        "Als Elternteil ist {parent} (* {years}) eingetragen, gehört aber zugleich zu den Nachkommen. Der Fehler liegt wahrscheinlich hier.",
     ),
     (
         "edit.union_not_person",

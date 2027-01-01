@@ -11,6 +11,7 @@ use crate::card::PersonRef;
 use crate::date::{DateQualifier, GenDate, PartialDate};
 use crate::edit::{EventData, PersonData, Relative};
 use crate::living::Estimate;
+use crate::loops::Loop;
 use crate::model::{FamilyId, PersonId, Sex};
 use crate::relation;
 use crate::store::{Store, StoreError};
@@ -20,6 +21,14 @@ use crate::store::{Store, StoreError};
 pub struct Warning {
     pub event: Option<usize>,
     pub message: String,
+}
+
+/// Kontrola připojení osoby, která už v rodokmenu je.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LinkCheck {
+    pub warnings: Vec<String>,
+    /// Připojit nejde, vznikla by smyčka: dvojice osob, jejichž dosavadní vztah tomu brání.
+    pub cycle: Option<[PersonId; 2]>,
 }
 
 /// Rozmezí možných dnů (klíče `rrrrmmdd`).
@@ -289,7 +298,7 @@ fn surely_before(a: Option<Span>, b: Option<Span>, gap_years: i64) -> bool {
     matches!((a, b), (Some(a), Some(b)) if a.max + gap_years * YEAR < b.min)
 }
 
-fn name(r: &PersonRef) -> String {
+pub(crate) fn name(r: &PersonRef) -> String {
     if r.name.is_empty() {
         tr!("common.no_name")
     } else {
@@ -573,10 +582,10 @@ impl Store {
         anchor: PersonId,
         relative: Relative,
         other: PersonId,
-    ) -> Result<Vec<String>, StoreError> {
+    ) -> Result<LinkCheck, StoreError> {
         let mut out = Vec::new();
         let (Some(a), Some(o)) = (self.person_ref(anchor)?, self.person_ref(other)?) else {
-            return Ok(out);
+            return Ok(LinkCheck::default());
         };
         let who = |r: &PersonRef| match r.sex {
             Sex::Male => tr!("check.father", name = name(r)),
@@ -584,6 +593,8 @@ impl Store {
             Sex::Unknown => tr!("check.parent", name = name(r)),
         };
         let conn = &self.conn;
+        // vazba dítě – rodič, kterou by se uzavřela smyčka
+        let mut cycle = None;
         // nové rodiče připojované osoby (u dítěte a sourozence)
         let new_parents: Vec<PersonRef> = match relative {
             Relative::Parent | Relative::ParentIn { .. } | Relative::OtherParents => {
@@ -597,7 +608,7 @@ impl Store {
                     );
                 }
                 if anchor == other || crate::edit::is_ancestor(conn, anchor, other)? {
-                    out.push(tr!("edit.cycle"));
+                    cycle = Some((anchor, other));
                 }
                 Vec::new()
             }
@@ -655,18 +666,25 @@ impl Store {
             Relative::HalfSibling { parent } => self.person_ref(parent)?.into_iter().collect(),
         };
         let child = life_from_ref(&o);
-        let mut cycle =
-            matches!(relative, Relative::Sibling) && crate::edit::is_ancestor(conn, other, anchor)?;
         for p in &new_parents {
             parent_child(&life_from_ref(p), &child, &who(p), p.sex, &mut out);
             if p.id == other || crate::edit::is_ancestor(conn, other, p.id)? {
-                cycle = true;
+                cycle = cycle.or(Some((other, p.id)));
             }
         }
-        if cycle {
-            out.push(tr!("edit.cycle"));
+        if let Some(link) = cycle {
+            out.insert(0, self.loop_message(link)?);
         }
-        Ok(out)
+        Ok(LinkCheck {
+            warnings: out,
+            cycle: cycle.map(|(child, parent)| {
+                if child == parent {
+                    [anchor, other]
+                } else {
+                    [child, parent]
+                }
+            }),
+        })
     }
 
     /// Upozornění k událostem svazku (datum sňatku proti životům partnerů).
@@ -780,8 +798,8 @@ pub struct TreeIssue {
     pub person: PersonRef,
     /// Druh problému: `date` (zápis data), `life` (údaje osoby), `parents` (rodiče a děti),
     /// `union` (svazek), `name` (jméno), `duplicate` (možná dvakrát zapsaná osoba),
-    /// `living` (označená jako žijící, ale nejspíš už nežije), `cycle` (osoba je sama
-    /// sobě předkem).
+    /// `living` (označená jako žijící, ale nejspíš už nežije), `cycle` (smyčka: osoba
+    /// je sama sobě předkem).
     pub kind: String,
     pub message: String,
     /// Uzamčenou osobu nejde hromadně opravit.
@@ -797,7 +815,7 @@ impl Store {
     /// Kontrola celého rodokmenu: nesprávná data, časové rozpory u osob, rodičů
     /// a svazků, osoby bez jména, možné duplicity a chybné propojení předků.
     pub fn check_tree(&self) -> Result<Vec<TreeIssue>, StoreError> {
-        use std::collections::{BTreeMap, HashMap, HashSet};
+        use std::collections::{BTreeMap, HashMap};
 
         let mut people: BTreeMap<PersonId, (crate::model::Sex, bool, bool)> = BTreeMap::new();
         {
@@ -1051,19 +1069,31 @@ impl Store {
             }
         }
 
-        // osoba je sama sobě předkem
-        for &id in people.keys() {
-            let mut seen = HashSet::new();
-            let mut queue: Vec<PersonId> = parents_of.get(&id).cloned().unwrap_or_default();
-            while let Some(p) = queue.pop() {
-                if p == id {
-                    issues.push((id, "cycle", tr!("check.cycle")));
-                    break;
+        // smyčky: osoba je sama sobě předkem
+        let birth = |id: PersonId| lives.get(&id).and_then(|l| l.birth);
+        let younger = |child, parent| {
+            let gap = birth(parent)?.min - birth(child)?.max;
+            (gap > 0).then_some(gap)
+        };
+        for found in crate::loops::find_loops(&parents_of, younger) {
+            issues.push(match found {
+                Loop::Link { child, parent } => {
+                    let years = birth(parent).map_or_else(String::new, |b| {
+                        match (b.min / YEAR, b.max / YEAR) {
+                            (a, b) if a == b => a.to_string(),
+                            (a, b) => format!("{a}–{b}"),
+                        }
+                    });
+                    let message = trs!(
+                        "check.cycle_link",
+                        people.get(&parent).map(|p| p.0),
+                        parent = name_of(parent),
+                        years = years
+                    );
+                    (child, "cycle", message)
                 }
-                if seen.insert(p) {
-                    queue.extend(parents_of.get(&p).into_iter().flatten().copied());
-                }
-            }
+                Loop::People(ids) => (ids[0], "cycle", crate::loops::people_message(&ids, name_of)),
+            });
         }
 
         let mut refs: HashMap<PersonId, Option<PersonRef>> = HashMap::new();

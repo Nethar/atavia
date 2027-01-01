@@ -11,9 +11,9 @@ static APP: OnceLock<tauri::AppHandle> = OnceLock::new();
 use atavia_core::legacy::LegacyError;
 use atavia_core::render::{PdfOptions, RenderError, standalone_svg, svg_to_pdf, write_png};
 use atavia_core::{
-    ChildRelation, EventData, HistoryState, ImportError, ImportReport, PersonCard, PersonData,
-    PersonSummary, Relative, RelativeSource, StepDown, Store, Suggestions, TreeDepth, TreeGraph,
-    TreeLine, TreeOptions, TreeStats, UnionKind, Warning,
+    ChildRelation, EventData, HistoryState, ImportError, ImportReport, LinkCheck, PersonCard,
+    PersonData, PersonSummary, Relative, RelativeSource, StepDown, Store, Suggestions, TreeDepth,
+    TreeGraph, TreeLine, TreeOptions, TreeStats, UnionKind, Warning,
 };
 use serde::{Deserialize, Serialize};
 use tauri::http::{Response, StatusCode};
@@ -1323,7 +1323,7 @@ fn check_link(
     relative: Relative,
     other: i64,
     state: State<AppState>,
-) -> Result<Vec<String>, UiError> {
+) -> Result<LinkCheck, UiError> {
     let guard = state.tree.lock().expect("zámek stavu");
     let tree = guard.as_ref().ok_or_else(no_tree)?;
     Ok(tree.store.check_link(anchor, relative, other)?)

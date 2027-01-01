@@ -4,7 +4,9 @@
   import Modal from "./Modal.svelte";
   import PersonEditor from "./PersonEditor.svelte";
   import PersonPicker from "./PersonPicker.svelte";
-  import type { PersonData, PersonSummary, RelativeSource, Warning } from "./types";
+  import KinDialog from "./KinDialog.svelte";
+  import { tx as relationTx } from "./features/relationship/texts";
+  import type { LinkCheck, PersonData, PersonSummary, RelativeSource, Warning } from "./types";
 
   let {
     title,
@@ -15,6 +17,7 @@
     check,
     checkLink,
     livedLongAgo,
+    onselect,
     onsave,
     onclose,
   }: {
@@ -25,9 +28,11 @@
     customLabels: string[];
     check?: (data: PersonData) => Promise<Warning[]>;
     /** Kontrola připojení osoby z rodokmenu (časové rozpory, zacyklení), jako v Ancestry 1. */
-    checkLink?: (other: number) => Promise<string[]>;
+    checkLink?: (other: number) => Promise<LinkCheck>;
     /** Je nová osoba podle dat příbuzných tak stará, že už nežije? (předvyplnění „žijící“) */
     livedLongAgo: () => Promise<boolean>;
+    /** Přechod na osobu z okna se vztahem. */
+    onselect: (id: number) => void;
     onsave: (source: RelativeSource) => void;
     onclose: () => void;
   } = $props();
@@ -37,23 +42,26 @@
   let data = $state<PersonData>($state.snapshot(initial) as PersonData);
   let selected = $state<number | null>(null);
 
-  const canSave = $derived(mode === "new" || selected !== null);
+  const OK: LinkCheck = { warnings: [], cycle: null };
+  let link = $state<LinkCheck>(OK);
+  /** Okno se vztahem dvojice, kvůli které osobu připojit nejde. */
+  let relation = $state<[number, number] | null>(null);
 
-  let linkWarnings = $state<string[]>([]);
+  const canSave = $derived(mode === "new" || (selected !== null && !link.cycle));
 
   // Dvojklik osobu rovnou připojí, jen když u ní kontrola nic nenašla; jinak ukáže upozornění.
   async function pick(other: number) {
     selected = other;
-    const w = checkLink ? await checkLink(other).catch(() => []) : [];
-    if (w.length) linkWarnings = w;
+    const found = checkLink ? await checkLink(other).catch(() => OK) : OK;
+    if (found.warnings.length) link = found;
     else save();
   }
   $effect(() => {
     const other = selected;
-    linkWarnings = [];
+    link = OK;
     if (mode !== "existing" || other === null || !checkLink) return;
     let current = true;
-    checkLink(other).then((w) => current && (linkWarnings = w)).catch(() => {});
+    checkLink(other).then((found) => current && (link = found)).catch(() => {});
     return () => (current = false);
   });
   // Rozepsaná nová osoba se zavřením okna bez dotazu neztratí.
@@ -84,10 +92,13 @@
   {#if mode === "new"}
     <PersonEditor bind:data {customLabels} {check} compact relativeLongAgo={longAgo} />
   {:else}
-    {#if linkWarnings.length}
-      <ul class="warnings">
-        {#each linkWarnings as w}<li>⚠ {w}</li>{/each}
-      </ul>
+    {#if link.warnings.length}
+      <div class="warnings">
+        <ul>
+          {#each link.warnings as w}<li>⚠ {w}</li>{/each}
+        </ul>
+        {#if link.cycle}<button onclick={() => (relation = link.cycle)}>{relationTx().show}</button>{/if}
+      </div>
     {/if}
     <PersonPicker {people} {exclude} bind:selected onpick={pick} />
   {/if}
@@ -98,8 +109,24 @@
 </Modal>
 {/if}
 
+{#if relation}
+  <KinDialog
+    person={{ id: relation[0] }}
+    initialOther={relation[1]}
+    {people}
+    tab="relation"
+    onselect={(id) => {
+      onselect(id);
+      onclose();
+    }}
+    onclose={() => (relation = null)}
+  />
+{/if}
+
 <style>
-  .warnings { margin: 0 0 0.75rem; padding: 0.5rem 0.75rem; list-style: none; border-radius: var(--radius); background: var(--danger-bg); color: var(--danger-ink); }
+  .warnings { display: flex; align-items: center; gap: 0.75rem; margin: 0 0 0.75rem; padding: 0.5rem 0.75rem; border-radius: var(--radius); background: var(--danger-bg); color: var(--danger-ink); }
+  .warnings ul { flex: 1; margin: 0; padding: 0; list-style: none; }
+  .warnings button { flex: none; }
   .tabs { display: flex; gap: 0.25rem; margin-bottom: 1rem; }
   .tabs button.on { background: color-mix(in srgb, var(--accent) 18%, var(--panel)); border-color: var(--accent); }
 </style>

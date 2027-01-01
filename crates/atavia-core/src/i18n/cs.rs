@@ -15,6 +15,22 @@ pub const TEXTS: &[(&str, &str)] = &[
         "edit.cycle",
         "Zacyklení rodokmenu: osoba by se stala svým vlastním předkem.",
     ),
+    (
+        "edit.cycle_parent@m",
+        "{parent} nemůže být otcem: {child} je jeho předek{kin}.",
+    ),
+    (
+        "edit.cycle_parent@f",
+        "{parent} nemůže být matkou: {child} je její předek{kin}.",
+    ),
+    (
+        "edit.cycle_parent@u",
+        "{parent} nemůže být rodičem: {child} je předek této osoby{kin}.",
+    ),
+    (
+        "merge.ancestor",
+        "Tyto osoby nejde sloučit: {ancestor} je předek osoby {descendant}.",
+    ),
     ("edit.already_child", "Osoba už je dítětem v tomto svazku."),
     ("edit.union_full", "Svazek už má oba partnery."),
     (
@@ -305,7 +321,23 @@ pub const TEXTS: &[(&str, &str)] = &[
     ),
     (
         "check.cycle",
-        "Osoba je sama sobě předkem. Některý rodič je připojený chybně.",
+        "Rodokmen je tu v kruhu: {names}. Některý z nich má chybně připojeného rodiče.",
+    ),
+    (
+        "check.cycle_long",
+        "Rodokmen je tu v kruhu: {names} a další (celkem {n}). Některý z nich má chybně připojeného rodiče.",
+    ),
+    (
+        "check.cycle_link@m",
+        "Jako otec je zapsaný {parent} (* {years}), ale je to zároveň potomek. Chyba je nejspíš tady.",
+    ),
+    (
+        "check.cycle_link@f",
+        "Jako matka je zapsaná {parent} (* {years}), ale je to zároveň potomek. Chyba je nejspíš tady.",
+    ),
+    (
+        "check.cycle_link@u",
+        "Jako rodič je tu {parent} (* {years}), ale je to zároveň potomek. Chyba je nejspíš tady.",
     ),
     ("edit.union_not_person", "Svazek k této osobě nepatří."),
     (

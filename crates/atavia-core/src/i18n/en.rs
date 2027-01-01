@@ -17,6 +17,22 @@ pub const TEXTS: &[(&str, &str)] = &[
         "This would create a loop in the tree: the person would become their own ancestor.",
     ),
     (
+        "edit.cycle_parent@m",
+        "{parent} cannot be the father: {child} is his ancestor{kin}.",
+    ),
+    (
+        "edit.cycle_parent@f",
+        "{parent} cannot be the mother: {child} is her ancestor{kin}.",
+    ),
+    (
+        "edit.cycle_parent@u",
+        "{parent} cannot be the parent: {child} is this person’s ancestor{kin}.",
+    ),
+    (
+        "merge.ancestor",
+        "These people cannot be merged: {ancestor} is an ancestor of {descendant}.",
+    ),
+    (
         "edit.already_child",
         "The person is already a child in this union.",
     ),
@@ -272,7 +288,23 @@ pub const TEXTS: &[(&str, &str)] = &[
     ),
     (
         "check.cycle",
-        "The person is their own ancestor. One of the parents is linked incorrectly.",
+        "The tree goes round in a circle here: {names}. One of them has the wrong parent linked.",
+    ),
+    (
+        "check.cycle_long",
+        "The tree goes round in a circle here: {names} and others ({n} in total). One of them has the wrong parent linked.",
+    ),
+    (
+        "check.cycle_link@m",
+        "{parent} (b. {years}) is recorded as the father, but is also a descendant. The mistake is most likely here.",
+    ),
+    (
+        "check.cycle_link@f",
+        "{parent} (b. {years}) is recorded as the mother, but is also a descendant. The mistake is most likely here.",
+    ),
+    (
+        "check.cycle_link@u",
+        "{parent} (b. {years}) is recorded as a parent, but is also a descendant. The mistake is most likely here.",
     ),
     (
         "edit.union_not_person",

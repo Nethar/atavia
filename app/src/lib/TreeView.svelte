@@ -1168,6 +1168,7 @@
       action={adding.action}
       {people}
       {customLabels}
+      onselect={onopen}
       onedited={(e) => onedited(e)}
       {onerror}
       onclose={() => (adding = null)}
