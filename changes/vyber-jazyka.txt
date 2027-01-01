@@ -1,0 +1,1 @@
+Vylepšení: Při prvním spuštění se program zeptá na jazyk a předvolí ten, který je v počítači; kdo Atavii už používá, toho se ptát nebude.

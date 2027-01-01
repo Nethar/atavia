@@ -3,6 +3,9 @@ import { localized } from "$lib/i18n";
 
 export const tx = localized({
   cs: {
+    chooseLanguage: "Vyberte jazyk programu",
+    languageLater: "Později ho změníte v Nastavení na záložce Vzhled.",
+    next: "Pokračovat",
     title: "Vítejte v Atavii 2",
     thanks: "Děkuji, že jste si vybrali Atavii!",
     intro: "Každý rodokmen začíná jedním jménem. Začněte třeba sebou, přidejte rodiče a prarodiče a uvidíte, jak se před vámi krok za krokem skládá příběh celé rodiny.",
@@ -21,6 +24,9 @@ export const tx = localized({
     start: "Pustit se do toho",
   },
   sk: {
+    chooseLanguage: "Vyberte jazyk programu",
+    languageLater: "Neskôr ho zmeníte v Nastaveniach na karte Vzhľad.",
+    next: "Pokračovať",
     title: "Vitajte v Atavii 2",
     thanks: "Ďakujem, že ste si vybrali Ataviu!",
     intro: "Každý rodokmeň sa začína jedným menom. Začnite trebárs sebou, pridajte rodičov a starých rodičov a uvidíte, ako sa pred vami krok za krokom skladá príbeh celej rodiny.",
@@ -35,6 +41,9 @@ export const tx = localized({
     start: "Pustiť sa do toho",
   },
   en: {
+    chooseLanguage: "Choose your language",
+    languageLater: "You can change it later in Settings, on the Appearance tab.",
+    next: "Continue",
     title: "Welcome to Atavia 2",
     thanks: "Thank you for choosing Atavia!",
     intro: "Every family tree starts with a single name. Begin with yourself, add your parents and grandparents, and watch your family’s story come together step by step.",
@@ -49,6 +58,9 @@ export const tx = localized({
     start: "Let's get started",
   },
   de: {
+    chooseLanguage: "Sprache wählen",
+    languageLater: "Später lässt sie sich in den Einstellungen unter Darstellung ändern.",
+    next: "Weiter",
     title: "Willkommen bei Atavia 2",
     thanks: "Danke, dass Sie sich für Atavia entschieden haben!",
     intro: "Jeder Stammbaum beginnt mit einem einzigen Namen. Fangen Sie bei sich selbst an, fügen Sie Eltern und Großeltern hinzu und sehen Sie, wie sich Schritt für Schritt die Geschichte Ihrer Familie zusammenfügt.",
@@ -63,6 +75,9 @@ export const tx = localized({
     start: "Los geht's",
   },
   fr: {
+    chooseLanguage: "Choisissez la langue",
+    languageLater: "Vous pourrez la changer plus tard dans les Préférences, onglet Apparence.",
+    next: "Continuer",
     title: "Bienvenue dans Atavia 2",
     thanks: "Merci d’avoir choisi Atavia !",
     intro: "Chaque arbre commence par un seul nom. Commencez par vous-même, ajoutez vos parents et vos grands-parents, et voyez l’histoire de votre famille prendre forme pas à pas.",
@@ -77,6 +92,9 @@ export const tx = localized({
     start: "C’est parti",
   },
   pl: {
+    chooseLanguage: "Wybierz język programu",
+    languageLater: "Później można go zmienić w Ustawieniach na karcie Wygląd.",
+    next: "Dalej",
     title: "Witamy w Atavii 2",
     thanks: "Dziękuję za wybór Atavii!",
     intro: "Każde drzewo genealogiczne zaczyna się od jednego nazwiska. Zacznij od siebie, dodaj rodziców i dziadków i zobacz, jak krok po kroku układa się historia całej rodziny.",
@@ -91,6 +109,9 @@ export const tx = localized({
     start: "Zaczynamy",
   },
   pt: {
+    chooseLanguage: "Escolha o idioma",
+    languageLater: "Pode alterá-lo mais tarde nas Definições, no separador Aspeto.",
+    next: "Continuar",
     title: "Bem-vindo ao Atavia 2",
     thanks: "Obrigado por escolher o Atavia!",
     intro: "Cada árvore genealógica começa com um único nome. Comece por si, acrescente os pais e os avós e veja a história da sua família ganhar forma passo a passo.",
