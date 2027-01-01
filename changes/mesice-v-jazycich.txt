@@ -1,0 +1,1 @@
+Oprava: Kalendář roku ve Statistice a kalendář u políčka s datem mají názvy měsíců a dnů i v jiných jazycích než v češtině.

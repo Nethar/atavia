@@ -133,7 +133,9 @@ Na programu pracuje souběžně víc větví. Aby se nepotkávaly, platí:
 - **Obrázky a videa v dalších jazycích** (`site/img/<jazyk>/` se stejnými názvy jako české) fotí a natáčejí tytéž scénáře s proměnnou
   `TUTORIAL_LANG=en` (`de`, `pl`, `sk`): program běží v tom jazyce a české popisky ve scénáři převádí `app/tutorials/lang.mjs` podle textů
   programu. Titulky a psané údaje jsou v `app/tutorials/lang/<jazyk>.json`; nový titulek se doplní do všech. Jména osob a obcí zůstávají.
-  Víc jazyků najednou: `app/tutorials/lane.sh <jméno> <příkaz>`. Přefocují se před vydáním, ne při každé změně. Web vezme obrázek
+  Víc jazyků najednou: `app/tutorials/lane.sh <jméno> <příkaz>`. Obrázky nápovědy fotí
+  `app/tutorials/help/shoot.sh` (scény podle jména obrázku v `*.mjs`, jednotlivé přes `HELP_ONLY="lista okno"`), kreslené obrázky instalace
+  překládá `node app/tutorials/help/install.mjs`. Přefocují se před vydáním, ne při každé změně. Web vezme obrázek
   v jazyce stránky sám (`site-translate.mjs`); když chybí, nechá český a připíše pod něj, že je z české verze.
 - **Ukázkové rodokmeny** (`site/ukazky.html`): rodokmeny, knihy rodu a weby z nich nejsou v repozitáři, ale jako soubory
   vydání s tagem `ukazky` (`<klíč>.atavia`, `<klíč>-kniha.pdf`, `<klíč>-web.zip`). Weby přidá při nasazení
