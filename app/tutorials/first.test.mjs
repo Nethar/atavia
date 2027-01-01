@@ -5,12 +5,14 @@ import path from "node:path";
 import { By, byText, containing, driver, el, Key, modal, settled, useApp } from "../e2e/helpers.mjs";
 import { film, scene, tidy } from "./camera.mjs";
 import { freshStart } from "./family.mjs";
+import { inLanguage } from "./lang.mjs";
 
 const card = "//div[contains(@class,'card-editor')]";
 const top = (xpath) => By.xpath(`(//*[@aria-modal])[last()]${xpath}`);
 const event = (kind) => `${card}//div[contains(concat(' ',@class,' '),' event ')][.//*[contains(@class,'kind')][normalize-space(.)='${kind}']]`;
 
 useApp({ inlineCard: true });
+inLanguage();
 
 scene("příprava okna", async () => {
   // nový rodokmen se v testech ukládá sem; zbytek z minula by změnil jeho název na „Rodokmen (2)“
