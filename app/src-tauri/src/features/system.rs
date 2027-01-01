@@ -513,6 +513,23 @@ pub fn automated_test() -> bool {
     std::env::var_os("ATAVIA_E2E").is_some()
 }
 
+/// Jazyky z nastavení macOS, první nejdůležitější („de-AT“). Okno programu je na Macu hlásí podle
+/// jazyků, které má program ve svém balíčku, proto se čtou přímo ze systému; jinde je výsledek
+/// prázdný a platí to, co hlásí okno (`navigator.languages`).
+#[tauri::command]
+pub fn system_languages() -> Vec<String> {
+    #[cfg(target_os = "macos")]
+    {
+        use objc2_foundation::{NSUserDefaults, ns_string};
+        NSUserDefaults::standardUserDefaults()
+            .stringArrayForKey(ns_string!("AppleLanguages"))
+            .map(|list| list.iter().map(|l| l.to_string()).collect())
+            .unwrap_or_default()
+    }
+    #[cfg(not(target_os = "macos"))]
+    Vec::new()
+}
+
 /// Meze kontrol údajů z nastavení (platí pro celý program až do ukončení).
 #[tauri::command]
 pub fn set_check_limits(limits: atavia_core::CheckLimits) {

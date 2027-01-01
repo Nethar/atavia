@@ -96,19 +96,21 @@ function rememberLanguage(lang: Lang) {
   }
 }
 
-/** Jazyk z nastavení, jinak čeština. (Podle jazyka systému až budou překlady úplné.) */
-export function preferredLanguage(): Lang {
-  const known = (l: string | null | undefined): Lang | null => {
-    const code = l?.slice(0, 2).toLowerCase();
-    return LANGUAGES.some((x) => x.code === code) ? (code as Lang) : null;
-  };
+/** Jazyk uložený v nastavení nebo při prvním spuštění. */
+export function savedLanguage(): Lang | null {
   let saved: string | null = null;
   try {
     saved = localStorage.getItem(STORAGE_KEY);
   } catch {
     saved = null;
   }
-  return known(saved) ?? "cs";
+  const code = saved?.slice(0, 2).toLowerCase();
+  return LANGUAGES.find((l) => l.code === code)?.code ?? null;
+}
+
+/** Uložený jazyk, jinak čeština. Při prvním spuštění se jazyk počítače předvolí v uvítání (features/welcome). */
+export function preferredLanguage(): Lang {
+  return savedLanguage() ?? "cs";
 }
 
 /**
