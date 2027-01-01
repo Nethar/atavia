@@ -5,8 +5,9 @@
 //   /soubory/pocty.json           počty stažení pro statistiky (download-stats.mjs); žádné údaje o lidech
 // S parametrem ?kontrola se stažení nepočítá (ověření po nahrání, files-cloudflare.sh).
 
+import { count, countsByDay, list } from "../../lib/counts.js";
+
 const UPDATE_PREFIX = "update_"; // stejná předpona jako v .github/scripts/updater-platforms.mjs
-const SHARDS = 8;
 
 const TYPES = { pdf: "application/pdf", zip: "application/zip", gz: "application/gzip" };
 
@@ -31,50 +32,20 @@ export function parseRange(header, size) {
 }
 
 /**
- * Připočte jedno stažení. Zapisuje se jen tehdy, když číslo mezitím nikdo nezměnil (etag je otisk
- * obsahu), jinak znovu. Počet je rozdělený do několika souborů, aby si souběžná stažení nepřekážela.
+ * files: [{ n: název, a: kdy se soubor nahrál, c: počet stažení }] souborů, které v úložišti jsou;
+ * days: počty po dnech i za odstraněné verze a dotazy programu (functions/update).
  */
-export async function count(bucket, name) {
-  for (let attempt = 0; attempt < 6; attempt++) {
-    const key = `pocty/${name}/${Math.floor(Math.random() * SHARDS)}`;
-    try {
-      const old = await bucket.head(key);
-      const n = String(Number(old?.customMetadata?.n ?? 0) + 1);
-      const onlyIf = old ? { etagMatches: old.etag } : new Headers({ "If-None-Match": "*" });
-      if (await bucket.put(key, n, { customMetadata: { n }, onlyIf })) return true;
-    } catch {
-      // úložiště odmítá rychlé zápisy do stejného souboru: za chvíli znovu
-    }
-    await new Promise((r) => setTimeout(r, 200 * (attempt + 1) * Math.random()));
-  }
-  return false;
-}
-
-async function list(bucket, prefix) {
-  const all = [];
-  let cursor;
-  do {
-    const page = await bucket.list({ prefix, cursor, include: ["customMetadata"] });
-    all.push(...page.objects);
-    cursor = page.truncated ? page.cursor : undefined;
-  } while (cursor);
-  return all;
-}
-
-/** [{ n: název, a: kdy se soubor nahrál, c: počet stažení }] */
-export async function counts(bucket) {
-  const totals = new Map();
-  for (const o of await list(bucket, "pocty/")) {
-    const name = o.key.split("/")[1];
-    totals.set(name, (totals.get(name) ?? 0) + Number(o.customMetadata?.n ?? 0));
-  }
-  const out = [];
+export async function counts(bucket, now) {
+  const days = await countsByDay(bucket, now);
+  const totals = {};
+  for (const day of Object.values(days)) for (const [n, c] of Object.entries(day)) totals[n] = (totals[n] ?? 0) + c;
+  const files = [];
   for (const o of await list(bucket, "verze/")) {
     const name = o.key.slice("verze/".length);
     const a = o.uploaded.toISOString();
-    for (const n of [name, UPDATE_PREFIX + name]) if (totals.has(n)) out.push({ n, a, c: totals.get(n) });
+    for (const n of [name, UPDATE_PREFIX + name]) if (totals[n]) files.push({ n, a, c: totals[n] });
   }
-  return out;
+  return { files, days };
 }
 
 export async function onRequest({ request, env, params, next, waitUntil }) {

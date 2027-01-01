@@ -4,7 +4,7 @@
 #   files-cloudflare.sh samples                   doplní nové a změněné soubory z vydání „ukazky“
 #   files-cloudflare.sh release <verze> <json>    nahraje soubory verze z vydání „nightly“, stáhne je zpátky
 #                                                 přes web, porovná otisky a teprve pak zapíše jejich seznam
-#   files-cloudflare.sh prune <verze>             odstraní starší verze; tuto a jednu předchozí nechá
+#   files-cloudflare.sh prune <verze>             odstraní starší verze (ne jejich počty); tuto a jednu předchozí nechá
 # Proměnné CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID a GH_TOKEN; FILES_BASE = adresa souborů (pro zkoušku).
 set -euo pipefail
 bucket=atavia-soubory
@@ -67,8 +67,8 @@ case "${1:-}" in
     echo "Ověřeno $(jq length <<<"$list") souborů verze $version"
     ;;
   prune)
-    keys="$(r2 s3api list-objects-v2 --bucket "$bucket" --query 'Contents[].[Key]' --output text | grep -E '^(verze|pocty)/')"
-    versions="$(grep '^verze/' <<<"$keys" | grep -oE '[_-][0-9]+\.[0-9]+\.[0-9]+[_-]' | tr -d '_-' | sort -uV)"
+    keys="$(r2 s3api list-objects-v2 --bucket "$bucket" --prefix verze/ --query 'Contents[].[Key]' --output text | grep '^verze/')"
+    versions="$(grep -oE '[_-][0-9]+\.[0-9]+\.[0-9]+[_-]' <<<"$keys" | tr -d '_-' | sort -uV)"
     # starší než vydaná verze, bez té nejnovější z nich
     old="$(printf '%s\n%s\n' "$versions" "$2" | sort -uV | sed "/^${2//./\\.}\$/,\$d" | sed '$d')"
     for v in $old; do

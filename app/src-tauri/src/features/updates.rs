@@ -4,7 +4,7 @@
 //! ve statistikách jako počet spuštění; půlhodinová kontrola se ptá na stejný obsah pod jiným
 //! jménem `latest-half-hourly.json`, aby spuštění nezkreslovala, a jen když se v uplynulé půlhodině
 //! v programu pracovalo, viz `endpoints`), potom kopii na vlastní doméně
-//! (`DOMAIN_ENDPOINT`, zapisuje ji job finish v `nightly.yml`). Plugin updater by při více
+//! (`DOMAIN_…`, zapisuje ji job finish v `nightly.yml`). Plugin updater by při více
 //! adresách přešel na další jen při chybě spojení nebo stavu HTTP, ne když první adresa
 //! vrátí nesmysl, prázdnou odpověď nebo starou verzi. Proto se ptá na každou zvlášť a
 //! rozhraní dostane všechny nalezené nabídky od nejnovější: když se jedna nestáhne nebo
@@ -26,7 +26,11 @@ pub const GITHUB_ENDPOINT: &str =
 /// Totéž pro půlhodinovou kontrolu (sestavuje `.github/scripts/latest-json.mjs`).
 pub const HALF_HOURLY_ENDPOINT: &str =
     "https://github.com/nethar/atavia/releases/download/nightly/latest-half-hourly.json";
-/// Kopie `latest.json` na vlastní doméně (web nemá statistiky stažení, stačí jeden soubor).
+/// Kopie `latest.json` na vlastní doméně. Stejný obsah má pod třemi názvy: první dva se počítají
+/// stejně jako na GitHubu, `latest.json` ne (nečinný program a starší verze).
+pub const DOMAIN_START_ENDPOINT: &str = "https://atavia.nethar.cz/update/latest-start.json";
+pub const DOMAIN_HALF_HOURLY_ENDPOINT: &str =
+    "https://atavia.nethar.cz/update/latest-half-hourly.json";
 pub const DOMAIN_ENDPOINT: &str = "https://atavia.nethar.cz/update/latest.json";
 
 /// Stejné údaje, jaké vrací `check()` pluginu updater (`UpdateMetadata` v JS).
@@ -135,8 +139,8 @@ async fn check_all<R: Runtime>(
 /// ale nezapočítá se.
 fn endpoints(periodic: bool, worked: bool) -> &'static [&'static str] {
     match (periodic, worked) {
-        (false, _) => &[GITHUB_ENDPOINT, DOMAIN_ENDPOINT],
-        (true, true) => &[HALF_HOURLY_ENDPOINT, DOMAIN_ENDPOINT],
+        (false, _) => &[GITHUB_ENDPOINT, DOMAIN_START_ENDPOINT],
+        (true, true) => &[HALF_HOURLY_ENDPOINT, DOMAIN_HALF_HOURLY_ENDPOINT],
         (true, false) => &[DOMAIN_ENDPOINT],
     }
 }
@@ -186,10 +190,13 @@ mod tests {
 
     #[test]
     fn idle_program_is_not_counted_but_still_checks() {
-        assert_eq!(endpoints(false, false), [GITHUB_ENDPOINT, DOMAIN_ENDPOINT]);
+        assert_eq!(
+            endpoints(false, false),
+            [GITHUB_ENDPOINT, DOMAIN_START_ENDPOINT]
+        );
         assert_eq!(
             endpoints(true, true),
-            [HALF_HOURLY_ENDPOINT, DOMAIN_ENDPOINT]
+            [HALF_HOURLY_ENDPOINT, DOMAIN_HALF_HOURLY_ENDPOINT]
         );
         assert_eq!(endpoints(true, false), [DOMAIN_ENDPOINT]);
     }
