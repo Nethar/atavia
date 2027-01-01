@@ -2,6 +2,7 @@
   // Kniha rodu: vybraná osoba a její potomci, předci nebo obojí po generacích, každý se životopisem,
   // portrétem a fotkami; čísla osob (1.2.3, u předků 1, 2, 3 …) a odkazy. Nebo všechny osoby
   // rodokmenu podle abecedy s čísly stránek. Výsledek je PDF.
+  import BookPages from "../biography/BookPages.svelte";
   import ScanCrop from "../biography/ScanCrop.svelte";
   import { locale, t } from "$lib/i18n";
   import { invoke } from "@tauri-apps/api/core";
@@ -41,6 +42,9 @@
   const large = $derived(estimate !== null && (estimate.pages >= LARGE.pages || estimate.bytes >= LARGE.bytes));
 
   const bookOptions = () => ({ ...$state.snapshot(options), ...nameOptions(), generations: generationCount(options) });
+
+  /** Náhled potřebuje i název, ostatní volby jsou stejné jako pro PDF. */
+  const preview = $derived(ready ? { person: everyone ? null : app.selected, options: bookOptions() } : null);
 
   $effect(() => {
     storeOptions(options);
@@ -96,7 +100,8 @@
 </script>
 
 <div class="under" inert={!!work.progress}>
-<Modal title={tx().bookTitle} {onclose}>
+<Modal title={tx().bookTitle} {onclose} huge>
+  <div class="split">
   <div class="form">
     <div class="seg" role="radiogroup" aria-label={tx().direction}>
       {#each directions as d (d.value)}
@@ -140,10 +145,12 @@
     {/if}
     {#if error}<p class="error">{error}</p>{/if}
   </div>
+  {#if preview}<div class="sheet"><BookPages request={preview} version={app.version} refs={everyone} /></div>{/if}
+  </div>
   {#snippet footer()}
     <button onclick={onclose}>{t().common.close}</button>
     <button onclick={savePdf} disabled={!ready}>{tx().savePdf}</button>
-    <button class="primary" onclick={() => run(null)} disabled={!ready}>{tx().print}</button>
+    <button class="primary" data-print-key onclick={() => run(null)} disabled={!ready}>{tx().print}</button>
   {/snippet}
 </Modal>
 </div>
@@ -152,6 +159,15 @@
 <style>
   .under { display: contents; }
   .large { padding: 0.5rem 0.7rem; border: 1px solid var(--warn-border); border-radius: var(--radius-chip); background: var(--warn-bg); color: var(--warn-ink); font-size: 0.9rem; }
+  .split { display: grid; grid-template-columns: 23rem minmax(0, 1fr); gap: 1.1rem; height: min(44rem, calc(90vh - 10rem)); }
+  .split > .form { overflow-y: auto; min-height: 0; padding-right: 0.2rem; }
+  .sheet { min-height: 0; }
+  /* úzké okno: volby nahoře, náhled pod nimi */
+  @media (max-width: 52rem) {
+    .split { display: flex; flex-direction: column; height: auto; }
+    .split > .form { overflow: visible; }
+    .sheet { height: 60vh; flex: none; }
+  }
   .form { display: flex; flex-direction: column; gap: 0.7rem; }
   p { margin: 0; }
   .muted, .note { color: var(--muted); font-size: 0.9rem; }
@@ -161,9 +177,9 @@
   fieldset { border: 1px solid var(--border); border-radius: 0.5rem; padding: 0.5rem 0.75rem; display: flex; flex-direction: column; gap: 0.4rem; }
   label { display: flex; align-items: center; gap: 0.45rem; }
   .error { color: var(--danger); }
-  .seg { display: inline-flex; align-self: flex-start; border: 1px solid var(--border); border-radius: 0.5rem; overflow: hidden; }
-  .seg label { gap: 0.3rem; padding: 0.3rem 0.8rem; cursor: pointer; }
-  .seg label + label { border-left: 1px solid var(--border); }
-  .seg label.on { background: var(--accent-soft, rgb(0 0 0 / 0.08)); font-weight: 600; }
+  /* dvě a dvě, ať se názvy vejdou ve všech jazycích; linky mezi políčky dělá pozadí */
+  .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; flex: none; background: var(--border); border: 1px solid var(--border); border-radius: 0.5rem; overflow: hidden; }
+  .seg label { gap: 0.3rem; padding: 0.35rem 0.6rem; cursor: pointer; background: var(--panel); }
+  .seg label.on { background: linear-gradient(var(--accent-soft, rgb(0 0 0 / 0.08)) 0 0) var(--panel); font-weight: 600; }
   .seg input { margin: 0; }
 </style>

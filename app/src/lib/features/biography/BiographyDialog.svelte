@@ -2,6 +2,7 @@
   // Životopis osoby: souvislý text z údajů rodokmenu (věty skládá jádro v jazyce
   // programu), časová osa života a seznam pramenů. Text jde zkopírovat, uložit,
   // nebo uložit a vytisknout jako PDF i s portrétem a fotkami.
+  import BookPages from "./BookPages.svelte";
   import ScanCrop from "./ScanCrop.svelte";
   import { t } from "$lib/i18n";
   import { invoke } from "@tauri-apps/api/core";
@@ -21,6 +22,8 @@
   let options = $state(loadOptions());
   let bio = $state<Biography | null>(null);
   const work = new Work<BookStep>("people");
+  /** Text na obrazovce, nebo náhled stránek PDF. */
+  let view = $state<"text" | "pages">("text");
   let copied = $state(false);
   let error = $state("");
 
@@ -56,14 +59,17 @@
     if (path) await invoke("save_text", { path, text }).catch((e) => (error = errorText(e)));
   }
 
+  /** Životopis je kniha s jedinou osobou, ať je v okně Kniha rodu zvolené cokoli. */
+  const pdfOptions = () => ({ ...$state.snapshot(options), ...nameOptions(), direction: "descendants" as const, generations: 1 });
+  const preview = $derived({ person: app.selected, options: pdfOptions() });
+
   async function pdf(path: string | null) {
     if (app.selected === null) return;
     error = "";
     try {
       const pages = await work.run((track) => invoke<number | null>("family_book_pdf", {
         person: app.selected,
-        // životopis je kniha s jedinou osobou, ať je v okně Kniha rodu zvolené cokoli
-        options: { ...options, ...nameOptions(), direction: "descendants", generations: 1 },
+        options: pdfOptions(),
         path,
         ...track,
       }));
@@ -89,6 +95,13 @@
     {#if !bio}
       <p class="muted">{tx().noPerson}</p>
     {:else}
+      <div class="seg" role="radiogroup" aria-label={tx().view}>
+        <label class:on={view === "text"}><input type="radio" name="bio-view" value="text" bind:group={view} /> {tx().viewText}</label>
+        <label class:on={view === "pages"}><input type="radio" name="bio-view" value="pages" bind:group={view} /> {tx().viewPages}</label>
+      </div>
+      {#if view === "pages"}
+        <div class="sheet"><BookPages request={preview} version={app.version} /></div>
+      {:else}
       <article>
         {#if bio.portrait && !bio.hidden}<img class="portrait" src={mediaUrl(bio.portrait)} alt="" />{/if}
         <h3>{bio.title}</h3>
@@ -117,6 +130,7 @@
           </ol>
         {/if}
       </article>
+      {/if}
       <fieldset>
         <label><input type="checkbox" bind:checked={options.sources} /> {tx().sources}</label>
         <label><input type="checkbox" bind:checked={options.notes} /> {tx().notes}</label>
@@ -135,7 +149,7 @@
     <button onclick={copy} disabled={!bio}>{copied ? tx().copied : tx().copy}</button>
     <button onclick={saveText} disabled={!bio}>{tx().saveText}</button>
     <button onclick={savePdf} disabled={!bio}>{tx().savePdf}</button>
-    <button class="primary" onclick={() => pdf(null)} disabled={!bio}>{tx().print}</button>
+    <button class="primary" data-print-key onclick={() => pdf(null)} disabled={!bio}>{tx().print}</button>
   {/snippet}
 </Modal>
 </div>
@@ -144,7 +158,14 @@
 <style>
   .under { display: contents; }
   .bio { display: flex; flex-direction: column; gap: 0.75rem; }
-  article { max-height: 60vh; overflow: auto; line-height: 1.5; padding-right: 0.5rem; }
+  .sheet { height: max(16rem, calc(90vh - 24rem)); }
+  .seg { display: inline-flex; align-self: flex-start; border: 1px solid var(--border); border-radius: 0.5rem; overflow: hidden; }
+  .seg label { gap: 0.3rem; padding: 0.3rem 0.8rem; cursor: pointer; }
+  .seg label + label { border-left: 1px solid var(--border); }
+  .seg label.on { background: var(--accent-soft, rgb(0 0 0 / 0.08)); font-weight: 600; }
+  .seg input { margin: 0; }
+  /* pod text se vejdou i volby, ať se neposouvá celé okno */
+  article { max-height: max(16rem, calc(90vh - 24rem)); overflow: auto; line-height: 1.5; padding-right: 0.5rem; }
   h3 { margin: 0 0 0.5rem; }
   h4 { margin: 1rem 0 0.35rem; font-size: 0.95rem; }
   /* poznámky si nechají své řádky */

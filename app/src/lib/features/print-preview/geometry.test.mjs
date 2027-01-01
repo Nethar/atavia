@@ -16,11 +16,13 @@ test("na jednu stránku se strom vejde mezi okraje a je uprostřed", () => {
 test("více stránek: počet listů, celková velikost a strom uprostřed", () => {
   // 1000 mm × 250 mm, na listu A4 na šířku zbývá 277 × 185 mm
   const g = printGeometry((1000 * 96) / 25.4, (250 * 96) / 25.4, { ...base, mode: "tiled" });
-  assert.deepEqual([g.cols, g.rows], [4, 2]);
+  assert.deepEqual([g.cols, g.rows, g.sheet.w, g.sheet.h], [4, 2, 297, 210]);
   near(g.width, 4 * 277 + 20);
   // dva listy na šířku bez okrajů mezi nimi; dole zbývá místo na číslo stránky
   near(g.height, 2 * 190 - 14 * (25.4 / 72) + 20);
   near(g.content.x * 2 + g.content.w, g.width);
+  // širší okraj nechá na listu míň místa, listů proto přibude
+  assert.ok(printGeometry((1000 * 96) / 25.4, (250 * 96) / 25.4, { ...base, mode: "tiled", margin: 40 }).cols > g.cols);
 });
 
 test("plakát má velikost stromu s okraji, nejvýš však 5 m", () => {

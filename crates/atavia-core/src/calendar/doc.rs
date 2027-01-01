@@ -166,14 +166,14 @@ pub(crate) fn page_mark(id: i64) -> String {
     format!("{}{id}{}", MARK.0, MARK.1)
 }
 
-/// Doplní do textu čísla stránek.
-fn resolve_marks(text: &str, pages: &HashMap<i64, usize>) -> String {
+/// Doplní do textu čísla stránek; `missing` je místo čísla stránky, která v dokumentu není.
+fn resolve_marks(text: &str, pages: &HashMap<i64, usize>, missing: &str) -> String {
     let mut parts = text.split(MARK.0);
     let mut out = parts.next().unwrap_or_default().to_string();
     for part in parts {
         let (id, rest) = part.split_once(MARK.1).unwrap_or(("", part));
         let page = id.parse().ok().and_then(|id| pages.get(&id));
-        let page = page.map_or("?".into(), usize::to_string);
+        let page = page.map_or(missing.into(), usize::to_string);
         out.push_str(&esc(&tr!("pdf.on_page", page = page)));
         out.push_str(rest);
     }
@@ -612,6 +612,16 @@ fn need(next: &[Block]) -> f32 {
 
 /// Rozloží dokument na stránky; vrací SVG jednotlivých stránek.
 pub fn layout_pages(doc: &PdfDocument) -> Vec<String> {
+    layout(doc, true)
+}
+
+/// Jako [`layout_pages`] pro začátek delšího dokumentu (náhled): počet stránek celku ani
+/// čísla dalších stránek se ještě neznají, v zápatí je proto jen číslo stránky a u odkazu „…“.
+pub fn layout_beginning(doc: &PdfDocument) -> Vec<String> {
+    layout(doc, false)
+}
+
+fn layout(doc: &PdfDocument, whole: bool) -> Vec<String> {
     let (w, h) = if doc.landscape { (A4.1, A4.0) } else { A4 };
     let mut l = Layout {
         w,
@@ -704,15 +714,20 @@ pub fn layout_pages(doc: &PdfDocument) -> Vec<String> {
         .enumerate()
         .map(|(i, p)| {
             let fy = h - MARGIN - 10.0;
+            let number = if whole {
+                tr!("pdf.page_of", page = i + 1, total = total)
+            } else {
+                (i + 1).to_string()
+            };
             format!(
                 r##"<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" font-family="{FONT_FAMILY}"><rect width="{w}" height="{h}" fill="#fff"/>{}<line x1="{MARGIN}" y1="{:.1}" x2="{:.1}" y2="{:.1}" stroke="#ccc" stroke-width="0.6"/><text x="{MARGIN}" y="{fy:.1}" font-size="8" fill="#888">{}</text><text x="{:.1}" y="{fy:.1}" font-size="8" fill="#888" text-anchor="end">{}</text></svg>"##,
-                resolve_marks(&p.body, &l.anchors),
+                resolve_marks(&p.body, &l.anchors, if whole { "?" } else { "…" }),
                 fy - 11.0,
                 w - MARGIN,
                 fy - 11.0,
                 esc(&doc.title),
                 w - MARGIN,
-                esc(&tr!("pdf.page_of", page = i + 1, total = total)),
+                esc(&number),
             )
         })
         .collect()

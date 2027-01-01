@@ -669,6 +669,39 @@ fn large_book_is_estimated_from_a_sample() {
 }
 
 #[test]
+fn beginning_matches_the_whole_book() {
+    let (mut s, jan, ..) = family();
+    for i in 0..300 {
+        let events = vec![event("birth", "1850", "Mirotice"); 1 + i % 2];
+        s.create_person(&person(Sex::Male, &format!("Jan{i}"), "Novák", events))
+            .unwrap();
+    }
+    let options = BookOptions {
+        direction: BookDirection::Everyone,
+        ..Default::default()
+    };
+    let none = crate::progress::Progress::none();
+    let doc = s.family_book_with(None, &options, &none).unwrap().unwrap();
+    let whole = crate::calendar::doc::layout_pages(&doc);
+    let start = s.book_beginning(None, &options, 3).unwrap();
+    assert_eq!((start.pages.len(), start.more), (3, true));
+    // stejné texty na stejných místech, liší se jen zápatí a čísla stránek u odkazů
+    let lines = |page: &str| page.matches("<text ").count();
+    for (a, b) in start.pages.iter().zip(&whole) {
+        assert_eq!(lines(a), lines(b));
+    }
+    let footer = tr!("pdf.page_of", page = 1, total = whole.len());
+    assert!(whole[0].contains(&footer) && !start.pages[0].contains(&footer));
+
+    // krátká kniha je v náhledu celá a shodná s PDF
+    let options = BookOptions::default();
+    let doc = s.family_book(jan, &options).unwrap().unwrap();
+    let start = s.book_beginning(Some(jan), &options, 30).unwrap();
+    assert_eq!(start.pages, crate::calendar::doc::layout_pages(&doc));
+    assert!(!start.more);
+}
+
+#[test]
 fn book_can_be_cancelled() {
     let (s, jan, ..) = family();
     let steps = [BookStep::People, BookStep::Pages];
