@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { FINE_FROM, entryOf, findMedia, ofPerson, personsFirst, yearGroups } from "./gallery.ts";
+import { FINE_FROM, entryOf, findMedia, ofPerson, parseQuery, personsFirst, yearGroups } from "./gallery.ts";
 
 const person = (id, name) => ({ id, name, search: name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase() });
 const jan = person(1, "Jan Novák");
@@ -37,4 +37,30 @@ test("soubory jedné osoby: u snímku s víc lidmi je první, u dvojice se pořa
   const entry = (id, ...persons) => entryOf({ id, title: "", year: "", comment: "", linked_path: null }, persons.map(person), null);
   const shown = ofPerson([entry(1, 1, 2), entry(2, 3), entry(3, 1, 3, 2)], 2);
   assert.deepEqual(shown.map((e) => [e.m.id, e.persons.map((p) => p.id)]), [[1, [1, 2]], [3, [2, 1, 3]]]);
+});
+
+test("hledání podle rozmezí let a podle události, u které je soubor snímkem", () => {
+  const scan = entryOf({ id: 6, title: "Sken", year: "", comment: "", linked_path: null }, [jan], 1926, [
+    { label: "Sňatek svatba", year: 1926, place: "Litomyšl" },
+    { label: "Narození", year: 1952, place: "" },
+  ]);
+  const list = [...all, scan, entry(7, "Album 1870–1880", ""), entry(8, "Léta", "1940–1948")];
+  const find = (query) => {
+    const { text, ranges } = parseQuery(query);
+    return ids(findMedia(list, text.toLowerCase().split(/\s+/).filter(Boolean), ranges)).sort();
+  };
+  assert.deepEqual(find("1950–1960"), [5, 6]);
+  assert.deepEqual(find("1950 - 1960"), [5, 6]);
+  assert.deepEqual(find("1950-60"), [5, 6]);
+  assert.deepEqual(find("1945-1947"), [8], "fotka s obdobím");
+  assert.deepEqual(find("jan 1920–1930"), [6]);
+  assert.deepEqual(find("1960–1950"), [5, 6], "prohozené roky");
+  assert.deepEqual(find("1951-"), [6]);
+  assert.deepEqual(find("1951-19"), [6], "nedopsaný konec");
+  assert.deepEqual(find("-1900"), [4], "bez vlastního roku rozhoduje událost");
+  assert.deepEqual(find("1870-1880"), [7], "rozmezí v názvu");
+  assert.deepEqual(find("1926"), [6]);
+  assert.deepEqual(find("svatba litomysl"), [6]);
+  // datum ani pomlčka mezi slovy nejsou rozmezí
+  for (const q of ["1950-05-12", "jan - novák", "svatba-1950"]) assert.deepEqual(parseQuery(q), { text: q, ranges: [] });
 });

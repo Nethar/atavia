@@ -434,6 +434,7 @@ fn persons_of_all_media_for_gallery() {
     let event = |kind: &str, date: &str| EventData {
         kind: kind.into(),
         date: date.into(),
+        place: "Litomyšl".into(),
         citations: Some(vec![Citation {
             images: vec![scan],
             ..Default::default()
@@ -460,6 +461,17 @@ fn persons_of_all_media_for_gallery() {
     let of = |id| all.iter().find(|m| m.id == id).unwrap();
     assert_eq!(of(scan).persons, [jan]);
     assert_eq!(of(scan).event_year, Some(1885));
+    let events = of(scan).events.iter();
+    assert_eq!(
+        events
+            .map(|e| (e.kind.as_str(), e.year, e.place.as_str()))
+            .collect::<Vec<_>>(),
+        [
+            ("birth", Some(1885), "Litomyšl"),
+            ("baptism", Some(1886), "Litomyšl")
+        ]
+    );
+    assert!(of(photo).events.is_empty());
     assert_eq!(of(photo).persons, [petr, jan]);
     assert_eq!(of(photo).event_year, None);
 }
