@@ -16,7 +16,15 @@ export interface ChangeItem {
 export interface ChangeDetail {
   items: ChangeItem[];
   more?: number;
+  /** Velká úprava: místo výpisu je jen souhrn `people` (ten může chybět). */
   large?: boolean;
+  people?: PeopleCount;
+}
+
+export interface PeopleCount {
+  added: number;
+  changed: number;
+  removed: number;
 }
 
 export interface Entry {

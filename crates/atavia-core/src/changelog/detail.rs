@@ -6,6 +6,7 @@
 //! Ukládají se kódy a holé hodnoty, popisky doplní okno ve zvoleném jazyce.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
+use std::hash::{DefaultHasher, Hash, Hasher};
 
 use rusqlite::hooks::Action;
 use rusqlite::session::ChangesetIter;
@@ -37,6 +38,18 @@ pub struct ChangeDetail {
     /// Úprava byla tak velká, že se podrobnosti neukládají.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub large: bool,
+    /// Souhrn velké úpravy, která se nevypisuje.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub people: Option<PeopleCount>,
+}
+
+/// Kolika osob se velká úprava týkala.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct PeopleCount {
+    pub added: usize,
+    pub changed: usize,
+    pub removed: usize,
 }
 
 /// Jeden změněný údaj. Chybí-li `old`, údaj přibyl; chybí-li `new`, zmizel.
@@ -187,6 +200,21 @@ impl Row {
     }
 }
 
+impl Row {
+    /// Otisk obsahu bez čísel řádků, události a rodiny, která se při novém zápisu mění.
+    fn fingerprint(&self, table: &str) -> u64 {
+        let mut hash = DefaultHasher::new();
+        table.hash(&mut hash);
+        for (column, value) in &self.0 {
+            if !["id", "event_id", "family_id"].contains(column) {
+                column.hash(&mut hash);
+                format!("{value:?}").hash(&mut hash);
+            }
+        }
+        hash.finish()
+    }
+}
+
 /// Stav před úpravou nebo po ní.
 #[derive(Clone, Copy, PartialEq)]
 enum Side {
@@ -215,15 +243,17 @@ pub(super) fn of_changes(
     changes: &[u8],
     subject: Option<PersonId>,
 ) -> Result<ChangeDetail, StoreError> {
-    let large = ChangeDetail {
-        large: true,
-        ..Default::default()
+    let rows = if changes.len() > BYTE_LIMIT {
+        None
+    } else {
+        read_rows(&store.conn, changes)?
     };
-    if changes.len() > BYTE_LIMIT {
-        return Ok(large);
-    }
-    let Some(rows) = read_rows(&store.conn, changes)? else {
-        return Ok(large);
+    let Some(rows) = rows else {
+        return Ok(ChangeDetail {
+            large: true,
+            people: Some(count_people(&store.conn, changes)?),
+            ..Default::default()
+        });
     };
     let mut c = Changes {
         store,
@@ -242,8 +272,22 @@ pub(super) fn of_changes(
 /// Změněné řádky podle tabulek; `None`, když jich je moc.
 fn read_rows(conn: &Connection, changes: &[u8]) -> Result<Option<Rows>, StoreError> {
     let mut out = Rows::new();
-    let mut columns: HashMap<&'static str, Vec<String>> = HashMap::new();
     let mut count = 0;
+    let all = each_row(conn, changes, |table, change| {
+        count += 1;
+        out.entry(table).or_default().push(change);
+        Ok(count <= ROW_LIMIT)
+    })?;
+    Ok(all.then_some(out))
+}
+
+/// Projde změněné řádky čtených tabulek, dokud `visit` vrací `true`; vrátí, jestli prošel všechny.
+fn each_row(
+    conn: &Connection,
+    changes: &[u8],
+    mut visit: impl FnMut(&'static str, Change) -> Result<bool, StoreError>,
+) -> Result<bool, StoreError> {
+    let mut columns: HashMap<&'static str, Vec<String>> = HashMap::new();
     let mut input: &[u8] = changes;
     let reader: &mut dyn std::io::Read = &mut input;
     let mut iter = ChangesetIter::start_strm(&reader)?;
@@ -255,10 +299,6 @@ fn read_rows(conn: &Connection, changes: &[u8]) -> Result<Option<Rows>, StoreErr
         else {
             continue;
         };
-        count += 1;
-        if count > ROW_LIMIT {
-            return Ok(None);
-        }
         if !columns.contains_key(table) {
             let names = conn
                 .prepare("SELECT name FROM pragma_table_info(?1) ORDER BY cid")?
@@ -298,9 +338,96 @@ fn read_rows(conn: &Connection, changes: &[u8]) -> Result<Option<Rows>, StoreErr
                 (Some(before), Some(now))
             }
         };
-        out.entry(table).or_default().push(pair);
+        if !visit(table, pair)? {
+            return Ok(false);
+        }
     }
-    Ok(Some(out))
+    Ok(true)
+}
+
+/// Souhrn velké úpravy: kolik osob přibylo, kolik se jich změnilo a kolik zmizelo. Změněná je
+/// i osoba, které přibyl jen svazek, rodič nebo údaj u události.
+fn count_people(conn: &Connection, changes: &[u8]) -> Result<PeopleCount, StoreError> {
+    let (mut added, mut removed) = (HashSet::new(), HashSet::new());
+    // stejný řádek smazaný a zapsaný znovu se vyruší
+    let mut balance: HashMap<(PersonId, u64), i32> = HashMap::new();
+    let mut families: HashMap<i64, Vec<PersonId>> = HashMap::new();
+    let mut events: HashMap<i64, Vec<PersonId>> = HashMap::new();
+    each_row(conn, changes, |table, (old, new)| {
+        if table == "person" {
+            match (&old, &new) {
+                (None, Some(n)) => added.extend(n.int("id")),
+                (Some(o), None) => removed.extend(o.int("id")),
+                _ => {}
+            }
+        }
+        for (row, step) in [(old, -1), (new, 1)] {
+            let Some(row) = row else { continue };
+            let people = match table {
+                "person" => row.int("id").into_iter().collect(),
+                "family" => partners_of(&row),
+                "parent_unverified" => row.int("child_id").into_iter().collect(),
+                _ => owners(conn, &row, &mut events, &mut families)?,
+            };
+            if people.is_empty() {
+                continue;
+            }
+            let content = row.fingerprint(table);
+            for p in people {
+                *balance.entry((p, content)).or_default() += step;
+            }
+        }
+        Ok(true)
+    })?;
+    let changed: HashSet<PersonId> = balance
+        .into_iter()
+        .filter(|((p, _), n)| *n != 0 && !added.contains(p) && !removed.contains(p))
+        .map(|((p, _), _)| p)
+        .collect();
+    Ok(PeopleCount {
+        added: added.len(),
+        changed: changed.len(),
+        removed: removed.len(),
+    })
+}
+
+fn partners_of(family: &Row) -> Vec<PersonId> {
+    [family.int("partner1"), family.int("partner2")]
+        .into_iter()
+        .flatten()
+        .collect()
+}
+
+/// Osoby, kterým řádek patří: přímo, přes událost, nebo přes svazek.
+fn owners(
+    conn: &Connection,
+    row: &Row,
+    events: &mut HashMap<i64, Vec<PersonId>>,
+    families: &mut HashMap<i64, Vec<PersonId>>,
+) -> Result<Vec<PersonId>, StoreError> {
+    if let Some(p) = row.int("person_id") {
+        return Ok(vec![p]);
+    }
+    if let Some(e) = row.int("event_id") {
+        if let Some(found) = events.get(&e) {
+            return Ok(found.clone());
+        }
+        let found = match load_by_id(conn, "event", e)? {
+            Some(event) => owners(conn, &event, events, families)?,
+            None => Vec::new(),
+        };
+        events.insert(e, found.clone());
+        return Ok(found);
+    }
+    let Some(f) = row.int("family_id") else {
+        return Ok(Vec::new());
+    };
+    if let Some(found) = families.get(&f) {
+        return Ok(found.clone());
+    }
+    let found = load_by_id(conn, "family", f)?.map_or(Vec::new(), |f| partners_of(&f));
+    families.insert(f, found.clone());
+    Ok(found)
 }
 
 fn owned(v: ValueRef<'_>) -> Value {
@@ -311,6 +438,15 @@ fn owned(v: ValueRef<'_>) -> Value {
         ValueRef::Real(r) => Value::Real(r),
         ValueRef::Text(t) => Value::Text(String::from_utf8_lossy(t).into_owned()),
     }
+}
+
+/// Současný řádek tabulky s jednoduchým klíčem `id`.
+fn load_by_id(conn: &Connection, table: &str, id: i64) -> Result<Option<Row>, StoreError> {
+    let Some(&(table, key, wanted)) = TABLES.iter().find(|(t, ..)| *t == table) else {
+        return Ok(None);
+    };
+    let by = Row([("id", Value::Integer(id))].into());
+    load(conn, table, key, wanted, &by)
 }
 
 /// Současný řádek tabulky podle klíče z `row`.
@@ -392,11 +528,7 @@ impl Changes<'_> {
                 Side::New => new.clone(),
             });
         }
-        let Some(&(table, key, wanted)) = TABLES.iter().find(|(t, ..)| *t == table) else {
-            return Ok(None);
-        };
-        let by = Row([("id", Value::Integer(id))].into());
-        load(&self.store.conn, table, key, wanted, &by)
+        load_by_id(&self.store.conn, table, id)
     }
 
     /// Řádek z novějšího stavu, ve kterém ještě (nebo už) je.
@@ -1053,7 +1185,7 @@ impl Changes<'_> {
         ChangeDetail {
             items: items.into_iter().map(|(_, item)| item).collect(),
             more,
-            large: false,
+            ..Default::default()
         }
     }
 }

@@ -97,3 +97,21 @@ test("rozbalená úprava ukáže, co se změnilo, a hledání najde osobu", asyn
   await inModal(byText("Ukázat kartu osoby", "button"));
   assert.equal((await (await modal()).findElements(byText("Vrátit rodokmen do stavu po této úpravě", "button"))).length, 0);
 });
+
+test("velká úprava řekne, že je uložená, a místo výpisu ukáže počet osob", async () => {
+  await (await inModal(byText("Zavřít", "button"))).click();
+  await gone(By.css("[aria-modal]"));
+  const added = await invoke("create_person", {
+    data: {
+      sex: "Male", living: false, locked: false, attributes: [], notes: [],
+      names: [{ given: "Hugo", surname: "Vzorek", prefix_title: "", suffix_title: "", kind: "Primary" }],
+      events: Array.from({ length: 2100 }, (_, i) => ({ id: null, kind: "residence", date: String(1000 + (i % 900)), place: "", description: "", details: [] })),
+    },
+  });
+  assert.equal(added.error, undefined);
+  await menu("Rodokmen", "Historie změn…");
+  await (await inModal(containing("Přidání osoby Hugo Vzorek", "button"))).click();
+  const text = await (await inModal(By.css(".detail"))).getText();
+  assert.match(text, /Přibylo: 1 osoba/);
+  assert.match(text, /Celá úprava je v rodokmenu uložená/);
+});
