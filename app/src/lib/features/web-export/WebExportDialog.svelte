@@ -305,7 +305,7 @@
               <button class="link" onclick={() => (pickMain = !pickMain)}>{pickMain ? tx().done : tx().change}</button>
               {#if options.main_person !== null}<button class="link" onclick={() => (options.main_person = null)}>{tx().clear}</button>{/if}
             </div>
-            {#if pickMain}<PersonPicker people={app.people} bind:selected={options.main_person} />{/if}
+            {#if pickMain}<PersonPicker people={app.people} bind:selected={options.main_person} onpick={() => (pickMain = false)} />{/if}
             <p class="hint">{tx().mainHint}</p>
             <!-- bez hlavní osoby není podle koho vybírat, platí všichni -->
             <label>{tx().scope}
@@ -416,12 +416,12 @@
     </div>
   {/if}
 
-  {#if summary && !done}
-    <p class="summary">{tx().summary(summary.people, summary.living, summary.pages, summary.portraits, summary.media)}</p>
-    <!-- řádek má místo předem, aby okno po dopočítání neposkočilo -->
+  {#if !done}
+    <!-- oba řádky mají místo předem, aby okno po dopočítání neposkočilo -->
+    <p class="summary">{#if summary}{tx().summary(summary.people, summary.living, summary.pages, summary.portraits, summary.media)}{/if}</p>
     <p class="summary size">
       {#if size}{tx().singleSize(sizeLabel(roughly(lock.on ? size.protected : size.open)))}{/if}
-      {#if summary.portraits && !summary.media}{tx().portraitsHint}{/if}
+      {#if summary?.portraits && !summary.media}{tx().portraitsHint}{/if}
     </p>
   {/if}
   {#if error}<p class="error">{error}</p>{/if}
@@ -500,8 +500,8 @@
   .theme.on button { font-weight: 600; }
   /* kliknout jde na celou kartu */
   .theme button::after { content: ""; position: absolute; inset: 0; }
-  .summary { margin: 0.8rem 0 0; font-size: 0.9rem; }
-  .summary.size { margin-top: 0.2rem; min-height: 1.4em; color: var(--muted); }
+  .summary { margin: 0.8rem 0 0; font-size: 0.9rem; line-height: 1.4; min-height: 1.4em; }
+  .summary.size { margin-top: 0.2rem; color: var(--muted); }
   .under { display: contents; }
   .done p { margin: 0 0 0.6rem; }
   .error { margin: 0.5rem 0 0; color: var(--danger); }
