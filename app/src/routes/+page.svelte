@@ -701,8 +701,9 @@
     action: () => void navigator.clipboard.writeText(text).catch(() => document.execCommand("copy")),
   });
   let settingsOpen = $state(false);
-  /** Okno Historie a zálohy; `path` = čí zálohy (null = všech), `damaged` = soubor nejde otevřít. */
-  let backups = $state<{ tab: BackupsTab; path: string | null; damaged?: boolean } | null>(null);
+  /** Okno Historie a zálohy; `path` = čí zálohy (null = všech), `damaged` = soubor nejde otevřít,
+      `file` = záloha, kterou uživatel otevřel přímo z její složky. */
+  let backups = $state<{ tab: BackupsTab; path: string | null; damaged?: boolean; file?: string } | null>(null);
   /** Rodokmen, který na svém místě není (smazaný, přesunutý, odpojený disk). */
   let missing = $state<string | null>(null);
 
@@ -928,6 +929,9 @@
       } else if (err.code === "password_required" || err.code === "wrong_password") {
         passwordFor = path;
         passwordError = err.code === "wrong_password" ? t().app.wrongPassword : "";
+      } else if (err.code === "backup_file") {
+        convertTo = null;
+        backups = { tab: "backups", path: null, file: path };
       } else if (err.code === "not_found") {
         // zůstává i v naposledy otevřených: zálohy na disku jsou dál
         convertTo = null;
@@ -1262,9 +1266,12 @@
       path={backups.path}
       bind:tab={backups.tab}
       damaged={backups.damaged}
+      file={backups.file}
       changes={tree && backups.path === tree.path && !backups.damaged ? changes : undefined}
       onclose={() => (backups = null)}
       onrestored={(p) => {
+        // ze zálohy je normální rodokmen, mezi naposledy otevřenými ho nahradí
+        if (backups?.file) recent = forgetFile(backups.file);
         backups = null;
         load(p, null);
       }}
