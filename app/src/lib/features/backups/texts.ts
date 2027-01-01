@@ -36,6 +36,8 @@ export const tx = localized({
       "Pokud jste ho přesunuli nebo přejmenovali, najděte ho. Pokud je na odpojeném disku, připojte ho a otevřete rodokmen znovu. Smazaný rodokmen jde vrátit ze zálohy.",
     missingBackup: (date: string) => `Poslední záloha je z ${date}.`,
     find: "Najít soubor…",
+    openedText: (date: string) => `Otevíraný soubor je záloha z ${date}. Nejdřív ji obnovte: vrátí se do ní i fotky a otevře se jako normální rodokmen.`,
+    openedRestore: "Obnovit tuto zálohu",
   },
   sk: {
     hint: "Pri každej zálohe je napísané, v čom sa líši od dnešného stavu.",
@@ -62,6 +64,8 @@ export const tx = localized({
       "Ak ste ho presunuli alebo premenovali, nájdite ho. Ak je na odpojenom disku, pripojte ho a otvorte rodokmeň znova. Zmazaný rodokmeň sa dá vrátiť zo zálohy.",
     missingBackup: (date) => `Posledná záloha je z ${date}.`,
     find: "Nájsť súbor…",
+    openedText: (date) => `Otváraný súbor je záloha z ${date}. Najprv ju obnovte: vrátia sa do nej aj fotky a otvorí sa ako normálny rodokmeň.`,
+    openedRestore: "Obnoviť túto zálohu",
   },
   en: {
     hint: "Each backup shows how it differs from the tree as it is now.",
@@ -88,6 +92,8 @@ export const tx = localized({
       "If you moved or renamed it, locate it. If it is on a disconnected drive, connect the drive and open the tree again. A deleted tree can be restored from a backup.",
     missingBackup: (date) => `The last backup is from ${date}.`,
     find: "Locate the file…",
+    openedText: (date) => `The file you are opening is a backup from ${date}. Restore it first: its photos are put back and it opens as a normal family tree.`,
+    openedRestore: "Restore this backup",
   },
   de: {
     hint: "Bei jeder Sicherung steht, worin sie sich vom heutigen Stand unterscheidet.",
@@ -114,6 +120,8 @@ export const tx = localized({
       "Wenn Sie sie verschoben oder umbenannt haben, suchen Sie sie. Liegt sie auf einem getrennten Laufwerk, schließen Sie es an und öffnen Sie den Stammbaum erneut. Ein gelöschter Stammbaum lässt sich aus einer Sicherung wiederherstellen.",
     missingBackup: (date) => `Die letzte Sicherung ist vom ${date}.`,
     find: "Datei suchen…",
+    openedText: (date) => `Die Datei, die Sie öffnen, ist eine Sicherung vom ${date}. Stellen Sie sie zuerst wieder her: Dabei kommen auch die Fotos zurück und sie öffnet sich als normaler Stammbaum.`,
+    openedRestore: "Diese Sicherung wiederherstellen",
   },
   pl: {
     hint: "Przy każdej kopii widać, czym różni się od obecnego stanu.",
@@ -140,6 +148,8 @@ export const tx = localized({
       "Jeśli plik został przeniesiony lub ma inną nazwę, odszukaj go. Jeśli jest na odłączonym dysku, podłącz dysk i otwórz drzewo ponownie. Usunięte drzewo można przywrócić z kopii zapasowej.",
     missingBackup: (date) => `Ostatnia kopia pochodzi z ${date}.`,
     find: "Znajdź plik…",
+    openedText: (date) => `Otwierany plik to kopia zapasowa z ${date}. Najpierw ją przywróć: wrócą do niej także zdjęcia i otworzy się jako zwykłe drzewo.`,
+    openedRestore: "Przywróć tę kopię",
   },
   fr: {
     hint: "Chaque sauvegarde indique en quoi elle diffère de l’état actuel.",
@@ -166,6 +176,8 @@ export const tx = localized({
       "Si vous l’avez déplacé ou renommé, recherchez-le. S’il se trouve sur un disque débranché, branchez-le et rouvrez l’arbre. Un arbre supprimé peut être restauré depuis une sauvegarde.",
     missingBackup: (date) => `La dernière sauvegarde date du ${date}.`,
     find: "Rechercher le fichier…",
+    openedText: (date) => `Le fichier que vous ouvrez est une sauvegarde du ${date}. Restaurez-la d’abord : ses photos y seront remises et elle s’ouvrira comme un arbre normal.`,
+    openedRestore: "Restaurer cette sauvegarde",
   },
   pt: {
     hint: "Cada cópia de segurança indica em que difere do estado atual.",
@@ -192,5 +204,7 @@ export const tx = localized({
       "Se o moveu ou mudou de nome, localize-o. Se estiver num disco desligado, ligue-o e abra a árvore novamente. Uma árvore eliminada pode ser restaurada a partir de uma cópia de segurança.",
     missingBackup: (date) => `A última cópia é de ${date}.`,
     find: "Localizar o ficheiro…",
+    openedText: (date) => `O ficheiro que está a abrir é uma cópia de segurança de ${date}. Restaure-a primeiro: as fotografias voltam a ser incluídas e abre como uma árvore normal.`,
+    openedRestore: "Restaurar esta cópia",
   },
 });

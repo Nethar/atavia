@@ -115,3 +115,18 @@ test("zálohy přejmenovaného rodokmenu jdou najít pod původním názvem", as
   await el(byText("Obnovený", "button"), 20000);
   assert.ok(existsSync(copy) && existsSync(renamed) && !existsSync(file));
 });
+
+test("soubor otevřený přímo ze složky záloh nabídne obnovu", async () => {
+  const [backup] = await backups();
+  const back = path.join(dir, "Ze složky záloh.atavia");
+  await driver.executeScript("window.__treeSave = arguments[0]", back);
+  spawn(exe, [backup.path], { stdio: "ignore" });
+  await el(containing("Otevíraný soubor je záloha z", "p"), 20000);
+  await el(byText("Obnovený", "button")); // dosavadní rodokmen zůstal otevřený
+  await (await inModal(byText("Obnovit tuto zálohu", "button"))).click();
+  await gone(By.css("[aria-modal]"));
+  await el(byText("Ze složky záloh", "button"), 20000);
+  assert.ok(existsSync(back) && existsSync(backup.path));
+  const recent = await driver.executeScript("return localStorage.getItem('recentFiles')");
+  assert.ok(!recent.includes(path.basename(backup.path)), recent);
+});

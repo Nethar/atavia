@@ -789,6 +789,37 @@ impl Backups {
     /// Vloží do kopie zálohy `db` obsah médií ze společné složky (ověří otisky)
     /// a odstraní tabulku odkazů. Chybí-li obsah, skončí chybou a kopie se nepoužije.
     fn restore_media(&self, db: &Path) -> Result<(), StoreError> {
+        Self::fill_media(db, |sha| Some(self.media_file(sha)))
+    }
+
+    /// Je `file` jedna ze záloh ve složce záloh programu `root`? Taková se přímo neotevírá:
+    /// chybí v ní obsah fotek a program by ji časem smazal jako starou.
+    pub fn is_backup_file(root: &Path, file: &Path) -> bool {
+        let (Ok(root), Ok(file)) = (root.canonicalize(), file.canonicalize()) else {
+            return false;
+        };
+        file.parent()
+            .filter(|dir| dir.parent() == Some(root.as_path()))
+            .and_then(Backups::from_dir)
+            .is_some_and(|b| b.list().iter().any(|i| Path::new(&i.path) == file))
+    }
+
+    /// Soubor zálohy zkopírovaný ze složky záloh jinam dostane obsah fotek zpět a je z něj
+    /// normální rodokmen. Když některý obsah v zálohách není, soubor se nezmění.
+    pub fn complete_copy(root: &Path, file: &Path) -> Result<(), StoreError> {
+        let stores: Vec<Backups> = std::fs::read_dir(root)?
+            .flatten()
+            .filter_map(|e| Backups::from_dir(&e.path()))
+            .collect();
+        Self::fill_media(file, |sha| {
+            stores
+                .iter()
+                .map(|b| b.media_file(sha))
+                .find(|p| p.is_file())
+        })
+    }
+
+    fn fill_media(db: &Path, find: impl Fn(&str) -> Option<PathBuf>) -> Result<(), StoreError> {
         let conn = crate::sqlite::open(db)?;
         let has: bool = conn.query_row(
             "SELECT count(*) > 0 FROM sqlite_master WHERE name = 'backup_media'",
@@ -805,8 +836,9 @@ impl Backups {
         };
         conn.execute_batch("BEGIN")?;
         for (id, sha, size) in rows {
-            let data = std::fs::read(self.media_file(&sha))
-                .map_err(|_| StoreError::Damaged(tr!("backup.media_missing")))?;
+            let data = find(&sha)
+                .and_then(|p| std::fs::read(p).ok())
+                .ok_or_else(|| StoreError::Damaged(tr!("backup.media_missing")))?;
             if data.len() as i64 != size || sha256_hex(&data) != sha {
                 return Err(StoreError::Damaged(tr!("backup.media_missing")));
             }
@@ -1310,6 +1342,42 @@ mod backup_media_tests {
             "pomocná tabulka zálohy v obnoveném rodokmenu nezůstane"
         );
         drop(s);
+        std::fs::remove_dir_all(&d).ok();
+    }
+
+    #[test]
+    fn backup_file_is_recognised_and_its_copy_completed() {
+        let d = dir("copy");
+        let tree = d.join("rodokmen.atavia");
+        let id = {
+            let mut s = Store::open(&tree).unwrap();
+            person(&mut s, "Alena");
+            media(&s, b"obsah")
+        };
+        let root = d.join("zalohy");
+        let backups = Backups::new(&root, &tree);
+        let backup = backups.create_from_file(&tree, None, 10, 30).unwrap();
+        assert!(Backups::is_backup_file(&root, &backup));
+        assert!(!Backups::is_backup_file(&root, &tree));
+
+        let copy = d.join("kopie.atavia");
+        std::fs::copy(&backup, &copy).unwrap();
+        assert!(!Backups::is_backup_file(&root, &copy));
+        Backups::complete_copy(&root, &copy).unwrap();
+        assert_eq!(blob(&copy, id).unwrap(), b"obsah");
+        // z doplněné kopie jde zase pořídit záloha
+        Backups::new(&root, &copy)
+            .create_from_file(&copy, None, 10, 30)
+            .unwrap();
+
+        // bez obsahu fotek zůstane kopie, jak byla
+        std::fs::copy(&backup, &copy).unwrap();
+        for dir in std::fs::read_dir(&root).unwrap().flatten() {
+            std::fs::remove_dir_all(dir.path().join(MEDIA_DIR)).unwrap();
+        }
+        let before = std::fs::read(&copy).unwrap();
+        assert!(Backups::complete_copy(&root, &copy).is_err());
+        assert_eq!(std::fs::read(&copy).unwrap(), before);
         std::fs::remove_dir_all(&d).ok();
     }
 

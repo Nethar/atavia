@@ -19,12 +19,15 @@
   let {
     path,
     damaged = false,
+    file,
     dir = $bindable(null),
     onrestored,
   }: {
     /** Otevřený (nebo nedostupný) rodokmen; null = žádný. */
     path: string | null;
     damaged?: boolean;
+    /** Soubor zálohy otevřený přímo ze složky záloh: nabídne se jeho obnovení. */
+    file?: string;
     /** Složka záloh vybraného rodokmenu. */
     dir?: string | null;
     onrestored: (path: string) => void;
@@ -44,6 +47,9 @@
   let diffs = $state<Record<string, string>>({});
 
   const tree = $derived(trees.at(chosen));
+  /** Poslední dvě části cesty (složka a soubor) stačí: začátek může být zapsaný jinak. */
+  const tail = (p: string) => p.split(/[\\/]/).slice(-2).join("/").toLowerCase();
+  const opened = $derived(file ? tree?.backups.find((b) => tail(b.path) === tail(file)) : undefined);
   const own = $derived(!!path && tree?.path === path);
   /** Porovnat jde jen s otevřeným rodokmenem. */
   const compares = $derived(own && !!tree?.exists && !damaged);
@@ -57,6 +63,7 @@
       .then((all) => {
         const mine = path ? (all.find((x) => x.path === path) ?? { dir: "", name: stem(path), path, exists: true, folder: true, backups: [] }) : null;
         trees = mine ? [mine, ...all.filter((x) => x !== mine)] : all;
+        if (file) chosen = Math.max(0, trees.findIndex((x) => x.backups.some((b) => tail(b.path) === tail(file))));
       })
       .catch((e) => (error = (e as { message?: string }).message ?? String(e)))
       .finally(() => (loaded = true));
@@ -142,6 +149,12 @@
     {:else}
       <p class="muted small">{t().dialogs.backupsHint}{#if compares}{" "}{tx().hint}{/if}</p>
     {/if}
+    {#if opened}
+      <div class="opened" role="alert">
+        <p>{tx().openedText(local(opened.created))}</p>
+        <button class="primary" onclick={() => start(opened)} disabled={busy}>{tx().openedRestore}</button>
+      </div>
+    {/if}
     {#if trees.length > 1}
       <label class="tree">
         <span>{tx().tree}</span>
@@ -210,6 +223,8 @@
   .error-text { color: var(--danger); }
   .tree { display: flex; align-items: center; gap: 0.6rem; margin: 0.6rem 0; }
   .tree select { flex: 1; min-width: 0; }
+  .opened { margin: 0.6rem 0; padding: 0.7rem 0.9rem; border: 1px solid var(--warn-border); border-radius: var(--radius-lg); background: var(--warn-bg); color: var(--warn-ink); }
+  .opened p { margin: 0 0 0.5rem; }
   .path { margin: 0 0 0.6rem; overflow-wrap: anywhere; }
   .days { max-height: 46vh; overflow-y: auto; padding-right: 0.75rem; }
   h3 { position: sticky; top: 0; z-index: 1; margin: 0; padding: 0.5rem 0 0.2rem; background: var(--panel); font-size: 0.95rem; }
