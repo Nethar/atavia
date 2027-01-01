@@ -116,17 +116,49 @@ test("zálohy přejmenovaného rodokmenu jdou najít pod původním názvem", as
   assert.ok(existsSync(copy) && existsSync(renamed) && !existsSync(file));
 });
 
-test("soubor otevřený přímo ze složky záloh nabídne obnovu", async () => {
+const openBackup = async (backup) => {
+  spawn(exe, [backup.path], { stdio: "ignore" });
+  await el(containing("Otevíráte zálohu, ne svůj rodokmen", "strong"), 20000);
+};
+const recent = () => driver.executeScript("return localStorage.getItem('recentFiles')");
+
+test("záloha otevřená ze složky záloh, původní rodokmen chybí: obnoví se jako nový soubor", async () => {
   const [backup] = await backups();
+  await openBackup(backup);
+  await el(containing("Původní rodokmen program nenašel", "p"));
+  await el(byText("Obnovený", "button")); // dosavadní rodokmen zůstal otevřený
+  await (await inModal(byText("Zrušit", "button"))).click();
+  await gone(By.css("[aria-modal]"));
+
+  await openBackup(backup);
   const back = path.join(dir, "Ze složky záloh.atavia");
   await driver.executeScript("window.__treeSave = arguments[0]", back);
-  spawn(exe, [backup.path], { stdio: "ignore" });
-  await el(containing("Otevíraný soubor je záloha z", "p"), 20000);
-  await el(byText("Obnovený", "button")); // dosavadní rodokmen zůstal otevřený
-  await (await inModal(byText("Obnovit tuto zálohu", "button"))).click();
+  await (await inModal(byText("Obnovit zálohu…", "button"))).click();
   await gone(By.css("[aria-modal]"));
   await el(byText("Ze složky záloh", "button"), 20000);
   assert.ok(existsSync(back) && existsSync(backup.path));
-  const recent = await driver.executeScript("return localStorage.getItem('recentFiles')");
-  assert.ok(!recent.includes(path.basename(backup.path)), recent);
+  assert.ok(!(await recent()).includes(path.basename(backup.path)));
+});
+
+test("záloha otevřená ze složky záloh: otevře se současný rodokmen, nebo se k záloze vrátí", async () => {
+  const own = path.join(dir, "Ze složky záloh.atavia");
+  const mine = () => call("list_backups", { path: own });
+  const [backup] = await driver.wait(async () => { const b = await mine(); return b.length > 0 && b; }, 10000);
+  await call("create_person", { data: person("Emil") });
+  // jiný otevřený rodokmen, aby bylo co vyměnit
+  spawn(exe, [path.join(dir, "Obnovený.atavia")], { stdio: "ignore" });
+  await el(byText("Obnovený", "button"), 20000);
+
+  await openBackup(backup);
+  await (await inModal(byText("Otevřít místo toho současný rodokmen", "button"))).click();
+  await gone(By.css("[aria-modal]"));
+  await el(byText("Ze složky záloh", "button"), 20000);
+  await el(containing("Emil", "li"));
+
+  await openBackup(backup);
+  await (await inModal(byText("Vrátit rodokmen k této záloze…", "button"))).click();
+  await (await inModal(By.css(".confirm button.primary"))).click();
+  await gone(By.css("[aria-modal]"));
+  await gone(containing("Emil", "li"));
+  assert.ok((await mine()).some((b) => b.before_restore), "současný stav se odložil mezi zálohy");
 });

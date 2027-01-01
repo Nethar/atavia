@@ -1275,6 +1275,11 @@
         backups = null;
         load(p, null);
       }}
+      onopen={(p) => {
+        if (backups?.file) recent = forgetFile(backups.file);
+        backups = null;
+        if (tree?.path !== p) load(p, null);
+      }}
     />
     </Guard>
   {/if}
