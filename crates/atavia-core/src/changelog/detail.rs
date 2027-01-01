@@ -194,11 +194,14 @@ enum Side {
     New,
 }
 
+/// Řádek před úpravou a po ní.
+type Change = (Option<Row>, Option<Row>);
+type Rows = HashMap<&'static str, Vec<Change>>;
 type Pair<'a> = (Option<&'a Row>, Option<&'a Row>);
 
 struct Changes<'s> {
     store: &'s Store,
-    rows: HashMap<&'static str, Vec<(Option<Row>, Option<Row>)>>,
+    rows: Rows,
     names: HashMap<PersonId, String>,
     items: Vec<(Order, ChangeItem)>,
 }
@@ -237,12 +240,8 @@ pub(super) fn of_changes(
 }
 
 /// Změněné řádky podle tabulek; `None`, když jich je moc.
-#[allow(clippy::type_complexity)]
-fn read_rows(
-    conn: &Connection,
-    changes: &[u8],
-) -> Result<Option<HashMap<&'static str, Vec<(Option<Row>, Option<Row>)>>>, StoreError> {
-    let mut out: HashMap<&'static str, Vec<(Option<Row>, Option<Row>)>> = HashMap::new();
+fn read_rows(conn: &Connection, changes: &[u8]) -> Result<Option<Rows>, StoreError> {
+    let mut out = Rows::new();
     let mut columns: HashMap<&'static str, Vec<String>> = HashMap::new();
     let mut count = 0;
     let mut input: &[u8] = changes;
@@ -343,10 +342,7 @@ fn load(
 }
 
 /// Spáruje staré a nové řádky: stejné vyruší, zbylé spojí podle klíče v daném pořadí.
-fn pairs<'a, K: PartialEq>(
-    rows: &'a [(Option<Row>, Option<Row>)],
-    key: impl Fn(&Row) -> K,
-) -> Vec<Pair<'a>> {
+fn pairs<'a, K: PartialEq>(rows: &'a [Change], key: impl Fn(&Row) -> K) -> Vec<Pair<'a>> {
     let mut old: Vec<&Row> = rows.iter().filter_map(|(o, _)| o.as_ref()).collect();
     let mut new: Vec<&Row> = rows.iter().filter_map(|(_, n)| n.as_ref()).collect();
     new.retain(|n| match old.iter().position(|o| o.same_content(n)) {
@@ -380,7 +376,7 @@ fn event_rank(kind: &str) -> u8 {
 }
 
 impl Changes<'_> {
-    fn table(&self, table: &str) -> Vec<(Option<Row>, Option<Row>)> {
+    fn table(&self, table: &str) -> Vec<Change> {
         self.rows.get(table).cloned().unwrap_or_default()
     }
 
