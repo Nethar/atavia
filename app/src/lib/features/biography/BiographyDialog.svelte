@@ -149,7 +149,7 @@
     <button onclick={copy} disabled={!bio}>{copied ? tx().copied : tx().copy}</button>
     <button onclick={saveText} disabled={!bio}>{tx().saveText}</button>
     <button onclick={savePdf} disabled={!bio}>{tx().savePdf}</button>
-    <button class="primary" onclick={() => pdf(null)} disabled={!bio}>{tx().print}</button>
+    <button class="primary" data-print-key onclick={() => pdf(null)} disabled={!bio}>{tx().print}</button>
   {/snippet}
 </Modal>
 </div>

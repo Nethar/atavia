@@ -617,7 +617,6 @@ const messages: Translation = {
       `${n} ${n === 1 ? "page" : "pages"} (${cols} × ${rows}). A size of 100% matches the tree on screen.`,
     posterSize: (w, h) => `The poster will be ${w} × ${h} mm.`,
     pdfFilter: "PDF document",
-    pngDpi: "PNG image resolution",
     pngReduced: (dpi) =>
       `The tree is too large for this image: it will be reduced to at most 32,768 pixels, only about ${dpi} DPI, and small text will be blurry. Save it as PDF or SVG instead; they stay sharp at any zoom.`,
     pngResult: (w, h) => `PNG image: ${w} × ${h} pixels`,
@@ -629,8 +628,6 @@ const messages: Translation = {
     pngLarge: "The file may be tens of MB. 300 DPI is enough for normal printing.",
     pngFilter: "PNG image",
     svgFilter: "SVG vector image",
-    png: "PNG image…",
-    svg: "SVG…",
     pdf: "Save PDF…",
     preparing: "Preparing…",
     print: "Print…",

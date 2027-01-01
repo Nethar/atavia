@@ -150,7 +150,7 @@
   {#snippet footer()}
     <button onclick={onclose}>{t().common.close}</button>
     <button onclick={savePdf} disabled={!ready}>{tx().savePdf}</button>
-    <button class="primary" onclick={() => run(null)} disabled={!ready}>{tx().print}</button>
+    <button class="primary" data-print-key onclick={() => run(null)} disabled={!ready}>{tx().print}</button>
   {/snippet}
 </Modal>
 </div>

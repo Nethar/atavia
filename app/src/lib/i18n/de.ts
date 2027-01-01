@@ -618,7 +618,6 @@ const messages: Translation = {
       `Ergibt ${n} ${n === 1 ? "Seite" : "Seiten"} (${cols} × ${rows}). 100 % entspricht dem Baum auf dem Bildschirm.`,
     posterSize: (w, h) => `Das Poster wird ${w} × ${h} mm groß.`,
     pdfFilter: "PDF-Dokument",
-    pngDpi: "Auflösung des PNG-Bildes",
     pngReduced: (dpi) =>
       `Der Baum ist für dieses Bild zu groß: Es wird auf höchstens 32.768 Pixel verkleinert, also nur etwa ${dpi} DPI, und kleine Schrift wird unscharf. Speichern Sie ihn besser als PDF oder SVG; diese bleiben bei jeder Vergrößerung scharf.`,
     pngResult: (w, h) => `PNG-Bild: ${w} × ${h} Pixel`,
@@ -630,8 +629,6 @@ const messages: Translation = {
     pngLarge: "Die Datei kann mehrere Dutzend MB haben. Für normalen Druck reichen 300 DPI.",
     pngFilter: "PNG-Bild",
     svgFilter: "SVG-Vektorgrafik",
-    png: "PNG-Bild…",
-    svg: "SVG…",
     pdf: "PDF speichern…",
     preparing: "Wird vorbereitet…",
     print: "Drucken…",
