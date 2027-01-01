@@ -22,7 +22,9 @@ async function addResidence(place) {
 async function selectPlace(name) {
   const item = await inModal(By.xpath(`.//ul[@role="listbox"]//button[.//span[normalize-space(.)=${JSON.stringify(name)}]]`));
   await item.click();
-  await driver.wait(async () => (await (await inModal(By.css("h2.title"))).getText()) === name, 5000);
+  // rozepsané místo se nejdřív uloží (i s novým nadřazeným), na pomalém Windows to může trvat
+  const title = async () => (await inModal(By.css("h2.title"))).getText();
+  await driver.wait(async () => (await title()) === name, 15000, `místo ${name} se po kliknutí nevybralo`);
 }
 
 /** Přepne kartu detailu místa (Poloha, Údaje a názvy, Sloučit, Kde se používá). */

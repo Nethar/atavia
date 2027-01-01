@@ -1,7 +1,7 @@
 <script lang="ts">
-  // Zálohy: seznam po dnech, v čem se liší od dnešního stavu, a obnovení. Zálohy jsou
-  // uložené podle cesty k rodokmenu, takže ty z doby před přejmenováním nebo smazáním
-  // souboru patří „jinému“ rodokmenu; vyberou se nahoře v seznamu Rodokmen.
+  // Zálohy: seznam po dnech, v čem se liší od dnešního stavu, a obnovení. Zálohy z doby před
+  // přejmenováním přidá k rodokmenu jádro; ostatní rodokmeny (smazané, kopie) se vyberou
+  // nahoře v seznamu Rodokmen.
   import { invoke } from "@tauri-apps/api/core";
   import { onMount } from "svelte";
   import { save } from "$lib/fileDialog";
@@ -197,7 +197,7 @@
         <ul class="list">
           {#each day as b (b.path)}
             <li>
-              <span class="what">{time(b.created)}{#if b.before_restore}{" "}<span class="muted small">({b.label})</span>{/if}
+              <span class="what">{time(b.created)}{#if b.before_restore}{" "}<span class="muted small">({b.label})</span>{/if}{#if b.former}{" "}<span class="muted small">{tx().former(b.former)}</span>{/if}
                 {#if compares}<span class="diff">{diffs[b.path] ?? tx().comparing}</span>{/if}</span>
               <span class="muted small">{sizeLabel(b.size)}</span>
               <button onclick={() => start(b)} disabled={busy}>{t().dialogs.restore}</button>

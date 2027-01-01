@@ -10,6 +10,8 @@ export interface BackupInfo {
   before_restore: boolean;
   /** Proč byl stav odložený („před obnovením“). */
   label: string;
+  /** Jak se rodokmen jmenoval, když je záloha z doby před přejmenováním. */
+  former: string | null;
 }
 
 /** Zálohy jednoho rodokmenu. */

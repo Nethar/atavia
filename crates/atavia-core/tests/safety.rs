@@ -309,8 +309,11 @@ fn backups_of_a_missing_tree_are_found_and_restored() {
 
     let all = Backups::all(&root, std::slice::from_ref(&renamed));
     assert_eq!(all.len(), 1);
-    assert_eq!(all[0].name, "Novák-rod");
-    assert_eq!(all[0].path, None, "původní cestu nikdo nezná");
+    assert_eq!(
+        all[0].name, "Novákovi",
+        "zálohy jdou s přejmenovaným souborem"
+    );
+    assert_eq!(all[0].backups[0].former.as_deref(), Some("Novák-rod"));
     let all = Backups::all(&root, std::slice::from_ref(&old));
     assert_eq!(all[0].path.as_deref(), Some(old.to_string_lossy().as_ref()));
     assert!(!all[0].exists && all[0].folder);

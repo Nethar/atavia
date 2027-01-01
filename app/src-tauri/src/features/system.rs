@@ -489,11 +489,16 @@ pub fn set_tree_password(
     crate::wait_for_backup();
     tree.store.set_password(tree.path.as_deref(), new)?;
     if let (Some(path), Some(root)) = (tree.path.as_ref(), crate::backups_root(&app)) {
-        let backups = atavia_core::safety::Backups::new(&root, path);
+        use atavia_core::safety::Backups;
         // nové heslo v podobě, jakou dostal rodokmen (jednotná podoba znaků)
         let key = tree.store.password().map(str::to_string);
-        if let Err(e) = backups.change_password(old.as_deref(), key.as_deref()) {
-            eprintln!("Zálohy se nepodařilo převést na nové heslo: {e}");
+        // i zálohy z doby před přejmenováním, aby v nich nezůstala nechráněná data
+        let mut all = Backups::former(&root, path);
+        all.push(Backups::new(&root, path));
+        for backups in all {
+            if let Err(e) = backups.change_password(old.as_deref(), key.as_deref()) {
+                eprintln!("Zálohy se nepodařilo převést na nové heslo: {e}");
+            }
         }
         // čerstvá záloha už s novým heslem
         crate::maybe_backup(&app, tree, true);
