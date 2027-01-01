@@ -5,11 +5,13 @@ import path from "node:path";
 import { By, byText, click, containing, driver, el, Key, modal, settled, useApp } from "../e2e/helpers.mjs";
 import { film, scene, tidy, wait } from "./camera.mjs";
 import { listed, openFamily } from "./family.mjs";
+import { inLanguage } from "./lang.mjs";
 
 const top = (xpath) => By.xpath(`(//*[@aria-modal])[last()]${xpath}`);
 const button = (text) => top(`//button[normalize-space(.)='${text}']`);
 
 useApp({ inlineCard: true });
+inLanguage();
 
 scene("příprava rodokmenu", async () => {
   await driver.manage().window().setRect({ width: 1440, height: 900 });
