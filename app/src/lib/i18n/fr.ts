@@ -413,13 +413,10 @@ const messages: Translation = {
     infoEmpty: "Rien n’est encore renseigné. Vous pouvez ajouter un titre, un auteur et d’autres informations.",
     historyTitle: "Historique des modifications",
     historyHint:
-      "Toutes les modifications depuis l’ouverture de l’arbre (jusqu’à 500 étapes). Un clic sur une ligne ramène l’arbre à l’état qui suit cette modification. " +
-      "Les modifications annulées restent en gris dans la liste jusqu’à la prochaine modification et peuvent être rétablies.",
+      "Un clic sur une modification montre ce qu’elle a changé. Les modifications faites depuis l’ouverture de l’arbre (500 au plus) peuvent être annulées ; celles qui le sont restent en haut, barrées, et peuvent être rétablies tant que vous ne faites pas de nouvelle modification. Les 500 dernières modifications des séances précédentes sont aussi listées, en consultation seulement.",
     historyOlder: "Les états plus anciens se trouvent dans les sauvegardes. Avant de revenir plusieurs étapes en arrière, l’état actuel y est aussi enregistré.",
     historyStart: "État à l’ouverture",
     historyNow: "maintenant",
-    historyEarlier: "Modifications antérieures (impossible de les annuler)",
-    historyEarlierHint: "Modifications des séances précédentes sur cet arbre, les 500 dernières. Un clic sur une ligne affiche la fiche de la personne. Les modifications barrées ont été annulées.",
     historyUndone: (at) => `annulée le ${at}`,
     historyWorking: "Traitement des modifications…",
     historyBack: (n) => `L’arbre est revenu ${n} ${n > 1 ? "étapes" : "étape"} en arrière`,
