@@ -61,11 +61,7 @@ fn run_everything(s: &Store) -> Vec<String> {
             .map(|_| ())
             .map_err(e),
     );
-    for order in [
-        ListOrder::Generations,
-        ListOrder::Alphabetical,
-        ListOrder::Chronological,
-    ] {
+    for order in [ListOrder::Generations, ListOrder::Alphabetical] {
         check(
             "seznam osob",
             s.person_list(None, order).map(|_| ()).map_err(e),

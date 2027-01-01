@@ -154,5 +154,7 @@
  "Zeptat se příbuzných": "Ask your relatives",
  "Připojit rodokmen od příbuzného": "Merge in a relative's family tree",
  "Ukázat rodokmen příbuzným": "Show the tree to your relatives",
- "Vrátit se ke starší záloze": "Go back to an older backup"
+ "Vrátit se ke starší záloze": "Go back to an older backup",
+ "Seznam osob po generacích": "List of people by generation",
+ "tabulka excel vytisknout seznam všech osob abecedně podle data": "table excel print list of all people alphabetically by date"
 }

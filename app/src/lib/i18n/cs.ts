@@ -518,16 +518,12 @@ export const cs = {
     /** Historie změn. */
     historyTitle: "Historie změn",
     historyHint:
-      "Všechny úpravy od otevření rodokmenu (až 500 kroků). Kliknutím na řádek se rodokmen vrátí do stavu po této úpravě. " +
-      "Vrácené úpravy zůstanou v seznamu šedě, dokud neprovedete novou změnu, a jde je zase obnovit.",
+      "Kliknutím na úpravu se ukáže, co se při ní změnilo. Úpravy od otevření rodokmenu (až 500) jde vrátit; vrácené zůstanou nahoře přeškrtnuté a jde je obnovit, dokud neprovedete novou změnu. Z dřívější práce je tu posledních 500 úprav, ty už jde jen prohlížet.",
     /** Navazuje na historyHint; přenosná verze zálohy nedělá, tam se neukáže. */
     historyOlder: "Starší stavy najdete v zálohách. Než se vrátíte o víc kroků, uloží se tam i současný stav.",
     historyStart: "Stav při otevření",
     /** Štítek u aktuálního stavu v historii. */
     historyNow: "teď",
-    /** Nadpis oddílu pod kroky Zpět: záznamy z deníku změn v souboru, z dřívějších otevření. */
-    historyEarlier: "Dřívější změny (nelze vrátit)",
-    historyEarlierHint: "Úpravy z dřívější práce s rodokmenem, posledních 500. Kliknutím na řádek se ukáže karta osoby. Přeškrtnuté úpravy jste vrátili zpět.",
     /** U úpravy v dřívějších změnách, která byla vrácena zpět; at = datum a čas. */
     historyUndone: (at: string) => `vráceno ${at}`,
     /** Než se návrat v historii dokončí (záloha velkého rodokmenu chvíli trvá). */

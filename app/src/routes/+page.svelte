@@ -1200,6 +1200,7 @@
     <Guard part="window" where="Historie změn" float onclose={() => (historyOpen = false)}>
     <HistoryDialog
       version={treeVersion}
+      people={tree.people}
       onclose={() => (historyOpen = false)}
       onchanged={(edited, message) => {
         applyEdited(edited);

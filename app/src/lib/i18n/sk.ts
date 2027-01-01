@@ -412,13 +412,10 @@ const messages: Translation = {
     infoEmpty: "Zatiaľ nevyplnené. Môžete doplniť názov, autora a ďalšie údaje.",
     historyTitle: "História zmien",
     historyHint:
-      "Všetky úpravy od otvorenia rodokmeňa (najviac 500 krokov). Kliknutím na riadok sa rodokmeň vráti do stavu po tejto úprave. " +
-      "Vrátené úpravy zostanú v zozname sivé, kým neurobíte novú zmenu, a dajú sa znova obnoviť.",
+      "Kliknutím na úpravu sa ukáže, čo sa pri nej zmenilo. Úpravy od otvorenia rodokmeňa (až 500) sa dajú vrátiť; vrátené zostanú hore prečiarknuté a dajú sa obnoviť, kým nevykonáte novú zmenu. Z predchádzajúcej práce je tu posledných 500 úprav, tie sa už dajú len prezerať.",
     historyOlder: "Staršie stavy nájdete v zálohách. Skôr než sa vrátite o viac krokov, uloží sa tam aj súčasný stav.",
     historyStart: "Stav pri otvorení",
     historyNow: "teraz",
-    historyEarlier: "Staršie zmeny (nedajú sa vrátiť)",
-    historyEarlierHint: "Úpravy z predchádzajúcej práce s rodokmeňom, posledných 500. Kliknutím na riadok sa ukáže karta osoby. Prečiarknuté úpravy ste vrátili späť.",
     historyUndone: (at) => `vrátené ${at}`,
     historyWorking: "Prechádzam zmeny…",
     historyBack: (n) => `Rodokmeň je vrátený o ${n} ${pluralCs(n, "krok", "kroky", "krokov")}`,

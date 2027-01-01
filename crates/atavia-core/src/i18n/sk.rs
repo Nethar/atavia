@@ -605,7 +605,6 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("generation.ancestors", "{n}. generácia predkov"),
     ("generation.descendants", "{n}. generácia potomkov"),
     ("generation.outside", "Osoby mimo línie"),
-    ("generation.no_birth_date", "Bez dátumu narodenia"),
     // ── kalendár ICS ──
     ("ics.calendar_name", "Výročia"),
     ("ics.and", " a "),
