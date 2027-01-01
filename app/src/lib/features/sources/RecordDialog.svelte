@@ -1031,8 +1031,8 @@
         </div>
       {/if}
 
-      <fieldset class="facts" disabled={locked}>
-        <legend>{tx().documents}</legend>
+      <fieldset class="facts" disabled={locked} aria-labelledby="record-facts">
+        <div class="title" id="record-facts">{tx().documents}</div>
         {#each own.filter((f) => f.kind !== null || f.here) as f (f.key)}
           {@render check(factLabel(f), ownOn(f), false, (v) => (f.here ? (hereMark = v) : mark(f.key, v)), f.kind === null ? "" : f.here ? HERE : f.key)}
         {/each}
@@ -1143,9 +1143,11 @@
   .chip.on { background: var(--accent); color: var(--accent-fg, #fff); border-color: var(--accent); }
   .custom { margin-top: 0.35rem; }
   .facts { border: none; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; }
-  .facts legend { padding: 0; margin-bottom: 0.25rem; font-size: 0.85rem; color: var(--muted); }
+  /* nadpis není <legend>: ten WebKit napoprvé započítá do výšky dvakrát a opraví to až při dalším
+     překreslení (třeba po najetí myší), čímž pod ní posune tlačítko */
+  .facts .title { font-size: 0.85rem; color: var(--muted); }
   .person { margin: 0.45rem 0 0; font-size: 0.85rem; font-weight: 600; }
-  .facts legend + .person { margin-top: 0; }
+  .facts .title + .person { margin-top: 0; }
   .check { display: flex; gap: 0.5rem; align-items: baseline; font-size: var(--font-size); color: var(--ink); overflow-wrap: anywhere; }
   .check input { flex: none; transform: translateY(0.1rem); }
   .check.disabled { color: var(--muted); }

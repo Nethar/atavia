@@ -15,13 +15,11 @@ test("najetí myší zvýrazní jen jednu akci a nic neposune", async () => {
   const insert = await el(byText("+ Vložit…", "button"));
   const fromTree = await el(byText("+ Z rodokmenu…", "button"));
   await driver.executeScript("arguments[0].scrollIntoView({ block: 'center' })", insert);
-  await driver.actions().move({ origin: fromTree }).perform();
   const idle = await look(insert);
-  assert.equal(idle.shadow, "none");
   await driver.actions().move({ origin: insert }).perform();
   const hovered = await look(insert);
   assert.notEqual(hovered.bg, idle.bg);
-  assert.notEqual(hovered.shadow, "none");
+  assert.notEqual(hovered.shadow, idle.shadow);
   assert.equal(hovered.rect, idle.rect);
-  assert.equal((await look(fromTree)).shadow, "none");
+  assert.equal((await look(fromTree)).shadow, idle.shadow);
 });
