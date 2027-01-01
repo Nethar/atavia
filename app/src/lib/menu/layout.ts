@@ -194,7 +194,7 @@ export function buildMenus(s: MenuState, a: MenuActions): TopMenu[] {
       case "#coverage":
         return [{ id: "coverage", label: coverageTx().menu, title: coverageTx().buttonTitle, disabled: !s.hasPerson, action: a.coverage }];
       case "#printTree":
-        return [{ id: "printTree", label: m.printTree, title: m.printTreeTitle, disabled: !s.hasTree, action: a.printTree }];
+        return [{ id: "printTree", label: m.printTree, title: m.printTreeTitle, shortcut: mod("P"), accel: "CmdOrCtrl+P", disabled: !s.hasTree, action: a.printTree }];
       case "#fanChart":
         return [{ id: "fanChart", label: m.fanChart, title: m.fanChartTitle, disabled: !s.hasTree, action: a.fanChart }];
       case "#textSize":
