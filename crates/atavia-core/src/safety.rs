@@ -506,6 +506,22 @@ pub struct BackupInfo {
     pub label: String,
 }
 
+/// Zálohy jednoho rodokmenu v přehledu všech.
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct TreeBackups {
+    pub dir: String,
+    /// Jméno souboru rodokmenu bez přípony.
+    pub name: String,
+    /// Kde rodokmen byl, pokud si to program pamatuje.
+    pub path: Option<String>,
+    /// Soubor na známém místě opravdu je.
+    pub exists: bool,
+    /// Složka známého místa je dostupná, dá se do ní obnovit.
+    pub folder: bool,
+    /// Od nejnovější, vždy aspoň jedna.
+    pub backups: Vec<BackupInfo>,
+}
+
 impl Backups {
     /// `root` je složka záloh programu, `tree_path` cesta k rodokmenu.
     pub fn new(root: &Path, tree_path: &Path) -> Self {
@@ -526,6 +542,55 @@ impl Backups {
             dir: root.join(format!("{stem}-{:08x}", hash as u32)),
             stem,
         }
+    }
+
+    /// Zálohy uložené ve složce `dir` (`<název>-<otisk cesty>`), když se neví, kde rodokmen byl.
+    pub fn from_dir(dir: &Path) -> Option<Self> {
+        let name = dir.file_name()?.to_string_lossy().into_owned();
+        let (stem, hash) = name.rsplit_once('-')?;
+        if stem.is_empty() || hash.len() != 8 || !hash.bytes().all(|b| b.is_ascii_hexdigit()) {
+            return None;
+        }
+        Some(Backups {
+            dir: dir.to_path_buf(),
+            stem: stem.to_string(),
+        })
+    }
+
+    /// Zálohy všech rodokmenů ve složce záloh programu, od naposledy zálohovaného.
+    /// Patří sem i rodokmeny, které už na svém místě nejsou (smazané, přejmenované, přesunuté).
+    /// `known` jsou cesty, které si program pamatuje: složka záloh má z cesty jen otisk.
+    pub fn all(root: &Path, known: &[PathBuf]) -> Vec<TreeBackups> {
+        let places: Vec<(PathBuf, &PathBuf)> = known
+            .iter()
+            .map(|p| (Backups::new(root, p).dir, p))
+            .collect();
+        let mut out: Vec<TreeBackups> = std::fs::read_dir(root)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .filter_map(|e| {
+                let found = Backups::from_dir(&e.path())?;
+                let backups = found.list();
+                if backups.is_empty() {
+                    return None;
+                }
+                let path = places
+                    .iter()
+                    .find(|(dir, _)| *dir == found.dir)
+                    .map(|(_, p)| *p);
+                Some(TreeBackups {
+                    dir: found.dir.to_string_lossy().into_owned(),
+                    name: found.stem,
+                    exists: path.is_some_and(|p| p.is_file()),
+                    folder: path.and_then(|p| p.parent()).is_some_and(Path::is_dir),
+                    path: path.map(|p| p.to_string_lossy().into_owned()),
+                    backups,
+                })
+            })
+            .collect();
+        out.sort_by(|a, b| b.backups[0].created.cmp(&a.backups[0].created));
+        out
     }
 
     pub fn dir(&self) -> &Path {
@@ -925,13 +990,25 @@ impl Backups {
         tree_path: &Path,
         password: Option<&str>,
     ) -> Result<(), StoreError> {
+        self.restore_as(self, backup, tree_path, password)
+    }
+
+    /// Obnoví zálohu do souboru `tree_path`, jehož vlastní zálohy jsou `target`. Liší se od `self`,
+    /// když se rodokmen vrací jinam, než byl; přepsaný soubor se odloží ke svým zálohám.
+    pub fn restore_as(
+        &self,
+        target: &Backups,
+        backup: &Path,
+        tree_path: &Path,
+        password: Option<&str>,
+    ) -> Result<(), StoreError> {
         self.verify_backup(backup, password)?;
         if tree_path.exists() {
-            std::fs::create_dir_all(&self.dir)?;
+            std::fs::create_dir_all(&target.dir)?;
             let now = crate::edit::now_iso();
-            let aside = self.dir.join(format!(
+            let aside = target.dir.join(format!(
                 "{} {} {} {}.atavia",
-                self.stem,
+                target.stem,
                 tr!("backup.before_restore"),
                 &now[..10],
                 now[11..19].replace(':', "-")

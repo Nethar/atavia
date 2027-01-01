@@ -105,9 +105,8 @@ test("obnova ze zálohy ukáže ve stromu osoby ze zálohy", async () => {
   await click(listItem("Dalibor"));
   await click(By.css("[data-view=tree]"));
   await treeShows("Dalibor, Františka");
-  await menu("Rodokmen", "Údaje o rodokmenu");
-  await click(byText("Zálohy…", "button"));
-  await (await inModal(By.xpath(".//li[last()]//button[normalize-space(.)='Obnovit']"))).click();
+  await menu("Soubor", "Obnovit ze zálohy…");
+  await (await inModal(By.xpath("(.//li)[last()]//button[normalize-space(.)='Obnovit']"))).click();
   await (await inModal(By.xpath(".//div[contains(@class,'confirm')]//button[normalize-space(.)='Obnovit']"))).click();
   await gone(By.css("[aria-modal]"));
   await el(containing("3 z 3 osob"));

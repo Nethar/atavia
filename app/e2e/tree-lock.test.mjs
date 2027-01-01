@@ -38,6 +38,12 @@ const fill = async (name, text) => {
 };
 const press = async (text) => (await inModal(byText(text, "button"))).click();
 const noWindow = () => gone(By.css("[aria-modal]"));
+/** Zamčení i odemčení nechá okno Údaje o rodokmenu otevřené, karta je pod ním. */
+const closeInfo = async () => {
+  await press("Zavřít");
+  await noWindow();
+};
+const lockWindowGone = () => driver.wait(async () => (await driver.findElements(By.css("[aria-modal]"))).length === 1, 10000);
 const info = async () => {
   await menu("Rodokmen", "Údaje o rodokmenu");
   await el(toggle);
@@ -76,13 +82,14 @@ test("zamčení bez hesla: jen prohlížení, odemčení do zavření, vypnutí 
   await click(toggle);
   await el(containing("Soubor nešifruje"));
   await press("Zrušit");
-  await noWindow();
+  await lockWindowGone();
   assert.equal(await checked(), false);
   await click(toggle);
   await press("Zamknout");
-  await noWindow();
+  await lockWindowGone();
   await el(bar);
   assert.equal(await checked(), true);
+  await closeInfo();
 
   // na kartě nejde psát a pokus o úpravu vysvětlí, co dělat
   await card();
@@ -108,6 +115,7 @@ test("zamčení bez hesla: jen prohlížení, odemčení do zavření, vypnutí 
   assert.equal(await checked(), true);
   await click(byText("Zamknout hned", "button"));
   await el(bar);
+  await closeInfo();
   await click(byText("Odemknout", "button"));
   await gone(bar);
 
@@ -117,6 +125,7 @@ test("zamčení bez hesla: jen prohlížení, odemčení do zavření, vypnutí 
   await click(toggle);
   await gone(bar);
   await driver.wait(async () => !(await checked()), 10000, "zámek zůstal zapnutý");
+  await closeInfo();
   await open(file);
   await givenEnabled(true);
   assert.equal((await driver.findElements(bar)).length, 0);
@@ -131,7 +140,7 @@ test("zamčení s heslem a kopie bez zámku při zapomenutém hesle", async () =
   await el(containing("Hesla se neshodují."));
   await fill("lock-repeat", "tajné");
   await press("Zamknout");
-  await noWindow();
+  await lockWindowGone();
   await el(bar);
   await el(containing("Odemyká se heslem."));
 
@@ -140,8 +149,9 @@ test("zamčení s heslem a kopie bez zámku při zapomenutém hesle", async () =
   await press("Vypnout zámek");
   await el(containing("Heslo není správné."));
   await press("Zrušit");
-  await noWindow();
+  await lockWindowGone();
   assert.equal(await checked(), true);
+  await closeInfo();
   await click(byText("Odemknout", "button"));
   await fill("lock-password", "jiné");
   await press("Odemknout");

@@ -11,6 +11,9 @@ export function helpAnchor(doc: Document = document): string {
   // přehledy v levém sloupci (hledání, kontrola, výročí …) nejsou okna, ale mají titulek stejně
   const top = dialogs[dialogs.length - 1] ?? doc.querySelector<HTMLElement>("[data-panel]");
   if (top) {
+    // okno se záložkami řekne kapitolu samo podle té otevřené
+    const own = top.querySelector<HTMLElement>("[data-help]")?.dataset.help;
+    if (own) return own;
     // kapitoly se párují podle českých titulků; v jiném jazyce se titulek převede zpět
     const title = toCzech(top.getAttribute("aria-label") ?? "");
     return helpAnchors.find(([prefix]) => title.startsWith(prefix))?.[1] ?? "";

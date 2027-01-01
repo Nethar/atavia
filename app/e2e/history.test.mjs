@@ -48,7 +48,7 @@ test("vrácené úpravy zůstanou v historii přeškrtnuté a stav před návrat
   await el(containing("Cyril"));
   for (const given of ["Dalibor", "Emil"]) assert.equal((await add(given)).error, undefined);
 
-  await menu("Rodokmen", "Historie změn…");
+  await menu("Rodokmen", "Historie a zálohy…");
   await (await inModal(byText("Vrátit rodokmen do stavu při otevření", "button"))).click();
   await driver.wait(async () => (await invoke("history_list", {})).undone.length === 2, 10000);
   const aside = (await invoke("list_backups", { path: saved })).filter((b) => b.label === "před vrácením změn");
@@ -58,8 +58,8 @@ test("vrácené úpravy zůstanou v historii přeškrtnuté a stav před návrat
   assert.equal((await add("František")).error, undefined);
   await driver.navigate().refresh();
   await el(containing("František"));
-  await menu("Rodokmen", "Historie změn…");
-  await inModal(byText("Historie změn"));
+  await menu("Rodokmen", "Historie a zálohy…");
+  await inModal(byText("Historie a zálohy"));
   await inModal(containing("vráceno", "button"));
   const back = await driver.executeScript(
     "return [...document.querySelectorAll('[aria-modal] .label.back')].map((e) => e.textContent.trim())",
@@ -82,7 +82,7 @@ test("rozbalená úprava ukáže, co se změnilo, a hledání najde osobu", asyn
   const edited = await invoke("update_person", { id: person, data: data("12.3.1851", card.events[0].id) });
   assert.equal(edited.error, undefined);
 
-  await menu("Rodokmen", "Historie změn…");
+  await menu("Rodokmen", "Historie a zálohy…");
   const field = await inModal(By.css("input[type=search]"));
   await field.sendKeys("gita");
   await driver.wait(async () => (await (await modal()).findElements(By.css(".row"))).length === 2, 10000);

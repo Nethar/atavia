@@ -43,7 +43,7 @@ test("nový rodokmen z GEDCOM", async () => {
   await gone(By.css("[aria-modal]"));
   await el(containing("Načtena 1 osoba. Upozornění: 2 (Rodokmen → Údaje o rodokmenu)."));
   await menu("Rodokmen", "Údaje o rodokmenu");
-  await el(byText("Načteno z GEDCOM", "h2"));
+  await el(byText("Načteno z GEDCOM", "h3"));
   assert.deepEqual(await examples(), expected);
   if (process.env.SHOT) writeFileSync(process.env.SHOT, await driver.takeScreenshot(), "base64");
 });
@@ -69,9 +69,11 @@ test("rodné příjmení ženy ze souboru, který ho neoznačuje", async () => {
     await gone(By.css("[aria-modal]"));
     await el(containing(warnings ? `Načteny 2 osoby.${warnings}` : "Načteny 2 osoby."));
     await menu("Rodokmen", "Údaje o rodokmenu");
-    await el(byText("Načteno z GEDCOM", "h2"));
+    await el(byText("Načteno z GEDCOM", "h3"));
     const text = await driver.executeScript("return document.body.textContent");
     assert.equal(text.includes("doplněné po manželovi"), checked);
     if (checked && process.env.SHOT_NAMES) writeFileSync(process.env.SHOT_NAMES, await driver.takeScreenshot(), "base64");
+    await (await inModal(byText("Zavřít", "button"))).click();
+    await gone(By.css("[aria-modal]"));
   }
 });

@@ -1,17 +1,16 @@
 <script lang="ts">
   import { locale, t } from "$lib/i18n";
-  // Historie změn po dnech, od nejnovější úpravy. Klik na úpravu ukáže, co se při ní změnilo.
+  // Záložka Změny v okně Historie a zálohy: úpravy po dnech, od nejnovější úpravy. Klik na úpravu ukáže, co se při ní změnilo.
   // Úpravy od otevření rodokmenu jdou z rozbaleného řádku vrátit (vrácené zase obnovit),
   // dřívější z deníku v souboru jen prohlížet.
   import { invoke } from "@tauri-apps/api/core";
-  import Modal from "./Modal.svelte";
   import { isPortable } from "$lib/features/portable/portable";
   import ChangeItems from "$lib/features/history/ChangeItems.svelte";
   import { itemLabel, itemValues } from "$lib/features/history/describe";
   import { byDays, rowsOf, searchText, toDate, type Entry, type HistoryList } from "$lib/features/history/history";
   import { tx } from "$lib/features/history/texts";
   import { searchWords } from "$lib/peopleList";
-  import type { Edited, PersonSummary } from "./types";
+  import type { Edited, PersonSummary } from "$lib/types";
   import { errorText } from "$lib/util";
 
   let {
@@ -98,7 +97,7 @@
   }
 </script>
 
-<Modal title={t().dialogs.historyTitle} {onclose} wide>
+<div data-help="zpet">
   <p class="muted small hint">
     {t().dialogs.historyHint}{#if !isPortable}{" "}{t().dialogs.historyOlder}{/if}
   </p>
@@ -159,10 +158,7 @@
       </ol>
     {/each}
   </div>
-  {#snippet footer()}
-    <button onclick={onclose}>{t().common.close}</button>
-  {/snippet}
-</Modal>
+</div>
 
 <style>
   .muted { color: var(--muted); }
