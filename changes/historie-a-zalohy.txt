@@ -1,5 +1,0 @@
-Vylepšení: Historie změn a zálohy jsou v jednom okně: Rodokmen → Historie a zálohy….
-Nová funkce: Rodokmen jde obnovit ze zálohy přes Soubor → Obnovit ze zálohy… i z úvodní obrazovky, bez otevřeného rodokmenu.
-Nová funkce: V okně záloh jde vybrat i zálohy rodokmenu, který byl mezitím přejmenovaný, přesunutý nebo smazaný.
-Oprava: Když soubor rodokmenu na svém místě není, program to oznámí, nabídne obnovu ze zálohy nebo jeho vyhledání a rodokmen nezmizí z naposledy otevřených.
-Vylepšení: Údaje o rodokmenu jsou samostatné okno, píše se v nich rovnou do políček a je v něm i zámek a heslo.

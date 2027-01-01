@@ -1,3 +1,0 @@
-Vylepšení: Okno Fotky a soubory ukazuje velké náhledy seskupené podle let a pod každým, kdo na něm je; dosavadní seznam je pod přepínačem Tabulka.
-Vylepšení: Hledání v okně Fotky a soubory najde i osobu a ukáže všechny její fotky a dokumenty.
-Vylepšení: Zmenšit snímky, Nechat jen výřezy a Změnit uložení jsou v okně Fotky a soubory pod tlačítkem ⋯ Další.

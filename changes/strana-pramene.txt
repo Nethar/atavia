@@ -1,1 +1,0 @@
-Oprava: V životopise, knize rodu a na webu se u pramene neopakuje zkratka strany, když už ji máte napsanou v poli Strana (místo „str. str. 12“ je „str. 12“).

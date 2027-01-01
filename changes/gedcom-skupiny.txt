@@ -1,1 +1,0 @@
-Nová funkce: Do GEDCOM jde uložit jen vybrané skupiny osob, nebo je naopak vynechat (Tisk a export → GEDCOM…).

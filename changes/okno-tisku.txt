@@ -1,3 +1,0 @@
-Vylepšení: V okně Tisk a export stromu se nahoře zvolí Tisk, PDF, nebo Obrázek a ukážou se jen volby, které k tomu patří.
-Vylepšení: Náhled tisku stromu ukazuje okraje a listy k slepení jednotlivě, tak jak vyjdou z tiskárny.
-Nová funkce: Zkratka Ctrl+P (na Macu ⌘P) otevře tisk zobrazeného stromu a v okně tisku, v Knize rodu a v Životopisu rovnou tiskne.

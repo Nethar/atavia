@@ -1,2 +1,0 @@
-Vylepšení: Web v angličtině, němčině, polštině a slovenštině ukazuje na úvodní stránce, ve Funkcích a v návodech obrázky a videa z programu ve stejném jazyce.
-Vylepšení: Pod obrázky nápovědy, které jsou zatím jen z české verze, to web v ostatních jazycích napíše.

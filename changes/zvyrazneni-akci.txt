@@ -1,1 +1,0 @@
-Vylepšení: Textové akce jako „+ Vložit…“ nebo „+ Z rodokmenu…“ po najetí myší zvýrazní podklad, takže je hned vidět, co je jedna položka.

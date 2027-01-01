@@ -1,1 +1,0 @@
-Oprava: V ostatních jazycích program pozná druh zápisů, obec a roky i z názvu knihy, který sám složil (například „Register B Telč 1843–1866“), a nová kniha už nemá v názvu slovo „Register“ dvakrát.

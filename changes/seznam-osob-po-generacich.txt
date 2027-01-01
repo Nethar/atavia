@@ -1,1 +1,0 @@
-Vylepšení: Okno Přehledy → Seznam osob po generacích umí hledat podle jména, místa i roku a řadit klepnutím na záhlaví sloupce; tisk, PDF a Excel vezmou jen to, co je právě vidět.

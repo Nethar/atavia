@@ -1,1 +1,0 @@
-Vylepšení: Okno Tisk a export stromu má náhled, takže hned vidíte, jak strom vyjde na jedné stránce, na listech k slepení i na plakátu, a jak velké bude písmo.
