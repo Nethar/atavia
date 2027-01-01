@@ -553,7 +553,6 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("generation.ancestors", "Ancestors, generation {n}"),
     ("generation.descendants", "Descendants, generation {n}"),
     ("generation.outside", "People outside the line"),
-    ("generation.no_birth_date", "No date of birth"),
     // ── ICS calendar ──
     ("ics.calendar_name", "Anniversaries"),
     ("ics.and", " and "),

@@ -645,7 +645,6 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("generation.ancestors", "{n}e génération d’ancêtres"),
     ("generation.descendants", "{n}e génération de descendants"),
     ("generation.outside", "Personnes hors lignée"),
-    ("generation.no_birth_date", "Sans date de naissance"),
     ("ics.calendar_name", "Anniversaires"),
     ("ics.and", " et "),
     ("ics.birthday", "Anniversaire"),

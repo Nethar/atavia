@@ -1,0 +1,1 @@
+Vylepšení: V okně Zálohy rodokmenu je u každé zálohy napsané, v čem se liší od dnešního stavu, třeba „o 12 osob méně, 3 osoby upravené“.

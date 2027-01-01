@@ -334,9 +334,17 @@ fn person_list_by_generations() {
     );
     assert_eq!(list.groups[1].persons.len(), 2);
     assert_eq!(list.groups[0].persons[0].death, "29.2.1980");
-    let chrono = t.store.person_list(None, ListOrder::Chronological).unwrap();
-    assert_eq!(chrono.groups[0].persons[0].id, t.josef);
-    assert_eq!(chrono.groups[1].label, "Bez data narození");
+    assert_eq!(list.groups[0].persons[0].death_sort, Some(19_800_229));
+    let all = t.store.person_list(None, ListOrder::Alphabetical).unwrap();
+    assert_eq!(all.groups.len(), 1);
+    // nejstarší datum narození má Josef, někdo ho nemá vůbec
+    let oldest = all.groups[0]
+        .persons
+        .iter()
+        .filter(|p| p.birth_sort.is_some())
+        .min_by_key(|p| p.birth_sort);
+    assert_eq!(oldest.map(|p| p.id), Some(t.josef));
+    assert!(all.groups[0].persons.iter().any(|p| p.birth_sort.is_none()));
 
     // PDF ze seznamu
     let doc = PdfDocument {

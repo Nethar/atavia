@@ -15,5 +15,7 @@
  "Opravit chyby v údajích": "Correct mistakes in the data",
  "Vyplnit údaj víc osobám najednou": "Fill in a detail for several people at once",
  "Sloučit osobu zapsanou dvakrát": "Merge a person recorded twice",
- "V Přehledech je i <strong>Seznam osob po generacích</strong> a <strong>Kalkulačka dat</strong>, která spočítá rozdíl mezi dvěma daty nebo den v týdnu.": "In Reports there is also <strong>People by generation</strong> and the <strong>Date calculator</strong>, which works out the difference between two dates or the day of the week."
+ "Vypsat všechny osoby do tabulky, vytisknout je nebo otevřít v Excelu": "List everyone in a table, print it or open it in Excel",
+ "V Přehledech je i <strong>Kalkulačka dat</strong>, která spočítá rozdíl mezi dvěma daty nebo den v týdnu.": "In Reports there is also the <strong>Date calculator</strong>, which works out the difference between two dates or the day of the week.",
+ "Seznam osob po generacích": "List of people by generation"
 }

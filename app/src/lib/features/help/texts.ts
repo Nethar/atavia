@@ -513,7 +513,7 @@ export const helpAnchors: [string, string][] = [
   ["Hromadné úpravy", "hromadne-upravy"],
   ["Nový rodokmen z vybraných osob", "rodokmen-z-vyberu"],
   ["Skupiny", "skupiny"],
-  ["Seznam osob", "prehledy"],
+  ["Seznam osob", "seznam-po-generacich"],
   ["Statistika", "statistika"],
   ["Výročí", "vyroci"],
   ["Kalkulačka dat", "datum"],
