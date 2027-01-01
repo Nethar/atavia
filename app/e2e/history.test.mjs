@@ -98,7 +98,7 @@ test("rozbalená úprava ukáže, co se změnilo, a hledání najde osobu", asyn
   assert.equal((await (await modal()).findElements(byText("Vrátit rodokmen do stavu po této úpravě", "button"))).length, 0);
 });
 
-test("velká úprava řekne, že je uložená, a místo výpisu ukáže počet osob", async () => {
+test("hromadná úprava ukáže místo výpisu počet osob", async () => {
   await (await inModal(byText("Zavřít", "button"))).click();
   await gone(By.css("[aria-modal]"));
   const added = await invoke("create_person", {
@@ -113,5 +113,5 @@ test("velká úprava řekne, že je uložená, a místo výpisu ukáže počet o
   await (await inModal(containing("Přidání osoby Hugo Vzorek", "button"))).click();
   const text = await (await inModal(By.css(".detail"))).getText();
   assert.match(text, /Přibylo: 1 osoba/);
-  assert.match(text, /Celá úprava je v rodokmenu uložená/);
+  assert.match(text, /Jednotlivé změny se u hromadných úprav nevypisují\./);
 });
