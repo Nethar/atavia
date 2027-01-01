@@ -32,8 +32,32 @@ jobs:
     with:
       ref: ${{ github.sha }}
 
+  # Testy na Windows se pouštějí na main už při přípravě vydání (společný běh pro všechny nové
+  # změny). Když od něj program nikdo nezměnil, podruhé neběží.
+  verified:
+    name: Je Windows ověřené?
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      run: ${{ steps.find.outputs.run }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+      - id: find
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          run="$(bash .github/scripts/windows-verified.sh)"
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          if [ -n "$run" ]; then echo "::notice::Testy na Windows už prošly (běh $run), znovu se nepouštějí."; else echo "::notice::Testy na Windows se pustí teď."; fi
+
   windows:
     name: Testy ovládání
+    needs: verified
+    if: ${{ !cancelled() && !needs.verified.outputs.run }}
     uses: ./.github/workflows/e2e.yml
     permissions:
       contents: read
@@ -47,7 +71,11 @@ jobs:
     # se nezvyšuje, dokud nevyjde: porovnává se s poslední vydanou verzí z latest(-hourly).json
     # ve vydání nightly (tag nightly se posunout nemusí, viz job finish).
     name: Zvýšit číslo verze
-    needs: [tests, windows]
+    needs: [tests, verified, windows]
+    # vynechané testy na Windows jsou v pořádku jen tehdy, když job verified našel jejich úspěšný běh
+    if: >-
+      ${{ !cancelled() && needs.tests.result == 'success' && (needs.windows.result == 'success' ||
+      (needs.windows.result == 'skipped' && needs.verified.outputs.run != '')) }}
     runs-on: ubuntu-latest
     outputs:
       sha: ${{ steps.bump.outputs.sha }}
@@ -97,6 +125,8 @@ jobs:
   build:
     name: Build ${{ matrix.name }}
     needs: version
+    # bez podmínky by se po vynechaných testech na Windows přeskočilo i sestavení
+    if: ${{ !cancelled() && needs.version.result == 'success' }}
     strategy:
       fail-fast: false
       matrix:
@@ -270,6 +300,7 @@ jobs:
   finish:
     name: Zveřejnit verzi
     needs: [version, build]
+    if: ${{ !cancelled() && needs.version.result == 'success' && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
     env:
       # stav main se zvýšenou verzí, ze kterého jsou sestavené soubory

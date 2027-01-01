@@ -45,7 +45,7 @@ Testy jádra: `cargo test --workspace` v kořeni repozitáře.
 ## Vydání
 
 Workflow Vydání (`nightly.yml`) se spouští ručně (Actions → „Vydání“ → „Run workflow“).
-Pustí všechny testy a sestaví aplikaci pro všechny systémy z posledního stavu větve `main`, tedy se vším,
+Pustí testy (na Windows jen tehdy, když stejný stav programu ještě neprošel workflow Testy ovládání na `main`) a sestaví aplikaci pro všechny systémy z posledního stavu větve `main`, tedy se vším,
 co se od minulé verze spojilo, a nahraje ji do vydání `nightly` v GitHub Releases.
 Samotné spojení do `main` nic nevydává. Jiná vydání nejsou. Web ze složky `site/`
 nasazuje až vydání, takže nápověda odpovídá vydané verzi (samostatně jde spustit
