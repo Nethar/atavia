@@ -134,7 +134,7 @@
               </button>
               {#if open === row.key}
                 <div class="detail">
-                  <ChangeItems detail={e.detail} title={e.label} />
+                  <ChangeItems detail={e.detail} title={e.label} undone={row.state === "undone" || !!e.undone} />
                   {#if row.steps || (e.person !== null && onperson)}
                     <div class="actions">
                       {#if row.steps}

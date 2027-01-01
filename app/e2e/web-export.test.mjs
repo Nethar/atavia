@@ -6,9 +6,29 @@ useApp();
 
 test("Okno exportu webu a ochrana soukromí", async () => {
   await newTreeWithPerson();
+  // výšku okna sleduje od první chvíle: dopočítaný souhrn a velikost ji nesmí změnit
+  await driver.executeScript(`
+    window.__heights = [];
+    window.__watch = true;
+    (function look() {
+      const h = document.querySelector("[aria-modal]")?.offsetHeight;
+      if (h && h !== window.__heights.at(-1)) window.__heights.push(h);
+      if (window.__watch) requestAnimationFrame(look);
+    })();
+  `);
   await menu("Tisk a export", "Webové stránky…");
   await el(containing("Web bude mít 1 osobu"));
   await el(containing("Jeden soubor k poslání bude mít asi"));
+  await driver.sleep(200);
+  const heights = await driver.executeScript("window.__watch = false; return window.__heights");
+  assert.equal(heights.length, 1, heights.join(" → "));
+
+  // hlavní osoba: dvojklik na jméno v seznamu ji vybere a seznam zavře
+  await click(byText("změnit", "button"));
+  const row = await inModal(By.css("li button[data-id]"));
+  await driver.actions().doubleClick(row).perform();
+  await gone(By.css("[aria-modal] li button[data-id]"));
+  await inModal(By.xpath(".//div[contains(@class, 'main-person')][contains(., 'Testovac')]"));
 
   // vyplněný nadpis má plnou barvu textu, i když je v šedém popisku
   const [filled, text] = await driver.executeScript(

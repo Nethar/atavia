@@ -11,7 +11,7 @@ pub type Progress<'a> = crate::progress::Progress<'a, Step>;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Step {
-    /// Čtení fotek a souborů z rodokmenu a jejich náhledy.
+    /// Čtení fotek, souborů a snímků pramenů z rodokmenu a jejich zmenšení.
     Media,
     /// Sestavení stránek osob, svazků a médií.
     Pages,
@@ -26,9 +26,10 @@ pub enum Step {
 impl Weighted for Step {
     fn weight(self) -> f64 {
         match self {
-            Step::Pages | Step::Media => 3.0,
-            Step::Encrypt | Step::Pack => 3.0,
-            Step::Write => 2.0,
+            // zmenšování snímků a fotek trvá mnohem déle než všechno ostatní dohromady
+            Step::Media => 12.0,
+            Step::Pages | Step::Encrypt => 2.0,
+            Step::Pack | Step::Write => 1.0,
         }
     }
 }

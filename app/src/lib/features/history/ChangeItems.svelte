@@ -4,7 +4,7 @@
   import type { ChangeDetail, ChangeItem } from "./history";
   import { tx } from "./texts";
 
-  let { detail, title }: { detail: ChangeDetail | null | undefined; /** Popis úpravy: jméno, které v něm je, se neopakuje. */ title: string } = $props();
+  let { detail, title, undone = false }: { detail: ChangeDetail | null | undefined; /** Popis úpravy: jméno, které v něm je, se neopakuje. */ title: string; /** Úprava je vrácená zpět, v rodokmenu tedy není. */ undone?: boolean } = $props();
 
   const groups = $derived.by(() => {
     const out: { who: string; person?: number; items: ChangeItem[] }[] = [];
@@ -15,13 +15,19 @@
     }
     return out;
   });
+  const counts = $derived.by(() => {
+    const p = detail?.people;
+    if (!p) return [];
+    return [p.added && tx().peopleAdded(p.added), p.changed && tx().peopleChanged(p.changed), p.removed && tx().peopleRemoved(p.removed)].filter(Boolean);
+  });
   const named = $derived(groups.length > 1 || (groups[0] && !title.includes(groups[0].who)));
 </script>
 
 {#if !detail}
   <p class="muted">{tx().old}</p>
 {:else if detail.large}
-  <p class="muted">{tx().large}</p>
+  {#if counts.length}<p>{counts.join(" · ")}</p>{/if}
+  <p class="muted">{undone ? tx().largeUndone : tx().large}</p>
 {:else if !detail.items.length}
   <p class="muted">{tx().nothing}</p>
 {:else}

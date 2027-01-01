@@ -84,14 +84,24 @@ fn thumbnail(data: &[u8]) -> Option<Vec<u8>> {
     (jpg.len() * 10 < data.len() * 8).then_some(jpg)
 }
 
-/// Načte média webu a připraví jejich náhledy.
-pub(super) fn load(store: &Store, m: &Model, progress: &Progress) -> Result<Media, StoreError> {
-    let ids: Vec<MediaId> = m
-        .media
+/// Média, která se pro web načtou: fotky a soubory webu a portréty.
+pub(super) fn ids(m: &Model) -> Vec<MediaId> {
+    m.media
         .keys()
         .chain(m.portraits.iter().filter(|p| !m.media.contains_key(p)))
         .copied()
-        .collect();
+        .collect()
+}
+
+/// Načte média webu `ids` a připraví jejich náhledy; `before` je počet snímků pramenů, které se
+/// v témže kroku načetly před nimi.
+pub(super) fn load(
+    store: &Store,
+    m: &Model,
+    ids: &[MediaId],
+    before: usize,
+    progress: &Progress,
+) -> Result<Media, StoreError> {
     let mut out = Media {
         files: Vec::new(),
         count: 0,
@@ -100,7 +110,7 @@ pub(super) fn load(store: &Store, m: &Model, progress: &Progress) -> Result<Medi
     // náhledy se dělají ve víc vláknech, rozbalených fotek je v paměti najednou jen pár
     let threads = std::thread::available_parallelism().map_or(2, |n| n.get().min(4));
     for (i, chunk) in ids.chunks(threads).enumerate() {
-        progress.store(Step::Media, i * threads, ids.len())?;
+        progress.store(Step::Media, before + i * threads, before + ids.len())?;
         let mut loaded = Vec::new();
         for &id in chunk {
             if let Some(data) = media_bytes(store, id)? {

@@ -19,7 +19,7 @@ use crate::web::data::Entry;
 
 use super::model::{Family, MediaId, Model, event_field, media_field};
 use super::privacy::{Field, Privacy};
-use super::{SiteFile, media_bytes};
+use super::{Progress, SiteFile, Step, media_bytes};
 
 /// Rámeček bez čísla obrázku (tatáž část téhož obrázku u dvou zápisů je jeden soubor).
 fn part(c: &Citation, media: MediaId) -> Option<ImageFrame> {
@@ -347,7 +347,13 @@ fn prepare(data: Vec<u8>, frame: Option<ImageFrame>) -> Option<Vec<u8>> {
     }
 }
 
-pub(super) fn collect(store: &Store, m: &Model) -> Result<Scans, StoreError> {
+/// Připraví snímky pramenů; `others` je počet fotek a souborů, které se v témže kroku načtou po nich.
+pub(super) fn collect(
+    store: &Store,
+    m: &Model,
+    others: usize,
+    progress: &Progress,
+) -> Result<Scans, StoreError> {
     let mut c = Collector::new(store);
     let mut people = Vec::new();
     for p in &m.people {
@@ -363,7 +369,8 @@ pub(super) fn collect(store: &Store, m: &Model) -> Result<Scans, StoreError> {
     let keys: Vec<(usize, Key)> = c.keys.iter().copied().enumerate().collect();
     let mut out = Scans::default();
     let mut pictures: HashMap<usize, Picture> = HashMap::new();
-    for chunk in keys.chunks(threads) {
+    for (i, chunk) in keys.chunks(threads).enumerate() {
+        progress.store(Step::Media, i * threads, keys.len() + others)?;
         let mut loaded = Vec::new();
         for &(n, (media, frame)) in chunk {
             if let Some(data) = media_bytes(store, media)? {
