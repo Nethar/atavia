@@ -214,8 +214,9 @@ impl Store {
     }
 
     /// Nový rodokmen jen z vybraných osob (oddělení rodokmenu). Původní rodokmen
-    /// se nemění. Vazby na nevybrané osoby, jejich fotky a dokumenty a zobrazení
-    /// s nevybranými osobami se do nového rodokmenu nepřenesou.
+    /// se nemění. Vazby na nevybrané osoby, zobrazení s nimi, fotky, dokumenty a prameny,
+    /// které se vybraných osob netýkají, a deník změn se do nového rodokmenu nepřenesou.
+    /// Čísla osob, událostí a pramenů zůstávají (podle nich se pozná GEDCOM při spojení).
     pub fn extract(&self, keep: &[PersonId]) -> Result<Store, StoreError> {
         let keep: BTreeSet<PersonId> = keep.iter().copied().collect();
         if keep.is_empty() {
@@ -233,23 +234,23 @@ impl Store {
                 stmt.execute([id])?;
             }
         }
-        // média, která měla nějakou osobu; po smazání osob zůstanou jen ta, co ji mají dál
         tx.execute_batch(
-            "CREATE TEMP TABLE linked AS
-                 SELECT media_id AS id FROM media_link
-                 UNION SELECT portrait_media_id FROM person WHERE portrait_media_id IS NOT NULL;
-             DELETE FROM family WHERE (partner1 NOT IN (SELECT id FROM temp.keep)
+            "DELETE FROM family WHERE (partner1 NOT IN (SELECT id FROM temp.keep)
                                         OR partner2 NOT IN (SELECT id FROM temp.keep))
                  AND NOT EXISTS (SELECT 1 FROM family_child WHERE family_id = family.id);
              DELETE FROM person WHERE id NOT IN (SELECT id FROM temp.keep);",
         )?;
         prune(&tx)?;
         tx.execute_batch(
-            "DELETE FROM media WHERE id IN (SELECT id FROM temp.linked)
-                 AND id NOT IN (SELECT media_id FROM media_link)
+            // knihy a soubory, které se k žádné vybrané osobě nevztahují, a deník změn, protože
+            // v popisech kroků jsou jména ostatních
+            "DELETE FROM source WHERE id NOT IN (SELECT source_id FROM citation)
+                 AND id NOT IN (SELECT source_id FROM source_search);
+             DELETE FROM media WHERE id NOT IN (SELECT media_id FROM media_link)
                  AND id NOT IN (SELECT portrait_media_id FROM person WHERE portrait_media_id IS NOT NULL)
                  AND id NOT IN (SELECT media_id FROM citation_image)
-                 AND id NOT IN (SELECT media_id FROM citation WHERE media_id IS NOT NULL);",
+                 AND id NOT IN (SELECT media_id FROM citation WHERE media_id IS NOT NULL);
+             DELETE FROM change_log;",
         )?;
         // zobrazení s osobami, které v novém rodokmenu nejsou
         let views: Vec<(i64, String)> = {
@@ -272,7 +273,7 @@ impl Store {
             "DELETE FROM meta WHERE key IN (?1, ?2)",
             [crate::outside::STAMP_KEY, crate::outside::FOUND_KEY],
         )?;
-        tx.execute_batch("DROP TABLE temp.keep; DROP TABLE temp.linked;")?;
+        tx.execute_batch("DROP TABLE temp.keep;")?;
         tx.commit()?;
         #[cfg(debug_assertions)]
         crate::links::assert_kept(&conn, &broken_before, "rodokmen z výběru")?;
