@@ -11,9 +11,13 @@
   import { locale, t } from "$lib/i18n";
   // Tisk a export stromu: PDF na jednu stránku, na více stránek k slepení
   // nebo jako plakát; obrázek PNG nebo vektorové SVG.
+  import { onDestroy, untrack } from "svelte";
   import { invoke } from "@tauri-apps/api/core";
   import { save } from "$lib/fileDialog";
   import Modal from "./Modal.svelte";
+  import { previewScale, printGeometry, textPt, type Paper, type PaperOrientation, type PrintMode } from "./features/print-preview/geometry";
+  import PrintPreview from "./features/print-preview/PrintPreview.svelte";
+  import { tx } from "./features/print-preview/texts";
   import type { Layout } from "./treeLayout";
   import { printedSize } from "./features/evidence/svg";
   import { treeSvg } from "./treeSvg";
@@ -26,15 +30,11 @@
   }: { layout?: Layout; source?: PrintSource; defaultTitle: string; onclose: () => void } = $props();
   const size = $derived<{ width: number; height: number }>(source ?? printedSize(layout!));
 
-  type Paper = "A4" | "A3" | "A5" | "Letter";
-  type Orientation = "auto" | "portrait" | "landscape";
-  type Mode = "fit" | "tiled" | "poster";
-
   // nastavení si okno pamatuje mezi otevřeními
   const saved = JSON.parse(localStorage.getItem("print") ?? "{}");
-  let mode = $state<Mode>(saved.mode ?? "fit");
+  let mode = $state<PrintMode>(saved.mode ?? "fit");
   let paper = $state<Paper>(saved.paper ?? "A4");
-  let orientation = $state<Orientation>(saved.orientation ?? "auto");
+  let orientation = $state<PaperOrientation>(saved.orientation ?? "auto");
   let scalePct = $state<number>(saved.scalePct ?? 60);
   let margin = $state<number>(saved.margin ?? 10);
   // ručně napsaný okraj mimo rozsah pole nebo prázdné pole (null)
@@ -53,45 +53,18 @@
     localStorage.setItem("print", JSON.stringify({ mode, paper, orientation, scalePct, margin, portraits, dpi }));
   });
 
-  const PAPER_MM: Record<Paper, [number, number]> = {
-    A4: [210, 297],
-    A3: [297, 420],
-    A5: [148, 210],
-    Letter: [215.9, 279.4],
-  };
-  const PT_PER_MM = 72 / 25.4;
-  const PT_PER_PX = 0.75;
-
-  /** Odhad počtu stránek; počítá stejně jako jádro. */
-  const pages = $derived.by(() => {
-    if (mode !== "tiled") return null;
-    const scale = Math.max(5, scalePct) / 100;
-    const titleH = title.trim() ? 40 : 0;
-    const w = (size.width + 48) * PT_PER_PX * scale;
-    const h = (size.height + 48 + titleH) * PT_PER_PX * scale;
-    let [pw, ph] = PAPER_MM[paper].map((v) => v * PT_PER_MM);
-    const landscape = orientation === "auto" ? w > h : orientation === "landscape";
-    if (landscape) [pw, ph] = [ph, pw];
-    const aw = pw - 2 * marginMm * PT_PER_MM;
-    const ah = ph - 2 * marginMm * PT_PER_MM - 14;
-    const n = (c: number, a: number) => Math.max(1, Math.ceil((c - 0.5) / a));
-    return [n(w, aw), n(h, ah)];
-  });
-
-  const posterSize = $derived.by(() => {
-    if (mode !== "poster") return null;
-    const scale = Math.max(5, scalePct) / 100;
-    const mm = (px: number) => Math.round((px * PT_PER_PX * scale) / PT_PER_MM + 2 * marginMm);
-    return [mm(size.width + 48), mm(size.height + 48 + (title.trim() ? 40 : 0))];
-  });
+  /** Rozměr SVG v bodech obrazovky: strom s okrajem 24 bodů a nadpisem. */
+  const content = $derived({ w: Math.ceil(size.width + 48), h: Math.ceil(size.height + 48 + (title.trim() ? 40 : 0)) });
+  const geometry = $derived(
+    printGeometry(content.w, content.h, { mode, paper, orientation, margin: marginMm, scale: Math.max(5, scalePct) / 100 }),
+  );
 
   /** Rozměry obrázku PNG v bodech; jádro větší obrázek zmenší na 32 768 bodů na delší straně
    *  (MAX_PNG_SIDE v render.rs). Velikost v procentech platí i pro PNG, na jednu stránku 100 %. */
   const MAX_PNG_SIDE = 32768;
   const pngSize = $derived(mode === "fit" ? 1 : Math.max(5, scalePct) / 100);
   const pngPixels = $derived.by(() => {
-    const w = size.width + 48;
-    const h = size.height + 48 + (title.trim() ? 40 : 0);
+    const { w, h } = content;
     const wanted = (pngSize * dpi) / 96;
     const scale = Math.min(wanted, MAX_PNG_SIDE / Math.max(w, h));
     return {
@@ -106,21 +79,54 @@
   /** Písmo údajů v boxu (12 bodů obrazovky) pod touto velikostí v pt už se nedá přečíst. */
   const MIN_READABLE_PT = 5;
   const TEXT_PX = 12;
-  /** Velikost písma v pt při tisku na jednu stránku; počítá stejně jako jádro (PageLayout::Fit). */
-  const fitTextPt = $derived.by(() => {
-    if (mode !== "fit") return null;
-    const cw = (size.width + 48) * PT_PER_PX;
-    const ch = (size.height + 48 + (title.trim() ? 40 : 0)) * PT_PER_PX;
-    let [pw, ph] = PAPER_MM[paper].map((v) => v * PT_PER_MM);
-    const landscape = orientation === "auto" ? cw > ch : orientation === "landscape";
-    if (landscape) [pw, ph] = [ph, pw];
-    const m = 2 * marginMm * PT_PER_MM;
-    const scale = Math.min((pw - m) / cw, (ph - m) / ch);
-    return TEXT_PX * PT_PER_PX * scale;
-  });
-  const tooSmall = $derived(fitTextPt !== null && fitTextPt < MIN_READABLE_PT);
+  const paperText = $derived(textPt(TEXT_PX, geometry.scale));
+  const tooSmall = $derived(mode === "fit" && paperText < MIN_READABLE_PT);
+  const number = (n: number, digits: number) => n.toLocaleString(locale(), { maximumFractionDigits: digits });
+  const cm = (mm: number) => number(mm / 10, mm < 1000 ? 1 : 0);
 
-  function switchMode(to: Mode) {
+  // ---- náhled ----
+  /** Volby obrázku PNG (rozlišení, velikost) se ukážou, až když ho uživatel chce. */
+  let pngOpen = $state(false);
+  let image = $state<string | null>(null);
+  let imageFailed = $state(false);
+  let drawing: Promise<void> = Promise.resolve();
+  let request = 0;
+  function show(url: string | null) {
+    if (image) URL.revokeObjectURL(image);
+    image = url;
+  }
+  /** Obrázek stromu kreslí jádro týmž kódem jako PDF a PNG, náhled proto přesně odpovídá tisku. */
+  async function draw(mine: number) {
+    if (mine !== request) return;
+    try {
+      const data = await invoke<ArrayBuffer>("svg_png", { svg: svg(), scale: previewScale(content.w, content.h, devicePixelRatio) });
+      if (mine !== request) return;
+      show(URL.createObjectURL(new Blob([data], { type: "image/png" })));
+      imageFailed = false;
+    } catch (e) {
+      console.error("Náhled tisku", e);
+      if (mine === request) imageFailed = true;
+    }
+  }
+  // papír, okraj ani velikost obrázek nemění, kreslí se znovu jen kvůli nadpisu, portrétům a stromu
+  $effect(() => {
+    void [title, portraits, layout, source];
+    const mine = ++request;
+    // první náhled hned, jak se ukáže okno; při psaní nadpisu až po chvilce klidu
+    const timer = setTimeout(() => (drawing = drawing.then(() => draw(mine))), untrack(() => image) ? 350 : 30);
+    return () => clearTimeout(timer);
+  });
+  onDestroy(() => {
+    request++;
+    show(null);
+  });
+
+  /** Volby obrázku se otevřou pod ostatními, v nízkém okně by nemusely být vidět. */
+  function reveal(node: HTMLElement) {
+    node.scrollIntoView({ block: "nearest" });
+  }
+
+  function switchMode(to: PrintMode) {
     mode = to;
     // na plakátu i na více stránkách ať je písmo aspoň 60 % velikosti na obrazovce
     if (scalePct < 60) scalePct = 60;
@@ -184,7 +190,8 @@
     });
 </script>
 
-<Modal title={t().tree.printTitle} {onclose}>
+<Modal title={t().tree.printTitle} {onclose} huge>
+  <div class="split">
   <div class="form">
     <label class="row">{t().tree.heading} <input bind:value={title} placeholder={t().tree.noHeading} /></label>
 
@@ -223,39 +230,55 @@
       <label class="check"><input type="checkbox" bind:checked={portraits} /> {t().tree.portraits}</label>
     {/if}
 
-    <label class="row-inline">{t().tree.pngDpi}
-      <select bind:value={dpi}>
-        {#each DPIS as d (d)}<option value={d}>{d} DPI</option>{/each}
-      </select>
-    </label>
-    <p class="note" data-png-size>
-      {t().tree.pngResult(pngPixels.w.toLocaleString(locale()), pngPixels.h.toLocaleString(locale()))}{#if !pngPixels.reduced && dpi >= 600}. {t().tree.pngLarge}{:else}.{/if}
-    </p>
-    {#if pngPixels.reduced}
-      <p class="note warn alert" data-png-reduced>{t().tree.pngReduced(pngPixels.dpi)}</p>
-    {:else}
-      <p class="note">{t().tree.pngHint}</p>
-    {/if}
-
-    {#if tooSmall && fitTextPt !== null}
+    {#if tooSmall}
       <div class="note warn alert" data-small-text>
-        <p>{t().tree.tooSmallText(fitTextPt.toLocaleString(undefined, { maximumFractionDigits: 1 }), paper)}</p>
+        <p>{t().tree.tooSmallText(number(paperText, 1), paper)}</p>
         <div class="switch">
           <button type="button" onclick={() => switchMode("poster")}>{t().tree.switchPoster}</button>
           <button type="button" onclick={() => switchMode("tiled")}>{t().tree.switchTiled}</button>
         </div>
       </div>
     {/if}
-    {#if pages}
-      <p class="note">{t().tree.pages(pages[0] * pages[1], pages[0], pages[1])}</p>
-    {:else if posterSize}
-      <p class="note">{t().tree.posterSize(posterSize[0], posterSize[1])}</p>
+    {#if pngOpen}
+      <section class="png" data-png-options use:reveal>
+        <label class="row-inline">{t().tree.pngDpi}
+          <select bind:value={dpi}>
+            {#each DPIS as d (d)}<option value={d}>{d} DPI</option>{/each}
+          </select>
+        </label>
+        <p class="note" data-png-size>
+          {t().tree.pngResult(pngPixels.w.toLocaleString(locale()), pngPixels.h.toLocaleString(locale()))}{#if !pngPixels.reduced && dpi >= 600}. {t().tree.pngLarge}{:else}.{/if}
+        </p>
+        {#if pngPixels.reduced}
+          <p class="note warn alert" data-png-reduced>{t().tree.pngReduced(pngPixels.dpi)}</p>
+        {:else}
+          <p class="note">{t().tree.pngHint}</p>
+        {/if}
+        <button class="primary" onclick={() => exportAs("png")} disabled={busy}>{tx().savePng}</button>
+      </section>
     {/if}
     {#if error}<p class="error">{error}</p>{/if}
   </div>
+  <div class="paper">
+    <div class="sheet"><PrintPreview {geometry} {mode} {image} failed={imageFailed} bare={pngOpen} /></div>
+    {#if !pngOpen}
+      <p class="note" data-print-size>
+        {#if mode === "tiled"}
+          {t().tree.pages(geometry.cols * geometry.rows, geometry.cols, geometry.rows)}
+          {#if geometry.cols * geometry.rows > 1}{" "}{tx().glued(cm(geometry.width), cm(geometry.height))}{/if}
+        {:else if mode === "poster"}
+          {t().tree.posterSize(Math.round(geometry.width), Math.round(geometry.height))}
+        {:else}
+          {paper} {geometry.landscape ? t().tree.landscape : t().tree.portrait}.
+        {/if}
+        {#if !source}{" "}{tx().text(number(paperText, 1))}{/if}
+      </p>
+    {/if}
+  </div>
+  </div>
 
   {#snippet footer()}
-    <button onclick={() => exportAs("png")} disabled={busy}>{t().tree.png}</button>
+    <button onclick={() => (pngOpen = !pngOpen)} aria-expanded={pngOpen} disabled={busy}>{t().tree.png}</button>
     <button onclick={() => exportAs("svg")} disabled={busy}>{t().tree.svg}</button>
     <button onclick={() => exportAs("pdf")} disabled={busy}>{t().tree.pdf}</button>
     <button class="primary" onclick={print} disabled={busy}>{busy ? t().tree.preparing : t().tree.print}</button>
@@ -263,6 +286,17 @@
 </Modal>
 
 <style>
+  .split { display: grid; grid-template-columns: 19rem minmax(0, 1fr); gap: 1.1rem; height: min(36rem, calc(90vh - 10rem)); }
+  .split > .form { overflow-y: auto; min-height: 0; padding-right: 0.2rem; }
+  .paper { display: flex; flex-direction: column; gap: 0.5rem; min-height: 0; }
+  .sheet { flex: 1; min-height: 0; }
+  .png { display: flex; flex-direction: column; gap: 0.5rem; align-items: flex-start; padding: 0.7rem; border: 1px solid var(--border); border-radius: var(--radius); }
+  /* úzké okno: náhled nahoře, volby pod ním */
+  @media (max-width: 46rem) {
+    .split { display: flex; flex-direction: column-reverse; justify-content: flex-end; height: auto; }
+    .split > .form { overflow: visible; }
+    .sheet { flex: none; height: 40vh; }
+  }
   .form { display: flex; flex-direction: column; gap: 0.8rem; }
   label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.85rem; color: var(--muted); }
   fieldset { border: 1px solid var(--border); border-radius: 0.5rem; padding: 0.5rem 0.75rem; display: flex; flex-direction: column; gap: 0.35rem; }
