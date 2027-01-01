@@ -5,6 +5,7 @@
 //! [`crate::read_tree`] (čtení), [`crate::replace_tree`] (nový neuložený rodokmen),
 //! [`crate::ui_error`] a typy [`crate::Edited`], [`crate::TreeOverview`], [`crate::UiError`].
 
+pub mod backup_diff;
 pub mod biography;
 pub mod calendar;
 pub mod date_input;
