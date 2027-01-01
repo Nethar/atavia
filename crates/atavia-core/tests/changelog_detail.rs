@@ -1,10 +1,14 @@
 //! Podrobnosti v deníku změn: které údaje úprava změnila a jak.
 
 use atavia_core::card::{CardNote, EventDetail};
-use atavia_core::changelog::{ChangeDetail, ChangeItem, detail::ITEM_LIMIT};
+use atavia_core::changelog::{
+    ChangeDetail, ChangeItem,
+    detail::{ITEM_LIMIT, PeopleCount},
+};
+use atavia_core::media::merge::MergeChoices;
 use atavia_core::{
     AttributeData, EventData, Name, NameKind, PersonData, PersonId, Relative, RelativeSource, Sex,
-    Store,
+    Store, UnionKind,
 };
 
 fn event(id: Option<i64>, kind: &str, date: &str, place: &str) -> EventData {
@@ -233,4 +237,47 @@ fn long_lists_are_cut() {
     s.update_person(id, &jan).unwrap();
     let d = last(&s);
     assert_eq!((d.items.len(), d.more), (ITEM_LIMIT, 80 - ITEM_LIMIT));
+}
+
+/// Velké spojení rodokmenů se nevypisuje, ukáže ale, kolika osob se týkalo.
+#[test]
+fn large_changes_have_people_counts() {
+    // Jan a Eva jsou svoji v obou rodokmenech, svatbu a nové příbuzné zná jen druhý
+    let couple = |more: usize| {
+        let mut s = Store::in_memory().unwrap();
+        let jan = s.create_person(&person("Jan", "Novák", Sex::Male)).unwrap();
+        let eva = RelativeSource::New(person("Eva", "Malá", Sex::Female));
+        let eva = s.add_relative(jan, Relative::Partner, &eva).unwrap();
+        let petr = s
+            .create_person(&person("Petr", "Veselý", Sex::Male))
+            .unwrap();
+        if more > 0 {
+            let family = s.person_card(jan).unwrap().unwrap().unions[0].family_id;
+            s.update_family(
+                family,
+                UnionKind::Married,
+                &[event(None, "marriage", "5.5.1880", "Lhota")],
+            )
+            .unwrap();
+        }
+        for i in 0..more {
+            let mut p = person(&format!("Osoba{i}"), "Nová", Sex::Female);
+            p.events = vec![event(None, "birth", "1850", "Lhota")];
+            s.create_person(&p).unwrap();
+        }
+        (s, [jan, eva, petr])
+    };
+    let (mut this, mine) = couple(0);
+    let (other, theirs) = couple(900);
+    let pairs = theirs.into_iter().zip(mine).collect();
+    this.merge_from(&other, &pairs, &MergeChoices::new(), "Druhý")
+        .unwrap();
+    let d = last(&this);
+    assert!(d.large && d.items.is_empty());
+    let count = |added, changed, removed| PeopleCount {
+        added,
+        changed,
+        removed,
+    };
+    assert_eq!(d.people, Some(count(900, 2, 0)));
 }
