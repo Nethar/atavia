@@ -1,6 +1,6 @@
 // Možné duplicity: nalezení dvojice Jan / Johann, sloučení, Zpět a „Sloučit s jinou osobou…“ z karty osoby.
 import { test } from "node:test";
-import { By, byText, click, containing, el, gone, inModal, modal, useApp, cardMore } from "./helpers.mjs";
+import { assert, By, byText, click, containing, driver, el, gone, inModal, modal, useApp, cardMore } from "./helpers.mjs";
 import { familyTree, openTool } from "./search-data.mjs";
 
 useApp();
@@ -29,9 +29,19 @@ test("možné duplicity najdou variantu jména a sloučí osoby", async () => {
   await openTool("Možné duplicity…");
   await el(containing("varianta jména"));
   await el(containing("stejní rodiče"));
+  // ID se ukazují, jen když jsou zapnutá v seznamu osob
+  const ids = () => driver.findElements(By.xpath("//ul[contains(@class, 'pairs')]//div[contains(@class, 'muted') and contains(., 'ID ')]"));
+  assert.equal((await ids()).length, 0);
+  await (await inModal(byText("Zavřít", "button"))).click();
+  await gone(By.css("[aria-modal]"));
+  await driver.executeScript("localStorage.setItem('list', JSON.stringify({ ...JSON.parse(localStorage.getItem('list') ?? '{}'), showId: true }))");
+  await openTool("Možné duplicity…");
+  await el(containing("varianta jména"));
+  assert.equal((await ids()).length, 2);
   await (await inModal(byText("Porovnat a sloučit…", "button"))).click();
   await el(containing("Sloučit dvě osoby"));
   await el(containing("Ponechat"));
+  await driver.executeScript("localStorage.setItem('list', JSON.stringify({ ...JSON.parse(localStorage.getItem('list') ?? '{}'), showId: false }))");
   await (await inModal(byText("Sloučit", "button"))).click();
   await el(containing("nenašly žádné osoby"));
   await (await inModal(byText("Zavřít", "button"))).click();

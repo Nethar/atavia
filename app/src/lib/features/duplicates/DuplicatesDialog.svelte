@@ -14,7 +14,7 @@
   import type { FeatureProps } from "../types";
   import { imageUrl } from "../media/api";
   import { tx } from "./texts";
-  import { errorText } from "$lib/util";
+  import { errorText, listShowsIds } from "$lib/util";
 
   let { app, onclose, pickFor = null }: FeatureProps & { pickFor?: number | null } = $props();
 
@@ -62,6 +62,11 @@
 
   const msg = (e: unknown) => errorText(e);
   const name = (p: PersonRef) => displayName(p);
+  // ID odliší osoby stejného jména; ukazuje se, když je zapnuté v seznamu osob
+  const showId = listShowsIds();
+  const idents = $derived(new Map(showId ? app.people.map((p) => [p.id, p.ident]) : []));
+  /** „ID 12“, nebo nic, když jsou ID vypnutá. */
+  const idText = (p: PersonRef) => (idents.get(p.id) ? `${t().list.id} ${idents.get(p.id)}` : "");
   const pickName = $derived.by(() => {
     const p = app.people.find((x) => x.id === pickFor);
     return p ? [p.given, shownSurname(p)].filter(Boolean).join(" ") || t().common.noName : "";
@@ -179,7 +184,7 @@
                   <button class="link" onclick={() => app.go(person.id)} title={tx().showCard}>
                     <span class="sex {person.sex}"></span>{name(person)}
                   </button>
-                  <div class="muted small">{lifespan(person)}</div>
+                  <div class="muted small">{[lifespan(person), idText(person)].filter(Boolean).join(" · ")}</div>
                 </div>
               {/each}
             </div>
@@ -194,7 +199,7 @@
     {/if}
   {:else if step === "pick"}
     <p class="muted small">{tx().pickHint}</p>
-    <PersonPicker people={app.people} exclude={pickFor !== null ? [pickFor] : []} bind:selected={chosen} onpick={(id) => compare(pickFor!, id)} />
+    <PersonPicker people={app.people} exclude={pickFor !== null ? [pickFor] : []} bind:selected={chosen} onpick={(id) => compare(pickFor!, id)} {showId} />
   {:else if preview}
     <table class="compare">
       <thead>

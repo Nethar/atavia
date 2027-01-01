@@ -6,6 +6,8 @@ export const tx = localized({
   cs: {
     byTown: "Seskupit podle obce",
     byTownTitle: "Adresy a části obce pod svou obcí (podle „Leží v“ nebo názvu)",
+    byCount: "Řadit podle počtu použití",
+    byCountTitle: "Nejčastěji použitá místa nahoře, jinak podle abecedy",
     renamePlace: "Přejmenovat",
     renameTown: "Přejmenovat obec…",
     renameHeading: (town: string) => `Přejmenovat obec „${town}“`,
@@ -145,6 +147,8 @@ export const tx = localized({
   sk: {
     byTown: "Zoskupiť podľa obce",
     byTownTitle: "Adresy a časti obce pod svojou obcou (podľa „Leží v“ alebo názvu)",
+    byCount: "Zoradiť podľa počtu použití",
+    byCountTitle: "Najčastejšie použité miesta hore, inak podľa abecedy",
     renamePlace: "Premenovať",
     renameTown: "Premenovať obec…",
     renameHeading: (town: string) => `Premenovať obec „${town}“`,
@@ -279,6 +283,8 @@ export const tx = localized({
   en: {
     byTown: "Group by town",
     byTownTitle: "Addresses and parts of a town under their town (by “Lies in” or by name)",
+    byCount: "Sort by number of uses",
+    byCountTitle: "Most used places first, otherwise alphabetically",
     renamePlace: "Rename",
     renameTown: "Rename town…",
     renameHeading: (town: string) => `Rename town “${town}”`,
@@ -413,6 +419,8 @@ export const tx = localized({
   de: {
     byTown: "Nach Ort gruppieren",
     byTownTitle: "Adressen und Ortsteile unter ihrem Ort (nach „Liegt in“ oder Name)",
+    byCount: "Nach Häufigkeit sortieren",
+    byCountTitle: "Die am häufigsten verwendeten Orte zuerst, sonst alphabetisch",
     renamePlace: "Umbenennen",
     renameTown: "Ort umbenennen…",
     renameHeading: (town: string) => `Ort „${town}“ umbenennen`,
@@ -547,6 +555,8 @@ export const tx = localized({
   fr: {
     byTown: "Grouper par commune",
     byTownTitle: "Adresses et parties de commune sous leur commune (selon « Situé dans » ou le nom)",
+    byCount: "Trier par nombre d’utilisations",
+    byCountTitle: "Les lieux les plus utilisés d’abord, sinon par ordre alphabétique",
     renamePlace: "Renommer",
     renameTown: "Renommer la commune…",
     renameHeading: (town: string) => `Renommer la commune « ${town} »`,
@@ -681,6 +691,8 @@ export const tx = localized({
   pl: {
     byTown: "Grupuj według miejscowości",
     byTownTitle: "Adresy i części miejscowości pod swoją miejscowością (według „Leży w” lub nazwy)",
+    byCount: "Sortuj według liczby użyć",
+    byCountTitle: "Najczęściej używane miejsca na górze, inaczej alfabetycznie",
     renamePlace: "Zmień nazwę",
     renameTown: "Zmień nazwę miejscowości…",
     renameHeading: (town: string) => `Zmień nazwę miejscowości „${town}”`,
@@ -815,6 +827,8 @@ export const tx = localized({
   pt: {
     byTown: "Agrupar por localidade",
     byTownTitle: "Moradas e partes de uma localidade sob a sua localidade (por “Fica em” ou pelo nome)",
+    byCount: "Ordenar por número de utilizações",
+    byCountTitle: "Locais mais usados primeiro, caso contrário por ordem alfabética",
     renamePlace: "Mudar o nome",
     renameTown: "Renomear localidade…",
     renameHeading: (town: string) => `Renomear localidade “${town}”`,

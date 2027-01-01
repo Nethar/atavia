@@ -150,3 +150,41 @@ test("přiblížení a oddálení mapy", async () => {
   assert.ok(Math.abs(wheeled / zoomedOut - 2) < 0.05, `po kolečku ${wheeled}, předtím ${zoomedOut}`);
   await closeModal();
 });
+
+test("jen vybraná osoba", async () => {
+  // dítě vybrané osoby žije jinde: v celém rodokmenu je jeho místo také, u vybrané osoby ne
+  await click(containing("Přidat dítě", "button"));
+  await modal();
+  const given = await inModal(By.css('input[placeholder="Jméno"]'));
+  await given.clear();
+  await given.sendKeys("Petr");
+  await (await inModal(By.css('input[placeholder="Místo"]'))).sendKeys("Zlín");
+  await (await inModal(By.xpath(".//label[contains(., 'muž')]/input"))).click();
+  await (await inModal(byText("Přidat", "button"))).click();
+  await gone(By.css("[aria-modal]"));
+  await el(containing("2 z 2 osob"));
+  // vybrané je dítě, které má jen Zlín
+  await click(By.xpath('//*[contains(@class, "person") or self::li]//button[contains(., "Petr")]'));
+  await el(containing("Petr", "h1"));
+  await openTool("Mapa…");
+  await el(containing("2 místa na mapě"));
+  await (await inModal(By.css('select[aria-label="Osoby"] option[value="self"]'))).click();
+  await el(containing("1 místo na mapě"));
+  await el(By.css('.map circle[aria-label="Zlín"]'));
+  assert.equal((await driver.findElements(By.css(".map circle.place"))).length, 1);
+  await closeModal();
+});
+
+test("místa podle počtu použití", async () => {
+  const names = () => driver.executeScript(`return [...document.querySelectorAll('[aria-modal] ul[role="listbox"] .name')].map((n) => n.textContent)`);
+  await openTool("Správa míst…");
+  await inModal(By.css('ul[role="listbox"] button'));
+  assert.deepEqual(await names(), ["Olomouc", "Zlín"]);
+  const box = await inModal(By.css("input[data-option='by-count']"));
+  await box.click();
+  await driver.wait(async () => (await names())[0] === "Zlín", 5000);
+  assert.deepEqual(await names(), ["Zlín", "Olomouc"]);
+  await box.click();
+  await driver.wait(async () => (await names())[0] === "Olomouc", 5000);
+  await closeModal();
+});

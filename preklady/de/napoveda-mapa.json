@@ -13,5 +13,6 @@
  "Vidět zase všechna místa": "Wieder alle Orte sehen",
  "tlačítko <strong>⤢</strong>": "Schaltfläche <strong>⤢</strong>",
  "Místo na mapě chybí": "Ein Ort fehlt auf der Karte",
- "Nemá souřadnice. Kliknutím na něj v okně mapy otevřete rovnou Správu míst, nebo <a href=\"#mista-souradnice\">doplňte souřadnice všem místům najednou</a>.": "Er hat keine Koordinaten. Ein Klick darauf im Kartenfenster öffnet direkt die Ortsverwaltung, oder Sie <a href=\"#mista-souradnice\">ergänzen die Koordinaten für alle Orte auf einmal</a>."
+ "Nemá souřadnice. Kliknutím na něj v okně mapy otevřete rovnou Správu míst, nebo <a href=\"#mista-souradnice\">doplňte souřadnice všem místům najednou</a>.": "Er hat keine Koordinaten. Ein Klick darauf im Kartenfenster öffnet direkt die Ortsverwaltung, oder Sie <a href=\"#mista-souradnice\">ergänzen die Koordinaten für alle Orte auf einmal</a>.",
+ "Nahoře u <strong>Osoby</strong> zvolíte, koho mapa ukáže: celý rodokmen, <strong>jen vybranou osobu</strong>, její předky či potomky, nebo skupinu.": "Oben bei <strong>Personen</strong> wählen Sie, wen die Karte zeigt: den gesamten Stammbaum, <strong>nur die gewählte Person</strong>, ihre Vorfahren oder Nachkommen oder eine Gruppe."
 }
