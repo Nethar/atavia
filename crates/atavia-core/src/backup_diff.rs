@@ -148,7 +148,7 @@ fn rows<const N: usize>(
         return Ok(());
     }
     let mut stmt = conn.prepare(&format!("SELECT * FROM {table}"))?;
-    let names: Vec<String> = stmt.column_names().into_iter().map(String::from).collect();
+    let names: Vec<String> = stmt.column_names().map(String::from).collect();
     let keys = keys.map(|k| names.iter().position(|n| n == k));
     let hashed: Vec<(usize, u64)> = names
         .iter()
