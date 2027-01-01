@@ -32,6 +32,7 @@
   --accent-ink: #ffffff; /* text na barvě zvýraznění */
   --hover: color-mix(in srgb, var(--accent) 8%, transparent);
   --selected: color-mix(in srgb, var(--accent) 15%, var(--panel));
+  --link-hover: color-mix(in srgb, var(--accent) 14%, transparent); /* textové akce po najetí myší */
   --header-bg: var(--panel);
   --canvas: var(--bg); /* plocha stromu */
   --canvas-dots: #dbe1ea;
@@ -252,6 +253,9 @@ button {
 }
 /* :where – nulová váha, aby barevná tlačítka komponent zůstala barevná */
 :where(button:hover:not(:disabled)) { background: var(--hover); }
+/* Textové akce bez rámečku (+ Vložit…, + Z rodokmenu…): po najetí podklad kolem celé položky.
+   Přesah dělá stín, takže se nic neposune. */
+button.link:hover:where(:not(:disabled)) { background: var(--link-hover); box-shadow: 0 0 0 0.3rem var(--link-hover); border-radius: 3px; }
 button:disabled { opacity: 0.5; cursor: default; }
 button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); padding: 0.5rem 1rem; }
 button.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 88%, var(--ink)); }

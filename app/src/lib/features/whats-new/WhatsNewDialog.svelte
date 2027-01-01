@@ -67,5 +67,4 @@
   .arrows { display: flex; align-items: center; gap: 0.6rem; margin-right: auto; color: var(--muted); }
   .arrows button { width: 2.2rem; padding-inline: 0; }
   .link { border: none; background: transparent; color: var(--accent); text-decoration: underline; cursor: pointer; }
-  .link:hover { background: transparent; }
 </style>

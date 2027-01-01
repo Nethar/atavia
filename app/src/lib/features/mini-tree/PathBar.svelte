@@ -138,7 +138,6 @@
     text-decoration: var(--link-decoration);
   }
   .rel { font-weight: 600; text-align: left; }
-  .link:hover { background: transparent; text-decoration: underline; }
   .muted { color: var(--muted); }
   .small { font-size: 0.8rem; }
 </style>
