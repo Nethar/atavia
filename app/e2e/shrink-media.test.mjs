@@ -61,6 +61,7 @@ const paste = async (seed) =>
 const types = () =>
   driver.executeScript(`return [...document.querySelectorAll('[aria-modal] tbody tr')].map((r) => r.children[4].textContent.trim().split(' ')[0]).sort().join()`);
 const waitTypes = async (expected) => {
+  await press("Tabulka");
   let last;
   await driver.wait(async () => (last = await types()) === expected, 10000).catch((e) => {
     throw Object.assign(e, { message: `mají být ${expected}, jsou ${last}\n${e.message}` });
@@ -139,7 +140,8 @@ test("na víc souborů se zeptá jednou a odpověď si zapamatuje", async () => 
 test("už vložené obrázky jde zmenšit v celém rodokmenu a vrátit", async () => {
   await driver.executeScript(`localStorage.setItem("atavia.media", JSON.stringify({ shrink: "never" }))`);
   await waitTypes("JPG,JPG,JPG,JPG,PNG");
-  await (await inTop(button("Zmenšit snímky…"))).click();
+  await press("⋯ Další");
+  await press("Zmenšit snímky…");
   // soubor vybraný z disku se sám nezaškrtne
   const others = await inTop(By.xpath(".//label[contains(., 'Jiné obrázky u pramenů')]/input"));
   assert.equal(await others.isSelected(), false);
@@ -155,7 +157,8 @@ test("už vložené obrázky jde zmenšit v celém rodokmenu a vrátit", async (
   await waitTypes("JPG,JPG,JPG,JPG,JPG");
 
   // podruhé už není co zmenšit
-  await (await inTop(button("Zmenšit snímky…"))).click();
+  await press("⋯ Další");
+  await press("Zmenšit snímky…");
   await el(containing("Není co zmenšit"));
   await press("Zavřít");
   await (await inTop(By.css("button.close"))).click();
@@ -195,7 +198,8 @@ test("velké JPG se zmenší, jen když je uživatel zaškrtne", async () => {
   await press("Vložit");
   await waitTypes("JPG");
 
-  await (await inTop(button("Zmenšit snímky…"))).click();
+  await press("⋯ Další");
+  await press("Zmenšit snímky…");
   const large = await inTop(By.xpath(".//label[contains(., 'Velké JPG mimo prameny')]/input"));
   assert.equal(await large.isSelected(), false);
   assert.equal(await (await inTop(button("Zmenšit"))).isEnabled(), false);
@@ -211,7 +215,8 @@ test("velké JPG se zmenší, jen když je uživatel zaškrtne", async () => {
   await press("Zavřít");
 
   // podruhé se nenabídne a původní soubor se pozná
-  await (await inTop(button("Zmenšit snímky…"))).click();
+  await press("⋯ Další");
+  await press("Zmenšit snímky…");
   await el(containing("Není co zmenšit"));
   await press("Zavřít");
   await insert();
