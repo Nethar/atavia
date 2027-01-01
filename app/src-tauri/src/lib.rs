@@ -344,6 +344,7 @@ fn open_tree(
 /// Zálohy rodokmenu (od nejnovější).
 #[tauri::command]
 fn list_backups(path: String, app: tauri::AppHandle) -> Vec<atavia_core::safety::BackupInfo> {
+    features::backup_diff::forget();
     backups_root(&app)
         .map(|root| atavia_core::safety::Backups::new(&root, Path::new(&path)).list())
         .unwrap_or_default()
@@ -1476,6 +1477,7 @@ pub fn run() {
             list_backups,
             restore_backup,
             open_backups_folder,
+            features::backup_diff::backup_diff,
             set_identifier,
             summary_text,
             save_text,
