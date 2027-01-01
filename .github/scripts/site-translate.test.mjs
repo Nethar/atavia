@@ -1,8 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import { runInNewContext } from "node:vm";
-import { LANGS, czech, dictionary, translate, translatePage, withSwitch } from "./site-translate.mjs";
+import { LANGS, czech, dictionary, ownImages, translate, translatePage, withSwitch } from "./site-translate.mjs";
 
 const TAG = /<\/?([a-z]+)[^>]*>/g;
 const tags = (s) => [...s.matchAll(TAG)].map((m) => m[0].replace(/\s(alt|title|aria-label)="[^"]*"/g, "")).sort().join("");
@@ -33,6 +35,40 @@ for (const lang of Object.keys(LANGS)) {
     }
   });
 }
+
+/** Hlavička WebP daných rozměrů. */
+function webp(w, h) {
+  const b = Buffer.alloc(30);
+  b.write("RIFF", 0);
+  b.write("WEBPVP8 ", 8);
+  b.writeUInt16LE(w, 26);
+  b.writeUInt16LE(h, 28);
+  return b;
+}
+
+test("obrázek z programu je v jazyce stránky, jinak s poznámkou, že je z české verze", () => {
+  const root = mkdtempSync(join(tmpdir(), "obrazky-"));
+  for (const [file, data] of [["napoveda/a.webp", webp(800, 400)], ["napoveda/b.webp", webp(800, 400)], ["en/napoveda/a.webp", webp(900, 500)], ["en/sdileni.jpg", ""]]) {
+    mkdirSync(dirname(join(root, file)), { recursive: true });
+    writeFileSync(join(root, file), data);
+  }
+  const fig = (n) => `<figure class="fig"><a href="../img/napoveda/${n}.webp"><img src="../img/napoveda/${n}.webp" width="400" height="200" /></a></figure>`;
+  const own = (html) => ownImages(html, "en", root);
+  assert.equal(own(fig("a")), '<figure class="fig"><a href="../img/en/napoveda/a.webp"><img src="../img/en/napoveda/a.webp" width="450" height="250" /></a></figure>');
+  assert.equal(own(fig("b")), fig("b").replace("</figure>", `<p class="cite">${LANGS.en.czech}</p></figure>`));
+  assert.equal(own(fig("cteni-b")), fig("cteni-b"));
+  assert.equal(own('<meta property="og:image" content="https://atavia.nethar.cz/img/sdileni.jpg" />'), '<meta property="og:image" content="https://atavia.nethar.cz/img/en/sdileni.jpg" />');
+});
+
+test("odkazy na obrázky v přeložených stránkách vedou na existující soubory", () => {
+  const site = new URL("../../site/", import.meta.url).pathname;
+  for (const lang of Object.keys(LANGS)) {
+    for (const [path, html] of translate(lang)) {
+      if (!path.endsWith(".html")) continue;
+      for (const [, url] of html.matchAll(/\s(?:src|href|poster)="([^"#:]*\bimg\/[^"#]+)"/g)) assert.ok(existsSync(join(site, lang, dirname(path), url)), `${lang}/${path}: ${url}`);
+    }
+  }
+});
 
 /** Spustí lang.js na úvodní stránce: kam přesměruje (null = nikam). */
 function visit({ here, languages, stored = null, home = true, userAgent = "" }) {

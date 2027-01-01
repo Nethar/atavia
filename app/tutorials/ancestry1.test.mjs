@@ -7,6 +7,7 @@ import path from "node:path";
 import { By, byText, click, containing, driver, el, exe, gone, Key, modal, settled, useApp } from "../e2e/helpers.mjs";
 import { film, scene, tidy } from "./camera.mjs";
 import { FAMILIES, freshStart, listed, PEOPLE } from "./family.mjs";
+import { data, inLanguage } from "./lang.mjs";
 
 const MONTHS = "JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC".split(" ");
 const place = (value) => {
@@ -30,7 +31,7 @@ const RODX = `<?xml version="1.0" encoding="UTF-8"?>
   const family = FAMILIES.find((f) => f[0] === parents);
   return `<Person><Number>${id}</Number><ID>${id}</ID><FirstName>${given}</FirstName><LastName>${surname}</LastName><Gender>${sex}</Gender><Locked>false</Locked><IsLiving>false</IsLiving>
 <Birth>${place(birth)}</Birth><Death>${place(death)}</Death><Head>false</Head>${family ? `<Father>${family[1]}</Father><Mother>${family[2]}</Mother>` : ""}
-${work ? `<Occupation><Text>${work}</Text><From/><To/></Occupation>` : ""}${NOTES[id] ? `<RegistryText>${NOTES[id].split("\n").map((l) => `<TextLine>${l}</TextLine>`).join("")}</RegistryText>` : ""}<InsertDate/><LastChange/></Person>`;
+${work ? `<Occupation><Text>${data(work)}</Text><From/><To/></Occupation>` : ""}${NOTES[id] ? `<RegistryText>${NOTES[id].split("\n").map((l) => `<TextLine>${l}</TextLine>`).join("")}</RegistryText>` : ""}<InsertDate/><LastChange/></Person>`;
 }).join("\n")}</People>
 <Partnerships>${FAMILIES.map(([, a, b, wedding]) => {
   const [, date, where] = /<Date>(.*)<\/Date><Place>(.*)<\/Place>/.exec(place(wedding));
@@ -43,6 +44,7 @@ const top = (xpath) => By.xpath(`(//*[@aria-modal])[last()]${xpath}`);
 const button = (text) => top(`//button[normalize-space(.)='${text}']`);
 
 useApp({ inlineCard: true });
+inLanguage();
 
 scene("příprava okna", async () => {
   await driver.manage().window().setRect({ width: 1440, height: 900 });
@@ -88,7 +90,7 @@ scene("navod-prechod-matriky", async (name) => {
   cam.poster();
   await cam.hold(2500);
   await cam.say("Převeďte je. Kdyby se výsledek nelíbil, vrátíte ho jedním Zpět.");
-  await cam.click(top("//button[starts-with(normalize-space(.),'Převést ')]"), { after: 300 });
+  await cam.click(top("//button[normalize-space(.)='Převést 6 zápisů']"), { after: 300 });
   await cam.look(top(""));
   await cam.hold(1500);
   await cam.end();

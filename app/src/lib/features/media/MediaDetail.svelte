@@ -55,7 +55,8 @@
     onchanged: (edited: Edited<unknown>) => void;
     onerror: (message: string) => void;
     onselect?: (person: number) => void;
-    onclose: () => void;
+    /** Dostane soubor, u kterého se listování šipkami skončilo. */
+    onclose: (last: number) => void;
   } = $props();
 
   let current = $state(untrack(() => id));
@@ -89,7 +90,7 @@
       if (!keep) form = { kind: m.kind, title: m.title, year: m.year, comment: m.comment };
     } catch (e) {
       onerror(errorText(e));
-      onclose();
+      onclose(current);
     }
   }
   $effect(() => {
@@ -147,7 +148,7 @@
     try {
       // okno se zavře vždy, i když se změna uložit nedala (chybu ukáže hláška)
       await saveForm();
-      onclose();
+      onclose(current);
     } finally {
       closing = false;
     }
@@ -203,7 +204,7 @@
 
   async function unassign(personId: number) {
     await run(() => api.unassign(current, personId));
-    if (person && personId === person.id) onclose();
+    if (person && personId === person.id) onclose(current);
     else await load();
   }
 
@@ -215,7 +216,7 @@
       announceDeleted(what, edited);
       return edited;
     });
-    if (removed !== undefined) onclose();
+    if (removed !== undefined) onclose(current);
   }
 </script>
 

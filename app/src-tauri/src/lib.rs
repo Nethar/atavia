@@ -1584,6 +1584,7 @@ pub fn run() {
             // ── Fotky, dokumenty, soubory a spojování rodokmenů (features/media.rs) ──
             features::media::media_of_person,
             features::media::media_all,
+            features::media::media_persons,
             features::shrink::media_shrink_plan,
             features::shrink::media_shrink_measure,
             features::shrink::media_shrink,
