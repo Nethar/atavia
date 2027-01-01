@@ -2,7 +2,9 @@
 // v preklady/<jazyk>/<stránka>.json jako dvojice „český odstavec“: „překlad“. Klíčem je sám český text,
 // takže když se odstavec změní, jeho překlad přestane platit a ukáže se česky, dokud se nedoplní.
 //
-// Vznikne site/<jazyk>/ (stejné stránky, obrázky a styl se berou o složku výš). Nic se necommituje,
+// Obrázek z programu se vezme ze site/img/<jazyk>/…, když tam je (fotí je app/tutorials/), jinak český s poznámkou.
+//
+// Vznikne site/<jazyk>/ (stejné stránky, ostatní obrázky a styl se berou o složku výš). Nic se necommituje,
 // skládá to workflow Web hned po sestavení české nápovědy.
 //
 // Použití: node .github/scripts/site-translate.mjs [cílová složka webu]   sestaví (výchozí site)
@@ -14,8 +16,13 @@ import { fileURLToPath } from "node:url";
 import { build, load } from "./help-build.mjs";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
-/** Jazyky webu mimo češtinu; název se ukazuje v přepínači. */
-export const LANGS = { sk: { name: "Slovensky", locale: "sk" }, pl: { name: "Polski", locale: "pl" }, de: { name: "Deutsch", locale: "de" }, en: { name: "English", locale: "en" } };
+/** Jazyky webu mimo češtinu; název se ukazuje v přepínači, `czech` je poznámka pod obrázkem, který v jazyce ještě není. */
+export const LANGS = {
+  sk: { name: "Slovensky", locale: "sk", czech: "Obrázok je z českej verzie programu." },
+  pl: { name: "Polski", locale: "pl", czech: "Obraz pochodzi z czeskiej wersji programu." },
+  de: { name: "Deutsch", locale: "de", czech: "Das Bild stammt aus der tschechischen Programmversion." },
+  en: { name: "English", locale: "en", czech: "The picture is from the Czech version of the program." },
+};
 /** Stránky webu, které se překládají; ostatní (seznam změn, statistiky) zůstávají jen česky. */
 export const PAGES = ["index", "funkce", "ukazky", "ancestry1", "stazeni"];
 const SCRIPTS = ["downloads.js", "napoveda.js"];
@@ -163,6 +170,39 @@ function helpSay(say) {
   return own;
 }
 
+// ── obrázky z programu ──
+
+/** Rozměry obrázku WebP (všechny tři druhy zápisu). */
+export function webpSize(b) {
+  const kind = b.toString("latin1", 12, 16);
+  if (kind === "VP8X") return [b.readUIntLE(24, 3) + 1, b.readUIntLE(27, 3) + 1];
+  if (kind === "VP8L") return [(b.readUInt32LE(21) & 0x3fff) + 1, ((b.readUInt32LE(21) >> 14) & 0x3fff) + 1];
+  return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
+}
+const IMG = join(ROOT, "site/img");
+/** Obrázek z programu: ukázky knih a slov z matrik a kreslené postupy jsou ve všech jazycích stejné. */
+const SCREENSHOT = /img\/napoveda\/(?!(?:cteni|kurent|rusky)-)[a-z0-9-]+\.(?:webp|mp4)/;
+
+/** Vymění obrázky za ty v jazyce stránky a pod zbylé napíše, že jsou z české verze. */
+export function ownImages(html, lang, root = IMG) {
+  const own = (file) => existsSync(join(root, lang, file));
+  return html
+    .replace(/<figure\b[\s\S]*?<\/figure>/g, (fig) => {
+      const file = SCREENSHOT.exec(fig)?.[0];
+      return !file || own(file.slice(4)) ? fig : fig.replace("</figure>", `<p class="cite">${LANGS[lang].czech}</p></figure>`);
+    })
+    .replace(/<img\b[^>]*>/g, (tag) => {
+      const file = /\ssrc="[^"]*?img\/([^"]+\.webp)"/.exec(tag)?.[1];
+      const width = /\swidth="(\d+)"/.exec(tag)?.[1];
+      if (!file || !width || !own(file)) return tag;
+      const [w, h] = webpSize(readFileSync(join(root, lang, file)));
+      // stejné zmenšení jako u českého obrázku
+      const scale = width / webpSize(readFileSync(join(root, file)))[0];
+      return tag.replace(/\swidth="\d+"/, ` width="${Math.round(w * scale)}"`).replace(/\sheight="\d+"/, ` height="${Math.round(h * scale)}"`);
+    })
+    .replace(/((?:\s(?:src|href|poster)="(?:\.\.\/)*|content="https:\/\/atavia\.nethar\.cz\/)img\/)([^"]+)"/g, (m, start, file) => (own(file) ? `${start}${lang}/${file}"` : m));
+}
+
 /** Odkazy pro stránku ve složce jazyka: společné soubory jsou o složku výš. */
 function relink(html, path, lang, done) {
   const depth = path.split("/").length - 1;
@@ -209,7 +249,7 @@ export function translate(lang, map = dictionary(lang)) {
     const speak = own.has(path) ? helpSay(say) : say;
     const special = join(ROOT, "preklady", lang, path);
     const html = existsSync(special) ? readFileSync(special, "utf8") : translatePage(page, speak);
-    out.set(path, withSwitch(relink(html.replace('<html lang="cs">', `<html lang="${lang}">`), path, lang, done), path, lang));
+    out.set(path, withSwitch(relink(ownImages(html, lang).replace('<html lang="cs">', `<html lang="${lang}">`), path, lang, done), path, lang));
   }
   out.set("napoveda/hledani.js", own.get("napoveda/hledani.js"));
   for (const f of SCRIPTS) out.set(f, translateScript(readFileSync(join(ROOT, "site", f), "utf8"), map));
