@@ -8,6 +8,7 @@
 #[macro_use]
 pub mod i18n;
 
+pub mod backup_diff;
 pub mod card;
 pub mod changelog;
 pub mod changes;
