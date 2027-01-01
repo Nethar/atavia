@@ -12,6 +12,7 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { driver, el, settled } from "../e2e/helpers.mjs";
+import { caption as translated, data } from "./lang.mjs";
 
 const OUT = process.env.TUTORIAL_OUT ?? "/tmp/atavia-navody";
 export const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -66,7 +67,8 @@ export async function film(name) {
   await snap();
   const cam = {
     /** Titulek nad obrazem; platí do dalšího. Čas na přečtení se počítá z délky textu. */
-    say(text) {
+    say(czech) {
+      const text = translated(czech);
       caption = text;
       add(900 + text.length * 38);
     },
@@ -114,7 +116,7 @@ export async function film(name) {
     },
     /** Píše po písmenech do políčka, ve kterém je kurzor. */
     async type(text) {
-      for (const c of text) {
+      for (const c of data(text)) {
         await driver.actions().sendKeys(c).perform();
         await snap();
         add(90);
@@ -137,7 +139,7 @@ export async function film(name) {
          const at = document.activeElement;
          if (at.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true })))
            document.execCommand("insertText", false, arguments[0]);`,
-        text,
+        data(text),
       );
       await settled();
       await snap();

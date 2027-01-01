@@ -6,6 +6,7 @@ import { ancestorsTree, By, byText, click, containing, driver, el, settled, useA
 import { button, inTop } from "../../e2e/records.mjs";
 import { scene, tidy, wait } from "../camera.mjs";
 import { listed, openFamily } from "../family.mjs";
+import { inLanguage } from "../lang.mjs";
 
 const OUT = process.env.WEB_SHOTS_OUT ?? "/tmp/atavia-web";
 
@@ -49,6 +50,7 @@ const whole = async () => {
 };
 
 useApp({ inlineCard: true });
+inLanguage();
 
 scene("příprava rodokmenu", async () => {
   mkdirSync(OUT, { recursive: true });
