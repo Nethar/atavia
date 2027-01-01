@@ -1,0 +1,3 @@
+Vylepšení: Hlavní osobu webových stránek vyberete dvojklikem na jméno v seznamu, bez tlačítka hotovo.
+Oprava: Ukazatel při ukládání webu se při načítání fotek a snímků pramenů hýbe, dřív zůstával na 0 %, a jde při něm i zrušit.
+Oprava: Okno Webové stránky už nemění velikost, když se dopočítá počet osob a velikost souboru.
