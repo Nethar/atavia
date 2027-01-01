@@ -301,6 +301,19 @@ fn open_tree(
     let is_new = path
         .extension()
         .is_some_and(|e| atavia_core::is_tree_extension(&e.to_string_lossy()));
+    // soubor přímo ze složky záloh: okno nabídne obnovu; zkopírovanému jinam se vrátí obsah fotek
+    if let Some(root) = backups_root(&app).filter(|_| is_new) {
+        use atavia_core::safety::{Backups, is_encrypted, is_writable};
+        if Backups::is_backup_file(&root, &path) {
+            return Err(UiError {
+                code: "backup_file",
+                message: path.display().to_string(),
+            });
+        }
+        if !is_encrypted(&path) && is_writable(&path) {
+            Backups::complete_copy(&root, &path).ok();
+        }
+    }
     let opening = std::time::Instant::now();
     let (tree, report) = if is_new {
         (

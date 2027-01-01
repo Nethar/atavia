@@ -13,6 +13,7 @@
     path,
     tab = $bindable("backups"),
     damaged = false,
+    file,
     changes,
     onrestored,
     onclose,
@@ -21,6 +22,8 @@
     path: string | null;
     tab?: BackupsTab;
     damaged?: boolean;
+    /** Soubor zálohy otevřený přímo ze složky záloh. */
+    file?: string;
     /** Obsah záložky Změny; bez něj okno záložky nemá. */
     changes?: Snippet;
     onrestored: (path: string) => void;
@@ -54,7 +57,7 @@
   {#if changes && shown === "changes"}
     {@render changes()}
   {:else}
-    <BackupsPane {path} {damaged} {onrestored} bind:dir />
+    <BackupsPane {path} {damaged} {file} {onrestored} bind:dir />
   {/if}
   {#snippet footer()}
     {#if shown === "backups" && !isPortable}

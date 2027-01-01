@@ -1,0 +1,1 @@
+Oprava: Soubor otevřený přímo ze složky záloh program nabídne obnovit, aby v něm nechyběly fotky a dál se zálohoval.
