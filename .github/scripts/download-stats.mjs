@@ -90,7 +90,7 @@ async function domainCounts() {
   try {
     const res = await fetch("https://atavia.cz/soubory/pocty.json", { signal: AbortSignal.timeout(20000) });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    return domainAssets(await res.json());
+    return domainAssets((await res.json()).files);
   } catch (e) {
     console.log(`::warning::Počty z vlastní domény se nenačetly: ${e.message}`);
     return [];

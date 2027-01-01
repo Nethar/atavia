@@ -21,10 +21,10 @@ test("odpověď je 301, ostatní požadavky jdou dál", () => {
   assert.equal(onRequest({ request: new Request("https://atavia.cz/funkce"), next: () => "dál" }), "dál");
 });
 
-test("soubory ke stažení a videa procházejí funkcemi", () => {
+test("soubory ke stažení, počítané aktualizace a videa procházejí funkcemi", () => {
   const { include, exclude } = JSON.parse(readFileSync(new URL("../../site/_routes.json", import.meta.url), "utf8"));
   assert.deepEqual(include, ["/*"]);
   const matches = (path) => exclude.some((rule) => new RegExp(`^${rule.replace(/[.]/g, "\\.").replace(/\*/g, ".*")}$`).test(path));
-  for (const p of ["/soubory/verze/Atavia.2_2.1.0_x64-setup.exe", "/soubory/pocty.json", "/soubory/ukazky/nemcova.atavia", "/video/video-tree.mp4", "/napoveda.html"]) assert.equal(matches(p), false, p);
+  for (const p of ["/soubory/verze/Atavia.2_2.1.0_x64-setup.exe", "/soubory/pocty.json", "/update/latest-start.json", "/update/latest-half-hourly.json", "/soubory/ukazky/nemcova.atavia", "/video/video-tree.mp4", "/napoveda.html"]) assert.equal(matches(p), false, p);
   for (const p of ["/img/en/vejir.webp", "/update/latest.json", "/style.css"]) assert.equal(matches(p), true, p);
 });

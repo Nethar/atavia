@@ -400,7 +400,10 @@ jobs:
             # záloha latest.json na vlastní doméně: druhá adresa pro aktualizace
             # (tauri.conf.json, features/updates.rs), kdyby GitHub neodpovídal; její soubory vedou na GitHub
             mkdir -p site/update
-            cp "$RUNNER_TEMP/latest-domena.json" site/update/latest.json
+            # totéž pod názvy, na které se program ptá po spuštění a během práce (počítá je functions/update)
+            for name in latest latest-start latest-half-hourly; do
+              cp "$RUNNER_TEMP/latest-domena.json" "site/update/$name.json"
+            done
             # soubory pro stránku Stažení; s prázdným seznamem si je stránka najde ve vydání na GitHubu
             cp "$RUNNER_TEMP/soubory.json" site/update/soubory.json 2>/dev/null || echo '{"files":[]}' > site/update/soubory.json
             git add -A site/zmeny.html site/update changes

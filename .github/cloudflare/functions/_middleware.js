@@ -2,7 +2,8 @@
 // stejnou stránku (kotvu za # si prohlížeč přenese sám), takže odkazy ze starších verzí programu,
 // z vytvořených webů a z e-mailů platí dál.
 // Aktualizace a soubory ke stažení zůstávají i na staré adrese bez přesměrování, chodí si pro ně starší verze.
-// Které cesty sem vůbec přijdou, určuje site/_routes.json (obrázky, styly a /update/ ne, šetří to denní limit).
+// Které cesty sem vůbec přijdou, určuje site/_routes.json (obrázky, styly a nepočítané soubory
+// aktualizací ne, šetří to denní limit).
 
 const SITE = "atavia.cz";
 const OLD = new Set(["atavia.nethar.cz", "www.atavia.cz"]);
