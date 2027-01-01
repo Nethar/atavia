@@ -458,6 +458,9 @@ fn two_wives_from_another_atavia_file_do_not_share_one_union() {
         &RelativeSource::New(dora()),
     )
     .unwrap();
+    let family = this.person_card(father).unwrap().unwrap().unions[0].family_id;
+    this.update_family(family, atavia_core::UnionKind::Partners, &[])
+        .unwrap();
 
     let mut other = Store::in_memory().unwrap();
     let man = other.create_person(&vit()).unwrap();

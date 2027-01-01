@@ -676,6 +676,64 @@ fn identifiers_are_unique_and_editable() {
     assert_eq!(ident(&s, a), "N-1");
 }
 
+/// Přidaní rodiče jsou manželé, ať se přidají po jednom, přes sourozence nebo přes dítě
+/// s neznámým partnerem; svazek ručně změněný na Partneři doplnění druhého rodiče nezmění.
+#[test]
+fn added_parents_are_married() {
+    fn add(s: &mut Store, of: i64, rel: Relative, name: &str, sex: Sex) -> i64 {
+        let new = RelativeSource::New(person(name, "Novák", sex, ""));
+        s.add_relative(of, rel, &new).unwrap()
+    }
+    let union = |s: &Store, id: i64| {
+        let card = s.person_card(id).unwrap().unwrap();
+        assert_eq!(card.unions.len(), 1);
+        let u = &card.unions[0];
+        (u.family_id, u.kind.clone(), u.partner.is_some())
+    };
+    let mut s = Store::in_memory().unwrap();
+
+    let petr = s
+        .create_person(&person("Petr", "Novák", Sex::Male, "1920"))
+        .unwrap();
+    let father = add(&mut s, petr, Relative::Parent, "Jan", Sex::Male);
+    assert_eq!(union(&s, father).1, "married");
+    let mother = add(&mut s, petr, Relative::Parent, "Marie", Sex::Female);
+    let (_, kind, couple) = union(&s, mother);
+    assert!(kind == "married" && couple);
+
+    // sourozenci bez rodičů, otec doplněný až pak
+    let eva = s
+        .create_person(&person("Eva", "Nováková", Sex::Female, "1920"))
+        .unwrap();
+    add(&mut s, eva, Relative::Sibling, "Karel", Sex::Male);
+    let father = add(&mut s, eva, Relative::Parent, "Josef", Sex::Male);
+    assert_eq!(union(&s, father).1, "married");
+
+    // dítě s neznámým partnerem, matka doplněná na kartě dítěte
+    let top = s
+        .create_person(&person("Adam", "Novák", Sex::Male, "1850"))
+        .unwrap();
+    let child = add(
+        &mut s,
+        top,
+        Relative::Child { family: None },
+        "Filip",
+        Sex::Male,
+    );
+    let mother = add(&mut s, child, Relative::Parent, "Anna", Sex::Female);
+    assert_eq!(union(&s, mother).1, "married");
+
+    // ruční volba zůstane
+    let ota = s
+        .create_person(&person("Ota", "Novák", Sex::Male, "1900"))
+        .unwrap();
+    let mother = add(&mut s, ota, Relative::Parent, "Běta", Sex::Female);
+    let family = union(&s, mother).0;
+    s.update_family(family, UnionKind::Partners, &[]).unwrap();
+    let father = add(&mut s, ota, Relative::Parent, "Václav", Sex::Male);
+    assert_eq!(union(&s, father), (family, "partners".into(), true));
+}
+
 /// Uzamčená osoba (jako v Ancestry 1): údaje a vazby nelze měnit, dokud se neodemkne.
 #[test]
 fn locked_person_is_protected() {
