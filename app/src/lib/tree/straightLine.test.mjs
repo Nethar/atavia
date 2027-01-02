@@ -8,7 +8,7 @@ registerHooks({
     id === "./util" ? { url: "data:text/javascript,export const shownYear = () => null;", shortCircuit: true } : next(/^\.\.?\//.test(id) && !/\.\w+$/.test(id) ? `${id}.ts` : id, ctx),
 });
 const { layoutTree } = await import("../treeLayout.ts");
-const { snapStart, groupShifts } = await import("./straightLine.ts");
+const { snapStart, groupShifts, stick, stickPoints } = await import("./straightLine.ts");
 
 /** `families`: [partner1, partner2, děti]; `widths`: šířky boxů podle čísla osoby. */
 const make = (widths, families, root = 1, more = {}) => {
@@ -78,4 +78,16 @@ test("děti dvou svazků na sebe nenajedou", () => {
   assert.deepEqual(groupShifts([g(80, 0, 100, 50), g(168, 118, 218, 168)], 0, 218, 18), [0, 0]);
   // druhé uhne vpravo a první se za ním vejde
   assert.deepEqual(groupShifts([g(80, 0, 100, 50), g(198, 118, 218, 168)], 0, 260, 18), [30, 30]);
+});
+
+test("tažené dítě se přichytí přesně pod čáru od rodičů", () => {
+  const lines = [{ from: 100.5, parents: ["a", "b"], kids: [{ key: "c", x: 60 }, { key: "d", x: 150 }] }];
+  const points = (...keys) => stickPoints(lines, (k) => keys.includes(k), keys[0]);
+  assert.deepEqual(points("c"), [40.5]);
+  assert.equal(stick(points("c"), 35, 12), 40.5);
+  assert.equal(stick(points("c"), 20, 12), undefined);
+  // box, za který se táhne, má přednost
+  assert.deepEqual(points("d", "c"), [-49.5, 40.5]);
+  // s rodičem se posouvá i čára, takže se není k čemu přichytit
+  assert.deepEqual(points("c", "a"), []);
 });

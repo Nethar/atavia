@@ -55,3 +55,28 @@ export function groupShifts(groups: KidRow[], lo: number, hi: number, gap: numbe
   }
   return out;
 }
+
+/** Čára od rodičů k dětem na ploše: kde začíná a kde jsou středy boxů dětí. */
+export interface ChildLine {
+  from: number;
+  parents: string[];
+  kids: { key: string; x: number }[];
+}
+
+/**
+ * Kam se dají přichytit přesouvané boxy: posuny, po kterých stojí některé z přesouvaných dětí
+ * přesně pod začátkem čáry od rodičů. Rodiče se přitom hýbat nesmí. Box, za který se táhne, je první.
+ */
+export function stickPoints(lines: ChildLine[], moving: (key: string) => boolean, grabbed?: string): number[] {
+  const out: number[] = [];
+  for (const l of lines) {
+    if (l.parents.some(moving)) continue;
+    for (const k of l.kids) if (moving(k.key)) out[k.key === grabbed ? "unshift" : "push"](l.from - k.x);
+  }
+  return out;
+}
+
+/** Posun přichycený k prvnímu bodu v dosahu, nebo undefined. */
+export function stick(points: number[], dx: number, reach: number): number | undefined {
+  return points.find((p) => Math.abs(p - dx) < reach);
+}
