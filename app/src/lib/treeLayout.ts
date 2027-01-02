@@ -10,7 +10,7 @@ import type { TreeFont } from "./features/tree-font/fonts.svelte";
 import type { FactRow, LegendParts } from "./features/evidence/rows";
 import type { PersonRef, TreeFamily, TreeGraph } from "./types";
 import { childBars } from "./tree/childBars";
-import { groupShifts, NEAR, snapStart, wantedShift, type KidRow } from "./tree/straightLine";
+import { groupShifts, NEAR, snapStart, wantedShift, type ChildLine, type KidRow } from "./tree/straightLine";
 import { shownYear } from "./util";
 
 export const BOX_W = 176;
@@ -221,6 +221,8 @@ export interface Layout {
   height: number;
   minX: number;
   minY: number;
+  /** Odkud vedou čáry od rodičů k dětem (jen Moje stromy, pro přichycení taženého boxu). */
+  childLines?: ChildLine[];
   /** Rozměry boxu osoby (výchozí BOX_W × BOX_H). */
   boxW?: number;
   boxH?: number;

@@ -152,3 +152,30 @@ test("s „Co je doložené“ upravit rozložení nejde a nabídka řekne proč
   await click(By.xpath('//button[@role="menuitem"][contains(., "Eva Zkušební, předci")]'));
   await el(By.css(".views svg g.comment"));
 });
+
+test("box dítěte se při tažení přichytí pod čáru od rodičů", async () => {
+  await new Promise((r) => setTimeout(r, 1000));
+  /** Odchylka středu Marie od středu spojnice jejích rodičů a měřítko plochy. */
+  const off = async () => {
+    const list = await shapes();
+    const [josef, anna, marie] = ["Josef", "Anna", "Marie"].map((n) => list.find((s) => s.text.includes(n)));
+    return marie.x + marie.w / 2 - (josef.x + josef.w + anna.x) / 2;
+  };
+  const scale = await driver.executeScript("const r = document.querySelector('.views svg g.node rect.box'); return r.getBoundingClientRect().width / r.width.baseVal.value;");
+  const drag = async (to) => {
+    const m = (await shapes()).find((s) => s.text.includes("Marie"));
+    const [x, y] = [Math.round(m.x + m.w / 2), Math.round(m.y + m.h / 2)];
+    const by = Math.round(to - (await off()));
+    await driver.actions().move({ x, y }).press().move({ x: x + 15, y: y + 20 }).move({ x: x + by, y: y + 20 }).perform();
+  };
+
+  // asi 7 bodů vedle: rovně stojí už během tažení a zůstane tak
+  await drag(7 * scale);
+  assert.ok(Math.abs(await off()) < 0.6, `při tažení ${await off()}`);
+  await driver.actions().release().perform();
+  assert.ok(Math.abs(await off()) < 0.6, `po puštění ${await off()}`);
+  // dál stranou se nepřichytí
+  await drag(40 * scale);
+  await driver.actions().release().perform();
+  assert.ok((await off()) > 25 * scale, `stranou ${await off()}`);
+});

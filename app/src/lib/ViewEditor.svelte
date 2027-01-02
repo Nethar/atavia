@@ -63,6 +63,7 @@
     bendValue,
     GAP_X,
     GAP_Y,
+    GRID,
     freeSpot,
     layoutComment,
     nearestFreeSpot,
@@ -75,6 +76,7 @@
     type ManualShape,
     type ViewData,
   } from "./viewLayout";
+  import { stick, stickPoints } from "./tree/straightLine";
   import type { PersonDropDetail } from "./personDrag";
   import type { Edited, PersonCard, PersonSummary, SavedView, TreeGraph, UiError, ViewInfo } from "./types";
   import { errorText } from "$lib/util";
@@ -428,9 +430,11 @@
   type Drag =
     | { kind: "pan"; x: number; y: number; tx: number; ty: number; moved: boolean }
     | { kind: "select"; x0: number; y0: number; x1: number; y1: number; moved: boolean; base: Set<string> }
-    | { kind: "items"; x: number; y: number; orig: Map<string, [number, number]>; moved: boolean; key: string; shift: boolean }
+    | { kind: "items"; x: number; y: number; orig: Map<string, [number, number]>; moved: boolean; key: string; shift: boolean; points: number[]; stuck: boolean }
     | { kind: "bend"; x: number; y: number; handle: BendHandle; moved: boolean };
   let drag = $state<Drag | null>(null);
+  /** Jak blízko pod čáru od rodičů stačí box dítěte přetáhnout, aby se přichytil přesně pod ni. */
+  const STICK = 10;
 
   function items(): { key: string; x: number; y: number }[] {
     return data ? [...data.boxes, ...data.comments] : [];
@@ -465,7 +469,7 @@
     selection = sel;
     const orig = new Map<string, [number, number]>();
     for (const it of items()) if (sel.has(it.key)) orig.set(it.key, [it.x, it.y]);
-    drag = { kind: "items", x: e.clientX, y: e.clientY, orig, moved: false, key, shift: e.shiftKey };
+    drag = { kind: "items", x: e.clientX, y: e.clientY, orig, moved: false, key, shift: e.shiftKey, points: stickPoints(rawLayout?.childLines ?? [], (k) => orig.has(k), key), stuck: false };
   }
 
   /** Tažení úchytu zlomu čáry (svislý úsek mezi partnery, vodorovná čára k dětem). */
@@ -520,10 +524,12 @@
       tx = drag.tx + dx;
       ty = drag.ty + dy;
     } else {
+      const to = stick(drag.points, dx / scale, STICK);
+      drag.stuck = to !== undefined;
       for (const it of items()) {
         const o = drag.orig.get(it.key);
         if (!o) continue;
-        it.x = o[0] + dx / scale;
+        it.x = o[0] + (to ?? dx / scale);
         it.y = o[1] + dy / scale;
       }
     }
@@ -539,9 +545,12 @@
     }
     if (d.kind === "items" && data) {
       if (d.moved) {
+        // na mřížku se srovná box, za který se táhlo; ostatní drží své místo vůči němu
+        const held = items().find((it) => it.key === d.key);
+        const [sx, sy] = held ? [d.stuck ? 0 : snap(held.x) - held.x, snap(held.y) - held.y] : [0, 0];
         for (const it of items()) if (d.orig.has(it.key)) {
-          it.x = snap(it.x);
-          it.y = snap(it.y);
+          it.x += sx;
+          it.y += sy;
         }
         drag = null;
         commit();
@@ -1005,9 +1014,14 @@
       if (!selectedBoxes.length && !selectedComments.length) return;
       const d = e.shiftKey ? 40 : 8;
       const [dx, dy] = { ArrowLeft: [-d, 0], ArrowRight: [d, 0], ArrowUp: [0, -d], ArrowDown: [0, d] }[e.key] ?? [0, 0];
-      for (const it of items()) if (selection.has(it.key)) {
-        it.x = snap(it.x + dx);
-        it.y = snap(it.y + dy);
+      const moving = items().filter((it) => selection.has(it.key));
+      // srovná se jen směr, kterým se posouvá, aby dítě nesjelo z čáry od rodičů
+      let sx = dx ? snap(moving[0].x + dx) - moving[0].x : 0;
+      const sy = dy ? snap(moving[0].y + dy) - moving[0].y : 0;
+      if (dx) sx = stick(stickPoints(rawLayout?.childLines ?? [], (k) => selection.has(k)), sx, GRID / 2) ?? sx;
+      for (const it of moving) {
+        it.x += sx;
+        it.y += sy;
       }
       clearTimeout(arrowTimer);
       arrowTimer = setTimeout(() => commit(), 400);

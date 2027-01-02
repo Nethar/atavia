@@ -1,0 +1,1 @@
+Vylepšení: V upraveném rozložení stromu se box dítěte při přetažení přichytí přesně pod čáru od rodičů, takže čára vede rovně.

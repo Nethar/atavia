@@ -5,7 +5,7 @@ import { t } from "./i18n";
 import { BADGE_R, BOX_H as DEFAULT_H, BOX_W as DEFAULT_W, farUnionLine, inUnionOrder, unionColor, unionDash, type BendHandle, type Edge, type Layout, type LayoutComment, type NodeBox } from "./treeLayout";
 import type { TreeFamily, TreeGraph } from "./types";
 import { childBars } from "./tree/childBars";
-import { snapStart } from "./tree/straightLine";
+import { snapStart, type ChildLine } from "./tree/straightLine";
 import { fatherSpots, moveComments, type Keyed, type Rect } from "./viewComments";
 
 /**
@@ -305,6 +305,7 @@ export function viewLayout(data: ViewData, graph: TreeGraph | null, style?: BoxS
     for (const n of nodes) n.gen = level.get(n.person.id);
   }
   const edges: Edge[] = [];
+  const childLines: ChildLine[] = [];
   /** Čáry k dětem se společnou výškou, které se kreslí až po všech svazcích (aby u jedné osoby nesplynuly). */
   const forks: Fork[] = [];
   const straight = data.options.lines === "straight";
@@ -389,6 +390,7 @@ export function viewLayout(data: ViewData, graph: TreeGraph | null, style?: BoxS
     }
     if (!kids.length) continue;
     const tops = kids.map((k) => [k.x + W(k) / 2, k.y] as const);
+    childLines.push({ from: ox, parents: parents.map((p) => p.key), kids: kids.map((k, i) => ({ key: k.key, x: tops[i][0] })) });
     ox = snapStart(ox, tops.map((t) => t[0]));
     if (straight) {
       let d = "";
@@ -435,7 +437,7 @@ export function viewLayout(data: ViewData, graph: TreeGraph | null, style?: BoxS
     maxX = BOX_W;
     maxY = BOX_H;
   }
-  return { nodes, edges, comments, minX, minY, width: maxX - minX, height: maxY - minY, boxW: BOX_W, boxH: BOX_H };
+  return { nodes, edges, comments, childLines, minX, minY, width: maxX - minX, height: maxY - minY, boxW: BOX_W, boxH: BOX_H };
 }
 
 /** Úchyt zlomu ručně přidané čáry: klíč `m:<čára>`, hodnota je přímo souřadnice zlomu. */
