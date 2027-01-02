@@ -1,0 +1,50 @@
+name: Zkouška
+on: { push: { branches: [claude/zkouska-vydani] } }
+permissions: { contents: write }
+jobs:
+  mac:
+    runs-on: ubuntu-latest
+    strategy: { matrix: { kind: [x] } }
+    outputs:
+      ready: ${{ steps.upload.outcome == 'success' }}
+      none: ${{ steps.none.outputs.ready }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: none
+        continue-on-error: true
+        env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+        run: node .github/scripts/mac-release.mjs take "$RUNNER_TEMP/zadne"
+      - env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+        run: node .github/scripts/zk.mjs
+      - id: take
+        continue-on-error: true
+        env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+        run: node .github/scripts/mac-release.mjs take "$RUNNER_TEMP/mac"
+      - id: upload
+        if: steps.take.outputs.ready == 'true'
+        continue-on-error: true
+        run: ls -l "$RUNNER_TEMP"/mac/*
+      - if: always()
+        env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+        run: node .github/scripts/mac-release.mjs clean
+  prevzato:
+    needs: mac
+    if: ${{ !cancelled() && needs.mac.outputs.ready != 'true' }}
+    strategy: { matrix: { include: [{ name: a }] } }
+    runs-on: ubuntu-latest
+    steps: &s
+      - run: echo "${{ matrix.name }}"
+  nahradni:
+    needs: mac
+    if: ${{ !cancelled() && needs.mac.outputs.none != 'true' }}
+    strategy: { matrix: { include: [{ name: b }] } }
+    runs-on: ubuntu-latest
+    steps: *s
+  finish:
+    needs: [mac, prevzato, nahradni]
+    if: >-
+      ${{ !cancelled() && needs.nahradni.result == 'success' &&
+      (needs.prevzato.result == 'success' || (needs.prevzato.result == 'skipped' && needs.mac.outputs.ready == 'true')) }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo ok
