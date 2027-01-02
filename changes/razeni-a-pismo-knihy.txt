@@ -1,0 +1,2 @@
+Vylepšení: Panel Řazení seznamu nad seznamem osob se zavře i křížkem v rohu, klávesou Esc nebo kliknutím mimo něj.
+Vylepšení: Kniha rodu a Životopis v PDF mají větší písmo, text má 10 bodů místo 7,5 a úměrně se zvětšily i nadpisy a poznámky. Kniha má proto víc stran.

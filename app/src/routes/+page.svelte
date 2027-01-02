@@ -68,6 +68,7 @@
   import type { AppApi, Feature } from "$lib/features/types";
   import TreeView from "$lib/TreeView.svelte";
   import FullTreeClose from "$lib/features/full-tree/CloseButton.svelte";
+  import { dismiss } from "$lib/features/list-menu/dismiss";
   import { escapeTaken, fullTree } from "$lib/features/full-tree/state.svelte";
   import ViewEditor from "$lib/ViewEditor.svelte";
   import { personDrag } from "$lib/personDrag";
@@ -1414,8 +1415,11 @@
           </button>
         </div>
         {#if listMenu}
-          <div class="list-menu small">
-            <div class="menu-head">{t().list.sortTitle}</div>
+          <div class="list-menu small" use:dismiss={{ onclose: () => (listMenu = false), opener: ".sort-button" }}>
+            <div class="menu-head first">
+              {t().list.sortTitle}
+              <button class="close" onclick={() => (listMenu = false)} aria-label={t().common.close} title={t().common.close}>✕</button>
+            </div>
             {#each SORTS as s (s.id)}
               <button
                 class="sort-option"
@@ -1736,6 +1740,8 @@
   .list-tools .spacer { flex: 1; }
   .sort-button { font-size: 0.8rem; padding: 0.1rem 0.5rem; border: 1px solid var(--border); background: transparent; border-radius: var(--radius); white-space: nowrap; }
   .menu-head { font-weight: 600; color: var(--muted); margin-top: 0.25rem; }
+  .menu-head.first { display: flex; align-items: center; justify-content: space-between; margin-top: 0; }
+  .menu-head .close { border: none; background: transparent; font-size: 1rem; line-height: 1; padding: 0.2rem 0.4rem; margin-right: -0.4rem; color: var(--muted); }
   .sort-option { text-align: left; border: none; background: transparent; padding: 0.15rem 0.3rem; border-radius: var(--radius); display: flex; justify-content: space-between; color: inherit; }
   .sort-option:hover { background: var(--hover); }
   .sort-option.on { color: var(--accent); font-weight: 600; }

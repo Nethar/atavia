@@ -319,8 +319,9 @@ impl Store {
         for id in people {
             let card = &cards[id];
             for u in &card.unions {
-                // u partnerů bez svatby pramen svatby nechybí
-                let wedding = u.kind != "partners" || u.events.iter().any(|e| e.kind == "marriage");
+                // u partnerů bez svatby pramen svatby nechybí, stejně když druhý z páru není známý
+                let wedding = (u.kind != "partners" && u.partner.is_some())
+                    || u.events.iter().any(|e| e.kind == "marriage");
                 if !wedding || !seen.insert(u.family_id) {
                     continue;
                 }

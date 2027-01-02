@@ -28,9 +28,14 @@ test("vyplněná svatba změní partnery na manželství a vymazaná zpět", asy
     await (await inModal(byText("Přidat", "button"))).click();
     await gone(By.css("[aria-modal]"));
   }
-  // noví rodiče jsou partneři; svazek se upravuje na kartě jednoho z nich
+  // noví rodiče jsou manželé; svazek se upravuje na kartě jednoho z nich
   await click(By.xpath("//button[contains(concat(' ',@class,' '),' chip ')][contains(., 'Karel')]"));
   await el(containing("Karel", "h1"));
+  await label("Manželství");
+  await openUnion();
+  await kindIs("married");
+  await pick("partners");
+  await close();
   await label("Partneři");
 
   // samotné otevření okna nikoho nesezdá

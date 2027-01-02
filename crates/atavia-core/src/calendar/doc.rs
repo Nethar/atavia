@@ -26,6 +26,8 @@ const MARGIN: f32 = 48.0;
 const FOOTER: f32 = 26.0;
 const LINE: f32 = 1.35;
 const PAD: f32 = 4.0;
+/// Kolikrát je větší písmo textu ke čtení (`PdfDocument::reading`): z 10 px (7,5 bodu) na 10 bodů.
+const READING: f32 = 4.0 / 3.0;
 /// Velikost písma menšího nadpisu a poznámky.
 const SUBHEADING: f32 = 10.5;
 const SUBHEADING_GAP: f32 = 5.0;
@@ -140,6 +142,8 @@ pub struct PdfDocument {
     pub title: String,
     pub subtitle: String,
     pub landscape: bool,
+    /// Souvislý text ke čtení (kniha, životopis): větší písmo než v tabulkách a přehledech.
+    pub reading: bool,
     pub blocks: Vec<Block>,
     /// Obrázky, které nejsou celým médiem (označená část snímku): v blocích a v SVG mají
     /// záporné číslo, tady je, z čeho se vyrobí.
@@ -285,9 +289,15 @@ struct Page {
     body: String,
 }
 
+fn scaled(size: f32, zoom: f32) -> f32 {
+    (size * zoom * 10.0).round() / 10.0
+}
+
 struct Layout {
     w: f32,
     h: f32,
+    /// Zvětšení písma a mezer mezi řádky a odstavci.
+    zoom: f32,
     pages: Vec<Page>,
     y: f32,
     /// Obrázek vpravo, který text obtéká.
@@ -309,6 +319,10 @@ struct Float {
 impl Layout {
     fn content_w(&self) -> f32 {
         self.w - 2.0 * MARGIN
+    }
+    /// Velikost písma nebo mezery po zvětšení, na desetiny pixelu.
+    fn px(&self, size: f32) -> f32 {
+        scaled(size, self.zoom)
     }
     fn bottom(&self) -> f32 {
         self.h - MARGIN - FOOTER
@@ -389,8 +403,8 @@ impl Layout {
     }
 
     fn table(&mut self, columns: &[Column], rows: &[Vec<String>]) {
-        const SIZE: f32 = 9.0;
-        let lh = SIZE * LINE;
+        let size = self.px(9.0);
+        let lh = size * LINE;
         let total: f32 = columns.iter().map(|c| c.width.max(0.01)).sum();
         let widths: Vec<f32> = columns
             .iter()
@@ -400,7 +414,7 @@ impl Layout {
             let lines: Vec<Vec<String>> = columns
                 .iter()
                 .zip(&widths)
-                .map(|(c, w)| wrap(&c.title, w - 2.0 * PAD, SIZE, true))
+                .map(|(c, w)| wrap(&c.title, w - 2.0 * PAD, size, true))
                 .collect();
             let n = lines.iter().map(Vec::len).max().unwrap_or(1) as f32;
             let h = n * lh + 2.0 * PAD;
@@ -411,7 +425,7 @@ impl Layout {
                 for (i, line) in ls.iter().enumerate() {
                     let tx = if c.right { x + w - PAD } else { x + PAD };
                     let top = l.y + PAD + i as f32 * lh;
-                    l.text(tx, top, line, SIZE, true, "#222", c.right);
+                    l.text(tx, top, line, size, true, "#222", c.right);
                 }
                 x += w;
             }
@@ -431,7 +445,7 @@ impl Layout {
                     wrap(
                         row.get(i).map(String::as_str).unwrap_or(""),
                         w - 2.0 * PAD,
-                        SIZE,
+                        size,
                         false,
                     )
                 })
@@ -451,7 +465,7 @@ impl Layout {
                     for (i, line) in ls.iter().skip(from).take(most).enumerate() {
                         let tx = if c.right { x + w - PAD } else { x + PAD };
                         let top = self.y + PAD / 2.0 + i as f32 * lh;
-                        self.text(tx, top, line, SIZE, false, "#111", c.right);
+                        self.text(tx, top, line, size, false, "#111", c.right);
                     }
                     x += w;
                 }
@@ -494,12 +508,13 @@ impl Layout {
     }
 
     fn subheading(&mut self, text: &str) {
-        self.ensure(3.0 * SUBHEADING * LINE);
+        let size = self.px(SUBHEADING);
+        self.ensure(3.0 * size * LINE);
         if self.y > MARGIN + 0.5 {
-            self.y += SUBHEADING_GAP;
+            self.y += self.px(SUBHEADING_GAP);
         }
-        self.paragraph(text, SUBHEADING, true, "#1d3b5a");
-        self.y += 3.0;
+        self.paragraph(text, size, true, "#1d3b5a");
+        self.y += self.px(3.0);
     }
 
     fn scan(
@@ -511,15 +526,16 @@ impl Layout {
         frame: Option<ImageFrame>,
     ) {
         let full = self.content_w();
+        let note = self.px(NOTE);
         let lines = |text: &str, size: f32, bold: bool| {
             wrap(text, full, size, bold).len() as f32 * size * LINE
         };
         let above = if title.is_empty() {
             0.0
         } else {
-            lines(title, SUBHEADING, true) + 3.0 + SUBHEADING_GAP
+            lines(title, self.px(SUBHEADING), true) + self.px(3.0) + self.px(SUBHEADING_GAP)
         };
-        let below = 4.0 + caption.iter().map(|c| lines(c, NOTE, false)).sum::<f32>();
+        let below = 4.0 + caption.iter().map(|c| lines(c, note, false)).sum::<f32>();
         // hodně dlouhý popis obrázek nezmenší pod půl stránky, raději přeteče na další
         let page = self.bottom() - MARGIN;
         let room = (page - above - below).max(page / 2.0);
@@ -547,24 +563,24 @@ impl Layout {
         }
         self.y += h + 4.0;
         for line in caption {
-            self.paragraph(line, NOTE, false, "#666");
+            self.paragraph(line, note, false, "#666");
         }
     }
 
     fn bars(&mut self, bars: &[Bar], max: Option<f64>) {
-        const SIZE: f32 = 9.0;
-        let h = SIZE * LINE + 3.0;
+        let size = self.px(9.0);
+        let h = size * LINE + 3.0;
         let max = max.unwrap_or_else(|| bars.iter().map(|b| b.value).fold(0.0, f64::max));
         let label_w = self.content_w() * 0.3;
-        let value_w = 70.0;
+        let value_w = self.px(70.0);
         let bar_w = self.content_w() - label_w - value_w;
         for b in bars {
             self.ensure(h);
-            let label = wrap(&b.label, label_w - PAD, SIZE, false)
+            let label = wrap(&b.label, label_w - PAD, size, false)
                 .into_iter()
                 .next()
                 .unwrap_or_default();
-            self.text(MARGIN, self.y + 1.0, &label, SIZE, false, "#111", false);
+            self.text(MARGIN, self.y + 1.0, &label, size, false, "#111", false);
             let w = if max > 0.0 {
                 (b.value / max) as f32 * bar_w
             } else {
@@ -583,7 +599,7 @@ impl Layout {
                 MARGIN + label_w + bar_w + value_w,
                 self.y + 1.0,
                 &b.text,
-                SIZE,
+                size,
                 false,
                 "#333",
                 true,
@@ -598,12 +614,12 @@ const HEADING: f32 = 13.0 * LINE + 4.0;
 const SECTION: f32 = 22.0 * LINE + 8.0;
 
 /// Kolik místa potřebuje začátek dalších bloků, aby nadpis nezůstal sám na konci stránky.
-fn need(next: &[Block]) -> f32 {
+fn need(next: &[Block], zoom: f32) -> f32 {
     match next.first() {
-        Some(Block::Anchor { .. }) => need(&next[1..]),
-        Some(Block::Heading { .. }) => 8.0 + HEADING + need(&next[1..]),
-        Some(Block::Table { .. }) => 9.0 * LINE * 3.0 + 4.0 * PAD,
-        Some(Block::Bars { .. }) | Some(Block::Text { .. }) => 9.0 * LINE * 2.0,
+        Some(Block::Anchor { .. }) => need(&next[1..], zoom),
+        Some(Block::Heading { .. }) => (8.0 + HEADING) * zoom + need(&next[1..], zoom),
+        Some(Block::Table { .. }) => 9.0 * LINE * 3.0 * zoom + 4.0 * PAD,
+        Some(Block::Bars { .. }) | Some(Block::Text { .. }) => 9.0 * LINE * 2.0 * zoom,
         Some(Block::Photos { size, .. }) => size + 8.0,
         Some(Block::Portrait { height, .. }) => *height,
         _ => 0.0,
@@ -623,9 +639,12 @@ pub fn layout_beginning(doc: &PdfDocument) -> Vec<String> {
 
 fn layout(doc: &PdfDocument, whole: bool) -> Vec<String> {
     let (w, h) = if doc.landscape { (A4.1, A4.0) } else { A4 };
+    let zoom = if doc.reading { READING } else { 1.0 };
+    let px = |size: f32| scaled(size, zoom);
     let mut l = Layout {
         w,
         h,
+        zoom,
         pages: Vec::new(),
         y: MARGIN,
         float: None,
@@ -635,13 +654,13 @@ fn layout(doc: &PdfDocument, whole: bool) -> Vec<String> {
     };
     l.new_page();
     if !doc.title.is_empty() {
-        l.paragraph(&doc.title, 18.0, true, "#111");
+        l.paragraph(&doc.title, px(18.0), true, "#111");
     }
     if !doc.subtitle.is_empty() {
-        l.paragraph(&doc.subtitle, 10.0, false, "#666");
+        l.paragraph(&doc.subtitle, px(10.0), false, "#666");
     }
     if !doc.title.is_empty() || !doc.subtitle.is_empty() {
-        l.y += 10.0;
+        l.y += px(10.0);
     }
     for (i, b) in doc.blocks.iter().enumerate() {
         let rest = &doc.blocks[i + 1..];
@@ -650,24 +669,24 @@ fn layout(doc: &PdfDocument, whole: bool) -> Vec<String> {
         }
         match b {
             Block::Heading { text } => {
-                l.y += if l.y > MARGIN + 1.0 { 8.0 } else { 0.0 };
-                l.ensure(HEADING + need(rest));
+                l.y += if l.y > MARGIN + 1.0 { px(8.0) } else { 0.0 };
+                l.ensure(HEADING * zoom + need(rest, zoom));
                 if let Some(id) = l.anchor.take() {
                     l.anchors.insert(id, l.pages.len());
                 }
-                l.paragraph(text, 13.0, true, "#1d3b5a");
-                l.y += 3.0;
+                l.paragraph(text, px(13.0), true, "#1d3b5a");
+                l.y += px(3.0);
             }
-            Block::Text { text } => l.paragraph(text, 10.0, false, "#111"),
-            Block::Note { text } => l.paragraph(text, NOTE, false, "#666"),
-            Block::Gap => l.y += 8.0,
+            Block::Text { text } => l.paragraph(text, px(10.0), false, "#111"),
+            Block::Note { text } => l.paragraph(text, px(NOTE), false, "#666"),
+            Block::Gap => l.y += px(8.0),
             Block::Table { columns, rows } => {
                 l.table(columns, rows);
-                l.y += 6.0;
+                l.y += px(6.0);
             }
             Block::Bars { bars, max } => {
                 l.bars(bars, *max);
-                l.y += 6.0;
+                l.y += px(6.0);
             }
             Block::Photos { media, size } => l.photos(media, *size),
             Block::Portrait {
@@ -690,16 +709,16 @@ fn layout(doc: &PdfDocument, whole: bool) -> Vec<String> {
                 }
                 let page = l.scan_pages.get(media).map(usize::to_string);
                 let text = text.replace("{page}", page.as_deref().unwrap_or("?"));
-                l.paragraph(&text, NOTE, false, "#666");
+                l.paragraph(&text, px(NOTE), false, "#666");
             }
             Block::Anchor { id } => l.anchor = Some(*id),
             Block::Section { text } => {
-                l.y += if l.y > MARGIN + 1.0 { 16.0 } else { 0.0 };
-                l.ensure(SECTION + need(rest));
-                l.paragraph(text, 22.0, true, "#1d3b5a");
+                l.y += if l.y > MARGIN + 1.0 { px(16.0) } else { 0.0 };
+                l.ensure(SECTION * zoom + need(rest, zoom));
+                l.paragraph(text, px(22.0), true, "#1d3b5a");
                 let (y, w) = (l.y + 2.0, l.content_w());
                 l.rect(MARGIN, y, w, 0.8, "#c3cdd6");
-                l.y += 8.0;
+                l.y += px(8.0);
             }
             Block::PageBreak => {
                 if l.y > MARGIN + 0.5 {
@@ -713,18 +732,18 @@ fn layout(doc: &PdfDocument, whole: bool) -> Vec<String> {
         .iter()
         .enumerate()
         .map(|(i, p)| {
-            let fy = h - MARGIN - 10.0;
+            let (fy, small) = (h - MARGIN - 10.0, px(8.0));
             let number = if whole {
                 tr!("pdf.page_of", page = i + 1, total = total)
             } else {
                 (i + 1).to_string()
             };
             format!(
-                r##"<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" font-family="{FONT_FAMILY}"><rect width="{w}" height="{h}" fill="#fff"/>{}<line x1="{MARGIN}" y1="{:.1}" x2="{:.1}" y2="{:.1}" stroke="#ccc" stroke-width="0.6"/><text x="{MARGIN}" y="{fy:.1}" font-size="8" fill="#888">{}</text><text x="{:.1}" y="{fy:.1}" font-size="8" fill="#888" text-anchor="end">{}</text></svg>"##,
+                r##"<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" font-family="{FONT_FAMILY}"><rect width="{w}" height="{h}" fill="#fff"/>{}<line x1="{MARGIN}" y1="{:.1}" x2="{:.1}" y2="{:.1}" stroke="#ccc" stroke-width="0.6"/><text x="{MARGIN}" y="{fy:.1}" font-size="{small}" fill="#888">{}</text><text x="{:.1}" y="{fy:.1}" font-size="{small}" fill="#888" text-anchor="end">{}</text></svg>"##,
                 resolve_marks(&p.body, &l.anchors, if whole { "?" } else { "…" }),
-                fy - 11.0,
+                fy - px(11.0),
                 w - MARGIN,
-                fy - 11.0,
+                fy - px(11.0),
                 esc(&doc.title),
                 w - MARGIN,
                 esc(&number),
@@ -986,5 +1005,43 @@ mod tests {
         assert!(pages.iter().all(|p| p.contains(">Jméno<")));
         let pdf = document_pdf(&doc).unwrap();
         assert!(pdf.starts_with(b"%PDF"));
+    }
+
+    #[test]
+    fn reading_text_is_ten_points() {
+        let doc = |reading| PdfDocument {
+            title: "Kniha".into(),
+            reading,
+            blocks: vec![
+                Block::Heading {
+                    text: "Osoba".into(),
+                },
+                Block::Text {
+                    text: "slovo ".repeat(900),
+                },
+                Block::Note {
+                    text: "poznámka".into(),
+                },
+            ],
+            ..Default::default()
+        };
+        // přehledy a tabulky zůstávají, jak byly
+        let small = layout_pages(&doc(false));
+        assert!(small[0].contains(r#"font-size="10""#) && small.len() == 1);
+        let pages = layout_pages(&doc(true));
+        let all = pages.concat();
+        // 13,3 px = 10 bodů, nadpis 13 bodů, poznámka 8,5 bodu
+        for size in ["13.3", "17.3", "11.3"] {
+            assert!(all.contains(&format!(r#"font-size="{size}""#)), "{size}");
+        }
+        assert!(!all.contains(r#"font-size="10""#));
+        // řádky se vejdou na šířku i nad zápatí
+        for page in &pages {
+            let lines = text_lines(page);
+            for (x, y, text) in lines.iter().filter(|l| l.2.starts_with("slovo")) {
+                assert!(x + text_width(text, 13.3, false) <= A4.0 - MARGIN + 0.1);
+                assert!(*y <= A4.1 - MARGIN - FOOTER);
+            }
+        }
     }
 }
