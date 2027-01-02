@@ -5,6 +5,7 @@ import { t } from "./i18n";
 import { BADGE_R, BOX_H as DEFAULT_H, BOX_W as DEFAULT_W, farUnionLine, inUnionOrder, unionColor, unionDash, type BendHandle, type Edge, type Layout, type LayoutComment, type NodeBox } from "./treeLayout";
 import type { TreeFamily, TreeGraph } from "./types";
 import { childBars } from "./tree/childBars";
+import { snapStart } from "./tree/straightLine";
 import { fatherSpots, moveComments, type Keyed, type Rect } from "./viewComments";
 
 /**
@@ -388,6 +389,7 @@ export function viewLayout(data: ViewData, graph: TreeGraph | null, style?: BoxS
     }
     if (!kids.length) continue;
     const tops = kids.map((k) => [k.x + W(k) / 2, k.y] as const);
+    ox = snapStart(ox, tops.map((t) => t[0]));
     if (straight) {
       let d = "";
       for (const [x, y] of tops) d += `M${ox},${oy} L${x},${y} `;

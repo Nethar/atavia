@@ -10,6 +10,7 @@ import type { TreeFont } from "./features/tree-font/fonts.svelte";
 import type { FactRow, LegendParts } from "./features/evidence/rows";
 import type { PersonRef, TreeFamily, TreeGraph } from "./types";
 import { childBars } from "./tree/childBars";
+import { groupShifts, NEAR, snapStart, wantedShift, type KidRow } from "./tree/straightLine";
 import { shownYear } from "./util";
 
 export const BOX_W = 176;
@@ -388,7 +389,8 @@ class Frame {
    * `at` hloubka vodorovné čáry (jinak uprostřed mezery).
    */
   fork(from: P, bottom: number, kids: P[], at?: number): string {
-    const [fu, fv] = from;
+    const fu = snapStart(from[0], kids.map((k) => k[0]));
+    const fv = from[1];
     const parts: string[] = [];
     const drop = fv < bottom ? this.path([from, [fu, bottom]]) : "";
     if (drop) parts.push(drop);
@@ -635,6 +637,9 @@ export function layoutTree(g: TreeGraph, opt: LayoutOptions): Layout {
   };
 
   const widthCache = new Map<number, number>();
+  /** Střed boxu osoby v jejím pásu a posuny řádku a dětí svazků, aby čáry k dětem vedly rovně. */
+  const centerCache = new Map<number, number>();
+  const shiftCache = new Map<number, { row: number; groups: number[] }>();
   const below = !!opt.partnerBelow;
   /** Mezera mezi osobou a partnerem pod ní (místo na údaje o svatbě). */
   const anyMulti = [...unions.values()].some((us) => us.length > 1);
@@ -668,18 +673,55 @@ export function layoutTree(g: TreeGraph, opt: LayoutOptions): Layout {
       return w;
     }
     const row = rowWidth(id, us);
+    const groups: KidRow[] = [];
     let kids = 0;
-    let count = 0;
     for (const f of us) {
-      for (const c of f.children) {
-        if (!people.has(c)) continue;
-        kids += downWidth(c, stack);
-        count++;
+      const own = f.children.filter((c) => people.has(c));
+      const start = kids;
+      const centers: number[] = [];
+      for (const c of own) {
+        const cw = downWidth(c, stack);
+        centers.push(kids + (centerCache.get(c) ?? cw / 2));
+        kids += cw + GB;
       }
+      groups.push({ from: 0, start, end: kids - GB, kids: centers, alone: own.length === 1 && !unionsOf(own[0]).length });
     }
-    if (count) kids += GB * (count - 1);
+    if (kids) kids -= GB;
     stack.delete(id);
-    const w = Math.max(row, kids);
+    let w = Math.max(row, kids);
+    // polohy vůči středu pásu: odkud vedou čáry k dětem svazků a kde děti stojí
+    const gap = unionGapOf(us);
+    const first = us.length < 2 ? 0 : partnerB(partnerOf(us[0], id)) + gap;
+    let at = -row / 2 + first + F.b(id) + gap / 2;
+    groups.forEach((k, i) => {
+      if (us.length > 1 && i === 0) k.from = -row / 2 + first - gap / 2;
+      else {
+        k.from = at;
+        at += partnerB(partnerOf(us[i], id)) + gap;
+      }
+      k.start -= kids / 2;
+      k.end -= kids / 2;
+      k.kids = k.kids.map((c) => c - kids / 2);
+    });
+    const shift = { row: 0, groups: [] as number[] };
+    if (us.length === 1) {
+      // děti se posunou pod spojnici rodičů; kde nemají místo, posune se řádek rodičů nad ně
+      const want = wantedShift(groups[0]);
+      const free = (w - kids) / 2;
+      const k = Math.max(-free, Math.min(free, want));
+      shift.groups = [k];
+      shift.row = k - want;
+      w = Math.max(w, row + 2 * Math.abs(shift.row));
+    } else {
+      // děti krajních svazků smí kousek vyčnívat z řádku, pás se o to rozšíří
+      const room = w / 2 + NEAR;
+      shift.groups = groupShifts(groups, -room, room, GB);
+      groups.forEach((k, i) => {
+        if (k.kids.length) w = Math.max(w, 2 * Math.abs(k.start + shift.groups[i]), 2 * Math.abs(k.end + shift.groups[i]));
+      });
+    }
+    shiftCache.set(id, shift);
+    centerCache.set(id, w / 2 - row / 2 + shift.row + first + F.b(id) / 2);
     widthCache.set(id, w);
     return w;
   }
@@ -690,7 +732,8 @@ export function layoutTree(g: TreeGraph, opt: LayoutOptions): Layout {
     const width = downWidth(id, new Set());
     const us = unionsOf(id);
     if (below) return placeBelow(id, u0, v, isRoot, width, us, gen);
-    const rowU = u0 + (width - rowWidth(id, us)) / 2;
+    const shift = shiftCache.get(id);
+    const rowU = u0 + (width - rowWidth(id, us)) / 2 + (shift?.row ?? 0);
     const pb = partnerB;
     const GUM = unionGapOf(us);
     // u více svazků je 1. partner vlevo od osoby
@@ -714,16 +757,17 @@ export function layoutTree(g: TreeGraph, opt: LayoutOptions): Layout {
     const unionV = v + D / 2;
 
     /** Děti svazku pod osobou; vrací středy jejich boxů. */
-    const placeKids = (grp: number[]): number[] => {
+    const placeKids = (i: number): number[] => {
       const kidCenters: number[] = [];
-      for (const c of grp) {
+      const by = shift?.groups[i] ?? 0;
+      for (const c of groups[i]) {
         const w = downWidth(c, new Set());
         if (downSeen.has(c)) {
           // dítě už je ve stromu (např. svazek mezi příbuznými)
           cu += w + GB;
           continue;
         }
-        const child = placeDown(c, cu, childV, false, gen + 1);
+        const child = placeDown(c, cu + by, childV, false, gen + 1);
         kidCenters.push(uOf.get(child)! + F.b(c) / 2);
         cu += w + GB;
       }
@@ -757,7 +801,7 @@ export function layoutTree(g: TreeGraph, opt: LayoutOptions): Layout {
           ...coupleOf(f),
           mid: F.pt(mu, unionV),
         });
-        joinKids(f, placeKids(groups[i]), mu, unionV);
+        joinKids(f, placeKids(i), mu, unionV);
       });
       return node;
     }
@@ -815,7 +859,7 @@ export function layoutTree(g: TreeGraph, opt: LayoutOptions): Layout {
       // řádek o svatbě: na výšku pod boxem partnera, na šířku v mezeře vedle něj pod číslem svazku
       const row = F.hor ? { at: F.pt(i < 2 ? mu + BADGE_R + 12 : mu, unionV), max: i < 2 ? undefined : D } : { at: F.pt(qu + pb(partner) / 2, v + D + ROW_MID), max: pb(partner) };
       edges.push({ key: `u${f.id}-${id}`, d, union: true, ...unionDash(f.kind), family: f.id, ...coupleOf(f), row, mid: F.pt(mu, mv), badge: n, tone, ...(i < 2 ? {} : { inward: F.toward() }) });
-      kidLines.push({ f, kids: placeKids(groups[i]), mu, mv, tone });
+      kidLines.push({ f, kids: placeKids(i), mu, mv, tone });
     }
     const bars = childBars(kidLines.map((k) => ({ from: k.mu, kids: k.kids })), childV - GD / 2, free, childV - 12);
     kidLines.forEach((k, i) => joinKids(k.f, k.kids, k.mu, k.mv, k.tone, bars[i]));
@@ -970,7 +1014,9 @@ export function layoutTree(g: TreeGraph, opt: LayoutOptions): Layout {
     if (ancestry === "couples" && side) {
       const lo = Math.min(...a.spans.map((s) => ua + s[0]), ...b.spans.map((s) => ua + dist + s[0]));
       const hi = Math.max(...a.spans.map((s) => ua + s[1]), ...b.spans.map((s) => ua + dist + s[1]));
-      ua += side < 0 ? Math.min(0, half - hi) : Math.max(0, -half - lo);
+      // kvůli kousku se rodiče neposouvají, čára k dítěti by těsně nad ním uskočila
+      const by = side < 0 ? half - hi : -half - lo;
+      if (side * by > NEAR) ua += by;
     }
     const ub = ua + dist;
     const spans: P[] = [own];
