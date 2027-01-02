@@ -14,8 +14,26 @@ test("Dotazník se uloží jako stránka a odpovědi se načtou zpět", async ()
   await newTreeWithPerson();
   await menu("Tisk a export", "Dotazník pro příbuzné…");
   await el(containing("V dotazníku bude 1 osoba"));
+  // Esc zmáčknutý v náhledu zavře okno stejně jako jinde
+  await driver.switchTo().frame(await inModal(By.css("iframe")));
+  await el(containing("Jan Testovací"));
+  await driver.executeScript("setTimeout(() => dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })), 100)");
+  await driver.switchTo().defaultContent();
+  await gone(By.css("[aria-modal]"));
+  await menu("Tisk a export", "Dotazník pro příbuzné…");
+  await el(containing("V dotazníku bude 1 osoba"));
   await (await inModal(By.xpath(".//label[contains(., 'Vaše jméno')]/input"))).sendKeys("Martin");
   await (await inModal(By.xpath(".//label[contains(., 'Váš e-mail')]/input"))).sendKeys("martin@example.com");
+
+  // náhled vedle voleb: osoba i právě napsané jméno, vyplňovat v něm nejde
+  const frame = await inModal(By.css("iframe"));
+  await driver.switchTo().frame(frame);
+  await el(containing("tento dotazník vám posílá Martin."));
+  await el(containing("Jan Testovací"));
+  await el(containing("martin@example.com"));
+  assert.equal(await driver.executeScript("return [...document.body.children].every((e) => e.inert || e.matches('script, style'))"), true);
+  await driver.switchTo().defaultContent();
+
   await driver.executeScript(`window.__questionnaireSave = ${JSON.stringify(file)}`);
   await click(byText("Uložit dotazník…", "button"));
   await el(containing("Dotazník je uložený."));
@@ -25,6 +43,7 @@ test("Dotazník se uloží jako stránka a odpovědi se načtou zpět", async ()
   const html = fs.readFileSync(file, "utf8");
   assert.match(html, /tento dotazník vám posílá Martin/);
   assert.match(html, /id="mail">Napsat e-mail</);
+  assert.doesNotMatch(html, /questionnaire-escape/);
   const data = JSON.parse(html.match(/<script type="application\/json" id="q-data">(.*?)<\/script>/)[1]);
   assert.equal(data.persons.length, 1);
   const jan = data.persons[0];
