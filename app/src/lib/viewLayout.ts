@@ -556,6 +556,8 @@ const mean = (xs: number[]): number | undefined => (xs.length ? xs.reduce((a, b)
 
 /** Mezera mezi skupinami osob (rodinami) v jedné generaci při novém rozmístění. */
 const GAP_UNIT = 2 * GAP_X;
+/** Kolikrát může být strom s nataženými dvojicemi širší než s partnery u sebe. */
+const MAX_STRETCH = 2;
 
 /**
  * Generace osob zobrazení (0 = nejstarší generace každé souvislé skupiny): rodiče o řádek
@@ -700,11 +702,14 @@ export function rearrangeView(
         kids: f.children.filter((c) => inComp.has(c)),
       }))
       .filter((f) => f.parents.length && f.kids.length);
+    // tvoří vazby smyčku (křížové sňatky mezi rody)? osoby a svazky jako body: bez smyčky je vazeb o jednu méně než bodů
+    const ties = graph.families.map((f) => [f.partner1, f.partner2, ...f.children].filter((p) => p !== null && inComp.has(p)).length).filter((n) => n > 0);
+    const loops = ties.reduce((a, b) => a + b, 0) >= comp.length + ties.length;
     const familiesOf = new Map<number, typeof shownFamilies>();
     for (const f of shownFamilies) for (const c of f.kids) familiesOf.set(c, [...(familiesOf.get(c) ?? []), f]);
     const maxL = Math.max(...comp.map((c) => level.get(c)!));
     // řádky ze skupin partnerů (osoba s více partnery je spojí do jedné skupiny)
-    const rows: number[][][] = [];
+    const startRows: number[][][] = [];
     for (let l = 0; l <= maxL; l++) {
       const inRow = comp.filter((c) => level.get(c) === l).sort((a, b) => cx(a) - cx(b));
       const units: number[][] = [];
@@ -722,8 +727,12 @@ export function rearrangeView(
         }
         units.push(orderUnit(unit));
       }
-      rows.push(units);
+      startRows.push(units);
     }
+    let rows = startRows;
+    /** Smí se dvojice natáhnout, aby každý stál pod svými rodiči, a natáhla se některá? */
+    let stretch = true;
+    let stretched = false;
     const gapU = Math.max(GAP_X, unionGap);
     const unitW = (u: number[]) => u.reduce((sum, id) => sum + width(id), 0) + (u.length - 1) * gapU;
     /** Odsazení členů skupiny partnerů natěsno (s místem na popisek svatby). */
@@ -738,14 +747,6 @@ export function rearrangeView(
     };
     const place = (u: number[], left: number, offs = tight(u)) => u.forEach((id, i) => pos.set(id, left + offs[i]));
     const center = (u: number[]) => (pos.get(u[0])! + pos.get(u[u.length - 1])! + width(u[u.length - 1])) / 2;
-    // výchozí: řádky natěsno v dosavadním pořadí
-    for (const units of rows) {
-      let x = 0;
-      for (const u of units) {
-        place(u, x);
-        x += unitW(u) + GAP_UNIT;
-      }
-    }
     /**
      * Odkud vede čára k dětem (stejně jako ve viewLayout): ze středu mezery mezi partnery,
      * od jednoho rodiče ze středu jeho boxu, od vzdáleného partnera z mezery hned vedle něj.
@@ -786,14 +787,17 @@ export function rearrangeView(
     const underParents = (u: number[]): { u: number[]; offs: number[]; left: number } | undefined => {
       const t = u.map(ownParents);
       if (t.every((x) => x === undefined)) return undefined;
-      if (u.length === 2 && t[0] !== undefined && t[1] !== undefined) {
+      if (stretch && u.length === 2 && t[0] !== undefined && t[1] !== undefined) {
         // dvojice, kde oba mají rodiče: každý pod svými, pořadí podle rodičů
         const [a, b] = t[0] <= t[1] ? [0, 1] : [1, 0];
         const pair = [u[a], u[b]];
         const la = t[a]! - width(pair[0]) / 2;
         const lb = t[b]! - width(pair[1]) / 2;
         const min = width(pair[0]) + gapU;
-        if (lb - la >= min) return { u: pair, offs: [0, lb - la], left: la };
+        if (lb - la >= min) {
+          stretched = true;
+          return { u: pair, offs: [0, lb - la], left: la };
+        }
         // rodiče příliš blízko: natěsno, uprostřed mezi oběma místy
         return { u: pair, offs: [0, min], left: (la + lb - min) / 2 };
       }
@@ -837,12 +841,38 @@ export function rearrangeView(
       }
       units.splice(0, units.length, ...want.map((w) => w.u));
     };
-    for (let pass = 0; pass < 4; pass++) {
-      for (let l = 1; l <= maxL; l++) settle(rows[l], true);
-      for (let l = maxL - 1; l >= 0; l--) settle(rows[l], false);
+    /** Rozmístí celou skupinu od začátku a vrátí její levý a pravý okraj. */
+    const arrange = (): [number, number] => {
+      rows = startRows.map((units) => [...units]);
+      // výchozí: řádky natěsno v dosavadním pořadí
+      for (const units of rows) {
+        let x = 0;
+        for (const u of units) {
+          place(u, x);
+          x += unitW(u) + GAP_UNIT;
+        }
+      }
+      for (let pass = 0; pass < 4; pass++) {
+        for (let l = 1; l <= maxL; l++) settle(rows[l], true);
+        for (let l = maxL - 1; l >= 0; l--) settle(rows[l], false);
+      }
+      let [left, right] = [Infinity, -Infinity];
+      for (const c of comp) {
+        left = Math.min(left, pos.get(c)!);
+        right = Math.max(right, pos.get(c)! + width(c));
+      }
+      return [left, right];
+    };
+    let [minX, maxX] = arrange();
+    if (loops && stretched) {
+      // Křížové sňatky mezi rody: natažené dvojice od sebe odtlačují ostatní, ti zase svoje rodiče a strom
+      // by rostl donekonečna. Je-li výrazně širší než s partnery u sebe, zůstanou partneři u sebe.
+      const free = new Map(pos);
+      stretch = false;
+      const [l, r] = arrange();
+      if (maxX - minX > MAX_STRETCH * (r - l)) [minX, maxX] = [l, r];
+      else for (const c of comp) pos.set(c, free.get(c)!);
     }
-    const minX = Math.min(...comp.map((c) => pos.get(c)!));
-    const maxX = Math.max(...comp.map((c) => pos.get(c)! + width(c)));
     for (const c of comp) pos.set(c, pos.get(c)! - minX + offset);
     offset += maxX - minX + 3 * GAP_UNIT;
   }
