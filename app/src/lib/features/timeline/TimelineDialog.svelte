@@ -7,8 +7,9 @@
   // Časová osa: životy osob jako úsečky narození–úmrtí, seřazené po rodinách,
   // spojnice rodičů a sňatků, historické události v pozadí, tisk a export.
   import { invoke } from "@tauri-apps/api/core";
-  import { save } from "$lib/fileDialog";
+  import { shortcut } from "$lib/keys";
   import Modal from "$lib/Modal.svelte";
+  import PrintDialog, { type PrintSource } from "$lib/PrintDialog.svelte";
   import { t } from "$lib/i18n";
   import type { UiError } from "$lib/types";
   import { countries } from "../countries/state.svelte";
@@ -24,7 +25,6 @@
   let { app, onclose }: FeatureProps = $props();
 
   type Who = "all" | "ancestors" | "descendants" | "family" | `group:${number}`;
-  type Mode = "fit" | "tiled" | "poster";
   const ZOOMS = [1, 1.5, 2, 3, 4, 6, 8, 12, 16, 24, 32];
 
   const saved = JSON.parse(localStorage.getItem("timeline") ?? "{}");
@@ -35,16 +35,14 @@
   let rowH = $state<number>(Number(saved.rowH) >= 10 && Number(saved.rowH) <= 32 ? Number(saved.rowH) : 18);
   let showHistory = $state<boolean>(saved.history ?? true);
   let showId = $state<boolean>(!!saved.ids);
-  let mode = $state<Mode>(saved.mode ?? "tiled");
   let groups = $state<{ id: number; name: string }[]>([]);
   let data = $state<TimelineData | null>(null);
   let error = $state("");
-  let busy = $state(false);
   let editing = $state(false);
   let eventsKey = $state(0);
 
   $effect(() => {
-    localStorage.setItem("timeline", JSON.stringify({ zoom, rowH, history: showHistory, mode, ids: showId }));
+    localStorage.setItem("timeline", JSON.stringify({ zoom, rowH, history: showHistory, ids: showId }));
   });
 
   invoke<{ id: number; name: string }[]>("list_groups").then((g) => (groups = g)).catch(() => {});
@@ -177,47 +175,21 @@
     app.go(Number(g.getAttribute("data-id")));
   }
 
-  function options() {
-    return {
-      paper: "A4",
-      orientation: "auto",
-      layout: mode === "fit" ? "fit" : mode === "tiled" ? { tiled: { scale: 0.6 } } : { poster: { scale: 1 } },
-      margin_mm: 10,
-      title: "",
+  const printTitle = $derived(`${tx().title}${app.tree?.name ? ` – ${app.tree.name}` : ""}`);
+
+  // tisk a export ve společném okně s náhledem; rozměry jsou bez okraje 24 bodů kolem, který okno přičítá samo
+  let printing = $state(false);
+  const source = $derived.by<PrintSource | null>(() => {
+    const r = printing ? render(PAPER) : null;
+    return r && {
+      width: r.width - 48,
+      height: r.height - 48,
+      svg: ({ title }) => (title ? render(PAPER, title) : r)?.svg ?? r.svg,
+      windowTitle: tx().printTitle,
+      fileName: tx().fileName,
+      textPx: r.font,
     };
-  }
-
-  async function run(action: () => Promise<void>) {
-    busy = true;
-    error = "";
-    try {
-      await action();
-    } catch (e) {
-      error = errorText(e);
-    } finally {
-      busy = false;
-    }
-  }
-
-  const printTitle = () => `${tx().title}${app.tree?.name ? ` – ${app.tree.name}` : ""}`;
-
-  const print = () =>
-    run(async () => {
-      const r = render(PAPER, printTitle());
-      if (r) await invoke("print_svg", { svg: r.svg, options: options() });
-    });
-
-  const exportAs = (format: "pdf" | "png") =>
-    run(async () => {
-      const r = render(PAPER, printTitle());
-      if (!r) return;
-      const path = await save({
-        defaultPath: `${tx().fileName}.${format}`,
-        filters: [{ name: format === "pdf" ? tx().pdfFilter : tx().pngFilter, extensions: [format] }],
-      });
-      if (!path) return;
-      await invoke("export_svg", { svg: r.svg, format, options: options(), pngScale: 2, path });
-    });
+  });
 </script>
 
 <Modal title={tx().title} {onclose} full>
@@ -273,19 +245,15 @@
   {/if}
   {#if error}<p class="error">{error}</p>{/if}
   {#snippet footer()}
-    <select bind:value={mode} aria-label={t().tree.layout} title={t().tree.layout}>
-      <option value="fit">{t().tree.onePage}</option>
-      <option value="tiled">{t().tree.tiled}</option>
-      <option value="poster">{t().tree.poster}</option>
-    </select>
-    <button onclick={print} disabled={busy || !view}>{tx().print}</button>
-    <button onclick={() => exportAs("pdf")} disabled={busy || !view}>{tx().pdf}</button>
-    <button onclick={() => exportAs("png")} disabled={busy || !view}>{tx().png}</button>
+    <button onclick={() => (printing = true)} disabled={!view} title={shortcut("Mod+P")} data-print-key>{t().tree.printExport}</button>
     <span class="spacer"></span>
     <button onclick={onclose}>{t().common.close}</button>
   {/snippet}
 </Modal>
 
+{#if printing && source}
+  <PrintDialog {source} defaultTitle={printTitle} onclose={() => (printing = false)} />
+{/if}
 {#if editing}
   <HistoryDialog {app} onclose={() => (editing = false)} onchange={() => eventsKey++} />
 {/if}

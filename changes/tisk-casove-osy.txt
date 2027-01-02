@@ -1,0 +1,1 @@
+Vylepšení: Časová osa se tiskne a ukládá ve stejném okně jako strom: náhled předem ukáže, kolik listů vyjde a jak velké bude písmo, a jde zvolit papír, okraj, velikost i nadpis.
