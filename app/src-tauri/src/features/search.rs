@@ -6,7 +6,7 @@ use atavia_core::check::TreeIssue;
 use atavia_core::living::suspect::NotLivingReport;
 use atavia_core::search::groups::{FieldValue, FillReport};
 use atavia_core::search::{
-    DetailQuery, DuplicatePair, Expand, FillField, GroupFill, GroupId, GroupInfo,
+    Cutoff, DetailQuery, DuplicatePair, Expand, FillField, GroupFill, GroupId, GroupInfo,
     PersonMergePreview, QuickHit, SearchResult,
 };
 use tauri::State;
@@ -191,6 +191,15 @@ pub(crate) fn expand_selection(
     state: State<AppState>,
 ) -> Result<Vec<i64>, UiError> {
     read_tree(&state, |s| s.expand_selection(&ids, how))
+}
+
+/// Co se výběrem ztratí: chybějící příbuzní a nepropojené části.
+#[tauri::command]
+pub(crate) async fn selection_cutoff(
+    ids: Vec<i64>,
+    app: tauri::AppHandle,
+) -> Result<Cutoff, UiError> {
+    read_tree_bg(app, move |s| s.selection_cutoff(&ids)).await
 }
 
 /// Smaže vybrané osoby jedním krokem historie.

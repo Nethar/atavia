@@ -1,5 +1,8 @@
 // Texty okna Nový rodokmen z vybraných osob.
-import { localized } from "$lib/i18n";
+import { localized, pluralCs, pluralPl } from "$lib/i18n";
+
+/** Kým chybějící osoba je pro ty, kdo o ni přijdou. */
+export type Role = "father" | "mother" | "parent" | "husband" | "wife" | "partner" | "son" | "daughter" | "child";
 
 export const tx = localized({
   cs: {
@@ -9,10 +12,36 @@ export const tx = localized({
     menuTitle: "Oddělit část rodokmenu do nového souboru",
     title: "Nový rodokmen z vybraných osob",
     done: "Nový rodokmen z vybraných osob je uložený a otevřený.",
-    /** saved: otevřený rodokmen je uložený v souboru. */
-    intro: (saved: boolean) =>
-      "Vyberte osoby, které má nový rodokmen obsahovat. Přenesou se s fotkami, dokumenty a skupinami; " +
-      `vazby na nevybrané osoby se vynechají. Otevřený rodokmen zůstane beze změny${saved ? " ve svém souboru" : ""}.`,
+    intro: "Vybrané osoby se přenesou s fotkami, dokumenty a skupinami. Otevřený rodokmen zůstane beze změny.",
+    /** Nadpis upozornění: části, které v otevřeném rodokmenu spolu souvisejí. */
+    falls: (n: number) => `Výběr se rozpadne na ${n} ${pluralCs(n, "nepropojenou část", "nepropojené části", "nepropojených částí")}`,
+    /** Nadpis, když části spolu nesouvisejí ani v otevřeném rodokmenu. */
+    apart: (n: number) => `Výběr má ${n} ${pluralCs(n, "nepropojenou část", "nepropojené části", "nepropojených částí")}`,
+    apartWhy: "Nesouvisejí spolu ani v otevřeném rodokmenu.",
+    partly: "Všechny části se propojit nedají, některé spolu nesouvisejí ani v otevřeném rodokmenu.",
+    /** Část výběru: osoba a kolik dalších osob v ní je. */
+    part: (name: string, others: number) => (others ? `${name} a ${pluralCs(others, "1 další osoba", `další ${others} osoby`, `dalších ${others} osob`)}` : name),
+    moreParts: (n: number) => `a ${pluralCs(n, "1 další část", `další ${n} části`, `dalších ${n} částí`)}`,
+    joinOne: (name: string) => `Propojit (přidá: ${name})`,
+    joinMany: (n: number) => `Propojit (přidá ${n} ${pluralCs(n, "osobu", "osoby", "osob")})`,
+    together: "Výběr drží pohromadě",
+    whoMissing: "Kdo ve výběru chybí",
+    nobodyMissing: "Nikdo z rodičů, partnerů ani dětí vybraných osob nechybí.",
+    pickFirst: "Vyberte osoby a ukáže se tu, kdo z jejich rodičů, partnerů a dětí by v novém rodokmenu chyběl.",
+    filters: { all: "Všichni", parents: "Rodiče", partners: "Partneři", children: "Děti" },
+    addAll: (n: number) => `Přidat všechny (${n})`,
+    add: "+ Přidat",
+    addPerson: (name: string) => `Přidat do výběru: ${name}`,
+    added: (name: string) => `Přidáno: ${name}.`,
+    addedMany: (n: number) => `Přidáno osob: ${n}.`,
+    takeBack: "Vzít zpět",
+    /** Řádek u chybějící osoby; names = vybrané osoby, které o ni přijdou, n = kolik jich je. */
+    loses: (role: Role, names: string, n: number) => {
+      const whom = { father: "otce", mother: "matku", parent: "rodiče", husband: "partnera", wife: "partnerku", partner: "partnera", son: "syna", daughter: "dceru", child: "dítě" }[role];
+      return `O ${whom} ${n === 1 ? "přijde" : "přijdou"}: ${names}`;
+    },
+    /** Za třemi vypsanými jmény. */
+    andMore: (n: number) => `a ${pluralCs(n, "1 další", `další ${n}`, `dalších ${n}`)}`,
     create: (n: number) => `Vytvořit nový rodokmen (${n})`,
   },
   sk: {
@@ -21,9 +50,31 @@ export const tx = localized({
     menuTitle: "Oddeliť časť rodokmeňa do nového súboru",
     title: "Nový rodokmeň z vybraných osôb",
     done: "Nový rodokmeň z vybraných osôb je uložený a otvorený.",
-    intro: (saved: boolean) =>
-      "Vyberte osoby, ktoré má nový rodokmeň obsahovať. Prenesú sa s fotkami, dokumentmi a skupinami; " +
-      `väzby na nevybrané osoby sa vynechajú. Otvorený rodokmeň zostane bez zmeny${saved ? " vo svojom súbore" : ""}.`,
+    intro: "Vybrané osoby sa prenesú s fotkami, dokumentmi a skupinami. Otvorený rodokmeň zostane bez zmeny.",
+    falls: (n) => `Výber sa rozpadne na ${n} ${pluralCs(n, "neprepojenú časť", "neprepojené časti", "neprepojených častí")}`,
+    apart: (n) => `Výber má ${n} ${pluralCs(n, "neprepojenú časť", "neprepojené časti", "neprepojených častí")}`,
+    apartWhy: "Nesúvisia spolu ani v otvorenom rodokmeni.",
+    partly: "Všetky časti sa prepojiť nedajú, niektoré spolu nesúvisia ani v otvorenom rodokmeni.",
+    part: (name, others) => (others ? `${name} a ${pluralCs(others, "1 ďalšia osoba", `ďalšie ${others} osoby`, `ďalších ${others} osôb`)}` : name),
+    moreParts: (n) => `a ${pluralCs(n, "1 ďalšia časť", `ďalšie ${n} časti`, `ďalších ${n} častí`)}`,
+    joinOne: (name) => `Prepojiť (pridá: ${name})`,
+    joinMany: (n) => `Prepojiť (pridá ${n} ${pluralCs(n, "osobu", "osoby", "osôb")})`,
+    together: "Výber drží pohromade",
+    whoMissing: "Kto vo výbere chýba",
+    nobodyMissing: "Nikto z rodičov, partnerov ani detí vybraných osôb nechýba.",
+    pickFirst: "Vyberte osoby a ukáže sa tu, kto z ich rodičov, partnerov a detí by v novom rodokmeni chýbal.",
+    filters: { all: "Všetci", parents: "Rodičia", partners: "Partneri", children: "Deti" },
+    addAll: (n) => `Pridať všetkých (${n})`,
+    add: "+ Pridať",
+    addPerson: (name) => `Pridať do výberu: ${name}`,
+    added: (name) => `Pridané: ${name}.`,
+    addedMany: (n) => `Pridaných osôb: ${n}.`,
+    takeBack: "Vziať späť",
+    loses: (role, names, n) => {
+      const whom = { father: "otca", mother: "matku", parent: "rodiča", husband: "partnera", wife: "partnerku", partner: "partnera", son: "syna", daughter: "dcéru", child: "dieťa" }[role];
+      return `O ${whom} ${n === 1 ? "príde" : "prídu"}: ${names}`;
+    },
+    andMore: (n) => `a ${pluralCs(n, "1 ďalší", `ďalší ${n}`, `ďalších ${n}`)}`,
     create: (n: number) => `Vytvoriť nový rodokmeň (${n})`,
   },
   en: {
@@ -32,9 +83,31 @@ export const tx = localized({
     menuTitle: "Split part of the family tree into a new file",
     title: "New tree from selected people",
     done: "The new family tree from the selected people is saved and open.",
-    intro: (saved: boolean) =>
-      "Choose the people the new family tree should contain. Their photos, documents and groups come with them; " +
-      `links to people you did not choose are left out. The open family tree stays unchanged${saved ? " in its file" : ""}.`,
+    intro: "The selected people come with their photos, documents and groups. The open family tree stays unchanged.",
+    falls: (n) => `The selection falls into ${n} unconnected parts`,
+    apart: (n) => `The selection has ${n} unconnected parts`,
+    apartWhy: "They are not connected in the open family tree either.",
+    partly: "Not all parts can be connected; some are not connected in the open family tree either.",
+    part: (name, others) => (others ? `${name} and ${others === 1 ? "1 other person" : `${others} other people`}` : name),
+    moreParts: (n) => (n === 1 ? "and 1 more part" : `and ${n} more parts`),
+    joinOne: (name) => `Connect (adds ${name})`,
+    joinMany: (n) => `Connect (adds ${n} people)`,
+    together: "The selection is all connected",
+    whoMissing: "Who is missing from the selection",
+    nobodyMissing: "No parents, partners or children of the selected people are missing.",
+    pickFirst: "Select people and you will see here which of their parents, partners and children would be missing from the new family tree.",
+    filters: { all: "All", parents: "Parents", partners: "Partners", children: "Children" },
+    addAll: (n) => `Add all (${n})`,
+    add: "+ Add",
+    addPerson: (name) => `Add to the selection: ${name}`,
+    added: (name) => `Added: ${name}.`,
+    addedMany: (n) => `People added: ${n}.`,
+    takeBack: "Undo",
+    loses: (role, names) => {
+      const whom = { father: "their father", mother: "their mother", parent: "a parent", husband: "their partner", wife: "their partner", partner: "their partner", son: "a son", daughter: "a daughter", child: "a child" }[role];
+      return `Left without ${whom}: ${names}`;
+    },
+    andMore: (n) => `and ${n} more`,
     create: (n: number) => `Create new tree (${n})`,
   },
   de: {
@@ -43,9 +116,31 @@ export const tx = localized({
     menuTitle: "Einen Teil des Stammbaums in eine neue Datei auslagern",
     title: "Neuer Stammbaum aus ausgewählten Personen",
     done: "Der neue Stammbaum aus den ausgewählten Personen ist gespeichert und geöffnet.",
-    intro: (saved) =>
-      "Wählen Sie die Personen, die der neue Stammbaum enthalten soll. Sie werden mit Fotos, Dokumenten und Gruppen übernommen; " +
-      `Verbindungen zu nicht ausgewählten Personen entfallen. Der geöffnete Stammbaum bleibt${saved ? " in seiner Datei" : ""} unverändert.`,
+    intro: "Die ausgewählten Personen werden mit Fotos, Dokumenten und Gruppen übernommen. Der geöffnete Stammbaum bleibt unverändert.",
+    falls: (n) => `Die Auswahl zerfällt in ${n} nicht verbundene Teile`,
+    apart: (n) => `Die Auswahl hat ${n} nicht verbundene Teile`,
+    apartWhy: "Sie sind auch im geöffneten Stammbaum nicht miteinander verbunden.",
+    partly: "Nicht alle Teile lassen sich verbinden; manche sind auch im geöffneten Stammbaum nicht miteinander verbunden.",
+    part: (name, others) => (others ? `${name} und ${others === 1 ? "1 weitere Person" : `${others} weitere Personen`}` : name),
+    moreParts: (n) => (n === 1 ? "und 1 weiterer Teil" : `und ${n} weitere Teile`),
+    joinOne: (name) => `Verbinden (fügt hinzu: ${name})`,
+    joinMany: (n) => `Verbinden (fügt ${n} Personen hinzu)`,
+    together: "Die Auswahl hängt zusammen",
+    whoMissing: "Wer in der Auswahl fehlt",
+    nobodyMissing: "Von den Eltern, Partnern und Kindern der ausgewählten Personen fehlt niemand.",
+    pickFirst: "Wählen Sie Personen aus; hier sehen Sie dann, welche ihrer Eltern, Partner und Kinder im neuen Stammbaum fehlen würden.",
+    filters: { all: "Alle", parents: "Eltern", partners: "Partner", children: "Kinder" },
+    addAll: (n) => `Alle hinzufügen (${n})`,
+    add: "+ Hinzufügen",
+    addPerson: (name) => `Zur Auswahl hinzufügen: ${name}`,
+    added: (name) => `Hinzugefügt: ${name}.`,
+    addedMany: (n) => `Hinzugefügte Personen: ${n}.`,
+    takeBack: "Rückgängig",
+    loses: (role, names) => {
+      const whom = { father: "Vater", mother: "Mutter", parent: "Elternteil", husband: "Partner", wife: "Partnerin", partner: "Partner", son: "Sohn", daughter: "Tochter", child: "Kind" }[role];
+      return `${whom} fehlt bei: ${names}`;
+    },
+    andMore: (n) => `und ${n} ${n === 1 ? "weitere Person" : "weitere Personen"}`,
     create: (n) => `Neuen Stammbaum anlegen (${n})`,
   },
   fr: {
@@ -54,9 +149,31 @@ export const tx = localized({
     menuTitle: "Extraire une partie de l’arbre dans un nouveau fichier",
     title: "Nouvel arbre à partir des personnes choisies",
     done: "Le nouvel arbre créé à partir des personnes choisies est enregistré et ouvert.",
-    intro: (saved) =>
-      "Choisissez les personnes que le nouvel arbre doit contenir. Elles sont reprises avec leurs photos, documents et groupes ; " +
-      `les liens vers les personnes non choisies sont omis. L’arbre ouvert reste inchangé${saved ? " dans son fichier" : ""}.`,
+    intro: "Les personnes choisies sont reprises avec leurs photos, documents et groupes. L’arbre ouvert reste inchangé.",
+    falls: (n) => `La sélection se sépare en ${n} parties sans lien entre elles`,
+    apart: (n) => `La sélection comporte ${n} parties sans lien entre elles`,
+    apartWhy: "Elles ne sont pas reliées non plus dans l’arbre ouvert.",
+    partly: "Toutes les parties ne peuvent pas être reliées : certaines ne le sont pas non plus dans l’arbre ouvert.",
+    part: (name, others) => (others ? `${name} et ${others === 1 ? "1 autre personne" : `${others} autres personnes`}` : name),
+    moreParts: (n) => (n === 1 ? "et 1 autre partie" : `et ${n} autres parties`),
+    joinOne: (name) => `Relier (ajoute ${name})`,
+    joinMany: (n) => `Relier (ajoute ${n} personnes)`,
+    together: "Toute la sélection est reliée",
+    whoMissing: "Qui manque dans la sélection",
+    nobodyMissing: "Aucun parent, partenaire ou enfant des personnes choisies ne manque.",
+    pickFirst: "Choisissez des personnes : vous verrez ici lesquels de leurs parents, partenaires et enfants manqueraient dans le nouvel arbre.",
+    filters: { all: "Tous", parents: "Parents", partners: "Partenaires", children: "Enfants" },
+    addAll: (n) => `Tout ajouter (${n})`,
+    add: "+ Ajouter",
+    addPerson: (name) => `Ajouter à la sélection : ${name}`,
+    added: (name) => `Ajout : ${name}.`,
+    addedMany: (n) => `Personnes ajoutées : ${n}.`,
+    takeBack: "Annuler l’ajout",
+    loses: (role, names, n) => {
+      const whom = { father: "leur père", mother: "leur mère", parent: "un parent", husband: "leur partenaire", wife: "leur partenaire", partner: "leur partenaire", son: "un fils", daughter: "une fille", child: "un enfant" }[role];
+      return `${n === 1 ? `Perd ${whom.replace("leur", role === "mother" ? "sa" : "son")}` : `Perdent ${whom}`} : ${names}`;
+    },
+    andMore: (n) => (n === 1 ? "et 1 autre" : `et ${n} autres`),
     create: (n) => `Créer le nouvel arbre (${n})`,
   },
   pl: {
@@ -65,9 +182,31 @@ export const tx = localized({
     menuTitle: "Wydziel część drzewa do nowego pliku",
     title: "Nowe drzewo z zaznaczonych osób",
     done: "Nowe drzewo z zaznaczonych osób jest zapisane i otwarte.",
-    intro: (saved) =>
-      "Zaznacz osoby, które ma zawierać nowe drzewo. Zostaną przeniesione ze zdjęciami, dokumentami i grupami; " +
-      `powiązania z niezaznaczonymi osobami zostaną pominięte. Otwarte drzewo pozostanie bez zmian${saved ? " w swoim pliku" : ""}.`,
+    intro: "Zaznaczone osoby zostaną przeniesione ze zdjęciami, dokumentami i grupami. Otwarte drzewo pozostanie bez zmian.",
+    falls: (n) => `Wybór rozpadnie się na ${n} ${pluralPl(n, "niepołączoną część", "niepołączone części", "niepołączonych części")}`,
+    apart: (n) => `Wybór ma ${n} ${pluralPl(n, "niepołączoną część", "niepołączone części", "niepołączonych części")}`,
+    apartWhy: "Nie są połączone także w otwartym drzewie.",
+    partly: "Nie wszystkie części da się połączyć, niektóre nie są połączone także w otwartym drzewie.",
+    part: (name, others) => (others ? `${name} i ${others} ${pluralPl(others, "inna osoba", "inne osoby", "innych osób")}` : name),
+    moreParts: (n) => `i ${n} ${pluralPl(n, "inna część", "inne części", "innych części")}`,
+    joinOne: (name) => `Połącz (doda: ${name})`,
+    joinMany: (n) => `Połącz (doda ${n} ${pluralPl(n, "osobę", "osoby", "osób")})`,
+    together: "Cały wybór jest połączony",
+    whoMissing: "Kogo brakuje w wyborze",
+    nobodyMissing: "Nie brakuje nikogo z rodziców, partnerów ani dzieci zaznaczonych osób.",
+    pickFirst: "Zaznacz osoby, a zobaczysz tutaj, kogo z ich rodziców, partnerów i dzieci zabrakłoby w nowym drzewie.",
+    filters: { all: "Wszyscy", parents: "Rodzice", partners: "Partnerzy", children: "Dzieci" },
+    addAll: (n) => `Dodaj wszystkich (${n})`,
+    add: "+ Dodaj",
+    addPerson: (name) => `Dodaj do wyboru: ${name}`,
+    added: (name) => `Dodano: ${name}.`,
+    addedMany: (n) => `Dodano osób: ${n}.`,
+    takeBack: "Cofnij",
+    loses: (role, names, n) => {
+      const whom = { father: "ojca", mother: "matkę", parent: "rodzica", husband: "partnera", wife: "partnerkę", partner: "partnera", son: "syna", daughter: "córkę", child: "dziecko" }[role];
+      return `${n === 1 ? "Straci" : "Stracą"} ${whom}: ${names}`;
+    },
+    andMore: (n) => `i jeszcze ${n}`,
     create: (n) => `Utwórz nowe drzewo (${n})`,
   },
   pt: {
@@ -76,9 +215,31 @@ export const tx = localized({
     menuTitle: "Separar parte da árvore num novo ficheiro",
     title: "Nova árvore com as pessoas selecionadas",
     done: "A nova árvore com as pessoas selecionadas está guardada e aberta.",
-    intro: (saved) =>
-      "Selecione as pessoas que a nova árvore deve conter. São copiadas com as fotografias, documentos e grupos; " +
-      `as ligações a pessoas não selecionadas são omitidas. A árvore aberta fica inalterada${saved ? " no seu ficheiro" : ""}.`,
+    intro: "As pessoas selecionadas são copiadas com as fotografias, documentos e grupos. A árvore aberta fica inalterada.",
+    falls: (n) => `A seleção divide-se em ${n} partes sem ligação entre si`,
+    apart: (n) => `A seleção tem ${n} partes sem ligação entre si`,
+    apartWhy: "Também não estão ligadas na árvore aberta.",
+    partly: "Nem todas as partes podem ser ligadas: algumas também não estão ligadas na árvore aberta.",
+    part: (name, others) => (others ? `${name} e mais ${others} ${others === 1 ? "pessoa" : "pessoas"}` : name),
+    moreParts: (n) => `e mais ${n} ${n === 1 ? "parte" : "partes"}`,
+    joinOne: (name) => `Ligar (adiciona ${name})`,
+    joinMany: (n) => `Ligar (adiciona ${n} pessoas)`,
+    together: "Toda a seleção está ligada",
+    whoMissing: "Quem falta na seleção",
+    nobodyMissing: "Não falta nenhum dos pais, parceiros ou filhos das pessoas selecionadas.",
+    pickFirst: "Selecione pessoas e verá aqui quais dos seus pais, parceiros e filhos faltariam na nova árvore.",
+    filters: { all: "Todos", parents: "Pais", partners: "Parceiros", children: "Filhos" },
+    addAll: (n) => `Adicionar todos (${n})`,
+    add: "+ Adicionar",
+    addPerson: (name) => `Adicionar à seleção: ${name}`,
+    added: (name) => `Adicionado: ${name}.`,
+    addedMany: (n) => `Pessoas adicionadas: ${n}.`,
+    takeBack: "Anular",
+    loses: (role, names, n) => {
+      const whom = { father: "o pai", mother: "a mãe", parent: "um dos pais", husband: "o parceiro", wife: "a parceira", partner: "o parceiro", son: "um filho", daughter: "uma filha", child: "um filho" }[role];
+      return `${n === 1 ? "Perde" : "Perdem"} ${whom}: ${names}`;
+    },
+    andMore: (n) => `e mais ${n}`,
     create: (n) => `Criar nova árvore (${n})`,
   },
 });
