@@ -6,7 +6,7 @@
 //
 // Pouští se současně s Vydáním nebo před ním, až je v main všechno, co má vyjít. Staví poslední stav
 // main ve vlastní kopii (rozdělaná práce v repozitáři nevadí) a pod číslem, které verze dostane při vydání.
-// Hotové soubory čekají v konceptu vydání „mac“, který vidí jen správce. Vydání je vezme, jen když jsou
+// Hotové soubory čekají v konceptu vydání „Soubory pro macOS“, který vidí jen správce. Vydání je vezme, jen když jsou
 // ze stejného zdrojového kódu a mají platný podpis; jinak si macOS sestaví samo.
 // Klíč zůstává na Macu (~/.tauri), heslo v Klíčence; nikam se neposílají.
 //
@@ -20,7 +20,8 @@ import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const TAG = "mac";
+/** Podle názvu se koncept hledá: značku (tag) konceptu GitHub při úpravě popisu zahodí. */
+const TITLE = "Soubory pro macOS";
 const TARGETS = { "aarch64-apple-darwin": "aarch64", "x86_64-apple-darwin": "x64" };
 /** Po téhle době od začátku se na nedokončené sestavení přestane čekat. */
 const PATIENCE = 45 * 60_000;
@@ -59,7 +60,7 @@ export function signatureFits(data, sig, pubkey) {
   }
 }
 
-/** Koncept vydání „mac“. Stav je v jeho popisu (jeden zápis, žádný mezistav), soubory jsou přílohy. */
+/** Koncept vydání s připravenými soubory. Stav je v jeho popisu (jeden zápis, žádný mezistav), soubory jsou přílohy. */
 export function draft({ repo, token, api = process.env.GITHUB_API_URL || "https://api.github.com" }) {
   const headers = { Authorization: `Bearer ${token}`, "X-GitHub-Api-Version": "2022-11-28" };
   const call = async (url, init = {}) => {
@@ -72,7 +73,7 @@ export function draft({ repo, token, api = process.env.GITHUB_API_URL || "https:
   };
   const json = (method, value) => ({ method, body: JSON.stringify(value), headers: { "Content-Type": "application/json" } });
   const find = async () =>
-    (await (await call("/releases?per_page=50")).json()).filter((r) => r.draft && r.tag_name === TAG);
+    (await (await call("/releases?per_page=50")).json()).filter((r) => r.draft && r.name === TITLE);
   return {
     async clean() {
       for (const r of await find()) await call(`/releases/${r.id}`, { method: "DELETE" });
@@ -81,7 +82,7 @@ export function draft({ repo, token, api = process.env.GITHUB_API_URL || "https:
     async create(state) {
       const text = (s) => ({ body: JSON.stringify(s) });
       const r = await (
-        await call("/releases", json("POST", { tag_name: TAG, name: "Soubory pro macOS", draft: true, ...text(state) }))
+        await call("/releases", json("POST", { tag_name: "mac", name: TITLE, draft: true, ...text(state) }))
       ).json();
       const uploads = r.upload_url.replace(/\{.*\}$/, "");
       return {
