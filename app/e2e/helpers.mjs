@@ -292,9 +292,9 @@ before(async () => {
   // a přetažené oddíly nebo jiný počet sloupců karty (card-sections, card-edit);
   // vypnutý mini strom (mini-tree) by chyběl testům, které přes něj chodí na příbuzné;
   // také volba Jména žen (links-and-birth-sort, tree-surnames), mění jména v seznamu,
-  // a sbalené rodiny v seznamu (list-families)
+  // a sbalené rodiny a vysvětlivky v seznamu (list-families)
   const moved = await driver.executeScript(
-    "const keys = ['atavia.nameMode', 'listFamilies', 'sideBar', 'cardMiniTree', 'cardLayout', 'cardSections1', 'cardSections2', 'cardSections3'].filter((k) => localStorage.getItem(k) !== null);" +
+    "const keys = ['atavia.nameMode', 'listFamilies', 'kinLegend', 'sideBar', 'cardMiniTree', 'cardLayout', 'cardSections1', 'cardSections2', 'cardSections3'].filter((k) => localStorage.getItem(k) !== null);" +
       "if ((localStorage.getItem('layout') ?? '').includes('\"listHidden\":true')) keys.push('layout');" +
       "keys.forEach((k) => localStorage.removeItem(k)); return keys.length > 0;",
   );

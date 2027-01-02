@@ -69,6 +69,7 @@
   import TreeView from "$lib/TreeView.svelte";
   import FullTreeClose from "$lib/features/full-tree/CloseButton.svelte";
   import ListTools from "$lib/features/list-menu/ListTools.svelte";
+  import { anchorRow, keepInPlace } from "$lib/features/list-menu/anchor";
   import { FOLD_FROM, loadFolded, openRows, saveFolded } from "$lib/features/list-menu/families";
   import { escapeTaken, fullTree } from "$lib/features/full-tree/state.svelte";
   import ViewEditor from "$lib/ViewEditor.svelte";
@@ -576,10 +577,15 @@
     untrack(() => family !== null && foldedByHand.get(family) === false && foldedByHand.delete(family));
   });
   const familyOpen = (family: string) => foldedByHand.get(family) ?? (!folded || family === selectedFamily);
-  function foldAll(on: boolean) {
-    foldedByHand.clear();
-    saveFolded((foldChoice = on));
-  }
+  // při rozbalování a sbalování zůstane v seznamu na místě to, na co se uživatel dívá
+  const keepRow = (key: string | null, change: () => void) =>
+    keepInPlace(peopleList, virt, key, (k) => rows.findIndex((r) => r.key === k), change);
+  const foldAll = (on: boolean) =>
+    keepRow(peopleList && anchorRow(peopleList, `p${selected}`), () => {
+      foldedByHand.clear();
+      saveFolded((foldChoice = on));
+    });
+  const foldOne = (family: string, key: string) => keepRow(key, () => foldedByHand.set(family, !familyOpen(family)));
   const allRows = $derived(grouped ? withGroups(filtered, shownSurname, familyKey) : []);
   const rows = $derived(
     grouped
@@ -594,10 +600,11 @@
     compact = on;
   }
   // vybraná osoba (i nově přidaná nebo vybraná ve stromu) je v seznamu vidět; seznam se posune
-  // jen při změně výběru nebo místa osoby v seznamu, ne při každé úpravě
-  const selectedRow = $derived(selected === null ? -1 : rows.findIndex((r) => r.key === `p${selected}`));
+  // jen při změně výběru nebo místa osoby v seznamu, ne při každé úpravě ani při rozbalení a sbalení rodin
+  const selectedRow = $derived(selected === null ? -1 : filtered.findIndex((p) => p.id === selected));
   $effect(() => {
     const id = selected;
+    void grouped;
     // seznam se znovu vykreslí i po rozbalení z proužku (peopleList)
     if (selectedRow < 0 || id === null || !peopleList) return;
     tick().then(() =>
@@ -1462,8 +1469,8 @@
             {#if "group" in row}
               {@const surname = row.group || t().common.noSurname}
               {#if foldable}
-                <li class="group small foldable" use:virt.measure={row.key}>
-                  <button class="family" class:selected={row.family === selectedFamily} aria-expanded={familyOpen(row.family)} title={surname} data-family={row.family} onclick={() => foldedByHand.set(row.family, !familyOpen(row.family))}>
+                <li class="group small foldable" data-row={row.key} use:virt.measure={row.key}>
+                  <button class="family" class:selected={row.family === selectedFamily} aria-expanded={familyOpen(row.family)} title={surname} data-family={row.family} onclick={() => foldOne(row.family, row.key)}>
                     <span>{surname}</span><span>{row.count}</span>
                   </button>
                 </li>
@@ -1472,7 +1479,7 @@
               {/if}
             {:else}
             {@const p = row.person}
-            <li use:virt.measure={row.key}>
+            <li data-row={row.key} use:virt.measure={row.key}>
               <button data-id={p.id} data-name={fullName(p)} class:active={p.id === selected} style={kinStyle(kin, p.id)} title={kinTitle(kin, p.id)} onclick={() => go(p.id)} oncontextmenu={(e) => openPersonMenu(e, p.id)} use:personDrag={p.id}>
                 <span class="sex {p.sex}"></span>
                 <span class="name">
