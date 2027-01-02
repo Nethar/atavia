@@ -18,7 +18,7 @@ test("Podpořte Atavii", async () => {
   await click(byText("€ (EUR)", "button"));
   await el(containing("CZ94 2010 0000 0026 0185 9952"));
   await el(byText("10 €", "button"));
-  await el(containing("nethar.cz", "button"));
+  await el(containing("atavia.cz", "button"));
   await (await inModal(byText("Zavřít", "button"))).click();
   await gone(By.css("[aria-modal]"));
 });

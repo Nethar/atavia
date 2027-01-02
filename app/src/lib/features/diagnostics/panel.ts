@@ -8,7 +8,7 @@ import { ended } from "./log";
 import { tx } from "./texts";
 
 // složeno po částech, aby adresu nesbírali roboti
-const EMAIL = ["atavia", "nethar.cz"].join("@");
+const EMAIL = ["atavia", "atavia.cz"].join("@");
 /** Rodokmen, který se má po načtení okna znovu otevřít. */
 const REOPEN = "atavia.reopen";
 /** Jak dlouho se čeká na uložení rozepsaného, než jde okno načíst i bez něj. */

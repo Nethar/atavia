@@ -42,7 +42,7 @@ if (visitorOs) document.body.dataset.os = visitorOs;
 
   const phone = document.getElementById("telefon");
   if (phone && visitorOs === "phone") {
-    const url = "https://atavia.nethar.cz/stazeni.html";
+    const url = "https://atavia.cz/stazeni.html";
     phone.hidden = false;
     more.querySelector("summary").textContent = "Přesto chci stáhnout soubor sem";
     if (navigator.share) {

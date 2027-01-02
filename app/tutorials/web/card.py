@@ -48,5 +48,5 @@ headline = "Rodokmen\nvaší rodiny,\nzdarma"
 headline = texts.get(headline, headline)
 draw.multiline_text((60, 176), headline, font=font("ExtraBold", 60), fill="#161b26", spacing=10)
 draw.text((60, 424), texts.get("Windows, Mac a Linux", "Windows, Mac a Linux"), font=font("Medium", 30), fill="#4b5565")
-draw.text((60, 508), "atavia.nethar.cz", font=font("Bold", 30), fill="#2f6fde")
+draw.text((60, 508), "atavia.cz", font=font("Bold", 30), fill="#2f6fde")
 card.save(images / "sdileni.jpg", quality=88, optimize=True)

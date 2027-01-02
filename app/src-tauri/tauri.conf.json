@@ -92,7 +92,7 @@
     ],
     "publisher": "Martin „Nethar“ Doležal",
     "copyright": "© Martin „Nethar“ Doležal, licence GPL-3.0-or-later",
-    "homepage": "https://atavia.nethar.cz/",
+    "homepage": "https://atavia.cz/",
     "license": "GPL-3.0-or-later",
     "category": "Reference",
     "shortDescription": "Program pro tvorbu a správu rodokmenu",
@@ -119,7 +119,7 @@
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEVDNTFCN0Y3OUMzQjEzNzIKUldSeUV6dWM5N2RSN0lTSGMvTU9qYWNXYUgzYllHYy93TnRPU1Vlcyt1aE5kM2VUeEZQVW5qeHcK",
       "endpoints": [
         "https://github.com/nethar/atavia/releases/download/nightly/latest.json",
-        "https://atavia.nethar.cz/update/latest.json"
+        "https://atavia.cz/update/latest.json"
       ],
       "windows": {
         "installMode": "passive"

@@ -119,7 +119,7 @@ function layout({ up, title, desc, head = "", main, robots = "" }) {
   <meta property="og:site_name" content="Atavia 2" />
   <meta property="og:title" content="${escape(title)} – Atavia 2" />
   <meta property="og:description" content="${escape(desc)}" />
-  <meta property="og:image" content="https://atavia.nethar.cz/img/sdileni.jpg" />
+  <meta property="og:image" content="https://atavia.cz/img/sdileni.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="stylesheet" href="${up}style.css?v=19" />
   <link rel="icon" href="${up}favicon.ico?v=2" sizes="32x32" />
@@ -145,7 +145,7 @@ ${main}
   <footer>
     <div class="wrap">
       <div>© Martin „Nethar“ Doležal · program je šířen pod licencí GPL-3.0 · <a href="${up}zmeny.html">Seznam změn</a></div>
-      <div class="contact"><svg class="icon" aria-hidden="true"><use href="${up}icons.svg#mail"/></svg> <span class="mail" data-u="aivata" data-d="zc.rahten">atavia [zavináč] nethar [tečka] cz</span></div>
+      <div class="contact"><svg class="icon" aria-hidden="true"><use href="${up}icons.svg#mail"/></svg> <span class="mail" data-u="aivata" data-d="zc.aivata">atavia [zavináč] atavia [tečka] cz</span></div>
     </div>
   </footer>
 

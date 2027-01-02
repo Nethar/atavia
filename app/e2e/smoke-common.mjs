@@ -188,7 +188,7 @@ export async function walkMenus(tops) {
   }
   if (tops.includes("Nápověda")) {
     const opened = await driver.executeScript("return window.__helpOpened");
-    assert.ok(opened.some((url) => url.startsWith("https://atavia.nethar.cz/")), `nápověda na webu se neotevřela: ${opened}`);
+    assert.ok(opened.some((url) => url.startsWith("https://atavia.cz/")), `nápověda na webu se neotevřela: ${opened}`);
   }
   return found;
 }

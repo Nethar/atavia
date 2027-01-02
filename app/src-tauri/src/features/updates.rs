@@ -28,10 +28,9 @@ pub const HALF_HOURLY_ENDPOINT: &str =
     "https://github.com/nethar/atavia/releases/download/nightly/latest-half-hourly.json";
 /// Kopie `latest.json` na vlastní doméně. Stejný obsah má pod třemi názvy: první dva se počítají
 /// stejně jako na GitHubu, `latest.json` ne (nečinný program a starší verze).
-pub const DOMAIN_START_ENDPOINT: &str = "https://atavia.nethar.cz/update/latest-start.json";
-pub const DOMAIN_HALF_HOURLY_ENDPOINT: &str =
-    "https://atavia.nethar.cz/update/latest-half-hourly.json";
-pub const DOMAIN_ENDPOINT: &str = "https://atavia.nethar.cz/update/latest.json";
+pub const DOMAIN_START_ENDPOINT: &str = "https://atavia.cz/update/latest-start.json";
+pub const DOMAIN_HALF_HOURLY_ENDPOINT: &str = "https://atavia.cz/update/latest-half-hourly.json";
+pub const DOMAIN_ENDPOINT: &str = "https://atavia.cz/update/latest.json";
 
 /// Stejné údaje, jaké vrací `check()` pluginu updater (`UpdateMetadata` v JS).
 #[derive(Serialize)]

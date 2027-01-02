@@ -57,7 +57,7 @@ test("obrázek z programu je v jazyce stránky, jinak s poznámkou, že je z če
   assert.equal(own(fig("a")), '<figure class="fig"><a href="../img/en/napoveda/a.webp"><img src="../img/en/napoveda/a.webp" width="450" height="250" /></a></figure>');
   assert.equal(own(fig("b")), fig("b").replace("</figure>", `<p class="cite">${LANGS.en.czech}</p></figure>`));
   assert.equal(own(fig("cteni-b")), fig("cteni-b"));
-  assert.equal(own('<meta property="og:image" content="https://atavia.nethar.cz/img/sdileni.jpg" />'), '<meta property="og:image" content="https://atavia.nethar.cz/img/en/sdileni.jpg" />');
+  assert.equal(own('<meta property="og:image" content="https://atavia.cz/img/sdileni.jpg" />'), '<meta property="og:image" content="https://atavia.cz/img/en/sdileni.jpg" />');
 });
 
 test("videa na úvodní stránce jsou v jazyce stránky", () => {
@@ -86,7 +86,7 @@ function visit({ here, languages, stored = null, home = true, userAgent = "" }) 
   const document = {
     documentElement: { lang: here },
     currentScript: { hasAttribute: () => home },
-    querySelectorAll: () => Object.entries(links).map(([hreflang, p]) => ({ hreflang, href: `https://atavia.nethar.cz${p}` })),
+    querySelectorAll: () => Object.entries(links).map(([hreflang, p]) => ({ hreflang, href: `https://atavia.cz${p}` })),
     addEventListener() {},
   };
   runInNewContext(readFileSync(new URL("../../site/lang.js", import.meta.url), "utf8"), { document, location, URL, navigator: { languages, userAgent }, localStorage: { getItem: () => stored, setItem() {} } });

@@ -13,7 +13,7 @@
   let copied = $state(false);
 
   // složeno po částech, aby adresu nesbírali roboti
-  const email = ["atavia", "nethar.cz"].join("@");
+  const email = ["atavia", "atavia.cz"].join("@");
   const outside = $derived(report.outside.at(-1));
   const text = $derived(details(report));
   /** Vrátit se k záloze má smysl po zásahu zvenku a jen v rodokmenu, do kterého jde zapisovat. */

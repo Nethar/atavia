@@ -1745,7 +1745,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ),
     (
         "app.update_no_package",
-        "Aktualizacja dla tego sposobu instalacji (pakiet {format}) nie jest dostępna. Pobierz nową wersję ze strony atavia.nethar.cz.",
+        "Aktualizacja dla tego sposobu instalacji (pakiet {format}) nie jest dostępna. Pobierz nową wersję ze strony atavia.cz.",
     ),
     (
         "app.pdf_open_failed",
@@ -2182,6 +2182,6 @@ pub const TEXTS: &[(&str, &str)] = &[
     ),
     (
         "folder_export.readme",
-        "Kopia zapasowa drzewa „{tree}” z programu Atavia 2 (https://atavia.nethar.cz)\n\n{tree}.atavia – całe drzewo, otwiera je Atavia.\n{tree}.ged – drzewo w formacie GEDCOM 5.5.1 dla innych programów, z odnośnikami do plików poniżej.\n{csv_people}.csv – tabela wszystkich osób (otworzy ją Excel, Numbers lub LibreOffice).\n{csv_citations}.csv – gdzie przywołano poszczególne źródła i które pliki należą do wpisu.\n{csv_files}.csv – lista zdjęć i dokumentów z tytułami, latami i osobami.\n\n{sources}/ – wycinki z ksiąg metrykalnych i inne obrazy przy wpisach, według źródeł; w nazwie pliku jest osoba, zdarzenie i strona.\n{people}/ – zdjęcia i dokumenty według osób; wspólne zdjęcie jest przy każdej osobie, która na nim jest.\n{other}/ – pliki, które nie należą do żadnej osoby ani wpisu.\n\nPrzy następnej kopii do tego folderu zostaną nadpisane tylko zmienione pliki.",
+        "Kopia zapasowa drzewa „{tree}” z programu Atavia 2 (https://atavia.cz)\n\n{tree}.atavia – całe drzewo, otwiera je Atavia.\n{tree}.ged – drzewo w formacie GEDCOM 5.5.1 dla innych programów, z odnośnikami do plików poniżej.\n{csv_people}.csv – tabela wszystkich osób (otworzy ją Excel, Numbers lub LibreOffice).\n{csv_citations}.csv – gdzie przywołano poszczególne źródła i które pliki należą do wpisu.\n{csv_files}.csv – lista zdjęć i dokumentów z tytułami, latami i osobami.\n\n{sources}/ – wycinki z ksiąg metrykalnych i inne obrazy przy wpisach, według źródeł; w nazwie pliku jest osoba, zdarzenie i strona.\n{people}/ – zdjęcia i dokumenty według osób; wspólne zdjęcie jest przy każdej osobie, która na nim jest.\n{other}/ – pliki, które nie należą do żadnej osoby ani wpisu.\n\nPrzy następnej kopii do tego folderu zostaną nadpisane tylko zmienione pliki.",
     ),
 ];

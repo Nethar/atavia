@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { describeFailure, isNetworkError } from "./failure.ts";
 
 test("chyby spojení se poznají", () => {
-  assert.ok(isNetworkError("error sending request for url (https://atavia.nethar.cz/update/latest.json)"));
+  assert.ok(isNetworkError("error sending request for url (https://atavia.cz/update/latest.json)"));
   assert.ok(isNetworkError("operation timed out"));
   assert.ok(isNetworkError("dns error: failed to lookup address information"));
   assert.ok(isNetworkError("tcp connect error: Connection refused (os error 10061)"));

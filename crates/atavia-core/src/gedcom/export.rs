@@ -470,6 +470,7 @@ impl Store {
                 "_EXTENT",
                 "_RESULT",
             ] {
+                // identifikátor značky, ne odkaz: kvůli starším souborům zůstává na první adrese webu
                 out.raw(
                     2,
                     "TAG",

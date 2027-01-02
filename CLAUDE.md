@@ -146,7 +146,7 @@ Na programu pracuje souběžně víc větví. Aby se nepotkávaly, platí:
 - **Ukázkové rodokmeny** (`site/ukazky.html`): rodokmeny, knihy rodu a weby z nich nejsou v repozitáři, ale jako soubory
   vydání s tagem `ukazky` (`<klíč>.atavia`, `<klíč>-kniha.pdf`, `<klíč>-web.zip`). Weby přidá při nasazení
   `.github/scripts/samples.sh`; když některý ve vydání chybí, web se nenasadí.
-- **Soubory ke stažení na vlastní doméně** (`https://atavia.nethar.cz/soubory/…`): vydání a workflow Web je z GitHubu kopírují do
+- **Soubory ke stažení na vlastní doméně** (`https://atavia.cz/soubory/…`): vydání a workflow Web je z GitHubu kopírují do
   úložiště skriptem `.github/scripts/files-cloudflare.sh`, na webu je vydává a počítá `.github/cloudflare/functions/soubory`. Soubory dál
   patří do vydání (`nightly`, `ukazky`), kopie vznikne sama; `site/update/soubory.json` a `latest.json` zapisuje jen vydání.
 - **Web a seznam funkcí** (`site/`, sekce „Co je nového“) jinak upravuje jen správce `main`.

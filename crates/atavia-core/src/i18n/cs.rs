@@ -1887,7 +1887,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("app.print_failed", "Tisk se nepodařilo připravit: {detail}"),
     (
         "app.update_no_package",
-        "Aktualizace pro tento způsob instalace (balíček {format}) není k dispozici. Novou verzi stáhněte z webu atavia.nethar.cz.",
+        "Aktualizace pro tento způsob instalace (balíček {format}) není k dispozici. Novou verzi stáhněte z webu atavia.cz.",
     ),
     ("app.pdf_open_failed", "PDF se nepodařilo otevřít: {detail}"),
     (
@@ -2238,6 +2238,6 @@ pub const TEXTS: &[(&str, &str)] = &[
     ),
     (
         "folder_export.readme",
-        "Záloha rodokmenu „{tree}“ z programu Atavia 2 (https://atavia.nethar.cz)\n\n{tree}.atavia – celý rodokmen, otevře ho Atavia.\n{tree}.ged – rodokmen ve formátu GEDCOM 5.5.1 pro jiné programy, s odkazy na soubory níže.\n{csv_people}.csv – tabulka všech osob (otevře ji Excel, Numbers nebo LibreOffice).\n{csv_citations}.csv – kde je který pramen citovaný a které soubory k citaci patří.\n{csv_files}.csv – seznam fotek a dokumentů s názvy, roky a osobami.\n\n{sources}/ – výřezy z matrik a jiné obrázky u citací, po pramenech; v názvu souboru je osoba, událost a strana.\n{people}/ – fotky a dokumenty po osobách; společná fotka je u každé osoby, která je na ní.\n{other}/ – soubory, které nepatří k žádné osobě ani citaci.\n\nPři další záloze do této složky se přepíšou jen změněné soubory.",
+        "Záloha rodokmenu „{tree}“ z programu Atavia 2 (https://atavia.cz)\n\n{tree}.atavia – celý rodokmen, otevře ho Atavia.\n{tree}.ged – rodokmen ve formátu GEDCOM 5.5.1 pro jiné programy, s odkazy na soubory níže.\n{csv_people}.csv – tabulka všech osob (otevře ji Excel, Numbers nebo LibreOffice).\n{csv_citations}.csv – kde je který pramen citovaný a které soubory k citaci patří.\n{csv_files}.csv – seznam fotek a dokumentů s názvy, roky a osobami.\n\n{sources}/ – výřezy z matrik a jiné obrázky u citací, po pramenech; v názvu souboru je osoba, událost a strana.\n{people}/ – fotky a dokumenty po osobách; společná fotka je u každé osoby, která je na ní.\n{other}/ – soubory, které nepatří k žádné osobě ani citaci.\n\nPři další záloze do této složky se přepíšou jen změněné soubory.",
     ),
 ];
