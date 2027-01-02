@@ -127,7 +127,7 @@ export async function load(name, { fresh = true, settings = {}, tree = name } = 
   await settled();
 }
 /** Nastavení, které by předchozí snímek přenesl do dalšího. */
-const CLEAN = Object.fromEntries(["treeLook", "treeBox", "treeBoxWedding", "sideBar", "atavia.theme", "atavia.scheme", "statsTab", "atavia.media", "atavia.video", "fanLook"].map((k) => [k, null]));
+const CLEAN = Object.fromEntries(["treeLook", "treeBox", "treeBoxWedding", "sideBar", "atavia.theme", "atavia.scheme", "statsTab", "atavia.media", "atavia.video", "fanLook", "pdfPagesView"].map((k) => [k, null]));
 CLEAN["atavia.tips.seen"] = ["tree", "view"];
 const hide = () =>
   js("if (!document.getElementById('hide-update')) { const s = document.createElement('style'); s.id = 'hide-update'; s.textContent = 'header button.update, .toast:not([data-keep]) { display: none !important }'; document.head.append(s) }");
