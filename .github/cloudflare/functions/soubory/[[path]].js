@@ -3,9 +3,10 @@
 //   /soubory/aktualizace/<název>  tytéž soubory pro aktualizace z programu, jen se počítají zvlášť
 //   /soubory/ukazky/<název>       ukázkové rodokmeny a knihy
 //   /soubory/pocty.json           počty stažení pro statistiky (download-stats.mjs); žádné údaje o lidech
+//   /soubory/dotazy-2027-01.json  dotazy programu na novou verzi po dnech v měsíci (statistiky.js)
 // S parametrem ?kontrola se stažení nepočítá (ověření po nahrání, files-cloudflare.sh).
 
-import { count, countsByDay, list } from "../../lib/counts.js";
+import { count, downloadsByDay, list, queriesByDay } from "../../lib/counts.js";
 
 const UPDATE_PREFIX = "update_"; // stejná předpona jako v .github/scripts/updater-platforms.mjs
 
@@ -31,21 +32,19 @@ export function parseRange(header, size) {
   return from > to ? "bad" : { offset: from, length: to - from + 1 };
 }
 
-/**
- * files: [{ n: název, a: kdy se soubor nahrál, c: počet stažení }] souborů, které v úložišti jsou;
- * days: počty po dnech i za odstraněné verze a dotazy programu (functions/update).
- */
+/** [{ n: název, a: kdy se soubor nahrál, c: počet stažení }] souborů, které v úložišti jsou. */
 export async function counts(bucket, now) {
-  const days = await countsByDay(bucket, now);
   const totals = {};
-  for (const day of Object.values(days)) for (const [n, c] of Object.entries(day)) totals[n] = (totals[n] ?? 0) + c;
+  for (const day of Object.values(await downloadsByDay(bucket, now))) {
+    for (const [n, c] of Object.entries(day)) totals[n] = (totals[n] ?? 0) + c;
+  }
   const files = [];
   for (const o of await list(bucket, "verze/")) {
     const name = o.key.slice("verze/".length);
     const a = o.uploaded.toISOString();
     for (const n of [name, UPDATE_PREFIX + name]) if (totals[n]) files.push({ n, a, c: totals[n] });
   }
-  return { files, days };
+  return files;
 }
 
 export async function onRequest({ request, env, params, next, waitUntil }) {
@@ -53,12 +52,15 @@ export async function onRequest({ request, env, params, next, waitUntil }) {
     return new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } });
   }
   const path = [].concat(params.path ?? []);
-  if (path.length === 1 && path[0] === "pocty.json") {
+  const month = /^dotazy-(\d{4}-\d{2})\.json$/.exec(path[0])?.[1];
+  if (path.length === 1 && (month || path[0] === "pocty.json")) {
     const cache = globalThis.caches?.default;
-    const cacheKey = new Request(new URL("/soubory/pocty.json", request.url));
+    const cacheKey = new Request(new URL(`/soubory/${path[0]}`, request.url));
     const cached = await cache?.match(cacheKey);
     if (cached) return cached;
-    const res = Response.json(await counts(env.SOUBORY), { headers: { "Cache-Control": "public, max-age=60" } });
+    const data = month ? await queriesByDay(env.SOUBORY, month) : await counts(env.SOUBORY);
+    if (!data) return next();
+    const res = Response.json(data, { headers: { "Cache-Control": "public, max-age=60" } });
     if (cache) waitUntil(cache.put(cacheKey, res.clone()));
     return res;
   }

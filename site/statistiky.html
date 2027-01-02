@@ -36,6 +36,10 @@
     .viz th:first-child, .viz th:nth-child(2), .viz td:first-child, .viz td:nth-child(2) { text-align: left; }
     .range { display: flex; gap: 0.3rem; margin: 0 0 0.5rem; }
     .range:empty { display: none; }
+    .range span { align-self: center; font-size: 0.85rem; color: var(--muted); }
+    .range { flex-wrap: wrap; }
+    #podily-tabulka .text { text-align: left; }
+    #podily-tabulka .number { text-align: right; }
     .range button { font: inherit; font-size: 0.85rem; padding: 0.2rem 0.7rem; border-radius: 999px; cursor: pointer;
       border: 1px solid var(--border); background: var(--panel); color: var(--muted); }
     .range button[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
@@ -86,6 +90,16 @@
         bez práce, takže se čísla s přechodem na novou verzi mohou změnit.</p>
     </section>
 
+    <section id="podily" hidden>
+      <h2>Co se používá</h2>
+      <p class="lead" id="podily-od"></p>
+      <div class="chart tablewrap"><table id="podily-tabulka"></table></div>
+      <p class="lead">Rozdělení jde kombinovat, třeba verze a systém. Podíly se počítají ze spuštění a z hodin práce, ne z lidí:
+        kdo program spouští desetkrát denně, má desetkrát větší váhu. Program k dotazu na novou verzi přidá jen svoje
+        číslo verze, systém a druh instalace. Verze, které to ještě neposílají, jsou dohromady v posledním řádku,
+        dopočítaném a přibližném.</p>
+    </section>
+
     <section>
       <h2>Stažení po verzích</h2>
       <p class="lead">Kolikrát se která verze stáhla (instalačky i aktualizace), nejnovější nahoře. Oranžový proužek
@@ -109,6 +123,6 @@
     </section>
   </main>
 
-  <script src="statistiky.js?v=8"></script>
+  <script type="module" src="statistiky.js?v=9"></script>
 </body>
 </html>
