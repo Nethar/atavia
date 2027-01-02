@@ -97,6 +97,19 @@ export default {
     ], 14);
     await search("");
   },
+  async "seznam-rodiny"() {
+    await open("Dvořákovi");
+    await go("Beneš", "Anna");
+    await click(By.css("button.fold"));
+    await js("document.querySelector('ul.people').scrollTop = 0");
+    const head = await place(".list-tools");
+    const area = { x: Math.round(head.x), y: Math.round(head.y) - 4, w: Math.round(head.w), h: 420 };
+    await shot("seznam-rodiny", { ...area, h: 290 });
+    await click(By.css(".sort-button"));
+    await shot("seznam-nabidka", area);
+    await click(By.css(".sort-button"));
+    await click(By.css("button.fold"));
+  },
   async "nabidka-osoby"() {
     await open("Dvořákovi");
     const item = (given) => el(By.xpath(`//ul[contains(@class,'people')]//button[contains(@data-name,'${given}')]`));

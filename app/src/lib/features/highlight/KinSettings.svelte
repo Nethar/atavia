@@ -1,7 +1,11 @@
 <script lang="ts">
-  // Nastavení zvýraznění příbuzných v seznamu osob (zapnutí a barvy).
+  // Nastavení zvýraznění příbuzných v seznamu osob (zapnutí a barvy); ukládá se hned.
   import { KIN_KINDS, kinHighlight, resetKinColors, saveKinHighlight } from "./kin.svelte";
   import { tx } from "./texts";
+  import type { SettingsProps } from "../types";
+
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  let {}: SettingsProps = $props();
 </script>
 
 <label><input type="checkbox" bind:checked={kinHighlight.on} onchange={saveKinHighlight} /> {tx().toggle}</label>

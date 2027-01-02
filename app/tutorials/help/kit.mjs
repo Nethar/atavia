@@ -129,6 +129,8 @@ export async function load(name, { fresh = true, settings = {}, tree = name } = 
 /** Nastavení, které by předchozí snímek přenesl do dalšího. */
 const CLEAN = Object.fromEntries(["treeLook", "treeBox", "treeBoxWedding", "sideBar", "atavia.theme", "atavia.scheme", "statsTab", "atavia.media", "atavia.video", "fanLook", "pdfPagesView"].map((k) => [k, null]));
 CLEAN["atavia.tips.seen"] = ["tree", "view"];
+// rodiny v seznamu rozbalené: osoby se vybírají kliknutím v seznamu
+CLEAN.listFamilies = "open";
 const hide = () =>
   js("if (!document.getElementById('hide-update')) { const s = document.createElement('style'); s.id = 'hide-update'; s.textContent = 'header button.update, .toast:not([data-keep]) { display: none !important }'; document.head.append(s) }");
 

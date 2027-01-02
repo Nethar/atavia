@@ -61,7 +61,7 @@ export function highlight(text: string, words: string[]): Piece[] {
 }
 
 /** Řádek seznamu: nadpis skupiny příjmení, nebo osoba. */
-export type ListRow = { group: string; count: number; key: string } | { person: PersonSummary; key: string };
+export type ListRow = { group: string; /** Klíč rodiny (`keyOf`). */ family: string; count: number; key: string } | { person: PersonSummary; key: string };
 
 /**
  * Rodina, pod kterou se osoba v seznamu řadí: mužský tvar příjmení, když ho v rodokmenu někdo z mužů
@@ -90,7 +90,7 @@ export function withGroups(
   keyOf: (p: PersonSummary) => string = (p) => surnameOf(p).toLocaleLowerCase(),
 ): ListRow[] {
   const rows: ListRow[] = [];
-  let current: { group: string; count: number; key: string } | null = null;
+  let current: { group: string; family: string; count: number; key: string } | null = null;
   let currentKey = "";
   // tvary příjmení ve skupině: malými písmeny → jak je zapsané
   let forms = new Map<string, string>();
@@ -98,7 +98,7 @@ export function withGroups(
     const s = surnameOf(p);
     const k = keyOf(p);
     if (!current || currentKey !== k) {
-      current = { group: s, count: 0, key: `g${rows.length}` };
+      current = { group: s, family: k, count: 0, key: `g${rows.length}` };
       currentKey = k;
       forms = new Map();
       rows.push(current);

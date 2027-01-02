@@ -2,7 +2,7 @@
   // Nastavení programu rozdělené do záložek (Vzhled, Jména a příjmení, Karta osoby,
   // Kontroly, Ostatní): jazyk, vlastní texty na klávesách F9–F12 a oddíly funkcí
   // (features/<funkce>/index.ts exportuje `settings` se záložkou `group`).
-  import { untrack } from "svelte";
+  import { onMount, untrack } from "svelte";
   import Modal from "./Modal.svelte";
   import { SNIPPET_KEYS, loadSnippets, saveSnippets } from "./snippets";
   import { countriesFor } from "./features/countries/state.svelte";
@@ -10,7 +10,8 @@
   import type { SettingsGroup } from "./features/types";
   import { LANGUAGES, language, preferredLanguage, setLanguage, t, type Lang } from "./i18n";
 
-  let { onclose, group = "look" }: { onclose: () => void; group?: SettingsGroup } = $props();
+  /** `section`: oddíl, na kterém se okno otevře. */
+  let { onclose, section }: { onclose: () => void; section?: string } = $props();
   let snippets = $state(loadSnippets());
   // Jako ostatní okna s úpravami se nastavení uloží při zavření okna (Zavřít, křížek,
   // Esc, klik mimo okno); jazyk se přepne hned.
@@ -19,8 +20,15 @@
 
   const GROUPS: SettingsGroup[] = ["look", "names", "cardTree", "checks", "other"];
   // všechny oddíly zůstávají v okně (jen skryté), aby se při zavření uložily
-  let current = $state<SettingsGroup>(untrack(() => group));
+  let current = $state<SettingsGroup>("look");
   const groupOf = (g: SettingsGroup | undefined): SettingsGroup => g ?? "other";
+  untrack(() => {
+    const at = section && settingsSections.find((s) => s.id === section);
+    if (at) current = groupOf(at.group);
+  });
+  onMount(() => {
+    if (section) document.querySelector(`[data-settings="${section}"]`)?.scrollIntoView({ block: "nearest" });
+  });
 
   let closing = false;
   async function done() {

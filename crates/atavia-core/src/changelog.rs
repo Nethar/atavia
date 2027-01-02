@@ -166,6 +166,21 @@ impl Store {
         result.unwrap_or_default()
     }
 
+    /// Osoby, kterých se týkaly poslední platné úpravy, každá jednou, od nejnovější.
+    pub fn recently_edited(&self, limit: usize) -> Vec<PersonId> {
+        (|| -> rusqlite::Result<Vec<PersonId>> {
+            self.conn
+                .prepare(
+                    "SELECT p.id FROM change_log l JOIN person p ON p.id = l.person_id
+                     WHERE l.undone_at IS NULL
+                     GROUP BY p.id ORDER BY MAX(l.id) DESC LIMIT ?1",
+                )?
+                .query_map([limit as i64], |r| r.get(0))?
+                .collect()
+        })()
+        .unwrap_or_default()
+    }
+
     /// Osoba, které se úprava týkala: jediná dotčená osoba, nebo ta dotčená,
     /// jejíž jméno je v popisu kroku nejdřív. Jinak žádná.
     fn subject_person(&self, label: &str, changes: &[u8]) -> Option<PersonId> {

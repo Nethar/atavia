@@ -1611,6 +1611,7 @@ pub fn run() {
             features::search::fill_field,
             features::search::field_values,
             features::search::unconnected_persons,
+            features::search::recently_edited,
             features::search::expand_selection,
             features::search::delete_persons,
             features::search::extract_tree,
