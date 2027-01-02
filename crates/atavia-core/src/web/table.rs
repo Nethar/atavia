@@ -318,6 +318,8 @@ pub fn columns(store: &Store) -> Result<Vec<ColumnInfo>, StoreError> {
 pub struct TableOptions {
     pub columns: Vec<Column>,
     pub selection: Selection,
+    /// Jen tyto osoby (nález z podrobného hledání); skupiny ho dál zúží.
+    pub people: Option<Vec<crate::model::PersonId>>,
     /// První řádek s názvy sloupců.
     pub header: bool,
     /// Data ve tvaru 1885-03-12 (řadí se správně i jako text, i před rokem 1900).
@@ -827,7 +829,8 @@ pub fn table_preview(
     options: &TableOptions,
     limit: Option<usize>,
 ) -> Result<(Table, usize), StoreError> {
-    let (data, total) = Dataset::load_first(store, &options.selection, limit)?;
+    let (data, total) =
+        Dataset::load_first(store, &options.selection, options.people.as_deref(), limit)?;
     let labels = columns(store)?;
     let lookup = Lookup {
         coords: event_coords(store)?,

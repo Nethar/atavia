@@ -654,22 +654,9 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("views.default_name", "View"),
     ("views.missing", "The view does not exist."),
     // ── search ──
-    ("search.enter", "Enter {what}."),
-    ("search.date", "a date"),
-    ("search.start_date", "a start date"),
-    ("search.end_date", "an end date"),
     (
         "search.bad_date",
         "The program does not understand the date “{date}”. Write e.g. 12.3.1890, 3.1890 or 1890.",
-    ),
-    ("search.no_words", "Enter what to search for."),
-    (
-        "search.no_fields",
-        "Choose at least one field to search in.",
-    ),
-    (
-        "search.no_events",
-        "Choose at least one event to search by.",
     ),
     (
         "search.range_reversed",

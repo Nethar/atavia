@@ -12,13 +12,14 @@
   import type { FeatureProps } from "../types";
   import { FILL_FIELDS, errorText, type FillField, type FillReport } from "../search/api";
   import { announceDeleted } from "$lib/deleted.svelte";
+  import { takePeople } from "../search/handOver";
   import PeopleSelection from "./PeopleSelection.svelte";
   import { CHANGES, OUTCOMES, isPeriod, outcome, type FieldValue, type Outcome } from "./plan";
 
   let { app, onclose }: FeatureProps = $props();
-  // na začátku vybraná osoba z hlavního okna
-  const start = untrack(() => app.selected);
-  let selected = $state<Set<number>>(new Set(start !== null ? [start] : []));
+  // na začátku osoby z podrobného hledání, jinak vybraná osoba z hlavního okna
+  const start = untrack(() => takePeople() ?? (app.selected !== null ? [app.selected] : []));
+  let selected = $state<Set<number>>(new Set(start));
   let tab = $state<"fill" | "delete">("fill");
   let field = $state<FillField>("birth_place");
   let value = $state("");

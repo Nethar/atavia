@@ -2,7 +2,7 @@
 //! a řazení podle české abecedy.
 
 use std::cmp::Ordering;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use serde::{Deserialize, Serialize};
 
@@ -52,7 +52,7 @@ pub(crate) struct Dataset {
 
 impl Dataset {
     pub fn load(store: &Store, selection: &Selection) -> Result<Self, StoreError> {
-        Ok(Self::load_first(store, selection, None)?.0)
+        Ok(Self::load_first(store, selection, None, None)?.0)
     }
 
     /// Jen prvních `limit` vybraných osob (karty se načtou jen pro ně) a počet všech vybraných.
@@ -60,18 +60,22 @@ impl Dataset {
     pub fn load_first(
         store: &Store,
         selection: &Selection,
+        only: Option<&[PersonId]>,
         limit: Option<usize>,
     ) -> Result<(Self, usize), StoreError> {
         let mut summaries = store.person_summaries()?;
         let idents = summaries.iter().map(|s| (s.id, s.ident.clone())).collect();
         summaries
             .sort_by_cached_key(|s| (cs_key(surname_of(s)), cs_key(&s.given), s.birth_sort, s.id));
+        let only: Option<HashSet<PersonId>> = only.map(|o| o.iter().copied().collect());
         let groups = group_members(store)?;
         let none = Vec::new();
         let mut total = 0;
         let mut people = Vec::new();
         for summary in summaries {
-            if !selection.includes(groups.get(&summary.id).unwrap_or(&none)) {
+            if only.as_ref().is_some_and(|o| !o.contains(&summary.id))
+                || !selection.includes(groups.get(&summary.id).unwrap_or(&none))
+            {
                 continue;
             }
             total += 1;

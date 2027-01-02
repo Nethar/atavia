@@ -706,22 +706,9 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("views.default_name", "Zobrazenie"),
     ("views.missing", "Zobrazenie neexistuje."),
     // ── hľadanie ──
-    ("search.enter", "Zadajte {what}."),
-    ("search.date", "dátum"),
-    ("search.start_date", "počiatočný dátum"),
-    ("search.end_date", "koncový dátum"),
     (
         "search.bad_date",
         "Dátumu „{date}“ program nerozumie. Píšte napr. 12.3.1890, 3.1890 alebo 1890.",
-    ),
-    ("search.no_words", "Zadajte, čo hľadať."),
-    (
-        "search.no_fields",
-        "Vyberte aspoň jedno pole, v ktorom hľadať.",
-    ),
-    (
-        "search.no_events",
-        "Vyberte aspoň jednu udalosť, podľa ktorej hľadať.",
     ),
     (
         "search.range_reversed",

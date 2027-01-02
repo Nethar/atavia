@@ -237,6 +237,27 @@ impl Store {
         })
     }
 
+    /// Nová skupina rovnou s vybranými osobami.
+    pub fn create_group_with(
+        &mut self,
+        name: &str,
+        persons: &[PersonId],
+    ) -> Result<GroupId, StoreError> {
+        let name = check_name(&self.conn, name, None)?;
+        self.edit(&tr!("history.group_create", name = name), |c| {
+            c.execute("INSERT INTO person_group (name) VALUES (?1)", [&name])?;
+            let id = c.last_insert_rowid();
+            let mut add = c.prepare(
+                "INSERT OR IGNORE INTO group_member (group_id, person_id)
+                 SELECT ?1, id FROM person WHERE id = ?2",
+            )?;
+            for p in persons {
+                add.execute([id, *p])?;
+            }
+            Ok(id)
+        })
+    }
+
     /// Nová skupina se stejnými členy.
     pub fn copy_group(&mut self, id: GroupId, name: &str) -> Result<GroupId, StoreError> {
         let name = check_name(&self.conn, name, None)?;

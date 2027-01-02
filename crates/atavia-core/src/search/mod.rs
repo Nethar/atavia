@@ -1,12 +1,14 @@
 //! Rozšířené hledání, skupiny, hromadné úpravy a mazání, oddělení rodokmenu a kontrola celého rodokmenu.
 //!
-//! - [`find`]: hledání ve slovech s volbou polí a hledání v datech,
+//! - [`detail`]: podrobné hledání (slova ve všech údajích a léta událostí),
+//! - [`find`]: pole, ve kterých se hledá,
 //! - [`groups`]: skupiny osob (správce, naplnění, hromadné vyplnění, uzamčení),
 //! - [`selection`]: výběr osob (předci, potomci …), nepřipojené osoby,
 //!   hromadné mazání a nový rodokmen z vybraných osob,
 //! - [`quick`]: hledání ve všech údajích při psaní v rychlém skoku,
 //! - [`list_extras`]: místo narození a otec pro seznam osob vlevo.
 
+pub mod detail;
 mod duplicate_parents;
 pub mod duplicates;
 pub mod find;
@@ -17,10 +19,9 @@ pub mod quick;
 pub mod selection;
 mod words;
 
+pub use detail::{DetailQuery, HitMatch, SearchHit, SearchResult};
 pub use duplicates::DuplicatePair;
-pub use find::{
-    DateField, DateMode, DateQuery, HitMatch, SearchHit, SearchResult, TextField, TextQuery,
-};
+pub use find::TextField;
 pub use groups::{FillField, GroupFill, GroupId, GroupInfo};
 pub use merge_persons::{MergeFact, MergeSide, PersonMergePreview};
 pub use quick::{QuickHit, QuickMatch};
