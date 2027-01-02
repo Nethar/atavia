@@ -1,7 +1,7 @@
 <script lang="ts">
   // Náhled dokumentu (kniha rodu, životopis, kalendář, formuláře): skutečné stránky PDF pod sebou.
   // Další stránky se dokreslí při posouvání, takže na délce dokumentu skoro nezáleží.
-  import { onDestroy, untrack } from "svelte";
+  import { onDestroy, tick, untrack } from "svelte";
   import { splitPages } from "./pages";
   import { tx } from "./texts";
 
@@ -22,6 +22,12 @@
   const STEP = 3;
   const MAX = 30;
   const PAGE_WIDTH = 794;
+
+  /** Stránka přes celou šířku náhledu, nebo celá najednou. Volba platí pro všechny náhledy stránek. */
+  type View = "width" | "page";
+  const VIEW_KEY = "pdfPagesView";
+  let view = $state<View>(localStorage.getItem(VIEW_KEY) === "page" ? "page" : "width");
+  let height = $state(0);
 
   let pages = $state.raw<string[]>([]);
   let more = $state(false);
@@ -59,8 +65,21 @@
 
   /** Kolik stránek je potřeba, aby po překreslení zůstalo vidět totéž místo. */
   function seen() {
-    const sheet = box?.querySelector("img")?.clientHeight;
-    return box && sheet ? Math.min(MAX, Math.ceil((box.scrollTop + box.clientHeight) / sheet) + 1) : STEP;
+    if (!box) return STEP;
+    const edge = box.getBoundingClientRect().bottom;
+    return Math.min(MAX, [...box.querySelectorAll("img")].filter((i) => i.getBoundingClientRect().top < edge).length + 1);
+  }
+
+  /** Přepne velikost stránek; stránka, která je nahoře, zůstane vidět. */
+  async function show(next: View) {
+    const edge = box?.getBoundingClientRect().top ?? 0;
+    const first = [...(box?.querySelectorAll("img") ?? [])].find((i) => i.getBoundingClientRect().bottom > edge + 40);
+    view = next;
+    localStorage.setItem(VIEW_KEY, next);
+    await tick();
+    if (box && first) box.scrollTop += first.getBoundingClientRect().top - box.getBoundingClientRect().top - 14;
+    // menších stránek se vejde víc
+    scrolled();
   }
 
   $effect(() => {
@@ -85,8 +104,14 @@
   });
 </script>
 
+<div class="preview">
+<div class="seg" role="radiogroup" aria-label={tx().pageSize}>
+  {#each [["width", tx().fitWidth], ["page", tx().fitPage]] as const as [value, label] (value)}
+    <label class:on={view === value}><input type="radio" name="pdf-pages-view" {value} checked={view === value} onchange={() => show(value)} /> {label}</label>
+  {/each}
+</div>
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-<div class="pages" bind:this={box} onscroll={scrolled} tabindex="0" role="region" aria-label={tx().label} data-pdf-pages={status}>
+<div class="pages" class:whole={view === "page"} style:--box="{height}px" bind:this={box} bind:clientHeight={height} onscroll={scrolled} tabindex="0" role="region" aria-label={tx().label} data-pdf-pages={status}>
   {#if note && more}<p class="top">{note}</p>{/if}
   {#each pages as url, i (url)}
     <img src={url} alt={String(i + 1)} onload={scrolled} />
@@ -99,14 +124,25 @@
     <p>{tx().firstPages(pages.length)}</p>
   {/if}
 </div>
+</div>
 
 <style>
+  .preview { height: 100%; display: flex; flex-direction: column; gap: 0.5rem; }
+  .seg { display: inline-flex; flex: none; align-self: flex-end; border: 1px solid var(--border); border-radius: 0.5rem; overflow: hidden; font-size: 0.9rem; }
+  .seg label { display: flex; align-items: center; gap: 0.3rem; padding: 0.2rem 0.7rem; cursor: pointer; }
+  .seg label + label { border-left: 1px solid var(--border); }
+  .seg label.on { background: var(--accent-soft, rgb(0 0 0 / 0.08)); font-weight: 600; }
+  .seg input { margin: 0; }
   .pages {
-    height: 100%; overflow-y: auto; box-sizing: border-box; padding: 0.9rem; display: flex; flex-direction: column; align-items: center; gap: 0.9rem;
+    flex: 1; min-height: 0; overflow-y: auto; box-sizing: border-box; padding: 0.9rem; display: flex; flex-direction: column; align-items: center; gap: 0.9rem;
     background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius);
   }
   /* papír je bílý i v tmavém vzhledu */
   img { display: block; flex: none; box-sizing: border-box; width: 100%; max-width: 44rem; aspect-ratio: 793.7 / 1122.5; background: #fff; border: 1px solid var(--border); }
+  /* celá stránka na výšku náhledu, do širokého okna se jich vejde víc vedle sebe */
+  .whole { flex-flow: row wrap; justify-content: center; align-content: flex-start; align-items: flex-start; }
+  .whole img { width: min(100%, (var(--box) - 1.8rem) * 0.7071); max-width: none; }
+  .whole p { flex: 1 0 100%; }
   p { margin: auto; color: var(--muted); font-size: 0.9rem; text-align: center; }
   p.top { margin: 0; }
 </style>
