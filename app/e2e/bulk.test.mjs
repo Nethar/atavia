@@ -1,7 +1,7 @@
 // Hromadné úpravy: vyplnění údaje skupině, mazání s výběrem příbuzných a návrat tlačítkem Zpět;
 // nový rodokmen z vybraných osob.
 import { test } from "node:test";
-import { By, byText, click, containing, el, gone, inModal, useApp } from "./helpers.mjs";
+import { assert, By, byText, click, containing, driver, el, gone, inModal, useApp } from "./helpers.mjs";
 import { closeModal, familyTree, openTool } from "./search-data.mjs";
 
 useApp();
@@ -24,10 +24,47 @@ test("hromadné vyplnění údaje skupině", async () => {
   await el(containing("Vybráno: 2 z 2"));
   await (await inModal(By.xpath(".//option[normalize-space(.)='Národnost']"))).click();
   await (await inModal(By.css('input[aria-label="Vyplnit text"]'))).sendKeys("česká");
-  await (await inModal(byText("Vyplnit vybraným (2)", "button"))).click();
+  await (await inModal(byText("Vyplnit (2)", "button"))).click();
   await el(containing("Změněno osob: 2"));
   await closeModal();
   await el(containing("česká"));
+});
+
+test("náhled ukáže, co se doplní a co přepíše", async () => {
+  const field = (n) => By.css(`[aria-modal] ul[aria-label="Osoby"] .${n}`);
+  const texts = async (n) => Promise.all((await driver.findElements(field(n))).map(async (e) => (await e.getAttribute("textContent")).trim()));
+  const fill = async (value) => {
+    const input = await inModal(By.css('input[aria-label="Vyplnit text"]'));
+    await input.clear();
+    await input.sendKeys(value);
+  };
+  await openTool("Hromadné úpravy…");
+  await (await inModal(By.xpath(".//option[normalize-space(.)='Vyznání']"))).click();
+  await fill("katolické");
+  await el(containing("Doplní se: 1", "button"));
+  await (await inModal(byText("Vyplnit (1)", "button"))).click();
+  await el(containing("Změněno osob: 1"));
+
+  // jednomu údaj chybí, druhý ho má: bez volby navíc zůstane, jak je
+  await (await inModal(byText("Vybrat vše", "button"))).click();
+  await fill("evangelické");
+  await el(containing("Už mají, zůstane: 1", "button"));
+  assert.deepEqual((await texts("now")).sort(), ["katolické", "–"]);
+  assert.deepEqual((await texts("then")).sort(), ["evangelické", "zůstane"]);
+
+  // přepsání je vědomá volba a je vidět předem
+  await (await inModal(By.css(".empty input"))).click();
+  await click(containing("Přepíše se: 1", "button"));
+  await el(By.css("[aria-modal] .now.gone"));
+  assert.equal((await texts("now")).length, 1);
+  await click(containing("Přepíše se: 1", "button"));
+  await (await inModal(By.css(".empty input"))).click();
+  await click(byText("Vybrat, komu chybí vyznání", "button"));
+  await el(containing("Vybráno: 1 z 2"));
+  await (await inModal(byText("Vyplnit (1)", "button"))).click();
+  await el(containing("Změněno osob: 1"));
+  assert.deepEqual((await texts("now")).sort(), ["evangelické", "katolické"]);
+  await closeModal();
 });
 
 test("hromadné mazání a Zpět", async () => {

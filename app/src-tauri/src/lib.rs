@@ -1608,6 +1608,7 @@ pub fn run() {
             features::search::fill_group,
             features::search::set_group_locked,
             features::search::fill_field,
+            features::search::field_values,
             features::search::unconnected_persons,
             features::search::expand_selection,
             features::search::delete_persons,
