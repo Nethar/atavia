@@ -676,8 +676,9 @@ fn identifiers_are_unique_and_editable() {
     assert_eq!(ident(&s, a), "N-1");
 }
 
-/// Přidaní rodiče jsou manželé, ať se přidají po jednom, přes sourozence nebo přes dítě
-/// s neznámým partnerem; svazek ručně změněný na Partneři doplnění druhého rodiče nezmění.
+/// Přidaní rodiče jsou manželé, ať se přidají po jednom nebo až po sourozenci. Dítě (i nevlastní
+/// sourozenec) s neznámým druhým rodičem je ze svazku Partneři; ten ani svazek změněný ručně
+/// doplnění druhého rodiče nezmění.
 #[test]
 fn added_parents_are_married() {
     fn add(s: &mut Store, of: i64, rel: Relative, name: &str, sex: Sex) -> i64 {
@@ -709,7 +710,7 @@ fn added_parents_are_married() {
     let father = add(&mut s, eva, Relative::Parent, "Josef", Sex::Male);
     assert_eq!(union(&s, father).1, "married");
 
-    // dítě s neznámým partnerem, matka doplněná na kartě dítěte
+    // dítě s neznámým partnerem; matka doplněná na kartě dítěte druh nezmění
     let top = s
         .create_person(&person("Adam", "Novák", Sex::Male, "1850"))
         .unwrap();
@@ -720,8 +721,18 @@ fn added_parents_are_married() {
         "Filip",
         Sex::Male,
     );
+    let (_, kind, couple) = union(&s, top);
+    assert!(kind == "partners" && !couple);
     let mother = add(&mut s, child, Relative::Parent, "Anna", Sex::Female);
-    assert_eq!(union(&s, mother).1, "married");
+    let (_, kind, couple) = union(&s, mother);
+    assert!(kind == "partners" && couple);
+
+    // nevlastní sourozenec po otci s neznámou matkou
+    let half = Relative::HalfSibling { parent: top };
+    add(&mut s, child, half, "Hugo", Sex::Male);
+    let card = s.person_card(top).unwrap().unwrap();
+    let kinds: Vec<_> = card.unions.iter().map(|u| u.kind.as_str()).collect();
+    assert_eq!(kinds, ["partners", "partners"]);
 
     // ruční volba zůstane
     let ota = s
