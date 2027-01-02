@@ -1,24 +1,29 @@
 // Poslední hledání: po přechodu na osobu a novém otevření okna zůstanou dotaz i výsledky.
-import { ALL_TEXT_FIELDS, type DateField, type DateMode, type SearchResult, type TextField } from "./api";
+import type { SearchResult, TextField } from "./api";
+
+/** Kolik osob se ukáže najednou („Ukázat další“ přidá stejný počet). */
+export const PAGE = 200;
 
 export const last = $state({
-  tab: "text" as "text" | "date",
   text: "",
-  fields: ["given", "surname", "birth_surname"] as TextField[],
-  /** U míst hledat i v jiných názvech a nadřazených místech. */
-  placeHierarchy: true,
-  dateFields: ["birth"] as DateField[],
-  mode: "exact" as DateMode,
   from: "",
   to: "",
-  result: null as SearchResult | null,
-  /** Verze rodokmenu, ke které výsledky patří. */
-  version: -1,
-  /** Okno má hned po otevření hledat (z rychlého skoku). */
-  run: false,
+  /** Druh události v zadaných letech, prázdné = kterákoli. */
+  event: "",
+  /** Filtr: jen nálezy v tomto údaji. */
+  field: null as TextField | null,
+  /** U míst hledat i v jiných názvech a nadřazených místech. */
+  placeHierarchy: true,
+  limit: PAGE,
 });
 
-/** Připraví hledání slov ve všech údajích; spustí se, jakmile je okno Hledat otevřené. */
+/** Výsledky a dotaz (i s verzí rodokmenu), ke kterému patří. */
+class Found {
+  value = $state.raw<{ key: string; result: SearchResult } | null>(null);
+}
+export const found = new Found();
+
+/** Připraví hledání slov ve všech údajích (z rychlého skoku). */
 export function searchEverywhere(text: string) {
-  Object.assign(last, { tab: "text", text, fields: [...ALL_TEXT_FIELDS], placeHierarchy: true, result: null, run: true });
+  Object.assign(last, { text, from: "", to: "", event: "", field: null, limit: PAGE });
 }

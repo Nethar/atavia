@@ -5,7 +5,7 @@ use atavia_core::card::EventDetail;
 use atavia_core::edit::AttributeData;
 use atavia_core::gedcom::{self, GedcomExportOptions, GedcomImportOptions, GedcomVersion};
 use atavia_core::person_fields::{CustomTarget, MoveStatus};
-use atavia_core::search::{TextField, TextQuery};
+use atavia_core::search::{DetailQuery, SearchResult, TextField};
 use atavia_core::{EventData, Name, NameKind, PersonData, Sex, Store};
 
 fn attr(kind: &str, value: &str) -> AttributeData {
@@ -79,6 +79,18 @@ fn events(s: &Store, id: i64, kind: &str) -> Vec<(String, String, Vec<String>)> 
             (e.date, e.description, details)
         })
         .collect()
+}
+
+/// Podrobné hledání bez omezení počtu.
+fn search(s: &Store, text: &str, field: Option<TextField>, place_hierarchy: bool) -> SearchResult {
+    let query = DetailQuery {
+        text: text.into(),
+        field,
+        place_hierarchy,
+        limit: 100,
+        ..Default::default()
+    };
+    s.detail_search(&query, &|| false).unwrap().unwrap()
 }
 
 #[test]
@@ -289,16 +301,7 @@ fn confirmation_in_texts_search_and_gedcom() {
         bio.contains("Biřmování (Josef). Biřmoval(a) Biskup Prokop."),
         "{bio}"
     );
-    let q = |text: &str, field: TextField| {
-        s.search_text(&TextQuery {
-            text: text.into(),
-            fields: vec![field],
-            place_hierarchy: false,
-        })
-        .unwrap()
-        .hits
-        .len()
-    };
+    let q = |text: &str, field: TextField| search(&s, text, Some(field), false).hits.len();
     assert_eq!(q("prokop", TextField::ConfirmedBy), 1);
     assert_eq!(q("prokop", TextField::BaptizedBy), 0);
     assert_eq!(q("josef", TextField::EventNote), 1);

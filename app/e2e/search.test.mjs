@@ -1,42 +1,75 @@
-// Rozšířené hledání: slova ve zvolených polích a data, klik na výsledek otevře osobu.
+// Podrobné hledání: výsledky při psaní, léta, filtry s počty a co s nalezenými osobami.
 import { test } from "node:test";
-import { assert, By, byText, containing, el, gone, inModal, useApp } from "./helpers.mjs";
+import { assert, By, byText, click, containing, el, gone, inModal, Key, modal, useApp } from "./helpers.mjs";
 import { closeModal, familyTree, openTool } from "./search-data.mjs";
 
 useApp();
 
-// tlačítko v okně (v hlavní liště je také „Hledat“, proto hledání jen uvnitř okna)
-const SUBMIT = By.xpath(".//button[normalize-space(.)='Hledat']");
+const input = (label) => inModal(By.css(`input[aria-label="${label}"]`));
+const count = (text) => inModal(By.xpath(`.//strong[normalize-space(.)='${text}']`));
 
-test("hledání slov ve zvoleném poli", async () => {
+test("slova se hledají při psaní ve všech údajích", async () => {
   await familyTree();
   await openTool("Podrobné hledání…");
-  await (await inModal(By.css('input[aria-label="Hledaná slova"]'))).sendKeys("trebic");
-  await (await inModal(SUBMIT)).click();
-  // jen jména jsou zaškrtnutá: místo narození se neprohledává
-  await el(containing("Nalezeno: 0"));
-  // po hledání se volby polí sbalí, aby byly vidět výsledky
-  await (await inModal(By.xpath(".//summary[contains(., 'Hledat v:')]"))).click();
-  await (await inModal(By.xpath(".//label[contains(., 'Místo narození')]/input"))).click();
-  await (await inModal(SUBMIT)).click();
-  await el(containing("Nalezeno: 1"));
+  await (await input("Hledaná slova")).sendKeys("trebic testov");
+  await count("1 osoba");
   await el(containing("Místo narození: Třebíč"));
-  // klik přejde na osobu
-  await (await inModal(By.xpath(".//ul[contains(@class,'hits')]//button"))).click();
-  await gone(By.css("[aria-modal]"));
+  // filtr podle údaje i s počtem
+  await (await inModal(By.css('[data-field="birth_place"]'))).click();
+  await inModal(By.css('[data-field="birth_place"][aria-pressed="true"]'));
+  await count("1 osoba");
+  // klik ukáže kartu a výsledky zůstanou
+  await (await inModal(By.css("ul.hits button"))).click();
   await el(containing("Jan Testovací", "h1"));
+  await inModal(By.css("ul.hits button.on"));
 });
 
-test("hledání v datech od–do", async () => {
-  await openTool("Podrobné hledání…");
-  // poslední hledání zůstalo
-  assert.equal(await (await inModal(By.css('input[aria-label="Hledaná slova"]'))).getAttribute("value"), "trebic");
-  await (await inModal(byText("Data", "button"))).click();
-  await (await inModal(By.xpath(".//option[normalize-space(.)='od – do']"))).click();
-  await (await inModal(By.css('input[aria-label="Datum"]'))).sendKeys("1940");
-  await (await inModal(By.css('input[aria-label="Datum do"]'))).sendKeys("1960");
-  await (await inModal(SUBMIT)).click();
-  await el(containing("Nalezeno: 1"));
+test("léta samotná i spolu se slovy", async () => {
+  // slovo, které ve zvoleném údaji není, filtr zruší
+  const words = await input("Hledaná slova");
+  await words.clear();
+  await words.sendKeys("testovaci");
+  await count("2 osoby");
+  await (await input("Od roku")).sendKeys("1940");
+  await count("1 osoba");
+  await el(containing("V těch letech: narození 1950"));
+  await (await input("Do roku")).sendKeys("1945");
+  await count("0 osob");
+  await (await input("Do roku")).sendKeys(...Array(4).fill(Key.BACK_SPACE));
+  await (await inModal(By.xpath(".//option[normalize-space(.)='sňatek']"))).click();
+  await count("0 osob");
+  await (await inModal(By.xpath(".//option[normalize-space(.)='kterákoli událost']"))).click();
+  await (await inModal(By.css('button[aria-label="Smazat hledaná slova"]'))).click();
+  await count("1 osoba");
   await el(containing("Josef Testovací"));
+});
+
+test("nález jako skupina, do hromadných úprav a do tabulky", async () => {
+  const use = async (item) => {
+    await (await inModal(containing("Co s nálezem", "button"))).click();
+    await click(containing(item, "button"));
+  };
+  await use("Uložit jako skupinu…");
+  await (await input("Název skupiny")).sendKeys("Po válce");
+  await (await inModal(byText("Vytvořit skupinu", "button"))).click();
+  await el(containing("Skupina „Po válce“ je vytvořená."));
+  await count("1 osoba");
+
+  await use("Hromadné úpravy těchto osob…");
+  await modal();
+  await inModal(containing("Vybráno: 1 z 2"));
   await closeModal();
+
+  // poslední hledání i s výsledky zůstalo
+  await openTool("Podrobné hledání…");
+  assert.equal(await (await input("Od roku")).getAttribute("value"), "1940");
+  await count("1 osoba");
+  await use("Uložit do tabulky…");
+  await modal();
+  await inModal(containing("Jen osoby z podrobného hledání (1)."));
+  await inModal(containing("celkem 1 osoba"));
+  await (await inModal(byText("Uložit všechny osoby", "button"))).click();
+  await inModal(containing("celkem 2 osoby"));
+  await (await inModal(byText("Zrušit", "button"))).click();
+  await gone(By.css("[aria-modal]"));
 });

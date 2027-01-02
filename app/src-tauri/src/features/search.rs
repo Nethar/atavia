@@ -6,8 +6,8 @@ use atavia_core::check::TreeIssue;
 use atavia_core::living::suspect::NotLivingReport;
 use atavia_core::search::groups::{FieldValue, FillReport};
 use atavia_core::search::{
-    DateQuery, DuplicatePair, Expand, FillField, GroupFill, GroupId, GroupInfo, PersonMergePreview,
-    QuickHit, SearchResult, TextQuery,
+    DetailQuery, DuplicatePair, Expand, FillField, GroupFill, GroupId, GroupInfo,
+    PersonMergePreview, QuickHit, SearchResult,
 };
 use tauri::State;
 
@@ -15,13 +15,25 @@ use crate::{
     AppState, Edited, TreeOverview, UiError, mutate, read_tree, read_tree_bg, replace_tree,
 };
 
-/// Hledání slov ve zvolených polích.
+/// Číslo posledního podrobného hledání; starší se podle něj přeruší.
+static DETAIL: AtomicU64 = AtomicU64::new(0);
+
+/// Podrobné hledání při psaní. `None` = mezitím přišel novější dotaz. Bez dotazu jen přeruší
+/// běžící hledání.
 #[tauri::command]
-pub(crate) async fn search_text(
-    query: TextQuery,
+pub(crate) async fn detail_search(
+    seq: u64,
+    query: Option<DetailQuery>,
     app: tauri::AppHandle,
-) -> Result<SearchResult, UiError> {
-    read_tree_bg(app, move |s| s.search_text(&query)).await
+) -> Result<Option<SearchResult>, UiError> {
+    DETAIL.store(seq, Ordering::Relaxed);
+    let Some(query) = query else {
+        return Ok(None);
+    };
+    read_tree_bg(app, move |s| {
+        s.detail_search(&query, &|| DETAIL.load(Ordering::Relaxed) != seq)
+    })
+    .await
 }
 
 /// Číslo posledního dotazu z rychlého skoku; starší hledání se podle něj přeruší.
@@ -55,15 +67,6 @@ pub(crate) fn list_extras(
     state: State<AppState>,
 ) -> Result<Vec<atavia_core::search::list_extras::ListExtra>, UiError> {
     read_tree(&state, |s| s.list_extras())
-}
-
-/// Hledání podle dat událostí.
-#[tauri::command]
-pub(crate) fn search_dates(
-    query: DateQuery,
-    state: State<AppState>,
-) -> Result<SearchResult, UiError> {
-    read_tree(&state, |s| s.search_dates(&query))
 }
 
 #[tauri::command]
@@ -138,6 +141,16 @@ pub(crate) fn set_group_locked(
     state: State<AppState>,
 ) -> Result<Edited<usize>, UiError> {
     mutate(&state, |s| s.set_group_locked(id, locked))
+}
+
+/// Nová skupina rovnou s vybranými osobami (jeden krok historie).
+#[tauri::command]
+pub(crate) fn create_group_with(
+    name: String,
+    persons: Vec<i64>,
+    state: State<AppState>,
+) -> Result<Edited<GroupId>, UiError> {
+    mutate(&state, |s| s.create_group_with(&name, &persons))
 }
 
 /// Hromadné vyplnění údaje vybraným osobám (`persons`), jinak skupině

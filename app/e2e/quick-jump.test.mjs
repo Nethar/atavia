@@ -51,7 +51,7 @@ test("rychlý skok najde osobu podle údaje a otevře všechny nálezy", async (
   await driver.wait(async () => (await rows()).includes("Všechny nálezy…"), 5000);
   await box.sendKeys(Key.ARROW_DOWN, Key.ENTER);
   // okno Hledat hledá rovnou, i podruhé, když už je otevřené
-  await el(containing("Nalezeno: 1"));
+  await el(byText("1 osoba", "strong"));
   await el(containing("Místo narození: Brno"));
   box = await openJump();
   await box.sendKeys("trebic");
@@ -68,7 +68,7 @@ test("rychlý skok spojí rok narození s jiným údajem", async () => {
   await driver.wait(async () => (await rows()).includes("Všechny nálezy…"), 5000);
   assert.deepEqual(await rows(), ["Josef Testovací", "Všechny nálezy…"]);
   await box.sendKeys(Key.ARROW_DOWN, Key.ENTER);
-  await el(containing("Nalezeno: 1"));
+  await el(byText("1 osoba", "strong"));
   await el(containing("Narození: 1950"));
   await closeModal();
 });

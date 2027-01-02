@@ -690,22 +690,9 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("views.default_name", "Widok"),
     ("views.missing", "Widok nie istnieje."),
     // ── wyszukiwanie ──
-    ("search.enter", "Wpisz {what}."),
-    ("search.date", "datę"),
-    ("search.start_date", "datę początkową"),
-    ("search.end_date", "datę końcową"),
     (
         "search.bad_date",
         "Program nie rozumie daty „{date}”. Pisz np. 12.3.1890, 3.1890 lub 1890.",
-    ),
-    ("search.no_words", "Wpisz, czego szukać."),
-    (
-        "search.no_fields",
-        "Wybierz co najmniej jedno pole do przeszukania.",
-    ),
-    (
-        "search.no_events",
-        "Wybierz co najmniej jedno zdarzenie do przeszukania.",
     ),
     (
         "search.range_reversed",

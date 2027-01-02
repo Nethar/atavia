@@ -10,6 +10,8 @@ export interface ColumnInfo {
 export interface TableOptions {
   columns: string[];
   selection: Selection;
+  /** Jen tyto osoby (nález z podrobného hledání). */
+  people: number[] | null;
   header: boolean;
   /** Data ve tvaru 1885-03-12 (řazení v Excelu). */
   iso_dates: boolean;

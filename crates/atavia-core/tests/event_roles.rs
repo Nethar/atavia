@@ -4,7 +4,7 @@
 use atavia_core::biography::BiographyOptions;
 use atavia_core::card::EventDetail;
 use atavia_core::gedcom::{self, GedcomExportOptions, GedcomImportOptions, GedcomVersion};
-use atavia_core::search::{TextField, TextQuery};
+use atavia_core::search::{DetailQuery, SearchResult, TextField};
 use atavia_core::{EventData, Name, NameKind, PersonData, Sex, Store};
 
 fn detail(kind: &str, value: &str) -> EventDetail {
@@ -70,6 +70,18 @@ fn details(s: &Store, id: i64) -> Vec<(String, String, String)> {
     out
 }
 
+/// Podrobné hledání bez omezení počtu.
+fn search(s: &Store, text: &str, field: Option<TextField>, place_hierarchy: bool) -> SearchResult {
+    let query = DetailQuery {
+        text: text.into(),
+        field,
+        place_hierarchy,
+        limit: 100,
+        ..Default::default()
+    };
+    s.detail_search(&query, &|| false).unwrap().unwrap()
+}
+
 #[test]
 fn roles_on_life_events_in_summary_biography_and_search() {
     let mut s = Store::in_memory().unwrap();
@@ -97,16 +109,7 @@ fn roles_on_life_events_in_summary_biography_and_search() {
         assert!(bio.contains(name), "{name}: {bio}");
     }
 
-    let q = |text: &str, field: TextField| {
-        s.search_text(&TextQuery {
-            text: text.into(),
-            fields: vec![field],
-            place_hierarchy: false,
-        })
-        .unwrap()
-        .hits
-        .len()
-    };
+    let q = |text: &str, field: TextField| search(&s, text, Some(field), false).hits.len();
     assert_eq!(q("babicka", TextField::Midwife), 1);
     assert_eq!(q("krystof", TextField::BaptizedBy), 1);
     assert_eq!(q("hrobnik", TextField::BaptizedBy), 0);

@@ -34,6 +34,8 @@ export const tx = localized({
     moveRight: "Posunout doprava",
     preview: (shown: number, total: number) =>
       `Náhled${total > shown ? ` prvních ${shown} ${pluralCs(shown, "řádku", "řádků", "řádků")}` : ""}, celkem ${total} ${pluralCs(total, "osoba", "osoby", "osob")}.`,
+    onlyFound: (n: number) => `Jen osoby z podrobného hledání (${n}).`,
+    everyone: "Uložit všechny osoby",
     pickColumn: "Vyberte alespoň jeden sloupec.",
     saving: "Ukládám…",
     /** Náhled tabulky se teprve načítá. */
@@ -69,6 +71,8 @@ export const tx = localized({
     moveRight: "Posunúť doprava",
     preview: (shown: number, total: number) =>
       `Náhľad${total > shown ? ` prvých ${shown} ${pluralCs(shown, "riadku", "riadkov", "riadkov")}` : ""}, spolu ${total} ${pluralCs(total, "osoba", "osoby", "osôb")}.`,
+    onlyFound: (n: number) => `Len osoby z podrobného hľadania (${n}).`,
+    everyone: "Uložiť všetky osoby",
     pickColumn: "Vyberte aspoň jeden stĺpec.",
     saving: "Ukladám…",
     /** Náhled tabulky se teprve načítá. */
@@ -104,6 +108,8 @@ export const tx = localized({
     moveRight: "Move right",
     preview: (shown: number, total: number) =>
       `Preview${total > shown ? ` of the first ${shown} ${shown === 1 ? "row" : "rows"}` : ""}, ${total} ${total === 1 ? "person" : "people"} in total.`,
+    onlyFound: (n: number) => `Only the people from the advanced search (${n}).`,
+    everyone: "Save everyone",
     pickColumn: "Choose at least one column.",
     saving: "Saving…",
     /** Náhled tabulky se teprve načítá. */
@@ -139,6 +145,8 @@ export const tx = localized({
     moveRight: "Nach rechts",
     preview: (shown, total) =>
       `Vorschau${total > shown ? ` der ersten ${shown} Zeilen` : ""}, insgesamt ${total} ${total === 1 ? "Person" : "Personen"}.`,
+    onlyFound: (n) => `Nur Personen aus der erweiterten Suche (${n}).`,
+    everyone: "Alle Personen speichern",
     pickColumn: "Wählen Sie mindestens eine Spalte.",
     saving: "Wird gespeichert…",
     /** Náhled tabulky se teprve načítá. */
@@ -174,6 +182,8 @@ export const tx = localized({
     moveRight: "Déplacer à droite",
     preview: (shown, total) =>
       `Aperçu${total > shown ? ` des ${shown} premières lignes` : ""}, ${total} ${total > 1 ? "personnes" : "personne"} au total.`,
+    onlyFound: (n) => `Seulement les personnes de la recherche avancée (${n}).`,
+    everyone: "Enregistrer tout le monde",
     pickColumn: "Choisissez au moins une colonne.",
     saving: "Enregistrement…",
     /** Náhled tabulky se teprve načítá. */
@@ -209,6 +219,8 @@ export const tx = localized({
     moveRight: "Przesuń w prawo",
     preview: (shown, total) =>
       `Podgląd${total > shown ? ` pierwszych ${shown} ${pluralPl(shown, "wiersza", "wierszy", "wierszy")}` : ""}, razem ${total} ${pluralPl(total, "osoba", "osoby", "osób")}.`,
+    onlyFound: (n) => `Tylko osoby z wyszukiwania zaawansowanego (${n}).`,
+    everyone: "Zapisz wszystkie osoby",
     pickColumn: "Wybierz co najmniej jedną kolumnę.",
     saving: "Zapisywanie…",
     /** Náhled tabulky se teprve načítá. */
@@ -244,6 +256,8 @@ export const tx = localized({
     moveRight: "Mover para a direita",
     preview: (shown, total) =>
       `Pré-visualização${total > shown ? ` das primeiras ${shown} linhas` : ""}, total de ${total} ${total === 1 ? "pessoa" : "pessoas"}.`,
+    onlyFound: (n) => `Só as pessoas da pesquisa avançada (${n}).`,
+    everyone: "Guardar todas as pessoas",
     pickColumn: "Escolha pelo menos uma coluna.",
     saving: "A guardar…",
     /** Náhled tabulky se teprve načítá. */

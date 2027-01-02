@@ -10,6 +10,7 @@
   import GroupFilter from "../web-export/GroupFilter.svelte";
   import { emptySelection, loadSettings, safeFileName, saveSettings } from "../web-export/types";
   import type { ColumnInfo, TableOptions, TablePreview, TableSettings } from "./types";
+  import { takePeople } from "../search/handOver";
   import { errorText } from "$lib/util";
 
   let { app, onclose }: FeatureProps = $props();
@@ -25,6 +26,9 @@
       dateFormat: "plain",
     }),
   );
+
+  /** Osoby z podrobného hledání; uložený výběr podle skupin pro ně neplatí. */
+  let people = $state.raw<number[] | null>(takePeople());
 
   let available = $state<ColumnInfo[]>([]);
   /** Vybrané sloupce v pořadí, v jakém budou v tabulce. */
@@ -42,7 +46,7 @@
     .catch((e) => (error = errorText(e)));
 
   const label = (col: string) => available.find((c) => c.column === col)?.label ?? col;
-  const options = (): TableOptions => ({ columns: chosen, selection: settings.selection, header: settings.header, iso_dates: settings.dateFormat === "iso" });
+  const options = (): TableOptions => ({ columns: chosen, selection: people ? emptySelection() : settings.selection, people, header: settings.header, iso_dates: settings.dateFormat === "iso" });
 
   // náhled se obnoví po každé změně výběru; starší odpověď už nepřepíše novější
   let request = 0;
@@ -181,7 +185,11 @@
         </div>
       {/if}
 
-      <GroupFilter bind:selection={settings.selection} />
+      {#if people}
+        <p class="found">{tx().onlyFound(people.length)} <button class="link" onclick={() => (people = null)}>{tx().everyone}</button></p>
+      {:else}
+        <GroupFilter bind:selection={settings.selection} />
+      {/if}
 
       <div class="preview">
         {#if preview && chosen.length}
@@ -234,6 +242,7 @@
   th, td { padding: 0.2rem 0.5rem; }
   tbody tr:nth-child(even) { background: color-mix(in srgb, var(--border) 25%, transparent); }
   .note { margin: 0 0 0.3rem; font-size: 0.85rem; color: var(--muted); }
+  .found { margin: 0; font-size: 0.9rem; }
   .error { margin: 0; color: var(--danger); }
   @media (max-width: 40rem) { .layout { grid-template-columns: 1fr; } }
 </style>

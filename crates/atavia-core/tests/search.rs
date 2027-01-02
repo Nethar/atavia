@@ -1,9 +1,7 @@
 //! Rozšířené hledání, skupiny, hromadné operace a kontrola rodokmenu na syntetických datech.
 
 use atavia_core::card::{CardNote, EventDetail};
-use atavia_core::search::{
-    DateField, DateMode, DateQuery, Expand, FillField, GroupFill, TextField, TextQuery,
-};
+use atavia_core::search::{DetailQuery, Expand, FillField, GroupFill, SearchResult, TextField};
 use atavia_core::{
     AttributeData, EventData, Name, NameKind, PersonData, Relative, RelativeSource, Sex, Store,
     UnionKind,
@@ -143,50 +141,76 @@ fn ids(r: &atavia_core::search::SearchResult) -> Vec<i64> {
     v
 }
 
+/// Podrobné hledání bez omezení počtu.
+fn search(s: &Store, text: &str, field: Option<TextField>, place_hierarchy: bool) -> SearchResult {
+    let query = DetailQuery {
+        text: text.into(),
+        field,
+        place_hierarchy,
+        limit: 100,
+        ..Default::default()
+    };
+    s.detail_search(&query, &|| false).unwrap().unwrap()
+}
+
 #[test]
 fn text_search_in_chosen_fields_ignores_diacritics() {
     let f = family();
-    let q = |text: &str, fields: &[TextField]| {
-        f.s.search_text(&TextQuery {
-            text: text.into(),
-            fields: fields.to_vec(),
-            place_hierarchy: false,
-        })
-        .unwrap()
-    };
+    let q = |text: &str, field: TextField| search(&f.s, text, Some(field), false);
     // bez diakritiky a bez ohledu na velikost písmen
-    assert_eq!(ids(&q("stastny", &[TextField::Surname])), [f.zdenek]);
+    assert_eq!(ids(&q("stastny", TextField::Surname)), [f.zdenek]);
     // pole, které není zvolené, se neprohledává
-    assert!(q("Třebíč", &[TextField::Surname]).hits.is_empty());
-    let r = q("trebic", &[TextField::BirthPlace]);
+    assert!(q("Třebíč", TextField::Surname).hits.is_empty());
+    let r = q("trebic", TextField::BirthPlace);
     assert_eq!(ids(&r), [f.jan]);
     assert_eq!(r.hits[0].matches[0].field, "birth_place");
     assert_eq!(r.hits[0].matches[0].value, "Třebíč");
     // sňatek patří oběma partnerům
     assert_eq!(
-        ids(&q("meziříčí", &[TextField::MarriagePlace])),
+        ids(&q("meziříčí", TextField::MarriagePlace)),
         [f.jan, f.marie]
     );
-    assert_eq!(ids(&q("dvořák", &[TextField::Witnesses])), [f.jan, f.marie]);
-    assert_eq!(ids(&q("plic", &[TextField::DeathCause])), [f.jan]);
-    assert_eq!(ids(&q("kovar", &[TextField::Occupation])), [f.jan]);
-    assert_eq!(ids(&q("katol", &[TextField::Religion])), [f.jan]);
+    assert_eq!(ids(&q("dvořák", TextField::Witnesses)), [f.jan, f.marie]);
+    assert_eq!(ids(&q("plic", TextField::DeathCause)), [f.jan]);
+    assert_eq!(ids(&q("kovar", TextField::Occupation)), [f.jan]);
+    assert_eq!(ids(&q("katol", TextField::Religion)), [f.jan]);
     // všechna slova musí sedět, každé může být v jiném poli
     assert_eq!(
-        ids(&q(
-            "novák brno",
-            &[TextField::Surname, TextField::BirthPlace]
-        )),
-        [f.petr, f.eva, f.karel]
+        ids(&search(&f.s, "novák brno", None, false)),
+        [f.jan, f.petr, f.eva, f.karel]
     );
-    assert!(
-        f.s.search_text(&TextQuery {
-            text: "  ".into(),
-            fields: vec![TextField::Given],
-            place_hierarchy: false,
-        })
-        .is_err()
-    );
+    // prázdný dotaz nic nehledá
+    assert!(search(&f.s, "  ", None, false).ids.is_empty());
+}
+
+#[test]
+fn text_search_counts_fields_and_limits_hits() {
+    let f = family();
+    let r = search(&f.s, "brno", None, false);
+    assert_eq!(r.everywhere, r.ids.len());
+    let places = r.counts.iter().find(|c| c.0 == TextField::BirthPlace);
+    assert_eq!(places, Some(&(TextField::BirthPlace, 3)));
+    // zúžení na pole nechá počty všech polí
+    let narrowed = search(&f.s, "brno", Some(TextField::BirthPlace), false);
+    assert_eq!(narrowed.ids.len(), 3);
+    assert_eq!(narrowed.counts, r.counts);
+    assert_eq!(narrowed.everywhere, r.everywhere);
+    // s údaji jen první osoby, seznam všech zůstane
+    let query = DetailQuery {
+        text: "brno".into(),
+        limit: 1,
+        ..Default::default()
+    };
+    let r = f.s.detail_search(&query, &|| false).unwrap().unwrap();
+    assert_eq!((r.hits.len(), r.ids.len()), (1, r.everywhere));
+    assert_eq!(r.hits[0].person.id, r.ids[0]);
+    assert!(f.s.detail_search(&query, &|| true).unwrap().is_none());
+    // z nálezu je skupina jedním krokem
+    let mut s = f.s;
+    let g = s.create_group_with("Brno", &r.ids).unwrap();
+    assert_eq!(s.group_members(g).unwrap().len(), r.ids.len());
+    s.undo().unwrap();
+    assert!(s.groups().unwrap().is_empty());
 }
 
 #[test]
@@ -216,12 +240,7 @@ fn place_search_can_include_parent_places_and_other_names() {
     });
     f.s.update_place(id("Brno"), &brno).unwrap();
     fn q(s: &Store, text: &str, wide: bool) -> atavia_core::search::SearchResult {
-        s.search_text(&TextQuery {
-            text: text.into(),
-            fields: vec![TextField::BirthPlace],
-            place_hierarchy: wide,
-        })
-        .unwrap()
+        search(s, text, Some(TextField::BirthPlace), wide)
     }
     // bez volby jen podle vlastního názvu místa
     assert!(q(&f.s, "morava", false).hits.is_empty());
@@ -249,44 +268,47 @@ fn place_search_can_include_parent_places_and_other_names() {
 }
 
 #[test]
-fn date_search_exact_range_after_before() {
+fn years_alone_and_with_words() {
     let f = family();
-    let q = |mode, from: &str, to: &str, fields: &[DateField]| {
-        f.s.search_dates(&DateQuery {
-            fields: fields.to_vec(),
-            mode,
-            from: from.into(),
-            to: to.into(),
-        })
-        .unwrap()
+    let query = |text: &str, from: &str, to: &str, event: &str| DetailQuery {
+        text: text.into(),
+        from: from.into(),
+        to: to.into(),
+        event: (!event.is_empty()).then(|| event.into()),
+        limit: 100,
+        ..Default::default()
     };
-    let birth = [DateField::Birth];
-    assert_eq!(ids(&q(DateMode::Exact, "1890", "", &birth)), [f.jan]);
-    assert_eq!(ids(&q(DateMode::Exact, "12.3.1890", "", &birth)), [f.jan]);
-    assert!(q(DateMode::Exact, "13.3.1890", "", &birth).hits.is_empty());
+    let q = |text: &str, from: &str, to: &str, event: &str| {
+        let r = f.s.detail_search(&query(text, from, to, event), &|| false);
+        r.unwrap().unwrap()
+    };
+    assert_eq!(ids(&q("", "1890", "1890", "birth")), [f.jan]);
+    assert_eq!(ids(&q("", "12.3.1890", "12.3.1890", "birth")), [f.jan]);
+    assert!(q("", "13.3.1890", "13.3.1890", "birth").ids.is_empty());
     // neúplné datum (jen měsíc) vyhovuje dni uvnitř měsíce
-    assert_eq!(ids(&q(DateMode::Exact, "15.6.1918", "", &birth)), [f.eva]);
+    assert_eq!(ids(&q("", "15.6.1918", "15.6.1918", "birth")), [f.eva]);
     assert_eq!(
-        ids(&q(DateMode::Between, "1918", "1922", &birth)),
+        ids(&q("", "1918", "1922", "birth")),
         [f.petr, f.eva, f.anna]
     );
-    assert_eq!(ids(&q(DateMode::After, "1949", "", &birth)), [f.karel]);
-    assert_eq!(ids(&q(DateMode::Before, "1891", "", &birth)), [f.jan]);
+    assert_eq!(ids(&q("", "1949", "", "birth")), [f.karel]);
+    assert_eq!(ids(&q("", "", "1891", "birth")), [f.jan]);
     assert_eq!(
-        ids(&q(DateMode::Exact, "5.1915", "", &[DateField::Marriage])),
+        ids(&q("", "5.1915", "5.1915", "marriage")),
         [f.jan, f.marie]
     );
-    assert_eq!(
-        ids(&q(DateMode::Exact, "1950", "", &[DateField::Death])),
-        [f.jan]
-    );
-    let bad = f.s.search_dates(&DateQuery {
-        fields: birth.to_vec(),
-        mode: DateMode::Between,
-        from: "1950".into(),
-        to: "1900".into(),
-    });
-    assert!(bad.is_err());
+    assert_eq!(ids(&q("", "1950", "1950", "death")), [f.jan]);
+    // kterákoli událost a slova zároveň
+    let r = q("kovář", "1915", "1915", "");
+    assert_eq!(ids(&r), [f.jan]);
+    assert_eq!(r.hits[0].matches[0].field, "occupation");
+    assert_eq!(r.hits[0].years[0].field, "marriage");
+    assert_eq!(r.hits[0].years[0].value, "20.5.1915");
+    assert!(q("kovář", "1920", "1930", "").ids.is_empty());
+    for (from, to) in [("1950", "1900"), ("nesmysl", "")] {
+        let bad = f.s.detail_search(&query("", from, to, ""), &|| false);
+        assert!(bad.is_err());
+    }
 }
 
 #[test]
@@ -742,13 +764,7 @@ fn quick_search_agrees_with_the_search_dialog() {
             Some(code(field)),
             "{word}"
         );
-        let full = s
-            .search_text(&TextQuery {
-                text: word.into(),
-                fields: vec![field],
-                place_hierarchy: true,
-            })
-            .unwrap();
+        let full = search(&s, word, Some(field), true);
         assert_eq!(
             ids(&full),
             q.iter().map(|h| h.0).collect::<Vec<_>>(),
@@ -777,13 +793,7 @@ fn quick_search_finds_dates_of_events() {
             [wedding(f.jan), wedding(f.marie)],
             "{text}"
         );
-        let full =
-            f.s.search_text(&TextQuery {
-                text: text.into(),
-                fields: vec![TextField::Dates],
-                place_hierarchy: false,
-            })
-            .unwrap();
+        let full = search(&f.s, text, Some(TextField::Dates), false);
         assert_eq!(ids(&full), [f.jan, f.marie], "{text}");
         assert_eq!(full.hits[0].matches[0].field, "marriage");
     }
@@ -821,18 +831,8 @@ fn house_number_matches_only_whole() {
     live_at("Petr", "2.2.1890", "Sytová 26", "");
     live_at("Pavel", "1.3.1890", "Sytová 52", "");
     let split = live_at("Karel", "1.3.1890", "Sytová", "čp. 2");
-    let all: Vec<TextField> = serde_json::from_str(
-        r#"["given","surname","birth_place","residence","event_note","event_place","notes","dates"]"#,
-    )
-    .unwrap();
-    for fields in [vec![TextField::Residence], all] {
-        let r = s
-            .search_text(&TextQuery {
-                text: "Sytová 2".into(),
-                fields,
-                place_hierarchy: true,
-            })
-            .unwrap();
+    for field in [Some(TextField::Residence), None] {
+        let r = search(&s, "Sytová 2", field, true);
         let mut found = ids(&r);
         found.sort();
         assert_eq!(found, [two, split]);
@@ -840,4 +840,22 @@ fn house_number_matches_only_whole() {
     let mut found: Vec<i64> = quick(&s, "Sytová 2").iter().map(|h| h.0).collect();
     found.sort();
     assert_eq!(found, [two, split]);
+}
+
+#[test]
+fn place_of_occupation_shows_the_occupation() {
+    let mut s = Store::in_memory().unwrap();
+    let mut p = person("Jan", "Novák", Sex::Male, "1890", "Brno");
+    p.events.push(EventData {
+        kind: "occupation".into(),
+        description: "kovář".into(),
+        place: "Telč".into(),
+        ..Default::default()
+    });
+    s.create_person(&p).unwrap();
+    for text in ["telc", "kovar telc"] {
+        let r = search(&s, text, None, false);
+        let shown: Vec<_> = r.hits[0].matches.iter().map(|m| m.value.as_str()).collect();
+        assert_eq!(shown, ["kovář, Telč"], "{text}");
+    }
 }

@@ -178,19 +178,17 @@ export default {
     await open("Dvořákovi");
     await go("Dvořák", "Jindřich");
     await menu("Úpravy", "Podrobné hledání…");
-    await (await el(By.css("[data-panel] input.grow"))).sendKeys("Telč");
-    await js("const d = document.querySelector('[data-panel] details'); if (d) d.open = true");
-    await poke(By.xpath("//*[@data-panel]//button[normalize-space(.)='Vybrat vše']"));
-    await js("const d = document.querySelector('[data-panel] details'); if (d) d.open = false");
-    await click(By.xpath("//*[@data-panel]//button[normalize-space(.)='Hledat']"));
-    await wait(800);
+    await (await el(By.css("[data-panel] .what input"))).sendKeys("Telč");
+    await put(await el(By.css("[data-panel] .years input")), "1840");
+    await put(await el(By.css("[data-panel] .years input:last-of-type")), "1900");
+    await wait(1200);
     await click(By.xpath("(//ul[contains(@class,'hits')]//li//button)[1]"));
     await wait(500);
     await shot("hledat", "full", [
-      { q: "[data-panel] input.grow", n: 1 },
-      { q: "[data-panel] ul.hits", n: 2 },
-      { q: ".right", n: 3, pad: -6, right: true },
-      { q: "[data-panel] button[aria-label='Zavřít']", n: 4 },
+      { q: "[data-panel] .what input", n: 1 },
+      { q: "[data-panel] .years", n: 2 },
+      { q: "[data-panel] .chips", n: 3 },
+      { q: "[data-panel] ul.hits", n: 4 },
     ]);
     await closePanel();
   },

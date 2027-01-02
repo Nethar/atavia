@@ -683,22 +683,9 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("history.new_view", "nova vista"),
     ("views.default_name", "Vista"),
     ("views.missing", "A vista não existe."),
-    ("search.enter", "Introduza {what}."),
-    ("search.date", "a data"),
-    ("search.start_date", "a data inicial"),
-    ("search.end_date", "a data final"),
     (
         "search.bad_date",
         "O programa não percebe a data «{date}». Escreva p. ex. 12.3.1890, 3.1890 ou 1890.",
-    ),
-    ("search.no_words", "Introduza o que procurar."),
-    (
-        "search.no_fields",
-        "Escolha pelo menos um campo onde procurar.",
-    ),
-    (
-        "search.no_events",
-        "Escolha pelo menos um acontecimento pelo qual procurar.",
     ),
     (
         "search.range_reversed",
