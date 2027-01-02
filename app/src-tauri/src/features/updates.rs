@@ -95,7 +95,7 @@ fn offers<T>(answers: Vec<Answer<T>>) -> Result<Vec<T>, String> {
 /// Zeptá se na každou adresu zvlášť a vrátí nalezené nabídky od nejnovější.
 async fn check_all<R: Runtime>(
     webview: &Webview<R>,
-    endpoints: &[&str],
+    endpoints: &[String],
 ) -> Result<Vec<UpdateMetadata>, String> {
     let mut answers = Vec::new();
     for endpoint in endpoints {
@@ -135,13 +135,45 @@ async fn check_all<R: Runtime>(
 
 /// Adresy pro kontrolu. Stažení `latest-half-hourly.json` slouží ve statistikách jako půlhodina práce,
 /// proto se nečinný program (`worked` = false) ptá jen vlastní domény: o nové verzi se dozví,
-/// ale nezapočítá se.
-fn endpoints(periodic: bool, worked: bool) -> &'static [&'static str] {
-    match (periodic, worked) {
-        (false, _) => &[GITHUB_ENDPOINT, DOMAIN_START_ENDPOINT],
-        (true, true) => &[HALF_HOURLY_ENDPOINT, DOMAIN_HALF_HOURLY_ENDPOINT],
-        (true, false) => &[DOMAIN_ENDPOINT],
+/// ale nezapočítá se. Vývojové sestavení (`counted` = false, testy ovládání) se nepočítá nikdy.
+/// Vlastní doména dostane i `build` (verze, systém a druh instalace), aby šly počty sčítat i podle nich;
+/// nic, podle čeho by šlo poznat počítač nebo uživatele, se neposílá.
+fn endpoints(periodic: bool, worked: bool, counted: bool, build: &str) -> Vec<String> {
+    let (github, domain) = match (counted, periodic, worked) {
+        (true, false, _) => (GITHUB_ENDPOINT, DOMAIN_START_ENDPOINT),
+        (true, true, true) => (HALF_HOURLY_ENDPOINT, DOMAIN_HALF_HOURLY_ENDPOINT),
+        _ => return vec![DOMAIN_ENDPOINT.into()],
+    };
+    vec![github.into(), format!("{domain}?{build}")]
+}
+
+/// Druh instalace pro statistiky; hodnoty zná i `.github/cloudflare/lib/counted.js`.
+fn install_kind(portable: bool, bundle: Option<tauri::utils::config::BundleType>) -> &'static str {
+    use tauri::utils::config::BundleType;
+    match bundle {
+        _ if portable => "portable",
+        Some(BundleType::Nsis) => "setup",
+        Some(BundleType::Msi) => "msi",
+        Some(BundleType::Deb) => "deb",
+        Some(BundleType::Rpm) => "rpm",
+        Some(BundleType::AppImage) => "appimage",
+        Some(BundleType::App | BundleType::Dmg) => "app",
+        _ => "other",
     }
+}
+
+/// Parametry adresy: verze, systém s architekturou a druh instalace.
+fn build_query() -> String {
+    format!(
+        "v={}&os={}-{}&kind={}",
+        env!("CARGO_PKG_VERSION"),
+        std::env::consts::OS,
+        std::env::consts::ARCH,
+        install_kind(
+            super::portable::is_portable(),
+            tauri::utils::platform::bundle_type()
+        )
+    )
 }
 
 /// Kontrola po spuštění (`periodic` = false) nebo půlhodinová během práce. Bez připojení vrátí
@@ -152,7 +184,9 @@ pub async fn update_check<R: Runtime>(
     periodic: bool,
 ) -> Result<Vec<UpdateMetadata>, String> {
     let worked = periodic && super::support::take_worked();
-    check_all(&webview, endpoints(periodic, worked)).await
+    let counted = !cfg!(debug_assertions);
+    let endpoints = endpoints(periodic, worked, counted, &build_query());
+    check_all(&webview, &endpoints).await
 }
 
 #[cfg(test)]
@@ -190,14 +224,34 @@ mod tests {
     #[test]
     fn idle_program_is_not_counted_but_still_checks() {
         assert_eq!(
-            endpoints(false, false),
-            [GITHUB_ENDPOINT, DOMAIN_START_ENDPOINT]
+            endpoints(false, false, true, "v=2.1.33"),
+            [
+                GITHUB_ENDPOINT.to_string(),
+                format!("{DOMAIN_START_ENDPOINT}?v=2.1.33")
+            ]
         );
         assert_eq!(
-            endpoints(true, true),
-            [HALF_HOURLY_ENDPOINT, DOMAIN_HALF_HOURLY_ENDPOINT]
+            endpoints(true, true, true, "v=2.1.33"),
+            [
+                HALF_HOURLY_ENDPOINT.to_string(),
+                format!("{DOMAIN_HALF_HOURLY_ENDPOINT}?v=2.1.33")
+            ]
         );
-        assert_eq!(endpoints(true, false), [DOMAIN_ENDPOINT]);
+        assert_eq!(endpoints(true, false, true, ""), [DOMAIN_ENDPOINT]);
+        // testy ovládání se nepočítají
+        assert_eq!(endpoints(false, false, false, ""), [DOMAIN_ENDPOINT]);
+        assert_eq!(endpoints(true, true, false, ""), [DOMAIN_ENDPOINT]);
+    }
+
+    #[test]
+    fn query_names_version_system_and_kind() {
+        use tauri::utils::config::BundleType;
+        assert_eq!(install_kind(true, Some(BundleType::Nsis)), "portable");
+        assert_eq!(install_kind(false, Some(BundleType::Nsis)), "setup");
+        assert_eq!(install_kind(false, None), "other");
+        let query = build_query();
+        assert!(query.starts_with(concat!("v=", env!("CARGO_PKG_VERSION"), "&os=")));
+        assert!(Url::parse(&format!("{DOMAIN_START_ENDPOINT}?{query}")).is_ok());
     }
 
     #[test]

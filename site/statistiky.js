@@ -1,5 +1,7 @@
 // Stránka statistik stažení: čte stats.json z větve „download-stats“
 // (zapisuje ho .github/workflows/download-stats.yml) a kreslí grafy.
+import { months, shares } from "./podily.js";
+
 (async function () {
   const SOURCE = "https://raw.githubusercontent.com/nethar/atavia/download-stats/stats.json";
   // pro zkoušku lze podstrčit místní soubor: statistiky.html?data=stats.json
@@ -206,6 +208,74 @@
     return draw;
   });
   dailyCharts.forEach((draw) => draw(ranges[0]));
+
+  // --- podíly verzí, systémů a druhů instalace (?dotazy= podstrčí místní soubor) ---
+  {
+    const file = new URLSearchParams(location.search).get("dotazy");
+    const section = document.getElementById("podily");
+    const loaded = new Map();
+    const month = (m) => {
+      const url = file && /^[\w./-]+$/.test(file) ? file : `soubory/dotazy-${m}.json`;
+      if (!loaded.has(m)) loaded.set(m, fetch(url).then((r) => (r.ok ? r.json() : {})).catch(() => ({})));
+      return loaded.get(m);
+    };
+    const COLUMNS = { version: "Verze", system: "Systém", kind: "Druh instalace" };
+    const SYSTEMS = { "windows-x86_64": "Windows 64bit", "windows-x86": "Windows 32bit", "macos-aarch64": "Mac Apple", "macos-x86_64": "Mac Intel", "linux-x86_64": "Linux" };
+    const KINDS = { setup: "instalátor", msi: "instalátor MSI", portable: "přenosná", app: "aplikace", deb: ".deb", rpm: ".rpm", appimage: "AppImage", other: "jiná" };
+    const label = (k, v) => (v === "?" ? "neznámé" : (k === "system" ? SYSTEMS[v] : k === "kind" ? KINDS[v] : v) ?? v);
+    const percent = (n, all) => (all ? `${((100 * n) / all).toLocaleString("cs-CZ", { maximumFractionDigits: 1 })} %` : "–");
+    const table = document.getElementById("podily-tabulka");
+    const by = new Set(["version"]);
+    let limit = 7;
+    let turn = 0;
+    const draw = async () => {
+      const mine = ++turn;
+      const from = since(limit);
+      const days = Object.assign({}, ...(await Promise.all(months(from, today).map(month))));
+      if (mine !== turn) return; // mezitím se zvolilo něco jiného
+      const fields = Object.keys(COLUMNS).filter((k) => by.has(k));
+      const data = shares(days, stats.checks, hourly, from, fields);
+      // bez dat se oddíl neukáže, po přepnutí na kratší období ale zůstane
+      if (data) section.hidden = false;
+      for (const b of section.querySelectorAll(".range button"))
+        b.setAttribute("aria-pressed", b.dataset.by ? by.has(b.dataset.by) : b.dataset.days === String(limit));
+      document.getElementById("podily-od").textContent = data ? `Od ${dayLabel(data.since)} do teď.` : "V tomhle období nic.";
+      table.replaceChildren();
+      if (!data) return;
+      const head = html("tr", undefined, html("thead", undefined, table));
+      for (const k of fields) html("th", COLUMNS[k], head, { className: "text" });
+      for (const h of ["Podíl na spuštěních", "Spuštění", "Podíl na práci", "Hodiny práce", "Práce na spuštění"])
+        html("th", h, head, { className: "number" });
+      const body = html("tbody", undefined, table);
+      for (const r of data.rows) {
+        const row = html("tr", undefined, body);
+        if (r.older) html("td", "starší verze", row, { colSpan: fields.length, className: "text" });
+        else for (const k of fields) html("td", label(k, r[k]), row, { className: "text" });
+        const perStart = r.starts ? `${Math.round((60 * r.hours) / r.starts)} min` : "–";
+        for (const c of [percent(r.starts, data.starts), num(r.starts), percent(r.hours, data.hours), num(r.hours), perStart]) html("td", c, row, { className: "number" });
+      }
+    };
+    const box = table.parentElement;
+    const buttons = (title, items, onClick) => {
+      const picker = html("div", undefined, undefined, { className: "range" });
+      html("span", title, picker);
+      for (const [key, value, text] of items) {
+        const btn = html("button", text, picker, { type: "button" });
+        btn.dataset[key] = value;
+        btn.addEventListener("click", () => {
+          onClick(value);
+          draw();
+        });
+      }
+      box.before(picker);
+    };
+    buttons("Období:", [1, 7, 30, 90, 365].map((n) => ["days", String(n), n === 1 ? "dnes" : n === 365 ? "rok" : `${n} dní`]), (n) => (limit = Number(n)));
+    buttons("Rozdělit podle:", Object.entries(COLUMNS).map(([k, t]) => ["by", k, t.toLowerCase()]), (k) => {
+      if (!by.delete(k)) by.add(k);
+      if (!by.size) by.add(k); // aspoň podle něčeho
+    });
+    await draw();
+  }
 
   /** Tlačítko pod seznamem, které ukáže další řádky. */
   function moreButton(parent, label, onClick) {
