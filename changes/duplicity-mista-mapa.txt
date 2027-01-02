@@ -1,4 +1,0 @@
-Vylepšení: V Možných duplicitách je u osob ID, pokud ho máte zapnuté v seznamu osob.
-Vylepšení: Ve Správě míst jde místa řadit podle počtu použití.
-Vylepšení: Mapa umí ukázat jen vybranou osobu.
-Vylepšení: Volba Co je doložené je společná pro Rodinu, Příbuzenstvo, Předky i Potomky. Stačí ji zapnout jednou.

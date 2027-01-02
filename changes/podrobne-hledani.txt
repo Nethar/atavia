@@ -1,3 +1,0 @@
-Vylepšení: Podrobné hledání ukazuje výsledky hned při psaní, hledá ve všech údajích najednou a slova jde spojit s léty, třeba „kovář Telč“ mezi lety 1840 a 1860.
-Vylepšení: Filtry v Podrobném hledání ukazují, ve kterých údajích a u kolika osob se slova našla; kliknutím se výsledky zúží.
-Nová funkce: Nalezené osoby jde rovnou uložit jako skupinu, otevřít v Hromadných úpravách nebo uložit do tabulky.
