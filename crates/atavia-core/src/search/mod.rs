@@ -8,6 +8,7 @@
 //! - [`quick`]: hledání ve všech údajích při psaní v rychlém skoku,
 //! - [`list_extras`]: místo narození a otec pro seznam osob vlevo.
 
+pub mod cutoff;
 pub mod detail;
 mod duplicate_parents;
 pub mod duplicates;
@@ -19,6 +20,7 @@ pub mod quick;
 pub mod selection;
 mod words;
 
+pub use cutoff::{Cutoff, MissingPerson, SelectionPart};
 pub use detail::{DetailQuery, HitMatch, SearchHit, SearchResult};
 pub use duplicates::DuplicatePair;
 pub use find::TextField;

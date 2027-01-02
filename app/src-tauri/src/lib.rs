@@ -1612,6 +1612,7 @@ pub fn run() {
             features::search::field_values,
             features::search::unconnected_persons,
             features::search::expand_selection,
+            features::search::selection_cutoff,
             features::search::delete_persons,
             features::search::extract_tree,
             features::search::check_tree,
