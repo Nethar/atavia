@@ -1,1 +1,0 @@
-Vylepšení: Okno Dotazník pro příbuzné ukazuje vedle voleb celou stránku, kterou příbuzný dostane. Hned se mění podle osoby, okruhu příbuzných, jména a e-mailu.

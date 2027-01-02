@@ -1,1 +1,0 @@
-Vylepšení: Nový rodokmen z vybraných osob předem ukáže, kdo z rodičů, partnerů a dětí ve výběru chybí a jestli se výběr nerozpadne na nepropojené části. Chybějící osoby přidáte jedním klepnutím.
