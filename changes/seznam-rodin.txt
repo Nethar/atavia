@@ -1,0 +1,3 @@
+Vylepšení: Seznam osob začíná ve větším rodokmenu přehledem rodin s počty osob; klepnutím na příjmení rodinu rozbalíte a tlačítko Rozbalit vše ukáže všechny osoby jako dřív.
+Vylepšení: Řazení a zobrazované údaje seznamu osob jsou v plovoucí nabídce, která seznam neodsouvá.
+Nová funkce: Nad seznamem osob jde zvolit naposledy upravené osoby a pokračovat tam, kde jste skončili.

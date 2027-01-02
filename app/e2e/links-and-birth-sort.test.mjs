@@ -1,7 +1,7 @@
 // Klikací odkazy v poznámkách, odkaz na mapy.com u místa a řazení seznamu
 // podle rodného příjmení (jako v Ancestry 1). Data jsou syntetická.
 import { test } from "node:test";
-import { assert, By, byText, click, containing, driver, el, gone, inModal, Key, modal, newTree, useApp } from "./helpers.mjs";
+import { assert, By, byText, click, containing, driver, el, gone, inModal, Key, modal, newTree, useApp, womenNames } from "./helpers.mjs";
 
 useApp();
 
@@ -22,13 +22,7 @@ async function save() {
   await gone(By.css("[aria-modal]"));
 }
 
-/** Přepne „Jména žen“ (po sňatku / rodné příjmení) v nabídce nad seznamem (tlačítko „Příjmení ↑ ▾“). */
-async function birthSurnames(on) {
-  await click(By.css("button.sort-button"));
-  const box = await el(By.xpath(`//label[contains(., '${on ? "Rodné příjmení" : "Příjmení po sňatku"}')]/input`));
-  await driver.executeScript("arguments[0].click()", box);
-  await click(By.css("button.sort-button"));
-}
+const birthSurnames = (on) => womenNames(on ? "birth" : "married");
 
 const listNames = () =>
   driver.executeScript("return [...document.querySelectorAll('ul.people .name')].map((n) => n.textContent.replace(/\\s+/g, ' ').trim())");

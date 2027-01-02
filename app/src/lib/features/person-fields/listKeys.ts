@@ -26,6 +26,8 @@ export function listKeys(node: HTMLElement, options: ListKeysOptions) {
   let opts = options;
   let typed = "";
   let typedAt = 0;
+  /** Osoba zvolená klávesou, jejíž řádek ještě nemá fokus (další klávesa pokračuje od ní). */
+  let pending: number | null = null;
 
   const buttons = () => Array.from(node.querySelectorAll<HTMLButtonElement>("button[data-id]"));
 
@@ -51,7 +53,7 @@ export function listKeys(node: HTMLElement, options: ListKeysOptions) {
   /** Seznam vykreslený jen zčásti: pohyb podle dat, řádek se pak dovykreslí. */
   function onkeydownData(e: KeyboardEvent, items: { id: number; name: string }[]) {
     const focusedId = Number((document.activeElement as HTMLElement | null)?.dataset?.id);
-    const sel = Number.isFinite(focusedId) && focusedId ? focusedId : opts.selected?.() ?? null;
+    const sel = pending !== null ? pending : Number.isFinite(focusedId) && focusedId ? focusedId : opts.selected?.() ?? null;
     const i = sel === null ? -1 : items.findIndex((x) => x.id === sel);
     const last = items.length - 1;
     const page = pageSize(buttons());
@@ -90,10 +92,20 @@ export function listKeys(node: HTMLElement, options: ListKeysOptions) {
     const id = items[target].id;
     opts.reveal?.(id);
     if (id !== opts.selected?.()) opts.select(id);
-    // řádek se vykreslí až po posunu seznamu
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() => node.querySelector<HTMLButtonElement>(`button[data-id="${id}"]`)?.focus({ preventScroll: true })),
-    );
+    // řádek se vykreslí až po posunu seznamu, u osoby ze sbalené rodiny až po jejím rozbalení
+    let tries = 0;
+    pending = id;
+    const focus = () => {
+      if (pending !== id) return;
+      // uživatel mezitím píše jinam, třeba do hledání
+      const at = document.activeElement;
+      if (at && at !== document.body && !node.contains(at)) return void (pending = null);
+      const button = node.querySelector<HTMLButtonElement>(`button[data-id="${id}"]`);
+      if (!button && ++tries < 60) return void requestAnimationFrame(focus);
+      pending = null;
+      button?.focus({ preventScroll: true });
+    };
+    requestAnimationFrame(() => requestAnimationFrame(focus));
   }
 
   function onkeydown(e: KeyboardEvent) {
@@ -166,6 +178,7 @@ export function listKeys(node: HTMLElement, options: ListKeysOptions) {
   // Safari a WebKit na Macu po kliknutí tlačítko nezaměří: šipky by pak posouvaly celý seznam
   // místo výběru osoby. Kliknutá osoba proto dostane fokus sama.
   function onclick(e: MouseEvent) {
+    pending = null;
     const b = (e.target as HTMLElement | null)?.closest<HTMLButtonElement>("button[data-id]");
     if (b && node.contains(b) && document.activeElement !== b) b.focus({ preventScroll: true });
   }

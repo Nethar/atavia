@@ -1,6 +1,6 @@
 // Panel Řazení seznamu se zavře křížkem, klávesou Esc i kliknutím mimo něj. Syntetická data.
 import { test } from "node:test";
-import { assert, By, click, driver, el, Key, useApp } from "./helpers.mjs";
+import { assert, By, click, driver, Key, useApp } from "./helpers.mjs";
 import { familyTree } from "./search-data.mjs";
 
 useApp();
@@ -27,16 +27,13 @@ test("panel řazení: křížek, Esc, klik mimo, volby ho nechají otevřený", 
   await driver.actions().sendKeys(Key.ESCAPE).perform();
   await closed("Esc");
 
-  // klik na osobu panel zavře a osobu zároveň vybere, i když se pod ním seznam posune
+  // klik mimo nabídku ji zavře; seznam se pod plovoucí nabídkou neposouvá
+  const top = () => driver.executeScript("return Math.round(document.querySelector('ul.people').getBoundingClientRect().top)");
+  const before = await top();
   await opened();
-  const person = await el(By.css("ul.people button[data-id]:not(.active)"));
-  const id = await person.getAttribute("data-id");
-  await person.click();
-  await closed("klik na osobu");
-  await driver.wait(
-    () => driver.executeScript("return document.querySelector('ul.people button.active')?.dataset.id === arguments[0]", id),
-    3000,
-  );
+  assert.equal(await top(), before);
+  await click(By.css(".list-tools .count"));
+  await closed("klik mimo");
 
   // totéž tlačítko panel zavře jako dřív
   await opened();

@@ -291,9 +291,10 @@ before(async () => {
   // skrytý seznam osob (test list-hide): ostatní testy v seznamu klikají; tenký pruh a vlastní tlačítka (side-bar)
   // a přetažené oddíly nebo jiný počet sloupců karty (card-sections, card-edit);
   // vypnutý mini strom (mini-tree) by chyběl testům, které přes něj chodí na příbuzné;
-  // také volba Jména žen (links-and-birth-sort, tree-surnames), mění jména v seznamu
+  // také volba Jména žen (links-and-birth-sort, tree-surnames), mění jména v seznamu,
+  // a sbalené rodiny v seznamu (list-families)
   const moved = await driver.executeScript(
-    "const keys = ['atavia.nameMode', 'sideBar', 'cardMiniTree', 'cardLayout', 'cardSections1', 'cardSections2', 'cardSections3'].filter((k) => localStorage.getItem(k) !== null);" +
+    "const keys = ['atavia.nameMode', 'listFamilies', 'sideBar', 'cardMiniTree', 'cardLayout', 'cardSections1', 'cardSections2', 'cardSections3'].filter((k) => localStorage.getItem(k) !== null);" +
       "if ((localStorage.getItem('layout') ?? '').includes('\"listHidden\":true')) keys.push('layout');" +
       "keys.forEach((k) => localStorage.removeItem(k)); return keys.length > 0;",
   );
@@ -471,6 +472,15 @@ export async function newEmptyTree(name) {
 }
 
 export { By, Key, until, assert };
+
+/** Přepne Jména žen („birth“ = rodné příjmení, „married“ = po sňatku) odkazem v nabídce nad seznamem osob. */
+export async function womenNames(mode) {
+  await click(By.css("button.sort-button"));
+  await click(By.xpath("//div[contains(@class,'list-menu')]//button[contains(., 'Jména žen')]"));
+  await click(By.css(`[aria-modal] [data-name-mode='${mode}']`));
+  await driver.actions().sendKeys(Key.ESCAPE).perform();
+  await gone(By.css("[aria-modal]"));
+}
 
 /**
  * Prvek okna Nastavení podle id: přepne na záložku, ve které je, a posune ho

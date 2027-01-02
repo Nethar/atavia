@@ -90,7 +90,7 @@ test("rozepsaná změna se uloží i při přechodu na jinou osobu", async () =>
   // bez opuštění políčka rovnou na otce
   await click(By.xpath("//button[contains(@class,'chip')][contains(normalize-space(.), 'Karel')]"));
   await el(containing("Karel", "h1"));
-  await click(By.xpath("//button[contains(normalize-space(.), 'Testovacíová')]"));
+  await click(By.xpath("//button[@data-id][contains(normalize-space(.), 'Testovacíová')]"));
   await el(containing("Josef Testovacíová", "h1"));
 });
 

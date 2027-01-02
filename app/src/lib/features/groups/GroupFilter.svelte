@@ -1,6 +1,6 @@
 <script lang="ts">
   import { tx } from "./texts";
-  // Filtr seznamu osob v hlavním okně: všechny osoby, nepřipojené osoby nebo členové skupiny
+  // Filtr seznamu osob v hlavním okně: všechny osoby, naposledy upravené, nepřipojené osoby nebo členové skupiny
   // (v Ancestry 1 výběr skupiny nad seznamem, „_VŠICHNI“).
   import { invoke } from "@tauri-apps/api/core";
   import type { GroupInfo } from "../search/api";
@@ -17,6 +17,7 @@
         groups = g;
         if (value === null) listFilter.ids = null;
         else if (value === "unconnected") listFilter.ids = new Set(await invoke<number[]>("unconnected_persons"));
+        else if (value === "recent") listFilter.ids = new Set(await invoke<number[]>("recently_edited"));
         else if (g.some((x) => x.id === value)) listFilter.ids = new Set(await invoke<number[]>("group_members", { id: value }));
         else {
           // skupina mezitím zanikla
@@ -39,10 +40,12 @@
   aria-label={tx().filterLabel}
   onchange={(e) => {
     const v = (e.currentTarget as HTMLSelectElement).value;
-    listFilter.value = v === "" ? null : v === "unconnected" ? "unconnected" : Number(v);
+    listFilter.value = v === "" ? null : v === "unconnected" || v === "recent" ? v : Number(v);
+    listFilter.inOrder = v === "recent";
   }}
 >
   <option value="">{tx().allPeople}</option>
+  <option value="recent">{tx().recent}</option>
   <option value="unconnected">{tx().unconnected}</option>
   {#if groups.length}
     <optgroup label={tx().groups}>

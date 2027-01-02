@@ -5,7 +5,7 @@ import { after, test } from "node:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { assert, By, byText, click, containing, driver, el, settled, useApp } from "./helpers.mjs";
+import { assert, By, byText, click, containing, driver, el, settled, useApp, womenNames } from "./helpers.mjs";
 
 const dir = mkdtempSync(path.join(os.tmpdir(), "atavia-e2e-surnames-"));
 const ged = path.join(dir, "prijmeni.ged");
@@ -145,8 +145,7 @@ test("okna, kde jména skládá jádro, se řídí volbou Jména žen a po přep
       `ve vějíři není ${name}`,
     );
   await inFan("Marie Adamová");
-  await click(By.css(".sort-button"));
-  await click(By.xpath("(//input[@name='name-mode'])[1]"));
+  await womenNames("married");
   await inFan("Marie Nováková");
   assert.ok((await people()).includes("Marie Nováková (roz. Adamová)"), String(await people()));
   assert.equal(await invoke("close_tree", {}), null);

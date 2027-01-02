@@ -21,6 +21,7 @@
   import { isPortable, openPortablePage } from "$lib/features/portable/portable";
   import { tx as portableTx } from "$lib/features/portable/texts";
   import { onMount, tick, untrack } from "svelte";
+  import { SvelteMap } from "svelte/reactivity";
   import Modal from "$lib/Modal.svelte";
   import Icon from "$lib/Icon.svelte";
   import "$lib/theme.css";
@@ -38,7 +39,7 @@
   import MenuBar from "$lib/menu/MenuBar.svelte";
   import { buildMenus } from "$lib/menu/layout";
   import { nameMode, setBirthSurnameMode, shownSurname } from "$lib/nameDisplay.svelte";
-  import { tx as nameModeTx } from "$lib/features/name-mode/texts";
+  import { tx as groupsTx } from "$lib/features/groups/texts";
   import { stepFont } from "$lib/features/theme/fontSize.svelte";
   import { missingRequest } from "$lib/features/coverage/request.svelte";
   import { treeRequest } from "$lib/tree/treeRequest.svelte";
@@ -60,7 +61,6 @@
   import { customFor, useCustomOf, useSurnamesOf } from "$lib/features/surname-rules/forms";
   import { listFilter } from "$lib/features/groups/state.svelte";
   import FeatureView from "$lib/features/FeatureView.svelte";
-  import KinSettings from "$lib/features/highlight/KinSettings.svelte";
   import { kinOf, kinStyle, kinTitle } from "$lib/features/highlight/kin.svelte";
   import { backgrounds, featureAfterOpen, features, featuresIn } from "$lib/features/registry";
   import { openAtStart } from "$lib/features/open-files";
@@ -68,7 +68,8 @@
   import type { AppApi, Feature } from "$lib/features/types";
   import TreeView from "$lib/TreeView.svelte";
   import FullTreeClose from "$lib/features/full-tree/CloseButton.svelte";
-  import { dismiss } from "$lib/features/list-menu/dismiss";
+  import ListTools from "$lib/features/list-menu/ListTools.svelte";
+  import { FOLD_FROM, loadFolded, openRows, saveFolded } from "$lib/features/list-menu/families";
   import { escapeTaken, fullTree } from "$lib/features/full-tree/state.svelte";
   import ViewEditor from "$lib/ViewEditor.svelte";
   import { personDrag } from "$lib/personDrag";
@@ -483,7 +484,6 @@
   let compact = $state<boolean>(listPrefs.compact ?? false);
   /** Nadpisy skupin podle příjmení při řazení podle příjmení (lze vypnout). */
   let headings = $state<boolean>(listPrefs.headings ?? true);
-  let listMenu = $state(false);
   $effect(() => {
     localStorage.setItem("list", JSON.stringify({ sortBy, sortDesc, showId, showFilled, compact, headings }));
   });
@@ -547,16 +547,43 @@
   });
   let filtered = $derived.by(() => {
     let list = words.length ? sorted.filter((p) => matches(p, words, placeOf(p.id))) : sorted;
-    if (listFilter.ids) list = list.filter((p) => listFilter.ids!.has(p.id));
+    const ids = listFilter.ids;
+    if (ids) list = list.filter((p) => ids.has(p.id));
+    if (ids && listFilter.inOrder) {
+      const place = new Map([...ids].map((id, i) => [id, i]));
+      list = [...list].sort((a, b) => place.get(a.id)! - place.get(b.id)!);
+    }
     return list;
   });
 
   // slova hledání; seznam podle příjmení má nadpisy skupin a pod nimi jen křestní jména
   const words = $derived(searchWords(query));
-  const grouped = $derived(sortBy === "name" && headings);
+  const grouped = $derived(sortBy === "name" && headings && !listFilter.inOrder);
+  // rejstřík rodin: nadpisy příjmení jdou sbalit; při hledání a ve filtru jsou nalezení lidé vidět hned
+  const foldable = $derived(grouped && !words.length && listFilter.value === null);
+  let foldChoice = $state(loadFolded());
+  const folded = $derived(foldChoice ?? (tree?.people.length ?? 0) > FOLD_FROM);
+  /** Rodiny, které uživatel sám rozbalil nebo sbalil (jinak je rozbalená jen rodina vybrané osoby). */
+  const foldedByHand = new SvelteMap<string, boolean>();
+  const selectedFamily = $derived.by(() => {
+    const person = selected === null ? undefined : tree?.people.find((p) => p.id === selected);
+    return person ? familyKey(person) : null;
+  });
+  // vybraná osoba je vždy vidět, i když její rodinu předtím uživatel sbalil
+  $effect.pre(() => {
+    void selected;
+    const family = selectedFamily;
+    untrack(() => family !== null && foldedByHand.get(family) === false && foldedByHand.delete(family));
+  });
+  const familyOpen = (family: string) => foldedByHand.get(family) ?? (!folded || family === selectedFamily);
+  function foldAll(on: boolean) {
+    foldedByHand.clear();
+    saveFolded((foldChoice = on));
+  }
+  const allRows = $derived(grouped ? withGroups(filtered, shownSurname, familyKey) : []);
   const rows = $derived(
     grouped
-      ? withGroups(filtered, shownSurname, familyKey)
+      ? foldable ? openRows(allRows, familyOpen) : allRows
       : filtered.map((p) => ({ person: p, key: `p${p.id}` })),
   );
   // u velkého rodokmenu se vykreslí jen viditelné řádky seznamu
@@ -702,6 +729,8 @@
     action: () => void navigator.clipboard.writeText(text).catch(() => document.execCommand("copy")),
   });
   let settingsOpen = $state(false);
+  /** Oddíl, na kterém se Nastavení otevře (odkazy v nabídce nad seznamem). */
+  let settingsAt = $state<string | undefined>();
   /** Okno Historie a zálohy; `path` = čí zálohy (null = všech), `damaged` = soubor nejde otevřít,
       `file` = záloha, kterou uživatel otevřel přímo z její složky. */
   let backups = $state<{ tab: BackupsTab; path: string | null; damaged?: boolean; file?: string } | null>(null);
@@ -1241,8 +1270,10 @@
   {#if settingsOpen}
     <Guard part="window" where="Nastavení" float onclose={() => (settingsOpen = false)}>
     <SettingsDialog
+      section={settingsAt}
       onclose={() => {
         settingsOpen = false;
+        settingsAt = undefined;
         // volba „otevřít poslední rodokmen“ je i v Nastavení
         openLast = openLastOnStart();
       }}
@@ -1407,52 +1438,38 @@
           {/if}
         </div>
         <GroupFilter version={treeVersion} />
-        <div class="list-tools muted small">
-          <span>{t().list.count(filtered.length, tree.people.length)}</span>
-          <span class="spacer"></span>
-          <button class="sort-button" onclick={() => (listMenu = !listMenu)} title={t().list.sortTitle} aria-expanded={listMenu}>
-            {t().list.sortShort[sortBy]} {sortDesc ? "↓" : "↑"} ▾
-          </button>
-        </div>
-        {#if listMenu}
-          <div class="list-menu small" use:dismiss={{ onclose: () => (listMenu = false), opener: ".sort-button" }}>
-            <div class="menu-head first">
-              {t().list.sortTitle}
-              <button class="close" onclick={() => (listMenu = false)} aria-label={t().common.close} title={t().common.close}>✕</button>
-            </div>
-            {#each SORTS as s (s.id)}
-              <button
-                class="sort-option"
-                class:on={sortBy === s.id}
-                onclick={() => {
-                  if (sortBy === s.id) sortDesc = !sortDesc;
-                  else (sortBy = s.id), (sortDesc = false);
-                }}
-              >
-                {s.label()}{#if sortBy === s.id}<span class="dir" title={sortDesc ? t().list.descending : t().list.ascending}>{sortDesc ? "↓" : "↑"}</span>{/if}
-              </button>
-            {/each}
-            <div class="menu-head">{nameModeTx().title}</div>
-            <label><input type="radio" name="name-mode" checked={!nameMode.birth} onchange={() => setBirthSurnameMode(false)} /> {nameModeTx().married}</label>
-            <label><input type="radio" name="name-mode" checked={nameMode.birth} onchange={() => setBirthSurnameMode(true)} /> {nameModeTx().birth}</label>
-            <div class="menu-head">{t().list.columnsTitle}</div>
-            <label><input type="checkbox" bind:checked={showId} /> {t().list.id}</label>
-            <label><input type="checkbox" bind:checked={showFilled} /> {t().list.filled}</label>
-            <label><input type="checkbox" checked={headings} onchange={(e) => { virt.reset(); headings = e.currentTarget.checked; }} data-headings /> {t().list.headings}</label>
-            <label><input type="checkbox" checked={compact} onchange={(e) => setCompact(e.currentTarget.checked)} data-compact /> {t().list.compact}</label>
-            <KinSettings />
-          </div>
-        {/if}
+        <ListTools
+          count={t().list.count(filtered.length, tree.people.length)}
+          sorts={SORTS}
+          bind:sortBy
+          bind:sortDesc
+          bind:showId
+          bind:showFilled
+          bind:headings={() => headings, (on) => { virt.reset(); headings = on; }}
+          bind:compact={() => compact, setCompact}
+          folded={foldable && allRows.filter((r) => "group" in r).length > 1 ? folded : null}
+          onfold={foldAll}
+          onsettings={(section) => ((settingsAt = section), (settingsOpen = true))}
+        />
         <!-- při hledání ustoupí výsledkům -->
         {#if pinned.length && !words.length}<PinnedList people={pinned} {selected} {kin} {compact} {fullName} onselect={goFromList} />{/if}
-        <ul class="people" class:compact bind:this={peopleList} use:virt.attach use:listKeys={{ select: (id) => go(id), items: virt.offsets ? listItems : undefined, selected: () => selected, reveal: (id) => virt.reveal(peopleList, `p${id}`) }}>
+        <ul class="people" class:compact bind:this={peopleList} use:virt.attach use:listKeys={{ select: (id) => go(id), items: virt.offsets || (foldable && folded) ? listItems : undefined, selected: () => selected, reveal: (id) => virt.reveal(peopleList, `p${id}`) }}>
           {#snippet other(p: PersonSummary)}{@const o = secondSurname(p)}{#if o}{" "}<span class="muted small">{o}</span>{/if}{/snippet}
           {#snippet hl(text: string)}{#each highlight(text, words) as piece}{#if piece.hit}<mark>{piece.text}</mark>{:else}{piece.text}{/if}{/each}{/snippet}
           {#if virt.range.top}<li class="spacer" aria-hidden="true" style:height="{virt.range.top}px"></li>{/if}
           {#key compact}
           {#each virt.visible as row (row.key)}
             {#if "group" in row}
-              <li class="group small" aria-hidden="true" use:virt.measure={row.key}><span>{@render hl(row.group || t().common.noSurname)}</span><span>{row.count}</span></li>
+              {@const surname = row.group || t().common.noSurname}
+              {#if foldable}
+                <li class="group small foldable" use:virt.measure={row.key}>
+                  <button class="family" class:selected={row.family === selectedFamily} aria-expanded={familyOpen(row.family)} title={surname} data-family={row.family} onclick={() => foldedByHand.set(row.family, !familyOpen(row.family))}>
+                    <span>{surname}</span><span>{row.count}</span>
+                  </button>
+                </li>
+              {:else}
+                <li class="group small" aria-hidden="true" use:virt.measure={row.key}><span>{@render hl(surname)}</span><span>{row.count}</span></li>
+              {/if}
             {:else}
             {@const p = row.person}
             <li use:virt.measure={row.key}>
@@ -1481,6 +1498,9 @@
             </li>
             {/if}
           {:else}
+            {#if listFilter.value === "recent" && !query.trim()}
+              <li class="no-match small muted">{groupsTx().noRecent}</li>
+            {/if}
             {#if query.trim()}
               <li class="no-match small">
                 <span class="muted">{t().list.noMatch}</span>
@@ -1736,25 +1756,23 @@
   }
   .find-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   header .find kbd { font: inherit; font-size: 0.75rem; padding: 0 0.3rem; border: 1px solid var(--border); border-radius: 4px; }
-  .list-tools { display: flex; align-items: center; gap: 0.3rem; padding: 0 0.5rem 0.3rem 0.75rem; }
-  .list-tools .spacer { flex: 1; }
-  .sort-button { font-size: 0.8rem; padding: 0.1rem 0.5rem; border: 1px solid var(--border); background: transparent; border-radius: var(--radius); white-space: nowrap; }
-  .menu-head { font-weight: 600; color: var(--muted); margin-top: 0.25rem; }
-  .menu-head.first { display: flex; align-items: center; justify-content: space-between; margin-top: 0; }
-  .menu-head .close { border: none; background: transparent; font-size: 1rem; line-height: 1; padding: 0.2rem 0.4rem; margin-right: -0.4rem; color: var(--muted); }
-  .sort-option { text-align: left; border: none; background: transparent; padding: 0.15rem 0.3rem; border-radius: var(--radius); display: flex; justify-content: space-between; color: inherit; }
-  .sort-option:hover { background: var(--hover); }
-  .sort-option.on { color: var(--accent); font-weight: 600; }
   /* nadpis skupiny (příjmení) zůstává při rolování nahoře, aby bylo vždy vidět, čí jsou jména pod ním */
   aside li.group {
     position: sticky; top: 0; z-index: 1; /* pod horní lištou a jejími nabídkami */ display: flex; justify-content: space-between;
     padding: 0.45rem 0.6rem 0.2rem; background: var(--panel); border-bottom: 1px solid var(--border);
-    color: var(--ink); font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em;
+    color: var(--ink); font-weight: 700;
   }
+  /* rejstřík rodin: nadpis rodiny rozbalí a sbalí osoby pod ním */
+  aside li.group.foldable { padding: 0; }
+  aside li.group .family { display: flex; align-items: center; gap: 0.5rem; margin: 0; padding: 0.45rem 0.6rem; border-radius: 0; font: inherit; font-weight: 500; color: inherit; }
+  aside li.group .family::before { content: ""; flex: none; border: 0.25rem solid transparent; border-left-color: var(--muted); border-right-width: 0; }
+  aside li.group .family[aria-expanded="true"]::before { transform: rotate(90deg); }
+  aside li.group .family[aria-expanded="true"] { font-weight: 700; }
+  aside li.group .family.selected { color: var(--accent); }
+  aside li.group .family span:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   aside li.group span:last-child { color: var(--muted); font-weight: 600; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   aside mark { background: var(--warn-bg, #ffe28a); color: inherit; border-radius: 2px; }
-  .list-menu { display: flex; flex-direction: column; gap: 0.2rem; padding: 0.3rem 0.75rem 0.5rem; }
   .id { font-variant-numeric: tabular-nums; }
   .filled { font-variant-numeric: tabular-nums; color: var(--ok); }
   .filled.low { color: var(--danger); }

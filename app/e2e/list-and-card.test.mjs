@@ -5,7 +5,7 @@ import { after, test } from "node:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { assert, By, byText, click, containing, driver, el, gone, Key, inModal, settled, useApp } from "./helpers.mjs";
+import { assert, By, byText, click, containing, driver, el, gone, Key, inModal, settled, useApp, womenNames } from "./helpers.mjs";
 
 const dir = mkdtempSync(path.join(os.tmpdir(), "atavia-e2e-list-"));
 const ged = path.join(dir, "seznam.ged");
@@ -29,7 +29,7 @@ lines.push("0 @F1@ FAM", "1 WIFE @I10@", "1 CHIL @I68@");
 lines.push("0 TRLR");
 writeFileSync(ged, lines.join("\n") + "\n");
 
-const CLEAR = "localStorage.removeItem('openLastOnStart'); localStorage.removeItem('recentFiles'); localStorage.removeItem('atavia.nameMode'); localStorage.removeItem('atavia.density');";
+const CLEAR = "localStorage.removeItem('openLastOnStart'); localStorage.removeItem('recentFiles'); localStorage.removeItem('atavia.nameMode'); localStorage.removeItem('atavia.density'); localStorage.removeItem('listFamilies');";
 const invoke = (cmd, args) =>
   driver.executeAsyncScript(
     "const done = arguments[arguments.length - 1];" +
@@ -62,7 +62,7 @@ test("seznam: skupiny bez ohledu na velikost písmen, nadpisy, pozd. u mužů", 
   assert.equal(await invoke("gedcom_import", { path: ged, options: {}, saveTo: saved }), null);
   await driver.executeScript(
     "localStorage.setItem('recentFiles', JSON.stringify([{ path: arguments[0], name: 'Seznam' }]));" +
-      "localStorage.setItem('openLastOnStart', 'true');",
+      "localStorage.setItem('openLastOnStart', 'true'); localStorage.setItem('listFamilies', 'open');",
     saved,
   );
   await driver.navigate().refresh();
@@ -79,15 +79,11 @@ test("seznam: skupiny bez ohledu na velikost písmen, nadpisy, pozd. u mužů", 
   await driver.wait(async () => (await groups()).length > 0, 5000);
 
   // rodné příjmení: u muže „pozd.“, ne „provd.“
-  await click(By.css("button.sort-button"));
-  await click(By.xpath("//label[contains(., 'Rodné příjmení')]/input"));
-  await click(By.css("button.sort-button"));
+  await womenNames("birth");
   const karel = await el(By.xpath("//ul[contains(@class,'people')]//button[contains(@data-name,'Karel')]"));
   await driver.wait(async () => /pozd\. Dvořák/.test(await karel.getText()), 5000);
   assert.doesNotMatch(await karel.getText(), /provd\./);
-  await click(By.css("button.sort-button"));
-  await click(By.xpath("//label[contains(., 'Příjmení po sňatku')]/input"));
-  await click(By.css("button.sort-button"));
+  await womenNames("married");
 
   // muž dostane v nabídce jen příjmení mužů, žena jen příjmení žen
   await click(By.xpath("//ul[contains(@class,'people')]//button[contains(@data-name,'Karel')]"));

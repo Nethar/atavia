@@ -69,6 +69,11 @@ export const tx = localized({
     filterLabel: "Filtr seznamu",
     allPeople: "všechny osoby",
     /** Osoby bez rodičů, partnerů i dětí. */
+    /** Filtr seznamu: osoby, kterých se týkaly poslední úpravy, nejnovější nahoře. */
+    recent: "naposledy upravené",
+    /** Na tlačítku řazení, když je seznam podle poslední úpravy: „Poslední úpravy ↓“. */
+    recentSort: "Poslední úpravy",
+    noRecent: "Zatím tu nejsou žádné úpravy. Objeví se tu osoby, na kterých budete pracovat.",
     unconnected: "nepřipojené osoby",
     addedToGroup: (name: string) =>
       `Osoba se přidá do skupiny „${name}“, kterou máte vybranou v seznamu osob. Pokud nemá, zrušte zaškrtnutí.`,
@@ -132,6 +137,9 @@ export const tx = localized({
     filterTitle: "Ktoré osoby ukázať v zozname",
     filterLabel: "Filter zoznamu",
     allPeople: "všetky osoby",
+    recent: "naposledy upravené",
+    recentSort: "Posledné úpravy",
+    noRecent: "Zatiaľ tu nie sú žiadne úpravy. Objavia sa tu osoby, na ktorých budete pracovať.",
     unconnected: "nepripojené osoby",
     addedToGroup: (name: string) =>
       `Osoba sa pridá do skupiny „${name}“, ktorú máte vybranú v zozname osôb. Ak nemá, zrušte začiarknutie.`,
@@ -195,6 +203,9 @@ export const tx = localized({
     filterTitle: "Which people to show in the list",
     filterLabel: "List filter",
     allPeople: "everyone",
+    recent: "recently edited",
+    recentSort: "Latest edits",
+    noRecent: "No edits yet. The people you work on will appear here.",
     unconnected: "unconnected people",
     addedToGroup: (name: string) =>
       `The person will be added to the group “${name}” selected in the list of people. If they should not be, untick the box.`,
@@ -258,6 +269,9 @@ export const tx = localized({
     filterTitle: "Welche Personen die Liste zeigt",
     filterLabel: "Listenfilter",
     allPeople: "alle Personen",
+    recent: "zuletzt bearbeitet",
+    recentSort: "Letzte Änderungen",
+    noRecent: "Noch keine Änderungen. Hier erscheinen die Personen, an denen Sie arbeiten.",
     unconnected: "Personen ohne Verbindung",
     addedToGroup: (name) =>
       `Die Person wird zur Gruppe „${name}“ hinzugefügt, die in der Personenliste gewählt ist. Wenn nicht gewünscht, entfernen Sie das Häkchen.`,
@@ -321,6 +335,9 @@ export const tx = localized({
     filterTitle: "Quelles personnes afficher dans la liste",
     filterLabel: "Filtre de la liste",
     allPeople: "toutes les personnes",
+    recent: "modifiées récemment",
+    recentSort: "Dernières modifications",
+    noRecent: "Aucune modification pour l’instant. Les personnes sur lesquelles vous travaillez apparaîtront ici.",
     unconnected: "personnes sans lien",
     addedToGroup: (name) =>
       `La personne sera ajoutée au groupe « ${name} » choisi dans la liste des personnes. Si ce n’est pas souhaité, décochez la case.`,
@@ -384,6 +401,9 @@ export const tx = localized({
     filterTitle: "Które osoby pokazać na liście",
     filterLabel: "Filtr listy",
     allPeople: "wszystkie osoby",
+    recent: "ostatnio edytowane",
+    recentSort: "Ostatnie zmiany",
+    noRecent: "Nie ma tu jeszcze żadnych zmian. Pojawią się tu osoby, nad którymi pracujesz.",
     unconnected: "osoby niepowiązane",
     addedToGroup: (name) =>
       `Osoba zostanie dodana do grupy „${name}”, którą masz wybraną na liście osób. Jeśli nie powinna, odznacz to pole.`,
@@ -447,6 +467,9 @@ export const tx = localized({
     filterTitle: "Que pessoas mostrar na lista",
     filterLabel: "Filtro da lista",
     allPeople: "todas as pessoas",
+    recent: "editadas recentemente",
+    recentSort: "Últimas edições",
+    noRecent: "Ainda não há edições. As pessoas em que trabalhar aparecerão aqui.",
     unconnected: "pessoas sem ligações",
     addedToGroup: (name) =>
       `A pessoa será acrescentada ao grupo «${name}», que tem escolhido na lista de pessoas. Se não for o caso, desmarque esta opção.`,

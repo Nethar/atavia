@@ -184,6 +184,14 @@ pub(crate) async fn unconnected_persons(app: tauri::AppHandle) -> Result<Vec<i64
     read_tree_bg(app, |s| s.unconnected_persons()).await
 }
 
+/// Osoby, kterých se týkaly poslední úpravy, od nejnovější.
+#[tauri::command]
+pub(crate) async fn recently_edited(app: tauri::AppHandle) -> Result<Vec<i64>, UiError> {
+    read_tree_bg(app, |s| Ok(s.recently_edited(RECENT_LIMIT))).await
+}
+/// Kolik naposledy upravených osob seznam nabídne.
+const RECENT_LIMIT: usize = 100;
+
 #[tauri::command]
 pub(crate) fn expand_selection(
     ids: Vec<i64>,
