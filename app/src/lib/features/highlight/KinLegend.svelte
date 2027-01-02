@@ -18,7 +18,7 @@
 </script>
 
 {#if kinHighlight.on || ancestors}
-  <button class="legend small muted" class:open aria-expanded={open} title={open ? tx().legendClose : tx().legendOpen} onclick={toggle} data-kin-legend>
+  <button class="legend small muted" class:full={open} aria-expanded={open} title={open ? tx().legendClose : tx().legendOpen} onclick={toggle} data-kin-legend>
     {#if !open}<span class="name">{tx().legend}</span>{/if}
     {#if kinHighlight.on}
       {#each KIN_KINDS as kind (kind)}
@@ -36,12 +36,12 @@
     border: none; border-top: 1px solid var(--border); border-radius: 0; background: transparent; text-align: left;
   }
   .legend:hover { background: var(--hover); }
-  .legend:not(.open) { flex-wrap: nowrap; align-items: center; gap: 0.35rem; }
+  .legend:not(.full) { flex-wrap: nowrap; align-items: center; gap: 0.35rem; }
   .legend > span { display: inline-flex; align-items: center; gap: 0.25rem; }
   .legend .name { margin-right: 0.3rem; }
   .mark { font-size: 0.65rem; }
   .swatch { width: 0.6rem; height: 0.6rem; border-radius: 0.15rem; }
   /* šipka ukazuje, kam se vysvětlivky pohnou: dolů se sbalí, nahoru rozbalí */
   .legend > .arrow { position: absolute; right: 0.75rem; top: 0.75rem; border: 0.28rem solid transparent; border-top-color: currentColor; border-bottom-width: 0; }
-  .legend:not(.open) > .arrow { top: calc(50% - 0.14rem); border-top-width: 0; border-bottom: 0.28rem solid currentColor; }
+  .legend:not(.full) > .arrow { top: calc(50% - 0.14rem); border-top-width: 0; border-bottom: 0.28rem solid currentColor; }
 </style>
