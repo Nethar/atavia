@@ -22,7 +22,7 @@ const shot = async (name) => {
 
 test("kalendář na zeď ukazuje stránky", async () => {
   await familyTree();
-  await driver.executeScript("localStorage.removeItem('calendarSettings')");
+  await driver.executeScript("localStorage.removeItem('calendarSettings'); localStorage.removeItem('pdfPagesView')");
   await menu("Přehledy", "Výročí a kalendář");
   await click(byText("Kalendář na rok", "button"));
   await shot("panel");
@@ -33,6 +33,17 @@ test("kalendář na zeď ukazuje stránky", async () => {
   await shot("kalendar");
   await scrollDown();
   await driver.wait(async () => (await sources()).length > 3, 10000, "další stránky po posunutí");
+
+  // celá stránka se vejde do náhledu, přepnutí zpátky ji zase roztáhne na šířku
+  const sizes = () => driver.executeScript("const b = document.querySelector('[data-pdf-pages]'), i = b.querySelector('img').getBoundingClientRect(); return [i.height <= b.clientHeight, i.width / i.height, i.width / b.clientWidth]");
+  await check("Celá stránka");
+  await driver.wait(async () => (await sizes())[0], 5000, "celá stránka");
+  assert.ok(Math.abs((await sizes())[1] - 0.707) < 0.01, "poměr stran A4");
+  await driver.sleep(500);
+  await shot("cela-stranka");
+  assert.equal(await driver.executeScript("return localStorage.getItem('pdfPagesView')"), "page");
+  await check("Na šířku");
+  await driver.wait(async () => (await sizes())[2] > 0.9, 5000, "na šířku");
 
   // rok i výběr výročí náhled překreslí
   pages = await drawn();
