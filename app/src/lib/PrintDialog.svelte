@@ -4,6 +4,12 @@
     width: number;
     height: number;
     svg: (opt: { title: string }) => string;
+    /** Nadpis okna, když nejde o strom. */
+    windowTitle?: string;
+    /** Název souboru, když je nadpis prázdný. */
+    fileName?: string;
+    /** Velikost písma údajů v bodech obrazovky; bez ní se velikost písma na papíře neuvádí. */
+    textPx?: number;
   }
 </script>
 
@@ -85,7 +91,7 @@
   /** Písmo údajů v boxu (12 bodů obrazovky) pod touto velikostí v pt už se nedá přečíst. */
   const MIN_READABLE_PT = 5;
   const TEXT_PX = 12;
-  const paperText = $derived(textPt(TEXT_PX, geometry.scale));
+  const paperText = $derived(textPt(source?.textPx ?? TEXT_PX, geometry.scale));
   const tooSmall = $derived(mode === "fit" && paperText < MIN_READABLE_PT);
   const number = (n: number, digits: number) => n.toLocaleString(locale(), { maximumFractionDigits: digits });
   const cm = (mm: number) => number(mm / 10, mm < 1000 ? 1 : 0);
@@ -161,7 +167,7 @@
   }
 
   function safeName() {
-    return (title.trim() || t().tree.defaultFile).replace(/[\\/:*?"<>|]/g, "_");
+    return (title.trim() || source?.fileName || t().tree.defaultFile).replace(/[\\/:*?"<>|]/g, "_");
   }
 
   const print = () =>
@@ -189,7 +195,7 @@
     });
 </script>
 
-<Modal title={t().tree.printTitle} {onclose} huge>
+<Modal title={source?.windowTitle ?? t().tree.printTitle} {onclose} huge>
   <div class="split">
   <div class="form">
     <div class="seg" role="radiogroup" aria-label={tx().target}>
@@ -293,7 +299,7 @@
           {paper} {geometry.landscape ? t().tree.landscape : t().tree.portrait}.
         {/if}
         {#if marginMm > 0}{" "}{geometry.cols * geometry.rows > 1 ? tx().marginCut : tx().marginEmpty}{/if}
-        {#if !source}{" "}{tx().text(number(paperText, 1))}{/if}
+        {#if !source || source.textPx}{" "}{tx().text(number(paperText, 1))}{/if}
       </p>
     {/if}
   </div>
