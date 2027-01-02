@@ -51,6 +51,11 @@ Samotné spojení do `main` nic nevydává. Jiná vydání nejsou. Web ze složk
 nasazuje až vydání, takže nápověda odpovídá vydané verzi (samostatně jde spustit
 workflow Web ručně).
 
+Soubory pro macOS jde sestavit i na vlastním Macu: současně s Vydáním (nebo před ním) pustit
+`node .github/scripts/mac-release.mjs`. Vydání si je převezme, jsou-li ze stejného kódu a mají platný
+podpis; jinak je sestaví samo. `--nanecisto` všechno vyzkouší bez nahrání. Potřebuje podpisový klíč
+v `~/.tauri` a jednou přihlášení `gh auth login`.
+
 Číslo verze má tvar `2.x.y`; `y` zvyšuje automat při každém vydání
 (`node .github/scripts/version.mjs bump` v `nightly.yml`). Vydání, web i program
 ukazují totéž číslo, takže každou změnu jde dohledat podle verze.
