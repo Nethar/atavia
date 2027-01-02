@@ -120,3 +120,29 @@ ${mailButton}
 </html>
 `;
 }
+
+// Náhled v programu: stránka je jen ke čtení a běží v rámu bez přístupu k programu. Při psaní jména
+// a e-mailu se vymění jen místa, kde se ukazují, takže náhled neproblikne a zůstane odrolovaný.
+// Zmenšený je proto, aby pod návodem byly hned vidět i osoby.
+const PREVIEW = `<style>html{zoom:.75}body{pointer-events:none}</style>
+<script>
+for (const el of document.body.children) el.inert = true;
+addEventListener("keydown", (e) => { if (e.key === "Escape") parent.postMessage("questionnaire-escape", "*"); });
+addEventListener("message", (e) => {
+  if (e.source !== parent || typeof e.data !== "string") return;
+  const next = new DOMParser().parseFromString(e.data, "text/html");
+  for (const part of [".intro", ".send .buttons"]) {
+    const el = next.querySelector(part);
+    if (!el) continue;
+    if (part === ".intro") el.inert = true;
+    document.querySelector(part).replaceWith(el);
+  }
+});
+</script>`;
+
+/** Stránka dotazníku pro náhled v programu. Patří do rámu se `sandbox="allow-scripts"`. */
+export function questionnairePreview(q: Questionnaire, from: Sender): string {
+  const html = questionnaireHtml(q, from);
+  const end = html.lastIndexOf("</body>");
+  return html.slice(0, end) + PREVIEW + html.slice(end);
+}
