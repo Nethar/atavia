@@ -14,7 +14,7 @@
  "Co s nalezenými osobami": "What to do with the people found",
  "Tlačítko <strong>Co s nálezem</strong> nad výsledky použije všechny nalezené osoby najednou:": "The <strong>Use these results</strong> button above the results works with all the people found at once:",
  "<strong>Uložit jako skupinu…</strong> z nich vytvoří <a href=\"#skupiny\">skupinu</a>.": "<strong>Save as a group…</strong> makes a <a href=\"#skupiny\">group</a> of them.",
- "<strong>Hromadné úpravy těchto osob…</strong> je rovnou vybere v <a href=\"#hromadne-upravy\">Hromadných úpravách</a>.": "<strong>Bulk changes for these people…</strong> selects them straight away in <a href=\"#hromadne\">Bulk changes</a>.",
+ "<strong>Hromadné úpravy těchto osob…</strong> je rovnou vybere v <a href=\"#hromadne-upravy\">Hromadných úpravách</a>.": "<strong>Bulk changes for these people…</strong> selects them straight away in <a href=\"#hromadne-upravy\">Bulk changes</a>.",
  "<strong>Uložit do tabulky…</strong> je uloží do <a href=\"#tabulka\">tabulky</a> pro Excel.": "<strong>Save to a table…</strong> saves them to a <a href=\"#tabulka\">table</a> for Excel.",
  "Stejně v levém sloupci se otevírají i <strong>Výročí a kalendář</strong>, <strong>Kontrola rodokmenu</strong> a <strong>Možné duplicity</strong>. Mapa, časová osa a seznam osob po generacích si po přechodu na osobu pamatují, kde jste skončili.": "<strong>Anniversaries and calendar</strong>, <strong>Tree check</strong> and <strong>Possible duplicates</strong> open in the left column in the same way. The map, the timeline and the list of people by generation remember where you left off after you go to a person."
 }

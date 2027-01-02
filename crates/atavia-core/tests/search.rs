@@ -240,7 +240,7 @@ fn place_search_can_include_parent_places_and_other_names() {
     });
     f.s.update_place(id("Brno"), &brno).unwrap();
     fn q(s: &Store, text: &str, wide: bool) -> atavia_core::search::SearchResult {
-        search(&s, text, Some(TextField::BirthPlace), wide)
+        search(s, text, Some(TextField::BirthPlace), wide)
     }
     // bez volby jen podle vlastního názvu místa
     assert!(q(&f.s, "morava", false).hits.is_empty());
