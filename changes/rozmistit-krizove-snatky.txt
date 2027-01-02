@@ -1,1 +1,0 @@
-Oprava: Znovu rozmístit v Moje stromy už neroztáhne strom do obrovské šířky, když se rody ženily křížem mezi sebou.

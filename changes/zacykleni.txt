@@ -1,4 +1,0 @@
-Vylepšení: Když by osoba byla sama sobě předkem, hláška napíše, kdo je čí předek, a tlačítko Ukázat vztah ukáže cestu mezi nimi.
-Vylepšení: Kontrola rodokmenu ukáže u chybně propojených předků jen jedno, nejpodezřelejší místo. Dřív vypsala každou osobu zvlášť.
-Oprava: Svatba nebo jiný příbuzný jde přidat i osobě, u jejíchž předků je starší chybné propojení, třeba z importu.
-Oprava: Předka už nejde omylem sloučit s jeho potomkem.

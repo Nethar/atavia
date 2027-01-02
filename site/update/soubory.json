@@ -1,56 +1,56 @@
 {
-  "version": "2.1.32",
-  "date": "2027-01-01T11:57:45Z",
+  "version": "2.1.33",
+  "date": "2027-01-02T15:22:06Z",
   "files": [
     {
-      "name": "Atavia.2-2.1.32-1.x86_64.rpm",
-      "size": 21714610,
-      "url": "https://atavia.nethar.cz/soubory/verze/Atavia.2-2.1.32-1.x86_64.rpm"
+      "name": "Atavia.2-2.1.33-1.x86_64.rpm",
+      "size": 21881360,
+      "url": "https://atavia.cz/soubory/verze/Atavia.2-2.1.33-1.x86_64.rpm"
     },
     {
-      "name": "Atavia.2_2.1.32_aarch64.app.tar.gz",
-      "size": 19773044,
-      "url": "https://atavia.nethar.cz/soubory/verze/Atavia.2_2.1.32_aarch64.app.tar.gz"
+      "name": "Atavia.2_2.1.33_aarch64.app.tar.gz",
+      "size": 20512608,
+      "url": "https://atavia.cz/soubory/verze/Atavia.2_2.1.33_aarch64.app.tar.gz"
     },
     {
-      "name": "Atavia.2_2.1.32_aarch64.dmg",
-      "size": 19400780,
-      "url": "https://atavia.nethar.cz/soubory/verze/Atavia.2_2.1.32_aarch64.dmg"
+      "name": "Atavia.2_2.1.33_aarch64.dmg",
+      "size": 20142879,
+      "url": "https://atavia.cz/soubory/verze/Atavia.2_2.1.33_aarch64.dmg"
     },
     {
-      "name": "Atavia.2_2.1.32_amd64.AppImage",
-      "size": 98642424,
-      "url": "https://atavia.nethar.cz/soubory/verze/Atavia.2_2.1.32_amd64.AppImage"
+      "name": "Atavia.2_2.1.33_amd64.AppImage",
+      "size": 98793976,
+      "url": "https://atavia.cz/soubory/verze/Atavia.2_2.1.33_amd64.AppImage"
     },
     {
-      "name": "Atavia.2_2.1.32_amd64.deb",
-      "size": 21706690,
-      "url": "https://atavia.nethar.cz/soubory/verze/Atavia.2_2.1.32_amd64.deb"
+      "name": "Atavia.2_2.1.33_amd64.deb",
+      "size": 21877324,
+      "url": "https://atavia.cz/soubory/verze/Atavia.2_2.1.33_amd64.deb"
     },
     {
-      "name": "Atavia.2_2.1.32_x64-portable.zip",
-      "size": 19964526,
-      "url": "https://atavia.nethar.cz/soubory/verze/Atavia.2_2.1.32_x64-portable.zip"
+      "name": "Atavia.2_2.1.33_x64-portable.zip",
+      "size": 20093736,
+      "url": "https://atavia.cz/soubory/verze/Atavia.2_2.1.33_x64-portable.zip"
     },
     {
-      "name": "Atavia.2_2.1.32_x64-setup.exe",
-      "size": 15845813,
-      "url": "https://atavia.nethar.cz/soubory/verze/Atavia.2_2.1.32_x64-setup.exe"
+      "name": "Atavia.2_2.1.33_x64-setup.exe",
+      "size": 15972548,
+      "url": "https://atavia.cz/soubory/verze/Atavia.2_2.1.33_x64-setup.exe"
     },
     {
-      "name": "Atavia.2_2.1.32_x64.app.tar.gz",
-      "size": 20286922,
-      "url": "https://atavia.nethar.cz/soubory/verze/Atavia.2_2.1.32_x64.app.tar.gz"
+      "name": "Atavia.2_2.1.33_x64.app.tar.gz",
+      "size": 20464962,
+      "url": "https://atavia.cz/soubory/verze/Atavia.2_2.1.33_x64.app.tar.gz"
     },
     {
-      "name": "Atavia.2_2.1.32_x64.dmg",
-      "size": 20036708,
-      "url": "https://atavia.nethar.cz/soubory/verze/Atavia.2_2.1.32_x64.dmg"
+      "name": "Atavia.2_2.1.33_x64.dmg",
+      "size": 20215326,
+      "url": "https://atavia.cz/soubory/verze/Atavia.2_2.1.33_x64.dmg"
     },
     {
-      "name": "Atavia.2_2.1.32_x86-setup.exe",
-      "size": 15533159,
-      "url": "https://atavia.nethar.cz/soubory/verze/Atavia.2_2.1.32_x86-setup.exe"
+      "name": "Atavia.2_2.1.33_x86-setup.exe",
+      "size": 15659743,
+      "url": "https://atavia.cz/soubory/verze/Atavia.2_2.1.33_x86-setup.exe"
     }
   ]
 }

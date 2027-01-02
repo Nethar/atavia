@@ -1,2 +1,0 @@
-Vylepšení: Web i nápověda programu mají novou, kratší adresu atavia.cz. Odkazy na dřívější adresu fungují dál.
-Vylepšení: Autorovi programu se dá psát na atavia@atavia.cz, dřívější e-mail platí také.
