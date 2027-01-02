@@ -91,7 +91,7 @@ after(async () => {
 
 useApp({ inlineCard: true });
 
-const PEOPLE = "ul.people li > button";
+const PEOPLE = "ul.people button[data-id]";
 /** Klikne na n-tou osobu seznamu a počká, až se okno ustálí; vrátí její jméno. */
 async function person(n) {
   const name = await driver.executeScript("const b = document.querySelectorAll(arguments[0])[arguments[1]]; b.click(); return b.dataset.name;", PEOPLE, n);
@@ -104,7 +104,7 @@ const tab = (view) => click(By.css(`[data-view=${view}]`));
 test("karta každé osoby se vykreslí", { timeout: 240000 }, async () => {
   assert.equal(await invoke("gedcom_import", { path: ged, options: {}, saveTo: saved }), null);
   await driver.executeScript(
-    "localStorage.setItem('recentFiles', JSON.stringify([{ path: arguments[0], name: 'Divoký' }])); localStorage.setItem('openLastOnStart', 'true');",
+    "localStorage.setItem('recentFiles', JSON.stringify([{ path: arguments[0], name: 'Divoký' }])); localStorage.setItem('openLastOnStart', 'true'); localStorage.setItem('listFamilies', 'open');",
     saved,
   );
   await driver.navigate().refresh();

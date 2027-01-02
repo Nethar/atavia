@@ -102,7 +102,7 @@ test("celý rodokmen: strana se odebere, výřez zůstane nebo se vystřihne", a
 
 test("jeden zápis: tlačítko v okně zápisu", async () => {
   const open = async (name) => {
-    await click(By.xpath(`//ul[contains(@class,'people')]//button[contains(., ${JSON.stringify(name)})]`));
+    await click(By.xpath(`//ul[contains(@class,'people')]//button[@data-id][contains(., ${JSON.stringify(name)})]`));
     // jinak se klikne na zápis předchozí osoby
     await el(containing(name, "h1"));
     await click(By.css("button.open"));

@@ -14,7 +14,7 @@ test("ženě bez křestního jména jde jméno doplnit na kartě", async () => {
   await (await inModal(byText("Přidat", "button"))).click();
   await gone(By.css("[aria-modal]"));
 
-  await click(By.xpath("//button[contains(normalize-space(.), 'Testovací') and not(contains(., 'Jan'))]"));
+  await click(By.xpath("//button[@data-id][contains(normalize-space(.), 'Testovací') and not(contains(., 'Jan'))]"));
   await el(byText("Testovací", "h1"));
   const given = await el(By.css('.card-editor input[placeholder="Jméno"]'));
   await el(By.css('.card-editor input[placeholder="Příjmení"]'));
