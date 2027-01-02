@@ -42,7 +42,7 @@ async function fakeGitHub(t) {
     if (url.pathname.includes("/assets/")) return res.end(assets.get(key));
     if (req.method === "GET") return reply(releases);
     if (req.method === "DELETE") releases.splice(releases.indexOf(release), 1);
-    if (req.method === "PATCH") Object.assign(release, JSON.parse(body));
+    if (req.method === "PATCH") Object.assign(release, { tag_name: "untagged-1" }, JSON.parse(body));
     if (req.method !== "POST") return res.end();
     const r = { id: next++, assets: [], ...JSON.parse(body) };
     r.upload_url = `http://localhost:${server.address().port}/upload/${r.id}{?name,label}`;
