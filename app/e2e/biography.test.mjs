@@ -45,12 +45,22 @@ test("kniha předků s čísly podle Kekuleho", async () => {
   assert.equal((await driver.findElements(containing("Počet generací"))).length, 0);
   assert.equal((await driver.findElements(containing("Každá generace na novou stránku"))).length, 0);
   // zrušené vytváření nic neuloží a okno se vrátí; na malém rodokmenu je tlačítko vidět jen chvíli,
-  // stiskne ho proto pozorovatel stránky
+  // stiskne ho proto pozorovatel stránky. Kniha dvou osob by mohla být hotová dřív, než zrušení
+  // do programu dorazí, proto první vytváření počká, až tam zrušení bude (příkazy chodí přes fetch).
   const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "atavia-kniha-")), "kniha.pdf");
   await driver.executeScript(`
     window.__bookSave = arguments[0];
     window.__cancelBook = true;
     window.__steps = 0;
+    const send = window.fetch;
+    const cancelled = new Promise((done) => {
+      window.fetch = (url, ...rest) => {
+        if (String(url).endsWith("/family_book_pdf")) return cancelled.then(() => send(url, ...rest));
+        const answer = send(url, ...rest);
+        if (String(url).endsWith("/cancel_work")) answer.finally(() => { window.fetch = send; done(); });
+        return answer;
+      };
+    });
     new MutationObserver(() => {
       if (!document.querySelector(".saving [role=status]")) return;
       window.__steps++;
