@@ -1613,6 +1613,7 @@ pub fn run() {
             features::search::unconnected_persons,
             features::search::recently_edited,
             features::search::expand_selection,
+            features::search::selection_cutoff,
             features::search::delete_persons,
             features::search::extract_tree,
             features::search::check_tree,
