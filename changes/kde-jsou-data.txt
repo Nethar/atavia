@@ -1,0 +1,1 @@
+Vylepšení: V nápovědě na stránce Ukládání je nový oddíl Kde jsou moje data: kde je rodokmen uložený a kdy se program připojuje k internetu.
