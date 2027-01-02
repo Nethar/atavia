@@ -209,9 +209,14 @@ fn recently_edited_people_come_once_and_newest_first() {
     let mut s = Store::open(temp_file("recent")).unwrap();
     assert!(s.recently_edited(10).is_empty());
     let jan = s.create_person(&person("Jan", "Novák", Sex::Male)).unwrap();
-    let eva = s.create_person(&person("Eva", "Malá", Sex::Female)).unwrap();
-    let petr = s.create_person(&person("Petr", "Horák", Sex::Male)).unwrap();
-    s.update_person(jan, &person("Jan", "Nový", Sex::Male)).unwrap();
+    let eva = s
+        .create_person(&person("Eva", "Malá", Sex::Female))
+        .unwrap();
+    let petr = s
+        .create_person(&person("Petr", "Horák", Sex::Male))
+        .unwrap();
+    s.update_person(jan, &person("Jan", "Nový", Sex::Male))
+        .unwrap();
     assert_eq!(s.recently_edited(10), [jan, petr, eva]);
     assert_eq!(s.recently_edited(2), [jan, petr]);
     // vrácená úprava se nepočítá, smazaná osoba v seznamu není
