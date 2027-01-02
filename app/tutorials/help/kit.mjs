@@ -127,7 +127,7 @@ export async function load(name, { fresh = true, settings = {}, tree = name } = 
   await settled();
 }
 /** Nastavení, které by předchozí snímek přenesl do dalšího. */
-const CLEAN = Object.fromEntries(["treeLook", "treeBox", "treeBoxWedding", "sideBar", "atavia.theme", "atavia.scheme", "statsTab", "atavia.media", "atavia.video", "fanLook", "pdfPagesView"].map((k) => [k, null]));
+const CLEAN = Object.fromEntries(["treeLook", "treeBox", "treeBoxWedding", "sideBar", "atavia.theme", "atavia.scheme", "statsTab", "atavia.media", "atavia.video", "fanLook", "pdfPagesView", "kinLegend"].map((k) => [k, null]));
 CLEAN["atavia.tips.seen"] = ["tree", "view"];
 // rodiny v seznamu rozbalené: osoby se vybírají kliknutím v seznamu
 CLEAN.listFamilies = "open";

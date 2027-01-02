@@ -5,6 +5,9 @@ export const tx = localized({
   cs: {
     title: "Barvy příbuzných v seznamu osob",
     toggle: "Zvýraznit příbuzné vybrané osoby",
+    legend: "Vysvětlivky",
+    legendOpen: "Zobrazit vysvětlivky",
+    legendClose: "Sbalit vysvětlivky na jeden řádek",
     color: (label: string) => `Barva: ${label}`,
     resetColors: "výchozí barvy",
     /** Popisky barev (množné číslo). */
@@ -15,6 +18,9 @@ export const tx = localized({
   sk: {
     title: "Farby príbuzných v zozname osôb",
     toggle: "Zvýrazniť príbuzných vybranej osoby",
+    legend: "Vysvetlivky",
+    legendOpen: "Zobraziť vysvetlivky",
+    legendClose: "Zbaliť vysvetlivky na jeden riadok",
     color: (label) => `Farba: ${label}`,
     resetColors: "predvolené farby",
     groups: { parent: "rodičia", partner: "partneri", sibling: "súrodenci", child: "deti", grandparent: "starí rodičia", grandchild: "vnúčatá" },
@@ -23,6 +29,9 @@ export const tx = localized({
   en: {
     title: "Colours of relatives in the list of people",
     toggle: "Highlight the selected person's relatives",
+    legend: "Legend",
+    legendOpen: "Show the legend",
+    legendClose: "Collapse the legend to one line",
     color: (label) => `Colour: ${label}`,
     resetColors: "default colours",
     groups: { parent: "parents", partner: "partners", sibling: "siblings", child: "children", grandparent: "grandparents", grandchild: "grandchildren" },
@@ -31,6 +40,9 @@ export const tx = localized({
   de: {
     title: "Farben der Verwandten in der Personenliste",
     toggle: "Verwandte der gewählten Person hervorheben",
+    legend: "Legende",
+    legendOpen: "Legende anzeigen",
+    legendClose: "Legende auf eine Zeile verkleinern",
     color: (label) => `Farbe: ${label}`,
     resetColors: "Standardfarben",
     groups: { parent: "Eltern", partner: "Partner", sibling: "Geschwister", child: "Kinder", grandparent: "Großeltern", grandchild: "Enkel" },
@@ -39,6 +51,9 @@ export const tx = localized({
   fr: {
     title: "Couleurs des parents dans la liste des personnes",
     toggle: "Mettre en évidence la parenté de la personne choisie",
+    legend: "Légende",
+    legendOpen: "Afficher la légende",
+    legendClose: "Réduire la légende à une ligne",
     color: (label) => `Couleur : ${label}`,
     resetColors: "couleurs par défaut",
     groups: { parent: "parents", partner: "conjoints", sibling: "frères et sœurs", child: "enfants", grandparent: "grands-parents", grandchild: "petits-enfants" },
@@ -47,6 +62,9 @@ export const tx = localized({
   pl: {
     title: "Kolory krewnych na liście osób",
     toggle: "Wyróżnij krewnych zaznaczonej osoby",
+    legend: "Legenda",
+    legendOpen: "Pokaż legendę",
+    legendClose: "Zwiń legendę do jednego wiersza",
     color: (label) => `Kolor: ${label}`,
     resetColors: "domyślne kolory",
     groups: { parent: "rodzice", partner: "partnerzy", sibling: "rodzeństwo", child: "dzieci", grandparent: "dziadkowie", grandchild: "wnuki" },
@@ -55,6 +73,9 @@ export const tx = localized({
   pt: {
     title: "Cores dos parentes na lista de pessoas",
     toggle: "Destacar os parentes da pessoa selecionada",
+    legend: "Legenda",
+    legendOpen: "Mostrar a legenda",
+    legendClose: "Reduzir a legenda a uma linha",
     color: (label) => `Cor: ${label}`,
     resetColors: "cores predefinidas",
     groups: { parent: "pais", partner: "cônjuges", sibling: "irmãos", child: "filhos", grandparent: "avós", grandchild: "netos" },

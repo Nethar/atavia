@@ -1,0 +1,1 @@
+Vylepšení: Vysvětlivky barev pod seznamem osob jde kliknutím sbalit na jeden řádek, takže na malém monitoru zbude víc místa pro seznam.

@@ -14,7 +14,7 @@ const NAMES = ["Adam", "Beran", "Cibulka", "Dub", "Erban", "Fiala"];
 const people = NAMES.flatMap((surname, f) => Array.from({ length: 10 }, (_, i) => `0 @I${f * 10 + i + 1}@ INDI\n1 NAME Osoba${i} /${surname}/\n1 SEX M\n`));
 writeFileSync(ged, `0 HEAD\n1 SOUR TEST\n1 GEDC\n2 VERS 5.5.1\n1 CHAR UTF-8\n${people.join("")}0 TRLR\n`);
 
-const CLEAR = ["openLastOnStart", "recentFiles", "listFamilies"].map((k) => `localStorage.removeItem('${k}');`).join(" ");
+const CLEAR = ["openLastOnStart", "recentFiles", "listFamilies", "kinLegend"].map((k) => `localStorage.removeItem('${k}');`).join(" ");
 after(async () => {
   await driver?.executeScript(CLEAR).catch(() => {});
   await (driver ? invoke("close_tree", {}) : null)?.catch(() => {});
@@ -105,6 +105,67 @@ test("tlačítko rozbalí a sbalí vše a program si to pamatuje", async () => {
   await until(async () => (await open()).length <= 1, true);
 });
 
+/** Výška prvku od horního okraje seznamu; `null`, když není vykreslený. */
+const at = (q) =>
+  js("const l = document.querySelector('ul.people'), e = l.querySelector(arguments[0]); return e && Math.round(e.getBoundingClientRect().top - l.getBoundingClientRect().top)", q);
+const scrollTo = async (q, y) => {
+  await js("const l = document.querySelector('ul.people'), e = l.querySelector(arguments[0]); l.scrollTop += e.getBoundingClientRect().top - l.getBoundingClientRect().top - arguments[1]", q, y);
+  await new Promise((r) => setTimeout(r, 300));
+};
+const stays = async (q, y, what) => {
+  // posun k vybrané osobě by přišel až s dalším snímkem
+  await new Promise((r) => setTimeout(r, 600));
+  const now = await at(q);
+  assert.ok(now !== null && Math.abs(now - y) <= 2, `${what}: bylo ${y}, je ${now}`);
+};
+
+test("rozbalení a sbalení nechá seznam na místě", async () => {
+  await driver.manage().window().setRect({ width: 1100, height: 560 });
+  const person = (name) => `button[data-name='${name}']`;
+  const head = (i) => `[data-row='g${i * 11}']`;
+  await click(FOLD);
+  await until(shown, 60);
+  await js("document.querySelector(arguments[0]).scrollIntoView({ block: 'center' })", person("Dub Osoba5"));
+  await click(By.css(person("Dub Osoba5")));
+  await el(containing("Osoba5 Dub", "h1"));
+  await scrollTo(person("Dub Osoba5"), 150);
+
+  // vybraná osoba je vidět: zůstane, kde je
+  let y = await at(person("Dub Osoba5"));
+  await click(FOLD);
+  await until(shown, 10);
+  await stays(person("Dub Osoba5"), y, "vybraná osoba po sbalení");
+  y = await at(person("Dub Osoba5"));
+  await click(FOLD);
+  await until(shown, 60);
+  await stays(person("Dub Osoba5"), y, "vybraná osoba po rozbalení");
+
+  // vybraná osoba vidět není: seznam k ní neskočí, zůstane viditelná rodina
+  await scrollTo(person("Beran Osoba8"), 60);
+  y = await at(head(2));
+  assert.ok(y > 0);
+  await click(FOLD);
+  await until(shown, 10);
+  await new Promise((r) => setTimeout(r, 600));
+  assert.equal(await js("return document.querySelector('ul.people').scrollTop"), 0, "nad rodinou není dost řádků, seznam je nahoře");
+  await click(FOLD);
+  await until(shown, 60);
+  await new Promise((r) => setTimeout(r, 600));
+  assert.equal(await at(head(0)), 0);
+
+  // sbalení rodiny, v jejímž prostředku seznam je: nadpis zůstane pod myší
+  await scrollTo(person("Cibulka Osoba7"), 40);
+  assert.equal(await at(head(2)), 0);
+  await click(family("Cibulka"));
+  await until(shown, 50);
+  await stays(head(2), 0, "nadpis sbalené rodiny");
+  await click(family("Cibulka"));
+  await until(shown, 60);
+  await stays(head(2), 0, "nadpis rozbalené rodiny");
+  await click(FOLD);
+  await driver.manage().window().setRect({ width: 1280, height: 800 });
+});
+
 test("naposledy upravené: nejnovější nahoře, bez rodin", async () => {
   const show = (value) =>
     js("const s = document.querySelector('select.filter'); s.value = arguments[0]; s.dispatchEvent(new Event('change', { bubbles: true }));", value);
@@ -138,4 +199,20 @@ test("odkaz v nabídce otevře Nastavení na jménech žen", async () => {
     "volba jmen žen není vidět",
   );
   await gone(By.css(".list-menu"));
+});
+
+test("vysvětlivky barev se kliknutím sbalí na jeden řádek a program si to pamatuje", async () => {
+  await driver.actions().sendKeys(Key.ESCAPE).perform();
+  await gone(By.css("[aria-modal]"));
+  const LEGEND = By.css("[data-kin-legend]");
+  const height = () => js("return document.querySelector('[data-kin-legend]').offsetHeight");
+  assert.match(await (await el(LEGEND)).getText(), /sourozenci/);
+  const full = await height();
+  await click(LEGEND);
+  await driver.wait(async () => (await (await el(LEGEND)).getText()).trim() === "Vysvětlivky", 5000);
+  assert.ok((await height()) < full, "sbalené vysvětlivky nejsou nižší");
+  await reopen();
+  assert.equal((await (await el(LEGEND)).getText()).trim(), "Vysvětlivky");
+  await click(LEGEND);
+  await driver.wait(async () => (await height()) === full, 5000);
 });
