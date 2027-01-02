@@ -106,7 +106,7 @@
 
 <div class="preview">
 <div class="seg" role="radiogroup" aria-label={tx().pageSize}>
-  {#each [["width", tx().fitWidth], ["page", tx().fitPage]] as const as [value, label] (value)}
+  {#each [["width", tx().enlarged], ["page", tx().fitPage]] as const as [value, label] (value)}
     <label class:on={view === value}><input type="radio" name="pdf-pages-view" {value} checked={view === value} onchange={() => show(value)} /> {label}</label>
   {/each}
 </div>

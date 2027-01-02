@@ -5,7 +5,8 @@ import { familyTree } from "./search-data.mjs";
 
 useApp();
 
-const sources = () => driver.executeScript("return [...document.querySelectorAll('[data-pdf-pages=\"ready\"] img')].filter((i) => i.naturalWidth > 300).map((i) => i.src)");
+/** Obrázky stránek, až když jsou načtené všechny. */
+const sources = () => driver.executeScript("const all = [...document.querySelectorAll('[data-pdf-pages=\"ready\"] img')]; return all.every((i) => i.naturalWidth > 300) ? all.map((i) => i.src) : []");
 /** Počká na hotový náhled s jinou první stránkou, než byla, a vrátí obrázky stránek. */
 async function drawn(before = []) {
   let pages = [];
@@ -42,8 +43,8 @@ test("kalendář na zeď ukazuje stránky", async () => {
   await driver.sleep(500);
   await shot("cela-stranka");
   assert.equal(await driver.executeScript("return localStorage.getItem('pdfPagesView')"), "page");
-  await check("Na šířku");
-  await driver.wait(async () => (await sizes())[2] > 0.9, 5000, "na šířku");
+  await check("Zvětšeně");
+  await driver.wait(async () => (await sizes())[2] > 0.9, 5000, "zvětšená stránka");
 
   // rok i výběr výročí náhled překreslí
   pages = await drawn();
@@ -58,7 +59,7 @@ test("kalendář na zeď ukazuje stránky", async () => {
   pages = await drawn(pages);
   await scrollDown();
   await driver.sleep(500);
-  assert.ok((await sources()).length < 12);
+  assert.ok((await drawn()).length < 12);
 
   // Esc zavře jen okno, panel s výročími zůstane
   await driver.actions().sendKeys(Key.ESCAPE).perform();
