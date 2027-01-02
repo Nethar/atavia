@@ -1,0 +1,1 @@
+Vylepšení: Kalendář výročí na zeď a Formuláře osob ukazují před tiskem náhled stránek, který se hned mění podle voleb.

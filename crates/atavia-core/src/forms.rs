@@ -452,12 +452,32 @@ pub fn form_pages(card: Option<&PersonCard>, filled: Option<u8>) -> Vec<String> 
         .collect()
 }
 
+/// Nechá nejvýš `count` stránek a řekne, zda nějaké vypadly.
+fn beginning(mut pages: Vec<String>, count: usize) -> (Vec<String>, bool) {
+    let more = pages.len() > count;
+    pages.truncate(count);
+    (pages, more)
+}
+
 impl Store {
     /// Stránky formulářů pro vybrané osoby (prázdný seznam, když žádná osoba nevyhovuje).
     pub fn person_forms(&self, selection: FormSelection) -> Result<Vec<String>, StoreError> {
+        Ok(self.person_forms_beginning(selection, usize::MAX)?.0)
+    }
+
+    /// Prvních `count` stránek formulářů a zda jsou i další. Načítá jen osoby, které se na ně
+    /// vejdou, takže náhled nečeká na celý rodokmen.
+    pub fn person_forms_beginning(
+        &self,
+        selection: FormSelection,
+        count: usize,
+    ) -> Result<(Vec<String>, bool), StoreError> {
+        if selection == FormSelection::Blank {
+            return Ok(beginning(form_pages(None, None), count));
+        }
         let summaries = self.person_summaries()?;
         let ids: Vec<(PersonId, u8)> = match selection {
-            FormSelection::Blank => return Ok(form_pages(None, None)),
+            FormSelection::Blank => Vec::new(),
             FormSelection::Person { id } => summaries
                 .iter()
                 .filter(|s| s.id == id)
@@ -472,11 +492,14 @@ impl Store {
         };
         let mut pages = Vec::new();
         for (id, filled) in ids {
+            if pages.len() > count {
+                break;
+            }
             if let Some(card) = self.person_card(id)? {
                 pages.extend(form_pages(Some(&card), Some(filled)));
             }
         }
-        Ok(pages)
+        Ok(beginning(pages, count))
     }
 
     /// Počet osob, pro které by se formulář vytvořil (pro náhled ve volbách).

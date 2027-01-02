@@ -23,6 +23,7 @@ pub mod media;
 pub mod media_crops;
 pub mod media_place;
 pub mod open_marker;
+pub mod page_preview;
 pub mod person;
 pub mod photos_drop;
 pub mod pins;
