@@ -17,7 +17,7 @@ test("Dotazník se uloží jako stránka a odpovědi se načtou zpět", async ()
   // Esc zmáčknutý v náhledu zavře okno stejně jako jinde
   await driver.switchTo().frame(await inModal(By.css("iframe")));
   await el(containing("Jan Testovací"));
-  await driver.executeScript("dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))");
+  await driver.executeScript("setTimeout(() => dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })), 100)");
   await driver.switchTo().defaultContent();
   await gone(By.css("[aria-modal]"));
   await menu("Tisk a export", "Dotazník pro příbuzné…");
