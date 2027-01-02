@@ -82,6 +82,7 @@ export interface FillReport {
   changed: number;
   skipped_locked: number;
   skipped_living: number;
+  skipped_filled: number;
 }
 
 // ── Kontrola rodokmenu ──

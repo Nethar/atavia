@@ -4,7 +4,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use atavia_core::check::TreeIssue;
 use atavia_core::living::suspect::NotLivingReport;
-use atavia_core::search::groups::FillReport;
+use atavia_core::search::groups::{FieldValue, FillReport};
 use atavia_core::search::{
     DateQuery, DuplicatePair, Expand, FillField, GroupFill, GroupId, GroupInfo, PersonMergePreview,
     QuickHit, SearchResult, TextQuery,
@@ -148,12 +148,22 @@ pub(crate) fn fill_field(
     persons: Option<Vec<i64>>,
     field: FillField,
     value: String,
+    only_empty: Option<bool>,
     state: State<AppState>,
 ) -> Result<Edited<FillReport>, UiError> {
     mutate(&state, |s| match &persons {
-        Some(ids) => s.fill_field_persons(ids, field, &value),
+        Some(ids) => s.fill_field_persons(ids, field, &value, only_empty.unwrap_or(false)),
         None => s.fill_field(group, field, &value),
     })
+}
+
+/// Dosavadní hodnoty údaje (náhled Hromadných úprav).
+#[tauri::command]
+pub(crate) async fn field_values(
+    field: FillField,
+    app: tauri::AppHandle,
+) -> Result<Vec<FieldValue>, UiError> {
+    read_tree_bg(app, move |s| s.field_values(field)).await
 }
 
 #[tauri::command]

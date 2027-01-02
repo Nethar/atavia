@@ -2,7 +2,7 @@
 //! naplnění podle pohlaví, příjmení a příbuzenství, hromadné vyplnění údaje
 //! a uzamčení nebo odemčení všech členů. Každá změna je jeden krok Zpět/Znovu.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
@@ -79,6 +79,18 @@ pub struct FillReport {
     pub skipped_locked: usize,
     /// Místo úmrtí a pohřbení se nevyplní žijícím osobám.
     pub skipped_living: usize,
+    /// Osoby, které už údaj mají (jen při vyplnění prázdných).
+    #[serde(default)]
+    pub skipped_filled: usize,
+}
+
+/// Co má osoba v údaji, který jde hromadně vyplnit (sloupec Dnes v Hromadných úpravách).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FieldValue {
+    pub person: PersonId,
+    /// U bydliště, vzdělání a povolání všechny záznamy, jinak nejvýš jeden.
+    pub values: Vec<String>,
+    pub locked: bool,
 }
 
 fn invalid(msg: impl Into<String>) -> StoreError {
@@ -384,18 +396,44 @@ impl Store {
             Some(g) => tr!("fill.to_group", name = group_name(&self.conn, g)?),
             None => tr!("fill.to_all"),
         };
-        self.fill_people(FillWho::Group(group), target, field, value)
+        self.fill_people(FillWho::Group(group), target, field, value, false)
+    }
+
+    /// Dosavadní hodnoty údaje. Osoby, které ho nemají a nejsou uzamčené, v seznamu nejsou.
+    pub fn field_values(&self, field: FillField) -> Result<Vec<FieldValue>, StoreError> {
+        let mut out: BTreeMap<PersonId, FieldValue> = BTreeMap::new();
+        for person in ids(&self.conn, "SELECT id FROM person WHERE locked", [])? {
+            out.insert(
+                person,
+                FieldValue {
+                    person,
+                    values: Vec::new(),
+                    locked: true,
+                },
+            );
+        }
+        for (person, values) in current_values(&self.conn, field)? {
+            let row = out.entry(person).or_insert(FieldValue {
+                person,
+                values: Vec::new(),
+                locked: false,
+            });
+            row.values = values;
+        }
+        Ok(out.into_values().collect())
     }
 
     /// Vyplní zadaný text do zvoleného údaje vybraným osobám (Hromadné úpravy).
+    /// S `only_empty` se osoby, které už údaj mají, nezmění.
     pub fn fill_field_persons(
         &mut self,
         persons: &[PersonId],
         field: FillField,
         value: &str,
+        only_empty: bool,
     ) -> Result<FillReport, StoreError> {
         let target = trn!("fill.to_persons", persons.len());
-        self.fill_people(FillWho::Persons(persons), target, field, value)
+        self.fill_people(FillWho::Persons(persons), target, field, value, only_empty)
     }
 
     fn fill_people(
@@ -404,6 +442,7 @@ impl Store {
         target: String,
         field: FillField,
         value: &str,
+        only_empty: bool,
     ) -> Result<FillReport, StoreError> {
         let value = value.trim().to_string();
         if value.is_empty() {
@@ -440,6 +479,11 @@ impl Store {
                     out
                 }
             };
+            let filled = if only_empty {
+                current_values(c, field)?
+            } else {
+                BTreeMap::new()
+            };
             let mut report = FillReport::default();
             for (id, locked, living) in people {
                 if locked {
@@ -448,6 +492,10 @@ impl Store {
                 }
                 if living && matches!(field, FillField::DeathPlace | FillField::BurialPlace) {
                     report.skipped_living += 1;
+                    continue;
+                }
+                if filled.contains_key(&id) {
+                    report.skipped_filled += 1;
                     continue;
                 }
                 if fill_one(c, id, field, &value)? {
@@ -470,6 +518,59 @@ enum FillWho<'a> {
     Group(Option<GroupId>),
     Persons(&'a [PersonId]),
 }
+
+/// Neprázdné hodnoty údaje podle osob. U místa a údaje s jednou hodnotou se bere týž záznam,
+/// který by změnilo `fill_one`.
+fn current_values(
+    c: &Connection,
+    field: FillField,
+) -> Result<BTreeMap<PersonId, Vec<String>>, StoreError> {
+    // jeden záznam na osobu (první v pořadí), nebo všechny
+    let (sql, kind, single) = match field {
+        FillField::BirthPlace => (EVENT_PLACES, "birth", true),
+        FillField::DeathPlace => (EVENT_PLACES, "death", true),
+        FillField::BurialPlace => (EVENT_PLACES, "burial", true),
+        FillField::Residence => (RESIDENCES, "residence", false),
+        FillField::Education => (PERIODS, "education", false),
+        FillField::Occupation => (PERIODS, "occupation", false),
+        FillField::Religion => (ATTRIBUTES, "religion", true),
+        FillField::Nationality => (ATTRIBUTES, "nationality", true),
+        FillField::Citizenship => (ATTRIBUTES, "citizenship", true),
+    };
+    let mut out: BTreeMap<PersonId, Vec<String>> = BTreeMap::new();
+    let mut stmt = c.prepare(sql)?;
+    let mut rows = stmt.query([kind])?;
+    while let Some(r) = rows.next()? {
+        let (person, text, place): (PersonId, String, String) = (r.get(0)?, r.get(1)?, r.get(2)?);
+        let value = [text.trim(), place.trim()]
+            .into_iter()
+            .filter(|v| !v.is_empty())
+            .collect::<Vec<_>>()
+            .join(", ");
+        let values = out.entry(person).or_default();
+        if !single || values.is_empty() {
+            values.push(value);
+        }
+    }
+    out.retain(|_, values| {
+        values.retain(|v| !v.is_empty());
+        !values.is_empty()
+    });
+    Ok(out)
+}
+
+const EVENT_PLACES: &str = "SELECT e.person_id, '', coalesce(p.name, '') FROM event e
+     LEFT JOIN place p ON p.id = e.place_id
+     WHERE e.kind = ?1 AND e.person_id IS NOT NULL ORDER BY e.person_id, e.is_primary DESC, e.id";
+/// Bydliště je hlavně místo, popis až za ním.
+const RESIDENCES: &str = "SELECT e.person_id, coalesce(p.name, ''), e.description FROM event e
+     LEFT JOIN place p ON p.id = e.place_id
+     WHERE e.kind = ?1 AND e.person_id IS NOT NULL ORDER BY e.person_id, e.is_primary DESC, e.id";
+const PERIODS: &str = "SELECT e.person_id, e.description, coalesce(p.name, '') FROM event e
+     LEFT JOIN place p ON p.id = e.place_id
+     WHERE e.kind = ?1 AND e.person_id IS NOT NULL ORDER BY e.person_id, e.is_primary DESC, e.id";
+const ATTRIBUTES: &str = "SELECT person_id, value, '' FROM person_attribute
+     WHERE kind = ?1 ORDER BY person_id, position, id";
 
 /// Vyplní údaj jedné osobě. Vrací, zda se něco změnilo.
 fn fill_one(

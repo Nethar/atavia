@@ -393,6 +393,7 @@ fn groups_manager_fill_lock_and_undo() {
             &[f.jan, f.anna, f.eva],
             FillField::Citizenship,
             "Rakousko-Uhersko",
+            false,
         )
         .unwrap();
     assert_eq!((report.changed, report.skipped_locked), (2, 1));
@@ -404,6 +405,48 @@ fn groups_manager_fill_lock_and_undo() {
     );
     let karel = s.person_card(f.karel).unwrap().unwrap();
     assert!(!karel.attributes.iter().any(|a| a.kind == "citizenship"));
+}
+
+#[test]
+fn bulk_fill_shows_today_and_keeps_filled() {
+    let mut f = family();
+    let s = &mut f.s;
+    s.fill_field_persons(&[f.jan], FillField::Religion, "evangelické", false)
+        .unwrap();
+    let values = |s: &Store, field, id| {
+        s.field_values(field)
+            .unwrap()
+            .into_iter()
+            .find(|v| v.person == id)
+            .map(|v| v.values)
+            .unwrap_or_default()
+    };
+    assert_eq!(values(s, FillField::Religion, f.jan), ["evangelické"]);
+    assert_eq!(values(s, FillField::BirthPlace, f.jan), ["Třebíč"]);
+    assert!(values(s, FillField::Religion, f.eva).is_empty());
+
+    // jen prázdné: Jan zůstane, Eva se doplní
+    let r = s
+        .fill_field_persons(&[f.jan, f.eva], FillField::Religion, "katolické", true)
+        .unwrap();
+    assert_eq!((r.changed, r.skipped_filled), (1, 1));
+    assert_eq!(values(s, FillField::Religion, f.jan), ["evangelické"]);
+    assert_eq!(values(s, FillField::Religion, f.eva), ["katolické"]);
+
+    // povolání se bez volby přidá jako další záznam, s volbou ne
+    for (job, only_empty, changed) in [
+        ("kovář", false, 1),
+        ("mlynář", true, 0),
+        ("mlynář", false, 1),
+    ] {
+        let r = s
+            .fill_field_persons(&[f.karel], FillField::Occupation, job, only_empty)
+            .unwrap();
+        assert_eq!(r.changed, changed);
+    }
+    assert!(
+        values(s, FillField::Occupation, f.karel).ends_with(&["kovář".into(), "mlynář".into()])
+    );
 }
 
 #[test]

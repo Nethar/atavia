@@ -1,0 +1,2 @@
+Vylepšení: Hromadné úpravy předem ukazují, co mají vybrané osoby dnes a co budou mít potom, a kolika osobám se údaj doplní nebo přepíše.
+Vylepšení: Hromadné úpravy po otevření doplňují jen osoby, které údaj ještě nemají, takže nic vyplněného omylem nepřepíšete. Ty, kterým chybí, vyberete jedním tlačítkem.
