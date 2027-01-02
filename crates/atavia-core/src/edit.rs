@@ -727,7 +727,7 @@ pub(crate) fn single_parent_family(
         .optional()?;
     match found {
         Some(f) => Ok(f),
-        None => create_family(conn, Some(person), None, UnionKind::Married),
+        None => create_family(conn, Some(person), None, UnionKind::Partners),
     }
 }
 
@@ -1496,7 +1496,7 @@ impl Store {
                         .optional()?;
                     let family = match family {
                         Some(f) => f,
-                        None => create_family(c, Some(parent), None, UnionKind::Married)?,
+                        None => create_family(c, Some(parent), None, UnionKind::Partners)?,
                     };
                     add_child(c, family, other, ChildRelation::Birth)?;
                 }
