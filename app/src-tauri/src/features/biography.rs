@@ -14,6 +14,7 @@ use tauri::ipc::Channel;
 use tauri::{Manager, State};
 use tauri_plugin_opener::OpenerExt;
 
+use super::page_preview;
 use super::progress::{WorkProgress, with_progress};
 use crate::{AppState, UiError, media_bytes, read_tree, read_tree_bg, ui_error};
 
@@ -38,8 +39,7 @@ pub async fn family_book_estimate(
 }
 
 /// Stránky `from..from + count` knihy jako obrázky PNG pro náhled v okně; `scale` je počet bodů
-/// obrázku na bod stránky. Odpověď: bajt 1, když kniha pokračuje, pak u každé stránky délka
-/// (u32, little endian) a PNG.
+/// obrázku na bod stránky. Odpověď viz [`page_preview::response`].
 #[tauri::command]
 pub async fn family_book_pages(
     person: Option<i64>,
@@ -59,15 +59,7 @@ pub async fn family_book_pages(
         let none = BookProgress::none();
         let images = print_images(pages, &book.crops, false, &app.state(), &none)
             .map_err(|e| ui_error(e.to_string()))?;
-        let get = |id: i64| images.get(&id).cloned();
-        let mut out = vec![u8::from(book.more)];
-        for page in pages {
-            let png = atavia_core::render::svg_to_png(page, scale, 96.0 * scale, &get)
-                .map_err(|e| ui_error(e.to_string()))?;
-            out.extend((png.len() as u32).to_le_bytes());
-            out.extend(png);
-        }
-        Ok(tauri::ipc::Response::new(out))
+        page_preview::response(pages, book.more, scale, &|id| images.get(&id).cloned())
     })
     .await
     .map_err(|e| ui_error(e.to_string()))?

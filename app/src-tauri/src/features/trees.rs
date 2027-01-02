@@ -6,7 +6,8 @@ use atavia_core::forms::FormSelection;
 use tauri::State;
 use tauri_plugin_opener::OpenerExt;
 
-use crate::{AppState, UiError, read_tree, ui_error};
+use super::page_preview;
+use crate::{AppState, UiError, read_tree, read_tree_bg, ui_error};
 
 /// Strom „Rodina“: jeden svazek osoby s rodiči obou partnerů a dětmi, s `wide` i širší rodina,
 /// s `own_children_only` bez adoptivních, nevlastních a svěřených dětí.
@@ -48,6 +49,25 @@ pub fn person_forms_count(
     state: State<AppState>,
 ) -> Result<usize, UiError> {
     read_tree(&state, |s| s.person_forms_count(selection))
+}
+
+/// Stránky `from..from + count` formulářů jako obrázky pro náhled (viz [`page_preview::response`]).
+#[tauri::command]
+pub async fn person_forms_pages(
+    selection: FormSelection,
+    from: usize,
+    count: usize,
+    scale: f32,
+    app: tauri::AppHandle,
+) -> Result<tauri::ipc::Response, UiError> {
+    let to = from + count;
+    let (pages, more) = read_tree_bg(app, move |s| s.person_forms_beginning(selection, to)).await?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let part = pages.get(from..).unwrap_or_default();
+        page_preview::response(part, more, scale, &|_| None)
+    })
+    .await
+    .map_err(|e| ui_error(e.to_string()))?
 }
 
 /// Formuláře osob jako PDF: uloží je do `path`, nebo bez cesty otevře

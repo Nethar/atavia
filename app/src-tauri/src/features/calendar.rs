@@ -5,6 +5,7 @@ use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use atavia_core::calendar::anniversaries::AnniversaryScope;
+use atavia_core::calendar::doc::layout_pages;
 use atavia_core::calendar::gregorian::{DateDifference, DateInfo};
 use atavia_core::calendar::names::{FrequencyOptions, NameFrequencies};
 use atavia_core::calendar::{
@@ -14,6 +15,7 @@ use atavia_core::calendar::{
 use tauri::State;
 use tauri_plugin_opener::OpenerExt;
 
+use super::page_preview;
 use crate::{AppState, UiError, read_tree, ui_error};
 
 fn valid(date: Ymd) -> Result<Ymd, UiError> {
@@ -120,6 +122,24 @@ pub fn calendar_person_list(
 pub async fn calendar_save_pdf(doc: PdfDocument, path: String) -> Result<(), UiError> {
     let data = document_pdf(&doc)?;
     write(&path, &data)
+}
+
+/// Stránky `from..from + count` dokumentu jako obrázky pro náhled (viz [`page_preview::response`]).
+#[tauri::command]
+pub async fn calendar_pdf_pages(
+    doc: PdfDocument,
+    from: usize,
+    count: usize,
+    scale: f32,
+) -> Result<tauri::ipc::Response, UiError> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let pages = layout_pages(&doc);
+        let to = pages.len().min(from + count);
+        let part = pages.get(from..to).unwrap_or_default();
+        page_preview::response(part, to < pages.len(), scale, &|_| None)
+    })
+    .await
+    .map_err(|e| ui_error(e.to_string()))?
 }
 
 /// Vytvoří PDF do dočasné složky a otevře ho v prohlížeči PDF, odkud se vytiskne.

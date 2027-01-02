@@ -1589,6 +1589,7 @@ pub fn run() {
             features::calendar::calendar_person_list,
             features::calendar::calendar_save_pdf,
             features::calendar::calendar_print_pdf,
+            features::calendar::calendar_pdf_pages,
             features::calendar::date_info,
             features::calendar::date_difference,
             features::calendar::date_add,
@@ -1668,6 +1669,7 @@ pub fn run() {
             features::trees::union_details,
             features::trees::person_forms_count,
             features::trees::person_forms_pdf,
+            features::trees::person_forms_pages,
             // ── Soubor a systém: heslo, otevírání souborů, nápověda (features/system.rs) ──
             features::system::take_open_files,
             features::system::test_pending_file,

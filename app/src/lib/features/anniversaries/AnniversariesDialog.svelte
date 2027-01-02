@@ -9,14 +9,11 @@
   import Panel from "$lib/Panel.svelte";
   import type { FeatureProps } from "../types";
   import {
-    dayMonth,
     errorText,
     FILTER_KEYS,
     fromIso,
     loadSettings,
     months,
-    printPdf,
-    savePdf,
     saveSettings,
     toIso,
     today,
@@ -25,11 +22,9 @@
     whenText,
     type Anniversary,
     type AnniversaryFilter,
-    type Block,
-    type PdfDocument,
-    type Ymd,
   } from "./calendar";
   import { reminder } from "./state";
+  import WallCalendar from "./WallCalendar.svelte";
 
   let { app, onclose }: FeatureProps = $props();
 
@@ -89,65 +84,9 @@
 
   // ── Kalendář ──
   const now = today();
-  let year = $state(now.month === 12 ? now.year + 1 : now.year);
-  let pagePerMonth = $state(true);
+  /** Otevřené okno s náhledem kalendáře na zeď. */
+  let wall = $state(false);
   let remindIcs = $state(false);
-  let working = $state(false);
-
-  async function calendarDoc(): Promise<PdfDocument> {
-    // prázdné nebo desetinné pole roku
-    const y = Math.min(9999, Math.max(1, Math.trunc(Number(year) || now.year)));
-    const all = await invoke<Anniversary[]>("calendar_anniversaries", {
-      date: { year: y, month: 1, day: 1 },
-      scope: "year",
-      filter: $state.snapshot(settings.calendarFilter),
-    });
-    const blocks: Block[] = [];
-    for (let m = 1; m <= 12; m++) {
-      const items = all.filter((a) => a.month === m && a.on);
-      if (m > 1 && pagePerMonth) blocks.push({ type: "page_break" });
-      blocks.push({ type: "heading", text: `${months()[m - 1][0].toUpperCase()}${months()[m - 1].slice(1)} ${y}` });
-      if (!items.length) {
-        blocks.push({ type: "note", text: tx().none });
-        continue;
-      }
-      blocks.push({
-        type: "table",
-        columns: [
-          { title: tx().columnDay, width: 1.1 },
-          { title: tx().columnWho, width: 3.2 },
-          { title: tx().columnWhat, width: 3 },
-        ],
-        rows: items.map((a) => {
-          const on = a.on as Ymd;
-          return [
-            `${t().dates.numericShort(on.day, on.month)} ${weekday(on).slice(0, 2)}`,
-            a.persons.map((p) => p.name).join(tx().and) + (a.living ? "" : " †"),
-            `${a.label}${a.round ? " *" : ""}${a.approximate ? tx().approximately : ""}`,
-          ];
-        }),
-      });
-    }
-    blocks.push({ type: "note", text: tx().legend });
-    return {
-      title: tx().calendarTitle(y),
-      subtitle: app.tree?.name ?? "",
-      blocks,
-    };
-  }
-
-  async function calendarPdf(print: boolean) {
-    working = true;
-    try {
-      const doc = await calendarDoc();
-      if (print) await printPdf(app, doc);
-      else await savePdf(app, doc, doc.title);
-    } catch (e) {
-      error = errorText(e);
-    } finally {
-      working = false;
-    }
-  }
 
   async function calendarIcs() {
     const path = await save({
@@ -225,6 +164,8 @@
     {/snippet}
   </Modal>
 {:else}
+  <!-- pod oknem s náhledem panel nereaguje, Esc tak zavře jen okno -->
+  <div class="under" inert={wall}>
   <Panel title={tx().title} {onclose}>
     <div class="tabs" role="tablist">
       <button role="tab" class:active={tab === "list"} onclick={() => (tab = "list")}>{tx().tabList}</button>
@@ -275,12 +216,8 @@
       <div class="ways">
         <section class="way">
           <h4>🖨 {tx().pdfTitle}</h4>
-          <label>{tx().yearLabel} <input type="number" bind:value={year} min="1" max="9999" class="year" /></label>
-          <label><input type="checkbox" bind:checked={pagePerMonth} /> {tx().pagePerMonth}</label>
-          <div class="row">
-            <button class="primary" onclick={() => calendarPdf(true)} disabled={working}>{tx().print}</button>
-            <button onclick={() => calendarPdf(false)} disabled={working}>{tx().savePdf}</button>
-          </div>
+          <p class="small muted">{tx().wallHint}</p>
+          <div class="row"><button class="primary" onclick={() => (wall = true)}>{tx().wallOpen}</button></div>
         </section>
         <section class="way">
           <h4>📅 {tx().icsTitle}</h4>
@@ -310,9 +247,12 @@
       <button class="primary" onclick={onclose}>{t().common.close}</button>
     {/snippet}
   </Panel>
+  </div>
+  {#if wall}<WallCalendar {app} {settings} onclose={() => (wall = false)} />{/if}
 {/if}
 
 <style>
+  .under { display: contents; }
   h3 { margin: 0.6rem 0 0.3rem; font-size: 0.95rem; }
   .heading::first-letter { text-transform: uppercase; }
   .tabs { display: flex; gap: 0.25rem; margin-bottom: 0.75rem; border-bottom: 1px solid var(--border); }
@@ -349,7 +289,6 @@
   .way { border: 1px solid var(--border); border-radius: 0.5rem; padding: 0.6rem 0.8rem; display: flex; flex-direction: column; gap: 0.35rem; }
   .way h4 { margin: 0 0 0.2rem; font-size: 0.95rem; }
   .way .row { margin-top: auto; padding-top: 0.3rem; }
-  .year { width: 6rem; }
   .weddings td { padding: 0.15rem 0.5rem; }
   .num { text-align: right; font-variant-numeric: tabular-nums; }
 </style>

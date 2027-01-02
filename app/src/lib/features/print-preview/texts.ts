@@ -1,11 +1,12 @@
-// Texty náhledu v okně Tisk a export stromu. Ostatní texty okna jsou v i18n (tree).
-import { localized } from "$lib/i18n";
+// Texty náhledu v okně Tisk a export stromu a náhledu stránek PDF (PdfPages). Ostatní texty okna jsou v i18n (tree).
+import { localized, pluralCs } from "$lib/i18n";
 
 export const tx = localized({
   cs: {
     label: "Náhled tisku",
     loading: "Připravuji náhled…",
     failed: "Náhled se nepodařilo připravit, tisk a uložení fungují dál.",
+    firstPages: (n: number) => `Náhled ukazuje prvních ${n} ${pluralCs(n, "stránku", "stránky", "stránek")}.`,
     /** Rozměry v centimetrech. */
     glued: (w: string, h: string) => `Slepené listy budou mít ${w} × ${h} cm.`,
     marginCut: "Šedý okraj zůstane prázdný, při lepení se odstřihne.",
@@ -27,6 +28,7 @@ export const tx = localized({
     label: "Náhľad tlače",
     loading: "Pripravujem náhľad…",
     failed: "Náhľad sa nepodarilo pripraviť, tlač a uloženie fungujú ďalej.",
+    firstPages: (n: number) => `Náhľad ukazuje prvých ${n} ${pluralCs(n, "stranu", "strany", "strán")}.`,
     glued: (w: string, h: string) => `Zlepené listy budú mať ${w} × ${h} cm.`,
     marginCut: "Sivý okraj zostane prázdny, pri lepení sa odstrihne.",
     marginEmpty: "Sivý okraj zostane prázdny.",
@@ -46,6 +48,7 @@ export const tx = localized({
     label: "Print preview",
     loading: "Preparing the preview…",
     failed: "The preview could not be prepared; printing and saving still work.",
+    firstPages: (n: number) => `The preview shows the first ${n} pages.`,
     glued: (w: string, h: string) => `Taped together, the sheets will measure ${w} × ${h} cm.`,
     marginCut: "The grey margin stays empty and is cut off when taping.",
     marginEmpty: "The grey margin stays empty.",
@@ -65,6 +68,7 @@ export const tx = localized({
     label: "Druckvorschau",
     loading: "Vorschau wird vorbereitet…",
     failed: "Die Vorschau konnte nicht erstellt werden, Drucken und Speichern funktionieren weiterhin.",
+    firstPages: (n: number) => `Die Vorschau zeigt die ersten ${n} Seiten.`,
     glued: (w: string, h: string) => `Zusammengeklebt messen die Blätter ${w} × ${h} cm.`,
     marginCut: "Der graue Rand bleibt leer und wird beim Zusammenkleben abgeschnitten.",
     marginEmpty: "Der graue Rand bleibt leer.",
@@ -84,6 +88,7 @@ export const tx = localized({
     label: "Podgląd wydruku",
     loading: "Przygotowywanie podglądu…",
     failed: "Nie udało się przygotować podglądu, drukowanie i zapis działają dalej.",
+    firstPages: (n: number) => `Podgląd pokazuje pierwsze strony (${n}).`,
     glued: (w: string, h: string) => `Sklejone arkusze będą miały ${w} × ${h} cm.`,
     marginCut: "Szary margines pozostanie pusty, przy sklejaniu się go odcina.",
     marginEmpty: "Szary margines pozostanie pusty.",
@@ -103,6 +108,7 @@ export const tx = localized({
     label: "Aperçu avant impression",
     loading: "Préparation de l’aperçu…",
     failed: "L’aperçu n’a pas pu être préparé ; l’impression et l’enregistrement fonctionnent toujours.",
+    firstPages: (n: number) => `L’aperçu montre les ${n} premières pages.`,
     glued: (w: string, h: string) => `Assemblées, les feuilles mesureront ${w} × ${h} cm.`,
     marginCut: "La marge grise reste vide et se coupe lors de l’assemblage.",
     marginEmpty: "La marge grise reste vide.",
@@ -122,6 +128,7 @@ export const tx = localized({
     label: "Pré-visualização da impressão",
     loading: "A preparar a pré-visualização…",
     failed: "Não foi possível preparar a pré-visualização; imprimir e guardar continuam a funcionar.",
+    firstPages: (n: number) => `A pré-visualização mostra as primeiras ${n} páginas.`,
     glued: (w: string, h: string) => `Coladas, as folhas medirão ${w} × ${h} cm.`,
     marginCut: "A margem cinzenta fica vazia e corta-se ao colar.",
     marginEmpty: "A margem cinzenta fica vazia.",

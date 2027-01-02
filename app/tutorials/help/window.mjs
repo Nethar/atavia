@@ -205,7 +205,22 @@ export default {
     await js("const i = document.querySelector('[data-panel] input[type=date]'); i.style.width = i.offsetWidth + 'px'; i.type = 'text'; i.value = arguments[0]",
       { en: "01/03/2026", sk: "01.03.2026" }[process.env.TUTORIAL_LANG] ?? "01.03.2026");
     await shot("vyroci", "full");
+    await poke(byText("Kalendář na rok", "button"));
+    await poke(byText("Náhled a tisk…", "button"));
+    await put(await el(By.css("[aria-modal] input[type=number]")), "2027");
+    // všechna výročí a měsíce za sebou, ať je na první stránce co vidět
+    await js("const b = [...document.querySelectorAll('[aria-modal] input[type=checkbox]')]; b.forEach((c, i) => c.checked === (i === 0) && c.click())");
+    await wait(900);
+    await el(By.css("[data-pdf-pages='ready'] img"));
+    await wait(500);
+    await shot("kalendar-na-zed", "[aria-modal]");
+    await esc();
     await closePanel();
+    await menu("Tisk a export", "Formuláře osob (PDF)…");
+    await el(By.css("[data-pdf-pages='ready'] img"));
+    await wait(500);
+    await shot("formulare-osob", "[aria-modal]");
+    await esc();
   },
   async start() {
     await open();

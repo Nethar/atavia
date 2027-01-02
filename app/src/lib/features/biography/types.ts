@@ -134,16 +134,3 @@ export function plainText(b: Biography, labels: { timeline: string; sources: str
 export function safeFileName(name: string): string {
   return fileNameSafe(name, "Atavia", " ");
 }
-
-/** Odpověď příkazu `family_book_pages`: bajt „kniha pokračuje“, pak u každé stránky délka a PNG. */
-export function splitPages(data: ArrayBuffer): { pages: Uint8Array<ArrayBuffer>[]; more: boolean } {
-  const view = new DataView(data);
-  const pages: Uint8Array<ArrayBuffer>[] = [];
-  let at = 1;
-  while (at < data.byteLength) {
-    const length = view.getUint32(at, true);
-    pages.push(new Uint8Array(data, at + 4, length));
-    at += 4 + length;
-  }
-  return { pages, more: view.getUint8(0) === 1 };
-}
