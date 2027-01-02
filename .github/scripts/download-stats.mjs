@@ -64,6 +64,7 @@ async function currentCounts() {
   for (let page = 1; ; page++) {
     const releases = await api(`/releases?per_page=100&page=${page}`);
     for (const r of releases) {
+      if (r.draft) continue; // soubory teprve připravené k vydání (mac-release.mjs)
       const tagVersion = r.tag_name.match(/^v(\d.*)$/)?.[1] ?? null;
       const versioned = r.assets.filter((a) => versionOf(a.name));
       for (const a of r.assets) {

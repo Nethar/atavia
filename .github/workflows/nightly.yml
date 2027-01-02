@@ -122,13 +122,39 @@ jobs:
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           echo "version=$(node .github/scripts/version.mjs)" >> "$GITHUB_OUTPUT"
 
-  build:
-    name: Build ${{ matrix.name }}
+  # Soubory pro macOS může správce sestavit u sebe (.github/scripts/mac-release.mjs). Když jsou připravené
+  # ze stejného kódu a s platným podpisem, použijí se; jinak (i po jakékoli chybě) je sestaví build-mac.
+  mac:
+    name: Připravené soubory pro macOS
     needs: version
-    # bez podmínky by se po vynechaných testech na Windows přeskočilo i sestavení
     if: ${{ !cancelled() && needs.version.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      ready: ${{ steps.upload.outcome == 'success' }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.version.outputs.sha }}
+      - id: take
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node .github/scripts/mac-release.mjs take "$RUNNER_TEMP/mac"
+      - id: upload
+        if: steps.take.outputs.ready == 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ls -l "$RUNNER_TEMP/mac"
+          gh release upload nightly "$RUNNER_TEMP"/mac/* --clobber --repo "$GITHUB_REPOSITORY"
+
+  build-mac:
+    name: Build ${{ matrix.name }}
+    needs: [version, mac]
+    if: ${{ !cancelled() && needs.version.result == 'success' && needs.mac.outputs.ready != 'true' }}
     strategy:
-      fail-fast: false
       matrix:
         include:
           # Oba Macy (Apple Silicon a Intel) po sobě na jednom stroji: sestavení trvá asi 3 minuty,
@@ -140,25 +166,9 @@ jobs:
             args: --target aarch64-apple-darwin
             arch: mac
             assets: '_(aarch64|x64)\.(dmg|app\.tar\.gz(\.sig)?)$'
-          - name: Linux
-            platform: ubuntu-22.04
-            args: ""
-            assets: '\.(deb|rpm|AppImage)(\.sig)?$'
-          - name: Windows
-            platform: windows-latest
-            args: ""
-            arch: x64
-            assets: '_x64(_[^_]+\.msi|-setup\.exe|-portable\.zip)(\.sig)?$'
-          # Starší počítače s 32bitovými Windows 10 (i Windows 10 na ARM, kde 64bitové programy neběží).
-          # Instalačka …_x86-setup.exe; aktualizace dostává pod vlastním klíčem windows-i686 (latest-json.mjs),
-          # takže 64bitová instalace 32bitovou verzi nikdy nedostane.
-          - name: Windows (32bit)
-            platform: windows-latest
-            args: --target i686-pc-windows-msvc
-            arch: x86
-            assets: '_x86(_[^_]+\.msi|-setup\.exe)(\.sig)?$'
     runs-on: ${{ matrix.platform }}
-    steps:
+    # společné pro build-mac i build
+    steps: &build-steps
       - uses: actions/checkout@v5
         with:
           ref: ${{ needs.version.outputs.sha }}
@@ -297,10 +307,41 @@ jobs:
           ls -l "$dir"
           gh release upload nightly "$dir"/* --clobber --repo "$GITHUB_REPOSITORY"
 
+  build:
+    name: Build ${{ matrix.name }}
+    needs: version
+    # bez podmínky by se po vynechaných testech na Windows přeskočilo i sestavení
+    if: ${{ !cancelled() && needs.version.result == 'success' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux
+            platform: ubuntu-22.04
+            args: ""
+            assets: '\.(deb|rpm|AppImage)(\.sig)?$'
+          - name: Windows
+            platform: windows-latest
+            args: ""
+            arch: x64
+            assets: '_x64(_[^_]+\.msi|-setup\.exe|-portable\.zip)(\.sig)?$'
+          # Starší počítače s 32bitovými Windows 10 (i Windows 10 na ARM, kde 64bitové programy neběží).
+          # Instalačka …_x86-setup.exe; aktualizace dostává pod vlastním klíčem windows-i686 (latest-json.mjs),
+          # takže 64bitová instalace 32bitovou verzi nikdy nedostane.
+          - name: Windows (32bit)
+            platform: windows-latest
+            args: --target i686-pc-windows-msvc
+            arch: x86
+            assets: '_x86(_[^_]+\.msi|-setup\.exe)(\.sig)?$'
+    runs-on: ${{ matrix.platform }}
+    steps: *build-steps
+
   finish:
     name: Zveřejnit verzi
-    needs: [version, build]
-    if: ${{ !cancelled() && needs.version.result == 'success' && needs.build.result == 'success' }}
+    needs: [version, mac, build-mac, build]
+    if: >-
+      ${{ !cancelled() && needs.version.result == 'success' && needs.build.result == 'success' &&
+      (needs.build-mac.result == 'success' || (needs.build-mac.result == 'skipped' && needs.mac.outputs.ready == 'true')) }}
     runs-on: ubuntu-latest
     env:
       # stav main se zvýšenou verzí, ze kterého jsou sestavené soubory
@@ -377,6 +418,11 @@ jobs:
         run: |
           if [ ! -f "$RUNNER_TEMP/soubory.json" ]; then exit 0; fi
           .github/scripts/files-cloudflare.sh prune "$(node -p 'require("./app/src-tauri/tauri.conf.json").version')"
+      - name: Uklidit připravené soubory pro macOS
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node .github/scripts/mac-release.mjs clean
       - name: Seznam změn a latest.json na webu
         # Řádky ze souborů changes/ a z oddílu „Připravuje se“ v site/zmeny.html, které byly
         # v sestaveném stavu, přesune pod číslo právě vydané verze a ty soubory changes/ smaže
