@@ -1,7 +1,7 @@
 // Časová osa: úsečky životů, historické události v pozadí, vlastní událost, přechod na osobu.
 // Data jsou syntetická.
 import { test } from "node:test";
-import { assert, By, byText, containing, driver, el, gone, inModal, modal, useApp } from "./helpers.mjs";
+import { assert, By, byText, containing, driver, el, gone, inModal, Key, modal, useApp } from "./helpers.mjs";
 import { closeModal, familyTree, openTool } from "./search-data.mjs";
 
 useApp();
@@ -101,6 +101,37 @@ test("volba ID u jmen a sloupec jmen podle nejdelšího jména", async () => {
   await driver.wait(async () => (await driver.findElements(By.css(".pinned.side tspan"))).length === 2, 5000);
   await idBox.click();
   await driver.wait(async () => (await driver.findElements(By.css(".pinned.side tspan"))).length === 0, 5000);
+  await closeModal();
+});
+
+test("tisk a export s náhledem", async () => {
+  await driver.executeScript("localStorage.removeItem('print')");
+  await openTool("Časová osa…");
+  await (await inModal(byText("Tisk a export…", "button"))).click();
+  await el(By.xpath("//h2[normalize-space(.)='Tisk a export časové osy']"));
+  await el(By.css("[data-print-preview='ready']"));
+  const size = async () => (await el(By.css("[data-print-size]"))).getText();
+  assert.match(await size(), /^A4 na (výšku|šířku)\..*Písmo údajů na papíru: asi/s);
+  // obrázek vyplní papír beze zbytku: okno počítá se stejným rozměrem, jaký osa opravdu má
+  const fits = async () => {
+    const [w, h, shownW, shownH] = await driver.executeAsyncScript(`const done = arguments[arguments.length - 1], image = document.querySelector("[data-print-preview] image"),
+    r = image.getBoundingClientRect(), i = new Image(); i.onload = () => done([i.naturalWidth, i.naturalHeight, r.width, r.height]); i.src = image.getAttribute("href");`);
+    assert.ok(Math.abs(h - (w * shownH) / shownW) <= 1, `obrázek ${w} × ${h} v místě ${shownW} × ${shownH}`);
+  };
+  await fits();
+  const href = () => driver.executeScript("return document.querySelector('[data-print-preview] image').getAttribute('href')");
+  const before = await href();
+  // bez nadpisu se obrázek zmenší, rozměry dál sedí
+  const heading = await el(By.css("label.row input"));
+  await heading.sendKeys(Key.chord(Key.CONTROL, "a"), Key.BACK_SPACE);
+  await driver.wait(async () => (await href()) !== before, 10000);
+  await fits();
+  await (await el(byText("Obrázek", "label"))).click();
+  await el(By.css("[data-png-size]"));
+  // Esc zavře jen okno tisku a vrátí se k ose
+  await driver.actions().sendKeys(Key.ESCAPE).perform();
+  await gone(By.css("[data-print-preview]"));
+  await el(By.css(".scroll svg"));
   await closeModal();
 });
 

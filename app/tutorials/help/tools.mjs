@@ -239,7 +239,7 @@ export default {
       { q: `(${M("select")})[1]`, n: 1, pad: 3 },
       { q: [M("button[normalize-space(.)='−']"), M("button[normalize-space(.)='+']")], all: true, n: 2, pad: 3 },
       { q: M("button[starts-with(normalize-space(.),'Události')]"), n: 3, pad: 3 },
-      { q: M("button[starts-with(normalize-space(.),'PDF')]"), n: 4, pad: 3 },
+      { q: M("button[@data-print-key]"), n: 4, pad: 3 },
     ]);
   },
   async "historie+info+zalohy"() {

@@ -737,23 +737,23 @@ export const cs = {
     poster: "Plakát (jedna velká stránka pro tiskárnu)",
     paper: "Papír",
     paperOrientation: "Orientace",
-    byTree: "podle stromu",
+    byTree: "automaticky",
     portrait: "na výšku",
     landscape: "na šířku",
     size: "Velikost",
     margin: "Okraj",
     portraits: "Portréty v boxech",
     pages: (n: number, cols: number, rows: number) =>
-      `Vyjde ${n} ${pluralCs(n, "stránka", "stránky", "stránek")} (${cols} × ${rows}). Velikost 100 % odpovídá stromu na obrazovce.`,
+      `Vyjde ${n} ${pluralCs(n, "stránka", "stránky", "stránek")} (${cols} × ${rows}). Velikost 100 % odpovídá velikosti na obrazovce.`,
     posterSize: (w: number, h: number) => `Plakát bude velký ${w} × ${h} mm.`,
     pdfFilter: "Dokument PDF",
     pngReduced: (dpi: number) =>
-      `Strom je na tento obrázek příliš velký: zmenší se na nejvýš 32 768 bodů, tedy jen asi ${dpi} DPI, a malé písmo bude rozmazané. Uložte ho raději jako PDF nebo SVG, ty zůstanou ostré při jakémkoli zvětšení.`,
+      `Na jeden obrázek je to příliš velké: zmenší se na nejvýš 32 768 bodů, tedy jen asi ${dpi} DPI, a malé písmo bude rozmazané. Uložte to raději jako PDF nebo SVG, ty zůstanou ostré při jakémkoli zvětšení.`,
     pngResult: (w: string, h: string) => `Obrázek PNG: ${w} × ${h} bodů`,
-    pngHint: "Velký strom je na prohlížení lepší jako PDF nebo SVG: SVG otevřete i v prohlížeči webu a zvětšuje se bez rozmazání.",
+    pngHint: "Velký obrázek je na prohlížení lepší jako PDF nebo SVG: SVG otevřete i v prohlížeči webu a zvětšuje se bez rozmazání.",
     // tisk na jednu stránku, když by písmo bylo nečitelně malé
     tooSmallText: (pt: string, paper: string) =>
-      `Na jednu stránku ${paper} by písmo vyšlo jen asi ${pt} pt a nedalo by se přečíst. Vytiskněte strom jako plakát (třeba v copy centru), nebo na více stránek k slepení.`,
+      `Na jednu stránku ${paper} by písmo vyšlo jen asi ${pt} pt a nedalo by se přečíst. Zvolte raději plakát (třeba z copy centra), nebo více stránek k slepení.`,
     switchPoster: "Tisknout jako plakát",
     switchTiled: "Na více stránek k slepení",
     pngLarge: "Soubor může mít desítky MB. Pro běžný tisk stačí 300 DPI.",

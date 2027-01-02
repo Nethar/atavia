@@ -131,12 +131,17 @@ export interface TimelineSvg {
   /** Výška záhlaví (události a osa let) a šířka sloupce se jmény. */
   headH: number;
   nameW: number;
+  /** Velikost písma jmen. */
+  font: number;
   /** Záhlaví a sloupec jmen zvlášť (ukotvené na obrazovce, jako ukotvené příčky v Excelu). */
   head: string;
   side: string;
 }
 
 /** Vrátí SVG a jeho rozměry. Řádky osob mají `data-id` pro kliknutí. */
+/** Výška nadpisu v tisku (stejná jako u stromu a vějíře, počítá s ní okno Tisk a export). */
+const TITLE_H = 40;
+
 export function timelineSvg(data: TimelineData, opt: TimelineOptions): TimelineSvg {
   const ps = data.persons;
   const c = opt.palette ?? PAPER;
@@ -146,7 +151,7 @@ export function timelineSvg(data: TimelineData, opt: TimelineOptions): TimelineS
   const start = Math.floor(Math.min(...ps.map((p) => p.from)) / s) * s - s;
   const end = Math.ceil(maxY / s) * s + s;
   const ppy = opt.pxPerYear;
-  const titleH = opt.title ? 34 : 0;
+  const titleH = opt.title ? TITLE_H : 0;
   const font = Math.min(13, Math.max(9, opt.rowH - 6));
   const indentOf = (p: TimelinePerson) => Math.min(p.depth, 8) * 8;
   const idOf = (p: TimelinePerson) => opt.ident?.(p.id)?.trim() || "";
@@ -315,5 +320,5 @@ export function timelineSvg(data: TimelineData, opt: TimelineOptions): TimelineS
   out.push(`</svg>`);
   head.push(`</svg>`);
   side.push(`</svg>`);
-  return { svg: out.join(""), width, height, headH, nameW: x0, head: head.join(""), side: side.join("") };
+  return { svg: out.join(""), width, height, headH, nameW: x0, font, head: head.join(""), side: side.join("") };
 }
