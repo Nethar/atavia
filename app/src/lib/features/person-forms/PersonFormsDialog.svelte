@@ -7,6 +7,8 @@
   import { invoke } from "@tauri-apps/api/core";
   import { save } from "$lib/fileDialog";
   import Modal from "$lib/Modal.svelte";
+  import PdfPages from "../print-preview/PdfPages.svelte";
+  import PreviewSplit from "../print-preview/PreviewSplit.svelte";
   import type { FeatureProps } from "../types";
   import { errorText } from "$lib/util";
 
@@ -41,6 +43,8 @@
       .catch(() => (count = null));
   });
 
+  const load = (from: number, count: number, scale: number) =>
+    invoke<ArrayBuffer>("person_forms_pages", { selection: selection(), from, count, scale });
 
   async function run(path: string | null) {
     busy = true;
@@ -68,8 +72,10 @@
   }
 </script>
 
-<Modal title={tx().title} {onclose}>
-  <div class="form">
+{#snippet sheet()}<PdfPages {load} key={JSON.stringify([selection(), app.version])} />{/snippet}
+
+<Modal title={tx().title} {onclose} huge>
+  <PreviewSplit preview={count ? sheet : undefined}>
     <p class="muted">{tx().intro}</p>
     <fieldset>
       <legend>{tx().forWhom}</legend>
@@ -85,16 +91,15 @@
       <p class="note">{count ? tx().count(count) : tx().none}</p>
     {/if}
     {#if error}<p class="error">{error}</p>{/if}
-  </div>
+  </PreviewSplit>
   {#snippet footer()}
     <button onclick={onclose}>{t().common.close}</button>
     <button onclick={exportPdf} disabled={busy || !count}>{tx().savePdf}</button>
-    <button class="primary" onclick={() => run(null)} disabled={busy || !count}>{busy ? tx().preparing : tx().print}</button>
+    <button class="primary" data-print-key onclick={() => run(null)} disabled={busy || !count}>{busy ? tx().preparing : tx().print}</button>
   {/snippet}
 </Modal>
 
 <style>
-  .form { display: flex; flex-direction: column; gap: 0.75rem; }
   p { margin: 0; }
   .muted, .note { color: var(--muted); font-size: 0.9rem; }
   fieldset { border: 1px solid var(--border); border-radius: 0.5rem; padding: 0.5rem 0.75rem; display: flex; flex-direction: column; gap: 0.45rem; }

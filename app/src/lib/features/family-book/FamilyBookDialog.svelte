@@ -3,6 +3,7 @@
   // portrétem a fotkami; čísla osob (1.2.3, u předků 1, 2, 3 …) a odkazy. Nebo všechny osoby
   // rodokmenu podle abecedy s čísly stránek. Výsledek je PDF.
   import BookPages from "../biography/BookPages.svelte";
+  import PreviewSplit from "../print-preview/PreviewSplit.svelte";
   import ScanCrop from "../biography/ScanCrop.svelte";
   import { locale, t } from "$lib/i18n";
   import { invoke } from "@tauri-apps/api/core";
@@ -99,10 +100,13 @@
   }
 </script>
 
+{#snippet sheet()}
+  {#if preview}<BookPages request={preview} version={app.version} refs={everyone} />{/if}
+{/snippet}
+
 <div class="under" inert={!!work.progress}>
 <Modal title={tx().bookTitle} {onclose} huge>
-  <div class="split">
-  <div class="form">
+  <PreviewSplit preview={preview ? sheet : undefined}>
     <div class="seg" role="radiogroup" aria-label={tx().direction}>
       {#each directions as d (d.value)}
         <label class:on={options.direction === d.value}><input type="radio" name="book-direction" value={d.value} bind:group={options.direction} /> {d.label}</label>
@@ -144,9 +148,7 @@
       {#if large}<p class="large">{tx().bookLarge(pages, sizeLabel(estimate.bytes))}{#if estimate.compact}{" "}{tx().bookCompact}{/if}</p>{/if}
     {/if}
     {#if error}<p class="error">{error}</p>{/if}
-  </div>
-  {#if preview}<div class="sheet"><BookPages request={preview} version={app.version} refs={everyone} /></div>{/if}
-  </div>
+  </PreviewSplit>
   {#snippet footer()}
     <button onclick={onclose}>{t().common.close}</button>
     <button onclick={savePdf} disabled={!ready}>{tx().savePdf}</button>
@@ -159,16 +161,6 @@
 <style>
   .under { display: contents; }
   .large { padding: 0.5rem 0.7rem; border: 1px solid var(--warn-border); border-radius: var(--radius-chip); background: var(--warn-bg); color: var(--warn-ink); font-size: 0.9rem; }
-  .split { display: grid; grid-template-columns: 23rem minmax(0, 1fr); gap: 1.1rem; height: min(44rem, calc(90vh - 10rem)); }
-  .split > .form { overflow-y: auto; min-height: 0; padding-right: 0.2rem; }
-  .sheet { min-height: 0; }
-  /* úzké okno: volby nahoře, náhled pod nimi */
-  @media (max-width: 52rem) {
-    .split { display: flex; flex-direction: column; height: auto; }
-    .split > .form { overflow: visible; }
-    .sheet { height: 60vh; flex: none; }
-  }
-  .form { display: flex; flex-direction: column; gap: 0.7rem; }
   p { margin: 0; }
   .muted, .note { color: var(--muted); font-size: 0.9rem; }
   .row { display: flex; align-items: center; gap: 0.6rem; }

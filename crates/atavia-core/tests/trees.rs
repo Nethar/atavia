@@ -373,6 +373,14 @@ fn person_forms_cover_selection_and_render_to_pdf() {
     assert!(pages[1].contains("(pokračování)"));
     assert!(pages[1].contains("strana 2 z"));
 
+    // začátek pro náhled jsou tytéž stránky jako v celém PDF
+    let all = s.person_forms(FormSelection::All).unwrap();
+    for count in [0, 1, 3, all.len(), all.len() + 5] {
+        let (first, more) = s.person_forms_beginning(FormSelection::All, count).unwrap();
+        assert_eq!(first, all[..count.min(all.len())]);
+        assert_eq!(more, count < all.len());
+    }
+
     let pdf = atavia_core::render::svgs_to_pdf(&pages, "Formuláře", &|_| None).unwrap();
     assert!(pdf.starts_with(b"%PDF"));
 }
