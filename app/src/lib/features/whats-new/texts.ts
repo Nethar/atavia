@@ -66,6 +66,10 @@ export const tx = localized({
 
 export const itemTexts = localized<ItemTexts>({
   cs: {
+    search: {
+      title: "Kdo byl krejčí v Třebíči?",
+      text: "V okně Úpravy → Podrobné hledání stačí psát a hned vidíte, u koho se slova našla, i v povoláních, místech a poznámkách. Přidejte léta a zbudou jen lidé z té doby. Nalezené osoby rovnou uložíte jako skupinu nebo do tabulky.",
+    },
     gallery: {
       title: "Všechny fotky pěkně pohromadě",
       text: "V nabídce Rodokmen → Fotky a soubory najdete velké náhledy seřazené podle let a pod každým jména lidí, ke kterým patří. Stačí napsat jméno a uvidíte všechny fotky i dokumenty toho člověka.",
@@ -88,6 +92,10 @@ export const itemTexts = localized<ItemTexts>({
     },
   },
   sk: {
+    search: {
+      title: "Kto bol krajčír v Třebíči?",
+      text: "V okne Úpravy → Podrobné hľadanie stačí písať a hneď vidíte, u koho sa slová našli, aj v povolaniach, miestach a poznámkach. Pridajte roky a zostanú len ľudia z tej doby. Nájdené osoby rovno uložíte ako skupinu alebo do tabuľky.",
+    },
     gallery: {
       title: "Všetky fotky pekne pohromade",
       text: "V ponuke Rodokmeň → Fotky a súbory nájdete veľké náhľady zoradené podľa rokov a pod každým mená ľudí, ku ktorým patria. Stačí napísať meno a uvidíte všetky fotky aj dokumenty toho človeka.",
@@ -110,6 +118,10 @@ export const itemTexts = localized<ItemTexts>({
     },
   },
   en: {
+    search: {
+      title: "Who was a tailor in Třebíč?",
+      text: "In Edit → Advanced search, just type and you see at once who matches, including occupations, places and notes. Add years and only people from that time remain. Save the people you find straight away as a group or to a table.",
+    },
     gallery: {
       title: "All your photos in one place",
       text: "Tree → Photos and files now shows large previews arranged by year, with the names of the people they belong to underneath. Just type a name to see all of that person’s photos and documents.",
@@ -132,6 +144,10 @@ export const itemTexts = localized<ItemTexts>({
     },
   },
   de: {
+    search: {
+      title: "Wer war Schneider in Třebíč?",
+      text: "Unter Bearbeiten → Erweiterte Suche tippen Sie einfach los und sehen sofort, bei wem die Wörter vorkommen, auch in Berufen, Orten und Notizen. Mit Jahreszahlen bleiben nur Menschen aus dieser Zeit übrig. Die gefundenen Personen speichern Sie gleich als Gruppe oder in einer Tabelle.",
+    },
     gallery: {
       title: "Alle Fotos schön beisammen",
       text: "Unter Stammbaum → Fotos und Dateien finden Sie große Vorschaubilder nach Jahren geordnet, darunter die Namen der Personen, zu denen sie gehören. Geben Sie einen Namen ein, und Sie sehen alle Fotos und Dokumente dieser Person.",
@@ -154,6 +170,10 @@ export const itemTexts = localized<ItemTexts>({
     },
   },
   pl: {
+    search: {
+      title: "Kto był krawcem w Trzebiczu?",
+      text: "W oknie Edycja → Wyszukiwanie zaawansowane wystarczy pisać, a od razu widać, u kogo znaleziono słowa, także w zawodach, miejscach i notatkach. Dodaj lata, a zostaną tylko osoby z tego okresu. Znalezione osoby od razu zapiszesz jako grupę lub do tabeli.",
+    },
     gallery: {
       title: "Wszystkie zdjęcia w jednym miejscu",
       text: "W menu Drzewo → Zdjęcia i pliki znajdziesz duże podglądy ułożone według lat, a pod każdym imiona i nazwiska osób, których dotyczy. Wystarczy wpisać nazwisko, aby zobaczyć wszystkie zdjęcia i dokumenty tej osoby.",
@@ -176,6 +196,10 @@ export const itemTexts = localized<ItemTexts>({
     },
   },
   fr: {
+    search: {
+      title: "Qui était tailleur à Třebíč ?",
+      text: "Dans Édition → Recherche avancée, il suffit de taper pour voir aussitôt chez qui les mots figurent, y compris dans les professions, les lieux et les notes. Ajoutez des années et il ne reste que les personnes de cette époque. Enregistrez-les directement comme groupe ou dans un tableau.",
+    },
     gallery: {
       title: "Toutes vos photos réunies",
       text: "Le menu Arbre → Photos et fichiers présente de grands aperçus classés par année, avec dessous le nom des personnes concernées. Tapez un nom pour voir toutes les photos et tous les documents de cette personne.",
@@ -198,6 +222,10 @@ export const itemTexts = localized<ItemTexts>({
     },
   },
   pt: {
+    search: {
+      title: "Quem era alfaiate em Třebíč?",
+      text: "Em Editar → Pesquisa avançada, basta escrever e vê logo em quem as palavras aparecem, também nas profissões, nos locais e nas notas. Acrescente anos e ficam só as pessoas dessa época. Guarde logo as pessoas encontradas como grupo ou numa tabela.",
+    },
     gallery: {
       title: "Todas as fotografias num só lugar",
       text: "Em Árvore → Fotografias e ficheiros encontra grandes miniaturas ordenadas por anos e, por baixo de cada uma, os nomes das pessoas a que pertence. Basta escrever um nome para ver todas as fotografias e documentos dessa pessoa.",
